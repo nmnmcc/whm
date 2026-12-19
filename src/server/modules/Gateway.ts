@@ -1,0 +1,126 @@
+/**
+ * What whm asks of a payment processor. Card numbers never reach whm: a
+ * customer pays on a page of the processor, and what is kept for later is a
+ * token of the processor.
+ *
+ * Money is booked only on events that the driver has verified, by a
+ * signature or by asking the processor. Each event has the processor's name
+ * for the payment, which makes a repeated one harmless.
+ */
+import { Effect, type Redacted, Schema } from "effect";
+import type { Headers } from "effect/http";
+
+import type { CustomerId, InvoiceId } from "#domain/Ids";
+import type { Language } from "#domain/Language";
+import { type GatewayName, gateways, type GatewaySettings } from "#domain/Modules";
+import type { Money } from "#domain/Money";
+import type { CountryCode, Email } from "#domain/Text";
+import type { Translated } from "#domain/Translated";
+
+import type { ModuleError } from "./ModuleError.ts";
+import { refused } from "./ModuleError.ts";
+
+/** An invoice to be paid. */
+export interface Payable {
+  readonly invoiceId: InvoiceId;
+  readonly number: string;
+  /** What is left to pay. */
+  readonly amount: Money;
+  /** One line for the statement of the customer, in their language. */
+  readonly description: string;
+  readonly customer: {
+    readonly id: CustomerId;
+    readonly name: string;
+    readonly email: Email;
+    /** The page of the processor is shown in it. */
+    readonly language: Language;
+    readonly country: CountryCode | null;
+  };
+  /** Where the customer comes back to after paying, and after giving up. */
+  readonly returnUrl: URL;
+  readonly cancelUrl: URL;
+}
+
+/** A payment method that the processor keeps for the customer. */
+export interface Kept {
+  readonly token: Redacted.Redacted;
+  /** What the customer knows it by, such as `Visa •••• 4242`. */
+  readonly label: string;
+  /** The month until which it is valid, written `YYYY-MM`. */
+  readonly expires: string;
+}
+
+export type Event =
+  | {
+      readonly _tag: "Paid";
+      readonly invoiceId: InvoiceId;
+      /** The processor's name for the payment. */
+      readonly reference: string;
+      /** Must be in the currency of the invoice, with the same decimals. */
+      readonly amount: Money;
+      /** What the processor keeps. */
+      readonly fee: Money | null;
+      readonly kept: Kept | null;
+    }
+  | {
+      readonly _tag: "Refunded";
+      /** The payment it belongs to. */
+      readonly payment: string;
+      readonly reference: string;
+      readonly amount: Money;
+    };
+
+/** What the customer does to pay: goes to a page of the processor, or reads how to. */
+export type Checkout =
+  | { readonly _tag: "Redirect"; readonly url: URL }
+  | { readonly _tag: "Instructions"; readonly text: Translated };
+
+/** A notification of the processor, as it arrived. */
+export interface Notification {
+  readonly headers: Headers.Headers;
+  readonly body: string;
+}
+
+/** A processor, opened with the account of the operator. */
+export interface Gateway {
+  readonly checkout: (payable: Payable) => Effect.Effect<Checkout, ModuleError>;
+  /** Verifies a notification and tells what it reports. What is of no interest reports nothing. */
+  readonly notified?: (notification: Notification) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
+  /**
+   * Finishes a payment when the customer comes back, with the parameters of
+   * the address they came back to. Nothing is reported while it is pending.
+   */
+  readonly returned?: (
+    payable: Payable,
+    parameters: Readonly<Record<string, string>>,
+  ) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
+  /**
+   * Charges a kept payment method without the customer. Repeating it for the
+   * same invoice and amount charges once. Nothing is reported while it is pending.
+   */
+  readonly charge?: (payable: Payable, token: Redacted.Redacted) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
+  /**
+   * Pays money back. `key` tells a repeated call from a second refund of the
+   * same amount. Nothing is reported while it is pending.
+   */
+  readonly refund?: (payment: string, amount: Money, key: string) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
+  /** Makes the processor forget a kept payment method. */
+  readonly forget?: (token: Redacted.Redacted) => Effect.Effect<void, ModuleError>;
+}
+
+/** How the core reaches a processor of any kind. */
+export interface GatewayDriver {
+  readonly open: (settings: Schema.Json) => Effect.Effect<Gateway, ModuleError>;
+}
+
+/** Makes a driver whose settings are checked before it sees them. */
+export const define = <Name extends GatewayName>(
+  name: Name,
+  open: (settings: GatewaySettings<Name>) => Gateway,
+): GatewayDriver => ({
+  open: (settings) =>
+    Schema.decodeEffect(Schema.toCodecJson(gateways[name].settings))(settings).pipe(
+      Effect.catchTag("SchemaError", (error) => refused(`The settings are incomplete: ${error.message}`)),
+      Effect.map(open),
+    ),
+});

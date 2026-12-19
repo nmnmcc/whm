@@ -116,6 +116,10 @@ export const relations = defineRelations(schema, (r) => ({
   referrals: {
     affiliate: r.one.affiliates({ from: r.referrals.affiliateId, to: r.affiliates.id, optional: false }),
     service: r.one.services({ from: r.referrals.serviceId, to: r.services.id, optional: false }),
+    commissions: r.many.commissions(),
+  },
+  commissions: {
+    referral: r.one.referrals({ from: r.commissions.referralId, to: r.referrals.id, optional: false }),
   },
   departments: { admins: r.many.admins() },
   tickets: {

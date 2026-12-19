@@ -1,4 +1,4 @@
-/** A fee or commission: a share of what it is charged on, or a fixed amount. */
+/** A fee or commission: a share of what it is charged on, or an amount in the operator's currency. */
 import { Schema } from "effect";
 
 import * as Amount from "./Amount.ts";
@@ -9,9 +9,3 @@ export const Charge = Schema.TaggedUnion({
   Fixed: { amount: Amount.Price },
 });
 export type Charge = typeof Charge.Type;
-
-export const on = (charge: Charge, amount: Amount.Amount): Amount.Amount =>
-  Charge.match(charge, {
-    Share: ({ rate }) => Rate.of(amount, rate),
-    Fixed: (fixed) => fixed.amount,
-  });

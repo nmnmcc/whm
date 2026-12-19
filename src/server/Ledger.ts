@@ -16,7 +16,7 @@ import { Refused, type Rule } from "#domain/Errors";
 import type { InvoiceId, TransactionId } from "#domain/Ids";
 
 import { Actor, adminId } from "./Actor.ts";
-import { type Failure, Writer } from "./database/Database.ts";
+import { type Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import type { Jobs } from "./Jobs.ts";
 import { Account, accountMoney, asked, auditAccount, known, Office } from "./Operation.ts";
@@ -32,7 +32,7 @@ export class Delivery extends Context.Service<
   {
     readonly deliver: (
       invoice: Invoice,
-    ) => Effect.Effect<void, Failure | Refused, Writer | Office | Actor | Account | Jobs | Delivery>;
+    ) => Effect.Effect<void, Failure | Refused, Writer | Database | Office | Actor | Account | Jobs | Delivery>;
   }
 >()("whm/server/Delivery") {}
 

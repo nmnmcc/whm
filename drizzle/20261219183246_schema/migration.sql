@@ -575,6 +575,7 @@ CREATE TABLE "upgrades" (
 	"cycle" "cycle" NOT NULL,
 	"choices" jsonb NOT NULL,
 	"recurring_amount" bigint NOT NULL,
+	"anchor_day" integer NOT NULL,
 	"applied" boolean DEFAULT false NOT NULL,
 	"created_at" timestamptz DEFAULT now() NOT NULL
 );

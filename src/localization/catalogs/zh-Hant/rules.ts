@@ -62,6 +62,7 @@ export const rule: Messages["rule"] = {
   product_not_available: "此產品無法使用。",
   promotion_not_valid: "此優惠碼不存在、已過期或不適用於您的訂單。",
   quote_not_open: "此報價單已無法接受。",
+  registrant_required: "請填寫網域名稱的註冊人資料。",
   registrar_refused: "註冊商未接受此操作。",
   registration_closed: "目前無法建立新帳戶。",
   service_not_active: "此服務並非有效狀態。",
@@ -72,5 +73,6 @@ export const rule: Messages["rule"] = {
   totp_already_on: "兩步驟驗證已開啟。",
   totp_wrong: "驗證碼錯誤或已使用過。",
   upgrade_not_offered: "無法以此方式變更該服務。",
-  upgrade_pending: "此服務已是這項設定。",
+  upgrade_paid_ahead: "此服務已付的金額高於該方案的價格，請在目前週期結束時再變更。",
+  upgrade_changes_nothing: "此服務已是這項設定。",
 };

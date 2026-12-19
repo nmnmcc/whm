@@ -7,7 +7,30 @@
  */
 import type { Activity } from "#domain/Activity";
 import type { CreditReason } from "#domain/Credit";
+import type { Cycle } from "#domain/Cycle";
 import type { Rule } from "#domain/Errors";
+import type {
+  ActorKind,
+  CancelKind,
+  ContactPermission,
+  CustomerStatus,
+  DomainKind,
+  DomainStatus,
+  InvoiceStatus,
+  IssueKind,
+  IssueStatus,
+  MailKind,
+  OptionKind,
+  OrderStatus,
+  PayType,
+  Permission,
+  Priority,
+  ProductKind,
+  QuoteStage,
+  ServiceStatus,
+  Setup,
+  TicketStatus,
+} from "#domain/Vocabulary";
 
 import type { Format } from "./Format.ts";
 import type { Count } from "./Plural.ts";
@@ -36,7 +59,35 @@ export interface InvoiceWords {
   readonly funds: string;
 }
 
+/** A name for each of the words that records use for their kinds and states. */
+type Names<Word extends string> = Readonly<Record<Word, string>>;
+
+export interface Vocabulary {
+  readonly cycle: Names<Cycle>;
+  readonly customerStatus: Names<CustomerStatus>;
+  readonly contactPermission: Names<ContactPermission>;
+  readonly permission: Names<Permission>;
+  readonly productKind: Names<ProductKind>;
+  readonly payType: Names<PayType>;
+  readonly setup: Names<Setup>;
+  readonly optionKind: Names<OptionKind>;
+  readonly invoiceStatus: Names<InvoiceStatus>;
+  readonly quoteStage: Names<QuoteStage>;
+  readonly orderStatus: Names<OrderStatus>;
+  readonly serviceStatus: Names<ServiceStatus>;
+  readonly cancelKind: Names<CancelKind>;
+  readonly domainKind: Names<DomainKind>;
+  readonly domainStatus: Names<DomainStatus>;
+  readonly ticketStatus: Names<TicketStatus>;
+  readonly priority: Names<Priority>;
+  readonly issueKind: Names<IssueKind>;
+  readonly issueStatus: Names<IssueStatus>;
+  readonly mailKind: Names<MailKind>;
+  readonly actorKind: Names<ActorKind>;
+}
+
 export interface Messages {
+  readonly vocabulary: Vocabulary;
   readonly invoice: InvoiceWords;
   /** Why credit changed. */
   readonly credit: (format: Format) => Cases<CreditReason>;

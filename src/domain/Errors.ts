@@ -71,6 +71,7 @@ export const ProgramRule = Schema.Literals([
   "product_not_available",
   "promotion_not_valid",
   "quote_not_open",
+  "registrant_required",
   "registrar_refused",
   "registration_closed",
   "service_not_active",
@@ -80,8 +81,9 @@ export const ProgramRule = Schema.Literals([
   "too_many_attempts",
   "totp_already_on",
   "totp_wrong",
+  "upgrade_changes_nothing",
   "upgrade_not_offered",
-  "upgrade_pending",
+  "upgrade_paid_ahead",
 ]);
 
 export const Rule = Schema.Literals([...StoredRule.literals, ...ProgramRule.literals]);

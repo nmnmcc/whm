@@ -4,7 +4,7 @@
  * the same functions.
  */
 import { and, eq, inArray } from "drizzle-orm";
-import { Array, Effect, HashSet, Option, pipe, Predicate, Result, Schema, String, Struct } from "effect";
+import { Array, Effect, HashSet, Option, pipe, Predicate, Schema, String, Struct } from "effect";
 
 import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
@@ -19,7 +19,7 @@ import * as Rate from "#domain/Rate";
 import * as Tax from "#domain/Tax";
 import { type CurrencyCode, Extension, type HostName } from "#domain/Text";
 
-import { Database } from "./database/Database.ts";
+import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { type Content, taxPolicy } from "./Invoices.ts";
 import { refuse } from "./Ledger.ts";
@@ -207,6 +207,17 @@ const covers = (promotion: Promotion, productId: ProductId, cycle: Cycle.Cycle):
   (promotion.products.length === 0 || Array.some(promotion.products, ({ id }) => id === productId)) &&
   (promotion.cycles.length === 0 || Array.contains(promotion.cycles, cycle));
 
+/** Makes orders with a code follow each other, so that it is not used more often than it may be. */
+export const lockPromotion = Effect.fn("Pricing.lockPromotion")(function* (code: string) {
+  const writer = yield* Writer;
+  const { promotions } = tables;
+  yield* writer
+    .select({ id: promotions.id })
+    .from(promotions)
+    .where(eq(promotions.code, String.toUpperCase(code)))
+    .for("update");
+});
+
 /** The promotion with a code, if the buyer can use it today. */
 const usablePromotion = Effect.fn("Pricing.usablePromotion")(function* (code: string, buyer: Buyer) {
   const { read } = yield* Database;
@@ -256,8 +267,8 @@ export const renewalOf = Effect.fn("Pricing.renewalOf")(function* (
   return { price: Amount.subtract(fees.price, off), lowered: off > 0 };
 });
 
-/** The first period of something ordered today, and what it costs at a price per cycle. */
-const begin = (
+/** The first period of something that begins today, and what it costs at a price per cycle. */
+export const begin = (
   { billingDay, chargeNextDays }: Product,
   cycle: Cycle.Cycle,
   today: CalendarDate.CalendarDate,
@@ -276,22 +287,26 @@ const begin = (
   };
 };
 
+/** How an add-on is billed with a service: in the cycle of the service, or once. */
+export const addonPrice = ({ prices }: Pick<Product["addons"][number], "prices">, cycle: Cycle.Cycle) =>
+  pipe(
+    feesIn(prices, cycle),
+    Option.map((fees): AddonPrice => ({ cycle, fees })),
+    Option.orElse(() => Option.map(feesIn(prices, "onetime"), (fees): AddonPrice => ({ cycle: "onetime", fees }))),
+  );
+
+interface AddonPrice {
+  readonly cycle: Cycle.Cycle;
+  readonly fees: Discount.Fees;
+}
+
 const pricedAddon = Effect.fnUntraced(function* (product: Product, id: string, cycle: Cycle.Cycle) {
   const { today } = yield* Office;
   const addon = Array.findFirst(product.addons, (one) => one.id === id);
   if (Option.isNone(addon) || addon.value.hidden) return yield* refuse("addon_not_offered");
-  const offers = pipe(
-    [cycle, "onetime" as const],
-    Array.filterMap((each) =>
-      Result.map(
-        Result.fromOption(feesIn(addon.value.prices, each), () => undefined),
-        (fees) => ({ cycle: each, fees }),
-      ),
-    ),
-    Array.head,
-  );
-  if (Option.isNone(offers)) return yield* refuse("addon_not_offered");
-  const { cycle: billed, fees } = offers.value;
+  const offer = addonPrice(addon.value, cycle);
+  if (Option.isNone(offer)) return yield* refuse("addon_not_offered");
+  const { cycle: billed, fees } = offer.value;
   const { amount, period } = begin(product, billed, today).first(fees.price);
   const firstAmount = Amount.sum(amount, fees.setup);
   return {

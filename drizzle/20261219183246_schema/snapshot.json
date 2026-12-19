@@ -2,7 +2,7 @@
   "type": "base",
   "version": "10",
   "dialect": "postgres",
-  "id": "c31893f3-23a8-42f5-b184-d95fcf41aada",
+  "id": "02a6f709-cae0-492f-aaf9-70a6b4f538c7",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -10024,6 +10024,19 @@
       "table": "upgrades",
       "name": "recurring_amount",
       "type": "bigint",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "upgrades",
+      "name": "anchor_day",
+      "type": "integer",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,

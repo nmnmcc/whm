@@ -1,17 +1,17 @@
 /** Raising invoices, changing them while they are unpaid, and withdrawing them. */
 import { and, desc, eq, getColumns, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
-import { Array, Effect, Option, Order, pipe, Predicate, Result, String, Struct } from "effect";
+import { Array, Effect, Function, Option, Order, pipe, Predicate, Result, String, Struct } from "effect";
 
 import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
-import * as Charge from "#domain/Charge";
 import type { Period } from "#domain/Cycle";
 import type { DomainId, InvoiceId, InvoiceItemId, OrderId, ServiceAddonId, ServiceId, UpgradeId } from "#domain/Ids";
 import type { Party } from "#domain/Party";
 import * as Rate from "#domain/Rate";
 import * as Tax from "#domain/Tax";
 
+import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { mailCustomer } from "./Jobs.ts";
@@ -334,13 +334,13 @@ export const unbill = Effect.fn("Invoices.unbill")(function* (lines: ReadonlyArr
 
 /** Adds the fee for paying late to an unpaid invoice, once. */
 export const addLateFee = Effect.fn("Invoices.addLateFee")(function* (id: InvoiceId) {
-  const { customer } = yield* Account;
+  const { customer, currency } = yield* Account;
   const { settings } = yield* Office;
   const invoice = yield* Ledger.invoiceOf(id);
   if (Predicate.isNull(settings.lateFee) || invoice.status !== "unpaid" || invoice.lateFeeAdded) return;
   const writer = yield* Writer;
   yield* writer.update(tables.invoices).set({ lateFeeAdded: true }).where(eq(tables.invoices.id, id));
-  const amount = Charge.on(settings.lateFee.fee, invoice.total);
+  const amount = yield* Currencies.charge(settings.lateFee.fee, invoice.total, currency);
   if (amount <= 0 || customer.lateFeeExempt) return;
   const { messages } = yield* accountWording;
   yield* addLines(id, [
@@ -365,4 +365,24 @@ export const paidThrough = (due: CalendarDate.CalendarDate, lines: ReadonlyArray
     ),
     Array.reduce(due, CalendarDate.max),
     (end) => (end === due ? due : paidThrough(end, lines)),
+  );
+
+/** The days that something billed regularly is paid for and invoiced up to, both without the day itself. */
+interface Days {
+  readonly nextDue: CalendarDate.CalendarDate;
+  readonly nextInvoice: CalendarDate.CalendarDate;
+}
+
+/** Moves the days over the periods that are paid. */
+export const advance = ({ nextDue, nextInvoice }: Days, paid: ReadonlyArray<Paid>): Days => {
+  const due = paidThrough(nextDue, paid);
+  return { nextDue: due, nextInvoice: CalendarDate.max(nextInvoice, due) };
+};
+
+/** Where billing resumes after lines were taken off their invoices: on the first day that one of them paid for. */
+export const resumeAt = (nextInvoice: CalendarDate.CalendarDate, lines: ReadonlyArray<Paid>) =>
+  pipe(
+    lines,
+    Array.filterMap(({ periodStart }) => Result.fromNullishOr(periodStart, Function.constVoid)),
+    Array.reduce(nextInvoice, CalendarDate.min),
   );

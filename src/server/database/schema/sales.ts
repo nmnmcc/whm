@@ -311,6 +311,8 @@ export const upgrades = snakeCase.table(
     cycle: cycle().notNull(),
     choices: json(Choices).notNull(),
     recurringAmount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    /** The day of the month on which the service is billed then. */
+    anchorDay: integer().notNull(),
     applied: boolean().notNull().default(false),
     createdAt: instant()
       .notNull()

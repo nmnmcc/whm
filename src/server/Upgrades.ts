@@ -1,0 +1,385 @@
+/**
+ * Changes of plan, cycle and options of running services, and add-ons for
+ * them.
+ *
+ * A change is priced for the time that is paid for: the new plan costs what
+ * is left of that time at its price, less what is left of it at the old one.
+ * So nothing changes while a renewal is unpaid, and raising a renewal
+ * withdraws a change that nobody has paid for.
+ */
+import { and, eq, gt, inArray } from "drizzle-orm";
+import { Array, Effect, Equal, HashSet, Option, pipe, Predicate, Schema, Struct } from "effect";
+
+import * as Amount from "#domain/Amount";
+import type * as CalendarDate from "#domain/CalendarDate";
+import { Choices } from "#domain/Choice";
+import * as Cycle from "#domain/Cycle";
+import { type AddonId, ProductId, ServiceId, type UpgradeId } from "#domain/Ids";
+import * as Proration from "#domain/Proration";
+
+import { Database, Writer } from "./database/Database.ts";
+import * as tables from "./database/schema/index.ts";
+import * as Invoices from "./Invoices.ts";
+import { changePlan } from "./Jobs.ts";
+import * as Ledger from "./Ledger.ts";
+import { Account, accountWording, auditAccount, first, known, Office } from "./Operation.ts";
+import * as Pricing from "./Pricing.ts";
+import * as Services from "./Services.ts";
+
+export const Change = Schema.Struct({
+  id: ServiceId,
+  productId: ProductId,
+  cycle: Cycle.Cycle,
+  choices: Choices,
+});
+export type Change = typeof Change.Type;
+
+/** Refuses a change of a service that is not running, about to end or not paid for. */
+const requireChangeable = Effect.fnUntraced(function* (service: Services.Service) {
+  const { read } = yield* Database;
+  if (service.status !== "active") return yield* Ledger.refuse("service_not_active");
+  const request = yield* read.query.cancelRequests.findFirst({ where: { serviceId: service.id, done: false } });
+  if (request !== undefined) return yield* Ledger.refuse("cancel_requests_one_open");
+  const unpaid = yield* Services.unpaidLines(service.id);
+  return Array.some(unpaid, ({ kind }) => kind === "service")
+    ? yield* Ledger.refuse("invoice_renewal_exists")
+    : undefined;
+});
+
+/** The number of the next renewal of a service: its lines so far, of which the first one paid for its beginning. */
+export const nextRenewal = Effect.fn("Upgrades.nextRenewal")(function* (id: ServiceId) {
+  const { read } = yield* Database;
+  const lines = yield* read.query.invoiceItems.findMany({
+    columns: { id: true },
+    where: { serviceId: id, kind: "service", invoice: { status: { ne: "cancelled" } } },
+  });
+  return Math.max(1, lines.length);
+});
+
+/** The unused part of what was really paid for a service, which a promotion may have made less than its price. */
+const paidAhead = Effect.fnUntraced(function* (id: ServiceId, today: CalendarDate.CalendarDate) {
+  const { read } = yield* Database;
+  const { invoiceItems: items, invoices, upgrades } = tables;
+  const isOf = [
+    and(eq(items.serviceId, id), inArray(items.kind, ["service", "promo"])),
+    inArray(items.upgradeId, read.select({ id: upgrades.id }).from(upgrades).where(eq(upgrades.serviceId, id))),
+  ];
+  const lines = yield* Effect.forEach(isOf, (condition) =>
+    read
+      .select({ amount: items.amount, start: items.periodStart, end: items.periodEnd })
+      .from(items)
+      .innerJoin(invoices, eq(invoices.id, items.invoiceId))
+      .where(and(eq(invoices.status, "paid"), gt(items.periodEnd, today), condition)),
+  );
+  return Amount.sumAll(
+    Array.map(Array.flatten(lines), ({ amount, start, end }) =>
+      start === null || end === null ? Amount.zero : Proration.since(amount, { start, end }, today),
+    ),
+  );
+});
+
+interface Situation {
+  readonly service: Services.Service;
+  readonly product: Pricing.Product;
+  readonly buyer: Pricing.Buyer;
+  readonly renewal: number;
+}
+
+const situationOf = Effect.fnUntraced(function* (service: Services.Service) {
+  const { customer } = yield* Account;
+  yield* requireChangeable(service);
+  return {
+    service,
+    product: yield* known(Pricing.findProduct(service.productId, customer.currency)),
+    buyer: yield* Pricing.buyerOf(customer),
+    renewal: yield* nextRenewal(service.id),
+  } satisfies Situation;
+});
+
+/** The choices that another product has too. */
+const choicesIn = (product: Pricing.Product, choices: Choices): Choices => {
+  const values = pipe(
+    product.optionGroups,
+    Array.flatMap(Struct.get("options")),
+    Array.flatMap(Struct.get("values")),
+    Array.map(Struct.get("id")),
+    HashSet.fromIterable,
+  );
+  return Array.filter(choices, ({ value }) => HashSet.has(values, value));
+};
+
+const settled = ({ amount, period }: ReturnType<ReturnType<typeof Pricing.begin>["first"]>) => ({
+  charge: amount,
+  period,
+});
+
+/**
+ * What a change costs now and from then on. A negative `due` is what the
+ * customer gets back as credit.
+ */
+const price = Effect.fn("Upgrades.price")(function* (
+  { service, product: old, buyer, renewal }: Situation,
+  product: Pricing.Product,
+  wanted: Pick<Change, "choices" | "cycle">,
+) {
+  const { settings, today } = yield* Office;
+  const isSame = product.id === old.id;
+  if (!isSame && product.retired) return yield* Ledger.refuse("product_not_available");
+  if (!isSame && product.stock === 0) return yield* Ledger.refuse("products_in_stock");
+  const listed = yield* Pricing.list(product, buyer, wanted.cycle, wanted.choices, service.choices);
+  const { cycle, choices } = listed;
+  const isUnchanged =
+    isSame &&
+    cycle === service.cycle &&
+    Equal.equals(HashSet.fromIterable(choices), HashSet.fromIterable(service.choices));
+  if (isUnchanged) return yield* Ledger.refuse("upgrade_changes_nothing");
+  if ((cycle === "onetime") !== (service.cycle === "onetime")) return yield* Ledger.refuse("upgrade_not_offered");
+
+  const { price: recurring } = yield* Pricing.renewalOf(service.promotionId, product, listed, renewal);
+  const remaining = (amount: Amount.Amount): Amount.Amount =>
+    Cycle.isRecurring(service.cycle) && Predicate.isNotNull(service.nextDue)
+      ? Proration.remaining(amount, service.cycle, service.nextDue, service.anchorDay, today)
+      : Amount.zero;
+  const begun = Pricing.begin(product, cycle, today);
+  const { credit, charge, period } =
+    cycle !== service.cycle
+      ? { credit: remaining(service.recurringAmount), ...settled(begun.first(recurring)) }
+      : cycle === "onetime"
+        ? {
+            credit: (yield* Pricing.list(old, buyer, service.cycle, service.choices, service.choices)).fees.price,
+            charge: recurring,
+            period: undefined,
+          }
+        : {
+            credit: remaining(service.recurringAmount),
+            charge: remaining(recurring),
+            period:
+              Predicate.isNotNull(service.nextDue) && service.nextDue > today
+                ? { start: today, end: service.nextDue }
+                : undefined,
+          };
+  const quote = {
+    product,
+    cycle,
+    choices,
+    labels: listed.labels,
+    recurringAmount: Cycle.isRecurring(cycle) ? recurring : Amount.zero,
+    anchorDay: cycle === service.cycle ? service.anchorDay : begun.anchorDay,
+    period,
+    credit,
+    charge,
+  };
+  const due = Amount.subtract(charge, credit);
+  if (due >= 0) return { ...quote, due };
+  if (!settings.creditDowngrades) {
+    return cycle === service.cycle ? { ...quote, due: Amount.zero } : yield* Ledger.refuse("upgrade_paid_ahead");
+  }
+  const refundable = Amount.subtract(yield* paidAhead(service.id, today), charge);
+  return { ...quote, due: Amount.negate(Amount.max(Amount.zero, Amount.min(Amount.negate(due), refundable))) };
+});
+export type Quote = Effect.Success<ReturnType<typeof price>>;
+
+const targetOf = Effect.fnUntraced(function* ({ product, buyer }: Situation, id: ProductId) {
+  if (id === product.id) return product;
+  return Array.some(product.upgrades, (upgrade) => upgrade.id === id)
+    ? yield* known(Pricing.findProduct(id, buyer.currency))
+    : yield* Ledger.refuse("upgrade_not_offered");
+});
+
+/** Prices a change without making it. */
+export const quote = Effect.fn("Upgrades.quote")(function* (change: Change) {
+  const situation = yield* situationOf(yield* Services.serviceOf(change.id));
+  return yield* price(situation, yield* targetOf(situation, change.productId), change);
+});
+
+/** Prices every plan and cycle that a service can be changed to, its own plan first. */
+export const offers = Effect.fn("Upgrades.offers")(function* (id: ServiceId) {
+  const situation = yield* situationOf(yield* Services.serviceOf(id));
+  const { product, service } = situation;
+  const products = yield* Effect.forEach([product.id, ...Array.map(product.upgrades, Struct.get("id"))], (target) =>
+    targetOf(situation, target),
+  );
+  const priced = yield* Effect.forEach(
+    Array.flatMap(products, (target) =>
+      Array.map(target.payType === "recurring" ? Cycle.Recurring.literals : [target.payType], (cycle) => ({
+        target,
+        cycle,
+      })),
+    ),
+    // What is refused is the plan as it is, or not possible from here.
+    ({ target, cycle }) =>
+      price(situation, target, { cycle, choices: choicesIn(target, service.choices) }).pipe(
+        Effect.asSome,
+        Effect.catchTag("Refused", () => Effect.succeedNone),
+      ),
+  );
+  return Array.getSomes(priced);
+});
+
+/** Withdraws the changes of a service that wait for payment. */
+export const withdraw = Effect.fn("Upgrades.withdraw")(function* (id: ServiceId) {
+  const lines = yield* Services.unpaidLines(id);
+  yield* Invoices.unbill(Array.filter(lines, ({ kind }) => kind === "upgrade"));
+});
+
+/** Makes a change, once. */
+export const apply = Effect.fn("Upgrades.apply")(function* (id: UpgradeId, period: Cycle.Period | undefined) {
+  const writer = yield* Writer;
+  const { upgrades } = tables;
+  const upgrade = yield* first(
+    writer
+      .update(upgrades)
+      .set({ applied: true })
+      .where(and(eq(upgrades.id, id), eq(upgrades.applied, false)))
+      .returning(),
+  );
+  if (upgrade === undefined) return;
+  const { serviceId, productId, cycle, choices, recurringAmount, anchorDay } = upgrade;
+  const service = yield* Services.serviceFrom(serviceId);
+  const end = period?.end ?? null;
+  yield* Services.update(serviceId, {
+    productId,
+    cycle,
+    choices,
+    recurringAmount,
+    anchorDay,
+    ...(cycle === service.cycle ? {} : { nextDue: end, nextInvoice: end }),
+  });
+  yield* changePlan(serviceId, id);
+  yield* auditAccount({ _tag: "UpgradeApplied", ...(yield* Services.reference(service)) });
+});
+
+const describe = Effect.fnUntraced(function* (service: Services.Service, old: Pricing.Product, to: Quote) {
+  const wording = yield* accountWording;
+  const { invoice, vocabulary } = wording.messages;
+  const name = (product: Pricing.Product, cycle: Cycle.Cycle) =>
+    to.cycle === service.cycle
+      ? wording.translate(product.name)
+      : `${wording.translate(product.name)}, ${vocabulary.cycle[cycle]}`;
+  const what =
+    to.product.id === old.id && to.cycle === service.cycle
+      ? invoice.changedOptions(wording.translate(old.name))
+      : invoice.change(name(old, service.cycle), name(to.product, to.cycle));
+  return Pricing.during(wording, Pricing.named(wording, what, service.domain), to.period);
+});
+
+/** Orders a change. It is made when its invoice is paid, or at once if nothing is due. */
+export const order = Effect.fn("Upgrades.order")(function* (change: Change) {
+  const writer = yield* Writer;
+  const { today } = yield* Office;
+  const service = yield* Services.serviceOf(change.id);
+  const situation = yield* situationOf(service);
+  const wanted = yield* price(situation, yield* targetOf(situation, change.productId), change);
+  yield* withdraw(service.id);
+  const { product, cycle, choices, recurringAmount, anchorDay, period, due } = wanted;
+  const { id } = yield* known(
+    first(
+      writer
+        .insert(tables.upgrades)
+        .values({ serviceId: service.id, productId: product.id, cycle, choices, recurringAmount, anchorDay })
+        .returning({ id: tables.upgrades.id }),
+    ),
+  );
+  if (due <= 0) {
+    yield* apply(id, period);
+    const { service: name } = yield* Services.reference(service);
+    yield* Ledger.grant(Amount.negate(due), { _tag: "Downgraded", service: name });
+    return undefined;
+  }
+  const description = yield* describe(service, situation.product, wanted);
+  return yield* Invoices.raise({
+    lines: [{ kind: "upgrade", upgradeId: id, description, amount: due, taxable: product.taxable, period }],
+    due: today,
+    announce: true,
+  });
+});
+
+/** The add-ons that a running service can get, with what each costs until the service is due. */
+const addonOffersIn = Effect.fnUntraced(function* ({ service, product }: Situation) {
+  const { read } = yield* Database;
+  const { today } = yield* Office;
+  const had = yield* read.query.serviceAddons.findMany({
+    columns: { addonId: true },
+    where: { serviceId: service.id, status: { in: ["pending", "active", "suspended"] } },
+  });
+  const ids = HashSet.fromIterable(Array.map(had, Struct.get("addonId")));
+  return pipe(
+    product.addons,
+    Array.filter((addon) => !addon.hidden && !HashSet.has(ids, addon.id)),
+    Array.map((addon) =>
+      Option.map(Pricing.addonPrice(addon, service.cycle), ({ cycle, fees }) => {
+        const isRecurring = Cycle.isRecurring(cycle);
+        const { nextDue } = service;
+        return {
+          addon,
+          cycle,
+          recurringAmount: isRecurring ? fees.price : Amount.zero,
+          now: Amount.sum(
+            isRecurring && Predicate.isNotNull(nextDue)
+              ? Proration.remaining(fees.price, cycle, nextDue, service.anchorDay, today)
+              : isRecurring
+                ? Amount.zero
+                : fees.price,
+            fees.setup,
+          ),
+          period:
+            isRecurring && Predicate.isNotNull(nextDue) && nextDue > today ? { start: today, end: nextDue } : undefined,
+        };
+      }),
+    ),
+    Array.getSomes,
+  );
+});
+
+export const addonOffers = Effect.fn("Upgrades.addonOffers")(function* (id: ServiceId) {
+  return yield* addonOffersIn(yield* situationOf(yield* Services.serviceOf(id)));
+});
+
+/** Adds an add-on to a running service. It is billed until the service is due, and together with it from then on. */
+export const orderAddon = Effect.fn("Upgrades.orderAddon")(function* (id: ServiceId, addonId: AddonId) {
+  const writer = yield* Writer;
+  const { today } = yield* Office;
+  const wording = yield* accountWording;
+  const service = yield* Services.serviceOf(id);
+  const offered = yield* addonOffersIn(yield* situationOf(service));
+  const offer = Array.findFirst(offered, ({ addon }) => addon.id === addonId);
+  if (Option.isNone(offer)) return yield* Ledger.refuse("addon_not_offered");
+  const { addon, cycle, now, period, recurringAmount } = offer.value;
+  const begins = Cycle.isRecurring(cycle) ? today : null;
+  const { id: serviceAddonId } = yield* known(
+    first(
+      writer
+        .insert(tables.serviceAddons)
+        .values({
+          serviceId: id,
+          addonId,
+          name: addon.name,
+          cycle,
+          firstAmount: now,
+          recurringAmount,
+          taxable: addon.taxable,
+          anchorDay: service.anchorDay,
+          registeredOn: today,
+          nextDue: begins,
+          nextInvoice: period?.end ?? begins,
+        })
+        .returning({ id: tables.serviceAddons.id }),
+    ),
+  );
+  const name = wording.translate(addon.name);
+  yield* auditAccount({ _tag: "AddonOrdered", ...(yield* Services.reference(service)), addon: name });
+  return yield* Invoices.raise({
+    lines: [
+      {
+        kind: "addon",
+        serviceAddonId,
+        description: Pricing.during(wording, Pricing.named(wording, name, service.domain), period),
+        amount: now,
+        taxable: addon.taxable,
+        period,
+      },
+    ],
+    due: today,
+    announce: true,
+  });
+});

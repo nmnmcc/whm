@@ -62,6 +62,7 @@ export const rule: Messages["rule"] = {
   product_not_available: "Este produto não está disponível.",
   promotion_not_valid: "Este código promocional não existe, expirou ou não se aplica ao seu pedido.",
   quote_not_open: "Este orçamento não pode mais ser aceito.",
+  registrant_required: "Informe para quem os domínios devem ser registrados.",
   registrar_refused: "O registrador não aceitou esta operação.",
   registration_closed: "No momento, não é possível criar novas contas.",
   service_not_active: "O serviço não está ativo.",
@@ -72,5 +73,7 @@ export const rule: Messages["rule"] = {
   totp_already_on: "A autenticação de dois fatores já está ativada.",
   totp_wrong: "O código está incorreto ou já foi usado.",
   upgrade_not_offered: "O serviço não pode ser alterado desta forma.",
-  upgrade_pending: "O serviço já está configurado assim.",
+  upgrade_paid_ahead:
+    "Já foi pago pelo serviço mais do que este plano custa. Faça a mudança quando o período atual terminar.",
+  upgrade_changes_nothing: "O serviço já está configurado assim.",
 };

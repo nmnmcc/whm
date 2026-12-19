@@ -46,7 +46,7 @@ export const payType = pgEnum("pay_type", PayType.literals);
 export const productKind = pgEnum("product_kind", ProductKind.literals);
 export const setup = pgEnum("setup", Setup.literals);
 
-/** A currency on offer. Its rate to the default currency is for display only. */
+/** A currency on offer. Its rate is what one unit of the default currency is worth in it. */
 export const currencies = snakeCase.table(
   "currencies",
   {

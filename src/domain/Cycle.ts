@@ -37,6 +37,3 @@ export const Period = Schema.Struct({ start: CalendarDate.CalendarDate, end: Cal
 export type Period = typeof Period.Type;
 
 export const daysOf = (period: Period): number => CalendarDate.daysUntil(period.start, period.end);
-
-/** The first and the last day, as invoices show them. */
-export const formatPeriod = (period: Period): string => `${period.start} – ${CalendarDate.addDays(period.end, -1)}`;

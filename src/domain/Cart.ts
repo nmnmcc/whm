@@ -1,10 +1,9 @@
 /** What someone is about to order. */
-import { Array, Predicate, Schema, Struct } from "effect";
+import { Array, Schema, Struct } from "effect";
 
 import { Choices } from "./Choice.ts";
 import { Cycle } from "./Cycle.ts";
 import { AddonId, ProductId } from "./Ids.ts";
-import { Registrant } from "./Registrant.ts";
 import { HostName, Line } from "./Text.ts";
 import { DomainKind } from "./Vocabulary.ts";
 
@@ -43,8 +42,6 @@ export type CartDomain = typeof CartDomain.Type;
 export const Cart = Schema.Struct({
   products: Schema.Array(CartProduct),
   domains: Schema.Array(CartDomain),
-  /** For whom the domains are registered. */
-  registrant: Schema.NullOr(Registrant),
   promotion: Schema.NullOr(Line),
 }).check(
   Schema.makeFilter(({ products, domains }) => products.length + domains.length <= 50, {
@@ -52,9 +49,6 @@ export const Cart = Schema.Struct({
   }),
   Schema.makeFilter(({ products, domains }) => products.length + domains.length > 0, {
     expected: "something to order",
-  }),
-  Schema.makeFilter(({ domains, registrant }) => domains.length === 0 || Predicate.isNotNull(registrant), {
-    expected: "someone to register the domains for",
   }),
   Schema.makeFilter(({ domains }) => isUnique(Array.map(domains, Struct.get("name"))), {
     expected: "each domain once",

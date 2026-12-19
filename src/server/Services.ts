@@ -1,6 +1,6 @@
 /** The records of services: what paying, cancelling and editing them changes. The panels are spoken to by jobs. */
 import { and, eq, getColumns, inArray, or } from "drizzle-orm";
-import { Array, Effect, pipe, Predicate, Result, Schema } from "effect";
+import { Array, Effect, Predicate, Schema } from "effect";
 
 import { Price } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -42,23 +42,11 @@ export const reference = Effect.fn("Services.reference")(function* ({ id, domain
   return { serviceId: id, service: translate(product.name) };
 });
 
-const update = (id: ServiceId, values: Partial<typeof tables.services.$inferInsert>) =>
+export const update = (id: ServiceId, values: Partial<typeof tables.services.$inferInsert>) =>
   Writer.use((writer) => writer.update(tables.services).set(values).where(eq(tables.services.id, id)));
 
 const updateAddon = (id: ServiceAddonId, values: Partial<typeof tables.serviceAddons.$inferInsert>) =>
   Writer.use((writer) => writer.update(tables.serviceAddons).set(values).where(eq(tables.serviceAddons.id, id)));
-
-/** Moves the days up to which something is paid for and invoiced over the periods that are paid. */
-export const advance = (
-  {
-    nextDue,
-    nextInvoice,
-  }: { readonly nextDue: CalendarDate.CalendarDate; readonly nextInvoice: CalendarDate.CalendarDate },
-  paid: Parameters<typeof Invoices.paidThrough>[1],
-) => {
-  const due = Invoices.paidThrough(nextDue, paid);
-  return { nextDue: due, nextInvoice: CalendarDate.max(nextInvoice, due) };
-};
 
 /** Gives a service the time that is paid for, and sets it up or lifts its suspension if that waited for the money. */
 export const paid = Effect.fn("Services.paid")(function* (id: ServiceId) {
@@ -69,7 +57,7 @@ export const paid = Effect.fn("Services.paid")(function* (id: ServiceId) {
     const lines = yield* read.query.invoiceItems.findMany({
       where: { serviceId: id, kind: "service", invoice: { status: "paid" } },
     });
-    const days = advance({ nextDue, nextInvoice }, lines);
+    const days = Invoices.advance({ nextDue, nextInvoice }, lines);
     yield* update(id, days);
     const isCurrent = !CalendarDate.isBefore(days.nextDue, today);
     const isLifted =
@@ -92,7 +80,7 @@ export const addonPaid = Effect.fn("Services.addonPaid")(function* (id: ServiceA
   const lines = yield* read.query.invoiceItems.findMany({
     where: { serviceAddonId: id, invoice: { status: "paid" } },
   });
-  yield* updateAddon(id, advance({ nextDue, nextInvoice }, lines));
+  yield* updateAddon(id, Invoices.advance({ nextDue, nextInvoice }, lines));
 });
 
 /** The unpaid lines about a service: its own, those of its add-ons and those of upgrades that wait for payment. */
@@ -118,14 +106,6 @@ export const unpaidLines = Effect.fn("Services.unpaidLines")(function* (id: Serv
     );
 });
 
-/** The first day that lines of a kind pay for. */
-const firstDay = (lines: ReadonlyArray<Invoices.Item>, nextInvoice: CalendarDate.CalendarDate) =>
-  pipe(
-    lines,
-    Array.filterMap(({ periodStart }) => Result.fromNullishOr(periodStart, () => undefined)),
-    Array.reduce(nextInvoice, CalendarDate.min),
-  );
-
 /** Takes what is unpaid for a service off its invoices. Should it be billed again, that resumes where it stopped. */
 export const unbill = Effect.fn("Services.unbill")(function* (service: Service) {
   const { read } = yield* Database;
@@ -133,7 +113,7 @@ export const unbill = Effect.fn("Services.unbill")(function* (service: Service) 
   yield* Invoices.unbill(lines);
   if (Predicate.isNotNull(service.nextInvoice)) {
     const own = Array.filter(lines, ({ kind }) => kind === "service");
-    yield* update(service.id, { nextInvoice: firstDay(own, service.nextInvoice) });
+    yield* update(service.id, { nextInvoice: Invoices.resumeAt(service.nextInvoice, own) });
   }
   const addons = yield* read.query.serviceAddons.findMany({ where: { serviceId: service.id } });
   yield* Effect.forEach(
@@ -142,9 +122,9 @@ export const unbill = Effect.fn("Services.unbill")(function* (service: Service) 
       Predicate.isNull(nextInvoice)
         ? Effect.void
         : updateAddon(id, {
-            nextInvoice: firstDay(
-              Array.filter(lines, ({ serviceAddonId }) => serviceAddonId === id),
+            nextInvoice: Invoices.resumeAt(
               nextInvoice,
+              Array.filter(lines, ({ serviceAddonId }) => serviceAddonId === id),
             ),
           }),
     { discard: true },

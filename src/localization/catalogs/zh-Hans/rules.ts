@@ -62,6 +62,7 @@ export const rule: Messages["rule"] = {
   product_not_available: "该产品不可用。",
   promotion_not_valid: "该优惠码不存在、已过期或不适用于您的订单。",
   quote_not_open: "该报价单已无法接受。",
+  registrant_required: "请填写域名的注册人信息。",
   registrar_refused: "注册商未接受此操作。",
   registration_closed: "目前无法创建新账户。",
   service_not_active: "该服务不是有效状态。",
@@ -72,5 +73,6 @@ export const rule: Messages["rule"] = {
   totp_already_on: "两步验证已开启。",
   totp_wrong: "验证码错误或已被使用。",
   upgrade_not_offered: "无法按此方式变更该服务。",
-  upgrade_pending: "该服务已是此配置。",
+  upgrade_paid_ahead: "该服务已付的金额高于此套餐的价格，请在当前周期结束时再变更。",
+  upgrade_changes_nothing: "该服务已是此配置。",
 };
