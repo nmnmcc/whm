@@ -1,0 +1,58 @@
+import { Effect } from "effect";
+import { HttpApiBuilder } from "effect/http-api";
+
+import { CurrentStaff } from "#domain/api/Access";
+import { Api } from "#domain/api/Api";
+import type { CustomerId } from "#domain/Ids";
+
+import * as Accounts from "../Accounts.ts";
+import * as Credentials from "../Credentials.ts";
+import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
+import * as Sessions from "../Sessions.ts";
+import { keep } from "./Entrance.ts";
+
+interface Request {
+  readonly params: { readonly id: CustomerId };
+}
+
+/** Reads the account that a request names. */
+export const read =
+  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  ({ params }: Request) =>
+    inquiry(ofAccount(params.id)(effect));
+
+/** Changes the account that a request names. */
+export const change =
+  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  ({ params }: Request) =>
+    operation(withAccount(params.id)(effect));
+
+const owner = ({ params }: Request) => ({ _tag: "Customer", id: params.id }) as const;
+
+export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =>
+  handlers.handleAll({
+    list: ({ query }) => inquiry(Accounts.list(query)),
+    add: ({ payload }) => operation(Accounts.create(payload)),
+    get: read(Accounts.staffView),
+    edit: (request) => change(Accounts.edit(request.payload))(request),
+    mark: (request) => change(Accounts.mark(request.payload.status))(request),
+    close: change(Accounts.close()),
+    sendReset: (request) => change(Credentials.sendReset(owner(request)))(request),
+    removeTotp: (request) => change(Credentials.removeTotp(owner(request)))(request),
+    act: (request) =>
+      Effect.gen(function* () {
+        const { session } = yield* CurrentStaff;
+        yield* keep("customer", yield* change(Sessions.act(session))(request));
+      }),
+    contacts: read(Accounts.contactList),
+    addContact: (request) => change(Accounts.addContact(request.payload))(request),
+    editContact: (request) => change(Accounts.editContact(request.params.contactId, request.payload))(request),
+    removeContact: (request) => change(Accounts.removeContact(request.params.contactId))(request),
+    removeContactTotp: (request) =>
+      change(Effect.flatMap(Accounts.contactPerson(request.params.contactId), Credentials.removeTotp))(request),
+    groups: () => inquiry(Accounts.groups),
+    addGroup: ({ payload }) => operation(Accounts.addGroup(payload)),
+    editGroup: ({ params, payload }) => operation(Accounts.editGroup(params.id, payload)),
+    removeGroup: ({ params }) => operation(Accounts.removeGroup(params.id)),
+  }),
+);

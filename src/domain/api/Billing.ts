@@ -1,0 +1,49 @@
+/** The invoices of the account, and how the customer pays them. */
+import { Schema } from "effect";
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+
+import { CreditEntryView, CreditFilter, CreditPurchase } from "../Credit.ts";
+import { NotFound, Refused } from "../Errors.ts";
+import { InvoiceId, PayMethodId } from "../Ids.ts";
+import { InvoiceEntry, InvoiceFilter, InvoiceView } from "../Invoices.ts";
+import { GatewayName } from "../Modules.ts";
+import { Page } from "../Page.ts";
+import { Checkout, Outcome, PayMethodView } from "../Payments.ts";
+import { CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
+
+const error = [Refused, NotFound];
+const invoice = { id: InvoiceId };
+const payMethod = { id: PayMethodId };
+
+export class BillingApi extends HttpApiGroup.make("billing")
+  .add(
+    HttpApiEndpoint.get("invoices", "/invoices", { query: InvoiceFilter, success: Page(InvoiceEntry), error }),
+    HttpApiEndpoint.get("invoice", "/invoices/:id", { params: invoice, success: InvoiceView, error }),
+    /** Begins a payment with a processor. */
+    HttpApiEndpoint.post("checkOut", "/invoices/:id/checkouts", {
+      params: invoice,
+      payload: Schema.Struct({ gateway: GatewayName }),
+      success: Checkout,
+      error,
+    }),
+    HttpApiEndpoint.post("pay", "/invoices/:id/payments", {
+      params: invoice,
+      payload: Schema.Struct({ payMethodId: PayMethodId }),
+      success: Outcome,
+      error,
+    }),
+    HttpApiEndpoint.post("payFromCredit", "/invoices/:id/credit", { params: invoice, error }),
+    HttpApiEndpoint.get("credit", "/credit", { query: CreditFilter, success: Page(CreditEntryView), error }),
+    /** Answers with the invoice that is to be paid for it. */
+    HttpApiEndpoint.post("buyCredit", "/credit", { payload: CreditPurchase, success: InvoiceId, error }),
+    HttpApiEndpoint.get("payMethods", "/payment-methods", { success: Schema.Array(PayMethodView), error }),
+    HttpApiEndpoint.post("preferPayMethod", "/payment-methods/:id/default", { params: payMethod, error }),
+    HttpApiEndpoint.delete("removePayMethod", "/payment-methods/:id", { params: payMethod, error }),
+  )
+  .annotate(NeedsOfCustomer, "billing")
+  .middleware(CustomerAccess) {}
+
+/** With what an order can be paid, also for someone who has no account yet. */
+export class GatewaysApi extends HttpApiGroup.make("gateways")
+  .add(HttpApiEndpoint.get("list", "/gateways", { success: Schema.Array(GatewayName), error }))
+  .middleware(VisitorAccess) {}

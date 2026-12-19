@@ -1,0 +1,66 @@
+import { Effect } from "effect";
+import { HttpApiBuilder } from "effect/http-api";
+
+import { CurrentCustomer } from "#domain/api/Access";
+import { Api } from "#domain/api/Api";
+import type { InvoiceId } from "#domain/Ids";
+
+import * as Billing from "../Billing.ts";
+import * as Invoices from "../Invoices.ts";
+import { inquiry, operation } from "../Operation.ts";
+import * as Payments from "../Payments.ts";
+import { changeOwn, readOwn } from "./Account.ts";
+import { change, read } from "./Customers.ts";
+import { explained, summarized } from "./Elsewhere.ts";
+
+/** An invoice that someone wants to pay who is signed in. */
+const own = (id: InvoiceId) => Effect.map(CurrentCustomer, ({ session }) => ({ customerId: session.id, id }));
+
+const outcome = (isBooked: boolean) => ({ isBooked });
+
+export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
+  handlers.handleAll({
+    invoices: ({ query }) => readOwn(Billing.list(query)),
+    invoice: ({ params }) => readOwn(Billing.view(params.id)),
+    checkOut: ({ params, payload }) =>
+      Effect.flatMap(own(params.id), (subject) => summarized(Payments.checkout(subject, payload.gateway))),
+    pay: ({ params, payload }) =>
+      Effect.flatMap(own(params.id), (subject) => summarized(Payments.pay(subject, payload.payMethodId))).pipe(
+        Effect.map(outcome),
+      ),
+    payFromCredit: ({ params }) => changeOwn(Billing.payFromCredit(params.id)),
+    credit: ({ query }) => readOwn(Billing.creditList(query)),
+    buyCredit: ({ payload }) => changeOwn(Billing.buyCredit(payload)),
+    payMethods: () => readOwn(Payments.methods),
+    preferPayMethod: ({ params }) => changeOwn(Payments.prefer(params.id)),
+    removePayMethod: ({ params }) =>
+      Effect.flatMap(CurrentCustomer, ({ session }) => Payments.forget(session.id, params.id)),
+  }),
+);
+
+export const GatewaysLive = HttpApiBuilder.group(Api, "gateways", (handlers) =>
+  handlers.handleAll({ list: () => Payments.available }),
+);
+
+export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handlers) =>
+  handlers.handleAll({
+    invoices: ({ query }) => inquiry(Billing.staffList(query)),
+    addInvoice: (request) => change(Billing.write(request.payload))(request),
+    invoice: ({ params }) => inquiry(Billing.staffView(params.id)),
+    editInvoice: ({ params, payload }) => operation(Billing.withOwnerOf(params.id)(Billing.edit(params.id, payload))),
+    issueInvoice: ({ params, payload }) =>
+      operation(Billing.withOwnerOf(params.id)(Effect.asVoid(Invoices.publish(params.id, payload.announce)))),
+    cancelInvoice: ({ params, payload }) =>
+      operation(Billing.withOwnerOf(params.id)(Billing.cancel(params.id, payload))),
+    resendInvoice: ({ params }) => operation(Billing.withOwnerOf(params.id)(Billing.resend(params.id))),
+    addPayment: ({ params, payload }) =>
+      operation(Billing.withOwnerOf(params.id)(Billing.notePayment(params.id, payload))),
+    charge: ({ params, payload }) => Effect.map(explained(Payments.collect(params.id, payload.payMethodId)), outcome),
+    payFromCredit: ({ params }) => operation(Billing.withOwnerOf(params.id)(Billing.payFromCredit(params.id))),
+    transactions: ({ query }) => inquiry(Billing.transactions(query)),
+    refund: ({ params, payload }) => Effect.map(explained(Payments.refund(params.id, payload)), outcome),
+    credit: (request) => read(Billing.staffCreditList(request.query))(request),
+    adjustCredit: (request) => change(Billing.adjustCredit(request.payload))(request),
+    payMethods: read(Payments.methods),
+  }),
+);

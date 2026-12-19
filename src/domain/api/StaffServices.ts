@@ -1,0 +1,69 @@
+/** The services of customers, for staff: their records, and what is done at their panels. */
+import { Schema } from "effect";
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+
+import { NotFound, Refused } from "../Errors.ts";
+import { ServiceId } from "../Ids.ts";
+import { Page } from "../Page.ts";
+import { NewPassword } from "../Password.ts";
+import {
+  Cancellation,
+  CancelRequestEntry,
+  CancelRequestFilter,
+  PanelAbilities,
+  PanelWork,
+  ServiceEdit,
+  ServicePlaces,
+  StaffServiceEntry,
+  StaffServiceFilter,
+  StaffServiceView,
+  Usage,
+} from "../Services.ts";
+import { StaffUpgradeEntry, StaffUpgradeFilter } from "../Upgrades.ts";
+import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+
+const error = [Refused, NotFound];
+const params = { id: ServiceId };
+const password = Schema.Struct({ password: NewPassword });
+
+export class StaffServicesApi extends HttpApiGroup.make("staffServices")
+  .add(
+    HttpApiEndpoint.get("list", "/services", { query: StaffServiceFilter, success: Page(StaffServiceEntry), error }),
+    HttpApiEndpoint.get("get", "/services/:id", { params, success: StaffServiceView, error }),
+    /** Changes the record, and nothing at the panel. */
+    HttpApiEndpoint.put("edit", "/services/:id", { params, payload: ServiceEdit, error }),
+    HttpApiEndpoint.get("places", "/service-places", { success: ServicePlaces, error }),
+
+    HttpApiEndpoint.post("work", "/services/:id/work", { params, payload: PanelWork, error }),
+    HttpApiEndpoint.get("abilities", "/services/:id/abilities", { params, success: PanelAbilities, error }),
+    HttpApiEndpoint.get("usage", "/services/:id/usage", { params, success: Usage, error }),
+    /** Answers with a link that signs in to the panel, once. */
+    HttpApiEndpoint.post("signIn", "/services/:id/sign-ins", { params, success: Schema.URLFromString, error }),
+    /** Changes the password at the panel. */
+    HttpApiEndpoint.put("setPassword", "/services/:id/password", { params, payload: password, error }),
+    /** Answers with the password. The log keeps who has seen it. */
+    HttpApiEndpoint.post("showPassword", "/services/:id/password", {
+      params,
+      success: Schema.Struct({ password: Schema.Redacted(Schema.String) }),
+      error,
+    }),
+
+    HttpApiEndpoint.get("cancelRequests", "/cancel-requests", {
+      query: CancelRequestFilter,
+      success: Page(CancelRequestEntry),
+      error,
+    }),
+    HttpApiEndpoint.post("cancel", "/services/:id/cancellation", { params, payload: Cancellation, error }),
+    /** Lets the service go on. */
+    HttpApiEndpoint.delete("dismissCancellation", "/services/:id/cancellation", { params, error }),
+
+    HttpApiEndpoint.get("upgrades", "/upgrades", {
+      query: StaffUpgradeFilter,
+      success: Page(StaffUpgradeEntry),
+      error,
+    }),
+  )
+  .annotate(NeedsOfStaff, "services")
+  .middleware(StaffAccess)
+  .middleware(StaffIdentity)
+  .prefix("/staff") {}

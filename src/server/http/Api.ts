@@ -1,0 +1,75 @@
+/** The API with everything that answers it. */
+import { Layer } from "effect";
+import { HttpApiBuilder, HttpApiMiddleware } from "effect/http-api";
+
+import { Api } from "#domain/api/Api";
+
+import * as Access from "./Access.ts";
+import { AccountLive, CustomerSignInLive } from "./Account.ts";
+import { AffiliateLinksLive, AffiliateLive, StaffAffiliatesLive } from "./Affiliates.ts";
+import { BillingLive, GatewaysLive, StaffBillingLive } from "./Billing.ts";
+import { CatalogLive } from "./Catalog.ts";
+import { ContentLive, StaffContentLive } from "./Content.ts";
+import { CustomersLive } from "./Customers.ts";
+import { DocumentsLive, StaffDocumentsLive } from "./Documents.ts";
+import { DomainsLive, StaffDomainsLive } from "./Domains.ts";
+import { EntranceLive } from "./Entrance.ts";
+import * as Files from "./Files.ts";
+import { LogsLive, OverviewLive } from "./Logs.ts";
+import { MailingsLive, MailLogLive, MailTemplatesLive, NewsLive, OwnMailsLive } from "./Mails.ts";
+import { OrdersLive, StaffOrdersLive } from "./Orders.ts";
+import { PlacesLive } from "./Places.ts";
+import { QuotesLive, StaffQuotesLive } from "./Quotes.ts";
+import { ReportsLive } from "./Reports.ts";
+import { ServicesLive, StaffServicesLive } from "./Services.ts";
+import { SetupLive } from "./Setup.ts";
+import { AdminsLive, StaffSelfLive, StaffSignInLive } from "./Staff.ts";
+import { StoreLive } from "./Store.ts";
+import { DeskLive, GuestTicketsLive, StaffTicketsLive, TicketsLive } from "./Support.ts";
+
+export const layer = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }).pipe(
+  Layer.provide([
+    EntranceLive,
+    PlacesLive,
+    DocumentsLive,
+    StaffDocumentsLive,
+    QuotesLive,
+    StaffQuotesLive,
+    ReportsLive,
+    AccountLive,
+    CustomerSignInLive,
+    StaffSelfLive,
+    StaffSignInLive,
+    AdminsLive,
+    CustomersLive,
+    MailTemplatesLive,
+    MailingsLive,
+    MailLogLive,
+    OwnMailsLive,
+    NewsLive,
+    TicketsLive,
+    GuestTicketsLive,
+    StaffTicketsLive,
+    DeskLive,
+    ContentLive,
+    StaffContentLive,
+    BillingLive,
+    GatewaysLive,
+    StaffBillingLive,
+    AffiliateLive,
+    AffiliateLinksLive,
+    StaffAffiliatesLive,
+    LogsLive,
+    OverviewLive,
+    StoreLive,
+    OrdersLive,
+    StaffOrdersLive,
+    ServicesLive,
+    StaffServicesLive,
+    DomainsLive,
+    StaffDomainsLive,
+    CatalogLive,
+    SetupLive,
+  ]),
+  Layer.provide([Access.layer, Files.layer, HttpApiMiddleware.layerProblemDetails({ includeDetails: true })]),
+);

@@ -1,0 +1,33 @@
+/** What panels, registrars and payment processors did not do, as whoever calls the API learns of it. */
+import { Effect, Schema } from "effect";
+
+import { Refused } from "#domain/Errors";
+import type { CustomerId } from "#domain/Ids";
+
+import * as Limits from "../Limits.ts";
+import { ModuleError } from "../modules/ModuleError.ts";
+import { own } from "./Account.ts";
+
+const rules = {
+  Unsupported: "module_unavailable",
+  Refused: "module_refused",
+  Unreachable: "module_unreachable",
+} as const;
+
+const isFromElsewhere = Schema.is(ModuleError);
+
+/** Tells staff what the other system said, so that they can do something about it. */
+export const explained = <A, E, R>(effect: Effect.Effect<A, E | ModuleError, R>) =>
+  Effect.catchIf(effect, isFromElsewhere, ({ detail, reason }) =>
+    Effect.fail(new Refused({ rule: rules[reason], detail })),
+  );
+
+/** Tells customers only whether it is worth trying again. What the other system said is for the staff. */
+export const summarized = <A, E, R>(effect: Effect.Effect<A, E | ModuleError, R>) =>
+  Effect.catchIf(effect, isFromElsewhere, ({ reason }) => Effect.fail(new Refused({ rule: rules[reason] })));
+
+const wishes = { limit: 60, window: "10 minutes" } as const;
+
+/** Has a panel or a registrar do something for the customer who is signed in, as often as people would want that. */
+export const wished = <A, E, R>(run: (id: CustomerId) => Effect.Effect<A, E | ModuleError, R>) =>
+  own((id) => Effect.andThen(Limits.allow(["elsewhere", id], wishes), summarized(run(id))));

@@ -1,0 +1,73 @@
+import { Effect, Predicate } from "effect";
+import { HttpApiBuilder } from "effect/http-api";
+
+import { CurrentVisitor } from "#domain/api/Access";
+import { Api } from "#domain/api/Api";
+
+import { inquiry, operation, withAccount } from "../Operation.ts";
+import * as Support from "../Support.ts";
+import { changeOwn, readOwn } from "./Account.ts";
+import { download, keeping, uploadsOf } from "./Files.ts";
+
+export const TicketsLive = HttpApiBuilder.group(Api, "tickets", (handlers) =>
+  handlers.handleAll({
+    list: ({ query }) => readOwn(Support.list(query.before)),
+    open: ({ payload }) => keeping(payload, (input, files) => changeOwn(Support.open(input, files))),
+    get: ({ params }) => readOwn(Support.asCustomer(Support.view(params.number))),
+    reply: ({ params, payload }) =>
+      keeping(payload, (input, files) => changeOwn(Support.asCustomer(Support.reply(params.number, input, files)))),
+    rate: ({ params, payload }) =>
+      changeOwn(Support.asCustomer(Support.rate(params.number, params.replyId, payload.rating))),
+    close: ({ params }) => changeOwn(Support.asCustomer(Support.close(params.number))),
+    download: ({ params }) =>
+      Effect.map(readOwn(Support.asCustomer(Support.attachment(params.number, params.id))), download),
+  }),
+);
+
+export const GuestTicketsLive = HttpApiBuilder.group(Api, "guestTickets", (handlers) =>
+  handlers.handleAll({
+    departments: () =>
+      Effect.flatMap(CurrentVisitor, ({ customer }) =>
+        inquiry(Support.departmentChoices(Predicate.isNull(customer) ? "guest" : "customer")),
+      ),
+    open: ({ payload }) => Effect.flatMap(uploadsOf(payload), (uploads) => Support.openAsGuest(payload.input, uploads)),
+    get: ({ params, query }) => inquiry(Support.asGuest(query.key)(Support.view(params.number))),
+    reply: ({ params, payload, query }) =>
+      keeping(payload, (input, files) =>
+        operation(Support.asGuest(query.key)(Support.reply(params.number, input, files))),
+      ),
+    rate: ({ params, payload, query }) =>
+      operation(Support.asGuest(query.key)(Support.rate(params.number, params.replyId, payload.rating))),
+    close: ({ params, query }) => operation(Support.asGuest(query.key)(Support.close(params.number))),
+    download: ({ params, query }) =>
+      Effect.map(inquiry(Support.asGuest(query.key)(Support.attachment(params.number, params.id))), download),
+  }),
+);
+
+export const StaffTicketsLive = HttpApiBuilder.group(Api, "staffTickets", (handlers) =>
+  handlers.handleAll({
+    list: ({ query }) => inquiry(Support.staffList(query)),
+    counts: () => inquiry(Support.counts),
+    openFor: ({ params, payload }) =>
+      keeping(payload, (input, files) => operation(withAccount(params.id)(Support.openFor(input, files)))),
+    openForGuest: ({ payload }) => keeping(payload, (input, files) => operation(Support.openForGuest(input, files))),
+    get: ({ params }) => inquiry(Support.staffView(params.id)),
+    edit: ({ params, payload }) => operation(Support.edit(params.id, payload)),
+    answer: ({ params, payload }) =>
+      keeping(payload, (input, files) => operation(Support.answer(params.id, input, files))),
+    download: ({ params }) => Effect.map(inquiry(Support.staffAttachment(params.id)), download),
+  }),
+);
+
+export const DeskLive = HttpApiBuilder.group(Api, "desk", (handlers) =>
+  handlers.handleAll({
+    departments: () => inquiry(Support.departmentList),
+    addDepartment: ({ payload }) => operation(Support.addDepartment(payload)),
+    editDepartment: ({ params, payload }) => operation(Support.editDepartment(params.id, payload)),
+    removeDepartment: ({ params }) => operation(Support.removeDepartment(params.id)),
+    cannedReplies: () => inquiry(Support.cannedReplyList),
+    addCannedReply: ({ payload }) => operation(Support.addCannedReply(payload)),
+    editCannedReply: ({ params, payload }) => operation(Support.editCannedReply(params.id, payload)),
+    removeCannedReply: ({ params }) => operation(Support.removeCannedReply(params.id)),
+  }),
+);

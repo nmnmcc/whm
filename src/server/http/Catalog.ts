@@ -1,0 +1,54 @@
+import { HttpApiBuilder } from "effect/http-api";
+
+import { Api } from "#domain/api/Api";
+
+import * as Addons from "../Addons.ts";
+import * as Extensions from "../Extensions.ts";
+import { inquiry, operation } from "../Operation.ts";
+import * as Options from "../Options.ts";
+import * as ProductGroups from "../ProductGroups.ts";
+import * as Products from "../Products.ts";
+import * as Promotions from "../Promotions.ts";
+
+export const CatalogLive = HttpApiBuilder.group(Api, "catalog", (handlers) =>
+  handlers.handleAll({
+    groups: () => inquiry(ProductGroups.list),
+    addGroup: ({ payload }) => operation(ProductGroups.add(payload)),
+    arrangeGroups: ({ payload }) => operation(ProductGroups.arrange(payload)),
+    editGroup: ({ params, payload }) => operation(ProductGroups.edit(params.id, payload)),
+    removeGroup: ({ params }) => operation(ProductGroups.remove(params.id)),
+
+    products: () => inquiry(Products.list),
+    addProduct: ({ payload }) => operation(Products.add(payload)),
+    arrangeProducts: ({ payload }) => operation(Products.arrange(payload)),
+    product: ({ params }) => inquiry(Products.view(params.id)),
+    editProduct: ({ params, payload }) => operation(Products.edit(params.id, payload)),
+    duplicateProduct: ({ params }) => operation(Products.duplicate(params.id)),
+    removeProduct: ({ params }) => operation(Products.remove(params.id)),
+
+    addons: () => inquiry(Addons.list),
+    addAddon: ({ payload }) => operation(Addons.add(payload)),
+    addon: ({ params }) => inquiry(Addons.view(params.id)),
+    editAddon: ({ params, payload }) => operation(Addons.edit(params.id, payload)),
+    removeAddon: ({ params }) => operation(Addons.remove(params.id)),
+
+    optionGroups: () => inquiry(Options.list),
+    addOptionGroup: ({ payload }) => operation(Options.add(payload)),
+    optionGroup: ({ params }) => inquiry(Options.view(params.id)),
+    editOptionGroup: ({ params, payload }) => operation(Options.edit(params.id, payload)),
+    removeOptionGroup: ({ params }) => operation(Options.remove(params.id)),
+
+    promotions: ({ query }) => inquiry(Promotions.list(query)),
+    addPromotion: ({ payload }) => operation(Promotions.add(payload)),
+    promotion: ({ params }) => inquiry(Promotions.view(params.id)),
+    editPromotion: ({ params, payload }) => operation(Promotions.edit(params.id, payload)),
+    removePromotion: ({ params }) => operation(Promotions.remove(params.id)),
+
+    extensions: () => inquiry(Extensions.list),
+    addExtension: ({ payload }) => operation(Extensions.add(payload)),
+    arrangeExtensions: ({ payload }) => operation(Extensions.arrange(payload)),
+    extension: ({ params }) => inquiry(Extensions.view(params.extension)),
+    editExtension: ({ params, payload }) => operation(Extensions.edit(params.extension, payload)),
+    removeExtension: ({ params }) => operation(Extensions.remove(params.extension)),
+  }),
+);

@@ -1,0 +1,100 @@
+/** The templates of the mails, what staff write to customers, and the log of everything that was sent. */
+import { Schema } from "effect";
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+
+import { NotFound, Refused } from "../Errors.ts";
+import { CustomerId, EmailLogId, WelcomeTemplateId } from "../Ids.ts";
+import { Language } from "../Language.ts";
+import { StaffMailEntry, StaffMailView } from "../Mail.ts";
+import { Mailed, Mailing } from "../Mailings.ts";
+import { Draft } from "../Message.ts";
+import { Page } from "../Page.ts";
+import {
+  Attempt,
+  Rendition,
+  TemplateEntry,
+  TemplateName,
+  TemplateState,
+  TemplateView,
+  WelcomeTemplateInput,
+  WelcomeTemplateView,
+} from "../Templates.ts";
+import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+
+const error = [Refused, NotFound];
+const template = { message: TemplateName };
+const welcome = { id: WelcomeTemplateId };
+const query = { before: Schema.optionalKey(EmailLogId) };
+
+export class MailTemplatesApi extends HttpApiGroup.make("mailTemplates")
+  .add(
+    HttpApiEndpoint.get("list", "/mail-templates", { success: Schema.Array(TemplateEntry), error }),
+    HttpApiEndpoint.get("get", "/mail-templates/:message", { params: template, success: TemplateView, error }),
+    HttpApiEndpoint.put("mark", "/mail-templates/:message", { params: template, payload: TemplateState, error }),
+    HttpApiEndpoint.put("save", "/mail-templates/:message/drafts/:language", {
+      params: { ...template, language: Language },
+      payload: Draft,
+      error,
+    }),
+    HttpApiEndpoint.delete("reset", "/mail-templates/:message/drafts/:language", {
+      params: { ...template, language: Language },
+      error,
+    }),
+    HttpApiEndpoint.post("preview", "/mail-templates/:message/preview", {
+      params: template,
+      payload: Attempt,
+      success: Rendition,
+      error,
+    }),
+    HttpApiEndpoint.post("sendTest", "/mail-templates/:message/test", { params: template, payload: Attempt, error }),
+    HttpApiEndpoint.get("welcomes", "/welcome-templates", { success: Schema.Array(WelcomeTemplateView), error }),
+    HttpApiEndpoint.post("addWelcome", "/welcome-templates", {
+      payload: WelcomeTemplateInput,
+      success: WelcomeTemplateId,
+      error,
+    }),
+    HttpApiEndpoint.put("editWelcome", "/welcome-templates/:id", {
+      params: welcome,
+      payload: WelcomeTemplateInput,
+      error,
+    }),
+    HttpApiEndpoint.delete("removeWelcome", "/welcome-templates/:id", { params: welcome, error }),
+  )
+  .annotate(NeedsOfStaff, "settings")
+  .middleware(StaffAccess)
+  .middleware(StaffIdentity)
+  .prefix("/staff") {}
+
+export class MailingsApi extends HttpApiGroup.make("mailings")
+  .add(
+    HttpApiEndpoint.post("send", "/mailings", { payload: Mailing, success: Mailed, error }),
+    HttpApiEndpoint.post("preview", "/mailings/preview", { payload: Attempt, success: Rendition, error }),
+    HttpApiEndpoint.post("sendTest", "/mailings/test", { payload: Attempt, error }),
+  )
+  .annotate(NeedsOfStaff, "customers")
+  .middleware(StaffAccess)
+  .middleware(StaffIdentity)
+  .prefix("/staff") {}
+
+const customer = { customerId: CustomerId };
+
+export class MailLogApi extends HttpApiGroup.make("mailLog")
+  .add(
+    HttpApiEndpoint.get("list", "/mails", { query, success: Page(StaffMailEntry), error }),
+    HttpApiEndpoint.get("get", "/mails/:id", { params: { id: EmailLogId }, success: StaffMailView, error }),
+    HttpApiEndpoint.get("ofCustomer", "/customers/:customerId/mails", {
+      params: customer,
+      query,
+      success: Page(StaffMailEntry),
+      error,
+    }).annotate(NeedsOfStaff, "customers"),
+    HttpApiEndpoint.get("getOfCustomer", "/customers/:customerId/mails/:id", {
+      params: { ...customer, id: EmailLogId },
+      success: StaffMailView,
+      error,
+    }).annotate(NeedsOfStaff, "customers"),
+  )
+  .annotate(NeedsOfStaff, "logs")
+  .middleware(StaffAccess)
+  .middleware(StaffIdentity)
+  .prefix("/staff") {}

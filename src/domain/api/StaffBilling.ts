@@ -1,0 +1,91 @@
+/** Invoices, payments and credit, for staff. */
+import { Schema } from "effect";
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+
+import { CreditChange, CreditFilter, StaffCreditEntryView } from "../Credit.ts";
+import { NotFound, Refused } from "../Errors.ts";
+import { CustomerId, InvoiceId, PayMethodId, TransactionId } from "../Ids.ts";
+import {
+  InvoiceEdit,
+  InvoiceInput,
+  StaffInvoiceEntry,
+  StaffInvoiceFilter,
+  StaffInvoiceView,
+  Withdrawal,
+} from "../Invoices.ts";
+import { Page } from "../Page.ts";
+import { Outcome, PayMethodView, ReceivedPayment, Refund, TransactionEntry, TransactionFilter } from "../Payments.ts";
+import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+
+const error = [Refused, NotFound];
+const invoice = { id: InvoiceId };
+const customer = { id: CustomerId };
+
+export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
+  .add(
+    HttpApiEndpoint.get("invoices", "/invoices", {
+      query: StaffInvoiceFilter,
+      success: Page(StaffInvoiceEntry),
+      error,
+    }),
+    /** Writes a draft. */
+    HttpApiEndpoint.post("addInvoice", "/customers/:id/invoices", {
+      params: customer,
+      payload: InvoiceInput,
+      success: InvoiceId,
+      error,
+    }),
+    HttpApiEndpoint.get("invoice", "/invoices/:id", { params: invoice, success: StaffInvoiceView, error }),
+    HttpApiEndpoint.put("editInvoice", "/invoices/:id", { params: invoice, payload: InvoiceEdit, error }),
+    HttpApiEndpoint.post("issueInvoice", "/invoices/:id/issue", {
+      params: invoice,
+      /** Whether the customer gets it by mail. */
+      payload: Schema.Struct({ announce: Schema.Boolean }),
+      error,
+    }),
+    HttpApiEndpoint.post("cancelInvoice", "/invoices/:id/cancellation", {
+      params: invoice,
+      payload: Withdrawal,
+      error,
+    }),
+    HttpApiEndpoint.post("resendInvoice", "/invoices/:id/mails", { params: invoice, error }),
+    HttpApiEndpoint.post("addPayment", "/invoices/:id/payments", {
+      params: invoice,
+      payload: ReceivedPayment,
+      error,
+    }),
+    HttpApiEndpoint.post("charge", "/invoices/:id/charges", {
+      params: invoice,
+      payload: Schema.Struct({ payMethodId: PayMethodId }),
+      success: Outcome,
+      error,
+    }),
+    HttpApiEndpoint.post("payFromCredit", "/invoices/:id/credit", { params: invoice, error }),
+    HttpApiEndpoint.get("transactions", "/transactions", {
+      query: TransactionFilter,
+      success: Page(TransactionEntry),
+      error,
+    }),
+    HttpApiEndpoint.post("refund", "/transactions/:id/refunds", {
+      params: { id: TransactionId },
+      payload: Refund,
+      success: Outcome,
+      error,
+    }).annotate(NeedsOfStaff, "billing.refunds"),
+    HttpApiEndpoint.get("credit", "/customers/:id/credit", {
+      params: customer,
+      query: CreditFilter,
+      success: Page(StaffCreditEntryView),
+      error,
+    }),
+    HttpApiEndpoint.post("adjustCredit", "/customers/:id/credit", { params: customer, payload: CreditChange, error }),
+    HttpApiEndpoint.get("payMethods", "/customers/:id/payment-methods", {
+      params: customer,
+      success: Schema.Array(PayMethodView),
+      error,
+    }),
+  )
+  .annotate(NeedsOfStaff, "billing")
+  .middleware(StaffAccess)
+  .middleware(StaffIdentity)
+  .prefix("/staff") {}

@@ -1,0 +1,105 @@
+/**
+ * The scripts and styles of the pages. A build has them all in `dist/client`,
+ * under names that change with their content, and a manifest that tells which
+ * source became which file. While whm is developed they come from Vite, whose
+ * address is in `WHM_VITE_URL`.
+ */
+import { Array, Config, Context, Effect, FileSystem, HashSet, Layer, Option, Path, pipe, Record, Schema } from "effect";
+import { HttpStaticServer } from "effect/http";
+
+const Chunk = Schema.Struct({
+  file: Schema.String,
+  css: Schema.optionalKey(Schema.Array(Schema.String)),
+  imports: Schema.optionalKey(Schema.Array(Schema.String)),
+});
+const Manifest = Schema.fromJsonString(Schema.Record(Schema.String, Chunk));
+type Manifest = typeof Manifest.Type;
+
+const tag = {
+  module: (url: string) => `<script type="module" src="${url}"></script>`,
+  preload: (url: string) => `<link rel="modulepreload" href="${url}">`,
+  style: (url: string) => `<link rel="stylesheet" href="${url}">`,
+};
+
+const fromVite = (vite: URL) => {
+  const at = (path: string) => new URL(path, vite).href;
+  return (entry: string): string =>
+    Array.join(
+      [tag.style(at("src/style/index.css")), tag.module(at("@vite/client")), tag.module(at(`src/${entry}`))],
+      "",
+    );
+};
+
+/** The names of chunks together with those of all that they import. */
+const closure = (manifest: Manifest, names: ReadonlyArray<string>): HashSet.HashSet<string> => {
+  const visit = (found: HashSet.HashSet<string>, name: string): HashSet.HashSet<string> =>
+    HashSet.has(found, name) ? found : Array.reduce(manifest[name]?.imports ?? [], HashSet.add(found, name), visit);
+  return Array.reduce(names, HashSet.empty<string>(), visit);
+};
+
+const fromBuild = (manifest: Manifest) => {
+  const sources = Record.keys(manifest);
+  return (entry: string, isWanted: (source: string) => boolean): string => {
+    const first = `src/${entry}`;
+    const chunks = pipe(
+      closure(manifest, [first, ...Array.filter(sources, isWanted)]),
+      HashSet.remove(first),
+      Array.fromIterable,
+      Array.flatMap((name) => Array.fromOption(Record.get(manifest, name))),
+    );
+    const main = Array.fromOption(Record.get(manifest, first));
+    const styles = Array.dedupe(Array.flatMap([...main, ...chunks], ({ css = [] }) => css));
+    return Array.join(
+      [
+        ...Array.map(styles, (file) => tag.style(`/${file}`)),
+        ...Array.map(main, ({ file }) => tag.module(`/${file}`)),
+        ...Array.map(chunks, ({ file }) => tag.preload(`/${file}`)),
+      ],
+      "",
+    );
+  };
+};
+
+const directory = Effect.flatMap(Path.Path, (path) =>
+  Effect.orDie(path.fromFileUrl(new URL("../../../dist/client/", import.meta.url))),
+);
+
+export class Assets extends Context.Service<
+  Assets,
+  {
+    /**
+     * The tags that load the script of a side of whm and its styles. The
+     * modules that the page needs besides can be loaded along with it.
+     */
+    readonly tags: (entry: string, isWanted: (source: string) => boolean) => string;
+    /** Where they come from, if it is not the site itself. */
+    readonly vite: URL | null;
+  }
+>()("whm/server/http/Assets") {
+  static readonly layer = Layer.effect(
+    this,
+    Effect.gen(function* () {
+      const vite = yield* Config.option(Config.URL("WHM_VITE_URL"));
+      if (Option.isSome(vite)) return Assets.of({ vite: vite.value, tags: fromVite(vite.value) });
+      const files = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const text = yield* files.readFileString(path.join(yield* directory, ".vite", "manifest.json"));
+      return Assets.of({ vite: null, tags: fromBuild(yield* Schema.decodeEffect(Manifest)(text)) });
+    }),
+  );
+}
+
+/** Answers with the files of the build. A name never stands for another content, so browsers need not ask twice. */
+export const files = Layer.unwrap(
+  Effect.gen(function* () {
+    const { vite } = yield* Assets;
+    if (vite !== null) return Layer.empty;
+    const path = yield* Path.Path;
+    return HttpStaticServer.layer({
+      root: path.join(yield* directory, "assets"),
+      prefix: "/assets",
+      index: undefined,
+      cacheControl: "public, max-age=31536000, immutable",
+    });
+  }),
+);
