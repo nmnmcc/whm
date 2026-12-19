@@ -111,7 +111,7 @@ export const make = (reader: Reader) => {
     instantWithZone: (instant: DateTime.Utc): string => instantsWithZone.format(DateTime.toEpochMillis(instant)),
     /** A moment as the field of a browser for a day and a time has it, on the clocks of the reader. */
     localTime: (instant: DateTime.Utc): string =>
-      String.slice(0, 16)(DateTime.formatIso(DateTime.setZone(instant, reader.timeZone))),
+      String.slice(0, 16)(DateTime.formatIsoOffset(DateTime.setZone(instant, reader.timeZone))),
     parseLocalTime: (text: string): Option.Option<DateTime.Utc> =>
       Option.map(DateTime.makeZoned(text, { timeZone: reader.timeZone, adjustForTimeZone: true }), DateTime.toUtc),
     list: (items: Iterable<string>): string => lists.format(items),

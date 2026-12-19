@@ -120,7 +120,7 @@ const Frame = Html.component({
 export const App = Component.provide(Frame, [
   {
     provider: Words,
-    props: ({ shared, visit: { reading, site } }) => ({ messages: shared, reading, site }),
+    props: ({ shared, visit: { openedAt, reading, site } }) => ({ messages: shared, openedAt, reading, site }),
   },
   { provider: Texts, props: ({ texts }) => ({ texts }) },
   { provider: Visit, props: ({ visit }) => visit },

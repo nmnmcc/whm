@@ -32,14 +32,17 @@ export const SiteView = Schema.Struct({
 });
 export type SiteView = typeof SiteView.Type;
 
-/** Someone looks at a page for customers, whether they are signed in or not. */
-export const CustomerVisit = Schema.Struct({
+const visit = {
   site: SiteView,
   reading: Reading,
-  session: Schema.NullOr(CustomerSession),
-});
+  /** When the page was opened. It is the same at the server and in the browser, which show the same for that. */
+  openedAt: Schema.DateTimeUtc,
+};
+
+/** Someone looks at a page for customers, whether they are signed in or not. */
+export const CustomerVisit = Schema.Struct({ ...visit, session: Schema.NullOr(CustomerSession) });
 export type CustomerVisit = typeof CustomerVisit.Type;
 
 /** Someone looks at a page for staff. */
-export const StaffVisit = Schema.Struct({ site: SiteView, reading: Reading, session: Schema.NullOr(StaffSession) });
+export const StaffVisit = Schema.Struct({ ...visit, session: Schema.NullOr(StaffSession) });
 export type StaffVisit = typeof StaffVisit.Type;

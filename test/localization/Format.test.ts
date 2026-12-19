@@ -62,6 +62,14 @@ describe("Format", () => {
     assert.match(formatFor("en").instantWithZone(noon), /GMT\+9|UTC\+9|JST/u);
   });
 
+  it("has moments in fields on the clocks of the reader, and reads them back", () => {
+    const { localTime, parseLocalTime } = formatFor("en");
+    const moment = DateTime.makeUnsafe("2026-01-11T22:30:00Z");
+    assert.strictEqual(localTime(moment), "2026-01-12T07:30");
+    assert.deepStrictEqual(parseLocalTime("2026-01-12T07:30"), Option.some(moment));
+    assert.deepStrictEqual(parseLocalTime(""), Option.none());
+  });
+
   it("shows domains in the script they were registered in", () => {
     assert.strictEqual(formatFor("de").host(HostName.make("xn--bcher-kva.example")), "bücher.example");
   });

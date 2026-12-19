@@ -2,7 +2,7 @@
  * The pages. Each is rendered here with what it shows, so that it can be read
  * before any script has run, and the browser goes on from there.
  */
-import { Array, Effect, Layer, Option, Record, Schema, String } from "effect";
+import { Array, DateTime, Effect, Layer, Option, Record, Schema, String } from "effect";
 import { HttpClient, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 import { type Route, Router } from "effect/ui";
@@ -49,6 +49,7 @@ const siteOf = (settings: Settings) =>
 interface Visit<Session> {
   readonly site: SiteView;
   readonly reading: Reading;
+  readonly openedAt: DateTime.Utc;
   readonly session: Session | null;
 }
 
@@ -159,7 +160,7 @@ const answer = <Session extends Preferences, Clients, R>(side: Side<Session, Cli
         Router.static({ routes: side.routes, url: request.url }),
       ),
     );
-    const visit = { site: yield* siteOf(settings), reading, session };
+    const visit = { site: yield* siteOf(settings), reading, openedAt: yield* DateTime.now, session };
     const shown = yield* Effect.provideContext(side.render(visit), services);
     const { failures, model } = shown.rendered;
     yield* Effect.forEach(failures, ({ cause, path }) => Effect.logError(`A part of a page failed: ${path}`, cause), {

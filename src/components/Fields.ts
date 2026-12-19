@@ -245,11 +245,17 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
           ...notes(each.path, { label: "" }),
         );
     };
+    /** Those that have a text already, as it is not to be seen before one opens them. */
+    const others = pipe(
+      Struct.keys(cell.value),
+      Array.filter((language) => language !== words.house),
+      Array.map((language) => endonyms[language]),
+    );
     return h.fieldset.class("field").children(
       h.legend(options.label, !isRequired && h.span.class("field-optional").children(common.optional)),
       inLanguage(words.house),
       h.details(
-        h.summary(common.otherLanguages),
+        h.summary(common.otherLanguages, Array.isReadonlyArrayNonEmpty(others) && ` · ${format.list(others)}`),
         h.div.class("stack").children(
           Array.map(
             Array.filter(Language.literals, (language) => language !== words.house),
@@ -414,6 +420,19 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     /** Sends the form, and says what came of it. */
     submit: (label: string, success?: string) =>
       h.div.class("stack").children(Outcome(h, words, form.submission, success), Submit(h, label, form.submission)),
+    /** The end of a form that stands beside what it changes: one way on, and one back. */
+    finish: (label: string, back: string) =>
+      h.div
+        .class("stack")
+        .children(
+          Outcome(h, words, form.submission),
+          h.div
+            .class("row")
+            .children(
+              Submit(h, label, form.submission),
+              h.a.class("button").attr("href", back).children(common.cancel),
+            ),
+        ),
     code,
     cell: <K extends keyof Whole & string>(key: K) => Form.at(form.whole, key),
     text,

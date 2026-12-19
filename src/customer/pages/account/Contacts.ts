@@ -1,9 +1,10 @@
 /** The people who may use the account besides its owner. */
-import { Array, Option, Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Editing, Heading } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
@@ -97,68 +98,51 @@ export const Contacts = Html.component({
             label: own.copies,
             options: Array.map(ContactMailKind.literals, (value) => ({ value, label: vocabulary.mailKind[value] })),
           }),
-          h.div
-            .class("row")
-            .children(
-              fields.submit(common.save),
-              h.a.class("button").attr("href", CustomerRoute.Contacts.href()).children(common.cancel),
-            ),
+          fields.finish(common.save, CustomerRoute.Contacts.href()),
         );
-
-      const adding = h.section.class("card stack").children(
-        h.h2(own.add),
-        AddForm(h, {
-          props: {
-            subject: null,
-            initial: {
-              name: "",
-              email: "",
-              phone: null,
-              language: words.language,
-              canSignIn: false,
-              permissions: [],
-              copies: [],
-            },
-          },
-          onEmit: { Sent: () => Message.Saved() },
-          view: (form) => inputs(Fields.of(h, words, form)),
-        }),
-      );
 
       return Page(h, {
         props: { title: texts.titles.Contacts },
         view: (page) =>
           h.section.class("stack").children(
-            h.div.class("row-apart").children(
-              page.title(h.h1),
-              edit !== "new" &&
-                h.a
-                  .class("button button-primary")
-                  .attr("href", CustomerRoute.Contacts.href({ search: { edit: "new" } }))
-                  .children(own.add),
-            ),
+            Heading(h, page.title(h.h1), {
+              label: own.add,
+              href: CustomerRoute.Contacts.href({ search: { edit: "new" } }),
+            }),
             h.p(own.intro),
-            edit === "new" && adding,
             Loaded(h, words, h.queries.contacts, (contacts) =>
               h.div.class("stack").children(
-                Option.match(
-                  Array.findFirst(contacts, ({ id }) => id === edit),
-                  {
-                    onNone: () => null,
-                    onSome: (contact) =>
-                      h.section
-                        .key(contact.id)
-                        .class("card stack")
-                        .children(
-                          h.h2(own.edit),
-                          EditForm(h, {
-                            props: { subject: contact.id, initial: filled(contact) },
-                            onEmit: { Sent: () => Message.Saved() },
-                            view: (form) => inputs(Fields.of(h, words, form)),
-                          }),
-                        ),
+                Editing(h, edit, contacts, {
+                  adding: {
+                    title: own.add,
+                    form: () =>
+                      AddForm(h, {
+                        props: {
+                          subject: null,
+                          initial: {
+                            name: "",
+                            email: "",
+                            phone: null,
+                            language: words.language,
+                            canSignIn: false,
+                            permissions: [],
+                            copies: [],
+                          },
+                        },
+                        onEmit: { Sent: () => Message.Saved() },
+                        view: (form) => inputs(Fields.of(h, words, form)),
+                      }),
                   },
-                ),
+                  changing: {
+                    title: own.edit,
+                    form: (contact) =>
+                      EditForm(h, {
+                        props: { subject: contact.id, initial: filled(contact) },
+                        onEmit: { Sent: () => Message.Saved() },
+                        view: (form) => inputs(Fields.of(h, words, form)),
+                      }),
+                  },
+                }),
                 Table(h, words, {
                   rows: contacts,
                   key: ({ id }) => id,

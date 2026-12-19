@@ -209,7 +209,11 @@
     gap: var(--gap-s) var(--gap-m);
   }
   .row-apart {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     justify-content: space-between;
+    gap: var(--gap-s) var(--gap-m);
   }
   .columns {
     display: grid;
@@ -330,6 +334,7 @@
   }
   .field > label,
   .field > legend {
+    padding: 0;
     font-weight: 550;
   }
   .field-optional {
@@ -493,7 +498,7 @@
     vertical-align: baseline;
     overflow-wrap: anywhere;
   }
-  .list thead th {
+  .list thead :is(th, td) {
     border-block-end: 1px solid var(--line);
     color: var(--faint);
     font-size: 0.8125rem;

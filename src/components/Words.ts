@@ -2,9 +2,10 @@
  * The words for the reader of the page. A component that shows any reads them
  * here, so that none comes from elsewhere than a catalog.
  */
-import { Predicate, Schema } from "effect";
+import { DateTime, Predicate, Schema } from "effect";
 import { Component } from "effect/ui";
 
+import * as CalendarDate from "#domain/CalendarDate";
 import { Reading, SiteView } from "#domain/Site";
 import type { SharedMessages } from "#localization/Messages";
 import * as Reader from "#localization/Words";
@@ -13,12 +14,25 @@ import * as Reader from "#localization/Words";
 export const catalog = <Messages>() => Schema.declare((value): value is Messages => Predicate.isObject(value));
 
 /** What a component reads of `Words`. */
-export type Wording = Reader.Words<SharedMessages>;
+export interface Wording extends Reader.Words<SharedMessages> {
+  readonly openedAt: DateTime.Utc;
+  /** The day of the operator at that moment. */
+  readonly today: CalendarDate.CalendarDate;
+}
 
 export const Words = Component.define({
   name: "Words",
-  props: Schema.Struct({ site: SiteView, reading: Reading, messages: catalog<SharedMessages>() }),
+  props: Schema.Struct({
+    site: SiteView,
+    reading: Reading,
+    openedAt: Schema.DateTimeUtc,
+    messages: catalog<SharedMessages>(),
+  }),
   model: Schema.Null,
   message: Schema.Never,
-  shares: ({ props: { messages, reading, site } }) => Reader.make(reading, site, messages),
+  shares: ({ props: { messages, openedAt, reading, site } }): Wording => ({
+    ...Reader.make(reading, site, messages),
+    openedAt,
+    today: CalendarDate.ofInstant(DateTime.setZone(openedAt, site.timeZone)),
+  }),
 }).make({ init: () => null, update: ($) => $.model });
