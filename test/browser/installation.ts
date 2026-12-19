@@ -1,5 +1,6 @@
 /** The whole of whm as an operator has it: the program, what is built for browsers, and a database with the sample in it. */
 import { NodeServices } from "@effect/platform-node";
+import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
 import { Cause, Config, Context, Effect, Layer, Schedule, String } from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
@@ -10,8 +11,15 @@ import { furnish, password, staffEmail } from "./sample.ts";
 const program = (args: ReadonlyArray<string>, env: Readonly<Record<string, string>>) =>
   ChildProcess.make("node", ["src/main.ts", ...args], { env, extendEnv: true, stdout: "ignore", stderr: "inherit" });
 
-/** One that nothing listens on. */
-const port = 8790;
+/** A port that nothing listens on: the system has just given it to a server that is closed again. */
+const freePort = Effect.scoped(
+  Effect.gen(function* () {
+    const { address } = yield* NodeSocketServer.make({ port: 0, host: "127.0.0.1" });
+    return yield* address._tag === "InetAddressV4"
+      ? Effect.succeed(String.String(address.port))
+      : Effect.fail(new Cause.IllegalArgumentError("The system gave no port"));
+  }),
+);
 
 export class Installation extends Context.Service<Installation, { readonly url: string }>()("whm/test/Installation") {
   static readonly layer = Layer.effect(
@@ -27,11 +35,12 @@ export class Installation extends Context.Service<Installation, { readonly url: 
       const name = yield* TestDatabase.copy;
       const database = new URL(yield* Config.String("WHM_TEST_DATABASE_URL"));
       database.pathname = name;
+      const port = yield* freePort;
       const url = `http://localhost:${port}`;
       const env = {
         WHM_DATABASE_URL: database.href,
         WHM_URL: url,
-        WHM_PORT: String.String(port),
+        WHM_PORT: port,
         WHM_ADMIN_PASSWORD: password,
       };
       yield* finished(ChildProcess.make("pnpm", ["build"], { stdout: "ignore", stderr: "inherit" }));

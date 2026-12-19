@@ -1,5 +1,5 @@
 import { NodeServices } from "@effect/platform-node";
-import { assert, describe, it, layer } from "@effect/vitest";
+import { assert, describe, it, layer, vi } from "@effect/vitest";
 import { Array, Effect, Layer, Number, Schema, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -252,7 +252,15 @@ const withRows = (rows: Sheet["items"]["rows"]): Sheet => ({ ...sample, items: {
 const pagesOf = (pdf: Uint8Array) =>
   Array.fromIterable(String.matchAll(/\/Type \/Page\b/g)(new TextDecoder("latin1").decode(pdf))).length;
 
-const printer = Printer.layer.pipe(Layer.provide(NodeServices.layer));
+/** As `node --watch` has it, which asks threads to tell about their modules. */
+const watched = Layer.effectDiscard(
+  Effect.acquireRelease(
+    Effect.sync(() => vi.stubEnv("WATCH_REPORT_DEPENDENCIES", "1")),
+    () => Effect.sync(() => vi.unstubAllEnvs()),
+  ),
+);
+
+const printer = Printer.layer.pipe(Layer.provide([NodeServices.layer, watched]));
 
 layer(printer, { timeout: "60 seconds" })("The printer", (test) => {
   test.effect("makes the same file of the same sheet", () =>

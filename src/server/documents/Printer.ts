@@ -12,13 +12,18 @@ import { find } from "./Fonts.ts";
 import { Press } from "./Press.ts";
 import type { Sheet } from "./Sheet.ts";
 
-/** Starts the thread. The program runs from its sources and from a build, in which the thread is a file of its own. */
+/**
+ * Starts the thread. The program runs from its sources and from a build, in
+ * which the thread is a file of its own. It gets no environment: that holds
+ * secrets, which are no business of whoever prints, and asks threads to tell
+ * `node --watch` about their modules, in between the answers.
+ */
 const thread = Layer.unwrap(
   Effect.gen(function* () {
     const path = yield* Path.Path;
     const fonts = yield* find;
     const url = new URL(`./worker${path.extname(import.meta.url)}`, import.meta.url);
-    return NodeWorker.layer(() => new Worker(url, { workerData: fonts }));
+    return NodeWorker.layer(() => new Worker(url, { env: {}, workerData: fonts }));
   }),
 );
 

@@ -80,9 +80,12 @@ in
     '';
     after = [ "devenv:processes:postgres" ];
     ports.http.allocate = 8080;
-    ready.http.get = {
-      port = http;
-      path = "/healthz";
+    ready = {
+      http.get = {
+        port = http;
+        path = "/healthz";
+      };
+      timeout = 60;
     };
   };
 
