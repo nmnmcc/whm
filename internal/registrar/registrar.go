@@ -12,6 +12,10 @@ import (
 // ErrNotSupported is returned for operations a registrar lacks.
 var ErrNotSupported = errors.New("registrar: operation not supported")
 
+// ErrSentByEmail is returned by EPPCode when the registrar does not reveal
+// the code but e-mails it to the registrant instead.
+var ErrSentByEmail = errors.New("registrar: the code was e-mailed to the registrant")
+
 // Contact is a registrant/admin/tech contact.
 type Contact struct {
 	FirstName, LastName, Company string
