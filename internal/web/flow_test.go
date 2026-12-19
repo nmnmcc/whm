@@ -152,6 +152,21 @@ func TestSignIn(t *testing.T) {
 	}
 }
 
+// The family name leads in Chinese, Japanese and Korean, wherever a name
+// is shown or searched for.
+func TestNames(t *testing.T) {
+	s := newSite(t)
+	b := s.asStaff()
+	for _, n := range []struct{ first, last, want string }{{"三", "张", "张三"}, {"민준", "김", "김민준"}, {"Grace", "Hopper", "Grace Hopper"}, {"三", "Smith", "三 Smith"}} {
+		cl := need(store.GetClient(s.ctx, s.core.DB, s.client.ID))(s)
+		cl.FirstName, cl.LastName = n.first, n.last
+		s.must(s.core.UpdateClient(s.ctx, s.root, cl.ID, clientInput(cl), &cl))
+		b.get("/admin/clients/1").want(n.want)
+		b.get("/admin/invoices").want(n.want)
+		b.get("/admin/clients?q=" + url.QueryEscape(n.want)).want(n.want)
+	}
+}
+
 // A sign-in lasts while it is used. Reading pages does not write the
 // session, so that one still loading cannot undo a sign-out.
 func TestIdle(t *testing.T) {

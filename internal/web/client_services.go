@@ -398,5 +398,5 @@ func fiveNameservers(d store.Domain) []string {
 }
 
 func renewalPrice(c *reqCtx, d store.Domain) string {
-	return c.money(d.Currency, d.RecurringAmount) + " / " + c.T("%d year(s)", d.Years)
+	return c.money(d.Currency, d.RecurringAmount) + " / " + c.years(d.Years)
 }

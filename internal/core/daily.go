@@ -138,7 +138,7 @@ func (c *Core) invoiceClient(ctx context.Context, clientID int64, until date.Dat
 		for _, d := range domains {
 			end := d.NextInvoice.AddMonths(12*int(d.Years), 0)
 			items = append(items, store.InvoiceItem{Kind: ItemDomainRenew, RelID: &d.ID,
-				Description: fmt.Sprintf("Domain renewal: %s (%d year(s))", d.Name, d.Years), Amount: d.RecurringAmount,
+				Description: fmt.Sprintf("Domain renewal: %s (%s)", d.Name, years(d.Years)), Amount: d.RecurringAmount,
 				Taxable: c.Settings().TaxDomains, PeriodStart: d.NextInvoice, PeriodEnd: end})
 			earliest(d.NextInvoice)
 			d.NextInvoice = end

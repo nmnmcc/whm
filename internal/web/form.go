@@ -589,7 +589,7 @@ func (f *form) TLDPrices(name, label string, v *[]store.TLDPrice) *field {
 	for _, cur := range f.c.currencies() {
 		for y := int16(1); y <= maxDomainYears; y++ {
 			base := fmt.Sprintf("%s_%s_%d_", name, cur.Code, y)
-			row := gridRow{Label: cur.Code + " " + f.c.T("%d year(s)", y),
+			row := gridRow{Label: cur.Code + " " + f.c.years(y),
 				Cells: []gridCell{decimalCell(base+"register", ""), decimalCell(base+"transfer", ""), decimalCell(base+"renew", "")}}
 			for _, p := range *v {
 				if p.Currency != cur.Code || p.Years != y {

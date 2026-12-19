@@ -28,7 +28,7 @@ func (s *Server) clientAdminRoutes() {
 func (c *reqCtx) clientTable(rows []store.ClientRow) table {
 	t := table{Cols: []string{"Client", "Company", "E-mail", "Services", "Since", "Status"}, Empty: "No client matches."}
 	for _, r := range rows {
-		t.add(link(r.Name(), "/admin/clients/%d", r.ID), text(r.Company), text(r.Email), num(r.Services), text(c.time(r.CreatedAt)), badge(r.Status))
+		t.add(link(r.Name, "/admin/clients/%d", r.ID), text(r.Company), text(r.Email), num(r.Services), text(c.time(r.CreatedAt)), badge(r.Status))
 	}
 	return t
 }
@@ -139,7 +139,7 @@ func (s *Server) adminClient(c *reqCtx) error {
 		d.Actions = append(d.Actions, button("Turn off two-factor login", "/admin/clients/%d/two-factor-off", cl.ID))
 	}
 	d.Actions = append(d.Actions, cell{Text: "Messages", Href: urlf("/admin/clients/%d/emails", cl.ID)}, cell{Text: "Activity", Href: urlf("/admin/clients/%d/log", cl.ID)})
-	return c.render(cl.Name(), clientPage(c, d))
+	return c.render(cl.Name, clientPage(c, d))
 }
 
 func (s *Server) adminClientEdit(c *reqCtx) error {
@@ -240,7 +240,7 @@ func (s *Server) adminClientCredit(c *reqCtx) error {
 	if err != nil {
 		return err
 	}
-	return c.render(c.T("Credit of %s", cl.Name()), creditPage(c, cl, f, t))
+	return c.render(c.T("Credit of %s", cl.Name), creditPage(c, cl, f, t))
 }
 
 func (s *Server) adminContact(c *reqCtx) error {

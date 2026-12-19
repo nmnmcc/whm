@@ -214,7 +214,7 @@ func (c *reqCtx) sendPDF(inv store.Invoice) error {
 	doc := pdf.Invoice{Number: inv.Ref(), Status: humanise(inv.Status), IssuedOn: inv.IssuedOn, DueOn: inv.DueOn,
 		Currency: cur.Code, Decimals: int(cur.Decimals), Prefix: cur.Prefix, Suffix: cur.Suffix,
 		Company: pdf.Party{Name: set.CompanyName, Address: lines(set.CompanyAddress), TaxID: set.CompanyTaxID, Email: set.CompanyEmail},
-		Client: pdf.Party{Name: cl.Name(), Company: cl.Company, TaxID: cl.TaxID, Email: cl.Email,
+		Client: pdf.Party{Name: cl.Name, Company: cl.Company, TaxID: cl.TaxID, Email: cl.Email,
 			Address: addressLines(cl)},
 		Subtotal: inv.Subtotal, Tax1: inv.Tax1, Tax2: inv.Tax2, Tax1Name: inv.Tax1Name, Tax2Name: inv.Tax2Name,
 		Tax1Rate: int64(inv.Tax1Rate), Tax2Rate: int64(inv.Tax2Rate), Credit: inv.Credit, Total: inv.Total, Paid: inv.Paid, Notes: inv.Notes}

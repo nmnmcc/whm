@@ -286,10 +286,10 @@ templ domainForm(c *reqCtx, cur string, o domainOffer, transfer bool) {
 			<select name="years">
 				for _, p := range o.Prices {
 					if a := p.Register; a != nil && !transfer {
-						<option value={ itoa(int64(p.Years)) }>{ c.T("%d year(s)", p.Years) } – { c.money(cur, *a) }</option>
+						<option value={ itoa(int64(p.Years)) }>{ c.years(p.Years) } – { c.money(cur, *a) }</option>
 					}
 					if a := p.Transfer; a != nil && transfer {
-						<option value={ itoa(int64(p.Years)) }>{ c.T("%d year(s)", p.Years) } – { c.money(cur, *a) }</option>
+						<option value={ itoa(int64(p.Years)) }>{ c.years(p.Years) } – { c.money(cur, *a) }</option>
 					}
 				}
 			</select>

@@ -267,7 +267,7 @@ func (s *Server) adminTicketNew(c *reqCtx) error {
 		if err != nil {
 			return err
 		}
-		f.Intro = c.T("To %s <%s>.", cl.Name(), cl.Email)
+		f.Intro = c.T("To %s <%s>.", cl.Name, cl.Email)
 	} else {
 		f.Text("name", "Name", &in.Name).Req()
 		f.Email("email", "E-mail address", &in.Email).Req()

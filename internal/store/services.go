@@ -51,7 +51,7 @@ func ListOrders(ctx context.Context, q db.Q, status string, clientID int64, p Pa
 	if err != nil {
 		return nil, 0, err
 	}
-	rows, err := all[OrderRow](ctx, q, `SELECT o.*, c.first_name || ' ' || c.last_name AS client_name, i.status AS invoice_status
+	rows, err := all[OrderRow](ctx, q, `SELECT o.*, c.name AS client_name, i.status AS invoice_status
 		FROM orders o JOIN clients c ON c.id=o.client_id LEFT JOIN invoices i ON i.id=o.invoice_id`+w.sql()+
 		` ORDER BY o.id DESC`+w.page(p), w.args...)
 	return rows, n, err
@@ -145,7 +145,7 @@ func ListServices(ctx context.Context, q db.Q, f ServiceFilter, p Page) ([]Servi
 	if err != nil {
 		return nil, 0, err
 	}
-	rows, err := all[ServiceRow](ctx, q, `SELECT s.*, p.name AS product_name, c.first_name || ' ' || c.last_name AS client_name
+	rows, err := all[ServiceRow](ctx, q, `SELECT s.*, p.name AS product_name, c.name AS client_name
 		FROM services s JOIN products p ON p.id=s.product_id JOIN clients c ON c.id=s.client_id`+w.sql()+
 		` ORDER BY s.id DESC`+w.page(p), w.args...)
 	return rows, n, err
@@ -304,7 +304,7 @@ func ListDomains(ctx context.Context, q db.Q, f DomainFilter, p Page) ([]DomainR
 	if err != nil {
 		return nil, 0, err
 	}
-	rows, err := all[DomainRow](ctx, q, `SELECT d.*, c.first_name || ' ' || c.last_name AS client_name
+	rows, err := all[DomainRow](ctx, q, `SELECT d.*, c.name AS client_name
 		FROM domains d JOIN clients c ON c.id=d.client_id`+w.sql()+` ORDER BY d.id DESC`+w.page(p), w.args...)
 	return rows, n, err
 }
@@ -382,7 +382,7 @@ type CancelRequestRow struct {
 
 // ListCancelRequests returns open requests.
 func ListCancelRequests(ctx context.Context, q db.Q) ([]CancelRequestRow, error) {
-	return all[CancelRequestRow](ctx, q, `SELECT r.*, s.client_id, c.first_name || ' ' || c.last_name AS client_name,
+	return all[CancelRequestRow](ctx, q, `SELECT r.*, s.client_id, c.name AS client_name,
 		p.name AS product_name, s.domain, s.next_due
 		FROM cancel_requests r JOIN services s ON s.id=r.service_id JOIN clients c ON c.id=s.client_id
 		JOIN products p ON p.id=s.product_id WHERE NOT r.done ORDER BY r.id`)

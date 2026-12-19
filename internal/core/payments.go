@@ -60,7 +60,7 @@ func (c *Core) gatewayInvoice(ctx context.Context, inv store.Invoice, gwName str
 	path := fmt.Sprintf("/invoices/%d", inv.ID)
 	return gateway.Invoice{ID: inv.ID, Number: inv.Ref(), Currency: inv.Currency, Decimals: int(cur.Decimals),
 		Balance: inv.Balance(), Description: c.Settings().CompanyName + " invoice " + inv.Ref(),
-		ClientID: cl.ID, ClientEmail: cl.Email, ClientName: cl.Name(),
+		ClientID: cl.ID, ClientEmail: cl.Email, ClientName: cl.Name,
 		ReturnURL: c.URL(path + "/return/" + gwName), CancelURL: c.URL(path),
 		NotifyURL: c.URL("/gateway/" + gwName + "/webhook")}, nil
 }

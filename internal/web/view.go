@@ -151,6 +151,13 @@ func (c *reqCtx) decimals(code string) int {
 }
 
 // time shows a moment in the operator's time zone.
+func (c *reqCtx) years(n int16) string {
+	if n == 1 {
+		return c.T("1 year")
+	}
+	return c.T("%d years", n)
+}
+
 func (c *reqCtx) time(t time.Time) string {
 	if t.IsZero() {
 		return "–"

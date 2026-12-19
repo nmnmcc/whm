@@ -155,7 +155,7 @@ templ orderPage(c *reqCtx, d orderView) {
 	<section class="card">
 		<dl class="facts">
 			@statusFact(c, badge(d.Order.Status))
-			@linkFact(c, "Client", d.Client.Name(), urlf("/admin/clients/%d", d.Client.ID))
+			@linkFact(c, "Client", d.Client.Name, urlf("/admin/clients/%d", d.Client.ID))
 			@fact(c, "Placed", c.time(d.Order.CreatedAt))
 			@fact(c, "Address", d.Order.IP)
 			@fact(c, "Total", c.money(d.Order.Currency, d.Order.Total))
@@ -185,7 +185,7 @@ templ staffServicePage(c *reqCtx, d staffService) {
 			<section class="card">
 				<dl class="facts">
 					@statusFact(c, badge(d.Service.Status))
-					@linkFact(c, "Client", d.Client.Name(), urlf("/admin/clients/%d", d.Client.ID))
+					@linkFact(c, "Client", d.Client.Name, urlf("/admin/clients/%d", d.Client.ID))
 					if d.Service.OrderID != nil {
 						@linkFact(c, "Order", "#"+itoa(*d.Service.OrderID), urlf("/admin/orders/%d", *d.Service.OrderID))
 					}
@@ -252,7 +252,7 @@ templ staffDomainPage(c *reqCtx, d staffDomain) {
 			<section class="card">
 				<dl class="facts">
 					@statusFact(c, badge(d.Domain.Status))
-					@linkFact(c, "Client", d.Client.Name(), urlf("/admin/clients/%d", d.Client.ID))
+					@linkFact(c, "Client", d.Client.Name, urlf("/admin/clients/%d", d.Client.ID))
 					if d.Domain.OrderID != nil {
 						@linkFact(c, "Order", "#"+itoa(*d.Domain.OrderID), urlf("/admin/orders/%d", *d.Domain.OrderID))
 					}
@@ -302,7 +302,7 @@ templ staffInvoicePage(c *reqCtx, d staffInvoice) {
 			<section class="card">
 				<dl class="facts">
 					@statusFact(c, invoiceBadge(d.Invoice, c.s.core.Today()))
-					@linkFact(c, "Client", d.Client.Name(), urlf("/admin/clients/%d", d.Client.ID))
+					@linkFact(c, "Client", d.Client.Name, urlf("/admin/clients/%d", d.Client.ID))
 					@fact(c, "Issued", day(d.Invoice.IssuedOn))
 					@fact(c, "Due", day(d.Invoice.DueOn))
 					if d.Invoice.PaidAt != nil {
@@ -339,7 +339,7 @@ templ staffQuotePage(c *reqCtx, v quoteView) {
 }
 
 templ staffAffiliatePage(c *reqCtx, cl store.Client, a store.Affiliate, f *form, refs table) {
-	<p><a href={ urlf("/admin/clients/%d", cl.ID) }>{ c.T("Client") }: { cl.Name() }</a></p>
+	<p><a href={ urlf("/admin/clients/%d", cl.ID) }>{ c.T("Client") }: { cl.Name }</a></p>
 	@affiliateFigures(c, cl.Currency, a)
 	if a.Balance > 0 {
 		<div class="actions">
@@ -397,7 +397,7 @@ templ staffTicketPage(c *reqCtx, d staffThread) {
 			<section class="card">
 				<dl class="facts">
 					if d.Client != nil {
-						@linkFact(c, "Client", d.Client.Name(), urlf("/admin/clients/%d", d.Client.ID))
+						@linkFact(c, "Client", d.Client.Name, urlf("/admin/clients/%d", d.Client.ID))
 					} else {
 						@fact(c, "Sender", d.Ticket.Name)
 					}

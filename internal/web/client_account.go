@@ -177,7 +177,7 @@ func (s *Server) accountContacts(c *reqCtx) error {
 func contactTable(cs []store.Contact, href string) table {
 	t := table{Cols: []string{"Name", "E-mail", "Signs in"}, Empty: "There are no contacts."}
 	for _, ct := range cs {
-		t.add(link(ct.FirstName+" "+ct.LastName, href, ct.ID), text(ct.Email), yes(ct.PasswordHash != ""))
+		t.add(link(ct.Name, href, ct.ID), text(ct.Email), yes(ct.PasswordHash != ""))
 	}
 	return t
 }

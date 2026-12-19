@@ -112,13 +112,13 @@ func ListInvoices(ctx context.Context, q db.Q, f InvoiceFilter, p Page) ([]Invoi
 		w.add(`i.status = 'unpaid' AND i.due_on < ?`, f.Today)
 	}
 	if f.Search != "" {
-		w.add(`(i.number ILIKE ? OR c.first_name || ' ' || c.last_name ILIKE ?)`, like(f.Search), like(f.Search))
+		w.add(`(i.number ILIKE ? OR c.name ILIKE ?)`, like(f.Search), like(f.Search))
 	}
 	n, err := scalar[int64](ctx, q, `SELECT count(*) FROM invoices i JOIN clients c ON c.id=i.client_id`+w.sql(), w.args...)
 	if err != nil {
 		return nil, 0, err
 	}
-	rows, err := all[InvoiceRow](ctx, q, `SELECT i.*, c.first_name || ' ' || c.last_name AS client_name
+	rows, err := all[InvoiceRow](ctx, q, `SELECT i.*, c.name AS client_name
 		FROM invoices i JOIN clients c ON c.id=i.client_id`+w.sql()+` ORDER BY i.id DESC`+w.page(p), w.args...)
 	return rows, n, err
 }

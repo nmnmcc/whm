@@ -740,7 +740,7 @@ func orderPage(c *reqCtx, d orderView) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = linkFact(c, "Client", d.Client.Name(), urlf("/admin/clients/%d", d.Client.ID)).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = linkFact(c, "Client", d.Client.Name, urlf("/admin/clients/%d", d.Client.ID)).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -857,7 +857,7 @@ func staffServicePage(c *reqCtx, d staffService) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = linkFact(c, "Client", d.Client.Name(), urlf("/admin/clients/%d", d.Client.ID)).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = linkFact(c, "Client", d.Client.Name, urlf("/admin/clients/%d", d.Client.ID)).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1142,7 +1142,7 @@ func staffDomainPage(c *reqCtx, d staffDomain) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = linkFact(c, "Client", d.Client.Name(), urlf("/admin/clients/%d", d.Client.ID)).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = linkFact(c, "Client", d.Client.Name, urlf("/admin/clients/%d", d.Client.ID)).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1436,7 +1436,7 @@ func staffInvoicePage(c *reqCtx, d staffInvoice) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = linkFact(c, "Client", d.Client.Name(), urlf("/admin/clients/%d", d.Client.ID)).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = linkFact(c, "Client", d.Client.Name, urlf("/admin/clients/%d", d.Client.ID)).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1622,9 +1622,9 @@ func staffAffiliatePage(c *reqCtx, cl store.Client, a store.Affiliate, f *form, 
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var63 string
-		templ_7745c5c3_Var63, templ_7745c5c3_Err = templ.JoinStringErrs(cl.Name())
+		templ_7745c5c3_Var63, templ_7745c5c3_Err = templ.JoinStringErrs(cl.Name)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `admin.templ`, Line: 342, Col: 79}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `admin.templ`, Line: 342, Col: 77}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var63))
 		if templ_7745c5c3_Err != nil {
@@ -1934,7 +1934,7 @@ func staffTicketPage(c *reqCtx, d staffThread) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if d.Client != nil {
-			templ_7745c5c3_Err = linkFact(c, "Client", d.Client.Name(), urlf("/admin/clients/%d", d.Client.ID)).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = linkFact(c, "Client", d.Client.Name, urlf("/admin/clients/%d", d.Client.ID)).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

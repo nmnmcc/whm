@@ -99,22 +99,22 @@ var All = []Report{
 	{Name: "top-clients", Title: "Top clients by payments", Dated: true,
 		Cols:  []string{"Client", "E-mail", "Currency", "Payments", "Net received"},
 		Money: []string{"Net received"},
-		sql: `SELECT c.first_name || ' ' || c.last_name, c.email, t.currency, count(*) FILTER (WHERE t.amount_in > 0), sum(t.amount_in - t.amount_out)::bigint
+		sql: `SELECT c.name, c.email, t.currency, count(*) FILTER (WHERE t.amount_in > 0), sum(t.amount_in - t.amount_out)::bigint
 			FROM transactions t JOIN clients c ON c.id = t.client_id WHERE ` + period("t.created_at") + `
 			GROUP BY c.id, t.currency ORDER BY 5 DESC LIMIT 100`},
 	{Name: "credit", Title: "Client credit balances",
 		About: "Money held for clients: a liability until it is spent.",
 		Cols:  []string{"Client", "E-mail", "Currency", "Credit"},
 		Money: []string{"Credit"},
-		sql:   `SELECT first_name || ' ' || last_name, email, currency, credit FROM clients WHERE credit > 0 ORDER BY credit DESC`},
+		sql:   `SELECT name, email, currency, credit FROM clients WHERE credit > 0 ORDER BY credit DESC`},
 	{Name: "cancellations", Title: "Cancellations", Dated: true,
 		Cols: []string{"Requested", "Client", "Product", "Domain", "When", "Reason"},
-		sql: `SELECT to_char(r.created_at AT TIME ZONE $3, 'YYYY-MM-DD'), c.first_name || ' ' || c.last_name, p.name, s.domain, replace(r.kind, '_', ' '), r.reason
+		sql: `SELECT to_char(r.created_at AT TIME ZONE $3, 'YYYY-MM-DD'), c.name, p.name, s.domain, replace(r.kind, '_', ' '), r.reason
 			FROM cancel_requests r JOIN services s ON s.id = r.service_id JOIN clients c ON c.id = s.client_id JOIN products p ON p.id = s.product_id
 			WHERE ` + period("r.created_at") + ` ORDER BY r.id`},
 	{Name: "domains", Title: "Domains expiring within 60 days",
 		Cols: []string{"Domain", "Client", "Registrar", "Expires", "Renews automatically"},
-		sql: `SELECT d.name, c.first_name || ' ' || c.last_name, d.registrar, d.expires_on::text, CASE WHEN d.auto_renew THEN 'yes' ELSE 'no' END
+		sql: `SELECT d.name, c.name, d.registrar, d.expires_on::text, CASE WHEN d.auto_renew THEN 'yes' ELSE 'no' END
 			FROM domains d JOIN clients c ON c.id = d.client_id
 			WHERE d.status IN ('active', 'grace') AND d.expires_on < (now() AT TIME ZONE $3)::date + 60 ORDER BY d.expires_on, d.name`},
 	{Name: "servers", Title: "Server load",

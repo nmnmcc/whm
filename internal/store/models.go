@@ -84,6 +84,7 @@ type Client struct {
 	Email           string       `json:"email"`
 	PasswordHash    string       `json:"-"`
 	FirstName       string       `json:"first_name"`
+	Name            string       `json:"name"` // the whole name, put together by the database
 	LastName        string       `json:"last_name"`
 	Company         string       `json:"company"`
 	Address1        string       `json:"address1"`
@@ -110,15 +111,13 @@ type Client struct {
 	LastLoginAt     *time.Time   `json:"last_login_at"`
 }
 
-// Name is "First Last".
-func (c Client) Name() string { return c.FirstName + " " + c.LastName }
-
 // Contact is a client's sub-account or notification recipient.
 type Contact struct {
 	ID           int64     `json:"id"`
 	ClientID     int64     `json:"client_id"`
 	Email        string    `json:"email"`
 	FirstName    string    `json:"first_name"`
+	Name         string    `json:"name"`
 	LastName     string    `json:"last_name"`
 	Phone        string    `json:"phone"`
 	PasswordHash string    `json:"-"`

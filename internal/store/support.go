@@ -119,7 +119,7 @@ func ListTickets(ctx context.Context, q db.Q, f TicketFilter, p Page) ([]TicketR
 		return nil, 0, err
 	}
 	rows, err := all[TicketRow](ctx, q, `SELECT t.*, d.name AS department_name,
-		c.first_name || ' ' || c.last_name AS client_name, a.name AS assignee_name
+		c.name AS client_name, a.name AS assignee_name
 		FROM tickets t JOIN departments d ON d.id=t.department_id
 		LEFT JOIN clients c ON c.id=t.client_id LEFT JOIN admins a ON a.id=t.assigned_to`+w.sql()+
 		` ORDER BY t.last_reply_at DESC`+w.page(p), w.args...)
@@ -141,7 +141,7 @@ type TicketReplyRow struct {
 // TicketReplies returns a ticket's replies in order; internal notes only
 // when withInternal.
 func TicketReplies(ctx context.Context, q db.Q, ticketID int64, withInternal bool) ([]TicketReplyRow, error) {
-	return all[TicketReplyRow](ctx, q, `SELECT r.*, COALESCE(a.name, c.first_name || ' ' || c.last_name, k.first_name || ' ' || k.last_name, r.name) AS author
+	return all[TicketReplyRow](ctx, q, `SELECT r.*, COALESCE(a.name, c.name, k.name, r.name) AS author
 		FROM ticket_replies r LEFT JOIN admins a ON a.id=r.admin_id LEFT JOIN clients c ON c.id=r.client_id
 		LEFT JOIN contacts k ON k.id=r.contact_id
 		WHERE r.ticket_id=$1 AND ($2 OR NOT r.internal) ORDER BY r.id`, ticketID, withInternal)

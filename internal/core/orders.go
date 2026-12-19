@@ -175,6 +175,13 @@ func (c *Core) priceOptions(ctx context.Context, q db.Q, productID int64, cur st
 	return out, nil
 }
 
+func years[N int | int16](n N) string {
+	if n == 1 {
+		return "1 year"
+	}
+	return fmt.Sprintf("%d years", n)
+}
+
 // listPrice is what a product with the chosen options costs a client per
 // cycle and to set up, after the discount of the client's group and before
 // any promotion.
@@ -395,7 +402,7 @@ func (c *Core) priceCart(ctx context.Context, q db.Q, cl store.Client, cart Cart
 			}
 		}
 		if price == nil {
-			return out, Userf("%s cannot be ordered for %d year(s)", name, d.Years)
+			return out, Userf("%s cannot be ordered for %d years", name, d.Years)
 		}
 		if d.Transfer && tld.EPPRequired && strings.TrimSpace(d.EPPCode) == "" {
 			return out, Userf("transferring %s needs its authorisation (EPP) code", name)
@@ -417,7 +424,7 @@ func (c *Core) priceCart(ctx context.Context, q db.Q, cl store.Client, cart Cart
 			kind, verb = ItemDomainTransfer, "Domain transfer"
 		}
 		out.domains = append(out.domains, pricedDomain{in: d, tld: tld, price: *price, renew: r, registrar: tld.Registrar})
-		out.Lines = append(out.Lines, QuoteLine{Kind: kind, Description: fmt.Sprintf("%s: %s (%d year(s))", verb, name, d.Years),
+		out.Lines = append(out.Lines, QuoteLine{Kind: kind, Description: fmt.Sprintf("%s: %s (%s)", verb, name, years(d.Years)),
 			Amount: *price, Recurring: r, Taxable: c.Settings().TaxDomains, Item: -1 - i})
 	}
 	tc, err := c.taxFor(ctx, q, cl)

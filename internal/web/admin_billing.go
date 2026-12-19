@@ -143,7 +143,7 @@ func (s *Server) adminInvoiceNew(c *reqCtx) error {
 			return err
 		}
 		in.ClientID, decimals = cl.ID, int(cur.Decimals)
-		f.Intro = c.T("For %s, in %s.", cl.Name(), cl.Currency)
+		f.Intro = c.T("For %s, in %s.", cl.Name, cl.Currency)
 	}
 	f.Date("due", "Due", &in.DueOn).Req()
 	f.InvoiceLines("line", &in.Items, decimals)
@@ -356,7 +356,7 @@ func (s *Server) adminQuote(c *reqCtx) error {
 				return err
 			}
 			in.ClientID, decimals = cl.ID, int(cur.Decimals)
-			f.Intro = c.T("For %s, in %s.", cl.Name(), cl.Currency)
+			f.Intro = c.T("For %s, in %s.", cl.Name, cl.Currency)
 		}
 	} else {
 		q, err := store.GetQuote(c, s.core.DB, in.ID)
@@ -410,7 +410,7 @@ func (s *Server) adminAffiliates(c *reqCtx) error {
 		if err != nil {
 			return err
 		}
-		t.add(link(a.Code, "/admin/affiliates/%d", a.ID), link(cl.Name(), "/admin/clients/%d", a.ClientID), num(a.Visitors),
+		t.add(link(a.Code, "/admin/affiliates/%d", a.ID), link(cl.Name, "/admin/clients/%d", a.ClientID), num(a.Visitors),
 			amount(c.money(cl.Currency, a.Balance)), amount(c.money(cl.Currency, a.Pending)), amount(c.money(cl.Currency, a.Withdrawn)))
 	}
 	return c.showList("Affiliates", listPage{Table: t})
@@ -452,5 +452,5 @@ func (s *Server) adminAffiliate(c *reqCtx) error {
 	if err != nil {
 		return err
 	}
-	return c.render(fmt.Sprintf("%s (%s)", cl.Name(), a.Code), staffAffiliatePage(c, cl, a, f, referralTable(refs)))
+	return c.render(fmt.Sprintf("%s (%s)", cl.Name, a.Code), staffAffiliatePage(c, cl, a, f, referralTable(refs)))
 }

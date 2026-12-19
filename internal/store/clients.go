@@ -22,7 +22,7 @@ func PutSetting(ctx context.Context, q db.Q, key, value string) error {
 	return err
 }
 
-const clientCols = `id, group_id, email, password_hash, first_name, last_name, company, address1, address2,
+const clientCols = `id, group_id, email, password_hash, first_name, last_name, name, company, address1, address2,
 	city, state, postcode, country, phone, tax_id, currency, status, credit, tax_exempt, late_fee_exempt,
 	overdue_exempt, totp_secret, notes, language, email_verified_at, marketing_opt_in, created_at, updated_at, last_login_at`
 
@@ -139,7 +139,7 @@ type ClientRow struct {
 func ListClients(ctx context.Context, q db.Q, f ClientFilter, p Page) ([]ClientRow, int64, error) {
 	var w where
 	if f.Search != "" {
-		w.add(`(first_name || ' ' || last_name ILIKE ? OR company ILIKE ? OR email ILIKE ?)`, like(f.Search), like(f.Search), like(f.Search))
+		w.add(`(name ILIKE ? OR company ILIKE ? OR email ILIKE ?)`, like(f.Search), like(f.Search), like(f.Search))
 	}
 	if f.Status != "" {
 		w.add(`status = ?`, f.Status)
