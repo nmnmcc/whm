@@ -1,0 +1,89 @@
+import { assert, describe, it } from "@effect/vitest";
+import { Array, Effect, Schema } from "effect";
+
+import * as Amount from "#domain/Amount";
+import * as CalendarDate from "#domain/CalendarDate";
+import * as Cycle from "#domain/Cycle";
+import * as Proration from "#domain/Proration";
+
+const between = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
+const Price = between(0, 10_000_000).pipe(Schema.brand("Amount"));
+const DayOfMonth = between(1, 31);
+const epoch = CalendarDate.CalendarDate.make("2020-01-01");
+const Offset = between(0, 20_000);
+
+const on = (text: string) => CalendarDate.CalendarDate.make(text);
+
+describe("CalendarDate", () => {
+  it("does not know days that do not exist", () => {
+    const is = Schema.is(CalendarDate.CalendarDate);
+    assert.isTrue(is("2024-02-29"));
+    assert.isFalse(is("2023-02-29"));
+    assert.isFalse(is("2023-2-9"));
+    assert.isFalse(is("2023-13-01"));
+  });
+
+  it("keeps the day of an anniversary", () => {
+    const february = CalendarDate.addMonths(on("2025-01-31"), 1, 31);
+    assert.strictEqual(february, "2025-02-28");
+    assert.strictEqual(CalendarDate.addMonths(february, 1, 31), "2025-03-31");
+    assert.strictEqual(CalendarDate.addMonths(on("2025-03-31"), -1, 31), "2025-02-28");
+  });
+
+  it.effect.prop("counts the days it adds", [Offset, between(-5000, 5000)], ([offset, days]) =>
+    Effect.sync(() => {
+      const start = CalendarDate.addDays(epoch, offset);
+      assert.strictEqual(CalendarDate.daysUntil(start, CalendarDate.addDays(start, days)), days);
+    }),
+  );
+});
+
+describe("Proration", () => {
+  it.effect.prop(
+    "charges the whole price for the whole period and nothing after it",
+    [Price, Offset, DayOfMonth, Cycle.Recurring],
+    ([price, offset, anchor, cycle]) =>
+      Effect.sync(() => {
+        const end = CalendarDate.addMonths(CalendarDate.addDays(epoch, offset), 0, anchor);
+        const period = { start: CalendarDate.addMonths(end, -Cycle.monthsOf(cycle), anchor), end };
+        assert.strictEqual(Proration.since(price, period, period.start), price);
+        assert.strictEqual(Proration.since(price, period, end), 0);
+        assert.strictEqual(Proration.remaining(price, cycle, end, anchor, period.start), price);
+        const earlier = CalendarDate.addMonths(period.start, -Cycle.monthsOf(cycle), anchor);
+        assert.strictEqual(Proration.remaining(price, cycle, end, anchor, earlier), price * 2);
+      }),
+  );
+
+  it.effect.prop(
+    "bills everyone on the same day",
+    [Price, Offset, DayOfMonth, Cycle.Recurring, between(0, 31)],
+    ([price, offset, billingDay, cycle, chargeNext]) =>
+      Effect.sync(() => {
+        const start = CalendarDate.addDays(epoch, offset);
+        const { amount, period } = Proration.first(price, cycle, start, billingDay, chargeNext);
+        assert.strictEqual(period.start, start);
+        assert.strictEqual(period.end, CalendarDate.addMonths(period.end, 0, billingDay));
+        assert.isAtLeast(Cycle.daysOf(period), Math.min(chargeNext, 28));
+        assert.isTrue(amount >= 0 && amount <= price * 2);
+      }),
+  );
+
+  it("charges the days until the billing day", () => {
+    const price = Amount.Amount.make(3100);
+    assert.deepStrictEqual(Proration.first(price, "monthly", on("2025-01-22"), 1, 0), {
+      amount: Amount.Amount.make(1000),
+      period: { start: on("2025-01-22"), end: on("2025-02-01") },
+    });
+    assert.deepStrictEqual(Proration.first(price, "monthly", on("2025-01-22"), 1, 14), {
+      amount: Amount.Amount.make(4100),
+      period: { start: on("2025-01-22"), end: on("2025-03-01") },
+    });
+  });
+
+  it("has a following due date only if it recurs", () => {
+    assert.deepStrictEqual(
+      Array.getSomes(Array.map(Cycle.Cycle.literals, (cycle) => Cycle.next(cycle, on("2024-02-29"), 29))),
+      Array.map(["2024-03-29", "2024-05-29", "2024-08-29", "2025-02-28", "2026-02-28", "2027-02-28"], on),
+    );
+  });
+});

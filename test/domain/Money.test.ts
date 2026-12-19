@@ -1,0 +1,95 @@
+import { assert, describe, it } from "@effect/vitest";
+import { Array, Effect, Option, Schema } from "effect";
+
+import * as Amount from "#domain/Amount";
+import * as Discount from "#domain/Discount";
+import * as Rate from "#domain/Rate";
+import * as Tax from "#domain/Tax";
+
+const between = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
+const Money = between(-1_000_000_000, 1_000_000_000).pipe(Schema.brand("Amount"));
+const Price = between(0, 1_000_000_000).pipe(Schema.brand("Amount"));
+const TaxRate = between(0, 50_000).pipe(Schema.brand("Rate"));
+const Decimals = between(0, 4);
+
+const policy = (tax1: number, tax2: number, compound: boolean, inclusive: boolean): Tax.Policy => ({
+  tax1: { name: "VAT", rate: Rate.Rate.make(tax1) },
+  tax2: { name: "City", rate: Rate.Rate.make(tax2) },
+  compound,
+  inclusive,
+});
+
+describe("Amount", () => {
+  it.effect.prop("is read as it is written", [Money, Decimals], ([amount, decimals]) =>
+    Effect.sync(() => {
+      assert.deepStrictEqual(Amount.parse(Amount.format(amount, decimals), decimals), Option.some(amount));
+    }),
+  );
+
+  it.effect.prop("is split without a remainder", [Money, Schema.Array(between(0, 1000))], ([amount, weights]) =>
+    Effect.sync(() => {
+      const parts = Amount.allocate(amount, weights);
+      assert.strictEqual(Amount.sumAll(parts), Array.some(weights, (weight) => weight > 0) ? amount : Amount.zero);
+      assert.isTrue(Array.every(parts, (part) => part === 0 || part < 0 === amount < 0));
+    }),
+  );
+
+  it("rounds half away from zero", () => {
+    assert.strictEqual(Amount.scale(Amount.Amount.make(5), 1, 2), 3);
+    assert.strictEqual(Amount.scale(Amount.Amount.make(-5), 1, 2), -3);
+    assert.strictEqual(Amount.scale(Amount.Amount.make(4), 1, 3), 1);
+  });
+
+  it("refuses more decimals than the currency has", () => {
+    assert.deepStrictEqual(Amount.parse("1,234.50", 2), Option.some(Amount.Amount.make(123_450)));
+    assert.deepStrictEqual(Amount.parse("1.005", 2), Option.none());
+    assert.deepStrictEqual(Amount.parse("", 2), Option.none());
+    assert.deepStrictEqual(Amount.parse(".", 2), Option.none());
+  });
+});
+
+describe("Tax", () => {
+  it("is added to the prices", () => {
+    const lines = [
+      { amount: Amount.Amount.make(10_000), taxable: true },
+      { amount: Amount.Amount.make(500), taxable: false },
+    ];
+    assert.deepStrictEqual(Tax.compute(policy(20_000, 10_000, false, false), lines), {
+      subtotal: Amount.Amount.make(10_500),
+      tax1: Amount.Amount.make(2000),
+      tax2: Amount.Amount.make(1000),
+      total: Amount.Amount.make(13_500),
+    });
+    assert.strictEqual(Tax.compute(policy(20_000, 10_000, true, false), lines).tax2, 1200);
+  });
+
+  it.effect.prop(
+    "adds up, and is never negative",
+    [
+      Schema.Array(Schema.Struct({ amount: Money, taxable: Schema.Boolean })),
+      TaxRate,
+      TaxRate,
+      Schema.Boolean,
+      Schema.Boolean,
+    ],
+    ([lines, rate1, rate2, compound, inclusive]) =>
+      Effect.sync(() => {
+        const totals = Tax.compute(policy(rate1, rate2, compound, inclusive), lines);
+        assert.strictEqual(totals.total, totals.subtotal + totals.tax1 + totals.tax2);
+        assert.isAtLeast(totals.tax1, 0);
+        assert.isAtLeast(totals.tax2, 0);
+        const sum = Amount.sumAll(Array.map(lines, (line) => line.amount));
+        assert.strictEqual(inclusive ? totals.total : totals.subtotal, sum);
+      }),
+  );
+});
+
+describe("Discount", () => {
+  it.effect.prop("never exceeds the price", [Discount.Discount, Price, Price], ([discount, price, setup]) =>
+    Effect.sync(() => {
+      const off = Discount.off(discount, { price, setup });
+      assert.isTrue(off.price >= 0 && off.price <= price);
+      assert.isTrue(off.setup >= 0 && off.setup <= setup);
+    }),
+  );
+});
