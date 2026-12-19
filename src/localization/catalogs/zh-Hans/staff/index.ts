@@ -1,4 +1,8 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
+import { activity } from "../records.ts";
+import { report } from "../report.ts";
+import { modules, settings } from "../settings.ts";
+import { templates } from "../templates.ts";
 import { billing } from "./billing.ts";
 import { catalog } from "./catalog.ts";
 import { content } from "./content.ts";
@@ -17,6 +21,11 @@ import { titles } from "./titles.ts";
 export { shared } from "../shared.ts";
 
 export const texts: StaffTexts = {
+  activity,
+  modules,
+  report,
+  settings,
+  templates,
   frame,
   billing,
   catalog,

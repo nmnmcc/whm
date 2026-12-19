@@ -269,7 +269,11 @@ export const staffPayoutList = Effect.fn("Affiliates.staffPayoutList")((id: Affi
 
 /** Counts someone who has followed the link of an affiliate. A visitor counts once a day. */
 export const visit = Effect.fn("Affiliates.visit")(function* (code: string) {
+  const { read } = yield* Database;
   const { ip } = columns(yield* Actor);
+  const { id } = yield* asked(
+    Effect.orDie(read.query.affiliates.findFirst({ where: { code }, columns: { id: true } })),
+  );
   const isNew = yield* Limits.isFirst(["affiliate", Limits.visitorOf(ip)], "1 day");
   if (!isNew) return;
   yield* operation(
@@ -279,7 +283,7 @@ export const visit = Effect.fn("Affiliates.visit")(function* (code: string) {
       yield* writer
         .update(affiliates)
         .set({ visitors: sql`${affiliates.visitors} + 1` })
-        .where(eq(affiliates.code, code));
+        .where(eq(affiliates.id, id));
     }),
   );
 });

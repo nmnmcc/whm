@@ -16,6 +16,7 @@ import { ContactPermission } from "#domain/Vocabulary";
 import { Actor, columns } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import { refuse } from "./Ledger.ts";
 import { Account, auditAccount, first, Office } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
 
@@ -52,6 +53,8 @@ export const begin = (person: Person) => start(seatOf(person)).pipe(Effect.withS
 /** Lets an administrator act for the customer whose account it is. */
 export const act = Effect.fn("Sessions.act")(function* ({ id }: Pick<StaffSession, "id">) {
   const { customer } = yield* Account;
+  // Nobody is signed in to an account that is closed.
+  if (customer.status === "closed") return yield* refuse("account_closed");
   yield* auditAccount({ _tag: "ActingBegun" });
   return yield* start({ adminId: id, customerId: customer.id });
 });

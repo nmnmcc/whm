@@ -6,7 +6,7 @@ import { AlertDialog } from "effect/ui/kit";
 
 import { Failure } from "./Failure.ts";
 import type { Sender } from "./Form.ts";
-import { failed, idle, Outcome, pending, Submission } from "./Submission.ts";
+import { done, failed, idle, Outcome, pending, Submission } from "./Submission.ts";
 import { Words } from "./Words.ts";
 
 const classes = {
@@ -43,6 +43,8 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
       label: Schema.String,
       look: Schema.optionalKey(Look),
       doubt: Schema.optionalKey(Doubt),
+      /** What is said once it was done, unless the page shows that by itself. */
+      success: Schema.optionalKey(Schema.String),
     }),
     model: Schema.Struct({ isOpen: Schema.Boolean, submission: Submission }),
     message: Message,
@@ -65,17 +67,20 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
                   }),
                 ),
               ),
-        Done: ({ result }) => $.set({ isOpen: false, submission: idle }).emit(Events.Done({ result })),
+        Done: ({ result }) =>
+          $.set({ isOpen: false, submission: $.props.success === undefined ? idle : done }).emit(
+            Events.Done({ result }),
+          ),
         Failed: ({ failure }) => ({ isOpen: false, submission: failed(failure) }),
       }),
     view: (h, { isOpen, submission }) => {
-      const { doubt, label, look = "usual" } = h.props;
+      const { doubt, label, look = "usual", success } = h.props;
       const { words } = h.reads;
       const isBusy = submission._tag === "Pending" ? "true" : undefined;
       const button = h.button
         .class(classes[look])
         .attrs({ type: "button", "aria-disabled": isBusy, "aria-busy": isBusy });
-      const outcome = Outcome(h, words, submission);
+      const outcome = Outcome(h, words, submission, success);
       if (Predicate.isUndefined(doubt)) {
         return h.div.class("action").children(button.on("click", Message.Pressed()).children(label), outcome);
       }
@@ -104,7 +109,7 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
                       .children(label),
                     dialog
                       .initialFocus(dialog.close(h.button.class(classes.usual)))
-                      .children(words.messages.common.cancel),
+                      .children(words.messages.common.back),
                   ),
                 ),
               ),

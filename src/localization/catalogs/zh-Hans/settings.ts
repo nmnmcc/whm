@@ -1,7 +1,3 @@
-import { Array } from "effect";
-
-import { notifications } from "#domain/Modules";
-
 import type { Messages } from "../../Messages.ts";
 
 export const settings: Messages["settings"] = {
@@ -17,7 +13,7 @@ export const settings: Messages["settings"] = {
   },
   setting: {
     companyName: { label: "公司名称", help: "显示在账单、邮件和每个页面的顶部。" },
-    companyEmail: { label: "公司邮箱地址", help: "接收客户的回复和发给员工的通知。" },
+    companyEmail: { label: "公司电子邮箱", help: "接收客户的回复和发给员工的通知。" },
     companyAddress: { label: "公司地址", help: "按您输入的行显示在账单和每封邮件的末尾。" },
     companyTaxId: { label: "税号", help: "显示在账单上。如果没有，请留空。" },
     companyCountry: { label: "国家或地区", help: "位于该处的地址不写出国家或地区名称。" },
@@ -31,14 +27,14 @@ export const settings: Messages["settings"] = {
     remindDaysBefore: { label: "付款提醒（天）", help: "在到期日前多少天提醒客户支付未付账单。留空则不提醒。" },
     overdueNoticeDays: {
       label: "逾期通知（天）",
-      help: "在到期日后的第几天发送通知，例如 1、3、7。系统会在这些日子再次从已保存的支付方式扣款。",
+      help: "在到期日后的第几天发送通知，例如 1、3、7。系统会在这些日子再次从已保存的付款方式扣款。",
     },
     applyCredit: { label: "使用余额支付", help: "新账单优先从客户的余额中支付，直至余额用完。" },
     chargeDaysBefore: {
       label: "提前扣款（天）",
-      help: "在到期日前多少天从已保存的支付方式扣款。填 0 则在到期日当天扣款。",
+      help: "在到期日前多少天从已保存的付款方式扣款。填 0 则在到期日当天扣款。",
     },
-    lateFee: { label: "滞纳金", help: "对逾期账单仅收取一次：按总额的百分比，或以默认货币计的固定金额。" },
+    lateFee: { label: "逾期费用", help: "对逾期账单仅收取一次：按总额的百分比，或以默认货币计的固定金额。" },
 
     suspendAfter: { label: "暂停服务（天）", help: "在到期日后多少天暂停未付费的服务。留空则不自动暂停。" },
     unsuspendWhenPaid: { label: "付款后恢复服务", help: "因逾期而暂停的服务在付款后立即恢复。" },
@@ -60,11 +56,11 @@ export const settings: Messages["settings"] = {
       help: "客户可以自行申请终止服务，可选择立即终止或在已付费的周期结束时终止。",
     },
 
-    taxes: { label: "收取税费", help: "按照产品目录中的税务规则计算。" },
+    taxes: { label: "收取税费", help: "按照税务规则计算。" },
     taxInclusive: { label: "价格含税", help: "关闭后，税费会另外加到价格上。" },
     taxCompound: { label: "第二种税按含第一种税的金额计算", help: "计算第二种税时，金额中包含第一种税。" },
     taxDomains: { label: "对域名征税", help: "对域名的注册、转入和续费征税。" },
-    taxLateFees: { label: "对滞纳金征税", help: "是否需要征税取决于适用于您的法律。" },
+    taxLateFees: { label: "对逾期费用征税", help: "是否需要征税取决于适用于您的法律。" },
 
     registration: { label: "开放注册", help: "关闭后，只有员工可以创建客户账户。" },
     verifyEmail: { label: "要求验证邮箱", help: "客户打开发送到其邮箱的链接后才能下单。" },
@@ -93,7 +89,7 @@ export const settings: Messages["settings"] = {
       label: "默认域名服务器",
       help: "客户未填写时用于新域名。如果留空，则使用注册商的域名服务器。",
     },
-    keepModuleLogs: { label: "保留模块日志（天）", help: "对控制面板、注册商和支付服务商的调用记录保留多久。" },
+    keepModuleLogs: { label: "保留模块日志（天）", help: "对控制面板、注册商和支付平台的调用记录保留多久。" },
   },
 };
 
@@ -144,19 +140,19 @@ export const modules: Messages["modules"] = {
     "namesilo.apiKey": "在 NameSilo 账户的 API Manager 中生成。请将密钥限制为仅供本服务器的 IP 地址使用。",
     "namesilo.sandbox": "使用 ote.namesilo.com，需要单独的 API 密钥。",
     "paypal.clientId": "位于 PayPal Developer Dashboard 的 Apps & Credentials，与密钥在一起。",
-    "paypal.webhookId": `请在同一应用中创建包含以下事件的 Webhook，然后复制其 ID：${Array.join(notifications.paypal, "、")}`,
+    "paypal.webhookId": "请在同一应用中用上方的地址和事件创建 Webhook，然后复制其 ID。",
     "plesk.ip": "留空则使用服务器的 IP 地址。",
-    "proxmox.clone": "仅用于虚拟机：要克隆的模板的 ID。",
+    "proxmox.clone": "用于克隆新虚拟机的模板的 ID。",
     "proxmox.cloudInit": "仅当模板带有 cloud-init 驱动器时可用，用于设置用户名和密码。",
-    "proxmox.diskGigabytes": "仅用于容器。虚拟机沿用模板的磁盘。",
-    "proxmox.template": "仅用于容器：模板所在的卷，例如 local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst。",
+    "proxmox.template": "模板所在的卷，例如 local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst。",
     "resellerclub.apiKey": "位于 ResellerClub 控制面板的 Settings > API。请在该处同时允许本服务器的 IP 地址。",
     "resellerclub.customerId": "ResellerClub 中的客户，所有域名都注册在其名下。",
     "resellerclub.resellerId": "显示在 ResellerClub 控制面板的个人资料中。",
     "resellerclub.sandbox": "使用 test.httpapi.com，需要演示账户。",
     "stripe.saveCards": "客户付款时可以保存银行卡，之后的续费会自动扣款。",
     "stripe.secretKey": "位于 Stripe Dashboard 的 Developers > API keys，以 sk_ 或 rk_ 开头。",
-    "stripe.webhookSecret": `请在 Stripe Dashboard 中创建包含以下事件的 Webhook 端点，然后复制以 whsec_ 开头的签名密钥：${Array.join(notifications.stripe, "、")}`,
+    "stripe.webhookSecret":
+      "请在 Stripe Dashboard 中用上方的地址和事件创建 Webhook 端点，然后复制以 whsec_ 开头的签名密钥。",
   },
   guest: { lxc: "容器（LXC）", qemu: "虚拟机（QEMU）" },
 };

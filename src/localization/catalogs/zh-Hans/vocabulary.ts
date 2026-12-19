@@ -145,7 +145,7 @@ export const vocabulary: Messages["vocabulary"] = {
     system: "系统",
     admin: "管理员",
     customer: "客户",
-    gateway: "支付网关",
+    gateway: "支付平台",
     mail: "邮件",
   },
   task: {

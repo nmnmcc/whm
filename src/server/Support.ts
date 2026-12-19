@@ -46,6 +46,7 @@ import {
 } from "#domain/Support";
 import type { Email } from "#domain/Text";
 import type { Translated } from "#domain/Translated";
+import { WaitingTicketStatus } from "#domain/Vocabulary";
 
 import { Actor, type ActorKind, columns } from "./Actor.ts";
 import { sending, type StoredFile, type Upload, withFiles } from "./Attachments.ts";
@@ -569,6 +570,13 @@ const searched = (text: string) => {
   };
 };
 
+const having = (status: NonNullable<TicketFilter["status"]>) =>
+  status === "pending"
+    ? ({ ne: "closed" } as const)
+    : status === "waiting"
+      ? { in: [...WaitingTicketStatus.literals] }
+      : status;
+
 /** The tickets that an administrator works on, those with the latest messages first. */
 export const staffList = Effect.fn("Support.staffList")(function* ({
   before,
@@ -585,7 +593,7 @@ export const staffList = Effect.fn("Support.staffList")(function* ({
       AND: [
         seenBy(who),
         filter,
-        status === undefined ? {} : { status: status === "pending" ? { ne: "closed" } : status },
+        status === undefined ? {} : { status: having(status) },
         search === undefined || search === "" ? {} : searched(search),
         following(before),
       ],

@@ -1,23 +1,231 @@
-import { Schema } from "effect";
+/** The people besides the owner who may use an account. */
+import { Array, Schema } from "effect";
+import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Page } from "#components/Page";
+import * as Action from "#components/Action";
+import { Editing } from "#components/Editing";
+import * as Fields from "#components/Fields";
+import * as Form from "#components/Form";
+import { Loaded } from "#components/Loaded";
+import { languages } from "#components/Profile";
+import { Moment } from "#components/Show";
+import { Table } from "#components/Table";
+import { Words } from "#components/Words";
+import { ContactInput } from "#domain/Accounts";
+import { ContactId, CustomerId } from "#domain/Ids";
+import { ContactMailKind, ContactPermission } from "#domain/Vocabulary";
 
+import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
+import { CustomerPage, GetCustomer } from "./Frame.ts";
+
+class ListContacts extends UiHttpApi.QueryService<ListContacts>()("staff/ListContacts", {
+  ...queries,
+  group: "customers",
+  endpoint: "contacts",
+}) {}
+class AddContact extends UiHttpApi.CommandService<AddContact>()("staff/AddContact", {
+  ...commands,
+  group: "customers",
+  endpoint: "addContact",
+}) {}
+class EditContact extends UiHttpApi.CommandService<EditContact>()("staff/EditContact", {
+  ...commands,
+  group: "customers",
+  endpoint: "editContact",
+}) {}
+class RemoveContact extends UiHttpApi.CommandService<RemoveContact>()("staff/RemoveContact", {
+  ...commands,
+  group: "customers",
+  endpoint: "removeContact",
+}) {}
+class RemoveContactTotp extends UiHttpApi.CommandService<RemoveContactTotp>()("staff/RemoveContactTotp", {
+  ...commands,
+  group: "customers",
+  endpoint: "removeContactTotp",
+}) {}
+
+/** A contact is known only within the account. */
+const Place = Schema.Struct({ id: CustomerId, contactId: ContactId });
+
+const AddForm = Form.about("AddForm", CustomerId, {
+  input: ContactInput,
+  command: AddContact,
+  args: (payload, id) => ({ params: { id }, payload }),
+});
+const EditForm = Form.about("EditForm", Place, {
+  input: ContactInput,
+  command: EditContact,
+  args: (payload, params) => ({ params, payload }),
+});
+const filled = Form.filled(ContactInput);
+
+const RemoveButton = Action.make("RemoveButton", Place, { command: RemoveContact, args: (params) => ({ params }) });
+const RemoveTotpButton = Action.make("RemoveTotpButton", Place, {
+  command: RemoveContactTotp,
+  args: (params) => ({ params }),
+});
+
+const Message = UiSchema.TaggedEnum({ Saved: {} });
+
+const { CustomerContacts: address } = Router.navigable(StaffRoute);
 
 export const CustomerContacts = Html.component({
   name: "CustomerContacts",
   props: Schema.Struct({ route: StaffRoute.subset(["CustomerContacts"]) }),
   model: Schema.Null,
-  message: Schema.Never,
-  reads: { texts: Texts },
-}).make({
-  init: () => null,
-  update: ($) => $.model,
-  view: (h) =>
-    Page(h, {
-      props: { title: h.reads.texts.titles.CustomerContacts },
-      view: (page) => h.section.class("stack").children(page.title(h.h1)),
-    }),
-});
+  message: Message,
+  reads: { words: Words, texts: Texts, visit: Visit },
+  queries: {
+    customer: { query: GetCustomer, args: ({ props }) => ({ params: props.route.params }) },
+    contacts: { query: ListContacts, args: ({ props }) => ({ params: props.route.params }) },
+  },
+})
+  .make({
+    init: () => null,
+    update: {
+      Saved: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
+    },
+    view: (h) => {
+      const { texts, words } = h.reads;
+      const { common, entrance, vocabulary } = words.messages;
+      const { access, contacts: own, fields: labels } = texts.customers;
+      const { params, search } = h.props.route;
+
+      const inputs = (fields: Fields.Fields<typeof Message.Type, typeof ContactInput.Encoded>) =>
+        fields.form(
+          fields.text(fields.cell("name"), { label: labels.name }),
+          fields.text(fields.cell("email"), { label: entrance.signIn.email, type: "email" }),
+          fields.optionalText(fields.cell("phone"), { label: labels.phone, hint: labels.phoneHint, type: "tel" }),
+          fields.select(fields.cell("language"), { label: labels.language, options: languages }),
+          fields.checkbox(fields.cell("canSignIn"), { label: own.canSignIn, hint: own.canSignInHint }),
+          fields.checks(fields.cell("permissions"), {
+            label: own.permissions,
+            options: Array.map(ContactPermission.literals, (value) => ({
+              value,
+              label: vocabulary.contactPermission[value],
+            })),
+          }),
+          fields.checks(fields.cell("copies"), {
+            label: own.copies,
+            options: Array.map(ContactMailKind.literals, (value) => ({ value, label: vocabulary.mailKind[value] })),
+          }),
+          fields.finish(common.save, StaffRoute.CustomerContacts.href({ params })),
+        );
+
+      return CustomerPage(h, h.reads, h.queries.customer, "CustomerContacts", (customer) =>
+        h.div.class("stack").children(
+          h.div.class("row-apart").children(
+            h.p(own.intro),
+            h.a
+              .class("button button-primary")
+              .attr("href", StaffRoute.CustomerContacts.href({ params, search: { edit: "new" } }))
+              .children(own.add),
+          ),
+          Loaded(h, words, h.queries.contacts, (contacts) =>
+            h.div.class("stack").children(
+              Editing(h, search.edit, contacts, {
+                adding: {
+                  title: own.add,
+                  form: () =>
+                    AddForm(h, {
+                      props: {
+                        subject: customer.id,
+                        initial: {
+                          name: "",
+                          email: "",
+                          phone: null,
+                          language: customer.language,
+                          canSignIn: false,
+                          permissions: [],
+                          copies: [],
+                        },
+                      },
+                      onEmit: { Sent: () => Message.Saved() },
+                      view: (form) => inputs(Fields.of(h, words, form)),
+                    }),
+                },
+                changing: {
+                  title: own.edit,
+                  form: (contact) =>
+                    EditForm(h, {
+                      props: { subject: { id: customer.id, contactId: contact.id }, initial: filled(contact) },
+                      onEmit: { Sent: () => Message.Saved() },
+                      view: (form) => inputs(Fields.of(h, words, form)),
+                    }),
+                },
+              }),
+              Table(h, words, {
+                rows: contacts,
+                key: ({ id }) => id,
+                columns: [
+                  {
+                    name: labels.name,
+                    cell: ({ email, id, name }) =>
+                      h.div(
+                        h.a
+                          .attr("href", StaffRoute.CustomerContacts.href({ params, search: { edit: id } }))
+                          .children(name),
+                        h.div.class("small faint").children(email),
+                      ),
+                  },
+                  {
+                    name: own.permissions,
+                    cell: ({ canSignIn, permissions }) =>
+                      canSignIn && Array.isReadonlyArrayNonEmpty(permissions)
+                        ? words.format.list(Array.map(permissions, (each) => vocabulary.contactPermission[each]))
+                        : common.none,
+                  },
+                  {
+                    name: labels.lastLogin,
+                    cell: ({ lastLoginAt }) => (lastLoginAt === null ? labels.never : Moment(h, words, lastLoginAt)),
+                  },
+                  {
+                    name: null,
+                    cell: ({ hasTotp, id, name }) =>
+                      h.div.class("row").children(
+                        hasTotp &&
+                          RemoveTotpButton(h, {
+                            key: id,
+                            props: {
+                              subject: { id: customer.id, contactId: id },
+                              label: access.removeTotp,
+                              look: "plain",
+                              doubt: {
+                                question: access.removeTotpQuestion(name),
+                                consequence: access.removeTotpConsequence,
+                              },
+                            },
+                          }),
+                        RemoveButton(h, {
+                          key: id,
+                          props: {
+                            subject: { id: customer.id, contactId: id },
+                            label: common.remove,
+                            look: "plain",
+                            doubt: { question: own.question(name), consequence: own.consequence },
+                          },
+                        }),
+                      ),
+                  },
+                ],
+              }),
+            ),
+          ),
+        ),
+      );
+    },
+  })
+  .pipe(
+    Component.provide([
+      GetCustomer.layer,
+      ListContacts.layer,
+      AddContact.layer,
+      EditContact.layer,
+      RemoveContact.layer,
+      RemoveContactTotp.layer,
+    ]),
+  );

@@ -75,6 +75,10 @@ const Domain = { domainId: DomainId, domain: HostName };
 const Ticket = { ticketId: TicketId, ticket: Text };
 
 export const Activity = Schema.TaggedUnion({
+  /** A draft has no number yet. */
+  DraftCreated: { invoiceId: InvoiceId, total: Money },
+  DraftEdited: { invoiceId: InvoiceId },
+  DraftCancelled: { invoiceId: InvoiceId },
   InvoiceCreated: { ...Invoice, total: Money },
   InvoiceIssued: Invoice,
   InvoiceEdited: Invoice,

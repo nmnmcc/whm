@@ -4,7 +4,7 @@ export const report: Messages["report"] = {
   report: {
     income: {
       title: "Receita por mês",
-      about: "Pagamentos recebidos, reembolsos e tarifas dos processadores de pagamento.",
+      about: "Pagamentos recebidos, reembolsos e tarifas dos provedores de pagamento.",
     },
     gateways: {
       title: "Receita por forma de pagamento",

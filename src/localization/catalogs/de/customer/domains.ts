@@ -1,3 +1,70 @@
+import { type Count, pluralOf } from "../../../Plural.ts";
 import type { CustomerTexts } from "../../en/customer/index.ts";
 
-export const domains: CustomerTexts["domains"] = {};
+const plural = pluralOf("de");
+
+export const domains: CustomerTexts["domains"] = {
+  list: {
+    domain: "Domain",
+    status: "Status",
+    expires: "Registriert bis",
+    renewal: "Verlängerung",
+    automatic: "Automatisch",
+    ends: "Läuft aus",
+    price: "Preis",
+    find: "Domain finden",
+    empty: "Sie haben noch keine Domains.",
+  },
+  years: (n: Count) => plural(n, { one: `${n.text} Jahr`, other: `${n.text} Jahre` }),
+  domain: {
+    pending:
+      "Diese Domain ist noch nicht registriert. Wir erledigen das, sobald ihre Bestellung bezahlt und geprüft ist.",
+    pendingTransfer: "Der Transfer zu uns läuft. Das kann mehrere Tage dauern.",
+    grace:
+      "Diese Domain ist abgelaufen, lässt sich aber noch verlängern. Bezahlen Sie bald ihre Rechnung, um sie zu behalten.",
+    expired: "Diese Domain ist abgelaufen. Schreiben Sie uns, wenn Sie sie zurückhaben möchten.",
+    toOrder: "Zur Bestellung",
+    toInvoices: "Offene Rechnungen anzeigen",
+    since: "Bei uns seit",
+    order: "Bestellung",
+    idProtection: "Inhaberschutz",
+    idProtected: "Ihre Daten sind nicht öffentlich.",
+  },
+  renewal: {
+    title: "Verlängerung",
+    isOn: (day: string, years: string, amount: string) =>
+      `Die Domain wird automatisch verlängert: ${amount} für ${years}, fällig am ${day}.`,
+    isOff: "Die Domain wird nicht verlängert. Nach Ablauf können andere sie registrieren.",
+    turnOn: "Automatisch verlängern",
+    turnOff: "Nicht verlängern",
+    question: (name: string) => `${name} auslaufen lassen?`,
+    consequence:
+      "Nach Ablauf funktionieren Websites und E-Mails unter diesem Namen nicht mehr, und andere können ihn registrieren.",
+  },
+  nameservers: {
+    title: "Nameserver",
+    names: "Hostnamen, einer pro Zeile",
+    hint: "Mindestens zwei. Es kann einen Tag dauern, bis eine Änderung überall ankommt.",
+  },
+  moving: {
+    title: "Transfer zu einem anderen Anbieter",
+    locked: "Die Domain ist gesperrt, damit niemand sie wegnehmen kann. Heben Sie die Sperre vor einem Transfer auf.",
+    unlocked: "Die Domain ist nicht gesperrt. Wer den Transfercode hat, kann sie mitnehmen.",
+    lock: "Sperren",
+    unlock: "Sperre aufheben",
+    unlockQuestion: (name: string) => `Sperre von ${name} aufheben?`,
+    unlockConsequence:
+      "Wer den Transfercode hat, kann die Domain dann mitnehmen. Sperren Sie sie wieder, wenn Sie bleiben.",
+    code: "Transfercode",
+    codeHint: "Der neue Anbieter fragt danach. Geben Sie ihn sonst niemandem.",
+    showCode: "Transfercode anzeigen",
+    mailed: (email: string) => `Der Registrar schickt den Code an ${email}.`,
+  },
+  registrant: {
+    title: "Inhaberdaten",
+    hint: "Unter diesen Daten ist die Domain registriert. Schreiben Sie uns, um sie zu ändern.",
+  },
+  registry: {
+    unknown: "Der Registrar antwortet im Moment nicht. Sie sehen hier unsere eigenen Daten.",
+  },
+};

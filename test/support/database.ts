@@ -30,17 +30,21 @@ export const layerTemplate = Layer.effectDiscard(migrations).pipe(
   Layer.provide([layerOf(template).pipe(Layer.provide(created)), NodeServices.layer]),
 );
 
-const copy = Effect.gen(function* () {
+/** The name of a copy, which is there as long as its scope. */
+export const copy = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const random = yield* SecureRandom.SecureRandom;
   const name = `whm_test_${yield* random.uuidV4()}`;
   yield* Effect.acquireRelease(sql`create database ${sql(name)} template ${sql(template)}`, () =>
     Effect.orDie(sql`drop database ${sql(name)} with (force)`),
   );
-  return layerOf(name);
+  return name;
 });
+
+/** What `copy` works with. It is needed until the copy is gone. */
+export const copying = Layer.merge(server, SecureRandom.layerWebCrypto);
 
 /** An empty, migrated database. */
 export const layer = Database.layer.pipe(
-  Layer.provideMerge(Layer.unwrap(copy).pipe(Layer.provide([server, SecureRandom.layerWebCrypto]))),
+  Layer.provideMerge(Layer.unwrap(Effect.map(copy, layerOf)).pipe(Layer.provide(copying))),
 );

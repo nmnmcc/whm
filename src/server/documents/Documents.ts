@@ -1,20 +1,20 @@
 /** Invoices and quotes as files: what is written on them, in the language and with the customs of their reader. */
 import { Array, DateTime, Effect, HashSet, Layer, Match, Predicate, String } from "effect";
 
-import * as Amount from "#domain/Amount";
+import type { Amount } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { CustomerId, InvoiceId, QuoteId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import type { Currency } from "#domain/Money";
 import type { Party } from "#domain/Party";
 import * as Tax from "#domain/Tax";
 import type { InvoiceStatus, QuoteStage } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
+import { settlementOf, sumsOf } from "#localization/Sums";
+import { taxIdOf } from "#localization/TaxId";
 
 import { Database } from "../database/Database.ts";
 import { given } from "../database/Search.ts";
 import * as Invoices from "../Invoices.ts";
-import { balanceOf } from "../Ledger.ts";
 import { type Enclosure, Enclosures } from "../mail/Enclosures.ts";
 import { Account, asked, inquiry, Office } from "../Operation.ts";
 import * as Quotes from "../Quotes.ts";
@@ -25,22 +25,6 @@ import type { Sheet } from "./Sheet.ts";
 
 /** Where paper has the format “Letter”, by the data of Unicode. Everywhere else it is A4. */
 const lettered = HashSet.fromIterable(String.split("BZ CA CL CO CR GT MX NI PA PH PR SV US VE", " "));
-
-/** The numbers of the European Union and of the United Kingdom begin with the country. */
-const isForVat =
-  /^(?:AT|BE|BG|CY|CZ|DE|DK|EE|EL|ES|FI|FR|GB|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK|XI)[\dA-Z+*]{2,12}$/u;
-const isOfIssuer = /^T\d{13}$/u;
-const isOfCompany = /^\d{14}$/u;
-const isOfPerson = /^\d{11}$/u;
-
-/** What a tax number is called depends on where it is from. Brazil has names of its own, which are not translated. */
-const taxIdOf = ({ country, taxId }: Party, { messages: { document } }: Wording): string => {
-  const plain = String.replace(/[^\dA-Z+*]/gu, "")(taxId);
-  if (country === "BR" && isOfCompany.test(plain)) return `CNPJ: ${taxId}`;
-  if (country === "BR" && isOfPerson.test(plain)) return `CPF: ${taxId}`;
-  const kind = country === "JP" && isOfIssuer.test(plain) ? "registration" : isForVat.test(plain) ? "vat" : "other";
-  return document.taxId[kind](taxId);
-};
 
 /** The shapes of characters in a document. Where its language does not decide, the place of the reader does. */
 const shapesOf = (language: Language, country: Party["country"]): Han => {
@@ -57,7 +41,6 @@ const letterhead = ({
   language,
   seller,
   wording: { format, messages },
-  wording,
 }: {
   readonly buyer: Party;
   readonly seller: Party;
@@ -74,7 +57,7 @@ const letterhead = ({
       ...Array.drop(names, 1),
       ...party.address,
       ...(Predicate.isNotNull(party.country) && isAbroad ? [format.country(party.country)] : []),
-      ...(party.taxId === "" ? [] : [taxIdOf(party, wording)]),
+      ...(party.taxId === "" ? [] : [taxIdOf(party, messages)]),
     ],
   });
   const { addressed } = messages.document;
@@ -89,25 +72,6 @@ const letterhead = ({
       ...(name === "" ? [] : [addressed(name, "person")]),
     ]),
   } satisfies Partial<Sheet>;
-};
-
-/** The lines below the items, from the net amount to the sum to pay. */
-const sumsOf = (
-  { currency, lines, policy }: { currency: Currency; lines: ReadonlyArray<Tax.Line>; policy: Tax.Policy },
-  { format, messages: { document } }: Wording,
-): Sheet["sums"] => {
-  const money = (amount: Amount.Amount) => format.money({ amount, currency });
-  const { subtotal, total } = Tax.compute(policy, lines);
-  const taxes = Array.map(Tax.charges(policy, lines), ({ amount, base, name, rate }) => ({
-    label: (policy.inclusive ? document.taxIncluded : document.tax)(name, format.rate(rate), money(base)),
-    value: money(amount),
-    isTotal: false,
-  }));
-  const sum = { value: money(total), isTotal: true };
-  if (Array.isReadonlyArrayEmpty(taxes)) return [{ label: document.total, ...sum }];
-  return policy.inclusive
-    ? [{ label: document.gross, ...sum }, ...taxes]
-    : [{ label: document.net, value: money(subtotal), isTotal: false }, ...taxes, { label: document.gross, ...sum }];
 };
 
 const notesOf = (text: string, { messages: { document } }: Wording): Sheet["notes"] =>
@@ -153,16 +117,15 @@ export const invoicePdf = Effect.fn("Documents.invoicePdf")(function* (id: Invoi
       },
     }),
   );
-  const { buyer, credit, language, notes, paid, paidAt, seller, status } = invoice;
+  const { buyer, credit, language, notes, paid, paidAt, seller, status, total } = invoice;
   const currency = customer.money;
   const wording = wordingFor({ language, region: buyer.country, timeZone: null }, settings);
   const { format, messages } = wording;
   const { document } = messages;
-  const money = (amount: Amount.Amount) => format.money({ amount, currency });
+  const money = (amount: Amount) => format.money({ amount, currency });
   const dayOf = (instant: DateTime.Utc) =>
     format.day(CalendarDate.ofInstant(DateTime.setZone(instant, settings.timeZone)));
-  const row = (label: string, amount: Amount.Amount) =>
-    amount === 0 ? [] : [{ label, value: money(amount), isTotal: false }];
+  const policy = Invoices.policyOf(invoice);
   return yield* publish({
     ...letterhead({ buyer, seller, language, wording }),
     day: invoice.issuedOn,
@@ -184,13 +147,16 @@ export const invoicePdf = Effect.fn("Documents.invoicePdf")(function* (id: Invoi
       rows: Array.map(items, ({ amount, description }) => [description, money(amount)]),
     },
     sums: [
-      ...sumsOf({ currency, lines: items, policy: Invoices.policyOf(invoice) }, wording),
-      ...row(document.paid, Amount.negate(paid)),
-      ...(credit < 0 ? row(document.toCredit, Amount.negate(credit)) : row(document.fromCredit, Amount.negate(credit))),
-      // What is left is said as soon as something was paid, and until then it is the total.
-      ...((status === "unpaid" || status === "paid") && (paid !== 0 || credit !== 0)
-        ? [{ label: document.balance, value: money(balanceOf(invoice)), isTotal: true }]
-        : []),
+      ...sumsOf(
+        {
+          ...Tax.compute(policy, items),
+          currency,
+          taxes: Tax.charges(policy, items),
+          taxInclusive: policy.inclusive,
+        },
+        wording,
+      ),
+      ...settlementOf({ credit, currency, paid, payments: transactions, status, total }, wording),
     ],
     payments: Array.isReadonlyArrayEmpty(transactions)
       ? null
@@ -205,7 +171,7 @@ export const invoicePdf = Effect.fn("Documents.invoicePdf")(function* (id: Invoi
             ],
             rows: Array.map(transactions, ({ amount, createdAt, gateway, reference }) => [
               dayOf(createdAt),
-              moduleName(gateway, messages),
+              moduleName(gateway, messages.modules),
               reference,
               money(amount),
             ]),
@@ -226,10 +192,10 @@ const stages: Readonly<Record<QuoteStage, "calm" | "good" | null>> = {
 /** The document of a quote, in the language of its reader. Customers do not see what was not sent yet. */
 export const quotePdf = Effect.fn("Documents.quotePdf")(function* (id: QuoteId, customerId?: CustomerId) {
   const { settings } = yield* Office;
-  const { buyer, own, policy, wording } = yield* Quotes.find(id, customerId);
+  const { buyer, own, wording } = yield* Quotes.find(id, customerId);
   const { format, messages } = wording;
   const { document } = messages;
-  const money = (amount: Amount.Amount) => format.money({ amount, currency: own.currency });
+  const money = (amount: Amount) => format.money({ amount, currency: own.currency });
   const tone = stages[own.stage];
   return yield* publish({
     ...letterhead({
@@ -264,7 +230,7 @@ export const quotePdf = Effect.fn("Documents.quotePdf")(function* (id: QuoteId, 
         money(amount),
       ]),
     },
-    sums: sumsOf({ currency: own.currency, lines: own.lines, policy }, wording),
+    sums: sumsOf(own, wording),
     payments: null,
     notes: notesOf(own.notes, wording),
   });

@@ -1,5 +1,5 @@
 /** Conversations with customers and guests, and the departments that hold them. */
-import { Option, Schema, String } from "effect";
+import { Array, Option, pipe, Schema, String } from "effect";
 
 import {
   AdminId,
@@ -47,6 +47,23 @@ export const withoutTags = (subject: string): string =>
 
 /** How many files a message can have. */
 export const maxAttachments = 10;
+
+/** Which files the operator accepts. */
+export const AttachmentLimits = Schema.Struct({
+  /** What their names may end in, such as `.pdf`. */
+  types: Schema.Array(Schema.String),
+  /** How large each can be. */
+  megabytes: Schema.Int,
+});
+export type AttachmentLimits = typeof AttachmentLimits.Type;
+
+/** Whether a file is of a type that is accepted, as far as its name shows it. */
+export const isAcceptedType = (name: string, types: AttachmentLimits["types"]): boolean =>
+  pipe(
+    String.toLowerCase(name),
+    String.match(/\.[^.]+$/u),
+    Option.exists(([extension]) => Array.contains(types, extension)),
+  );
 
 const subject = { departmentId: DepartmentId, subject: Line, message: Body, priority: Priority };
 
@@ -184,8 +201,8 @@ export type StaffTicketView = typeof StaffTicketView.Type;
 export const TicketFilter = Schema.Struct({
   /** Part of a subject, a name or an address, or a number. */
   search: Schema.optionalKey(OptionalLine),
-  /** `pending` stands for every ticket that is not closed. */
-  status: Schema.optionalKey(Schema.Literals([...TicketStatus.literals, "pending"])),
+  /** `pending` stands for every ticket that is not closed, `waiting` for those where the next word is with the staff. */
+  status: Schema.optionalKey(Schema.Literals([...TicketStatus.literals, "pending", "waiting"])),
   departmentId: Schema.optionalKey(DepartmentId),
   customerId: Schema.optionalKey(CustomerId),
   assigneeId: Schema.optionalKey(AdminId),

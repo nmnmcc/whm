@@ -4,7 +4,7 @@
  * the same functions.
  */
 import { and, eq } from "drizzle-orm";
-import { Array, Effect, HashSet, Option, pipe, Predicate, Schema, String, Struct } from "effect";
+import { Array, Effect, HashSet, Option, pipe, Predicate, Struct } from "effect";
 
 import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
@@ -13,14 +13,15 @@ import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
 import type { Choice, Choices } from "#domain/Choice";
 import * as Cycle from "#domain/Cycle";
 import * as Discount from "#domain/Discount";
+import { Refused } from "#domain/Errors";
 import type { AddonId, CustomerId, OptionValueId, ProductId } from "#domain/Ids";
 import type { PromotionCode } from "#domain/Promotions";
 import * as Proration from "#domain/Proration";
 import * as Rate from "#domain/Rate";
 import * as Tax from "#domain/Tax";
-import { type CurrencyCode, Extension, type HostName, type Slug } from "#domain/Text";
+import { type CurrencyCode, type Extension, extensionOf, type HostName, type Slug } from "#domain/Text";
 
-import { Database, Writer } from "./database/Database.ts";
+import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { type Content, taxPolicy } from "./Invoices.ts";
 import { refuse } from "./Ledger.ts";
@@ -418,14 +419,6 @@ const pricedProduct = Effect.fn("Pricing.product")(function* (
 });
 export type PricedProduct = Effect.Success<ReturnType<typeof pricedProduct>>;
 
-/** The extension of a name that can be registered: what follows its first label. */
-export const extensionOf = (name: HostName): Option.Option<Extension> =>
-  pipe(
-    String.indexOf(".")(name),
-    Option.map((dot) => String.slice(dot)(name)),
-    Option.flatMap(Schema.decodeOption(Extension)),
-  );
-
 /** The extensions on sale with what their domains cost in the currency, all or some of them. */
 export const findExtensions = Effect.fn("Pricing.findExtensions")(function* (
   currency: CurrencyCode,
@@ -490,28 +483,38 @@ const requireOffered = Effect.fnUntraced(function* (product: Product | undefined
   return Predicate.isNotNull(product.stock) && product.stock < wanted ? yield* refuse("products_in_stock") : product;
 });
 
+/** Says which part of a cart it is that is refused, so that people find what they have to change. */
+const about =
+  (part: string) =>
+  <A, R>(effect: Effect.Effect<A, Failure | Refused, R>) =>
+    Effect.mapError(effect, (error) => (error._tag === "Refused" ? new Refused({ rule: error.rule, part }) : error));
+
 /** Prices everything in a cart. */
 export const cart = Effect.fn("Pricing.cart")(function* (given: Cart, buyer: Buyer) {
-  const promotion = Predicate.isNull(given.promotion) ? undefined : yield* usablePromotion(given.promotion, buyer);
+  const promotion = Predicate.isNull(given.promotion)
+    ? undefined
+    : yield* usablePromotion(given.promotion, buyer).pipe(about("promotion"));
   const ids = Array.map(given.products, Struct.get("productId"));
   const found = yield* findProducts({ id: { in: ids } }, buyer.currency);
-  const products = yield* Effect.forEach(given.products, (item) =>
+  const products = yield* Effect.forEach(given.products, (item, index) =>
     Effect.gen(function* () {
       const product = yield* requireOffered(
         Array.findFirst(found, ({ id }) => id === item.productId).pipe(Option.getOrUndefined),
         Array.filter(ids, (id) => id === item.productId).length,
       );
       return yield* pricedProduct(product, item, buyer, promotion);
-    }),
+    }).pipe(about(`products.${index}`)),
   );
   if (promotion !== undefined && !Array.some(products, Struct.get("isDiscounted"))) {
-    return yield* refuse("promotion_not_valid");
+    return yield* refuse("promotion_not_valid").pipe(about("promotion"));
   }
   const extensions = yield* findExtensions(
     buyer.currency,
     Array.getSomes(Array.map(given.domains, ({ name }) => extensionOf(name))),
   );
-  const domains = yield* Effect.forEach(given.domains, (item) => pricedDomain(extensions, item, buyer));
+  const domains = yield* Effect.forEach(given.domains, (item, index) =>
+    pricedDomain(extensions, item, buyer).pipe(about(`domains.${index}`)),
+  );
   const policy = yield* taxPolicy(buyer, buyer.wording);
   const lines = [
     ...Array.flatMap(products, ({ lines: own, addons }) => [...own, ...Array.map(addons, Struct.get("line"))]),

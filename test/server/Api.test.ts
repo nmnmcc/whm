@@ -1,6 +1,19 @@
 import { assert, describe, it, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Context, Effect, Function, Layer, Option, pipe, Redacted, Schema, String, Struct } from "effect";
+import {
+  Array,
+  Context,
+  Effect,
+  Function,
+  Layer,
+  Option,
+  pipe,
+  Predicate,
+  Redacted,
+  Schema,
+  String,
+  Struct,
+} from "effect";
 import { Base64Url } from "effect/encoding";
 import { HttpEffect, HttpServer } from "effect/http";
 import { HttpApi } from "effect/http-api";
@@ -197,15 +210,22 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       const needs = Array.dedupe(Array.getSomes(Array.map(forStaff, (called) => needOf(NeedsOfStaff, called))));
       yield* Effect.forEach(needs, (need) =>
         Effect.gen(function* () {
-          const others = Array.filter(Permission.literals, (each) => each !== need && each !== "all");
-          const without = yield* staffSession(yield* makeAdmin(`without-${need}`, others));
-          const granted = need === "any" ? [] : [need];
+          const enough = need === "any" ? [] : Predicate.isString(need) ? [need] : need.oneOf;
+          const others = Array.filter(Permission.literals, (each) => each !== "all" && !Array.contains(enough, each));
+          const without = yield* staffSession(yield* makeAdmin(`without-${Array.join(enough, "-")}`, others));
+          // One of those that are enough is, so each administrator has another one.
+          const grants = Array.isReadonlyArrayNonEmpty(enough) ? Array.map(enough, Array.of) : [[]];
           const concerned = Array.filter(forStaff, (called) => Option.contains(needOf(NeedsOfStaff, called), need));
           yield* Effect.forEach(concerned, (called) =>
             Effect.gen(function* () {
               assert.strictEqual(isLetIn(yield* call(called, without)), need === "any", called.name);
-              const having = yield* staffSession(yield* makeAdmin(`having-${called.name}`, granted));
-              assert.isTrue(isLetIn(yield* call(called, having)), called.name);
+              yield* Effect.forEach(grants, (granted) =>
+                Effect.gen(function* () {
+                  const name = `having-${called.name}-${Array.join(granted, "-")}`;
+                  const having = yield* staffSession(yield* makeAdmin(name, granted));
+                  assert.isTrue(isLetIn(yield* call(called, having)), name);
+                }),
+              );
             }),
           );
         }),

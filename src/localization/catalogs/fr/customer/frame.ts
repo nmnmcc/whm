@@ -8,7 +8,7 @@ export const frame: CustomerTexts["frame"] = {
     support: "Assistance",
     account: "Compte",
   },
-  terms: "Conditions d’utilisation",
+  terms: "Conditions générales",
   unverified: "Veuillez confirmer votre adresse e-mail à l’aide du lien que nous vous avons envoyé.",
   sendAgain: "Renvoyer le lien",
   sent: "Le lien a été envoyé.",

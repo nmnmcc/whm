@@ -65,3 +65,7 @@ export const FilterChoice = <M, A extends string>(
         ),
       ),
     );
+
+/** A part of the filter that came with the address, such as a customer, and stays as it is. */
+export const FilterKept = <M>(h: Html.H<M>, name: string, value: string | undefined) =>
+  value !== undefined && h.input.key(name).attrs({ type: "hidden", name, value });

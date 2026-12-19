@@ -2,6 +2,7 @@
 import { Component } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import { arriving } from "#components/Loaded";
 import { Page } from "#components/Page";
 import type { Wording } from "#components/Words";
 
@@ -73,51 +74,54 @@ export const pages = {
 };
 
 /** The page for an address. One with another path is another page, and one with another search is the same. */
-export const show = <M>(h: Html.H<M>, { messages: { common } }: Wording, at: CustomerRoute) => {
+export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute) => {
+  const { common } = words.messages;
   const key = CustomerRoute.printPath(at);
+  const fallback = arriving(h, words, CustomerRoute.print(at));
+  const of = <R extends CustomerRoute>(route: R) => ({ key, props: { route }, fallback });
   return CustomerRoute.match(at, {
-    Home: (route) => pages.Home(h, { key, props: { route } }),
-    Store: (route) => pages.Store(h, { key, props: { route } }),
-    ProductGroup: (route) => pages.ProductGroup(h, { key, props: { route } }),
-    Product: (route) => pages.Product(h, { key, props: { route } }),
-    DomainSearch: (route) => pages.DomainSearch(h, { key, props: { route } }),
-    Cart: (route) => pages.Cart(h, { key, props: { route } }),
-    Referral: (route) => pages.Referral(h, { key, props: { route } }),
-    Checkout: (route) => pages.Checkout(h, { key, props: { route } }),
-    SignIn: (route) => pages.SignIn(h, { key, props: { route } }),
-    Register: (route) => pages.Register(h, { key, props: { route } }),
-    ForgotPassword: (route) => pages.ForgotPassword(h, { key, props: { route } }),
-    ChoosePassword: (route) => pages.ChoosePassword(h, { key, props: { route } }),
-    VerifyEmail: (route) => pages.VerifyEmail(h, { key, props: { route } }),
-    Unsubscribe: (route) => pages.Unsubscribe(h, { key, props: { route } }),
-    Account: (route) => pages.Account(h, { key, props: { route } }),
-    Security: (route) => pages.Security(h, { key, props: { route } }),
-    Contacts: (route) => pages.Contacts(h, { key, props: { route } }),
-    Mails: (route) => pages.Mails(h, { key, props: { route } }),
-    Mail: (route) => pages.Mail(h, { key, props: { route } }),
-    Services: (route) => pages.Services(h, { key, props: { route } }),
-    Service: (route) => pages.Service(h, { key, props: { route } }),
-    ServiceUpgrade: (route) => pages.ServiceUpgrade(h, { key, props: { route } }),
-    Orders: (route) => pages.Orders(h, { key, props: { route } }),
-    Order: (route) => pages.Order(h, { key, props: { route } }),
-    Domains: (route) => pages.Domains(h, { key, props: { route } }),
-    Domain: (route) => pages.Domain(h, { key, props: { route } }),
-    Invoices: (route) => pages.Invoices(h, { key, props: { route } }),
-    Invoice: (route) => pages.Invoice(h, { key, props: { route } }),
-    Credit: (route) => pages.Credit(h, { key, props: { route } }),
-    PayMethods: (route) => pages.PayMethods(h, { key, props: { route } }),
-    Quotes: (route) => pages.Quotes(h, { key, props: { route } }),
-    Quote: (route) => pages.Quote(h, { key, props: { route } }),
-    Affiliate: (route) => pages.Affiliate(h, { key, props: { route } }),
-    Tickets: (route) => pages.Tickets(h, { key, props: { route } }),
-    NewTicket: (route) => pages.NewTicket(h, { key, props: { route } }),
-    Ticket: (route) => pages.Ticket(h, { key, props: { route } }),
-    Help: (route) => pages.Help(h, { key, props: { route } }),
-    HelpCategory: (route) => pages.HelpCategory(h, { key, props: { route } }),
-    Article: (route) => pages.Article(h, { key, props: { route } }),
-    News: (route) => pages.News(h, { key, props: { route } }),
-    Announcement: (route) => pages.Announcement(h, { key, props: { route } }),
-    Status: (route) => pages.Status(h, { key, props: { route } }),
+    Home: (route) => pages.Home(h, of(route)),
+    Store: (route) => pages.Store(h, of(route)),
+    ProductGroup: (route) => pages.ProductGroup(h, of(route)),
+    Product: (route) => pages.Product(h, of(route)),
+    DomainSearch: (route) => pages.DomainSearch(h, of(route)),
+    Cart: (route) => pages.Cart(h, of(route)),
+    Referral: (route) => pages.Referral(h, of(route)),
+    Checkout: (route) => pages.Checkout(h, of(route)),
+    SignIn: (route) => pages.SignIn(h, of(route)),
+    Register: (route) => pages.Register(h, of(route)),
+    ForgotPassword: (route) => pages.ForgotPassword(h, of(route)),
+    ChoosePassword: (route) => pages.ChoosePassword(h, of(route)),
+    VerifyEmail: (route) => pages.VerifyEmail(h, of(route)),
+    Unsubscribe: (route) => pages.Unsubscribe(h, of(route)),
+    Account: (route) => pages.Account(h, of(route)),
+    Security: (route) => pages.Security(h, of(route)),
+    Contacts: (route) => pages.Contacts(h, of(route)),
+    Mails: (route) => pages.Mails(h, of(route)),
+    Mail: (route) => pages.Mail(h, of(route)),
+    Services: (route) => pages.Services(h, of(route)),
+    Service: (route) => pages.Service(h, of(route)),
+    ServiceUpgrade: (route) => pages.ServiceUpgrade(h, of(route)),
+    Orders: (route) => pages.Orders(h, of(route)),
+    Order: (route) => pages.Order(h, of(route)),
+    Domains: (route) => pages.Domains(h, of(route)),
+    Domain: (route) => pages.Domain(h, of(route)),
+    Invoices: (route) => pages.Invoices(h, of(route)),
+    Invoice: (route) => pages.Invoice(h, of(route)),
+    Credit: (route) => pages.Credit(h, of(route)),
+    PayMethods: (route) => pages.PayMethods(h, of(route)),
+    Quotes: (route) => pages.Quotes(h, of(route)),
+    Quote: (route) => pages.Quote(h, of(route)),
+    Affiliate: (route) => pages.Affiliate(h, of(route)),
+    Tickets: (route) => pages.Tickets(h, of(route)),
+    NewTicket: (route) => pages.NewTicket(h, of(route)),
+    Ticket: (route) => pages.Ticket(h, of(route)),
+    Help: (route) => pages.Help(h, of(route)),
+    HelpCategory: (route) => pages.HelpCategory(h, of(route)),
+    Article: (route) => pages.Article(h, of(route)),
+    News: (route) => pages.News(h, of(route)),
+    Announcement: (route) => pages.Announcement(h, of(route)),
+    Status: (route) => pages.Status(h, of(route)),
     NotFound: () =>
       Page(h, {
         key,

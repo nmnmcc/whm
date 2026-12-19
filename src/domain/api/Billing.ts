@@ -2,7 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { CreditEntryView, CreditFilter, CreditPurchase } from "../Credit.ts";
+import { CreditFilter, CreditPurchase, CreditView } from "../Credit.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { InvoiceId, PayMethodId } from "../Ids.ts";
 import { InvoiceEntry, InvoiceFilter, InvoiceView } from "../Invoices.ts";
@@ -33,7 +33,7 @@ export class BillingApi extends HttpApiGroup.make("billing")
       error,
     }),
     HttpApiEndpoint.post("payFromCredit", "/invoices/:id/credit", { params: invoice, error }),
-    HttpApiEndpoint.get("credit", "/credit", { query: CreditFilter, success: Page(CreditEntryView), error }),
+    HttpApiEndpoint.get("credit", "/credit", { query: CreditFilter, success: CreditView, error }),
     /** Answers with the invoice that is to be paid for it. */
     HttpApiEndpoint.post("buyCredit", "/credit", { payload: CreditPurchase, success: InvoiceId, error }),
     HttpApiEndpoint.get("payMethods", "/payment-methods", { success: Schema.Array(PayMethodView), error }),

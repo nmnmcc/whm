@@ -13,7 +13,7 @@ export const titles: CustomerTexts["titles"] = {
   Register: "创建账户",
   ForgotPassword: "忘记密码",
   ChoosePassword: "设置密码",
-  VerifyEmail: "验证邮箱地址",
+  VerifyEmail: "验证电子邮箱",
   Unsubscribe: "新闻与优惠",
   Account: "账户",
   Security: "登录与安全",

@@ -30,7 +30,7 @@ export const entrance: Entrance = {
       title: "Mot de passe",
       current: "Mot de passe actuel",
       next: "Nouveau mot de passe",
-      save: "Changer le mot de passe",
+      save: "Modifier le mot de passe",
       done: "Votre mot de passe est changé. Tous les autres appareils ont été déconnectés.",
     },
     totp: {

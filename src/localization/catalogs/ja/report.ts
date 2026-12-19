@@ -2,7 +2,7 @@ import type { Messages } from "../../Messages.ts";
 
 export const report: Messages["report"] = {
   report: {
-    income: { title: "月別収入", about: "入金、返金、決済代行会社の手数料です。" },
+    income: { title: "月別収入", about: "入金、返金、決済サービスの手数料です。" },
     gateways: { title: "支払い方法別収入", about: "支払い方法ごとの入金、返金、手数料です。" },
     products: {
       title: "商品別売上",

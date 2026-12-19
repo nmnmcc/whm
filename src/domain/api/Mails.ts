@@ -20,7 +20,7 @@ export class OwnMailsApi extends HttpApiGroup.make("ownMails")
   .annotate(NeedsOfCustomer, "owner")
   .middleware(CustomerAccess) {}
 
-const token = { token: Schema.String.check(Schema.isMaxLength(200)) };
+const token = { token: Schema.Redacted(Schema.String.check(Schema.isMaxLength(200))) };
 
 /**
  * Ends news and offers with the link from one of them. Programs that read

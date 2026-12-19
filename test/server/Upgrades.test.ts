@@ -77,6 +77,25 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
   );
 
   // Otherwise it could be paid later at the price of a few days and last for a whole period.
+  test.effect("are offered for what their invoice then comes to, with its taxes", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ taxes: true });
+      yield* operation(
+        Writer.use((writer) =>
+          writer.insert(tables.taxRules).values({ name: { en: "VAT" }, level: 1, rate: Rate.Rate.make(20_000) }),
+        ),
+      );
+      const { id } = yield* World.addCustomer();
+      const { small, big } = yield* plans;
+      const service = yield* World.running(id, small);
+      const { due } = yield* quote(id, service.id, { productId: big });
+      const order = yield* upgrade(id, service.id, { productId: big });
+      assert(order !== undefined);
+      assert.deepStrictEqual(due, World.dollars(order.total));
+      assert.strictEqual(order.total, 3600);
+    }),
+  );
+
   test.effect("that nobody has paid for lapse when the renewal is billed", () =>
     Effect.gen(function* () {
       yield* World.setRules({ invoiceDaysBefore: 5 });
@@ -217,6 +236,13 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
         products: [{ ...World.cartProduct(plan), choices: choose(1) }],
       });
       World.isWith(service, { recurringAmount: 1080 });
+      const offered = Effect.map(
+        World.onAccount(id, Upgrades.options(service.id)),
+        Array.flatMap(({ values }) => values),
+      );
+      assert.deepStrictEqual(yield* offered, [{ id: addresses, name: { en: "Address" }, price: World.dollars(180) }]);
+      yield* operation(Writer.use((writer) => writer.update(tables.options).set({ hidden: true })));
+      assert.lengthOf(yield* offered, 1, "what a service has stays on offer");
       yield* refusal(quote(id, service.id, { choices: choose(9) }), "option_quantity_out_of_range");
       const order = yield* upgrade(id, service.id, { choices: choose(3) });
       assert(order !== undefined);

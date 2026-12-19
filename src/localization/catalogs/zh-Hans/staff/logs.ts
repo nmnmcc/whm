@@ -1,3 +1,50 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
 
-export const logs: StaffTexts["logs"] = {};
+export const logs: StaffTexts["logs"] = {
+  when: "时间",
+  activities: {
+    what: "内容",
+    who: "操作者",
+    customer: "客户",
+    ofOne: "仅显示一位客户的活动。",
+    ofAll: "显示所有客户的活动",
+    admin: "操作人员",
+  },
+  calls: {
+    intro: "whm 向控制面板、注册商和支付平台发出的请求及其响应。密码和密钥已略去。",
+    module: "模块",
+    result: "结果",
+    failed: "失败",
+    succeeded: "成功",
+    request: "请求",
+    response: "响应",
+  },
+  mails: {
+    intro: "保存的邮件不含其中的机密内容，例如密码和登录链接。",
+    subject: "主题",
+    to: "收件人",
+    date: "日期",
+    state: "状态",
+    sent: "已发送",
+    waiting: "发送中",
+    failed: "未发送",
+    error: "未发送的原因",
+    toCustomer: "前往客户页面",
+  },
+  failures: {
+    intro: "whm 多次尝试后放弃的任务。排除原因后，可以让它重新执行。",
+    none: "没有失败的任务。",
+    task: "任务",
+    trouble: "失败原因",
+    fault: "whm 内部错误：",
+    dismiss: "放弃",
+    question: "要放弃这个任务吗？",
+    consequence: "它不会再次执行，仍需完成的事情必须手动处理。",
+  },
+  daily: {
+    title: "每日任务",
+    about: "账单、提醒、暂停和续费每天处理一次，您也可以让它立即执行。不会重复处理。",
+    order: "立即执行",
+    ordered: "正在执行。失败的任务会出现在上面的列表中。",
+  },
+};

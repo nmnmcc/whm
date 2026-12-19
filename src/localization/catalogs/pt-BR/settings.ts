@@ -1,7 +1,3 @@
-import { Array } from "effect";
-
-import { notifications } from "#domain/Modules";
-
 import type { Messages } from "../../Messages.ts";
 
 export const settings: Messages["settings"] = {
@@ -99,7 +95,7 @@ export const settings: Messages["settings"] = {
       help: "Os clientes podem solicitar o fim de um serviço, imediatamente ou ao fim do período pago.",
     },
 
-    taxes: { label: "Cobrar impostos", help: "São calculados de acordo com as regras de imposto do catálogo." },
+    taxes: { label: "Cobrar impostos", help: "São calculados de acordo com as regras de impostos." },
     taxInclusive: {
       label: "Preços com impostos incluídos",
       help: "Caso contrário, os impostos são acrescentados aos preços.",
@@ -224,13 +220,12 @@ export const modules: Messages["modules"] = {
     "namesilo.apiKey": "Na sua conta da NameSilo, em API Manager. Restrinja a chave ao endereço IP deste servidor.",
     "namesilo.sandbox": "Usa ote.namesilo.com, que exige uma chave de API separada.",
     "paypal.clientId": "No PayPal Developer Dashboard, em Apps & Credentials, junto com o segredo.",
-    "paypal.webhookId": `Crie um webhook no mesmo aplicativo com estes eventos: ${Array.join(notifications.paypal, ", ")}. Depois, copie o ID dele.`,
+    "paypal.webhookId":
+      "Crie um webhook no mesmo aplicativo com o endereço e os eventos acima. Depois, copie o ID dele.",
     "plesk.ip": "Deixe em branco para usar o endereço IP do servidor.",
-    "proxmox.clone": "Somente para máquinas virtuais: o ID do modelo a ser clonado.",
+    "proxmox.clone": "O ID do modelo do qual as novas máquinas são clonadas.",
     "proxmox.cloudInit": "Somente se o modelo tiver uma unidade cloud-init. Ela define o usuário e a senha.",
-    "proxmox.diskGigabytes": "Somente para contêineres. As máquinas virtuais mantêm o disco do modelo.",
-    "proxmox.template":
-      "Somente para contêineres: o volume do modelo, por exemplo local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst.",
+    "proxmox.template": "O volume do modelo, por exemplo local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst.",
     "resellerclub.apiKey":
       "No painel da ResellerClub, em Settings > API. Libere ali também o endereço IP deste servidor.",
     "resellerclub.customerId": "O cliente na ResellerClub em cujo nome todos os domínios são registrados.",
@@ -239,7 +234,8 @@ export const modules: Messages["modules"] = {
     "stripe.saveCards":
       "Os clientes podem salvar o cartão ao pagar, e as renovações passam a ser cobradas automaticamente.",
     "stripe.secretKey": "No painel da Stripe, em Developers > API keys. Começa com sk_ ou rk_.",
-    "stripe.webhookSecret": `Crie um endpoint de webhook no painel da Stripe com estes eventos: ${Array.join(notifications.stripe, ", ")}. Depois, copie a chave de assinatura, que começa com whsec_.`,
+    "stripe.webhookSecret":
+      "Crie um endpoint de webhook no painel da Stripe com o endereço e os eventos acima. Depois, copie a chave de assinatura, que começa com whsec_.",
   },
   guest: { lxc: "Contêiner (LXC)", qemu: "Máquina virtual (QEMU)" },
 };

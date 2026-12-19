@@ -20,7 +20,7 @@ export const rule: Messages["rule"] = {
   options_quantities: "最大数量は最小数量以上にしてください。",
   promotions_code_taken: "このコードのプロモーションはすでにあります。",
   promotions_dates: "プロモーションの終了日は開始日以降にしてください。",
-  tax_rules_area_needs_country: "都道府県や州の税規則には、国または地域の指定が必要です。",
+  tax_rules_area_needs_country: "都道府県や州の税規則には、国・地域の指定が必要です。",
   tax_rules_region_taken: "この地域の同じ階層の税規則はすでにあります。",
   tlds_pkey: "このドメイン拡張子はすでに登録されています。",
   welcome_templates_name_taken: "同じ名前の開設案内メールがすでにあります。",
@@ -38,7 +38,6 @@ export const rule: Messages["rule"] = {
   account_closed: "このアカウントは閉鎖されています。",
   account_in_use:
     "このアカウントには、サービス、ドメイン、または未払いの請求書が残っています。先にそれらを終了してください。",
-  account_needs_password: "先にこのアカウントのパスワードを設定してください。",
   action_in_progress: "現在処理中です。数分後にもう一度お試しください。",
   addon_not_offered: "この追加オプションは、このサービスでは利用できません。",
   affiliates_disabled: "アフィリエイトプログラムは現在受け付けていません。",
@@ -59,7 +58,7 @@ export const rule: Messages["rule"] = {
   domain_not_offered: "このドメインまたは年数は取り扱っていません。",
   domain_required: "この商品にはドメイン名が必要です。",
   email_not_verified: "先にメールアドレスを確認してください。",
-  gateway_disabled: "この支払方法は利用できません。",
+  gateway_disabled: "このお支払い方法は利用できません。",
   in_use: "使用中のため削除できません。",
   reference_missing: "ここで選ばれた項目の一部はすでに存在しません。ページを再読み込みして選び直してください。",
   invoice_covers_time:
@@ -82,6 +81,7 @@ export const rule: Messages["rule"] = {
   payout_below_minimum: "報酬が最低支払額に達していません。",
   payout_exceeds_commission: "支払い可能な報酬額を超えています。",
   permission_not_yours: "付与できるのは、ご自身が持つ権限のみです。",
+  price_changed: "その間に価格が変わりました。ご確認のうえ、もう一度ご注文ください。",
   product_not_available: "この商品は利用できません。",
   promotion_not_valid: "このプロモーションコードは存在しないか、期限切れか、ご注文には適用できません。",
   quote_accepted: "この見積書は承諾済みのため、変更できません。",

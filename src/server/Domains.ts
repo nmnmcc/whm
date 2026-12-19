@@ -23,6 +23,7 @@ import { after, given, matching } from "./database/Search.ts";
 import * as Invoices from "./Invoices.ts";
 import { registrar } from "./Jobs.ts";
 import { Account, asked, auditAccount, known, withAccount } from "./Operation.ts";
+import { addressLines } from "./Places.ts";
 import { ofCustomer, ofOrder } from "./Reference.ts";
 
 export type Domain = typeof tables.domains.$inferSelect;
@@ -152,7 +153,14 @@ export const edit = Effect.fn("Domains.edit")(function* (id: DomainId, { nextDue
   yield* auditAccount({ _tag: "DomainEdited", ...reference(domain) });
 });
 
-const select = Effect.fnUntraced(function* ({ before, customerId, orderId, search, status }: StaffDomainFilter) {
+const select = Effect.fnUntraced(function* ({
+  before,
+  customerId,
+  endsBefore,
+  orderId,
+  search,
+  status,
+}: StaffDomainFilter) {
   const { read } = yield* Database;
   return yield* read.query.domains.findMany({
     where: {
@@ -160,6 +168,11 @@ const select = Effect.fnUntraced(function* ({ before, customerId, orderId, searc
       customerId: given(customerId),
       orderId: given(orderId),
       status: given(status),
+      OR: given(
+        endsBefore === undefined
+          ? undefined
+          : [{ status: "grace" }, { status: "active", autoRenew: false, expiresOn: { lt: endsBefore } }],
+      ),
       RAW: (domains) => given(matching(search === undefined ? undefined : toAscii(search), [domains.name])),
     },
     columns: {
@@ -234,6 +247,7 @@ const details = Effect.fnUntraced(function* (
       "nameservers",
       "idProtection",
     ]),
+    postal: addressLines(domain.registrant.address),
     recurring: { amount: domain.recurringAmount, currency },
     actions: Predicate.isNull(domain.registrar) ? [] : Array.filter(actions, (action) => isPossible(action, domain)),
   };

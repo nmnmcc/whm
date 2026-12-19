@@ -9,7 +9,7 @@ import type { CountryCode, CurrencyCode } from "#domain/Text";
 import { timeZones } from "#localization/Names";
 
 import { ListPlaces } from "./Address.ts";
-import type { Fields } from "./Fields.ts";
+import type { Fields, Labelled } from "./Fields.ts";
 import type * as Form from "./Form.ts";
 import type { Wording } from "./Words.ts";
 
@@ -43,6 +43,22 @@ const Zones = Html.component({
     Option.match(AsyncResult.value(queries.list), { onNone: () => [], onSome: ({ timeZones: zones }) => zones }),
 });
 
+/** The one that was chosen stays a choice, even before the list is there. */
+const zonesWith = (words: Wording, zones: ReadonlyArray<string>, chosen: string | null) =>
+  timeZones(words.format, chosen === null || Array.contains(zones, chosen) ? zones : [chosen]);
+
+/** The time zone of something that needs one. */
+export const OwnZoneField = <M, Whole extends object>(
+  h: Html.H<M>,
+  words: Wording,
+  fields: Fields<M, Whole>,
+  cell: Form.Cell<string, Whole>,
+  labelled: Labelled,
+) =>
+  Zones(h, {
+    view: (zones) => fields.select(cell, { ...labelled, options: zonesWith(words, zones, cell.value) }),
+  });
+
 /** A time zone, or none for the one that the browser tells. */
 export const ZoneField = <M, Whole extends object>(
   h: Html.H<M>,
@@ -55,10 +71,6 @@ export const ZoneField = <M, Whole extends object>(
     view: (zones) =>
       fields.optionalSelect(cell, {
         ...texts,
-        // The one that was chosen stays a choice, even before the list is there.
-        options: timeZones(
-          words.format,
-          cell.value === null || Array.contains(zones, cell.value) ? zones : [cell.value],
-        ),
+        options: zonesWith(words, zones, cell.value),
       }),
   });

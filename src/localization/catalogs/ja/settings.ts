@@ -1,7 +1,3 @@
-import { Array } from "effect";
-
-import { notifications } from "#domain/Modules";
-
 import type { Messages } from "../../Messages.ts";
 
 export const settings: Messages["settings"] = {
@@ -17,17 +13,17 @@ export const settings: Messages["settings"] = {
   },
   setting: {
     companyName: { label: "会社名", help: "請求書、メール、各ページの上部に表示されます。" },
-    companyEmail: { label: "会社のメールアドレス", help: "お客様からの返信と、スタッフ宛ての通知が届きます。" },
+    companyEmail: { label: "会社のメールアドレス", help: "顧客からの返信と、スタッフ宛ての通知が届きます。" },
     companyAddress: { label: "会社の住所", help: "請求書と各メールの末尾に、入力した行のとおりに記載されます。" },
     companyTaxId: { label: "税務上の登録番号", help: "請求書に記載されます。ない場合は空欄にしてください。" },
-    companyCountry: { label: "国または地域", help: "この国または地域の住所には、その名称を記載しません。" },
+    companyCountry: { label: "国・地域", help: "この国・地域の住所には、その名称を記載しません。" },
     language: {
       label: "既定の言語",
-      help: "対応していない言語の閲覧者、翻訳のない文章、およびログに使われます。",
+      help: "対応していない言語の閲覧者、翻訳のない文章、および記録に使われます。",
     },
     footerLinks: { label: "各ページ下部のリンク", help: "法律で必要とされる事業者の表示などに使います。" },
     timeZone: { label: "タイムゾーン", help: "一日の始まりと期限の基準になります。" },
-    termsUrl: { label: "利用規約", help: "お客様が注文時に同意するページのアドレスです。" },
+    termsUrl: { label: "利用規約", help: "顧客が注文時に同意するページのアドレスです。" },
 
     invoicePrefix: { label: "請求書番号の接頭辞", help: "この後に、欠番のない通し番号が続きます。" },
     invoiceDaysBefore: {
@@ -44,7 +40,7 @@ export const settings: Messages["settings"] = {
     },
     applyCredit: {
       label: "クレジット残高で支払う",
-      help: "新しい請求書を、お客様のクレジット残高の範囲で支払います。",
+      help: "新しい請求書を、顧客のクレジット残高の範囲で支払います。",
     },
     chargeDaysBefore: {
       label: "自動決済（日前）",
@@ -73,18 +69,18 @@ export const settings: Messages["settings"] = {
     },
     creditDowngrades: {
       label: "下位プランへの変更時に残高へ戻す",
-      help: "安いプランへ変更したお客様に、支払い済みの残り期間の差額をクレジット残高として付与します。",
+      help: "安いプランへ変更した顧客に、支払い済みの残り期間の差額をクレジット残高として付与します。",
     },
     acceptPaidOrders: {
       label: "支払い済みの注文を自動で承認する",
       help: "オフにすると、スタッフが注文を一件ずつ確認して承認します。",
     },
     cancellation: {
-      label: "お客様による解約",
-      help: "お客様がサービスの解約を申し込めるようにします。即時か、支払い済み期間の終了時かを選べます。",
+      label: "顧客による解約",
+      help: "顧客がサービスの解約を申し込めるようにします。即時か、支払い済み期間の終了時かを選べます。",
     },
 
-    taxes: { label: "税金を請求する", help: "商品カタログの税規則に従って計算されます。" },
+    taxes: { label: "税金を請求する", help: "税率ルールに従って計算されます。" },
     taxInclusive: { label: "税込価格", help: "オフにすると、価格に税金が加算されます。" },
     taxCompound: {
       label: "二つ目の税を一つ目の税にも課す",
@@ -95,20 +91,20 @@ export const settings: Messages["settings"] = {
 
     registration: {
       label: "新規登録を受け付ける",
-      help: "オフにすると、お客様のアカウントはスタッフだけが作成できます。",
+      help: "オフにすると、顧客のアカウントはスタッフだけが作成できます。",
     },
     verifyEmail: {
       label: "メールアドレスの確認を必須にする",
-      help: "お客様は、届いたメールのリンクを開いた後に注文できるようになります。",
+      help: "顧客は、届いたメールのリンクを開いた後に注文できるようになります。",
     },
 
     affiliates: {
       label: "アフィリエイトプログラム",
-      help: "お客様は、自分のリンクからの注文に対して報酬を受け取れます。",
+      help: "顧客は、自分のリンクからの注文に対して報酬を受け取れます。",
     },
     commission: {
       label: "報酬",
-      help: "支払いごとの割合、または既定の通貨での定額です。今後参加するお客様に適用されます。",
+      help: "支払いごとの割合、または既定の通貨での定額です。今後参加する顧客に適用されます。",
     },
     commissionMaturesAfter: {
       label: "確定までの期間（日）",
@@ -116,12 +112,12 @@ export const settings: Messages["settings"] = {
     },
     minimumPayout: {
       label: "最低支払額",
-      help: "お客様が報酬を受け取れるようになる残高を、既定の通貨で指定します。",
+      help: "顧客が報酬を受け取れるようになる残高を、既定の通貨で指定します。",
     },
 
     closeTicketsAfter: {
       label: "回答済みチケットの自動終了（時間後）",
-      help: "回答後、お客様からの返信がないチケットを何時間後に終了するかを指定します。終了しない場合は空欄にしてください。",
+      help: "回答後、顧客からの返信がないチケットを何時間後に終了するかを指定します。終了しない場合は空欄にしてください。",
     },
     attachmentTypes: {
       label: "添付できるファイルの種類",
@@ -139,11 +135,11 @@ export const settings: Messages["settings"] = {
     },
     nameservers: {
       label: "既定のネームサーバー",
-      help: "お客様が指定しなかった場合に、新しいドメインに使われます。空欄の場合は、レジストラのものが使われます。",
+      help: "顧客が指定しなかった場合に、新しいドメインに使われます。空欄の場合は、レジストラのものが使われます。",
     },
     keepModuleLogs: {
-      label: "モジュールログの保存期間（日）",
-      help: "コントロールパネル、レジストラ、決済サービスの呼び出し記録を保存する日数です。",
+      label: "モジュールの呼び出し記録の保存期間（日）",
+      help: "コントロールパネル、レジストラ、決済サービスを呼び出した記録を保存する日数です。",
     },
   },
 };
@@ -187,7 +183,7 @@ export const modules: Messages["modules"] = {
       "銀行名、支店名、口座名義、口座番号または IBAN など、振込に必要な情報を入力してください。",
     "cpanel.dedicatedIp": "アカウントごとに、サーバーの空いている IP アドレスを割り当てます。",
     "cpanel.package": "WHM でのパッケージ名です。リセラーの接頭辞がある場合は、それも含めます（例：reseller_basic）。",
-    "cpanel.reseller": "お客様が自分でアカウントを作成し、管理できるようになります。",
+    "cpanel.reseller": "顧客が自分でアカウントを作成し、管理できるようになります。",
     "directadmin.ip": "空欄の場合は、サーバーの IP アドレスを使います。",
     "namecheap.account": "ドメインを登録するアカウントです。API ユーザーのものと同じ場合は空欄にしてください。",
     "namecheap.apiKey": "Namecheap のアカウントの Profile > Tools > API Access にあります。",
@@ -198,22 +194,22 @@ export const modules: Messages["modules"] = {
       "NameSilo のアカウントの API Manager で作成します。キーの利用をこのサーバーの IP アドレスに限定してください。",
     "namesilo.sandbox": "ote.namesilo.com を使います。別の API キーが必要です。",
     "paypal.clientId": "PayPal Developer Dashboard の Apps & Credentials に、シークレットとともに表示されます。",
-    "paypal.webhookId": `同じアプリで、次のイベントを受け取る Webhook を作成し、その ID をコピーしてください：${Array.join(notifications.paypal, "、")}`,
+    "paypal.webhookId":
+      "同じアプリで、上のアドレスとイベントを指定して Webhook を作成し、その ID をコピーしてください。",
     "plesk.ip": "空欄の場合は、サーバーの IP アドレスを使います。",
-    "proxmox.clone": "仮想マシンの場合のみ使います。複製元のテンプレートの ID です。",
+    "proxmox.clone": "複製元のテンプレートの ID です。",
     "proxmox.cloudInit":
       "テンプレートに cloud-init ドライブがある場合のみ使えます。ユーザー名とパスワードを設定します。",
-    "proxmox.diskGigabytes": "コンテナの場合のみ使います。仮想マシンのディスクはテンプレートのままです。",
-    "proxmox.template":
-      "コンテナの場合のみ使います。テンプレートのボリュームです（例：local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst）。",
+    "proxmox.template": "テンプレートのボリュームです（例：local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst）。",
     "resellerclub.apiKey":
       "ResellerClub の管理画面の Settings > API にあります。このサーバーの IP アドレスも許可してください。",
     "resellerclub.customerId": "すべてのドメインの登録先となる、ResellerClub 上の顧客です。",
     "resellerclub.resellerId": "ResellerClub の管理画面のプロフィールに表示されます。",
     "resellerclub.sandbox": "test.httpapi.com を使います。デモアカウントが必要です。",
-    "stripe.saveCards": "お客様が支払い時にカードを保存でき、以後の更新が自動で決済されます。",
+    "stripe.saveCards": "顧客が支払い時にカードを保存でき、以後の更新が自動で決済されます。",
     "stripe.secretKey": "Stripe ダッシュボードの Developers > API keys にあります。sk_ または rk_ で始まります。",
-    "stripe.webhookSecret": `Stripe ダッシュボードで、次のイベントを受け取る Webhook エンドポイントを作成し、whsec_ で始まる署名シークレットをコピーしてください：${Array.join(notifications.stripe, "、")}`,
+    "stripe.webhookSecret":
+      "Stripe ダッシュボードで、上のアドレスとイベントを指定して Webhook エンドポイントを作成し、whsec_ で始まる署名シークレットをコピーしてください。",
   },
   guest: { lxc: "コンテナ（LXC）", qemu: "仮想マシン（QEMU）" },
 };

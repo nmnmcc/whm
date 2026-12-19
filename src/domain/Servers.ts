@@ -1,16 +1,20 @@
 /** The servers on which services are set up, as staff edit them. */
-import { Schema } from "effect";
+import { Result, Schema } from "effect";
+import { NetAddress } from "effect/net";
 
 import { Nameservers } from "./Cart.ts";
 import { ServerId } from "./Ids.ts";
 import { PanelName, Secret } from "./Modules.ts";
+import { expects } from "./Problem.ts";
 import { HostName, Line, OptionalLine } from "./Text.ts";
 
 const server = {
   name: Line,
   hostname: HostName,
   /** The address of shared accounts, which customers lead their domains to. */
-  ip: OptionalLine,
+  ip: OptionalLine.check(
+    Schema.makeFilter((text) => text === "" || Result.isSuccess(NetAddress.ipFromString(text)), expects("ip_address")),
+  ),
   /** The port of the panel, if it is not the usual one. */
   port: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 65_535 }))),
   /** Whether its certificate must be valid. */

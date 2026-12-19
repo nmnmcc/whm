@@ -15,7 +15,7 @@ import type { Delegation } from "#domain/Domains";
 import type { CustomerId, DomainId } from "#domain/Ids";
 import type { DomainJob } from "#domain/Job";
 import type { RegistrarName } from "#domain/Modules";
-import type { HostName } from "#domain/Text";
+import { extensionOf, type HostName } from "#domain/Text";
 import { isLiveDomain } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
@@ -28,7 +28,6 @@ import * as Modules from "./Modules.ts";
 import type { ModuleError } from "./modules/ModuleError.ts";
 import type { Registrar } from "./modules/Registrar.ts";
 import { auditAccount, inquiry, ofAccount, Office, operation, withAccount } from "./Operation.ts";
-import { extensionOf } from "./Pricing.ts";
 import { Vault } from "./security/Vault.ts";
 
 /** A domain and whose it is. One that belongs to someone else is not found. */

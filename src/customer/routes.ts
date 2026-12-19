@@ -25,6 +25,8 @@ import { OrderFilter } from "#domain/Orders";
 import { Unpaid } from "#domain/Payments";
 import { QuoteFilter } from "#domain/Quotes";
 import { ServiceFilter } from "#domain/Services";
+import { TicketNumber } from "#domain/Support";
+import { HostName, Line, Slug } from "#domain/Text";
 
 const text = Schema.optional(Schema.String);
 const New = Schema.Literal("new");
@@ -33,12 +35,13 @@ export const CustomerRoute = Route.union({
   Home: Route.make("/"),
 
   Store: Route.make("/store"),
-  ProductGroup: Route.make("/store/:group", { params: { group: Schema.String } }),
-  Product: Route.make("/store/:group/:product", { params: { group: Schema.String, product: Schema.String } }),
-  DomainSearch: Route.make("/domain-search", { search: { name: text } }),
+  ProductGroup: Route.make("/store/:group", { params: { group: Slug } }),
+  Product: Route.make("/store/:group/:product", { params: { group: Slug, product: Slug } }),
+  /** Whoever has a domain elsewhere can bring it here. */
+  DomainSearch: Route.make("/domain-search", { search: { name: text, transfer: Schema.optional(HostName) } }),
   Cart: Route.make("/cart"),
   /** Where the links of affiliates lead. */
-  Referral: Route.make("/a/:code", { params: { code: Schema.String } }),
+  Referral: Route.make("/a/:code", { params: { code: Line } }),
   Checkout: Route.make("/checkout"),
 
   SignIn: Route.make("/login", { search: { next: text } }),
@@ -79,7 +82,7 @@ export const CustomerRoute = Route.union({
   Tickets: Route.make("/tickets", { search: { before: Schema.optionalKey(TicketId) } }),
   NewTicket: Route.make("/tickets/new"),
   /** Guests have the key of their ticket in the link. */
-  Ticket: Route.make("/tickets/:number", { params: { number: Schema.String }, search: { key: text } }),
+  Ticket: Route.make("/tickets/:number", { params: { number: TicketNumber }, search: { key: text } }),
   Help: Route.make("/help", { search: { search: text } }),
   HelpCategory: Route.make("/help/categories/:id", { params: { id: CategoryId } }),
   Article: Route.make("/help/:id", { params: { id: ArticleId } }),
@@ -109,7 +112,6 @@ const open: ReadonlyArray<Tag> = [
   "VerifyEmail",
   "Unsubscribe",
   "NewTicket",
-  "Ticket",
   "Help",
   "HelpCategory",
   "Article",
@@ -118,7 +120,9 @@ const open: ReadonlyArray<Tag> = [
   "Status",
   "NotFound",
 ];
-export const isOpen = ({ _tag }: CustomerRoute): boolean => Array.contains(open, _tag);
+/** Whether a page is there for visitors. A ticket is, for whoever has its key from a mail. */
+export const isOpen = (route: CustomerRoute): boolean =>
+  route._tag === "Ticket" ? route.search.key !== undefined : Array.contains(open, route._tag);
 
 /** The pages that make no sense to someone who is signed in. */
 const entrances: ReadonlyArray<Tag> = ["SignIn", "Register", "ForgotPassword"];

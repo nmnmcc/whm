@@ -1,23 +1,147 @@
-import { Schema } from "effect";
+/** An invoice: first what is due and how to pay it, then what it is for. */
+import { Array, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { PartyLines } from "#components/PartyLines";
+import { Day, Facts, Moment } from "#components/Show";
+import { InvoiceBadge } from "#components/Status";
+import { Table } from "#components/Table";
+import { Words } from "#components/Words";
+import type { InvoiceView } from "#domain/Invoices";
+import { moduleName } from "#localization/Cells";
+import { settlementOf, sumsOf } from "#localization/Sums";
 
+import { addresses, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Payment } from "./Payment.ts";
+
+class GetInvoice extends UiHttpApi.QueryService<GetInvoice>()("customer/GetInvoice", {
+  ...queries,
+  group: "billing",
+  endpoint: "invoice",
+}) {}
+/** The same invoice while a payment for it is on its way. */
+class AwaitPayment extends UiHttpApi.QueryService<AwaitPayment>()("customer/AwaitPayment", {
+  ...queries,
+  group: "billing",
+  endpoint: "invoice",
+  refetchInterval: (result) =>
+    AsyncResult.isSuccess(result) && result.value.status !== "unpaid" ? undefined : "5 seconds",
+}) {}
 
 export const Invoice = Html.component({
   name: "Invoice",
   props: Schema.Struct({ route: CustomerRoute.subset(["Invoice"]) }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { texts: Texts },
-}).make({
-  init: () => null,
-  update: ($) => $.model,
-  view: (h) =>
-    Page(h, {
-      props: { title: h.reads.texts.titles.Invoice },
-      view: (page) => h.section.class("stack").children(page.title(h.h1)),
-    }),
-});
+  reads: { words: Words, texts: Texts },
+  queries: {
+    invoice: {
+      query: GetInvoice,
+      args: ({ props: { route } }) => (route.search.payment === "pending" ? undefined : { params: route.params }),
+    },
+    awaited: {
+      query: AwaitPayment,
+      args: ({ props: { route } }) => (route.search.payment === "pending" ? { params: route.params } : undefined),
+    },
+  },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => {
+      const { texts, words } = h.reads;
+      const { format } = words;
+      const { document } = words.messages;
+      const { invoice: own } = texts.billing;
+      const { payment } = h.props.route.search;
+
+      /** What the invoice asks of its reader, which is what they came for. */
+      const state = ({ balance, dueOn, id, status, ways }: InvoiceView) => {
+        if (status === "paid") return h.p.class("notice notice-good").children(own.paid);
+        if (status === "refunded") return h.p.class("notice").children(own.refunded);
+        if (status !== "unpaid" || ways === null) return h.p.class("notice").children(own.cancelled);
+        const sentence = dueOn < words.today ? own.overdue : own.due;
+        return h.div.class("card stack").children(
+          h.h2(own.pay),
+          h.p(h.strong(sentence(format.money(balance), format.day(dueOn)))),
+          payment === "pending" && h.p.class("notice notice-warn").children(own.pending),
+          payment === "failed" && h.p.class("notice notice-bad").children(own.failed),
+          // Whoever waits for a payment shall not pay twice. The ways to pay are back without it in the address.
+          payment !== "pending" && Payment(h, { props: { id, balance, ways } }),
+        );
+      };
+
+      return LoadedPage(h, words, payment === "pending" ? h.queries.awaited : h.queries.invoice, (invoice) => {
+        const { buyer, id, issuedOn, dueOn, lines, notes, number, paidAt, payments, seller, status } = invoice;
+        const { amount: total, currency } = invoice.total;
+        return Page(h, {
+          props: { title: own.title(number ?? ""), isPrivate: true },
+          view: (page) =>
+            h.section.class("stack stack-l").children(
+              h.div.class("row-apart").children(
+                h.div.class("row").children(page.title(h.h1), InvoiceBadge(h, words, status)),
+                h.a
+                  .class("button")
+                  .attrs({ href: addresses.documents.invoice({ params: { id } }), rel: "external" })
+                  .children(own.pdf),
+              ),
+              h.div.attr("role", "status").children(state(invoice)),
+              Facts(h, [
+                [document.invoicedOn, Day(h, words, issuedOn)],
+                [document.dueOn, Day(h, words, dueOn)],
+                [document.paidOn, paidAt === null ? null : Moment(h, words, paidAt)],
+              ]),
+              Table(h, words, {
+                rows: lines,
+                key: (line) => line.id,
+                columns: [
+                  { name: document.description, cell: ({ description }) => description },
+                  {
+                    name: document.amount,
+                    cell: ({ amount }) => format.money({ amount, currency }),
+                    isNumber: true,
+                  },
+                ],
+                sums: [
+                  ...sumsOf({ ...invoice, currency, total }, words),
+                  ...settlementOf({ ...invoice, currency, total: invoice.total.amount }, words),
+                ],
+              }),
+              Array.isReadonlyArrayNonEmpty(payments) &&
+                h.section.class("stack").children(
+                  h.h2(document.payments),
+                  Table(h, words, {
+                    rows: payments,
+                    key: (one) => one.id,
+                    columns: [
+                      { name: document.day, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+                      { name: document.method, cell: ({ gateway }) => moduleName(gateway, words.messages) },
+                      { name: document.reference, cell: ({ reference }) => reference },
+                      {
+                        name: document.amount,
+                        cell: ({ amount }) => format.money({ amount, currency }),
+                        isNumber: true,
+                      },
+                    ],
+                  }),
+                ),
+              notes !== "" &&
+                h.section.class("stack").children(h.h2(document.notes), h.p.class("written").children(notes)),
+              h.div
+                .class("columns")
+                .children(
+                  h.section.class("stack").children(h.h2(document.billTo), PartyLines(h, words, buyer)),
+                  h.section.class("stack").children(h.h2(own.issuer), PartyLines(h, words, seller)),
+                ),
+            ),
+        });
+      });
+    },
+  })
+  .pipe(Component.provide([GetInvoice.layer, AwaitPayment.layer]));

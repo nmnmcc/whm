@@ -1,23 +1,44 @@
 import { Schema } from "effect";
+import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Page } from "#components/Page";
+import { Words } from "#components/Words";
+import { ServerId } from "#domain/Ids";
 
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { AddForm, AddServer, blank, ServerInputs } from "./ServerForm.ts";
+
+const { Server: address } = Router.navigable(StaffRoute);
+
+const Message = UiSchema.TaggedEnum({ Added: { id: ServerId } });
 
 export const NewServer = Html.component({
   name: "NewServer",
   props: Schema.Struct({ route: StaffRoute.subset(["NewServer"]) }),
   model: Schema.Null,
-  message: Schema.Never,
-  reads: { texts: Texts },
-}).make({
-  init: () => null,
-  update: ($) => $.model,
-  view: (h) =>
-    Page(h, {
-      props: { title: h.reads.texts.titles.NewServer },
-      view: (page) => h.section.class("stack").children(page.title(h.h1)),
-    }),
-});
+  message: Message,
+  reads: { words: Words, texts: Texts },
+})
+  .make({
+    init: () => null,
+    // There the connection can be tested.
+    update: { Added: ($, { id }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)) },
+    view: (h) => {
+      const { texts, words } = h.reads;
+      return Page(h, {
+        props: { title: texts.titles.NewServer },
+        view: (page) =>
+          h.section.class("stack").children(
+            page.title(h.h1),
+            AddForm(h, {
+              props: { subject: null, initial: blank },
+              onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
+              view: (form) => ServerInputs(h, words, texts, form, true),
+            }),
+          ),
+      });
+    },
+  })
+  .pipe(Component.provide(AddServer.layer));

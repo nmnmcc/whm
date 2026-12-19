@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Schema, Struct } from "effect";
+import { Array, Effect, Redacted, Schema, Struct } from "effect";
 
 import { Amount, zero } from "#domain/Amount";
 import type { ExtensionEdit } from "#domain/Extensions";
@@ -10,8 +10,9 @@ import type { PaidCycle } from "#domain/Prices";
 import { type ProductInput, ProductView } from "#domain/Products";
 import { PromotionCode, type PromotionInput } from "#domain/Promotions";
 import { Rate } from "#domain/Rate";
-import { CountryCode, CurrencyCode, Extension, Slug } from "#domain/Text";
+import { CountryCode, CurrencyCode, Extension, HostName, Line, Slug } from "#domain/Text";
 import * as Addons from "#server/Addons";
+import * as Catalog from "#server/Catalog";
 import * as Currencies from "#server/Currencies";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -21,7 +22,9 @@ import * as Options from "#server/Options";
 import * as ProductGroups from "#server/ProductGroups";
 import * as Products from "#server/Products";
 import * as Promotions from "#server/Promotions";
+import * as Servers from "#server/Servers";
 import * as TaxRules from "#server/TaxRules";
+import * as Templates from "#server/Templates";
 
 import * as World from "../support/world.ts";
 
@@ -304,6 +307,37 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
       yield* operation(TaxRules.add({ ...input, level: 2 }));
       yield* operation(TaxRules.edit(id, { ...input, rate: Rate.make(16_000) }));
       assert.deepStrictEqual(Array.map(yield* inquiry(TaxRules.list), Struct.get("rate")), [16_000, 19_000]);
+    }),
+  );
+
+  test.effect("tells what can be chosen in its forms", () =>
+    Effect.gen(function* () {
+      const server = {
+        name: Line.make("Two"),
+        hostname: HostName.make("two.example.net"),
+        ip: "",
+        port: null,
+        verified: true,
+        username: Line.make("root"),
+        nameservers: [],
+        maxAccounts: null,
+        disabled: false,
+        groupName: "Shared",
+        secret: Redacted.make("secret"),
+      } as const;
+      yield* operation(Servers.add({ ...server, module: "cpanel" }));
+      yield* operation(Servers.add({ ...server, name: Line.make("Three"), module: "cpanel" }));
+      yield* operation(Servers.add({ ...server, name: Line.make("Four"), module: "plesk" }));
+      const drafts = { en: { subject: "Your server", body: "It is ready." } };
+      const welcome = yield* operation(Templates.addWelcome({ name: Line.make("Servers"), drafts }));
+      assert.deepStrictEqual(yield* inquiry(Catalog.choices), {
+        serverGroups: [
+          { name: "Shared", module: "cpanel" },
+          { name: "Shared", module: "plesk" },
+        ],
+        welcomeTemplates: [{ id: welcome, name: "Servers" }],
+        registrars: ["namesilo"],
+      });
     }),
   );
 

@@ -48,7 +48,6 @@ export const StoredRule = Schema.Literals([
 export const ProgramRule = Schema.Literals([
   "account_closed",
   "account_in_use",
-  "account_needs_password",
   "action_in_progress",
   "addon_not_offered",
   "affiliates_disabled",
@@ -87,6 +86,7 @@ export const ProgramRule = Schema.Literals([
   "payout_below_minimum",
   "payout_exceeds_commission",
   "permission_not_yours",
+  "price_changed",
   "product_not_available",
   "promotion_not_valid",
   "quote_accepted",
@@ -120,6 +120,8 @@ export class Refused extends Schema.TaggedError<Refused, { readonly brand: uniqu
     rule: Rule,
     /** What an outside system said, if it was the one that refused, or the name that is wrong. */
     detail: Schema.optionalKey(Schema.String),
+    /** The path to the part of what was sent that it is about, such as `products.1`, if there are several. */
+    part: Schema.optionalKey(Schema.String),
   },
   { httpApiStatus: 409 },
 ) {}

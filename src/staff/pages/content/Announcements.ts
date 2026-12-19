@@ -150,6 +150,7 @@ export const Announcements = Html.component({
                       name: null,
                       cell: ({ id, title }) =>
                         RemoveButton(h, {
+                          key: id,
                           props: {
                             subject: id,
                             label: common.remove,

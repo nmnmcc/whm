@@ -1,7 +1,3 @@
-import { Array } from "effect";
-
-import { notifications } from "#domain/Modules";
-
 import type { Messages } from "../../Messages.ts";
 
 export const settings: Messages["settings"] = {
@@ -105,7 +101,7 @@ export const settings: Messages["settings"] = {
       help: "Les clients peuvent demander la fin d’un service, immédiatement ou à la fin de la période payée.",
     },
 
-    taxes: { label: "Appliquer les taxes", help: "Elles sont calculées d’après les règles de taxe du catalogue." },
+    taxes: { label: "Appliquer les taxes", help: "Elles sont calculées d’après les règles de taxation." },
     taxInclusive: { label: "Prix taxes comprises", help: "Sinon, les taxes s’ajoutent aux prix." },
     taxCompound: {
       label: "Appliquer la seconde taxe à la première",
@@ -229,15 +225,13 @@ export const modules: Messages["modules"] = {
     "namesilo.apiKey": "Dans votre compte NameSilo, sous API Manager. Limitez la clé à l’adresse IP de ce serveur.",
     "namesilo.sandbox": "Utilise ote.namesilo.com, qui nécessite une clé API distincte.",
     "paypal.clientId": "Dans le PayPal Developer Dashboard, sous Apps & Credentials, avec le secret.",
-    "paypal.webhookId": `Créez un webhook dans la même application avec ces événements : ${Array.join(notifications.paypal, ", ")}. Copiez ensuite son identifiant.`,
+    "paypal.webhookId":
+      "Créez un webhook dans la même application avec l’adresse et les événements ci-dessus. Copiez ensuite son identifiant.",
     "plesk.ip": "Laissez ce champ vide pour utiliser l’adresse IP du serveur.",
-    "proxmox.clone": "Uniquement pour les machines virtuelles : le numéro du modèle à cloner.",
+    "proxmox.clone": "Le numéro du modèle à partir duquel les machines sont clonées.",
     "proxmox.cloudInit":
       "Uniquement si le modèle possède un lecteur cloud-init. Il définit l’utilisateur et le mot de passe.",
-    "proxmox.diskGigabytes":
-      "Uniquement pour les conteneurs. Les machines virtuelles gardent le disque de leur modèle.",
-    "proxmox.template":
-      "Uniquement pour les conteneurs : le volume du modèle, par exemple local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst.",
+    "proxmox.template": "Le volume du modèle, par exemple local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst.",
     "resellerclub.apiKey":
       "Dans le panneau de ResellerClub, sous Settings > API. Autorisez-y aussi l’adresse IP de ce serveur.",
     "resellerclub.customerId": "Le client chez ResellerClub au nom duquel tous les domaines sont enregistrés.",
@@ -246,7 +240,8 @@ export const modules: Messages["modules"] = {
     "stripe.saveCards":
       "Les clients peuvent enregistrer leur carte lors du paiement ; les renouvellements sont alors débités automatiquement.",
     "stripe.secretKey": "Dans le tableau de bord Stripe, sous Developers > API keys. Elle commence par sk_ ou rk_.",
-    "stripe.webhookSecret": `Créez un point de terminaison de webhook dans le tableau de bord Stripe avec ces événements : ${Array.join(notifications.stripe, ", ")}. Copiez ensuite sa clé de signature, qui commence par whsec_.`,
+    "stripe.webhookSecret":
+      "Créez un point de terminaison de webhook dans le tableau de bord Stripe avec l’adresse et les événements ci-dessus. Copiez ensuite sa clé de signature, qui commence par whsec_.",
   },
   guest: { lxc: "Conteneur (LXC)", qemu: "Machine virtuelle (QEMU)" },
 };

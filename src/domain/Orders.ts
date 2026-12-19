@@ -1,6 +1,7 @@
 /** Orders: how one is placed, and how customers and staff see them. */
 import { Schema } from "effect";
 
+import { Amount } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cart } from "./Cart.ts";
 import { CustomerId, DomainId, OrderId, ServiceAddonId, ServiceId } from "./Ids.ts";
@@ -21,6 +22,8 @@ export const Placement = Schema.Struct({
   notes: Notes,
   /** The code of the affiliate who brought the customer. */
   referrer: Schema.NullOr(Line),
+  /** What the customer was told that it costs. Nothing is ordered if that is not true any more. */
+  total: Schema.optionalKey(Amount),
 });
 export type Placement = typeof Placement.Type;
 

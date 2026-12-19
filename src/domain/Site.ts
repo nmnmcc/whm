@@ -4,7 +4,8 @@ import { Schema } from "effect";
 import { CustomerSession, StaffSession } from "./Access.ts";
 import { Language } from "./Language.ts";
 import { Currency } from "./Money.ts";
-import { CountryCode } from "./Text.ts";
+import { AttachmentLimits } from "./Support.ts";
+import { CountryCode, CurrencyCode } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 
 /** How someone reads: the language, the conventions of a place, and the time that their clocks show. */
@@ -12,10 +13,14 @@ export const Reading = Schema.Struct({
   language: Language,
   region: Schema.NullOr(CountryCode),
   timeZone: Schema.String,
+  /** In which a visitor wants to see prices. Customers see them in the currency of their account. */
+  currency: Schema.NullOr(CurrencyCode),
 });
 export type Reading = typeof Reading.Type;
 
 export const SiteView = Schema.Struct({
+  /** The address of the installation, for what is entered at other systems. */
+  url: Schema.String,
   companyName: Schema.String,
   companyCountry: Schema.NullOr(CountryCode),
   /** For what the operator has not written in the language of the reader. */
@@ -24,11 +29,17 @@ export const SiteView = Schema.Struct({
   /** The currencies on offer, the operator's own first. */
   currencies: Schema.Array(Currency),
   termsUrl: Schema.NullOr(Schema.String),
+  /** Which files can come with a message. */
+  attachments: AttachmentLimits,
+  /** Where everyone can get the source of the program that they use here, as its license promises them. */
+  sourceUrl: Schema.String,
   footerLinks: Schema.Array(Schema.Struct({ label: TranslatedLine, url: Schema.String })),
   /** Whether visitors can make an account, take part in the affiliate programme, and cancel services. */
   registration: Schema.Boolean,
   affiliates: Schema.Boolean,
   cancellation: Schema.Boolean,
+  /** Whether customers have to show that their address is theirs before they can order. */
+  verification: Schema.Boolean,
 });
 export type SiteView = typeof SiteView.Type;
 

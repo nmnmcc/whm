@@ -171,6 +171,7 @@ export const Contacts = Html.component({
                             .attr("href", CustomerRoute.Contacts.href({ search: { edit: id } }))
                             .children(common.edit),
                           RemoveButton(h, {
+                            key: id,
                             props: {
                               subject: id,
                               label: common.remove,

@@ -1,6 +1,6 @@
 /** The records of services: what paying, cancelling and editing them changes. The panels are spoken to by jobs. */
 import { and, eq, getColumns, inArray, or } from "drizzle-orm";
-import { Array, Effect, Option, Predicate, Struct } from "effect";
+import { Array, Effect, Option, Predicate, Struct, Schema } from "effect";
 
 import { ServiceAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -88,6 +88,8 @@ const states: Readonly<Record<ServiceAction, ReadonlyArray<ServiceStatus>>> = {
 /** Whether an action makes sense for a service as it is now. */
 export const isPossible = (action: ServiceAction, { status }: Pick<Service, "status">): boolean =>
   Array.contains(states[action], status);
+
+const isOfState = Schema.is(ServiceAction.pick(["create", "suspend", "unsuspend", "terminate"]));
 
 export const update = (id: ServiceId, values: Partial<typeof tables.services.$inferInsert>) =>
   Writer.use((writer) => writer.update(tables.services).set(values).where(eq(tables.services.id, id)));
@@ -337,7 +339,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       where: { id, customerId: given(customerId) },
       columns: { customerId: false, orderId: false, promotionId: false, moduleData: false },
       with: {
-        product: ofProduct,
+        product: { columns: { ...ofProduct.columns, module: true } },
         customer: ofCustomer,
         order: ofOrder,
         server: { columns: { hostname: true, nameservers: true } },
@@ -374,7 +376,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
     })),
     cancellation: cancelRequests[0]?.kind ?? null,
   };
-  return { own, rest, customer: owner, first: { amount: firstAmount, currency } };
+  return { own, rest, customer: owner, first: { amount: firstAmount, currency }, panel: product.module };
 });
 
 /** A service of the account as its customer sees it. */
@@ -385,7 +387,7 @@ export const view = Effect.fn("Services.view")(function* (id: ServiceId) {
 
 /** A service as staff see it. */
 export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceId) {
-  const { own, rest, customer, first } = yield* details(id);
+  const { own, rest, customer, first, panel } = yield* details(id);
   return {
     ...own,
     ...Struct.pick(rest, ["serverId", "terminatedOn", "overdueExempt", "notes"]),
@@ -393,7 +395,12 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
     first,
     promotion: rest.promotion?.code ?? null,
     hasPassword: Predicate.isNotNull(rest.password),
-    actions: Array.filter(ServiceAction.literals, (action) => isPossible(action, rest)),
+    panel,
+    // Without a panel there is only the state that can be changed.
+    actions: Array.filter(
+      ServiceAction.literals,
+      (action) => isPossible(action, rest) && (Predicate.isNotNull(panel) || isOfState(action)),
+    ),
   } satisfies StaffServiceView;
 });
 

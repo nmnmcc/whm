@@ -7,6 +7,7 @@ import type {
   InvoiceStatus,
   IssueStatus,
   OrderStatus,
+  QuoteStage,
   ServiceStatus,
   TicketStatus,
 } from "#domain/Vocabulary";
@@ -36,6 +37,13 @@ export const InvoiceBadge = badge<InvoiceStatus>((names) => names.invoiceStatus,
   paid: "good",
   cancelled: "quiet",
   refunded: "quiet",
+});
+
+export const QuoteBadge = badge<QuoteStage>((names) => names.quoteStage, {
+  draft: "quiet",
+  delivered: "warn",
+  accepted: "good",
+  lost: "quiet",
 });
 
 export const OrderBadge = badge<OrderStatus>((names) => names.orderStatus, {
@@ -73,6 +81,10 @@ export const TicketBadge = badge<TicketStatus>((names) => names.ticketStatus, {
   in_progress: "quiet",
   closed: "quiet",
 });
+
+/** The same for whoever asked. To them, a ticket in which they wrote last is simply open. */
+export const OwnTicketBadge = <M>(h: Html.H<M>, words: Wording, state: TicketStatus) =>
+  TicketBadge(h, words, state === "customer_reply" ? "open" : state);
 
 export const IssueBadge = badge<IssueStatus>((names) => names.issueStatus, {
   reported: "bad",

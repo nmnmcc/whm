@@ -1,8 +1,9 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Struct } from "effect";
+import { Array, Effect, Schema, Struct } from "effect";
 
 import type { Settlement } from "#domain/Affiliates";
 import * as Amount from "#domain/Amount";
+import { NotFound } from "#domain/Errors";
 import { Actor } from "#server/Actor";
 import * as Affiliates from "#server/Affiliates";
 import { Database } from "#server/database/Database";
@@ -147,7 +148,7 @@ layer(World.layer, { buildPerTest: true })("Affiliates", (test) => {
       yield* visit("192.0.2.1");
       yield* visit("192.0.2.1");
       yield* visit("192.0.2.2");
-      yield* visit("192.0.2.3", "nobody");
+      assert.isTrue(Schema.is(NotFound)(yield* Effect.flip(visit("192.0.2.3", "nobody"))));
       World.isWith(yield* inquiry(Affiliates.staffView(affiliateId)), { visitors: 2 });
     }),
   );

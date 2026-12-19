@@ -145,7 +145,9 @@ export const StaffServiceView = Schema.Struct({
   hasPassword: Schema.Boolean,
   overdueExempt: Schema.Boolean,
   notes: Schema.String,
-  /** What can be done at its panel as it is now. */
+  /** The panel that its product is for. Staff do the work themselves if there is none. */
+  panel: Schema.NullOr(PanelName),
+  /** What can be done as it is now, at its panel or without one. */
   actions: Schema.Array(ServiceAction),
 });
 export type StaffServiceView = typeof StaffServiceView.Type;

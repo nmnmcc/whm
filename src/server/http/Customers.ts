@@ -50,6 +50,8 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     removeContact: (request) => change(Accounts.removeContact(request.params.contactId))(request),
     removeContactTotp: (request) =>
       change(Effect.flatMap(Accounts.contactPerson(request.params.contactId), Credentials.removeTotp))(request),
+    cards: ({ query }) => inquiry(Accounts.cards(query.search)),
+    card: read(Accounts.card),
     groups: () => inquiry(Accounts.groups),
     addGroup: ({ payload }) => operation(Accounts.addGroup(payload)),
     editGroup: ({ params, payload }) => operation(Accounts.editGroup(params.id, payload)),

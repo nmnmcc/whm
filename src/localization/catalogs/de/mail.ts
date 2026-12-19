@@ -1,5 +1,6 @@
 import type { Messages } from "../../Messages.ts";
 import { details, given, letter, paragraphs } from "../../Template.ts";
+import { templates } from "./templates.ts";
 
 // The first sentence after the greeting goes on after a comma and begins with a small letter.
 
@@ -7,33 +8,7 @@ const service = "{{product}}{{#domain}} für {{domain}}{{/domain}}";
 const paidMeanwhile = "Falls Sie inzwischen bezahlt haben, betrachten Sie diese Nachricht bitte als gegenstandslos.";
 
 export const mail: Messages["mail"] = {
-  title: {
-    Welcome: "Willkommen",
-    VerifyEmail: "E-Mail-Adresse bestätigen",
-    ResetPassword: "Passwort zurücksetzen",
-    Invitation: "Einladung zu einem Konto",
-    EmailChanged: "E-Mail-Adresse geändert",
-    OrderConfirmation: "Bestellbestätigung",
-    InvoiceCreated: "Neue Rechnung",
-    InvoiceReminder: "Zahlungserinnerung",
-    InvoiceOverdue: "Rechnung überfällig",
-    InvoicePaid: "Zahlung erhalten",
-    PaymentFailed: "Automatische Zahlung fehlgeschlagen",
-    ServiceWelcome: "Dienst eingerichtet",
-    ServiceSuspended: "Dienst gesperrt",
-    ServiceUnsuspended: "Dienst wieder aktiv",
-    DomainRegistered: "Domain registriert",
-    DomainTransferred: "Domain transferiert",
-    DomainRenewed: "Domain verlängert",
-    TicketOpened: "Anfrage erhalten",
-    TicketReplied: "Antwort auf ein Ticket",
-    QuoteDelivered: "Angebot",
-    CommissionPaid: "Provision ausgezahlt",
-    Custom: "Nachricht vom Team",
-    StaffNewOrder: "Ans Team: neue Bestellung",
-    StaffTicket: "Ans Team: Nachricht in einem Ticket",
-    StaffFailure: "Ans Team: fehlgeschlagene Aufgabe",
-  },
+  ...templates,
   draft: {
     Welcome: {
       subject: "Willkommen bei {{company}}",
@@ -202,7 +177,7 @@ export const mail: Messages["mail"] = {
     },
     StaffTicket: {
       subject: "{{subject}}",
-      body: paragraphs("{{customer}} schreibt im Ticket {{ticket}}:", "{{message}}", "{{link}}"),
+      body: paragraphs("{{customer}} schreibt in der Anfrage {{ticket}}:", "{{message}}", "{{link}}"),
     },
     StaffFailure: {
       subject: "Fehlgeschlagen: {{task}}{{#subject}} – {{subject}}{{/subject}}",
@@ -212,37 +187,6 @@ export const mail: Messages["mail"] = {
         "Hier können Sie die Aufgabe wiederholen oder verwerfen:\n{{link}}",
       ),
     },
-  },
-  variable: {
-    amount: "Der ausgezahlte Betrag",
-    balance: "Was von der Rechnung noch zu zahlen ist",
-    company: "Der Name Ihrer Firma",
-    customer: "Der Name des Kunden oder Gastes",
-    domain: "Der Domainname",
-    dueOn: "Der Tag, bis zu dem die Rechnung zu bezahlen ist",
-    email: "Die E-Mail-Adresse, mit der man sich anmeldet",
-    expiresOn: "Der Tag, bis zu dem die Domain registriert ist",
-    greeting: "Die Anrede, mit dem Namen, falls er bekannt ist",
-    invoice: "Die Nummer der Rechnung",
-    ip: "Die IP-Adresse des Dienstes",
-    items: "Was bestellt oder berechnet wurde, mit den Beträgen, je eine Zeile",
-    link: "Die Adresse der Seite, um die es geht",
-    message: "Was im Ticket geschrieben wurde",
-    name: "Der Name der angeschriebenen Person, falls er bekannt ist",
-    nameservers: "Die Nameserver für die Domain",
-    order: "Die Nummer der Bestellung",
-    password: "Das Passwort des Dienstes",
-    product: "Der Name des Produkts",
-    quote: "Die Nummer des Angebots",
-    reason: "Der Grund",
-    server: "Der Name des Servers",
-    signature: "Die Grußformel mit dem Namen Ihrer Firma",
-    subject: "Worum es im Ticket, im Angebot oder bei der Aufgabe geht",
-    task: "Was zu tun war",
-    ticket: "Die Nummer des Tickets",
-    total: "Der Gesamtbetrag",
-    username: "Der Benutzername des Dienstes",
-    validUntil: "Der letzte Tag, an dem das Angebot angenommen werden kann",
   },
   greeting: (name) => (name === null ? "Guten Tag," : `Guten Tag ${name},`),
   signature: (company) => `Mit freundlichen Grüßen\n${company}`,

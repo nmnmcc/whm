@@ -294,7 +294,9 @@ export const proxmox: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http,
           const wanted = yield* settingsFor(account, settings);
           const { cloudInit, cores, guest: type, memoryMegabytes, node } = wanted;
           const source = type === "lxc" ? wanted.template : wanted.clone;
-          if (source === "" || source === null) {
+          // The customer may have chosen a container where the product describes a machine.
+          const isDescribed = type === "qemu" || (wanted.diskGigabytes !== null && wanted.bridge !== "");
+          if (source === "" || source === null || !isDescribed) {
             return yield* refused("The product does not say what its guests are made from.");
           }
           const made = yield* findMade(account.id, wanted);
@@ -328,7 +330,7 @@ export const proxmox: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http,
           const { cores, diskGigabytes, memoryMegabytes } = yield* settingsFor(account, settings);
           const guest = yield* existing(account);
           yield* configure(guest, { cores, memory: memoryMegabytes });
-          if (guest.type === "lxc") yield* resize(guest, diskGigabytes);
+          if (guest.type === "lxc" && diskGigabytes !== null) yield* resize(guest, diskGigabytes);
         }),
         // It counts when cloud-init runs next, which is when the guest starts.
         setPassword: Effect.fn("Proxmox.setPassword")(function* (account) {

@@ -46,7 +46,7 @@ export const credit: Messages["credit"] = () => ({
 
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "service complémentaire",
-  admin: "compte administrateur",
+  admin: "compte d’administration",
   affiliate: "compte d’affiliation",
   announcement: "annonce",
   apiKey: "clé d’API",
@@ -75,6 +75,9 @@ const records: Readonly<Record<RecordKind, string>> = {
 };
 
 export const activity: Messages["activity"] = (format) => ({
+  DraftCreated: ({ total }) => `Création d’un brouillon de facture de ${format.money(total)}`,
+  DraftEdited: () => "Modification d’un brouillon de facture",
+  DraftCancelled: () => "Annulation d’un brouillon de facture",
   InvoiceCreated: ({ invoice: number, total }) => `Création de la facture ${number} de ${format.money(total)}`,
   InvoiceIssued: ({ invoice: number }) => `Émission de la facture ${number}`,
   InvoiceEdited: ({ invoice: number }) => `Modification de la facture ${number}`,
@@ -148,11 +151,11 @@ export const activity: Messages["activity"] = (format) => ({
       many: `${format.number(customers)} de clients`,
       other: `${format.number(customers)} clients`,
     })}`,
-  TicketOpened: ({ ticket }) => `Ouverture du ticket ${ticket}`,
-  TicketReplied: ({ ticket }) => `Réponse au ticket ${ticket}`,
-  TicketNoted: ({ ticket }) => `Ajout d’une note interne au ticket ${ticket}`,
-  TicketEdited: ({ ticket }) => `Modification du ticket ${ticket}`,
-  TicketClosed: ({ ticket }) => `Fermeture du ticket ${ticket}`,
+  TicketOpened: ({ ticket }) => `Ouverture de la demande ${ticket}`,
+  TicketReplied: ({ ticket }) => `Réponse à la demande ${ticket}`,
+  TicketNoted: ({ ticket }) => `Ajout d’une note interne à la demande ${ticket}`,
+  TicketEdited: ({ ticket }) => `Modification de la demande ${ticket}`,
+  TicketClosed: ({ ticket }) => `Fermeture de la demande ${ticket}`,
   AccountCreated: () => "Création du compte",
   AccountClosed: () => "Fermeture du compte",
   ProfileChanged: () => "Modification des informations du compte",

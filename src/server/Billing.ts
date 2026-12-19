@@ -2,7 +2,7 @@
 import { Array, Effect, Order, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
-import type { CreditChange, CreditFilter, CreditPurchase, StaffCreditEntryView } from "#domain/Credit";
+import type { CreditChange, CreditFilter, CreditPurchase, CreditView, StaffCreditEntryView } from "#domain/Credit";
 import type { CreditEntryId, CustomerId, InvoiceId } from "#domain/Ids";
 import type {
   InvoiceEdit,
@@ -310,9 +310,13 @@ export const staffCreditList = Effect.fn("Billing.staffCreditList")(function* ({
   return pageOf(yield* selectCredit(before));
 });
 
-/** How the credit of the account has changed, the latest first. */
+/** The credit of the account, and how it has changed, the latest first. */
 export const creditList = Effect.fn("Billing.creditList")(function* ({ before }: CreditFilter) {
-  return pageOf(Array.map(yield* selectCredit(before), Struct.omit(["admin"])));
+  const { customer } = yield* Account;
+  return {
+    balance: yield* accountMoney(customer.credit),
+    ...pageOf(Array.map(yield* selectCredit(before), Struct.omit(["admin"]))),
+  } satisfies CreditView;
 });
 
 /** Gives credit to the account, or takes it away. */

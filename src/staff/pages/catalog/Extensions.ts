@@ -1,23 +1,95 @@
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Heading } from "#components/Editing";
+import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Table } from "#components/Table";
+import { Words } from "#components/Words";
+import type { Amount } from "#domain/Amount";
+import { registrars } from "#domain/Modules";
+import { Extension } from "#domain/Text";
 
+import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
+import * as Order from "./Order.ts";
+
+class ListExtensions extends UiHttpApi.QueryService<ListExtensions>()("staff/ListExtensions", {
+  ...queries,
+  group: "catalog",
+  endpoint: "extensions",
+}) {}
+class ArrangeExtensions extends UiHttpApi.CommandService<ArrangeExtensions>()("staff/ArrangeExtensions", {
+  ...commands,
+  group: "catalog",
+  endpoint: "arrangeExtensions",
+}) {}
+
+const ExtensionOrder = Order.make("ExtensionOrder", Extension, ArrangeExtensions);
 
 export const Extensions = Html.component({
   name: "Extensions",
   props: Schema.Struct({ route: StaffRoute.subset(["Extensions"]) }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { texts: Texts },
-}).make({
-  init: () => null,
-  update: ($) => $.model,
-  view: (h) =>
-    Page(h, {
-      props: { title: h.reads.texts.titles.Extensions },
-      view: (page) => h.section.class("stack").children(page.title(h.h1)),
-    }),
-});
+  reads: { words: Words, texts: Texts, visit: Visit },
+  queries: { extensions: { query: ListExtensions, args: () => ({}) } },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => {
+      const { texts, visit, words } = h.reads;
+      const { catalog: common, titles } = texts;
+      const own = common.extensions;
+      // The first currency is the default one.
+      const [currency] = visit.site.currencies;
+      const price = (amount: Amount | null) =>
+        amount === null || currency === undefined ? "" : words.format.money({ amount, currency });
+      return Page(h, {
+        props: { title: titles.Extensions },
+        view: (page) =>
+          h.section.class("stack").children(
+            Heading(h, page.title(h.h1), { label: titles.NewExtension, href: StaffRoute.NewExtension.href() }),
+            Loaded(h, words, h.queries.extensions, (extensions) => {
+              const all = Array.map(extensions, ({ extension }) => extension);
+              return h.div.class("stack").children(
+                Table(h, words, {
+                  rows: extensions,
+                  key: ({ extension }) => extension,
+                  columns: [
+                    {
+                      name: own.extension,
+                      cell: ({ extension }) =>
+                        h.a
+                          .attr("href", StaffRoute.Extension.href({ params: { extension } }))
+                          .children(words.format.host(extension)),
+                    },
+                    {
+                      name: own.registrar,
+                      cell: ({ registrar }) => (registrar === null ? own.noRegistrar : registrars[registrar].label),
+                    },
+                    { name: own.register, isNumber: true, cell: ({ register }) => price(register) },
+                    { name: own.transfer, isNumber: true, cell: ({ transfer }) => price(transfer) },
+                    { name: own.renew, isNumber: true, cell: ({ renew }) => price(renew) },
+                    {
+                      name: common.order.name,
+                      cell: ({ extension }) =>
+                        ExtensionOrder(h, {
+                          key: extension,
+                          props: { id: extension, all, label: words.format.host(extension) },
+                        }),
+                    },
+                  ],
+                }),
+                all.length > 0 && h.p.class("faint small").children(own.perYear),
+              );
+            }),
+          ),
+      });
+    },
+  })
+  .pipe(Component.provide([ListExtensions.layer, ArrangeExtensions.layer]));

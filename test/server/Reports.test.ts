@@ -172,6 +172,8 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
         "Stripe | JPY | 2 | ¥800 | ¥300 | ¥0 | ¥500",
         "Stripe | USD | 2 | $30.00 | $0.00 | $0.30 | $29.70",
       ]);
+      const turned = { from: period.until, until: period.from };
+      assert.deepStrictEqual(yield* tableOf("gateways", turned), yield* tableOf("gateways", period));
       // 30 dollars are worth more than 500 yen at 150 yen for a dollar.
       assert.deepStrictEqual(yield* tableOf("top_customers", period), [
         "Ada Lovelace | customer0@example.com | USD | 2 | $30.00",

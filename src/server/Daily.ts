@@ -12,6 +12,7 @@ import { Array, Cause, DateTime, Duration, Effect, HashMap, Number, Option, pipe
 
 import * as CalendarDate from "#domain/CalendarDate";
 import type { CustomerId } from "#domain/Ids";
+import { extensionOf } from "#domain/Text";
 import { LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
 
 import * as Attachments from "./Attachments.ts";
@@ -23,7 +24,6 @@ import { charge, mailCustomer, provision, registrar } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import { audit, inquiry, Office, operation, withAccount } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
-import { extensionOf } from "./Pricing.ts";
 import * as Renewals from "./Renewals.ts";
 
 /** How often something went wrong. */

@@ -2,7 +2,7 @@
  * The outside systems whm speaks to, and what each of them has to be told.
  * Forms are drawn from these schemas, and what is stored is checked by them.
  */
-import { Array, Option, pipe, Schema, SchemaAST, Struct } from "effect";
+import { Array, Option, pipe, Schema, SchemaAST, SchemaIssue, Struct } from "effect";
 
 import { secretly } from "./Problem.ts";
 import { Line, OptionalLine } from "./Text.ts";
@@ -14,6 +14,20 @@ export const Secret = Schema.Redacted(Schema.String).check(
 );
 
 const Whole = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1_000_000_000 }));
+
+/** What is asked of Proxmox for one type of guest alone. */
+export const onlyFor = {
+  template: "lxc",
+  clone: "qemu",
+  diskGigabytes: "lxc",
+  bridge: "lxc",
+  cloudInit: "qemu",
+} as const;
+
+const absent = (setting: keyof typeof onlyFor) => ({
+  path: [setting],
+  issue: new SchemaIssue.MissingKey(undefined),
+});
 
 /** Panels and hypervisors, with what a product tells them about its accounts. */
 export const panels = {
@@ -34,14 +48,26 @@ export const panels = {
       clone: Schema.NullOr(Whole),
       cores: Whole,
       memoryMegabytes: Whole,
-      /** Virtual machines keep the disk of their template. */
-      diskGigabytes: Whole,
+      /** Virtual machines keep the disk of their template, and its network. */
+      diskGigabytes: Schema.NullOr(Whole),
       storage: Line,
-      bridge: Line,
+      bridge: OptionalLine,
       /** Whether the template of a virtual machine has a drive for cloud-init. */
       cloudInit: Schema.Boolean,
       start: Schema.Boolean,
-    }),
+    }).check(
+      // What a guest is made from may be left to an option of the customer.
+      Schema.makeFilter(
+        ({ bridge, diskGigabytes, guest }) =>
+          guest === "lxc"
+            ? [
+                ...(diskGigabytes === null ? [absent("diskGigabytes")] : []),
+                ...(bridge === "" ? [absent("bridge")] : []),
+              ]
+            : [],
+        { expected: "a disk and a bridge for a container", problem: { _tag: "Missing" } },
+      ),
+    ),
   },
 } as const;
 
@@ -104,6 +130,9 @@ export const notifications = {
   ],
 } as const;
 
+/** Where a processor sends them. */
+export const notificationsPath = (gateway: string): `/${string}` => `/api/gateways/${gateway}/notifications`;
+
 export const PanelName = Schema.Literals(["cpanel", "directadmin", "plesk", "proxmox"]);
 export type PanelName = typeof PanelName.Type;
 export const RegistrarName = Schema.Literals(["namecheap", "namesilo", "resellerclub"]);
@@ -140,7 +169,6 @@ export type ExplainedSetting =
   | "plesk.ip"
   | "proxmox.clone"
   | "proxmox.cloudInit"
-  | "proxmox.diskGigabytes"
   | "proxmox.template"
   | "resellerclub.apiKey"
   | "resellerclub.customerId"

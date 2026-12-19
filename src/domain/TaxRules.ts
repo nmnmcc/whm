@@ -2,7 +2,7 @@
 import { Predicate, Schema } from "effect";
 
 import { TaxRuleId } from "./Ids.ts";
-import { expects } from "./Problem.ts";
+import { fitting } from "./Problem.ts";
 import { Rate } from "./Rate.ts";
 import { CountryCode, Line } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
@@ -20,10 +20,7 @@ export const TaxRuleInput = Schema.Struct({
   area: Schema.NullOr(Line),
   rate: Rate,
 }).check(
-  Schema.makeFilter(
-    ({ country, area }) => Predicate.isNull(area) || Predicate.isNotNull(country),
-    expects("area_with_country"),
-  ),
+  fitting("area", "area_with_country", ({ country, area }) => Predicate.isNull(area) || Predicate.isNotNull(country)),
 );
 export type TaxRuleInput = typeof TaxRuleInput.Type;
 

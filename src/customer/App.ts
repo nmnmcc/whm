@@ -1,5 +1,5 @@
 /** The pages for customers and visitors, with what stands around each of them. */
-import { Array, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { Command, Component, Head, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
 
@@ -14,6 +14,8 @@ import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import type { SharedMessages } from "#localization/Messages";
 import { StaffRoute } from "#staff/routes";
 
+import * as Basket from "./Basket.ts";
+import { CartLink } from "./CartLink.ts";
 import { commands } from "./Client.ts";
 import * as Navigation from "./Navigation.ts";
 import { show } from "./Pages.ts";
@@ -68,7 +70,7 @@ const Frame = Html.component({
     const { common } = words.messages;
     const { frame, titles } = texts;
     const places = session === null ? [] : Navigation.placesFor(session, site, route);
-    const entries = Array.flatMap(places, ({ entries: pages, isCurrent }) => (isCurrent ? pages : []));
+    const here = Option.getOrNull(Array.findFirst(places, ({ isCurrent }) => isCurrent));
 
     return h.div.class("app").children(
       h.a.class("skip").attr("href", "#content").children(common.skip),
@@ -90,6 +92,7 @@ const Frame = Html.component({
             ),
           ),
           h.div.class("last row").children(
+            CartLink(h, { props: { isCurrent: route._tag === "Cart" } }),
             session === null
               ? h.a.class("button").attr("href", CustomerRoute.SignIn.href()).children(common.signIn)
               : session.as._tag === "Staff"
@@ -115,7 +118,9 @@ const Frame = Html.component({
             ),
           session !== null &&
             session.as._tag === "Owner" &&
+            site.verification &&
             !session.isVerified &&
+            route._tag !== "VerifyEmail" &&
             h.div
               .class("notice notice-warn row")
               .attr("role", "status")
@@ -127,22 +132,26 @@ const Frame = Html.component({
                     onEmit: { Done: () => Message.SentLink() },
                   }),
               ),
-          entries.length > 1 &&
-            h.nav.class("tabs").children(
-              Array.map(entries, ({ href, tag }) =>
-                h.a
-                  .key(tag)
-                  .attrs({ href: href(), "aria-current": route._tag === tag ? "page" : undefined })
-                  .children(titles[tag]),
+          here !== null &&
+            here.entries.length > 1 &&
+            h.nav
+              .class("tabs")
+              .attr("aria-label", frame.areas[here.area])
+              .children(
+                Array.map(here.entries, ({ href, tag }) =>
+                  h.a
+                    .key(tag)
+                    .attrs({ href: href(), "aria-current": route._tag === tag ? "page" : undefined })
+                    .children(titles[tag]),
+                ),
               ),
-            ),
           show(h, words, route),
         ),
       h.footer
         .class("foot")
         .children(
           h.div(
-            h.nav
+            h.div
               .class("row")
               .children(
                 session !== null &&
@@ -153,6 +162,7 @@ const Frame = Html.component({
                 ...Array.map(site.footerLinks, ({ label, url }) =>
                   h.a.key(url).attr("href", url).children(words.translate(label)),
                 ),
+                h.a.attr("href", site.sourceUrl).children(common.source),
               ),
             session === null && Languages(h, words, CustomerRoute.print(route)),
           ),
@@ -173,6 +183,8 @@ export const App = Component.provide(Frame, [
   },
   { provider: Texts, props: ({ texts }) => ({ texts }) },
   { provider: Visit, props: ({ visit }) => visit },
+  Basket.Basket,
+  Basket.layer,
   Address.layer,
   AskForLink.layer,
 ]);

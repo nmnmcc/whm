@@ -1,3 +1,100 @@
 import type { CustomerTexts } from "../../en/customer/index.ts";
 
-export const services: CustomerTexts["services"] = {};
+export const services: CustomerTexts["services"] = {
+  title: (product: string, domain: string) => `${product} – ${domain}`,
+  list: {
+    service: "Service",
+    status: "État",
+    search: "Domaine ou nom d’utilisateur",
+    nextPayment: "Prochain paiement",
+    price: "Prix",
+    order: "Commander un service",
+    empty: "Vous n’avez pas encore de service.",
+  },
+  service: {
+    pending:
+      "Ce service n’est pas encore en place. Dès qu’il le sera, vous recevrez un e-mail avec tout le nécessaire.",
+    toOrder: "Voir la commande",
+    overdue: "Ce service est suspendu, car un paiement est en retard. Veuillez régler la facture impayée.",
+    suspended: "Ce service est suspendu.",
+    toInvoices: "Voir les factures impayées",
+    endsOn: (day: string) =>
+      `Ce service prend fin le ${day}, puis il est supprimé avec toutes ses données. Sauvegardez avant ce dont vous avez encore besoin.`,
+    endsNow: "Ce service est en cours de suppression avec toutes ses données.",
+    keep: "Écrivez-nous si vous souhaitez le garder.",
+    cycle: "Facturation",
+    since: "Depuis le",
+    order: "Commande",
+    serverTitle: "Données d’accès",
+    server: "Serveur",
+    ip: "Adresse IP",
+    username: "Nom d’utilisateur",
+    nameservers: "Serveurs de noms",
+  },
+  panel: {
+    title: "Panneau de gestion",
+    open: "Ouvrir le panneau de gestion",
+    disk: "Espace disque",
+    traffic: "Trafic",
+    of: (used: string, limit: string) => `${used} sur ${limit}`,
+    unlimited: (used: string) => `${used}, sans limite`,
+    unknown: "La consommation de ce service n’est pas disponible pour le moment.",
+    unreachable: "Le panneau de gestion ne répond pas pour le moment. Veuillez réessayer plus tard.",
+    changePassword: "Modifier le mot de passe",
+    password: "Nouveau mot de passe",
+    passwordHint: (least: string) =>
+      `Au moins ${least} caractères. Les programmes qui utilisent l’ancien, par exemple pour le FTP, auront besoin du nouveau.`,
+    passwordSave: "Modifier le mot de passe",
+    passwordDone: "Le nouveau mot de passe est actif.",
+  },
+  addons: {
+    title: "Options supplémentaires",
+    addon: "Option supplémentaire",
+    available: "Disponibles pour ce service",
+    dueNow: "À payer maintenant",
+    question: (name: string) => `Ajouter « ${name} » ?`,
+    consequence: (amount: string) =>
+      `Vous recevrez une facture de ${amount}. L’option supplémentaire sera mise en place une fois qu’elle sera payée.`,
+  },
+  cancel: {
+    title: "Résilier ce service",
+    kind: "Quand doit-il prendre fin ?",
+    immediate:
+      "Le service est supprimé immédiatement avec toutes ses données. Ce que vous avez payé d’avance n’est pas remboursé.",
+    endOfPeriod: (day: string) =>
+      `Le service fonctionne jusqu’au ${day}. Il est ensuite supprimé avec toutes ses données.`,
+    reason: "Pourquoi partez-vous ?",
+    submit: "Résilier le service",
+  },
+  upgrade: {
+    link: "Modifier la formule ou les options",
+    now: (plan: string, cycle: string, amount: string) => `Vous avez actuellement ${plan} (${cycle}, ${amount}).`,
+    plans: "Formules et durées",
+    plan: "Formule",
+    after: "Prix ensuite",
+    none: "Il n’y a pas d’autre formule ni d’autre durée pour ce service.",
+    choose: "Changer",
+    question: (plan: string, cycle: string) => `Passer à ${plan} (${cycle}) ?`,
+    asInvoice: (amount: string) =>
+      `Vous recevrez une facture de ${amount}. La modification prend effet dès qu’elle est payée.`,
+    asCredit: (amount: string) => `La modification prend effet immédiatement et vous recevez ${amount} de crédit.`,
+    atOnce: "La modification prend effet immédiatement. Il n’y a rien à payer maintenant.",
+    options: "Options",
+    priced: (name: string, price: string) => `${name} (${price})`,
+    each: (price: string) => `${price} l’unité`,
+    apply: "Commander cette modification",
+  },
+  orders: {
+    order: "Commande",
+    invoice: "Facture",
+    empty: "Vous n’avez encore rien commandé.",
+    none: "Aucune commande n’est dans cet état.",
+    title: (number: string) => `Commande ${number}`,
+    unpaid: "Cette commande attend son paiement.",
+    toInvoice: "Voir la facture",
+    checking: "Nous avons reçu votre paiement et examinons la commande. Vous aurez bientôt de nos nouvelles.",
+    promotion: "Code promotionnel",
+    notes: "Vos remarques",
+    items: "Ce que vous avez commandé",
+  },
+};

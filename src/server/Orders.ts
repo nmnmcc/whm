@@ -169,7 +169,8 @@ const addDomains = Effect.fnUntraced(function* (
  * Turns a cart into services and domains that wait to be set up, and raises
  * the invoice for them.
  */
-export const place = Effect.fn("Orders.place")(function* ({ cart, registrant, gateway, notes, referrer }: Placement) {
+export const place = Effect.fn("Orders.place")(function* (placement: Placement) {
+  const { cart, registrant, gateway, notes, referrer } = placement;
   const writer = yield* Writer;
   const actor = yield* Actor;
   const { customer } = yield* Account;
@@ -181,6 +182,8 @@ export const place = Effect.fn("Orders.place")(function* ({ cart, registrant, ga
   }
   if (Predicate.isNotNull(cart.promotion)) yield* Pricing.lockPromotion(cart.promotion);
   const priced = yield* Pricing.cart(cart, yield* Pricing.buyerOf(customer));
+  const { total } = priced.totals;
+  if (placement.total !== undefined && placement.total !== total) return yield* Ledger.refuse("price_changed");
   yield* takeStock(
     Array.map(priced.products, ({ product }) => product.id),
     1,
@@ -193,7 +196,7 @@ export const place = Effect.fn("Orders.place")(function* ({ cart, registrant, ga
           customerId: customer.id,
           promotionId: priced.promotion?.id ?? null,
           number: yield* Tokens.text(10, "0123456789"),
-          total: priced.totals.total,
+          total,
           placedOn: today,
           ip: columns(actor).ip,
           notes,

@@ -4,7 +4,7 @@
  * address or a header, which may hold a secret.
  */
 import { NodeHttpClient } from "@effect/platform-node";
-import { Context, Effect, Layer, Schema, Stream } from "effect";
+import { Context, Effect, Layer, Option, Schema, Stream } from "effect";
 import { type Headers, HttpClient, type HttpClientRequest } from "effect/http";
 
 import { ModuleError, unreachable } from "./ModuleError.ts";
@@ -41,6 +41,13 @@ export interface Answer {
 /** In characters. No answer that is understood here comes near it. */
 const largest = 8 * 1024 * 1024;
 
+/** What Node.js calls a failure, such as `ECONNREFUSED` or `DEPTH_ZERO_SELF_SIGNED_CERT`. Its message may hold more. */
+const codeOf = (cause: unknown): string =>
+  Option.match(Schema.decodeUnknownOption(Schema.Struct({ code: Schema.String }))(cause), {
+    onNone: () => "",
+    onSome: ({ code }) => ` (${code})`,
+  });
+
 /** Sends a request and reads the whole answer, whatever its status: many systems explain errors in the body. */
 export const exchange = Effect.fn("Http.exchange")(
   function* (client: HttpClient.HttpClient, request: HttpClientRequest.HttpClientRequest) {
@@ -58,7 +65,7 @@ export const exchange = Effect.fn("Http.exchange")(
   Effect.timeout("60 seconds"),
   Effect.catchTags({
     TimeoutError: () => unreachable("There was no answer within a minute."),
-    HttpClientError: ({ reason }) => unreachable(`The request failed: ${reason._tag}.`),
+    HttpClientError: ({ reason }) => unreachable(`The connection failed${codeOf(reason.cause)}.`),
   }),
 );
 

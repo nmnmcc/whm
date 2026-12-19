@@ -81,10 +81,10 @@ export const Security = Html.component({
       return Page(h, {
         props: { title: texts.titles.Security },
         view: (page) =>
-          h.section.class("narrow stack-l").children(
+          h.section.class("narrow stack-l stack").children(
             page.title(h.h1),
             Loaded(h, words, h.queries.signIn, ({ email, hasTotp }) =>
-              h.div.class("stack-l").children(
+              h.div.class("stack-l stack").children(
                 h.section.class("stack").children(
                   h.h2(emailTexts.title),
                   h.p(email),

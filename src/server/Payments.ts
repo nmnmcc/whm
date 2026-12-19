@@ -207,7 +207,7 @@ export const returned = Effect.fn("Payments.returned")(function* (
 ) {
   const { customerId } = yield* subjectOf(id);
   yield* allow(customerId);
-  const opened = yield* Modules.gateway(gateway);
+  const opened = yield* Modules.formerGateway(gateway);
   const payable = yield* inquiry(ofAccount(customerId)(payableOf(id, gateway))).pipe(
     Effect.asSome,
     Effect.catchTag("Refused", () => Effect.succeedNone),
@@ -244,7 +244,7 @@ export const notified = Effect.fn("Payments.notified")(function* (
   ip: string,
 ) {
   yield* Limits.allow(["notification", Limits.visitorOf(ip)], { limit: 600, window: "1 minute" });
-  const opened = yield* Modules.gateway(gateway);
+  const opened = yield* Modules.formerGateway(gateway);
   if (opened.notified === undefined) return yield* Ledger.refuse("gateway_disabled");
   const events = yield* opened.notified(notification).pipe(Effect.tapErrorTag("ModuleError", turnedAway(gateway)));
   const [, waiting] = yield* Effect.partition(events, (event) =>
@@ -390,7 +390,7 @@ const refundThroughGateway = Effect.fnUntraced(function* (
   );
   const { gateway, reference } = payment;
   if (!Schema.is(GatewayName)(gateway)) return yield* Ledger.refuse("module_unavailable");
-  const opened = yield* Modules.gateway(gateway);
+  const opened = yield* Modules.formerGateway(gateway);
   if (opened.refund === undefined) return yield* Ledger.refuse("module_unavailable");
   // What is left tells a second refund of the same amount from a repeated call.
   const events = yield* opened
@@ -477,7 +477,7 @@ export const forget = Effect.fn("Payments.forget")(function* (customerId: Custom
       }),
     ),
   );
-  yield* Modules.gateway(gateway).pipe(
+  yield* Modules.formerGateway(gateway).pipe(
     Effect.flatMap((opened) => opened.forget?.(Redacted.make(token)) ?? Effect.void),
     Effect.catchTag(["ModuleError", "Refused"], (error) =>
       Effect.logWarning("A payment method was not forgotten", error),

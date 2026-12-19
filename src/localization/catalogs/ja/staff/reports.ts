@@ -1,3 +1,19 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
 
-export const reports: StaffTexts["reports"] = {};
+export const reports: StaffTexts["reports"] = {
+  areas: {
+    money: "お金の流れ",
+    customers: "顧客と販売",
+    operations: "運用",
+  },
+  from: "開始日",
+  until: "終了日",
+  present: (value: string) => `${value} 現在`,
+  download: "表としてダウンロードする（CSV）",
+  incomplete: (value: string) => `最初の ${value} 行だけを表示しています。ファイルにはすべて含まれます。`,
+  chart: {
+    net: (value: string) => `月別の差引収入（${value}）`,
+    newCustomers: "月別の新規顧客",
+    orders: "月別の注文数",
+  },
+};

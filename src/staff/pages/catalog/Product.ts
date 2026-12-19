@@ -1,23 +1,124 @@
-import { Schema } from "effect";
+import { Array, Option, pipe, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import * as Action from "#components/Action";
+import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Words } from "#components/Words";
+import { ProductId } from "#domain/Ids";
 
+import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
+import { ProductState } from "./Parts.ts";
+import { choiceLayers, choices, choicesIn, EditForm, EditProduct, filledWith, ProductInputs } from "./ProductForm.ts";
+
+class GetProduct extends UiHttpApi.QueryService<GetProduct>()("staff/GetProduct", {
+  ...queries,
+  group: "catalog",
+  endpoint: "product",
+}) {}
+class DuplicateProduct extends UiHttpApi.CommandService<DuplicateProduct>()("staff/DuplicateProduct", {
+  ...commands,
+  group: "catalog",
+  endpoint: "duplicateProduct",
+}) {}
+class RemoveProduct extends UiHttpApi.CommandService<RemoveProduct>()("staff/RemoveProduct", {
+  ...commands,
+  group: "catalog",
+  endpoint: "removeProduct",
+}) {}
+
+const args = (id: ProductId) => ({ params: { id } });
+const DuplicateButton = Action.make("DuplicateButton", ProductId, { command: DuplicateProduct, args });
+const RemoveButton = Action.make("RemoveButton", ProductId, { command: RemoveProduct, args });
+
+const { Product: address, Products: list } = Router.navigable(StaffRoute);
+
+const Message = UiSchema.TaggedEnum({ Duplicated: { id: ProductId }, Removed: {} });
 
 export const Product = Html.component({
   name: "Product",
   props: Schema.Struct({ route: StaffRoute.subset(["Product"]) }),
   model: Schema.Null,
-  message: Schema.Never,
-  reads: { texts: Texts },
-}).make({
-  init: () => null,
-  update: ($) => $.model,
-  view: (h) =>
-    Page(h, {
-      props: { title: h.reads.texts.titles.Product },
-      view: (page) => h.section.class("stack").children(page.title(h.h1)),
-    }),
-});
+  message: Message,
+  reads: { words: Words, texts: Texts, visit: Visit },
+  queries: {
+    product: { query: GetProduct, args: ({ props: { route } }) => ({ params: route.params }) },
+    ...choices,
+  },
+})
+  .make({
+    init: () => null,
+    update: {
+      Duplicated: ($, { id }) =>
+        $.run(address.push({ params: { id }, search: { copied: "yes" } }).pipe(Command.asNoop)),
+      Removed: ($) => $.run(list.push().pipe(Command.asNoop)),
+    },
+    view: (h) => {
+      const { texts, visit, words } = h.reads;
+      const { catalog: common } = texts;
+      const own = common.products;
+      return LoadedPage(
+        h,
+        words,
+        AsyncResult.all({ product: h.queries.product, data: choicesIn(h.queries) }),
+        ({ data, product }) => {
+          const name = words.translate(product.name);
+          const inStore = pipe(
+            data.groups,
+            Array.findFirst(({ id }) => id === product.groupId),
+            Option.map((group) => new URL(`/store/${group.slug}/${product.slug}`, visit.site.url).href),
+          );
+          return Page(h, {
+            props: { title: name },
+            view: (page) =>
+              h.section
+                .key(product.id)
+                .class("stack")
+                .children(
+                  h.div.class("row").children(page.title(h.h1), ProductState(h, texts, product)),
+                  h.div.class("row").children(
+                    Option.match(inStore, {
+                      onNone: () => null,
+                      onSome: (href) => h.a.class("button").attrs({ href, rel: "external" }).children(common.view),
+                    }),
+                    DuplicateButton(h, {
+                      props: { subject: product.id, label: own.duplicate },
+                      onEmit: { Done: ({ result }) => Message.Duplicated({ id: result }) },
+                    }),
+                    RemoveButton(h, {
+                      props: {
+                        subject: product.id,
+                        label: words.messages.common.remove,
+                        look: "bad",
+                        doubt: { question: common.question(name), consequence: common.consequence },
+                      },
+                      onEmit: { Done: () => Message.Removed() },
+                    }),
+                  ),
+                  product.hidden &&
+                    h.props.route.search.copied !== undefined &&
+                    h.p.class("notice").attr("role", "status").children(own.copied),
+                  EditForm(h, {
+                    props: { subject: product.id, initial: filledWith(product) },
+                    view: (form) => ProductInputs(h, words, texts, form, data, product),
+                  }),
+                ),
+          });
+        },
+      );
+    },
+  })
+  .pipe(
+    Component.provide([
+      GetProduct.layer,
+      ...choiceLayers,
+      EditProduct.layer,
+      DuplicateProduct.layer,
+      RemoveProduct.layer,
+    ]),
+  );

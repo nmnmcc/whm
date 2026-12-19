@@ -17,8 +17,12 @@ const shapes = {
   end_after_start: "an end after the beginning",
   extension: "a domain extension such as .com",
   file_extension: "a file extension such as .pdf",
+  file_size: "a file that is not larger than what is accepted",
+  file_type: "a file of a type that is accepted",
   host: "a name such as example.com",
+  ip_address: "an IP address such as 203.0.113.10",
   maximum_after_minimum: "a maximum that is not less than the minimum",
+  network: "an IP address or a network such as 203.0.113.0/24",
   not_zero: "an amount other than zero",
   phone: "a telephone number that begins with + and the country calling code",
   promotion_code: "letters, digits, hyphens and underscores",
@@ -29,9 +33,11 @@ const shapes = {
   some_language: "a text in at least one language",
   some_text: "some text",
   termination_after_suspension: "a termination that follows a suspension",
+  terms_accepted: "that the terms are accepted",
   totp_code: "a code of six digits",
   totp_secret: "a secret that whm proposed",
   unique: "each only once",
+  web_address: "a web address such as https://example.com",
   zone: "the name of a time zone",
 } as const;
 export type Shape = keyof typeof shapes;
@@ -46,6 +52,8 @@ export type Problem =
   | { readonly _tag: "OutOfRange"; readonly least: number; readonly most: number }
   | { readonly _tag: "NotPositive" }
   | { readonly _tag: "NotWhole" }
+  /** What was written where a number belongs is none. */
+  | { readonly _tag: "NotNumber" }
   | { readonly _tag: "Misshapen"; readonly shape: Shape }
   /** It is nothing that could be meant here. */
   | { readonly _tag: "Unknown" };
@@ -62,11 +70,16 @@ declare module "effect/Schema" {
 export const expects = (shape: Shape) =>
   ({ expected: shapes[shape], problem: { _tag: "Misshapen", shape } }) satisfies Schema.Annotations.Filter;
 
+/** Checks fields that have to fit each other, and tells what is wrong at the one that people would change. */
+export const fitting = <A extends object>(field: keyof A & string, shape: Shape, isRight: (value: A) => boolean) =>
+  Schema.makeFilter((value: A) => isRight(value) || { path: [field], issue: shapes[shape] }, expects(shape));
+
 /** Checks a secret from outside: what is wrong within one is never told. */
 export const secretly = (isRight: (text: string) => boolean, annotations: Schema.Annotations.Filter) =>
   Schema.makeFilter((secret: Redacted.Redacted) => isRight(Redacted.value(secret)), annotations);
 
 const missing: Problem = { _tag: "Missing" };
+const notNumber: Problem = { _tag: "NotNumber" };
 const unknown: Problem = { _tag: "Unknown" };
 
 /** The checks of Effect itself, by the name and the limits that they keep. */
@@ -118,9 +131,14 @@ export const ofCheck = ({ annotations }: SchemaAST.Filter<unknown>): Option.Opti
     ),
   );
 
-/** Nothing was filled in: an empty text, or no number in the field for one. */
+/** Stand for a number in a form as long as none was written, or something that does not read as one. No schema lets them pass. */
+export const noNumber = Number.NaN;
+export const unreadableNumber = Number.POSITIVE_INFINITY;
+
+/** Nothing was filled in or chosen. */
 const isBlank = (input: unknown): boolean =>
   input === "" ||
+  input === null ||
   (typeof input === "number" && Number.isNaN(input)) ||
   (Redacted.isRedacted(input) && Redacted.value(input) === "");
 
@@ -137,33 +155,42 @@ const ofList = (problem: Problem): Problem =>
 /** The problems of a value by the paths to its parts, such as `address.lines.0`. The first one of a part counts. */
 export type Problems = ReadonlyMap<string, Problem>;
 
+const within = (path: string, keys: ReadonlyArray<PropertyKey>): string =>
+  Array.join(Array.map(path === "" ? keys : [path, ...keys], String), ".");
+
+/** A check of several parts together may say which of them are wrong. */
+const placesOf = (issue: SchemaIssue.Issue, path: string): ReadonlyArray<string> =>
+  issue._tag === "Pointer"
+    ? [within(path, issue.path)]
+    : issue._tag === "Composite"
+      ? Array.flatMap(issue.issues, (each) => placesOf(each, path))
+      : [path];
+
 const collect = (issue: SchemaIssue.Issue, path: string): ReadonlyArray<readonly [string, Problem]> => {
   if ("input" in issue && isBlank(issue.input)) return [[path, missing]];
+  if ("input" in issue && issue.input === unreadableNumber) return [[path, notNumber]];
   switch (issue._tag) {
     case "Pointer":
-      return collect(issue.issue, Array.join(Array.map(path === "" ? issue.path : [path, ...issue.path], String), "."));
+      return collect(issue.issue, within(path, issue.path));
     case "Composite":
       return Array.flatMap(issue.issues, (each) => collect(each, path));
-    case "AnyOf":
+    case "AnyOf": {
+      const problems = Array.flatMap(issue.issues, (each) => collect(each, path));
+      // If it is clear which form is meant, such as by its name, everything that is wrong with it counts.
+      if (issue.issues.length === 1) return problems;
       // What fits none of several forms is told what keeps it from the first that says so.
-      return pipe(
-        Array.flatMap(issue.issues, (each) => collect(each, path)),
-        Array.head,
-        Option.match({ onNone: () => [[path, unknown]], onSome: Array.of }),
-      );
+      return pipe(Array.head(problems), Option.match({ onNone: () => [[path, unknown]], onSome: Array.of }));
+    }
     case "Encoding":
       return collect(issue.issue, path);
-    case "Filter":
-      return [
-        [
-          path,
-          pipe(
-            ofCheck(issue.filter),
-            Option.map((problem) => (Array.isArray(issue.input) ? ofList(problem) : problem)),
-            Option.getOrElse(() => unknown),
-          ),
-        ],
-      ];
+    case "Filter": {
+      const problem = pipe(
+        ofCheck(issue.filter),
+        Option.map((found) => (Array.isArray(issue.input) ? ofList(found) : found)),
+        Option.getOrElse(() => unknown),
+      );
+      return Array.map(placesOf(issue.issue, path), (place) => [place, problem]);
+    }
     case "MissingKey":
       return [[path, missing]];
     default:

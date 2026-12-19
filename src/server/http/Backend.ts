@@ -28,35 +28,67 @@ export class Backend extends Context.Service<
   );
 }
 
+/** The status of `Refused`. */
+const refused = 409;
+
+/** Who looks at a page, and what came of what the page asked for them. */
+class Visitor extends Context.Service<
+  Visitor,
+  {
+    readonly request: HttpServerRequest.HttpServerRequest;
+    readonly scope: Scope.Scope;
+    /**
+     * The highest status of all answers, which is that of the page for which
+     * they were asked. What the rules do not allow at the moment, such as a
+     * change of a service that is not paid for, does not count: the page
+     * says so, and nothing is wrong with it.
+     */
+    readonly status: Ref.Ref<number>;
+  }
+>()("whm/server/http/Visitor") {}
+
 /**
- * A client for the API that asks in the name of whoever made a request: with
+ * Calls the API in the name of whoever looks at the page that asks: with
  * their cookies, and from where they are. It only reads, so that what an
- * answer would change in the browser is not passed on. The status is the
- * highest of all answers, which is that of the page for which they were asked.
+ * answer would change in the browser is not passed on.
+ *
+ * There is one for all pages, as it takes long to make what calls through it.
+ * So it finds out who asks with every question. Where nobody does, there is
+ * no answer.
  */
-export const clientFor = Effect.fnUntraced(function* ({ headers, remoteAddress }: HttpServerRequest.HttpServerRequest) {
+export const client = Effect.gen(function* () {
   const { answer } = yield* Backend;
   const { url } = yield* Site;
-  const scope = yield* Scope.Scope;
-  const status = yield* Ref.make(200);
-  const client = HttpClient.make((request) => {
-    const asked = HttpServerRequest.fromClientRequest(request).modify({
-      remoteAddress,
-      headers: Headers.merge(request.headers, Headers.fromInput({ cookie: headers["cookie"] })),
-    });
-    return answer.pipe(
-      Effect.provideService(HttpServerRequest.HttpServerRequest, asked),
-      Effect.provideService(Scope.Scope, scope),
-      Effect.tap((response) => Ref.update(status, Number.max(response.status))),
-      Effect.map((response) => HttpServerResponse.toClientResponse(response, { request })),
-      Effect.orDie,
-    );
-  });
-  return {
-    client: client.pipe(
-      HttpClient.mapRequest(HttpClientRequest.prependUrl(url.origin)),
-      HttpClient.tapError((error) => Effect.logError("A page could not ask the API", error)),
-    ),
-    status: Ref.get(status),
-  };
+  return HttpClient.make((request) =>
+    Effect.gen(function* () {
+      const visitor = yield* Effect.flatMap(Effect.serviceOption(Visitor), Effect.fromOption);
+      const asked = HttpServerRequest.fromClientRequest(request).modify({
+        remoteAddress: visitor.request.remoteAddress,
+        headers: Headers.merge(
+          request.headers,
+          // Pages only ask here, some questions with a body. None can be led to do something from another site.
+          Headers.fromInput({ cookie: visitor.request.headers["cookie"], "sec-fetch-site": "same-origin" }),
+        ),
+      });
+      const response = yield* answer.pipe(
+        Effect.provideService(HttpServerRequest.HttpServerRequest, asked),
+        Effect.provideService(Scope.Scope, visitor.scope),
+      );
+      if (response.status !== refused) yield* Ref.update(visitor.status, Number.max(response.status));
+      return HttpServerResponse.toClientResponse(response, { request });
+    }).pipe(Effect.orDie),
+  ).pipe(
+    HttpClient.mapRequest(HttpClientRequest.prependUrl(url.origin)),
+    HttpClient.tapError((error) => Effect.logError("A page could not ask the API", error)),
+  );
+});
+
+/** Makes a page for whoever made the request, and says what status the page has. */
+export const inTheNameOf = Effect.fnUntraced(function* <A, E, R>(
+  request: HttpServerRequest.HttpServerRequest,
+  page: Effect.Effect<A, E, R>,
+) {
+  const visitor = { request, scope: yield* Scope.Scope, status: yield* Ref.make(200) };
+  const made = yield* Effect.provideService(page, Visitor, visitor);
+  return { made, status: yield* Ref.get(visitor.status) };
 });

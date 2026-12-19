@@ -503,7 +503,11 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         Effect.gen(function* () {
           yield* Ref.set(waiting, []);
           const { draft } = custom("News", "{{greeting}}");
-          const { customers } = yield* operation(Mails.send({ audience, draft, isMarketing }));
+          const mailing = { audience, draft, isMarketing };
+          const counted = yield* inquiry(Mails.count(mailing));
+          assert.isEmpty(yield* Ref.get(waiting));
+          const { customers } = yield* operation(Mails.send(mailing));
+          assert.strictEqual(customers, counted.customers);
           const jobs = yield* Ref.get(waiting);
           assert.lengthOf(jobs, customers);
           return Array.flatMap(jobs, ({ job }) =>

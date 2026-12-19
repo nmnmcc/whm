@@ -1,6 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Redacted, Schema, Struct } from "effect";
 
+import * as CalendarDate from "#domain/CalendarDate";
 import { DomainView } from "#domain/Domains";
 import type { CustomerId } from "#domain/Ids";
 import { OrderView } from "#domain/Orders";
@@ -44,6 +45,24 @@ const idsOf = (page: { readonly entries: ReadonlyArray<{ readonly id: string }> 
 const exact = { onExcessProperty: "error" } as const;
 
 layer(World.layer, { buildPerTest: true })("Services, domains and orders", (test) => {
+  test.effect("tell which domains end unless someone does something", () =>
+    Effect.gen(function* () {
+      const { domain, id } = yield* furnished("Ada", "ada.com");
+      const { expiresOn } = yield* reading(id, Domains.view(domain.id));
+      const day = yield* known(Effect.succeed(expiresOn ?? undefined));
+      const ending = (endsBefore: CalendarDate.CalendarDate) =>
+        Effect.map(reading(id, Domains.list({ endsBefore })), idsOf);
+      const after = CalendarDate.addDays(day, 1);
+
+      assert.deepStrictEqual(yield* ending(after), []);
+      yield* operation(ofAccount(id)(Domains.setAutoRenew(domain.id, false)));
+      assert.deepStrictEqual(yield* ending(day), []);
+      assert.deepStrictEqual(yield* ending(after), [domain.id]);
+      yield* operation(Writer.use((writer) => writer.update(tables.domains).set({ status: "grace" })));
+      assert.deepStrictEqual(yield* ending(CalendarDate.addDays(day, -300)), [domain.id]);
+    }),
+  );
+
   test.effect("are shown to their customer and to no other", () =>
     Effect.gen(function* () {
       const ada = yield* furnished("Ada", "ada.com");
@@ -88,6 +107,22 @@ layer(World.layer, { buildPerTest: true })("Services, domains and orders", (test
       const staff = yield* inquiry(Services.staffView(service.id));
       yield* Schema.decodeEffect(Schema.toType(StaffServiceView), exact)(staff);
       World.isWith(staff, { notes: "Late before", hasPassword: true, customer: { id, name: "Ada" } });
+    }),
+  );
+
+  test.effect("offer what can be done at a panel only where there is one", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const shown = (module: "cpanel" | null) =>
+        Effect.gen(function* () {
+          const product = yield* World.addProduct({ prices: { monthly: 1000 }, values: { module } });
+          return yield* inquiry(Services.staffView((yield* World.running(id, product)).id));
+        });
+      World.isWith(yield* shown("cpanel"), {
+        panel: "cpanel",
+        actions: ["suspend", "terminate", "change", "password", "login"],
+      });
+      World.isWith(yield* shown(null), { panel: null, actions: ["suspend", "terminate"] });
     }),
   );
 

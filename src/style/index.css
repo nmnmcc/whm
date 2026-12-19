@@ -102,6 +102,9 @@
     border: 0;
     min-inline-size: 0;
   }
+  legend {
+    padding: 0;
+  }
 
   h1,
   h2,
@@ -196,6 +199,10 @@
   .stack-l {
     gap: var(--gap-l);
   }
+  /* A legend is no part of the grid. */
+  .stack > legend {
+    margin-block-end: var(--gap-s);
+  }
   .stack > .button,
   .stack > .action,
   .action > .button {
@@ -207,6 +214,10 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--gap-s) var(--gap-m);
+  }
+  /* What a button tells stands below it, and the others stay where they are. */
+  .row:has(> .action) {
+    align-items: start;
   }
   .row-apart {
     display: flex;
@@ -221,8 +232,32 @@
     gap: var(--gap-m) var(--gap-l);
     align-items: start;
   }
+  /* The same for what needs more room, such as lists. */
+  .columns-l {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    gap: var(--gap-l);
+  }
   .narrow {
     max-inline-size: var(--measure);
+  }
+  /* Something to read or to write, and what one has to know of it at its side. */
+  .beside {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap-l);
+    align-items: start;
+  }
+  @media (width >= 64rem) {
+    .beside {
+      grid-template-columns: minmax(0, 1fr) 21rem;
+    }
+  }
+  .beside .form {
+    max-inline-size: none;
+  }
+  .beside > aside .facts {
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--gap-s) var(--gap-m);
   }
 
   .faint {
@@ -311,6 +346,10 @@
     background: none;
     color: var(--accent-strong);
   }
+  .button-small {
+    min-block-size: 2rem;
+    padding: 0 var(--gap-s);
+  }
   .button[aria-disabled="true"],
   .button:disabled {
     opacity: 0.6;
@@ -375,7 +414,7 @@
     text-align: end;
   }
 
-  :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="file"]) {
+  :is(input, select, textarea):where(:not([type="checkbox"], [type="radio"], [type="file"])) {
     inline-size: 100%;
     min-block-size: 2.5rem;
     padding: var(--gap-xs) 0.625rem;
@@ -410,6 +449,9 @@
   .field > details > .stack {
     padding-block-start: var(--gap-s);
   }
+  .field:has(> .entry) > legend {
+    margin-block-end: var(--gap-s);
+  }
   .entry {
     display: grid;
     gap: var(--gap-s);
@@ -419,6 +461,98 @@
   }
   .entry > :first-child {
     inline-size: 100%;
+  }
+  .entry + * {
+    margin-block-start: var(--gap-s);
+  }
+
+  /* Prices for each currency and term. On a narrow screen the terms of a currency are below each other. */
+  .prices {
+    border-collapse: collapse;
+  }
+  .prices :is(th, td) {
+    padding: 0.125rem 0.25rem;
+    font-weight: 400;
+    text-align: start;
+    vertical-align: top;
+  }
+  .prices thead th {
+    color: var(--faint);
+    font-size: 0.8125rem;
+    text-align: end;
+    vertical-align: bottom;
+  }
+  .prices tbody th {
+    padding-block: 0.5rem;
+    padding-inline: 0 var(--gap-m);
+    white-space: nowrap;
+  }
+  .prices tbody tr:first-child > * {
+    padding-block-start: var(--gap-s);
+  }
+  .prices tbody tr:first-child > th {
+    padding-block-start: 0.875rem;
+  }
+  .prices-currency {
+    display: inline-block;
+    min-inline-size: 3.25rem;
+    font-weight: 650;
+  }
+  /* Read out with each row, and seen only in the first. */
+  .prices tr:not(:first-child) .prices-currency {
+    opacity: 0;
+  }
+  .prices input {
+    min-inline-size: 5.25rem;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+  @media (width < 40rem) {
+    .prices,
+    .prices tbody {
+      display: block;
+    }
+    .prices thead {
+      display: none;
+    }
+    .prices tbody {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      grid-template-rows: repeat(11, auto);
+      padding-block: var(--gap-s);
+      border-block-end: 1px solid var(--line);
+    }
+    .prices tr {
+      display: grid;
+      grid-row: 1 / -1;
+      grid-template-rows: subgrid;
+    }
+    .prices tbody tr > *,
+    .prices tbody tr:first-child > * {
+      padding-block: 0.125rem;
+    }
+    .prices tbody th {
+      white-space: normal;
+    }
+    .prices-currency {
+      display: block;
+    }
+    .prices td::before {
+      content: attr(data-label);
+      color: var(--faint);
+      font-size: 0.8125rem;
+    }
+    .prices input {
+      min-inline-size: 0;
+    }
+  }
+
+  /* Choices below the headings that they have elsewhere. */
+  .field .field > legend {
+    color: var(--faint);
+    font-size: 0.875rem;
+    font-weight: 400;
   }
 
   /* What narrows a list down, in one line where there is room. */
@@ -437,6 +571,9 @@
     border-inline-start: 0.25rem solid var(--edge);
     border-radius: var(--round);
     background: var(--band);
+  }
+  .notice ul {
+    padding-inline-start: var(--gap-m);
   }
   .notice-good {
     border-color: var(--good);
@@ -458,7 +595,8 @@
     display: inline-block;
     padding: 0.0625rem 0.5rem;
     border-radius: 1rem;
-    background: var(--band);
+    background: var(--sheet);
+    box-shadow: inset 0 0 0 1px var(--line);
     color: var(--faint);
     font-size: 0.8125rem;
     font-weight: 550;
@@ -482,6 +620,13 @@
     border: 1px solid var(--line);
     border-radius: var(--round);
     background: var(--sheet);
+  }
+
+  /* What can be taken, while one sees what it is for. */
+  .choices {
+    max-block-size: 18rem;
+    overflow-y: auto;
+    list-style: none;
   }
 
   /* Lists are ruled like ledger paper. On a narrow screen each row stands for itself. */
@@ -514,19 +659,33 @@
     overflow-wrap: normal;
     text-align: end;
   }
-  .list tfoot td,
-  .list tfoot th {
+  /* Words stay whole where the columns stay beside each other. */
+  .list-fixed :is(th, td) {
+    overflow-wrap: break-word;
+  }
+  /* Only the first of the sums is ruled off, as below a calculation. */
+  .list tfoot tr:first-child {
     border-block-start: 1px solid var(--line);
+  }
+  .list tfoot th {
+    font-weight: 400;
+    text-align: end;
+  }
+  .list tfoot .total :is(th, td) {
+    font-weight: 650;
   }
 
   @media (width < 40rem) {
     .list:not(.list-fixed) thead {
       position: absolute;
+      inline-size: 1px;
+      overflow: hidden;
       clip-path: inset(50%);
     }
     .list:not(.list-fixed) :is(tbody, tfoot) tr {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
       gap: 0.125rem var(--gap-m);
       padding-block: 0.5625rem;
     }
@@ -534,7 +693,16 @@
       padding-block: 0;
     }
     .list:not(.list-fixed) tbody :is(th, td):first-child {
-      grid-column: 1 / -1;
+      flex-basis: 100%;
+    }
+    .list:not(.list-fixed) tbody td:empty {
+      display: none;
+    }
+    /* The head says it to screen readers already. */
+    .list:not(.list-fixed) [data-name]:not(:empty)::before {
+      content: attr(data-name) " " / "";
+      color: var(--faint);
+      font-size: 0.8125rem;
     }
   }
 
@@ -575,6 +743,21 @@
     border-color: var(--accent);
     font-weight: 600;
   }
+  /* How many there are of what a word stands for. */
+  .count {
+    margin-inline-start: var(--gap-xs);
+    color: var(--faint);
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+  /* The beginning of a text that has a page of its own. */
+  .glimpse {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    max-inline-size: var(--measure);
+  }
 
   .empty {
     padding: var(--gap-l) var(--gap-m);
@@ -583,10 +766,259 @@
     text-align: center;
   }
 
+  /* The newest of something, in a few lines. */
+  .brief {
+    border-block-start: 1px solid var(--line);
+    list-style: none;
+  }
+  .brief > li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--gap-m);
+    padding-block: var(--gap-s);
+    border-block-end: 1px solid var(--line);
+  }
+  .brief > li > :first-child {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .brief > li > :last-child {
+    flex: none;
+    text-align: end;
+  }
+
+  /* Lines that open to tell more. */
+  .unfold {
+    border-block-start: 1px solid var(--line);
+    list-style: none;
+  }
+  .unfold > li {
+    border-block-end: 1px solid var(--line);
+  }
+  .unfold summary {
+    padding-block: var(--gap-s);
+    cursor: pointer;
+  }
+  .unfold summary > * {
+    margin-inline-start: var(--gap-s);
+  }
+  .unfold h2 {
+    font-size: 1rem;
+  }
+  .unfold .columns {
+    padding-block-end: var(--gap-m);
+  }
+
+  /* Numbers that stand for themselves. */
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+    gap: var(--gap-m);
+    list-style: none;
+  }
+  .tiles-l {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  }
+  @media (width < 40rem) {
+    .tiles:not(.tiles-l) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .tile {
+    display: grid;
+    align-content: start;
+    gap: var(--gap-xs);
+    block-size: 100%;
+    padding: var(--gap-m);
+    border: 1px solid var(--line);
+    border-radius: var(--round);
+    background: var(--sheet);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  a.tile:hover {
+    border-color: var(--edge);
+    background: var(--band);
+    color: var(--ink);
+  }
+  .tile-waiting {
+    border-color: var(--warn);
+    background: var(--warn-ground);
+  }
+  .figure {
+    font-size: 1.625rem;
+    font-weight: 650;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  /* Bars that the page draws itself. The names of their parts are those of SVG. */
+  .chart {
+    display: grid;
+    gap: var(--gap-s);
+    max-inline-size: 40rem;
+  }
+  .chart figcaption {
+    font-weight: 550;
+  }
+  .chart > svg {
+    inline-size: 100%;
+  }
+  .chart text {
+    fill: var(--faint);
+    font-size: 0.75rem;
+  }
+  .chart-line {
+    stroke: var(--line);
+  }
+  .chart-zero {
+    stroke: var(--edge);
+  }
+  .chart-bar {
+    fill: var(--accent);
+    print-color-adjust: exact;
+  }
+  .chart-room {
+    fill: transparent;
+  }
+  .chart-month:hover .chart-room {
+    fill: var(--band);
+  }
+  /* Without every second month the others have room. */
+  @media (width < 40rem) {
+    .chart-spare {
+      display: none;
+    }
+  }
+  /* What the bar below the pointer stands for. The table says it to everyone else. */
+  .chart-month:not(:hover) .chart-told {
+    visibility: hidden;
+  }
+
+  /* One click selects the whole of what can be copied. */
+  .copyable {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--gap-s);
+  }
+  .copyable > :first-child {
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+
   /* Text as someone wrote it, with its own lines. */
   .written {
     overflow-wrap: anywhere;
     white-space: pre-wrap;
+  }
+
+  /* A text of the operator, in its paragraphs. */
+  .prose {
+    display: grid;
+    gap: 0.75em;
+    max-inline-size: var(--measure);
+  }
+
+  /* One of several buttons that is in force. */
+  .button[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--band);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* The control that stands within a button has the focus for it. */
+  .button:has(> :focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* Sections with what is in them, and the way that leads to one. */
+  .tree {
+    display: grid;
+    gap: var(--gap-s);
+    list-style: none;
+  }
+  .tree .tree {
+    margin-block-start: var(--gap-s);
+    padding-inline-start: var(--gap-m);
+    border-inline-start: 1px solid var(--line);
+  }
+  .path {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--gap-s);
+    font-size: 0.875rem;
+    list-style: none;
+  }
+  .path > li + li::before {
+    content: "›" / "";
+    margin-inline-end: var(--gap-s);
+    color: var(--faint);
+  }
+
+  .files {
+    display: grid;
+    gap: var(--gap-xs);
+    list-style: none;
+  }
+  .files:empty {
+    display: none;
+  }
+  .files > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--gap-s);
+    overflow-wrap: anywhere;
+  }
+  .files > li > p {
+    flex-basis: 100%;
+  }
+
+  .conversation {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap-m);
+    list-style: none;
+  }
+  details > :is(.conversation, .form) {
+    padding-block-start: var(--gap-m);
+  }
+  .message {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap-s);
+    padding: 0.75rem var(--gap-m);
+    border: 1px solid var(--line);
+    border-radius: var(--round);
+    background: var(--sheet);
+  }
+  .message-own {
+    background: var(--band);
+  }
+  /* The other side never reads it, so nothing else looks like it. */
+  .message-note {
+    border: 1px dashed var(--warn);
+    background: var(--warn-ground);
+  }
+  .message-note .badge {
+    background: var(--sheet);
+  }
+
+  .stars {
+    display: inline-flex;
+  }
+  .stars button {
+    padding: 0 0.125rem;
+    border: 0;
+    background: none;
+    color: var(--warn);
+    font-size: 1.25rem;
+    line-height: 1.5;
+    cursor: pointer;
   }
 
   /* What is wider than the page scrolls by itself. */
@@ -598,6 +1030,11 @@
     display: inline-flex;
     flex-direction: column;
     gap: var(--gap-s);
+  }
+
+  .order {
+    display: flex;
+    gap: var(--gap-xs);
   }
 
   .languages ul {
@@ -760,6 +1197,24 @@
     color: var(--accent);
     font-weight: 600;
   }
+  .side .menu {
+    gap: var(--gap-m);
+  }
+  @media (width >= 56rem) {
+    /* Beside the page the menu is always open. Browsers that cannot do that keep the button. */
+    @supports selector(::details-content) {
+      .menu > summary {
+        display: none;
+      }
+      .menu::details-content {
+        content-visibility: visible;
+      }
+    }
+  }
+  .menu::details-content {
+    display: grid;
+    gap: var(--gap-m);
+  }
   @media (width < 56rem) {
     .office {
       grid-template-columns: minmax(0, 1fr);
@@ -769,5 +1224,31 @@
       border-inline-end: 0;
       border-block-end: 1px solid var(--line);
     }
+  }
+}
+
+/* On paper is what the page says, without what one can do with it. */
+@media print {
+  :root {
+    color-scheme: light;
+  }
+  .office {
+    display: block;
+  }
+  :is(.side, .top, .foot, .skip, .filter, .button, .tabs) {
+    display: none;
+  }
+  .content {
+    max-inline-size: none;
+    padding: 0;
+  }
+  .scroll {
+    overflow: visible;
+  }
+  .list {
+    font-size: 0.8125rem;
+  }
+  :is(.card, .tile, .chart, .list tr) {
+    break-inside: avoid;
   }
 }

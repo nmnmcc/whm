@@ -1,0 +1,356 @@
+/**
+ * Opens every page that a link leads to, as someone with a browser does, and
+ * looks for what is wrong with any page: something missing or broken, what
+ * people cannot use who do not see or have no mouse, and what does not fit on
+ * a small screen. Whoever adds a page has it tested here once something links to it.
+ */
+import { AxeBuilder } from "@axe-core/playwright";
+import { NodeHttpClient } from "@effect/platform-node";
+import { assert, layer } from "@effect/vitest";
+import { Array, Cause, Effect, HashMap, HashSet, Layer, Option, pipe, Record, Ref, Schema, String } from "effect";
+import { HttpClient } from "effect/http";
+import { type Browser, type BrowserContext, chromium, type Page } from "playwright-core";
+
+import { CustomerRoute } from "#customer/routes";
+import type { Realm } from "#domain/Access";
+import { StaffRoute } from "#staff/routes";
+
+import { Installation } from "./installation.ts";
+import { hanako, lena, password, staffEmail } from "./sample.ts";
+
+interface Route {
+  readonly _tag: string;
+  readonly search: Readonly<Record<string, unknown>>;
+}
+interface Side {
+  readonly parse: (url: string) => Option.Option<Route>;
+  readonly routes: Readonly<Record<string, unknown>>;
+}
+
+const asked = <A>(ask: () => Promise<A>) => Effect.promise(ask);
+
+/** Pages are the same if they differ in what they are about. A form for something new is another than one for a change. */
+const kindOf = ({ _tag, search }: Route): string =>
+  pipe(
+    Record.toEntries(search),
+    Array.filter(([, value]) => value !== undefined),
+    Array.map(([name, value]) => (value === "new" ? `${name}=new` : name)),
+    Array.join("&"),
+    (names) => (names === "" ? _tag : `${_tag}?${names}`),
+  );
+
+/** What a page does wrong from now on. */
+const listenTo = (page: Page): ReadonlyArray<string> => {
+  const heard = Array.empty<string>();
+  page.on("pageerror", (error) => heard.push(`${error}`));
+  page.on("console", (message) => {
+    if (Array.contains(["error", "warning"], message.type())) heard.push(message.text());
+  });
+  page.on("response", (response) => {
+    if (response.status() >= 400) heard.push(`${response.status()} ${response.request().method()} ${response.url()}`);
+  });
+  return heard;
+};
+
+const opened = (context: BrowserContext) =>
+  Effect.acquireRelease(
+    asked(() => context.newPage()),
+    (page) => asked(() => page.close()),
+  );
+
+const narrow = { width: 360, height: 800 };
+const wide = { width: 1280, height: 900 };
+
+const look = Effect.fn("look")(function* (context: BrowserContext, address: string) {
+  const page = yield* opened(context);
+  const heard = listenTo(page);
+  yield* asked(() => page.setViewportSize(wide));
+  yield* asked(() => page.goto(address, { waitUntil: "networkidle" }));
+  const { violations } = yield* asked(() => new AxeBuilder({ page }).analyze());
+  yield* asked(() => page.setViewportSize(narrow));
+  const overflow = yield* asked(() => page.evaluate("document.documentElement.scrollWidth > window.innerWidth"));
+  const links = yield* asked(() =>
+    page
+      .locator("a[href^='/']:not([rel~=external])")
+      // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+      .evaluateAll((all) => all.map((link) => link.getAttribute("href"))),
+  );
+  return {
+    links: Array.filter(links, (link) => link !== null),
+    problems: [
+      ...heard,
+      ...Array.flatMap(violations, ({ help, nodes }) =>
+        Array.map(nodes, ({ html }) => `${help}: ${String.takeLeft(200)(html)}`),
+      ),
+      ...(overflow === true ? ["does not fit on a small screen"] : []),
+    ],
+  };
+}, Effect.scoped);
+
+/** Pages of one kind differ in what state their subject is in, so that more than one of them is worth a look. */
+const ofEachKind = 2;
+
+/** Follows the links from page to page. */
+const walk = (context: BrowserContext, side: Side, from: ReadonlyArray<string>) =>
+  Effect.gen(function* () {
+    const seen = yield* Ref.make(HashMap.empty<string, HashSet.HashSet<string>>());
+    const problems = yield* Ref.make<ReadonlyArray<string>>([]);
+    const isNew = (address: string) =>
+      Option.match(side.parse(address), {
+        onNone: () => Effect.succeed(false),
+        onSome: (route) =>
+          Ref.modify(seen, (kinds) => {
+            const kind = kindOf(route);
+            const known = Option.getOrElse(HashMap.get(kinds, kind), () => HashSet.empty<string>());
+            return HashSet.has(known, address) || HashSet.size(known) === ofEachKind
+              ? ([false, kinds] as const)
+              : ([true, HashMap.set(kinds, kind, HashSet.add(known, address))] as const);
+          }),
+      });
+    const visit = (address: string): Effect.Effect<void> =>
+      Effect.gen(function* () {
+        const found = yield* look(context, address);
+        yield* Ref.update(problems, Array.appendAll(Array.map(found.problems, (problem) => `${address}: ${problem}`)));
+        yield* visitAll(found.links);
+      });
+    const visitAll = (addresses: ReadonlyArray<string>) =>
+      Effect.flatMap(Effect.filter(addresses, isNew), (unseen) =>
+        Effect.forEach(unseen, visit, { concurrency: 4, discard: true }),
+      );
+    yield* visitAll(from);
+    const tags = HashSet.fromIterable(
+      Array.map(Array.fromIterable(HashMap.keys(yield* Ref.get(seen))), (kind) =>
+        Array.headNonEmpty(String.split(kind, "?")),
+      ),
+    );
+    return {
+      problems: yield* Ref.get(problems),
+      unseen: Array.filter(Record.keys(side.routes), (tag) => !HashSet.has(tags, tag)),
+    };
+  });
+
+const signIn = (context: BrowserContext, url: string, realm: Realm, email: string) =>
+  Effect.filterOrFail(
+    asked(() =>
+      context.request.post(`${url}/api/sessions/${realm}`, {
+        headers: { "sec-fetch-site": "same-origin" },
+        data: { email, password, code: null },
+      }),
+    ),
+    (response) => response.ok(),
+    (response) => new Cause.IllegalArgumentError(`Nobody signed in: ${response.status()}`),
+  );
+
+const visitor = (browser: Browser, baseURL: string, locale: string) =>
+  Effect.acquireRelease(
+    asked(() => browser.newContext({ baseURL, locale })),
+    (context) => asked(() => context.close()),
+  );
+
+const Affiliate = Schema.Struct({ code: Schema.String });
+
+/** The affiliate whom the sample has. */
+const affiliateOf = Effect.fn("affiliateOf")(function* (browser: Browser, url: string) {
+  const context = yield* visitor(browser, url, "en");
+  yield* signIn(context, url, "customer", lena);
+  const response = yield* asked(() => context.request.get("/api/affiliate"));
+  return yield* Schema.decodeUnknownEffect(Affiliate)(yield* asked(() => response.json()));
+});
+
+const browsers = Effect.acquireRelease(
+  asked(() => chromium.launch()),
+  (browser) => asked(() => browser.close()),
+);
+
+/** Fills in the form of a page and sends it, which leads to another page. */
+const send = Effect.fn("send")(function* (page: Page, values: Readonly<Record<string, string>>, next: string) {
+  yield* Effect.forEach(Record.toEntries(values), ([name, value]) =>
+    asked(() => page.locator(`main form [name="${name}"]`).fill(value)),
+  );
+  yield* asked(() => page.locator("main form button[type=submit]").click());
+  yield* asked(() => page.waitForURL(next));
+});
+
+const follow = Effect.fn("follow")(function* (page: Page, address: string) {
+  yield* asked(() => page.locator(`main a[href="${address}"]`).first().click());
+  yield* asked(() => page.waitForURL(`**${address}`));
+});
+
+/** Puts a product with a domain into the cart, without which nothing leads to the checkout. */
+const fillCart = Effect.fn("fillCart")(function* (page: Page) {
+  yield* follow(page, "/store/web-hosting");
+  yield* follow(page, "/store/web-hosting/starter");
+  yield* asked(() => page.locator("[name='domain.source']").selectOption("own"));
+  yield* send(page, { "domain.name": "flow.example" }, "**/cart");
+});
+
+layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp), {
+  timeout: "2 minutes",
+  excludeTestServices: true,
+})("The pages", (it) => {
+  it.effect(
+    "for customers and visitors",
+    () =>
+      Effect.gen(function* () {
+        const { url } = yield* Installation;
+        const browser = yield* browsers;
+        // Links in mails lead to these, and to the last one the links of affiliates.
+        const { code } = yield* affiliateOf(browser, url);
+        const strangers = yield* walk(yield* visitor(browser, url, "fr"), CustomerRoute, [
+          "/",
+          "/password/token",
+          "/verify/token",
+          "/unsubscribe/token",
+          `/a/${code}`,
+        ]);
+        const context = yield* visitor(browser, url, "de");
+        yield* signIn(context, url, "customer", lena);
+        const page = yield* opened(context);
+        yield* asked(() => page.goto("/store"));
+        yield* fillCart(page);
+        const customers = yield* walk(context, CustomerRoute, ["/cart", "/"]);
+        assert.deepStrictEqual([...strangers.problems, ...customers.problems], []);
+        assert.deepStrictEqual(Array.intersection(strangers.unseen, customers.unseen), ["NotFound"]);
+      }),
+    { timeout: 300_000 },
+  );
+
+  it.effect("take a stranger from the link of an affiliate to a service that is paid for", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const browser = yield* browsers;
+      const { code } = yield* affiliateOf(browser, url);
+      const page = yield* opened(yield* visitor(browser, url, "en-GB"));
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(`/a/${code}`));
+      yield* asked(() => page.waitForURL("**/store"));
+      yield* fillCart(page);
+      yield* follow(page, "/checkout");
+      yield* follow(page, "/register?next=%2Fcheckout");
+      yield* send(
+        page,
+        {
+          name: "Sam Reed",
+          email: "sam@example.com",
+          password,
+          "address.lines": "1 High Street",
+          "address.locality": "Leeds",
+          "address.postcode": "LS1 4AP",
+        },
+        "**/checkout",
+      );
+      yield* send(page, {}, "**/invoices/*");
+      const { pathname } = new URL(page.url());
+
+      const office = yield* visitor(browser, url, "en");
+      yield* signIn(office, url, "staff", staffEmail);
+      const desk = yield* opened(office);
+      yield* asked(() => desk.goto(`/admin${pathname}`));
+      yield* asked(() => desk.getByText("Enter a payment").click());
+      yield* asked(() => desk.locator("main form [name=reference]").fill("BACS 1"));
+      yield* asked(() => desk.locator("main form button[type=submit]").first().click());
+      yield* asked(() => desk.getByText("BACS 1").waitFor());
+
+      yield* asked(() => page.reload());
+      yield* asked(() => page.locator("main .badge").getByText("Paid", { exact: true }).waitFor());
+      yield* asked(() => page.goto("/services"));
+      yield* asked(() => page.getByText("flow.example").waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("let staff act for a customer, and end it", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, url, "en");
+      yield* signIn(context, url, "staff", staffEmail);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto("/admin/customers"));
+      yield* asked(() => page.getByRole("link", { name: "Lena Schmidt" }).first().click());
+      yield* asked(() => page.getByRole("button", { name: "Act for this customer" }).click());
+      yield* asked(() => page.waitForURL(`${url}/`));
+      yield* asked(() => page.getByRole("heading", { name: "To pay" }).waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Back to the customer" }).click());
+      yield* asked(() => page.waitForURL("**/admin/customers/*"));
+      yield* asked(() => page.goto("/account"));
+      yield* asked(() => page.waitForURL("**/login?next=%2Faccount"));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("are asked for as a whole when an update has replaced their scripts", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, url, "en");
+      const page = yield* opened(context);
+      yield* asked(() => page.goto("/store", { waitUntil: "networkidle" }));
+      yield* asked(() => context.route("**/Help-*.js", (route) => route.fulfill({ status: 404 }), { times: 1 }));
+      yield* asked(() => page.locator("a[href='/help']").first().click());
+      yield* asked(() => page.getByRole("heading", { level: 1, name: "Help" }).waitFor());
+      yield* asked(() => context.route("**/News-*.js", (route) => route.fulfill({ status: 404 })));
+      yield* asked(() => page.locator("a[href='/news']").first().click());
+      yield* asked(() => page.getByRole("link", { name: "Try again" }).waitFor());
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("come again when a form was sent before they were ready, and lead to no other site", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const client = yield* HttpClient.HttpClient;
+      const sent = (path: string) =>
+        Effect.map(
+          client.post(`${url}${path}`, { headers: { "sec-fetch-site": "same-origin" } }),
+          ({ headers, status }) => [status, headers["location"]],
+        );
+      assert.deepStrictEqual(yield* sent("/login?next=/services"), [303, "/login?next=/services"]);
+      assert.deepStrictEqual(yield* sent("//evil.example/"), [303, "/"]);
+    }),
+  );
+
+  it.effect("show everyone their own, however many ask at once", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const browser = yield* browsers;
+      const people = yield* Effect.forEach([lena, hanako], (email) =>
+        Effect.gen(function* () {
+          const context = yield* visitor(browser, url, "en");
+          yield* signIn(context, url, "customer", email);
+          return { context, email };
+        }),
+      );
+      const seen = yield* Effect.forEach(
+        Array.flatten(Array.replicate(people, 20)),
+        ({ context, email }) =>
+          Effect.map(
+            Effect.flatMap(
+              asked(() => context.request.get("/account/security")),
+              (response) => asked(() => response.text()),
+            ),
+            (page) => ({ email, shown: Array.filter([lena, hanako], (each) => String.includes(each)(page)) }),
+          ),
+        { concurrency: "unbounded" },
+      );
+      assert.deepStrictEqual(
+        seen,
+        Array.map(seen, ({ email }) => ({ email, shown: [email] })),
+      );
+    }),
+  );
+
+  it.effect(
+    "for staff",
+    () =>
+      Effect.gen(function* () {
+        const { url } = yield* Installation;
+        const browser = yield* browsers;
+        const strangers = yield* walk(yield* visitor(browser, url, "en"), StaffRoute, ["/admin/login"]);
+        const context = yield* visitor(browser, url, "en");
+        yield* signIn(context, url, "staff", staffEmail);
+        const staff = yield* walk(context, StaffRoute, ["/admin"]);
+        assert.deepStrictEqual([...strangers.problems, ...staff.problems], []);
+        assert.deepStrictEqual(Array.intersection(strangers.unseen, staff.unseen), ["NotFound"]);
+      }),
+    { timeout: 300_000 },
+  );
+});

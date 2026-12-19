@@ -83,7 +83,11 @@ const staffAccess = Layer.succeed(StaffAccess, (httpEffect, called) =>
     const { id, permissions } = call.session;
     const isAllowed = Option.exists(
       needOf(NeedsOfStaff, called),
-      (need) => need === "any" || grants(permissions, need),
+      (need) =>
+        need === "any" ||
+        (Predicate.isString(need)
+          ? grants(permissions, need)
+          : Array.some(need.oneOf, (each) => grants(permissions, each))),
     );
     if (!isAllowed) return yield* new Forbidden();
     return yield* httpEffect.pipe(

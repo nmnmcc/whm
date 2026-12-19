@@ -21,10 +21,9 @@ import { Vault } from "./security/Vault.ts";
 
 const { customers, services } = tables;
 
-/** Sends what staff have written to everyone whom it is for. Answers how many that are. */
-export const send = Effect.fn("Mails.send")(function* ({ audience, draft, isMarketing }: Mailing) {
+/** Whom something goes to that staff have written, if it can be sent at all. */
+const readersOf = Effect.fnUntraced(function* ({ audience, draft, isMarketing }: Mailing) {
   const { read } = yield* Database;
-  const { settings } = yield* Office;
   yield* checkAll(draft, variablesOf("Custom"));
   const having = (condition: SQL) =>
     inArray(
@@ -41,11 +40,23 @@ export const send = Effect.fn("Mails.send")(function* ({ audience, draft, isMark
     Server: ({ id }) => having(eq(services.serverId, id)),
     Everyone: () => undefined,
   });
-  const readers = yield* read
+  return yield* read
     .select({ id: customers.id })
     .from(customers)
     .where(and(ne(customers.status, "closed"), isMarketing ? eq(customers.marketing, true) : undefined, isMeant))
     .orderBy(customers.id);
+});
+
+/** How many customers would get what staff have written. */
+export const count = Effect.fn("Mails.count")(function* (mailing: Mailing) {
+  return { customers: (yield* readersOf(mailing)).length };
+});
+
+/** Sends what staff have written to everyone whom it is for. Answers how many that are. */
+export const send = Effect.fn("Mails.send")(function* (mailing: Mailing) {
+  const { audience, draft, isMarketing } = mailing;
+  const { settings } = yield* Office;
+  const readers = yield* readersOf(mailing);
   yield* Effect.forEach(readers, ({ id }) => mailCustomer(id, { _tag: "Custom", draft, isMarketing }), {
     discard: true,
   });

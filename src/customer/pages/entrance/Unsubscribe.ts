@@ -1,5 +1,5 @@
 /** Where the link from a mail with news leads, for who wants no more of them. */
-import { Schema } from "effect";
+import { Redacted, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -19,7 +19,7 @@ class EndNews extends UiHttpApi.CommandService<EndNews>()("customer/EndNews", {
 /** Programs that look at every link in a mail must not change anything, so a button does it. */
 const UnsubscribeButton = Action.make("UnsubscribeButton", Schema.String, {
   command: EndNews,
-  args: (token) => ({ params: { token } }),
+  args: (token) => ({ params: { token: Redacted.make(token) } }),
 });
 
 const Message = UiSchema.TaggedEnum({ Ended: {} });

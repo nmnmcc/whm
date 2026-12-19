@@ -146,6 +146,7 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
         "/domains?search=example",
         `/domains/${domain.id}`,
         `/domains/${domain.id}/information`,
+        "/catalog-choices",
         "/product-groups",
         "/products",
         `/products/${plan}`,

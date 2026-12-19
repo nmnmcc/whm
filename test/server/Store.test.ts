@@ -212,12 +212,17 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
       const refusals = yield* Effect.all([
         Effect.flip(quote({ products: [item, item] })),
         Effect.flip(quote({ products: [item], promotion: PromotionCode.make("NONE") })),
-        Effect.flip(quote({ domains: [World.cartDomain("ada.org")] })),
+        Effect.flip(quote({ domains: [World.cartDomain("ada.com"), World.cartDomain("ada.org")] })),
         Effect.flip(quote({ domains: [World.cartDomain("ada.com", { kind: "transfer" })] })),
       ]);
       assert.deepStrictEqual(
-        Array.map(refusals, (error) => (error._tag === "Refused" ? error.rule : error._tag)),
-        ["products_in_stock", "promotion_not_valid", "domain_not_offered", "auth_code_required"],
+        Array.map(refusals, (error) => (error._tag === "Refused" ? [error.rule, error.part] : error._tag)),
+        [
+          ["products_in_stock", "products.0"],
+          ["promotion_not_valid", "promotion"],
+          ["domain_not_offered", "domains.1"],
+          ["auth_code_required", "domains.0"],
+        ],
       );
       World.isWith(yield* quote({ products: [item] }), { total: 1000, taxes: [] });
       World.isWith(yield* quote({ products: [item] }), { total: 1000, taxes: [] });

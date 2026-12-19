@@ -19,8 +19,12 @@ const shape: Readonly<Record<Shape, string>> = {
   end_after_start: "The end must come after the beginning.",
   extension: "Enter a domain extension, such as .com or .jp.",
   file_extension: "Enter a file extension, such as .pdf.",
+  file_size: "This file is too large.",
+  file_type: "This type of file is not accepted.",
   host: "Enter a name such as example.com.",
+  ip_address: "Enter an IP address, such as 203.0.113.10.",
   maximum_after_minimum: "The maximum must not be less than the minimum.",
+  network: "Enter an IP address or a network, such as 203.0.113.0/24.",
   not_zero: "Enter an amount other than zero.",
   phone: "Enter the number with + and the country calling code, such as +81 3 1234 5678.",
   promotion_code: "Use only letters, digits, hyphens and underscores.",
@@ -31,9 +35,11 @@ const shape: Readonly<Record<Shape, string>> = {
   some_language: "Enter this in at least one language.",
   some_text: "Please write something.",
   termination_after_suspension: "Services can only be ended after they were suspended.",
+  terms_accepted: "Please accept the terms first.",
   totp_code: "Enter the six digits that your authenticator shows.",
   totp_secret: "This key does not work any more. Please start again.",
   unique: "Nothing may appear twice.",
+  web_address: "Enter a web address, such as https://example.com.",
   zone: "Choose a time zone.",
 };
 
@@ -44,6 +50,8 @@ export const common = {
   account: "Account",
   signIn: "Sign in",
   signOut: "Sign out",
+  /** Of whm itself. */
+  source: "Source code (AGPL)",
   save: "Save",
   saved: "Saved.",
   cancel: "Cancel",
@@ -51,6 +59,9 @@ export const common = {
   add: "Add",
   edit: "Edit",
   remove: "Remove",
+  copy: "Copy",
+  copied: "Copied.",
+  notCopied: "Please select it and copy it yourself.",
   back: "Back",
   search: "Search",
   /** The button that narrows a list down to what was chosen. */
@@ -68,6 +79,8 @@ export const common = {
   optional: "optional",
   /** A choice that has not been made yet. */
   choose: "Please choose",
+  /** Stands in the empty field for a secret that is stored and never shown. */
+  stored: "Stored – type a new one to replace it",
   nothing: "There is nothing here yet.",
   notFound: "Nothing was found.",
   missingPage: { title: "Page not found", text: "This page does not exist, or it belongs to another account." },
@@ -103,6 +116,20 @@ export const common = {
     village_township: "Village or township",
     zip: "ZIP code",
   } satisfies Readonly<Record<PartName, string>>,
+  /** The messages of a ticket, as both sides see them. */
+  conversation: {
+    label: "Messages",
+    earlier: (count: string): string => `Earlier messages (${count})`,
+    stale: "New messages cannot be loaded at the moment. We keep trying.",
+    stars: (count: string): string => `${count} of 5 stars`,
+  },
+  /** Files that come with a message. There can always be several. */
+  files: {
+    add: "Add files",
+    remove: (name: string): string => `Remove ${name}`,
+    hint: (most: string, size: string, types: string): string =>
+      `Up to ${most} files with at most ${size} each: ${types}. You can also drop them here, or paste a picture into the text.`,
+  },
   /** Why something could not be shown or done, apart from the rules. */
   failure: {
     title: "Something went wrong",
@@ -139,6 +166,7 @@ export const common = {
     OutOfRange: ({ least, most }) => `Enter a number from ${format.number(least)} to ${format.number(most)}.`,
     NotPositive: () => "Enter more than zero.",
     NotWhole: () => "Enter a whole number.",
+    NotNumber: () => `Enter a number, such as ${format.number(1234.5)}.`,
     Misshapen: ({ shape: expected }) => shape[expected],
     Unknown: () => "This cannot be used here.",
   }),

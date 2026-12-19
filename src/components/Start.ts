@@ -1,6 +1,7 @@
 /** Takes over a page that the server has made, in the browser. */
 import { Effect, Layer, Schema } from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
+import { KeyValueStore } from "effect/persistence";
 
 /** What the server has put into the page under a name. It is as whole as the page is. */
 export const embedded = <A, I>(id: string, schema: Schema.Codec<A, I>) =>
@@ -24,6 +25,22 @@ export const http = Layer.effect(
     HttpClient.tap(({ status }) => (status === 401 ? Effect.sync(() => window.location.reload()) : Effect.void)),
   ),
 ).pipe(Layer.provide(FetchHttpClient.layer));
+
+/** What the browser keeps for this site. If it must not keep anything, that lasts as long as the page is open. */
+export const storage = KeyValueStore.layerStorage(() => window.localStorage).pipe(
+  Layer.catchCause(() => KeyValueStore.layerMemory),
+);
+
+/**
+ * After an update, the server no longer has the scripts of the version that is
+ * open here. It has the next page as a whole, which is then asked for. If that
+ * one does not get its scripts either, it says so and is not asked for again.
+ */
+export const replaceWhenOutdated = ({ adopted }: { readonly adopted: Effect.Effect<void> }) =>
+  Effect.andThen(
+    adopted,
+    Effect.sync(() => window.addEventListener("vite:preloadError", () => window.location.reload())),
+  );
 
 /** Tells the server what time it is here, for whoever has not chosen a time zone. */
 export const tellTimeZone = Effect.sync(() => {

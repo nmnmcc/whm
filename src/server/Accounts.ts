@@ -4,6 +4,7 @@ import { Array, Effect, Predicate, Struct } from "effect";
 
 import type {
   ContactInput,
+  CustomerCard,
   CustomerEdit,
   CustomerFilter,
   GroupInput,
@@ -11,6 +12,7 @@ import type {
   Profile,
   Registration,
 } from "#domain/Accounts";
+import * as Amount from "#domain/Amount";
 import type { EmailChange } from "#domain/Credentials";
 import type { ContactId, CustomerGroupId, CustomerId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
@@ -24,9 +26,21 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing } from "./database/Search.ts";
 import { mailCustomer } from "./Jobs.ts";
-import { refuse } from "./Ledger.ts";
+import { balanceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import { Account, asked, audit, auditAccount, first, known, Office, operation, withAccount } from "./Operation.ts";
+import {
+  Account,
+  accountMoney,
+  asked,
+  audit,
+  auditAccount,
+  first,
+  known,
+  Office,
+  operation,
+  withAccount,
+} from "./Operation.ts";
+import { addressLines } from "./Places.ts";
 import { Passwords } from "./security/Passwords.ts";
 import * as Sessions from "./Sessions.ts";
 
@@ -219,15 +233,24 @@ export const view = Effect.map(Account, ({ customer }) => ({
 }));
 
 /** The account as staff see it. */
-export const staffView = Effect.map(Account, ({ customer }) => {
+export const staffView = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
   const { passwordHash, totpSecret, verifiedAt, ...shown } = customer;
+  const unpaid = yield* read.query.invoices.findMany({
+    where: { customerId: customer.id, status: "unpaid" },
+    columns: { total: true, paid: true, credit: true },
+  });
   return {
     ...shown,
+    postal: Predicate.isNull(customer.address) ? [] : addressLines(customer.address),
+    credit: yield* accountMoney(customer.credit),
+    unpaid: yield* accountMoney(Amount.sumAll(Array.map(unpaid, balanceOf))),
     isVerified: Predicate.isNotNull(verifiedAt),
     hasPassword: Predicate.isNotNull(passwordHash),
     hasTotp: Predicate.isNotNull(totpSecret),
   };
-});
+}).pipe(Effect.withSpan("Accounts.staffView"));
 
 /** The contacts of the account in the order of their names. */
 export const contactList = Effect.gen(function* () {
@@ -273,6 +296,32 @@ export const list = Effect.fn("Accounts.list")(function* ({ before, groupId, sea
     .orderBy(desc(customers.id))
     .limit(size + 1);
   return pageOf(Array.map(found, ({ address, ...entry }) => ({ ...entry, country: address?.country ?? null })));
+});
+
+const cardOf = {
+  columns: { id: true, name: true, company: true, email: true },
+  with: { money: { columns: { code: true, decimals: true } } },
+} as const;
+
+/** What a customer is recognised by. */
+export const card = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const { money, ...shown } = yield* known(read.query.customers.findFirst({ where: { id: customer.id }, ...cardOf }));
+  return { ...shown, currency: money } satisfies CustomerCard;
+}).pipe(Effect.withSpan("Accounts.card"));
+
+/** The customers with an open account who match, the newest first. */
+export const cards = Effect.fn("Accounts.cards")(function* (search: string) {
+  const { read } = yield* Database;
+  const like = { ilike: containing(search) };
+  const found = yield* read.query.customers.findMany({
+    where: { status: { ne: "closed" }, OR: [{ name: like }, { company: like }, { email: like }] },
+    orderBy: { id: "desc" },
+    limit: 10,
+    ...cardOf,
+  });
+  return Array.map(found, ({ money, ...shown }): CustomerCard => ({ ...shown, currency: money }));
 });
 
 export const groups = Database.use(({ read }) => read.query.customerGroups.findMany({ orderBy: { name: "asc" } }));

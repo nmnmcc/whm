@@ -205,11 +205,12 @@ export const raise = Effect.fn("Invoices.raise")(function* (bill: Bill) {
   );
   yield* addLines(id, bill.lines);
   const invoice = yield* Ledger.again({ id });
-  yield* auditAccount({
-    _tag: "InvoiceCreated",
-    ...Ledger.reference(invoice),
-    total: yield* accountMoney(invoice.total),
-  });
+  const total = yield* accountMoney(invoice.total);
+  yield* auditAccount(
+    draft
+      ? { _tag: "DraftCreated", invoiceId: id, total }
+      : { _tag: "InvoiceCreated", ...Ledger.reference(invoice), total },
+  );
   return draft ? invoice : yield* present(invoice, bill.announce === true);
 });
 
@@ -309,7 +310,11 @@ export const edit = Effect.fn("Invoices.edit")(function* ({ id, due, notes, line
     ),
   );
   yield* writer.update(tables.invoices).set({ dueOn: due, notes }).where(eq(tables.invoices.id, id));
-  yield* auditAccount({ _tag: "InvoiceEdited", ...Ledger.reference(invoice) });
+  yield* auditAccount(
+    invoice.status === "draft"
+      ? { _tag: "DraftEdited", invoiceId: id }
+      : { _tag: "InvoiceEdited", ...Ledger.reference(invoice) },
+  );
   return yield* recompute(invoice);
 });
 
@@ -317,7 +322,11 @@ const withdraw = Effect.fn("Invoices.withdraw")(function* (invoice: Ledger.Invoi
   if (!isOpen(invoice)) return yield* Ledger.refuse("invoice_not_unpaid");
   const writer = yield* Writer;
   yield* writer.update(tables.invoices).set({ status: "cancelled", waived }).where(eq(tables.invoices.id, invoice.id));
-  yield* auditAccount({ _tag: waived ? "InvoiceWaived" : "InvoiceCancelled", ...Ledger.reference(invoice) });
+  yield* auditAccount(
+    invoice.status === "draft"
+      ? { _tag: "DraftCancelled", invoiceId: invoice.id }
+      : { _tag: waived ? "InvoiceWaived" : "InvoiceCancelled", ...Ledger.reference(invoice) },
+  );
   return yield* Ledger.settle(yield* Ledger.again(invoice), "InvoiceCancelled");
 });
 

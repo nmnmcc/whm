@@ -11,6 +11,7 @@ import { currencies } from "../database/schema/index.ts";
 import { Site } from "../Site.ts";
 import * as Assets from "./Assets.ts";
 import { Backend } from "./Backend.ts";
+import * as Icon from "./Icon.ts";
 import * as Pages from "./Pages.ts";
 
 /** Says whether whm can work, which it cannot without its database. */
@@ -93,7 +94,9 @@ const frugal = HttpRouter.middleware(
   { global: true },
 );
 
-const routes = Layer.mergeAll(health, api, Assets.files, Pages.layer).pipe(Layer.provide([guarded, frugal]));
+const routes = Layer.mergeAll(health, api, Assets.files, Icon.layer, Pages.layer).pipe(
+  Layer.provide([guarded, frugal]),
+);
 
 export const layer = Layer.unwrap(
   Effect.map(proxies, (trustedProxies) =>

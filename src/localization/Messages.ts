@@ -104,13 +104,13 @@ export interface DocumentWords {
   /** What the credit of the account paid, and what was paid in excess and is credit now. */
   readonly fromCredit: string;
   readonly toCredit: string;
+  readonly refunded: string;
   readonly paid: string;
   readonly balance: string;
   readonly payments: string;
   readonly day: string;
   readonly method: string;
   readonly reference: string;
-  readonly bankTransfer: string;
   readonly notes: string;
   readonly page: (page: number, pages: number) => string;
 }
@@ -216,7 +216,10 @@ export interface Messages {
 }
 
 /** What the pages for customers and those for staff have in common. */
-export interface SharedMessages extends Pick<Messages, "credit" | "rule" | "suspension" | "vocabulary"> {
+export interface SharedMessages
+  extends
+    Pick<Messages, "credit" | "document" | "rule" | "suspension" | "vocabulary">,
+    Pick<ModuleWords, "bankTransfer"> {
   readonly common: Common;
   readonly entrance: Entrance;
 }

@@ -1,0 +1,160 @@
+/** The fields of a quote, whether it is new or changes. What the lines cost shows while one writes them. */
+import { Array, Option, pipe, Schema, Struct } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import type { Html } from "effect/ui/html";
+
+import { AddressFields } from "#components/Address";
+import * as Fields from "#components/Fields";
+import * as Form from "#components/Form";
+import { blankAddress, currencies, languages } from "#components/Profile";
+import type { Wording } from "#components/Words";
+import * as Amount from "#domain/Amount";
+import type { Currency } from "#domain/Money";
+import { noNumber } from "#domain/Problem";
+import { amountOf, type QuoteInput, QuoteLine } from "#domain/Quotes";
+import type { SiteView } from "#domain/Site";
+import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+
+import { ChosenCustomer, CustomerField } from "../../CustomerField.ts";
+
+interface Reads {
+  readonly texts: StaffTexts;
+  readonly words: Wording;
+  readonly visit: { readonly site: SiteView };
+}
+
+type Written = typeof QuoteInput.Encoded;
+type Recipient = Written["recipient"];
+type Prospect = Extract<Recipient, { readonly _tag: "Prospect" }>;
+
+export const blankLine: Written["lines"][number] = {
+  description: "",
+  quantity: 1,
+  unitPrice: noNumber,
+  discount: 0,
+  taxable: true,
+};
+
+/** What a line costs as soon as its numbers are there. */
+const costOf = (line: Written["lines"][number]) =>
+  Option.map(
+    Schema.decodeOption(Schema.Struct(Struct.pick(QuoteLine.fields, ["discount", "quantity", "unitPrice"])))(line),
+    amountOf,
+  );
+
+export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, form: Fields.Parts<Written>) => {
+  const { format, language, messages } = words;
+  const { document } = messages;
+  const { billing, customers } = texts;
+  const { lines: ownLines, quote: own } = billing;
+  const labels = customers.fields;
+  const { site } = visit;
+  const fields = Fields.of(h, words, form);
+  const recipient = fields.cell("recipient");
+  const lines = fields.cell("lines");
+
+  const nobody = (tag: Recipient["_tag"]): Recipient =>
+    tag === "Customer"
+      ? { _tag: "Customer", id: "" }
+      : {
+          _tag: "Prospect",
+          prospect: { name: "", company: "", email: "", address: null, taxId: "", language },
+          currency: site.currencies[0]?.code ?? "",
+        };
+  const kind: Form.Cell<Recipient["_tag"], Written> = {
+    path: "kind",
+    value: recipient.value._tag,
+    set: (tag) => recipient.set(nobody(tag)),
+  };
+
+  const prospectFields = (cell: Form.Cell<Prospect, Written>) => {
+    const prospect = Form.at(cell, "prospect");
+    const address = Form.at(prospect, "address");
+    return h.div.class("stack").children(
+      fields.text(Form.at(prospect, "name"), { label: labels.name }),
+      fields.text(Form.at(prospect, "company"), { label: labels.company }),
+      fields.text(Form.at(prospect, "email"), { label: messages.entrance.signIn.email, type: "email" }),
+      fields.checkbox(
+        {
+          path: "hasAddress",
+          value: address.value !== null,
+          set: (isKnown) => address.set(isKnown ? blankAddress(site.companyCountry) : null),
+        },
+        { label: own.withAddress, hint: own.withAddressHint },
+      ),
+      address.value !== null && AddressFields(h, words, fields, { ...address, value: address.value }),
+      fields.text(Form.at(prospect, "taxId"), { label: labels.taxId }),
+      fields.select(Form.at(prospect, "language"), {
+        label: labels.language,
+        hint: own.languageHint,
+        options: languages,
+      }),
+      fields.select(Form.at(cell, "currency"), {
+        label: labels.currency,
+        options: currencies(words, site.currencies),
+      }),
+    );
+  };
+
+  /** The rest can only be written once it is known in which currency. */
+  const offer = (currency: Currency) => {
+    const money = (amount: Amount.Amount) => format.money({ amount, currency });
+    const costs = Array.map(lines.value, costOf);
+    return h.div.class("stack").children(
+      fields.text(fields.cell("subject"), { label: own.subject }),
+      fields.day(fields.cell("validUntil"), { label: document.validUntil, hint: own.validHint }),
+      fields.entries(lines, {
+        label: ownLines.title,
+        add: ownLines.add,
+        blank: blankLine,
+        entry: (line) =>
+          h.div.class("stack").children(
+            fields.text(Form.at(line, "description"), { label: document.description }),
+            h.div
+              .class("row")
+              .children(
+                fields.integer(Form.at(line, "quantity"), { label: document.quantity }),
+                fields.amount(Form.at(line, "unitPrice"), currency, { label: document.unitPrice }),
+                fields.rate(Form.at(line, "discount"), { label: document.discount }),
+              ),
+            fields.checkbox(Form.at(line, "taxable"), { label: ownLines.taxable }),
+            Option.match(costOf(line.value), {
+              onNone: () => null,
+              onSome: (cost) => h.p(ownLines.cost(money(cost))),
+            }),
+          ),
+      }),
+      h.div(
+        h.p(h.strong(ownLines.sum(money(pipe(costs, Array.getSomes, Amount.sumAll))))),
+        h.p.class("faint small").children(ownLines.taxes),
+      ),
+      fields.area(fields.cell("notes"), { label: document.notes, hint: billing.invoice.notesHint }),
+    );
+  };
+
+  const { value } = recipient;
+  return h.div.class("stack").children(
+    fields.select(kind, {
+      label: own.kind,
+      options: [
+        { value: "Customer", label: own.customer },
+        { value: "Prospect", label: own.prospect },
+      ],
+    }),
+    value._tag === "Customer"
+      ? CustomerField(h, { texts, words }, form, Form.at({ ...recipient, value }, "id"), {
+          label: texts.titles.Customer,
+        })
+      : prospectFields({ ...recipient, value }),
+    ChosenCustomer(h, {
+      props: { chosen: value._tag === "Customer" ? value.id : "" },
+      view: ({ card }) =>
+        pipe(
+          value._tag === "Customer"
+            ? Option.map(AsyncResult.value(card), Struct.get("currency"))
+            : Array.findFirst(site.currencies, ({ code }) => code === value.currency),
+          Option.match({ onNone: () => h.p.class("faint").children(own.chooseFirst), onSome: offer }),
+        ),
+    }),
+  );
+};

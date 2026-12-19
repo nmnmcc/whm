@@ -1,23 +1,93 @@
-import { Schema } from "effect";
+/** The invoices of the account, with what is still to be paid. */
+import { Array, Schema } from "effect";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Filter, FilterChoice } from "#components/Filter";
+import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Day, Pager } from "#components/Show";
+import { InvoiceBadge } from "#components/Status";
+import { nextOf, Table } from "#components/Table";
+import { Words } from "#components/Words";
+import { IssuedStatus } from "#domain/Invoices";
 
+import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+
+class ListInvoices extends UiHttpApi.QueryService<ListInvoices>()("customer/ListInvoices", {
+  ...queries,
+  group: "billing",
+  endpoint: "invoices",
+}) {}
 
 export const Invoices = Html.component({
   name: "Invoices",
   props: Schema.Struct({ route: CustomerRoute.subset(["Invoices"]) }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { texts: Texts },
-}).make({
-  init: () => null,
-  update: ($) => $.model,
-  view: (h) =>
-    Page(h, {
-      props: { title: h.reads.texts.titles.Invoices },
-      view: (page) => h.section.class("stack").children(page.title(h.h1)),
-    }),
-});
+  reads: { words: Words, texts: Texts },
+  queries: { invoices: { query: ListInvoices, args: ({ props }) => ({ query: props.route.search }) } },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => {
+      const { texts, words } = h.reads;
+      const { document, vocabulary } = words.messages;
+      const { invoices: own } = texts.billing;
+      const { before, ...search } = h.props.route.search;
+      return Page(h, {
+        props: { title: texts.titles.Invoices },
+        view: (page) =>
+          h.section.class("stack").children(
+            page.title(h.h1),
+            Filter(
+              h,
+              words,
+              CustomerRoute.Invoices.href(),
+              FilterChoice(h, words, {
+                label: own.status,
+                name: "status",
+                value: search.status,
+                options: Array.map(IssuedStatus.literals, (value) => ({
+                  value,
+                  label: vocabulary.invoiceStatus[value],
+                })),
+              }),
+            ),
+            Loaded(h, words, h.queries.invoices, (invoices) =>
+              h.div.class("stack").children(
+                Table(h, words, {
+                  rows: invoices.entries,
+                  key: ({ id }) => id,
+                  empty: search.status === undefined ? own.empty : own.none,
+                  columns: [
+                    {
+                      name: own.invoice,
+                      cell: ({ id, number }) =>
+                        h.a.attr("href", CustomerRoute.Invoice.href({ params: { id } })).children(number),
+                    },
+                    { name: own.status, cell: ({ status }) => InvoiceBadge(h, words, status) },
+                    { name: document.invoicedOn, needsName: true, cell: ({ issuedOn }) => Day(h, words, issuedOn) },
+                    { name: document.dueOn, needsName: true, cell: ({ dueOn }) => Day(h, words, dueOn) },
+                    { name: document.total, cell: ({ total }) => words.format.money(total), isNumber: true },
+                    {
+                      name: null,
+                      cell: ({ id, status }) =>
+                        status === "unpaid" &&
+                        h.a.attr("href", CustomerRoute.Invoice.href({ params: { id } })).children(own.pay),
+                    },
+                  ],
+                }),
+                Pager(h, words, before, nextOf(invoices), (more) =>
+                  CustomerRoute.Invoices.href({ search: { ...search, ...more } }),
+                ),
+              ),
+            ),
+          ),
+      });
+    },
+  })
+  .pipe(Component.provide(ListInvoices.layer));

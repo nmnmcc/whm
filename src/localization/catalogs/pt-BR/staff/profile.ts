@@ -1,3 +1,33 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
 
-export const profile: StaffTexts["profile"] = {};
+export const profile: StaffTexts["profile"] = {
+  own: {
+    name: "Nome",
+    nameHint: "Os clientes o veem ao lado das suas respostas aos chamados.",
+    language: "Idioma",
+    languageHint: "Destas páginas e dos e-mails que você recebe.",
+    timeZone: "Fuso horário",
+    timeZoneNone: "O do seu navegador",
+  },
+  keys: {
+    intro: "Com uma chave, um programa seu pode fazer pela API tudo o que você pode fazer aqui.",
+    manual: "O que a API pode fazer (OpenAPI)",
+    add: "Nova chave",
+    description: "Para que serve?",
+    descriptionHint: "Para você distinguir suas chaves depois.",
+    networks: "De onde pode ser usada",
+    networksHint:
+      "Um endereço ou rede por linha, como 203.0.113.7 ou 2001:db8::/32. Sem nenhum, a chave funciona de qualquer lugar.",
+    create: "Criar a chave",
+    fresh: "Sua nova chave",
+    freshHint: "Copie agora e guarde em lugar seguro. Ela nunca mais será mostrada.",
+    header: "Os programas a enviam em cada requisição neste cabeçalho:",
+    kept: "Já copiei",
+    anywhere: "Qualquer lugar",
+    createdAt: "Criada em",
+    lastUsedAt: "Último uso",
+    never: "Nunca",
+    question: (name: string) => `Remover a chave “${name}”?`,
+    consequence: "Os programas que a usam deixam de funcionar na hora.",
+  },
+};

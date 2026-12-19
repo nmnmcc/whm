@@ -3,7 +3,7 @@ import type { Entrance } from "../en/entrance.ts";
 export const entrance: Entrance = {
   signIn: {
     title: "登录",
-    email: "电子邮件地址",
+    email: "电子邮箱",
     password: "密码",
     code: "身份验证器中的验证码",
     codeHint: "每 30 秒更新一次的六位数字。",
@@ -12,7 +12,7 @@ export const entrance: Entrance = {
   },
   forgotten: {
     title: "忘记密码",
-    intro: "请输入您的电子邮件地址，我们会发送链接供您设置新密码。",
+    intro: "请输入您的电子邮箱，我们会发送链接供您设置新密码。",
     send: "发送链接",
     sent: "如果存在使用此地址的账户，链接已发送，有效期为一小时。",
   },

@@ -10,6 +10,7 @@ import * as tables from "#server/database/schema/index";
 import * as Invoices from "#server/Invoices";
 import * as Ledger from "#server/Ledger";
 import { operation } from "#server/Operation";
+import * as Orders from "#server/Orders";
 
 import * as World from "../support/world.ts";
 
@@ -145,6 +146,28 @@ layer(World.layer, { buildPerTest: true })("Orders and payments", (test) => {
       World.isWith(yield* Effect.flip(once), { _tag: "Refused", rule: "too_many_attempts" });
       const other = yield* World.addCustomer("Grace");
       yield* World.order(other.id, { products: [World.cartProduct(plan)] });
+    }),
+  );
+
+  test.effect("nothing is ordered at another price than the customer was told", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id } = yield* World.addCustomer();
+      const orderFor = (total: number) =>
+        World.onAccount(
+          id,
+          Orders.place({
+            cart: { products: [World.cartProduct(plan)], domains: [], promotion: null },
+            registrant: null,
+            gateway: null,
+            notes: "",
+            referrer: null,
+            total: Amount.Amount.make(total),
+          }),
+        );
+      World.isWith(yield* Effect.flip(orderFor(900)), { _tag: "Refused", rule: "price_changed" });
+      assert.deepStrictEqual(yield* World.unpaid(id), []);
+      World.isWith((yield* orderFor(1000)).invoice, { total: 1000 });
     }),
   );
 

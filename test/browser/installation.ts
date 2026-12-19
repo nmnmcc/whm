@@ -1,0 +1,60 @@
+/** The whole of whm as an operator has it: the program, what is built for browsers, and a database with the sample in it. */
+import { NodeServices } from "@effect/platform-node";
+import { Cause, Config, Context, Effect, Layer, Schedule, String } from "effect";
+import { FetchHttpClient, HttpClient } from "effect/http";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
+
+import * as TestDatabase from "../support/database.ts";
+import { furnish, password, staffEmail } from "./sample.ts";
+
+const program = (args: ReadonlyArray<string>, env: Readonly<Record<string, string>>) =>
+  ChildProcess.make("node", ["src/main.ts", ...args], { env, extendEnv: true, stdout: "ignore", stderr: "inherit" });
+
+/** One that nothing listens on. */
+const port = 8790;
+
+export class Installation extends Context.Service<Installation, { readonly url: string }>()("whm/test/Installation") {
+  static readonly layer = Layer.effect(
+    this,
+    Effect.gen(function* () {
+      const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+      const finished = (command: ChildProcess.Command) =>
+        Effect.filterOrFail(
+          spawner.exitCode(command),
+          (code) => code === 0,
+          (code) => new Cause.IllegalArgumentError(`A command ended with ${code}`),
+        );
+      const name = yield* TestDatabase.copy;
+      const database = new URL(yield* Config.String("WHM_TEST_DATABASE_URL"));
+      database.pathname = name;
+      const url = `http://localhost:${port}`;
+      const env = {
+        WHM_DATABASE_URL: database.href,
+        WHM_URL: url,
+        WHM_PORT: String.String(port),
+        WHM_ADMIN_PASSWORD: password,
+      };
+      yield* finished(ChildProcess.make("pnpm", ["build"], { stdout: "ignore", stderr: "inherit" }));
+      yield* finished(
+        program(
+          [
+            "install",
+            "--company=Aoi Hosting",
+            "--country=JP",
+            "--language=en",
+            "--time-zone=Asia/Tokyo",
+            "--currency=EUR",
+            "--name=Ada",
+            `--email=${staffEmail}`,
+          ],
+          env,
+        ),
+      );
+      yield* program(["serve"], env);
+      const client = HttpClient.filterStatusOk(yield* HttpClient.HttpClient);
+      yield* client.get(`${url}/healthz`).pipe(Effect.retry({ schedule: Schedule.spaced("100 millis"), times: 100 }));
+      yield* furnish(url);
+      return Installation.of({ url });
+    }),
+  ).pipe(Layer.provide([NodeServices.layer, FetchHttpClient.layer, TestDatabase.copying]));
+}

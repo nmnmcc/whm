@@ -3,6 +3,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { AddonEntry, AddonInput, AddonView } from "../Addons.ts";
+import { CatalogChoices } from "../Catalog.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { ExtensionEdit, ExtensionEntry, ExtensionInput } from "../Extensions.ts";
 import { AddonId, OptionGroupId, ProductGroupId, ProductId, PromotionId } from "../Ids.ts";
@@ -27,6 +28,8 @@ const orderOf = <S extends Schema.Constraint>(id: S) => Schema.UniqueArray(id).c
 
 export class CatalogApi extends HttpApiGroup.make("catalog")
   .add(
+    HttpApiEndpoint.get("choices", "/catalog-choices", { success: CatalogChoices, error }),
+
     HttpApiEndpoint.get("groups", "/product-groups", { success: Schema.Array(ProductGroupView), error }),
     HttpApiEndpoint.post("addGroup", "/product-groups", {
       payload: ProductGroupInput,

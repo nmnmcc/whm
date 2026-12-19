@@ -1,7 +1,3 @@
-import { Array } from "effect";
-
-import { notifications } from "#domain/Modules";
-
 import type { Messages } from "../../Messages.ts";
 
 export const settings: Messages["settings"] = {
@@ -16,14 +12,14 @@ export const settings: Messages["settings"] = {
     automation: "Automation",
   },
   setting: {
-    companyName: { label: "Company name", help: "Appears on invoices, in mail and at the top of every page." },
+    companyName: { label: "Company name", help: "Appears on invoices, in mails and at the top of every page." },
     companyEmail: {
-      label: "Company email address",
+      label: "Company e-mail address",
       help: "Receives replies from customers and notices for the staff.",
     },
     companyAddress: {
       label: "Company address",
-      help: "Printed line by line on invoices and at the end of every email.",
+      help: "Printed line by line on invoices and at the end of every e-mail.",
     },
     companyTaxId: { label: "Tax number", help: "Printed on invoices. Leave it empty if you have none." },
     companyCountry: { label: "Country or region", help: "Addresses there are written without its name." },
@@ -93,7 +89,7 @@ export const settings: Messages["settings"] = {
       help: "Customers can request the end of a service, either immediately or at the end of the paid period.",
     },
 
-    taxes: { label: "Charge taxes", help: "Taxes are calculated with the tax rules in the catalog." },
+    taxes: { label: "Charge taxes", help: "Taxes are calculated with the tax rules." },
     taxInclusive: { label: "Prices include taxes", help: "Otherwise, taxes are added to the prices." },
     taxCompound: {
       label: "Apply the second tax to the first",
@@ -104,7 +100,7 @@ export const settings: Messages["settings"] = {
 
     registration: { label: "Open registration", help: "Otherwise, only staff can create customer accounts." },
     verifyEmail: {
-      label: "Require a confirmed email address",
+      label: "Require a confirmed e-mail address",
       help: "Customers can order only after opening the link that was sent to their address.",
     },
 
@@ -203,13 +199,12 @@ export const modules: Messages["modules"] = {
     "namesilo.apiKey": "In your NameSilo account under API Manager. Restrict the key to the IP address of this server.",
     "namesilo.sandbox": "Uses ote.namesilo.com, which requires a separate API key.",
     "paypal.clientId": "In the PayPal Developer Dashboard under Apps & Credentials, together with the secret.",
-    "paypal.webhookId": `Create a webhook in the same app with these events: ${Array.join(notifications.paypal, ", ")}. Then copy its ID.`,
+    "paypal.webhookId":
+      "Create a webhook in the same app with the address and the events from above. Then copy its ID.",
     "plesk.ip": "Leave it empty to use the IP address of the server.",
-    "proxmox.clone": "Only for virtual machines: the ID of the template that new ones are cloned from.",
+    "proxmox.clone": "The ID of the template that new machines are cloned from.",
     "proxmox.cloudInit": "Only if the template has a cloud-init drive. It sets the user and the password.",
-    "proxmox.diskGigabytes": "Only for containers. Virtual machines keep the disk of their template.",
-    "proxmox.template":
-      "Only for containers: the template volume, such as local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst.",
+    "proxmox.template": "The volume of the template, such as local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst.",
     "resellerclub.apiKey":
       "In the ResellerClub control panel under Settings > API. Allow the IP address of this server there as well.",
     "resellerclub.customerId": "The customer at ResellerClub under which all domains are registered.",
@@ -217,7 +212,8 @@ export const modules: Messages["modules"] = {
     "resellerclub.sandbox": "Uses test.httpapi.com, which requires a demo account.",
     "stripe.saveCards": "Customers can save their card at checkout, and renewals are then charged automatically.",
     "stripe.secretKey": "In the Stripe Dashboard under Developers > API keys. It begins with sk_ or rk_.",
-    "stripe.webhookSecret": `Create a webhook endpoint in the Stripe Dashboard with these events: ${Array.join(notifications.stripe, ", ")}. Then copy its signing secret, which begins with whsec_.`,
+    "stripe.webhookSecret":
+      "Create a webhook endpoint in the Stripe Dashboard with the address and the events from above. Then copy its signing secret, which begins with whsec_.",
   },
   guest: { lxc: "Container (LXC)", qemu: "Virtual machine (QEMU)" },
 };

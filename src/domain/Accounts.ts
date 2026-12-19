@@ -5,6 +5,7 @@ import { Address } from "./Address.ts";
 import { Amount } from "./Amount.ts";
 import { ContactId, CustomerGroupId, CustomerId } from "./Ids.ts";
 import { Language } from "./Language.ts";
+import { Currency, Money } from "./Money.ts";
 import { NewPassword } from "./Password.ts";
 import { Phone } from "./Phone.ts";
 import { Share } from "./Rate.ts";
@@ -74,8 +75,12 @@ export const SignInView = Schema.Struct({ email: Email, hasTotp: Schema.Boolean 
 export const CustomerView = Schema.Struct({
   ...CustomerEdit.fields,
   id: CustomerId,
+  /** The lines of the address in the order of its country, as on a letter. */
+  postal: Schema.Array(Schema.String),
   status: CustomerStatus,
-  credit: Amount,
+  credit: Money,
+  /** What is still to be paid for the invoices that were issued. */
+  unpaid: Money,
   isVerified: Schema.Boolean,
   hasPassword: Schema.Boolean,
   hasTotp: Schema.Boolean,
@@ -95,6 +100,16 @@ export const CustomerEntry = Schema.Struct({
   services: Schema.Int,
   createdAt: Schema.DateTimeUtc,
 });
+
+/** What staff need to know of a customer to whom they write an invoice, a quote or a ticket. */
+export const CustomerCard = Schema.Struct({
+  id: CustomerId,
+  name: Schema.String,
+  company: Schema.String,
+  email: Email,
+  currency: Currency,
+});
+export type CustomerCard = typeof CustomerCard.Type;
 
 export const CustomerFilter = Schema.Struct({
   /** Part of a name, a company or an address. */

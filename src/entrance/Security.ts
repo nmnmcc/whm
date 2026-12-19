@@ -83,7 +83,7 @@ export const make = <Change, Propose, Enable, Disable>(calls: Calls<Change, Prop
           }),
         );
 
-      return h.div.class("stack-l").children(
+      return h.div.class("stack-l stack").children(
         h.section.class("stack").children(
           h.h2(password.title),
           PasswordForm(h, {

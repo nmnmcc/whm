@@ -53,6 +53,7 @@
     "uqr": "catalog:"
   },
   "devDependencies": {
+    "@axe-core/playwright": "catalog:",
     "@effect/tsgo": "catalog:",
     "@effect/vitest": "catalog:",
     "@types/mustache": "catalog:",

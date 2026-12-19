@@ -1,5 +1,5 @@
 /** How a visitor becomes a customer. */
-import { Array, Redacted, Schema } from "effect";
+import { Array, Option, pipe, Redacted, Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -53,7 +53,12 @@ export const Register = Html.component({
       } = h.reads;
       const texts = entrance.register;
       const { choose, signIn } = words.messages.entrance;
-      const currency = Array.head(site.currencies);
+      // Whoever has looked at prices in a currency most likely wants to pay in it.
+      const currency = pipe(
+        Array.findFirst(site.currencies, ({ code }) => code === reading.currency),
+        Option.orElse(() => Array.head(site.currencies)),
+        Option.match({ onNone: () => "", onSome: ({ code }) => code }),
+      );
       return Page(h, {
         props: { title: titles.Register },
         view: (page) =>
@@ -76,7 +81,7 @@ export const Register = Html.component({
                     language: reading.language,
                     timeZone: null,
                     marketing: false,
-                    currency: currency._tag === "Some" ? currency.value.code : "",
+                    currency,
                   },
                 },
                 onEmit: { Sent: () => Message.Registered() },

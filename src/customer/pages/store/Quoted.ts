@@ -1,0 +1,93 @@
+/** What the server says about the cart: what it costs, or which part of it cannot be ordered. */
+import { Array, Option, pipe, Result, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import type { Html } from "effect/ui/html";
+
+import { explain, type Failure } from "#components/Failure";
+import type { Wording } from "#components/Words";
+import { Cart } from "#domain/Cart";
+import { Refused } from "#domain/Errors";
+import type { Currency } from "#domain/Money";
+import * as Problem from "#domain/Problem";
+import type { CartQuote } from "#domain/Store";
+import { sumsOf } from "#localization/Sums";
+
+import type { Contents } from "../../Basket.ts";
+import type { StoreTexts } from "./Shelf.ts";
+
+const decode = Schema.decodeUnknownResult(Schema.toType(Cart), { reportInput: true });
+
+/** What is in the basket as it is ordered, or why it is no order, such as that it is too much for one. */
+export const cartOf = ({ domains, items, promotion }: Contents): Result.Result<Cart, Problem.Problem> =>
+  Result.mapError(
+    decode({ products: Array.map(items, ({ product }) => product), domains, promotion }),
+    ({ issue }): Problem.Problem =>
+      Option.getOrElse(Array.head([...Problem.ofIssue(issue).values()]), () => ({ _tag: "Unknown" })),
+  );
+
+type Asked = AsyncResult.AsyncResult<CartQuote, Failure>;
+
+/** The price, unless it is the one of another cart that was there before. */
+export const quotedFor = (result: Asked, { domains, items }: Contents): Option.Option<CartQuote> =>
+  AsyncResult.isSuccess(result) &&
+  result.value.products.length === items.length &&
+  result.value.domains.length === domains.length
+    ? Option.some(result.value)
+    : Option.none();
+
+const isRefused = Schema.is(Refused);
+
+export interface Refusal {
+  /** The part of the cart that is refused, such as `products.1`. Nothing if it is the whole, or if something else is wrong. */
+  readonly part: string | undefined;
+  readonly text: string;
+}
+
+export const refusalOf = (words: Wording, result: Asked): Option.Option<Refusal> =>
+  pipe(
+    AsyncResult.error(result),
+    Option.map((error) => ({ part: isRefused(error) ? error.part : undefined, text: explain(error, words) })),
+  );
+
+/** What is paid each time after the first. Taxes that come on top are not in it, as nobody knows those of later. */
+export const laterOf = (
+  { later, laterUntaxed }: StoreTexts,
+  { taxes, taxInclusive }: Pick<CartQuote, "taxes" | "taxInclusive">,
+  price: string,
+): string => (taxInclusive || Array.isReadonlyArrayEmpty(taxes) ? later : laterUntaxed)(price);
+
+const Entry = <M>(h: Html.H<M>, key: string, name: string, value: string, isTotal = false) =>
+  h.li
+    .key(key)
+    .children(h.span.class("written").children(name), (isTotal ? h.strong : h.span).class("number").children(value));
+
+type Priced = Pick<CartQuote["products"][number], "lines">;
+
+/** What one thing in the cart is made of. */
+export const Parts = <M>(h: Html.H<M>, { format }: Wording, currency: Currency, { lines }: Priced) =>
+  h.ul
+    .class("brief")
+    .children(
+      ...Array.map(lines, ({ amount, description }, index) =>
+        Entry(h, `${index}`, description, format.money({ amount, currency })),
+      ),
+    );
+
+export const Sums = <M>(h: Html.H<M>, words: Wording, quote: CartQuote) =>
+  h.ul
+    .class("brief")
+    .children(
+      ...Array.map(sumsOf(quote, words), ({ isTotal, label, value }) => Entry(h, label, label, value, isTotal)),
+    );
+
+/** Everything that is ordered, with the sums below it. */
+export const Summary = <M>(h: Html.H<M>, words: Wording, quote: CartQuote) =>
+  h.div.class("stack").children(
+    Parts(h, words, quote.currency, {
+      lines: Array.flatMap<Priced, Priced["lines"][number]>(
+        [...quote.products, ...quote.domains],
+        ({ lines }) => lines,
+      ),
+    }),
+    Sums(h, words, quote),
+  );

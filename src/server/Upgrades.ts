@@ -17,10 +17,12 @@ import * as Cycle from "#domain/Cycle";
 import type { AddonId, ProductId, ServiceId, UpgradeId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import * as Proration from "#domain/Proration";
+import * as Tax from "#domain/Tax";
 import type {
   AddonOffer,
   ChangeQuote,
   ServiceChange,
+  ServiceOption,
   StaffUpgradeEntry,
   StaffUpgradeFilter,
   UpgradeFilter,
@@ -86,16 +88,19 @@ interface Situation {
   readonly service: Services.Service;
   readonly product: Pricing.Product;
   readonly buyer: Pricing.Buyer;
+  readonly taxes: Tax.Policy;
   readonly renewal: number;
 }
 
 const situationOf = Effect.fnUntraced(function* (service: Services.Service) {
   const { customer } = yield* Account;
   yield* requireChangeable(service);
+  const buyer = yield* Pricing.buyerOf(customer);
   return {
     service,
     product: yield* known(Pricing.findProduct(service.productId, customer.currency)),
-    buyer: yield* Pricing.buyerOf(customer),
+    buyer,
+    taxes: yield* Invoices.taxPolicy(buyer, buyer.wording),
     renewal: yield* nextRenewal(service.id),
   } satisfies Situation;
 });
@@ -183,15 +188,19 @@ const price = Effect.fn("Upgrades.price")(function* (
 });
 type Priced = Effect.Success<ReturnType<typeof price>>;
 
+/** What an invoice for it would come to. */
+const invoiced = ({ taxes }: Situation, amount: Amount.Amount, { taxable }: { readonly taxable: boolean }) =>
+  accountMoney(Tax.compute(taxes, [{ amount, taxable }]).total);
+
 /** What a customer sees of a change. */
-const shown = Effect.fnUntraced(function* (priced: Priced) {
+const shown = Effect.fnUntraced(function* (situation: Situation, priced: Priced) {
   return {
     ...Struct.pick(priced, ["cycle", "choices", "labels"]),
     product: Struct.pick(priced.product, ["id", "name"]),
     recurring: yield* accountMoney(priced.recurringAmount),
     credit: yield* accountMoney(priced.credit),
     charge: yield* accountMoney(priced.charge),
-    due: yield* accountMoney(priced.due),
+    due: yield* invoiced(situation, priced.due, priced.product),
     period: priced.period ?? null,
   } satisfies ChangeQuote;
 });
@@ -206,7 +215,36 @@ const targetOf = Effect.fnUntraced(function* ({ product, buyer }: Situation, id:
 /** Prices a change without making it. */
 export const quote = Effect.fn("Upgrades.quote")(function* (id: ServiceId, change: ServiceChange) {
   const situation = yield* situationOf(yield* Services.serviceOf(id));
-  return yield* shown(yield* price(situation, yield* targetOf(situation, change.productId), change));
+  return yield* shown(situation, yield* price(situation, yield* targetOf(situation, change.productId), change));
+});
+
+/** The options of the plan of a service. What it has already stays on offer, although others cannot get it any more. */
+export const options = Effect.fn("Upgrades.options")(function* (id: ServiceId) {
+  const { currency, customer } = yield* Account;
+  const service = yield* Services.serviceOf(id);
+  const product = yield* known(Pricing.findProduct(service.productId, customer.currency));
+  const { discount } = yield* Pricing.buyerOf(customer);
+  const has = HashSet.fromIterable(Array.map(service.choices, Struct.get("value")));
+  return pipe(
+    Array.flatMap(product.optionGroups, Struct.get("options")),
+    Array.map(({ hidden, values, ...option }) => {
+      const offered = Array.map(
+        Array.filter(values, (value) => HashSet.has(has, value.id) || !(hidden || value.hidden)),
+        ({ name, prices, ...value }) => {
+          const fees = Option.getOrElse(Pricing.feesIn(prices, service.cycle), () => Pricing.free);
+          const { price: amount } = Pricing.lessGroupDiscount(fees, discount);
+          return { id: value.id, name, price: { amount, currency: Struct.pick(currency, ["code", "decimals"]) } };
+        },
+      );
+      return Array.isReadonlyArrayNonEmpty(offered)
+        ? Option.some<ServiceOption>({
+            ...Struct.pick(option, ["id", "name", "kind", "minimum", "maximum"]),
+            values: offered,
+          })
+        : Option.none();
+    }),
+    Array.getSomes,
+  );
 });
 
 /** Prices every plan and cycle that a service can be changed to, its own plan first. */
@@ -226,7 +264,7 @@ export const offers = Effect.fn("Upgrades.offers")(function* (id: ServiceId) {
     // What is refused is the plan as it is, or not possible from here.
     ({ target, cycle }) =>
       price(situation, target, { cycle, choices: choicesIn(target, service.choices) }).pipe(
-        Effect.flatMap(shown),
+        Effect.flatMap((change) => shown(situation, change)),
         Effect.asSome,
         Effect.catchTag("Refused", () => Effect.succeedNone),
       ),
@@ -351,14 +389,15 @@ const addonOffersIn = Effect.fnUntraced(function* ({ service, product }: Situati
 });
 
 export const addonOffers = Effect.fn("Upgrades.addonOffers")(function* (id: ServiceId) {
-  const offered = yield* addonOffersIn(yield* situationOf(yield* Services.serviceOf(id)));
+  const situation = yield* situationOf(yield* Services.serviceOf(id));
+  const offered = yield* addonOffersIn(situation);
   return yield* Effect.forEach(offered, ({ addon, cycle, now, period, recurringAmount }) =>
     Effect.gen(function* () {
       return {
         ...Struct.pick(addon, ["id", "name", "description"]),
         cycle,
         recurring: yield* accountMoney(recurringAmount),
-        due: yield* accountMoney(now),
+        due: yield* invoiced(situation, now, addon),
         period: period ?? null,
       } satisfies AddonOffer;
     }),

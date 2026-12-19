@@ -15,8 +15,9 @@ import type { Language } from "#domain/Language";
 import type { Money } from "#domain/Money";
 import * as Phone from "#domain/Phone";
 import * as Rate from "#domain/Rate";
-import type { CountryCode, CurrencyCode, HostName } from "#domain/Text";
+import type { CountryCode, CurrencyCode, Extension, HostName } from "#domain/Text";
 
+import { kept } from "./Kept.ts";
 import type { Count } from "./Plural.ts";
 
 export interface Reader {
@@ -63,12 +64,16 @@ const isNumeric = (text: string): text is `${number}` => Option.isSome(Number.pa
 const utc = { timeZone: "UTC" } as const;
 const midnight = (day: CalendarDate.CalendarDate): number => Date.parse(`${day}T00:00:00Z`);
 
-export const make = (reader: Reader) => {
+const build = (reader: Reader) => {
   const locale = localeOf(reader);
   const timeZone = DateTime.zoneToString(reader.timeZone);
   const numbers = new Intl.NumberFormat(locale);
   const percents = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 3 });
   const plain = new Intl.NumberFormat(locale, { maximumFractionDigits: 3, useGrouping: false });
+  const exact = new Intl.NumberFormat(locale, { maximumSignificantDigits: 15, useGrouping: false });
+  const kilobytes = new Intl.NumberFormat(locale, { style: "unit", unit: "kilobyte" });
+  const megabytes = new Intl.NumberFormat(locale, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 });
+  const gigabytes = new Intl.NumberFormat(locale, { style: "unit", unit: "gigabyte", maximumFractionDigits: 1 });
   const days = new Intl.DateTimeFormat(locale, { dateStyle: "medium", ...utc });
   const instants = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone });
   const instantsWithZone = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "long", timeZone });
@@ -77,32 +82,53 @@ export const make = (reader: Reader) => {
   const currencies = new Intl.DisplayNames(locale, { type: "currency" });
   const collator = new Intl.Collator(locale, { numeric: true });
   const parseNumber = numberParser(locale);
-  const decimal = (amount: Amount.Amount, decimals: number, options: Intl.NumberFormatOptions): string => {
+  /** Amounts with the sign of their currency, or without one. */
+  const amounts = kept(
+    50,
+    ({ decimals, sign }: { readonly decimals: number; readonly sign: CurrencyCode | null }) => `${sign} ${decimals}`,
+    ({ decimals, sign }) =>
+      new Intl.NumberFormat(locale, {
+        ...(sign === null ? { useGrouping: false } : { style: "currency", currency: sign }),
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      }),
+  );
+  const written = (amount: Amount.Amount, decimals: number, sign: CurrencyCode | null): string => {
     // Decimal text keeps every digit of an amount, which a floating-point number does not.
     const text = Amount.format(amount, decimals);
-    return isNumeric(text)
-      ? new Intl.NumberFormat(locale, {
-          ...options,
-          minimumFractionDigits: decimals,
-          maximumFractionDigits: decimals,
-        }).format(text)
-      : text;
+    return isNumeric(text) ? amounts({ decimals, sign }).format(text) : text;
   };
   return {
     locale,
     number: (value: number): string => numbers.format(value),
+    /** A number with all its decimals, such as an exchange rate in a field to fill in. */
+    decimal: (value: number): string => exact.format(value),
+    /** A round number in few letters, such as 12K. Only charts need it, so that nobody else waits for its making. */
+    compact: (value: number): string => new Intl.NumberFormat(locale, { notation: "compact" }).format(value),
     count: (value: number): Count => ({ value, text: numbers.format(value) }),
+    /** The size of a file or of many, rounded up where it is small. */
+    fileSize: (bytes: number): string =>
+      bytes < 2 ** 20
+        ? kilobytes.format(Math.ceil(bytes / 2 ** 10))
+        : bytes < 2 ** 30
+          ? megabytes.format(bytes / 2 ** 20)
+          : gigabytes.format(bytes / 2 ** 30),
     rate: (rate: Rate.Rate): string => percents.format(rate / Rate.whole),
     /** A percentage without its sign, in a field to fill in. */
     percentage: (rate: Rate.Rate): string => plain.format((rate / Rate.whole) * 100),
-    money: ({ amount, currency }: Money): string =>
-      decimal(amount, currency.decimals, { style: "currency", currency: currency.code }),
+    money: ({ amount, currency }: Money): string => written(amount, currency.decimals, currency.code),
     /** An amount where its currency is said elsewhere, such as in a field to fill in. */
-    amount: ({ amount, currency }: Money): string => decimal(amount, currency.decimals, { useGrouping: false }),
+    amount: ({ amount, currency }: Money): string => written(amount, currency.decimals, null),
     day: (day: CalendarDate.CalendarDate): string => days.format(midnight(day)),
+    /** A full hour of the day. Only a setting needs it, so that nobody else waits for its making. */
+    hour: (hour: number): string =>
+      new Intl.DateTimeFormat(locale, { timeStyle: "short", ...utc }).format(Date.UTC(2000, 0, 1, hour)),
     /** The month that a day is in. Only reports need it, so that nobody else waits for its making. */
     month: (day: CalendarDate.CalendarDate): string =>
       new Intl.DateTimeFormat(locale, { year: "numeric", month: "long", ...utc }).format(midnight(day)),
+    /** The name of a month alone, where there is little room. */
+    shortMonth: (day: CalendarDate.CalendarDate): string =>
+      new Intl.DateTimeFormat(locale, { month: "short", ...utc }).format(midnight(day)),
     /** The first and the last day of a period. */
     period: ({ start, end }: Period): string =>
       days.formatRange(midnight(start), midnight(CalendarDate.addDays(end, -1))),
@@ -119,7 +145,7 @@ export const make = (reader: Reader) => {
     currency: (code: CurrencyCode): string => currencies.of(code) ?? code,
     phone: Phone.format,
     /** A domain name in the script it was registered in. */
-    host: (name: HostName): string => punycode.toUnicode(name),
+    host: (name: Extension | HostName): string => punycode.toUnicode(name),
     /** Sorts texts as a dictionary of the language does. */
     order: Order.make<string>((self, that) => {
       const result = collator.compare(self, that);
@@ -128,8 +154,17 @@ export const make = (reader: Reader) => {
     /** Reads an amount as the reader writes it. */
     parseAmount: (text: string, decimals: number): Option.Option<Amount.Amount> =>
       Option.flatMap(parseNumber(text), (number) => Amount.parse(number, decimals)),
+    /** Reads a number with any decimals as the reader writes it. */
+    parseDecimal: (text: string): Option.Option<number> => Option.flatMap(parseNumber(text), Number.parse),
     /** Reads a percentage as the reader writes it. */
     parseRate: (text: string): Option.Option<Rate.Rate> => Option.flatMap(parseNumber(text), Rate.parse),
   };
 };
-export type Format = ReturnType<typeof make>;
+export type Format = ReturnType<typeof build>;
+
+/** A server writes for few kinds of readers at a time, and each takes a millisecond to learn about. */
+export const make: (reader: Reader) => Format = kept(
+  200,
+  ({ language, region, timeZone }) => `${language} ${region} ${DateTime.zoneToString(timeZone)}`,
+  build,
+);

@@ -99,6 +99,9 @@ const WrittenLine = Schema.Struct({ description: Line, amount: Amount, taxable: 
 const linesOf = <S extends Schema.Constraint>(line: S) =>
   Schema.Array(line).check(Schema.isMinLength(1), Schema.isMaxLength(200));
 
+/** For how many days staff let a customer wait with the payment if they say nothing else. */
+export const usualDays = 14;
+
 /** An invoice that staff write. It is a draft until it is issued. */
 export const InvoiceInput = Schema.Struct({
   due: CalendarDate,

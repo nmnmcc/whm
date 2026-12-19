@@ -46,7 +46,7 @@ export const credit: Messages["credit"] = () => ({
 
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "Zusatzleistung",
-  admin: "Administratorkonto",
+  admin: "Administrationskonto",
   affiliate: "Partnerkonto",
   announcement: "Ankündigung",
   apiKey: "API-Schlüssel",
@@ -75,6 +75,9 @@ const records: Readonly<Record<RecordKind, string>> = {
 };
 
 export const activity: Messages["activity"] = (format) => ({
+  DraftCreated: ({ total }) => `Rechnungsentwurf über ${format.money(total)} angelegt`,
+  DraftEdited: () => "Rechnungsentwurf bearbeitet",
+  DraftCancelled: () => "Rechnungsentwurf storniert",
   InvoiceCreated: ({ invoice: number, total }) => `Rechnung ${number} über ${format.money(total)} erstellt`,
   InvoiceIssued: ({ invoice: number }) => `Rechnung ${number} ausgestellt`,
   InvoiceEdited: ({ invoice: number }) => `Rechnung ${number} bearbeitet`,
@@ -148,11 +151,11 @@ export const activity: Messages["activity"] = (format) => ({
       one: `${format.number(customers)} Kundenkonto`,
       other: `${format.number(customers)} Kundenkonten`,
     })} gesendet`,
-  TicketOpened: ({ ticket }) => `Ticket ${ticket} eröffnet`,
-  TicketReplied: ({ ticket }) => `Auf Ticket ${ticket} geantwortet`,
-  TicketNoted: ({ ticket }) => `Interne Notiz zu Ticket ${ticket} hinzugefügt`,
-  TicketEdited: ({ ticket }) => `Ticket ${ticket} bearbeitet`,
-  TicketClosed: ({ ticket }) => `Ticket ${ticket} geschlossen`,
+  TicketOpened: ({ ticket }) => `Anfrage ${ticket} eröffnet`,
+  TicketReplied: ({ ticket }) => `Anfrage ${ticket} beantwortet`,
+  TicketNoted: ({ ticket }) => `Interne Notiz zu Anfrage ${ticket} hinzugefügt`,
+  TicketEdited: ({ ticket }) => `Anfrage ${ticket} bearbeitet`,
+  TicketClosed: ({ ticket }) => `Anfrage ${ticket} geschlossen`,
   AccountCreated: () => "Konto angelegt",
   AccountClosed: () => "Konto geschlossen",
   ProfileChanged: () => "Kontodaten geändert",

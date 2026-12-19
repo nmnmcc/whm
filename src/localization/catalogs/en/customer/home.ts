@@ -1,1 +1,26 @@
-export const home = {};
+/** Where everyone begins. */
+export const home = {
+  welcome: (company: string): string => `Welcome to ${company}`,
+  about: (company: string): string => `Order from ${company}, look after what you have, and get help when you need it.`,
+  hello: (name: string): string => `Hello, ${name}`,
+  issues: "Problems and maintenance",
+  unpaid: "To pay",
+  allInvoices: "All invoices",
+  allPaid: "Everything is paid.",
+  due: (day: string): string => `Due on ${day}`,
+  wasDue: (day: string): string => `Was due on ${day}`,
+  quotes: "Quotes for you",
+  allQuotes: "All quotes",
+  validUntil: (day: string): string => `Valid until ${day}`,
+  ending: "Domains that end soon",
+  allDomains: "All domains",
+  allServices: "All services",
+  noServices: "You have no services yet. You find them in the store.",
+  allTickets: "All tickets",
+  noTickets: "You have not asked us anything yet.",
+  offers: "What we offer",
+  allOffers: "All products and prices",
+  questions: "Questions?",
+  helping: "Many answers are in the help. If yours is not among them, write to us.",
+  helpOnly: "Many answers are in the help.",
+};

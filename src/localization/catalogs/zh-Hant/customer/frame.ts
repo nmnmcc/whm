@@ -14,5 +14,5 @@ export const frame: CustomerTexts["frame"] = {
   sent: "連結已寄出。",
   stopActing: "返回客戶頁面",
   acting: (staff: string, customer: string) =>
-    `${staff} 正在代表 ${customer} 操作。此處的所有操作都會記錄為由工作人員完成。`,
+    `${staff} 正在代表 ${customer} 操作。此處的所有操作都會記錄為由員工完成。`,
 };

@@ -46,6 +46,9 @@ export const credit: Messages["credit"] = () => ({
 });
 
 export const activity: Messages["activity"] = (format) => ({
+  DraftCreated: ({ total }) => `Wrote the draft of an invoice for ${format.money(total)}`,
+  DraftEdited: () => "Edited the draft of an invoice",
+  DraftCancelled: () => "Cancelled the draft of an invoice",
   InvoiceCreated: ({ invoice: number, total }) => `Created invoice ${number} for ${format.money(total)}`,
   InvoiceIssued: ({ invoice: number }) => `Issued invoice ${number}`,
   InvoiceEdited: ({ invoice: number }) => `Edited invoice ${number}`,
@@ -166,7 +169,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "customer",
   customerGroup: "customer group",
   department: "department",
-  gateway: "payment gateway",
+  gateway: "payment provider",
   networkIssue: "network issue",
   optionGroup: "option group",
   product: "product",

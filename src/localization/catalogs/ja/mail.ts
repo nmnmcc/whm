@@ -1,37 +1,12 @@
 import type { Messages } from "../../Messages.ts";
 import { details, given, letter, paragraphs } from "../../Template.ts";
+import { templates } from "./templates.ts";
 
 const service = "{{product}}{{#domain}}（{{domain}}）{{/domain}}";
 const paidMeanwhile = "行き違いですでにお支払いいただいている場合は、ご容赦ください。";
 
 export const mail: Messages["mail"] = {
-  title: {
-    Welcome: "ご登録のお礼",
-    VerifyEmail: "メールアドレスの確認",
-    ResetPassword: "パスワードの再設定",
-    Invitation: "アカウントへの招待",
-    EmailChanged: "メールアドレスの変更",
-    OrderConfirmation: "ご注文の確認",
-    InvoiceCreated: "新しい請求書",
-    InvoiceReminder: "お支払い期限のお知らせ",
-    InvoiceOverdue: "お支払い期限超過のお知らせ",
-    InvoicePaid: "ご入金の確認",
-    PaymentFailed: "自動決済の失敗",
-    ServiceWelcome: "サービス開設のお知らせ",
-    ServiceSuspended: "サービスの停止",
-    ServiceUnsuspended: "サービスの再開",
-    DomainRegistered: "ドメイン登録の完了",
-    DomainTransferred: "ドメイン移管の完了",
-    DomainRenewed: "ドメイン更新の完了",
-    TicketOpened: "お問い合わせの受付",
-    TicketReplied: "お問い合わせへの返信",
-    QuoteDelivered: "見積書",
-    CommissionPaid: "報酬の支払い",
-    Custom: "スタッフからのメッセージ",
-    StaffNewOrder: "スタッフ宛：新規注文",
-    StaffTicket: "スタッフ宛：チケットへの投稿",
-    StaffFailure: "スタッフ宛：処理の失敗",
-  },
+  ...templates,
   draft: {
     Welcome: {
       subject: "{{company}} へようこそ",
@@ -196,7 +171,7 @@ export const mail: Messages["mail"] = {
     },
     StaffTicket: {
       subject: "{{subject}}",
-      body: paragraphs("{{customer}} 様がチケット {{ticket}} に投稿しました。", "{{message}}", "{{link}}"),
+      body: paragraphs("{{customer}} 様がお問い合わせ {{ticket}} に投稿しました。", "{{message}}", "{{link}}"),
     },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}}（{{subject}}）{{/subject}}",
@@ -206,37 +181,6 @@ export const mail: Messages["mail"] = {
         "再実行または破棄はこちらから行えます。\n{{link}}",
       ),
     },
-  },
-  variable: {
-    amount: "支払われた金額",
-    balance: "請求書のお支払い残額",
-    company: "貴社の名称",
-    customer: "顧客またはゲストの名前",
-    domain: "ドメイン名",
-    dueOn: "請求書のお支払い期限",
-    email: "ログインに使うメールアドレス",
-    expiresOn: "ドメインの有効期限",
-    greeting: "宛名（名前が分かる場合は名前入り）",
-    invoice: "請求書番号",
-    ip: "サービスの IP アドレス",
-    items: "注文または請求の明細と金額（1 行に 1 件）",
-    link: "メールの内容に対応するページのアドレス",
-    message: "チケットに書かれた内容",
-    name: "受信者の名前（分かる場合）",
-    nameservers: "ドメインに設定するネームサーバー",
-    order: "注文番号",
-    password: "サービスのパスワード",
-    product: "商品名",
-    quote: "見積書番号",
-    reason: "理由",
-    server: "サーバー名",
-    signature: "結びの言葉と貴社の名称",
-    subject: "チケット、見積書、処理の件名",
-    task: "行うはずだった処理",
-    ticket: "チケット番号",
-    total: "合計金額",
-    username: "サービスのユーザー名",
-    validUntil: "見積書を承諾できる最終日",
   },
   greeting: (name) => (name === null ? "お客様" : `${name} 様`),
   signature: (company) => `今後ともよろしくお願いいたします。\n${company}`,

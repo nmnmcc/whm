@@ -2,12 +2,14 @@
  * The pages. Each is rendered here with what it shows, so that it can be read
  * before any script has run, and the browser goes on from there.
  */
-import { Array, DateTime, Effect, Layer, Option, Record, Schema, String } from "effect";
+import { Array, Context, DateTime, Effect, Layer, Option, Record, Schema, String } from "effect";
 import { HttpClient, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
+import { KeyValueStore } from "effect/persistence";
 import { type Route, Router } from "effect/ui";
 import { HtmlServer } from "effect/ui/html";
 
+import { within } from "#components/Leave";
 import { SharedClient } from "#components/SharedClient";
 import { App } from "#customer/App";
 import { CustomerClient } from "#customer/Client";
@@ -25,25 +27,31 @@ import * as Staff from "#staff/routes";
 import * as StaffTexts from "#staff/Texts";
 
 import * as Currencies from "../Currencies.ts";
+import { escaped } from "../Markup.ts";
 import { office } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
 import { Site } from "../Site.ts";
 import { Assets } from "./Assets.ts";
-import { clientFor } from "./Backend.ts";
+import * as Backend from "./Backend.ts";
+import * as Icon from "./Icon.ts";
 import { type Preferences, readingOf, remembering } from "./Reader.ts";
 
 const siteOf = (settings: Settings) =>
-  Effect.map(Currencies.list, (currencies): SiteView => ({
+  Effect.map(Effect.all([Currencies.list, Site]), ([currencies, { source, url: address }]): SiteView => ({
+    url: address.href,
     companyName: settings.companyName,
     companyCountry: settings.companyCountry,
     language: settings.language,
     timeZone: settings.timeZone,
     currencies: Array.map(currencies, ({ code, decimals }) => ({ code, decimals })),
     termsUrl: settings.termsUrl?.href ?? null,
+    attachments: { types: settings.attachmentTypes, megabytes: settings.attachmentMegabytes },
+    sourceUrl: source.href,
     footerLinks: Array.map(settings.footerLinks, ({ label, url }) => ({ label, url: url.href })),
     registration: settings.registration,
     affiliates: settings.affiliates,
     cancellation: settings.cancellation,
+    verification: settings.verifyEmail,
   }));
 
 interface Visit<Session> {
@@ -73,7 +81,7 @@ interface Sight {
 /** What the two sides of whm have in common: the one for customers and visitors, and the other for staff. */
 interface Side<Session, Clients, R> {
   readonly routes: Route.AnyUnion;
-  /** The clients for the parts of the API that the pages call. */
+  /** The clients for the parts of the API that the pages call. They are the same for everyone. */
   readonly clients: Layer.Layer<Clients, never, HttpClient.HttpClient>;
   readonly look: (url: string) => Option.Option<Sight>;
   /** Who is signed in. */
@@ -83,7 +91,9 @@ interface Side<Session, Clients, R> {
   readonly home: string;
   /** The folder with the script that takes over in the browser. */
   readonly folder: string;
-  readonly render: (visit: Visit<Session>) => Effect.Effect<Page, never, Clients | Router.Services>;
+  readonly render: (
+    visit: Visit<Session>,
+  ) => Effect.Effect<Page, never, Clients | KeyValueStore.KeyValueStore | Router.Services>;
 }
 
 const sightOf =
@@ -113,7 +123,7 @@ const alternates = (url: URL): string =>
     Array.map(Language.literals, (language) => {
       const other = new URL(url);
       other.searchParams.set("language", language);
-      return `<link rel="alternate" hreflang="${language}" href="${String.replaceAll("&", "&amp;")(other.href)}">`;
+      return `<link rel="alternate" hreflang="${language}" href="${escaped(other.href)}">`;
     }),
     "",
   );
@@ -123,6 +133,7 @@ const documentOf = ({ rendered, visit }: Page, head: string): string =>
     [
       `<!doctype html><html ${rendered.htmlAttributes}><head><meta charset="utf-8">`,
       `<meta name="viewport" content="width=device-width, initial-scale=1">`,
+      Icon.tag,
       rendered.head,
       head,
       `</head><body ${rendered.bodyAttributes}><div id="app">${rendered.html}</div>`,
@@ -139,7 +150,14 @@ const elsewhere = (to: string, status: 302 | 303) =>
 
 const notFound = HttpServerResponse.text("Not found", { status: 404 });
 
-const answer = <Session extends Preferences, Clients, R>(side: Side<Session, Clients, R>) =>
+/** What one page has for itself. It reads what the browser keeps only when it has arrived there. */
+const own = (routes: Route.AnyUnion, url: string) =>
+  Layer.merge(Router.static({ routes, url }), KeyValueStore.layerMemory);
+
+const answerOf = <Session extends Preferences, Clients, R>(
+  side: Side<Session, Clients, R>,
+  clients: Context.Context<Clients>,
+) =>
   Effect.gen(function* () {
     const request = yield* HttpServerRequest.HttpServerRequest;
     const sight = side.look(request.url);
@@ -153,15 +171,12 @@ const answer = <Session extends Preferences, Clients, R>(side: Side<Session, Cli
 
     const { settings } = yield* office;
     const reading = readingOf(request, settings, session);
-    const { client, status } = yield* clientFor(request);
-    const services = yield* Layer.build(
-      Layer.mergeAll(
-        Layer.provide(side.clients, Layer.succeed(HttpClient.HttpClient, client)),
-        Router.static({ routes: side.routes, url: request.url }),
-      ),
-    );
     const visit = { site: yield* siteOf(settings), reading, openedAt: yield* DateTime.now, session };
-    const shown = yield* Effect.provideContext(side.render(visit), services);
+    const services = Context.merge(clients, yield* Layer.build(own(side.routes, request.url)));
+    const { made: shown, status } = yield* Backend.inTheNameOf(
+      request,
+      Effect.provideContext(side.render(visit), services),
+    );
     const { failures, model } = shown.rendered;
     yield* Effect.forEach(failures, ({ cause, path }) => Effect.logError(`A part of a page failed: ${path}`, cause), {
       discard: true,
@@ -174,7 +189,7 @@ const answer = <Session extends Preferences, Clients, R>(side: Side<Session, Cli
       isOpen && isKnown ? alternates(new URL(request.url, url)) : "",
     ];
     const response = HttpServerResponse.text(documentOf(shown, Array.join(head, "")), {
-      status: model === undefined ? 500 : isKnown ? yield* status : 404,
+      status: model === undefined ? 500 : isKnown ? status : 404,
       contentType: "text/html; charset=utf-8",
       headers: {
         "cache-control": "no-store",
@@ -184,6 +199,13 @@ const answer = <Session extends Preferences, Clients, R>(side: Side<Session, Cli
     });
     return yield* remembering(request, response);
   });
+
+/** Answers requests for the pages of a side. */
+const answer = <Session extends Preferences, Clients, R>(side: Side<Session, Clients, R>) =>
+  Backend.client.pipe(
+    Effect.flatMap((client) => Layer.build(Layer.provide(side.clients, Layer.succeed(HttpClient.HttpClient, client)))),
+    Effect.map((clients) => answerOf(side, clients)),
+  );
 
 const encodeCustomerVisit = Schema.encodeEffect(Schema.fromJsonString(Schema.toCodecJson(CustomerVisit)));
 
@@ -199,14 +221,14 @@ const inMemory = <A>(load: Readonly<Record<Language, () => Promise<A>>>) =>
 const preloaded = (pages: Readonly<Record<string, { readonly preload: () => Promise<unknown> }>>) =>
   Effect.forEach(Record.values(pages), (page) => Effect.promise(() => page.preload()), { discard: true });
 
-const customers = Effect.map(Effect.tap(inMemory(CustomerTexts.load), preloaded(customerPages)), (catalogs) =>
+const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloaded(customerPages)), (catalogs) =>
   answer({
     look: sightOf(CustomerRoute, Customer),
     routes: CustomerRoute,
-    clients: Layer.mergeAll(CustomerClient.layer, SharedClient.layer),
+    clients: Layer.merge(CustomerClient.layer, SharedClient.layer),
     session: Effect.flatMap(HttpApiBuilder.securityDecode(customerCookie), Sessions.customerOf),
     signIn: (next) => CustomerRoute.SignIn.href({ search: { next } }),
-    home: CustomerRoute.Services.href(),
+    home: CustomerRoute.Home.href(),
     folder: "customer",
     render: (visit: CustomerVisit) =>
       Effect.all({
@@ -223,11 +245,11 @@ const customers = Effect.map(Effect.tap(inMemory(CustomerTexts.load), preloaded(
   }),
 );
 
-const staff = Effect.map(Effect.tap(inMemory(StaffTexts.load), preloaded(staffPages)), (catalogs) =>
+const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(staffPages)), (catalogs) =>
   answer({
     look: sightOf(StaffRoute, Staff),
     routes: StaffRoute,
-    clients: Layer.mergeAll(StaffClient.layer, SharedClient.layer),
+    clients: Layer.merge(StaffClient.layer, SharedClient.layer),
     session: Effect.flatMap(HttpApiBuilder.securityDecode(staffCookie), Sessions.staffOf),
     signIn: (next) => StaffRoute.SignIn.href({ search: { next } }),
     home: StaffRoute.Overview.href(),
@@ -247,13 +269,19 @@ const staff = Effect.map(Effect.tap(inMemory(StaffTexts.load), preloaded(staffPa
   }),
 );
 
+/** Their addresses let in whoever has them, so the log does not say them. */
+const { ChoosePassword, Unsubscribe, VerifyEmail } = CustomerRoute.routes;
+const secrets = [ChoosePassword, Unsubscribe, VerifyEmail];
+
 export const layer = HttpRouter.use((router) =>
   Effect.gen(function* () {
-    yield* router.add("GET", "/*", yield* customers);
+    const forCustomers = yield* customers;
+    yield* router.add("GET", "/*", forCustomers);
+    yield* Effect.forEach(secrets, ({ path }) => router.add("GET", path, forCustomers, { redactedParams: ["token"] }));
     const forStaff = yield* staff;
     yield* router.add("GET", "/admin", forStaff);
     yield* router.add("GET", "/admin/*", forStaff);
     // A form was sent before the script of the page ran. Its page comes again.
-    yield* router.add("POST", "/*", ({ url }) => Effect.succeed(elsewhere(url, 303)));
+    yield* router.add("POST", "/*", ({ url }) => Effect.succeed(elsewhere(within(url, "/"), 303)));
   }),
 );

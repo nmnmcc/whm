@@ -7,7 +7,7 @@ import { Predicate, Schema } from "effect";
 
 import { OptionGroupId, OptionId, OptionValueId, ProductId } from "./Ids.ts";
 import { Prices } from "./Prices.ts";
-import { expects } from "./Problem.ts";
+import { fitting } from "./Problem.ts";
 import { OptionalLine } from "./Text.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
 
@@ -45,9 +45,10 @@ export const OptionInput = Schema.Union([
     /** What one unit costs. */
     prices: Prices,
   }).check(
-    Schema.makeFilter(
+    fitting(
+      "maximum",
+      "maximum_after_minimum",
       ({ minimum, maximum }) => Predicate.isNull(maximum) || maximum >= minimum,
-      expects("maximum_after_minimum"),
     ),
   ),
 ]);

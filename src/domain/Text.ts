@@ -65,6 +65,20 @@ export const Slug = Schema.String.pipe(Schema.decode(folded))
   .pipe(Schema.brand("Slug"));
 export type Slug = typeof Slug.Type;
 
+/** What a name makes of the address of its page, in which only letters and digits can stand. */
+export const slugOf = (name: string): string =>
+  pipe(
+    String.toLowerCase(half(name)),
+    String.replaceAll(/[^\p{L}\p{M}\p{N}]+/gu, "-"),
+    String.slice(0, 100),
+    String.replaceAll(/^-|-$/g, ""),
+  );
+
+/** The address of a page that people follow. Only the web is meant, as an address can also hold a script. */
+export const WebAddress = Schema.String.check(
+  Schema.makeFilter((text) => /^https?:\/\//i.test(text) && URL.canParse(text), expects("web_address")),
+).pipe(Schema.decodeTo(Schema.URLFromString));
+
 /** An ISO 3166 code of a country or region. */
 export const CountryCode = Schema.String.check(Schema.isPattern(/^[A-Z]{2}$/, expects("country"))).pipe(
   Schema.brand("CountryCode"),
@@ -108,6 +122,14 @@ export const Extension = Schema.String.pipe(
   .check(Schema.isPattern(new RegExp(`^(\\.${label})+$`), expects("extension")))
   .pipe(Schema.brand("Extension"));
 export type Extension = typeof Extension.Type;
+
+/** The extension of a name that can be registered: what follows its first label. */
+export const extensionOf = (name: HostName): Option.Option<Extension> =>
+  pipe(
+    String.indexOf(".")(name),
+    Option.map((dot) => String.slice(dot)(name)),
+    Option.flatMap(Schema.decodeOption(Extension)),
+  );
 
 /** A time zone by its name in the IANA database, such as `Asia/Kolkata`. */
 export const ZoneName = Schema.String.check(

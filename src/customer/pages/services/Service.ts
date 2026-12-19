@@ -1,23 +1,165 @@
-import { Schema } from "effect";
+/** One service: what it is, how it stands, and what its customer can do with it. */
+import { Array, Schema } from "effect";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Day, Facts } from "#components/Show";
+import { ServiceBadge } from "#components/Status";
+import { Words } from "#components/Words";
+import { mayAccess } from "#domain/Access";
+import type { ServiceView } from "#domain/Services";
+import { isLiveService } from "#domain/Vocabulary";
 
+import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
+import { Addons } from "./Addons.ts";
+import { CancelForm } from "./CancelForm.ts";
+import { Panel } from "./Panel.ts";
+
+export class GetService extends UiHttpApi.QueryService<GetService>()("customer/GetService", {
+  ...queries,
+  group: "services",
+  endpoint: "get",
+}) {}
 
 export const Service = Html.component({
   name: "Service",
   props: Schema.Struct({ route: CustomerRoute.subset(["Service"]) }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { texts: Texts },
-}).make({
-  init: () => null,
-  update: ($) => $.model,
-  view: (h) =>
-    Page(h, {
-      props: { title: h.reads.texts.titles.Service },
-      view: (page) => h.section.class("stack").children(page.title(h.h1)),
-    }),
-});
+  reads: { words: Words, texts: Texts, visit: Visit },
+  queries: { service: { query: GetService, args: ({ props }) => ({ params: props.route.params }) } },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => {
+      const { texts, visit, words } = h.reads;
+      const { format } = words;
+      const { vocabulary } = words.messages;
+      const { cancel, list, service: own, upgrade } = texts.services;
+      const { session, site } = visit;
+      const may = (needed: "billing" | "orders" | "support") => session !== null && mayAccess(session, needed);
+      /** Staff who act for the customer can end a service also where customers cannot. */
+      const mayCancel = site.cancellation || session?.as._tag === "Staff";
+
+      /** What its customer should know first. */
+      const state = ({ cancellation, nextDue, order, status, suspension }: ServiceView) => [
+        status === "pending" &&
+          h.div
+            .key("pending")
+            .class("notice notice-warn row")
+            .children(
+              h.p(own.pending),
+              order !== null &&
+                may("orders") &&
+                h.a.attr("href", CustomerRoute.Order.href({ params: { id: order.id } })).children(own.toOrder),
+            ),
+        status === "suspended" &&
+          h.div
+            .key("suspended")
+            .class("notice notice-bad row")
+            .children(
+              suspension?._tag === "Overdue"
+                ? h.p(own.overdue)
+                : h.div.children(
+                    h.p(own.suspended),
+                    suspension !== null && h.p.class("written").children(suspension.note),
+                  ),
+              suspension?._tag === "Overdue" &&
+                may("billing") &&
+                h.a
+                  .attr("href", CustomerRoute.Invoices.href({ search: { status: "unpaid" } }))
+                  .children(own.toInvoices),
+            ),
+        cancellation !== null &&
+          isLiveService(status) &&
+          h.div
+            .key("cancellation")
+            .class("notice notice-warn row")
+            .children(
+              h.p(cancellation === "immediate" || nextDue === null ? own.endsNow : own.endsOn(format.day(nextDue))),
+              cancellation === "end_of_period" &&
+                may("support") &&
+                h.a.attr("href", CustomerRoute.NewTicket.href()).children(own.keep),
+            ),
+      ];
+
+      return LoadedPage(h, words, h.queries.service, (service) => {
+        const { addons, cancellation, cycle, domain, id, ip, nextDue, options, order, product, recurring } = service;
+        const { registeredOn, server, status, username } = service;
+        const name = words.translate(product);
+        const isActive = status === "active";
+        const canChange = isActive && cancellation === null && may("orders");
+        return Page(h, {
+          props: { title: domain === null ? name : texts.services.title(name, format.host(domain)), isPrivate: true },
+          view: (page) =>
+            h.section.class("stack stack-l").children(
+              h.div.class("row").children(page.title(h.h1), ServiceBadge(h, words, status)),
+              ...state(service),
+              h.section.class("stack").children(
+                Facts(h, [
+                  [
+                    list.nextPayment,
+                    nextDue !== null && isLiveService(status) && cancellation === null ? Day(h, words, nextDue) : null,
+                  ],
+                  [list.price, recurring.amount > 0 ? format.money(recurring) : null],
+                  [own.cycle, vocabulary.cycle[cycle]],
+                  ...Array.map(options, (option): [string, string] => [
+                    words.translate(option.name),
+                    option.kind === "quantity" ? format.number(option.quantity) : words.translate(option.value),
+                  ]),
+                  [own.since, Day(h, words, registeredOn)],
+                  [
+                    own.order,
+                    order === null
+                      ? null
+                      : may("orders")
+                        ? h.a
+                            .attr("href", CustomerRoute.Order.href({ params: { id: order.id } }))
+                            .children(order.number)
+                        : order.number,
+                  ],
+                ]),
+                isActive &&
+                  cancellation === null &&
+                  may("orders") &&
+                  h.a
+                    .class("button")
+                    .attr("href", CustomerRoute.ServiceUpgrade.href({ params: { id } }))
+                    .children(upgrade.link),
+              ),
+              isActive && server !== null && Panel(h, { props: { id } }),
+              isLiveService(status) &&
+                (server !== null || ip !== "" || username !== "") &&
+                h.section.class("stack").children(
+                  h.h2(own.serverTitle),
+                  Facts(h, [
+                    [own.username, username],
+                    [own.server, server === null ? null : format.host(server.hostname)],
+                    [own.ip, ip],
+                    [
+                      own.nameservers,
+                      server === null || Array.isReadonlyArrayEmpty(server.nameservers)
+                        ? null
+                        : h.div.children(
+                            ...Array.map(server.nameservers, (host) => h.div.key(host).children(format.host(host))),
+                          ),
+                    ],
+                  ]),
+                ),
+              Addons(h, { props: { id, addons, canAdd: canChange } }),
+              isLiveService(status) &&
+                cancellation === null &&
+                mayCancel &&
+                h.details(h.summary(cancel.title), CancelForm(h, { props: { id, nextDue } })),
+            ),
+        });
+      });
+    },
+  })
+  .pipe(Component.provide(GetService.layer));

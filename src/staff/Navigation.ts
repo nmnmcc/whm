@@ -110,7 +110,7 @@ const all: ReadonlyArray<Section> = [
 /** Whether an administrator may see a page. */
 export const maySee = ({ permissions }: StaffSession, tag: StaffRoute["_tag"]): boolean => {
   const needed = needs[tag];
-  return needed === "any" || grants(permissions, needed);
+  return needed === "any" || Array.every(Array.ensure(needed), (each) => grants(permissions, each));
 };
 
 /** The places that an administrator gets to. */
@@ -123,12 +123,16 @@ export const sectionsFor = (session: StaffSession): ReadonlyArray<Section> =>
     ({ entries }) => Array.isReadonlyArrayNonEmpty(entries),
   );
 
-/** Whether a link leads to the page that is shown, or to the list that it belongs to. */
-export const currentFor = ({ href }: Entry, path: string): "page" | "true" | undefined =>
-  path === href() ? "page" : String.startsWith(`${href()}/`)(path) ? "true" : undefined;
-
 export const own: ReadonlyArray<Entry> = [
   entry("Profile", StaffRoute.Profile),
   entry("Security", StaffRoute.Security),
   entry("OwnKeys", StaffRoute.OwnKeys),
 ];
+
+/** Whether a link leads to the page that is shown, or to the list that it belongs to, unless it has a link of its own. */
+export const currentFor = ({ href }: Entry, path: string): "page" | "true" | undefined =>
+  path === href()
+    ? "page"
+    : String.startsWith(`${href()}/`)(path) && !Array.some(own, (other) => other.href() === path)
+      ? "true"
+      : undefined;

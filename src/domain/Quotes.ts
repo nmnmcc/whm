@@ -71,8 +71,6 @@ export const QuoteEntry = Schema.Struct({
   validUntil: CalendarDate,
   /** Whether the last day has passed. */
   isExpired: Schema.Boolean,
-  /** What the lines cost together, before taxes that are added to it. */
-  sum: Money,
 });
 export type QuoteEntry = typeof QuoteEntry.Type;
 
@@ -95,7 +93,12 @@ export type QuoteView = typeof QuoteView.Type;
 const Recipient = Schema.TaggedUnion({ Customer: CustomerName.fields, Prospect: { prospect: Prospect } });
 
 /** A line in the list of quotes that staff see. */
-export const StaffQuoteEntry = Schema.Struct({ ...QuoteEntry.fields, recipient: Recipient });
+export const StaffQuoteEntry = Schema.Struct({
+  ...QuoteEntry.fields,
+  recipient: Recipient,
+  /** What the lines cost together, before taxes that are added to it. */
+  sum: Money,
+});
 export type StaffQuoteEntry = typeof StaffQuoteEntry.Type;
 
 /** A quote as staff see it. */

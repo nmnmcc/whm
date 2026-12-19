@@ -2,15 +2,15 @@
  * The business rules of the operator. They are stored as one document, in
  * which whatever is missing has the value of a fresh installation.
  */
-import { Effect, Predicate, Schema } from "effect";
+import { Effect, Predicate, Schema, Struct } from "effect";
 
 import * as Amount from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
 import { Language } from "./Language.ts";
-import { expects } from "./Problem.ts";
+import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
-import { CountryCode, Email, Line, Notes, OptionalLine } from "./Text.ts";
+import { CountryCode, Email, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 
 const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
@@ -20,6 +20,14 @@ const Days = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }));
 const Hours = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 8760 }));
 
 const FileExtension = Schema.String.check(Schema.isPattern(/^\.[a-z0-9]{1,10}$/, expects("file_extension")));
+
+/** Nobody's services are deleted without a warning. */
+const suspendsFirst = fitting<{ readonly suspendAfter: number | null; readonly terminateAfter: number | null }>(
+  "terminateAfter",
+  "termination_after_suspension",
+  ({ suspendAfter, terminateAfter }) =>
+    Predicate.isNull(terminateAfter) || (Predicate.isNotNull(suspendAfter) && terminateAfter > suspendAfter),
+);
 
 export const Settings = Schema.Struct({
   companyName: setting(Line, "whm"),
@@ -33,12 +41,12 @@ export const Settings = Schema.Struct({
   language: setting(Language, "en"),
   /** Links at the foot of each page, such as a legal notice where the law demands one. */
   footerLinks: setting(
-    Schema.Array(Schema.Struct({ label: TranslatedLine, url: Schema.URLFromString })).check(Schema.isMaxLength(20)),
+    Schema.Array(Schema.Struct({ label: TranslatedLine, url: WebAddress })).check(Schema.isMaxLength(20)),
     [],
   ),
   /** Decides when a day begins. */
   timeZone: setting(Schema.TimeZoneNamedFromString, "UTC"),
-  termsUrl: setting(Schema.NullOr(Schema.URLFromString), null),
+  termsUrl: setting(Schema.NullOr(WebAddress), null),
 
   invoicePrefix: setting(OptionalLine, "INV-"),
   invoiceDaysBefore: setting(Days, 14),
@@ -89,14 +97,18 @@ export const Settings = Schema.Struct({
   nameservers: setting(Nameservers, []),
   /** How many days the calls to panels, registrars and gateways stay in their log. */
   keepModuleLogs: setting(Days, 90),
-}).check(
-  Schema.makeFilter(
-    ({ suspendAfter, terminateAfter }) =>
-      Predicate.isNull(terminateAfter) || (Predicate.isNotNull(suspendAfter) && terminateAfter > suspendAfter),
-    expects("termination_after_suspension"),
-  ),
-);
+}).check(suspendsFirst);
 export type Settings = typeof Settings.Type;
+
+interface WithoutDefault extends Struct.Lambda {
+  <S>(setting: { readonly to: S }): S;
+  readonly "~lambda.out": this["~lambda.in"] extends { readonly to: infer S } ? S : never;
+}
+
+/** The same rules in a form, where each of them has a value. */
+export const SettingsForm = Schema.Struct(
+  Struct.map(Settings.fields, Struct.lambda<WithoutDefault>(Struct.get("to"))),
+).check(suspendsFirst);
 
 /** The parts of the form in which the rules are edited. */
 export const Section = Schema.Literals([

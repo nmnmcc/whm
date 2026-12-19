@@ -1,8 +1,10 @@
 /** The administrators, what they may do, and the keys of the programs that act for them. */
-import { Schema } from "effect";
+import { pipe, Result, Schema, SchemaTransformation } from "effect";
+import { IpInterface, IpNetwork } from "effect/net";
 
 import { AdminId, ApiKeyId, DepartmentId, RoleId } from "./Ids.ts";
 import { Language } from "./Language.ts";
+import { expects } from "./Problem.ts";
 import { Email, Line, ZoneName } from "./Text.ts";
 import { Permission } from "./Vocabulary.ts";
 
@@ -39,10 +41,29 @@ export const AdminView = Schema.Struct({
   lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
 });
 
+const networkOf = (text: string) =>
+  pipe(
+    IpInterface.fromString(text, { prefix: "optional" }),
+    Result.flatMap(({ address, prefixLength }) => IpNetwork.fromAddress(address, prefixLength)),
+  );
+
+/** A network of the internet. An address alone is one that has nothing else in it. */
+const Network = Schema.String.check(
+  Schema.makeFilter((text) => Result.isSuccess(networkOf(text)), expects("network")),
+).pipe(
+  Schema.decodeTo(
+    Schema.IpNetwork,
+    SchemaTransformation.transform({
+      decode: (text) => Result.getOrThrow(networkOf(text)),
+      encode: IpNetwork.format,
+    }),
+  ),
+);
+
 export const ApiKeyInput = Schema.Struct({
   description: Line,
   /** Where the key may be used from; without any from everywhere. */
-  networks: Schema.Array(Schema.IpNetworkFromString).check(Schema.isMaxLength(50)),
+  networks: Schema.Array(Network).check(Schema.isMaxLength(50)),
 });
 export type ApiKeyInput = typeof ApiKeyInput.Type;
 

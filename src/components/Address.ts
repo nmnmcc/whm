@@ -26,7 +26,8 @@ export class GetPlace extends UiHttpApi.QueryService<GetPlace>()("shared/GetPlac
 /** Any page may have a form with an address, so the root of the pages provides this. */
 export const layer = Layer.mergeAll(ListPlaces.layer, GetPlace.layer);
 
-const PlaceForm = Html.component({
+/** What is asked of an address in a country, with the countries to choose from. */
+export const PlaceForm = Html.component({
   name: "PlaceForm",
   props: Schema.Struct({ country: Schema.Option(CountryCode), language: Language }),
   model: Schema.Null,

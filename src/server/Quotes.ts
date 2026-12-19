@@ -312,7 +312,7 @@ const sent = QuoteStage.pick(["accepted", "delivered", "lost"]).literals;
 export const list = Effect.fn("Quotes.list")(function* (filter: QuoteFilter) {
   const { customer } = yield* Account;
   const found = yield* select({ ...filter, customerId: customer.id }, sent);
-  return pageOf<QuoteEntry>(Array.map(found, Struct.omit(["recipient"])));
+  return pageOf<QuoteEntry>(Array.map(found, Struct.omit(["recipient", "sum"])));
 });
 
 /**
@@ -358,7 +358,6 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
     stage: quote.stage,
     validUntil: quote.validUntil,
     isExpired: CalendarDate.isBefore(quote.validUntil, today),
-    sum: { amount: sumOf(items), currency: side.currency },
     createdOn: CalendarDate.ofInstant(DateTime.setZone(createdAt, settings.timeZone)),
     notes: quote.notes,
     currency: side.currency,
@@ -369,7 +368,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
     total,
     invoice: Predicate.isNull(invoice) ? null : Struct.pick(invoice, ["id", "number", "status"]),
   };
-  return { own, side, buyer, wording, policy };
+  return { own, side, buyer, wording };
 });
 
 /** A quote of the account as its customer sees it. */

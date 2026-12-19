@@ -18,8 +18,8 @@ export const account: CustomerTexts["account"] = {
     since: "注册日期",
   },
   email: {
-    title: "电子邮件地址",
-    next: "新的电子邮件地址",
+    title: "电子邮箱",
+    next: "新的电子邮箱",
     hint: "此后您将使用它登录，我们会向其发送确认链接。",
     password: "您的密码",
     save: "更改地址",

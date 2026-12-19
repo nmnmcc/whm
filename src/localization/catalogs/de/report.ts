@@ -4,7 +4,7 @@ export const report: Messages["report"] = {
   report: {
     income: {
       title: "Einnahmen nach Monat",
-      about: "Eingegangene Zahlungen, Erstattungen und Gebühren der Zahlungsdienstleister.",
+      about: "Eingegangene Zahlungen, Erstattungen und Gebühren der Zahlungsanbieter.",
     },
     gateways: {
       title: "Einnahmen nach Zahlungsart",
@@ -46,7 +46,7 @@ export const report: Messages["report"] = {
     servers: { title: "Serverauslastung", about: "Wie viele Dienste auf jedem Server laufen." },
     support: {
       title: "Support nach Abteilung",
-      about: "Im Zeitraum eröffnete Tickets und wie schnell und wie gut sie beantwortet wurden.",
+      about: "Im Zeitraum eröffnete Anfragen und wie schnell und wie gut sie beantwortet wurden.",
     },
   },
   column: {
@@ -98,7 +98,7 @@ export const report: Messages["report"] = {
     pending: "Ausstehend",
     limit: "Obergrenze",
     department: "Abteilung",
-    tickets: "Tickets",
+    tickets: "Anfragen",
     stillOpen: "Noch offen",
     firstReplyHours: "Zeit bis zur ersten Antwort (Median, Stunden)",
     rating: "Durchschnittliche Bewertung",

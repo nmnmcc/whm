@@ -1,0 +1,111 @@
+# Glossary
+
+The words that must be the same on every page, in every mail and in every document. `zh-Hant` is written for all its readers,
+whichever place they are from, so a word that only one of them uses is not in it. Add a word here before you use it in a second place.
+
+## What customers have
+
+| en                                   | de                          | fr                       | pt-BR                 | ja             | zh-Hans  | zh-Hant    |
+| ------------------------------------ | --------------------------- | ------------------------ | --------------------- | -------------- | -------- | ---------- |
+| account                              | Konto                       | compte                   | conta                 | アカウント     | 账户     | 帳戶       |
+| contact                              | Kontakt                     | contact                  | contato               | 担当者         | 联系人   | 聯絡人     |
+| service                              | Dienst                      | service                  | serviço               | サービス       | 服务     | 服務       |
+| domain                               | Domain                      | nom de domaine           | domínio               | ドメイン       | 域名     | 網域       |
+| order                                | Bestellung                  | commande                 | pedido                | 注文           | 订单     | 訂單       |
+| invoice                              | Rechnung                    | facture                  | fatura                | 請求書         | 账单     | 帳單       |
+| quote                                | Angebot                     | devis                    | orçamento             | 見積書         | 报价单   | 報價單     |
+| credit (money that an account holds) | Guthaben                    | crédit                   | crédito               | 残高           | 余额     | 餘額       |
+| refund                               | Erstattung                  | remboursement            | reembolso             | 返金           | 退款     | 退款       |
+| payment method                       | Zahlungsmittel              | moyen de paiement        | forma de pagamento    | お支払い方法   | 付款方式 | 付款方式   |
+| currency                             | Währung                     | devise                   | moeda                 | 通貨           | 货币     | 貨幣       |
+| terms of service                     | Geschäftsbedingungen        | conditions générales     | termos de serviço     | 利用規約       | 服务条款 | 服務條款   |
+| two-step sign-in                     | Anmeldung in zwei Schritten | connexion en deux étapes | acesso em duas etapas | 2 段階認証     | 两步验证 | 兩步驟驗證 |
+| due                                  | fällig                      | à payer                  | com vencimento        | お支払い期限   | 到期付款 | 到期付款   |
+| late fee                             | Mahngebühr                  | frais de retard          | multa por atraso      | 延滞料         | 逾期费用 | 逾期費用   |
+| ticket                               | Anfrage                     | demande                  | chamado               | お問い合わせ   | 工单     | 工單       |
+| affiliate programme                  | Partnerprogramm             | programme d’affiliation  | programa de afiliados | アフィリエイト | 推广计划 | 推廣計畫   |
+
+## What providers have
+
+| en                  | de                         | fr                      | pt-BR                  | ja                          | zh-Hans                 | zh-Hant                 |
+| ------------------- | -------------------------- | ----------------------- | ---------------------- | --------------------------- | ----------------------- | ----------------------- |
+| customer            | Kundenkonto, Kundschaft    | client                  | cliente                | 顧客 (to customers: お客様) | 客户                    | 客戶                    |
+| staff               | Team                       | équipe                  | equipe                 | スタッフ                    | 员工                    | 員工                    |
+| administrator       | Administrationskonto       | compte d’administration | conta de administrador | 管理者                      | 管理员                  | 管理員                  |
+| product             | Produkt                    | produit                 | produto                | 商品                        | 产品                    | 產品                    |
+| add-on              | Zusatzleistung             | option supplémentaire   | adicional              | 追加オプション              | 附加服务                | 附加服務                |
+| configurable option | konfigurierbare Option     | option configurable     | opção configurável     | 構成オプション              | 可配置选项              | 可設定選項              |
+| setup fee           | Einrichtungsgebühr         | frais d’installation    | taxa de instalação     | 初期費用                    | 开通费                  | 開通費                  |
+| promotion           | Aktion (code: Aktionscode) | promotion               | promoção               | プロモーション              | 优惠活动 (code: 优惠码) | 優惠活動 (code: 優惠碼) |
+| domain extension    | Domainendung               | extension de domaine    | extensão de domínio    | ドメイン拡張子              | 域名后缀                | 網域後綴                |
+| registrar           | Registrar                  | bureau d’enregistrement | registrador            | レジストラ                  | 注册商                  | 註冊商                  |
+| server              | Server                     | serveur                 | servidor               | サーバー                    | 服务器                  | 伺服器                  |
+| payment provider    | Zahlungsanbieter           | prestataire de paiement | provedor de pagamento  | 決済サービス                | 支付平台                | 付款平台                |
+| tax rule            | Steuerregel                | règle de taxation       | regra de impostos      | 税率ルール                  | 税务规则                | 稅務規則                |
+| canned reply        | Textbaustein               | réponse type            | resposta pronta        | 定型文                      | 预设回复                | 預設回覆                |
+| department          | Abteilung                  | service d’assistance    | departamento           | 部署                        | 部门                    | 部門                    |
+| settings            | Einstellungen              | paramètres              | configurações          | 設定                        | 设置                    | 設定                    |
+
+## What happens to a service
+
+| en                       | de         | fr         | pt-BR         | ja   | zh-Hans | zh-Hant |
+| ------------------------ | ---------- | ---------- | ------------- | ---- | ------- | ------- |
+| renew                    | verlängern | renouveler | renovar       | 更新 | 续费    | 續費    |
+| transfer (of a domain)   | Transfer   | transfert  | transferência | 移管 | 转移    | 轉移    |
+| suspend                  | sperren    | suspendre  | suspender     | 停止 | 暂停    | 暫停    |
+| reactivate               | entsperren | réactiver  | reativar      | 再開 | 恢复    | 恢復    |
+| terminate, delete        | löschen    | supprimer  | excluir       | 削除 | 删除    | 刪除    |
+| cancel (by the customer) | kündigen   | résilier   | cancelar      | 解約 | 取消    | 取消    |
+
+## How we speak to people
+
+|                      |                                                                                           |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| German               | "Sie". Nobody is addressed by a gender: "Kundschaft" or "Kundenkonto", not "Kunde"        |
+| French               | « vous ». Words that fit everyone come before doubled forms: « Comptes d’administration » |
+| Brazilian Portuguese | "você", with the verb in its form: "Escolha uma senha"                                    |
+| Japanese             | です・ます. Buttons are nouns or plain verbs: 「保存」                                    |
+| Chinese              | 您. Full-width punctuation, and a space between Chinese and Latin letters or digits       |
+
+## Words that we do not use
+
+A test looks for them in the catalogs, so that one thing does not get two names.
+
+| Where          | Not                     | But                     |
+| -------------- | ----------------------- | ----------------------- |
+| `ja/staff`     | お客様                  | 顧客                    |
+| `ja/report.ts` | お客様                  | 顧客                    |
+| `zh-Hans`      | 滞纳金                  | 逾期费用                |
+| `zh-Hans`      | 工作人员                | 员工                    |
+| `zh-Hans`      | 促销                    | 优惠活动                |
+| `zh-Hans`      | 初装费                  | 开通费                  |
+| `zh-Hans`      | 币种                    | 货币                    |
+| `zh-Hans`      | 邮箱地址                | 电子邮箱                |
+| `zh-Hant`      | 工作人員                | 員工                    |
+| `zh-Hant`      | 促銷                    | 優惠活動                |
+| `zh-Hant`      | 設定費                  | 開通費                  |
+| `zh-Hant`      | 幣別                    | 貨幣                    |
+| `de`           | Nutzungsbedingungen     | Geschäftsbedingungen    |
+| `fr`           | onditions d’utilisation | conditions générales    |
+| `ja`           | 2段階                   | 2 段階認証              |
+| `pt-BR`        | Login em duas           | acesso em duas etapas   |
+| `zh-Hans`      | 域名名称                | 域名                    |
+| `zh-Hant`      | 網域名稱                | 網域                    |
+| `zh-Hant`      | 域名                    | 網域                    |
+| `zh-Hant`      | 金流                    | 付款                    |
+| `zh-Hant`      | 滯納金                  | 逾期費用                |
+| `zh-Hant`      | 閘道                    | 付款平台                |
+| `zh-Hans`      | 网关                    | 支付平台                |
+| `en`           | gateway                 | payment provider        |
+| `en`           | processor               | payment provider        |
+| `de`           | Zahlungsdienst          | Zahlungsanbieter        |
+| `pt-BR`        | processador             | provedor de pagamento   |
+| `ja`           | 決済会社                | 決済サービス            |
+| `ja`           | 決済代行                | 決済サービス            |
+| `fr`           | Réglages                | Paramètres              |
+| `de`           | Kunden und Kundinnen    | Kundschaft              |
+| `de`           | Ticket                  | Anfrage                 |
+| `pt-BR`        | tíquete                 | chamado                 |
+| `de`           | Administratorkont       | Administrationskonto    |
+| `fr`           | administrateur          | compte d’administration |
+| `ja`           | レジストラー            | レジストラ              |

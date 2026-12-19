@@ -28,8 +28,9 @@ import type {
   Storefront,
   StoreGroup,
   StoreProduct,
+  StoreSection,
 } from "#domain/Store";
-import { type Extension, HostName, type Slug } from "#domain/Text";
+import { type Extension, extensionOf, HostName, type Slug } from "#domain/Text";
 import type { Translated } from "#domain/Translated";
 
 import { Actor, columns } from "./Actor.ts";
@@ -165,7 +166,7 @@ export const front = Effect.fn("Store.front")(function* (visitor: Visitor) {
 /** One section by its address, also a hidden one. */
 export const section = Effect.fn("Store.section")(function* (slug: Slug, visitor: Visitor) {
   const { buyer, currency } = yield* shopperOf(visitor);
-  return { currency, groups: [yield* asked(first(sections({ slug }, buyer)))] } satisfies Storefront;
+  return { currency, group: yield* asked(first(sections({ slug }, buyer))) } satisfies StoreSection;
 });
 
 type Offers = StoreProduct["offers"];
@@ -286,7 +287,7 @@ export const findDomains = Effect.fn("Store.findDomains")(function* (wanted: str
   return {
     currency,
     domains: Array.map(names, (name): FoundDomain => {
-      const extension = Array.findFirst(offered, (one) => Option.contains(Pricing.extensionOf(name), one.extension));
+      const extension = Array.findFirst(offered, (one) => Option.contains(extensionOf(name), one.extension));
       return {
         name,
         state: Option.isNone(extension)

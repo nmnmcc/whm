@@ -3,6 +3,7 @@ import { HttpApiBuilder } from "effect/http-api";
 import { Api } from "#domain/api/Api";
 
 import * as Addons from "../Addons.ts";
+import * as Catalog from "../Catalog.ts";
 import * as Extensions from "../Extensions.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Options from "../Options.ts";
@@ -12,6 +13,8 @@ import * as Promotions from "../Promotions.ts";
 
 export const CatalogLive = HttpApiBuilder.group(Api, "catalog", (handlers) =>
   handlers.handleAll({
+    choices: () => inquiry(Catalog.choices),
+
     groups: () => inquiry(ProductGroups.list),
     addGroup: ({ payload }) => operation(ProductGroups.add(payload)),
     arrangeGroups: ({ payload }) => operation(ProductGroups.arrange(payload)),

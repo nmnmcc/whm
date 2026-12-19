@@ -1,0 +1,211 @@
+/** Domains that are to be ordered: which ones were found, and what there is to choose for each. */
+import { Array, Number, Option, pipe, Schema } from "effect";
+import type { View } from "effect/ui";
+import { Html } from "effect/ui/html";
+
+import type { Fields } from "#components/Fields";
+import * as Form from "#components/Form";
+import { Loaded } from "#components/Loaded";
+import { Badge, type Mood } from "#components/Show";
+import { Table } from "#components/Table";
+import type { Wording } from "#components/Words";
+import type { Amount } from "#domain/Amount";
+import { CartDomain } from "#domain/Cart";
+import type { DomainPrices } from "#domain/Extensions";
+import type { Currency } from "#domain/Money";
+import { noNumber } from "#domain/Problem";
+import {
+  type DomainState,
+  type FoundDomain,
+  type FoundDomains,
+  Look,
+  type StoreExtension,
+  type StoreExtensions,
+} from "#domain/Store";
+import { extensionOf, HostName } from "#domain/Text";
+import type { DomainKind } from "#domain/Vocabulary";
+
+import { ListExtensions } from "./Queries.ts";
+import type { StoreTexts } from "./Shelf.ts";
+import { Trial } from "./Trial.ts";
+
+interface Term {
+  readonly years: number;
+  readonly price: Amount;
+}
+
+/** For how long a domain can be had, and at what price. What has no price is not offered. */
+const termsOf = (prices: ReadonlyArray<DomainPrices>, kind: DomainKind | "renew"): ReadonlyArray<Term> =>
+  Array.flatMap(prices, ({ [kind]: price, years }) => (price === null ? [] : [{ years, price }]));
+
+/** The shortest of them. */
+const firstTerm = (prices: ReadonlyArray<DomainPrices>, kind: DomainKind | "renew"): Option.Option<Term> =>
+  Array.head(termsOf(prices, kind));
+
+/** Such as "€12.00 for 1 year". */
+const termText = ({ format }: Wording, { domain }: StoreTexts, currency: Currency, { price, years }: Term): string =>
+  domain.term(format.money({ amount: price, currency }), format.count(years));
+
+/** What each extension costs for a year, or for the shortest time that it can be had. */
+export const PriceList = <M>(
+  h: Html.H<M>,
+  words: Wording,
+  texts: StoreTexts,
+  { currency, extensions }: StoreExtensions,
+) => {
+  const { domain } = texts;
+  const column = (name: string, kind: DomainKind | "renew") => ({
+    name,
+    cell: ({ prices }: StoreExtension) =>
+      Option.match(firstTerm(prices, kind), {
+        onNone: () => "–",
+        onSome: (term) =>
+          term.years === 1
+            ? words.format.money({ amount: term.price, currency })
+            : termText(words, texts, currency, term),
+      }),
+    isNumber: true,
+  });
+  return Table(h, words, {
+    rows: extensions,
+    key: ({ extension }) => extension,
+    isFixed: true,
+    columns: [
+      { name: domain.extension, cell: ({ extension }) => words.format.host(extension) },
+      column(domain.register, "register"),
+      column(domain.transfer, "transfer"),
+      column(domain.renew, "renew"),
+    ],
+    empty: domain.noExtensions,
+  });
+};
+
+const moods: Readonly<Record<DomainState, Mood>> = {
+  available: "good",
+  premium: "warn",
+  taken: "quiet",
+  unknown: "quiet",
+  not_offered: "quiet",
+};
+
+/** What was found for a name, each with what can be done with it. */
+export const Finds = <M, C extends View.Children<M>[number]>(
+  h: Html.H<M>,
+  words: Wording,
+  texts: StoreTexts,
+  { currency, domains }: FoundDomains,
+  action: (found: FoundDomain) => C,
+) =>
+  Table(h, words, {
+    rows: domains,
+    key: ({ name }) => name,
+    columns: [
+      {
+        name: texts.domain.name,
+        cell: ({ name, state }) =>
+          h.div(h.div(words.format.host(name)), Badge(h, moods[state], texts.domain.states[state])),
+      },
+      {
+        name: texts.domain.price,
+        cell: ({ extension, state }) =>
+          extension === null || state === "premium" || state === "taken"
+            ? null
+            : Option.match(firstTerm(extension.prices, "register"), {
+                onNone: () => null,
+                onSome: (term) => termText(words, texts, currency, term),
+              }),
+        isNumber: true,
+      },
+      { name: null, cell: action },
+    ],
+  });
+
+const Extensions = Html.component({
+  name: "Extensions",
+  props: Schema.Struct({ look: Look }),
+  model: Schema.Null,
+  message: Schema.Never,
+  queries: { list: { query: ListExtensions, args: ({ props: { look } }) => ({ query: look }) } },
+}).make({ init: () => null, update: ($) => $.model, parts: ({ queries }) => queries.list });
+
+interface Chosen<Whole> {
+  readonly kind: DomainKind;
+  /** As it was typed. */
+  readonly name: string;
+  readonly years: Form.Cell<number, Whole>;
+  readonly authCode: Form.Cell<string | null, Whole>;
+  readonly idProtection: Form.Cell<boolean, Whole>;
+}
+
+const inText: Form.Notation<number> = {
+  show: (years) => `${years}`,
+  read: (years) => Option.getOrElse(Number.parse(years), () => noNumber),
+};
+
+/** The fields that a domain has because of its extension. There are none before it has one. */
+export const TermFields = <M, Whole extends object>(
+  h: Html.H<M>,
+  words: Wording,
+  texts: StoreTexts,
+  fields: Fields<M, Whole>,
+  look: Look,
+  { authCode, idProtection, kind, name, years }: Chosen<Whole>,
+) => {
+  const { domain } = texts;
+  const wanted = Option.flatMap(Schema.decodeOption(HostName)(name), extensionOf);
+  return Option.isNone(wanted)
+    ? null
+    : Extensions(h, {
+        props: { look },
+        view: (list) =>
+          Loaded(h, words, list, ({ currency, extensions }) =>
+            pipe(
+              Array.findFirst(extensions, ({ extension }) => extension === wanted.value),
+              Option.match({
+                onNone: () => h.p.class("notice notice-warn").children(domain.noExtension),
+                onSome: ({ authCodeRequired, idProtection: canProtect, prices }) => {
+                  const terms = termsOf(prices, kind);
+                  if (Array.isReadonlyArrayEmpty(terms)) {
+                    return h.p.class("notice notice-warn").children(domain.noKind[kind]);
+                  }
+                  return h.div.class("stack").children(
+                    kind === "transfer" &&
+                      authCodeRequired &&
+                      fields.optionalText(authCode, {
+                        label: domain.authCode,
+                        hint: domain.authCodeHint,
+                        isExpected: true,
+                      }),
+                    fields.select(Form.inNotation(years, inText), {
+                      label: domain.years,
+                      options: Array.map(terms, (term) => ({
+                        value: `${term.years}`,
+                        label: termText(words, texts, currency, term),
+                      })),
+                    }),
+                    canProtect &&
+                      fields.checkbox(idProtection, { label: domain.idProtection, hint: domain.idProtectionHint }),
+                  );
+                },
+              }),
+            ),
+          ),
+      });
+};
+
+/** A domain that comes into the cart, or is there and is changed. */
+export const DomainForm = Form.about("DomainForm", Look, {
+  input: CartDomain,
+  command: Trial,
+  args: (domain, look) => ({ wanted: { items: [], domains: [domain] }, look }),
+});
+
+/** A domain as it is wanted at first. */
+export const usualDomain = (name: HostName, kind: DomainKind): CartDomain => ({
+  name,
+  kind,
+  years: 1,
+  authCode: null,
+  idProtection: false,
+  nameservers: [],
+});

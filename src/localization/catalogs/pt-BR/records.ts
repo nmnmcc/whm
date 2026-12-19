@@ -75,6 +75,9 @@ const records: Readonly<Record<RecordKind, string>> = {
 };
 
 export const activity: Messages["activity"] = (format) => ({
+  DraftCreated: ({ total }) => `Rascunho de fatura de ${format.money(total)} criado`,
+  DraftEdited: () => "Rascunho de fatura editado",
+  DraftCancelled: () => "Rascunho de fatura cancelado",
   InvoiceCreated: ({ invoice: number, total }) => `Fatura ${number} de ${format.money(total)} criada`,
   InvoiceIssued: ({ invoice: number }) => `Fatura ${number} emitida`,
   InvoiceEdited: ({ invoice: number }) => `Fatura ${number} editada`,

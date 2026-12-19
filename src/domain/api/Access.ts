@@ -12,7 +12,10 @@ import type { Person } from "../Person.ts";
 import type { ContactPermission, Permission } from "../Vocabulary.ts";
 
 /** What an administrator needs to call an endpoint. */
-export class NeedsOfStaff extends Context.Service<NeedsOfStaff, Permission | "any">()("whm/api/NeedsOfStaff") {}
+export class NeedsOfStaff extends Context.Service<
+  NeedsOfStaff,
+  Permission | { readonly oneOf: ReadonlyArray<Permission> } | "any"
+>()("whm/api/NeedsOfStaff") {}
 
 /**
  * What someone who is signed in to an account needs to call an endpoint.

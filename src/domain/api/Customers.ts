@@ -5,6 +5,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import {
   ContactInput,
   ContactView,
+  CustomerCard,
   CustomerEdit,
   CustomerEntry,
   CustomerFilter,
@@ -16,11 +17,15 @@ import {
 import { NotFound, Refused } from "../Errors.ts";
 import { ContactId, CustomerGroupId, CustomerId } from "../Ids.ts";
 import { Page } from "../Page.ts";
+import { OptionalLine } from "../Text.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const params = { id: CustomerId };
 const contact = { ...params, contactId: ContactId };
+
+/** Those who write to customers without keeping their accounts have to find them too. */
+const writers = { oneOf: ["customers", "billing", "support"] } as const;
 
 export class CustomersApi extends HttpApiGroup.make("customers")
   .add(
@@ -57,6 +62,16 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       params: contact,
       error,
     }),
+    /** The customers with an open account who match, as many as one looks through to choose one. */
+    HttpApiEndpoint.get("cards", "/customer-cards", {
+      query: { search: OptionalLine },
+      success: Schema.Array(CustomerCard),
+      error,
+    }).annotate(NeedsOfStaff, writers),
+    HttpApiEndpoint.get("card", "/customer-cards/:id", { params, success: CustomerCard, error }).annotate(
+      NeedsOfStaff,
+      writers,
+    ),
     HttpApiEndpoint.get("groups", "/customer-groups", { success: Schema.Array(GroupView), error }),
     HttpApiEndpoint.post("addGroup", "/customer-groups", { payload: GroupInput, success: CustomerGroupId, error }),
     HttpApiEndpoint.put("editGroup", "/customer-groups/:id", {

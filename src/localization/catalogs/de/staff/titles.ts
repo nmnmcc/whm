@@ -72,7 +72,7 @@ export const titles: StaffTexts["titles"] = {
   MailTemplates: "E-Mail-Vorlagen",
   MailTemplate: "E-Mail-Vorlage",
   WelcomeTemplates: "Willkommensmails",
-  Admins: "Administration",
+  Admins: "Administrationskonten",
   Roles: "Rollen",
   ApiKeys: "API-Schlüssel",
   Reports: "Berichte",

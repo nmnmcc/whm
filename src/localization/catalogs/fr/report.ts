@@ -42,7 +42,7 @@ export const report: Messages["report"] = {
     servers: { title: "Charge des serveurs", about: "Nombre de services sur chaque serveur." },
     support: {
       title: "Assistance par service",
-      about: "Tickets ouverts pendant la période, rapidité et qualité des réponses.",
+      about: "Demandes ouvertes pendant la période, rapidité et qualité des réponses.",
     },
   },
   column: {
@@ -94,7 +94,7 @@ export const report: Messages["report"] = {
     pending: "En attente",
     limit: "Limite",
     department: "Service",
-    tickets: "Tickets",
+    tickets: "Demandes",
     stillOpen: "Encore ouverts",
     firstReplyHours: "Délai médian de première réponse (heures)",
     rating: "Note moyenne",
@@ -106,7 +106,7 @@ export const report: Messages["report"] = {
     up_to_90: "61 à 90 jours",
     over_90: "Plus de 90 jours",
   },
-  source: { product: "Produit", addon: "Service complémentaire", domain: "Domaine" },
+  source: { product: "Produit", addon: "Option supplémentaire", domain: "Domaine" },
   answer: { yes: "Oui", no: "Non" },
   perCurrency: "Les montants sont indiqués par devise et ne sont pas additionnés d’une devise à l’autre.",
   converted: "Total converti selon vos taux de change",

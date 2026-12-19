@@ -1,23 +1,77 @@
+/** Who wants which service to end. A service shows how that goes on, and lets staff stop it. */
 import { Schema } from "effect";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Day, Moment, Pager } from "#components/Show";
+import { nextOf, Table } from "#components/Table";
+import { Words } from "#components/Words";
 
+import { queries } from "../../Client.ts";
+import { CustomerLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
+
+class ListCancelRequests extends UiHttpApi.QueryService<ListCancelRequests>()("staff/ListCancelRequests", {
+  ...queries,
+  group: "staffServices",
+  endpoint: "cancelRequests",
+}) {}
 
 export const CancelRequests = Html.component({
   name: "CancelRequests",
   props: Schema.Struct({ route: StaffRoute.subset(["CancelRequests"]) }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { texts: Texts },
-}).make({
-  init: () => null,
-  update: ($) => $.model,
-  view: (h) =>
-    Page(h, {
-      props: { title: h.reads.texts.titles.CancelRequests },
-      view: (page) => h.section.class("stack").children(page.title(h.h1)),
-    }),
-});
+  reads: { words: Words, texts: Texts, visit: Visit },
+  queries: { requests: { query: ListCancelRequests, args: ({ props: { route } }) => ({ query: route.search }) } },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => {
+      const { texts, visit, words } = h.reads;
+      const { cancelKind } = words.messages.vocabulary;
+      const { sales, titles } = texts;
+      const own = sales.cancelRequests;
+
+      return Page(h, {
+        props: { title: titles.CancelRequests },
+        view: (page) =>
+          h.section.class("stack").children(
+            page.title(h.h1),
+            Loaded(h, words, h.queries.requests, (requests) =>
+              h.div.class("stack").children(
+                Table(h, words, {
+                  rows: requests.entries,
+                  key: ({ id }) => id,
+                  empty: own.empty,
+                  columns: [
+                    { name: titles.Service, cell: ({ service }) => ServiceLink(h, words, visit, service) },
+                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, visit, customer) },
+                    { name: own.requestedOn, needsName: true, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+                    {
+                      name: own.end,
+                      needsName: true,
+                      cell: ({ kind, nextDue }) =>
+                        kind === "end_of_period" && nextDue !== null ? Day(h, words, nextDue) : cancelKind[kind],
+                    },
+                    {
+                      name: sales.reason,
+                      cell: ({ reason }) => h.span.class("written").children(reason),
+                    },
+                  ],
+                }),
+                Pager(h, words, h.props.route.search.before, nextOf(requests), (search) =>
+                  StaffRoute.CancelRequests.href({ search }),
+                ),
+              ),
+            ),
+          ),
+      });
+    },
+  })
+  .pipe(Component.provide(ListCancelRequests.layer));

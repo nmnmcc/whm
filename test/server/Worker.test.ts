@@ -4,6 +4,7 @@ import { Array, Effect, Exit, Ref } from "effect";
 import * as Amount from "#domain/Amount";
 import { Database } from "#server/database/Database";
 import * as Logs from "#server/Logs";
+import * as Modules from "#server/Modules";
 import { ModuleError } from "#server/modules/ModuleError";
 import { operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
@@ -143,6 +144,27 @@ layer(World.layer, { buildPerTest: true })("Payment processors", (test) => {
       const before = (yield* Ref.get(calls)).length;
       assert.isTrue(yield* refund(600));
       assert.strictEqual((yield* Ref.get(calls)).length, before + 1);
+      World.isWith(yield* World.invoiceNow(invoice.id), { status: "refunded" });
+    }),
+  );
+
+  test.effect("that are switched off finish what has begun, and begin nothing", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { invoice } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
+      const { invoice: next } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
+      yield* Payments.checkout({ customerId, id: invoice.id }, "stripe");
+      yield* operation(Modules.saveGateway({ name: "stripe", enabled: false, settings: { saveCards: true } }));
+      const begin = Payments.checkout({ customerId, id: next.id }, "stripe");
+      World.isWith(yield* Effect.flip(begin), { rule: "gateway_disabled" });
+      yield* Payments.returned(invoice.id, "stripe", { session: "session-1" });
+      World.isWith(yield* World.invoiceNow(invoice.id), { status: "paid" });
+      const { read } = yield* Database;
+      const payment = yield* read.query.transactions.findFirst({ where: { invoiceId: invoice.id } });
+      assert(payment !== undefined);
+      const amount = Amount.Positive.make(1000);
+      assert.isTrue(yield* Payments.refund(payment.id, { amount, way: { _tag: "Gateway" } }));
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "refunded" });
     }),
   );

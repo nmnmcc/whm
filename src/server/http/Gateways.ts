@@ -3,7 +3,7 @@ import { ByteSize, Effect, Layer, Option, Predicate, Record, Schema } from "effe
 import { HttpIncomingMessage, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { InvoiceId } from "#domain/Ids";
-import { GatewayName } from "#domain/Modules";
+import { GatewayName, notificationsPath } from "#domain/Modules";
 import type { Unpaid } from "#domain/Payments";
 
 import { isRefusal } from "../modules/ModuleError.ts";
@@ -59,5 +59,5 @@ const notified = Effect.gen(function* () {
 
 export const layer = Layer.mergeAll(
   HttpRouter.add("GET", "/api/invoices/:id/return/:gateway", returned),
-  HttpRouter.add("POST", "/api/gateways/:gateway/notifications", notified),
+  HttpRouter.add("POST", notificationsPath(":gateway"), notified),
 );

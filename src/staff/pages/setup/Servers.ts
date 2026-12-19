@@ -1,23 +1,70 @@
 import { Schema } from "effect";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Heading } from "#components/Editing";
+import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Table } from "#components/Table";
+import { Words } from "#components/Words";
+import { panels } from "#domain/Modules";
 
+import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { ServerState } from "./ServerForm.ts";
+
+class ListServers extends UiHttpApi.QueryService<ListServers>()("staff/ListServers", {
+  ...queries,
+  group: "setup",
+  endpoint: "servers",
+}) {}
 
 export const Servers = Html.component({
   name: "Servers",
   props: Schema.Struct({ route: StaffRoute.subset(["Servers"]) }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { texts: Texts },
-}).make({
-  init: () => null,
-  update: ($) => $.model,
-  view: (h) =>
-    Page(h, {
-      props: { title: h.reads.texts.titles.Servers },
-      view: (page) => h.section.class("stack").children(page.title(h.h1)),
-    }),
-});
+  reads: { words: Words, texts: Texts },
+  queries: { servers: { query: ListServers, args: () => ({}) } },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => {
+      const { texts, words } = h.reads;
+      const { setup, titles } = texts;
+      const own = setup.servers;
+      const { number } = words.format;
+      return Page(h, {
+        props: { title: titles.Servers },
+        view: (page) =>
+          h.section.class("stack").children(
+            Heading(h, page.title(h.h1), { label: titles.NewServer, href: StaffRoute.NewServer.href() }),
+            Loaded(h, words, h.queries.servers, (servers) =>
+              Table(h, words, {
+                rows: servers,
+                key: ({ id }) => id,
+                empty: own.empty,
+                columns: [
+                  {
+                    name: setup.name,
+                    cell: ({ id, name }) => h.a.attr("href", StaffRoute.Server.href({ params: { id } })).children(name),
+                  },
+                  { name: own.panel, cell: ({ module }) => panels[module].label },
+                  { name: own.group, cell: ({ groupName }) => groupName },
+                  { name: setup.state, cell: (server) => ServerState(h, texts, server) },
+                  {
+                    name: titles.Services,
+                    isNumber: true,
+                    cell: ({ accounts, maxAccounts }) =>
+                      maxAccounts === null ? number(accounts) : own.ofAll(number(accounts), number(maxAccounts)),
+                  },
+                ],
+              }),
+            ),
+          ),
+      });
+    },
+  })
+  .pipe(Component.provide(ListServers.layer));

@@ -4,7 +4,7 @@ import { Predicate, Schema } from "effect";
 import { GatewayName, gateways, PanelName, panels, RegistrarName, registrars } from "#domain/Modules";
 import { Cell } from "#domain/Reports";
 
-import type { Messages } from "./Messages.ts";
+import type { Messages, ModuleWords } from "./Messages.ts";
 import type { Words } from "./Words.ts";
 
 const isGateway = Schema.is(GatewayName);
@@ -12,9 +12,9 @@ const isPanel = Schema.is(PanelName);
 const isRegistrar = Schema.is(RegistrarName);
 
 /** What people call a panel, a registrar or a processor. Only a bank transfer has a name in each language. */
-export const moduleName = (name: string, { document }: Pick<Messages, "document">): string =>
+export const moduleName = (name: string, { bankTransfer }: Pick<ModuleWords, "bankTransfer">): string =>
   isGateway(name)
-    ? gateways[name].label || document.bankTransfer
+    ? gateways[name].label || bankTransfer
     : isRegistrar(name)
       ? registrars[name].label
       : isPanel(name)
@@ -23,7 +23,7 @@ export const moduleName = (name: string, { document }: Pick<Messages, "document"
 
 export const cellText = (
   cell: Cell,
-  { format, messages, translate }: Words<Pick<Messages, "document" | "report" | "vocabulary">>,
+  { format, messages, translate }: Words<Pick<Messages, "modules" | "report" | "vocabulary">>,
 ): string =>
   Cell.match(cell, {
     Count: ({ value }) => format.number(value),
@@ -34,7 +34,7 @@ export const cellText = (
     Month: ({ value }) => format.month(value),
     Text: ({ value }) => (Predicate.isString(value) ? value : translate(value)),
     Domain: ({ value }) => format.host(value),
-    Module: ({ value }) => moduleName(value, messages),
+    Module: ({ value }) => moduleName(value, messages.modules),
     Age: ({ value }) => messages.report.age[value],
     Cancellation: ({ value }) => messages.vocabulary.cancelKind[value],
     Source: ({ value }) => messages.report.source[value],

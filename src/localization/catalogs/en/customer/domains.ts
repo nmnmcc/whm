@@ -1,1 +1,67 @@
-export const domains = {};
+/** The domains of a customer. */
+import { type Count, pluralOf } from "../../../Plural.ts";
+
+const plural = pluralOf("en");
+
+export const domains = {
+  list: {
+    domain: "Domain",
+    status: "Status",
+    expires: "Registered until",
+    renewal: "Renewal",
+    automatic: "Automatic",
+    ends: "Ends",
+    price: "Price",
+    find: "Find a domain",
+    empty: "You have no domains yet.",
+  },
+  years: (n: Count) => plural(n, { one: `${n.text} year`, other: `${n.text} years` }),
+  domain: {
+    pending: "This domain is not registered yet. We do that as soon as its order is paid and checked.",
+    pendingTransfer: "The transfer to us is under way. It can take several days.",
+    grace: "This domain has expired and can still be renewed. Pay its invoice soon to keep it.",
+    expired: "This domain has expired. Write to us if you want it back.",
+    toOrder: "Go to the order",
+    toInvoices: "Show unpaid invoices",
+    since: "With us since",
+    order: "Order",
+    idProtection: "ID protection",
+    idProtected: "Your details are not shown to the public.",
+  },
+  renewal: {
+    title: "Renewal",
+    isOn: (day: string, years: string, amount: string) =>
+      `The domain is renewed by itself: ${amount} for ${years}, due on ${day}.`,
+    isOff: "The domain is not renewed. When its time is over, someone else can register it.",
+    turnOn: "Renew automatically",
+    turnOff: "Do not renew",
+    question: (name: string) => `Let ${name} expire?`,
+    consequence:
+      "Websites and mail under this name stop working when its time is over, and someone else can register it.",
+  },
+  nameservers: {
+    title: "Name servers",
+    names: "Host names, one per line",
+    hint: "At least two. It can take a day until a change reaches everyone.",
+  },
+  moving: {
+    title: "Moving to another provider",
+    locked: "The domain is locked, so nobody can take it away. Unlock it before you move it.",
+    unlocked: "The domain is not locked. Whoever has its transfer code can move it.",
+    lock: "Lock",
+    unlock: "Unlock",
+    unlockQuestion: (name: string) => `Unlock ${name}?`,
+    unlockConsequence: "Whoever has the transfer code can then move the domain. Lock it again if you stay.",
+    code: "Transfer code",
+    codeHint: "The new provider asks for it. Give it to nobody else.",
+    showCode: "Show the transfer code",
+    mailed: (email: string) => `The registrar sends the code to ${email}.`,
+  },
+  registrant: {
+    title: "Registrant",
+    hint: "The registry knows the domain under these details. Write to us to change them.",
+  },
+  registry: {
+    unknown: "The registrar does not answer at the moment. What you see here are our own records.",
+  },
+};

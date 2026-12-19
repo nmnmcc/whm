@@ -1,1 +1,34 @@
-export const support = {};
+export const support = {
+  tickets: {
+    subject: "Subject",
+    department: "Department",
+    state: "Status",
+    lastReply: "Last message",
+    empty: "You have not written to us yet.",
+  },
+  question: {
+    visitor: "If you have an account, please sign in first. We then know which services you mean.",
+    email: "E-mail address",
+    emailHint: "Our answer goes there.",
+    department: "Department",
+    service: "Service",
+    noService: "None in particular",
+    subject: "Subject",
+    message: "Message",
+    priority: "Priority",
+    send: "Send",
+    nobody: "Nobody takes messages here at the moment.",
+  },
+  ticket: {
+    sent: "Thank you. We have your message.",
+    number: "Number",
+    guest: "Only the address of this page leads back here. It is also in our mails about this ticket.",
+    you: "You",
+    reply: "Write to us",
+    live: "New answers appear here by themselves.",
+    closed: "This ticket is closed. If you write again, it opens again.",
+    solved: "Is everything answered? Then you can close the ticket. A new message opens it again.",
+    close: "Close ticket",
+    rate: "How good was this answer?",
+  },
+};

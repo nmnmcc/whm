@@ -37,7 +37,7 @@ export const vocabulary: Messages["vocabulary"] = {
     content: "Inhalte",
     reports: "Berichte",
     settings: "Einstellungen",
-    admins: "Administratorkonten",
+    admins: "Administrationskonten",
     logs: "Protokolle",
   },
   productKind: {
@@ -145,7 +145,7 @@ export const vocabulary: Messages["vocabulary"] = {
     system: "System",
     admin: "Administration",
     customer: "Kundschaft",
-    gateway: "Zahlungsdienst",
+    gateway: "Zahlungsanbieter",
     mail: "E-Mail",
   },
   task: {

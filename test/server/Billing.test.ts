@@ -518,6 +518,7 @@ layer(World.layer, { buildPerTest: true })("The credit of a customer", (test) =>
         Array.map(own.entries, ({ amount }) => amount),
         [World.dollars(-200), World.dollars(500)],
       );
+      assert.deepStrictEqual(own.balance, World.dollars(300));
       World.isWith(own.entries[0]?.reason, { _tag: "Adjusted", note: "For the trouble" });
       assert.notInclude(Struct.keys(own.entries[0] ?? {}), "admin");
     }),

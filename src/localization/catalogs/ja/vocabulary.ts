@@ -38,7 +38,7 @@ export const vocabulary: Messages["vocabulary"] = {
     reports: "レポート",
     settings: "設定",
     admins: "管理者",
-    logs: "ログ",
+    logs: "記録",
   },
   productKind: {
     hosting: "レンタルサーバー",
@@ -145,7 +145,7 @@ export const vocabulary: Messages["vocabulary"] = {
     system: "システム",
     admin: "管理者",
     customer: "顧客",
-    gateway: "決済代行",
+    gateway: "決済サービス",
     mail: "メール",
   },
   task: {

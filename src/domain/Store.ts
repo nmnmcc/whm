@@ -53,6 +53,9 @@ export type StoreGroup = typeof StoreGroup.Type;
 export const Storefront = Schema.Struct({ currency: Currency, groups: Schema.Array(StoreGroup) });
 export type Storefront = typeof Storefront.Type;
 
+export const StoreSection = Schema.Struct({ currency: Currency, group: StoreGroup });
+export type StoreSection = typeof StoreSection.Type;
+
 const StoreOption = Schema.Struct({
   id: OptionId,
   name: FoundText,

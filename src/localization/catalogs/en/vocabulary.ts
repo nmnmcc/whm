@@ -145,7 +145,7 @@ export const vocabulary: Messages["vocabulary"] = {
     system: "System",
     admin: "Administrator",
     customer: "Customer",
-    gateway: "Payment gateway",
+    gateway: "Payment provider",
     mail: "Mail",
   },
   task: {

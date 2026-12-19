@@ -7,6 +7,7 @@ import {
   numberAlphabet,
   type StaffReplyInput,
   StaffTicketView,
+  type TicketFilter,
   TicketNumber,
   TicketView,
 } from "#domain/Support";
@@ -69,11 +70,13 @@ const letters = Array.fromIterable(numberAlphabet);
 /** Numbers in their order: NNNNNNAA, NNNNNNAB, and so on. */
 const numbers = Array.cartesianWith(letters, letters, (one, two) => TicketNumber.make(`NNNNNN${one}${two}`));
 
-/** The tickets that wait for an administrator. */
-const pending = (admin: AdminId) =>
-  Effect.map(inquiry(Support.staffList({ status: "pending" })).pipe(asAdmin(admin)), ({ entries }) =>
+const listed = (admin: AdminId, filter: TicketFilter) =>
+  Effect.map(inquiry(Support.staffList(filter)).pipe(asAdmin(admin)), ({ entries }) =>
     Array.map(entries, ({ id }) => id),
   );
+
+/** The tickets that are not closed. */
+const pending = (admin: AdminId) => listed(admin, { status: "pending" });
 
 const status = (id: TicketId) =>
   Effect.map(
@@ -93,8 +96,11 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       assert.deepStrictEqual(yield* told, ["TicketOpened to Customer", "StaffTicket to desk@host.example"]);
       assert.strictEqual(yield* status(ticket.id), "open");
 
+      const waiting = listed(admin, { status: "waiting" });
+      assert.deepStrictEqual(yield* waiting, [ticket.id]);
       assert.deepStrictEqual(yield* telling(answer(admin, ticket.id)), ["TicketReplied to Customer"]);
       assert.strictEqual(yield* status(ticket.id), "answered");
+      assert.isEmpty(yield* waiting);
 
       assert.deepStrictEqual(yield* telling(reply(id, ticket.number)), ["StaffTicket to desk@host.example"]);
       assert.strictEqual(yield* status(ticket.id), "customer_reply");

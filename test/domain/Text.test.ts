@@ -1,10 +1,10 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Option, Record, Schema } from "effect";
+import { Array, Option, Record, Schema, String } from "effect";
 
 import { Address } from "#domain/Address";
 import { Phone } from "#domain/Phone";
-import { nameOf } from "#domain/Registrant";
-import { Extension, HostName, Line, Slug } from "#domain/Text";
+import { nameOf, namesOf } from "#domain/Registrant";
+import { Extension, HostName, Line, Slug, slugOf } from "#domain/Text";
 import { resolve, TranslatedLine } from "#domain/Translated";
 import { addressLines, countries } from "#server/Places";
 
@@ -26,6 +26,11 @@ const address = (given: Partial<typeof Address.Encoded> & { readonly country: st
 
 const name = (familyName: string, givenName: string, country: string) =>
   nameOf({ familyName, givenName, address: address({ country }) });
+
+const parts = (whole: string, country: string) => {
+  const { familyName, givenName } = namesOf(whole, country);
+  return [familyName, givenName];
+};
 
 describe("Text", () => {
   it("takes domain names in every script and keeps them as registries do", () => {
@@ -63,6 +68,19 @@ describe("Text", () => {
     );
   });
 
+  it("makes page addresses from names, which are ones again", () => {
+    const names = ["  Web-Hosting, Größe L ", "高速サーバー（東京）", "C++ & more…", String.repeat(30)("long "), "!?"];
+    const slugs = Array.map(names, slugOf);
+    assert.deepStrictEqual(slugs, [
+      "web-hosting-größe-l",
+      "高速サーバー-東京",
+      "c-more",
+      `${String.repeat(19)("long-")}long`,
+      "",
+    ]);
+    assert.deepStrictEqual(decoded(Slug, slugs), [...Array.take(slugs, 4), null]);
+  });
+
   it("takes two ways to encode a letter for the same letter", () => {
     assert.deepStrictEqual<ReadonlyArray<unknown>>(decoded(Line, ["e\u0301te\u0301"]), ["\u00e9t\u00e9"]);
   });
@@ -85,6 +103,13 @@ describe("Text", () => {
     assert.strictEqual(name("Lovelace", "Ada", "GB"), "Ada Lovelace");
     assert.strictEqual(name("Nagy", "Ilona", "HU"), "Nagy Ilona");
     assert.strictEqual(name("", "Suharto", "ID"), "Suharto");
+  });
+
+  it("proposes the two parts of a whole name", () => {
+    assert.deepStrictEqual(parts("山田 太郎", "JP"), ["山田", "太郎"]);
+    assert.deepStrictEqual(parts(" Ada King  Lovelace ", "GB"), ["Lovelace", "Ada King"]);
+    assert.deepStrictEqual(parts("Nguyễn Văn An", "VN"), ["Nguyễn", "Văn An"]);
+    assert.deepStrictEqual(parts("Suharto", "ID"), ["", "Suharto"]);
   });
 });
 

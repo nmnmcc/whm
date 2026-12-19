@@ -54,7 +54,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "客户",
   customerGroup: "客户组",
   department: "部门",
-  gateway: "支付方式",
+  gateway: "付款方式",
   networkIssue: "网络事件",
   optionGroup: "选项组",
   product: "产品",
@@ -71,6 +71,9 @@ const records: Readonly<Record<RecordKind, string>> = {
 };
 
 export const activity: Messages["activity"] = (format) => ({
+  DraftCreated: ({ total }) => `创建账单草稿，金额 ${format.money(total)}`,
+  DraftEdited: () => "修改账单草稿",
+  DraftCancelled: () => "取消账单草稿",
   InvoiceCreated: ({ invoice: number, total }) => `创建账单 ${number}，金额 ${format.money(total)}`,
   InvoiceIssued: ({ invoice: number }) => `开具账单 ${number}`,
   InvoiceEdited: ({ invoice: number }) => `修改账单 ${number}`,

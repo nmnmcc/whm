@@ -18,6 +18,13 @@ export const queries = {
   staleTime: "10 seconds",
 } as const;
 
+/**
+ * The same for what a panel or a registrar has to be asked. It may take a
+ * while or fail, and no page waits for it: the browser asks once the page is
+ * there.
+ */
+export const outside = { ...queries, server: false } as const;
+
 /** What the commands have in common. One that changes nothing, such as a preview, has `invalidates: () => []`. */
 export const commands = { api: CustomerSide, client: CustomerClient, invalidates: () => [Everything] } as const;
 

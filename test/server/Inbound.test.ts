@@ -28,7 +28,7 @@ const letter = (headers: Readonly<Record<string, string>>, body = "Nothing arriv
     (lines) => encoder.encode(Array.join([...lines, "", body], "\r\n")),
   );
 
-const receive = (bytes: Uint8Array) => Inbound.receive(Stream.succeed(bytes));
+const receive = (bytes: Uint8Array) => Inbound.forMailServers(Inbound.receive(Stream.succeed(bytes)));
 
 /** How the mail server sees it. */
 const outcome = (bytes: Uint8Array) =>
@@ -245,14 +245,16 @@ layer(World.layer, { buildPerTest: true })("Inbound", (test) => {
       assert.strictEqual(yield* outcome(letter({ From: "undisclosed" })), "noSender");
       assert.strictEqual(yield* outcome(letter({ To: "nobody@host.example" })), "noDepartment");
       const endless = Stream.forever(Stream.succeed(new Uint8Array(1024 * 1024)));
-      const tooLarge = yield* Effect.flip(Inbound.receive(endless));
+      const tooLarge = yield* Effect.flip(Inbound.forMailServers(Inbound.receive(endless)));
       assert.strictEqual(Runtime.getErrorExitCode(tooLarge), 65);
 
-      const broken = yield* Effect.flip(Inbound.receive(Stream.fail("the pipe is closed")));
+      const broken = yield* Effect.flip(Inbound.forMailServers(Inbound.receive(Stream.fail("the pipe is closed"))));
       assert.isTrue(Schema.is(Inbound.Postponed)(broken));
       assert.strictEqual(Runtime.getErrorExitCode(broken), 75);
 
-      const stopped = yield* Effect.forkChild(Inbound.receive(Stream.never), { startImmediately: true });
+      const stopped = yield* Effect.forkChild(Inbound.forMailServers(Inbound.receive(Stream.never)), {
+        startImmediately: true,
+      });
       assert.isTrue(Exit.hasInterrupts(yield* Effect.andThen(Fiber.interrupt(stopped), Fiber.await(stopped))));
     }),
   );

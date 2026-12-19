@@ -63,6 +63,8 @@ export const DomainView = Schema.Struct({
   order: Schema.NullOr(OrderName),
   registeredOn: CalendarDate,
   registrant: Registrant,
+  /** The address of the registrant, line by line as it is written there, without the country. */
+  postal: Schema.Array(Schema.String),
   nameservers: Nameservers,
   idProtection: Schema.Boolean,
   /** What the reader can have done at its registrar as it is now. */
@@ -95,6 +97,8 @@ export const DomainFilter = Schema.Struct({
   /** Part of a name, in any script. */
   search: Schema.optionalKey(OptionalLine),
   status: Schema.optionalKey(DomainStatus),
+  /** Lost before this day unless someone does something: it has expired, or it is not renewed. */
+  endsBefore: Schema.optionalKey(CalendarDate),
   before: Schema.optionalKey(DomainId),
 });
 export type DomainFilter = typeof DomainFilter.Type;

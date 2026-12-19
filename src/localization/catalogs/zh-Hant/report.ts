@@ -2,17 +2,17 @@ import type { Messages } from "../../Messages.ts";
 
 export const report: Messages["report"] = {
   report: {
-    income: { title: "按月收入", about: "收到的付款、退款以及支付服務商收取的手續費。" },
+    income: { title: "按月收入", about: "收到的付款、退款以及付款平台收取的手續費。" },
     gateways: { title: "按付款方式統計的收入", about: "每種付款方式的收款、退款和手續費。" },
     products: {
       title: "按產品統計的銷售",
-      about: "期間內訂購的服務，以及為該產品的服務（含附加項目和升級）支付的金額。不含在價格之外加收的稅。",
+      about: "期間內訂購的服務，以及為該產品的服務（含附加服務和升級）支付的金額。不含在價格之外加收的稅。",
     },
     recurring: { title: "每月經常性收入", about: "使用中的服務、附加項目和網域折合每月帶來的收入，與計費週期無關。" },
     taxes: { title: "稅款", about: "已付帳單上的稅款，按付款日期統計。" },
     aging: { title: "未付帳單", about: "尚未付清的金額，按逾期時間統計。" },
     customers: { title: "新客戶與訂單", about: "新註冊的客戶數、其中目前有使用中服務的客戶數，以及訂單數。" },
-    top_customers: { title: "付款最多的客戶", about: "付款最多的 100 位客戶。不同幣別的金額按您設定的匯率比較。" },
+    top_customers: { title: "付款最多的客戶", about: "付款最多的 100 位客戶。不同貨幣的金額按您設定的匯率比較。" },
     credit: { title: "客戶餘額", about: "您為客戶保管、尚未使用的款項。" },
     promotions: { title: "優惠活動", about: "使用優惠碼的訂單。" },
     affiliates: { title: "推廣計畫", about: "推廣者帶來的客戶及其所得佣金。" },
@@ -23,7 +23,7 @@ export const report: Messages["report"] = {
   },
   column: {
     month: "月份",
-    currency: "幣別",
+    currency: "貨幣",
     payments: "付款筆數",
     received: "收款",
     refunded: "退款",
@@ -82,8 +82,8 @@ export const report: Messages["report"] = {
     up_to_90: "61–90 天",
     over_90: "90 天以上",
   },
-  source: { product: "產品", addon: "附加項目", domain: "網域" },
+  source: { product: "產品", addon: "附加服務", domain: "網域" },
   answer: { yes: "是", no: "否" },
-  perCurrency: "金額按幣別分別列出，不同幣別之間不相加。",
+  perCurrency: "金額按貨幣分別列出，不同貨幣之間不相加。",
   converted: "合計（按您設定的匯率換算）",
 };

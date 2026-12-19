@@ -4,6 +4,7 @@ import { Schema } from "effect";
 import { Amount } from "./Amount.ts";
 import { CreditEntryId, InvoiceId } from "./Ids.ts";
 import { Money } from "./Money.ts";
+import { Page } from "./Page.ts";
 import { expects } from "./Problem.ts";
 import { Line } from "./Text.ts";
 
@@ -43,6 +44,10 @@ export const CreditEntryView = Schema.Struct({
   createdAt: Schema.DateTimeUtc,
 });
 export type CreditEntryView = typeof CreditEntryView.Type;
+
+/** The credit that there is now, and how it came about. */
+export const CreditView = Schema.Struct({ balance: Money, ...Page(CreditEntryView).fields });
+export type CreditView = typeof CreditView.Type;
 
 /** A change of the credit as staff see it. */
 export const StaffCreditEntryView = Schema.Struct({

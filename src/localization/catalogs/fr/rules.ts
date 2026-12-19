@@ -8,8 +8,8 @@ export const rule: Messages["rule"] = {
   customers_currency_final:
     "La devise ne peut plus être changée, car des commandes ou des factures existent dans cette devise.",
   customer_groups_name_taken: "Un groupe de clients porte déjà ce nom.",
-  admins_email_taken: "Un compte administrateur utilise déjà cette adresse e-mail.",
-  admins_full_access: "Au moins un compte administrateur actif doit conserver tous les droits.",
+  admins_email_taken: "Un compte d’administration utilise déjà cette adresse e-mail.",
+  admins_full_access: "Au moins un compte d’administration actif doit conserver tous les droits.",
   roles_name_taken: "Un rôle porte déjà ce nom.",
   currencies_pkey: "Cette devise est déjà proposée.",
   currencies_one_default: "Il existe déjà une devise par défaut.",
@@ -40,7 +40,6 @@ export const rule: Messages["rule"] = {
   account_closed: "Ce compte est fermé.",
   account_in_use:
     "Ce compte a encore des services, des domaines ou des factures impayées. Veuillez d’abord y mettre fin.",
-  account_needs_password: "Définissez d’abord un mot de passe pour ce compte.",
   action_in_progress: "Cette opération est en cours. Veuillez réessayer dans quelques minutes.",
   addon_not_offered: "Ce service complémentaire n’est pas disponible pour ce service.",
   affiliates_disabled: "Le programme d’affiliation est fermé.",
@@ -85,6 +84,7 @@ export const rule: Messages["rule"] = {
   payout_below_minimum: "Le solde n’a pas atteint le minimum requis pour un versement.",
   payout_exceeds_commission: "Le montant dépasse la commission disponible.",
   permission_not_yours: "Vous ne pouvez accorder que les droits dont vous disposez.",
+  price_changed: "Le prix a changé entre-temps. Veuillez le vérifier et commander à nouveau.",
   product_not_available: "Ce produit n’est pas disponible.",
   promotion_not_valid: "Ce code promotionnel n’existe pas, a expiré ou ne s’applique pas à votre commande.",
   quote_accepted: "Ce devis a été accepté et ne peut plus être modifié.",

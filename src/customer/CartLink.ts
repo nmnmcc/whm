@@ -1,0 +1,38 @@
+/** Leads to the cart, and says how much is in it. */
+import { Schema } from "effect";
+import { Html } from "effect/ui/html";
+
+import { Words } from "#components/Words";
+
+import { Basket, countOf } from "./Basket.ts";
+import { CustomerRoute } from "./routes.ts";
+import { Texts } from "./Texts.ts";
+
+export const CartLink = Html.component({
+  name: "CartLink",
+  props: Schema.Struct({ isCurrent: Schema.Boolean }),
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { words: Words, texts: Texts, basket: Basket },
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) => {
+    const { basket, texts, words } = h.reads;
+    const count = words.format.count(countOf(basket.contents));
+    return h.a
+      .attrs({ href: CustomerRoute.Cart.href(), "aria-current": h.props.isCurrent ? "page" : undefined })
+      .children(
+        ...(count.value === 0
+          ? [texts.titles.Cart]
+          : [
+              h.span
+                .class("row")
+                .attr("aria-hidden", "true")
+                .children(texts.titles.Cart, h.span.class("badge badge-good").children(count.text)),
+              // A number alone says nothing to those who hear it.
+              h.span.class("hidden").children(texts.store.cart.holding(count)),
+            ]),
+      );
+  },
+});

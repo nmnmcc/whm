@@ -1,3 +1,33 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
 
-export const profile: StaffTexts["profile"] = {};
+export const profile: StaffTexts["profile"] = {
+  own: {
+    name: "Name",
+    nameHint: "Es steht bei Ihren Antworten auf Anfragen.",
+    language: "Sprache",
+    languageHint: "Für diese Seiten und für die E-Mails, die Sie bekommen.",
+    timeZone: "Zeitzone",
+    timeZoneNone: "Die Ihres Browsers",
+  },
+  keys: {
+    intro: "Mit einem Schlüssel kann ein Programm über die API alles tun, was Sie hier dürfen.",
+    manual: "Was die API kann (OpenAPI)",
+    add: "Neuer Schlüssel",
+    description: "Wofür ist er?",
+    descriptionHint: "Damit Sie Ihre Schlüssel später auseinanderhalten können.",
+    networks: "Von wo er benutzt werden darf",
+    networksHint:
+      "Eine Adresse oder ein Netz pro Zeile, etwa 203.0.113.7 oder 2001:db8::/32. Ohne Angabe funktioniert der Schlüssel von überall.",
+    create: "Schlüssel erstellen",
+    fresh: "Ihr neuer Schlüssel",
+    freshHint: "Bitte kopieren Sie ihn jetzt und bewahren Sie ihn sicher auf. Er wird nie wieder angezeigt.",
+    header: "Programme schicken ihn mit jeder Anfrage in diesem Header:",
+    kept: "Ich habe ihn kopiert",
+    anywhere: "Überall",
+    createdAt: "Erstellt",
+    lastUsedAt: "Zuletzt benutzt",
+    never: "Noch nie",
+    question: (name: string) => `Schlüssel „${name}“ entfernen?`,
+    consequence: "Programme, die ihn benutzen, können ab sofort nichts mehr tun.",
+  },
+};

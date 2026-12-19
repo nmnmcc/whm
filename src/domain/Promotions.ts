@@ -5,7 +5,7 @@ import { CalendarDate, isBefore } from "./CalendarDate.ts";
 import { Cycle } from "./Cycle.ts";
 import { Discount } from "./Discount.ts";
 import { ProductId, PromotionId } from "./Ids.ts";
-import { expects } from "./Problem.ts";
+import { expects, fitting } from "./Problem.ts";
 import { Notes, OptionalLine } from "./Text.ts";
 
 /** A code as customers type it, in capitals of any width. */
@@ -39,9 +39,10 @@ export const PromotionInput = Schema.Struct({
   newCustomersOnly: Schema.Boolean,
   notes: Notes,
 }).check(
-  Schema.makeFilter(
+  fitting(
+    "endsOn",
+    "end_after_start",
     ({ startsOn, endsOn }) => Predicate.isNull(startsOn) || Predicate.isNull(endsOn) || !isBefore(endsOn, startsOn),
-    expects("end_after_start"),
   ),
 );
 export type PromotionInput = typeof PromotionInput.Type;

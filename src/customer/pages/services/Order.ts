@@ -1,23 +1,134 @@
-import { Schema } from "effect";
+/** An order, with what came of it. */
+import { Array, pipe, Schema } from "effect";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Day, Facts } from "#components/Show";
+import { DomainBadge, InvoiceBadge, OrderBadge, ServiceBadge } from "#components/Status";
+import { Words } from "#components/Words";
+import { mayAccess } from "#domain/Access";
+import type { OrderView } from "#domain/Orders";
 
+import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
+
+class GetOrder extends UiHttpApi.QueryService<GetOrder>()("customer/GetOrder", {
+  ...queries,
+  group: "orders",
+  endpoint: "get",
+}) {}
 
 export const Order = Html.component({
   name: "Order",
   props: Schema.Struct({ route: CustomerRoute.subset(["Order"]) }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { texts: Texts },
-}).make({
-  init: () => null,
-  update: ($) => $.model,
-  view: (h) =>
-    Page(h, {
-      props: { title: h.reads.texts.titles.Order },
-      view: (page) => h.section.class("stack").children(page.title(h.h1)),
-    }),
-});
+  reads: { words: Words, texts: Texts, visit: Visit },
+  queries: { order: { query: GetOrder, args: ({ props }) => ({ params: props.route.params }) } },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => {
+      const { texts, visit, words } = h.reads;
+      const { format } = words;
+      const { document, vocabulary } = words.messages;
+      const { orders: own } = texts.services;
+      const may = (needed: "billing" | "domains" | "services") =>
+        visit.session !== null && mayAccess(visit.session, needed);
+
+      /** What happens next, as long as the order waits for something. */
+      const next = ({ invoice, status }: OrderView) => {
+        if (status !== "pending") return null;
+        if (invoice?.status !== "unpaid") return h.p.class("notice").children(own.checking);
+        return h.div
+          .class("notice notice-warn row")
+          .children(
+            h.p(own.unpaid),
+            may("billing") &&
+              h.a.attr("href", CustomerRoute.Invoice.href({ params: { id: invoice.id } })).children(own.toInvoice),
+          );
+      };
+
+      /** Everything that was ordered: each add-on below the service that it is for. */
+      const items = ({ addons, domains, services }: OrderView) =>
+        h.ul.class("brief").children(
+          ...Array.map(services, ({ domain, id, product, status }) => {
+            const name = words.translate(product);
+            return h.li.key(id).children(
+              h.div(
+                may("services")
+                  ? h.a.attr("href", CustomerRoute.Service.href({ params: { id } })).children(name)
+                  : name,
+                domain !== null && h.div.class("small faint").children(format.host(domain)),
+                ...pipe(
+                  addons,
+                  Array.filter(({ serviceId }) => serviceId === id),
+                  Array.map((addon) =>
+                    h.div
+                      .key(addon.id)
+                      .class("small")
+                      .children(`+ ${words.translate(addon.name)}`),
+                  ),
+                ),
+              ),
+              ServiceBadge(h, words, status),
+            );
+          }),
+          ...Array.map(domains, ({ id, kind, name, status, years }) =>
+            h.li
+              .key(id)
+              .children(
+                h.div(
+                  may("domains")
+                    ? h.a.attr("href", CustomerRoute.Domain.href({ params: { id } })).children(format.host(name))
+                    : format.host(name),
+                  h.div
+                    .class("small faint")
+                    .children(`${vocabulary.domainKind[kind]} · ${texts.domains.years(format.count(years))}`),
+                ),
+                DomainBadge(h, words, status),
+              ),
+          ),
+        );
+
+      return LoadedPage(h, words, h.queries.order, (order) => {
+        const { invoice, notes, number, placedOn, promotion, status, total } = order;
+        return Page(h, {
+          props: { title: own.title(number), isPrivate: true },
+          view: (page) =>
+            h.section.class("stack stack-l").children(
+              h.div.class("row").children(page.title(h.h1), OrderBadge(h, words, status)),
+              next(order),
+              h.section.class("stack").children(h.h2(own.items), items(order)),
+              Facts(h, [
+                [document.day, Day(h, words, placedOn)],
+                [document.total, format.money(total)],
+                [
+                  own.invoice,
+                  invoice === null
+                    ? null
+                    : h.div
+                        .class("row")
+                        .children(
+                          may("billing")
+                            ? h.a
+                                .attr("href", CustomerRoute.Invoice.href({ params: { id: invoice.id } }))
+                                .children(invoice.number)
+                            : invoice.number,
+                          InvoiceBadge(h, words, invoice.status),
+                        ),
+                ],
+                [own.promotion, promotion],
+                [own.notes, notes === "" ? null : h.span.class("written").children(notes)],
+              ]),
+            ),
+        });
+      });
+    },
+  })
+  .pipe(Component.provide(GetOrder.layer));

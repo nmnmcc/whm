@@ -3,6 +3,8 @@ import { Array, Option } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import type { Sum } from "#localization/Sums";
+
 import type { Wording } from "./Words.ts";
 
 export interface Column<A, C> {
@@ -11,6 +13,8 @@ export interface Column<A, C> {
   readonly cell: (row: A) => C;
   /** Numbers stand at the end, so that their digits are below each other. */
   readonly isNumber?: boolean;
+  /** Its name stands before each cell on a narrow screen, which has no head. One date or amount among others needs that. */
+  readonly needsName?: boolean;
 }
 
 type Cell<M> = View.Children<M>[number];
@@ -21,21 +25,27 @@ export const Table = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
   {
     columns,
     empty,
+    isFixed = false,
     key,
     rows,
+    sums = [],
   }: {
     readonly rows: ReadonlyArray<A>;
     readonly key: (row: A) => string;
     readonly columns: { readonly [Index in keyof Cells]: Column<A, Cells[Index]> };
     /** What is said when there are no rows. */
     readonly empty?: string;
+    /** Figures to compare keep their columns on a narrow screen, where one moves the table instead. */
+    readonly isFixed?: boolean;
+    /** What stands below the last column, which has amounts. */
+    readonly sums?: ReadonlyArray<Sum>;
   },
 ) => {
   const all: ReadonlyArray<Column<A, Cells[number]>> = columns;
   return Array.isReadonlyArrayEmpty(rows)
     ? h.p.class("empty").children(empty ?? common.nothing)
     : h.div.class("scroll").children(
-        h.table.class("list").children(
+        h.table.class("list", isFixed && "list-fixed").children(
           h.thead(
             h.tr(
               ...Array.map(all, ({ isNumber, name }, index) =>
@@ -56,11 +66,24 @@ export const Table = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
                   (index === 0 ? h.th.attr("scope", "row") : h.td)
                     .key(`${index}`)
                     .class(column.isNumber && "number")
+                    .attr("data-name", column.needsName === true ? (column.name ?? undefined) : undefined)
                     .children(column.cell(row)),
                 ),
               ),
             ),
           ),
+          Array.isReadonlyArrayNonEmpty(sums) &&
+            h.tfoot(
+              ...Array.map(sums, ({ isTotal, label, value }) =>
+                h.tr
+                  .key(label)
+                  .class(isTotal && "total")
+                  .children(
+                    h.th.attrs({ scope: "row", colspan: `${all.length - 1}` }).children(label),
+                    h.td.class("number").children(value),
+                  ),
+              ),
+            ),
         ),
       );
 };

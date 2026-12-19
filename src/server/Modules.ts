@@ -3,7 +3,7 @@
  * modules were asked to do. Settings hold secrets and are sealed as a whole.
  */
 import { eq } from "drizzle-orm";
-import { Array, Effect, Option, Record, Redacted, Schema } from "effect";
+import { Array, Effect, Function, Option, type Predicate, Record, Redacted, Schema, Struct } from "effect";
 
 import {
   GatewayAccount,
@@ -136,14 +136,25 @@ export const registrarList = Effect.forEach(RegistrarName.literals, (name) =>
   shown(`registrar:${name}`, name, registrars[name].secrets, Schema.decodeEffect(RegistrarJson.shown)),
 ).pipe(Effect.withSpan("Modules.registrarList"));
 
-/** A processor that is in use. */
-export const gateway = Effect.fn("Modules.gateway")(function* (name: GatewayName) {
+const openGateway = Effect.fnUntraced(function* (
+  name: GatewayName,
+  isWanted: Predicate.Predicate<{ readonly enabled: boolean }>,
+) {
   const drivers = yield* Gateways;
-  const found = yield* settingsOf(`gateway:${name}`);
-  return Option.isSome(found) && found.value.enabled
-    ? yield* drivers[name].open(found.value.settings)
-    : yield* refuse("gateway_disabled");
+  const found = Option.filter(yield* settingsOf(`gateway:${name}`), isWanted);
+  return Option.isSome(found) ? yield* drivers[name].open(found.value.settings) : yield* refuse("gateway_disabled");
 });
+
+/** A processor that is in use, for a new payment. */
+export const gateway = Effect.fn("Modules.gateway")((name: GatewayName) => openGateway(name, Struct.get("enabled")));
+
+/**
+ * A processor that was set up, for what has begun with it: switching it off
+ * ends new payments, but those under way arrive and those made can be paid back.
+ */
+export const formerGateway = Effect.fn("Modules.formerGateway")((name: GatewayName) =>
+  openGateway(name, Function.constTrue),
+);
 
 /** A registrar that is in use. */
 export const registrar = Effect.fn("Modules.registrar")(function* (name: RegistrarName) {

@@ -1,15 +1,19 @@
-/** How someone who asks for a page reads: in which language, by the conventions of which place, and in what time. */
+/**
+ * How someone who asks for a page reads: in which language, by the conventions
+ * of which place, in what time, and prices in which currency.
+ */
 import { Array, DateTime, Duration, Effect, Option, pipe, Predicate, Schema } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { Language } from "#domain/Language";
 import type { Settings } from "#domain/Settings";
 import type { Reading } from "#domain/Site";
-import type { CountryCode } from "#domain/Text";
+import { type CountryCode, CurrencyCode } from "#domain/Text";
 import { accepted, languageFor, regionFor } from "#localization/Negotiation";
 
 /** The browser keeps what a visitor has chosen, and says what time it is there. */
 const languageCookie = "whm_language";
+const currencyCookie = "whm_currency";
 const timeZoneCookie = "whm_time_zone";
 
 /** What someone has in their account. */
@@ -19,17 +23,19 @@ export interface Preferences {
   readonly timeZone: string | null;
 }
 
+/** What a link asks for, as those do with which search engines find each translation. */
+const askedOf =
+  <A>(name: string, isOne: (value: unknown) => value is A) =>
+  (request: HttpServerRequest.HttpServerRequest): Option.Option<A> =>
+    HttpServerRequest.toURL(request).pipe(
+      Option.map((url): unknown => url.searchParams.get(name)),
+      Option.filter(isOne),
+    );
+
 const isLanguage = Schema.is(Language);
-
-/** The language that a link asks for, as those do with which search engines find each translation. */
-const asked = (request: HttpServerRequest.HttpServerRequest): Option.Option<Language> =>
-  HttpServerRequest.toURL(request).pipe(
-    Option.map((url) => url.searchParams.get("language")),
-    Option.filter(isLanguage),
-  );
-
-const chosen = ({ cookies }: HttpServerRequest.HttpServerRequest): Option.Option<Language> =>
-  Option.liftPredicate(cookies[languageCookie], isLanguage);
+const askedLanguage = askedOf("language", isLanguage);
+const isCurrency = Schema.is(CurrencyCode);
+const askedCurrency = askedOf("currency", isCurrency);
 
 const isZone = (name: string): boolean => Option.isSome(DateTime.zoneFromString(name));
 
@@ -42,8 +48,8 @@ export const readingOf = (
   const language =
     account?.language ??
     pipe(
-      asked(request),
-      Option.orElse(() => chosen(request)),
+      askedLanguage(request),
+      Option.orElse(() => Option.liftPredicate(request.cookies[languageCookie], isLanguage)),
       Option.getOrElse(() => languageFor(tags, settings.language)),
     );
   return {
@@ -55,22 +61,33 @@ export const readingOf = (
       Array.findFirst(isZone),
       Option.getOrElse(() => DateTime.zoneToString(settings.timeZone)),
     ),
+    currency: pipe(
+      askedCurrency(request),
+      Option.orElse(() => Option.liftPredicate(request.cookies[currencyCookie], isCurrency)),
+      Option.getOrNull,
+    ),
   };
 };
 
-/** Keeps the language that a link asked for. */
+const kept = { path: "/", sameSite: "lax", maxAge: Duration.days(365) } as const;
+
+/** Keeps the language and the currency that a link asked for. */
 export const remembering = (
   request: HttpServerRequest.HttpServerRequest,
   response: HttpServerResponse.HttpServerResponse,
-) =>
-  Option.match(asked(request), {
-    onNone: () => Effect.succeed(response),
-    onSome: (language) =>
-      Effect.orDie(
-        HttpServerResponse.setCookie(response, languageCookie, language, {
-          path: "/",
-          sameSite: "lax",
-          maxAge: Duration.days(365),
-        }),
-      ),
-  });
+) => {
+  const choices: ReadonlyArray<readonly [cookie: string, asked: Option.Option<string>]> = [
+    [languageCookie, askedLanguage(request)],
+    [currencyCookie, askedCurrency(request)],
+  ];
+  const remembered = Effect.reduce(
+    choices,
+    () => response,
+    (so, [cookie, asked]) =>
+      Option.match(asked, {
+        onNone: () => Effect.succeed(so),
+        onSome: (value) => HttpServerResponse.setCookie(so, cookie, value, kept),
+      }),
+  );
+  return Effect.orDie(remembered);
+};

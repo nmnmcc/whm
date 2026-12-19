@@ -4,7 +4,7 @@ import { Router } from "effect/ui";
 import { BrowserRouter, HtmlHydrate } from "effect/ui/html";
 
 import { SharedClient } from "#components/SharedClient";
-import { container, embedded, http, tellTimeZone } from "#components/Start";
+import { container, embedded, http, replaceWhenOutdated, tellTimeZone } from "#components/Start";
 import { StaffVisit } from "#domain/Site";
 
 import { App } from "./App.ts";
@@ -14,13 +14,13 @@ import { load } from "./Texts.ts";
 
 import "../style/index.css";
 
-const page = Layer.unwrap(
+const page = Layer.effectDiscard(
   Effect.gen(function* () {
     const visit = yield* embedded("visit", StaffVisit);
     const state = yield* embedded("state", Schema.Record(Schema.String, Schema.Unknown));
     const catalog = yield* Effect.promise(load[visit.reading.language]);
     const props = Effect.map(Router.props(StaffRoute), ({ route }) => ({ route, visit, ...catalog }));
-    return HtmlHydrate.hydrate(App, props, yield* container, state);
+    yield* replaceWhenOutdated(yield* HtmlHydrate.hydrateEffect(App, props, yield* container, state));
   }),
 );
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /** The program `whm`: it serves the installation, and does what only whoever runs it may do. */
 import { NodeCrypto, NodeRuntime, NodeServices } from "@effect/platform-node";
-import { Array, Config, Console, Effect, Layer, Option, Redacted, Schema, Stdio } from "effect";
-import { Argument, Command, Flag, Prompt } from "effect/cli";
+import { Array, Config, Console, Effect, Layer, Logger, Option, Redacted, Schema, Stdio } from "effect";
+import { Argument, CliError, Command, Flag, Prompt } from "effect/cli";
 import { SecureRandom } from "effect/crypto";
 import { Base64 } from "effect/encoding";
 import { PersistedQueue, RateLimiter } from "effect/persistence";
@@ -57,8 +57,21 @@ const outside = Postman.layer.pipe(
   Layer.provideMerge(core),
 );
 
+/** The log is for people in a terminal, and has one line for each event elsewhere, where programs read it. */
+const log = Layer.unwrap(
+  Stdio.Stdio.use(({ stdoutIsTerminal }) =>
+    Effect.map(stdoutIsTerminal, (isTerminal) =>
+      Logger.layer([isTerminal ? Logger.consolePretty() : Logger.consoleLogFmt, Logger.tracerLogger]),
+    ),
+  ),
+);
+
 const serve = Command.make("serve", {}, () =>
-  Layer.launch(Layer.mergeAll(Server.layer, Worker.layer, PersistedQueue.layerCleanup()).pipe(Layer.provide(outside))),
+  Layer.mergeAll(Server.layer, Worker.layer, PersistedQueue.layerCleanup()).pipe(
+    Layer.provide(outside),
+    Layer.provide(log),
+    Layer.launch,
+  ),
 ).pipe(Command.withDescription("Serve the installation, and do its work in the background"));
 
 const migrate = Command.make("migrate", {}, () => migrations).pipe(
@@ -154,17 +167,19 @@ const recover = Command.make(
   ({ email }) =>
     operation(Credentials.recover(email)).pipe(
       Effect.flatMap((link) => Console.log(`Choose a new password within an hour: ${link}`)),
-      Effect.catchTag("NotFound", () => Console.error("No administrator has this address.")),
+      Effect.catchTag("NotFound", (cause) =>
+        Effect.fail(new CliError.UserError({ cause, userMessage: "No administrator has this address." })),
+      ),
     ),
 ).pipe(
   Command.withDescription("Let an administrator back in who has lost the password or the authenticator"),
   Command.provide(Layer.mergeAll(core, Layer.succeed(Actor, system))),
 );
 
-const receive = Command.make("receive", {}, () => Stdio.Stdio.use(({ stdin }) => Inbound.receive(stdin))).pipe(
-  Command.withDescription("Take in a message for the support departments, as mail servers hand one over"),
-  Command.provide(core),
-);
+const receive = Command.make("receive", {}, () =>
+  // oxlint-disable-next-line effecttsgo/strict-effect-provide -- A mail server has to be told as well that this failed.
+  Stdio.Stdio.use(({ stdin }) => Inbound.receive(stdin).pipe(Effect.provide(core), Inbound.forMailServers)),
+).pipe(Command.withDescription("Take in a message for the support departments, as mail servers hand one over"));
 
 const keygen = Command.make("keygen", {}, () =>
   SecureRandom.SecureRandom.use((random) => random.randomBytes(32)).pipe(

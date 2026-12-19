@@ -1,11 +1,13 @@
 /** Makes a mail of a template: a plain text, and simple HTML that says the same. */
-import { Array, Option, Order, pipe, Record, Redacted, String } from "effect";
+import { Array, Function, Option, Order, pipe, Record, Redacted, String } from "effect";
 
+import { addressesIn } from "#domain/Links";
 import { type Draft, kinds, type MessageName } from "#domain/Message";
 import type { Settings } from "#domain/Settings";
 import { taggedNumber, ticketTag } from "#domain/Support";
 import type { Rendition } from "#domain/Templates";
 
+import { escaped } from "../Markup.ts";
 import type { Wording } from "../Wording.ts";
 import { fill, type Texts } from "./Template.ts";
 
@@ -22,23 +24,6 @@ const write = ({ subject, body }: Draft, texts: Texts) => ({
   body: pipe(fill(body, texts), String.replaceAll(/\r\n?/g, "\n"), String.replaceAll(/\n{3,}/g, "\n\n"), String.trim),
 });
 
-const escape = (text: string): string =>
-  pipe(
-    text,
-    String.replaceAll("&", "&amp;"),
-    String.replaceAll("<", "&lt;"),
-    String.replaceAll(">", "&gt;"),
-    String.replaceAll('"', "&quot;"),
-    String.replaceAll("'", "&#39;"),
-  );
-
-/** The addresses of pages in a text that the operator wrote. */
-const addressesIn = (text: string): ReadonlyArray<string> =>
-  Array.map(
-    Array.fromIterable(String.matchAll(/https?:\/\/[\w\-.~:/?#@!$&()*+,;=%]*[\w/=&#-]/g)(text)),
-    ([url]) => url,
-  );
-
 /**
  * Makes paragraphs of a text in which nothing is markup. Only the given
  * addresses become links, so that nobody gets one of their own into a mail by
@@ -46,7 +31,7 @@ const addressesIn = (text: string): ReadonlyArray<string> =>
  */
 const toHtml = (text: string, addresses: ReadonlyArray<string>): string => {
   const longestFirst = Array.sort(
-    Array.map(addresses, escape),
+    Array.map(addresses, escaped),
     Order.mapInput(Order.flip(Order.Number), (address: string) => address.length),
   );
   const linked = Array.isArrayNonEmpty(longestFirst)
@@ -60,9 +45,9 @@ const toHtml = (text: string, addresses: ReadonlyArray<string>): string => {
         ),
         '<a href="$&">$&</a>',
       )
-    : (escaped: string) => escaped;
+    : Function.identity<string>;
   return pipe(
-    String.split(escape(text), "\n\n"),
+    String.split(escaped(text), "\n\n"),
     Array.map((paragraph) => `<p>${String.replaceAll("\n", "<br>")(linked(paragraph))}</p>`),
     Array.join("\n"),
   );
@@ -136,7 +121,7 @@ export const compose = (
       text: footer === "" ? `${written.body}\n` : `${written.body}\n\n-- \n${footer}\n`,
       html: `<!doctype html>
 <html lang="${language}">
-<head><meta charset="utf-8"><title>${escape(subject)}</title></head>
+<head><meta charset="utf-8"><title>${escaped(subject)}</title></head>
 <body style="font-family: sans-serif; line-height: 1.5">
 <div style="max-width: 40em">
 ${toHtml(written.body, links)}

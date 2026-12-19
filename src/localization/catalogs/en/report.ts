@@ -2,7 +2,7 @@ import type { Messages } from "../../Messages.ts";
 
 export const report: Messages["report"] = {
   report: {
-    income: { title: "Income by month", about: "Payments received, refunds and the fees of payment processors." },
+    income: { title: "Income by month", about: "Payments received, refunds and the fees of payment providers." },
     gateways: { title: "Income by payment method", about: "Payments received, refunds and fees for each way to pay." },
     products: {
       title: "Sales by product",

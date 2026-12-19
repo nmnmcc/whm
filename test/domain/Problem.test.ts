@@ -107,4 +107,43 @@ describe("Problem", () => {
       ),
     );
   });
+
+  it("tells a number that is missing from one that cannot be read", () => {
+    const Numbers = Schema.Struct({ blank: Schema.Int, odd: Schema.Int, part: Schema.Int, unset: Schema.Int });
+    const decoded = Schema.decodeUnknownResult(Numbers, { errors: "all", reportInput: true })({
+      blank: Problem.noNumber,
+      odd: Problem.unreadableNumber,
+      part: 1.5,
+      unset: null,
+    });
+    assert.deepStrictEqual(
+      pipe(
+        Result.getFailure(decoded),
+        Option.map(({ issue }) => Problem.ofIssue(issue)),
+      ),
+      Option.some(
+        new Map<string, Problem.Problem>([
+          ["blank", { _tag: "Missing" }],
+          ["odd", { _tag: "NotNumber" }],
+          ["part", { _tag: "NotWhole" }],
+          ["unset", { _tag: "Missing" }],
+        ]),
+      ),
+    );
+  });
+  it("is told at the field that has to fit another one", () => {
+    const Stay = Schema.Struct({ from: Schema.Int, to: Schema.Int }).check(
+      Problem.fitting("to", "end_after_start", ({ from, to }) => to >= from),
+    );
+    const decoded = Schema.decodeResult(Schema.Struct({ stay: Stay }), { errors: "all", reportInput: true })({
+      stay: { from: 2, to: 1 },
+    });
+    assert.deepStrictEqual(
+      pipe(
+        Result.getFailure(decoded),
+        Option.map(({ issue }) => Problem.ofIssue(issue)),
+      ),
+      Option.some(new Map<string, Problem.Problem>([["stay.to", { _tag: "Misshapen", shape: "end_after_start" }]])),
+    );
+  });
 });

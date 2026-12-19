@@ -36,12 +36,12 @@ import {
   ServiceId,
   TaxRuleId,
   TicketId,
+  TransactionId,
   WelcomeTemplateId,
 } from "#domain/Ids";
 import { StaffInvoiceFilter } from "#domain/Invoices";
 import { Language } from "#domain/Language";
 import { ActivityFilter, FailureFilter, ModuleLogFilter } from "#domain/Logs";
-import { MessageName } from "#domain/Message";
 import { GatewayName, RegistrarName } from "#domain/Modules";
 import { StaffOrderFilter } from "#domain/Orders";
 import { TransactionFilter } from "#domain/Payments";
@@ -51,6 +51,7 @@ import { ReportFilter, ReportName } from "#domain/Reports";
 import { CancelRequestFilter, StaffServiceFilter } from "#domain/Services";
 import { Section } from "#domain/Settings";
 import { TicketFilter } from "#domain/Support";
+import { TemplateName } from "#domain/Templates";
 import { CurrencyCode, Extension } from "#domain/Text";
 import { StaffUpgradeFilter } from "#domain/Upgrades";
 import type { Permission } from "#domain/Vocabulary";
@@ -90,28 +91,49 @@ export const StaffRoute = Route.union({
   }),
   CustomerMail: Route.make("/admin/customers/:id/mails/:mail", { params: { id: CustomerId, mail: EmailLogId } }),
   CustomerGroups: Route.make("/admin/customer-groups", { search: { edit: editing(CustomerGroupId) } }),
-  Mailings: Route.make("/admin/mailing"),
+  /** To one customer, or to those that are chosen there. */
+  Mailings: Route.make("/admin/mailing", { search: { customer: Schema.optionalKey(CustomerId) } }),
 
   Orders: Route.make("/admin/orders", { search: StaffOrderFilter.fields }),
   Order: Route.make("/admin/orders/:id", { params: { id: OrderId } }),
   Services: Route.make("/admin/services", { search: StaffServiceFilter.fields }),
-  Service: Route.make("/admin/services/:id", { params: { id: ServiceId } }),
+  Service: Route.make("/admin/services/:id", {
+    params: { id: ServiceId },
+    search: { form: Schema.optionalKey(Schema.Literals(["edit", "suspend", "password", "cancel"])) },
+  }),
   CancelRequests: Route.make("/admin/cancellations", { search: CancelRequestFilter.fields }),
   Upgrades: Route.make("/admin/upgrades", { search: StaffUpgradeFilter.fields }),
   Domains: Route.make("/admin/domains", { search: StaffDomainFilter.fields }),
-  Domain: Route.make("/admin/domains/:id", { params: { id: DomainId } }),
+  Domain: Route.make("/admin/domains/:id", {
+    params: { id: DomainId },
+    search: { form: Schema.optionalKey(Schema.Literals(["edit", "nameservers"])) },
+  }),
 
   Invoices: Route.make("/admin/invoices", { search: StaffInvoiceFilter.fields }),
   NewInvoice: Route.make("/admin/customers/:id/new-invoice", { params: { id: CustomerId } }),
-  Invoice: Route.make("/admin/invoices/:id", { params: { id: InvoiceId } }),
+  Invoice: Route.make("/admin/invoices/:id", {
+    params: { id: InvoiceId },
+    search: {
+      form: Schema.optionalKey(Schema.Literals(["edit", "payment", "cancel"])),
+      /** The payment that is paid back. */
+      refund: Schema.optionalKey(TransactionId),
+    },
+  }),
   Transactions: Route.make("/admin/transactions", { search: TransactionFilter.fields }),
   Quotes: Route.make("/admin/quotes", { search: StaffQuoteFilter.fields }),
   NewQuote: Route.make("/admin/quotes/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
-  Quote: Route.make("/admin/quotes/:id", { params: { id: QuoteId } }),
+  Quote: Route.make("/admin/quotes/:id", {
+    params: { id: QuoteId },
+    search: { form: Schema.optionalKey(Schema.Literal("edit")) },
+  }),
   Affiliates: Route.make("/admin/affiliates", { search: AffiliateFilter.fields }),
   Affiliate: Route.make("/admin/affiliates/:id", {
     params: { id: AffiliateId },
-    search: { commissions: Schema.optionalKey(CommissionId), payouts: Schema.optionalKey(PayoutId) },
+    search: {
+      form: Schema.optionalKey(Schema.Literals(["edit", "settle"])),
+      commissions: Schema.optionalKey(CommissionId),
+      payouts: Schema.optionalKey(PayoutId),
+    },
   }),
 
   Tickets: Route.make("/admin/tickets", { search: TicketFilter.fields }),
@@ -133,7 +155,11 @@ export const StaffRoute = Route.union({
 
   Products: Route.make("/admin/products"),
   NewProduct: Route.make("/admin/products/new"),
-  Product: Route.make("/admin/products/:id", { params: { id: ProductId } }),
+  Product: Route.make("/admin/products/:id", {
+    params: { id: ProductId },
+    /** Whether it was just made as a copy. It looks like its original, so that has to be said. */
+    search: { copied: Schema.optionalKey(Schema.Literal("yes")) },
+  }),
   ProductGroups: Route.make("/admin/product-groups", { search: { edit: editing(ProductGroupId) } }),
   Addons: Route.make("/admin/addons"),
   NewAddon: Route.make("/admin/addons/new"),
@@ -160,7 +186,7 @@ export const StaffRoute = Route.union({
   TaxRules: Route.make("/admin/tax-rules", { search: { edit: editing(TaxRuleId) } }),
   MailTemplates: Route.make("/admin/mail-templates"),
   MailTemplate: Route.make("/admin/mail-templates/:message", {
-    params: { message: MessageName },
+    params: { message: TemplateName },
     search: { language: Schema.optionalKey(Language) },
   }),
   WelcomeTemplates: Route.make("/admin/welcome-templates", { search: { edit: editing(WelcomeTemplateId) } }),
@@ -183,7 +209,7 @@ export type StaffRoute = typeof StaffRoute.Type;
 type Tag = StaffRoute["_tag"];
 
 /** What an administrator needs to see a page. The API asks for the same once more. */
-export const needs: Readonly<Record<Tag, Permission | "any">> = {
+export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> | "any">> = {
   Overview: "any",
   SignIn: "any",
   ForgotPassword: "any",
@@ -195,7 +221,7 @@ export const needs: Readonly<Record<Tag, Permission | "any">> = {
   Customer: "customers",
   CustomerProfile: "customers",
   CustomerContacts: "customers",
-  CustomerCredit: "billing",
+  CustomerCredit: ["customers", "billing"],
   CustomerMails: "customers",
   CustomerMail: "customers",
   CustomerGroups: "customers",

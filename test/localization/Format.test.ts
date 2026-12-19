@@ -24,6 +24,15 @@ const money = (amount: number, code: string, decimals: number) => ({
 const plain = (text: string) => String.replaceAll(/\s/gu, " ")(text);
 
 describe("Format", () => {
+  it("writes the size of a file", () => {
+    const sizes = [1, 2000, 1024 ** 2, 1.5 * 1024 ** 2, 8 * 1024 ** 2];
+    assert.deepStrictEqual(
+      Array.map(sizes, (size) => plain(formatFor("de").fileSize(size))),
+      ["1 kB", "2 kB", "1 MB", "1,5 MB", "8 MB"],
+    );
+    assert.strictEqual(plain(formatFor("fr").fileSize(1.5 * 1024 ** 2)), "1,5 Mo");
+  });
+
   it("writes amounts as the reader does", () => {
     const told = Array.map(
       [formatFor("en", "IN"), formatFor("de"), formatFor("de", "CH"), formatFor("fr"), formatFor("pt-BR")],

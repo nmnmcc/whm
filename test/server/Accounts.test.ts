@@ -77,6 +77,10 @@ const customer = Database.use(({ read }) => known(read.query.customers.findFirst
 const names = (search: string) =>
   Effect.map(inquiry(Accounts.list({ search })), ({ entries }) => Array.map(entries, ({ name }) => name));
 
+/** The names of those who are offered where staff choose a customer. */
+const offered = (search: string) =>
+  Effect.map(inquiry(Accounts.cards(search)), (cards) => Array.map(cards, ({ name }) => name));
+
 const owner = Effect.map(customer, ({ id }): Person => ({ _tag: "Customer", id }));
 
 layer(World.layer, { buildPerTest: true })("Customers", (test) => {
@@ -249,6 +253,22 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
     }),
   );
 
+  test.effect("owe what is still to be paid for all their invoices", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const unpaid = Effect.map(inquiry(ofAccount(id)(Accounts.staffView)), (view) => view.unpaid.amount);
+      assert.strictEqual(yield* unpaid, 0);
+      const { invoice } = yield* World.order(id, { products: [World.cartProduct(product)] });
+      yield* World.order(id, { products: [World.cartProduct(product)] });
+      assert.strictEqual(yield* unpaid, 2000);
+      yield* World.pay({ customerId: id, id: invoice.id }, "part", 300);
+      assert.strictEqual(yield* unpaid, 1700);
+      yield* World.pay({ customerId: id, id: invoice.id }, "rest", 700);
+      assert.strictEqual(yield* unpaid, 1000);
+    }),
+  );
+
   test.effect("leave an account that has nothing open", () =>
     Effect.gen(function* () {
       const token = yield* register();
@@ -279,6 +299,18 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       assert.deepStrictEqual(yield* names("0%"), ["Grace Hopper"]);
       assert.deepStrictEqual(yield* names("a%e"), []);
       assert.deepStrictEqual(yield* names("example.com"), ["Grace Hopper", "Ada Lovelace"]);
+    }),
+  );
+
+  test.effect("are offered by name, company and address as long as their account is open", () =>
+    Effect.gen(function* () {
+      const lovelace = yield* World.addCustomer("Ada Lovelace");
+      const hopper = yield* World.addCustomer("Grace Hopper", { company: "Navy" });
+      assert.deepStrictEqual(yield* offered("navy"), ["Grace Hopper"]);
+      assert.deepStrictEqual(yield* offered("example.com"), ["Grace Hopper", "Ada Lovelace"]);
+      World.isWith(yield* inquiry(ofAccount(lovelace.id)(Accounts.card)), { name: "Ada Lovelace", company: "" });
+      yield* World.onAccount(hopper.id, Accounts.close());
+      assert.deepStrictEqual(yield* offered(""), ["Ada Lovelace"]);
     }),
   );
 });
@@ -426,6 +458,9 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
         ),
       );
       assert.isFalse(yield* isSignedIn(again));
+
+      yield* World.onAccount(customerId, Accounts.close());
+      assert.strictEqual(yield* answer(begin), "account_closed");
     }),
   );
 });

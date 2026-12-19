@@ -8,7 +8,7 @@ import { Page } from "../Page.ts";
 import { NewPassword } from "../Password.ts";
 import { InvoiceName } from "../Reference.ts";
 import { Cancellation, PanelAbilities, ServiceEntry, ServiceFilter, ServiceView, Usage } from "../Services.ts";
-import { AddonOffer, ChangeQuote, ServiceChange, UpgradeEntry, UpgradeFilter } from "../Upgrades.ts";
+import { AddonOffer, ChangeQuote, ServiceChange, ServiceOption, UpgradeEntry, UpgradeFilter } from "../Upgrades.ts";
 import { CustomerAccess, NeedsOfCustomer } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -35,6 +35,12 @@ export class ServicesApi extends HttpApiGroup.make("services")
     HttpApiEndpoint.get("changes", "/services/:id/changes", {
       params,
       success: Schema.Array(ChangeQuote),
+      error,
+    }).annotate(NeedsOfCustomer, "orders"),
+    /** The options that its plan has in its cycle. */
+    HttpApiEndpoint.get("options", "/services/:id/options", {
+      params,
+      success: Schema.Array(ServiceOption),
       error,
     }).annotate(NeedsOfCustomer, "orders"),
     /** What a change costs. Nothing is ordered. */

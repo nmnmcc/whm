@@ -1,7 +1,3 @@
-import { Array } from "effect";
-
-import { notifications } from "#domain/Modules";
-
 import type { Messages } from "../../Messages.ts";
 
 export const settings: Messages["settings"] = {
@@ -22,7 +18,7 @@ export const settings: Messages["settings"] = {
       help: "Hier kommen Antworten der Kundschaft und Hinweise für das Team an.",
     },
     companyAddress: {
-      label: "Anschrift des Unternehmens",
+      label: "Adresse des Unternehmens",
       help: "Steht zeilenweise auf Rechnungen und am Ende jeder E-Mail.",
     },
     companyTaxId: {
@@ -31,7 +27,7 @@ export const settings: Messages["settings"] = {
     },
     companyCountry: {
       label: "Land oder Region",
-      help: "Anschriften dort werden ohne den Namen des Landes geschrieben.",
+      help: "Adressen dort werden ohne den Namen des Landes geschrieben.",
     },
     language: {
       label: "Standardsprache",
@@ -102,7 +98,7 @@ export const settings: Messages["settings"] = {
       help: "Dienste lassen sich im Kundenkonto kündigen, sofort oder zum Ende des bezahlten Zeitraums.",
     },
 
-    taxes: { label: "Steuern berechnen", help: "Maßgeblich sind die Steuerregeln im Katalog." },
+    taxes: { label: "Steuern berechnen", help: "Maßgeblich sind die Steuerregeln." },
     taxInclusive: { label: "Preise enthalten Steuern", help: "Andernfalls kommen Steuern zu den Preisen hinzu." },
     taxCompound: {
       label: "Zweite Steuer auf die erste erheben",
@@ -144,16 +140,16 @@ export const settings: Messages["settings"] = {
     },
 
     closeTicketsAfter: {
-      label: "Beantwortete Tickets schließen (Stunden)",
-      help: "Wie viele Stunden nach Ihrer Antwort ein Ticket geschlossen wird, wenn keine Rückmeldung kommt. Lassen Sie das Feld leer, um Tickets offen zu lassen.",
+      label: "Beantwortete Anfragen schließen (Stunden)",
+      help: "Wie viele Stunden nach Ihrer Antwort eine Anfrage geschlossen wird, wenn keine Rückmeldung kommt. Lassen Sie das Feld leer, um Anfragen offen zu lassen.",
     },
     attachmentTypes: {
       label: "Erlaubte Dateitypen",
-      help: "Endungen der Dateien, die an Tickets angehängt werden können, zum Beispiel .pdf.",
+      help: "Endungen der Dateien, die an Anfragen angehängt werden können, zum Beispiel .pdf.",
     },
     attachmentMegabytes: {
       label: "Maximale Dateigröße (MB)",
-      help: "Gilt für jede Datei, die an ein Ticket angehängt wird.",
+      help: "Gilt für jede Datei, die an eine Anfrage angehängt wird.",
     },
 
     dailyHour: {
@@ -170,7 +166,7 @@ export const settings: Messages["settings"] = {
     },
     keepModuleLogs: {
       label: "Modulprotokoll aufbewahren (Tage)",
-      help: "Wie lange Aufrufe von Panels, Registraren und Zahlungsdiensten im Protokoll bleiben.",
+      help: "Wie lange Aufrufe von Panels, Registraren und Zahlungsanbietern im Protokoll bleiben.",
     },
   },
 };
@@ -227,14 +223,13 @@ export const modules: Messages["modules"] = {
       "In Ihrem NameSilo-Konto unter API Manager. Beschränken Sie den Schlüssel auf die IP-Adresse dieses Servers.",
     "namesilo.sandbox": "Verwendet ote.namesilo.com, wofür ein eigener API-Schlüssel nötig ist.",
     "paypal.clientId": "Im PayPal Developer Dashboard unter Apps & Credentials, zusammen mit dem Secret.",
-    "paypal.webhookId": `Legen Sie in derselben App einen Webhook mit diesen Ereignissen an: ${Array.join(notifications.paypal, ", ")}. Kopieren Sie dann seine ID.`,
+    "paypal.webhookId":
+      "Legen Sie in derselben App einen Webhook mit der Adresse und den Ereignissen von oben an. Kopieren Sie dann seine ID.",
     "plesk.ip": "Lassen Sie das Feld leer, um die IP-Adresse des Servers zu verwenden.",
-    "proxmox.clone": "Nur für virtuelle Maschinen: die ID der Vorlage, die geklont wird.",
+    "proxmox.clone": "Die ID der Vorlage, aus der neue Maschinen geklont werden.",
     "proxmox.cloudInit":
       "Nur, wenn die Vorlage ein cloud-init-Laufwerk hat. Damit werden Benutzername und Passwort gesetzt.",
-    "proxmox.diskGigabytes": "Nur für Container. Virtuelle Maschinen behalten die Festplatte ihrer Vorlage.",
-    "proxmox.template":
-      "Nur für Container: das Volume der Vorlage, zum Beispiel local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst.",
+    "proxmox.template": "Das Volume der Vorlage, zum Beispiel local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst.",
     "resellerclub.apiKey":
       "Im Control Panel von ResellerClub unter Settings > API. Geben Sie dort auch die IP-Adresse dieses Servers frei.",
     "resellerclub.customerId": "Das Kundenkonto bei ResellerClub, unter dem alle Domains registriert werden.",
@@ -243,7 +238,8 @@ export const modules: Messages["modules"] = {
     "stripe.saveCards":
       "Beim Bezahlen kann die Karte gespeichert werden. Verlängerungen werden dann automatisch abgebucht.",
     "stripe.secretKey": "Im Stripe-Dashboard unter Developers > API keys. Er beginnt mit sk_ oder rk_.",
-    "stripe.webhookSecret": `Legen Sie im Stripe-Dashboard einen Webhook-Endpunkt mit diesen Ereignissen an: ${Array.join(notifications.stripe, ", ")}. Kopieren Sie dann seinen Signaturschlüssel, der mit whsec_ beginnt.`,
+    "stripe.webhookSecret":
+      "Legen Sie im Stripe-Dashboard einen Webhook-Endpunkt mit der Adresse und den Ereignissen von oben an. Kopieren Sie dann seinen Signaturschlüssel, der mit whsec_ beginnt.",
   },
   guest: { lxc: "Container (LXC)", qemu: "Virtuelle Maschine (QEMU)" },
 };

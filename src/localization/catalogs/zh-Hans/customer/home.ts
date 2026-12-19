@@ -1,3 +1,27 @@
 import type { CustomerTexts } from "../../en/customer/index.ts";
 
-export const home: CustomerTexts["home"] = {};
+export const home: CustomerTexts["home"] = {
+  welcome: (company: string): string => `欢迎来到 ${company}`,
+  about: (company: string): string => `在 ${company} 订购产品、管理您的服务，并在需要时获得帮助。`,
+  hello: (name: string): string => `${name}，您好`,
+  issues: "故障与维护",
+  unpaid: "待支付的账单",
+  allInvoices: "全部账单",
+  allPaid: "没有待支付的账单。",
+  due: (day: string): string => `应于 ${day}前支付`,
+  wasDue: (day: string): string => `已于 ${day}到期`,
+  quotes: "给您的报价单",
+  allQuotes: "全部报价单",
+  validUntil: (day: string): string => `有效期至 ${day}`,
+  ending: "即将到期的域名",
+  allDomains: "全部域名",
+  allServices: "全部服务",
+  noServices: "您还没有服务，可前往商店选购。",
+  allTickets: "全部工单",
+  noTickets: "您还没有提交过工单。",
+  offers: "我们的产品",
+  allOffers: "全部产品和价格",
+  questions: "有疑问吗？",
+  helping: "许多问题可以在帮助中找到答案。如果没有您要的答案，请联系我们。",
+  helpOnly: "许多问题可以在帮助中找到答案。",
+};

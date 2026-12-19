@@ -1,23 +1,206 @@
-import { Schema } from "effect";
+/** The tickets that staff work on, those with the latest messages first. The ones that wait for an answer are one step away. */
+import { Array, Option, pipe, Schema, Struct } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Heading } from "#components/Editing";
+import { Filter, FilterChoice, FilterKept, FilterText } from "#components/Filter";
+import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Badge, Moment, Pager } from "#components/Show";
+import { TicketBadge } from "#components/Status";
+import { nextOf, Table } from "#components/Table";
+import { Words } from "#components/Words";
+import type { Requester, TicketFilter } from "#domain/Support";
+import { isWaitingTicket, TicketStatus } from "#domain/Vocabulary";
 
+import { queries } from "../../Client.ts";
+import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
+import { colleaguesIn, ListDepartments } from "./Desk.ts";
+
+/** Customers write at any time, and colleagues answer. */
+const refetchInterval = "30 seconds";
+
+class ListTickets extends UiHttpApi.QueryService<ListTickets>()("staff/ListTickets", {
+  ...queries,
+  group: "staffTickets",
+  endpoint: "list",
+  refetchInterval,
+}) {}
+class CountStates extends UiHttpApi.QueryService<CountStates>()("staff/CountStates", {
+  ...queries,
+  group: "staffTickets",
+  endpoint: "counts",
+  refetchInterval,
+}) {}
+
+/** Whoever looks for something, or for the tickets of a customer, also wants the closed ones. Others see what is open. */
+const searchOf = (search: TicketFilter): TicketFilter =>
+  search.status === undefined && search.search === undefined && search.customerId === undefined
+    ? { ...search, status: "pending" }
+    : search;
 
 export const Tickets = Html.component({
   name: "Tickets",
   props: Schema.Struct({ route: StaffRoute.subset(["Tickets"]) }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { texts: Texts },
-}).make({
-  init: () => null,
-  update: ($) => $.model,
-  view: (h) =>
-    Page(h, {
-      props: { title: h.reads.texts.titles.Tickets },
-      view: (page) => h.section.class("stack").children(page.title(h.h1)),
-    }),
-});
+  reads: { words: Words, texts: Texts, visit: Visit },
+  queries: {
+    tickets: { query: ListTickets, args: ({ props: { route } }) => ({ query: searchOf(route.search) }) },
+    counts: { query: CountStates, args: () => ({}) },
+    departments: { query: ListDepartments, args: () => ({}) },
+  },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => {
+      const { texts, visit, words } = h.reads;
+      const { format, messages, translate } = words;
+      const { vocabulary } = messages;
+      const { tickets: own } = texts.support;
+      const filter = searchOf(h.props.route.search);
+      const { assigneeId, before, customerId, departmentId, search, status } = filter;
+      const kept = Struct.omit(filter, ["before", "status"]);
+      const isNarrowed = Array.isReadonlyArrayNonEmpty(Struct.keys(kept));
+      const counts = Option.getOrElse(AsyncResult.value(h.queries.counts), Array.empty);
+      const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
+
+      const countOf = (isCounted: (status: TicketStatus) => boolean): number =>
+        Array.reduce(counts, 0, (sum, each) => (isCounted(each.status) ? sum + each.count : sum));
+      const tab = (value: TicketFilter["status"], label: string, count: number) =>
+        h.a
+          .key(value ?? "all")
+          .attrs({
+            href: StaffRoute.Tickets.href({ search: value === undefined ? kept : { ...kept, status: value } }),
+            "aria-current": value === status ? "page" : undefined,
+          })
+          // The numbers are those of all tickets, and would be wrong beside a list that is narrowed down.
+          .children(label, count > 0 && !isNarrowed && h.span.class("count").children(format.number(count)));
+      const requester = (asking: Requester) =>
+        asking._tag === "Guest"
+          ? h.div(asking.name, h.div.class("faint small").children(asking.email))
+          : h.div(
+              CustomerLink(h, visit, asking),
+              asking.contact !== null && h.div.class("faint small").children(asking.contact.name),
+            );
+
+      return Page(h, {
+        props: { title: texts.titles.Tickets },
+        view: (page) =>
+          h.section.class("stack").children(
+            Heading(h, page.title(h.h1), {
+              label: texts.titles.NewTicket,
+              href: StaffRoute.NewTicket.href({ search: customerId === undefined ? {} : { customer: customerId } }),
+            }),
+            h.nav
+              .class("tabs")
+              .attr("aria-label", own.states)
+              .children(
+                tab("waiting", own.waiting, countOf(isWaitingTicket)),
+                tab(
+                  "pending",
+                  own.pending,
+                  countOf((each) => each !== "closed"),
+                ),
+                ...pipe(
+                  TicketStatus.literals,
+                  Array.filter(
+                    (each) =>
+                      each === status ||
+                      each === "closed" ||
+                      (!isWaitingTicket(each) && countOf((counted) => counted === each) > 0),
+                  ),
+                  Array.map((each) =>
+                    tab(
+                      each,
+                      vocabulary.ticketStatus[each],
+                      countOf((counted) => counted === each),
+                    ),
+                  ),
+                ),
+                (search !== undefined || customerId !== undefined) && tab(undefined, own.all, 0),
+              ),
+            Filter(
+              h,
+              words,
+              StaffRoute.Tickets.href(),
+              FilterKept(h, "status", h.props.route.search.status),
+              FilterKept(h, "customerId", customerId),
+              FilterText(h, { label: messages.common.search, name: "search", value: search }),
+              FilterChoice(h, words, {
+                label: own.department,
+                name: "departmentId",
+                value: departmentId,
+                options: Array.map(departments, ({ id, name }) => ({ value: id, label: translate(name) })),
+              }),
+              FilterChoice(h, words, {
+                label: own.assignee,
+                name: "assigneeId",
+                value: assigneeId,
+                options: colleaguesIn(departments, visit.session, own.me),
+              }),
+            ),
+            Loaded(h, words, h.queries.tickets, (tickets) =>
+              h.div.class("stack").children(
+                customerId !== undefined &&
+                  h.p.class("notice row").children(
+                    pipe(
+                      Array.head(tickets.entries),
+                      Option.match({ onNone: () => own.ofOne, onSome: ({ requester: { name } }) => own.of(name) }),
+                    ),
+                    h.a
+                      .attr(
+                        "href",
+                        StaffRoute.Tickets.href({
+                          search: Struct.omit(h.props.route.search, ["before", "customerId"]),
+                        }),
+                      )
+                      .children(own.everyone),
+                  ),
+                Table(h, words, {
+                  rows: tickets.entries,
+                  key: ({ id }) => id,
+                  empty: own.empty,
+                  columns: [
+                    {
+                      name: own.subject,
+                      cell: ({ flagged, id, number, priority, subject }) =>
+                        h.div(
+                          h.a.attr("href", StaffRoute.Ticket.href({ params: { id } })).children(subject),
+                          h.div
+                            .class("row faint small")
+                            .children(
+                              number,
+                              priority === "high" && Badge(h, "bad", own.high),
+                              flagged && Badge(h, "warn", own.flagged),
+                            ),
+                        ),
+                    },
+                    { name: own.requester, cell: (ticket) => requester(ticket.requester) },
+                    { name: own.department, cell: ({ department }) => translate(department) },
+                    { name: own.state, cell: (ticket) => TicketBadge(h, words, ticket.status) },
+                    {
+                      name: own.assignee,
+                      needsName: true,
+                      cell: ({ assignee }) =>
+                        assignee === null ? h.span.class("faint").children(own.nobody) : assignee.name,
+                    },
+                    { name: own.lastReply, needsName: true, cell: ({ lastReplyAt }) => Moment(h, words, lastReplyAt) },
+                  ],
+                }),
+                Pager(h, words, before, nextOf(tickets), (more) =>
+                  StaffRoute.Tickets.href({ search: { ...Struct.omit(h.props.route.search, ["before"]), ...more } }),
+                ),
+              ),
+            ),
+          ),
+      });
+    },
+  })
+  .pipe(Component.provide([ListTickets.layer, CountStates.layer, ListDepartments.layer]));

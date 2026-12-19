@@ -64,7 +64,7 @@ export const titles = {
   Servers: "Servers",
   NewServer: "New server",
   Server: "Server",
-  Gateways: "Payment gateways",
+  Gateways: "Payment providers",
   Registrars: "Registrars",
   Currencies: "Currencies",
   TaxRules: "Tax rules",

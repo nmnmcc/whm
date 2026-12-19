@@ -6,6 +6,7 @@
  * mail server to check, before it passes a message on.
  */
 import { Array, Cause, Effect, Option, pipe, Predicate, Runtime, Schema, Stream, String, Struct } from "effect";
+import { CliError } from "effect/cli";
 import { Base64 } from "effect/encoding";
 import PostalMime, { addressParser, type Email as Mail } from "postal-mime";
 
@@ -22,17 +23,14 @@ import { Database } from "./database/Database.ts";
 import { Office, office, operation, withAccount } from "./Operation.ts";
 import * as Support from "./Support.ts";
 
-/** Why a message can never be accepted, and the exit code from which a mail server sees that (`sysexits.h`). */
+/** Why a message can never be accepted, what its sender is told, and the exit code for the mail server (`sysexits.h`). */
 const reasons = {
-  /** It is not a message, or is larger than any that whm reads. */
-  unreadable: 65,
-  tooLarge: 65,
-  noSender: 65,
-  empty: 65,
-  /** No department has the address. */
-  noDepartment: 67,
-  /** The department takes mail of customers only. */
-  customersOnly: 77,
+  unreadable: { exitCode: 65, text: "This message cannot be read." },
+  tooLarge: { exitCode: 65, text: "This message is too large." },
+  noSender: { exitCode: 65, text: "This message does not say who sent it." },
+  empty: { exitCode: 65, text: "This message is empty." },
+  noDepartment: { exitCode: 67, text: "Nobody here has this address." },
+  customersOnly: { exitCode: 77, text: "This address only takes messages from customers." },
 };
 
 /** The message is not accepted, however often it comes. The mail server gives it back to its sender. */
@@ -40,12 +38,15 @@ export class Undeliverable extends Schema.TaggedError<Undeliverable, { readonly 
   "Undeliverable",
   { reason: Schema.Literals(Struct.keys(reasons)) },
 ) {
-  override readonly [Runtime.errorExitCode] = reasons[this.reason];
+  override readonly [Runtime.errorExitCode] = reasons[this.reason].exitCode;
+  /** It stands in the mail that the sender gets back. */
+  override readonly [CliError.userMessage] = reasons[this.reason].text;
 }
 
 /** Something is broken here and not in the message. The mail server keeps it and tries again later. */
 export class Postponed extends Schema.TaggedError<Postponed, { readonly brand: unique symbol }>()("Postponed", {}) {
   override readonly [Runtime.errorExitCode] = 75;
+  override readonly [CliError.userMessage] = "This message could not be taken in for now.";
 }
 
 const largestMessage = "32 MiB";
@@ -293,15 +294,6 @@ const read = Effect.fnUntraced(function* (bytes: Uint8Array) {
   return yield* Effect.asVoid(withFiles(uploads, (files) => operation(file(letter, departments, files))));
 });
 
-/** What the mail server is told of whatever went wrong. */
-const answerTo = <E>(cause: Cause.Cause<E>): Effect.Effect<never, Postponed | Undeliverable> => {
-  if (Cause.hasInterruptsOnly(cause)) return Effect.interrupt;
-  const refusal = Option.filter(Cause.findErrorOption(cause), Schema.is(Undeliverable));
-  return Option.isSome(refusal)
-    ? Effect.fail(refusal.value)
-    : Effect.andThen(Effect.logError("A mail could not be filed.", cause), Effect.fail(new Postponed()));
-};
-
 /** Takes in a message of RFC 5322 for the departments. */
 export const receive = Effect.fn("Inbound.receive")(<E, R>(content: Stream.Stream<Uint8Array, E, R>) =>
   content.pipe(
@@ -309,6 +301,15 @@ export const receive = Effect.fn("Inbound.receive")(<E, R>(content: Stream.Strea
     Stream.mkUint8Array,
     Effect.flatMap(read),
     Effect.provideService(Actor, { _tag: "Mail" }),
-    Effect.catchCause(answerTo),
   ),
 );
+
+/** Tells the mail server in its terms what went wrong, even if it was that the database could not be reached. */
+export const forMailServers = <A, E, R>(receiving: Effect.Effect<A, E, R>) =>
+  Effect.catchCause(receiving, (cause): Effect.Effect<never, Postponed | Undeliverable> => {
+    if (Cause.hasInterruptsOnly(cause)) return Effect.interrupt;
+    const refusal = Option.filter(Cause.findErrorOption(cause), Schema.is(Undeliverable));
+    return Option.isSome(refusal)
+      ? Effect.fail(refusal.value)
+      : Effect.andThen(Effect.logError("A mail could not be filed.", cause), Effect.fail(new Postponed()));
+  });

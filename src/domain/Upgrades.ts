@@ -3,14 +3,28 @@ import { Schema } from "effect";
 
 import { Choices } from "./Choice.ts";
 import { Cycle, Period } from "./Cycle.ts";
-import { AddonId, CustomerId, ProductId, ServiceId, UpgradeId } from "./Ids.ts";
+import { AddonId, CustomerId, OptionId, OptionValueId, ProductId, ServiceId, UpgradeId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { CustomerName, InvoiceName, ProductName, ServiceName } from "./Reference.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
+import { OptionKind } from "./Vocabulary.ts";
 
 /** Asks for another plan, another cycle or other options. */
 export const ServiceChange = Schema.Struct({ productId: ProductId, cycle: Cycle, choices: Choices });
 export type ServiceChange = typeof ServiceChange.Type;
+
+/** An option of the plan of a running service, with what it can be set to. */
+export const ServiceOption = Schema.Struct({
+  id: OptionId,
+  name: TranslatedLine,
+  kind: OptionKind,
+  /** How many there can be of a quantity; no limit without a maximum. */
+  minimum: Schema.Int,
+  maximum: Schema.NullOr(Schema.Int),
+  /** With what each adds to the price of the service in its cycle. Of a quantity it is the price of one. */
+  values: Schema.NonEmptyArray(Schema.Struct({ id: OptionValueId, name: TranslatedLine, price: Money })),
+});
+export type ServiceOption = typeof ServiceOption.Type;
 
 /** What a change costs. */
 export const ChangeQuote = Schema.Struct({
@@ -24,7 +38,7 @@ export const ChangeQuote = Schema.Struct({
   /** What the rest of the paid time is worth now, and what it costs after the change. */
   credit: Money,
   charge: Money,
-  /** What is to be paid for the change. If it is negative, the customer gets it as credit. */
+  /** What is to be paid for the change, with the taxes on it. If it is negative, the customer gets it as credit. */
   due: Money,
   /** The time that is paid for. */
   period: Schema.NullOr(Period),
@@ -38,7 +52,7 @@ export const AddonOffer = Schema.Struct({
   description: TranslatedNotes,
   cycle: Cycle,
   recurring: Money,
-  /** What is to be paid until the service is due, with the setup. */
+  /** What is to be paid until the service is due, with the setup and the taxes on both. */
   due: Money,
   period: Schema.NullOr(Period),
 });

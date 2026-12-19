@@ -6,10 +6,12 @@ import type { Html } from "effect/ui/html";
 import * as Amount from "#domain/Amount";
 import { endonyms, Language } from "#domain/Language";
 import type { Currency } from "#domain/Money";
-import type { Problem } from "#domain/Problem";
+import { noNumber, type Problem, unreadableNumber } from "#domain/Problem";
 import * as Rate from "#domain/Rate";
+import { maxAttachments } from "#domain/Support";
 import type { InEach } from "#domain/Translated";
 
+import { type Enclosures, problemOf, problemOfAll } from "./Files.ts";
 import * as Form from "./Form.ts";
 import { Outcome, type Submission, Submit } from "./Submission.ts";
 import type { Wording } from "./Words.ts";
@@ -19,6 +21,7 @@ export interface Parts<Whole> {
   readonly whole: Form.Cell<Whole, Whole>;
   readonly submission: Submission;
   readonly id: (path: string) => string;
+  readonly ownProblem: (path: string) => Problem | undefined;
   readonly problem: (path: string) => Problem | undefined;
   readonly isRequired: <A>(cell: Form.Cell<A, Whole>, blank: A) => boolean;
   readonly root: View.Part<"form", []>;
@@ -29,6 +32,8 @@ export interface Parts<Whole> {
   readonly writtenLines: View.Part<"textarea", [cell: Form.Cell<string, Whole>]>;
   readonly secret: View.Part<"input", [cell: Form.Cell<Redacted.Redacted, Whole>]>;
   readonly checked: View.Part<"input", [cell: Form.Cell<boolean, Whole>]>;
+  readonly files: View.Part<"input", [cell: Form.Cell<ReadonlyArray<File>, Whole>]>;
+  readonly receives: View.Part<"div", [cell: Form.Cell<ReadonlyArray<File>, Whole>]>;
   readonly changes: View.Part<"button", [next: Whole]>;
 }
 
@@ -50,22 +55,35 @@ export interface Offered<A> extends Labelled {
   readonly options: ReadonlyArray<{ readonly value: A; readonly label: string }>;
 }
 
-/** Stands for a number that was not filled in or cannot be read. No schema lets it pass. */
-const unreadable = globalThis.Number.NaN;
+export interface Counted extends Labelled {
+  /** What the number counts, which stands behind it. */
+  readonly unit?: string | undefined;
+  /** What it means that there is no number, such as "no limit". It stands in the empty field. */
+  readonly none?: string;
+}
+
+const isBlank = (text: string): boolean => String.trim(text) === "";
 
 /** Numbers as the reader writes them. */
 const numbers = (
   show: (value: number) => string,
   read: (text: string) => Option.Option<number>,
 ): Form.Notation<number> => ({
-  show: (value) => (globalThis.Number.isNaN(value) ? "" : show(value)),
-  read: (text) => Option.getOrElse(read(text), () => unreadable),
+  show: (value) => (globalThis.Number.isFinite(value) ? show(value) : ""),
+  read: (text) => (isBlank(text) ? noNumber : Option.getOrElse(read(text), () => unreadableNumber)),
 });
 
 const optionally = <A>({ read, show }: Form.Notation<A>): Form.Notation<A | null> => ({
   show: (value) => (value === null ? "" : show(value)),
-  read: (text) => (String.trim(text) === "" ? null : read(text)),
+  read: (text) => (isBlank(text) ? null : read(text)),
 });
+
+/** Amounts of a currency as the reader writes them. */
+export const amountsOf = ({ format }: Wording, currency: Currency): Form.Notation<number> =>
+  numbers(
+    (amount) => format.amount({ amount: Amount.Amount.make(amount), currency }),
+    (digits) => format.parseAmount(digits, currency.decimals),
+  );
 
 const nothing = Redacted.make("");
 
@@ -77,10 +95,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
   const { format, messages } = words;
   const { common } = messages;
 
-  const problemAt = (path: string): string | undefined => {
-    const problem = form.problem(path);
-    return problem === undefined ? undefined : Match.valueTags(problem, common.problem(format));
-  };
+  const said = (problem: Problem): string => Match.valueTags(problem, common.problem(format));
 
   /** What a screen reader says of a control besides its label. */
   const described = (path: string, { hint }: Labelled, isRequired: boolean) => {
@@ -98,8 +113,8 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     };
   };
 
-  const notes = (path: string, { hint }: Labelled) => {
-    const problem = problemAt(path);
+  const notes = (path: string, { hint }: Labelled, find = form.problem) => {
+    const problem = find(path);
     return [
       hint !== undefined &&
         h.p
@@ -110,7 +125,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
         h.p
           .class("field-problem")
           .id(form.id(`${path}-problem`))
-          .children(problem),
+          .children(said(problem)),
     ];
   };
 
@@ -127,6 +142,18 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
         control,
         ...notes(path, labelled),
       );
+
+  /** A field with a control of its own, which is given what names it and says what is wrong with it. */
+  const custom = <A, C extends View.Content<M, any>>(
+    cell: Form.Cell<A, Whole>,
+    blank: A,
+    options: Labelled,
+    control: (attributes: ReturnType<typeof described> & { readonly id: string }) => C,
+  ) => {
+    const isRequired = form.isRequired(cell, blank);
+    const attributes = { ...described(cell.path, options, isRequired), id: form.id(cell.path) };
+    return framed(cell.path, options, isRequired, control(attributes));
+  };
 
   const text = (cell: Form.Cell<string, Whole>, options: Texted) => {
     const isRequired = form.isRequired(cell, "");
@@ -149,15 +176,80 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
   const optionalText = ({ path, set, value }: Form.Cell<string | null, Whole>, options: Texted) =>
     text({ path, value: value ?? "", set: (typed) => set(typed === "" ? null : typed) }, options);
 
-  const area = (cell: Form.Cell<string, Whole>, options: Labelled & { readonly rows?: number }) => {
+  const area = (
+    cell: Form.Cell<string, Whole>,
+    {
+      control = h.textarea,
+      ...options
+    }: Labelled & {
+      readonly rows?: number;
+      /** What the text is written in, if the page has to know more about it. */
+      readonly control?: Html.H<M>["textarea"];
+    },
+  ) => {
     const isRequired = form.isRequired(cell, "");
     return framed(
       cell.path,
       options,
       isRequired,
-      form.lines(
-        h.textarea.attrs({ ...described(cell.path, options, isRequired), rows: `${options.rows ?? 4}` }),
-        cell,
+      form.lines(control.attrs({ ...described(cell.path, options, isRequired), rows: `${options.rows ?? 4}` }), cell),
+    );
+  };
+
+  /** What someone writes, with files. Those can also be dropped on it, and a picture can be pasted into the text. */
+  const message = (
+    cell: Form.Cell<string, Whole>,
+    enclosures: Form.Cell<Enclosures, Whole>,
+    options: Parameters<typeof area>[1],
+  ) => {
+    const { files, limits } = enclosures.value;
+    const chosen = Form.at(enclosures, "files");
+    const idOf = (name: string) => form.id(`${chosen.path}-${name}`);
+    const tooMany = problemOfAll(files);
+    const problems = Array.map(files, (file) => problemOf(file, limits));
+    const isWrong = tooMany !== undefined || Array.some(problems, Predicate.isNotUndefined);
+    return form.receives(h.div.class("stack"), chosen).children(
+      area(cell, options),
+      h.div.class("field").children(
+        h.ul.class("files").children(
+          ...Array.map(files, (file, index) => {
+            const problem = problems[index];
+            return h.li
+              .key(`${index}`)
+              .children(
+                h.span(file.name, h.span.class("faint small").children(` ${format.fileSize(file.size)}`)),
+                form
+                  .changes(h.button.class("button button-plain"), Form.removed(chosen, index))
+                  .attr("aria-label", common.files.remove(file.name))
+                  .children(common.remove),
+                problem !== undefined && h.p.class("field-problem").children(said(problem)),
+              );
+          }),
+        ),
+        tooMany !== undefined && h.p.class("field-problem").children(said(tooMany)),
+        h.div(
+          h.label.class("button").children(
+            common.files.add,
+            form.files(
+              h.input.class("hidden").attrs({
+                accept: Array.join(limits.types, ","),
+                "aria-describedby": idOf("hint"),
+                "aria-invalid": isWrong ? "true" : undefined,
+              }),
+              chosen,
+            ),
+          ),
+        ),
+        h.p
+          .class("field-hint")
+          .id(idOf("hint"))
+          .children(
+            common.files.hint(
+              format.number(maxAttachments),
+              format.fileSize(limits.megabytes * 2 ** 20),
+              format.list(limits.types),
+            ),
+          ),
       ),
     );
   };
@@ -294,7 +386,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
           ),
       ),
       h.div(form.changes(h.button.class("button"), Form.added(cell, blank)).children(add)),
-      ...notes(cell.path, options),
+      ...notes(cell.path, options, form.ownProblem),
     );
 
   /** The digits that an authenticator shows at the moment. */
@@ -335,10 +427,63 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
       ),
     );
 
+  /** A secret of the operator at another system. One that is stored is never shown, and stays if none is typed. */
+  const secret = (
+    { path, set, value }: Form.Cell<Redacted.Redacted | undefined, Whole>,
+    { isStored, ...options }: Labelled & { readonly isStored: boolean },
+  ) =>
+    framed(
+      path,
+      { ...options, isExpected: true },
+      !isStored,
+      form.secret(
+        h.input.attrs({
+          ...described(path, options, !isStored),
+          type: "password",
+          autocomplete: "off",
+          placeholder: isStored ? common.stored : undefined,
+        }),
+        { path, value: value ?? nothing, set: (typed) => set(Redacted.value(typed) === "" ? undefined : typed) },
+      ),
+    );
+
+  /** Entries in one line, with spaces or commas between them. */
+  const series = <A>(
+    cell: Form.Cell<ReadonlyArray<A>, Whole>,
+    { read, show }: Form.Notation<A>,
+    options: Labelled & { readonly none?: string },
+  ) => {
+    const isRequired = form.isRequired(cell, []);
+    return framed(
+      cell.path,
+      options,
+      isRequired,
+      form.written(
+        h.input.attrs({
+          ...described(cell.path, options, isRequired),
+          type: "text",
+          autocomplete: "off",
+          placeholder: options.none,
+        }),
+        Form.inNotation(cell, {
+          show: (values) => Array.join(Array.map(values, show), ", "),
+          read: (typed) =>
+            pipe(
+              typed,
+              String.normalize("NFKC"),
+              String.split(/[\s,;、]+/),
+              Array.filter(String.isNonEmpty),
+              Array.map(read),
+            ),
+        }),
+      ),
+    );
+  };
+
   /** A number in the notation of the reader, with what it counts behind it. */
   const written =
     <A>(notation: Form.Notation<A>, blank: A) =>
-    (cell: Form.Cell<A, Whole>, options: Labelled & { readonly unit?: string | undefined }) => {
+    (cell: Form.Cell<A, Whole>, options: Counted) => {
       const isRequired = form.isRequired(cell, blank);
       return framed(
         cell.path,
@@ -351,6 +496,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
               type: "text",
               inputmode: "decimal",
               autocomplete: "off",
+              placeholder: options.none,
             }),
             Form.inNotation(cell, notation),
           ),
@@ -361,11 +507,8 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
 
   const integers = numbers(format.number, (digits) => format.parseAmount(digits, 0));
   const rates = numbers((rate) => format.percentage(Rate.Rate.make(rate)), format.parseRate);
-  const amounts = (currency: Currency) =>
-    numbers(
-      (amount) => format.amount({ amount: Amount.Amount.make(amount), currency }),
-      (digits) => format.parseAmount(digits, currency.decimals),
-    );
+  const decimals = numbers(format.decimal, format.parseDecimal);
+  const amounts = (currency: Currency) => amountsOf(words, currency);
 
   const chosen = <A>(
     cell: Form.Cell<A, Whole>,
@@ -435,9 +578,11 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
         ),
     code,
     cell: <K extends keyof Whole & string>(key: K) => Form.at(form.whole, key),
+    custom,
     text,
     optionalText,
     area,
+    message,
     lines,
     translated,
     entries,
@@ -449,13 +594,20 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     optionalMoment: (cell: Form.Cell<DateTime.Utc | null, Whole>, options: Labelled) =>
       moment<DateTime.Utc | null>(cell, false, (typed) => Option.getOrNull(format.parseLocalTime(typed)), options),
     password,
+    secret,
+    series,
+    /** Whole numbers in one line, with spaces or commas between them. */
+    integers: (cell: Form.Cell<ReadonlyArray<number>, Whole>, options: Labelled & { readonly none?: string }) =>
+      series(cell, { ...integers, show: format.decimal }, options),
     checkbox,
-    integer: written(integers, unreadable),
+    integer: written(integers, noNumber),
     optionalInteger: written(optionally(integers), null),
+    /** A number with any decimals, such as an exchange rate. */
+    decimal: written(decimals, noNumber),
     rate: (cell: Form.Cell<number, Whole>, options: Labelled) =>
-      written(rates, unreadable)(cell, { ...options, unit: "%" }),
+      written(rates, noNumber)(cell, { ...options, unit: "%" }),
     amount: (cell: Form.Cell<number, Whole>, currency: Currency, options: Labelled) =>
-      written(amounts(currency), unreadable)(cell, { ...options, unit: currency.code }),
+      written(amounts(currency), noNumber)(cell, { ...options, unit: currency.code }),
     optionalAmount: (cell: Form.Cell<number | null, Whole>, currency: Currency, options: Labelled) =>
       written(optionally(amounts(currency)), null)(cell, { ...options, unit: currency.code }),
     /** A choice of one. */

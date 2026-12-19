@@ -7,7 +7,21 @@
  * that stands in the field until it reads as one. It has no markup: `Fields`
  * draws what is common, and a page may draw any other control with the parts.
  */
-import { Array, Function, Optic, Option, pipe, Record, Redacted, Result, Schema, String } from "effect";
+import {
+  Array,
+  Equal,
+  Function,
+  Optic,
+  Option,
+  pipe,
+  Record,
+  Redacted,
+  Result,
+  Schema,
+  SchemaGetter,
+  SchemaParser,
+  String,
+} from "effect";
 import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { FormFocusInvalid } from "effect/ui/kit";
@@ -56,6 +70,14 @@ export const added = <A, Whole>({ set, value }: Cell<ReadonlyArray<A>, Whole>, e
 export const removed = <A, Whole>({ set, value }: Cell<ReadonlyArray<A>, Whole>, index: number): Whole =>
   set(Array.remove(value, index));
 
+/** An entry in the place of its neighbour, which is `by` places further. */
+export const moved = <A, Whole>({ set, value }: Cell<ReadonlyArray<A>, Whole>, index: number, by: -1 | 1): Whole =>
+  set(
+    Array.map(value, (entry, position) =>
+      position === index ? (value[index + by] ?? entry) : position === index + by ? (value[index] ?? entry) : entry,
+    ),
+  );
+
 /** How a value is written as text, and read again. */
 export interface Notation<A> {
   readonly show: (value: A) => string;
@@ -76,6 +98,9 @@ export const filled = <A, Whole>(input: Schema.Codec<A, Whole>): ((value: A) => 
 
 const Root = Html.ref("Form", "form");
 
+/** A browser would leave the page for a file that is dropped beside. */
+const dropping: Html.DropTargetOptions = { accepts: ["Files"], dropEffect: "copy", preventDefault: "always" };
+
 /** The call that a form or a button makes: a command service for an endpoint of the API, or one that does the same. */
 export interface Sender<Args, Sent, R> {
   readonly success: Schema.Codec<Sent>;
@@ -88,23 +113,58 @@ interface Options<A, Whole, Args, Sent, R> {
   readonly command: Sender<Args, Sent, R>;
   /** The form is blank again once it was sent, as befits one that adds something or holds a secret. */
   readonly isOnceOnly?: boolean;
+  /** Leaves out what the form shall not hold any longer once it was sent, such as a new secret among other things. */
+  readonly forget?: (values: Whole) => Whole;
 }
+
+const anyhow = { disableChecks: true };
+
+/**
+ * What a form holds, by its shape and not by its rules. Those are not kept
+ * before it is filled in, and it still has to come from the server, and to be
+ * there again for whoever comes back to the page. It is declared over the whole,
+ * because the library looks there for secrets, and keeps no state that has one.
+ */
+const unfinished = <Whole>(whole: Schema.Codec<Whole>): Schema.Codec<Whole> =>
+  Schema.declareConstructor<Whole>()(
+    [whole],
+    ([held]) => {
+      const read = SchemaParser.decodeUnknownEffect(held, anyhow);
+      return (input) => read(input);
+    },
+    {
+      toCodecJson: ([held]) => {
+        const json = Schema.toCodecJson(held);
+        return Schema.link<Whole>()(Schema.Json, {
+          decode: SchemaGetter.transformEffect(SchemaParser.decodeUnknownEffect(json, anyhow)),
+          encode: SchemaGetter.transformEffect(SchemaParser.encodeUnknownEffect(json, anyhow)),
+        });
+      },
+    },
+  );
 
 const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
   name: string,
   subject: Schema.Codec<Subject, SubjectCode>,
-  { command, input, isOnceOnly = false }: Options<A, Whole, Args, Sent, R>,
+  { command, forget = Function.identity, input, isOnceOnly = false }: Options<A, Whole, Args, Sent, R>,
   args: (input: A, subject: Subject) => Args,
 ) => {
-  const Values: Schema.Codec<Whole> = Schema.toEncoded(input);
+  const Values = unfinished(Schema.toEncoded(input));
   const Drafts = Schema.Record(Schema.String, Schema.String);
   const Message = UiSchema.TaggedEnum({
     Changed: { values: Values, drafts: Drafts },
+    Refreshed: { values: Values },
     Pressed: {},
-    Sent: { result: command.success },
+    Sent: { result: command.success, values: Values },
     Failed: { failure: Failure },
   });
-  const Events = UiSchema.TaggedEnum({ Sent: { result: command.success } });
+  const Events = UiSchema.TaggedEnum({
+    Sent: {
+      result: command.success,
+      /** What was sent, for a page that goes on from it. */
+      values: Values,
+    },
+  });
   const decode = Schema.decodeUnknownResult(input, { errors: "all", reportInput: true });
   const problemsOf = (values: Whole): Problem.Problems =>
     Result.match(decode(values), { onFailure: ({ issue }) => Problem.ofIssue(issue), onSuccess: () => new Map() });
@@ -114,6 +174,8 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
     props: Schema.Struct({ initial: Values, subject }),
     model: Schema.Struct({
       values: Values,
+      /** What it held at first, or when it was sent. Whatever is different from it is not saved yet. */
+      known: Values,
       /** What stands in the fields whose values are not texts. */
       drafts: Drafts,
       /** Nobody is told what is wrong before they tried to send the form. */
@@ -123,7 +185,9 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
     message: Message,
     events: Events,
   }).make({
-    init: ($) => ({ values: $.props.initial, drafts: {}, tried: false, submission: idle }),
+    init: ($) => ({ values: $.props.initial, known: $.props.initial, drafts: {}, tried: false, submission: idle }),
+    onPropsChange: ({ initial }, previous) =>
+      Equal.equals(initial, previous.initial) ? undefined : Message.Refreshed({ values: initial }),
     update: ($, message) =>
       Message.match(message, {
         Changed: ({ drafts, values }) => ({
@@ -132,6 +196,9 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
           values,
           submission: $.model.submission._tag === "Done" ? idle : $.model.submission,
         }),
+        // What the form is about has changed elsewhere. Only what someone has typed here stays.
+        Refreshed: ({ values }) =>
+          Equal.equals($.model.values, $.model.known) ? { ...$.model, values, known: values, drafts: {} } : $.model,
         // Nothing is sent while the last thing is on its way.
         Pressed: () =>
           $.model.submission._tag === "Pending"
@@ -143,19 +210,23 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
                   $.set({ ...$.model, tried: false, submission: pending }).run(
                     command.make(args(decoded, $.props.subject)).pipe(
                       Command.match({
-                        onSuccess: (result) => Message.Sent({ result }),
+                        onSuccess: (result) => Message.Sent({ result, values: $.model.values }),
                         onFailure: (failure) => Message.Failed({ failure }),
                       }),
                     ),
                   ),
               }),
-        Sent: ({ result }) =>
-          $.set({
-            values: isOnceOnly ? $.props.initial : $.model.values,
-            drafts: isOnceOnly ? {} : $.model.drafts,
+        Sent: ({ result, values: sent }) => {
+          const { drafts, values } = $.model;
+          return $.set({
+            values: isOnceOnly ? $.props.initial : forget(values),
+            known: isOnceOnly ? $.props.initial : forget(sent),
+            // Someone may have gone on typing in the meantime.
+            drafts: isOnceOnly || Equal.equals(values, sent) ? {} : drafts,
             tried: false,
             submission: done,
-          }).emit(Events.Sent({ result })),
+          }).emit(Events.Sent({ result, values: sent }));
+        },
         Failed: ({ failure }) => ({ ...$.model, submission: failed(failure) }),
       }),
     parts: (p, { drafts, submission, tried, values }) => {
@@ -165,6 +236,8 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
         whole,
         submission,
         id: (path: string): string => p.id(path),
+        /** What is wrong with a part itself, for one whose parts say on their own what is wrong with them. */
+        ownProblem: (path: string): Problem.Problem | undefined => problems.get(path),
         /** What is wrong with a part, or with the first one within it that has something. */
         problem: (path: string): Problem.Problem | undefined =>
           problems.get(path) ??
@@ -229,6 +302,23 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
             .checked(cell.value)
             .on("change", ({ checked }) => Message.Changed({ drafts, values: cell.set(checked) })),
         ),
+        /** Adds files. It is emptied each time, so that a file that was removed can be chosen again. */
+        files: p.part("input", (b, cell: Cell<ReadonlyArray<File>, Whole>) =>
+          b
+            .attrs({ id: p.id(cell.path), type: "file", multiple: "" })
+            .value("")
+            .on("change", ({ files }) => Message.Changed({ drafts, values: cell.set([...cell.value, ...files]) })),
+        ),
+        /** Adds files as well when they are dropped on it or pasted within it. A text that also comes as a picture is pasted as text. */
+        receives: p.part("div", (b, cell: Cell<ReadonlyArray<File>, Whole>) => {
+          const adding = (files: ReadonlyArray<File>) =>
+            Array.isReadonlyArrayEmpty(files)
+              ? undefined
+              : Message.Changed({ drafts, values: cell.set([...cell.value, ...files]) });
+          return b
+            .on("drop", ({ files }) => adding(files), dropping)
+            .on("paste", ({ files, text }) => (text === "" ? adding(files) : undefined), { preventDefault: true });
+        }),
         /** A button that changes what the form holds, such as by a further entry of a list. */
         changes: p.part("button", (b, next: Whole) =>
           b.attr("type", "button").on("click", Message.Changed({ drafts: {}, values: next })),

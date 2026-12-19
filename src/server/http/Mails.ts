@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, Redacted } from "effect";
 import { HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 
@@ -30,6 +30,7 @@ export const MailTemplatesLive = HttpApiBuilder.group(Api, "mailTemplates", (han
 export const MailingsLive = HttpApiBuilder.group(Api, "mailings", (handlers) =>
   handlers.handleAll({
     send: ({ payload }) => operation(Mails.send(payload)),
+    count: ({ payload }) => inquiry(Mails.count(payload)),
     preview: ({ payload }) => inquiry(Templates.preview("Custom", payload)),
     sendTest: ({ payload }) => explained(inquiry(Templates.sendTest("Custom", payload))),
   }),
@@ -54,7 +55,7 @@ export const OwnMailsLive = HttpApiBuilder.group(Api, "ownMails", (handlers) =>
 export const NewsLive = HttpApiBuilder.group(Api, "news", (handlers) =>
   handlers
     .handleRaw("showUnsubscribe", ({ params }) =>
-      Effect.map(unsubscribePage(params.token), (page) => HttpServerResponse.redirect(page)),
+      Effect.map(unsubscribePage(Redacted.value(params.token)), (page) => HttpServerResponse.redirect(page)),
     )
-    .handle("unsubscribe", ({ params }) => Mails.unsubscribe(params.token)),
+    .handle("unsubscribe", ({ params }) => Mails.unsubscribe(Redacted.value(params.token))),
 );

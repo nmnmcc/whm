@@ -102,6 +102,10 @@ export const isLiveDomain = Schema.is(LiveDomainStatus);
 export const TicketStatus = Schema.Literals(["open", "answered", "customer_reply", "on_hold", "in_progress", "closed"]);
 export type TicketStatus = typeof TicketStatus.Type;
 
+/** A ticket in which the next word is with the staff. */
+export const WaitingTicketStatus = TicketStatus.pick(["open", "customer_reply"]);
+export const isWaitingTicket = Schema.is(WaitingTicketStatus);
+
 export const Priority = Schema.Literals(["low", "medium", "high"]);
 export type Priority = typeof Priority.Type;
 

@@ -1,5 +1,5 @@
 /** Reports about the business as tables and as files, and the numbers that the staff see first. */
-import { and, eq, inArray, lt, sql, type SQLWrapper } from "drizzle-orm";
+import { and, eq, lt, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect, Record, Schema, Stream, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -24,13 +24,17 @@ import { Office } from "./Operation.ts";
 import { queries, type Question, within } from "./ReportQueries.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
 
-/** The period that a report is about: without another wish a year that ends now and begins with a month. */
-const questionOf = Effect.fnUntraced(function* ({ from, until }: ReportFilter) {
+/**
+ * The period that a report is about: without another wish a year that ends now
+ * and begins with a month. Two days enclose one, whichever is named first.
+ */
+const questionOf = Effect.fnUntraced(function* (filter: ReportFilter) {
   const { settings, today } = yield* Office;
-  const last = until ?? today;
+  const until = filter.until ?? today;
+  const from = filter.from ?? CalendarDate.addMonths(until, -11, 1);
   return {
-    from: from ?? CalendarDate.addMonths(last, -11, 1),
-    until: last,
+    from: CalendarDate.min(from, until),
+    until: CalendarDate.max(from, until),
     today,
     zone: DateTime.zoneToString(settings.timeZone),
   } satisfies Question;
@@ -94,11 +98,10 @@ export const file = Effect.fn("Reports.file")(function* (
 export const overview = Effect.gen(function* () {
   const { read } = yield* Database;
   const { today } = yield* Office;
-  const { cancelRequests, customers, domains, failures, invoices, orders, services, tickets } = tables;
+  const { cancelRequests, customers, domains, failures, invoices, orders, services } = tables;
   return yield* Effect.all(
     {
       pendingOrders: read.$count(orders, eq(orders.status, "pending")),
-      waitingTickets: read.$count(tickets, inArray(tickets.status, ["open", "customer_reply"])),
       overdueInvoices: read.$count(invoices, and(eq(invoices.status, "unpaid"), lt(invoices.dueOn, today))),
       cancelRequests: read.$count(cancelRequests, eq(cancelRequests.done, false)),
       pendingServices: read.$count(services, eq(services.status, "pending")),

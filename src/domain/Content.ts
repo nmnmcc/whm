@@ -2,7 +2,7 @@
 import { DateTime, Predicate, Schema } from "effect";
 
 import { AnnouncementId, ArticleId, CategoryId, NetworkIssueId, ServerId } from "./Ids.ts";
-import { expects } from "./Problem.ts";
+import { fitting } from "./Problem.ts";
 import { OptionalLine } from "./Text.ts";
 import { FoundText, TranslatedBody, TranslatedLine } from "./Translated.ts";
 import { IssueKind, IssueStatus, Priority } from "./Vocabulary.ts";
@@ -103,9 +103,10 @@ export const NetworkIssueInput = Schema.Struct({
   startsAt: Schema.DateTimeUtc,
   endsAt: Schema.NullOr(Schema.DateTimeUtc),
 }).check(
-  Schema.makeFilter(
+  fitting(
+    "endsAt",
+    "end_after_start",
     ({ endsAt, startsAt }) => Predicate.isNull(endsAt) || DateTime.isGreaterThanOrEqualTo(endsAt, startsAt),
-    expects("end_after_start"),
   ),
 );
 export type NetworkIssueInput = typeof NetworkIssueInput.Type;

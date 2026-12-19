@@ -68,6 +68,8 @@ export class MailTemplatesApi extends HttpApiGroup.make("mailTemplates")
 export class MailingsApi extends HttpApiGroup.make("mailings")
   .add(
     HttpApiEndpoint.post("send", "/mailings", { payload: Mailing, success: Mailed, error }),
+    /** Sends nothing, but refuses what could not be sent. */
+    HttpApiEndpoint.post("count", "/mailings/count", { payload: Mailing, success: Mailed, error }),
     HttpApiEndpoint.post("preview", "/mailings/preview", { payload: Attempt, success: Rendition, error }),
     HttpApiEndpoint.post("sendTest", "/mailings/test", { payload: Attempt, error }),
   )

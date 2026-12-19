@@ -1,3 +1,69 @@
+import { type Count, pluralOf } from "../../../Plural.ts";
 import type { CustomerTexts } from "../../en/customer/index.ts";
 
-export const domains: CustomerTexts["domains"] = {};
+const plural = pluralOf("fr");
+
+export const domains: CustomerTexts["domains"] = {
+  list: {
+    domain: "Nom de domaine",
+    status: "État",
+    expires: "Enregistré jusqu’au",
+    renewal: "Renouvellement",
+    automatic: "Automatique",
+    ends: "Prend fin",
+    price: "Prix",
+    find: "Trouver un nom de domaine",
+    empty: "Vous n’avez pas encore de nom de domaine.",
+  },
+  years: (n: Count) => plural(n, { one: `${n.text} an`, many: `${n.text} ans`, other: `${n.text} ans` }),
+  domain: {
+    pending:
+      "Ce nom de domaine n’est pas encore enregistré. Nous nous en chargerons dès que sa commande sera payée et vérifiée.",
+    pendingTransfer: "Le transfert vers nous est en cours. Il peut prendre plusieurs jours.",
+    grace: "Ce nom de domaine a expiré, mais peut encore être renouvelé. Payez vite sa facture pour le garder.",
+    expired: "Ce nom de domaine a expiré. Écrivez-nous si vous souhaitez le récupérer.",
+    toOrder: "Voir la commande",
+    toInvoices: "Voir les factures impayées",
+    since: "Chez nous depuis le",
+    order: "Commande",
+    idProtection: "Protection des données du titulaire",
+    idProtected: "Vos données ne sont pas publiques.",
+  },
+  renewal: {
+    title: "Renouvellement",
+    isOn: (day: string, years: string, amount: string) =>
+      `Le nom de domaine est renouvelé automatiquement : ${amount} pour ${years}, à payer le ${day}.`,
+    isOff: "Le nom de domaine n’est pas renouvelé. À son expiration, quelqu’un d’autre pourra l’enregistrer.",
+    turnOn: "Renouveler automatiquement",
+    turnOff: "Ne pas renouveler",
+    question: (name: string) => `Laisser expirer ${name} ?`,
+    consequence:
+      "À l’expiration, les sites et les e-mails sous ce nom ne fonctionneront plus, et quelqu’un d’autre pourra l’enregistrer.",
+  },
+  nameservers: {
+    title: "Serveurs de noms",
+    names: "Noms d’hôte, un par ligne",
+    hint: "Deux au minimum. Une modification peut mettre un jour à se propager partout.",
+  },
+  moving: {
+    title: "Transfert vers un autre prestataire",
+    locked: "Le nom de domaine est verrouillé : personne ne peut l’emporter. Déverrouillez-le avant un transfert.",
+    unlocked: "Le nom de domaine n’est pas verrouillé. Toute personne qui a le code de transfert peut l’emporter.",
+    lock: "Verrouiller",
+    unlock: "Déverrouiller",
+    unlockQuestion: (name: string) => `Déverrouiller ${name} ?`,
+    unlockConsequence:
+      "Toute personne qui a le code de transfert pourra alors l’emporter. Verrouillez-le de nouveau si vous restez.",
+    code: "Code de transfert",
+    codeHint: "Le nouveau prestataire vous le demandera. Ne le donnez à personne d’autre.",
+    showCode: "Afficher le code de transfert",
+    mailed: (email: string) => `Le bureau d’enregistrement envoie le code à ${email}.`,
+  },
+  registrant: {
+    title: "Titulaire",
+    hint: "Le nom de domaine est enregistré avec ces données. Écrivez-nous pour les modifier.",
+  },
+  registry: {
+    unknown: "Le bureau d’enregistrement ne répond pas pour le moment. Vous voyez ici nos propres données.",
+  },
+};

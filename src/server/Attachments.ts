@@ -26,7 +26,7 @@ import * as Mime from "effect/http/Mime";
 
 import { Refused } from "#domain/Errors";
 import type { Settings } from "#domain/Settings";
-import { maxAttachments } from "#domain/Support";
+import { isAcceptedType, maxAttachments } from "#domain/Support";
 
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -110,12 +110,7 @@ export const cleanName = (name: string): string =>
 
 /** Whether the operator accepts files of the type that a name shows. */
 export const isAccepted = (name: string, { attachmentTypes }: Settings): boolean =>
-  pipe(
-    cleanName(name),
-    String.toLowerCase,
-    String.match(/\.[^.]+$/u),
-    Option.exists(([extension]) => Array.contains(attachmentTypes, extension)),
-  );
+  isAcceptedType(cleanName(name), attachmentTypes);
 
 /** The size of the largest file that the operator accepts. */
 export const largest = ({ attachmentMegabytes }: Settings) => ByteSize.mebibytes(attachmentMegabytes);

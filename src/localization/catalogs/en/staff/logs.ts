@@ -1,1 +1,50 @@
-export const logs = {};
+export const logs = {
+  when: "When",
+  activities: {
+    what: "What",
+    who: "Who",
+    customer: "Customer",
+    ofOne: "Only the activities of one customer are shown.",
+    ofAll: "Show those of all customers",
+    admin: "Done by",
+  },
+  calls: {
+    intro:
+      "What whm asked panels, registrars and payment providers, and what they answered. Passwords and keys are left out.",
+    module: "Module",
+    result: "Result",
+    failed: "Failed",
+    succeeded: "Succeeded",
+    request: "Request",
+    response: "Answer",
+  },
+  mails: {
+    intro: "Mails are kept without what is secret in them, such as passwords and links to sign in.",
+    subject: "Subject",
+    to: "To",
+    date: "Date",
+    state: "Status",
+    sent: "Sent",
+    waiting: "On its way",
+    failed: "Not sent",
+    error: "Why it was not sent",
+    toCustomer: "Go to the customer",
+  },
+  failures: {
+    intro: "Work that whm gave up after trying several times. Once the cause is gone, have it tried again.",
+    none: "No work has failed.",
+    task: "Work",
+    trouble: "Why it failed",
+    fault: "An error in whm:",
+    dismiss: "Dismiss",
+    question: "Dismiss this work?",
+    consequence: "It will not be tried again. What is still needed has to be done by hand.",
+  },
+  daily: {
+    title: "Daily work",
+    about:
+      "Invoices, reminders, suspensions and renewals are taken care of once a day. You can also have that done right now. Nothing is done twice.",
+    order: "Do it now",
+    ordered: "It is being done now. What fails appears in the list above.",
+  },
+};

@@ -1,37 +1,12 @@
 import type { Messages } from "../../Messages.ts";
 import { details, given, letter, paragraphs } from "../../Template.ts";
+import { templates } from "./templates.ts";
 
 const service = "{{product}}{{#domain}}（{{domain}}）{{/domain}}";
 const paidMeanwhile = "如果您已付款，請忽略此郵件。";
 
 export const mail: Messages["mail"] = {
-  title: {
-    Welcome: "歡迎新客戶",
-    VerifyEmail: "驗證電子郵件地址",
-    ResetPassword: "重設密碼",
-    Invitation: "帳戶邀請",
-    EmailChanged: "電子郵件地址已變更",
-    OrderConfirmation: "訂單確認",
-    InvoiceCreated: "新帳單",
-    InvoiceReminder: "付款提醒",
-    InvoiceOverdue: "帳單逾期通知",
-    InvoicePaid: "已收到付款",
-    PaymentFailed: "自動扣款失敗",
-    ServiceWelcome: "服務已開通",
-    ServiceSuspended: "服務已暫停",
-    ServiceUnsuspended: "服務已恢復",
-    DomainRegistered: "網域名稱已註冊",
-    DomainTransferred: "網域名稱已轉入",
-    DomainRenewed: "網域名稱已續約",
-    TicketOpened: "已收到請求",
-    TicketReplied: "工單回覆",
-    QuoteDelivered: "報價單",
-    CommissionPaid: "佣金已發放",
-    Custom: "員工傳送的訊息",
-    StaffNewOrder: "致員工：新訂單",
-    StaffTicket: "致員工：工單新訊息",
-    StaffFailure: "致員工：工作失敗",
-  },
+  ...templates,
   draft: {
     Welcome: {
       subject: "歡迎使用 {{company}}",
@@ -134,24 +109,24 @@ export const mail: Messages["mail"] = {
       body: letter(`您的服務 ${service} 已恢復。`, "您可以在此管理服務：\n{{link}}"),
     },
     DomainRegistered: {
-      subject: "網域名稱 {{domain}} 已註冊",
+      subject: "網域 {{domain}} 已註冊",
       body: letter(
-        "網域名稱 {{domain}} 已為您註冊{{#expiresOn}}，有效期限至 {{expiresOn}}{{/expiresOn}}。",
-        "您可以在此管理網域名稱：\n{{link}}",
+        "網域 {{domain}} 已為您註冊{{#expiresOn}}，有效期限至 {{expiresOn}}{{/expiresOn}}。",
+        "您可以在此管理網域：\n{{link}}",
       ),
     },
     DomainTransferred: {
-      subject: "網域名稱 {{domain}} 已轉入",
+      subject: "網域 {{domain}} 已轉入",
       body: letter(
-        "網域名稱 {{domain}} 已轉入我們這裡{{#expiresOn}}，有效期限至 {{expiresOn}}{{/expiresOn}}。",
-        "您可以在此管理網域名稱：\n{{link}}",
+        "網域 {{domain}} 已轉入我們這裡{{#expiresOn}}，有效期限至 {{expiresOn}}{{/expiresOn}}。",
+        "您可以在此管理網域：\n{{link}}",
       ),
     },
     DomainRenewed: {
-      subject: "網域名稱 {{domain}} 已續約",
+      subject: "網域 {{domain}} 已續約",
       body: letter(
-        "網域名稱 {{domain}} 已續約{{#expiresOn}}，有效期限延至 {{expiresOn}}{{/expiresOn}}。",
-        "您可以在此管理網域名稱：\n{{link}}",
+        "網域 {{domain}} 已續約{{#expiresOn}}，有效期限延至 {{expiresOn}}{{/expiresOn}}。",
+        "您可以在此管理網域：\n{{link}}",
       ),
     },
     TicketOpened: {
@@ -191,37 +166,6 @@ export const mail: Messages["mail"] = {
         "您可以在此重試或放棄該工作：\n{{link}}",
       ),
     },
-  },
-  variable: {
-    amount: "已發放的金額",
-    balance: "帳單的待付金額",
-    company: "貴公司的名稱",
-    customer: "客戶或訪客的姓名",
-    domain: "網域名稱",
-    dueOn: "帳單的付款期限",
-    email: "用於登入的電子郵件地址",
-    expiresOn: "網域名稱的有效期限",
-    greeting: "稱呼，已知姓名時包含姓名",
-    invoice: "帳單編號",
-    ip: "服務的 IP 位址",
-    items: "訂購或計費的項目及金額，每行一項",
-    link: "郵件所涉頁面的網址",
-    message: "工單中的訊息內容",
-    name: "收件人的姓名（如已知）",
-    nameservers: "網域名稱應使用的名稱伺服器",
-    order: "訂單編號",
-    password: "服務的密碼",
-    product: "產品名稱",
-    quote: "報價單編號",
-    reason: "原因",
-    server: "伺服器名稱",
-    signature: "結束語及貴公司的名稱",
-    subject: "工單、報價單或工作的主題",
-    task: "需要執行的工作",
-    ticket: "工單編號",
-    total: "總金額",
-    username: "服務的使用者名稱",
-    validUntil: "可接受報價單的最後日期",
   },
   greeting: (name) => (name === null ? "您好！" : `${name}，您好！`),
   signature: (company) => `此致\n${company}`,

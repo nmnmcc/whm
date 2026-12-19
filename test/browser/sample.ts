@@ -41,6 +41,7 @@ import { TaxRuleInput } from "#domain/TaxRules";
 export const staffEmail = "ada@example.com";
 export const password = "correct horse battery staple";
 export const lena = "lena@example.com";
+export const hanako = "hanako@example.com";
 
 /** What a person types, as the API takes it. */
 const given = <A, I>(schema: Schema.Codec<A, I>, value: I) => Effect.orDie(Schema.decodeEffect(schema)(value));
@@ -123,12 +124,12 @@ const people = [
   {
     ...profile,
     name: "山田花子",
-    email: "hanako@example.com",
+    email: hanako,
     language: "ja",
     currency: "JPY",
     address: {
       country: "JP",
-      area: "JP-13",
+      area: "13",
       locality: "",
       district: "",
       postcode: "150-0001",

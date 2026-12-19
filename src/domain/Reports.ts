@@ -175,8 +175,6 @@ export type ReportView = typeof ReportView.Type;
 /** What waits for the staff, and how much there is of everything. */
 export const Overview = Schema.Struct({
   pendingOrders: Schema.Int,
-  /** The next word is with the staff. */
-  waitingTickets: Schema.Int,
   overdueInvoices: Schema.Int,
   cancelRequests: Schema.Int,
   pendingServices: Schema.Int,

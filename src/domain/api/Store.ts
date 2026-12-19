@@ -3,7 +3,16 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { Cart } from "../Cart.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { CartQuote, FoundDomains, Look, StoreExtensions, Storefront, StoreProduct, WantedDomain } from "../Store.ts";
+import {
+  CartQuote,
+  FoundDomains,
+  Look,
+  StoreExtensions,
+  Storefront,
+  StoreProduct,
+  StoreSection,
+  WantedDomain,
+} from "../Store.ts";
 import { Slug } from "../Text.ts";
 import { VisitorAccess } from "./Access.ts";
 
@@ -14,7 +23,7 @@ export class StoreApi extends HttpApiGroup.make("store")
   .add(
     HttpApiEndpoint.get("front", "/", { query: Look, success: Storefront, error }),
     /** One group, also if it is hidden from the front. */
-    HttpApiEndpoint.get("section", "/groups/:slug", { params, query: Look, success: Storefront, error }),
+    HttpApiEndpoint.get("section", "/groups/:slug", { params, query: Look, success: StoreSection, error }),
     HttpApiEndpoint.get("product", "/products/:slug", { params, query: Look, success: StoreProduct, error }),
     HttpApiEndpoint.get("extensions", "/extensions", { query: Look, success: StoreExtensions, error }),
     HttpApiEndpoint.get("findDomains", "/domains", {

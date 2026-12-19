@@ -21,7 +21,7 @@ export const vocabulary: Messages["vocabulary"] = {
     orders: "Passer des commandes",
     billing: "Factures et paiements",
     services: "Services",
-    domains: "Domaines",
+    domains: "Noms de domaine",
     support: "Assistance",
   },
   permission: {
@@ -37,7 +37,7 @@ export const vocabulary: Messages["vocabulary"] = {
     content: "Contenus",
     reports: "Rapports",
     settings: "Paramètres",
-    admins: "Comptes administrateurs",
+    admins: "Comptes d’administration",
     logs: "Journaux",
   },
   productKind: {
@@ -145,7 +145,7 @@ export const vocabulary: Messages["vocabulary"] = {
     system: "Système",
     admin: "Administration",
     customer: "Client",
-    gateway: "Service de paiement",
+    gateway: "Prestataire de paiement",
     mail: "E-mail",
   },
   task: {

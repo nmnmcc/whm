@@ -1,0 +1,55 @@
+/** The fields for what is written down about a customer, whether the account is new or changes. */
+import type { Html } from "effect/ui/html";
+
+import { AddressFields } from "#components/Address";
+import type * as Fields from "#components/Fields";
+import * as Form from "#components/Form";
+import { blankAddress, currencies, languages, ZoneField } from "#components/Profile";
+import type { NewCustomer } from "#domain/Accounts";
+import type { Reading, SiteView } from "#domain/Site";
+
+import type { Reads as Shared } from "./Frame.ts";
+
+interface Reads extends Shared {
+  readonly visit: Shared["visit"] & { readonly site: SiteView; readonly reading: Reading };
+}
+
+export const ProfileInputs = <M, Whole extends object>(
+  h: Html.H<M>,
+  { texts, visit, words }: Reads,
+  fields: Fields.Fields<M, Whole>,
+  /** The part of the form that holds all this. */
+  profile: Form.Cell<typeof NewCustomer.Encoded, Whole>,
+) => {
+  const own = texts.customers.fields;
+  const address = Form.at(profile, "address");
+  const blank = blankAddress(visit.reading.region);
+  return h.div.class("stack").children(
+    fields.text(Form.at(profile, "name"), { label: own.name }),
+    fields.text(Form.at(profile, "company"), { label: own.company }),
+    fields.text(Form.at(profile, "email"), { label: words.messages.entrance.signIn.email, type: "email" }),
+    fields.optionalText(Form.at(profile, "phone"), { label: own.phone, hint: own.phoneHint, type: "tel" }),
+    fields.checkbox(
+      {
+        path: "hasAddress",
+        value: address.value !== null,
+        set: (isKnown) => address.set(isKnown ? blank : null),
+      },
+      { label: own.hasAddress },
+    ),
+    address.value !== null && AddressFields(h, words, fields, { ...address, value: address.value }),
+    fields.text(Form.at(profile, "taxId"), { label: own.taxId }),
+    fields.select(Form.at(profile, "language"), {
+      label: own.language,
+      hint: own.languageHint,
+      options: languages,
+    }),
+    ZoneField(h, words, fields, Form.at(profile, "timeZone"), { label: own.timeZone, none: own.timeZoneNone }),
+    fields.select(Form.at(profile, "currency"), {
+      label: own.currency,
+      hint: own.currencyHint,
+      options: currencies(words, visit.site.currencies),
+    }),
+    fields.checkbox(Form.at(profile, "marketing"), { label: own.marketing, hint: own.marketingHint }),
+  );
+};

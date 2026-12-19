@@ -1,7 +1,3 @@
-import { Array } from "effect";
-
-import { notifications } from "#domain/Modules";
-
 import type { Messages } from "../../Messages.ts";
 
 export const settings: Messages["settings"] = {
@@ -11,7 +7,7 @@ export const settings: Messages["settings"] = {
     services: "訂單與服務",
     taxes: "稅項",
     accounts: "帳戶",
-    affiliates: "推廣計劃",
+    affiliates: "推廣計畫",
     support: "支援",
     automation: "自動化",
   },
@@ -60,16 +56,16 @@ export const settings: Messages["settings"] = {
       help: "客戶可以自行申請終止服務，並選擇立即終止，或在已付款的週期結束時終止。",
     },
 
-    taxes: { label: "收取稅項", help: "依產品目錄中的稅務規則計算。" },
+    taxes: { label: "收取稅項", help: "依稅務規則計算。" },
     taxInclusive: { label: "價格含稅", help: "關閉後，稅項會另外加到價格上。" },
     taxCompound: { label: "第二種稅按含第一種稅的金額計算", help: "計算第二種稅時，金額中包含第一種稅。" },
-    taxDomains: { label: "對網域名稱徵稅", help: "對網域名稱的註冊、轉入及續約徵稅。" },
+    taxDomains: { label: "對網域徵稅", help: "對網域的註冊、轉入及續約徵稅。" },
     taxLateFees: { label: "對逾期費用徵稅", help: "是否需要徵稅，視乎適用於您的法律。" },
 
     registration: { label: "開放註冊", help: "關閉後，只有員工可以建立客戶帳戶。" },
     verifyEmail: { label: "要求驗證電子郵件地址", help: "客戶開啟寄至其電子郵件地址的連結後，才能下單。" },
 
-    affiliates: { label: "推廣計劃", help: "他人透過客戶的連結下單時，客戶可獲得佣金。" },
+    affiliates: { label: "推廣計畫", help: "他人透過客戶的連結下單時，客戶可獲得佣金。" },
     commission: {
       label: "佣金",
       help: "每筆付款的百分比，或以預設貨幣計算的固定金額。適用於今後加入的客戶。",
@@ -88,12 +84,12 @@ export const settings: Messages["settings"] = {
       label: "每日工作的時間（時）",
       help: "續約、提醒、暫停等工作每天執行一次，從您所在時區的這個鐘點開始。",
     },
-    syncDomainsEvery: { label: "核對網域名稱（小時）", help: "每隔多少小時與註冊商核對一次網域名稱資料。" },
+    syncDomainsEvery: { label: "核對網域（小時）", help: "每隔多少小時與註冊商核對一次網域資料。" },
     nameservers: {
       label: "預設名稱伺服器",
-      help: "客戶沒有填寫時用於新的網域名稱。如留空，則使用註冊商的名稱伺服器。",
+      help: "客戶沒有填寫時用於新的網域。如留空，則使用註冊商的名稱伺服器。",
     },
-    keepModuleLogs: { label: "保留模組紀錄（天）", help: "對控制面板、註冊商及付款服務商的呼叫紀錄保留多久。" },
+    keepModuleLogs: { label: "保留模組紀錄（天）", help: "對控制面板、註冊商及付款平台的呼叫紀錄保留多久。" },
   },
 };
 
@@ -137,26 +133,26 @@ export const modules: Messages["modules"] = {
     "cpanel.package": "WHM 中的套裝方案名稱，如有經銷商字首也請寫上，例如 reseller_basic。",
     "cpanel.reseller": "客戶可以建立並管理自己的帳戶。",
     "directadmin.ip": "留空則使用伺服器的 IP 位址。",
-    "namecheap.account": "用於註冊網域名稱的帳戶。如與 API 使用者的帳戶相同，請留空。",
+    "namecheap.account": "用於註冊網域的帳戶。如與 API 使用者的帳戶相同，請留空。",
     "namecheap.apiKey": "位於 Namecheap 帳戶的 Profile > Tools > API Access。",
     "namecheap.clientIp": "此伺服器的公開 IPv4 位址。請同時將其加入 API Access 中的白名單。",
     "namecheap.sandbox": "使用 sandbox.namecheap.com，需要另一個帳戶。",
     "namesilo.apiKey": "在 NameSilo 帳戶的 API Manager 中產生。請將金鑰限制為只供此伺服器的 IP 位址使用。",
     "namesilo.sandbox": "使用 ote.namesilo.com，需要另一組 API 金鑰。",
     "paypal.clientId": "位於 PayPal Developer Dashboard 的 Apps & Credentials，與密鑰在一起。",
-    "paypal.webhookId": `請在同一應用程式中建立包含以下事件的 Webhook，然後複製其 ID：${Array.join(notifications.paypal, "、")}`,
+    "paypal.webhookId": "請在同一應用程式中用上方的位址和事件建立 Webhook，然後複製其 ID。",
     "plesk.ip": "留空則使用伺服器的 IP 位址。",
-    "proxmox.clone": "只用於虛擬機器：要複製的範本的 ID。",
+    "proxmox.clone": "用於複製新虛擬機器的範本的 ID。",
     "proxmox.cloudInit": "只有範本具備 cloud-init 磁碟機時才可使用，用於設定使用者名稱及密碼。",
-    "proxmox.diskGigabytes": "只用於容器。虛擬機器沿用範本的磁碟。",
-    "proxmox.template": "只用於容器：範本所在的磁碟區，例如 local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst。",
+    "proxmox.template": "範本所在的磁碟區，例如 local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst。",
     "resellerclub.apiKey": "位於 ResellerClub 控制面板的 Settings > API。請在該處同時允許此伺服器的 IP 位址。",
-    "resellerclub.customerId": "ResellerClub 中的客戶，所有網域名稱都註冊在其名下。",
+    "resellerclub.customerId": "ResellerClub 中的客戶，所有網域都註冊在其名下。",
     "resellerclub.resellerId": "顯示於 ResellerClub 控制面板的個人資料中。",
     "resellerclub.sandbox": "使用 test.httpapi.com，需要示範帳戶。",
     "stripe.saveCards": "客戶付款時可以儲存卡片，之後的續約會自動扣款。",
     "stripe.secretKey": "位於 Stripe Dashboard 的 Developers > API keys，以 sk_ 或 rk_ 開頭。",
-    "stripe.webhookSecret": `請在 Stripe Dashboard 中建立包含以下事件的 Webhook 端點，然後複製以 whsec_ 開頭的簽署密鑰：${Array.join(notifications.stripe, "、")}`,
+    "stripe.webhookSecret":
+      "請在 Stripe Dashboard 中用上方的位址和事件建立 Webhook 端點，然後複製以 whsec_ 開頭的簽署密鑰。",
   },
   guest: { lxc: "容器（LXC）", qemu: "虛擬機器（QEMU）" },
 };
