@@ -1,0 +1,305 @@
+package web
+
+import "github.com/nmnmcc/whm/internal/core"
+
+templ storePage(c *reqCtx, d storefront) {
+	if len(d.Groups) > 1 {
+		<nav class="filters" aria-label={ c.T("Categories") }>
+			for _, g := range d.Groups {
+				<a
+					href={ "/store/" + g.Slug }
+					if g.ID == d.Group.ID {
+						aria-current="page"
+					}
+				>{ g.Name }</a>
+			}
+		</nav>
+	}
+	if c.client == nil && len(c.currencies()) > 1 {
+		<form method="post" action="/currency" class="filters">
+			<label>
+				{ c.T("Currency") }
+				<select name="currency" data-submit>
+					for _, cur := range c.currencies() {
+						<option selected?={ cur.Code == d.Currency }>{ cur.Code }</option>
+					}
+				</select>
+			</label>
+			<noscript><button class="small">{ c.T("Change") }</button></noscript>
+		</form>
+	}
+	if d.Group.Headline != "" {
+		<p>{ d.Group.Headline }</p>
+	}
+	if len(d.Offers) == 0 {
+		<p class="empty">{ c.T("There is nothing on sale here at the moment.") }</p>
+	}
+	<div class="grid">
+		for _, o := range d.Offers {
+			<section class="card">
+				<h2>{ o.Name }</h2>
+				<div class="prose">
+					@markdown(o.Description)
+				</div>
+				if o.Price == nil {
+					<p class="price">{ c.T("Free") }</p>
+				} else {
+					<p class="price">{ c.money(d.Currency, o.Price.Price) } <small>{ c.T(o.Price.Cycle.Label()) }</small></p>
+					if o.Price.SetupFee != 0 {
+						<p class="hint">{ c.T("plus %s setup", c.money(d.Currency, o.Price.SetupFee)) }</p>
+					}
+				}
+				if o.SoldOut {
+					<p class="empty">{ c.T("Out of stock") }</p>
+				} else {
+					<a class="button" href={ urlf("/order/%d", o.ID) }>{ c.T("Order") }</a>
+				}
+			</section>
+		}
+	</div>
+}
+
+templ configurePage(c *reqCtx, d configuration) {
+	<div class="prose">
+		@markdown(d.Product.Description)
+	</div>
+	<form method="post" class="card">
+		@errorText(c, d.Error)
+		if len(d.Prices) > 0 {
+			<fieldset class="field">
+				<legend>{ c.T("Billing cycle") }</legend>
+				for _, p := range d.Prices {
+					<label class="choice">
+						<input type="radio" name="cycle" value={ string(p.Cycle) } checked?={ p.Cycle == d.Cycle }/>
+						{ c.money(d.Currency, p.Price) } { c.T(p.Cycle.Label()) }
+						if p.SetupFee != 0 {
+							<span class="hint">{ c.T("plus %s setup", c.money(d.Currency, p.SetupFee)) }</span>
+						}
+					</label>
+				}
+				if len(d.Prices) > 1 && len(d.Options)+len(d.Addons) > 0 {
+					<button class="small" name="update" value="1" formnovalidate>{ c.T("Show prices for this cycle") }</button>
+				}
+			</fieldset>
+		}
+		if d.Product.RequireDomain {
+			<div class="field">
+				<label for="domain">{ c.T("Domain name") }</label>
+				<input id="domain" name="domain" value={ d.Domain } placeholder="example.com" required/>
+				<p class="hint">{ c.T("A domain you own or are about to register.") } <a href="/domain-search">{ c.T("Find a domain") }</a></p>
+			</div>
+		}
+		for _, o := range d.Options {
+			@optionField(c, d.Currency, o)
+		}
+		if len(d.Addons) > 0 {
+			<fieldset class="field">
+				<legend>{ c.T("Add-ons") }</legend>
+				for _, a := range d.Addons {
+					<label class="choice">
+						<input type="checkbox" name="addon" value={ itoa(a.ID) } checked?={ a.On }/>
+						{ a.Name } – { c.money(d.Currency, a.Price.Price) } { c.T(a.Price.Cycle.Label()) }
+						if a.Description != "" {
+							<span class="hint">{ a.Description }</span>
+						}
+					</label>
+				}
+			</fieldset>
+		}
+		<p class="actions"><button>{ c.T("Add to cart") }</button></p>
+	</form>
+}
+
+templ optionField(c *reqCtx, cur string, o shownOption) {
+	<div class="field">
+		<label for={ o.field() }>
+			{ o.Name }
+			if o.Kind == "quantity" && len(o.Values) > 0 && o.Values[0].Price != 0 {
+				<span class="hint">{ c.T("%s each", c.money(cur, o.Values[0].Price)) }</span>
+			}
+		</label>
+		if o.Kind == "quantity" {
+			<input
+				type="number"
+				id={ o.field() }
+				name={ o.field() }
+				value={ itoa(o.Chosen) }
+				min={ itoa(int64(o.MinQty)) }
+				if o.MaxQty > 0 {
+					max={ itoa(int64(o.MaxQty)) }
+				}
+			/>
+		} else {
+			<select id={ o.field() } name={ o.field() }>
+				if o.Kind == "toggle" {
+					<option value="0">{ c.T("No") }</option>
+				}
+				for _, v := range o.Values {
+					<option value={ itoa(v.ID) } selected?={ v.ID == o.Chosen }>{ v.label(c, cur) }</option>
+				}
+			</select>
+		}
+	</div>
+}
+
+templ cartLines(c *reqCtx, q *core.CartQuote) {
+	<div class="scroll">
+		<table>
+			<thead>
+				<tr>
+					<th scope="col">{ c.T("Description") }</th>
+					<th scope="col" class="num">{ c.T("Afterwards") }</th>
+					<th scope="col" class="num">{ c.T("Due today") }</th>
+				</tr>
+			</thead>
+			<tbody>
+				for _, l := range q.Lines {
+					<tr>
+						<td class="pre">{ l.Description }</td>
+						<td class="num">
+							if l.Recurring != 0 {
+								{ c.money(q.Currency, l.Recurring) } { c.T(l.Cycle.Label()) }
+							}
+						</td>
+						<td class="num">{ c.money(q.Currency, l.Amount) }</td>
+					</tr>
+				}
+			</tbody>
+			<tfoot>
+				<tr><th colspan="2" scope="row">{ c.T("Subtotal") }</th><td class="num">{ c.money(q.Currency, q.Totals.Subtotal) }</td></tr>
+				if q.Totals.Tax() != 0 {
+					<tr><th colspan="2" scope="row">{ c.T("Tax") }</th><td class="num">{ c.money(q.Currency, q.Totals.Tax()) }</td></tr>
+				}
+				<tr class="total"><th colspan="2" scope="row">{ c.T("Due today") }</th><td class="num">{ c.money(q.Currency, q.Totals.Total) }</td></tr>
+			</tfoot>
+		</table>
+	</div>
+}
+
+templ cartPage(c *reqCtx, v cartView) {
+	if v.Error != "" {
+		<p class="flash bad" role="alert">{ c.T(v.Error) }</p>
+	}
+	if v.Cart.size() == 0 {
+		<p class="empty">{ c.T("Your cart is empty.") }</p>
+		<p><a class="button" href="/store">{ c.T("Browse plans") }</a></p>
+	} else {
+		if v.Quote != nil {
+			@cartLines(c, v.Quote)
+		}
+		<form method="post" action="/cart/remove" class="scroll">
+			<table>
+				<tbody>
+					for i, it := range v.Cart.Items {
+						<tr>
+							<td>{ v.Names[it.ProductID] } { it.Domain }</td>
+							<td class="num"><button class="small" name="item" value={ itoa(int64(i)) }>{ c.T("Remove") }</button></td>
+						</tr>
+					}
+					for i, it := range v.Cart.Domains {
+						<tr>
+							<td>{ it.Name }</td>
+							<td class="num"><button class="small" name="domain" value={ itoa(int64(i)) }>{ c.T("Remove") }</button></td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</form>
+		<form method="post" action="/cart/promo" class="filters">
+			<label>{ c.T("Promotion code") } <input name="code" value={ v.Cart.PromoCode } autocomplete="off"/></label>
+			<button class="small">{ c.T("Apply") }</button>
+		</form>
+		<div class="actions">
+			if v.Quote != nil {
+				<a class="button" href="/checkout">{ c.T("Check out") }</a>
+			}
+			<a href="/store">{ c.T("Continue shopping") }</a>
+		</div>
+	}
+}
+
+templ checkoutPage(c *reqCtx, d checkout) {
+	if d.Error != "" {
+		<p class="flash bad" role="alert">{ c.T(d.Error) }</p>
+	}
+	@cartLines(c, d.Quote)
+	<form method="post" class="card">
+		if len(d.Gateways) > 0 {
+			@choiceField("gateway", c.T("Payment method"), d.Gateways)
+		}
+		<div class="field">
+			<label for="notes">{ c.T("Notes for us") }</label>
+			<textarea id="notes" name="notes" rows="3" maxlength="4000">{ d.Notes }</textarea>
+		</div>
+		if d.Terms != "" {
+			<div class="field check">
+				<label><input type="checkbox" name="terms" value="1" required/> { c.T("I accept the terms of service.") }</label>
+				<a href={ d.Terms }>{ c.T("Terms of service") }</a>
+			</div>
+		}
+		<p class="actions">
+			<button>{ c.T("Place order") }</button>
+			<a href="/cart">{ c.T("Back to the cart") }</a>
+		</p>
+	</form>
+}
+
+templ domainSearchPage(c *reqCtx, d domainResults) {
+	<form class="filters" role="search">
+		<label>{ c.T("Domain name") } <input type="search" name="q" value={ d.Query } placeholder="example.com" required/></label>
+		<button>{ c.T("Search") }</button>
+	</form>
+	@errorText(c, d.Error)
+	for _, o := range d.Results {
+		<section class="card">
+			<h2>
+				{ o.Name }
+				if o.Available {
+					<span class="badge active">{ c.T("Available") }</span>
+				} else {
+					<span class="badge">{ c.T("Taken") }</span>
+				}
+			</h2>
+			if o.Available && o.Premium {
+				<p>{ c.T("This is a premium name. Please contact us for its price.") }</p>
+			} else if o.Available {
+				@domainForm(c, d.Currency, o, false)
+			} else {
+				<details>
+					<summary>{ c.T("This is my domain: transfer it") }</summary>
+					@domainForm(c, d.Currency, o, true)
+				</details>
+			}
+		</section>
+	}
+	if len(d.Prices) > 0 {
+		<h2>{ c.T("Prices per year") }</h2>
+		@tableView(c, tldTable(c, d.Prices))
+	}
+}
+
+templ domainForm(c *reqCtx, cur string, o domainOffer, transfer bool) {
+	<form method="post" action="/cart/domain" class="filters">
+		<input type="hidden" name="name" value={ o.Name }/>
+		<label>
+			{ c.T("Period") }
+			<select name="years">
+				for _, p := range o.Prices {
+					if a := p.Register; a != nil && !transfer {
+						<option value={ itoa(int64(p.Years)) }>{ c.T("%d year(s)", p.Years) } – { c.money(cur, *a) }</option>
+					}
+					if a := p.Transfer; a != nil && transfer {
+						<option value={ itoa(int64(p.Years)) }>{ c.T("%d year(s)", p.Years) } – { c.money(cur, *a) }</option>
+					}
+				}
+			</select>
+		</label>
+		if transfer {
+			<input type="hidden" name="transfer" value="1"/>
+			<label>{ c.T("Transfer code (EPP)") } <input name="epp" autocomplete="off" required?={ o.TLD.EPPRequired }/></label>
+		} else if o.TLD.IDProtection {
+			<label><input type="checkbox" name="id_protection" value="1" checked/> { c.T("Hide my contact details") }</label>
+		}
+		<button>{ c.T("Add to cart") }</button>
+	</form>
+}

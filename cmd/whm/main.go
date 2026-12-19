@@ -42,6 +42,7 @@ import (
 	"github.com/nmnmcc/whm/internal/registrar/namesilo"
 	"github.com/nmnmcc/whm/internal/registrar/resellerclub"
 	"github.com/nmnmcc/whm/internal/secret"
+	"github.com/nmnmcc/whm/internal/web"
 )
 
 const usage = `usage: whm <command> [flags]
@@ -51,6 +52,7 @@ commands:
   migrate     apply database migrations
   bootstrap   create the first administrator and default data
   daily       run the daily billing pass now (normally scheduled)
+  receive     turn an e-mail on standard input into a ticket or reply
   keygen      print a new WHM_SECRET_KEY
   version     print version information
 `
@@ -75,6 +77,8 @@ func main() {
 		err = bootstrap(ctx, log, args)
 	case "daily":
 		err = daily(ctx, log, args)
+	case "receive":
+		err = receive(ctx, log, args)
 	case "keygen":
 		fmt.Println(secret.GenerateKey())
 	case "version":
@@ -86,16 +90,30 @@ func main() {
 		os.Exit(2)
 	}
 	if err != nil {
+		code := 1
 		var ue *core.UserError
 		if errors.As(err, &ue) {
 			fmt.Fprintln(os.Stderr, "whm:", ue.Msg)
 		} else {
 			log.Error(cmd+" failed", "err", err)
 		}
+		if cmd == "receive" {
+			code = exTempFail
+			if ue != nil {
+				code = exDataErr
+			}
+		}
 		stop()
-		os.Exit(1)
+		os.Exit(code)
 	}
 }
+
+// Exit codes of sysexits.h, which tell a mail server to return a message to
+// its sender, or to keep it and deliver it again later.
+const (
+	exDataErr  = 65
+	exTempFail = 75
+)
 
 func version() string {
 	bi, ok := debug.ReadBuildInfo()
@@ -252,6 +270,20 @@ func daily(ctx context.Context, log *slog.Logger, args []string) error {
 	return c.Daily(ctx)
 }
 
+// receive is called by the mail server for every message to a support
+// address, for example from an alias: support: "|/usr/bin/whm receive".
+func receive(ctx context.Context, log *slog.Logger, args []string) error {
+	if err := parse(flag.NewFlagSet("receive", flag.ExitOnError), args); err != nil {
+		return err
+	}
+	c, _, err := open(ctx, log, 0)
+	if err != nil {
+		return err
+	}
+	defer c.DB.Close()
+	return c.ReceiveMail(ctx, os.Stdin)
+}
+
 func serve(ctx context.Context, log *slog.Logger, args []string) error {
 	if err := parse(flag.NewFlagSet("serve", flag.ExitOnError), args); err != nil {
 		return err
@@ -265,23 +297,22 @@ func serve(ctx context.Context, log *slog.Logger, args []string) error {
 		return err
 	}
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
-		if err := c.DB.Ping(r.Context()); err != nil {
-			http.Error(w, "database unavailable", http.StatusServiceUnavailable)
-			return
-		}
-		_, _ = io.WriteString(w, "ok\n")
-	})
+	site, err := web.New(web.Options{Core: c, Log: log, Secure: cfg.Secure(), TrustProxy: cfg.TrustProxy, SourceURL: cfg.SourceURL})
+	if err != nil {
+		return err
+	}
+	defer site.Close()
 	srv := &http.Server{
 		Addr:              cfg.Listen,
-		Handler:           mux,
+		Handler:           site,
 		ReadHeaderTimeout: 10 * time.Second,
-		ReadTimeout:       60 * time.Second,
-		WriteTimeout:      60 * time.Second,
-		IdleTimeout:       120 * time.Second,
-		MaxHeaderBytes:    64 << 10,
-		ErrorLog:          slog.NewLogLogger(log.Handler(), slog.LevelWarn),
+		// Long enough for attachments over a slow line and for control
+		// panels that take their time to create an account.
+		ReadTimeout:    5 * time.Minute,
+		WriteTimeout:   5 * time.Minute,
+		IdleTimeout:    120 * time.Second,
+		MaxHeaderBytes: 64 << 10,
+		ErrorLog:       slog.NewLogLogger(log.Handler(), slog.LevelWarn),
 	}
 	errc := make(chan error, 1)
 	go func() { errc <- srv.ListenAndServe() }()
