@@ -1,0 +1,27 @@
+/** A share, such as a tax rate or a discount, in units of 1/100000: 19 % is 19000. */
+import { Option, Schema } from "effect";
+
+import * as Amount from "./Amount.ts";
+
+const unit = 100_000;
+
+/** A rate of any size, such as a tax. */
+export const Rate = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)).pipe(Schema.brand("Rate"));
+export type Rate = typeof Rate.Type;
+
+export const zero = Rate.make(0);
+export const whole = Rate.make(unit);
+
+/** A rate of at most all of something, such as a discount. */
+export const Share = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: unit })).pipe(Schema.brand("Rate"));
+
+export const of = (amount: Amount.Amount, rate: Rate): Amount.Amount => Amount.scale(amount, rate, unit);
+
+/** The part of a gross amount that is the net amount, where `rate` was added to the net. */
+export const net = (gross: Amount.Amount, rate: Rate): Amount.Amount => Amount.scale(gross, unit, unit + rate);
+
+/** The percentage without trailing zeros, such as `7.25`. */
+export const format = (rate: Rate): string => `${rate / (unit / 100)}`;
+
+export const parse = (percent: string): Option.Option<Rate> =>
+  Amount.parse(percent, 3).pipe(Option.flatMap(Schema.decodeOption(Rate)));

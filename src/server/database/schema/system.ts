@@ -1,0 +1,107 @@
+/** The installation itself: its settings, its staff and its records of outside calls. */
+import { sql } from "drizzle-orm";
+import { bigint, boolean, check, pgEnum, primaryKey, snakeCase, text, unique, uuid } from "drizzle-orm/pg-core";
+import { Schema } from "effect";
+
+import type { AdminId, ApiKeyId, ModuleLogId, RoleId } from "#domain/Ids";
+import { type Email, Language } from "#domain/Text";
+import { MailKind, Permission } from "#domain/Vocabulary";
+
+import { bytes, id, instant, json } from "../columns.ts";
+
+export const language = pgEnum("language", Language.literals);
+export const mailKind = pgEnum("mail_kind", MailKind.literals);
+
+/** A group of settings as a JSON document, whose schema the code that reads it knows. */
+export const settings = snakeCase.table("settings", {
+  key: text().primaryKey(),
+  value: json(Schema.Json).notNull(),
+});
+
+/** Gap-free numbers. The row stays locked until the transaction that took a number ends. */
+export const counters = snakeCase.table("counters", {
+  name: text().primaryKey(),
+  last: bigint({ mode: "number" }).notNull().default(0),
+});
+
+/** Permissions shared by administrators. */
+export const roles = snakeCase.table(
+  "roles",
+  {
+    id: id<RoleId>(),
+    name: text().notNull(),
+    permissions: json(Schema.Array(Permission)).notNull(),
+  },
+  (t) => [unique("roles_name_taken").on(t.name)],
+);
+
+export const admins = snakeCase.table(
+  "admins",
+  {
+    id: id<AdminId>(),
+    roleId: uuid()
+      .$type<RoleId>()
+      .notNull()
+      .references(() => roles.id),
+    email: text().$type<Email>().notNull(),
+    name: text().notNull(),
+    passwordHash: text().notNull(),
+    totpSecret: bytes(),
+    language: language().notNull().default("en"),
+    disabled: boolean().notNull().default(false),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+    lastLoginAt: instant(),
+  },
+  (t) => [unique("admins_email_taken").on(t.email), check("admins_email_lower", sql`${t.email} = lower(${t.email})`)],
+);
+
+/** Lets a program act for an administrator. */
+export const apiKeys = snakeCase.table(
+  "api_keys",
+  {
+    id: id<ApiKeyId>(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .notNull()
+      .references(() => admins.id, { onDelete: "cascade" }),
+    digest: bytes().notNull(),
+    description: text().notNull(),
+    /** The networks the key may be used from; none means any. */
+    networks: json(Schema.Array(Schema.IpNetwork)).notNull(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+    lastUsedAt: instant(),
+  },
+  (t) => [unique("api_keys_digest_taken").on(t.digest)],
+);
+
+/** The text of a message whm sends, or of one that staff made for a product. */
+export const emailTemplates = snakeCase.table(
+  "email_templates",
+  {
+    name: text().notNull(),
+    language: language().notNull(),
+    kind: mailKind().notNull(),
+    subject: text().notNull(),
+    body: text().notNull(),
+    disabled: boolean().notNull().default(false),
+    custom: boolean().notNull().default(false),
+  },
+  (t) => [primaryKey({ columns: [t.name, t.language] })],
+);
+
+/** A call to a panel, registrar or gateway, without its secrets. */
+export const moduleLogs = snakeCase.table("module_logs", {
+  id: id<ModuleLogId>(),
+  module: text().notNull(),
+  action: text().notNull(),
+  request: text().notNull(),
+  response: text().notNull(),
+  failed: boolean().notNull(),
+  createdAt: instant()
+    .notNull()
+    .default(sql`now()`),
+});

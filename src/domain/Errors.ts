@@ -1,0 +1,123 @@
+/** What an operation answers when it is not carried out. */
+import { Schema } from "effect";
+
+/**
+ * Rules the database enforces, named as the constraints and triggers that do.
+ * Nothing checks them in advance: the database has the last word.
+ */
+export const StoredRule = Schema.Literals([
+  "logins_pkey",
+  "customers_email_taken",
+  "customers_credit_covers",
+  "customers_currency_final",
+  "customer_groups_name_taken",
+  "contacts_email_taken",
+  "admins_email_taken",
+  "admins_full_access",
+  "roles_name_taken",
+  "currencies_one_default",
+  "product_groups_slug_taken",
+  "products_slug_taken",
+  "products_in_stock",
+  "options_quantities",
+  "promotions_code_taken",
+  "promotions_value",
+  "promotions_dates",
+  "tax_rules_state_needs_country",
+  "departments_email_taken",
+  "domains_name_taken",
+  "cancel_requests_one_open",
+  "affiliates_one_per_customer",
+  "invoices_final",
+  "invoices_total",
+  "invoices_transition",
+  "transactions_refund_limit",
+  "transactions_reference_taken",
+]);
+
+/** Rules the program enforces. */
+export const ProgramRule = Schema.Literals([
+  "account_closed",
+  "account_needs_password",
+  "addon_not_offered",
+  "affiliates_disabled",
+  "already_affiliate",
+  "amount_exceeds_balance",
+  "amount_exceeds_credit",
+  "amount_not_positive",
+  "attachment_refused",
+  "auth_code_required",
+  "cancellation_not_offered",
+  "cart_empty",
+  "currency_not_offered",
+  "cycle_not_offered",
+  "department_closed",
+  "domain_in_cart",
+  "domain_not_active",
+  "domain_not_available",
+  "domain_not_offered",
+  "domain_required",
+  "email_not_verified",
+  "gateway_disabled",
+  "in_use",
+  "invoice_not_unpaid",
+  "invoice_renewal_exists",
+  "link_expired",
+  "module_unavailable",
+  "option_value_not_offered",
+  "option_quantity_out_of_range",
+  "order_not_pending",
+  "password_wrong",
+  "payment_declined",
+  "payout_below_minimum",
+  "permission_not_yours",
+  "product_not_available",
+  "promotion_not_valid",
+  "quote_not_open",
+  "registrar_refused",
+  "registration_closed",
+  "service_not_active",
+  "service_not_in_state",
+  "server_full",
+  "ticket_closed",
+  "too_many_attempts",
+  "totp_already_on",
+  "totp_wrong",
+  "upgrade_not_offered",
+  "upgrade_pending",
+]);
+
+export const Rule = Schema.Literals([...StoredRule.literals, ...ProgramRule.literals]);
+export type Rule = typeof Rule.Type;
+
+/** The operation breaks a rule; nothing was changed. */
+export class Refused extends Schema.TaggedError<Refused, { readonly brand: unique symbol }>()(
+  "Refused",
+  {
+    rule: Rule,
+    /** What an outside system said, if it was the one that refused. */
+    detail: Schema.optionalKey(Schema.String),
+  },
+  { httpApiStatus: 409 },
+) {}
+
+/** What was asked for does not exist or belongs to someone else. Nobody can tell the two apart. */
+export class NotFound extends Schema.TaggedError<NotFound, { readonly brand: unique symbol }>()(
+  "NotFound",
+  {},
+  { httpApiStatus: 404 },
+) {}
+
+/** Nobody is signed in, or the credentials are wrong. */
+export class Unauthorized extends Schema.TaggedError<Unauthorized, { readonly brand: unique symbol }>()(
+  "Unauthorized",
+  {},
+  { httpApiStatus: 401 },
+) {}
+
+/** Whoever is signed in may not do this. */
+export class Forbidden extends Schema.TaggedError<Forbidden, { readonly brand: unique symbol }>()(
+  "Forbidden",
+  {},
+  { httpApiStatus: 403 },
+) {}

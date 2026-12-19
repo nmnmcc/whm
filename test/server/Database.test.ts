@@ -1,0 +1,71 @@
+import { assert, describe, layer } from "@effect/vitest";
+import { Array, Effect, Struct } from "effect";
+import { SqlClient } from "effect/sql";
+
+import * as Amount from "#domain/Amount";
+import { StoredRule } from "#domain/Errors";
+import { CurrencyCode, Email } from "#domain/Text";
+import { Database, Writer } from "#server/database/Database";
+import { creditEntries, currencies, customers } from "#server/database/schema/index";
+
+import * as TestDatabase from "../support/database.ts";
+
+describe("Database", () => {
+  layer(TestDatabase.layer)((it) => {
+    it.effect("enforces every stored rule it is said to", () =>
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        const rows = yield* sql<{ rule: string }>`
+          select conname as rule from pg_constraint
+          union select indexrelid::regclass::text from pg_index where indisunique
+          union select (regexp_matches(prosrc, 'violates[(]''([a-z0-9_]+)''', 'g'))[1] from pg_proc where prolang = (select oid from pg_language where lanname = 'plpgsql')
+          union select split_part(encode(tgargs, 'escape'), chr(92) || '000', 1) from pg_trigger where tgnargs > 0`;
+        const known = new Set(Array.map(rows, Struct.get("rule")));
+        assert.deepStrictEqual(
+          Array.filter(StoredRule.literals, (rule) => !known.has(rule)),
+          [],
+        );
+      }),
+    );
+
+    it.effect("keeps the credit of a customer as the sum of the entries", () =>
+      Effect.gen(function* () {
+        const { read, transaction } = yield* Database;
+        const id = yield* transaction(
+          Effect.gen(function* () {
+            const tx = yield* Writer;
+            yield* tx.insert(currencies).values({ code: CurrencyCode.make("USD"), isDefault: true });
+            const [customer] = yield* tx
+              .insert(customers)
+              .values({
+                email: Email.make("ada@example.com"),
+                firstName: "Ada",
+                lastName: "Lovelace",
+                currency: CurrencyCode.make("USD"),
+                language: "en",
+              })
+              .returning();
+            assert.isDefined(customer);
+            yield* tx
+              .insert(creditEntries)
+              .values({ customerId: customer.id, amount: Amount.Amount.make(500), description: "Gift" });
+            return customer.id;
+          }),
+        );
+        const customer = yield* read.query.customers.findFirst({ where: { id }, with: { money: true } });
+        assert.strictEqual(customer?.credit, 500);
+        assert.strictEqual(customer?.money.code, "USD");
+
+        const refused = yield* transaction(
+          Effect.gen(function* () {
+            const tx = yield* Writer;
+            yield* tx
+              .insert(creditEntries)
+              .values({ customerId: id, amount: Amount.Amount.make(-501), description: "Too much" });
+          }),
+        ).pipe(Effect.flip);
+        assert.strictEqual(refused.rule, "customers_credit_covers");
+      }),
+    );
+  });
+});

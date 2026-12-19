@@ -1,0 +1,243 @@
+/** Customers, those who act for them, and what is on record about them. */
+import { sql } from "drizzle-orm";
+import { bigint, boolean, check, index, pgEnum, snakeCase, text, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { Schema } from "effect";
+
+import * as Amount from "#domain/Amount";
+import type { ActivityId, AdminId, ContactId, CustomerGroupId, CustomerId, EmailLogId, PayMethodId } from "#domain/Ids";
+import type { Rate } from "#domain/Rate";
+import type { CountryCode, CurrencyCode, Email } from "#domain/Text";
+import { ActorKind, ContactMailKind, ContactPermission, CustomerStatus, TokenPurpose } from "#domain/Vocabulary";
+
+import { bytes, id, instant, json } from "../columns.ts";
+import { currencies } from "./catalog.ts";
+import { admins, language } from "./system.ts";
+
+export const actorKind = pgEnum("actor_kind", ActorKind.literals);
+export const customerStatus = pgEnum("customer_status", CustomerStatus.literals);
+export const tokenPurpose = pgEnum("token_purpose", TokenPurpose.literals);
+
+/** Gives its customers a discount. */
+export const customerGroups = snakeCase.table(
+  "customer_groups",
+  {
+    id: id<CustomerGroupId>(),
+    name: text().notNull(),
+    discount: bigint({ mode: "number" }).$type<Rate>().notNull(),
+  },
+  (t) => [
+    unique("customer_groups_name_taken").on(t.name),
+    check("customer_groups_discount", sql`${t.discount} between 0 and 100000`),
+  ],
+);
+
+/**
+ * The account that everything bought belongs to, and the login of its owner.
+ * All of its money is in one currency, which is fixed once anything was
+ * bought. Its credit is the sum of its credit entries, kept by the database.
+ */
+export const customers = snakeCase.table(
+  "customers",
+  {
+    id: id<CustomerId>(),
+    groupId: uuid()
+      .$type<CustomerGroupId>()
+      .references(() => customerGroups.id, { onDelete: "set null" }),
+    currency: text()
+      .$type<CurrencyCode>()
+      .notNull()
+      .references(() => currencies.code),
+    status: customerStatus().notNull().default("active"),
+    email: text().$type<Email>().notNull(),
+    /** Without one the owner cannot sign in. */
+    passwordHash: text(),
+    totpSecret: bytes(),
+    firstName: text().notNull(),
+    lastName: text().notNull(),
+    company: text().notNull().default(""),
+    address1: text().notNull().default(""),
+    address2: text().notNull().default(""),
+    city: text().notNull().default(""),
+    state: text().notNull().default(""),
+    postcode: text().notNull().default(""),
+    country: text().$type<CountryCode>(),
+    phone: text().notNull().default(""),
+    taxId: text().notNull().default(""),
+    language: language().notNull(),
+    credit: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
+    taxExempt: boolean().notNull().default(false),
+    lateFeeExempt: boolean().notNull().default(false),
+    /** Never suspended for not paying. */
+    overdueExempt: boolean().notNull().default(false),
+    marketing: boolean().notNull().default(false),
+    notes: text().notNull().default(""),
+    verifiedAt: instant(),
+    lastLoginAt: instant(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    unique("customers_email_taken").on(t.email),
+    index().on(t.groupId),
+    check("customers_email_lower", sql`${t.email} = lower(${t.email})`),
+    check("customers_country", sql`${t.country} ~ '^[A-Z]{2}$'`),
+    check("customers_credit_covers", sql`${t.credit} >= 0`),
+  ],
+);
+
+/** Someone a customer lets into the account, or tells about it. */
+export const contacts = snakeCase.table(
+  "contacts",
+  {
+    id: id<ContactId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    email: text().$type<Email>().notNull(),
+    passwordHash: text(),
+    firstName: text().notNull(),
+    lastName: text().notNull(),
+    phone: text().notNull().default(""),
+    permissions: json(Schema.Array(ContactPermission)).notNull(),
+    /** The kinds of mail copied to them. */
+    copies: json(Schema.Array(ContactMailKind)).notNull(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    unique("contacts_email_taken").on(t.email),
+    index().on(t.customerId),
+    check("contacts_email_lower", sql`${t.email} = lower(${t.email})`),
+  ],
+);
+
+/** The addresses people sign in with. Triggers keep it, so that no two accounts share one. */
+export const logins = snakeCase.table("logins", { email: text().$type<Email>().primaryKey() });
+
+/** A payment method kept at a gateway, of which only the gateway's token is known here. */
+export const payMethods = snakeCase.table(
+  "pay_methods",
+  {
+    id: id<PayMethodId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    gateway: text().notNull(),
+    token: text().notNull(),
+    label: text().notNull(),
+    expires: text().notNull().default(""),
+    isDefault: boolean().notNull().default(false),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    unique().on(t.customerId, t.gateway, t.token),
+    uniqueIndex("pay_methods_one_default")
+      .on(t.customerId)
+      .where(sql`${t.isDefault}`),
+  ],
+);
+
+/**
+ * Someone signed in: an administrator, or a customer in person, through a
+ * contact or through an administrator acting for the customer.
+ */
+export const sessions = snakeCase.table(
+  "sessions",
+  {
+    digest: bytes().primaryKey(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "cascade" }),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    contactId: uuid()
+      .$type<ContactId>()
+      .references(() => contacts.id, { onDelete: "cascade" }),
+    ip: text().notNull(),
+    createdAt: instant().notNull(),
+    expiresAt: instant().notNull(),
+  },
+  (t) => [
+    index().on(t.expiresAt),
+    index().on(t.adminId),
+    index().on(t.customerId),
+    index().on(t.contactId),
+    check(
+      "sessions_subject",
+      sql`num_nonnulls(${t.adminId}, ${t.customerId}) > 0 and (${t.contactId} is null or ${t.customerId} is not null)`,
+    ),
+  ],
+);
+
+/** A one-time secret sent to someone, or a one-time code that was used. */
+export const tokens = snakeCase.table(
+  "tokens",
+  {
+    digest: bytes().primaryKey(),
+    purpose: tokenPurpose().notNull(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "cascade" }),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    contactId: uuid()
+      .$type<ContactId>()
+      .references(() => contacts.id, { onDelete: "cascade" }),
+    expiresAt: instant().notNull(),
+  },
+  (t) => [
+    index().on(t.expiresAt),
+    check("tokens_subject", sql`num_nonnulls(${t.adminId}, ${t.customerId}, ${t.contactId}) = 1`),
+  ],
+);
+
+/** An entry of the audit log. */
+export const activities = snakeCase.table(
+  "activities",
+  {
+    id: id<ActivityId>(),
+    actor: actorKind().notNull(),
+    /** The ID of the administrator or customer who acted. */
+    actorId: uuid().$type<AdminId | CustomerId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .references(() => customers.id),
+    message: text().notNull(),
+    ip: text().notNull().default(""),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index().on(t.customerId, t.id),
+    index().on(t.createdAt),
+    check("activities_actor", sql`(${t.actorId} is not null) = (${t.actor} in ('admin', 'customer'))`),
+  ],
+);
+
+/** A message sent, or not delivered. */
+export const emailLogs = snakeCase.table(
+  "email_logs",
+  {
+    id: id<EmailLogId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    recipient: text().notNull(),
+    subject: text().notNull(),
+    body: text().notNull(),
+    error: text().notNull().default(""),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index().on(t.customerId, t.id)],
+);

@@ -1,0 +1,94 @@
+/**
+ * Money: a whole number of a currency's minor unit (cents of USD, yen of JPY).
+ *
+ * Division is the only operation that can lose something, and all of it
+ * happens in `scale`, which rounds half away from zero as invoices and tax
+ * authorities expect. An amount that does not fit in a safe integer is a
+ * defect, never a silently wrong number.
+ */
+import { Array, Number, Option, Order, pipe, Schema, String, Struct } from "effect";
+
+export const Amount = Schema.Int.pipe(Schema.brand("Amount"));
+export type Amount = typeof Amount.Type;
+
+export const zero = Amount.make(0);
+
+const unsigned = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+
+/** An amount that is not negative, such as a price. */
+export const Price = unsigned.pipe(Schema.brand("Amount"));
+
+export const sum = (self: Amount, that: Amount): Amount => Amount.make(self + that);
+export const subtract = (self: Amount, that: Amount): Amount => Amount.make(self - that);
+export const negate = (self: Amount): Amount => Amount.make(0 - self);
+export const times = (self: Amount, quantity: number): Amount => Amount.make(self * quantity);
+export const sumAll = (amounts: Iterable<Amount>): Amount => Amount.make(Number.sumAll(amounts));
+
+const byAmount: Order.Order<Amount> = Order.Number;
+export const min = Order.min(byAmount);
+export const max = Order.max(byAmount);
+
+const magnitude = (n: bigint): bigint => (n < 0n ? -n : n);
+
+/** `self × numerator ÷ denominator`, rounded half away from zero. */
+export const scale = (self: Amount, numerator: number, denominator: number): Amount => {
+  const product = BigInt(self) * BigInt(numerator);
+  const divisor = BigInt(denominator);
+  const quotient = magnitude(product) / magnitude(divisor);
+  const remainder = magnitude(product) % magnitude(divisor);
+  const rounded = 2n * remainder >= magnitude(divisor) ? quotient + 1n : quotient;
+  return Amount.make(globalThis.Number(product < 0n === divisor < 0n ? rounded : -rounded));
+};
+
+/**
+ * Splits `self` in proportion to `weights` into parts that add up to exactly
+ * `self`: what rounding leaves over goes to the largest remainders, the
+ * earliest first. Nothing is split if every weight is zero.
+ */
+export const allocate = (self: Amount, weights: ReadonlyArray<number>): ReadonlyArray<Amount> => {
+  const total = BigInt(Number.sumAll(weights));
+  if (total === 0n) return Array.map(weights, () => zero);
+  const sign = self < 0 ? -1 : 1;
+  const shares = Array.map(weights, (weight, index) => {
+    const product = magnitude(BigInt(self)) * BigInt(weight);
+    return { index, whole: globalThis.Number(product / total), remainder: product % total };
+  });
+  const left = Math.abs(self) - Number.sumAll(Array.map(shares, Struct.get("whole")));
+  const raised = pipe(
+    shares,
+    Array.sortBy(
+      Order.mapInput(Order.flip(Order.BigInt), Struct.get("remainder")),
+      Order.mapInput(Order.Number, Struct.get("index")),
+    ),
+    Array.take(left),
+    Array.map(Struct.get("index")),
+    (indices) => new Set(indices),
+  );
+  return Array.map(shares, ({ index, whole }) => Amount.make(sign * (whole + (raised.has(index) ? 1 : 0)) + 0));
+};
+
+/** The decimal number of `self` in a currency with that many decimals, without grouping. */
+export const format = (self: Amount, decimals: number): string => {
+  const digits = String.padStart(decimals + 1, "0")(`${Math.abs(self)}`);
+  const point = digits.length - decimals;
+  const sign = self < 0 ? "-" : "";
+  return decimals === 0 ? sign + digits : `${sign}${String.slice(0, point)(digits)}.${String.slice(point)(digits)}`;
+};
+
+const decimalNumber = /^([+-]?)(\d*)(?:\.(\d*))?$/;
+
+/**
+ * Reads a decimal number such as `12.5`, `-0.01` or `1,234.00`. More decimals
+ * than the currency has are refused, not rounded.
+ */
+export const parse = (text: string, decimals: number): Option.Option<Amount> =>
+  pipe(
+    text,
+    String.trim,
+    String.replaceAll(",", ""),
+    String.match(decimalNumber),
+    Option.filter(([, , whole = "", fraction = ""]) => whole + fraction !== "" && fraction.length <= decimals),
+    Option.flatMap(([, sign = "", whole = "", fraction = ""]) =>
+      Schema.decodeOption(Amount)(globalThis.Number(`${sign}${whole}${String.padEnd(decimals, "0")(fraction)}`) + 0),
+    ),
+  );

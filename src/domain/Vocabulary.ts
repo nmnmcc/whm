@@ -1,0 +1,133 @@
+/** The words that the records of whm use for their kinds and states. */
+import { Schema } from "effect";
+
+export const CustomerStatus = Schema.Literals(["active", "inactive", "closed"]);
+export type CustomerStatus = typeof CustomerStatus.Type;
+
+/** What a contact may do. The owner of the account may do all of it. */
+export const ContactPermission = Schema.Literals(["profile", "orders", "billing", "services", "domains", "support"]);
+export type ContactPermission = typeof ContactPermission.Type;
+
+/** What the role of an administrator grants. `all` grants everything. */
+export const Permission = Schema.Literals([
+  "all",
+  "customers",
+  "customers.close",
+  "orders",
+  "billing",
+  "billing.refunds",
+  "services",
+  "support",
+  "catalog",
+  "content",
+  "reports",
+  "settings",
+  "admins",
+  "logs",
+]);
+export type Permission = typeof Permission.Type;
+
+export const ProductKind = Schema.Literals(["hosting", "reseller", "server", "other"]);
+export type ProductKind = typeof ProductKind.Type;
+
+export const PayType = Schema.Literals(["free", "onetime", "recurring"]);
+export type PayType = typeof PayType.Type;
+
+/** The event on which something ordered is set up; `never` leaves it to staff. */
+export const Setup = Schema.Literals(["order", "payment", "accept", "never"]);
+export type Setup = typeof Setup.Type;
+
+/** A choice among values, a feature switched on, or a quantity. The last two have one value, which carries the price. */
+export const OptionKind = Schema.Literals(["select", "toggle", "quantity"]);
+export type OptionKind = typeof OptionKind.Type;
+
+/** A rate off, an amount off, another price, or no setup fee. */
+export const PromotionKind = Schema.Literals(["percent", "fixed", "override", "freesetup"]);
+export type PromotionKind = typeof PromotionKind.Type;
+
+export const InvoiceStatus = Schema.Literals(["draft", "unpaid", "paid", "cancelled", "refunded"]);
+export type InvoiceStatus = typeof InvoiceStatus.Type;
+
+export const InvoiceItemKind = Schema.Literals([
+  "service",
+  "setup",
+  "promo",
+  "addon",
+  "domain_register",
+  "domain_transfer",
+  "domain_renew",
+  "upgrade",
+  "late_fee",
+  "funds",
+  "manual",
+]);
+export type InvoiceItemKind = typeof InvoiceItemKind.Type;
+
+export const QuoteStage = Schema.Literals(["draft", "delivered", "accepted", "lost"]);
+export type QuoteStage = typeof QuoteStage.Type;
+
+export const OrderStatus = Schema.Literals(["pending", "active", "cancelled", "fraud"]);
+export type OrderStatus = typeof OrderStatus.Type;
+
+/** `terminated` was removed from its server; `cancelled` ended on request or never began. */
+export const ServiceStatus = Schema.Literals(["pending", "active", "suspended", "terminated", "cancelled", "fraud"]);
+export type ServiceStatus = typeof ServiceStatus.Type;
+
+/** A service that exists for its customer and is therefore billed. */
+export const LiveServiceStatus = ServiceStatus.pick(["active", "suspended"]);
+export const isLiveService = Schema.is(LiveServiceStatus);
+
+export const CancelKind = Schema.Literals(["immediate", "end_of_period"]);
+export type CancelKind = typeof CancelKind.Type;
+
+export const DomainKind = Schema.Literals(["register", "transfer"]);
+export type DomainKind = typeof DomainKind.Type;
+
+/** In its `grace` period an expired domain can still be renewed. */
+export const DomainStatus = Schema.Literals([
+  "pending",
+  "pending_transfer",
+  "active",
+  "grace",
+  "expired",
+  "cancelled",
+  "transferred_away",
+  "fraud",
+]);
+export type DomainStatus = typeof DomainStatus.Type;
+
+/** A domain that exists for its customer and is therefore billed. */
+export const LiveDomainStatus = DomainStatus.pick(["active", "grace"]);
+export const isLiveDomain = Schema.is(LiveDomainStatus);
+
+export const CommissionKind = Schema.Literals(["percent", "fixed"]);
+export type CommissionKind = typeof CommissionKind.Type;
+
+export const TicketStatus = Schema.Literals(["open", "answered", "customer_reply", "on_hold", "in_progress", "closed"]);
+export type TicketStatus = typeof TicketStatus.Type;
+
+export const Priority = Schema.Literals(["low", "medium", "high"]);
+export type Priority = typeof Priority.Type;
+
+export const ReplyAuthor = Schema.Literals(["staff", "customer", "guest"]);
+export type ReplyAuthor = typeof ReplyAuthor.Type;
+
+export const IssueKind = Schema.Literals(["outage", "maintenance", "other"]);
+export type IssueKind = typeof IssueKind.Type;
+
+export const IssueStatus = Schema.Literals(["reported", "investigating", "in_progress", "scheduled", "resolved"]);
+export type IssueStatus = typeof IssueStatus.Type;
+
+/** What a message is about. Contacts choose by kind what they get copies of. */
+export const MailKind = Schema.Literals(["general", "invoice", "product", "domain", "support", "affiliate", "staff"]);
+export type MailKind = typeof MailKind.Type;
+
+export const ContactMailKind = MailKind.pick(["general", "invoice", "product", "domain", "support"]);
+export type ContactMailKind = typeof ContactMailKind.Type;
+
+/** Who did something, for the audit log. */
+export const ActorKind = Schema.Literals(["system", "admin", "customer", "gateway", "mail"]);
+export type ActorKind = typeof ActorKind.Type;
+
+export const TokenPurpose = Schema.Literals(["reset", "verify", "totp"]);
+export type TokenPurpose = typeof TokenPurpose.Type;

@@ -1,0 +1,74 @@
+{
+  "name": "@nmnmcc/whm",
+  "version": "0.1.0",
+  "description": "Billing, provisioning and support for web hosting providers.",
+  "keywords": [
+    "billing",
+    "effect",
+    "hosting",
+    "provisioning"
+  ],
+  "homepage": "https://github.com/nmnmcc/whm#readme",
+  "bugs": {
+    "url": "https://github.com/nmnmcc/whm/issues"
+  },
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nmnmcc/whm.git"
+  },
+  "bin": {
+    "whm": "./dist/server/main.js"
+  },
+  "files": [
+    "dist",
+    "drizzle"
+  ],
+  "type": "module",
+  "imports": {
+    "#*": "./src/*.ts"
+  },
+  "scripts": {
+    "prepare": "effect-tsgo patch --typescript --oxlint",
+    "dev": "vite",
+    "build": "vite build",
+    "start": "node dist/server/main.js",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check",
+    "lint": "oxlint --deny-warnings",
+    "lint:fix": "oxlint --fix",
+    "typecheck": "effect-tsgo tsc",
+    "check": "pnpm fmt:check && pnpm lint && pnpm typecheck",
+    "test": "vitest run",
+    "migration": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "@effect/platform-node": "catalog:",
+    "@effect/sql-pg": "catalog:",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:",
+    "nodemailer": "catalog:",
+    "pdfkit": "catalog:",
+    "postal-mime": "catalog:",
+    "uqr": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "@types/nodemailer": "catalog:",
+    "@types/pdfkit": "catalog:",
+    "drizzle-kit": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "playwright-core": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=26.0.0"
+  },
+  "packageManager": "pnpm@12.9.0"
+}

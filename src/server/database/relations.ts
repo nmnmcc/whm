@@ -1,0 +1,140 @@
+/** How records lead to each other when they are read together. */
+import { defineRelations } from "drizzle-orm";
+
+import * as schema from "./schema/index.ts";
+
+export const relations = defineRelations(schema, (r) => ({
+  admins: {
+    role: r.one.roles({ from: r.admins.roleId, to: r.roles.id, optional: false }),
+    departments: r.many.departments({
+      from: r.admins.id.through(r.adminDepartments.adminId),
+      to: r.departments.id.through(r.adminDepartments.departmentId),
+    }),
+  },
+  productGroups: { products: r.many.products() },
+  products: {
+    group: r.one.productGroups({ from: r.products.groupId, to: r.productGroups.id, optional: false }),
+    prices: r.many.prices(),
+    upgrades: r.many.products({
+      from: r.products.id.through(r.productUpgrades.productId),
+      to: r.products.id.through(r.productUpgrades.upgradeId),
+    }),
+    addons: r.many.addons({
+      from: r.products.id.through(r.addonProducts.productId),
+      to: r.addons.id.through(r.addonProducts.addonId),
+    }),
+    optionGroups: r.many.optionGroups({
+      from: r.products.id.through(r.optionGroupProducts.productId),
+      to: r.optionGroups.id.through(r.optionGroupProducts.groupId),
+    }),
+  },
+  addons: {
+    prices: r.many.prices(),
+    products: r.many.products(),
+  },
+  optionGroups: {
+    options: r.many.options(),
+    products: r.many.products(),
+  },
+  options: {
+    group: r.one.optionGroups({ from: r.options.groupId, to: r.optionGroups.id, optional: false }),
+    values: r.many.optionValues(),
+  },
+  optionValues: {
+    option: r.one.options({ from: r.optionValues.optionId, to: r.options.id, optional: false }),
+    prices: r.many.prices(),
+  },
+  prices: {
+    product: r.one.products({ from: r.prices.productId, to: r.products.id }),
+    addon: r.one.addons({ from: r.prices.addonId, to: r.addons.id }),
+    value: r.one.optionValues({ from: r.prices.valueId, to: r.optionValues.id }),
+  },
+  tlds: { prices: r.many.tldPrices() },
+  tldPrices: { extension: r.one.tlds({ from: r.tldPrices.tld, to: r.tlds.tld, optional: false }) },
+  promotions: {
+    products: r.many.products({
+      from: r.promotions.id.through(r.promotionProducts.promotionId),
+      to: r.products.id.through(r.promotionProducts.productId),
+    }),
+  },
+  customers: {
+    group: r.one.customerGroups({ from: r.customers.groupId, to: r.customerGroups.id }),
+    money: r.one.currencies({ from: r.customers.currency, to: r.currencies.code, optional: false }),
+    contacts: r.many.contacts(),
+  },
+  contacts: {
+    customer: r.one.customers({ from: r.contacts.customerId, to: r.customers.id, optional: false }),
+  },
+  invoices: {
+    customer: r.one.customers({ from: r.invoices.customerId, to: r.customers.id, optional: false }),
+    items: r.many.invoiceItems(),
+    transactions: r.many.transactions(),
+    order: r.one.orders(),
+  },
+  invoiceItems: {
+    invoice: r.one.invoices({ from: r.invoiceItems.invoiceId, to: r.invoices.id, optional: false }),
+  },
+  transactions: {
+    invoice: r.one.invoices({ from: r.transactions.invoiceId, to: r.invoices.id, optional: false }),
+  },
+  orders: {
+    customer: r.one.customers({ from: r.orders.customerId, to: r.customers.id, optional: false }),
+    invoice: r.one.invoices({ from: r.orders.invoiceId, to: r.invoices.id }),
+    promotion: r.one.promotions({ from: r.orders.promotionId, to: r.promotions.id }),
+    services: r.many.services(),
+    addons: r.many.serviceAddons(),
+    domains: r.many.domains(),
+  },
+  services: {
+    customer: r.one.customers({ from: r.services.customerId, to: r.customers.id, optional: false }),
+    order: r.one.orders({ from: r.services.orderId, to: r.orders.id }),
+    product: r.one.products({ from: r.services.productId, to: r.products.id, optional: false }),
+    server: r.one.servers({ from: r.services.serverId, to: r.servers.id }),
+    addons: r.many.serviceAddons(),
+    cancelRequests: r.many.cancelRequests(),
+  },
+  serviceAddons: {
+    service: r.one.services({ from: r.serviceAddons.serviceId, to: r.services.id, optional: false }),
+    order: r.one.orders({ from: r.serviceAddons.orderId, to: r.orders.id }),
+  },
+  cancelRequests: {
+    service: r.one.services({ from: r.cancelRequests.serviceId, to: r.services.id, optional: false }),
+  },
+  domains: {
+    customer: r.one.customers({ from: r.domains.customerId, to: r.customers.id, optional: false }),
+    order: r.one.orders({ from: r.domains.orderId, to: r.orders.id }),
+  },
+  quotes: {
+    customer: r.one.customers({ from: r.quotes.customerId, to: r.customers.id, optional: false }),
+    items: r.many.quoteItems(),
+  },
+  quoteItems: { quote: r.one.quotes({ from: r.quoteItems.quoteId, to: r.quotes.id, optional: false }) },
+  affiliates: {
+    customer: r.one.customers({ from: r.affiliates.customerId, to: r.customers.id, optional: false }),
+    referrals: r.many.referrals(),
+  },
+  referrals: {
+    affiliate: r.one.affiliates({ from: r.referrals.affiliateId, to: r.affiliates.id, optional: false }),
+    service: r.one.services({ from: r.referrals.serviceId, to: r.services.id, optional: false }),
+  },
+  departments: { admins: r.many.admins() },
+  tickets: {
+    department: r.one.departments({ from: r.tickets.departmentId, to: r.departments.id, optional: false }),
+    customer: r.one.customers({ from: r.tickets.customerId, to: r.customers.id }),
+    contact: r.one.contacts({ from: r.tickets.contactId, to: r.contacts.id }),
+    service: r.one.services({ from: r.tickets.serviceId, to: r.services.id }),
+    assignee: r.one.admins({ from: r.tickets.assigneeId, to: r.admins.id }),
+    replies: r.many.ticketReplies(),
+  },
+  ticketReplies: {
+    ticket: r.one.tickets({ from: r.ticketReplies.ticketId, to: r.tickets.id, optional: false }),
+    admin: r.one.admins({ from: r.ticketReplies.adminId, to: r.admins.id }),
+    contact: r.one.contacts({ from: r.ticketReplies.contactId, to: r.contacts.id }),
+    attachments: r.many.attachments(),
+  },
+  attachments: {
+    reply: r.one.ticketReplies({ from: r.attachments.replyId, to: r.ticketReplies.id, optional: false }),
+  },
+  categories: { articles: r.many.articles() },
+  articles: { category: r.one.categories({ from: r.articles.categoryId, to: r.categories.id, optional: false }) },
+}));
