@@ -1,0 +1,687 @@
+/*
+ * The look of whm. Its colours come from the green-bar paper on which
+ * computers once printed ledgers: lists are banded like it.
+ *
+ * Distances and borders are logical, so that the page can run in any
+ * direction. Fonts are those of the reader's system, which knows best how to
+ * write their language.
+ */
+@layer base, parts, pages;
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+
+    --ground: light-dark(#fbfcfb, #101513);
+    --sheet: light-dark(#ffffff, #161c19);
+    --band: light-dark(#edf5ef, #1a2420);
+    --line: light-dark(#cfdcd3, #2d3a34);
+    --edge: light-dark(#82958a, #71857a);
+    --ink: light-dark(#17211c, #e3ebe6);
+    --faint: light-dark(#52635a, #9fb0a7);
+    --accent: light-dark(#0a6549, #6bcea7);
+    --accent-strong: light-dark(#074a36, #93e0c2);
+    --on-accent: light-dark(#ffffff, #0c1c15);
+    --good: light-dark(#0a6549, #6bcea7);
+    --warn: light-dark(#805300, #e9b654);
+    --bad: light-dark(#ac2424, #ff9c93);
+    --good-ground: light-dark(#e2f2e8, #16301f);
+    --warn-ground: light-dark(#fbefd4, #332813);
+    --bad-ground: light-dark(#fbe7e5, #3a1b19);
+
+    --gap-xs: 0.25rem;
+    --gap-s: 0.5rem;
+    --gap-m: 1rem;
+    --gap-l: 1.75rem;
+    --gap-xl: 3rem;
+    --round: 0.375rem;
+    --measure: 42rem;
+
+    --sans: system-ui, "Noto Sans", sans-serif;
+    --mono: ui-monospace, "Noto Sans Mono", monospace;
+  }
+
+  /* The same characters are drawn differently in each of these languages. */
+  :lang(ja) {
+    --sans: system-ui, "Hiragino Sans", "Yu Gothic UI", "Noto Sans CJK JP", "Noto Sans JP", sans-serif;
+  }
+  :lang(zh-Hans) {
+    --sans: system-ui, "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", "Noto Sans SC", sans-serif;
+  }
+  :lang(zh-Hant) {
+    --sans: system-ui, "PingFang TC", "Microsoft JhengHei UI", "Noto Sans CJK TC", "Noto Sans TC", sans-serif;
+  }
+
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  body:lang(ja),
+  body:lang(zh) {
+    line-height: 1.7;
+    line-break: strict;
+    text-autospace: normal;
+  }
+
+  body:lang(de) {
+    hyphens: auto;
+  }
+
+  h1,
+  h2,
+  h3,
+  p,
+  ul,
+  ol,
+  dl,
+  dd,
+  figure,
+  fieldset {
+    margin: 0;
+    padding: 0;
+  }
+
+  fieldset {
+    border: 0;
+    min-inline-size: 0;
+  }
+
+  h1,
+  h2,
+  h3 {
+    line-height: 1.25;
+    font-weight: 650;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  :is(h1, h2, h3):lang(ja) {
+    word-break: auto-phrase;
+  }
+
+  h1 {
+    font-size: 1.625rem;
+  }
+  h2 {
+    font-size: 1.1875rem;
+  }
+  h3 {
+    font-size: 1rem;
+  }
+
+  p {
+    text-wrap: pretty;
+    overflow-wrap: break-word;
+  }
+
+  a {
+    color: var(--accent);
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: from-font;
+  }
+  a:hover {
+    color: var(--accent-strong);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  code,
+  pre {
+    font-family: var(--mono);
+    font-size: 0.9375em;
+  }
+
+  pre {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  img,
+  svg {
+    display: block;
+    max-inline-size: 100%;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer parts {
+  /* Things below and beside each other. */
+  .stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap-m);
+    align-content: start;
+  }
+  .stack-l {
+    gap: var(--gap-l);
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap-s) var(--gap-m);
+  }
+  .row-apart {
+    justify-content: space-between;
+  }
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--gap-m) var(--gap-l);
+    align-items: start;
+  }
+  .narrow {
+    max-inline-size: var(--measure);
+  }
+
+  .faint {
+    color: var(--faint);
+  }
+  .small {
+    font-size: 0.875rem;
+  }
+  .number {
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    white-space: nowrap;
+  }
+  .hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Skips what is before the content, for whoever goes through the page with the keyboard. */
+  .skip {
+    position: absolute;
+    inset-block-start: var(--gap-s);
+    inset-inline-start: var(--gap-s);
+    z-index: 1;
+    padding: var(--gap-s) var(--gap-m);
+    background: var(--sheet);
+  }
+  .skip:not(:focus) {
+    inset-block-start: -5rem;
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--gap-s);
+    min-block-size: 2.5rem;
+    padding: var(--gap-xs) var(--gap-m);
+    border: 1px solid var(--edge);
+    border-radius: var(--round);
+    background: var(--sheet);
+    color: var(--ink);
+    font-weight: 550;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .button:hover {
+    background: var(--band);
+    color: var(--ink);
+  }
+  .button-primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .button-primary:hover {
+    border-color: var(--accent-strong);
+    background: var(--accent-strong);
+    color: var(--on-accent);
+  }
+  .button-bad {
+    border-color: var(--bad);
+    color: var(--bad);
+  }
+  .button-bad:hover {
+    background: var(--bad-ground);
+    color: var(--bad);
+  }
+  /* A button that reads as a link, within a text or a row of a list. */
+  .button-plain {
+    min-block-size: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font-weight: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .button-plain:hover {
+    background: none;
+    color: var(--accent-strong);
+  }
+  .button[aria-disabled="true"],
+  .button:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+  .button[aria-busy="true"] {
+    cursor: progress;
+  }
+
+  .form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap-m);
+    max-inline-size: 32rem;
+  }
+  .field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap-xs);
+    align-content: start;
+  }
+  .field > label,
+  .field > legend {
+    font-weight: 550;
+  }
+  .field-optional {
+    margin-inline-start: 0.5em;
+    color: var(--faint);
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+  .field-hint {
+    color: var(--faint);
+    font-size: 0.875rem;
+  }
+  .field-problem {
+    color: var(--bad);
+    font-size: 0.875rem;
+    font-weight: 550;
+  }
+  .field-check {
+    grid-template-columns: auto minmax(0, 1fr);
+    display: grid;
+    align-items: baseline;
+    column-gap: var(--gap-s);
+  }
+  .field-check > label {
+    font-weight: 400;
+  }
+  .field-check > p {
+    grid-column: 2;
+  }
+  .field-unit {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-s);
+  }
+  .field-unit > input {
+    max-inline-size: 12rem;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
+  :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="file"]) {
+    inline-size: 100%;
+    min-block-size: 2.5rem;
+    padding: var(--gap-xs) 0.625rem;
+    border: 1px solid var(--edge);
+    border-radius: var(--round);
+    background: var(--sheet);
+  }
+  textarea {
+    resize: vertical;
+    field-sizing: content;
+    min-block-size: 6rem;
+  }
+  input:is([type="checkbox"], [type="radio"]) {
+    inline-size: 1rem;
+    block-size: 1rem;
+    accent-color: var(--accent);
+  }
+  [aria-invalid="true"] {
+    border-color: var(--bad) !important;
+  }
+
+  .notice {
+    padding: var(--gap-s) var(--gap-m);
+    border-inline-start: 0.25rem solid var(--edge);
+    border-radius: var(--round);
+    background: var(--band);
+  }
+  .notice-good {
+    border-color: var(--good);
+    background: var(--good-ground);
+  }
+  .notice-warn {
+    border-color: var(--warn);
+    background: var(--warn-ground);
+  }
+  .notice-bad {
+    border-color: var(--bad);
+    background: var(--bad-ground);
+  }
+  .outcome:empty {
+    display: none;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 0.0625rem 0.5rem;
+    border-radius: 1rem;
+    background: var(--band);
+    color: var(--faint);
+    font-size: 0.8125rem;
+    font-weight: 550;
+    white-space: nowrap;
+  }
+  .badge-good {
+    background: var(--good-ground);
+    color: var(--good);
+  }
+  .badge-warn {
+    background: var(--warn-ground);
+    color: var(--warn);
+  }
+  .badge-bad {
+    background: var(--bad-ground);
+    color: var(--bad);
+  }
+
+  .card {
+    padding: var(--gap-m);
+    border: 1px solid var(--line);
+    border-radius: var(--round);
+    background: var(--sheet);
+  }
+
+  /* Lists are ruled like ledger paper. On a narrow screen each row stands for itself. */
+  .list {
+    inline-size: 100%;
+    border-collapse: collapse;
+    border-block: 1px solid var(--line);
+    background: var(--sheet);
+  }
+  .list th,
+  .list td {
+    padding: 0.5625rem 0.75rem;
+    text-align: start;
+    vertical-align: baseline;
+    overflow-wrap: anywhere;
+  }
+  .list thead th {
+    border-block-end: 1px solid var(--line);
+    color: var(--faint);
+    font-size: 0.8125rem;
+    font-weight: 550;
+  }
+  .list tbody tr:nth-child(odd) {
+    background: var(--band);
+  }
+  .list tbody th {
+    font-weight: 550;
+  }
+  .list .number {
+    overflow-wrap: normal;
+    text-align: end;
+  }
+  .list tfoot td,
+  .list tfoot th {
+    border-block-start: 1px solid var(--line);
+  }
+
+  @media (width < 40rem) {
+    .list:not(.list-fixed) thead {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+    .list:not(.list-fixed) :is(tbody, tfoot) tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.125rem var(--gap-m);
+      padding-block: 0.5625rem;
+    }
+    .list:not(.list-fixed) :is(tbody, tfoot) :is(th, td) {
+      padding-block: 0;
+    }
+    .list:not(.list-fixed) tbody :is(th, td):first-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr);
+    gap: var(--gap-s) var(--gap-l);
+  }
+  .facts dt {
+    color: var(--faint);
+  }
+  .facts dd {
+    overflow-wrap: anywhere;
+  }
+  @media (width < 30rem) {
+    .facts {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+    .facts dd {
+      margin-block-end: var(--gap-s);
+    }
+  }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--gap-l);
+    border-block-end: 1px solid var(--line);
+  }
+  .tabs a {
+    padding-block: var(--gap-s);
+    border-block-end: 2px solid transparent;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .tabs a[aria-current] {
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+
+  .empty {
+    padding: var(--gap-l) var(--gap-m);
+    border-block: 1px solid var(--line);
+    color: var(--faint);
+    text-align: center;
+  }
+
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgb(8 16 12 / 50%);
+  }
+  .viewport {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: var(--gap-m);
+    overflow: auto;
+  }
+  .dialog {
+    inline-size: min(32rem, 100%);
+    padding: var(--gap-l);
+    border: 1px solid var(--line);
+    border-radius: calc(2 * var(--round));
+    background: var(--sheet);
+  }
+
+  .loading {
+    color: var(--faint);
+    animation: appear 0.2s 0.3s backwards;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+@layer pages {
+  .app {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    grid-template-columns: minmax(0, 1fr);
+    min-block-size: 100dvb;
+  }
+
+  .top {
+    border-block-end: 1px solid var(--line);
+    background: var(--sheet);
+  }
+  .top > div,
+  .foot > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap-s) var(--gap-l);
+    max-inline-size: 72rem;
+    margin-inline: auto;
+    padding: 0.75rem var(--gap-m);
+  }
+  .top nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gap-s) var(--gap-l);
+  }
+  .top nav a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .top nav a:hover {
+    text-decoration: underline;
+  }
+  .top nav a[aria-current] {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .top .last {
+    margin-inline-start: auto;
+  }
+  .brand {
+    color: var(--ink);
+    font-size: 1.125rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .content {
+    inline-size: 100%;
+    max-inline-size: 72rem;
+    margin-inline: auto;
+    padding: var(--gap-l) var(--gap-m) var(--gap-xl);
+  }
+  .content:focus {
+    outline: none;
+  }
+
+  .foot {
+    border-block-start: 1px solid var(--line);
+    color: var(--faint);
+    font-size: 0.875rem;
+  }
+
+  /* Where people sign in, and the like: one thing to do, in the middle. */
+  .entrance {
+    max-inline-size: 26rem;
+    margin-inline: auto;
+    padding-block-start: var(--gap-l);
+  }
+
+  /* Staff have many places to go to, which stay beside the content. */
+  .office {
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 1fr);
+    min-block-size: 100dvb;
+  }
+  .side {
+    display: grid;
+    align-content: start;
+    gap: var(--gap-m);
+    padding: var(--gap-m);
+    border-inline-end: 1px solid var(--line);
+    background: var(--band);
+  }
+  .side nav ul {
+    display: grid;
+    gap: 0.125rem;
+    list-style: none;
+  }
+  .side nav a {
+    display: block;
+    padding: 0.3125rem 0.625rem;
+    border-radius: var(--round);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .side nav a:hover {
+    background: var(--sheet);
+  }
+  .side nav a[aria-current] {
+    background: var(--sheet);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  @media (width < 56rem) {
+    .office {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+    }
+    .side {
+      border-inline-end: 0;
+      border-block-end: 1px solid var(--line);
+    }
+  }
+}

@@ -2,7 +2,7 @@
   "type": "base",
   "version": "10",
   "dialect": "postgres",
-  "id": "5c46c211-0def-4eca-81c0-55cc4d95ba1e",
+  "id": "9ce2d04c-b71c-4ab0-bbe0-f75ece4a8162",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -359,23 +359,6 @@
         "n|enum|public.ticket_status",
         "e|enum|public.ticket_status",
         "n|type|public.ticket_status"
-      ],
-      "reads": [
-        "n|sch|public"
-      ]
-    },
-    {
-      "statementType": "create_enum",
-      "statementTarget": [
-        "enum",
-        "public",
-        "mail_kind"
-      ],
-      "writes": [
-        "s|enum|public.mail_kind",
-        "n|enum|public.mail_kind",
-        "e|enum|public.mail_kind",
-        "n|type|public.mail_kind"
       ],
       "reads": [
         "n|sch|public"
@@ -810,7 +793,8 @@
         "e|tbl|public.email_logs",
         "n|rel|public.email_logs",
         "n|type|public.email_logs",
-        "n|rel|public.email_logs_pkey"
+        "n|rel|public.email_logs_pkey",
+        "n|rel|public.email_logs_once"
       ],
       "reads": [
         "n|sch|public"
@@ -1110,7 +1094,8 @@
         "n|rel|public.quotes",
         "n|type|public.quotes",
         "n|rel|public.quotes_pkey",
-        "n|rel|public.quotes_number_unique"
+        "n|rel|public.quotes_number_unique",
+        "n|rel|public.quotes_invoice_id_unique"
       ],
       "reads": [
         "n|sch|public",
@@ -1289,7 +1274,8 @@
         "e|tbl|public.attachments",
         "n|rel|public.attachments",
         "n|type|public.attachments",
-        "n|rel|public.attachments_pkey"
+        "n|rel|public.attachments_pkey",
+        "n|rel|public.attachments_stored_as_unique"
       ],
       "reads": [
         "n|sch|public"
@@ -1491,8 +1477,7 @@
         "n|rel|public.email_templates_pkey"
       ],
       "reads": [
-        "n|sch|public",
-        "n|enum|public.mail_kind"
+        "n|sch|public"
       ]
     },
     {
@@ -1586,6 +1571,26 @@
         "n|rel|public.settings",
         "n|type|public.settings",
         "n|rel|public.settings_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "welcome_templates"
+      ],
+      "writes": [
+        "s|tbl|public.welcome_templates",
+        "n|tbl|public.welcome_templates",
+        "e|tbl|public.welcome_templates",
+        "n|rel|public.welcome_templates",
+        "n|type|public.welcome_templates",
+        "n|rel|public.welcome_templates_pkey",
+        "n|rel|public.welcome_templates_name_taken"
       ],
       "reads": [
         "n|sch|public"
@@ -1736,6 +1741,26 @@
       "statementTarget": [
         "index",
         "public",
+        "tax_rules",
+        "tax_rules_region_taken"
+      ],
+      "writes": [
+        "s|idx|public.tax_rules_region_taken",
+        "n|idx|public.tax_rules_region_taken",
+        "e|idx|public.tax_rules_region_taken",
+        "n|rel|public.tax_rules_region_taken"
+      ],
+      "reads": [
+        "n|tbl|public.tax_rules",
+        "n|sch|public",
+        "n|col|public.tax_rules.level"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
         "activities",
         "activities_customer_id_id_index"
       ],
@@ -1749,6 +1774,27 @@
         "n|tbl|public.activities",
         "n|sch|public",
         "n|col|public.activities.customer_id",
+        "n|col|public.activities.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "activities",
+        "activities_actor_id_id_index"
+      ],
+      "writes": [
+        "s|idx|public.activities_actor_id_id_index",
+        "n|idx|public.activities_actor_id_id_index",
+        "e|idx|public.activities_actor_id_id_index",
+        "n|rel|public.activities_actor_id_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.activities",
+        "n|sch|public",
+        "n|col|public.activities.actor_id",
         "n|col|public.activities.id"
       ]
     },
@@ -2424,6 +2470,26 @@
         "index",
         "public",
         "service_addons",
+        "service_addons_addon_id_index"
+      ],
+      "writes": [
+        "s|idx|public.service_addons_addon_id_index",
+        "n|idx|public.service_addons_addon_id_index",
+        "e|idx|public.service_addons_addon_id_index",
+        "n|rel|public.service_addons_addon_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.service_addons",
+        "n|sch|public",
+        "n|col|public.service_addons.addon_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "service_addons",
         "service_addons_order_id_index"
       ],
       "writes": [
@@ -2536,6 +2602,26 @@
         "n|tbl|public.services",
         "n|sch|public",
         "n|col|public.services.server_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "services",
+        "services_choices"
+      ],
+      "writes": [
+        "s|idx|public.services_choices",
+        "n|idx|public.services_choices",
+        "e|idx|public.services_choices",
+        "n|rel|public.services_choices"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.services.choices"
       ]
     },
     {
@@ -2778,6 +2864,26 @@
         "n|sch|public",
         "n|col|public.tickets.customer_id",
         "n|col|public.tickets.last_reply_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "tickets",
+        "tickets_guest_email_index"
+      ],
+      "writes": [
+        "s|idx|public.tickets_guest_email_index",
+        "n|idx|public.tickets_guest_email_index",
+        "e|idx|public.tickets_guest_email_index",
+        "n|rel|public.tickets_guest_email_index"
+      ],
+      "reads": [
+        "n|tbl|public.tickets",
+        "n|sch|public",
+        "n|col|public.tickets.guest_email"
       ]
     },
     {
@@ -3105,6 +3211,29 @@
       "statementTarget": [
         "table",
         "public",
+        "products"
+      ],
+      "writes": [
+        "s|fk|public.products.products_welcome_template_id_welcome_templates_id_fkey",
+        "n|fk|public.products.products_welcome_template_id_welcome_templates_id_fkey",
+        "e|fk|public.products.products_welcome_template_id_welcome_templates_id_fkey",
+        "n|con|public.products.products_welcome_template_id_welcome_templates_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|tbl|public.welcome_templates",
+        "n|sch|public",
+        "n|col|public.products.welcome_template_id",
+        "n|col|public.welcome_templates.id",
+        "e|uniqueness|public.welcome_templates.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
         "promotion_products"
       ],
       "writes": [
@@ -3151,6 +3280,29 @@
       "statementTarget": [
         "table",
         "public",
+        "promotions"
+      ],
+      "writes": [
+        "s|fk|public.promotions.promotions_currency_currencies_code_fkey",
+        "n|fk|public.promotions.promotions_currency_currencies_code_fkey",
+        "e|fk|public.promotions.promotions_currency_currencies_code_fkey",
+        "n|con|public.promotions.promotions_currency_currencies_code_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.promotions",
+        "n|sch|public",
+        "n|tbl|public.currencies",
+        "n|sch|public",
+        "n|col|public.promotions.currency",
+        "n|col|public.currencies.code",
+        "e|uniqueness|public.currencies.code"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
         "tld_prices"
       ],
       "writes": [
@@ -3190,6 +3342,29 @@
         "n|col|public.tld_prices.currency",
         "n|col|public.currencies.code",
         "e|uniqueness|public.currencies.code"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "activities"
+      ],
+      "writes": [
+        "s|fk|public.activities.activities_contact_id_contacts_id_fkey",
+        "n|fk|public.activities.activities_contact_id_contacts_id_fkey",
+        "e|fk|public.activities.activities_contact_id_contacts_id_fkey",
+        "n|con|public.activities.activities_contact_id_contacts_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.activities",
+        "n|sch|public",
+        "n|tbl|public.contacts",
+        "n|sch|public",
+        "n|col|public.activities.contact_id",
+        "n|col|public.contacts.id",
+        "e|uniqueness|public.contacts.id"
       ]
     },
     {
@@ -3703,6 +3878,29 @@
       "statementTarget": [
         "table",
         "public",
+        "domains"
+      ],
+      "writes": [
+        "s|fk|public.domains.domains_extension_tlds_tld_fkey",
+        "n|fk|public.domains.domains_extension_tlds_tld_fkey",
+        "e|fk|public.domains.domains_extension_tlds_tld_fkey",
+        "n|con|public.domains.domains_extension_tlds_tld_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|tbl|public.tlds",
+        "n|sch|public",
+        "n|col|public.domains.extension",
+        "n|col|public.tlds.tld",
+        "e|uniqueness|public.tlds.tld"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
         "invoice_items"
       ],
       "writes": [
@@ -3972,6 +4170,29 @@
         "n|col|public.quotes.customer_id",
         "n|col|public.customers.id",
         "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quotes"
+      ],
+      "writes": [
+        "s|fk|public.quotes.quotes_currency_currencies_code_fkey",
+        "n|fk|public.quotes.quotes_currency_currencies_code_fkey",
+        "e|fk|public.quotes.quotes_currency_currencies_code_fkey",
+        "n|con|public.quotes.quotes_currency_currencies_code_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.quotes",
+        "n|sch|public",
+        "n|tbl|public.currencies",
+        "n|sch|public",
+        "n|col|public.quotes.currency",
+        "n|col|public.currencies.code",
+        "e|uniqueness|public.currencies.code"
       ]
     },
     {
@@ -5057,6 +5278,12 @@
     },
     {
       "schema": "public",
+      "name": "welcome_templates",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
       "name": "cycle",
       "values": [
         "free",
@@ -5299,20 +5526,6 @@
     },
     {
       "schema": "public",
-      "name": "mail_kind",
-      "values": [
-        "general",
-        "invoice",
-        "product",
-        "domain",
-        "support",
-        "affiliate",
-        "staff"
-      ],
-      "entityType": "enums"
-    },
-    {
-      "schema": "public",
       "table": "addon_products",
       "name": "addon_id",
       "type": "uuid",
@@ -5385,19 +5598,6 @@
       "notNull": true,
       "dimensions": 0,
       "default": "true",
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "addons",
-      "name": "hidden",
-      "type": "boolean",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "false",
       "generated": null,
       "identity": null,
       "entityType": "columns"
@@ -6172,8 +6372,8 @@
     {
       "schema": "public",
       "table": "products",
-      "name": "welcome_template",
-      "type": "text",
+      "name": "welcome_template_id",
+      "type": "uuid",
       "typeSchema": null,
       "notNull": false,
       "dimensions": 0,
@@ -6270,6 +6470,22 @@
       "dimensions": 0,
       "default": null,
       "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "promotions",
+      "name": "currency",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": {
+        "as": "discount ->> 'currency'",
+        "type": "stored"
+      },
       "identity": null,
       "entityType": "columns"
     },
@@ -6796,19 +7012,6 @@
     {
       "schema": "public",
       "table": "tlds",
-      "name": "dns_management",
-      "type": "boolean",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "false",
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "tlds",
       "name": "grace_days",
       "type": "integer",
       "typeSchema": null,
@@ -6862,6 +7065,19 @@
       "schema": "public",
       "table": "activities",
       "name": "actor_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "activities",
+      "name": "contact_id",
       "type": "uuid",
       "typeSchema": null,
       "notNull": false,
@@ -6965,8 +7181,34 @@
     {
       "schema": "public",
       "table": "contacts",
+      "name": "can_sign_in",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "contacts",
       "name": "password_hash",
       "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "contacts",
+      "name": "totp_secret",
+      "type": "bytea",
       "typeSchema": null,
       "notNull": false,
       "dimensions": 0,
@@ -7034,6 +7276,19 @@
       "type": "jsonb",
       "typeSchema": null,
       "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "contacts",
+      "name": "last_login_at",
+      "type": "timestamptz",
+      "typeSchema": null,
+      "notNull": false,
       "dimensions": 0,
       "default": null,
       "generated": null,
@@ -7420,7 +7675,59 @@
     {
       "schema": "public",
       "table": "email_logs",
+      "name": "is_own",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "email_logs",
+      "name": "mail_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "email_logs",
+      "name": "message",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "email_logs",
       "name": "recipient",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "email_logs",
+      "name": "language",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -7459,12 +7766,25 @@
     {
       "schema": "public",
       "table": "email_logs",
+      "name": "sent_at",
+      "type": "timestamptz",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "email_logs",
       "name": "error",
       "type": "text",
       "typeSchema": null,
-      "notNull": true,
+      "notNull": false,
       "dimensions": 0,
-      "default": "''",
+      "default": null,
       "generated": null,
       "identity": null,
       "entityType": "columns"
@@ -8018,6 +8338,19 @@
     {
       "schema": "public",
       "table": "commissions",
+      "name": "reversed",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "false",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "commissions",
       "name": "created_at",
       "type": "timestamptz",
       "typeSchema": null,
@@ -8168,6 +8501,22 @@
       "dimensions": 0,
       "default": null,
       "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "domains",
+      "name": "extension",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": {
+        "as": "substring(name from position('.' in name))",
+        "type": "stored"
+      },
       "identity": null,
       "entityType": "columns"
     },
@@ -8941,6 +9290,19 @@
     {
       "schema": "public",
       "table": "invoices",
+      "name": "waived",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "false",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "invoices",
       "name": "created_at",
       "type": "timestamptz",
       "typeSchema": null,
@@ -9123,6 +9485,19 @@
     {
       "schema": "public",
       "table": "payouts",
+      "name": "reference",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "payouts",
       "name": "created_at",
       "type": "timestamptz",
       "typeSchema": null,
@@ -9243,7 +9618,33 @@
       "name": "customer_id",
       "type": "uuid",
       "typeSchema": null,
-      "notNull": true,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "quotes",
+      "name": "prospect",
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "quotes",
+      "name": "currency",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
       "dimensions": 0,
       "default": null,
       "generated": null,
@@ -9425,7 +9826,7 @@
       "name": "addon_id",
       "type": "uuid",
       "typeSchema": null,
-      "notNull": false,
+      "notNull": true,
       "dimensions": 0,
       "default": null,
       "generated": null,
@@ -10293,6 +10694,19 @@
     {
       "schema": "public",
       "table": "articles",
+      "name": "searchable",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "articles",
       "name": "views",
       "type": "bigint",
       "typeSchema": null,
@@ -10384,34 +10798,8 @@
     {
       "schema": "public",
       "table": "attachments",
-      "name": "media_type",
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "attachments",
       "name": "size",
       "type": "bigint",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "attachments",
-      "name": "digest",
-      "type": "bytea",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
@@ -10920,7 +11308,7 @@
       "name": "access_key",
       "type": "text",
       "typeSchema": null,
-      "notNull": true,
+      "notNull": false,
       "dimensions": 0,
       "default": null,
       "generated": null,
@@ -11180,7 +11568,7 @@
       "name": "password_hash",
       "type": "text",
       "typeSchema": null,
-      "notNull": true,
+      "notNull": false,
       "dimensions": 0,
       "default": null,
       "generated": null,
@@ -11385,7 +11773,7 @@
     {
       "schema": "public",
       "table": "email_templates",
-      "name": "name",
+      "name": "message",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -11398,51 +11786,12 @@
     {
       "schema": "public",
       "table": "email_templates",
-      "name": "language",
-      "type": "text",
+      "name": "drafts",
+      "type": "jsonb",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "email_templates",
-      "name": "kind",
-      "type": "mail_kind",
-      "typeSchema": "public",
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "email_templates",
-      "name": "subject",
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "email_templates",
-      "name": "body",
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
+      "default": "'{}'",
       "generated": null,
       "identity": null,
       "entityType": "columns"
@@ -11451,19 +11800,6 @@
       "schema": "public",
       "table": "email_templates",
       "name": "disabled",
-      "type": "boolean",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "false",
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "email_templates",
-      "name": "custom",
       "type": "boolean",
       "typeSchema": null,
       "notNull": true,
@@ -11735,6 +12071,45 @@
     },
     {
       "schema": "public",
+      "table": "welcome_templates",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "welcome_templates",
+      "name": "name",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "welcome_templates",
+      "name": "drafts",
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
       "table": "addon_products",
       "name": "addon_products_product_id_index",
       "nameExplicit": false,
@@ -11875,12 +12250,73 @@
     },
     {
       "schema": "public",
+      "table": "tax_rules",
+      "name": "tax_rules_region_taken",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "level",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "coalesce(\"country\", '')",
+          "isExpression": true,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "lower(coalesce(\"area\", ''))",
+          "isExpression": true,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
       "table": "activities",
       "name": "activities_customer_id_id_index",
       "nameExplicit": false,
       "columns": [
         {
           "value": "customer_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "activities",
+      "name": "activities_actor_id_id_index",
+      "nameExplicit": false,
+      "columns": [
+        {
+          "value": "actor_id",
           "isExpression": false,
           "asc": true,
           "nullsFirst": false,
@@ -12605,6 +13041,26 @@
     {
       "schema": "public",
       "table": "service_addons",
+      "name": "service_addons_addon_id_index",
+      "nameExplicit": false,
+      "columns": [
+        {
+          "value": "addon_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "service_addons",
       "name": "service_addons_order_id_index",
       "nameExplicit": false,
       "columns": [
@@ -12720,6 +13176,29 @@
       "where": null,
       "with": "",
       "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "services",
+      "name": "services_choices",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "choices",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": {
+            "name": "jsonb_path_ops",
+            "default": false
+          }
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "gin",
       "entityType": "indexes"
     },
     {
@@ -12964,6 +13443,26 @@
         },
         {
           "value": "last_reply_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "tickets",
+      "name": "tickets_guest_email_index",
+      "nameExplicit": false,
+      "columns": [
+        {
+          "value": "guest_email",
           "isExpression": false,
           "asc": true,
           "nullsFirst": false,
@@ -13226,6 +13725,23 @@
     },
     {
       "schema": "public",
+      "table": "products",
+      "name": "products_welcome_template_id_welcome_templates_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "welcome_template_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "welcome_templates",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
       "table": "promotion_products",
       "name": "promotion_products_promotion_id_promotions_id_fkey",
       "nameExplicit": false,
@@ -13255,7 +13771,24 @@
         "id"
       ],
       "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "promotions",
+      "name": "promotions_currency_currencies_code_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "currency"
+      ],
+      "schemaTo": "public",
+      "tableTo": "currencies",
+      "columnsTo": [
+        "code"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
       "entityType": "fks"
     },
     {
@@ -13290,6 +13823,23 @@
       ],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "activities",
+      "name": "activities_contact_id_contacts_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "contact_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "contacts",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "SET NULL",
       "entityType": "fks"
     },
     {
@@ -13668,6 +14218,23 @@
     },
     {
       "schema": "public",
+      "table": "domains",
+      "name": "domains_extension_tlds_tld_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "extension"
+      ],
+      "schemaTo": "public",
+      "tableTo": "tlds",
+      "columnsTo": [
+        "tld"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
       "table": "invoice_items",
       "name": "invoice_items_invoice_id_invoices_id_fkey",
       "nameExplicit": false,
@@ -13873,6 +14440,23 @@
     {
       "schema": "public",
       "table": "quotes",
+      "name": "quotes_currency_currencies_code_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "currency"
+      ],
+      "schemaTo": "public",
+      "tableTo": "currencies",
+      "columnsTo": [
+        "code"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "quotes",
       "name": "quotes_invoice_id_invoices_id_fkey",
       "nameExplicit": false,
       "columns": [
@@ -13952,7 +14536,7 @@
         "id"
       ],
       "onUpdate": "NO ACTION",
-      "onDelete": "SET NULL",
+      "onDelete": "NO ACTION",
       "entityType": "fks"
     },
     {
@@ -14448,17 +15032,6 @@
       "columns": [
         "admin_id",
         "department_id"
-      ],
-      "nameExplicit": false,
-      "entityType": "pks"
-    },
-    {
-      "schema": "public",
-      "table": "email_templates",
-      "name": "email_templates_pkey",
-      "columns": [
-        "name",
-        "language"
       ],
       "nameExplicit": false,
       "entityType": "pks"
@@ -14965,6 +15538,16 @@
     },
     {
       "schema": "public",
+      "table": "email_templates",
+      "name": "email_templates_pkey",
+      "columns": [
+        "message"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
       "table": "failures",
       "name": "failures_pkey",
       "columns": [
@@ -15009,6 +15592,16 @@
       "name": "settings_pkey",
       "columns": [
         "key"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "welcome_templates",
+      "name": "welcome_templates_pkey",
+      "columns": [
+        "id"
       ],
       "nameExplicit": false,
       "entityType": "pks"
@@ -15133,6 +15726,18 @@
     },
     {
       "schema": "public",
+      "table": "email_logs",
+      "name": "email_logs_once",
+      "nameExplicit": true,
+      "columns": [
+        "mail_id",
+        "recipient"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
       "table": "pay_methods",
       "name": "pay_methods_customer_id_gateway_token_unique",
       "nameExplicit": false,
@@ -15224,6 +15829,17 @@
     },
     {
       "schema": "public",
+      "table": "quotes",
+      "name": "quotes_invoice_id_unique",
+      "nameExplicit": false,
+      "columns": [
+        "invoice_id"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
       "table": "referrals",
       "name": "referrals_service_id_unique",
       "nameExplicit": false,
@@ -15241,6 +15857,17 @@
       "columns": [
         "gateway",
         "reference"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "attachments",
+      "name": "attachments_stored_as_unique",
+      "nameExplicit": false,
+      "columns": [
+        "stored_as"
       ],
       "nullsNotDistinct": false,
       "entityType": "uniques"
@@ -15291,6 +15918,17 @@
     },
     {
       "schema": "public",
+      "table": "welcome_templates",
+      "name": "welcome_templates_name_taken",
+      "nameExplicit": true,
+      "columns": [
+        "name"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
       "table": "currencies",
       "name": "currencies_code",
       "value": "\"code\" ~ '^[A-Z]{3}$'",
@@ -15307,7 +15945,7 @@
       "schema": "public",
       "table": "currencies",
       "name": "currencies_rate",
-      "value": "\"rate\" > 0",
+      "value": "\"rate\" > 0 and (\"rate\" = 1 or not \"is_default\")",
       "entityType": "checks"
     },
     {
@@ -15327,8 +15965,22 @@
     {
       "schema": "public",
       "table": "prices",
+      "name": "prices_not_free",
+      "value": "\"cycle\" <> 'free'",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "prices",
       "name": "prices_not_negative",
       "value": "\"price\" >= 0 and \"setup_fee\" >= 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "product_upgrades",
+      "name": "product_upgrades_other",
+      "value": "\"product_id\" <> \"upgrade_id\"",
       "entityType": "checks"
     },
     {
@@ -15445,6 +16097,13 @@
     },
     {
       "schema": "public",
+      "table": "contacts",
+      "name": "contacts_sign_in",
+      "value": "\"can_sign_in\" or num_nonnulls(\"password_hash\", \"totp_secret\") = 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
       "table": "customer_groups",
       "name": "customer_groups_discount",
       "value": "\"discount\" between 0 and 100000",
@@ -15466,9 +16125,16 @@
     },
     {
       "schema": "public",
+      "table": "email_logs",
+      "name": "email_logs_outcome",
+      "value": "(\"sent_at\" is null) = (\"error\" is not null)",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
       "table": "sessions",
       "name": "sessions_subject",
-      "value": "num_nonnulls(\"admin_id\", \"customer_id\") > 0 and (\"contact_id\" is null or \"customer_id\" is not null)",
+      "value": "num_nonnulls(\"admin_id\", \"customer_id\") > 0 and (\"contact_id\" is null or (\"customer_id\" is not null and \"admin_id\" is null))",
       "entityType": "checks"
     },
     {
@@ -15585,6 +16251,13 @@
     },
     {
       "schema": "public",
+      "table": "invoices",
+      "name": "invoices_waived",
+      "value": "not \"waived\" or \"status\" = 'cancelled'",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
       "table": "payouts",
       "name": "payouts_amount",
       "value": "\"amount\" > 0",
@@ -15609,6 +16282,13 @@
       "table": "quotes",
       "name": "quotes_invoice",
       "value": "(\"invoice_id\" is not null) = (\"stage\" = 'accepted')",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "quotes",
+      "name": "quotes_recipient",
+      "value": "(\"customer_id\" is null) = (\"prospect\" is not null) and (\"customer_id\" is null) = (\"currency\" is not null)",
       "entityType": "checks"
     },
     {
@@ -15670,6 +16350,13 @@
     {
       "schema": "public",
       "table": "ticket_replies",
+      "name": "ticket_replies_author",
+      "value": "case \"author\"\n        when 'staff' then num_nonnulls(\"contact_id\", \"sender\") = 0\n        when 'customer' then num_nonnulls(\"admin_id\", \"sender\") = 0\n        else num_nonnulls(\"admin_id\", \"contact_id\") = 0 end",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "ticket_replies",
       "name": "ticket_replies_internal",
       "value": "not \"internal\" or \"author\" = 'staff'",
       "entityType": "checks"
@@ -15685,7 +16372,7 @@
       "schema": "public",
       "table": "tickets",
       "name": "tickets_requester",
-      "value": "\"customer_id\" is not null or num_nulls(\"guest_name\", \"guest_email\") = 0",
+      "value": "case when \"customer_id\" is null\n        then num_nulls(\"guest_name\", \"guest_email\", \"access_key\") = 0 and num_nonnulls(\"contact_id\", \"service_id\") = 0\n        else num_nonnulls(\"guest_name\", \"guest_email\", \"access_key\") = 0 end",
       "entityType": "checks"
     },
     {

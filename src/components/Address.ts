@@ -1,0 +1,103 @@
+/** The fields of an address, as they are filled in where it is. */
+import { Array, Layer, Option, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import { UiHttpApi } from "effect/ui";
+import { Html } from "effect/ui/html";
+
+import type { Address } from "#domain/Address";
+import { Language } from "#domain/Language";
+import { CountryCode } from "#domain/Text";
+import { countries } from "#localization/Names";
+
+import type { Fields } from "./Fields.ts";
+import * as Form from "./Form.ts";
+import { shared } from "./SharedClient.ts";
+import type { Wording } from "./Words.ts";
+
+const from = { ...shared, group: "places", staleTime: "Infinity" } as const;
+
+export class ListPlaces extends UiHttpApi.QueryService<ListPlaces>()("shared/ListPlaces", {
+  ...from,
+  endpoint: "list",
+}) {}
+export class GetPlace extends UiHttpApi.QueryService<GetPlace>()("shared/GetPlace", { ...from, endpoint: "get" }) {}
+
+/** Any page may have a form with an address, so the root of the pages provides this. */
+export const layer = Layer.mergeAll(ListPlaces.layer, GetPlace.layer);
+
+const PlaceForm = Html.component({
+  name: "PlaceForm",
+  props: Schema.Struct({ country: Schema.Option(CountryCode), language: Language }),
+  model: Schema.Null,
+  message: Schema.Never,
+  queries: {
+    list: { query: ListPlaces, args: () => ({}) },
+    place: {
+      query: GetPlace,
+      args: ({ props: { country, language } }) =>
+        Option.getOrUndefined(Option.map(country, (code) => ({ params: { country: code }, query: { language } }))),
+    },
+  },
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  parts: ({ queries }) => ({
+    codes: Option.match(AsyncResult.value(queries.list), { onNone: () => [], onSome: (list) => list.countries }),
+    place: AsyncResult.value(queries.place),
+  }),
+});
+
+const autocomplete = {
+  area: "address-level1",
+  locality: "address-level2",
+  district: "address-level3",
+  postcode: "postal-code",
+  sortingCode: "off",
+} as const;
+
+type Written = typeof Address.Encoded;
+
+export const AddressFields = <M, Whole extends object>(
+  h: Html.H<M>,
+  { format, language, messages: { common } }: Wording,
+  fields: Fields<M, Whole>,
+  address: Form.Cell<Written, Whole>,
+) =>
+  PlaceForm(h, {
+    props: { country: Schema.decodeOption(CountryCode)(address.value.country), language },
+    view: ({ codes, place }) =>
+      h.div.class("stack").children(
+        fields.select(
+          {
+            ...Form.at(address, "country"),
+            // The areas of another country have other codes.
+            set: (country) => address.set({ ...address.value, country, area: "" }),
+          },
+          { label: common.country, autocomplete: "country", options: countries(format, codes) },
+        ),
+        ...Option.match(place, {
+          onNone: () => [],
+          onSome: ({ areas, parts }) =>
+            Array.map(parts, (each) => {
+              if (each.part === "lines") {
+                return fields.lines(Form.at(address, "lines"), {
+                  label: common.street,
+                  autocomplete: "street-address",
+                });
+              }
+              const cell = Form.at(address, each.part);
+              const options = {
+                label: common.place[each.name],
+                autocomplete: autocomplete[each.part],
+                isUsual: each.isUsual,
+              };
+              return each.part === "area" && Array.isReadonlyArrayNonEmpty(areas)
+                ? fields.select(cell, {
+                    ...options,
+                    options: Array.map(areas, ({ code, name }) => ({ value: code, label: name })),
+                  })
+                : fields.text(cell, options);
+            }),
+        }),
+      ),
+  });

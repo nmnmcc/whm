@@ -1,0 +1,111 @@
+/** The pages for customers and visitors. Every link is printed from here, so that none leads to nowhere. */
+import { Array, Schema } from "effect";
+import { Route } from "effect/ui";
+
+import {
+  AnnouncementId,
+  ArticleId,
+  CategoryId,
+  DomainId,
+  InvoiceId,
+  MailId,
+  OrderId,
+  QuoteId,
+  ServiceId,
+} from "#domain/Ids";
+import { Unpaid } from "#domain/Payments";
+
+const text = Schema.optional(Schema.String);
+
+export const CustomerRoute = Route.union({
+  Home: Route.make("/"),
+
+  Store: Route.make("/store"),
+  ProductGroup: Route.make("/store/:group", { params: { group: Schema.String } }),
+  Product: Route.make("/store/:group/:product", { params: { group: Schema.String, product: Schema.String } }),
+  DomainSearch: Route.make("/domain-search", { search: { name: text } }),
+  Cart: Route.make("/cart"),
+  /** Where the links of affiliates lead. */
+  Referral: Route.make("/a/:code", { params: { code: Schema.String } }),
+  Checkout: Route.make("/checkout"),
+
+  SignIn: Route.make("/login", { search: { next: text } }),
+  Register: Route.make("/register", { search: { next: text } }),
+  ForgotPassword: Route.make("/password"),
+  ChoosePassword: Route.make("/password/:token", { params: { token: Schema.String } }),
+  VerifyEmail: Route.make("/verify/:token", { params: { token: Schema.String } }),
+  Unsubscribe: Route.make("/unsubscribe/:token", { params: { token: Schema.String } }),
+
+  Account: Route.make("/account"),
+  Security: Route.make("/account/security"),
+  Contacts: Route.make("/account/contacts"),
+  Mails: Route.make("/account/mails"),
+  Mail: Route.make("/account/mails/:id", { params: { id: MailId } }),
+  PayMethods: Route.make("/account/payment-methods"),
+  Affiliate: Route.make("/account/affiliate"),
+
+  Services: Route.make("/services"),
+  Service: Route.make("/services/:id", { params: { id: ServiceId } }),
+  ServiceUpgrade: Route.make("/services/:id/upgrade", { params: { id: ServiceId } }),
+  Domains: Route.make("/domains"),
+  Domain: Route.make("/domains/:id", { params: { id: DomainId } }),
+  Orders: Route.make("/orders"),
+  Order: Route.make("/orders/:id", { params: { id: OrderId } }),
+
+  Invoices: Route.make("/invoices"),
+  /** Whoever comes back from a payment processor and has not paid learns why. */
+  Invoice: Route.make("/invoices/:id", {
+    params: { id: InvoiceId },
+    search: { payment: Schema.optional(Unpaid) },
+  }),
+  Credit: Route.make("/credit"),
+  Quotes: Route.make("/quotes"),
+  Quote: Route.make("/quotes/:id", { params: { id: QuoteId } }),
+
+  Tickets: Route.make("/tickets"),
+  NewTicket: Route.make("/tickets/new"),
+  /** Guests have the key of their ticket in the link. */
+  Ticket: Route.make("/tickets/:number", { params: { number: Schema.String }, search: { key: text } }),
+  Help: Route.make("/help", { search: { search: text } }),
+  HelpCategory: Route.make("/help/categories/:id", { params: { id: CategoryId } }),
+  Article: Route.make("/help/:id", { params: { id: ArticleId } }),
+  News: Route.make("/news"),
+  Announcement: Route.make("/news/:id", { params: { id: AnnouncementId } }),
+  Status: Route.make("/status"),
+
+  NotFound: Route.make("/*"),
+});
+export type CustomerRoute = typeof CustomerRoute.Type;
+type Tag = CustomerRoute["_tag"];
+
+/** The pages that strangers see. All others send them to sign in. */
+const open: ReadonlyArray<Tag> = [
+  "Home",
+  "Store",
+  "ProductGroup",
+  "Product",
+  "DomainSearch",
+  "Cart",
+  "Referral",
+  "Checkout",
+  "SignIn",
+  "Register",
+  "ForgotPassword",
+  "ChoosePassword",
+  "VerifyEmail",
+  "Unsubscribe",
+  "NewTicket",
+  "Ticket",
+  "Help",
+  "HelpCategory",
+  "Article",
+  "News",
+  "Announcement",
+  "Status",
+  "NotFound",
+];
+export const isOpen = ({ _tag }: CustomerRoute): boolean => Array.contains(open, _tag);
+
+/** The pages that make no sense to someone who is signed in. */
+const entrances: ReadonlyArray<Tag> = ["SignIn", "Register", "ForgotPassword"];
+export const isEntrance = ({ _tag }: CustomerRoute): boolean => Array.contains(entrances, _tag);

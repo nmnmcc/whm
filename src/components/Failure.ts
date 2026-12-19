@@ -1,0 +1,35 @@
+/** Why the server did not do or show something, in words. */
+import { Match, Schema } from "effect";
+import { HttpApiClientError, HttpApiError } from "effect/http-api";
+
+import { Forbidden, NotFound, Refused, Unauthorized } from "#domain/Errors";
+
+import type { Wording } from "./Words.ts";
+
+export const Failure = Schema.Union([
+  Refused,
+  NotFound,
+  Forbidden,
+  Unauthorized,
+  HttpApiError.BadRequestProblem,
+  HttpApiError.InternalServerErrorProblem,
+  HttpApiClientError.HttpApiClientError,
+]);
+export type Failure = typeof Failure.Type;
+
+export const explain = (failure: Failure, { messages: { common, rule } }: Wording): string =>
+  Match.valueTags(failure, {
+    Refused: ({ detail, rule: broken }) => (detail === undefined ? rule[broken] : `${rule[broken]} (${detail})`),
+    NotFound: () => common.failure.missing,
+    Forbidden: () => common.failure.forbidden,
+    // The client leaves the page as soon as a session has ended.
+    Unauthorized: () => common.failure.forbidden,
+    BadRequestProblem: () => common.failure.invalid,
+    InternalServerErrorProblem: () => common.failure.broken,
+    HttpApiClientError: ({ kind, status }) =>
+      kind === "TransportError"
+        ? common.failure.unreachable
+        : status === 429
+          ? common.failure.tooMany
+          : common.failure.broken,
+  });

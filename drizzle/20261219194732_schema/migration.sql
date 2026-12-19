@@ -19,7 +19,6 @@ CREATE TYPE "issue_status" AS ENUM('reported', 'investigating', 'in_progress', '
 CREATE TYPE "priority" AS ENUM('low', 'medium', 'high');--> statement-breakpoint
 CREATE TYPE "reply_author" AS ENUM('staff', 'customer', 'guest');--> statement-breakpoint
 CREATE TYPE "ticket_status" AS ENUM('open', 'answered', 'customer_reply', 'on_hold', 'in_progress', 'closed');--> statement-breakpoint
-CREATE TYPE "mail_kind" AS ENUM('general', 'invoice', 'product', 'domain', 'support', 'affiliate', 'staff');--> statement-breakpoint
 CREATE TABLE "addon_products" (
 	"addon_id" uuid,
 	"product_id" uuid,
@@ -31,7 +30,6 @@ CREATE TABLE "addons" (
 	"name" jsonb NOT NULL,
 	"description" jsonb DEFAULT '{}' NOT NULL,
 	"taxable" boolean DEFAULT true NOT NULL,
-	"hidden" boolean DEFAULT false NOT NULL,
 	"retired" boolean DEFAULT false NOT NULL
 );
 --> statement-breakpoint
@@ -42,7 +40,7 @@ CREATE TABLE "currencies" (
 	"is_default" boolean DEFAULT false NOT NULL,
 	CONSTRAINT "currencies_code" CHECK ("code" ~ '^[A-Z]{3}$'),
 	CONSTRAINT "currencies_decimals" CHECK ("decimals" between 0 and 4),
-	CONSTRAINT "currencies_rate" CHECK ("rate" > 0)
+	CONSTRAINT "currencies_rate" CHECK ("rate" > 0 and ("rate" = 1 or not "is_default"))
 );
 --> statement-breakpoint
 CREATE TABLE "option_group_products" (
@@ -92,6 +90,7 @@ CREATE TABLE "prices" (
 	CONSTRAINT "prices_addon_id_currency_cycle_unique" UNIQUE("addon_id","currency","cycle"),
 	CONSTRAINT "prices_value_id_currency_cycle_unique" UNIQUE("value_id","currency","cycle"),
 	CONSTRAINT "prices_owner" CHECK (num_nonnulls("product_id", "addon_id", "value_id") = 1),
+	CONSTRAINT "prices_not_free" CHECK ("cycle" <> 'free'),
 	CONSTRAINT "prices_not_negative" CHECK ("price" >= 0 and "setup_fee" >= 0)
 );
 --> statement-breakpoint
@@ -107,7 +106,8 @@ CREATE TABLE "product_groups" (
 CREATE TABLE "product_upgrades" (
 	"product_id" uuid,
 	"upgrade_id" uuid,
-	CONSTRAINT "product_upgrades_pkey" PRIMARY KEY("product_id","upgrade_id")
+	CONSTRAINT "product_upgrades_pkey" PRIMARY KEY("product_id","upgrade_id"),
+	CONSTRAINT "product_upgrades_other" CHECK ("product_id" <> "upgrade_id")
 );
 --> statement-breakpoint
 CREATE TABLE "products" (
@@ -129,7 +129,7 @@ CREATE TABLE "products" (
 	"retired" boolean DEFAULT false NOT NULL,
 	"billing_day" integer,
 	"charge_next_days" integer DEFAULT 0 NOT NULL,
-	"welcome_template" text,
+	"welcome_template_id" uuid,
 	"position" integer DEFAULT 0 NOT NULL,
 	"created_at" timestamptz DEFAULT now() NOT NULL,
 	CONSTRAINT "products_in_stock" CHECK ("stock" >= 0),
@@ -147,6 +147,7 @@ CREATE TABLE "promotions" (
 	"id" uuid PRIMARY KEY DEFAULT uuidv7(),
 	"code" text NOT NULL CONSTRAINT "promotions_code_taken" UNIQUE,
 	"discount" jsonb NOT NULL,
+	"currency" text GENERATED ALWAYS AS (discount ->> 'currency') STORED,
 	"recurring" boolean DEFAULT false NOT NULL,
 	"renewals" integer,
 	"cycles" jsonb NOT NULL,
@@ -210,7 +211,6 @@ CREATE TABLE "tlds" (
 	"registrar" text,
 	"auth_code_required" boolean DEFAULT true NOT NULL,
 	"id_protection" boolean DEFAULT false NOT NULL,
-	"dns_management" boolean DEFAULT false NOT NULL,
 	"grace_days" integer DEFAULT 0 NOT NULL,
 	"position" integer DEFAULT 0 NOT NULL,
 	CONSTRAINT "tlds_grace_days" CHECK ("grace_days" >= 0)
@@ -220,6 +220,7 @@ CREATE TABLE "activities" (
 	"id" uuid PRIMARY KEY DEFAULT uuidv7(),
 	"actor" "actor_kind" NOT NULL,
 	"actor_id" uuid,
+	"contact_id" uuid,
 	"customer_id" uuid,
 	"activity" jsonb NOT NULL,
 	"ip" text DEFAULT '' NOT NULL,
@@ -231,14 +232,18 @@ CREATE TABLE "contacts" (
 	"id" uuid PRIMARY KEY DEFAULT uuidv7(),
 	"customer_id" uuid NOT NULL,
 	"email" text NOT NULL CONSTRAINT "contacts_email_taken" UNIQUE,
+	"can_sign_in" boolean NOT NULL,
 	"password_hash" text,
+	"totp_secret" bytea,
 	"name" text NOT NULL,
 	"phone" text,
 	"language" text NOT NULL,
 	"permissions" jsonb NOT NULL,
 	"copies" jsonb NOT NULL,
+	"last_login_at" timestamptz,
 	"created_at" timestamptz DEFAULT now() NOT NULL,
-	CONSTRAINT "contacts_email_lower" CHECK ("email" = lower("email"))
+	CONSTRAINT "contacts_email_lower" CHECK ("email" = lower("email")),
+	CONSTRAINT "contacts_sign_in" CHECK ("can_sign_in" or num_nonnulls("password_hash", "totp_secret") = 0)
 );
 --> statement-breakpoint
 CREATE TABLE "customer_groups" (
@@ -279,11 +284,18 @@ CREATE TABLE "customers" (
 CREATE TABLE "email_logs" (
 	"id" uuid PRIMARY KEY DEFAULT uuidv7(),
 	"customer_id" uuid,
+	"is_own" boolean NOT NULL,
+	"mail_id" uuid NOT NULL,
+	"message" text NOT NULL,
 	"recipient" text NOT NULL,
+	"language" text NOT NULL,
 	"subject" text NOT NULL,
 	"body" text NOT NULL,
-	"error" text DEFAULT '' NOT NULL,
-	"created_at" timestamptz DEFAULT now() NOT NULL
+	"sent_at" timestamptz,
+	"error" text,
+	"created_at" timestamptz DEFAULT now() NOT NULL,
+	CONSTRAINT "email_logs_once" UNIQUE("mail_id","recipient"),
+	CONSTRAINT "email_logs_outcome" CHECK (("sent_at" is null) = ("error" is not null))
 );
 --> statement-breakpoint
 CREATE TABLE "logins" (
@@ -310,7 +322,7 @@ CREATE TABLE "sessions" (
 	"ip" text NOT NULL,
 	"created_at" timestamptz NOT NULL,
 	"expires_at" timestamptz NOT NULL,
-	CONSTRAINT "sessions_subject" CHECK (num_nonnulls("admin_id", "customer_id") > 0 and ("contact_id" is null or "customer_id" is not null))
+	CONSTRAINT "sessions_subject" CHECK (num_nonnulls("admin_id", "customer_id") > 0 and ("contact_id" is null or ("customer_id" is not null and "admin_id" is null)))
 );
 --> statement-breakpoint
 CREATE TABLE "tokens" (
@@ -349,6 +361,7 @@ CREATE TABLE "commissions" (
 	"invoice_id" uuid NOT NULL,
 	"amount" bigint NOT NULL,
 	"matures_on" date NOT NULL,
+	"reversed" boolean DEFAULT false NOT NULL,
 	"created_at" timestamptz DEFAULT now() NOT NULL,
 	CONSTRAINT "commissions_referral_id_invoice_id_unique" UNIQUE("referral_id","invoice_id"),
 	CONSTRAINT "commissions_amount" CHECK ("amount" > 0)
@@ -370,6 +383,7 @@ CREATE TABLE "domains" (
 	"customer_id" uuid NOT NULL,
 	"order_id" uuid,
 	"name" text NOT NULL,
+	"extension" text GENERATED ALWAYS AS (substring(name from position('.' in name))) STORED,
 	"registrar" text,
 	"kind" "domain_kind" NOT NULL,
 	"status" "domain_status" DEFAULT 'pending'::"domain_status" NOT NULL,
@@ -444,11 +458,13 @@ CREATE TABLE "invoices" (
 	"reminders_sent" integer DEFAULT 0 NOT NULL,
 	"charges_tried" integer DEFAULT 0 NOT NULL,
 	"late_fee_added" boolean DEFAULT false NOT NULL,
+	"waived" boolean DEFAULT false NOT NULL,
 	"created_at" timestamptz DEFAULT now() NOT NULL,
 	CONSTRAINT "invoices_total" CHECK ("total" >= 0 and "total" = "subtotal" + "tax1" + "tax2"),
 	CONSTRAINT "invoices_paid" CHECK ("paid" >= 0 and "paid" + "credit" >= 0),
 	CONSTRAINT "invoices_numbered" CHECK ("number" is not null or "status" in ('draft', 'cancelled')),
-	CONSTRAINT "invoices_paid_at" CHECK (("paid_at" is not null) = ("status" in ('paid', 'refunded')))
+	CONSTRAINT "invoices_paid_at" CHECK (("paid_at" is not null) = ("status" in ('paid', 'refunded'))),
+	CONSTRAINT "invoices_waived" CHECK (not "waived" or "status" = 'cancelled')
 );
 --> statement-breakpoint
 CREATE TABLE "orders" (
@@ -468,6 +484,7 @@ CREATE TABLE "payouts" (
 	"id" uuid PRIMARY KEY DEFAULT uuidv7(),
 	"affiliate_id" uuid NOT NULL,
 	"amount" bigint NOT NULL,
+	"reference" text,
 	"created_at" timestamptz DEFAULT now() NOT NULL,
 	CONSTRAINT "payouts_amount" CHECK ("amount" > 0)
 );
@@ -486,15 +503,18 @@ CREATE TABLE "quote_items" (
 --> statement-breakpoint
 CREATE TABLE "quotes" (
 	"id" uuid PRIMARY KEY DEFAULT uuidv7(),
-	"customer_id" uuid NOT NULL,
-	"invoice_id" uuid,
+	"customer_id" uuid,
+	"prospect" jsonb,
+	"currency" text,
+	"invoice_id" uuid UNIQUE,
 	"number" text NOT NULL UNIQUE,
 	"subject" text NOT NULL,
 	"stage" "quote_stage" DEFAULT 'draft'::"quote_stage" NOT NULL,
 	"valid_until" date NOT NULL,
 	"notes" text DEFAULT '' NOT NULL,
 	"created_at" timestamptz DEFAULT now() NOT NULL,
-	CONSTRAINT "quotes_invoice" CHECK (("invoice_id" is not null) = ("stage" = 'accepted'))
+	CONSTRAINT "quotes_invoice" CHECK (("invoice_id" is not null) = ("stage" = 'accepted')),
+	CONSTRAINT "quotes_recipient" CHECK (("customer_id" is null) = ("prospect" is not null) and ("customer_id" is null) = ("currency" is not null))
 );
 --> statement-breakpoint
 CREATE TABLE "referrals" (
@@ -507,7 +527,7 @@ CREATE TABLE "referrals" (
 CREATE TABLE "service_addons" (
 	"id" uuid PRIMARY KEY DEFAULT uuidv7(),
 	"service_id" uuid NOT NULL,
-	"addon_id" uuid,
+	"addon_id" uuid NOT NULL,
 	"order_id" uuid,
 	"name" jsonb NOT NULL,
 	"status" "service_status" DEFAULT 'pending'::"service_status" NOT NULL,
@@ -601,6 +621,7 @@ CREATE TABLE "articles" (
 	"category_id" uuid NOT NULL,
 	"title" jsonb NOT NULL,
 	"body" jsonb NOT NULL,
+	"searchable" text NOT NULL,
 	"views" bigint DEFAULT 0 NOT NULL,
 	"useful" bigint DEFAULT 0 NOT NULL,
 	"hidden" boolean DEFAULT false NOT NULL,
@@ -611,10 +632,8 @@ CREATE TABLE "attachments" (
 	"id" uuid PRIMARY KEY DEFAULT uuidv7(),
 	"reply_id" uuid NOT NULL,
 	"name" text NOT NULL,
-	"media_type" text NOT NULL,
 	"size" bigint NOT NULL,
-	"digest" bytea NOT NULL,
-	"stored_as" text NOT NULL,
+	"stored_as" text NOT NULL UNIQUE,
 	"created_at" timestamptz DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
@@ -666,6 +685,10 @@ CREATE TABLE "ticket_replies" (
 	"internal" boolean DEFAULT false NOT NULL,
 	"rating" integer,
 	"created_at" timestamptz DEFAULT now() NOT NULL,
+	CONSTRAINT "ticket_replies_author" CHECK (case "author"
+        when 'staff' then num_nonnulls("contact_id", "sender") = 0
+        when 'customer' then num_nonnulls("admin_id", "sender") = 0
+        else num_nonnulls("admin_id", "contact_id") = 0 end),
 	CONSTRAINT "ticket_replies_internal" CHECK (not "internal" or "author" = 'staff'),
 	CONSTRAINT "ticket_replies_rating" CHECK ("rating" is null or ("author" = 'staff' and "rating" between 1 and 5))
 );
@@ -673,7 +696,7 @@ CREATE TABLE "ticket_replies" (
 CREATE TABLE "tickets" (
 	"id" uuid PRIMARY KEY DEFAULT uuidv7(),
 	"number" text NOT NULL UNIQUE,
-	"access_key" text NOT NULL,
+	"access_key" text,
 	"department_id" uuid NOT NULL,
 	"customer_id" uuid,
 	"contact_id" uuid,
@@ -689,7 +712,9 @@ CREATE TABLE "tickets" (
 	"flagged" boolean DEFAULT false NOT NULL,
 	"last_reply_at" timestamptz NOT NULL,
 	"created_at" timestamptz DEFAULT now() NOT NULL,
-	CONSTRAINT "tickets_requester" CHECK ("customer_id" is not null or num_nulls("guest_name", "guest_email") = 0)
+	CONSTRAINT "tickets_requester" CHECK (case when "customer_id" is null
+        then num_nulls("guest_name", "guest_email", "access_key") = 0 and num_nonnulls("contact_id", "service_id") = 0
+        else num_nonnulls("guest_name", "guest_email", "access_key") = 0 end)
 );
 --> statement-breakpoint
 CREATE TABLE "admins" (
@@ -697,7 +722,7 @@ CREATE TABLE "admins" (
 	"role_id" uuid NOT NULL,
 	"email" text NOT NULL CONSTRAINT "admins_email_taken" UNIQUE,
 	"name" text NOT NULL,
-	"password_hash" text NOT NULL,
+	"password_hash" text,
 	"totp_secret" bytea,
 	"language" text NOT NULL,
 	"time_zone" text,
@@ -723,14 +748,9 @@ CREATE TABLE "counters" (
 );
 --> statement-breakpoint
 CREATE TABLE "email_templates" (
-	"name" text,
-	"language" text,
-	"kind" "mail_kind" NOT NULL,
-	"subject" text NOT NULL,
-	"body" text NOT NULL,
-	"disabled" boolean DEFAULT false NOT NULL,
-	"custom" boolean DEFAULT false NOT NULL,
-	CONSTRAINT "email_templates_pkey" PRIMARY KEY("name","language")
+	"message" text PRIMARY KEY,
+	"drafts" jsonb DEFAULT '{}' NOT NULL,
+	"disabled" boolean DEFAULT false NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "failures" (
@@ -768,6 +788,12 @@ CREATE TABLE "settings" (
 	"value" jsonb NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "welcome_templates" (
+	"id" uuid PRIMARY KEY DEFAULT uuidv7(),
+	"name" text NOT NULL CONSTRAINT "welcome_templates_name_taken" UNIQUE,
+	"drafts" jsonb NOT NULL
+);
+--> statement-breakpoint
 CREATE INDEX "addon_products_product_id_index" ON "addon_products" ("product_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "currencies_one_default" ON "currencies" ("is_default") WHERE "is_default";--> statement-breakpoint
 CREATE INDEX "option_group_products_product_id_index" ON "option_group_products" ("product_id");--> statement-breakpoint
@@ -775,7 +801,9 @@ CREATE INDEX "option_values_option_id_index" ON "option_values" ("option_id");--
 CREATE INDEX "options_group_id_index" ON "options" ("group_id");--> statement-breakpoint
 CREATE INDEX "products_group_id_index" ON "products" ("group_id");--> statement-breakpoint
 CREATE INDEX "servers_module_index" ON "servers" ("module");--> statement-breakpoint
+CREATE UNIQUE INDEX "tax_rules_region_taken" ON "tax_rules" ("level",coalesce("country", ''),lower(coalesce("area", '')));--> statement-breakpoint
 CREATE INDEX "activities_customer_id_id_index" ON "activities" ("customer_id","id");--> statement-breakpoint
+CREATE INDEX "activities_actor_id_id_index" ON "activities" ("actor_id","id");--> statement-breakpoint
 CREATE INDEX "activities_created_at_index" ON "activities" ("created_at");--> statement-breakpoint
 CREATE INDEX "contacts_customer_id_index" ON "contacts" ("customer_id");--> statement-breakpoint
 CREATE INDEX "customers_group_id_index" ON "customers" ("group_id");--> statement-breakpoint
@@ -809,12 +837,14 @@ CREATE INDEX "quote_items_quote_id_index" ON "quote_items" ("quote_id");--> stat
 CREATE INDEX "quotes_customer_id_index" ON "quotes" ("customer_id");--> statement-breakpoint
 CREATE INDEX "referrals_affiliate_id_index" ON "referrals" ("affiliate_id");--> statement-breakpoint
 CREATE INDEX "service_addons_service_id_index" ON "service_addons" ("service_id");--> statement-breakpoint
+CREATE INDEX "service_addons_addon_id_index" ON "service_addons" ("addon_id");--> statement-breakpoint
 CREATE INDEX "service_addons_order_id_index" ON "service_addons" ("order_id");--> statement-breakpoint
 CREATE INDEX "service_addons_next_invoice" ON "service_addons" ("next_invoice") WHERE "status" in ('active', 'suspended');--> statement-breakpoint
 CREATE INDEX "services_customer_id_index" ON "services" ("customer_id");--> statement-breakpoint
 CREATE INDEX "services_order_id_index" ON "services" ("order_id");--> statement-breakpoint
 CREATE INDEX "services_product_id_index" ON "services" ("product_id");--> statement-breakpoint
 CREATE INDEX "services_server_id_index" ON "services" ("server_id");--> statement-breakpoint
+CREATE INDEX "services_choices" ON "services" USING gin ("choices" jsonb_path_ops);--> statement-breakpoint
 CREATE INDEX "services_next_invoice" ON "services" ("next_invoice") WHERE "status" in ('active', 'suspended');--> statement-breakpoint
 CREATE INDEX "services_next_due" ON "services" ("next_due") WHERE "status" in ('active', 'suspended');--> statement-breakpoint
 CREATE INDEX "transactions_invoice_id_index" ON "transactions" ("invoice_id");--> statement-breakpoint
@@ -827,6 +857,7 @@ CREATE INDEX "categories_parent_id_index" ON "categories" ("parent_id");--> stat
 CREATE UNIQUE INDEX "departments_email_taken" ON "departments" ("email");--> statement-breakpoint
 CREATE INDEX "ticket_replies_ticket_id_id_index" ON "ticket_replies" ("ticket_id","id");--> statement-breakpoint
 CREATE INDEX "tickets_customer_id_last_reply_at_index" ON "tickets" ("customer_id","last_reply_at");--> statement-breakpoint
+CREATE INDEX "tickets_guest_email_index" ON "tickets" ("guest_email");--> statement-breakpoint
 CREATE INDEX "tickets_open" ON "tickets" ("status","last_reply_at") WHERE "status" <> 'closed';--> statement-breakpoint
 ALTER TABLE "addon_products" ADD CONSTRAINT "addon_products_addon_id_addons_id_fkey" FOREIGN KEY ("addon_id") REFERENCES "addons"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "addon_products" ADD CONSTRAINT "addon_products_product_id_products_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products"("id") ON DELETE CASCADE;--> statement-breakpoint
@@ -841,10 +872,13 @@ ALTER TABLE "prices" ADD CONSTRAINT "prices_currency_currencies_code_fkey" FOREI
 ALTER TABLE "product_upgrades" ADD CONSTRAINT "product_upgrades_product_id_products_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "product_upgrades" ADD CONSTRAINT "product_upgrades_upgrade_id_products_id_fkey" FOREIGN KEY ("upgrade_id") REFERENCES "products"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "products" ADD CONSTRAINT "products_group_id_product_groups_id_fkey" FOREIGN KEY ("group_id") REFERENCES "product_groups"("id");--> statement-breakpoint
+ALTER TABLE "products" ADD CONSTRAINT "products_welcome_template_id_welcome_templates_id_fkey" FOREIGN KEY ("welcome_template_id") REFERENCES "welcome_templates"("id");--> statement-breakpoint
 ALTER TABLE "promotion_products" ADD CONSTRAINT "promotion_products_promotion_id_promotions_id_fkey" FOREIGN KEY ("promotion_id") REFERENCES "promotions"("id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "promotion_products" ADD CONSTRAINT "promotion_products_product_id_products_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "promotion_products" ADD CONSTRAINT "promotion_products_product_id_products_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products"("id");--> statement-breakpoint
+ALTER TABLE "promotions" ADD CONSTRAINT "promotions_currency_currencies_code_fkey" FOREIGN KEY ("currency") REFERENCES "currencies"("code");--> statement-breakpoint
 ALTER TABLE "tld_prices" ADD CONSTRAINT "tld_prices_tld_tlds_tld_fkey" FOREIGN KEY ("tld") REFERENCES "tlds"("tld") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "tld_prices" ADD CONSTRAINT "tld_prices_currency_currencies_code_fkey" FOREIGN KEY ("currency") REFERENCES "currencies"("code");--> statement-breakpoint
+ALTER TABLE "activities" ADD CONSTRAINT "activities_contact_id_contacts_id_fkey" FOREIGN KEY ("contact_id") REFERENCES "contacts"("id") ON DELETE SET NULL;--> statement-breakpoint
 ALTER TABLE "activities" ADD CONSTRAINT "activities_customer_id_customers_id_fkey" FOREIGN KEY ("customer_id") REFERENCES "customers"("id");--> statement-breakpoint
 ALTER TABLE "contacts" ADD CONSTRAINT "contacts_customer_id_customers_id_fkey" FOREIGN KEY ("customer_id") REFERENCES "customers"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "customers" ADD CONSTRAINT "customers_group_id_customer_groups_id_fkey" FOREIGN KEY ("group_id") REFERENCES "customer_groups"("id") ON DELETE SET NULL;--> statement-breakpoint
@@ -867,6 +901,7 @@ ALTER TABLE "credit_entries" ADD CONSTRAINT "credit_entries_invoice_id_invoices_
 ALTER TABLE "credit_entries" ADD CONSTRAINT "credit_entries_admin_id_admins_id_fkey" FOREIGN KEY ("admin_id") REFERENCES "admins"("id");--> statement-breakpoint
 ALTER TABLE "domains" ADD CONSTRAINT "domains_customer_id_customers_id_fkey" FOREIGN KEY ("customer_id") REFERENCES "customers"("id");--> statement-breakpoint
 ALTER TABLE "domains" ADD CONSTRAINT "domains_order_id_orders_id_fkey" FOREIGN KEY ("order_id") REFERENCES "orders"("id");--> statement-breakpoint
+ALTER TABLE "domains" ADD CONSTRAINT "domains_extension_tlds_tld_fkey" FOREIGN KEY ("extension") REFERENCES "tlds"("tld");--> statement-breakpoint
 ALTER TABLE "invoice_items" ADD CONSTRAINT "invoice_items_invoice_id_invoices_id_fkey" FOREIGN KEY ("invoice_id") REFERENCES "invoices"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "invoice_items" ADD CONSTRAINT "invoice_items_service_id_services_id_fkey" FOREIGN KEY ("service_id") REFERENCES "services"("id");--> statement-breakpoint
 ALTER TABLE "invoice_items" ADD CONSTRAINT "invoice_items_service_addon_id_service_addons_id_fkey" FOREIGN KEY ("service_addon_id") REFERENCES "service_addons"("id");--> statement-breakpoint
@@ -879,11 +914,12 @@ ALTER TABLE "orders" ADD CONSTRAINT "orders_promotion_id_promotions_id_fkey" FOR
 ALTER TABLE "payouts" ADD CONSTRAINT "payouts_affiliate_id_affiliates_id_fkey" FOREIGN KEY ("affiliate_id") REFERENCES "affiliates"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "quote_items" ADD CONSTRAINT "quote_items_quote_id_quotes_id_fkey" FOREIGN KEY ("quote_id") REFERENCES "quotes"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "quotes" ADD CONSTRAINT "quotes_customer_id_customers_id_fkey" FOREIGN KEY ("customer_id") REFERENCES "customers"("id");--> statement-breakpoint
+ALTER TABLE "quotes" ADD CONSTRAINT "quotes_currency_currencies_code_fkey" FOREIGN KEY ("currency") REFERENCES "currencies"("code");--> statement-breakpoint
 ALTER TABLE "quotes" ADD CONSTRAINT "quotes_invoice_id_invoices_id_fkey" FOREIGN KEY ("invoice_id") REFERENCES "invoices"("id");--> statement-breakpoint
 ALTER TABLE "referrals" ADD CONSTRAINT "referrals_affiliate_id_affiliates_id_fkey" FOREIGN KEY ("affiliate_id") REFERENCES "affiliates"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "referrals" ADD CONSTRAINT "referrals_service_id_services_id_fkey" FOREIGN KEY ("service_id") REFERENCES "services"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "service_addons" ADD CONSTRAINT "service_addons_service_id_services_id_fkey" FOREIGN KEY ("service_id") REFERENCES "services"("id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "service_addons" ADD CONSTRAINT "service_addons_addon_id_addons_id_fkey" FOREIGN KEY ("addon_id") REFERENCES "addons"("id") ON DELETE SET NULL;--> statement-breakpoint
+ALTER TABLE "service_addons" ADD CONSTRAINT "service_addons_addon_id_addons_id_fkey" FOREIGN KEY ("addon_id") REFERENCES "addons"("id");--> statement-breakpoint
 ALTER TABLE "service_addons" ADD CONSTRAINT "service_addons_order_id_orders_id_fkey" FOREIGN KEY ("order_id") REFERENCES "orders"("id");--> statement-breakpoint
 ALTER TABLE "services" ADD CONSTRAINT "services_customer_id_customers_id_fkey" FOREIGN KEY ("customer_id") REFERENCES "customers"("id");--> statement-breakpoint
 ALTER TABLE "services" ADD CONSTRAINT "services_order_id_orders_id_fkey" FOREIGN KEY ("order_id") REFERENCES "orders"("id");--> statement-breakpoint
