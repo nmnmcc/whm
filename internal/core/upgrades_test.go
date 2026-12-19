@@ -307,3 +307,19 @@ func TestCancelSharedInvoice(t *testing.T) {
 		t.Fatalf("the other service is due %s", s.NextDue)
 	}
 }
+
+// Whether a service costs something is decided by its product, not by the
+// cycle a request names.
+func TestFreeOnlyIfTheProductIs(t *testing.T) {
+	e := newEnv(t)
+	cl := e.client()
+	small, big := e.plans()
+	svc := e.running(cl, small, "")
+	for _, id := range []int64{0, small.ID, big.ID} {
+		_, err := e.c.Upgrade(e.ctx, System, UpgradeInput{ServiceID: svc.ID, ProductID: id, Cycle: billing.Free})
+		e.refused(err, "no price for this billing cycle")
+	}
+	_, _, err := e.c.PlaceOrder(e.ctx, System, PlaceOrderInput{ClientID: cl.ID,
+		Cart: Cart{Items: []CartItem{{ProductID: small.ID, Cycle: billing.Free}}}})
+	e.refused(err, "no price for this billing cycle")
+}

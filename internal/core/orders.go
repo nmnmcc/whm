@@ -188,7 +188,8 @@ func years[N int | int16](n N) string {
 func (c *Core) listPrice(ctx context.Context, q db.Q, cl store.Client, p store.Product, cur string, cycle billing.Cycle, chosen, held map[string]int64) (optionPrice, error) {
 	var price store.Price
 	var err error
-	if cycle != billing.Free {
+	// Whether something is free is up to the product, never to the request.
+	if p.PayType != "free" {
 		if price, err = store.GetProductPrice(ctx, q, p.ID, cur, cycle); errors.Is(err, store.ErrNotFound) {
 			return optionPrice{}, Userf("%s has no price for this billing cycle in %s", p.Name, cur)
 		} else if err != nil {
