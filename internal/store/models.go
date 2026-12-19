@@ -397,8 +397,8 @@ type Domain struct {
 	NextDue         date.Date
 	NextInvoice     date.Date
 	AutoRenew       bool
-	IDProtection    bool `db:"id_protection"`
-	DNSManagement   bool `db:"dns_management"`
+	IDProtection    bool   `db:"id_protection"`
+	DNSManagement   bool   `db:"dns_management"`
 	EPPCode         []byte `json:"-" db:"epp_code"`
 	Nameservers     []string
 	Notes           string

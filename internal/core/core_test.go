@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-
 	"github.com/nmnmcc/whm/internal/billing"
 	"github.com/nmnmcc/whm/internal/date"
 	"github.com/nmnmcc/whm/internal/db"
@@ -425,4 +424,3 @@ func TestDomainOrderAndRenewal(t *testing.T) {
 		t.Fatal("duplicate domain accepted")
 	}
 }
-

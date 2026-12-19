@@ -86,8 +86,8 @@ func MarkClientEmailVerified(ctx context.Context, q db.Q, id int64) error {
 
 // ClientFilter narrows ListClients.
 type ClientFilter struct {
-	Search string // name, company or e-mail substring
-	Status string
+	Search  string // name, company or e-mail substring
+	Status  string
 	GroupID int64
 }
 
