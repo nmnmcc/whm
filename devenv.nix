@@ -14,6 +14,7 @@ in
     golangci-lint
     goreleaser
     govulncheck
+    playwright-test
   ];
 
   services.postgres = {
@@ -28,6 +29,13 @@ in
   services.mailpit.enable = true;
 
   env = {
+    FONTCONFIG_FILE = pkgs.makeFontsConf {
+      fontDirectories = with pkgs; [
+        noto-fonts
+        noto-fonts-cjk-sans
+      ];
+    };
+    PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
     WHM_DATABASE_URL = "postgres:///whm";
     WHM_TEST_DATABASE_URL = "postgres:///whm_test";
     WHM_SECRET_KEY = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=";
