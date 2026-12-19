@@ -7,6 +7,9 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+    ignore:
+      # It has to fit the browsers of devenv.lock, with which devenv-update.yml moves it.
+      - dependency-name: playwright-core
   - package-ecosystem: github-actions
     directory: /
     schedule:

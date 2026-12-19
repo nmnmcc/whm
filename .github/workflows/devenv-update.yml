@@ -29,11 +29,14 @@ jobs:
           devenv update
           # also catches the first run, when devenv.lock is not tracked yet
           [ -z "$(git status --porcelain devenv.lock)" ] && exit 0
+          # The browsers come from nixpkgs, and playwright-core has to fit them.
+          devenv shell -- sh -c 'sed -i "s/^  playwright-core: .*/  playwright-core: $PLAYWRIGHT_VERSION/" pnpm-workspace.yaml'
+          devenv shell -- pnpm install --no-frozen-lockfile
           branch=devenv-update
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -C "$branch"
-          git add devenv.lock
+          git add devenv.lock pnpm-lock.yaml pnpm-workspace.yaml
           git commit -m 'devenv: update inputs'
           git push -f origin "$branch"
           gh pr view "$branch" >/dev/null 2>&1 ||

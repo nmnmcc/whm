@@ -53,6 +53,8 @@ in
   env = {
     FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ fonts ]; };
     PLAYWRIGHT_BROWSERS_PATH = "${playwrightBrowsers}";
+    # The version of playwright-core that these browsers belong to.
+    PLAYWRIGHT_VERSION = pkgs.playwright-driver.version;
     PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1";
     PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
 
