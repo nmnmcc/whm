@@ -133,7 +133,7 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
       assert(shared !== undefined);
       World.isWith(shared, { total: 5000 });
       yield* World.pay(shared, "part", 1500);
-      yield* World.onAccount(id, Services.requestCancellation({ id: big.id, kind: "end_of_period", reason: "" }));
+      yield* World.onAccount(id, Services.requestCancellation(big.id, { kind: "end_of_period", reason: "" }));
       World.isWith(yield* World.invoiceNow(shared.id), { status: "paid", total: 1000, paid: 1500, credit: -500 });
       assert.strictEqual(yield* World.creditOf(id), 500);
       World.isWith(yield* World.serviceNow(small.id), { nextDue: "2025-03-15" });

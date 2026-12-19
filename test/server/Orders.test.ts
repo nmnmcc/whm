@@ -2,6 +2,7 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, HashMap, Ref } from "effect";
 
 import * as Amount from "#domain/Amount";
+import { PromotionCode } from "#domain/Promotions";
 import * as Rate from "#domain/Rate";
 import { CountryCode, CurrencyCode } from "#domain/Text";
 import { Database, Writer } from "#server/database/Database";
@@ -117,14 +118,14 @@ layer(World.layer, { buildPerTest: true })("Orders and payments", (test) => {
       yield* operation(
         Writer.use((writer) =>
           writer.insert(tables.promotions).values({
-            code: "HALF",
+            code: PromotionCode.make("HALF"),
             discount: { _tag: "Percent", rate: Rate.Rate.make(50_000) },
             cycles: [],
             maxUses: 1,
           }),
         ),
       );
-      const cart = { products: [World.cartProduct(plan, "annually")], promotion: "half" };
+      const cart = { products: [World.cartProduct(plan, "annually")], promotion: PromotionCode.make("HALF") };
       const { invoice, order } = yield* World.order(id, cart);
       World.isWith(invoice, { total: 500 });
       const service = yield* Database.use(({ read }) =>
@@ -132,6 +133,18 @@ layer(World.layer, { buildPerTest: true })("Orders and payments", (test) => {
       );
       World.isWith(service, { recurringAmount: 1000 });
       assert.strictEqual((yield* Effect.flip(World.order(id, cart)))._tag, "Refused");
+    }),
+  );
+
+  test.effect("nobody orders without end", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id } = yield* World.addCustomer();
+      const once = World.order(id, { products: [World.cartProduct(plan)] });
+      yield* Effect.replicateEffect(once, 30, { discard: true });
+      World.isWith(yield* Effect.flip(once), { _tag: "Refused", rule: "too_many_attempts" });
+      const other = yield* World.addCustomer("Grace");
+      yield* World.order(other.id, { products: [World.cartProduct(plan)] });
     }),
   );
 

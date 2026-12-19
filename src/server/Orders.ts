@@ -1,35 +1,36 @@
 /** From a cart to services, domains and the invoice that pays for them. */
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { Array, Effect, Order, Predicate, Record, Redacted, Schema, Struct } from "effect";
+import { Array, Effect, Order, Predicate, Record, Redacted, Struct } from "effect";
 
-import { Cart, type CartDomain } from "#domain/Cart";
+import type { CartDomain } from "#domain/Cart";
 import { isRecurring } from "#domain/Cycle";
-import type { OrderId, ProductId } from "#domain/Ids";
-import { Registrant } from "#domain/Registrant";
-import { Line, Notes } from "#domain/Text";
+import type { CustomerId, OrderId, ProductId } from "#domain/Ids";
+import type {
+  OrderFilter,
+  OrderView,
+  Placement,
+  StaffOrderEntry,
+  StaffOrderFilter,
+  StaffOrderView,
+  Withdrawal,
+} from "#domain/Orders";
+import { pageOf, size } from "#domain/Page";
+import type { Registrant } from "#domain/Registrant";
 
 import { Actor, columns } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import { after, given, matching } from "./database/Search.ts";
 import * as Invoices from "./Invoices.ts";
 import { mailCustomer, mailStaff, provision } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
-import { Account, accountWording, asked, auditAccount, first, known, Office } from "./Operation.ts";
+import * as Limits from "./Limits.ts";
+import { Account, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
+import { ofCustomer, ofInvoice, ofProduct } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
-
-export const Placement = Schema.Struct({
-  cart: Cart,
-  /** For whom the domains are registered. */
-  registrant: Schema.NullOr(Registrant),
-  /** How the customer wants to pay. */
-  gateway: Schema.NullOr(Schema.NonEmptyString),
-  notes: Notes,
-  /** The code of the affiliate who brought the customer. */
-  referrer: Schema.NullOr(Line),
-});
 
 /** Takes products off the stock. The database refuses to take more than there is. */
 const takeStock = Effect.fnUntraced(function* (ids: ReadonlyArray<ProductId>, sign: 1 | -1) {
@@ -60,7 +61,6 @@ const addService = Effect.fnUntraced(function* (orderId: OrderId, priced: Pricin
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { today } = yield* Office;
-  const wording = yield* accountWording;
   const days = (cycle: Pricing.PricedProduct["cycle"], period: Pricing.PricedProduct["period"]) =>
     isRecurring(cycle) && period !== undefined
       ? { nextDue: today, nextInvoice: period.end }
@@ -87,7 +87,7 @@ const addService = Effect.fnUntraced(function* (orderId: OrderId, priced: Pricin
         .returning({ id: tables.services.id }),
     ),
   );
-  const addons = yield* Effect.forEach(priced.addons, ({ addon, ...billed }) =>
+  const addons = yield* Effect.forEach(priced.addons, ({ addon, line, ...billed }) =>
     Effect.gen(function* () {
       const { id: serviceAddonId } = yield* known(
         first(
@@ -109,15 +109,7 @@ const addService = Effect.fnUntraced(function* (orderId: OrderId, priced: Pricin
             .returning({ id: tables.serviceAddons.id }),
         ),
       );
-      const name = Pricing.named(wording, wording.translate(addon.name), domain);
-      return {
-        kind: "addon",
-        serviceAddonId,
-        description: Pricing.during(wording, name, billed.period),
-        amount: billed.firstAmount,
-        taxable: addon.taxable,
-        period: billed.period,
-      } satisfies Invoices.Line;
+      return { ...line, serviceAddonId } satisfies Invoices.Line;
     }),
   );
   const lines: ReadonlyArray<Invoices.Line> = [
@@ -177,17 +169,12 @@ const addDomains = Effect.fnUntraced(function* (
  * Turns a cart into services and domains that wait to be set up, and raises
  * the invoice for them.
  */
-export const place = Effect.fn("Orders.place")(function* ({
-  cart,
-  registrant,
-  gateway,
-  notes,
-  referrer,
-}: typeof Placement.Type) {
+export const place = Effect.fn("Orders.place")(function* ({ cart, registrant, gateway, notes, referrer }: Placement) {
   const writer = yield* Writer;
   const actor = yield* Actor;
   const { customer } = yield* Account;
   const { settings, today } = yield* Office;
+  yield* Limits.allowOrder(customer.id);
   if (customer.status === "closed") return yield* Ledger.refuse("account_closed");
   if (actor._tag === "Customer" && settings.verifyEmail && Predicate.isNull(customer.verifiedAt)) {
     return yield* Ledger.refuse("email_not_verified");
@@ -250,6 +237,18 @@ const find = (id: OrderId) =>
     });
   });
 
+/** Runs an effect on the locked account of the customer whose order it is. */
+export const withOwnerOf =
+  (id: OrderId) =>
+  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    Effect.gen(function* () {
+      const writer = yield* Writer;
+      const { customerId } = yield* asked(
+        writer.query.orders.findFirst({ where: { id }, columns: { customerId: true } }),
+      );
+      return yield* withAccount(customerId)(effect);
+    });
+
 const reference = ({ id, number }: { readonly id: OrderId; readonly number: string }) => ({
   orderId: id,
   order: number,
@@ -282,7 +281,7 @@ export const paid = Effect.fn("Orders.paid")(function* (id: OrderId) {
 });
 
 /** Withdraws an order with its unpaid invoice, and whatever was not set up yet. */
-export const withdraw = Effect.fn("Orders.withdraw")(function* (id: OrderId, status: "cancelled" | "fraud") {
+export const withdraw = Effect.fn("Orders.withdraw")(function* (id: OrderId, status: Withdrawal) {
   const writer = yield* Writer;
   const { orders, services, serviceAddons, domains } = tables;
   const order = yield* asked(find(id));
@@ -306,4 +305,87 @@ export const withdraw = Effect.fn("Orders.withdraw")(function* (id: OrderId, sta
     yield* Invoices.cancel(yield* Ledger.invoiceOf(order.invoice.id));
   }
   return yield* auditAccount({ _tag: status === "fraud" ? "OrderMarkedFraud" : "OrderCancelled", ...reference(order) });
+});
+
+const select = Effect.fnUntraced(function* ({ before, customerId, search, status }: StaffOrderFilter) {
+  const { read } = yield* Database;
+  return yield* read.query.orders.findMany({
+    where: {
+      id: after(before),
+      customerId: given(customerId),
+      status: given(status),
+      RAW: ({ number }) => given(matching(search, [number])),
+    },
+    columns: { id: true, number: true, status: true, total: true, placedOn: true },
+    with: { customer: ofCustomer, invoice: ofInvoice },
+    orderBy: { id: "desc" },
+    limit: size + 1,
+  });
+});
+
+const entryOf = ({
+  total: amount,
+  customer: { money: currency, ...customer },
+  ...order
+}: Effect.Success<ReturnType<typeof select>>[number]): StaffOrderEntry => ({
+  ...order,
+  total: { amount, currency },
+  customer,
+});
+
+/** The orders that match, the newest first. */
+export const staffList = Effect.fn("Orders.staffList")(function* (filter: StaffOrderFilter) {
+  return pageOf(Array.map(yield* select(filter), entryOf));
+});
+
+/** The orders of the account, the newest first. */
+export const list = Effect.fn("Orders.list")(function* (filter: OrderFilter) {
+  const { customer } = yield* Account;
+  const found = yield* select({ ...filter, customerId: customer.id });
+  return pageOf(Array.map(found, (order) => Struct.omit(entryOf(order), ["customer"])));
+});
+
+const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerId) {
+  const { read } = yield* Database;
+  const { ip, customer, promotion, services, total, ...order } = yield* asked(
+    read.query.orders.findFirst({
+      where: { id, customerId: given(customerId) },
+      columns: { id: true, number: true, status: true, total: true, placedOn: true, notes: true, ip: true },
+      with: {
+        customer: ofCustomer,
+        invoice: ofInvoice,
+        promotion: { columns: { code: true } },
+        services: {
+          columns: { id: true, domain: true, status: true },
+          with: { product: ofProduct },
+          orderBy: { id: "asc" },
+        },
+        addons: { columns: { id: true, serviceId: true, name: true, status: true }, orderBy: { id: "asc" } },
+        domains: {
+          columns: { id: true, name: true, kind: true, years: true, status: true },
+          orderBy: { id: "asc" },
+        },
+      },
+    }),
+  );
+  const { money: currency, ...owner } = customer;
+  const own: OrderView = {
+    ...order,
+    total: { amount: total, currency },
+    promotion: promotion?.code ?? null,
+    services: Array.map(services, ({ product, ...service }) => ({ ...service, product: product.name })),
+  };
+  return { own, customer: owner, ip };
+});
+
+/** An order of the account as its customer sees it. */
+export const view = Effect.fn("Orders.view")(function* (id: OrderId) {
+  const { customer } = yield* Account;
+  return (yield* details(id, customer.id)).own;
+});
+
+/** An order as staff see it. */
+export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
+  const { own, ...others } = yield* details(id);
+  return { ...own, ...others } satisfies StaffOrderView;
 });

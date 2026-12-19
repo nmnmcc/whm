@@ -4,7 +4,11 @@ import { Array, pipe, Schema, Struct } from "effect";
 import * as Amount from "./Amount.ts";
 import * as Rate from "./Rate.ts";
 
-const Level = Schema.Struct({ name: Schema.String, rate: Rate.Rate });
+const Level = Schema.Struct({
+  /** Empty if there is no such tax. One of nothing at all has a name, such as the reason for it. */
+  name: Schema.String,
+  rate: Rate.Rate,
+});
 
 export const Policy = Schema.Struct({
   tax1: Level,
@@ -57,4 +61,22 @@ export const compute = (policy: Policy, lines: ReadonlyArray<Line>): Totals => {
   const weights = policy.compound ? [rate1 * Rate.whole, rate2 * (Rate.whole + rate1)] : [rate1, rate2];
   const [tax1 = Amount.zero, tax2 = Amount.zero] = Amount.allocate(Amount.subtract(taxable, net), weights);
   return { subtotal: Amount.subtract(subtotal, Amount.sum(tax1, tax2)), tax1, tax2, total: subtotal };
+};
+
+/** A tax as a document shows it, with the amount that it is charged on. */
+export const Charged = Schema.Struct({ ...Level.fields, base: Amount.Amount, amount: Amount.Amount });
+export type Charged = typeof Charged.Type;
+
+/** The taxes on some lines, one by one. */
+export const charges = (policy: Policy, lines: ReadonlyArray<Line>): ReadonlyArray<Charged> => {
+  const { tax1, tax2 } = compute(policy, lines);
+  const taxable = pipe(lines, Array.filter(Struct.get("taxable")), amountOf);
+  const net = policy.inclusive ? Amount.subtract(taxable, Amount.sum(tax1, tax2)) : taxable;
+  return Array.filter(
+    [
+      { ...policy.tax1, base: net, amount: tax1 },
+      { ...policy.tax2, base: policy.compound ? Amount.sum(net, tax1) : net, amount: tax2 },
+    ],
+    ({ base, name }) => name !== "" && base > 0,
+  );
 };

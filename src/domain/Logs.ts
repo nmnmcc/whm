@@ -1,0 +1,64 @@
+/** What happened, for the staff: who did what, what other systems were asked, and which work was given up. */
+import { Schema } from "effect";
+
+import { Activity } from "./Activity.ts";
+import { ActivityId, AdminId, CustomerId, FailureId, ModuleLogId } from "./Ids.ts";
+import { Task, Trouble } from "./Job.ts";
+import { CustomerName } from "./Reference.ts";
+import { Line } from "./Text.ts";
+import { ActorKind } from "./Vocabulary.ts";
+
+export const ActivityEntry = Schema.Struct({
+  id: ActivityId,
+  actor: ActorKind,
+  /** The administrator, the customer or the contact who acted. */
+  name: Schema.NullOr(Schema.String),
+  /** Whose account it was about. */
+  customer: Schema.NullOr(CustomerName),
+  activity: Activity,
+  ip: Schema.String,
+  createdAt: Schema.DateTimeUtc,
+});
+export type ActivityEntry = typeof ActivityEntry.Type;
+
+export const ActivityFilter = Schema.Struct({
+  customerId: Schema.optionalKey(CustomerId),
+  /** Only what this administrator did. */
+  adminId: Schema.optionalKey(AdminId),
+  before: Schema.optionalKey(ActivityId),
+});
+export type ActivityFilter = typeof ActivityFilter.Type;
+
+/** What a panel, a registrar or a processor was asked, and what it answered, without secrets. */
+export const ModuleLogEntry = Schema.Struct({
+  id: ModuleLogId,
+  module: Schema.String,
+  action: Schema.String,
+  request: Schema.String,
+  response: Schema.String,
+  failed: Schema.Boolean,
+  createdAt: Schema.DateTimeUtc,
+});
+export type ModuleLogEntry = typeof ModuleLogEntry.Type;
+
+export const ModuleLogFilter = Schema.Struct({
+  module: Schema.optionalKey(Line),
+  /** Without this, calls that succeeded are listed too. */
+  only: Schema.optionalKey(Schema.Literal("failed")),
+  before: Schema.optionalKey(ModuleLogId),
+});
+export type ModuleLogFilter = typeof ModuleLogFilter.Type;
+
+/** A job that was given up. */
+export const FailureEntry = Schema.Struct({
+  id: FailureId,
+  task: Task,
+  /** The name of a service or domain, or the number of an invoice. */
+  subject: Schema.String,
+  trouble: Trouble,
+  createdAt: Schema.DateTimeUtc,
+});
+export type FailureEntry = typeof FailureEntry.Type;
+
+export const FailureFilter = Schema.Struct({ before: Schema.optionalKey(FailureId) });
+export type FailureFilter = typeof FailureFilter.Type;

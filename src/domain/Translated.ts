@@ -2,9 +2,13 @@
 import { Array, Option, pipe, Predicate, Schema, Struct } from "effect";
 
 import { Language } from "./Language.ts";
+import { expects } from "./Problem.ts";
 import { Line, Notes } from "./Text.ts";
 
-const inEach = <S extends Schema.Top>(text: S) =>
+/** Something in as many languages as wanted. */
+export type InEach<A> = { readonly [L in Language]?: A };
+
+export const inEach = <S extends Schema.Top>(text: S) =>
   Schema.Struct({
     en: Schema.optionalKey(text),
     "zh-Hans": Schema.optionalKey(text),
@@ -18,30 +22,33 @@ const inEach = <S extends Schema.Top>(text: S) =>
 /** Text of several lines, which may be missing in every language. */
 export const TranslatedNotes = inEach(Notes);
 
-/** One line in at least one language. */
-export const TranslatedLine = inEach(Line).check(
-  Schema.makeFilter((texts) => Struct.keys(texts).length > 0, { expected: "a text in at least one language" }),
+export const inSomeLanguage = Schema.makeFilter(
+  (texts: object) => Struct.keys(texts).length > 0,
+  expects("some_language"),
 );
 
+/** One line in at least one language. */
+export const TranslatedLine = inEach(Line).check(inSomeLanguage);
+
 /** Text of several lines in at least one language. */
-export const TranslatedBody = TranslatedNotes.check(
-  Schema.makeFilter((texts) => Struct.keys(texts).length > 0, { expected: "a text in at least one language" }),
-);
+export const TranslatedBody = TranslatedNotes.check(inSomeLanguage);
 
 export type Translated = typeof TranslatedNotes.Type;
 
 /** A text together with its language, which a page declares where it is not the language of the page. */
-export interface Found {
-  readonly text: string;
+export interface Found<A = string> {
+  readonly text: A;
   readonly language: Language;
 }
 
+export const FoundText = Schema.Struct({ text: Schema.String, language: Language });
+
 /** The text in the first of the languages that has one, or else in any language. */
-export const find = (self: Translated, preferred: ReadonlyArray<Language>): Found | undefined =>
+export const find = <A>(self: InEach<A>, preferred: ReadonlyArray<Language>): Found<A> | undefined =>
   pipe(
     [...preferred, ...Language.literals],
     Array.map((language) => ({ language, text: self[language] })),
-    Array.findFirst((found): found is Found => Predicate.isNotUndefined(found.text)),
+    Array.findFirst((found): found is Found<A> => Predicate.isNotUndefined(found.text)),
     Option.getOrUndefined,
   );
 

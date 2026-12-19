@@ -22,12 +22,13 @@ import { Base64 } from "effect/encoding";
 import { HttpClientRequest, type UrlParams } from "effect/http";
 
 import { CalendarDate } from "#domain/CalendarDate";
+import type { Information } from "#domain/Domains";
 import type { RegistrarSettings } from "#domain/Modules";
 import { HostName } from "#domain/Text";
 
 import { exchange, Http, json } from "../Http.ts";
 import { refused, unreachable } from "../ModuleError.ts";
-import { define, type Information, type RegistrarDriver, type Registration } from "../Registrar.ts";
+import { define, type RegistrarDriver, type Registration } from "../Registrar.ts";
 import { contactOf, findOrAwait, isRenewed, orderOnce } from "./Common.ts";
 
 /** How many names may be checked at once. */

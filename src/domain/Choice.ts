@@ -5,6 +5,7 @@
 import { Array, Schema, Struct } from "effect";
 
 import { OptionValueId } from "./Ids.ts";
+import { expects } from "./Problem.ts";
 
 export const Choice = Schema.Struct({
   value: OptionValueId,
@@ -14,8 +15,9 @@ export type Choice = typeof Choice.Type;
 
 export const Choices = Schema.Array(Choice).check(
   Schema.isMaxLength(200),
-  Schema.makeFilter((choices) => new Set(Array.map(choices, Struct.get("value"))).size === choices.length, {
-    expected: "each value once",
-  }),
+  Schema.makeFilter(
+    (choices) => new Set(Array.map(choices, Struct.get("value"))).size === choices.length,
+    expects("unique"),
+  ),
 );
 export type Choices = typeof Choices.Type;

@@ -34,11 +34,12 @@ import type {
   TicketReplyId,
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
+import type { TicketNumber } from "#domain/Support";
 import { Email } from "#domain/Text";
 import { TranslatedBody, TranslatedLine, TranslatedNotes } from "#domain/Translated";
 import { IssueKind, IssueStatus, Priority, ReplyAuthor, TicketStatus } from "#domain/Vocabulary";
 
-import { bytes, id, instant, json } from "../columns.ts";
+import { id, instant, json } from "../columns.ts";
 import { servers } from "./catalog.ts";
 import { contacts, customers } from "./customers.ts";
 import { services } from "./sales.ts";
@@ -89,9 +90,9 @@ export const tickets = snakeCase.table(
   {
     id: id<TicketId>(),
     /** The number people see. */
-    number: text().notNull(),
-    /** Lets a guest read the ticket. */
-    accessKey: text().notNull(),
+    number: text().$type<TicketNumber>().notNull(),
+    /** Lets a guest read the ticket. Customers sign in instead. */
+    accessKey: text(),
     departmentId: uuid()
       .$type<DepartmentId>()
       .notNull()
@@ -125,10 +126,16 @@ export const tickets = snakeCase.table(
   (t) => [
     unique().on(t.number),
     index().on(t.customerId, t.lastReplyAt),
+    index().on(t.guestEmail),
     index("tickets_open")
       .on(t.status, t.lastReplyAt)
       .where(sql`${t.status} <> 'closed'`),
-    check("tickets_requester", sql`${t.customerId} is not null or num_nulls(${t.guestName}, ${t.guestEmail}) = 0`),
+    check(
+      "tickets_requester",
+      sql`case when ${t.customerId} is null
+        then num_nulls(${t.guestName}, ${t.guestEmail}, ${t.accessKey}) = 0 and num_nonnulls(${t.contactId}, ${t.serviceId}) = 0
+        else num_nonnulls(${t.guestName}, ${t.guestEmail}, ${t.accessKey}) = 0 end`,
+    ),
   ],
 );
 
@@ -148,8 +155,8 @@ export const ticketReplies = snakeCase.table(
     contactId: uuid()
       .$type<ContactId>()
       .references(() => contacts.id, { onDelete: "set null" }),
-    /** The address of a guest who wrote by mail. */
-    sender: text(),
+    /** The address of someone who wrote by mail because they get copies, if it was not the requester. */
+    sender: text().$type<Email>(),
     message: text().notNull(),
     /** A note among staff. */
     internal: boolean().notNull().default(false),
@@ -160,6 +167,13 @@ export const ticketReplies = snakeCase.table(
   },
   (t) => [
     index().on(t.ticketId, t.id),
+    check(
+      "ticket_replies_author",
+      sql`case ${t.author}
+        when 'staff' then num_nonnulls(${t.contactId}, ${t.sender}) = 0
+        when 'customer' then num_nonnulls(${t.adminId}, ${t.sender}) = 0
+        else num_nonnulls(${t.adminId}, ${t.contactId}) = 0 end`,
+    ),
     check("ticket_replies_internal", sql`not ${t.internal} or ${t.author} = 'staff'`),
     check("ticket_replies_rating", sql`${t.rating} is null or (${t.author} = 'staff' and ${t.rating} between 1 and 5)`),
   ],
@@ -174,17 +188,16 @@ export const attachments = snakeCase.table(
       .$type<TicketReplyId>()
       .notNull()
       .references(() => ticketReplies.id, { onDelete: "cascade" }),
+    /** What the sender called it. */
     name: text().notNull(),
-    mediaType: text().notNull(),
     size: bigint({ mode: "number" }).notNull(),
-    digest: bytes().notNull(),
     /** A random name in the directory of attachments. */
     storedAs: text().notNull(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [index().on(t.replyId)],
+  (t) => [index().on(t.replyId), unique().on(t.storedAs)],
 );
 
 /** An answer staff can insert. */
@@ -229,6 +242,8 @@ export const articles = snakeCase.table(
       .references(() => categories.id, { onDelete: "cascade" }),
     title: json(TranslatedLine).notNull(),
     body: json(TranslatedBody).notNull(),
+    /** The title and the body in every language, in the form in which texts are compared when someone searches. */
+    searchable: text().notNull(),
     views: bigint({ mode: "number" }).notNull().default(0),
     useful: bigint({ mode: "number" }).notNull().default(0),
     hidden: boolean().notNull().default(false),

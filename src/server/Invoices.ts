@@ -8,7 +8,9 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { Period } from "#domain/Cycle";
 import type { DomainId, InvoiceId, InvoiceItemId, OrderId, ServiceAddonId, ServiceId, UpgradeId } from "#domain/Ids";
 import type { Party } from "#domain/Party";
+import type { Prospect } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
+import type { Settings } from "#domain/Settings";
 import * as Tax from "#domain/Tax";
 
 import * as Currencies from "./Currencies.ts";
@@ -16,7 +18,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
-import { Account, accountMoney, accountWording, auditAccount, first, known, Office } from "./Operation.ts";
+import { Account, accountMoney, accountWording, asked, auditAccount, first, known, Office } from "./Operation.ts";
 import { addressLines } from "./Places.ts";
 import type { Wording } from "./Wording.ts";
 
@@ -129,10 +131,7 @@ const nextNumber = Effect.gen(function* () {
 /** Pays an invoice that was just issued from the customer's credit, and tells the customer what is left. */
 const present = Effect.fn("Invoices.present")(function* (invoice: Ledger.Invoice, announce: boolean) {
   const { settings } = yield* Office;
-  const credit =
-    settings.applyCredit && Ledger.fundsOf(invoice) === 0
-      ? Amount.min(yield* Ledger.creditNow, Ledger.balanceOf(invoice))
-      : Amount.zero;
+  const credit = settings.applyCredit ? Ledger.creditFor(invoice, yield* Ledger.creditNow) : Amount.zero;
   const settled = yield* Ledger.useCredit(invoice, credit);
   if (settled.status === "unpaid" && announce) {
     yield* mailCustomer(settled.customerId, { _tag: "InvoiceCreated", invoiceId: settled.id });
@@ -140,26 +139,33 @@ const present = Effect.fn("Invoices.present")(function* (invoice: Ledger.Invoice
   return settled;
 });
 
-/** The operator and the customer as they are now. */
+/** The operator as a document names them now. */
+export const sellerOf = (settings: Settings): Party => ({
+  name: settings.companyName,
+  company: "",
+  taxId: settings.companyTaxId,
+  country: settings.companyCountry,
+  address: Array.fromIterable(String.linesIterator(settings.companyAddress)),
+});
+
+/** Whoever buys, as a document names them now. */
+export const buyerOf = ({
+  address,
+  company,
+  name,
+  taxId,
+}: Pick<Prospect, "address" | "company" | "name" | "taxId">): Party => ({
+  name,
+  company,
+  taxId,
+  country: address?.country ?? null,
+  address: Predicate.isNull(address) ? [] : addressLines(address),
+});
+
 const parties = Effect.gen(function* () {
   const { customer } = yield* Account;
   const { settings } = yield* Office;
-  return {
-    seller: {
-      name: settings.companyName,
-      company: "",
-      taxId: settings.companyTaxId,
-      country: settings.companyCountry,
-      address: Array.fromIterable(String.linesIterator(settings.companyAddress)),
-    },
-    buyer: {
-      name: customer.name,
-      company: customer.company,
-      taxId: customer.taxId,
-      country: customer.address?.country ?? null,
-      address: customer.address === null ? [] : addressLines(customer.address),
-    },
-  } satisfies Record<string, Party>;
+  return { seller: sellerOf(settings), buyer: buyerOf(customer) };
 });
 
 /** Raises an invoice. One that costs nothing is paid at once. */
@@ -239,19 +245,23 @@ export const publish = Effect.fn("Invoices.publish")(function* (id: InvoiceId, a
   return yield* present(yield* Ledger.again(draft), announce);
 });
 
+/** The taxes as they were when the invoice was raised. */
+export const policyOf = (
+  invoice: Pick<Ledger.Invoice, "tax1Name" | "tax1Rate" | "tax2Name" | "tax2Rate" | "taxCompound" | "taxInclusive">,
+): Tax.Policy => ({
+  tax1: { name: invoice.tax1Name, rate: invoice.tax1Rate },
+  tax2: { name: invoice.tax2Name, rate: invoice.tax2Rate },
+  compound: invoice.taxCompound,
+  inclusive: invoice.taxInclusive,
+});
+
 /** Makes the totals those of the lines, which have changed, and settles the invoice. */
 const recompute = Effect.fn("Invoices.recompute")(function* (changed: Pick<Ledger.Invoice, "id">) {
   const writer = yield* Writer;
   const invoice = yield* Ledger.again(changed);
-  const policy: Tax.Policy = {
-    tax1: { name: invoice.tax1Name, rate: invoice.tax1Rate },
-    tax2: { name: invoice.tax2Name, rate: invoice.tax2Rate },
-    compound: invoice.taxCompound,
-    inclusive: invoice.taxInclusive,
-  };
   yield* writer
     .update(tables.invoices)
-    .set(Tax.compute(policy, invoice.items))
+    .set(Tax.compute(policyOf(invoice), invoice.items))
     .where(eq(tables.invoices.id, invoice.id));
   return yield* Ledger.settle(yield* Ledger.again(invoice), "InvoiceReduced");
 });
@@ -281,10 +291,15 @@ export const edit = Effect.fn("Invoices.edit")(function* ({ id, due, notes, line
   yield* Effect.forEach(
     kept,
     ({ id: lineId, content }) =>
-      writer
-        .update(items)
-        .set(content)
-        .where(and(eq(items.invoiceId, id), eq(items.id, lineId))),
+      asked(
+        first(
+          writer
+            .update(items)
+            .set(content)
+            .where(and(eq(items.invoiceId, id), eq(items.id, lineId)))
+            .returning({ id: items.id }),
+        ),
+      ),
     { discard: true },
   );
   yield* addLines(
@@ -298,14 +313,19 @@ export const edit = Effect.fn("Invoices.edit")(function* ({ id, due, notes, line
   return yield* recompute(invoice);
 });
 
-/** Withdraws an invoice. What was paid for it becomes credit. */
-export const cancel = Effect.fn("Invoices.cancel")(function* (invoice: Ledger.Invoice) {
+const withdraw = Effect.fn("Invoices.withdraw")(function* (invoice: Ledger.Invoice, waived: boolean) {
   if (!isOpen(invoice)) return yield* Ledger.refuse("invoice_not_unpaid");
   const writer = yield* Writer;
-  yield* writer.update(tables.invoices).set({ status: "cancelled" }).where(eq(tables.invoices.id, invoice.id));
-  yield* auditAccount({ _tag: "InvoiceCancelled", ...Ledger.reference(invoice) });
+  yield* writer.update(tables.invoices).set({ status: "cancelled", waived }).where(eq(tables.invoices.id, invoice.id));
+  yield* auditAccount({ _tag: waived ? "InvoiceWaived" : "InvoiceCancelled", ...Ledger.reference(invoice) });
   return yield* Ledger.settle(yield* Ledger.again(invoice), "InvoiceCancelled");
 });
+
+/** Withdraws an invoice. What was paid for it becomes credit. */
+export const cancel = (invoice: Ledger.Invoice) => withdraw(invoice, false);
+
+/** Withdraws an invoice, but the time that it was for counts as paid. */
+export const waive = (invoice: Ledger.Invoice) => withdraw(invoice, true);
 
 export type Item = Ledger.Invoice["items"][number];
 
@@ -353,6 +373,9 @@ export const addLateFee = Effect.fn("Invoices.addLateFee")(function* (id: Invoic
   yield* recompute(invoice);
 });
 
+/** The invoices whose time the customer has: those that are paid, and those that were waived. */
+export const settled = { OR: [{ status: "paid" as const }, { waived: true }] };
+
 type Paid = Pick<typeof tables.invoiceItems.$inferSelect, "periodEnd" | "periodStart">;
 
 /**
@@ -381,6 +404,35 @@ export const advance = ({ nextDue, nextInvoice }: Days, paid: ReadonlyArray<Paid
   const due = paidThrough(nextDue, paid);
   return { nextDue: due, nextInvoice: CalendarDate.max(nextInvoice, due) };
 };
+
+/**
+ * Leaves out the periods that something is invoiced for already. Billing may
+ * have resumed on an earlier day, because an invoice in between was
+ * withdrawn. If staff have set back the day up to which something is paid,
+ * what was paid from then on does not count any more.
+ */
+export const uninvoiced = Effect.fn("Invoices.uninvoiced")(function* (
+  what:
+    | { readonly serviceId: ServiceId }
+    | { readonly serviceAddonId: ServiceAddonId }
+    | { readonly domainId: DomainId },
+  nextDue: CalendarDate.CalendarDate | null,
+  periods: ReadonlyArray<Period>,
+) {
+  const { read } = yield* Database;
+  const lines = yield* read.query.invoiceItems.findMany({
+    where: {
+      ...what,
+      periodStart: { in: Array.map(periods, Struct.get("start")) },
+      OR: [
+        { invoice: { status: "unpaid" } },
+        { invoice: settled, periodStart: nextDue === null ? { isNotNull: true } : { gt: nextDue } },
+      ],
+    },
+    columns: { periodStart: true },
+  });
+  return Array.filter(periods, ({ start }) => !Array.some(lines, ({ periodStart }) => periodStart === start));
+});
 
 /** Where billing resumes after lines were taken off their invoices: on the first day that one of them paid for. */
 export const resumeAt = (nextInvoice: CalendarDate.CalendarDate, lines: ReadonlyArray<Paid>) =>

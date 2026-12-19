@@ -32,14 +32,19 @@ import type {
   ServerId,
   TaxRuleId,
   TldPriceId,
+  WelcomeTemplateId,
 } from "#domain/Ids";
 import type { PanelName, RegistrarName } from "#domain/Modules";
+import type { PaidCycle } from "#domain/Prices";
+import type { PromotionCode } from "#domain/Promotions";
 import type { Rate } from "#domain/Rate";
+import type { TaxLevel } from "#domain/TaxRules";
 import { type CountryCode, type CurrencyCode, type Extension, HostName, type Slug } from "#domain/Text";
 import { TranslatedLine, TranslatedNotes } from "#domain/Translated";
 import { OptionKind, PayType, ProductKind, Setup } from "#domain/Vocabulary";
 
 import { bytes, day, id, instant, json } from "../columns.ts";
+import { welcomeTemplates } from "./system.ts";
 
 export const cycle = pgEnum("cycle", Cycle.literals);
 export const optionKind = pgEnum("option_kind", OptionKind.literals);
@@ -47,7 +52,11 @@ export const payType = pgEnum("pay_type", PayType.literals);
 export const productKind = pgEnum("product_kind", ProductKind.literals);
 export const setup = pgEnum("setup", Setup.literals);
 
-/** A currency on offer. Its rate is what one unit of the default currency is worth in it. */
+/**
+ * A currency on offer. Its rate is what one unit of the default currency is
+ * worth in it. Triggers see to it that one currency is the default, and that
+ * the decimals of a currency stay as they are once amounts are in it.
+ */
 export const currencies = snakeCase.table(
   "currencies",
   {
@@ -62,7 +71,7 @@ export const currencies = snakeCase.table(
       .where(sql`${t.isDefault}`),
     check("currencies_code", sql`${t.code} ~ '^[A-Z]{3}$'`),
     check("currencies_decimals", sql`${t.decimals} between 0 and 4`),
-    check("currencies_rate", sql`${t.rate} > 0`),
+    check("currencies_rate", sql`${t.rate} > 0 and (${t.rate} = 1 or not ${t.isDefault})`),
   ],
 );
 
@@ -139,7 +148,10 @@ export const products = snakeCase.table(
     billingDay: integer(),
     /** If the first period has fewer days than this, the next one is charged with it. */
     chargeNextDays: integer().notNull().default(0),
-    welcomeTemplate: text(),
+    /** What welcomes the customer to it, if not the usual message. */
+    welcomeTemplateId: uuid()
+      .$type<WelcomeTemplateId>()
+      .references(() => welcomeTemplates.id),
     position: integer().notNull().default(0),
     createdAt: instant()
       .notNull()
@@ -167,7 +179,10 @@ export const productUpgrades = snakeCase.table(
       .notNull()
       .references(() => products.id, { onDelete: "cascade" }),
   },
-  (t) => [primaryKey({ columns: [t.productId, t.upgradeId] })],
+  (t) => [
+    primaryKey({ columns: [t.productId, t.upgradeId] }),
+    check("product_upgrades_other", sql`${t.productId} <> ${t.upgradeId}`),
+  ],
 );
 
 /** An extra for services of some products. */
@@ -176,7 +191,7 @@ export const addons = snakeCase.table("addons", {
   name: json(TranslatedLine).notNull(),
   description: json(TranslatedNotes).notNull().default({}),
   taxable: boolean().notNull().default(true),
-  hidden: boolean().notNull().default(false),
+  /** Whether nobody can order it any more. Who has it keeps it. */
   retired: boolean().notNull().default(false),
 });
 
@@ -274,7 +289,7 @@ export const prices = snakeCase.table(
       .$type<CurrencyCode>()
       .notNull()
       .references(() => currencies.code),
-    cycle: cycle().notNull(),
+    cycle: cycle().$type<PaidCycle>().notNull(),
     price: bigint({ mode: "number" }).$type<Amount>().notNull(),
     setupFee: bigint({ mode: "number" }).$type<Amount>().notNull(),
   },
@@ -283,6 +298,7 @@ export const prices = snakeCase.table(
     unique().on(t.addonId, t.currency, t.cycle),
     unique().on(t.valueId, t.currency, t.cycle),
     check("prices_owner", sql`num_nonnulls(${t.productId}, ${t.addonId}, ${t.valueId}) = 1`),
+    check("prices_not_free", sql`${t.cycle} <> 'free'`),
     check("prices_not_negative", sql`${t.price} >= 0 and ${t.setupFee} >= 0`),
   ],
 );
@@ -296,7 +312,6 @@ export const tlds = snakeCase.table(
     registrar: text().$type<RegistrarName>(),
     authCodeRequired: boolean().notNull().default(true),
     idProtection: boolean().notNull().default(false),
-    dnsManagement: boolean().notNull().default(false),
     /** How long an expired domain can still be renewed. */
     graceDays: integer().notNull().default(0),
     position: integer().notNull().default(0),
@@ -334,8 +349,13 @@ export const promotions = snakeCase.table(
   "promotions",
   {
     id: id<PromotionId>(),
-    code: text().notNull(),
+    code: text().$type<PromotionCode>().notNull(),
     discount: json(Discount).notNull(),
+    /** The currency of the discount, if it is an amount. */
+    currency: text()
+      .$type<CurrencyCode>()
+      .generatedAlwaysAs(sql`discount ->> 'currency'`)
+      .references(() => currencies.code),
     /** Whether renewals are discounted too, and how many if not all of them. */
     recurring: boolean().notNull().default(false),
     renewals: integer(),
@@ -356,7 +376,7 @@ export const promotions = snakeCase.table(
   ],
 );
 
-/** The products a promotion is for; none means all. */
+/** The products a promotion is for; none means all. A product is not deleted as long as one is for it. */
 export const promotionProducts = snakeCase.table(
   "promotion_products",
   {
@@ -367,7 +387,7 @@ export const promotionProducts = snakeCase.table(
     productId: uuid()
       .$type<ProductId>()
       .notNull()
-      .references(() => products.id, { onDelete: "cascade" }),
+      .references(() => products.id),
   },
   (t) => [primaryKey({ columns: [t.promotionId, t.productId] })],
 );
@@ -377,7 +397,7 @@ export const taxRules = snakeCase.table(
   "tax_rules",
   {
     id: id<TaxRuleId>(),
-    level: integer().notNull(),
+    level: integer().$type<TaxLevel>().notNull(),
     name: json(TranslatedLine).notNull(),
     country: text().$type<CountryCode>(),
     /** The area of an address: its ISO 3166-2 code if it has one. */
@@ -385,6 +405,11 @@ export const taxRules = snakeCase.table(
     rate: bigint({ mode: "number" }).$type<Rate>().notNull(),
   },
   (t) => [
+    uniqueIndex("tax_rules_region_taken").on(
+      t.level,
+      sql`coalesce(${t.country}, '')`,
+      sql`lower(coalesce(${t.area}, ''))`,
+    ),
     check("tax_rules_level", sql`${t.level} in (1, 2)`),
     check("tax_rules_rate", sql`${t.rate} >= 0`),
     check("tax_rules_area_needs_country", sql`${t.area} is null or ${t.country} is not null`),

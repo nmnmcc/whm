@@ -3,12 +3,11 @@
  * hours. One that cannot succeed, or never did, is given up: it is written
  * down for the staff, who are told by mail.
  */
-import { eq } from "drizzle-orm";
 import { Array, Cause, DateTime, Duration, Effect, Layer, Option, Schedule, Schema } from "effect";
 
 import { NotFound, Refused, type Rule } from "#domain/Errors";
-import type { DomainId, FailureId, InvoiceId, ServiceId } from "#domain/Ids";
-import { type DomainJob, Job, type ServiceJob, type Trouble } from "#domain/Job";
+import type { DomainId, InvoiceId, ServiceId } from "#domain/Ids";
+import { Job, type ServiceJob, type Trouble } from "#domain/Job";
 
 import { Actor, system } from "./Actor.ts";
 import * as Daily from "./Daily.ts";
@@ -45,24 +44,14 @@ const onService = {
   terminateWithdrawn: (subject) => Provisioning.terminate(subject, "withdrawn"),
 } satisfies Record<ServiceJob, (subject: Provisioning.Subject) => unknown>;
 
-const onDomain = {
-  register: Registration.register,
-  transfer: Registration.transfer,
-  renew: Registration.renew,
-  sync: Registration.sync,
-} satisfies Record<DomainJob, (subject: Registration.Subject) => unknown>;
-
 const perform = Job.match({
   Provision: ({ serviceId, work }) =>
     Effect.gen(function* () {
       yield* onService[work](yield* findService(serviceId));
     }),
-  Registrar: ({ domainId, work }) =>
-    Effect.gen(function* () {
-      yield* onDomain[work](yield* findDomain(domainId));
-    }),
+  Registrar: ({ domainId, work }) => Effect.flatMap(findDomain(domainId), (domain) => Registration.run(domain, work)),
   Charge: ({ invoiceId }) => Effect.flatMap(findInvoice(invoiceId), Payments.charge),
-  Mail: ({ recipient, message }) => Postman.use((postman) => postman.deliver(recipient, message)),
+  Mail: (mail) => Postman.use((postman) => postman.deliver(mail)),
   Daily: () =>
     Effect.flatMap(Daily.run, (failures) => (failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })))),
 });
@@ -142,22 +131,6 @@ export const handle = (job: Job, attempt: number) =>
     Effect.provideService(Actor, system),
     Effect.withSpan("Worker.handle", { attributes: { job: job._tag, attempt } }),
   );
-
-/** Has a job done again that was given up. */
-export const retry = Effect.fn("Worker.retry")(function* (id: FailureId) {
-  const writer = yield* Writer;
-  const jobs = yield* Jobs;
-  const { failures } = tables;
-  const { job } = yield* asked(first(writer.delete(failures).where(eq(failures.id, id)).returning()));
-  yield* jobs.offer(job);
-});
-
-/** Does without a job that was given up. */
-export const dismiss = Effect.fn("Worker.dismiss")(function* (id: FailureId) {
-  const writer = yield* Writer;
-  const { failures } = tables;
-  yield* asked(first(writer.delete(failures).where(eq(failures.id, id)).returning({ id: failures.id })));
-});
 
 const workers: ReadonlyArray<readonly [Lane, number]> = [
   ["mail", 4],

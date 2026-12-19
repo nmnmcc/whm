@@ -1,0 +1,141 @@
+import { assert, layer } from "@effect/vitest";
+import { Array, Effect, Option } from "effect";
+
+import { Language } from "#domain/Language";
+import { TemplateName } from "#domain/Templates";
+import { Line } from "#domain/Text";
+import { Email } from "#domain/Text";
+import { catalogs } from "#localization/Catalogs";
+import { Actor } from "#server/Actor";
+import { Database } from "#server/database/Database";
+import { inquiry, operation } from "#server/Operation";
+import * as Templates from "#server/Templates";
+
+import * as Post from "../support/mail.ts";
+import * as World from "../support/world.ts";
+
+const draft = (subject: string, body: string) => ({ subject: Line.make(subject), body });
+
+const view = (name: TemplateName) => inquiry(Templates.view(name));
+
+/** Why these words for a mail with a link to a new password are refused. */
+const refusal = (subject: string, body: string) =>
+  Effect.flip(operation(Templates.save("ResetPassword", "en", draft(subject, body))));
+
+layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
+  test.effect("of the operator replace those of whm in one language, until they are reset", () =>
+    Effect.gen(function* () {
+      const { id, email } = yield* World.addCustomer("Ada", { language: "de" });
+      const send = Post.clear.pipe(
+        Effect.andThen(Post.deliver({ _tag: "Customer", id }, { _tag: "Welcome" })),
+        Effect.andThen(Post.onlyLetter),
+      );
+      const own = draft("Moin {{name}}", "{{#link}}Los geht’s: {{link}}{{/link}}{{^link}}Nichts{{/link}} {{{email}}}");
+      yield* operation(Templates.save("Welcome", "de", own));
+      yield* operation(Templates.save("Welcome", "ja", draft("ようこそ", "{{greeting}}")));
+      const replaced = yield* send;
+      assert.strictEqual(replaced.subject, "Moin Ada");
+      assert.include(replaced.text, `Los geht’s: https://my.example/login ${email}`);
+
+      const { drafts, replaced: languages } = yield* view("Welcome");
+      assert.deepStrictEqual([...languages], ["ja", "de"]);
+      assert.deepStrictEqual(drafts.de, own);
+      assert.deepStrictEqual(drafts.fr, catalogs.fr.mail.draft.Welcome);
+
+      yield* operation(Templates.reset("Welcome", "de"));
+      assert.strictEqual((yield* send).subject, "Willkommen bei whm");
+      assert.deepStrictEqual([...(yield* view("Welcome")).replaced], ["ja"]);
+    }),
+  );
+
+  test.effect("are refused if they cannot be filled in", () =>
+    Effect.gen(function* () {
+      const unknown = { rule: "template_variable_unknown" };
+      World.isWith(yield* refusal("Hello {{nmae}}", "{{link}}"), { ...unknown, detail: "nmae" });
+      World.isWith(yield* refusal("Hello", "{{#link}}{{invoice}}{{/link}}"), { ...unknown, detail: "invoice" });
+      World.isWith(yield* refusal("Hello", "{{^password}}None{{/password}}"), { ...unknown, detail: "password" });
+      World.isWith(yield* refusal("Hello", "{{> footer}}"), { ...unknown, detail: "footer" });
+      World.isWith(yield* refusal("Hello", "{{#link}}{{.}}{{/link}}"), { ...unknown, detail: "." });
+      World.isWith(yield* refusal("Hello", "{{constructor}}"), { ...unknown, detail: "constructor" });
+      World.isWith(yield* refusal("Hello", "{{#link}}here"), { rule: "template_unreadable" });
+      World.isWith(yield* refusal("Hello {{link", "here"), { rule: "template_unreadable" });
+      assert.isEmpty((yield* view("ResetPassword")).replaced);
+    }),
+  );
+
+  test.effect("that are switched off send nothing, and keep their words", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const welcome = Post.deliver({ _tag: "Customer", id }, { _tag: "Welcome" });
+      yield* operation(Templates.save("Welcome", "en", draft("Hi", "{{greeting}}")));
+      yield* operation(Templates.mark("Welcome", true));
+      yield* welcome;
+      assert.isEmpty(yield* Post.letters);
+      const entry = Array.findFirst(yield* inquiry(Templates.list), ({ message }) => message === "Welcome");
+      World.isWith(Option.getOrUndefined(entry), { disabled: true, kind: "general", replaced: ["en"] });
+      yield* operation(Templates.mark("Welcome", false));
+      yield* welcome;
+      assert.strictEqual((yield* Post.onlyLetter).subject, "Hi");
+    }),
+  );
+
+  test.effect("can be looked at in every language before they are used", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ companyName: "Hosting <One>", companyAddress: "1 Main Street" });
+      yield* Effect.forEach(TemplateName.literals, (name) =>
+        Effect.gen(function* () {
+          const { drafts } = yield* view(name);
+          yield* Effect.forEach(Language.literals, (language) =>
+            Effect.gen(function* () {
+              const seen = yield* inquiry(Templates.preview(name, { language, draft: drafts[language] }));
+              const at = `${language} ${name}`;
+              assert.notMatch(seen.subject + seen.text, /\{\{|\}\}|undefined|\[object/, at);
+              assert.notMatch(seen.subject, /\n|^\s|\s$/, at);
+              assert.include(seen.html, `<html lang="${language}">`, at);
+              assert.notInclude(seen.html, "<One>", at);
+            }),
+          );
+        }),
+      );
+      const words = { language: "en", draft: draft("News", "{{invoice}}") } as const;
+      World.isWith(yield* Effect.flip(inquiry(Templates.preview("Custom", words))), { detail: "invoice" });
+    }),
+  );
+
+  test.effect("are tried out by sending them to oneself", () =>
+    Effect.gen(function* () {
+      const { id } = yield* Post.addAdmin({ email: Email.make("grace@example.com") });
+      const trial = inquiry(
+        Templates.sendTest("TicketReplied", { language: "pt-BR", draft: draft("{{ticket}}", "{{greeting}}") }),
+      ).pipe(Effect.provideService(Actor, { _tag: "Admin", id, ip: "" }));
+      yield* trial;
+      const letter = yield* Post.onlyLetter;
+      assert.strictEqual(letter.to.address, "grace@example.com");
+      assert.strictEqual(letter.subject, "[#ABCD2345] ABCD2345");
+      assert.include(letter.text, "Olá, Grace Hopper!");
+      assert.isEmpty(yield* Database.use(({ read }) => read.query.emailLogs.findMany()));
+      yield* Post.answer("grace@example.com", "Unreachable");
+      World.isWith(yield* Effect.flip(trial), { _tag: "ModuleError", reason: "Unreachable" });
+    }),
+  );
+
+  test.effect("welcome the customers of some products in another way", () =>
+    Effect.gen(function* () {
+      const drafts = { fr: draft("Votre serveur {{domain}}", "{{greeting}}\n{{username}}") };
+      const welcomeTemplateId = yield* operation(Templates.addWelcome({ name: Line.make("Servers"), drafts }));
+      const { id } = yield* World.addCustomer("Ada", { language: "ja" });
+      const productId = yield* World.addProduct({ prices: { monthly: 1000 }, values: { welcomeTemplateId } });
+      yield* World.running(id, productId);
+      const written = Array.findFirst(yield* Post.letters, ({ subject }) => subject === "Votre serveur example.com");
+      // There is no other language to write it in, so all of it is in this one.
+      assert.include(Option.getOrThrow(written).text, "Bonjour Ada,");
+
+      World.isWith(yield* Effect.flip(operation(Templates.removeWelcome(welcomeTemplateId))), { rule: "in_use" });
+      const again = operation(Templates.addWelcome({ name: Line.make("Servers"), drafts }));
+      World.isWith(yield* Effect.flip(again), { rule: "welcome_templates_name_taken" });
+      const broken = { name: Line.make("Servers"), drafts: { en: draft("Hello", "{{invoice}}") } };
+      const edit = operation(Templates.editWelcome(welcomeTemplateId, broken));
+      World.isWith(yield* Effect.flip(edit), { rule: "template_variable_unknown" });
+    }),
+  );
+});

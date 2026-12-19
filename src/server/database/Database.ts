@@ -7,10 +7,25 @@
  * failure of the database is a defect.
  */
 import { PgClient } from "@effect/sql-pg";
+import type { SQL } from "drizzle-orm";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core/errors";
 import * as Drizzle from "drizzle-orm/effect-postgres";
 import { migrate } from "drizzle-orm/effect-postgres/migrator";
-import { Cause, Config, Context, Effect, Layer, Option, Path, Predicate, Schedule, Schema } from "effect";
+import { PgDialect } from "drizzle-orm/pg-core";
+import {
+  Cause,
+  Config,
+  Context,
+  Effect,
+  Layer,
+  Option,
+  Path,
+  Predicate,
+  Schedule,
+  Schema,
+  Stream,
+  String,
+} from "effect";
 import { SqlClient, SqlError } from "effect/sql";
 
 import { Refused, StoredRule } from "#domain/Errors";
@@ -38,6 +53,10 @@ const reasonOf = (failure: Failure): Option.Option<SqlError.SqlErrorReason> =>
 
 const Violation = Schema.Struct({ code: Schema.String, constraint: Schema.optional(Schema.String) });
 
+/** Whether a record was to be deleted that others need, and not one to be written that needs what is not there. */
+const isDeletion = (error: unknown): boolean =>
+  isFailure(error) && !SqlError.isSqlError(error) && String.startsWith("delete")(error.query);
+
 /** The rule that the database found broken, if people can run into it. */
 const refusalOf = (error: unknown): Option.Option<Refused> =>
   Option.liftPredicate(error, isFailure).pipe(
@@ -47,7 +66,7 @@ const refusalOf = (error: unknown): Option.Option<Refused> =>
       Schema.is(StoredRule)(constraint)
         ? Option.some(new Refused({ rule: constraint }))
         : code === "23503"
-          ? Option.some(new Refused({ rule: "in_use" }))
+          ? Option.some(new Refused({ rule: isDeletion(error) ? "in_use" : "reference_missing" }))
           : Option.none(),
     ),
   );
@@ -77,6 +96,8 @@ export class Database extends Context.Service<
       Drizzle,
       "select" | "selectDistinct" | "selectDistinctOn" | "query" | "$count" | "with" | "$with"
     >;
+    /** The rows of a query one after the other, for tables that are too long to be in memory as a whole. */
+    readonly stream: (query: SQL) => Stream.Stream<unknown>;
     /**
      * Runs an operation in one transaction. It must do nothing but read and
      * write the database, for it runs again if it loses a race.
@@ -93,6 +114,10 @@ export class Database extends Context.Service<
       const client = yield* drizzle;
       return Database.of({
         read: client,
+        stream: (query) => {
+          const { params, sql: text } = new PgDialect().sqlToQuery(query);
+          return Stream.orDie(sql.unsafe(text, params).stream);
+        },
         transaction: (operation) =>
           operation.pipe(
             Effect.provideService(Writer, client),

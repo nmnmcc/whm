@@ -1,0 +1,272 @@
+import { assert, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
+import { Array, Effect, Exit, Fiber, pipe, Record, Runtime, Schema, Stream, String } from "effect";
+import { Base64 } from "effect/encoding";
+
+import { ticketTag } from "#domain/Support";
+import { Email } from "#domain/Text";
+import { Database, Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
+import * as Inbound from "#server/Inbound";
+import { known, operation } from "#server/Operation";
+
+import { addContact, addDepartment, stored, telling } from "../support/desk.ts";
+import * as World from "../support/world.ts";
+
+const desk = Email.make("support@host.example");
+const ada = Email.make("ada@example.com");
+const grace = "Grace Hopper <Grace@Example.org>";
+
+const encoder = new TextEncoder();
+
+/** A message with these headers, besides the ones that each has. */
+const letter = (headers: Readonly<Record<string, string>>, body = "Nothing arrives.") =>
+  pipe(
+    { From: grace, To: desk, Subject: "No mail", ...headers },
+    Record.toEntries,
+    Array.map(([name, value]) => `${name}: ${value}`),
+    (lines) => encoder.encode(Array.join([...lines, "", body], "\r\n")),
+  );
+
+const receive = (bytes: Uint8Array) => Inbound.receive(Stream.succeed(bytes));
+
+/** How the mail server sees it. */
+const outcome = (bytes: Uint8Array) =>
+  Effect.match(receive(bytes), {
+    onFailure: (error): string => ("reason" in error ? error.reason : error._tag),
+    onSuccess: () => "done",
+  });
+
+const all = Database.use(({ read }) =>
+  read.query.tickets.findMany({
+    orderBy: { id: "asc" },
+    with: { replies: { orderBy: { id: "asc" }, with: { attachments: { orderBy: { id: "asc" } } } } },
+  }),
+);
+
+/** The ticket that was opened last. */
+const last = Effect.flatMap(all, (tickets) => known(Effect.succeed(tickets.at(-1))));
+const lastMessage = Effect.flatMap(last, ({ replies }) => known(Effect.succeed(replies.at(-1))));
+
+/** What becomes the subject and the message of a ticket. */
+const textsOf = Effect.fnUntraced(function* (bytes: Uint8Array) {
+  yield* receive(bytes);
+  const { replies, subject } = yield* last;
+  return [subject, replies[0]?.message];
+});
+
+const languageOf = Effect.fnUntraced(function* (headers: Readonly<Record<string, string>>) {
+  yield* receive(letter(headers));
+  return (yield* last).language;
+});
+
+/** A message of several parts, each of which has its own headers. */
+const parts = (headers: Readonly<Record<string, string>>, ...bodies: ReadonlyArray<string>) =>
+  letter(
+    { "Content-Type": "multipart/mixed; boundary=frontier", ...headers },
+    `${Array.join(
+      Array.map(bodies, (body) => `--frontier\r\n${body}\r\n`),
+      "",
+    )}--frontier--\r\n`,
+  );
+
+const plain = "Content-Type: text/plain\r\n\r\nSee the file.";
+const attached = (name: string, content = "content") =>
+  `Content-Type: application/octet-stream\r\nContent-Disposition: attachment; filename="${name}"\r\nContent-Transfer-Encoding: base64\r\n\r\n${Base64.encode(content)}`;
+
+layer(World.layer, { buildPerTest: true })("Inbound", (test) => {
+  test.effect("opens a ticket of a guest in the department that the message was sent to", () =>
+    Effect.gen(function* () {
+      yield* addDepartment("Sales", { email: Email.make("sales@host.example") });
+      const department = yield* addDepartment("Desk", { email: desk, hidden: true });
+      const ordered = yield* telling(
+        receive(letter({ To: '"Old list" <old@host.example>', "Delivered-To": "Support@Host.Example" })),
+      );
+      assert.deepStrictEqual(ordered, ["TicketOpened to grace@example.org", `StaffTicket to ${desk}`]);
+      const ticket = yield* last;
+      World.isWith(ticket, {
+        departmentId: department,
+        guestName: "Grace Hopper",
+        guestEmail: "grace@example.org",
+        subject: "No mail",
+        status: "open",
+        language: "en",
+      });
+      assert.strictEqual(ticket.replies[0]?.message, "Nothing arrives.");
+    }),
+  );
+
+  test.effect("knows customers, and contacts who may ask for support", () =>
+    Effect.gen(function* () {
+      yield* addDepartment("Desk", { email: desk, customersOnly: true });
+      const customer = yield* World.addCustomer("Ada", { email: ada });
+      const contact = yield* addContact(customer.id, { email: Email.make("grace@example.org"), language: "fr" });
+      yield* receive(letter({ From: ada }));
+      World.isWith(yield* last, { customerId: customer.id, contactId: null, guestEmail: null });
+      yield* receive(letter({}));
+      World.isWith(yield* last, { customerId: customer.id, contactId: contact.id, language: "fr" });
+      yield* operation(
+        Writer.use((writer) =>
+          writer
+            .update(tables.contacts)
+            .set({ permissions: ["billing"] })
+            .where(eq(tables.contacts.id, contact.id)),
+        ),
+      );
+      assert.strictEqual(yield* outcome(letter({})), "customersOnly");
+      assert.lengthOf(yield* all, 2);
+    }),
+  );
+
+  test.effect("adds to a ticket what its members answer, and only what they do", () =>
+    Effect.gen(function* () {
+      yield* addDepartment("Desk", { email: desk });
+      const customer = yield* World.addCustomer("Ada", { email: ada });
+      yield* receive(letter({ From: ada }));
+      const { id, number } = yield* last;
+      yield* operation(
+        Writer.use((writer) =>
+          writer
+            .update(tables.tickets)
+            .set({ copies: [Email.make("colleague@example.net")], status: "closed" })
+            .where(eq(tables.tickets.id, id)),
+        ),
+      );
+      const Subject = `Re: ${ticketTag(number)} No mail`;
+      yield* receive(letter({ From: ada, Subject }, "Me"));
+      yield* receive(letter({ From: "colleague@example.net", Subject }, "My colleague"));
+      yield* receive(letter({ From: "eve@example.org", Subject }, "A stranger"));
+
+      const [own, other] = yield* all;
+      World.isWith(own, { status: "customer_reply", customerId: customer.id });
+      assert.deepStrictEqual(
+        Array.map(own?.replies ?? [], ({ author, message, sender }) => [author, sender, message]),
+        [
+          ["customer", null, "Nothing arrives."],
+          ["customer", null, "Me"],
+          ["guest", "colleague@example.net", "My colleague"],
+        ],
+      );
+      // The number of somebody else's ticket is not kept in the new one.
+      World.isWith(other, { guestEmail: "eve@example.org", subject: "Re: No mail" });
+    }),
+  );
+
+  test.effect("does not answer programs", () =>
+    Effect.gen(function* () {
+      yield* addDepartment("Desk", { email: desk });
+      yield* World.setRules({ companyEmail: "billing@host.example" });
+      const automatic: ReadonlyArray<Readonly<Record<string, string>>> = [
+        { "Auto-Submitted": "auto-replied" },
+        { "Auto-Submitted": "auto-generated (rejected)" },
+        { Precedence: "bulk" },
+        { Precedence: "List" },
+        { "Return-Path": "<>" },
+        { "Content-Type": "multipart/report; boundary=x" },
+        { From: desk },
+        { From: "whm <billing@host.example>" },
+      ];
+      const results = yield* Effect.forEach(automatic, (headers) => outcome(letter(headers)));
+      assert.deepStrictEqual(Array.dedupe(results), ["done"]);
+      assert.lengthOf(yield* all, 0);
+      yield* receive(letter({ "Auto-Submitted": "no", "Return-Path": "<grace@example.org>" }));
+      assert.lengthOf(yield* all, 1);
+    }),
+  );
+
+  test.effect("takes the files that the operator accepts, and the message without the others", () =>
+    Effect.gen(function* () {
+      yield* addDepartment("Desk", { email: desk });
+      yield* World.setRules({ attachmentMegabytes: 1, attachmentTypes: [".png", ".txt"] });
+      const large = attached("large.png", String.repeat(1024 * 1024 + 1)("x"));
+      const many = Array.makeBy(12, (index) => attached(`${index}.txt`));
+      yield* receive(parts({}, plain, attached("run.exe"), large, attached("../../shot.png"), ...many));
+      const { attachments, message } = yield* lastMessage;
+      assert.strictEqual(message, "See the file.");
+      assert.deepStrictEqual(
+        Array.map(attachments, ({ name }) => name),
+        ["shot.png", ...Array.makeBy(9, (index) => `${index}.txt`)],
+      );
+      assert.lengthOf(yield* stored, 10);
+      // Nothing is left of a message that has no place.
+      assert.strictEqual(
+        yield* outcome(parts({ To: "nobody@host.example" }, plain, attached("a.txt"))),
+        "noDepartment",
+      );
+      assert.lengthOf(yield* stored, 10);
+    }),
+  );
+
+  test.effect("reads the text of HTML, and nothing that a browser would run", () =>
+    Effect.gen(function* () {
+      yield* addDepartment("Desk", { email: desk });
+      const html =
+        "<html><head><style>p{color:red}</style><script>alert(1)</script></head><body><p>Hello &amp; good day</p><p>1 &lt; 2 – grüße 你好</p></body></html>";
+      yield* receive(letter({ "Content-Type": "text/html; charset=utf-8" }, html));
+      const { message } = yield* lastMessage;
+      assert.include(message, "Hello & good day");
+      assert.include(message, "1 < 2 – grüße 你好");
+      assert.notInclude(message, "alert");
+      assert.notInclude(message, "color");
+      assert.notInclude(message, "<p>");
+    }),
+  );
+
+  test.effect("makes do with what a message has", () =>
+    Effect.gen(function* () {
+      yield* addDepartment("Desk", { email: desk });
+      assert.deepStrictEqual(yield* textsOf(letter({ Subject: "" }, "One\r\nTwo\0")), ["One", "One\nTwo"]);
+      assert.deepStrictEqual(yield* textsOf(letter({ Subject: "Call me" }, " ")), ["Call me", "Call me"]);
+      assert.deepStrictEqual(yield* textsOf(parts({ Subject: "" }, attached("a.txt"))), ["a.txt", "a.txt"]);
+      const long = yield* textsOf(letter({ Subject: String.repeat(1000)("é ") }, String.repeat(200_000)("a")));
+      assert.isAtMost(long[0]?.length ?? 0, 250);
+      assert.lengthOf(long[1] ?? "", 100_000);
+      assert.strictEqual(yield* outcome(letter({ Subject: "" }, "")), "empty");
+    }),
+  );
+
+  test.effect("speaks the language that a guest reads, or else that of the operator", () =>
+    Effect.gen(function* () {
+      yield* addDepartment("Desk", { email: desk });
+      yield* World.setRules({ language: "de" });
+      assert.strictEqual(yield* languageOf({ "Content-Language": "zh-TW" }), "zh-Hant");
+      assert.strictEqual(
+        yield* languageOf({ "Accept-Language": "fr-CA, en;q=0.5", "Content-Language": "en-US" }),
+        "fr",
+      );
+      assert.strictEqual(yield* languageOf({}), "de");
+      assert.strictEqual(yield* languageOf({ "Content-Language": "it" }), "de");
+    }),
+  );
+
+  test.effect("tells a message that is never accepted from one that can come again", () =>
+    Effect.gen(function* () {
+      yield* addDepartment("Desk", { email: desk });
+      assert.strictEqual(yield* outcome(letter({ From: "undisclosed" })), "noSender");
+      assert.strictEqual(yield* outcome(letter({ To: "nobody@host.example" })), "noDepartment");
+      const endless = Stream.forever(Stream.succeed(new Uint8Array(1024 * 1024)));
+      const tooLarge = yield* Effect.flip(Inbound.receive(endless));
+      assert.strictEqual(Runtime.getErrorExitCode(tooLarge), 65);
+
+      const broken = yield* Effect.flip(Inbound.receive(Stream.fail("the pipe is closed")));
+      assert.isTrue(Schema.is(Inbound.Postponed)(broken));
+      assert.strictEqual(Runtime.getErrorExitCode(broken), 75);
+
+      const stopped = yield* Effect.forkChild(Inbound.receive(Stream.never), { startImmediately: true });
+      assert.isTrue(Exit.hasInterrupts(yield* Effect.andThen(Fiber.interrupt(stopped), Fiber.await(stopped))));
+    }),
+  );
+
+  test.effect("asks the mail server to wait if the message cannot be stored", () =>
+    Effect.gen(function* () {
+      yield* addDepartment("Desk", { email: desk });
+      const database = yield* Database;
+      const broken = Effect.provideService(outcome(parts({}, plain, attached("a.txt"))), Database, {
+        ...database,
+        transaction: () => Effect.die("The database is gone."),
+      });
+      assert.strictEqual(yield* broken, "Postponed");
+      assert.lengthOf(yield* stored, 0);
+    }),
+  );
+});

@@ -3,7 +3,7 @@
  * still, and a panel, a registrar and a payment processor that are played in
  * memory. Jobs wait until the test has them done.
  */
-import { NodeCrypto } from "@effect/platform-node";
+import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { assert } from "@effect/vitest";
 import { sql } from "drizzle-orm";
 import {
@@ -12,42 +12,54 @@ import {
   Context,
   DateTime,
   Effect,
+  FileSystem,
   HashMap,
   Layer,
   Option,
   Redacted,
   Ref,
   Result,
+  Schema,
 } from "effect";
+import { RateLimiter } from "effect/persistence";
 import { TestClock } from "effect/testing";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import * as CalendarDates from "#domain/CalendarDate";
 import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
-import { Cycle, type Recurring } from "#domain/Cycle";
-import type { AddonId, CustomerId, DomainId, InvoiceId, ProductId, ServiceId } from "#domain/Ids";
+import type { Recurring } from "#domain/Cycle";
+import type { Information } from "#domain/Domains";
+import { type AddonId, type CustomerId, type DomainId, InvoiceId, type ProductId, type ServiceId } from "#domain/Ids";
 import { type Job, taskOf } from "#domain/Job";
 import type { Message } from "#domain/Message";
+import { Money } from "#domain/Money";
 import { Phone } from "#domain/Phone";
+import { PaidCycle } from "#domain/Prices";
 import type { Registrant } from "#domain/Registrant";
 import type { Settings } from "#domain/Settings";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
 import { Actor, system } from "#server/Actor";
+import { Storage } from "#server/Attachments";
 import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import { Printer } from "#server/documents/Printer";
+import { Sheet } from "#server/documents/Sheet";
 import * as Fulfilment from "#server/Fulfilment";
-import { Jobs } from "#server/Jobs";
+import { Jobs, make as makeJobs } from "#server/Jobs";
 import * as Ledger from "#server/Ledger";
+import { type Letter, Mailer } from "#server/mail/Mailer";
 import * as Modules from "#server/Modules";
 import * as Gateway from "#server/modules/Gateway";
+import { banktransfer } from "#server/modules/gateways/BankTransfer";
 import { ModuleError, refused } from "#server/modules/ModuleError";
 import * as Panel from "#server/modules/Panel";
 import * as Registrar from "#server/modules/Registrar";
 import { known, first, operation, withAccount } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import { Postman } from "#server/Postman";
+import { Passwords } from "#server/security/Passwords";
 import { Vault } from "#server/security/Vault";
 import { Site } from "#server/Site";
 import * as Worker from "#server/Worker";
@@ -55,6 +67,10 @@ import * as Worker from "#server/Worker";
 import * as TestDatabase from "./database.ts";
 
 export const usd = CurrencyCode.make("USD");
+export const dollars = (cents: number): Money => ({
+  amount: Amount.Amount.make(cents),
+  currency: { code: usd, decimals: 2 },
+});
 
 interface PanelAccount {
   readonly domain: string | null;
@@ -67,7 +83,7 @@ interface RegisteredDomain {
   readonly expiresOn: CalendarDate;
   readonly nameservers: ReadonlyArray<HostName>;
   readonly isLocked: boolean;
-  readonly status: Registrar.Information["status"];
+  readonly status: Information["status"];
 }
 
 interface Waiting {
@@ -87,6 +103,10 @@ export class Outside extends Context.Service<
     readonly calls: Ref.Ref<ReadonlyArray<string>>;
     readonly waiting: Ref.Ref<ReadonlyArray<Waiting>>;
     readonly mails: Ref.Ref<ReadonlyArray<Message>>;
+    /** What the mail server took. */
+    readonly letters: Ref.Ref<ReadonlyArray<Letter>>;
+    /** What the mail server answers to letters for some addresses. */
+    readonly returned: Ref.Ref<HashMap.HashMap<string, ModuleError>>;
   }
 >()("whm/test/Outside") {
   static readonly layer = Layer.effect(
@@ -98,6 +118,8 @@ export class Outside extends Context.Service<
       calls: Ref.make<ReadonlyArray<string>>([]),
       waiting: Ref.make<ReadonlyArray<Waiting>>([]),
       mails: Ref.make<ReadonlyArray<Message>>([]),
+      letters: Ref.make<ReadonlyArray<Letter>>([]),
+      returned: Ref.make(HashMap.empty<string, ModuleError>()),
     }),
   );
 }
@@ -220,6 +242,22 @@ const paidAt = ({ invoiceId, amount }: Gateway.Payable, reference: string): Gate
   kept: null,
 });
 
+/** What a processor says in a notification. */
+export const Reported = Schema.fromJsonString(
+  Schema.Array(
+    Schema.Union([
+      Schema.TaggedStruct("Paid", {
+        invoiceId: InvoiceId,
+        reference: Schema.String,
+        amount: Money,
+        fee: Schema.NullOr(Money),
+        kept: Schema.Null,
+      }),
+      Schema.TaggedStruct("Refunded", { payment: Schema.String, reference: Schema.String, amount: Money }),
+    ]),
+  ),
+);
+
 const gateway = (outside: Outer) =>
   Gateway.define("stripe", () => ({
     checkout: ({ number }) =>
@@ -227,17 +265,34 @@ const gateway = (outside: Outer) =>
         _tag: "Redirect",
         url: new URL(`https://pay.example/${number}`),
       }),
-    returned: (payable, { session = "" }) => Effect.succeed([paidAt(payable, session)]),
+    // Someone who comes back without a session has not paid yet.
+    returned: (payable, { session }) =>
+      Effect.as(called(outside, `return ${payable.number}`), session === undefined ? [] : [paidAt(payable, session)]),
+    notified: ({ body, headers }) =>
+      headers["signature"] === "right"
+        ? Effect.orDie(Schema.decodeEffect(Reported)(body))
+        : refused("The signature is wrong."),
     charge: (payable) =>
       Effect.as(called(outside, `charge ${payable.number}`), [paidAt(payable, `charge-${payable.number}`)]),
     refund: (payment, amount, key) =>
       Effect.as(called(outside, `refund ${payment}`), [
         { _tag: "Refunded", payment, reference: `back-${key}`, amount },
       ]),
+    forget: (token) => called(outside, `forget ${Redacted.value(token)}`),
   }));
 
+const mailer = ({ letters, returned }: Outer) =>
+  Mailer.of({
+    send: (letter) =>
+      Effect.gen(function* () {
+        const answer = HashMap.get(yield* Ref.get(returned), letter.to.address);
+        if (Option.isSome(answer)) return yield* answer.value;
+        return yield* Ref.update(letters, Array.append(letter));
+      }),
+  });
+
 const jobs = ({ waiting }: Outer) =>
-  Jobs.of({
+  makeJobs({
     offer: (job, options) =>
       Ref.update(waiting, (all) =>
         options !== undefined && Array.some(all, ({ id }) => id === options.id)
@@ -263,12 +318,17 @@ const outer = Layer.mergeAll(
   ),
   Layer.effect(
     Gateway.Gateways,
-    Effect.map(Outside, (outside) => ({ stripe: gateway(outside), paypal: absent, banktransfer: absent })),
+    Effect.map(Effect.all([Outside, banktransfer]), ([outside, transfer]) => ({
+      stripe: gateway(outside),
+      paypal: absent,
+      banktransfer: transfer,
+    })),
   ),
-  Layer.effect(Jobs, Effect.map(Outside, jobs)),
+  Layer.effect(Jobs, Effect.flatMap(Outside, jobs)),
+  Layer.effect(Mailer, Effect.map(Outside, mailer)),
   Layer.effect(
     Postman,
-    Effect.map(Outside, ({ mails }) => ({ deliver: (_, message) => Ref.update(mails, Array.append(message)) })),
+    Effect.map(Outside, ({ mails }) => ({ deliver: ({ message }) => Ref.update(mails, Array.append(message)) })),
   ),
 );
 
@@ -329,8 +389,16 @@ const furnish = Effect.gen(function* () {
         transfer: price,
         renew: price,
       });
-      yield* Modules.saveGateway("stripe", true, { secretKey: "sk", webhookSecret: "whsec", saveCards: true });
-      yield* Modules.saveRegistrar("namesilo", true, { apiKey: "key", sandbox: false });
+      yield* Modules.saveGateway({
+        name: "stripe",
+        enabled: true,
+        settings: { secretKey: Redacted.make("sk"), webhookSecret: Redacted.make("whsec"), saveCards: true },
+      });
+      yield* Modules.saveRegistrar({
+        name: "namesilo",
+        enabled: true,
+        settings: { apiKey: Redacted.make("key"), sandbox: false },
+      });
     }),
   );
 });
@@ -341,12 +409,46 @@ const furnish = Effect.gen(function* () {
  */
 const database = Layer.effectContext(TestClock.withLive(Layer.build(TestDatabase.layer)));
 
+const limits = Layer.effectContext(
+  TestClock.withLive(Layer.build(RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory)))),
+);
+
+/** Every test keeps files in a directory of its own. */
+const storage = Layer.unwrap(
+  Effect.gen(function* () {
+    const files = yield* FileSystem.FileSystem;
+    const env = { WHM_DATA_DIR: yield* files.makeTempDirectoryScoped() };
+    return Layer.provide(Storage.layer, ConfigProvider.layer(ConfigProvider.fromEnv({ env })));
+  }),
+).pipe(Layer.provide(NodeServices.layer));
+
+export const PrintedSheet = Schema.fromJsonString(Sheet);
+
+/** Leaves a sheet as it is, so that a test can read what would be on the paper. */
+const printer = Layer.succeed(
+  Printer,
+  Printer.of({
+    print: (sheet) =>
+      Effect.map(Effect.orDie(Schema.encodeEffect(PrintedSheet)(sheet)), (json) => new TextEncoder().encode(json)),
+  }),
+);
+
+/** Hashes that are cheap to make. */
+const passwords = Passwords.layerOf({ memory: 64, passes: 1, parallelism: 1 });
+
 export const layer = Layer.effectDiscard(furnish).pipe(
   Layer.provideMerge(
-    Layer.mergeAll(outer, Fulfilment.layer, Vault.layer, Site.layer, Layer.succeed(Actor, system)).pipe(
-      Layer.provide(config),
-      Layer.provideMerge(Layer.mergeAll(Outside.layer, database, NodeCrypto.layer)),
-    ),
+    Layer.mergeAll(
+      outer,
+      Fulfilment.layer,
+      Vault.layer,
+      Site.layer,
+      passwords,
+      limits,
+      storage,
+      printer,
+      Layer.succeed(Actor, system),
+    ).pipe(Layer.provide(config), Layer.provideMerge(Layer.mergeAll(Outside.layer, database, NodeCrypto.layer))),
   ),
 );
 
@@ -377,14 +479,14 @@ export const addCustomer = (name = "Ada Lovelace", values: Partial<typeof tables
   );
 
 export interface Plan {
-  readonly prices: Readonly<Partial<Record<Cycle, number>>>;
+  readonly prices: Readonly<Partial<Record<PaidCycle, number>>>;
   readonly setup?: typeof tables.products.$inferInsert.setup;
   readonly package?: string;
   readonly values?: Partial<typeof tables.products.$inferInsert>;
 }
 
 const pricesOf = (prices: Plan["prices"]) =>
-  Array.filterMap(Cycle.literals, (cycle) =>
+  Array.filterMap(PaidCycle.literals, (cycle) =>
     prices[cycle] === undefined
       ? Result.failVoid
       : Result.succeed({ currency: usd, cycle, price: Amount.Amount.make(prices[cycle]), setupFee: Amount.zero }),
@@ -415,9 +517,8 @@ export const addProduct = ({ prices, setup = "payment", package: plan = "starter
             .returning(),
         ),
       );
-      yield* writer
-        .insert(tables.prices)
-        .values(Array.map(pricesOf(prices), (price) => ({ ...price, productId: product.id })));
+      const rows = Array.map(pricesOf(prices), (price) => ({ ...price, productId: product.id }));
+      if (rows.length > 0) yield* writer.insert(tables.prices).values(rows);
       return product.id;
     }),
   );

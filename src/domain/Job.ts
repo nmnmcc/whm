@@ -3,8 +3,9 @@ import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { Rule } from "./Errors.ts";
-import { CustomerId, DomainId, InvoiceId, ServiceId } from "./Ids.ts";
+import { CustomerId, DomainId, InvoiceId, MailId, QuoteId, ServiceId } from "./Ids.ts";
 import { Message } from "./Message.ts";
+import { Person } from "./Person.ts";
 import { Email } from "./Text.ts";
 
 /**
@@ -26,10 +27,14 @@ export type ServiceJob = typeof ServiceJob.Type;
 export const DomainJob = Schema.Literals(["register", "transfer", "renew", "sync"]);
 export type DomainJob = typeof DomainJob.Type;
 
-/** Who gets a message: a customer and the contacts who asked for copies, or the addresses given. */
+/** Who gets a message: a customer and the contacts who asked for copies, one person alone, or the addresses given. */
 export const Recipient = Schema.TaggedUnion({
   Customer: { id: CustomerId },
+  /** For what nobody else may see, such as a link that sets a new password. */
+  Person: { person: Person },
   Addresses: { customerId: Schema.NullOr(CustomerId), to: Schema.Array(Email) },
+  /** Whoever a quote is for, without being a customer. */
+  Prospect: { quoteId: QuoteId },
   Staff: {},
 });
 export type Recipient = typeof Recipient.Type;
@@ -39,7 +44,8 @@ export const Job = Schema.TaggedUnion({
   Registrar: { domainId: DomainId, work: DomainJob },
   /** Pays an invoice with the payment method kept for it. */
   Charge: { invoiceId: InvoiceId },
-  Mail: { recipient: Recipient, message: Message },
+  /** By its ID a repeated attempt knows who has got the mail already. */
+  Mail: { id: MailId, recipient: Recipient, message: Message },
   Daily: { day: CalendarDate },
 });
 export type Job = typeof Job.Type;

@@ -1,0 +1,426 @@
+import { assert, layer } from "@effect/vitest";
+import { Array, DateTime, Duration, Effect, Record, Redacted, Schema, Struct } from "effect";
+
+import type { AdminId, CustomerId, DepartmentId, ServiceId, TicketId } from "#domain/Ids";
+import {
+  type GuestTicketInput,
+  numberAlphabet,
+  type StaffReplyInput,
+  StaffTicketView,
+  TicketNumber,
+  TicketView,
+} from "#domain/Support";
+import { Email, HostName } from "#domain/Text";
+import { withFiles } from "#server/Attachments";
+import { Database, Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
+import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as Support from "#server/Support";
+
+import {
+  addAdmin,
+  addContact,
+  addDepartment,
+  answerOf,
+  as,
+  asAdmin,
+  ip,
+  stored,
+  telling,
+  told,
+  upload,
+} from "../support/desk.ts";
+import * as World from "../support/world.ts";
+
+const question = { subject: "No mail", message: "Nothing arrives.", priority: "medium", serviceId: null } as const;
+
+const open = (id: CustomerId, departmentId: DepartmentId, serviceId: ServiceId | null = null) =>
+  World.onAccount(id, Support.open({ ...question, departmentId, serviceId }, []));
+
+const openAsGuest = (departmentId: DepartmentId, values: Partial<GuestTicketInput> = {}) =>
+  Support.openAsGuest(
+    {
+      departmentId,
+      subject: "Hosting",
+      message: "How much is it?",
+      priority: "low",
+      name: "Grace Hopper",
+      email: Email.make("grace@example.org"),
+      language: "de",
+      ...values,
+    },
+    [],
+  );
+
+const reply = (id: CustomerId, ticket: TicketNumber, message = "Still nothing.") =>
+  World.onAccount(id, Support.asCustomer(Support.reply(ticket, { message }, [])));
+
+const answer = (admin: AdminId, ticket: TicketId, values: Partial<StaffReplyInput> = {}) =>
+  operation(Support.answer(ticket, { message: "It works now.", ...values }, [])).pipe(asAdmin(admin));
+
+const view = (id: CustomerId, ticket: TicketNumber) => inquiry(ofAccount(id)(Support.asCustomer(Support.view(ticket))));
+
+const staffView = (admin: AdminId, ticket: TicketId) => inquiry(Support.staffView(ticket)).pipe(asAdmin(admin));
+
+const look = (ticket: TicketNumber, key: Redacted.Redacted) =>
+  answerOf(inquiry(Support.asGuest(key)(Support.view(ticket))));
+
+const letters = Array.fromIterable(numberAlphabet);
+/** Numbers in their order: NNNNNNAA, NNNNNNAB, and so on. */
+const numbers = Array.cartesianWith(letters, letters, (one, two) => TicketNumber.make(`NNNNNN${one}${two}`));
+
+/** The tickets that wait for an administrator. */
+const pending = (admin: AdminId) =>
+  Effect.map(inquiry(Support.staffList({ status: "pending" })).pipe(asAdmin(admin)), ({ entries }) =>
+    Array.map(entries, ({ id }) => id),
+  );
+
+const status = (id: TicketId) =>
+  Effect.map(
+    Database.use(({ read }) => known(read.query.tickets.findFirst({ where: { id } }))),
+    Struct.get("status"),
+  );
+
+layer(World.layer, { buildPerTest: true })("Support", (test) => {
+  test.effect("goes back and forth between a customer and staff", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const desk = yield* addDepartment("Desk", { email: Email.make("desk@host.example") });
+      const admin = yield* addAdmin("Grace");
+      const ticket = yield* open(id, desk);
+      assert.match(ticket.number, /^[A-Z2-9]{8}$/);
+      assert.isNull(ticket.key);
+      assert.deepStrictEqual(yield* told, ["TicketOpened to Customer", "StaffTicket to desk@host.example"]);
+      assert.strictEqual(yield* status(ticket.id), "open");
+
+      assert.deepStrictEqual(yield* telling(answer(admin, ticket.id)), ["TicketReplied to Customer"]);
+      assert.strictEqual(yield* status(ticket.id), "answered");
+
+      assert.deepStrictEqual(yield* telling(reply(id, ticket.number)), ["StaffTicket to desk@host.example"]);
+      assert.strictEqual(yield* status(ticket.id), "customer_reply");
+
+      yield* answer(admin, ticket.id, { status: "closed" });
+      assert.strictEqual(yield* status(ticket.id), "closed");
+      yield* reply(id, ticket.number);
+      assert.strictEqual(yield* status(ticket.id), "customer_reply");
+
+      const { replies } = yield* view(id, ticket.number);
+      assert.deepStrictEqual(Array.map(replies, Struct.get("name")), [
+        "Ada Lovelace",
+        "Grace",
+        "Ada Lovelace",
+        "Grace",
+        "Ada Lovelace",
+      ]);
+    }),
+  );
+
+  test.effect("is closed once, by the one who asked", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const ticket = yield* open(id, yield* addDepartment("Desk"));
+      const close = World.onAccount(id, Support.asCustomer(Support.close(ticket.number)));
+      yield* close;
+      yield* close;
+      assert.strictEqual(yield* status(ticket.id), "closed");
+      const log = yield* Database.use(({ read }) => read.query.activities.findMany({ where: { customerId: id } }));
+      assert.lengthOf(
+        Array.filter(log, ({ activity }) => activity._tag === "TicketClosed"),
+        1,
+      );
+    }),
+  );
+
+  test.effect("shows notes and their files to staff only", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const admin = yield* addAdmin("Grace");
+      const ticket = yield* open(id, yield* addDepartment("Desk"));
+      const note = withFiles([upload("log.txt")], (files) =>
+        operation(Support.answer(ticket.id, { message: "A difficult one.", internal: true }, files)),
+      ).pipe(asAdmin(admin));
+      assert.deepStrictEqual(yield* telling(note), []);
+      assert.strictEqual(yield* status(ticket.id), "open");
+
+      const seen = yield* view(id, ticket.number);
+      assert.lengthOf(seen.replies, 1);
+      yield* Schema.encodeEffect(TicketView)(seen);
+
+      const { replies } = yield* staffView(admin, ticket.id);
+      const [, { attachments, internal }] = yield* Schema.decodeUnknownEffect(
+        Schema.Tuple([Schema.Unknown, Schema.toType(StaffTicketView.fields.replies.value)]),
+      )(replies);
+      assert.isTrue(internal);
+      const file = yield* known(Effect.succeed(attachments[0]));
+      const asCustomer = inquiry(ofAccount(id)(Support.asCustomer(Support.attachment(ticket.number, file.id))));
+      assert.strictEqual(yield* answerOf(asCustomer), "NotFound");
+      const asStaff = yield* inquiry(Support.staffAttachment(file.id)).pipe(asAdmin(admin));
+      assert.strictEqual(asStaff.name, "log.txt");
+
+      const log = yield* Database.use(({ read }) => read.query.activities.findMany({ where: { customerId: id } }));
+      assert.notInclude(
+        Array.map(log, ({ activity }) => activity._tag),
+        "TicketNoted",
+      );
+    }),
+  );
+
+  test.effect("hides everything about the tickets of others", () =>
+    Effect.gen(function* () {
+      const ada = yield* World.addCustomer();
+      const eve = yield* World.addCustomer("Eve");
+      const admin = yield* addAdmin("Grace");
+      const desk = yield* addDepartment("Desk");
+      const ticket = yield* withFiles([upload("a.txt")], (files) =>
+        World.onAccount(ada.id, Support.open({ ...question, departmentId: desk }, files)),
+      );
+      yield* answer(admin, ticket.id);
+      const [first, second] = (yield* view(ada.id, ticket.number)).replies;
+      const file = yield* known(Effect.succeed(first?.attachments[0]));
+      const answered = yield* known(Effect.succeed(second));
+
+      const asEve = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+        answerOf(World.onAccount(eve.id, Support.asCustomer(effect)));
+      const all = yield* Effect.all([
+        asEve(Support.view(ticket.number)),
+        asEve(Support.reply(ticket.number, { message: "Hello" }, [])),
+        asEve(Support.close(ticket.number)),
+        asEve(Support.rate(ticket.number, answered.id, 1)),
+        asEve(Support.attachment(ticket.number, file.id)),
+      ]);
+      assert.deepStrictEqual(Array.dedupe(all), ["NotFound"]);
+      assert.lengthOf((yield* inquiry(ofAccount(eve.id)(Support.list()))).entries, 0);
+
+      // A message of another ticket is not rated through one's own.
+      const own = yield* open(eve.id, desk);
+      assert.strictEqual(yield* asEve(Support.rate(own.number, answered.id, 1)), "NotFound");
+    }),
+  );
+
+  test.effect("takes a service of the customer only", () =>
+    Effect.gen(function* () {
+      const ada = yield* World.addCustomer();
+      const eve = yield* World.addCustomer("Eve");
+      const desk = yield* addDepartment("Desk");
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      yield* World.order(ada.id, { products: [World.cartProduct(product)] });
+      const service = yield* Database.use(({ read }) => known(read.query.services.findFirst()));
+      assert.strictEqual(yield* answerOf(open(eve.id, desk, service.id)), "NotFound");
+      const { number } = yield* open(ada.id, desk, service.id);
+      assert.deepStrictEqual((yield* view(ada.id, number)).service, {
+        id: service.id,
+        product: { en: "Plan 1" },
+        domain: HostName.make("example.com"),
+      });
+    }),
+  );
+
+  test.effect("lets a guest in with the key of the ticket and nothing else", () =>
+    Effect.gen(function* () {
+      const desk = yield* addDepartment("Desk");
+      const { id: customer } = yield* World.addCustomer();
+      const ticket = yield* openAsGuest(desk);
+      const other = yield* openAsGuest(desk, { email: Email.make("eve@example.org") });
+      const key = yield* known(Effect.succeed(ticket.key ?? undefined));
+      const otherKey = yield* known(Effect.succeed(other.key ?? undefined));
+      assert.strictEqual(yield* look(ticket.number, key), "done");
+      assert.strictEqual(yield* look(ticket.number, otherKey), "NotFound");
+      assert.strictEqual(yield* look(ticket.number, Redacted.make("")), "NotFound");
+      const owned = yield* open(customer, desk);
+      assert.strictEqual(yield* look(owned.number, key), "NotFound");
+      assert.strictEqual(yield* answerOf(view(customer, ticket.number)), "NotFound");
+
+      const admin = yield* addAdmin("Grace");
+      assert.deepStrictEqual(yield* telling(answer(admin, ticket.id)), ["TicketReplied to grace@example.org"]);
+      yield* operation(Support.asGuest(key)(Support.reply(ticket.number, { message: "Thank you" }, [])));
+      assert.strictEqual(yield* status(ticket.id), "customer_reply");
+    }),
+  );
+
+  test.effect("shows administrators the tickets of their departments", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const sales = yield* addDepartment("Sales");
+      const desk = yield* addDepartment("Desk");
+      const seller = yield* addAdmin("Mary", [sales]);
+      const admin = yield* addAdmin("Grace");
+      const { id: ticket } = yield* withFiles([upload("a.txt")], (files) =>
+        World.onAccount(id, Support.open({ ...question, departmentId: desk }, files)),
+      );
+      const forSales = yield* open(id, sales);
+      const [first] = (yield* staffView(admin, ticket)).replies;
+      const file = yield* known(Effect.succeed(first?.attachments[0]));
+      const edit = { departmentId: sales, priority: "high", assigneeId: null, flagged: true, copies: [] } as const;
+      const asSeller = <A, E, R>(effect: Effect.Effect<A, E, R>) => answerOf(effect.pipe(asAdmin(seller)));
+      const all = yield* Effect.all([
+        answerOf(staffView(seller, ticket)),
+        answerOf(answer(seller, ticket)),
+        asSeller(operation(Support.edit(ticket, { ...edit, status: "open" }))),
+        asSeller(inquiry(Support.staffAttachment(file.id))),
+        // Whoever is not an administrator has no part in this at all.
+        answerOf(inquiry(Support.staffView(ticket)).pipe(as({ _tag: "Guest", ip }))),
+      ]);
+      assert.deepStrictEqual(Array.dedupe(all), ["NotFound"]);
+
+      assert.sameMembers(yield* pending(admin), [ticket, forSales.id]);
+      assert.deepStrictEqual(yield* pending(seller), [forSales.id]);
+      assert.deepStrictEqual(yield* inquiry(Support.counts).pipe(asAdmin(seller)), [{ status: "open", count: 1 }]);
+
+      yield* operation(Support.edit(ticket, { ...edit, status: "on_hold" })).pipe(asAdmin(admin));
+      const moved = yield* staffView(seller, ticket);
+      World.isWith(moved, { status: "on_hold", priority: "high", flagged: true, department: { en: "Sales" } });
+      yield* Schema.encodeEffect(StaffTicketView)(moved);
+    }),
+  );
+
+  test.effect("takes tickets of visitors only where they are offered", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const desk = yield* addDepartment("Desk", { customersOnly: true });
+      const hidden = yield* addDepartment("Hidden", { hidden: true });
+      assert.strictEqual(yield* answerOf(openAsGuest(desk)), "department_closed");
+      assert.strictEqual(yield* answerOf(openAsGuest(hidden)), "department_closed");
+      assert.strictEqual(yield* answerOf(open(id, hidden)), "department_closed");
+      assert.strictEqual(yield* answerOf(open(id, desk)), "done");
+      const choices = yield* Effect.all([
+        inquiry(Support.departmentChoices("guest")),
+        inquiry(Support.departmentChoices("customer")),
+      ]);
+      assert.deepStrictEqual(choices, [[], [{ id: desk, name: { en: "Desk" }, description: {} }]]);
+    }),
+  );
+
+  test.effect("is opened by staff to ask something, and then waits for the customer", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const desk = yield* addDepartment("Desk");
+      const admin = yield* addAdmin("Grace");
+      const ticket = yield* World.onAccount(id, Support.openFor({ ...question, departmentId: desk }, [])).pipe(
+        asAdmin(admin),
+      );
+      assert.deepStrictEqual(yield* told, ["TicketReplied to Customer"]);
+      assert.strictEqual(yield* status(ticket.id), "answered");
+      assert.strictEqual((yield* view(id, ticket.number)).replies[0]?.name, "Grace");
+    }),
+  );
+
+  test.effect("answers the contact who asked, and everyone once", () =>
+    Effect.gen(function* () {
+      const customer = yield* World.addCustomer();
+      const desk = yield* addDepartment("Desk");
+      const admin = yield* addAdmin("Grace");
+      const contact = yield* addContact(customer.id, { language: "fr" });
+      const informed = yield* addContact(customer.id, {
+        email: Email.make("informed@example.com"),
+        copies: ["support"],
+      });
+      const ticket = yield* open(customer.id, desk).pipe(
+        as({ _tag: "Customer", id: customer.id, contactId: contact.id, ip }),
+      );
+      assert.deepStrictEqual(yield* told, [
+        "TicketOpened to Customer",
+        "TicketOpened to contact@example.com",
+        "StaffTicket to Staff",
+      ]);
+      const seen = yield* staffView(admin, ticket.id);
+      World.isWith(seen, { language: "fr" });
+      assert.strictEqual(seen.replies[0]?.name, "Charles Babbage");
+
+      const colleague = Email.make("colleague@example.net");
+      const { departmentId, flagged, priority } = seen;
+      const copies = [colleague, customer.email, informed.email, contact.email];
+      yield* operation(
+        Support.edit(ticket.id, { departmentId, flagged, priority, status: "open", assigneeId: admin, copies }),
+      ).pipe(asAdmin(admin));
+      assert.deepStrictEqual(yield* telling(answer(admin, ticket.id)), [
+        "TicketReplied to Customer",
+        "TicketReplied to contact@example.com colleague@example.net",
+      ]);
+    }),
+  );
+
+  test.effect("stops to confirm tickets if someone opens many", () =>
+    Effect.gen(function* () {
+      const desk = yield* addDepartment("Desk");
+      yield* Effect.replicateEffect(openAsGuest(desk), 7);
+      const confirmed = Array.filter(yield* told, (message) => message === "TicketOpened to grace@example.org");
+      assert.lengthOf(confirmed, 5);
+      assert.deepStrictEqual(yield* telling(openAsGuest(desk, { email: Email.make("eve@example.org") })), [
+        "TicketOpened to eve@example.org",
+        "StaffTicket to Staff",
+      ]);
+      yield* World.setDay("2025-01-16");
+      assert.lengthOf(yield* telling(openAsGuest(desk)), 2);
+    }),
+  );
+
+  test.effect("has answers of staff rated, and nothing else", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const admin = yield* addAdmin("Grace");
+      const ticket = yield* open(id, yield* addDepartment("Desk"));
+      yield* answer(admin, ticket.id);
+      yield* answer(admin, ticket.id, { internal: true });
+      const { replies } = yield* staffView(admin, ticket.id);
+      const results = yield* Effect.forEach(replies, (message) =>
+        answerOf(World.onAccount(id, Support.asCustomer(Support.rate(ticket.number, message.id, 5)))),
+      );
+      assert.deepStrictEqual(results, ["NotFound", "done", "NotFound"]);
+      assert.strictEqual((yield* view(id, ticket.number)).replies[1]?.rating, 5);
+    }),
+  );
+
+  test.effect("lists tickets in parts and finds them by what is known of them", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada Lovelace");
+      const desk = yield* addDepartment("Desk");
+      const admin = yield* addAdmin("Grace");
+      const now = yield* DateTime.now;
+      yield* operation(
+        Writer.use((writer) =>
+          writer.insert(tables.tickets).values(
+            Array.map(Array.take(numbers, 52), (number, index) => ({
+              number,
+              subject: `Question ${index} of 100%`,
+              customerId: id,
+              departmentId: desk,
+              copies: [],
+              language: "en" as const,
+              // Two of them were answered last at the same time.
+              lastReplyAt: DateTime.subtractDuration(now, Duration.minutes(Math.floor(index / 2))),
+            })),
+          ),
+        ),
+      );
+      const part = (before?: TicketId) => inquiry(ofAccount(id)(Support.list(before)));
+      const one = yield* part();
+      assert.lengthOf(one.entries, 50);
+      assert.isFalse(one.isLast);
+      const two = yield* part(one.entries.at(-1)?.id);
+      assert.isTrue(two.isLast);
+      assert.lengthOf(Array.dedupe(Array.map([...one.entries, ...two.entries], Struct.get("id"))), 52);
+
+      yield* openAsGuest(desk);
+      const found = (search: string) =>
+        Effect.map(inquiry(Support.staffList({ search })).pipe(asAdmin(admin)), ({ entries }) => entries.length);
+      const expected = { "question 51": 1, "0%": 50, "100_": 0, nbv: 1, LOVELACE: 50, "grace@": 1, hopper: 1, "": 50 };
+      const results = yield* Effect.forEach(Struct.keys(expected), found);
+      assert.deepStrictEqual(results, Record.values(expected));
+    }),
+  );
+
+  test.effect("keeps a department as long as it has tickets", () =>
+    Effect.gen(function* () {
+      const desk = yield* addDepartment("Desk");
+      const empty = yield* addDepartment("Empty");
+      yield* openAsGuest(desk);
+      assert.strictEqual(yield* answerOf(operation(Support.removeDepartment(desk))), "in_use");
+      yield* operation(Support.removeDepartment(empty));
+      const admin = yield* addAdmin("Grace", [desk]);
+      const list = yield* inquiry(Support.departmentList);
+      assert.lengthOf(list, 1);
+      assert.deepStrictEqual(list[0]?.staff, [{ id: admin, name: "Grace" }]);
+      assert.deepStrictEqual(yield* stored, []);
+    }),
+  );
+});

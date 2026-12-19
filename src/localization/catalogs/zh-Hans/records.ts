@@ -1,6 +1,7 @@
 import type { RecordKind } from "#domain/Activity";
 
 import type { Messages } from "../../Messages.ts";
+import { vocabulary } from "./vocabulary.ts";
 
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `${company} – 账单 ${number}`,
@@ -15,6 +16,7 @@ export const invoice: Messages["invoice"] = {
   change: (from, to) => `由 ${from} 变更为 ${to}`,
   changedOptions: (name) => `变更 ${name} 的选项`,
   quote: (number, subject) => `报价单 ${number}：${subject}`,
+  times: (count, what) => `${what} × ${count}`,
   lateFee: "逾期付款费用",
   funds: "账户余额充值",
 };
@@ -41,6 +43,7 @@ export const credit: Messages["credit"] = () => ({
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "附加项目",
   admin: "管理员",
+  affiliate: "推广账户",
   announcement: "公告",
   apiKey: "API 密钥",
   article: "文章",
@@ -64,7 +67,6 @@ const records: Readonly<Record<RecordKind, string>> = {
   settings: "设置",
   taxRule: "税务规则",
   template: "邮件模板",
-  ticket: "工单",
   tld: "域名后缀",
 };
 
@@ -74,6 +76,7 @@ export const activity: Messages["activity"] = (format) => ({
   InvoiceEdited: ({ invoice: number }) => `修改账单 ${number}`,
   InvoiceReduced: ({ invoice: number }) => `移除账单 ${number} 中的部分项目`,
   InvoiceCancelled: ({ invoice: number }) => `取消账单 ${number}`,
+  InvoiceWaived: ({ invoice: number }) => `取消账单 ${number}，并免除相应时段的费用`,
   InvoicePaid: ({ invoice: number }) => `账单 ${number} 已付清`,
   LateFeeAdded: ({ invoice: number, fee }) => `为账单 ${number} 加收逾期费用 ${format.money(fee)}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
@@ -85,12 +88,14 @@ export const activity: Messages["activity"] = (format) => ({
   ChargeFailed: ({ invoice: number, gateway, reason }) => `通过 ${gateway} 自动扣款账单 ${number} 失败：${reason}`,
   CreditAdjusted: ({ amount, note }) => `调整余额 ${format.money(amount)}：${note}`,
   PayMethodKept: ({ label }) => `保存付款方式 ${label}`,
+  PayMethodPreferred: ({ label }) => `将付款方式 ${label} 设为自动扣款方式`,
   PayMethodRemoved: ({ label }) => `移除付款方式 ${label}`,
   OrderPlaced: ({ order }) => `提交订单 ${order}`,
   OrderAccepted: ({ order }) => `接受订单 ${order}`,
   OrderCancelled: ({ order }) => `取消订单 ${order}`,
   OrderMarkedFraud: ({ order }) => `将订单 ${order} 标记为欺诈`,
   ServiceEdited: ({ service }) => `修改服务 ${service}`,
+  ServicePasswordShown: ({ service }) => `查看服务 ${service} 的密码`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `开通服务 ${service}`,
@@ -124,9 +129,18 @@ export const activity: Messages["activity"] = (format) => ({
   AutoRenewChanged: ({ domain, on }) => `${on ? "开启" : "关闭"}域名 ${format.host(domain)} 的自动续费`,
   AffiliateJoined: () => "加入推广计划",
   CommissionPaid: ({ amount }) => `将佣金 ${format.money(amount)} 转为余额`,
+  CommissionApproved: ({ amount }) => `批准佣金 ${format.money(amount)}`,
+  CommissionReversed: ({ amount }) => `撤销佣金 ${format.money(amount)}`,
+  CommissionSettled: ({ amount, reference }) => `登记佣金 ${format.money(amount)} 的支付（${reference}）`,
   QuoteDelivered: ({ quote }) => `发送报价单 ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `接受报价单 ${quote}，生成账单 ${number}`,
+  QuoteDeclined: ({ quote }) => `拒绝报价单 ${quote}`,
+  MessageSent: ({ subject, customers }) => `向 ${format.number(customers)} 位客户发送消息“${subject}”`,
   TicketOpened: ({ ticket }) => `提交工单 ${ticket}`,
+  TicketReplied: ({ ticket }) => `回复工单 ${ticket}`,
+  TicketNoted: ({ ticket }) => `为工单 ${ticket} 添加内部备注`,
+  TicketEdited: ({ ticket }) => `修改工单 ${ticket}`,
+  TicketClosed: ({ ticket }) => `关闭工单 ${ticket}`,
   AccountCreated: () => "创建账户",
   AccountClosed: () => "关闭账户",
   ProfileChanged: () => "修改账户资料",
@@ -137,9 +151,20 @@ export const activity: Messages["activity"] = (format) => ({
   TotpEnabled: () => "开启两步验证",
   TotpDisabled: () => "关闭两步验证",
   SignedIn: () => "登录",
+  SignInFailed: () => "登录失败",
   ActingBegun: () => "开始代客户操作",
   RecordSaved: ({ record, name }) => `保存${records[record]} ${name}`,
   RecordDeleted: ({ record, name }) => `删除${records[record]} ${name}`,
+  RecordsArranged: ({ record }) => `调整顺序：${records[record]}`,
+  JobRetried: ({ task, subject }) => `重试失败的任务：${vocabulary.task[task]}（${subject}）`,
+  JobDismissed: ({ task, subject }) => `放弃失败的任务：${vocabulary.task[task]}（${subject}）`,
+  DailyWorkOrdered: () => "手动启动每日任务",
   DailyWorkDone: ({ failures }) =>
     failures === 0 ? "完成每日任务" : `完成每日任务，其中 ${format.number(failures)} 项失败`,
 });
+
+export const installation: Messages["installation"] = {
+  full: "完全访问权限",
+  support: "技术支持",
+  billing: "账单与付款",
+};

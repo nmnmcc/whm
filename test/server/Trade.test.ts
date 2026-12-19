@@ -1,0 +1,268 @@
+/** What customers and staff do over HTTP in the store, and with orders, services and domains. */
+import { NodeHttpServer } from "@effect/platform-node";
+import { assert, layer } from "@effect/vitest";
+import { Array, Effect, Layer, Redacted, Ref, Schema, String } from "effect";
+import { HttpEffect } from "effect/http";
+
+import { customerCookie, staffCookie } from "#domain/api/Access";
+import { Cart } from "#domain/Cart";
+import { DomainEntry } from "#domain/Domains";
+import { Refused } from "#domain/Errors";
+import type { CustomerId } from "#domain/Ids";
+import { Placed, Placement } from "#domain/Orders";
+import { Page } from "#domain/Page";
+import { ServiceEntry } from "#domain/Services";
+import { CartQuote } from "#domain/Store";
+import { Database } from "#server/database/Database";
+import { Backend } from "#server/http/Backend";
+import { inquiry, known, operation } from "#server/Operation";
+import * as Sessions from "#server/Sessions";
+
+import { addAdmin } from "../support/desk.ts";
+import * as World from "../support/world.ts";
+
+const services = Backend.layer.pipe(Layer.provide(NodeHttpServer.layerHttpServices), Layer.provideMerge(World.layer));
+
+const json = Schema.fromJsonString(Schema.Json);
+
+const answerOf = Effect.fnUntraced(function* (path: string, cookie = "", method = "GET", body: Schema.Json = null) {
+  const { answer } = yield* Backend;
+  const handle = HttpEffect.toWebHandler(answer);
+  const context = yield* Effect.context();
+  const sent = body === null ? {} : { body: yield* Schema.encodeEffect(json)(body) };
+  const request = new Request(new URL(`/api${path}`, "https://my.example.com"), {
+    method,
+    ...sent,
+    headers: { cookie, "sec-fetch-site": "same-origin", "content-type": "application/json" },
+  });
+  const response = yield* Effect.promise(() => handle(request, context));
+  const text = yield* Effect.promise(() => response.text());
+  return { status: response.status, body: text === "" ? null : yield* Schema.decodeEffect(json)(text) };
+});
+
+/** Sends something that is right, and reads what comes back. */
+const read =
+  <A, I>(schema: Schema.Codec<A, I>) =>
+  (...call: Parameters<typeof answerOf>) =>
+    Effect.flatMap(answerOf(...call), ({ body, status }) => {
+      assert.strictEqual(status, 200, call[0]);
+      return Schema.decodeEffect(Schema.toCodecJson(schema), { onExcessProperty: "error" })(body);
+    });
+
+const refusalIn = Schema.decodeUnknownEffect(Schema.toCodecJson(Refused));
+
+const statusOf = (...call: Parameters<typeof answerOf>) => Effect.map(answerOf(...call), ({ status }) => status);
+
+const customer = (id: CustomerId) =>
+  Effect.map(
+    operation(Sessions.begin({ _tag: "Customer", id })),
+    (token) => `${customerCookie.key}=${Redacted.value(token)}`,
+  );
+
+const staff = Effect.gen(function* () {
+  const token = yield* operation(Sessions.begin({ _tag: "Admin", id: yield* addAdmin("Grace") }));
+  return `${staffCookie.key}=${Redacted.value(token)}`;
+});
+
+const onlyOne = <A>(entries: ReadonlyArray<A>) => {
+  assert.lengthOf(entries, 1);
+  return known(Effect.succeed(entries[0]));
+};
+
+/** A customer who has ordered a plan and a domain in the store, paid for them and got them. */
+const served = Effect.gen(function* () {
+  const { id } = yield* World.addCustomer();
+  const cookie = yield* customer(id);
+  const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+  yield* World.addAddon(plan, 200, 0);
+  const cart: Cart = {
+    products: [World.cartProduct(plan)],
+    domains: [World.cartDomain("example.com")],
+    promotion: null,
+  };
+  const quote = yield* read(CartQuote)(
+    "/store/quotes?language=en",
+    "",
+    "POST",
+    yield* Schema.encodeEffect(Schema.toCodecJson(Cart))(cart),
+  );
+  const placement = { cart, registrant: World.registrant, gateway: null, notes: "", referrer: null };
+  const placed = yield* read(Placed)(
+    "/orders",
+    cookie,
+    "POST",
+    yield* Schema.encodeEffect(Schema.toCodecJson(Placement))(placement),
+  );
+  const invoice = yield* World.invoiceNow(placed.invoice.id);
+  assert.strictEqual(invoice.total, quote.total);
+  yield* World.pay(invoice, "order");
+  yield* World.work;
+  const service = yield* onlyOne((yield* read(Page(ServiceEntry))("/services", cookie)).entries);
+  const domain = yield* onlyOne((yield* read(Page(DomainEntry))("/domains", cookie)).entries);
+  assert.deepStrictEqual([service.status, domain.status], ["active", "active"]);
+  return { cookie, plan, placed, service, domain };
+});
+
+layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
+  test.effect("shows everybody what is theirs to see", () =>
+    Effect.gen(function* () {
+      const { cookie, domain, placed, plan, service } = yield* served;
+      const look = "language=ja&currency=EUR";
+      const everyone = [
+        `/store?${look}`,
+        `/store/groups/hosting?${look}`,
+        `/store/products/plan-1?${look}`,
+        `/store/extensions?${look}`,
+        `/store/domains?${look}&wanted=https://Bücher.com/`,
+      ];
+      const own = [
+        "/orders",
+        `/orders/${placed.id}`,
+        `/services/${service.id}`,
+        `/services/${service.id}/abilities`,
+        `/services/${service.id}/changes`,
+        `/services/${service.id}/addons`,
+        "/upgrades",
+        `/domains/${domain.id}`,
+        `/domains/${domain.id}/information`,
+      ];
+      const { addon, server } = yield* inquiry(
+        Database.use(({ read: { query } }) =>
+          Effect.all({
+            addon: known(query.addons.findFirst()),
+            server: known(query.servers.findFirst()),
+          }),
+        ),
+      );
+      const ofStaff = [
+        `/orders?search=${String.slice(0, 5)(placed.number)}`,
+        `/orders/${placed.id}`,
+        `/services?productId=${plan}&status=active`,
+        `/services/${service.id}`,
+        `/services/${service.id}/abilities`,
+        "/service-places",
+        "/cancel-requests",
+        "/upgrades",
+        "/domains?search=example",
+        `/domains/${domain.id}`,
+        `/domains/${domain.id}/information`,
+        "/product-groups",
+        "/products",
+        `/products/${plan}`,
+        "/addons",
+        `/addons/${addon.id}`,
+        "/option-groups",
+        "/promotions",
+        "/extensions",
+        "/extensions/.com",
+        "/settings",
+        "/servers",
+        `/servers/${server.id}`,
+        "/gateways",
+        "/registrars",
+        "/currencies",
+        "/tax-rules",
+      ];
+      const admin = yield* staff;
+      yield* Effect.forEach(everyone, (path) =>
+        Effect.map(statusOf(path), (status) => assert.strictEqual(status, 200, path)),
+      );
+      yield* Effect.forEach(own, (path) =>
+        Effect.map(statusOf(path, cookie), (status) => assert.strictEqual(status, 200, path)),
+      );
+      yield* Effect.forEach(ofStaff, (path) =>
+        Effect.map(statusOf(`/staff${path}`, admin), (status) => assert.strictEqual(status, 200, path)),
+      );
+      // What staff have read they can save as it is.
+      const editable = [`/products/${plan}`, `/addons/${addon.id}`, "/extensions/.com", "/settings"];
+      yield* Effect.forEach(editable, (path) =>
+        Effect.gen(function* () {
+          const { body } = yield* answerOf(`/staff${path}`, admin);
+          assert.strictEqual(yield* statusOf(`/staff${path}`, admin, "PUT", body), 204, path);
+        }),
+      );
+    }),
+  );
+
+  test.effect("does nothing with what belongs to someone else", () =>
+    Effect.gen(function* () {
+      const { domain, placed, service } = yield* served;
+      const { calls } = yield* World.Outside;
+      yield* Ref.set(calls, []);
+      const { id } = yield* World.addCustomer("Mallory");
+      const cookie = yield* customer(id);
+      const tried: ReadonlyArray<readonly [path: string, method: string, body?: Schema.Json]> = [
+        [`/orders/${placed.id}`, "GET"],
+        [`/services/${service.id}`, "GET"],
+        [`/services/${service.id}/abilities`, "GET"],
+        [`/services/${service.id}/usage`, "GET"],
+        [`/services/${service.id}/sign-ins`, "POST"],
+        [`/services/${service.id}/password`, "PUT", { password: "correct horse battery" }],
+        [`/services/${service.id}/cancellation`, "POST", { kind: "immediate", reason: "" }],
+        [`/services/${service.id}/changes`, "GET"],
+        [`/services/${service.id}/addons`, "GET"],
+        [`/domains/${domain.id}`, "GET"],
+        [`/domains/${domain.id}/information`, "GET"],
+        [`/domains/${domain.id}/nameservers`, "PUT", { nameservers: ["ns1.example.net", "ns2.example.net"] }],
+        [`/domains/${domain.id}/lock`, "PUT", { isLocked: false }],
+        [`/domains/${domain.id}/auth-code`, "POST"],
+        [`/domains/${domain.id}/renewal`, "PUT", { isAutomatic: false }],
+      ];
+      yield* Effect.forEach(tried, ([path, method, body]) =>
+        Effect.map(statusOf(path, cookie, method, body), (status) => assert.strictEqual(status, 404, path)),
+      );
+      assert.deepStrictEqual(yield* Ref.get(calls), []);
+    }),
+  );
+
+  test.effect("tells staff what another system says, and customers only that there is trouble", () =>
+    Effect.gen(function* () {
+      const { cookie, domain } = yield* served;
+      const { trouble } = yield* World.Outside;
+      yield* Ref.set(trouble, World.unreachable);
+      const path = `/domains/${domain.id}/lock`;
+      const unlocked = { isLocked: false };
+      const told = yield* answerOf(path, cookie, "PUT", unlocked);
+      const explained = yield* answerOf(`/staff${path}`, yield* staff, "PUT", unlocked);
+      assert.deepStrictEqual([told.status, explained.status], [409, 409]);
+      const rule = "module_unreachable";
+      assert.deepStrictEqual(yield* refusalIn(told.body), new Refused({ rule }));
+      assert.deepStrictEqual(yield* refusalIn(explained.body), new Refused({ rule, detail: "No answer." }));
+    }),
+  );
+
+  test.effect("does not let customers keep other systems busy", () =>
+    Effect.gen(function* () {
+      const { cookie, domain } = yield* served;
+      const ask = statusOf(`/domains/${domain.id}/information`, cookie);
+      const answers = yield* Effect.forEach(Array.range(1, 61), () => ask);
+      assert.deepStrictEqual(Array.dedupe(Array.take(answers, 60)), [200]);
+      assert.strictEqual(answers[60], 409);
+    }),
+  );
+
+  test.effect("has staff set up, stop and end a service", () =>
+    Effect.gen(function* () {
+      const { domain, service } = yield* served;
+      const { calls } = yield* World.Outside;
+      yield* Ref.set(calls, []);
+      const admin = yield* staff;
+      const work = (path: string, body: Schema.Json) =>
+        Effect.map(statusOf(`/staff${path}/work`, admin, "POST", body), (status) => assert.strictEqual(status, 204));
+      yield* work(`/services/${service.id}`, { _tag: "Suspend", note: "Spam" });
+      World.isWith(yield* World.serviceNow(service.id), {
+        status: "suspended",
+        suspension: { _tag: "Staff", note: "Spam" },
+      });
+      yield* work(`/services/${service.id}`, { _tag: "Unsuspend" });
+      yield* work(`/services/${service.id}`, { _tag: "Terminate" });
+      assert.strictEqual((yield* World.serviceNow(service.id)).status, "terminated");
+      yield* work(`/domains/${domain.id}`, { work: "sync" });
+      assert.deepStrictEqual(yield* Ref.get(calls), [
+        "suspend example.com",
+        "unsuspend example.com",
+        "terminate example.com",
+      ]);
+    }),
+  );
+});

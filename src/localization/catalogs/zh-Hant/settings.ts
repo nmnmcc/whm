@@ -1,0 +1,162 @@
+import { Array } from "effect";
+
+import { notifications } from "#domain/Modules";
+
+import type { Messages } from "../../Messages.ts";
+
+export const settings: Messages["settings"] = {
+  section: {
+    company: "公司",
+    invoices: "帳單",
+    services: "訂單與服務",
+    taxes: "稅項",
+    accounts: "帳戶",
+    affiliates: "推廣計劃",
+    support: "支援",
+    automation: "自動化",
+  },
+  setting: {
+    companyName: { label: "公司名稱", help: "顯示於帳單、電子郵件及每個頁面的頂部。" },
+    companyEmail: { label: "公司電子郵件地址", help: "接收客戶的回覆及寄給員工的通知。" },
+    companyAddress: { label: "公司地址", help: "依您輸入的分行顯示於帳單及每封電子郵件的結尾。" },
+    companyTaxId: { label: "稅務編號", help: "顯示於帳單上。如沒有，請留空。" },
+    companyCountry: { label: "國家或地區", help: "位於該處的地址不寫出國家或地區名稱。" },
+    language: { label: "預設語言", help: "用於訪客的語言不受支援時、沒有翻譯的文字，以及紀錄。" },
+    footerLinks: { label: "頁面底部的連結", help: "例如法律要求公布的經營者資料。" },
+    timeZone: { label: "時區", help: "決定一天何時開始，以及何時到期。" },
+    termsUrl: { label: "服務條款", help: "客戶下單時所同意的頁面的網址。" },
+
+    invoicePrefix: { label: "帳單編號字首", help: "其後是連續的編號。" },
+    invoiceDaysBefore: { label: "提前開立帳單（天）", help: "在到期日前多少天為續約開立帳單。" },
+    remindDaysBefore: { label: "付款提醒（天）", help: "在到期日前多少天提醒客戶支付未付帳單。留空則不提醒。" },
+    overdueNoticeDays: {
+      label: "逾期通知（天）",
+      help: "在到期日後的第幾天發出通知，例如 1、3、7。系統會在這些日子再次從已儲存的付款方式扣款。",
+    },
+    applyCredit: { label: "使用餘額付款", help: "新帳單會先從客戶的餘額支付，直至餘額用完。" },
+    chargeDaysBefore: {
+      label: "提前扣款（天）",
+      help: "在到期日前多少天從已儲存的付款方式扣款。填 0 則在到期日當天扣款。",
+    },
+    lateFee: { label: "逾期費用", help: "對逾期帳單只收取一次：按總額的百分比，或以預設貨幣計算的固定金額。" },
+
+    suspendAfter: { label: "暫停服務（天）", help: "在到期日後多少天暫停未付款的服務。留空則不自動暫停。" },
+    unsuspendWhenPaid: { label: "付款後恢復服務", help: "因逾期而暫停的服務會在付款後立即恢復。" },
+    terminateAfter: {
+      label: "刪除服務（天）",
+      help: "在到期日後多少天刪除已暫停的服務及其所有資料。天數必須大於暫停服務的天數。留空則不自動刪除。",
+    },
+    cancelOrdersAfter: {
+      label: "取消未付款訂單（天）",
+      help: "在帳單到期日後多少天取消未付款的訂單。留空則保留未付款的訂單。",
+    },
+    creditDowngrades: {
+      label: "降級時退回餘額",
+      help: "客戶改用較便宜的方案時，已付款的剩餘時間的差額會退回至其餘額。",
+    },
+    acceptPaidOrders: { label: "自動接受已付款的訂單", help: "關閉後，每份訂單都由員工審核後才接受。" },
+    cancellation: {
+      label: "客戶可以取消服務",
+      help: "客戶可以自行申請終止服務，並選擇立即終止，或在已付款的週期結束時終止。",
+    },
+
+    taxes: { label: "收取稅項", help: "依產品目錄中的稅務規則計算。" },
+    taxInclusive: { label: "價格含稅", help: "關閉後，稅項會另外加到價格上。" },
+    taxCompound: { label: "第二種稅按含第一種稅的金額計算", help: "計算第二種稅時，金額中包含第一種稅。" },
+    taxDomains: { label: "對網域名稱徵稅", help: "對網域名稱的註冊、轉入及續約徵稅。" },
+    taxLateFees: { label: "對逾期費用徵稅", help: "是否需要徵稅，視乎適用於您的法律。" },
+
+    registration: { label: "開放註冊", help: "關閉後，只有員工可以建立客戶帳戶。" },
+    verifyEmail: { label: "要求驗證電子郵件地址", help: "客戶開啟寄至其電子郵件地址的連結後，才能下單。" },
+
+    affiliates: { label: "推廣計劃", help: "他人透過客戶的連結下單時，客戶可獲得佣金。" },
+    commission: {
+      label: "佣金",
+      help: "每筆付款的百分比，或以預設貨幣計算的固定金額。適用於今後加入的客戶。",
+    },
+    commissionMaturesAfter: { label: "等候期（天）", help: "佣金在多少天後可以提取。在此期間，付款仍可能被退款。" },
+    minimumPayout: { label: "最低提取金額", help: "佣金達到此金額後，客戶才能提取。以預設貨幣計算。" },
+
+    closeTicketsAfter: {
+      label: "關閉已回覆的工單（小時）",
+      help: "您回覆後，客戶多少小時沒有回應便關閉工單。留空則不自動關閉。",
+    },
+    attachmentTypes: { label: "允許的檔案類型", help: "可以附加到工單的檔案副檔名，例如 .pdf。" },
+    attachmentMegabytes: { label: "檔案大小上限（MB）", help: "適用於附加到工單的每個檔案。" },
+
+    dailyHour: {
+      label: "每日工作的時間（時）",
+      help: "續約、提醒、暫停等工作每天執行一次，從您所在時區的這個鐘點開始。",
+    },
+    syncDomainsEvery: { label: "核對網域名稱（小時）", help: "每隔多少小時與註冊商核對一次網域名稱資料。" },
+    nameservers: {
+      label: "預設名稱伺服器",
+      help: "客戶沒有填寫時用於新的網域名稱。如留空，則使用註冊商的名稱伺服器。",
+    },
+    keepModuleLogs: { label: "保留模組紀錄（天）", help: "對控制面板、註冊商及付款服務商的呼叫紀錄保留多久。" },
+  },
+};
+
+export const modules: Messages["modules"] = {
+  bankTransfer: "銀行轉帳",
+  setting: {
+    account: "帳戶",
+    apiKey: "API 金鑰",
+    apiUser: "API 使用者",
+    bridge: "網路橋接器",
+    clientId: "用戶端 ID",
+    clientIp: "此伺服器的 IP 位址",
+    clone: "要複製的虛擬機器",
+    cloudInit: "使用 cloud-init",
+    cores: "CPU 核心數",
+    customerId: "客戶 ID",
+    dedicatedIp: "獨立 IP 位址",
+    diskGigabytes: "磁碟（GB）",
+    guest: "執行個體類型",
+    instructions: "付款說明",
+    ip: "IP 位址",
+    memoryMegabytes: "記憶體（MB）",
+    node: "節點",
+    package: "套裝方案",
+    plan: "服務方案",
+    reseller: "經銷商帳戶",
+    resellerId: "經銷商 ID",
+    sandbox: "測試環境",
+    saveCards: "儲存卡片以供續約",
+    secret: "密鑰",
+    secretKey: "私密金鑰",
+    start: "建立後啟動",
+    storage: "儲存空間",
+    template: "容器範本",
+    webhookId: "Webhook ID",
+    webhookSecret: "Webhook 簽署密鑰",
+  },
+  help: {
+    "banktransfer.instructions": "銀行、戶名、帳號或 IBAN，以及轉帳所需的其他資料。",
+    "cpanel.dedicatedIp": "為每個帳戶分配伺服器的一個閒置 IP 位址。",
+    "cpanel.package": "WHM 中的套裝方案名稱，如有經銷商字首也請寫上，例如 reseller_basic。",
+    "cpanel.reseller": "客戶可以建立並管理自己的帳戶。",
+    "directadmin.ip": "留空則使用伺服器的 IP 位址。",
+    "namecheap.account": "用於註冊網域名稱的帳戶。如與 API 使用者的帳戶相同，請留空。",
+    "namecheap.apiKey": "位於 Namecheap 帳戶的 Profile > Tools > API Access。",
+    "namecheap.clientIp": "此伺服器的公開 IPv4 位址。請同時將其加入 API Access 中的白名單。",
+    "namecheap.sandbox": "使用 sandbox.namecheap.com，需要另一個帳戶。",
+    "namesilo.apiKey": "在 NameSilo 帳戶的 API Manager 中產生。請將金鑰限制為只供此伺服器的 IP 位址使用。",
+    "namesilo.sandbox": "使用 ote.namesilo.com，需要另一組 API 金鑰。",
+    "paypal.clientId": "位於 PayPal Developer Dashboard 的 Apps & Credentials，與密鑰在一起。",
+    "paypal.webhookId": `請在同一應用程式中建立包含以下事件的 Webhook，然後複製其 ID：${Array.join(notifications.paypal, "、")}`,
+    "plesk.ip": "留空則使用伺服器的 IP 位址。",
+    "proxmox.clone": "只用於虛擬機器：要複製的範本的 ID。",
+    "proxmox.cloudInit": "只有範本具備 cloud-init 磁碟機時才可使用，用於設定使用者名稱及密碼。",
+    "proxmox.diskGigabytes": "只用於容器。虛擬機器沿用範本的磁碟。",
+    "proxmox.template": "只用於容器：範本所在的磁碟區，例如 local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst。",
+    "resellerclub.apiKey": "位於 ResellerClub 控制面板的 Settings > API。請在該處同時允許此伺服器的 IP 位址。",
+    "resellerclub.customerId": "ResellerClub 中的客戶，所有網域名稱都註冊在其名下。",
+    "resellerclub.resellerId": "顯示於 ResellerClub 控制面板的個人資料中。",
+    "resellerclub.sandbox": "使用 test.httpapi.com，需要示範帳戶。",
+    "stripe.saveCards": "客戶付款時可以儲存卡片，之後的續約會自動扣款。",
+    "stripe.secretKey": "位於 Stripe Dashboard 的 Developers > API keys，以 sk_ 或 rk_ 開頭。",
+    "stripe.webhookSecret": `請在 Stripe Dashboard 中建立包含以下事件的 Webhook 端點，然後複製以 whsec_ 開頭的簽署密鑰：${Array.join(notifications.stripe, "、")}`,
+  },
+  guest: { lxc: "容器（LXC）", qemu: "虛擬機器（QEMU）" },
+};

@@ -14,6 +14,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { CustomerId } from "#domain/Ids";
 import { LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
 
+import * as Attachments from "./Attachments.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
@@ -401,6 +402,7 @@ export const run = Effect.gen(function* () {
     domainSyncs,
     staleTickets,
     leftovers,
+    reported(Attachments.sweep, "attachments"),
   ]);
   const total = Number.sumAll(failures);
   yield* operation(audit({ _tag: "DailyWorkDone", failures: total }));

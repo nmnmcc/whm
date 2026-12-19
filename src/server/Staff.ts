@@ -1,0 +1,236 @@
+/**
+ * The administrators, their roles, and the keys of the programs that act for
+ * them. Whoever manages the staff cannot give out, take over or change more
+ * permissions than they have themselves.
+ */
+import { and, eq } from "drizzle-orm";
+import { Array, DateTime, Duration, Effect, Option, Predicate, type Redacted, Result } from "effect";
+import { IpNetwork, NetAddress } from "effect/net";
+
+import { covers, type StaffSession } from "#domain/Access";
+import type { AdminId, ApiKeyId, DepartmentId, RoleId } from "#domain/Ids";
+import type { Person } from "#domain/Person";
+import type { AdminInput, ApiKeyInput, RoleInput, StaffProfile } from "#domain/Staff";
+import type { Permission } from "#domain/Vocabulary";
+
+import { Actor } from "./Actor.ts";
+import * as Credentials from "./Credentials.ts";
+import { Database, Writer } from "./database/Database.ts";
+import * as tables from "./database/schema/index.ts";
+import { refuse } from "./Ledger.ts";
+import { asked, audit, first, known } from "./Operation.ts";
+import * as Tokens from "./security/Tokens.ts";
+import { staffColumns } from "./Sessions.ts";
+
+const { adminDepartments, admins, apiKeys, roles } = tables;
+
+const personOf = (id: AdminId): Person => ({ _tag: "Admin", id });
+
+const adminWith = Effect.fnUntraced(function* (id: AdminId) {
+  const { read } = yield* Database;
+  return yield* read.query.admins.findFirst({ where: { id }, with: { role: true } });
+});
+
+/** Goes on only if whoever acts has all of these permissions themselves. */
+const requireOwn = Effect.fnUntraced(function* (permissions: ReadonlyArray<Permission>) {
+  const actor = yield* Actor;
+  if (actor._tag !== "Admin") return undefined;
+  const { role } = yield* known(adminWith(actor.id));
+  return covers(role.permissions, permissions) ? undefined : yield* refuse("permission_not_yours");
+});
+
+/** An administrator whom the one who acts may manage. */
+const managed = Effect.fnUntraced(function* (id: AdminId) {
+  const admin = yield* asked(adminWith(id));
+  yield* requireOwn(admin.role.permissions);
+  return admin;
+});
+
+const roleOf = Effect.fnUntraced(function* (id: RoleId) {
+  const { read } = yield* Database;
+  const role = yield* asked(read.query.roles.findFirst({ where: { id } }));
+  yield* requireOwn(role.permissions);
+  return role;
+});
+
+const roleSaved = (name: string) => audit({ _tag: "RecordSaved", record: "role", name });
+
+export const addRole = Effect.fn("Staff.addRole")(function* (input: RoleInput) {
+  const writer = yield* Writer;
+  yield* requireOwn(input.permissions);
+  const { id } = yield* known(first(writer.insert(roles).values(input).returning()));
+  yield* roleSaved(input.name);
+  return id;
+});
+
+export const editRole = Effect.fn("Staff.editRole")(function* (id: RoleId, input: RoleInput) {
+  const writer = yield* Writer;
+  yield* roleOf(id);
+  yield* requireOwn(input.permissions);
+  yield* writer.update(roles).set(input).where(eq(roles.id, id));
+  yield* roleSaved(input.name);
+});
+
+export const removeRole = Effect.fn("Staff.removeRole")(function* (id: RoleId) {
+  const writer = yield* Writer;
+  const { name } = yield* roleOf(id);
+  yield* writer.delete(roles).where(eq(roles.id, id));
+  yield* audit({ _tag: "RecordDeleted", record: "role", name });
+});
+
+export const roleList = Database.use(({ read }) => read.query.roles.findMany({ orderBy: { name: "asc" } }));
+
+const adminSaved = (name: string) => audit({ _tag: "RecordSaved", record: "admin", name });
+
+/** Says whose tickets an administrator is told of. */
+const assign = Effect.fnUntraced(function* (adminId: AdminId, departments: ReadonlyArray<DepartmentId>) {
+  const writer = yield* Writer;
+  yield* writer.delete(adminDepartments).where(eq(adminDepartments.adminId, adminId));
+  if (!Array.isReadonlyArrayNonEmpty(departments)) return;
+  yield* writer
+    .insert(adminDepartments)
+    .values(Array.map(Array.dedupe(departments), (departmentId) => ({ adminId, departmentId })));
+});
+
+/** Makes an account for a colleague, who gets a link to choose a password. */
+export const add = Effect.fn("Staff.add")(function* ({ departments, ...values }: AdminInput) {
+  const writer = yield* Writer;
+  yield* roleOf(values.roleId);
+  const { id } = yield* known(first(writer.insert(admins).values(values).returning({ id: admins.id })));
+  yield* assign(id, departments);
+  yield* adminSaved(values.name);
+  if (!values.disabled) yield* Credentials.invite(personOf(id));
+  return id;
+});
+
+export const edit = Effect.fn("Staff.edit")(function* (id: AdminId, { departments, ...values }: AdminInput) {
+  const writer = yield* Writer;
+  const before = yield* managed(id);
+  yield* roleOf(values.roleId);
+  yield* writer.update(admins).set(values).where(eq(admins.id, id));
+  yield* assign(id, departments);
+  yield* adminSaved(values.name);
+  const person = personOf(id);
+  const hasMoved = values.email !== before.email;
+  if (hasMoved) yield* Credentials.moved(person, before.email, values.email);
+  if (values.disabled) yield* Credentials.shutOut(person);
+  // Whoever has chosen no password yet needs a link that still works.
+  if (!values.disabled && Predicate.isNull(before.passwordHash) && (hasMoved || before.disabled)) {
+    yield* Credentials.invite(person);
+  }
+});
+
+/** Sends a colleague a link to choose a new password. */
+export const sendReset = Effect.fn("Staff.sendReset")(function* (id: AdminId) {
+  const { disabled } = yield* managed(id);
+  if (disabled) return yield* refuse("account_closed");
+  return yield* Credentials.sendReset(personOf(id));
+});
+
+/** Lets a colleague who has lost the authenticator sign in without it. */
+export const removeTotp = Effect.fn("Staff.removeTotp")(function* (id: AdminId) {
+  yield* managed(id);
+  yield* Credentials.removeTotp(personOf(id));
+});
+
+export const list = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const found = yield* read.query.admins.findMany({
+    orderBy: { name: "asc", id: "asc" },
+    with: { role: { columns: { name: true } }, departments: { columns: { id: true } } },
+  });
+  return Array.map(found, ({ departments, passwordHash, role, totpSecret, ...admin }) => ({
+    ...admin,
+    role: role.name,
+    departments: Array.map(departments, ({ id }) => id),
+    hasPassword: Predicate.isNotNull(passwordHash),
+    hasTotp: Predicate.isNotNull(totpSecret),
+  }));
+}).pipe(Effect.withSpan("Staff.list"));
+
+/** Changes what administrators say about themselves. */
+export const changeProfile = Effect.fn("Staff.changeProfile")(function* (id: AdminId, profile: StaffProfile) {
+  const writer = yield* Writer;
+  yield* writer.update(admins).set(profile).where(eq(admins.id, id));
+  yield* audit({ _tag: "ProfileChanged" });
+});
+
+/** Makes a key with which a program acts for an administrator, with the permissions that they have at the time. */
+export const addKey = Effect.fn("Staff.addKey")(function* (adminId: AdminId, input: ApiKeyInput) {
+  const writer = yield* Writer;
+  const { digest, token } = yield* Tokens.make;
+  const { id } = yield* known(
+    first(
+      writer
+        .insert(apiKeys)
+        .values({ ...input, adminId, digest })
+        .returning({ id: apiKeys.id }),
+    ),
+  );
+  yield* audit({ _tag: "RecordSaved", record: "apiKey", name: input.description });
+  return { id, key: token };
+});
+
+/** Withdraws a key, if it belongs to `owner` or, without one, to someone whom the one who acts may manage. */
+export const removeKey = Effect.fn("Staff.removeKey")(function* (id: ApiKeyId, owner?: AdminId) {
+  const writer = yield* Writer;
+  const isOwn = owner === undefined ? undefined : eq(apiKeys.adminId, owner);
+  const { adminId, description } = yield* asked(
+    first(
+      writer
+        .delete(apiKeys)
+        .where(and(eq(apiKeys.id, id), isOwn))
+        .returning(),
+    ),
+  );
+  yield* managed(adminId);
+  yield* audit({ _tag: "RecordDeleted", record: "apiKey", name: description });
+});
+
+/** The keys of an administrator, or of all. */
+export const keyList = Effect.fn("Staff.keyList")(function* (adminId?: AdminId) {
+  const { read } = yield* Database;
+  return yield* read.query.apiKeys.findMany({
+    where: adminId === undefined ? {} : { adminId },
+    orderBy: { id: "asc" },
+    columns: { digest: false, adminId: false },
+    with: { admin: { columns: { id: true, name: true } } },
+  });
+});
+
+const mayComeFrom = (networks: ReadonlyArray<IpNetwork.IpNetwork>, ip: string): boolean =>
+  Array.isReadonlyArrayEmpty(networks) ||
+  Result.match(NetAddress.ipFromString(ip), {
+    onFailure: () => false,
+    onSuccess: (address) => Array.some(networks, (network) => IpNetwork.contains(network, address)),
+  });
+
+/** The administrator for whom a program acts that has the key, if it may be used from where the program runs. */
+export const ofKey = Effect.fn("Staff.ofKey")(function* (key: Redacted.Redacted, ip: string) {
+  const { read, transaction } = yield* Database;
+  const digest = yield* Tokens.digestOf(key);
+  const now = yield* DateTime.now;
+  const found = yield* first(
+    read
+      .select({
+        id: apiKeys.id,
+        networks: apiKeys.networks,
+        lastUsedAt: apiKeys.lastUsedAt,
+        staff: staffColumns,
+        permissions: roles.permissions,
+      })
+      .from(apiKeys)
+      .innerJoin(admins, and(eq(admins.id, apiKeys.adminId), eq(admins.disabled, false)))
+      .innerJoin(roles, eq(roles.id, admins.roleId))
+      .where(eq(apiKeys.digest, digest)),
+  ).pipe(Effect.orDie);
+  if (found === undefined || !mayComeFrom(found.networks, ip)) return Option.none<StaffSession>();
+  // It is enough to know the minute, so that not every request writes.
+  const minuteAgo = DateTime.subtractDuration(now, Duration.minutes(1));
+  if (Predicate.isNull(found.lastUsedAt) || DateTime.isLessThan(found.lastUsedAt, minuteAgo)) {
+    yield* transaction(
+      Writer.use((writer) => writer.update(apiKeys).set({ lastUsedAt: now }).where(eq(apiKeys.id, found.id))),
+    ).pipe(Effect.orDie);
+  }
+  return Option.some<StaffSession>({ ...found.staff, permissions: found.permissions });
+});

@@ -10,6 +10,8 @@ import { Array, Function, HashSet, Option, pipe, Record, Result, Schema, String 
 import type * as LibAddress from "lib-address";
 
 import type { Address } from "#domain/Address";
+import type { Language } from "#domain/Language";
+import { PartName, type Place } from "#domain/Places";
 import { CountryCode } from "#domain/Text";
 
 // The module form of the package cannot be loaded, because it calls `require`.
@@ -115,4 +117,40 @@ export const addressLines = (address: Address, recipient?: Recipient): ReadonlyA
     Array.map(String.trim),
     Array.filter(String.isNonEmpty),
   );
+};
+
+const nameOf = (type: string | undefined, usualName: PartName): PartName =>
+  Option.getOrElse(Schema.decodeUnknownOption(PartName)(type), () => usualName);
+
+const speaks = (language: Language, local: string | undefined): boolean =>
+  local !== undefined && new Intl.Locale(language).language === new Intl.Locale(local).language;
+
+/**
+ * The form for an address in a country. Who reads its language writes it as
+ * people there do. The others get the order and the names in Latin letters,
+ * where there are any.
+ */
+export const placeOf = (country: CountryCode, language: Language): Place => {
+  const data = library.isValidCountryCode(country) ? library.getCountryData(country) : undefined;
+  const isLocal = speaks(language, data?.lang);
+  const format = (isLocal ? undefined : data?.lfmt) ?? data?.fmt ?? usual;
+  const needed = data?.require ?? "";
+  const parts: Readonly<Record<string, Place["parts"][number]>> = {
+    A: { part: "lines" },
+    S: { part: "area", name: nameOf(data?.state_name_type, "province"), isUsual: String.includes("S")(needed) },
+    C: { part: "locality", name: nameOf(data?.locality_name_type, "city"), isUsual: String.includes("C")(needed) },
+    D: { part: "district", name: nameOf(data?.sublocality_name_type, "suburb"), isUsual: String.includes("D")(needed) },
+    Z: { part: "postcode", name: nameOf(data?.zip_name_type, "postal"), isUsual: String.includes("Z")(needed) },
+    X: { part: "sortingCode", name: "sorting_code", isUsual: String.includes("X")(needed) },
+  };
+  const order = Array.flatMap(Array.fromIterable(String.matchAll(/%([ACDSXZ])/gu)(format)), ([, field = ""]) =>
+    Array.fromOption(Record.get(parts, field)),
+  );
+  return {
+    parts: order,
+    areas: Array.map(data?.sub_regions ?? [], ({ key, name }) => ({
+      code: key,
+      name: (isLocal ? undefined : name.latin) ?? name.default ?? key,
+    })),
+  };
 };

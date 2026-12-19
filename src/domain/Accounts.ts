@@ -1,0 +1,131 @@
+/** The accounts of customers: what they say about themselves, what staff note, and who else may use them. */
+import { Schema } from "effect";
+
+import { Address } from "./Address.ts";
+import { Amount } from "./Amount.ts";
+import { ContactId, CustomerGroupId, CustomerId } from "./Ids.ts";
+import { Language } from "./Language.ts";
+import { NewPassword } from "./Password.ts";
+import { Phone } from "./Phone.ts";
+import { Share } from "./Rate.ts";
+import { CountryCode, CurrencyCode, Email, Line, Notes, OptionalCode, OptionalLine, ZoneName } from "./Text.ts";
+import { ContactMailKind, ContactPermission, CustomerStatus } from "./Vocabulary.ts";
+
+const profile = {
+  /** The whole name, written as its bearer writes it. */
+  name: Line,
+  company: OptionalLine,
+  address: Schema.NullOr(Address),
+  phone: Schema.NullOr(Phone),
+  taxId: OptionalCode,
+  language: Language,
+  /** Where the customer lives, if that is not where the operator does. */
+  timeZone: Schema.NullOr(ZoneName),
+  /** Whether news and offers are welcome. */
+  marketing: Schema.Boolean,
+};
+
+/** What a customer says about themselves. */
+export const Profile = Schema.Struct(profile);
+export type Profile = typeof Profile.Type;
+
+/** What someone fills in to become a customer. */
+export const Registration = Schema.Struct({
+  ...profile,
+  address: Address,
+  email: Email,
+  password: NewPassword,
+  currency: CurrencyCode,
+});
+export type Registration = typeof Registration.Type;
+
+/** An account that staff make. The customer gets a link to choose a password. */
+export const NewCustomer = Schema.Struct({ ...profile, email: Email, currency: CurrencyCode });
+export type NewCustomer = typeof NewCustomer.Type;
+
+/** What staff change. */
+export const CustomerEdit = Schema.Struct({
+  ...profile,
+  email: Email,
+  currency: CurrencyCode,
+  groupId: Schema.NullOr(CustomerGroupId),
+  taxExempt: Schema.Boolean,
+  lateFeeExempt: Schema.Boolean,
+  /** Never suspended for not paying. */
+  overdueExempt: Schema.Boolean,
+  notes: Notes,
+});
+export type CustomerEdit = typeof CustomerEdit.Type;
+
+/** The account as its customer sees it. */
+export const AccountView = Schema.Struct({
+  ...profile,
+  email: Email,
+  isVerified: Schema.Boolean,
+  currency: CurrencyCode,
+  credit: Amount,
+  createdAt: Schema.DateTimeUtc,
+});
+
+/** How someone signs in. */
+export const SignInView = Schema.Struct({ email: Email, hasTotp: Schema.Boolean });
+
+/** The account as staff see it. */
+export const CustomerView = Schema.Struct({
+  ...CustomerEdit.fields,
+  id: CustomerId,
+  status: CustomerStatus,
+  credit: Amount,
+  isVerified: Schema.Boolean,
+  hasPassword: Schema.Boolean,
+  hasTotp: Schema.Boolean,
+  createdAt: Schema.DateTimeUtc,
+  lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
+});
+
+/** A line in the list of customers. */
+export const CustomerEntry = Schema.Struct({
+  id: CustomerId,
+  name: Schema.String,
+  company: Schema.String,
+  email: Email,
+  country: Schema.NullOr(CountryCode),
+  status: CustomerStatus,
+  /** How many services run. */
+  services: Schema.Int,
+  createdAt: Schema.DateTimeUtc,
+});
+
+export const CustomerFilter = Schema.Struct({
+  /** Part of a name, a company or an address. */
+  search: Schema.optionalKey(OptionalLine),
+  status: Schema.optionalKey(CustomerStatus),
+  groupId: Schema.optionalKey(CustomerGroupId),
+  before: Schema.optionalKey(CustomerId),
+});
+export type CustomerFilter = typeof CustomerFilter.Type;
+
+export const ContactInput = Schema.Struct({
+  name: Line,
+  email: Email,
+  phone: Schema.NullOr(Phone),
+  language: Language,
+  /** The contact gets a link to choose a password. */
+  canSignIn: Schema.Boolean,
+  permissions: Schema.Array(ContactPermission),
+  /** The kinds of mail copied to the contact. */
+  copies: Schema.Array(ContactMailKind),
+});
+export type ContactInput = typeof ContactInput.Type;
+
+export const ContactView = Schema.Struct({
+  ...ContactInput.fields,
+  id: ContactId,
+  hasTotp: Schema.Boolean,
+  lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
+});
+
+export const GroupInput = Schema.Struct({ name: Line, discount: Share });
+export type GroupInput = typeof GroupInput.Type;
+
+export const GroupView = Schema.Struct({ ...GroupInput.fields, id: CustomerGroupId });

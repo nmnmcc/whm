@@ -1,24 +1,10 @@
-/** Who performs an operation. The audit log names them. */
-import { Context, Option, Schema } from "effect";
+/** What an operation and the log need to know of who acts. */
+import { Option } from "effect";
 
-import { AdminId, ContactId, CustomerId } from "#domain/Ids";
+import { ActorKind } from "#domain/Actor";
+import type { AdminId } from "#domain/Ids";
 
-const Address = Schema.String;
-
-export const ActorKind = Schema.TaggedUnion({
-  /** whm itself, such as in its daily work. */
-  System: {},
-  Admin: { id: AdminId, ip: Address },
-  /** The owner of an account, or the contact who acts for them. */
-  Customer: { id: CustomerId, contactId: Schema.NullOr(ContactId), ip: Address },
-  /** Someone who is not signed in. */
-  Guest: { ip: Address },
-  Gateway: { name: Schema.String },
-  Mail: {},
-});
-export type ActorKind = typeof ActorKind.Type;
-
-export class Actor extends Context.Service<Actor, ActorKind>()("whm/server/Actor") {}
+export { Actor, ActorKind } from "#domain/Actor";
 
 export const system: ActorKind = { _tag: "System" };
 
@@ -29,10 +15,10 @@ export const adminId = (actor: ActorKind): Option.Option<AdminId> =>
 /** The columns of the audit log that say who acted. */
 export const columns = (actor: ActorKind) =>
   ActorKind.match(actor, {
-    System: () => ({ actor: "system", actorId: null, ip: "" }) as const,
+    System: () => ({ actor: "system", ip: "" }) as const,
     Admin: ({ id, ip }) => ({ actor: "admin", actorId: id, ip }) as const,
-    Customer: ({ id, ip }) => ({ actor: "customer", actorId: id, ip }) as const,
-    Guest: ({ ip }) => ({ actor: "system", actorId: null, ip }) as const,
-    Gateway: () => ({ actor: "gateway", actorId: null, ip: "" }) as const,
-    Mail: () => ({ actor: "mail", actorId: null, ip: "" }) as const,
+    Customer: ({ id, contactId, ip }) => ({ actor: "customer", actorId: id, contactId, ip }) as const,
+    Guest: ({ ip }) => ({ actor: "system", ip }) as const,
+    Gateway: () => ({ actor: "gateway", ip: "" }) as const,
+    Mail: () => ({ actor: "mail", ip: "" }) as const,
   });

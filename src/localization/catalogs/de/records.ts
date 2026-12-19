@@ -2,6 +2,7 @@ import type { RecordKind } from "#domain/Activity";
 
 import type { Messages } from "../../Messages.ts";
 import { type Count, pluralOf } from "../../Plural.ts";
+import { vocabulary } from "./vocabulary.ts";
 
 const plural = pluralOf("de");
 const years = (n: Count) => plural(n, { one: `${n.text} Jahr`, other: `${n.text} Jahre` });
@@ -19,6 +20,7 @@ export const invoice: Messages["invoice"] = {
   change: (from, to) => `Wechsel von ${from} zu ${to}`,
   changedOptions: (name) => `Geänderte Optionen von ${name}`,
   quote: (number, subject) => `Angebot ${number}: ${subject}`,
+  times: (count, what) => `${count} × ${what}`,
   lateFee: "Gebühr für verspätete Zahlung",
   funds: "Kontoguthaben",
 };
@@ -45,6 +47,7 @@ export const credit: Messages["credit"] = () => ({
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "Zusatzleistung",
   admin: "Administratorkonto",
+  affiliate: "Partnerkonto",
   announcement: "Ankündigung",
   apiKey: "API-Schlüssel",
   article: "Artikel",
@@ -68,7 +71,6 @@ const records: Readonly<Record<RecordKind, string>> = {
   settings: "Einstellungen",
   taxRule: "Steuerregel",
   template: "E-Mail-Vorlage",
-  ticket: "Ticket",
   tld: "Domainendung",
 };
 
@@ -78,6 +80,7 @@ export const activity: Messages["activity"] = (format) => ({
   InvoiceEdited: ({ invoice: number }) => `Rechnung ${number} bearbeitet`,
   InvoiceReduced: ({ invoice: number }) => `Posten aus Rechnung ${number} entfernt`,
   InvoiceCancelled: ({ invoice: number }) => `Rechnung ${number} storniert`,
+  InvoiceWaived: ({ invoice: number }) => `Rechnung ${number} erlassen; der Zeitraum ist kostenfrei`,
   InvoicePaid: ({ invoice: number }) => `Rechnung ${number} bezahlt`,
   LateFeeAdded: ({ invoice: number, fee }) =>
     `Verspätungsgebühr von ${format.money(fee)} auf Rechnung ${number} gesetzt`,
@@ -91,12 +94,14 @@ export const activity: Messages["activity"] = (format) => ({
     `Einzug der Rechnung ${number} über ${gateway} fehlgeschlagen: ${reason}`,
   CreditAdjusted: ({ amount, note }) => `Guthaben um ${format.money(amount)} geändert: ${note}`,
   PayMethodKept: ({ label }) => `Zahlungsmittel ${label} gespeichert`,
+  PayMethodPreferred: ({ label }) => `Zahlungsmittel ${label} für automatische Zahlungen gewählt`,
   PayMethodRemoved: ({ label }) => `Zahlungsmittel ${label} entfernt`,
   OrderPlaced: ({ order }) => `Bestellung ${order} aufgegeben`,
   OrderAccepted: ({ order }) => `Bestellung ${order} angenommen`,
   OrderCancelled: ({ order }) => `Bestellung ${order} storniert`,
   OrderMarkedFraud: ({ order }) => `Bestellung ${order} als Betrug markiert`,
   ServiceEdited: ({ service }) => `Dienst ${service} bearbeitet`,
+  ServicePasswordShown: ({ service }) => `Passwort des Dienstes ${service} angezeigt`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `Dienst ${service} eingerichtet`,
@@ -131,9 +136,23 @@ export const activity: Messages["activity"] = (format) => ({
     `Automatische Verlängerung der Domain ${format.host(domain)} ${on ? "eingeschaltet" : "ausgeschaltet"}`,
   AffiliateJoined: () => "Am Partnerprogramm teilgenommen",
   CommissionPaid: ({ amount }) => `${format.money(amount)} Provision als Guthaben ausgezahlt`,
+  CommissionApproved: ({ amount }) => `${format.money(amount)} Provision freigegeben`,
+  CommissionReversed: ({ amount }) => `${format.money(amount)} Provision zurückgenommen`,
+  CommissionSettled: ({ amount, reference }) =>
+    `Auszahlung von ${format.money(amount)} Provision vermerkt (${reference})`,
   QuoteDelivered: ({ quote }) => `Angebot ${quote} versandt`,
   QuoteAccepted: ({ quote, invoice: number }) => `Angebot ${quote} angenommen, Rechnung ${number}`,
+  QuoteDeclined: ({ quote }) => `Angebot ${quote} abgelehnt`,
+  MessageSent: ({ subject, customers }) =>
+    `Nachricht „${subject}“ an ${plural(format.count(customers), {
+      one: `${format.number(customers)} Kundenkonto`,
+      other: `${format.number(customers)} Kundenkonten`,
+    })} gesendet`,
   TicketOpened: ({ ticket }) => `Ticket ${ticket} eröffnet`,
+  TicketReplied: ({ ticket }) => `Auf Ticket ${ticket} geantwortet`,
+  TicketNoted: ({ ticket }) => `Interne Notiz zu Ticket ${ticket} hinzugefügt`,
+  TicketEdited: ({ ticket }) => `Ticket ${ticket} bearbeitet`,
+  TicketClosed: ({ ticket }) => `Ticket ${ticket} geschlossen`,
   AccountCreated: () => "Konto angelegt",
   AccountClosed: () => "Konto geschlossen",
   ProfileChanged: () => "Kontodaten geändert",
@@ -144,11 +163,22 @@ export const activity: Messages["activity"] = (format) => ({
   TotpEnabled: () => "Zwei-Faktor-Authentifizierung eingeschaltet",
   TotpDisabled: () => "Zwei-Faktor-Authentifizierung ausgeschaltet",
   SignedIn: () => "Angemeldet",
+  SignInFailed: () => "Anmeldung fehlgeschlagen",
   ActingBegun: () => "Handeln im Namen des Kunden begonnen",
   RecordSaved: ({ record, name }) => `${records[record]} „${name}“ gespeichert`,
   RecordDeleted: ({ record, name }) => `${records[record]} „${name}“ gelöscht`,
+  RecordsArranged: ({ record }) => `Reihenfolge geändert: ${records[record]}`,
+  JobRetried: ({ task, subject }) => `Fehlgeschlagene Aufgabe erneut gestartet: ${vocabulary.task[task]} (${subject})`,
+  JobDismissed: ({ task, subject }) => `Fehlgeschlagene Aufgabe verworfen: ${vocabulary.task[task]} (${subject})`,
+  DailyWorkOrdered: () => "Tägliche Arbeiten von Hand gestartet",
   DailyWorkDone: ({ failures }) =>
     failures === 0
       ? "Tägliche Arbeiten abgeschlossen"
       : `Tägliche Arbeiten mit ${format.number(failures)} Fehlern abgeschlossen`,
 });
+
+export const installation: Messages["installation"] = {
+  full: "Voller Zugriff",
+  support: "Support",
+  billing: "Buchhaltung",
+};

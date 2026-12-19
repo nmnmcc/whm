@@ -1,0 +1,169 @@
+/**
+ * The store as visitors and customers see it. Texts of the operator come in
+ * the language of the reader, or else in another one that there is.
+ */
+import { pipe, Schema, SchemaTransformation, String } from "effect";
+
+import { Amount, Price } from "./Amount.ts";
+import { Cycle, Period } from "./Cycle.ts";
+import { DomainPrices } from "./Extensions.ts";
+import { AddonId, OptionId, OptionValueId, ProductGroupId, ProductId } from "./Ids.ts";
+import { Language } from "./Language.ts";
+import { Currency } from "./Money.ts";
+import { expects } from "./Problem.ts";
+import { PromotionCode } from "./Promotions.ts";
+import { Charged } from "./Tax.ts";
+import { CurrencyCode, Extension, HostName, Slug, toAscii } from "./Text.ts";
+import { FoundText } from "./Translated.ts";
+import { DomainKind, OptionKind, PayType } from "./Vocabulary.ts";
+
+/** How someone looks at the store. Customers see it in the currency of their account. */
+export const Look = Schema.Struct({
+  language: Language,
+  /** The currency that a visitor has chosen before. One that is not on offer any more is the default one. */
+  currency: Schema.optionalKey(CurrencyCode),
+});
+export type Look = typeof Look.Type;
+
+/** What something costs in a cycle, with the discount of the customer's group. */
+export const Offer = Schema.Struct({ cycle: Cycle, price: Price, setupFee: Price });
+export type Offer = typeof Offer.Type;
+
+const product = {
+  id: ProductId,
+  slug: Slug,
+  name: FoundText,
+  description: FoundText,
+  payType: PayType,
+  /** The cycles in which it can be ordered, the shortest first. */
+  offers: Schema.NonEmptyArray(Offer),
+  isSoldOut: Schema.Boolean,
+};
+
+/** A section of the store with what is sold there. */
+export const StoreGroup = Schema.Struct({
+  id: ProductGroupId,
+  slug: Slug,
+  name: FoundText,
+  headline: FoundText,
+  products: Schema.Array(Schema.Struct(product)),
+});
+export type StoreGroup = typeof StoreGroup.Type;
+
+export const Storefront = Schema.Struct({ currency: Currency, groups: Schema.Array(StoreGroup) });
+export type Storefront = typeof Storefront.Type;
+
+const StoreOption = Schema.Struct({
+  id: OptionId,
+  name: FoundText,
+  kind: OptionKind,
+  /** How many can be ordered of a quantity; no limit without a maximum. */
+  minimum: Schema.Int,
+  maximum: Schema.NullOr(Schema.Int),
+  /** What can be chosen, with what it adds to the price in each cycle of the product. */
+  values: Schema.NonEmptyArray(
+    Schema.Struct({ id: OptionValueId, name: FoundText, offers: Schema.NonEmptyArray(Offer) }),
+  ),
+});
+
+const StoreAddon = Schema.Struct({
+  id: AddonId,
+  name: FoundText,
+  description: FoundText,
+  /** For each cycle of the product in which it can be had, in which cycle it is billed and what it costs. */
+  offers: Schema.NonEmptyArray(Schema.Struct({ with: Cycle, ...Offer.fields })),
+});
+
+/** A product with everything that can be chosen for it. What the choices come to is told by a quote. */
+export const StoreProduct = Schema.Struct({
+  ...product,
+  currency: Currency,
+  group: Schema.Struct({ slug: Slug, name: FoundText }),
+  requireDomain: Schema.Boolean,
+  options: Schema.Array(StoreOption),
+  addons: Schema.Array(StoreAddon),
+});
+export type StoreProduct = typeof StoreProduct.Type;
+
+/** A domain extension on sale. */
+export const StoreExtension = Schema.Struct({
+  extension: Extension,
+  /** Whether a transfer needs a code from the registrar before. */
+  authCodeRequired: Schema.Boolean,
+  /** Whether the registrar can hide who the registrant is. */
+  idProtection: Schema.Boolean,
+  prices: Schema.Array(DomainPrices),
+});
+export type StoreExtension = typeof StoreExtension.Type;
+
+export const StoreExtensions = Schema.Struct({ currency: Currency, extensions: Schema.Array(StoreExtension) });
+export type StoreExtensions = typeof StoreExtensions.Type;
+
+const label = "[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?";
+
+/** What someone types to find a domain: a whole name, the address of a page, or only what stands before the extension. */
+export const WantedDomain = Schema.String.check(Schema.isMaxLength(500))
+  .pipe(
+    Schema.decode(
+      SchemaTransformation.transform<string, string>({
+        decode: (text) =>
+          pipe(
+            String.trim(text),
+            String.replace(/^https?:\/\//i, ""),
+            String.replace(/[/?#].*$/, ""),
+            toAscii,
+            String.replace(/^www\./, ""),
+          ),
+        encode: (text) => text,
+      }),
+    ),
+  )
+  .check(Schema.isMaxLength(253), Schema.isPattern(new RegExp(`^${label}(\\.${label})*$`), expects("host")));
+
+/**
+ * Whether a domain can be had: `premium` ones cost what the registry says,
+ * `unknown` ones are checked by staff, and those `not_offered` have an
+ * extension that is not on sale.
+ */
+export const DomainState = Schema.Literals(["available", "premium", "taken", "unknown", "not_offered"]);
+export type DomainState = typeof DomainState.Type;
+
+export const FoundDomain = Schema.Struct({
+  name: HostName,
+  state: DomainState,
+  /** Nothing if its extension is not on sale. */
+  extension: Schema.NullOr(StoreExtension),
+});
+export type FoundDomain = typeof FoundDomain.Type;
+
+/** The wanted name comes first if it was a whole one. */
+export const FoundDomains = Schema.Struct({ currency: Currency, domains: Schema.Array(FoundDomain) });
+export type FoundDomains = typeof FoundDomains.Type;
+
+const QuotedLine = Schema.Struct({ description: Schema.String, amount: Amount });
+
+/** What a cart costs, in the order of the cart. The lines are those of the invoice that an order would raise. */
+export const CartQuote = Schema.Struct({
+  currency: Currency,
+  products: Schema.Array(
+    Schema.Struct({
+      productId: ProductId,
+      cycle: Cycle,
+      lines: Schema.Array(QuotedLine),
+      /** The first period; nothing if it does not recur. */
+      period: Schema.NullOr(Period),
+      /** What the next renewal costs with its add-ons, before taxes; nothing if it does not recur. */
+      renewal: Schema.NullOr(Amount),
+    }),
+  ),
+  domains: Schema.Array(
+    Schema.Struct({ name: HostName, kind: DomainKind, lines: Schema.Array(QuotedLine), renewal: Amount }),
+  ),
+  promotion: Schema.NullOr(PromotionCode),
+  /** Less the taxes, if the prices contain them. */
+  subtotal: Amount,
+  taxes: Schema.Array(Charged),
+  taxInclusive: Schema.Boolean,
+  total: Amount,
+});
+export type CartQuote = typeof CartQuote.Type;

@@ -12,7 +12,16 @@ let
     withWebkit = false;
     withFfmpeg = false;
   };
+  fonts = pkgs.symlinkJoin {
+    name = "whm-fonts";
+    paths = [
+      pkgs.noto-fonts
+      # The variable fonts of the other package cannot be cut down to the characters of a document.
+      pkgs.noto-fonts-cjk-sans-static
+    ];
+  };
   http = config.processes.whm.ports.http.value;
+  vite = config.processes.vite.ports.http.value;
   smtp = config.processes.mailpit.ports.smtp.value;
 in
 {
@@ -42,12 +51,7 @@ in
   services.mailpit.enable = true;
 
   env = {
-    FONTCONFIG_FILE = pkgs.makeFontsConf {
-      fontDirectories = [
-        pkgs.noto-fonts
-        pkgs.noto-fonts-cjk-sans
-      ];
-    };
+    FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ fonts ]; };
     PLAYWRIGHT_BROWSERS_PATH = "${playwrightBrowsers}";
     PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1";
     PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
@@ -55,14 +59,25 @@ in
     WHM_DATABASE_URL = "postgres:///whm?host=${config.env.PGHOST}";
     WHM_TEST_DATABASE_URL = "postgres:///whm_test?host=${config.env.PGHOST}";
     WHM_SECRET_KEY = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=";
+    WHM_FONTS = "${fonts}/share/fonts";
     WHM_DATA_DIR = "${config.env.DEVENV_STATE}/whm";
-    WHM_BASE_URL = "http://localhost:${toString http}";
-    WHM_SMTP_URL = "smtp://127.0.0.1:${toString smtp}";
-    WHM_MAIL_FROM = "whm@localhost";
+    WHM_URL = "http://localhost:${toString http}";
+    WHM_SMTP_HOST = "127.0.0.1";
+    WHM_SMTP_PORT = toString smtp;
+    WHM_SMTP_TLS = "none";
+    WHM_MAIL_FROM = "whm@example.com";
+  };
+
+  processes.vite = {
+    exec = "exec pnpm vite --port ${toString vite} --strictPort";
+    ports.http.allocate = 5173;
   };
 
   processes.whm = {
-    exec = "exec pnpm dev --port ${toString http} --strictPort";
+    exec = ''
+      pnpm whm migrate
+      WHM_PORT=${toString http} WHM_VITE_URL=http://localhost:${toString vite} exec pnpm dev
+    '';
     after = [ "devenv:processes:postgres" ];
     ports.http.allocate = 8080;
     ready.http.get = {

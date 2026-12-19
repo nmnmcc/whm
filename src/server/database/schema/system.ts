@@ -1,17 +1,16 @@
 /** The installation itself: its settings, its staff and its records of outside calls. */
 import { sql } from "drizzle-orm";
-import { bigint, boolean, check, pgEnum, primaryKey, snakeCase, text, unique, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, snakeCase, text, unique, uuid } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
-import type { AdminId, ApiKeyId, FailureId, ModuleLogId, RoleId } from "#domain/Ids";
+import type { AdminId, ApiKeyId, FailureId, ModuleLogId, RoleId, WelcomeTemplateId } from "#domain/Ids";
 import { Job, Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
+import { Drafts, type MessageName, TranslatedDraft } from "#domain/Message";
 import type { Email } from "#domain/Text";
-import { MailKind, Permission } from "#domain/Vocabulary";
+import { Permission } from "#domain/Vocabulary";
 
 import { bytes, id, instant, json } from "../columns.ts";
-
-export const mailKind = pgEnum("mail_kind", MailKind.literals);
 
 /** A group of settings as a JSON document, whose schema the code that reads it knows. */
 export const settings = snakeCase.table("settings", {
@@ -57,7 +56,8 @@ export const admins = snakeCase.table(
       .references(() => roles.id),
     email: text().$type<Email>().notNull(),
     name: text().notNull(),
-    passwordHash: text().notNull(),
+    /** Without one the administrator has still to choose it. */
+    passwordHash: text(),
     totpSecret: bytes(),
     language: text().$type<Language>().notNull(),
     timeZone: text(),
@@ -82,7 +82,7 @@ export const apiKeys = snakeCase.table(
     digest: bytes().notNull(),
     description: text().notNull(),
     /** The networks the key may be used from; none means any. */
-    networks: json(Schema.Array(Schema.IpNetwork)).notNull(),
+    networks: json(Schema.Array(Schema.IpNetworkFromString)).notNull(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -91,19 +91,22 @@ export const apiKeys = snakeCase.table(
   (t) => [unique("api_keys_digest_taken").on(t.digest)],
 );
 
-/** The text of a message whm sends, or of one that staff made for a product. */
-export const emailTemplates = snakeCase.table(
-  "email_templates",
+/** What the operator changed about a message: its words in some languages, or that it is not sent at all. */
+export const emailTemplates = snakeCase.table("email_templates", {
+  message: text().$type<MessageName>().primaryKey(),
+  drafts: json(Drafts).notNull().default({}),
+  disabled: boolean().notNull().default(false),
+});
+
+/** Welcomes a service instead of the usual message, if its product asks for that. */
+export const welcomeTemplates = snakeCase.table(
+  "welcome_templates",
   {
+    id: id<WelcomeTemplateId>(),
     name: text().notNull(),
-    language: text().$type<Language>().notNull(),
-    kind: mailKind().notNull(),
-    subject: text().notNull(),
-    body: text().notNull(),
-    disabled: boolean().notNull().default(false),
-    custom: boolean().notNull().default(false),
+    drafts: json(TranslatedDraft).notNull(),
   },
-  (t) => [primaryKey({ columns: [t.name, t.language] })],
+  (t) => [unique("welcome_templates_name_taken").on(t.name)],
 );
 
 /** A job that was given up. Staff have it done again, or do without. */

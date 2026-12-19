@@ -32,6 +32,8 @@ export const text = (length: number, alphabet: string): Effect.Effect<string, ne
 const letters = "abcdefghijkmnopqrstuvwxyz";
 const capitals = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const digits = "23456789";
+/** For names that people read and type. Like all of these, it has no character that is easily mistaken for another. */
+export const lettersAndDigits = letters + digits;
 const symbols = "!@#%^*-_=+";
 
 /**

@@ -1,0 +1,296 @@
+import { assert, layer } from "@effect/vitest";
+import { Array, Effect, HashMap, Ref, Schema, Struct } from "effect";
+
+import { Amount, zero } from "#domain/Amount";
+import type { Cart } from "#domain/Cart";
+import type { Cycle } from "#domain/Cycle";
+import type { CustomerId } from "#domain/Ids";
+import { PromotionCode } from "#domain/Promotions";
+import { Rate } from "#domain/Rate";
+import { CartQuote, FoundDomains, type Offer, Storefront, StoreProduct, WantedDomain } from "#domain/Store";
+import { CurrencyCode, Extension, HostName, Slug } from "#domain/Text";
+import { Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
+import * as Extensions from "#server/Extensions";
+import { first, inquiry, known, operation } from "#server/Operation";
+import * as Options from "#server/Options";
+import * as Promotions from "#server/Promotions";
+import * as Store from "#server/Store";
+import * as TaxRules from "#server/TaxRules";
+
+import * as World from "../support/world.ts";
+
+/** Refuses what has more in it than its schema tells. */
+const exact = { onExcessProperty: "error" } as const;
+
+const guest: Store.Visitor = { customerId: null, language: "en" };
+const as = (customerId: CustomerId): Store.Visitor => ({ customerId, language: "en" });
+const jpy = CurrencyCode.make("JPY");
+
+const slugsOf = ({ groups }: Storefront) =>
+  Array.map(Array.flatMap(groups, Struct.get("products")), Struct.get("slug"));
+
+const monthly = (price: number) => ({
+  currency: World.usd,
+  cycle: "monthly" as const,
+  price: Amount.make(price),
+  setupFee: zero,
+});
+
+const offer = (cycle: Cycle, price: number): Offer => ({ cycle, price: Amount.make(price), setupFee: zero });
+
+/** Puts a customer into a group that pays a fifth less. */
+const addReseller = Effect.gen(function* () {
+  const group = yield* operation(
+    Writer.use((writer) =>
+      known(
+        first(
+          writer
+            .insert(tables.customerGroups)
+            .values({ name: "Resellers", discount: Rate.make(20_000) })
+            .returning({ id: tables.customerGroups.id }),
+        ),
+      ),
+    ),
+  );
+  return yield* World.addCustomer("Ada", { groupId: group.id });
+});
+
+const search = (text: string, visitor = guest) =>
+  Effect.gen(function* () {
+    const wanted = yield* Schema.decodeEffect(WantedDomain)(text);
+    const found = yield* Store.findDomains(wanted, visitor);
+    yield* Schema.decodeEffect(Schema.toType(FoundDomains), exact)(found);
+    return Array.map(found.domains, ({ name, state }) => [name, state]);
+  });
+
+layer(World.layer, { buildPerTest: true })("The store", (test) => {
+  test.effect("shows what is for sale in the chosen currency, and nothing that is hidden", () =>
+    Effect.gen(function* () {
+      yield* World.addProduct({ prices: { annually: 10_000, monthly: 1000 }, values: { stock: 0 } });
+      yield* World.addProduct({ prices: { monthly: 1000 }, values: { hidden: true } });
+      yield* World.addProduct({ prices: { monthly: 1000 }, values: { retired: true } });
+      yield* World.addProduct({ prices: {}, values: { payType: "free" } });
+      yield* World.addProduct({ prices: { onetime: 500 }, values: { payType: "onetime" } });
+
+      const front = yield* inquiry(Store.front(guest));
+      yield* Schema.decodeEffect(Schema.toType(Storefront), exact)(front);
+      assert.deepStrictEqual(slugsOf(front), ["plan-1", "plan-4", "plan-5"]);
+      const [plan] = Array.flatMap(front.groups, Struct.get("products"));
+      World.isWith(plan, { isSoldOut: true });
+      assert.deepStrictEqual(plan?.offers, [offer("monthly", 1000), offer("annually", 10_000)]);
+
+      const inYen = yield* inquiry(Store.front({ ...guest, currency: jpy }));
+      assert.deepStrictEqual(inYen.currency, { code: jpy, decimals: 0 });
+      assert.deepStrictEqual(slugsOf(inYen), ["plan-4"], "only what is free has no price in yen");
+      const gone = yield* inquiry(Store.front({ ...guest, currency: CurrencyCode.make("XTS") }));
+      assert.strictEqual(gone.currency.code, World.usd, "a currency that is not on offer is the default one");
+    }),
+  );
+
+  test.effect("shows customers the prices of their group in the currency of their account", () =>
+    Effect.gen(function* () {
+      yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id } = yield* addReseller;
+      const { currency, groups } = yield* inquiry(Store.front({ ...as(id), currency: jpy }));
+      assert.strictEqual(currency.code, World.usd);
+      assert.deepStrictEqual(groups[0]?.products[0]?.offers, [offer("monthly", 800)]);
+    }),
+  );
+
+  test.effect("shows each text in the language of the reader, or says in which other one it is", () =>
+    Effect.gen(function* () {
+      const name = { en: "Large", de: "Groß" };
+      yield* World.addProduct({ prices: { monthly: 1000 }, values: { name } });
+      const slug = Slug.make("plan-1");
+      const inGerman = yield* inquiry(Store.product(slug, { ...guest, language: "de" }));
+      assert.deepStrictEqual(inGerman.name, { text: "Groß", language: "de" });
+      const inFrench = yield* inquiry(Store.product(slug, { ...guest, language: "fr" }));
+      assert.deepStrictEqual(inFrench.name, { text: "Large", language: "en" });
+      assert.deepStrictEqual(inFrench.description, { text: "", language: "fr" });
+    }),
+  );
+
+  test.effect("shows a hidden product to who knows its address, with what can still be chosen", () =>
+    Effect.gen(function* () {
+      const product = yield* World.addProduct({ prices: { monthly: 1000 }, values: { hidden: true } });
+      yield* World.addAddon(product, 300, 0);
+      const option = { name: { en: "Color" }, moduleKey: "", hidden: false, kind: "select" } as const;
+      const value = { id: null, moduleValue: "", hidden: false };
+      const red = { ...value, name: { en: "Red" }, prices: [monthly(100)] };
+      const blue = { ...value, name: { en: "Blue" }, prices: [] };
+      const green = { ...value, name: { en: "Green" }, hidden: true, prices: [] };
+      yield* operation(
+        Options.add({
+          name: { en: "Extras" },
+          description: {},
+          products: [product],
+          options: [
+            { ...option, id: null, values: [red, blue, green] },
+            { ...option, id: null, hidden: true, values: [red] },
+          ],
+        }),
+      );
+      const shown = yield* inquiry(Store.product(Slug.make("plan-1"), guest));
+      yield* Schema.decodeEffect(Schema.toType(StoreProduct), exact)(shown);
+      assert.deepStrictEqual(
+        Array.map(shown.options, ({ values }) => Array.map(values, ({ name, offers }) => [name.text, offers[0].price])),
+        [
+          [
+            ["Red", 100],
+            ["Blue", 0],
+          ],
+        ],
+      );
+      assert.deepStrictEqual(shown.addons[0]?.offers, [{ with: "monthly", ...offer("monthly", 300) }]);
+
+      yield* operation(Writer.use((writer) => writer.update(tables.products).set({ retired: true })));
+      assert.strictEqual((yield* Effect.flip(inquiry(Store.product(Slug.make("plan-1"), guest))))._tag, "NotFound");
+    }),
+  );
+});
+
+const quote = (cart: Partial<Cart>) =>
+  inquiry(Store.quote({ products: [], domains: [], promotion: null, ...cart }, guest));
+
+layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
+  test.effect("is what the order bills, line for line", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ taxes: true, taxDomains: true });
+      yield* operation(
+        TaxRules.add({ level: 1, name: { en: "VAT" }, country: null, area: null, rate: Rate.make(19_000) }),
+      );
+      const { id } = yield* addReseller;
+      const product = yield* World.addProduct({ prices: { monthly: 1099 }, values: { billingDay: 1 } });
+      const addon = yield* World.addAddon(product, 333, 100);
+      const code = PromotionCode.make("TENTH");
+      yield* operation(
+        Promotions.add({
+          code,
+          discount: { _tag: "Percent", rate: Rate.make(10_000) },
+          recurring: true,
+          renewals: null,
+          cycles: [],
+          products: [],
+          startsOn: null,
+          endsOn: null,
+          maxUses: null,
+          oncePerCustomer: false,
+          newCustomersOnly: false,
+          notes: "",
+        }),
+      );
+      const cart: Cart = {
+        products: [{ ...World.cartProduct(product), addons: [addon], domain: HostName.make("ada.com") }],
+        domains: [World.cartDomain("ada.com")],
+        promotion: code,
+      };
+      const quoted = yield* inquiry(Store.quote(cart, as(id)));
+      yield* Schema.decodeEffect(Schema.toType(CartQuote), exact)(quoted);
+      const { invoice, order } = yield* World.order(id, cart);
+      const billed = yield* World.invoiceNow(invoice.id);
+
+      const lines = Array.flatMap([...quoted.products, ...quoted.domains], Struct.get("lines"));
+      const items = Array.map(billed.items, ({ description, amount }) => ({ description, amount }));
+      assert.strictEqual(items.length, 4);
+      assert.sameDeepMembers([...lines], items);
+      assert.deepStrictEqual(
+        { subtotal: quoted.subtotal, total: quoted.total, tax: quoted.taxes[0]?.amount },
+        { subtotal: billed.subtotal, total: billed.total, tax: billed.tax1 },
+      );
+      assert.strictEqual(order.total, quoted.total);
+      const [service] = yield* operation(Writer.use((writer) => writer.select().from(tables.services)));
+      const [extra] = yield* operation(Writer.use((writer) => writer.select().from(tables.serviceAddons)));
+      assert.strictEqual(quoted.products[0]?.renewal, (service?.recurringAmount ?? 0) + (extra?.recurringAmount ?? 0));
+    }),
+  );
+
+  test.effect("changes nothing, and refuses what an order would refuse", () =>
+    Effect.gen(function* () {
+      const product = yield* World.addProduct({ prices: { monthly: 1000 }, values: { stock: 1 } });
+      const item = World.cartProduct(product);
+      const refusals = yield* Effect.all([
+        Effect.flip(quote({ products: [item, item] })),
+        Effect.flip(quote({ products: [item], promotion: PromotionCode.make("NONE") })),
+        Effect.flip(quote({ domains: [World.cartDomain("ada.org")] })),
+        Effect.flip(quote({ domains: [World.cartDomain("ada.com", { kind: "transfer" })] })),
+      ]);
+      assert.deepStrictEqual(
+        Array.map(refusals, (error) => (error._tag === "Refused" ? error.rule : error._tag)),
+        ["products_in_stock", "promotion_not_valid", "domain_not_offered", "auth_code_required"],
+      );
+      World.isWith(yield* quote({ products: [item] }), { total: 1000, taxes: [] });
+      World.isWith(yield* quote({ products: [item] }), { total: 1000, taxes: [] });
+    }),
+  );
+});
+
+const sell = (extension: string, registrar: "namecheap" | "namesilo" | null) =>
+  operation(
+    Extensions.add({
+      extension: Extension.make(extension),
+      registrar,
+      authCodeRequired: true,
+      idProtection: false,
+      graceDays: 0,
+      prices: [{ currency: World.usd, years: 1, register: Amount.make(900), transfer: null, renew: null }],
+    }),
+  );
+
+layer(World.layer, { buildPerTest: true })("The search for a domain", (test) => {
+  test.effect("begins with the name that was typed and goes on with the other extensions", () =>
+    Effect.gen(function* () {
+      yield* sell(".co.uk", "namesilo");
+      const { domains } = yield* World.Outside;
+      yield* Ref.update(domains, (all) =>
+        HashMap.set(all, HostName.make("ada.com"), {
+          expiresOn: World.begin,
+          nameservers: [],
+          isLocked: true,
+          status: "active",
+        }),
+      );
+
+      const both = [
+        ["ada.com", "taken"],
+        ["ada.co.uk", "available"],
+      ];
+      assert.deepStrictEqual(yield* search("Ada"), both);
+      assert.deepStrictEqual(yield* search(" https://www.ADA.com/shop?q=1 "), both);
+      assert.deepStrictEqual(yield* search("ada.co.uk"), Array.reverse(both));
+      assert.deepStrictEqual(yield* search("ada.org"), [["ada.org", "not_offered"], ...both]);
+      assert.deepStrictEqual(yield* search("bücher。com"), [
+        ["xn--bcher-kva.com", "available"],
+        ["xn--bcher-kva.co.uk", "available"],
+      ]);
+      const { calls } = yield* World.Outside;
+      assert.strictEqual(yield* Effect.map(Ref.get(calls), Array.length), 5, "one question for each search");
+    }),
+  );
+
+  test.effect("knows domains that customers have here, and does without a registrar that fails", () =>
+    Effect.gen(function* () {
+      yield* sell(".de", null);
+      yield* sell(".net", "namecheap");
+      const { id } = yield* World.addCustomer();
+      yield* World.order(id, { domains: [World.cartDomain("ada.com")] });
+      assert.deepStrictEqual(yield* search("ada"), [
+        ["ada.com", "taken"],
+        ["ada.de", "unknown"],
+        ["ada.net", "unknown"],
+      ]);
+      const { trouble } = yield* World.Outside;
+      yield* Ref.set(trouble, World.unreachable);
+      assert.deepStrictEqual((yield* search("bob"))[0], ["bob.com", "unknown"]);
+    }),
+  );
+
+  test.effect("is refused if it is no name, or comes too often", () =>
+    Effect.gen(function* () {
+      const decode = Schema.decodeEffect(WantedDomain);
+      yield* Effect.forEach(["", "my shop", "-ada", "ada..com", "<b>"], (text) => Effect.flip(decode(text)));
+      const refused = yield* Effect.flip(Effect.forEach(Array.range(1, 40), () => search("ada")));
+      World.isWith(refused, { rule: "too_many_attempts" });
+    }),
+  );
+});

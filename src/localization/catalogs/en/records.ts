@@ -2,6 +2,7 @@ import type { RecordKind } from "#domain/Activity";
 
 import type { Messages } from "../../Messages.ts";
 import { pluralOf } from "../../Plural.ts";
+import { vocabulary } from "./vocabulary.ts";
 
 const plural = pluralOf("en");
 
@@ -20,6 +21,7 @@ export const invoice: Messages["invoice"] = {
   change: (from, to) => `Change from ${from} to ${to}`,
   changedOptions: (name) => `Changed options of ${name}`,
   quote: (number, subject) => `Quote ${number}: ${subject}`,
+  times: (count, what) => `${count} × ${what}`,
   lateFee: "Fee for late payment",
   funds: "Account credit",
 };
@@ -49,6 +51,7 @@ export const activity: Messages["activity"] = (format) => ({
   InvoiceEdited: ({ invoice: number }) => `Edited invoice ${number}`,
   InvoiceReduced: ({ invoice: number }) => `Removed items from invoice ${number}`,
   InvoiceCancelled: ({ invoice: number }) => `Cancelled invoice ${number}`,
+  InvoiceWaived: ({ invoice: number }) => `Waived invoice ${number}: what it was for is free of charge`,
   InvoicePaid: ({ invoice: number }) => `Invoice ${number} was paid`,
   LateFeeAdded: ({ invoice: number, fee }) => `Added a late fee of ${format.money(fee)} to invoice ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
@@ -61,12 +64,14 @@ export const activity: Messages["activity"] = (format) => ({
     `Could not charge invoice ${number} through ${gateway}: ${reason}`,
   CreditAdjusted: ({ amount, note }) => `Changed the credit by ${format.money(amount)}: ${note}`,
   PayMethodKept: ({ label }) => `Saved the payment method ${label}`,
+  PayMethodPreferred: ({ label }) => `Chose the payment method ${label} for automatic payments`,
   PayMethodRemoved: ({ label }) => `Removed the payment method ${label}`,
   OrderPlaced: ({ order }) => `Placed order ${order}`,
   OrderAccepted: ({ order }) => `Accepted order ${order}`,
   OrderCancelled: ({ order }) => `Cancelled order ${order}`,
   OrderMarkedFraud: ({ order }) => `Marked order ${order} as fraudulent`,
   ServiceEdited: ({ service }) => `Edited service ${service}`,
+  ServicePasswordShown: ({ service }) => `Looked up the password of service ${service}`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `Set up service ${service}`,
@@ -103,9 +108,23 @@ export const activity: Messages["activity"] = (format) => ({
       : `Turned off automatic renewal of ${format.host(domain)}`,
   AffiliateJoined: () => "Joined the affiliate programme",
   CommissionPaid: ({ amount }) => `Paid out ${format.money(amount)} of commission as credit`,
+  CommissionApproved: ({ amount }) => `Approved ${format.money(amount)} of commission`,
+  CommissionReversed: ({ amount }) => `Reversed ${format.money(amount)} of commission`,
+  CommissionSettled: ({ amount, reference }) =>
+    `Noted that ${format.money(amount)} of commission was paid out (${reference})`,
   QuoteDelivered: ({ quote }) => `Sent quote ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `Accepted quote ${quote}, invoiced as ${number}`,
+  QuoteDeclined: ({ quote }) => `Declined quote ${quote}`,
+  MessageSent: ({ subject, customers }) =>
+    `Sent the message “${subject}” to ${plural(format.count(customers), {
+      one: `${format.number(customers)} customer`,
+      other: `${format.number(customers)} customers`,
+    })}`,
   TicketOpened: ({ ticket }) => `Opened ticket ${ticket}`,
+  TicketReplied: ({ ticket }) => `Replied to ticket ${ticket}`,
+  TicketNoted: ({ ticket }) => `Added an internal note to ticket ${ticket}`,
+  TicketEdited: ({ ticket }) => `Edited ticket ${ticket}`,
+  TicketClosed: ({ ticket }) => `Closed ticket ${ticket}`,
   AccountCreated: () => "Created the account",
   AccountClosed: () => "Closed the account",
   ProfileChanged: () => "Changed the account details",
@@ -116,9 +135,14 @@ export const activity: Messages["activity"] = (format) => ({
   TotpEnabled: () => "Turned on two-factor authentication",
   TotpDisabled: () => "Turned off two-factor authentication",
   SignedIn: () => "Signed in",
+  SignInFailed: () => "Failed to sign in",
   ActingBegun: () => "Began to act for the customer",
   RecordSaved: ({ record, name }) => `Saved ${records[record]} ${name}`,
   RecordDeleted: ({ record, name }) => `Deleted ${records[record]} ${name}`,
+  RecordsArranged: ({ record }) => `Changed the order: ${records[record]}`,
+  JobRetried: ({ task, subject }) => `Had a failed task done again: ${vocabulary.task[task]} (${subject})`,
+  JobDismissed: ({ task, subject }) => `Dismissed a failed task: ${vocabulary.task[task]} (${subject})`,
+  DailyWorkOrdered: () => "Started the daily work by hand",
   DailyWorkDone: ({ failures }) =>
     failures === 0
       ? "Finished the daily work"
@@ -131,6 +155,7 @@ export const activity: Messages["activity"] = (format) => ({
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "add-on",
   admin: "administrator",
+  affiliate: "affiliate",
   announcement: "announcement",
   apiKey: "API key",
   article: "article",
@@ -154,6 +179,11 @@ const records: Readonly<Record<RecordKind, string>> = {
   settings: "settings",
   taxRule: "tax rule",
   template: "mail template",
-  ticket: "ticket",
   tld: "domain extension",
+};
+
+export const installation: Messages["installation"] = {
+  full: "Full access",
+  support: "Support",
+  billing: "Billing",
 };

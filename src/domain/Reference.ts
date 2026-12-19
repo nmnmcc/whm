@@ -1,0 +1,21 @@
+/** What a view says of another record: what it is called, and the ID that leads to it. */
+import { Schema } from "effect";
+
+import { CustomerId, InvoiceId, OrderId, ProductId, ServiceId } from "./Ids.ts";
+import { HostName } from "./Text.ts";
+import { TranslatedLine } from "./Translated.ts";
+import { InvoiceStatus } from "./Vocabulary.ts";
+
+export const CustomerName = Schema.Struct({ id: CustomerId, name: Schema.String });
+export const OrderName = Schema.Struct({ id: OrderId, number: Schema.String });
+export const ProductName = Schema.Struct({ id: ProductId, name: TranslatedLine });
+
+/** A service is known by its product and, if it has one, by its domain. */
+export const ServiceName = Schema.Struct({ id: ServiceId, product: TranslatedLine, domain: Schema.NullOr(HostName) });
+
+/** An invoice has no number as long as it is a draft. */
+export const InvoiceName = Schema.Struct({
+  id: InvoiceId,
+  number: Schema.NullOr(Schema.String),
+  status: InvoiceStatus,
+});

@@ -1,0 +1,170 @@
+import { assert, layer } from "@effect/vitest";
+import { Array, Effect, Option, Redacted, Schema } from "effect";
+
+import { GatewayView, RegistrarView } from "#domain/Modules";
+import { type ServerInput, ServerView } from "#domain/Servers";
+import { type Settings as Rules } from "#domain/Settings";
+import { HostName } from "#domain/Text";
+import { Database, Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
+import * as Modules from "#server/Modules";
+import { inquiry, known, Office, operation } from "#server/Operation";
+import { Vault } from "#server/security/Vault";
+import * as Servers from "#server/Servers";
+import * as Settings from "#server/Settings";
+
+import * as World from "../support/world.ts";
+
+/** Refuses what has more in it than its schema tells, such as a secret. */
+const exact = { onExcessProperty: "error" } as const;
+
+const server: ServerInput = {
+  name: "Two",
+  hostname: HostName.make("two.example.net"),
+  ip: "192.0.2.2",
+  port: null,
+  verified: true,
+  username: "root",
+  nameservers: [HostName.make("ns1.example.net"), HostName.make("ns2.example.net")],
+  maxAccounts: 10,
+  disabled: false,
+  groupName: "",
+  module: "cpanel",
+  secret: Redacted.make("first"),
+};
+
+const secretOfServers = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const stored = yield* read.query.servers.findMany({ where: { name: { in: ["Two", "Three"] } } });
+  return yield* Effect.forEach(stored, ({ secret }) =>
+    Effect.map(
+      Vault.use((vault) => vault.open("server", secret)),
+      Redacted.value,
+    ),
+  );
+});
+
+const change = (values: Partial<Rules>) =>
+  Effect.gen(function* () {
+    const { settings } = yield* Office;
+    yield* Settings.save({ ...settings, ...values });
+  });
+
+const lastActivity = Database.use(({ read }) => read.query.activities.findFirst({ orderBy: { id: "desc" } })).pipe(
+  Effect.map((row) => row?.activity),
+);
+
+layer(World.layer, { buildPerTest: true })("Servers", (test) => {
+  test.effect("never show their secret, and keep it unless there is a new one", () =>
+    Effect.gen(function* () {
+      const id = yield* operation(Servers.add(server));
+      const view = yield* inquiry(Servers.view(id));
+      const { secret: _secret, ...shown } = server;
+      assert.deepStrictEqual(yield* Schema.decodeEffect(Schema.toType(ServerView), exact)(view), {
+        ...shown,
+        id,
+        accounts: 0,
+      });
+
+      const { module: _module, ...edit } = shown;
+      yield* operation(Servers.edit(id, { ...edit, name: "Three" }));
+      assert.deepStrictEqual(yield* secretOfServers, ["first"]);
+      yield* operation(Servers.edit(id, { ...edit, secret: Redacted.make("second") }));
+      assert.deepStrictEqual(yield* secretOfServers, ["second"]);
+
+      yield* operation(Servers.remove(id));
+      assert.strictEqual((yield* Effect.flip(inquiry(Servers.view(id))))._tag, "NotFound");
+    }),
+  );
+
+  test.effect("tell how full they are, and stay while a service is on them", () =>
+    Effect.gen(function* () {
+      yield* operation(Servers.add(server));
+      const { id } = yield* World.addCustomer();
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const service = yield* World.running(id, product);
+      const used = yield* known(Effect.succeed(service.serverId ?? undefined));
+      const accounts = Array.map(yield* inquiry(Servers.list), (each) => [each.id === used, each.accounts]);
+      assert.sameDeepMembers(accounts, [
+        [true, 1],
+        [false, 0],
+      ]);
+      World.isWith(yield* Effect.flip(operation(Servers.remove(used))), { rule: "in_use" });
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) => {
+  test.effect("are listed without their secrets, also those that were never set up", () =>
+    Effect.gen(function* () {
+      const gateways = yield* inquiry(Modules.gatewayList);
+      yield* Schema.decodeEffect(Schema.toType(Schema.Array(GatewayView)), exact)(gateways);
+      assert.deepStrictEqual(gateways, [
+        { name: "banktransfer", enabled: false, settings: null, secrets: [] },
+        { name: "paypal", enabled: false, settings: null, secrets: [] },
+        { name: "stripe", enabled: true, settings: { saveCards: true }, secrets: ["secretKey", "webhookSecret"] },
+      ]);
+      const registrars = yield* inquiry(Modules.registrarList);
+      yield* Schema.decodeEffect(Schema.toType(Schema.Array(RegistrarView)), exact)(registrars);
+      World.isWith(registrars[1], { name: "namesilo", settings: { sandbox: false }, secrets: ["apiKey"] });
+    }),
+  );
+
+  test.effect("keep the secrets that a form leaves out, and need each of them once", () =>
+    Effect.gen(function* () {
+      const settings = { saveCards: false, secretKey: Redacted.make("sk_new") };
+      yield* operation(Modules.saveGateway({ name: "stripe", enabled: false, settings }));
+      const stored = yield* inquiry(Modules.settingsOf("gateway:stripe"));
+      assert.deepStrictEqual(Option.getOrNull(stored), {
+        enabled: false,
+        settings: { saveCards: false, secretKey: "sk_new", webhookSecret: "whsec" },
+      });
+      World.isWith(yield* Effect.flip(inquiry(Modules.gateway("stripe"))), { rule: "gateway_disabled" });
+
+      const namecheap = {
+        name: "namecheap",
+        enabled: true,
+        settings: { apiUser: "ada", account: "", clientIp: "192.0.2.1", sandbox: false },
+      } as const;
+      const refused = yield* Effect.flip(operation(Modules.saveRegistrar(namecheap)));
+      World.isWith(refused, { rule: "module_settings_incomplete" });
+    }),
+  );
+
+  test.effect("are filled in anew if what is stored does not fit any more", () =>
+    Effect.gen(function* () {
+      const sealed = yield* Vault.use((vault) => vault.seal("plugin", Redacted.make(`{"key":"old"}`)));
+      yield* operation(
+        Writer.use((writer) =>
+          writer
+            .insert(tables.settings)
+            .values({ key: "gateway:paypal", value: { enabled: true, sealed: sealed.toBase64() } }),
+        ),
+      );
+      const [, paypal] = yield* inquiry(Modules.gatewayList);
+      assert.deepStrictEqual(paypal, { name: "paypal", enabled: false, settings: null, secrets: [] });
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("The rules of the operator", (test) => {
+  test.effect("are saved as a whole, and the log names what is different", () =>
+    Effect.gen(function* () {
+      yield* operation(change({ companyName: "Example", invoiceDaysBefore: 7, taxes: true }));
+      World.isWith((yield* inquiry(Office)).settings, { companyName: "Example", invoiceDaysBefore: 7, taxes: true });
+      assert.deepStrictEqual(yield* lastActivity, {
+        _tag: "RecordSaved",
+        record: "settings",
+        name: "Company name, Invoice in advance (days) and Charge taxes",
+      });
+    }),
+  );
+
+  test.effect("leave no trace if nothing is different", () =>
+    Effect.gen(function* () {
+      const before = yield* Database.use(({ read }) => read.$count(tables.activities));
+      yield* operation(change({}));
+      assert.strictEqual(yield* Database.use(({ read }) => read.$count(tables.activities)), before);
+    }),
+  );
+});

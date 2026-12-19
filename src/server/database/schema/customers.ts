@@ -6,8 +6,19 @@ import { Schema } from "effect";
 import { Activity } from "#domain/Activity";
 import { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
-import type { ActivityId, AdminId, ContactId, CustomerGroupId, CustomerId, EmailLogId, PayMethodId } from "#domain/Ids";
+import type {
+  ActivityId,
+  AdminId,
+  ContactId,
+  CustomerGroupId,
+  CustomerId,
+  EmailLogId,
+  MailId,
+  PayMethodId,
+} from "#domain/Ids";
 import type { Language } from "#domain/Language";
+import type { MessageName } from "#domain/Message";
+import type { GatewayName } from "#domain/Modules";
 import type { Phone } from "#domain/Phone";
 import type { Rate } from "#domain/Rate";
 import type { CurrencyCode, Email } from "#domain/Text";
@@ -96,13 +107,17 @@ export const contacts = snakeCase.table(
       .notNull()
       .references(() => customers.id, { onDelete: "cascade" }),
     email: text().$type<Email>().notNull(),
+    /** Whether they may sign in, once they have chosen a password. */
+    canSignIn: boolean().notNull(),
     passwordHash: text(),
+    totpSecret: bytes(),
     name: text().notNull(),
     phone: text().$type<Phone>(),
     language: text().$type<Language>().notNull(),
     permissions: json(Schema.Array(ContactPermission)).notNull(),
     /** The kinds of mail copied to them. */
     copies: json(Schema.Array(ContactMailKind)).notNull(),
+    lastLoginAt: instant(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -111,6 +126,7 @@ export const contacts = snakeCase.table(
     unique("contacts_email_taken").on(t.email),
     index().on(t.customerId),
     check("contacts_email_lower", sql`${t.email} = lower(${t.email})`),
+    check("contacts_sign_in", sql`${t.canSignIn} or num_nonnulls(${t.passwordHash}, ${t.totpSecret}) = 0`),
   ],
 );
 
@@ -126,7 +142,7 @@ export const payMethods = snakeCase.table(
       .$type<CustomerId>()
       .notNull()
       .references(() => customers.id, { onDelete: "cascade" }),
-    gateway: text().notNull(),
+    gateway: text().$type<GatewayName>().notNull(),
     token: text().notNull(),
     label: text().notNull(),
     expires: text().notNull().default(""),
@@ -171,7 +187,7 @@ export const sessions = snakeCase.table(
     index().on(t.contactId),
     check(
       "sessions_subject",
-      sql`num_nonnulls(${t.adminId}, ${t.customerId}) > 0 and (${t.contactId} is null or ${t.customerId} is not null)`,
+      sql`num_nonnulls(${t.adminId}, ${t.customerId}) > 0 and (${t.contactId} is null or (${t.customerId} is not null and ${t.adminId} is null))`,
     ),
   ],
 );
@@ -207,6 +223,10 @@ export const activities = snakeCase.table(
     actor: actorKind().notNull(),
     /** The ID of the administrator or customer who acted. */
     actorId: uuid().$type<AdminId | CustomerId>(),
+    /** The contact who acted for the customer. */
+    contactId: uuid()
+      .$type<ContactId>()
+      .references(() => contacts.id, { onDelete: "set null" }),
     customerId: uuid()
       .$type<CustomerId>()
       .references(() => customers.id),
@@ -218,12 +238,16 @@ export const activities = snakeCase.table(
   },
   (t) => [
     index().on(t.customerId, t.id),
+    index().on(t.actorId, t.id),
     index().on(t.createdAt),
     check("activities_actor", sql`(${t.actorId} is not null) = (${t.actor} in ('admin', 'customer'))`),
   ],
 );
 
-/** A message sent, or not delivered. */
+/**
+ * A mail to one of its recipients, without its secrets. Each attempt writes
+ * it anew until it is sent; after that nobody sends it again.
+ */
 export const emailLogs = snakeCase.table(
   "email_logs",
   {
@@ -231,13 +255,24 @@ export const emailLogs = snakeCase.table(
     customerId: uuid()
       .$type<CustomerId>()
       .references(() => customers.id, { onDelete: "cascade" }),
-    recipient: text().notNull(),
+    /** Whether it went to someone of the account, where they find it, and not to somebody else about the account. */
+    isOwn: boolean().notNull(),
+    mailId: uuid().$type<MailId>().notNull(),
+    message: text().$type<MessageName>().notNull(),
+    recipient: text().$type<Email>().notNull(),
+    language: text().$type<Language>().notNull(),
     subject: text().notNull(),
     body: text().notNull(),
-    error: text().notNull().default(""),
+    sentAt: instant(),
+    /** Why it is not sent. */
+    error: text(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [index().on(t.customerId, t.id)],
+  (t) => [
+    unique("email_logs_once").on(t.mailId, t.recipient),
+    index().on(t.customerId, t.id),
+    check("email_logs_outcome", sql`(${t.sentAt} is null) = (${t.error} is not null)`),
+  ],
 );

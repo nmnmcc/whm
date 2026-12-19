@@ -1,0 +1,140 @@
+/** The words of what all pages have in common. The other languages have the same ones. */
+import type { PartName } from "#domain/Places";
+import type { Problem, Shape } from "#domain/Problem";
+
+import type { Format } from "../../Format.ts";
+import type { Cases } from "../../Messages.ts";
+import { pluralOf } from "../../Plural.ts";
+
+const plural = pluralOf("en");
+
+const shape: Readonly<Record<Shape, string>> = {
+  area_with_country: "Choose a country for this state or province.",
+  cart_filled: "There is nothing to order yet.",
+  cart_small: "This is more than one order can hold. Please split it.",
+  country: "Choose a country or region.",
+  currency: "Enter the three letters of a currency, such as EUR or JPY.",
+  date: "Enter a date.",
+  email: "This is not an e-mail address.",
+  end_after_start: "The end must come after the beginning.",
+  extension: "Enter a domain extension, such as .com or .jp.",
+  file_extension: "Enter a file extension, such as .pdf.",
+  host: "Enter a name such as example.com.",
+  maximum_after_minimum: "The maximum must not be less than the minimum.",
+  not_zero: "Enter an amount other than zero.",
+  phone: "Enter the number with + and the country calling code, such as +81 3 1234 5678.",
+  promotion_code: "Use only letters, digits, hyphens and underscores.",
+  readable: "This contains characters that cannot be read.",
+  share: "Enter a percentage from 0 to 100.",
+  single_line: "This must be a single line.",
+  slug: "Use only letters and digits, with hyphens between them.",
+  some_language: "Enter this in at least one language.",
+  some_text: "Please write something.",
+  termination_after_suspension: "Services can only be ended after they were suspended.",
+  totp_code: "Enter the six digits that your authenticator shows.",
+  totp_secret: "This key does not work any more. Please start again.",
+  unique: "Nothing may appear twice.",
+  zone: "Choose a time zone.",
+};
+
+export const common = {
+  skip: "Skip to the content",
+  menu: "Menu",
+  language: "Language",
+  account: "Account",
+  signIn: "Sign in",
+  signOut: "Sign out",
+  save: "Save",
+  saved: "Saved.",
+  cancel: "Cancel",
+  close: "Close",
+  add: "Add",
+  edit: "Edit",
+  remove: "Remove",
+  back: "Back",
+  search: "Search",
+  pages: "Pages of this list",
+  newest: "Newest",
+  older: "Older",
+  retry: "Try again",
+  loading: "Loading…",
+  yes: "Yes",
+  no: "No",
+  none: "None",
+  optional: "optional",
+  /** A choice that has not been made yet. */
+  choose: "Please choose",
+  nothing: "There is nothing here yet.",
+  notFound: "Nothing was found.",
+  missingPage: { title: "Page not found", text: "This page does not exist, or it belongs to another account." },
+  forbiddenPage: { title: "No access", text: "You do not have permission to see this." },
+  country: "Country or region",
+  street: "Street address",
+  /** What people call the parts of an address, which depends on the country. */
+  place: {
+    area: "Area",
+    city: "City or town",
+    county: "County",
+    department: "Department",
+    district: "District",
+    do_si: "Province or city (do/si)",
+    eircode: "Eircode",
+    emirate: "Emirate",
+    island: "Island",
+    neighborhood: "Neighbourhood",
+    oblast: "Region (oblast)",
+    parish: "Parish",
+    pin: "PIN code",
+    post_town: "Post town",
+    postal: "Postal code",
+    prefecture: "Prefecture",
+    province: "Province",
+    region: "Region",
+    sorting_code: "Sorting code",
+    state: "State",
+    suburb: "Suburb",
+    townland: "Townland",
+    village_township: "Village or township",
+    zip: "ZIP code",
+  } satisfies Readonly<Record<PartName, string>>,
+  /** Why something could not be shown or done, apart from the rules. */
+  failure: {
+    title: "Something went wrong",
+    missing: "This does not exist any more.",
+    forbidden: "You do not have permission to do this.",
+    invalid: "Something in the form is not right. Please check what you entered.",
+    tooMany: "That was too much at once. Please wait a moment.",
+    unreachable: "The server could not be reached. Please check your connection and try again.",
+    broken: "Something went wrong on our side. Please try again later.",
+  },
+  problem: (format: Format): Cases<Problem> => ({
+    Missing: () => "Please fill this in.",
+    TooShort: ({ least }) =>
+      plural(format.count(least), {
+        one: `Enter at least ${format.number(least)} character.`,
+        other: `Enter at least ${format.number(least)} characters.`,
+      }),
+    TooLong: ({ most }) =>
+      plural(format.count(most), {
+        one: `Enter at most ${format.number(most)} character.`,
+        other: `Enter at most ${format.number(most)} characters.`,
+      }),
+    TooFew: ({ least }) =>
+      plural(format.count(least), {
+        one: `At least ${format.number(least)} entry is needed.`,
+        other: `At least ${format.number(least)} entries are needed.`,
+      }),
+    TooMany: ({ most }) =>
+      plural(format.count(most), {
+        one: `No more than ${format.number(most)} entry is possible.`,
+        other: `No more than ${format.number(most)} entries are possible.`,
+      }),
+    TooSmall: ({ least }) => `Enter ${format.number(least)} or more.`,
+    OutOfRange: ({ least, most }) => `Enter a number from ${format.number(least)} to ${format.number(most)}.`,
+    NotPositive: () => "Enter more than zero.",
+    NotWhole: () => "Enter a whole number.",
+    Misshapen: ({ shape: expected }) => shape[expected],
+    Unknown: () => "This cannot be used here.",
+  }),
+};
+export type Common = typeof common;

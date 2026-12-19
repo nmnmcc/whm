@@ -1,0 +1,217 @@
+/** What payment processors call over HTTP. */
+import { NodeHttpServer } from "@effect/platform-node";
+import { assert, layer } from "@effect/vitest";
+import { Array, Effect, Layer, Redacted, Ref, Schema, String } from "effect";
+import { HttpEffect } from "effect/http";
+
+import { Amount } from "#domain/Amount";
+import { customerCookie } from "#domain/api/Access";
+import { CalendarDate } from "#domain/CalendarDate";
+import { InvoiceId } from "#domain/Ids";
+import { CurrencyCode } from "#domain/Text";
+import * as Billing from "#server/Billing";
+import { Database } from "#server/database/Database";
+import { Backend } from "#server/http/Backend";
+import * as Invoices from "#server/Invoices";
+import { ModuleError } from "#server/modules/ModuleError";
+import { operation } from "#server/Operation";
+import * as Sessions from "#server/Sessions";
+import { returnPage } from "#server/Site";
+
+import * as World from "../support/world.ts";
+
+const services = Backend.layer.pipe(Layer.provide(NodeHttpServer.layerHttpServices), Layer.provideMerge(World.layer));
+
+const ask = Effect.fnUntraced(function* (path: string, request: RequestInit = {}) {
+  const { answer } = yield* Backend;
+  const handle = HttpEffect.toWebHandler(answer);
+  const context = yield* Effect.context();
+  return yield* Effect.promise(() => handle(new Request(new URL(path, "https://my.example"), request), context));
+});
+
+const nobody = InvoiceId.make("01948a3e-0000-7000-8000-000000000000");
+
+type Reported = typeof World.Reported.Type;
+
+/** Sends a notification like a processor does, which is neither signed in nor a browser. Answers the status. */
+const notify = Effect.fnUntraced(function* (events: Reported, signature = "right", gateway = "stripe") {
+  const body = yield* Schema.encodeEffect(World.Reported)(events);
+  const headers = { signature };
+  const { status } = yield* ask(`/api/gateways/${gateway}/notifications`, { method: "POST", headers, body });
+  return status;
+});
+
+const paid = (invoiceId: InvoiceId, amount: number, reference = "payment-1"): Reported[number] => ({
+  _tag: "Paid",
+  invoiceId,
+  reference,
+  amount: World.dollars(amount),
+  fee: World.dollars(30),
+  kept: null,
+});
+
+const refunded = (amount: number, reference = "refund-1"): Reported[number] => ({
+  _tag: "Refunded",
+  payment: "payment-1",
+  reference,
+  amount: World.dollars(amount),
+});
+
+const invoiced = Effect.gen(function* () {
+  const { id: customerId } = yield* World.addCustomer();
+  const id = yield* World.onAccount(
+    customerId,
+    Effect.gen(function* () {
+      const line = { description: "Work", amount: Amount.make(1000), taxable: false };
+      const draft = yield* Billing.write({ due: CalendarDate.make("2025-02-01"), notes: "", lines: [line] });
+      yield* Invoices.publish(draft, false);
+      return draft;
+    }),
+  );
+  return { customerId, id };
+});
+
+const logged = Database.use(({ read }) =>
+  Effect.map(read.query.moduleLogs.findMany({ where: { failed: true } }), (all) =>
+    Array.map(all, ({ response }) => response),
+  ),
+);
+
+layer(services, { buildPerTest: true })("Notifications", (test) => {
+  test.effect("book a payment once, however often and in whatever order they come", () =>
+    Effect.gen(function* () {
+      const { customerId, id } = yield* invoiced;
+      const both = [paid(id, 1000), refunded(400)];
+      // The refund overtakes its payment and is sent again.
+      assert.strictEqual(yield* notify([refunded(400)]), 503);
+      const answers = yield* Effect.all([notify([paid(id, 1000)]), notify(both), notify(both)], {
+        concurrency: "unbounded",
+      });
+      assert.deepStrictEqual(answers, [204, 204, 204]);
+      World.isWith(yield* World.invoiceNow(id), { status: "paid", paid: 600 });
+      assert.strictEqual(yield* World.creditOf(customerId), 0);
+    }),
+  );
+
+  test.effect("that are not signed book nothing and are noted once an hour", () =>
+    Effect.gen(function* () {
+      const { id } = yield* invoiced;
+      assert.strictEqual(yield* notify([paid(id, 1000)], "wrong"), 400);
+      assert.strictEqual(yield* notify([paid(id, 1000)], "wrong"), 400);
+      World.isWith(yield* World.invoiceNow(id), { status: "unpaid", paid: 0 });
+      assert.deepStrictEqual(yield* logged, ["The signature is wrong."]);
+    }),
+  );
+
+  test.effect("that can never be booked are taken, and told to the staff", () =>
+    Effect.gen(function* () {
+      const { customerId, id } = yield* invoiced;
+      const yen = { amount: Amount.make(1000), currency: { code: CurrencyCode.make("JPY"), decimals: 0 } };
+      const wrong = { ...paid(id, 1000, "payment-2"), amount: yen };
+      const unknown = paid(nobody, 1000, "payment-3");
+      // What can be booked is booked, whatever else is in the same notification.
+      assert.strictEqual(yield* notify([wrong, unknown, paid(id, 1000), refunded(1100)]), 204);
+      World.isWith(yield* World.invoiceNow(id), { status: "paid", paid: 1000 });
+      assert.strictEqual(yield* World.creditOf(customerId), 0);
+      assert.deepStrictEqual(yield* logged, [
+        "payment_currency_wrong",
+        "There is no such invoice or payment.",
+        "transactions_refund_limit",
+      ]);
+    }),
+  );
+
+  test.effect("about credit that was spent meanwhile are booked all the same", () =>
+    Effect.gen(function* () {
+      const { customerId, id } = yield* invoiced;
+      yield* notify([paid(id, 1500)]);
+      assert.strictEqual(yield* World.creditOf(customerId), 500);
+      yield* World.onAccount(customerId, Billing.adjustCredit({ amount: Amount.make(-500), note: "Spent" }));
+      assert.strictEqual(yield* notify([refunded(1500)]), 204);
+      World.isWith(yield* World.invoiceNow(id), { status: "refunded", paid: 0, credit: 0 });
+      assert.strictEqual(yield* World.creditOf(customerId), 0);
+    }),
+  );
+
+  test.effect("are for processors that are in use, and not too long", () =>
+    Effect.gen(function* () {
+      assert.strictEqual(yield* notify([], "right", "nobody"), 404);
+      assert.strictEqual(yield* notify([], "right", "paypal"), 404);
+      const body = String.repeat(1_100_000)("a");
+      const { status } = yield* ask("/api/gateways/stripe/notifications", { method: "POST", body });
+      assert.strictEqual(status, 413);
+    }),
+  );
+});
+
+/** The answer that leads to the page of an invoice. */
+const page = (id: InvoiceId, search = "") => ({ status: 303, location: `https://my.example/invoices/${id}${search}` });
+
+layer(services, { buildPerTest: true })("The way back from a processor", (test) => {
+  const back = Effect.fnUntraced(function* (id: InvoiceId, search = "") {
+    const { pathname } = yield* returnPage(id, "stripe");
+    const { headers, status } = yield* ask(pathname + search);
+    return { status, location: headers.get("location") };
+  });
+
+  test.effect("books the payment and leads to the invoice, which says what is missing", () =>
+    Effect.gen(function* () {
+      const { trouble } = yield* World.Outside;
+      const { id } = yield* invoiced;
+      assert.deepStrictEqual(yield* back(id), page(id, "?payment=pending"));
+      yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "The customer gave up." }));
+      assert.deepStrictEqual(yield* back(id, "?session=one"), page(id, "?payment=failed"));
+      yield* Ref.set(trouble, World.unreachable);
+      assert.deepStrictEqual(yield* back(id, "?session=one"), page(id, "?payment=pending"));
+      yield* Ref.set(trouble, undefined);
+      World.isWith(yield* World.invoiceNow(id), { status: "unpaid" });
+
+      assert.deepStrictEqual(yield* back(id, "?session=one"), page(id));
+      World.isWith(yield* World.invoiceNow(id), { status: "paid", paid: 1000 });
+      // The same page again, after the payment is booked.
+      assert.deepStrictEqual(yield* back(id, "?session=one"), page(id));
+      World.isWith(yield* World.invoiceNow(id), { status: "paid", paid: 1000 });
+    }),
+  );
+
+  test.effect("leads nowhere for what does not exist", () =>
+    Effect.gen(function* () {
+      const { id } = yield* invoiced;
+      assert.strictEqual((yield* back(nobody)).status, 404);
+      assert.strictEqual((yield* ask("/api/invoices/1/return/stripe")).status, 404);
+      assert.strictEqual((yield* ask(`/api/invoices/${id}/return/nobody`)).status, 404);
+    }),
+  );
+});
+
+/** What an answer says in JSON. */
+const said = Effect.fnUntraced(function* (path: string, request: RequestInit) {
+  const answer = yield* ask(path, request);
+  return yield* Effect.promise(() => answer.text());
+});
+
+layer(services, { buildPerTest: true })("Customers and staff over HTTP", (test) => {
+  test.effect("find an invoice and begin to pay it", () =>
+    Effect.gen(function* () {
+      const { customerId, id } = yield* invoiced;
+      const token = yield* operation(Sessions.begin({ _tag: "Customer", id: customerId }));
+      const headers = {
+        cookie: `${customerCookie.key}=${Redacted.value(token)}`,
+        "sec-fetch-site": "same-origin",
+        "content-type": "application/json",
+      };
+      const { number } = yield* World.invoiceNow(id);
+      assert.include(yield* said("/api/invoices?status=unpaid", { headers }), `"id":"${id}"`);
+      assert.include(yield* said("/api/invoices?status=paid", { headers }), `"entries":[]`);
+      assert.strictEqual((yield* ask("/api/invoices?status=draft", { headers })).status, 400);
+      assert.include(yield* said(`/api/invoices/${id}`, { headers }), `"gateways":["stripe"]`);
+      const begun = yield* said(`/api/invoices/${id}/checkouts`, {
+        method: "POST",
+        headers,
+        body: `{"gateway":"stripe"}`,
+      });
+      assert.strictEqual(begun, `{"_tag":"Redirect","url":"https://pay.example/${number}"}`);
+      assert.strictEqual(yield* said("/api/gateways", {}), `["stripe"]`);
+    }),
+  );
+});

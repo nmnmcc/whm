@@ -14,7 +14,7 @@ import type { ServiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 
 import { type Answer, exchange, Http, isSuccess } from "../Http.ts";
-import { type ModuleError, refused, unreachable } from "../ModuleError.ts";
+import { isRefusal, type ModuleError, refused, unreachable } from "../ModuleError.ts";
 import { type Account, define, type PanelDriver, type Server } from "../Panel.ts";
 import { endpoint } from "./Endpoint.ts";
 
@@ -153,16 +153,14 @@ const connect = (http: Http["Service"], server: Server) => {
       Effect.flatMap(({ id }) =>
         id === undefined ? unreachable("Plesk does not say which ID it gave.") : Effect.succeed({ id, isNew: true }),
       ),
-      Effect.catchIf(
-        ({ reason }) => reason === "Refused",
-        (refusal) =>
-          Effect.flatMap(
-            find(operator, service),
-            Option.match({
-              onNone: () => Effect.fail(refusal),
-              onSome: (id) => Effect.succeed({ id, isNew: false }),
-            }),
-          ),
+      Effect.catchIf(isRefusal, (refusal) =>
+        Effect.flatMap(
+          find(operator, service),
+          Option.match({
+            onNone: () => Effect.fail(refusal),
+            onSome: (id) => Effect.succeed({ id, isNew: false }),
+          }),
+        ),
       ),
     );
 
@@ -273,8 +271,8 @@ export const plesk: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, (
           ).pipe(
             // A customer without a subscription is of no use. Should it stay
             // nevertheless, the next attempt takes it.
-            Effect.tapError(({ reason }) =>
-              reason === "Refused" && customer.isNew
+            Effect.tapError((error) =>
+              isRefusal(error) && customer.isNew
                 ? Effect.ignore(remove("customer", having("id", customer.id)))
                 : Effect.void,
             ),

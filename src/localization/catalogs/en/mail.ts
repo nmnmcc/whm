@@ -1,0 +1,254 @@
+import type { Messages } from "../../Messages.ts";
+import { details, given, letter, paragraphs } from "../../Template.ts";
+
+const service = "{{product}}{{#domain}} for {{domain}}{{/domain}}";
+const paidMeanwhile = "If you have paid in the meantime, please ignore this message.";
+
+export const mail: Messages["mail"] = {
+  title: {
+    Welcome: "Welcome to a new customer",
+    VerifyEmail: "Confirm the e-mail address",
+    ResetPassword: "Reset the password",
+    Invitation: "Invitation to an account",
+    EmailChanged: "E-mail address changed",
+    OrderConfirmation: "Order confirmation",
+    InvoiceCreated: "New invoice",
+    InvoiceReminder: "Payment reminder",
+    InvoiceOverdue: "Overdue notice",
+    InvoicePaid: "Payment received",
+    PaymentFailed: "Automatic payment failed",
+    ServiceWelcome: "Service ready",
+    ServiceSuspended: "Service suspended",
+    ServiceUnsuspended: "Service active again",
+    DomainRegistered: "Domain registered",
+    DomainTransferred: "Domain transferred",
+    DomainRenewed: "Domain renewed",
+    TicketOpened: "Request received",
+    TicketReplied: "Reply to a ticket",
+    QuoteDelivered: "Quote",
+    CommissionPaid: "Commission paid out",
+    Custom: "Message from staff",
+    StaffNewOrder: "To staff: new order",
+    StaffTicket: "To staff: message in a ticket",
+    StaffFailure: "To staff: failed task",
+  },
+  draft: {
+    Welcome: {
+      subject: "Welcome to {{company}}",
+      body: letter("Thank you for creating an account with us.", "Sign in with the address {{email}} here:\n{{link}}"),
+    },
+    VerifyEmail: {
+      subject: "Please confirm your e-mail address",
+      body: letter(
+        "Please open this link within 24 hours to confirm your e-mail address:\n{{link}}",
+        "If you did not ask for this, you can ignore this message.",
+      ),
+    },
+    ResetPassword: {
+      subject: "Reset your password",
+      body: letter(
+        "Someone asked to reset the password of your account at {{company}}. If that was you, choose a new password here within one hour:\n{{link}}",
+        "If it was not you, ignore this message. Your password stays as it is.",
+      ),
+    },
+    Invitation: {
+      subject: "Your account at {{company}}",
+      body: letter(
+        "An account at {{company}} was made for you. You sign in with the address {{email}}.",
+        "Please choose a password here within 7 days:\n{{link}}",
+      ),
+    },
+    EmailChanged: {
+      subject: "Your e-mail address was changed",
+      body: letter(
+        "The account at {{company}} that used this address now uses {{email}}. We will not write to the old address any more.",
+        "If you did not make this change, please contact us at once, because someone else may have access to the account.",
+      ),
+    },
+    OrderConfirmation: {
+      subject: "Your order {{order}}",
+      body: letter(
+        "Thank you for your order {{order}}:",
+        "{{items}}",
+        "Total: {{total}}",
+        given("link", "You can see the invoice here:\n{{link}}"),
+      ),
+    },
+    InvoiceCreated: {
+      subject: "Invoice {{invoice}}",
+      body: letter(
+        "Here is your invoice {{invoice}}:",
+        "{{items}}",
+        "Total: {{total}}\nStill to pay: {{balance}}\nDue date: {{dueOn}}",
+        "You can see and pay it here:\n{{link}}",
+      ),
+    },
+    InvoiceReminder: {
+      subject: "Reminder: invoice {{invoice}} is due on {{dueOn}}",
+      body: letter(
+        "Invoice {{invoice}} is due on {{dueOn}}. There is {{balance}} still to pay.",
+        "You can pay it here:\n{{link}}",
+        paidMeanwhile,
+      ),
+    },
+    InvoiceOverdue: {
+      subject: "Overdue: invoice {{invoice}}",
+      body: letter(
+        "Invoice {{invoice}} was due on {{dueOn}}. There is {{balance}} still to pay.",
+        "Please pay it soon, so that your services are not interrupted:\n{{link}}",
+        paidMeanwhile,
+      ),
+    },
+    InvoicePaid: {
+      subject: "Payment received for invoice {{invoice}}",
+      body: letter(
+        "Thank you for your payment. Invoice {{invoice}} for {{total}} is paid.",
+        "You can see it here:\n{{link}}",
+      ),
+    },
+    PaymentFailed: {
+      subject: "Payment failed for invoice {{invoice}}",
+      body: letter(
+        "We could not charge your saved payment method for invoice {{invoice}}.",
+        "Still to pay: {{balance}}\nDue date: {{dueOn}}",
+        "Please check the payment method, or pay the invoice here:\n{{link}}",
+      ),
+    },
+    ServiceWelcome: {
+      subject: `Your service is ready: ${service}`,
+      body: letter(
+        `Your service ${service} is ready.`,
+        details(
+          ["Server: ", "server"],
+          ["IP address: ", "ip"],
+          ["Name servers: ", "nameservers"],
+          ["User name: ", "username"],
+          ["Password: ", "password"],
+        ),
+        "You can manage the service here:\n{{link}}",
+      ),
+    },
+    ServiceSuspended: {
+      subject: `Service suspended: ${service}`,
+      body: letter(
+        `Your service ${service} has been suspended.`,
+        "Reason: {{reason}}",
+        "You can see the details here:\n{{link}}",
+      ),
+    },
+    ServiceUnsuspended: {
+      subject: `Service active again: ${service}`,
+      body: letter(`Your service ${service} is active again.`, "You can manage it here:\n{{link}}"),
+    },
+    DomainRegistered: {
+      subject: "{{domain}} is registered",
+      body: letter(
+        "The domain {{domain}} is now registered for you{{#expiresOn}} until {{expiresOn}}{{/expiresOn}}.",
+        "You can manage it here:\n{{link}}",
+      ),
+    },
+    DomainTransferred: {
+      subject: "The transfer of {{domain}} is complete",
+      body: letter(
+        "The domain {{domain}} has been transferred to us.{{#expiresOn}} It is registered until {{expiresOn}}.{{/expiresOn}}",
+        "You can manage it here:\n{{link}}",
+      ),
+    },
+    DomainRenewed: {
+      subject: "{{domain}} is renewed",
+      body: letter(
+        "The domain {{domain}} has been renewed{{#expiresOn}} until {{expiresOn}}{{/expiresOn}}.",
+        "You can manage it here:\n{{link}}",
+      ),
+    },
+    TicketOpened: {
+      subject: "{{subject}}",
+      body: letter(
+        "We have received your request {{ticket}} and will answer as soon as we can.",
+        given("link", "You can follow it here:\n{{link}}"),
+      ),
+    },
+    TicketReplied: {
+      subject: "{{subject}}",
+      body: letter(
+        "There is an answer to your request {{ticket}}:",
+        "{{message}}",
+        given("link", "You can reply here:\n{{link}}"),
+      ),
+    },
+    QuoteDelivered: {
+      subject: "Quote {{quote}}: {{subject}}",
+      body: letter(
+        "We have prepared a quote for you: {{subject}}",
+        "{{items}}",
+        "Total: {{total}}\nValid until: {{validUntil}}",
+        given("link", "You can see and accept it here:\n{{link}}"),
+      ),
+    },
+    CommissionPaid: {
+      subject: "Your commission: {{amount}}",
+      body: letter(
+        "We have added {{amount}} of affiliate commission to the credit of your account. Thank you for recommending us.",
+      ),
+    },
+    StaffNewOrder: {
+      subject: "New order {{order}}",
+      body: paragraphs("{{customer}} placed order {{order}}:", "{{items}}", "Total: {{total}}", "{{link}}"),
+    },
+    StaffTicket: {
+      subject: "{{subject}}",
+      body: paragraphs("{{customer}} wrote in ticket {{ticket}}:", "{{message}}", "{{link}}"),
+    },
+    StaffFailure: {
+      subject: "Failed: {{task}}{{#subject}} – {{subject}}{{/subject}}",
+      body: paragraphs(
+        "This task has failed: {{task}}{{#subject}} – {{subject}}{{/subject}}",
+        "Reason: {{reason}}",
+        "You can repeat or dismiss it here:\n{{link}}",
+      ),
+    },
+  },
+  variable: {
+    amount: "The amount that was paid out",
+    balance: "What is still to be paid of the invoice",
+    company: "The name of your company",
+    customer: "The name of the customer or guest",
+    domain: "The domain name",
+    dueOn: "The day by which the invoice is to be paid",
+    email: "The e-mail address with which the reader signs in",
+    expiresOn: "The day until which the domain is registered",
+    greeting: "The greeting, with the name of the reader if it is known",
+    invoice: "The number of the invoice",
+    ip: "The IP address of the service",
+    items: "What was ordered or invoiced, with the amounts, one per line",
+    link: "The address of the page that the message is about",
+    message: "What was written in the ticket",
+    name: "The name of the reader, if it is known",
+    nameservers: "The name servers for the domain",
+    order: "The number of the order",
+    password: "The password of the service",
+    product: "The name of the product",
+    quote: "The number of the quote",
+    reason: "Why it happened",
+    server: "The name of the server",
+    signature: "The closing words, with the name of your company",
+    subject: "What the ticket, quote or task is about",
+    task: "What was to be done",
+    ticket: "The number of the ticket",
+    total: "The total amount",
+    username: "The user name of the service",
+    validUntil: "The last day on which the quote can be accepted",
+  },
+  greeting: (name) => (name === null ? "Hello," : `Hello ${name},`),
+  signature: (company) => `Kind regards\n${company}`,
+  item: (description, amount) => `${description}: ${amount}`,
+  unsubscribe: "You get this message because you asked for news and offers. You can unsubscribe here:",
+  sample: {
+    customer: "Sam Taylor",
+    message: "Thank you for your message.\n\nWe have looked into it, and everything works again.",
+    name: "Sam Taylor",
+    product: "Web hosting M",
+    reason: "Payment overdue",
+    subject: "Question about my website",
+  },
+};

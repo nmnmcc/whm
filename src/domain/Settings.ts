@@ -8,6 +8,7 @@ import * as Amount from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
 import { Language } from "./Language.ts";
+import { expects } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
 import { CountryCode, Email, Line, Notes, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
@@ -18,9 +19,7 @@ const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
 const Days = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }));
 const Hours = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 8760 }));
 
-const FileExtension = Schema.String.check(
-  Schema.isPattern(/^\.[a-z0-9]{1,10}$/, { expected: "a file extension such as .pdf" }),
-);
+const FileExtension = Schema.String.check(Schema.isPattern(/^\.[a-z0-9]{1,10}$/, expects("file_extension")));
 
 export const Settings = Schema.Struct({
   companyName: setting(Line, "whm"),
@@ -94,7 +93,65 @@ export const Settings = Schema.Struct({
   Schema.makeFilter(
     ({ suspendAfter, terminateAfter }) =>
       Predicate.isNull(terminateAfter) || (Predicate.isNotNull(suspendAfter) && terminateAfter > suspendAfter),
-    { expected: "a termination that follows a suspension" },
+    expects("termination_after_suspension"),
   ),
 );
 export type Settings = typeof Settings.Type;
+
+/** The parts of the form in which the rules are edited. */
+export const Section = Schema.Literals([
+  "company",
+  "invoices",
+  "services",
+  "taxes",
+  "accounts",
+  "affiliates",
+  "support",
+  "automation",
+]);
+export type Section = typeof Section.Type;
+
+/** Where each rule is edited. */
+export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
+  companyName: "company",
+  companyEmail: "company",
+  companyAddress: "company",
+  companyTaxId: "company",
+  companyCountry: "company",
+  language: "company",
+  footerLinks: "company",
+  timeZone: "company",
+  termsUrl: "company",
+  invoicePrefix: "invoices",
+  invoiceDaysBefore: "invoices",
+  remindDaysBefore: "invoices",
+  overdueNoticeDays: "invoices",
+  applyCredit: "invoices",
+  chargeDaysBefore: "invoices",
+  lateFee: "invoices",
+  suspendAfter: "services",
+  unsuspendWhenPaid: "services",
+  terminateAfter: "services",
+  cancelOrdersAfter: "services",
+  creditDowngrades: "services",
+  acceptPaidOrders: "services",
+  cancellation: "services",
+  taxes: "taxes",
+  taxInclusive: "taxes",
+  taxCompound: "taxes",
+  taxDomains: "taxes",
+  taxLateFees: "taxes",
+  registration: "accounts",
+  verifyEmail: "accounts",
+  affiliates: "affiliates",
+  commission: "affiliates",
+  commissionMaturesAfter: "affiliates",
+  minimumPayout: "affiliates",
+  closeTicketsAfter: "support",
+  attachmentTypes: "support",
+  attachmentMegabytes: "support",
+  dailyHour: "automation",
+  syncDomainsEvery: "automation",
+  nameservers: "automation",
+  keepModuleLogs: "automation",
+};

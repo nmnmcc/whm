@@ -2,6 +2,7 @@
 import { Option, Schema } from "effect";
 
 import * as CalendarDate from "./CalendarDate.ts";
+import { expects } from "./Problem.ts";
 
 const months = { monthly: 1, quarterly: 3, semiannually: 6, annually: 12, biennially: 24, triennially: 36 } as const;
 
@@ -32,7 +33,7 @@ export const next = (
 
 /** The days from `start` up to, but without, `end`. */
 export const Period = Schema.Struct({ start: CalendarDate.CalendarDate, end: CalendarDate.CalendarDate }).check(
-  Schema.makeFilter(({ start, end }) => CalendarDate.isBefore(start, end), { expected: "a period of at least a day" }),
+  Schema.makeFilter(({ start, end }) => CalendarDate.isBefore(start, end), expects("end_after_start")),
 );
 export type Period = typeof Period.Type;
 

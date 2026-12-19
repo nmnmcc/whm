@@ -1,0 +1,106 @@
+import { assert, layer } from "@effect/vitest";
+import { Array, Effect, Ref, Schema, Struct } from "effect";
+
+import { MailId } from "#domain/Ids";
+import type { Job } from "#domain/Job";
+import { type ActivityFilter, FailureEntry, type ModuleLogFilter } from "#domain/Logs";
+import { Database, Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
+import * as Logs from "#server/Logs";
+import * as Modules from "#server/Modules";
+import { refused } from "#server/modules/ModuleError";
+import { auditAccount, inquiry, operation } from "#server/Operation";
+
+import { addAdmin, addContact, as, asAdmin, ip } from "../support/desk.ts";
+import * as World from "../support/world.ts";
+
+const actors = (filter: ActivityFilter) =>
+  Effect.map(inquiry(Logs.activities(filter)), ({ entries }) =>
+    Array.map(entries, ({ actor, customer, name }) => [actor, name, customer?.name]),
+  );
+const requests = (filter: ModuleLogFilter) =>
+  Effect.map(inquiry(Logs.calls(filter)), ({ entries }) => Array.map(entries, Struct.get("request")));
+
+layer(World.layer, { buildPerTest: true })("The log", (test) => {
+  test.effect("names who did what, on whose account", () =>
+    Effect.gen(function* () {
+      const ada = yield* World.addCustomer();
+      const grace = yield* World.addCustomer("Grace Hopper");
+      const admin = yield* addAdmin("Grete");
+      const contact = yield* addContact(ada.id, {});
+      const did = World.onAccount(ada.id, auditAccount({ _tag: "ProfileChanged" }));
+      yield* did.pipe(asAdmin(admin));
+      yield* did.pipe(as({ _tag: "Customer", id: ada.id, contactId: null, ip }));
+      yield* did.pipe(as({ _tag: "Customer", id: ada.id, contactId: contact.id, ip }));
+      yield* World.onAccount(grace.id, auditAccount({ _tag: "EmailVerified" }));
+
+      const byAdmin = ["admin", "Grete", "Ada Lovelace"];
+      const onAda = [
+        ["customer", "Charles Babbage", "Ada Lovelace"],
+        ["customer", "Ada Lovelace", "Ada Lovelace"],
+        byAdmin,
+      ];
+      assert.deepStrictEqual(yield* actors({ customerId: ada.id }), onAda);
+      assert.deepStrictEqual(yield* actors({ adminId: admin }), [byAdmin]);
+      assert.deepStrictEqual(yield* actors({ customerId: grace.id }), [["system", null, "Grace Hopper"]]);
+    }),
+  );
+
+  test.effect("of other systems can be reduced to one of them and to what failed", () =>
+    Effect.gen(function* () {
+      yield* Effect.void.pipe(Modules.logged("stripe", "charge", "1"));
+      yield* Effect.exit(refused("No.").pipe(Modules.logged("stripe", "refund", "2")));
+      yield* Effect.void.pipe(Modules.logged("cpanel", "create", "3"));
+      assert.deepStrictEqual(yield* requests({}), ["3", "2", "1"]);
+      assert.deepStrictEqual(yield* requests({ module: "stripe" }), ["2", "1"]);
+      assert.deepStrictEqual(yield* requests({ only: "failed" }), ["2"]);
+    }),
+  );
+
+  test.effect("of failures does not show the secrets that a job holds", () =>
+    Effect.gen(function* () {
+      const { waiting } = yield* World.Outside;
+      const { id } = yield* World.addCustomer();
+      const admin = yield* addAdmin("Grete");
+      const { read } = yield* Database;
+      const job: Job = {
+        _tag: "Mail",
+        id: MailId.make("01948a3e-0000-4000-8000-000000000000"),
+        recipient: { _tag: "Person", person: { _tag: "Customer", id } },
+        message: { _tag: "EmailChanged", email: "secret-link@example.com" },
+      };
+      yield* operation(
+        Writer.use((writer) =>
+          writer
+            .insert(tables.failures)
+            .values({ job, subject: job.message._tag, trouble: { _tag: "Elsewhere", detail: "No such mailbox." } }),
+        ),
+      );
+      const { entries } = yield* inquiry(Logs.failures({}));
+      const [failure] = entries;
+      assert(failure !== undefined);
+      World.isWith(failure, { task: "mail", subject: "EmailChanged" });
+      const shown = yield* Schema.encodeEffect(Schema.fromJsonString(FailureEntry))(failure);
+      assert.notInclude(shown, "secret-link");
+
+      yield* operation(Logs.retry(failure.id)).pipe(asAdmin(admin));
+      assert.deepStrictEqual(
+        Array.map(yield* Ref.get(waiting), (each) => each.job),
+        [job],
+      );
+      assert.lengthOf(yield* read.query.failures.findMany(), 0);
+      const { entries: log } = yield* inquiry(Logs.activities({ adminId: admin }));
+      World.isWith(log[0]?.activity, { _tag: "JobRetried", task: "mail", subject: "EmailChanged" });
+    }),
+  );
+
+  test.effect("says who had the daily work done", () =>
+    Effect.gen(function* () {
+      const admin = yield* addAdmin("Grete");
+      yield* operation(Logs.orderDaily).pipe(asAdmin(admin));
+      assert.deepStrictEqual(yield* World.waiting, ["daily"]);
+      const { entries } = yield* inquiry(Logs.activities({ adminId: admin }));
+      World.isWith(entries[0]?.activity, { _tag: "DailyWorkOrdered" });
+    }),
+  );
+});

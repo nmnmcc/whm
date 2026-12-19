@@ -7,58 +7,28 @@
  * rounded one would not be what the invoice says. An amount from a processor
  * keeps the decimals that it has there.
  */
-import { Effect, Option, Record } from "effect";
+import { Effect, Option } from "effect";
 
 import * as Amount from "#domain/Amount";
-import { inDecimals, type Money } from "#domain/Money";
+import { inDecimals, type Money, usualDecimals } from "#domain/Money";
 import type { CurrencyCode } from "#domain/Text";
 
 import { type ModuleError, refused, unreachable } from "../ModuleError.ts";
 
+/** The decimals of a processor, where they are not those of ISO 4217. */
 type Decimals = Readonly<Record<string, number>>;
-
-/** The decimals of ISO 4217, where they are not two. */
-const standard: Decimals = {
-  BIF: 0,
-  CLP: 0,
-  DJF: 0,
-  GNF: 0,
-  ISK: 0,
-  JPY: 0,
-  KMF: 0,
-  KRW: 0,
-  PYG: 0,
-  RWF: 0,
-  UGX: 0,
-  UYI: 0,
-  VND: 0,
-  VUV: 0,
-  XAF: 0,
-  XOF: 0,
-  XPF: 0,
-  BHD: 3,
-  IQD: 3,
-  JOD: 3,
-  KWD: 3,
-  LYD: 3,
-  OMR: 3,
-  TND: 3,
-  CLF: 4,
-  UYW: 4,
-};
 
 /**
  * Stripe still counts in hundredths of ISK and UGX, which have lost theirs,
  * and knows none of MGA. HUF and TWD are no exception here: Stripe wants them
  * whole when it pays the operator, not when a customer pays.
  */
-const stripe: Decimals = { ...standard, ISK: 2, MGA: 0, UGX: 2 };
+const stripe: Decimals = { ISK: 2, MGA: 0, UGX: 2 };
 
 /** PayPal takes these three in whole units only. */
-const paypal: Decimals = { ...standard, HUF: 0, JPY: 0, TWD: 0 };
+const paypal: Decimals = { HUF: 0, JPY: 0, TWD: 0 };
 
-const decimalsIn = (decimals: Decimals, code: CurrencyCode): number =>
-  Option.getOrElse(Record.get(decimals, code), () => 2);
+const decimalsIn = (processor: Decimals, code: CurrencyCode): number => processor[code] ?? usualDecimals(code);
 
 /** What every amount at Stripe must be a multiple of. */
 const stripeStep = (code: CurrencyCode): number => {
@@ -97,7 +67,7 @@ export const toPayPal = (money: Money): Effect.Effect<string, ModuleError> => {
 
 /** Reads an amount of PayPal, with or without decimals that are zero. */
 export const fromPayPal = (value: string, code: CurrencyCode): Effect.Effect<Money, ModuleError> => {
-  const decimals = decimalsIn(standard, code);
+  const decimals = usualDecimals(code);
   return Option.match(Amount.parse(value, decimals), {
     onNone: () => unreachable(`PayPal wrote an amount that makes no sense: ${value} ${code}.`),
     onSome: (amount) => Effect.succeed({ amount, currency: { code, decimals } }),

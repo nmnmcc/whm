@@ -8,6 +8,7 @@ import { Context, Effect, type Redacted, Schema } from "effect";
 import type { ServiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { type PanelName, panels, type PanelSettings } from "#domain/Modules";
+import type { Usage } from "#domain/Services";
 import type { CountryCode, Email, HostName } from "#domain/Text";
 
 import type { ModuleError } from "./ModuleError.ts";
@@ -53,15 +54,6 @@ export interface Created {
   /** The name under which the account can be used, if the panel wanted another one. */
   readonly username: string;
   readonly data: Readonly<Record<string, string>>;
-}
-
-export interface Usage {
-  readonly diskMegabytes: number;
-  /** Nothing if there is no limit. */
-  readonly diskLimit: number | null;
-  /** Nothing if the panel does not tell. */
-  readonly trafficMegabytes: number | null;
-  readonly trafficLimit: number | null;
 }
 
 /** A panel, opened for accounts of one product. */

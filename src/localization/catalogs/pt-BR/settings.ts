@@ -1,0 +1,245 @@
+import { Array } from "effect";
+
+import { notifications } from "#domain/Modules";
+
+import type { Messages } from "../../Messages.ts";
+
+export const settings: Messages["settings"] = {
+  section: {
+    company: "Empresa",
+    invoices: "Faturas",
+    services: "Pedidos e serviços",
+    taxes: "Impostos",
+    accounts: "Contas",
+    affiliates: "Afiliados",
+    support: "Suporte",
+    automation: "Automação",
+  },
+  setting: {
+    companyName: { label: "Nome da empresa", help: "Aparece nas faturas, nos e-mails e no topo de cada página." },
+    companyEmail: {
+      label: "E-mail da empresa",
+      help: "Recebe as respostas dos clientes e os avisos destinados à equipe.",
+    },
+    companyAddress: {
+      label: "Endereço da empresa",
+      help: "Aparece linha por linha nas faturas e no fim de cada e-mail.",
+    },
+    companyTaxId: { label: "Número fiscal", help: "Aparece nas faturas. Deixe em branco se você não tiver um." },
+    companyCountry: { label: "País ou região", help: "Os endereços que ficam nele são escritos sem o seu nome." },
+    language: {
+      label: "Idioma padrão",
+      help: "Para visitantes cujo idioma não está disponível, para textos sem tradução e para o registro de atividades.",
+    },
+    footerLinks: {
+      label: "Links no fim de cada página",
+      help: "Por exemplo, um aviso legal onde a lei o exige.",
+    },
+    timeZone: { label: "Fuso horário", help: "Define quando um dia começa e quando algo vence." },
+    termsUrl: {
+      label: "Termos de serviço",
+      help: "Endereço da página com a qual os clientes concordam ao fazer um pedido.",
+    },
+
+    invoicePrefix: {
+      label: "Prefixo do número da fatura",
+      help: "É seguido por um número sequencial, sem lacunas.",
+    },
+    invoiceDaysBefore: {
+      label: "Faturar com antecedência (dias)",
+      help: "Quantos dias antes do vencimento uma renovação é faturada.",
+    },
+    remindDaysBefore: {
+      label: "Lembrete de pagamento (dias)",
+      help: "Quantos dias antes do vencimento é enviado um lembrete de uma fatura não paga. Deixe em branco para não enviar nenhum.",
+    },
+    overdueNoticeDays: {
+      label: "Avisos de atraso (dias)",
+      help: "Quantos dias após o vencimento os avisos são enviados, por exemplo 1, 3 e 7. As formas de pagamento salvas são cobradas novamente nesses dias.",
+    },
+    applyCredit: {
+      label: "Pagar com crédito",
+      help: "As novas faturas são pagas com o crédito do cliente, até onde ele for suficiente.",
+    },
+    chargeDaysBefore: {
+      label: "Cobrar com antecedência (dias)",
+      help: "Quantos dias antes do vencimento a forma de pagamento salva é cobrada. Com 0, a cobrança é feita no dia do vencimento.",
+    },
+    lateFee: {
+      label: "Multa por atraso",
+      help: "Acrescentada uma única vez a uma fatura em atraso: uma porcentagem do total ou um valor fixo na moeda padrão.",
+    },
+
+    suspendAfter: {
+      label: "Suspender serviços (dias)",
+      help: "Quantos dias após o vencimento um serviço não pago é suspenso. Deixe em branco para não suspender nada automaticamente.",
+    },
+    unsuspendWhenPaid: {
+      label: "Reativar após o pagamento",
+      help: "Um serviço suspenso por falta de pagamento é reativado assim que é pago.",
+    },
+    terminateAfter: {
+      label: "Excluir serviços (dias)",
+      help: "Quantos dias após o vencimento um serviço suspenso é excluído com todos os seus dados. O prazo precisa ser maior que o da suspensão. Deixe em branco para não excluir nada automaticamente.",
+    },
+    cancelOrdersAfter: {
+      label: "Cancelar pedidos não pagos (dias)",
+      help: "Quantos dias após o vencimento da fatura um pedido não pago é cancelado. Deixe em branco para manter os pedidos não pagos.",
+    },
+    creditDowngrades: {
+      label: "Crédito na troca por um plano menor",
+      help: "Clientes que mudam para um plano mais barato recebem como crédito a diferença referente ao período já pago.",
+    },
+    acceptPaidOrders: {
+      label: "Aceitar pedidos pagos automaticamente",
+      help: "Caso contrário, a equipe analisa cada pedido antes de aceitá-lo.",
+    },
+    cancellation: {
+      label: "Cancelamento pelos clientes",
+      help: "Os clientes podem solicitar o fim de um serviço, imediatamente ou ao fim do período pago.",
+    },
+
+    taxes: { label: "Cobrar impostos", help: "São calculados de acordo com as regras de imposto do catálogo." },
+    taxInclusive: {
+      label: "Preços com impostos incluídos",
+      help: "Caso contrário, os impostos são acrescentados aos preços.",
+    },
+    taxCompound: {
+      label: "Aplicar o segundo imposto sobre o primeiro",
+      help: "O segundo imposto é calculado sobre o valor que já inclui o primeiro.",
+    },
+    taxDomains: {
+      label: "Tributar domínios",
+      help: "Registros, transferências e renovações de domínios são tributados.",
+    },
+    taxLateFees: {
+      label: "Tributar multas por atraso",
+      help: "Se isso é necessário depende da legislação que se aplica a você.",
+    },
+
+    registration: {
+      label: "Cadastro aberto",
+      help: "Caso contrário, somente a equipe pode criar contas de clientes.",
+    },
+    verifyEmail: {
+      label: "Exigir e-mail confirmado",
+      help: "Os clientes só podem fazer pedidos depois de abrir o link enviado ao seu endereço.",
+    },
+
+    affiliates: {
+      label: "Programa de afiliados",
+      help: "Os clientes ganham uma comissão pelos pedidos feitos por meio do seu link.",
+    },
+    commission: {
+      label: "Comissão",
+      help: "Uma porcentagem de cada pagamento ou um valor fixo na moeda padrão. Vale para os clientes que participarem a partir de agora.",
+    },
+    commissionMaturesAfter: {
+      label: "Prazo de espera (dias)",
+      help: "Quantos dias se passam até que uma comissão possa ser paga. Nesse prazo, alguns pagamentos ainda são reembolsados.",
+    },
+    minimumPayout: {
+      label: "Pagamento mínimo",
+      help: "Saldo, na moeda padrão, a partir do qual os clientes podem receber suas comissões.",
+    },
+
+    closeTicketsAfter: {
+      label: "Fechar chamados respondidos (horas)",
+      help: "Quantas horas após a sua resposta um chamado é fechado se o cliente não responder. Deixe em branco para manter os chamados abertos.",
+    },
+    attachmentTypes: {
+      label: "Tipos de arquivo permitidos",
+      help: "Extensões dos arquivos que podem ser anexados a chamados, por exemplo .pdf.",
+    },
+    attachmentMegabytes: {
+      label: "Tamanho máximo do arquivo (MB)",
+      help: "Vale para cada arquivo anexado a um chamado.",
+    },
+
+    dailyHour: {
+      label: "Hora das tarefas diárias",
+      help: "Renovações, lembretes, suspensões e outras tarefas são executados uma vez por dia a partir desta hora, no seu fuso horário.",
+    },
+    syncDomainsEvery: {
+      label: "Verificar domínios (horas)",
+      help: "Quantas horas se passam até que um domínio seja comparado novamente com os dados do registrador.",
+    },
+    nameservers: {
+      label: "Servidores de nomes padrão",
+      help: "Para novos domínios, se o cliente não informar nenhum. Se estiver em branco, o registrador usa os próprios.",
+    },
+    keepModuleLogs: {
+      label: "Manter o registro dos módulos (dias)",
+      help: "Por quanto tempo as chamadas a painéis, registradores e serviços de pagamento ficam registradas.",
+    },
+  },
+};
+
+export const modules: Messages["modules"] = {
+  bankTransfer: "Transferência bancária",
+  setting: {
+    account: "Conta",
+    apiKey: "Chave de API",
+    apiUser: "Usuário da API",
+    bridge: "Ponte de rede",
+    clientId: "ID do cliente da API",
+    clientIp: "Endereço IP deste servidor",
+    clone: "Máquina virtual a ser clonada",
+    cloudInit: "Usar cloud-init",
+    cores: "Núcleos de CPU",
+    customerId: "ID do cliente",
+    dedicatedIp: "Endereço IP dedicado",
+    diskGigabytes: "Disco (GB)",
+    guest: "Tipo de convidado",
+    instructions: "Instruções de pagamento",
+    ip: "Endereço IP",
+    memoryMegabytes: "Memória (MB)",
+    node: "Nó",
+    package: "Pacote",
+    plan: "Plano de serviço",
+    reseller: "Conta de revenda",
+    resellerId: "ID de revenda",
+    sandbox: "Ambiente de testes",
+    saveCards: "Salvar cartões para renovações",
+    secret: "Segredo",
+    secretKey: "Chave secreta",
+    start: "Iniciar após a criação",
+    storage: "Armazenamento",
+    template: "Modelo de contêiner",
+    webhookId: "ID do webhook",
+    webhookSecret: "Chave de assinatura do webhook",
+  },
+  help: {
+    "banktransfer.instructions":
+      "Banco, titular, agência e número da conta ou IBAN, e o que mais for necessário para a transferência.",
+    "cpanel.dedicatedIp": "Cada conta recebe um endereço IP livre do servidor.",
+    "cpanel.package": "Nome do pacote no WHM, com o prefixo da revenda, se houver, por exemplo reseller_basic.",
+    "cpanel.reseller": "Os clientes podem criar e administrar as próprias contas.",
+    "directadmin.ip": "Deixe em branco para usar o endereço IP do servidor.",
+    "namecheap.account": "A conta em que os domínios são registrados. Deixe em branco se for a do usuário da API.",
+    "namecheap.apiKey": "Na sua conta da Namecheap, em Profile > Tools > API Access.",
+    "namecheap.clientIp":
+      "Endereço IPv4 público deste servidor. Inclua-o também na lista de endereços permitidos em API Access.",
+    "namecheap.sandbox": "Usa sandbox.namecheap.com, que exige uma conta separada.",
+    "namesilo.apiKey": "Na sua conta da NameSilo, em API Manager. Restrinja a chave ao endereço IP deste servidor.",
+    "namesilo.sandbox": "Usa ote.namesilo.com, que exige uma chave de API separada.",
+    "paypal.clientId": "No PayPal Developer Dashboard, em Apps & Credentials, junto com o segredo.",
+    "paypal.webhookId": `Crie um webhook no mesmo aplicativo com estes eventos: ${Array.join(notifications.paypal, ", ")}. Depois, copie o ID dele.`,
+    "plesk.ip": "Deixe em branco para usar o endereço IP do servidor.",
+    "proxmox.clone": "Somente para máquinas virtuais: o ID do modelo a ser clonado.",
+    "proxmox.cloudInit": "Somente se o modelo tiver uma unidade cloud-init. Ela define o usuário e a senha.",
+    "proxmox.diskGigabytes": "Somente para contêineres. As máquinas virtuais mantêm o disco do modelo.",
+    "proxmox.template":
+      "Somente para contêineres: o volume do modelo, por exemplo local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst.",
+    "resellerclub.apiKey":
+      "No painel da ResellerClub, em Settings > API. Libere ali também o endereço IP deste servidor.",
+    "resellerclub.customerId": "O cliente na ResellerClub em cujo nome todos os domínios são registrados.",
+    "resellerclub.resellerId": "Aparece no seu perfil no painel da ResellerClub.",
+    "resellerclub.sandbox": "Usa test.httpapi.com, que exige uma conta de demonstração.",
+    "stripe.saveCards":
+      "Os clientes podem salvar o cartão ao pagar, e as renovações passam a ser cobradas automaticamente.",
+    "stripe.secretKey": "No painel da Stripe, em Developers > API keys. Começa com sk_ ou rk_.",
+    "stripe.webhookSecret": `Crie um endpoint de webhook no painel da Stripe com estes eventos: ${Array.join(notifications.stripe, ", ")}. Depois, copie a chave de assinatura, que começa com whsec_.`,
+  },
+  guest: { lxc: "Contêiner (LXC)", qemu: "Máquina virtual (QEMU)" },
+};

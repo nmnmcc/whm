@@ -69,6 +69,10 @@ export type InvoiceId = typeof InvoiceId.Type;
 export const InvoiceItemId = id.pipe(Schema.brand("InvoiceItemId"));
 export type InvoiceItemId = typeof InvoiceItemId.Type;
 
+/** A mail as it was ordered, for however many recipients. */
+export const MailId = Schema.String.check(Schema.isUUID(4)).pipe(Schema.brand("MailId"));
+export type MailId = typeof MailId.Type;
+
 export const ModuleLogId = id.pipe(Schema.brand("ModuleLogId"));
 export type ModuleLogId = typeof ModuleLogId.Type;
 
@@ -143,3 +147,6 @@ export type TransactionId = typeof TransactionId.Type;
 
 export const UpgradeId = id.pipe(Schema.brand("UpgradeId"));
 export type UpgradeId = typeof UpgradeId.Type;
+
+export const WelcomeTemplateId = id.pipe(Schema.brand("WelcomeTemplateId"));
+export type WelcomeTemplateId = typeof WelcomeTemplateId.Type;

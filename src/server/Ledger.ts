@@ -57,6 +57,10 @@ export const fundsOf = (invoice: Invoice): Amount.Amount =>
     Amount.sumAll,
   );
 
+/** How much of some credit an unpaid invoice can take. Credit does not buy credit. */
+export const creditFor = (invoice: Invoice, credit: Amount.Amount): Amount.Amount =>
+  fundsOf(invoice) > 0 ? Amount.zero : Amount.min(credit, balanceOf(invoice));
+
 /** An invoice as the log refers to it. */
 export const reference = (invoice: Pick<Invoice, "id" | "number">) => ({
   invoiceId: invoice.id,
@@ -83,11 +87,10 @@ export const again = ({ id }: Pick<Invoice, "id">) => known(findInvoice(id));
 export const creditNow = Effect.gen(function* () {
   const writer = yield* Writer;
   const { customer } = yield* Account;
-  const rows = yield* writer
-    .select({ credit: tables.customers.credit })
-    .from(tables.customers)
-    .where(eq(tables.customers.id, customer.id));
-  return Option.match(Array.head(rows), { onNone: () => Amount.zero, onSome: Struct.get("credit") });
+  const { credit } = yield* known(
+    writer.query.customers.findFirst({ columns: { credit: true }, where: { id: customer.id } }),
+  );
+  return credit;
 });
 
 /** Moves credit from the customer to an invoice, or back if the amount is negative. */
@@ -247,6 +250,8 @@ export const refundToCredit = Effect.fn("Ledger.refundToCredit")(function* (
  * The invoice may hold less than is paid back because the rest became credit.
  * That is taken from the customer. If the customer has spent it and the money
  * is gone, the difference is written off.
+ *
+ * Answers whether the refund was new.
  */
 export const payBack = Effect.fn("Ledger.payBack")(function* (
   invoice: Invoice,
@@ -254,7 +259,7 @@ export const payBack = Effect.fn("Ledger.payBack")(function* (
   amount: Amount.Amount,
   refund: string,
 ) {
-  if (yield* isKnown(payment.gateway, refund)) return;
+  if (yield* isKnown(payment.gateway, refund)) return false;
   const writer = yield* Writer;
   const short = Amount.max(Amount.zero, Amount.subtract(amount, heldBy(invoice)));
   const missing = Amount.max(Amount.zero, Amount.subtract(short, yield* creditNow));
@@ -274,6 +279,7 @@ export const payBack = Effect.fn("Ledger.payBack")(function* (
     amount: yield* accountMoney(amount),
     reference: payment.reference,
   });
+  return true;
 });
 
 /** A payment of the account, not a refund, and its invoice. */

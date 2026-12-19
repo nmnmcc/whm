@@ -1,0 +1,358 @@
+/**
+ * Draws a sheet. First every text is broken into lines and every line gets its
+ * place, and then the pages are drawn one after the other, because the first
+ * one already says how many there are.
+ *
+ * What is drawn belongs to an element of the document's structure, which tells
+ * a screen reader what it is and in which order to read it.
+ */
+import { Array, DateTime, Number, Option, String, Struct } from "effect";
+import Pdf from "pdfkit";
+
+import { catalogs } from "#localization/Catalogs";
+
+import { Han, type Library } from "./Fonts.ts";
+import { type Block, type Group, joined, paginate } from "./Pages.ts";
+import type { Fact, Party, Sheet, Table } from "./Sheet.ts";
+import { type Line, type Reading, typeset, wrap } from "./Typesetting.ts";
+
+const papers = { A4: { width: 595.28, height: 841.89 }, LETTER: { width: 612, height: 792 } } as const;
+const margin = 51;
+const footer = 34;
+/** The room between columns. */
+const gutter = 12;
+
+const ink = "#1c1e21";
+const faint = "#5c6470";
+const hairline = "#d5d9de";
+const tones = { calm: faint, good: "#17693a", urgent: "#a13d00" } as const;
+
+interface Style {
+  readonly size: number;
+  readonly color: string;
+}
+const title: Style = { size: 20, color: ink };
+const heading: Style = { size: 12, color: ink };
+const body: Style = { size: 9, color: ink };
+const quiet: Style = { size: 9, color: faint };
+const small: Style = { size: 8, color: faint };
+
+const heightOf = ({ size }: Style): number => size * 1.5;
+/** How far the letters stand below the top of their line. */
+const ascentOf = ({ size }: Style): number => size * 1.1;
+
+/** An element of the structure, under the name that PDF has for its kind. */
+interface Element {
+  readonly kind: string;
+  readonly node: ReturnType<PDFKit.PDFDocument["struct"]>;
+}
+
+interface Entry {
+  readonly line: Line;
+  readonly style: Style;
+  /** What it belongs to. What has been said already belongs to nothing. */
+  readonly element: Element | undefined;
+}
+
+/** Lines under each other. */
+interface Column {
+  readonly x: number;
+  readonly width: number;
+  /** Whether the lines end at the same place instead of beginning there. */
+  readonly isFlushRight?: boolean;
+  readonly entries: ReadonlyArray<Entry>;
+}
+
+const space = (height: number): Block => ({ height, draw: () => undefined });
+
+/** Prints a sheet. The document has ended, and is to be read as a stream. */
+export const print = (sheet: Sheet, library: Library): PDFKit.PDFDocument => {
+  const paper = papers[sheet.paper];
+  const right = paper.width - margin;
+  const width = right - margin;
+
+  const doc = new Pdf({
+    autoFirstPage: false,
+    size: [paper.width, paper.height],
+    margin: 0,
+    // Otherwise the file would name a font that it does not contain.
+    font: "",
+    pdfVersion: "1.7",
+    subset: "PDF/A-2a",
+    tagged: true,
+    lang: sheet.language,
+    displayTitle: true,
+    info: {
+      Title: Array.join(Array.filter([sheet.title, sheet.number], String.isNonEmpty), " "),
+      Author: sheet.seller.name,
+      Creator: "whm",
+      CreationDate: DateTime.toDateUtc(DateTime.makeUnsafe(`${sheet.day}T00:00:00Z`)),
+    },
+  });
+  Array.forEach([library.base, ...Array.map(Han.literals, library.eastAsian), ...library.others], (font) => {
+    doc.registerFont(font.name, font.path, font.face);
+  });
+
+  const root = doc.struct("Document");
+  const element = (kind: string, parent = root, scope?: "Column" | "Row"): Element => {
+    const options = { lang: sheet.language, ...(scope === undefined ? {} : { scope }) };
+    const node = doc.struct(kind, options);
+    parent.add(node);
+    return { kind, node };
+  };
+  const decorate = (type: "Layout" | "Pagination", draw: () => void) => {
+    doc.markContent("Artifact", { type });
+    draw();
+    doc.endMarkedContent();
+  };
+
+  const set = typeset(library);
+  const measure =
+    ({ size }: Style) =>
+    (line: Line): number =>
+      Number.sumAll(Array.map(line, ({ font, text }) => doc.font(font.name, size).widthOfString(text)));
+  /** How wide a text is that stands in one line. */
+  const widthOf = (text: string, style: Style): number =>
+    Number.sumAll(Array.map(wrap(set(text, sheet), Infinity, measure(style)), measure(style)));
+  /** The lines of a text. An empty one takes its room as well. */
+  const write = (
+    text: string,
+    style: Style,
+    room: number,
+    into: Element | undefined,
+    reading: Reading = sheet,
+  ): ReadonlyArray<Entry> =>
+    Array.flatMap(Array.fromIterable(String.linesIterator(text)), (paragraph) => {
+      const lines = wrap(set(paragraph, reading), room, measure(style));
+      return Array.map(lines.length === 0 ? [[]] : lines, (line) => ({ line, style, element: into }));
+    });
+
+  const drawLine = (line: Line, style: Style, start: number, base: number) => {
+    doc.fillColor(style.color);
+    Array.mapAccum(line, start, (x, { font, text }) => {
+      doc.font(font.name, style.size).text(text, x, base, { lineBreak: false, baseline: "alphabetic" });
+      return [x + doc.widthOfString(text), undefined];
+    });
+  };
+  const drawEntry = (
+    { line, style, element: owner }: Entry,
+    { x, width: room, isFlushRight }: Column,
+    base: number,
+  ) => {
+    const draw = () => drawLine(line, style, isFlushRight === true ? x + room - measure(style)(line) : x, base);
+    if (owner === undefined) {
+      decorate("Pagination", draw);
+    } else {
+      const content = doc.markStructureContent(owner.kind);
+      draw();
+      doc.endMarkedContent();
+      owner.node.add(content);
+    }
+  };
+  /** Puts columns beside each other. Lines that are beside each other stand at the same height. */
+  const beside = (columns: ReadonlyArray<Column>): ReadonlyArray<Block> => {
+    const count = Array.reduce(columns, 0, (most, { entries }) => Number.max(most, entries.length));
+    return Array.makeBy(count, (index) => {
+      const row = Array.flatMap(columns, (column) =>
+        Array.map(Option.toArray(Array.get(column.entries, index)), (entry) => ({ column, entry })),
+      );
+      const largest = (of: (style: Style) => number) =>
+        Array.reduce(row, 0, (most, { entry }) => Number.max(most, of(entry.style)));
+      return {
+        height: largest(heightOf),
+        draw: (top) =>
+          Array.forEach(row, ({ column, entry }) => {
+            drawEntry(entry, column, top + largest(ascentOf));
+          }),
+      };
+    });
+  };
+  const rule = (color: string, x: number, above: number, below: number): Block => ({
+    height: above + below,
+    draw: (top) =>
+      decorate("Layout", () => {
+        doc.lineWidth(0.6).strokeColor(color);
+        doc.moveTo(x, top + above);
+        doc.lineTo(right, top + above).stroke();
+      }),
+  });
+
+  const party = ({ han, name, lines }: Party, style: Style, room: number) => {
+    const reading = { language: sheet.language, han };
+    const paragraph = element("P");
+    return [
+      ...write(name, style, room, paragraph, reading),
+      ...Array.flatMap(lines, (line) => write(line, quiet, room, paragraph, reading)),
+    ];
+  };
+
+  /** Labels with their values at the right margin. Each label stands beside its value and has one line. */
+  const facts = (
+    list: ReadonlyArray<Fact>,
+    x: number,
+    parent: Element,
+    styles: { readonly label: Style; readonly value: Style },
+  ): ReadonlyArray<Column> => {
+    const room = right - x;
+    const cells = Array.map(list, ({ label, value }) => {
+      const row = element("TR", parent.node);
+      return {
+        label: write(label, styles.label, Infinity, element("TH", row.node, "Row")),
+        value: write(value, styles.value, Infinity, element("TD", row.node)),
+      };
+    });
+    return [
+      { x, width: room, entries: Array.flatMap(cells, Struct.get("label")) },
+      { x, width: room, isFlushRight: true, entries: Array.flatMap(cells, Struct.get("value")) },
+    ];
+  };
+
+  /** What stands in a cell. Further lines say more about the first. */
+  const cell = (text: string, room: number, into: Element): ReadonlyArray<Entry> =>
+    Array.flatMap(Array.fromIterable(String.linesIterator(text)), (line, index) =>
+      write(line, index === 0 ? body : quiet, room, into),
+    );
+
+  /** A table whose head is on every page that the table is on. */
+  const table = ({ columns, rows }: Table, above: ReadonlyArray<Block>): ReadonlyArray<Group> => {
+    const natural = Array.map(columns, ({ kind, title: label }, index) =>
+      kind === "text"
+        ? Option.none()
+        : Option.some(
+            Array.reduce(rows, widthOf(label, small), (most, row) => Number.max(most, widthOf(row[index] ?? "", body))),
+          ),
+    );
+    const rest = width - gutter * (columns.length - 1) - Number.sumAll(Array.getSomes(natural));
+    const widths = Array.map(
+      natural,
+      Option.getOrElse(() => rest / Array.filter(natural, Option.isNone).length),
+    );
+    const [, places] = Array.mapAccum(Array.zip(columns, widths), margin, (x, [column, room]) => [
+      x + room + gutter,
+      { x, width: room, isFlushRight: column.kind === "number", title: column.title },
+    ]);
+
+    const node = element("Table").node;
+    const head = (row: Element | undefined) =>
+      joined([
+        ...beside(
+          Array.map(places, (place) => ({
+            ...place,
+            entries: write(place.title, small, place.width, row && element("TH", row.node, "Column")),
+          })),
+        ),
+        rule(ink, margin, 3, 4),
+      ]);
+    const opening = joined([...above, head(element("TR", element("THead", node).node))]);
+    const repeated = head(undefined);
+    const bodyOf = element("TBody", node);
+    const lines = Array.map(rows, (row) => {
+      const parent = element("TR", bodyOf.node);
+      const blocks = beside(
+        Array.map(places, (place, index) => ({
+          ...place,
+          entries: cell(row[index] ?? "", place.width, element("TD", parent.node)),
+        })),
+      );
+      return Array.map(blocks, (block, index) =>
+        index === blocks.length - 1 ? joined([block, rule(hairline, margin, 4, 4)]) : block,
+      );
+    });
+    return Array.map(lines, (blocks, index) =>
+      index === 0 ? { blocks: [opening, ...blocks], head: repeated, isHeaded: true } : { blocks, head: repeated },
+    );
+  };
+
+  const titled = (label: string): ReadonlyArray<Block> => [
+    space(22),
+    ...beside([{ x: margin, width, entries: write(label, heading, width, element("H2")) }]),
+    space(4),
+  ];
+
+  const half = width / 2;
+  const middle = margin + half;
+  const sumsStart = margin + width * 0.45;
+
+  // Elements are read in the order in which they are made here.
+  const name = element("H1");
+  const letterhead = beside([
+    {
+      x: middle,
+      width: half,
+      isFlushRight: true,
+      entries: [
+        ...write(sheet.title, title, half, name),
+        ...write(sheet.number, heading, half, name),
+        ...(sheet.status === null
+          ? []
+          : write(sheet.status.text, { ...body, color: tones[sheet.status.tone] }, half, element("P"))),
+      ],
+    },
+    { x: margin, width: half - gutter, entries: party(sheet.seller, heading, half - gutter) },
+  ]);
+
+  const addressee = write(sheet.addressee, small, half - gutter, element("P"));
+  const buyer = party(sheet.buyer, body, half - gutter);
+  const dates = element("Table");
+  const introduction = beside([
+    { x: margin, width: half - gutter, entries: [...addressee, ...buyer] },
+    ...facts(sheet.facts, middle, dates, { label: quiet, value: body }),
+  ]);
+
+  const subject =
+    sheet.subject === ""
+      ? []
+      : beside([{ x: margin, width, entries: write(sheet.subject, heading, width, element("H2")) }]);
+  const items = table(sheet.items, [space(22), ...subject]);
+
+  const sumsTable = element("Table");
+  const sums = Array.flatMap(sheet.sums, (sum) =>
+    sum.isTotal
+      ? [
+          rule(ink, sumsStart, 3, 5),
+          ...beside(facts([sum], sumsStart, sumsTable, { label: heading, value: heading })),
+          space(3),
+        ]
+      : beside(facts([sum], sumsStart, sumsTable, { label: quiet, value: body })),
+  );
+
+  const payments = sheet.payments === null ? [] : table(sheet.payments.table, titled(sheet.payments.title));
+  const notes = (label: string, text: string): ReadonlyArray<Block> => {
+    const above = titled(label);
+    const lines = beside([{ x: margin, width, entries: write(text, body, width, element("P")) }]);
+    return [joined([...above, ...Array.take(lines, 1)]), ...Array.drop(lines, 1)];
+  };
+
+  const placed = paginate(
+    [
+      ...Array.map([...letterhead, space(26), ...introduction], (block) => ({ blocks: [block] })),
+      ...items,
+      { blocks: [space(4), ...sums] },
+      ...payments,
+      ...(sheet.notes === null
+        ? []
+        : Array.map(notes(sheet.notes.title, sheet.notes.text), (block) => ({ blocks: [block] }))),
+    ],
+    paper.height - 2 * margin - footer,
+  );
+
+  doc.addStructure(root);
+  const count = Array.reduce(placed, 1, (most, { page }) => Number.max(most, page + 1));
+  Array.forEach(Array.range(1, count), (number) => {
+    doc.addPage();
+    Array.forEach(placed, ({ page, top, block }) => {
+      if (page === number - 1) block.draw(margin + top);
+    });
+    const foot = (text: string, isFlushRight: boolean) => ({
+      x: margin,
+      width,
+      isFlushRight,
+      entries: write(text, small, width, undefined),
+    });
+    joined(beside([foot(sheet.number, false), foot(catalogs[sheet.language].document.page(number, count), true)])).draw(
+      paper.height - margin - heightOf(small),
+    );
+  });
+  doc.end();
+  return doc;
+};

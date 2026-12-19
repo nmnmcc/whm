@@ -12,6 +12,7 @@ import { Array, DateTime, Effect, Option, pipe, Record, Schema, String } from "e
 import { HttpClientRequest, type UrlParams } from "effect/http";
 
 import * as CalendarDate from "#domain/CalendarDate";
+import type { Information } from "#domain/Domains";
 import type { RegistrarSettings } from "#domain/Modules";
 import * as Phone from "#domain/Phone";
 import { nameOf, type Registrant } from "#domain/Registrant";
@@ -19,7 +20,7 @@ import { HostName } from "#domain/Text";
 
 import { exchange, Http, json } from "../Http.ts";
 import { type ModuleError, refused, unreachable } from "../ModuleError.ts";
-import { define, type Information, type RegistrarDriver, type Registration } from "../Registrar.ts";
+import { define, type RegistrarDriver, type Registration } from "../Registrar.ts";
 import { contactOf, isRenewed, onItsWay, orderOnce, split } from "./Common.ts";
 
 type Parameters = Readonly<Record<string, UrlParams.Coercible | ReadonlyArray<string>>>;

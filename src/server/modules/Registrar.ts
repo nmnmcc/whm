@@ -2,6 +2,7 @@
 import { Context, Effect, type Redacted, Schema } from "effect";
 
 import type { CalendarDate } from "#domain/CalendarDate";
+import type { Information } from "#domain/Domains";
 import { type RegistrarName, registrars, type RegistrarSettings } from "#domain/Modules";
 import type { Registrant } from "#domain/Registrant";
 import type { HostName } from "#domain/Text";
@@ -29,14 +30,6 @@ export interface Availability {
   readonly isAvailable: boolean;
   /** Whether the registry wants more for this name than for others. */
   readonly isPremium: boolean;
-}
-
-/** What the registrar knows of a domain. */
-export interface Information {
-  readonly status: "active" | "cancelled" | "expired" | "pending_transfer" | "transferred_away";
-  readonly expiresOn: CalendarDate | null;
-  readonly nameservers: ReadonlyArray<HostName>;
-  readonly isLocked: boolean | null;
 }
 
 /** A registrar, opened with the account of the operator. */

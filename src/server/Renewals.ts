@@ -63,7 +63,8 @@ const serviceLines = Effect.fnUntraced(function* (service: Services.Service, las
   const first = yield* Upgrades.nextRenewal(service.id);
   const periods = periodsUntil(last, nextInvoice, (start) => Cycle.next(service.cycle, start, service.anchorDay));
   const name = Pricing.named(wording, wording.translate(product.name), service.domain);
-  const lines = yield* Effect.forEach(periods, (period, index) =>
+  const open = yield* Invoices.uninvoiced({ serviceId: service.id }, service.nextDue, periods);
+  const lines = yield* Effect.forEach(open, (period, index) =>
     Effect.map(agreedPrice(service, product, buyer, first + index), (amount): Invoices.Line => ({
       kind: "service",
       serviceId: service.id,
@@ -105,11 +106,22 @@ export const invoice = Effect.gen(function* () {
   });
   const added = yield* Effect.forEach(
     addons,
-    Effect.fnUntraced(function* ({ id, name, nextInvoice, cycle, anchorDay, recurringAmount, taxable, service }) {
+    Effect.fnUntraced(function* ({
+      id,
+      name,
+      nextDue,
+      nextInvoice,
+      cycle,
+      anchorDay,
+      recurringAmount,
+      taxable,
+      service,
+    }) {
       if (Predicate.isNull(nextInvoice)) return [];
       const periods = periodsUntil(last, nextInvoice, (start) => Cycle.next(cycle, start, anchorDay));
       yield* Services.updateAddon(id, { nextInvoice: endOf(periods, nextInvoice) });
-      return Array.map(periods, (period): Invoices.Line => ({
+      const open = yield* Invoices.uninvoiced({ serviceAddonId: id }, nextDue, periods);
+      return Array.map(open, (period): Invoices.Line => ({
         kind: "addon",
         serviceAddonId: id,
         description: Pricing.during(wording, Pricing.named(wording, wording.translate(name), service.domain), period),
@@ -131,21 +143,26 @@ export const invoice = Effect.gen(function* () {
   });
   const kept = yield* Effect.forEach(
     domains,
-    Effect.fnUntraced(function* ({ id, name, years, nextInvoice: start, recurringAmount }) {
-      const end = CalendarDate.addMonths(start, 12 * years, CalendarDate.dayOfMonth(start));
+    Effect.fnUntraced(function* ({ id, name, years, nextDue, nextInvoice: start, recurringAmount }) {
+      const end = CalendarDate.addYears(start, years);
       yield* Domains.update(id, { nextInvoice: end });
-      return {
+      const open = yield* Invoices.uninvoiced({ domainId: id }, nextDue, [{ start, end }]);
+      return Array.map(open, (period): Invoices.Line => ({
         kind: "domain_renew",
         domainId: id,
         description: wording.messages.invoice.renewal(wording.format.host(name), wording.format.count(years)),
         amount: recurringAmount,
         taxable: settings.taxDomains,
-        period: { start, end },
-      } satisfies Invoices.Line;
+        period,
+      }));
     }),
   );
 
-  const lines: ReadonlyArray<Invoices.Line> = [...Array.flatten(renewed), ...Array.flatten(added), ...kept];
+  const lines: ReadonlyArray<Invoices.Line> = [
+    ...Array.flatten(renewed),
+    ...Array.flatten(added),
+    ...Array.flatten(kept),
+  ];
   const starts = Array.map(lines, ({ period }) => period?.start ?? today);
   return Array.isReadonlyArrayNonEmpty(starts)
     ? yield* Invoices.raise({

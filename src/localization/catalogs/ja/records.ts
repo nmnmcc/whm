@@ -1,6 +1,7 @@
 import type { RecordKind } from "#domain/Activity";
 
 import type { Messages } from "../../Messages.ts";
+import { vocabulary } from "./vocabulary.ts";
 
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `${company} – 請求書 ${number}`,
@@ -15,6 +16,7 @@ export const invoice: Messages["invoice"] = {
   change: (from, to) => `${from} から ${to} への変更`,
   changedOptions: (name) => `${name} のオプション変更`,
   quote: (number, subject) => `見積書 ${number}：${subject}`,
+  times: (count, what) => `${what} × ${count}`,
   lateFee: "支払遅延手数料",
   funds: "アカウント残高のチャージ",
 };
@@ -41,6 +43,7 @@ export const credit: Messages["credit"] = () => ({
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "追加オプション",
   admin: "管理者",
+  affiliate: "アフィリエイト",
   announcement: "お知らせ",
   apiKey: "API キー",
   article: "記事",
@@ -64,7 +67,6 @@ const records: Readonly<Record<RecordKind, string>> = {
   settings: "設定",
   taxRule: "税規則",
   template: "メールテンプレート",
-  ticket: "チケット",
   tld: "ドメイン拡張子",
 };
 
@@ -74,6 +76,7 @@ export const activity: Messages["activity"] = (format) => ({
   InvoiceEdited: ({ invoice: number }) => `請求書 ${number} を編集`,
   InvoiceReduced: ({ invoice: number }) => `請求書 ${number} から明細を削除`,
   InvoiceCancelled: ({ invoice: number }) => `請求書 ${number} を取消`,
+  InvoiceWaived: ({ invoice: number }) => `請求書 ${number} を取消（対象期間は無償）`,
   InvoicePaid: ({ invoice: number }) => `請求書 ${number} の支払いが完了`,
   LateFeeAdded: ({ invoice: number, fee }) => `請求書 ${number} に遅延手数料 ${format.money(fee)} を追加`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
@@ -86,12 +89,14 @@ export const activity: Messages["activity"] = (format) => ({
     `${gateway} による請求書 ${number} の自動決済に失敗：${reason}`,
   CreditAdjusted: ({ amount, note }) => `残高を ${format.money(amount)} 調整：${note}`,
   PayMethodKept: ({ label }) => `支払方法 ${label} を保存`,
+  PayMethodPreferred: ({ label }) => `自動決済に使う支払方法を ${label} に変更`,
   PayMethodRemoved: ({ label }) => `支払方法 ${label} を削除`,
   OrderPlaced: ({ order }) => `注文 ${order} を受付`,
   OrderAccepted: ({ order }) => `注文 ${order} を承認`,
   OrderCancelled: ({ order }) => `注文 ${order} を取消`,
   OrderMarkedFraud: ({ order }) => `注文 ${order} を不正注文として処理`,
   ServiceEdited: ({ service }) => `サービス ${service} を編集`,
+  ServicePasswordShown: ({ service }) => `サービス ${service} のパスワードを表示`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `サービス ${service} を開設`,
@@ -125,9 +130,18 @@ export const activity: Messages["activity"] = (format) => ({
   AutoRenewChanged: ({ domain, on }) => `ドメイン ${format.host(domain)} の自動更新を${on ? "有効化" : "無効化"}`,
   AffiliateJoined: () => "アフィリエイトプログラムに参加",
   CommissionPaid: ({ amount }) => `報酬 ${format.money(amount)} を残高に振替`,
+  CommissionApproved: ({ amount }) => `報酬 ${format.money(amount)} を承認`,
+  CommissionReversed: ({ amount }) => `報酬 ${format.money(amount)} を取消`,
+  CommissionSettled: ({ amount, reference }) => `報酬 ${format.money(amount)} の支払いを記録（${reference}）`,
   QuoteDelivered: ({ quote }) => `見積書 ${quote} を送付`,
   QuoteAccepted: ({ quote, invoice: number }) => `見積書 ${quote} を承諾（請求書 ${number}）`,
+  QuoteDeclined: ({ quote }) => `見積書 ${quote} を辞退`,
+  MessageSent: ({ subject, customers }) => `メッセージ「${subject}」を ${format.number(customers)} 件の顧客に送信`,
   TicketOpened: ({ ticket }) => `チケット ${ticket} を作成`,
+  TicketReplied: ({ ticket }) => `チケット ${ticket} に返信`,
+  TicketNoted: ({ ticket }) => `チケット ${ticket} に内部メモを追加`,
+  TicketEdited: ({ ticket }) => `チケット ${ticket} を編集`,
+  TicketClosed: ({ ticket }) => `チケット ${ticket} を終了`,
   AccountCreated: () => "アカウントを作成",
   AccountClosed: () => "アカウントを閉鎖",
   ProfileChanged: () => "アカウント情報を変更",
@@ -138,9 +152,20 @@ export const activity: Messages["activity"] = (format) => ({
   TotpEnabled: () => "2 段階認証を有効化",
   TotpDisabled: () => "2 段階認証を無効化",
   SignedIn: () => "ログイン",
+  SignInFailed: () => "ログインに失敗",
   ActingBegun: () => "顧客の代理操作を開始",
   RecordSaved: ({ record, name }) => `${records[record]}「${name}」を保存`,
   RecordDeleted: ({ record, name }) => `${records[record]}「${name}」を削除`,
+  RecordsArranged: ({ record }) => `並び順を変更：${records[record]}`,
+  JobRetried: ({ task, subject }) => `失敗した処理を再実行：${vocabulary.task[task]}（${subject}）`,
+  JobDismissed: ({ task, subject }) => `失敗した処理を破棄：${vocabulary.task[task]}（${subject}）`,
+  DailyWorkOrdered: () => "日次処理を手動で開始",
   DailyWorkDone: ({ failures }) =>
     failures === 0 ? "日次処理を完了" : `日次処理を完了（${format.number(failures)} 件失敗）`,
 });
+
+export const installation: Messages["installation"] = {
+  full: "フルアクセス",
+  support: "サポート",
+  billing: "お支払い",
+};

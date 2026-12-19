@@ -73,6 +73,9 @@ export type ServiceStatus = typeof ServiceStatus.Type;
 export const LiveServiceStatus = ServiceStatus.pick(["active", "suspended"]);
 export const isLiveService = Schema.is(LiveServiceStatus);
 
+/** A service that has not ended: it is live, or still to be set up. */
+export const OpenServiceStatus = ServiceStatus.pick(["pending", ...LiveServiceStatus.literals]);
+
 export const CancelKind = Schema.Literals(["immediate", "end_of_period"]);
 export type CancelKind = typeof CancelKind.Type;
 
@@ -95,9 +98,6 @@ export type DomainStatus = typeof DomainStatus.Type;
 /** A domain that exists for its customer and is therefore billed. */
 export const LiveDomainStatus = DomainStatus.pick(["active", "grace"]);
 export const isLiveDomain = Schema.is(LiveDomainStatus);
-
-export const CommissionKind = Schema.Literals(["percent", "fixed"]);
-export type CommissionKind = typeof CommissionKind.Type;
 
 export const TicketStatus = Schema.Literals(["open", "answered", "customer_reply", "on_hold", "in_progress", "closed"]);
 export type TicketStatus = typeof TicketStatus.Type;

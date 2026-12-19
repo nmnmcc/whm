@@ -1,0 +1,583 @@
+import { assert, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
+import { Array, DateTime, Effect, Exit, Option, Redacted, Ref, String, Struct } from "effect";
+
+import * as Amount from "#domain/Amount";
+import { CalendarDate } from "#domain/CalendarDate";
+import { type CustomerId, FailureId, InvoiceId, MailId } from "#domain/Ids";
+import type { Recipient } from "#domain/Job";
+import type { Audience } from "#domain/Mailings";
+import type { Message } from "#domain/Message";
+import type { QuoteInput } from "#domain/Quotes";
+import * as Rate from "#domain/Rate";
+import { TicketNumber } from "#domain/Support";
+import { CountryCode, CurrencyCode, Email } from "#domain/Text";
+import { Database, Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
+import * as Mails from "#server/Mails";
+import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as Quotes from "#server/Quotes";
+import { Vault } from "#server/security/Vault";
+
+import * as Desk from "../support/desk.ts";
+import * as Post from "../support/mail.ts";
+import * as World from "../support/world.ts";
+
+const email = (text: string) => Email.make(text);
+
+const custom = (subject: string, body: string, isMarketing = false): Extract<Message, { _tag: "Custom" }> => ({
+  _tag: "Custom",
+  draft: { en: { subject, body } },
+  isMarketing,
+});
+
+const pune = {
+  country: CountryCode.make("IN"),
+  area: "",
+  locality: "Pune",
+  district: "",
+  postcode: "411001",
+  sortingCode: "",
+  lines: ["1 Main Road"],
+};
+
+const toCustomer = (id: CustomerId): Recipient => ({ _tag: "Customer", id });
+
+const entries = Database.use(({ read }) => read.query.emailLogs.findMany({ orderBy: { id: "asc" } }));
+const onlyEntry = Effect.map(entries, (all) => {
+  assert.lengthOf(all, 1);
+  return Option.getOrThrow(Array.head(all));
+});
+
+const update = (id: CustomerId, values: Partial<typeof tables.customers.$inferInsert>) =>
+  operation(Writer.use((writer) => writer.update(tables.customers).set(values).where(eq(tables.customers.id, id))));
+
+/** An invoice for a plan that costs twelve dollars and a half a month. */
+const bill = Effect.fnUntraced(function* (customerId: CustomerId) {
+  const productId = yield* World.addProduct({ prices: { monthly: 1250 } });
+  return yield* World.order(customerId, { products: [World.cartProduct(productId)] });
+});
+
+/** Opens a ticket in which one thing was said. */
+const converse = Effect.fnUntraced(function* (
+  values: Partial<typeof tables.tickets.$inferInsert>,
+  said: Omit<typeof tables.ticketReplies.$inferInsert, "ticketId">,
+) {
+  const departmentId = yield* Desk.addDepartment("Support", { email: email("help@example.com") });
+  const lastReplyAt = yield* DateTime.now;
+  return yield* operation(
+    Effect.gen(function* () {
+      const writer = yield* Writer;
+      const { id: ticketId } = yield* known(
+        first(
+          writer
+            .insert(tables.tickets)
+            .values({
+              number: TicketNumber.make("ABCD2345"),
+              departmentId,
+              subject: "Website",
+              language: "en",
+              copies: [],
+              lastReplyAt,
+              ...values,
+            })
+            .returning(),
+        ),
+      );
+      const { id: replyId } = yield* known(
+        first(
+          writer
+            .insert(tables.ticketReplies)
+            .values({ ...said, ticketId })
+            .returning(),
+        ),
+      );
+      return { ticketId, replyId };
+    }),
+  );
+});
+
+const guest = { guestName: "Bo", guestEmail: email("bo@example.net"), accessKey: "the key" };
+
+layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
+  test.effect("are written in the language and by the conventions of each reader", () =>
+    Effect.gen(function* () {
+      const { email: owner, id } = yield* World.addCustomer("Asha Rao", { address: pune });
+      yield* Desk.addContact(id, {
+        email: email("buchhaltung@example.com"),
+        name: "Kim",
+        language: "de",
+        copies: ["invoice"],
+      });
+      yield* Desk.addContact(id, { email: email("technik@example.com"), copies: ["product"] });
+      const { invoice } = yield* bill(id);
+      yield* Post.deliver(toCustomer(id), { _tag: "InvoiceCreated", invoiceId: invoice.id });
+
+      assert.sameMembers([...(yield* Post.addressesWritten)], [owner, "buchhaltung@example.com"]);
+      const own = yield* Post.letterTo(owner);
+      assert.strictEqual(own.language, "en");
+      assert.include(own.text, "Hello Asha Rao,");
+      assert.include(own.text, "Due date: 15 Jan 2025");
+      assert.include(own.text, "$12.50");
+      assert.include(own.text, `https://my.example/invoices/${invoice.id}`);
+      const copy = yield* Post.letterTo("buchhaltung@example.com");
+      assert.strictEqual(copy.language, "de");
+      assert.strictEqual(copy.subject, `Rechnung ${invoice.number}`);
+      assert.include(copy.text, "Guten Tag Kim,");
+      assert.include(copy.html, '<html lang="de">');
+
+      const logged = yield* entries;
+      assert.sameMembers(
+        Array.map(logged, ({ language, recipient }) => `${recipient} ${language}`),
+        [`${owner} en`, "buchhaltung@example.com de"],
+      );
+      for (const entry of logged) World.isWith(entry, { customerId: id, isOwn: true, error: null });
+    }),
+  );
+
+  test.effect("with a link that lets someone in go to one person alone, and the log does not have the link", () =>
+    Effect.gen(function* () {
+      const customer = yield* World.addCustomer("Ada", { language: "fr" });
+      const customerId = customer.id;
+      const kim = yield* Desk.addContact(customerId, {
+        email: email("kim@example.com"),
+        name: "Kim",
+        language: "ja",
+        canSignIn: true,
+        copies: ["general"],
+      });
+      const link = "https://my.example/password/secret-token";
+      const person = { _tag: "Contact", id: kim.id, customerId } as const;
+      yield* Post.deliver({ _tag: "Person", person }, { _tag: "ResetPassword", link });
+      const letter = yield* Post.onlyLetter;
+      assert.strictEqual(letter.to.address, "kim@example.com");
+      assert.strictEqual(letter.language, "ja");
+      assert.include(letter.text, link);
+      assert.include(letter.html, `<a href="${link}">`);
+      const entry = yield* onlyEntry;
+      assert.notInclude(`${entry.subject}${entry.body}`, "secret-token");
+      assert.include(entry.body, "••••••••");
+
+      const owner = { _tag: "Customer", id: customerId } as const;
+      const another = MailId.make("7f0c1d2e-3b4a-4c5d-8e6f-7a8b9c0d1e2f");
+      yield* Post.deliver({ _tag: "Person", person: owner }, { _tag: "VerifyEmail", link }, another);
+      assert.deepStrictEqual([...(yield* Post.addressesWritten)], ["kim@example.com", customer.email]);
+    }),
+  );
+
+  test.effect("with such a link never go to anyone else", () =>
+    Effect.gen(function* () {
+      const { email: address, id } = yield* World.addCustomer();
+      const message = { _tag: "Invitation", link: "https://my.example/password/token" } as const;
+      const recipients: ReadonlyArray<Recipient> = [
+        toCustomer(id),
+        { _tag: "Addresses", customerId: id, to: [address] },
+        { _tag: "Staff" },
+      ];
+      yield* Effect.forEach(recipients, (recipient) =>
+        Effect.map(Effect.exit(Post.deliver(recipient, message)), (exit) => assert.isTrue(Exit.hasDies(exit))),
+      );
+      assert.isEmpty(yield* Post.letters);
+    }),
+  );
+
+  test.effect("do not let in who may not sign in any more", () =>
+    Effect.gen(function* () {
+      const message = { _tag: "ResetPassword", link: "https://my.example/password/token" } as const;
+      const { id: customerId } = yield* World.addCustomer("Ada", { status: "closed" });
+      const contact = yield* Desk.addContact(customerId, { email: email("kim@example.com"), canSignIn: true });
+      const { id: bobId } = yield* World.addCustomer("Bob");
+      const another = yield* Desk.addContact(bobId, { email: email("lee@example.com"), canSignIn: false });
+      const other = yield* Post.addAdmin({ email: email("joan@example.com"), name: "Joan", language: "zh-Hans" });
+      const admin = yield* Post.addAdmin({ email: email("grace@example.com"), disabled: true });
+      yield* Effect.forEach(
+        [
+          { _tag: "Customer", id: customerId },
+          { _tag: "Contact", id: contact.id, customerId },
+          { _tag: "Contact", id: another.id, customerId: bobId },
+          { _tag: "Admin", id: admin.id },
+        ] as const,
+        (person) => Post.deliver({ _tag: "Person", person }, message),
+      );
+      assert.isEmpty(yield* Post.letters);
+
+      yield* Post.deliver({ _tag: "Person", person: { _tag: "Admin", id: other.id } }, message);
+      const letter = yield* Post.onlyLetter;
+      assert.strictEqual(letter.language, "zh-Hans");
+      assert.include(letter.text, "Joan，您好！");
+      World.isWith(yield* onlyEntry, { customerId: null, isOwn: false });
+    }),
+  );
+
+  test.effect("are not sent twice because the mail server did not take another one", () =>
+    Effect.gen(function* () {
+      const { email: owner, id } = yield* World.addCustomer();
+      const colleague = "kim@example.com";
+      yield* Desk.addContact(id, { email: email(colleague), copies: ["general"] });
+      const send = Effect.exit(Post.deliver(toCustomer(id), { _tag: "Welcome" }));
+
+      yield* Post.answer(colleague, "Unreachable");
+      World.isWith(Option.getOrUndefined(Exit.findErrorOption(yield* send)), {
+        reason: "Unreachable",
+        detail: `${colleague}: Not now.`,
+      });
+      assert.deepStrictEqual([...(yield* Post.addressesWritten)], [owner]);
+      const missing = Effect.map(entries, (all) => Array.findFirst(all, ({ recipient }) => recipient === colleague));
+      World.isWith(Option.getOrUndefined(yield* missing), { sentAt: null, error: "Not now." });
+
+      yield* Post.answer(colleague);
+      assert.isTrue(Exit.isSuccess(yield* send));
+      assert.deepStrictEqual([...(yield* Post.addressesWritten)], [owner, colleague]);
+      assert.isNull(Option.getOrThrow(yield* missing).error);
+      assert.lengthOf(yield* entries, 2);
+
+      yield* send;
+      assert.lengthOf(yield* Post.letters, 2);
+    }),
+  );
+
+  test.effect("are given up if the mail server refuses them for good, and keep their ID if it does not", () =>
+    Effect.gen(function* () {
+      const { email: owner, id } = yield* World.addCustomer();
+      yield* Post.answer(owner, "Refused");
+      const error = yield* Effect.flip(Post.deliver(toCustomer(id), { _tag: "Welcome" }));
+      World.isWith(error, { _tag: "ModuleError", reason: "Refused" });
+      yield* Post.answer(owner);
+      yield* Post.deliver(toCustomer(id), { _tag: "Welcome" });
+      const { id: one } = yield* Post.onlyLetter;
+      yield* operation(Writer.use((writer) => writer.delete(tables.emailLogs)));
+      yield* Post.deliver(toCustomer(id), { _tag: "Welcome" });
+      assert.deepStrictEqual(Array.map(yield* Post.letters, Struct.get("id")), [one, one]);
+    }),
+  );
+
+  test.effect("say nothing that is not so any more", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const { invoice } = yield* bill(id);
+      yield* World.pay(invoice, "one");
+      yield* World.work;
+      yield* Post.clear;
+      yield* Effect.forEach(["InvoiceCreated", "InvoiceReminder", "InvoiceOverdue", "PaymentFailed"] as const, (_tag) =>
+        Post.deliver(toCustomer(id), { _tag, invoiceId: invoice.id }),
+      );
+      const gone = InvoiceId.make("01948a3e-0000-7000-8000-000000000000");
+      yield* Post.deliver(toCustomer(id), { _tag: "InvoicePaid", invoiceId: gone });
+      const { replyId } = yield* converse(
+        { customerId: id },
+        { author: "staff", message: "A difficult customer.", internal: true },
+      );
+      yield* Post.deliver(toCustomer(id), { _tag: "TicketReplied", replyId });
+      const service = yield* Database.use(({ read }) => known(read.query.services.findFirst()));
+      yield* Post.deliver(toCustomer(id), { _tag: "ServiceSuspended", serviceId: service.id });
+      assert.isEmpty(yield* Post.letters);
+      yield* Post.deliver(toCustomer(id), { _tag: "InvoicePaid", invoiceId: invoice.id });
+      assert.include((yield* Post.onlyLetter).text, "$12.50");
+    }),
+  );
+
+  test.effect("do not make markup, links or header lines of what people write", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ companyName: "Ben & Co", companyEmail: "office@example.com" });
+      const name = `<img src="x" onerror="alert(1)"> https://evil.example/ {{company}}`;
+      const { id } = yield* World.addCustomer(name);
+      const { replyId } = yield* converse(
+        { customerId: id, subject: "Help\r\nBcc: everyone@example.com" },
+        { author: "customer", message: "<script>alert(1)</script>\n\n{{signature}}" },
+      );
+      yield* Post.deliver({ _tag: "Staff" }, { _tag: "StaffTicket", replyId });
+      const letter = yield* Post.onlyLetter;
+      assert.strictEqual(letter.subject, "[#ABCD2345] Help Bcc: everyone@example.com");
+      assert.notMatch(letter.html, /<img|<script/);
+      assert.include(letter.html, "&lt;script&gt;alert(1)&lt;/script&gt;");
+      assert.notInclude(letter.html, 'href="https://evil');
+      assert.include(letter.text, name);
+      assert.include(letter.text, "{{signature}}");
+      yield* Post.deliver(toCustomer(id), { _tag: "Welcome" }, MailId.make("7f0c1d2e-3b4a-4c5d-8e6f-7a8b9c0d1e2f"));
+      const welcome = Option.getOrThrow(Array.last(yield* Post.letters));
+      assert.strictEqual(welcome.subject, "Welcome to Ben & Co");
+      assert.include(welcome.html, "Ben &amp; Co");
+      assert.notInclude(welcome.html, 'href="https://evil');
+    }),
+  );
+
+  test.effect("about tickets let a guest in with the key, and nobody else", () =>
+    Effect.gen(function* () {
+      const copied = email("cleo@example.net");
+      const { ticketId, replyId } = yield* converse(
+        { ...guest, language: "fr", copies: [copied] },
+        { author: "staff", message: "It works again." },
+      );
+      yield* Post.deliver(
+        { _tag: "Addresses", customerId: null, to: [guest.guestEmail, copied, copied] },
+        { _tag: "TicketReplied", replyId },
+      );
+      assert.deepStrictEqual([...(yield* Post.addressesWritten)], [guest.guestEmail, copied]);
+      const own = yield* Post.letterTo(guest.guestEmail);
+      World.isWith(own, {
+        subject: "[#ABCD2345] Website",
+        language: "fr",
+        replyTo: "help@example.com",
+        thread: `ticket.${ticketId}`,
+      });
+      assert.include(own.text, "Bonjour Bo,");
+      assert.include(own.text, "https://my.example/tickets/ABCD2345?key=the+key");
+      const copy = yield* Post.letterTo(copied);
+      assert.include(copy.text, "It works again.");
+      assert.include(copy.text, "Bonjour,");
+      assert.notInclude(copy.text, "https://");
+      for (const { body } of yield* entries) assert.notInclude(body, "the+key");
+    }),
+  );
+
+  test.effect("with a quote say what it offers, as not everyone can open its page", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ taxes: true });
+      yield* operation(
+        Writer.use((writer) =>
+          writer.insert(tables.taxRules).values({
+            level: 1,
+            country: CountryCode.make("DE"),
+            name: { en: "VAT", de: "USt." },
+            rate: Rate.Rate.make(19_000),
+          }),
+        ),
+      );
+      const line = { discount: Rate.zero, quantity: 1, taxable: true, unitPrice: Amount.Amount.make(1000) };
+      const offer = {
+        subject: "A new shop",
+        validUntil: CalendarDate.make("2025-02-14"),
+        notes: "",
+        lines: [
+          { ...line, description: "Design", quantity: 3 },
+          { ...line, description: "Launch", taxable: false },
+        ],
+      };
+      const prospect = {
+        name: "Grace Hopper",
+        company: "",
+        email: email("grace@example.org"),
+        address: { ...pune, country: CountryCode.make("DE") },
+        taxId: "",
+        language: "de",
+      } as const;
+      const quoteFor = (recipient: QuoteInput["recipient"]) =>
+        operation(Effect.tap(Quotes.create({ ...offer, recipient }), Quotes.send));
+
+      yield* quoteFor({ _tag: "Prospect", prospect, currency: CurrencyCode.make("USD") });
+      yield* World.work;
+      const { language, text } = yield* Post.letterTo("grace@example.org");
+      assert.strictEqual(language, "de");
+      assert.include(text, "3 × Design: 30,00\u00A0$\nLaunch: 10,00\u00A0$\nUSt.: 5,70\u00A0$\n");
+      assert.include(text, "Gesamtbetrag: 45,70\u00A0$\nGültig bis: 14.02.2025\n");
+      assert.notInclude(text, "https://");
+
+      const customer = yield* World.addCustomer();
+      const id = yield* quoteFor({ _tag: "Customer", id: customer.id });
+      yield* World.work;
+      const own = yield* Post.letterTo(customer.email);
+      assert.include(own.text, `https://my.example/quotes/${id}`);
+      yield* Post.clear;
+      yield* World.onAccount(customer.id, Quotes.accept(id));
+      yield* Post.deliver(toCustomer(customer.id), { _tag: "QuoteDelivered", quoteId: id });
+      assert.isEmpty(yield* Post.letters);
+    }),
+  );
+
+  test.effect("to given addresses speak the language of whoever signs in with them", () =>
+    Effect.gen(function* () {
+      const customer = yield* World.addCustomer("Ada", { language: "de" });
+      yield* Desk.addContact(customer.id, { email: email("kim@example.com"), name: "Kim", language: "ja" });
+      yield* Post.deliver(
+        { _tag: "Addresses", customerId: customer.id, to: [email("kim@example.com"), email("old@example.com")] },
+        { _tag: "EmailChanged", email: "new@example.com" },
+      );
+      assert.include((yield* Post.letterTo("kim@example.com")).text, "Kim 様");
+      const old = yield* Post.letterTo("old@example.com");
+      assert.include(old.text, "Guten Tag,");
+      assert.include(old.text, "new@example.com");
+      // Staff find both in the account, its people only what went to one of them.
+      const seen = yield* inquiry(ofAccount(customer.id)(Mails.ownLog()));
+      assert.deepStrictEqual(Array.map(seen.entries, Struct.get("recipient")), [email("kim@example.com")]);
+      assert.lengthOf((yield* inquiry(Mails.log(customer.id))).entries, 2);
+    }),
+  );
+
+  test.effect("to the staff go to the office, if it has an address", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada");
+      const { order } = yield* bill(id);
+      const tell = Post.deliver({ _tag: "Staff" }, { _tag: "StaffNewOrder", orderId: order.id });
+      yield* tell;
+      assert.isEmpty(yield* Post.letters);
+      yield* World.setRules({ companyEmail: "office@example.com", companyAddress: "1 Main Street", language: "pt-BR" });
+      yield* tell;
+      const letter = yield* Post.onlyLetter;
+      World.isWith(letter, { to: { ...letter.to, address: "office@example.com" }, language: "pt-BR" });
+      assert.include(letter.text, "Ada");
+      assert.include(letter.text, `/admin/orders/${order.id}`);
+      assert.notInclude(letter.text, "1 Main Street");
+    }),
+  );
+
+  test.effect("tell the staff why a task has failed", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ companyEmail: "office@example.com" });
+      const { id } = yield* World.addCustomer();
+      const { invoice } = yield* bill(id);
+      const { id: failureId } = yield* operation(
+        Writer.use((writer) =>
+          known(
+            first(
+              writer
+                .insert(tables.failures)
+                .values({
+                  job: { _tag: "Charge", invoiceId: invoice.id },
+                  subject: "INV-1",
+                  trouble: { _tag: "Fault", detail: "Broken\n    at file.ts:1" },
+                })
+                .returning(),
+            ),
+          ),
+        ),
+      );
+      yield* Post.deliver({ _tag: "Staff" }, { _tag: "StaffFailure", failureId });
+      const { text } = yield* Post.onlyLetter;
+      assert.include(text, "INV-1");
+      assert.include(text, "Reason: Broken\n");
+      assert.notInclude(text, "file.ts");
+      // Someone has seen to it.
+      const gone = FailureId.make("01948a3e-0000-7000-8000-000000000000");
+      yield* Post.deliver({ _tag: "Staff" }, { _tag: "StaffFailure", failureId: gone });
+      assert.lengthOf(yield* Post.letters, 1);
+    }),
+  );
+
+  test.effect("about a new service have its password, and the log does not", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id: serviceId } = yield* World.running(id, productId);
+      yield* Post.clear;
+      const { accounts } = yield* World.Outside;
+      const [account] = Array.fromIterable(yield* Ref.get(accounts));
+      const password = account?.[1].password ?? "";
+      assert.isAbove(password.length, 10);
+      yield* Post.deliver(toCustomer(id), { _tag: "ServiceWelcome", serviceId });
+      const letter = yield* Post.onlyLetter;
+      assert.strictEqual(letter.subject, "Your service is ready: Plan 1 for example.com");
+      assert.include(letter.text, "Server: one.example.net");
+      assert.include(letter.text, `Password: ${password}`);
+      assert.notInclude(letter.text, "Name servers");
+      assert.notInclude((yield* onlyEntry).body, password);
+    }),
+  );
+
+  test.effect("have the number of an invoice of another customer nowhere", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const other = yield* World.addCustomer("Bob");
+      yield* Post.deliver(toCustomer(id), { _tag: "Welcome" });
+      const entry = yield* onlyEntry;
+      const read = (customerId: CustomerId) => inquiry(ofAccount(customerId)(Mails.ownMail(entry.id)));
+      assert.include((yield* read(id)).body, "Ada Lovelace");
+      World.isWith(yield* Effect.flip(read(other.id)), { _tag: "NotFound" });
+      World.isWith(yield* Effect.flip(inquiry(Mails.mail(entry.id, other.id))), { _tag: "NotFound" });
+      assert.isEmpty((yield* inquiry(ofAccount(other.id)(Mails.ownLog()))).entries);
+      assert.lengthOf((yield* inquiry(Mails.log(undefined))).entries, 1);
+      assert.isEmpty((yield* inquiry(Mails.log(undefined, entry.id))).entries);
+    }),
+  );
+
+  test.effect("from the staff go to those who are meant, once each", () =>
+    Effect.gen(function* () {
+      const ada = yield* World.addCustomer("Ada", { marketing: true });
+      const bob = yield* World.addCustomer("Bob");
+      yield* World.addCustomer("Cleo", { marketing: true, status: "closed" });
+      const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
+      yield* World.running(ada.id, productId);
+      yield* World.running(bob.id, productId);
+      yield* World.running(bob.id, productId);
+      const { waiting } = yield* World.Outside;
+      const send = (audience: Audience, isMarketing: boolean) =>
+        Effect.gen(function* () {
+          yield* Ref.set(waiting, []);
+          const { draft } = custom("News", "{{greeting}}");
+          const { customers } = yield* operation(Mails.send({ audience, draft, isMarketing }));
+          const jobs = yield* Ref.get(waiting);
+          assert.lengthOf(jobs, customers);
+          return Array.flatMap(jobs, ({ job }) =>
+            job._tag === "Mail" && job.recipient._tag === "Customer" ? [job.recipient.id] : [],
+          );
+        });
+      assert.deepStrictEqual(yield* send({ _tag: "Everyone" }, false), [ada.id, bob.id]);
+      assert.deepStrictEqual(yield* send({ _tag: "Everyone" }, true), [ada.id]);
+      assert.deepStrictEqual(yield* send({ _tag: "Product", id: productId }, false), [ada.id, bob.id]);
+      assert.deepStrictEqual(yield* send({ _tag: "Customer", id: bob.id }, false), [bob.id]);
+      assert.deepStrictEqual(yield* send({ _tag: "Customer", id: bob.id }, true), []);
+      const refused = yield* Effect.flip(
+        operation(
+          Mails.send({
+            audience: { _tag: "Everyone" },
+            draft: { de: { subject: "News", body: "{{invoice}}" } },
+            isMarketing: false,
+          }),
+        ),
+      );
+      World.isWith(refused, { rule: "template_variable_unknown", detail: "invoice" });
+      const told = yield* Database.use(({ read }) => read.query.activities.findMany({ orderBy: { id: "desc" } }));
+      const sent = Array.filter(told, ({ activity }) => activity._tag === "MessageSent");
+      assert.deepStrictEqual(Array.map(sent, Struct.get("customerId")), [bob.id, null, null, null]);
+    }),
+  );
+
+  test.effect("with news go only to who wants them, and one click ends them", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada", { marketing: true });
+      yield* Desk.addContact(id, { email: email("kim@example.com"), copies: ["general"] });
+      const news = custom("News", "{{greeting}} See https://example.org/new.", true);
+      yield* Post.deliver(toCustomer(id), news);
+      const letter = yield* Post.onlyLetter;
+      assert.include(letter.html, '<a href="https://example.org/new">https://example.org/new</a>.');
+      const call = letter.unsubscribe?.href ?? "";
+      assert.match(call, /^https:\/\/my\.example\/api\/unsubscribe\//);
+      const token = String.replace(/^.*\//, "")(call);
+      assert.include(letter.text, `https://my.example/unsubscribe/${token}`);
+      assert.notInclude((yield* onlyEntry).body, token);
+
+      World.isWith(yield* Effect.flip(Mails.unsubscribe(`${String.slice(0, -2)(token)}AA`)), { rule: "link_expired" });
+      World.isWith(yield* Effect.flip(Mails.unsubscribe("made up")), { rule: "link_expired" });
+      yield* Mails.unsubscribe(token);
+      yield* Mails.unsubscribe(token);
+      yield* Post.deliver(toCustomer(id), news, MailId.make("7f0c1d2e-3b4a-4c5d-8e6f-7a8b9c0d1e2f"));
+      assert.lengthOf(yield* Post.letters, 1);
+      const { marketing } = yield* Database.use(({ read }) => known(read.query.customers.findFirst({ where: { id } })));
+      assert.isFalse(marketing);
+
+      // What is not news goes on, also to contacts, and has no such link.
+      yield* update(id, { language: "ja" });
+      yield* Post.deliver(
+        toCustomer(id),
+        custom("Maintenance", "{{greeting}}"),
+        MailId.make("8f0c1d2e-3b4a-4c5d-8e6f-7a8b9c0d1e2f"),
+      );
+      const [, notice, copy, ...more] = yield* Post.letters;
+      assert.isEmpty(more);
+      assert.strictEqual(copy?.to.address, "kim@example.com");
+      assert.isNull(notice?.unsubscribe);
+      // It is there in English only, and so is everything else in it.
+      assert.strictEqual(notice?.language, "en");
+      assert.include(notice?.text, "Hello Ada,");
+    }),
+  );
+
+  test.effect("do not take what was sealed for something else as a way to unsubscribe", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada", { marketing: true });
+      const vault = yield* Vault;
+      const sealed = yield* vault.seal("service", Redacted.make(id));
+      const token = Buffer.from(sealed).toString("base64url");
+      World.isWith(yield* Effect.flip(Mails.unsubscribe(token)), { rule: "link_expired" });
+    }),
+  );
+});

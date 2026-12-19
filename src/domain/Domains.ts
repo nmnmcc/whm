@@ -1,0 +1,107 @@
+/** The domains of customers: what is asked of them, and how customers and staff see them. */
+import { Schema } from "effect";
+
+import { DomainAction } from "./Activity.ts";
+import { CalendarDate } from "./CalendarDate.ts";
+import { Nameservers, Years } from "./Cart.ts";
+import { CustomerId, DomainId, OrderId } from "./Ids.ts";
+import { RegistrarName } from "./Modules.ts";
+import { Money } from "./Money.ts";
+import { CustomerName, OrderName } from "./Reference.ts";
+import { Registrant } from "./Registrant.ts";
+import { HostName, Notes, OptionalLine } from "./Text.ts";
+import { DomainKind, DomainStatus } from "./Vocabulary.ts";
+
+/** The name servers that a domain is led to. Registries want at least two. */
+export const Delegation = Nameservers.check(Schema.isMinLength(2));
+export type Delegation = typeof Delegation.Type;
+
+/** What staff change in the records of a domain. */
+export const DomainEdit = Schema.Struct({
+  /** The registrar that manages it; staff do if there is none. */
+  registrar: Schema.NullOr(RegistrarName),
+  status: DomainStatus,
+  years: Years,
+  expiresOn: Schema.NullOr(CalendarDate),
+  /** Left out if it shall stay. */
+  nextDue: Schema.optionalKey(CalendarDate),
+  registrant: Registrant,
+  idProtection: Schema.Boolean,
+  notes: Notes,
+});
+export type DomainEdit = typeof DomainEdit.Type;
+
+/** What the registrar knows of a domain. */
+export const Information = Schema.Struct({
+  status: DomainStatus.pick(["active", "cancelled", "expired", "pending_transfer", "transferred_away"]),
+  expiresOn: Schema.NullOr(CalendarDate),
+  nameservers: Schema.Array(HostName),
+  /** Whether it is locked against transfers; nothing if the registrar does not tell. */
+  isLocked: Schema.NullOr(Schema.Boolean),
+});
+export type Information = typeof Information.Type;
+
+/** A line in the list of a customer's domains. */
+export const DomainEntry = Schema.Struct({
+  id: DomainId,
+  name: HostName,
+  status: DomainStatus,
+  expiresOn: Schema.NullOr(CalendarDate),
+  /** The first day that is not paid for. */
+  nextDue: CalendarDate,
+  autoRenew: Schema.Boolean,
+  /** For how many years it is renewed, and what that costs. */
+  years: Years,
+  recurring: Money,
+});
+export type DomainEntry = typeof DomainEntry.Type;
+
+/** A domain as its customer sees it. */
+export const DomainView = Schema.Struct({
+  ...DomainEntry.fields,
+  kind: DomainKind,
+  order: Schema.NullOr(OrderName),
+  registeredOn: CalendarDate,
+  registrant: Registrant,
+  nameservers: Nameservers,
+  idProtection: Schema.Boolean,
+  /** What the reader can have done at its registrar as it is now. */
+  actions: Schema.Array(DomainAction),
+});
+export type DomainView = typeof DomainView.Type;
+
+/** A line in the list of domains that staff see. */
+export const StaffDomainEntry = Schema.Struct({
+  ...DomainEntry.fields,
+  customer: CustomerName,
+  registrar: Schema.NullOr(RegistrarName),
+});
+export type StaffDomainEntry = typeof StaffDomainEntry.Type;
+
+/** A domain as staff see it. */
+export const StaffDomainView = Schema.Struct({
+  ...DomainView.fields,
+  customer: CustomerName,
+  registrar: Schema.NullOr(RegistrarName),
+  /** What the first years cost. */
+  first: Money,
+  /** When its records were last brought up to date with the registrar. */
+  syncedAt: Schema.NullOr(Schema.DateTimeUtc),
+  notes: Schema.String,
+});
+export type StaffDomainView = typeof StaffDomainView.Type;
+
+export const DomainFilter = Schema.Struct({
+  /** Part of a name, in any script. */
+  search: Schema.optionalKey(OptionalLine),
+  status: Schema.optionalKey(DomainStatus),
+  before: Schema.optionalKey(DomainId),
+});
+export type DomainFilter = typeof DomainFilter.Type;
+
+export const StaffDomainFilter = Schema.Struct({
+  ...DomainFilter.fields,
+  customerId: Schema.optionalKey(CustomerId),
+  orderId: Schema.optionalKey(OrderId),
+});
+export type StaffDomainFilter = typeof StaffDomainFilter.Type;

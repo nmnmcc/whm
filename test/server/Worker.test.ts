@@ -3,6 +3,7 @@ import { Array, Effect, Exit, Ref } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { Database } from "#server/database/Database";
+import * as Logs from "#server/Logs";
 import { ModuleError } from "#server/modules/ModuleError";
 import { operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
@@ -42,7 +43,7 @@ layer(World.layer, { buildPerTest: true })("Jobs", (test) => {
       assert.include(failure.subject, "example.com");
 
       yield* Ref.set(trouble, undefined);
-      yield* operation(Worker.retry(failure.id));
+      yield* operation(Logs.retry(failure.id));
       assert.lengthOf(yield* failures, 0);
       yield* World.work;
       World.isWith(yield* World.serviceNow(service.id), { status: "active" });
@@ -58,8 +59,8 @@ layer(World.layer, { buildPerTest: true })("Jobs", (test) => {
       yield* Worker.handle(job, 1);
       const [failure] = yield* failures;
       assert(failure !== undefined);
-      yield* operation(Worker.dismiss(failure.id));
-      World.isWith(yield* Effect.flip(operation(Worker.dismiss(failure.id))), { _tag: "NotFound" });
+      yield* operation(Logs.dismiss(failure.id));
+      World.isWith(yield* Effect.flip(operation(Logs.dismiss(failure.id))), { _tag: "NotFound" });
     }),
   );
 
@@ -107,7 +108,7 @@ const paidByCard = Effect.gen(function* () {
   const { id: customerId } = yield* World.addCustomer();
   const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
   const { invoice } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
-  yield* Payments.returned({ customerId, id: invoice.id }, "stripe", { session: "session-1" });
+  yield* Payments.returned(invoice.id, "stripe", { session: "session-1" });
   return { customerId, invoice };
 });
 
@@ -119,7 +120,7 @@ layer(World.layer, { buildPerTest: true })("Payment processors", (test) => {
       const { invoice } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
       const subject = { customerId, id: invoice.id };
       World.isWith(yield* Payments.checkout(subject, "stripe"), { _tag: "Redirect" });
-      const back = Payments.returned(subject, "stripe", { session: "session-1" });
+      const back = Payments.returned(invoice.id, "stripe", { session: "session-1" });
       yield* Effect.all([back, back, back], { concurrency: "unbounded" });
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "paid", paid: 1000 });
       assert.strictEqual(yield* World.creditOf(customerId), 0);
@@ -131,12 +132,12 @@ layer(World.layer, { buildPerTest: true })("Payment processors", (test) => {
   test.effect("pay back no more than they got", () =>
     Effect.gen(function* () {
       const { calls } = yield* World.Outside;
-      const { customerId, invoice } = yield* paidByCard;
+      const { invoice } = yield* paidByCard;
       const { read } = yield* Database;
       const payment = yield* read.query.transactions.findFirst({ where: { invoiceId: invoice.id } });
       assert(payment !== undefined);
       const refund = (amount: number) =>
-        Payments.refund(customerId, payment.id, Amount.Amount.make(amount), { _tag: "Gateway" });
+        Payments.refund(payment.id, { amount: Amount.Positive.make(amount), way: { _tag: "Gateway" } });
       assert.isTrue(yield* refund(400));
       World.isWith(yield* Effect.flip(refund(700)), { _tag: "Refused", rule: "transactions_refund_limit" });
       const before = (yield* Ref.get(calls)).length;

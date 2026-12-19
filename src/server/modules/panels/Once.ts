@@ -1,9 +1,7 @@
 /** Requests that may come twice, because the answer to the first one got lost. */
 import { Effect } from "effect";
 
-import type { ModuleError } from "../ModuleError.ts";
-
-const isRefusal = ({ reason }: ModuleError): boolean => reason === "Refused";
+import { isRefusal, type ModuleError } from "../ModuleError.ts";
 
 /**
  * Asks a panel for something that it does only once. If the panel refuses, it

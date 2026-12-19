@@ -4,7 +4,7 @@ import { Array, Option, Record, Schema } from "effect";
 import { Address } from "#domain/Address";
 import { Phone } from "#domain/Phone";
 import { nameOf } from "#domain/Registrant";
-import { HostName, Line, Slug } from "#domain/Text";
+import { Extension, HostName, Line, Slug } from "#domain/Text";
 import { resolve, TranslatedLine } from "#domain/Translated";
 import { addressLines, countries } from "#server/Places";
 
@@ -46,6 +46,13 @@ describe("Text", () => {
         null,
         null,
       ],
+    );
+  });
+
+  it("takes domain extensions with and without their dot", () => {
+    assert.deepStrictEqual<ReadonlyArray<unknown>>(
+      decoded(Extension, [".co.uk", "COM", "。中国", "рф", "", "a b", "..com"]),
+      [".co.uk", ".com", ".xn--fiqs8s", ".xn--p1ai", null, null, null],
     );
   });
 

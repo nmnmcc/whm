@@ -12,6 +12,8 @@ export class ModuleError extends Schema.TaggedError<ModuleError, { readonly bran
   detail: Schema.String,
 }) {}
 
+export const isRefusal = ({ reason }: ModuleError): boolean => reason === "Refused";
+
 export const refused = (detail: string) => Effect.fail(new ModuleError({ reason: "Refused", detail }));
 export const unreachable = (detail: string) => Effect.fail(new ModuleError({ reason: "Unreachable", detail }));
 export const unsupported = (detail: string) => Effect.fail(new ModuleError({ reason: "Unsupported", detail }));

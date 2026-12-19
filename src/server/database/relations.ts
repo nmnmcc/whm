@@ -11,9 +11,11 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.departments.id.through(r.adminDepartments.departmentId),
     }),
   },
+  apiKeys: { admin: r.one.admins({ from: r.apiKeys.adminId, to: r.admins.id, optional: false }) },
   productGroups: { products: r.many.products() },
   products: {
     group: r.one.productGroups({ from: r.products.groupId, to: r.productGroups.id, optional: false }),
+    welcome: r.one.welcomeTemplates({ from: r.products.welcomeTemplateId, to: r.welcomeTemplates.id }),
     prices: r.many.prices(),
     upgrades: r.many.products({
       from: r.products.id.through(r.productUpgrades.productId),
@@ -77,9 +79,19 @@ export const relations = defineRelations(schema, (r) => ({
   },
   invoiceItems: {
     invoice: r.one.invoices({ from: r.invoiceItems.invoiceId, to: r.invoices.id, optional: false }),
+    upgrade: r.one.upgrades({ from: r.invoiceItems.upgradeId, to: r.upgrades.id }),
   },
   transactions: {
     invoice: r.one.invoices({ from: r.transactions.invoiceId, to: r.invoices.id, optional: false }),
+    refunds: r.many.transactions({ from: r.transactions.id, to: r.transactions.refundOf }),
+  },
+  creditEntries: { admin: r.one.admins({ from: r.creditEntries.adminId, to: r.admins.id }) },
+  activities: {
+    /** Who acted is one of these three. */
+    admin: r.one.admins({ from: r.activities.actorId, to: r.admins.id }),
+    owner: r.one.customers({ from: r.activities.actorId, to: r.customers.id }),
+    contact: r.one.contacts({ from: r.activities.contactId, to: r.contacts.id }),
+    customer: r.one.customers({ from: r.activities.customerId, to: r.customers.id }),
   },
   orders: {
     customer: r.one.customers({ from: r.orders.customerId, to: r.customers.id, optional: false }),
@@ -94,8 +106,15 @@ export const relations = defineRelations(schema, (r) => ({
     order: r.one.orders({ from: r.services.orderId, to: r.orders.id }),
     product: r.one.products({ from: r.services.productId, to: r.products.id, optional: false }),
     server: r.one.servers({ from: r.services.serverId, to: r.servers.id }),
+    promotion: r.one.promotions({ from: r.services.promotionId, to: r.promotions.id }),
     addons: r.many.serviceAddons(),
     cancelRequests: r.many.cancelRequests(),
+    upgrades: r.many.upgrades(),
+  },
+  upgrades: {
+    service: r.one.services({ from: r.upgrades.serviceId, to: r.services.id, optional: false }),
+    product: r.one.products({ from: r.upgrades.productId, to: r.products.id, optional: false }),
+    lines: r.many.invoiceItems(),
   },
   serviceAddons: {
     service: r.one.services({ from: r.serviceAddons.serviceId, to: r.services.id, optional: false }),
@@ -109,7 +128,9 @@ export const relations = defineRelations(schema, (r) => ({
     order: r.one.orders({ from: r.domains.orderId, to: r.orders.id }),
   },
   quotes: {
-    customer: r.one.customers({ from: r.quotes.customerId, to: r.customers.id, optional: false }),
+    customer: r.one.customers({ from: r.quotes.customerId, to: r.customers.id }),
+    money: r.one.currencies({ from: r.quotes.currency, to: r.currencies.code }),
+    invoice: r.one.invoices({ from: r.quotes.invoiceId, to: r.invoices.id }),
     items: r.many.quoteItems(),
   },
   quoteItems: { quote: r.one.quotes({ from: r.quoteItems.quoteId, to: r.quotes.id, optional: false }) },
@@ -123,7 +144,12 @@ export const relations = defineRelations(schema, (r) => ({
     commissions: r.many.commissions(),
   },
   commissions: {
+    affiliate: r.one.affiliates({ from: r.commissions.affiliateId, to: r.affiliates.id, optional: false }),
     referral: r.one.referrals({ from: r.commissions.referralId, to: r.referrals.id, optional: false }),
+    invoice: r.one.invoices({ from: r.commissions.invoiceId, to: r.invoices.id, optional: false }),
+  },
+  payouts: {
+    affiliate: r.one.affiliates({ from: r.payouts.affiliateId, to: r.affiliates.id, optional: false }),
   },
   departments: { admins: r.many.admins() },
   tickets: {

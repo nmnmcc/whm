@@ -2,6 +2,8 @@
 import { Schema, SchemaTransformation, String } from "effect";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 
+import { expects } from "./Problem.ts";
+
 const parse = (text: string) => parsePhoneNumberFromString(String.normalize("NFKC")(text));
 
 export const Phone = Schema.String.pipe(
@@ -12,11 +14,7 @@ export const Phone = Schema.String.pipe(
     }),
   ),
 )
-  .check(
-    Schema.makeFilter((text) => parse(text)?.isPossible() === true, {
-      expected: "a telephone number that begins with + and the country calling code",
-    }),
-  )
+  .check(Schema.makeFilter((text) => parse(text)?.isPossible() === true, expects("phone")))
   .pipe(Schema.brand("Phone"));
 export type Phone = typeof Phone.Type;
 

@@ -1,0 +1,42 @@
+import type { Messages } from "../../Messages.ts";
+
+export const document: Messages["document"] = {
+  // “發票” is in some places only what the tax authority has numbered.
+  invoice: "帳單",
+  quote: "報價單",
+  billTo: "付款方",
+  quoteFor: "報價對象",
+  addressed: (name) => name,
+  taxId: {
+    vat: (id) => `增值稅號：${id}`,
+    registration: (id) => `登記號碼：${id}`,
+    other: (id) => `稅號：${id}`,
+  },
+  invoicedOn: "帳單日期",
+  dueOn: "付款期限",
+  paidOn: "付款日期",
+  quotedOn: "報價日期",
+  validUntil: "有效期至",
+  description: "項目",
+  quantity: "數量",
+  unitPrice: "單價",
+  // “折扣 10%” could be read as a tenth of the price.
+  discount: "減免",
+  amount: "金額",
+  net: "小計（未稅）",
+  tax: (name, rate, base) => `${name}（${rate}，應稅金額 ${base}）`,
+  gross: "合計（含稅）",
+  taxIncluded: (name, rate, base) => `其中${name}（${rate}，應稅金額 ${base}）`,
+  total: "合計",
+  fromCredit: "餘額抵扣",
+  toCredit: "轉入餘額",
+  paid: "已付金額",
+  balance: "待付金額",
+  payments: "付款記錄",
+  day: "日期",
+  method: "付款方式",
+  reference: "交易編號",
+  bankTransfer: "銀行轉帳",
+  notes: "備註",
+  page: (page, pages) => `第 ${page} 頁，共 ${pages} 頁`,
+};

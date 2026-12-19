@@ -5,6 +5,7 @@
 import { Schema } from "effect";
 
 import { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "./Ids.ts";
+import { Task } from "./Job.ts";
 import { Money } from "./Money.ts";
 import { HostName } from "./Text.ts";
 import { CancelKind } from "./Vocabulary.ts";
@@ -38,6 +39,7 @@ export type DomainAction = typeof DomainAction.Type;
 export const RecordKind = Schema.Literals([
   "addon",
   "admin",
+  "affiliate",
   "announcement",
   "apiKey",
   "article",
@@ -61,7 +63,6 @@ export const RecordKind = Schema.Literals([
   "settings",
   "taxRule",
   "template",
-  "ticket",
   "tld",
 ]);
 export type RecordKind = typeof RecordKind.Type;
@@ -71,6 +72,7 @@ const Invoice = { invoiceId: InvoiceId, invoice: Text };
 const Order = { orderId: OrderId, order: Text };
 const Service = { serviceId: ServiceId, service: Text };
 const Domain = { domainId: DomainId, domain: HostName };
+const Ticket = { ticketId: TicketId, ticket: Text };
 
 export const Activity = Schema.TaggedUnion({
   InvoiceCreated: { ...Invoice, total: Money },
@@ -78,6 +80,8 @@ export const Activity = Schema.TaggedUnion({
   InvoiceEdited: Invoice,
   InvoiceReduced: Invoice,
   InvoiceCancelled: Invoice,
+  /** It was cancelled, and what it was for is free of charge. */
+  InvoiceWaived: Invoice,
   InvoicePaid: Invoice,
   LateFeeAdded: { ...Invoice, fee: Money },
   PaymentReceived: { ...Invoice, amount: Money, gateway: Text, reference: Text },
@@ -86,6 +90,8 @@ export const Activity = Schema.TaggedUnion({
   ChargeFailed: { ...Invoice, gateway: Text, reason: Text },
   CreditAdjusted: { amount: Money, note: Text },
   PayMethodKept: { label: Text },
+  /** It is the one that is charged by itself from now on. */
+  PayMethodPreferred: { label: Text },
   PayMethodRemoved: { label: Text },
 
   OrderPlaced: Order,
@@ -94,6 +100,8 @@ export const Activity = Schema.TaggedUnion({
   OrderMarkedFraud: Order,
 
   ServiceEdited: Service,
+  /** Staff looked up its password. */
+  ServicePasswordShown: Service,
   ServiceActed: { ...Service, action: ServiceAction },
   CancellationRequested: { ...Service, kind: CancelKind },
   CancellationDismissed: Service,
@@ -106,11 +114,24 @@ export const Activity = Schema.TaggedUnion({
 
   AffiliateJoined: {},
   CommissionPaid: { amount: Money },
+  CommissionApproved: { amount: Money },
+  CommissionReversed: { amount: Money },
+  /** Staff have paid it by themselves. */
+  CommissionSettled: { amount: Money, reference: Text },
 
   QuoteDelivered: { quoteId: QuoteId, quote: Text },
   QuoteAccepted: { quoteId: QuoteId, quote: Text, ...Invoice },
+  QuoteDeclined: { quoteId: QuoteId, quote: Text },
 
-  TicketOpened: { ticketId: TicketId, ticket: Text },
+  TicketOpened: Ticket,
+  TicketReplied: Ticket,
+  /** Staff wrote something that only staff see. */
+  TicketNoted: Ticket,
+  TicketEdited: Ticket,
+  TicketClosed: Ticket,
+
+  /** What staff wrote to one customer or to several. */
+  MessageSent: { subject: Text, customers: Schema.Int },
 
   AccountCreated: {},
   AccountClosed: {},
@@ -122,11 +143,17 @@ export const Activity = Schema.TaggedUnion({
   TotpEnabled: {},
   TotpDisabled: {},
   SignedIn: {},
+  SignInFailed: {},
   /** An administrator began to act for the customer. */
   ActingBegun: {},
 
   RecordSaved: { record: RecordKind, name: Text },
   RecordDeleted: { record: RecordKind, name: Text },
+  RecordsArranged: { record: RecordKind },
+  /** What staff did about a job that was given up. */
+  JobRetried: { task: Task, subject: Text },
+  JobDismissed: { task: Task, subject: Text },
+  DailyWorkOrdered: {},
   DailyWorkDone: { failures: Schema.Int },
 });
 export type Activity = typeof Activity.Type;

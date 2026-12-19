@@ -1,0 +1,42 @@
+import type { Messages } from "../../Messages.ts";
+
+export const document: Messages["document"] = {
+  // A “发票” is issued through the tax authority, which this is not.
+  invoice: "账单",
+  quote: "报价单",
+  billTo: "付款方",
+  quoteFor: "报价对象",
+  addressed: (name) => name,
+  taxId: {
+    vat: (id) => `增值税号：${id}`,
+    registration: (id) => `登记号码：${id}`,
+    other: (id) => `税号：${id}`,
+  },
+  invoicedOn: "账单日期",
+  dueOn: "付款期限",
+  paidOn: "付款日期",
+  quotedOn: "报价日期",
+  validUntil: "有效期至",
+  description: "项目",
+  quantity: "数量",
+  unitPrice: "单价",
+  // “折扣 10%” could be read as a tenth of the price.
+  discount: "减免",
+  amount: "金额",
+  net: "小计（不含税）",
+  tax: (name, rate, base) => `${name}（${rate}，计税金额 ${base}）`,
+  gross: "合计（含税）",
+  taxIncluded: (name, rate, base) => `其中${name}（${rate}，计税金额 ${base}）`,
+  total: "合计",
+  fromCredit: "余额抵扣",
+  toCredit: "转入余额",
+  paid: "已付金额",
+  balance: "待付金额",
+  payments: "付款记录",
+  day: "日期",
+  method: "付款方式",
+  reference: "交易号",
+  bankTransfer: "银行转账",
+  notes: "备注",
+  page: (page, pages) => `第 ${page} 页，共 ${pages} 页`,
+};

@@ -21,14 +21,15 @@ import { Xml } from "effect/encoding";
 import { HttpClientRequest, type UrlParams } from "effect/http";
 
 import { CalendarDate } from "#domain/CalendarDate";
+import type { Information } from "#domain/Domains";
 import type { RegistrarSettings } from "#domain/Modules";
 import type { Registrant } from "#domain/Registrant";
 import { HostName } from "#domain/Text";
 
 import { type Answer, exchange, Http } from "../Http.ts";
-import { ModuleError, refused, unreachable, unsupported } from "../ModuleError.ts";
-import { define, type Information, type RegistrarDriver } from "../Registrar.ts";
-import { contactOf, findOrAwait, isRefusal, isRenewed, orderOnce, split } from "./Common.ts";
+import { isRefusal, ModuleError, refused, unreachable, unsupported } from "../ModuleError.ts";
+import { define, type RegistrarDriver } from "../Registrar.ts";
+import { contactOf, findOrAwait, isRenewed, orderOnce, split } from "./Common.ts";
 
 /** How many names may be checked at once. */
 const mostNames = 50;

@@ -3,9 +3,20 @@
  * modules were asked to do. Settings hold secrets and are sealed as a whole.
  */
 import { eq } from "drizzle-orm";
-import { Effect, Option, Redacted, Schema } from "effect";
+import { Array, Effect, Option, Record, Redacted, Schema } from "effect";
 
-import { type GatewayName, gateways, type RegistrarName, registrars } from "#domain/Modules";
+import {
+  GatewayAccount,
+  GatewayInput,
+  GatewayName,
+  gateways,
+  GatewayView,
+  RegistrarAccount,
+  RegistrarInput,
+  RegistrarName,
+  registrars,
+  RegistrarView,
+} from "#domain/Modules";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -13,49 +24,117 @@ import { refuse } from "./Ledger.ts";
 import { Gateways } from "./modules/Gateway.ts";
 import type { ModuleError } from "./modules/ModuleError.ts";
 import { Registrars } from "./modules/Registrar.ts";
-import { audit, first } from "./Operation.ts";
+import { audit, officeWording } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
 
 const Stored = Schema.Struct({ enabled: Schema.Boolean, sealed: Schema.Uint8ArrayFromBase64 });
-const Settings = Schema.fromJsonString(Schema.Json);
+const Settings = Schema.fromJsonString(Schema.JsonObject);
 
 type Key = `gateway:${GatewayName}` | `registrar:${RegistrarName}`;
+
+const opened = Effect.fnUntraced(function* (rows: ReadonlyArray<{ readonly value: Schema.Json }>) {
+  const vault = yield* Vault;
+  const row = Array.head(rows);
+  if (Option.isNone(row)) return Option.none();
+  const { enabled, sealed } = yield* Effect.orDie(Schema.decodeUnknownEffect(Stored)(row.value.value));
+  const text = Redacted.value(yield* vault.open("plugin", sealed));
+  return Option.some({ enabled, settings: yield* Effect.orDie(Schema.decodeEffect(Settings)(text)) });
+});
+
+const stored = { value: tables.settings.value };
+const at = (key: Key) => eq(tables.settings.key, key);
 
 /** The settings of a module, if it has any. */
 export const settingsOf = Effect.fn("Modules.settingsOf")(function* (key: Key) {
   const { read } = yield* Database;
-  const vault = yield* Vault;
-  const row = yield* Effect.orDie(first(read.select().from(tables.settings).where(eq(tables.settings.key, key))));
-  if (row === undefined) return Option.none();
-  const { enabled, sealed } = yield* Effect.orDie(Schema.decodeUnknownEffect(Stored)(row.value));
-  const opened = Redacted.value(yield* vault.open("plugin", sealed));
-  return Option.some({ enabled, settings: yield* Effect.orDie(Schema.decodeEffect(Settings)(opened)) });
+  return yield* opened(yield* Effect.orDie(read.select(stored).from(tables.settings).where(at(key))));
 });
 
-const save = Effect.fnUntraced(function* (
-  record: "gateway" | "registrar",
+const GatewayJson = {
+  given: Schema.toCodecJson(GatewayInput),
+  whole: Schema.toCodecJson(GatewayAccount),
+  shown: Schema.toCodecJson(GatewayView),
+};
+const RegistrarJson = {
+  given: Schema.toCodecJson(RegistrarInput),
+  whole: Schema.toCodecJson(RegistrarAccount),
+  shown: Schema.toCodecJson(RegistrarView),
+};
+
+const WithSettings = Schema.Struct({ settings: Schema.JsonObject });
+
+/** The settings of a module as they are stored. */
+const settingsIn = <A>(schema: Schema.Codec<A, Schema.Json>, value: A) =>
+  Schema.encodeEffect(schema)(value).pipe(
+    Effect.flatMap(Schema.decodeUnknownEffect(WithSettings)),
+    Effect.map(({ settings }) => settings),
+    Effect.orDie,
+  );
+
+/**
+ * Seals the settings of a form together with the secrets that it left out,
+ * which stay as they are.
+ */
+const save = Effect.fnUntraced(function* <Whole>(
   key: Key,
-  label: string,
-  enabled: boolean,
-  settings: Schema.Json,
+  { enabled, name }: GatewayInput | RegistrarInput,
+  given: Schema.JsonObject,
+  whole: Schema.Codec<Whole, Schema.Json>,
 ) {
   const writer = yield* Writer;
   const vault = yield* Vault;
-  const text = yield* Effect.orDie(Schema.encodeEffect(Settings)(settings));
+  const before = yield* opened(yield* writer.select(stored).from(tables.settings).where(at(key)).for("update"));
+  const kept = Option.match(before, { onNone: Record.empty<string, Schema.Json>, onSome: ({ settings }) => settings });
+  const all = { name, settings: Record.union(kept, given, (_, value) => value) };
+  const complete = yield* Schema.decodeEffect(whole)(all).pipe(
+    Effect.catchTag("SchemaError", () => refuse("module_settings_incomplete")),
+  );
+  const text = yield* Effect.orDie(Schema.encodeEffect(Settings)(yield* settingsIn(whole, complete)));
   const sealed = yield* vault.seal("plugin", Redacted.make(text));
   const value = yield* Effect.orDie(Schema.encodeEffect(Stored)({ enabled, sealed }));
   yield* writer
     .insert(tables.settings)
     .values({ key, value })
     .onConflictDoUpdate({ target: tables.settings.key, set: { value } });
-  yield* audit({ _tag: "RecordSaved", record, name: label });
 });
 
-export const saveGateway = (name: GatewayName, enabled: boolean, settings: Schema.Json) =>
-  save("gateway", `gateway:${name}`, gateways[name].label || name, enabled, settings);
+export const saveGateway = Effect.fn("Modules.saveGateway")(function* (input: GatewayInput) {
+  const { messages } = yield* officeWording;
+  yield* save(`gateway:${input.name}`, input, yield* settingsIn(GatewayJson.given, input), GatewayJson.whole);
+  const name = gateways[input.name].label || messages.modules.bankTransfer;
+  yield* audit({ _tag: "RecordSaved", record: "gateway", name });
+});
 
-export const saveRegistrar = (name: RegistrarName, enabled: boolean, settings: Schema.Json) =>
-  save("registrar", `registrar:${name}`, registrars[name].label, enabled, settings);
+export const saveRegistrar = Effect.fn("Modules.saveRegistrar")(function* (input: RegistrarInput) {
+  yield* save(`registrar:${input.name}`, input, yield* settingsIn(RegistrarJson.given, input), RegistrarJson.whole);
+  yield* audit({ _tag: "RecordSaved", record: "registrar", name: registrars[input.name].label });
+});
+
+/** What a form shows of a module: its secrets only by name. */
+const shown = Effect.fnUntraced(function* <A, E>(
+  key: Key,
+  name: GatewayName | RegistrarName,
+  secrets: ReadonlyArray<string>,
+  decode: (view: Schema.Json) => Effect.Effect<A, E>,
+) {
+  const unset = { name, enabled: false, settings: null, secrets: [] };
+  const found = yield* settingsOf(key);
+  if (Option.isNone(found)) return yield* Effect.orDie(decode(unset));
+  const { enabled, settings } = found.value;
+  const view = { name, enabled, settings, secrets: Array.filter(secrets, (secret) => Record.has(settings, secret)) };
+  // What an older version stored may not fit any more. It is filled in anew then.
+  return yield* decode(view).pipe(Effect.catch(() => Effect.orDie(decode(unset))));
+});
+
+/** Every processor there is, set up or not. */
+export const gatewayList = Effect.forEach(GatewayName.literals, (name) =>
+  shown(`gateway:${name}`, name, gateways[name].secrets, Schema.decodeEffect(GatewayJson.shown)),
+).pipe(Effect.withSpan("Modules.gatewayList"));
+
+/** Every registrar there is, set up or not. */
+export const registrarList = Effect.forEach(RegistrarName.literals, (name) =>
+  shown(`registrar:${name}`, name, registrars[name].secrets, Schema.decodeEffect(RegistrarJson.shown)),
+).pipe(Effect.withSpan("Modules.registrarList"));
 
 /** A processor that is in use. */
 export const gateway = Effect.fn("Modules.gateway")(function* (name: GatewayName) {
@@ -75,20 +154,19 @@ export const registrar = Effect.fn("Modules.registrar")(function* (name: Registr
     : yield* refuse("module_unavailable");
 });
 
+/** Writes into the log what a module was asked to do, or has told. */
+export const log = (entry: Omit<typeof tables.moduleLogs.$inferInsert, "createdAt" | "id">) =>
+  Database.use(({ transaction }) =>
+    transaction(Writer.use((writer) => writer.insert(tables.moduleLogs).values(entry))),
+  );
+
 /** Keeps in the log what a module was asked to do and how that went. */
 export const logged =
   (module: string, action: string, request: string) =>
   <A, R>(call: Effect.Effect<A, ModuleError, R>) =>
-    Effect.gen(function* () {
-      const { transaction } = yield* Database;
-      const log = (failed: boolean, response: string) =>
-        transaction(
-          Writer.use((writer) =>
-            writer.insert(tables.moduleLogs).values({ module, action, request, response, failed }),
-          ),
-        );
-      return yield* call.pipe(
-        Effect.tapError(({ reason, detail }) => log(true, `${reason}: ${detail}`)),
-        Effect.tap(() => log(false, "")),
-      );
-    });
+    call.pipe(
+      Effect.tapError(({ reason, detail }) =>
+        log({ module, action, request, response: `${reason}: ${detail}`, failed: true }),
+      ),
+      Effect.tap(() => log({ module, action, request, response: "", failed: false })),
+    );

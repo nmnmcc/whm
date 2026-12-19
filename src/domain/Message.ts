@@ -2,11 +2,23 @@
  * The messages whm sends. Each names the records it is about, and its
  * template gets those and nothing else.
  */
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 import { DomainId, FailureId, InvoiceId, OrderId, QuoteId, ServiceId, TicketReplyId } from "./Ids.ts";
 import { Money } from "./Money.ts";
+import { Body, Line } from "./Text.ts";
+import { inEach, inSomeLanguage } from "./Translated.ts";
 import type { MailKind } from "./Vocabulary.ts";
+
+/** What someone writes to be sent. Variables in it are filled in for each reader. */
+export const Draft = Schema.Struct({ subject: Line, body: Body });
+export type Draft = typeof Draft.Type;
+
+/** Drafts in any number of languages. A reader whose language is missing gets something else. */
+export const Drafts = inEach(Draft);
+export type Drafts = typeof Drafts.Type;
+
+export const TranslatedDraft = Drafts.check(inSomeLanguage);
 
 const Link = Schema.String;
 
@@ -14,6 +26,10 @@ export const Message = Schema.TaggedUnion({
   Welcome: {},
   VerifyEmail: { link: Link },
   ResetPassword: { link: Link },
+  /** Someone else made an account for them; the link lets them choose a password. */
+  Invitation: { link: Link },
+  /** Goes to the address that an account had before. */
+  EmailChanged: { email: Schema.String },
   OrderConfirmation: { orderId: OrderId },
   InvoiceCreated: { invoiceId: InvoiceId },
   InvoiceReminder: { invoiceId: InvoiceId },
@@ -31,19 +47,31 @@ export const Message = Schema.TaggedUnion({
   QuoteDelivered: { quoteId: QuoteId },
   CommissionPaid: { amount: Money },
   /** Written by staff for one occasion. */
-  Custom: { subject: Schema.String, body: Schema.String },
+  Custom: {
+    draft: TranslatedDraft,
+    /** News and offers, which only those get who want them. */
+    isMarketing: Schema.Boolean,
+  },
   StaffNewOrder: { orderId: OrderId },
   StaffTicket: { replyId: TicketReplyId },
   /** Something that whm was to do by itself has failed for good. */
   StaffFailure: { failureId: FailureId },
 });
 export type Message = typeof Message.Type;
-export type MessageName = Message["_tag"];
+
+export const MessageName = Schema.Literals(Struct.keys(Message.cases));
+export type MessageName = typeof MessageName.Type;
+
+/** A message whose link lets its reader into an account. Nobody else may get it. */
+export type PrivateMessage = Extract<Message, { readonly link: string }>;
+export type OpenMessage = Exclude<Message, PrivateMessage>;
 
 export const kinds: Record<MessageName, MailKind> = {
   Welcome: "general",
   VerifyEmail: "general",
   ResetPassword: "general",
+  Invitation: "general",
+  EmailChanged: "general",
   OrderConfirmation: "product",
   InvoiceCreated: "invoice",
   InvoiceReminder: "invoice",

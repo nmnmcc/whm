@@ -18,6 +18,9 @@ const unsigned = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 /** An amount that is not negative, such as a price. */
 export const Price = unsigned.pipe(Schema.brand("Amount"));
 
+/** An amount of something, such as a payment. */
+export const Positive = Schema.Int.check(Schema.isGreaterThan(0)).pipe(Schema.brand("Amount"));
+
 export const sum = (self: Amount, that: Amount): Amount => Amount.make(self + that);
 export const subtract = (self: Amount, that: Amount): Amount => Amount.make(self - that);
 export const negate = (self: Amount): Amount => Amount.make(0 - self);

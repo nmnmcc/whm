@@ -7,12 +7,14 @@
  * customer has paid, and first asks the registrar how far it is from that.
  */
 import { and, inArray } from "drizzle-orm";
-import { Array, Effect, HashSet, Option, pipe, Predicate, Result, Schema, Struct } from "effect";
+import { Array, Effect, HashSet, Option, Predicate, Struct } from "effect";
 
 import type { DomainAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
-import { Nameservers } from "#domain/Cart";
+import type { Delegation } from "#domain/Domains";
 import type { CustomerId, DomainId } from "#domain/Ids";
+import type { DomainJob } from "#domain/Job";
+import type { RegistrarName } from "#domain/Modules";
 import type { HostName } from "#domain/Text";
 import { isLiveDomain } from "#domain/Vocabulary";
 
@@ -76,7 +78,8 @@ const perform = <P, A, E1, R1, E2, R2>(
     return answer;
   }).pipe(exclusively(`domain:${id}`), Effect.withSpan(`Registration.${name}`));
 
-const allow = (isAllowed: boolean) => (isAllowed ? Effect.void : refuse("domain_not_in_state"));
+const allow = (action: DomainAction, domain: Domains.Domain) =>
+  Domains.isPossible(action, domain) ? Effect.void : refuse("domain_not_in_state");
 
 /** What the registrar is told of a new domain. */
 const orderOf = Effect.fnUntraced(function* (domain: Domains.Domain) {
@@ -85,15 +88,14 @@ const orderOf = Effect.fnUntraced(function* (domain: Domains.Domain) {
     ...Struct.pick(domain, ["name", "years", "registrant", "idProtection"]),
     nameservers: domain.nameservers.length > 0 ? domain.nameservers : settings.nameservers,
     /** When the domain will expire, as long as the registrar does not say so. */
-    expiresOn: CalendarDate.addMonths(today, 12 * domain.years, CalendarDate.dayOfMonth(today)),
+    expiresOn: CalendarDate.addYears(today, domain.years),
   };
 });
 
 export const register = (subject: Subject) =>
   perform(subject, {
     name: "register",
-    begin: (domain) =>
-      allow(domain.status === "pending" && domain.kind === "register").pipe(Effect.andThen(orderOf(domain))),
+    begin: (domain) => Effect.andThen(allow("register", domain), orderOf(domain)),
     ask: (registrar, { expiresOn, ...order }) =>
       Effect.gen(function* () {
         yield* registrar.register(order);
@@ -123,7 +125,7 @@ export const transfer = (subject: Subject) =>
     name: "transfer",
     begin: (domain) =>
       Effect.gen(function* () {
-        yield* allow(domain.status === "pending" && domain.kind === "transfer");
+        yield* allow("transfer", domain);
         const vault = yield* Vault;
         const { expiresOn: _, ...order } = yield* orderOf(domain);
         const { authCode } = domain;
@@ -137,7 +139,7 @@ export const transfer = (subject: Subject) =>
 export const renew = (subject: Subject) =>
   perform(subject, {
     name: "renew",
-    begin: (domain) => Effect.as(allow(Domains.awaitsRenewal(domain)), domain),
+    begin: (domain) => Effect.as(allow("renew", domain), domain),
     ask: (registrar, domain) =>
       Effect.gen(function* () {
         const before = yield* registrar.find(domain.name);
@@ -146,7 +148,7 @@ export const renew = (subject: Subject) =>
         if (years <= 0) return expiresOn;
         yield* registrar.renew(domain.name, years, expiresOn);
         const after = yield* Effect.option(registrar.find(domain.name));
-        const computed = CalendarDate.addMonths(expiresOn, 12 * years, CalendarDate.dayOfMonth(expiresOn));
+        const computed = CalendarDate.addYears(expiresOn, years);
         // Some registrars take a while to show the new day.
         return Option.match(after, {
           onNone: () => computed,
@@ -164,11 +166,7 @@ export const renew = (subject: Subject) =>
 export const sync = (subject: Subject) =>
   perform(subject, {
     name: "sync",
-    begin: (domain) =>
-      Effect.as(
-        allow(isLiveDomain(domain.status) || domain.status === "expired" || domain.status === "pending_transfer"),
-        domain.name,
-      ),
+    begin: (domain) => Effect.as(allow("sync", domain), domain.name),
     ask: (registrar, name) => registrar.find(name),
     record: (domain, { status, expiresOn, nameservers }) =>
       Effect.gen(function* () {
@@ -187,13 +185,16 @@ export const sync = (subject: Subject) =>
       }),
   });
 
+const jobs = { register, transfer, renew, sync } satisfies Record<DomainJob, (subject: Subject) => unknown>;
+
+export const run = Effect.fnUntraced(function* (subject: Subject, job: DomainJob) {
+  yield* jobs[job](subject);
+});
+
 const requireActive = (domain: Domains.Domain) =>
   isLiveDomain(domain.status) ? Effect.succeed(domain.name) : refuse("domain_not_active");
 
-/** The name servers that a domain is led to. Registries want at least two. */
-export const Delegation = Nameservers.check(Schema.isMinLength(2));
-
-export const setNameservers = (subject: Subject, nameservers: typeof Delegation.Type) =>
+export const setNameservers = (subject: Subject, nameservers: Delegation) =>
   perform(subject, {
     name: "nameservers",
     begin: requireActive,
@@ -221,7 +222,9 @@ export const authCode = (subject: Subject) =>
 
 /** What the registrar knows of a domain at this moment. */
 export const information = Effect.fn("Registration.information")(function* ({ customerId, id }: Subject) {
-  const domain = yield* inquiry(ofAccount(customerId)(Domains.domainOf(id)));
+  const domain = yield* inquiry(
+    ofAccount(customerId)(Effect.tap(Domains.domainOf(id), (found) => allow("sync", found))),
+  );
   const { opened } = yield* registrarOf(domain);
   return yield* opened.find(domain.name);
 });
@@ -232,17 +235,30 @@ export interface Availability {
   readonly status: "available" | "premium" | "taken" | "unknown";
 }
 
-const askAll = (registrar: Registrar, names: ReadonlyArray<HostName>) =>
-  names.length === 0
-    ? Effect.succeed([])
-    : Effect.map(registrar.check(names), (found) =>
-        Array.map(found, ({ name, isAvailable, isPremium }): Availability => ({
-          name,
-          status: isAvailable ? (isPremium ? "premium" : "available") : "taken",
-        })),
-      );
+const all = (status: Availability["status"], names: ReadonlyArray<HostName>) =>
+  Array.map(names, (name): Availability => ({ name, status }));
 
-/** Asks whether names can still be registered. Those whose extension is not sold are left out. */
+/** Asks a registrar about names. If it does not answer, the others still do. */
+const ask = (registrar: RegistrarName, names: ReadonlyArray<HostName>) =>
+  Effect.flatMap(Modules.registrar(registrar), (opened) => opened.check(names)).pipe(
+    Effect.map(
+      Array.map(({ name, isAvailable, isPremium }): Availability => ({
+        name,
+        status: isAvailable ? (isPremium ? "premium" : "available") : "taken",
+      })),
+    ),
+    Effect.catch((error) =>
+      Effect.as(
+        Effect.logWarning("A registrar did not tell which names are free.", registrar, error),
+        all("unknown", names),
+      ),
+    ),
+  );
+
+/**
+ * Asks whether names can still be registered. Those whose extension is not
+ * sold are left out, unless someone has such a domain here already.
+ */
 export const check = Effect.fn("Registration.check")(function* (names: ReadonlyArray<HostName>) {
   const { read } = yield* Database;
   const { domains, tlds } = tables;
@@ -262,19 +278,22 @@ export const check = Effect.fn("Registration.check")(function* (names: ReadonlyA
     }),
   );
   const taken = HashSet.fromIterable(Array.map(own, Struct.get("name")));
+  const open = Array.filter(names, (name) => !HashSet.has(taken, name));
+  const registrars = Array.dedupe(Array.map(sold, Struct.get("registrar")));
+  // Each registrar is asked once, about all the names that it would register.
   const answers = yield* Effect.forEach(
-    sold,
-    Effect.fnUntraced(function* ({ tld, registrar }) {
-      const [others, ours] = pipe(
-        Array.filter(names, (name) => Option.contains(extensionOf(name), tld)),
-        Array.partition((name) => (HashSet.has(taken, name) ? Result.fail(name) : Result.succeed(name))),
+    registrars,
+    (registrar) => {
+      const theirs = Array.filter(sold, (one) => one.registrar === registrar);
+      const wanted = Array.filter(open, (name) =>
+        Array.some(theirs, ({ tld }) => Option.contains(extensionOf(name), tld)),
       );
-      const statuses = Predicate.isNull(registrar)
-        ? Array.map(others, (name): Availability => ({ name, status: "unknown" }))
-        : yield* askAll(yield* Modules.registrar(registrar), others);
-      return [...Array.map(ours, (name): Availability => ({ name, status: "taken" })), ...statuses];
-    }),
+      return Predicate.isNull(registrar) || wanted.length === 0
+        ? Effect.succeed(all("unknown", wanted))
+        : ask(registrar, wanted);
+    },
     { concurrency: "unbounded" },
   );
-  return Array.flatten(answers);
+  const ours = Array.filter(names, (name) => HashSet.has(taken, name));
+  return [...all("taken", ours), ...Array.flatten(answers)];
 });

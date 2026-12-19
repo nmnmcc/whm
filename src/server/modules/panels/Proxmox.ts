@@ -16,7 +16,7 @@ import type { ServiceId } from "#domain/Ids";
 import { panels, type PanelSettings } from "#domain/Modules";
 
 import { exchange, Http, isSuccess, json } from "../Http.ts";
-import { type ModuleError, refused, unreachable, unsupported } from "../ModuleError.ts";
+import { isRefusal, type ModuleError, refused, unreachable, unsupported } from "../ModuleError.ts";
 import { type Account, define, type PanelDriver, type Server } from "../Panel.ts";
 import { endpoint } from "./Endpoint.ts";
 
@@ -125,8 +125,6 @@ const creation = (
     : post(pathOf("nodes", node, guest, source, "clone")).pipe(
         bodyUrlParams({ newid: vmid, name: tagOf(account.id), full: 1, storage }),
       );
-
-const isRefusal = ({ reason }: ModuleError): boolean => reason === "Refused";
 
 /** Backups, snapshots and the like lock a guest for a while. What they prevent may be possible later. */
 const deny = (detail: string): Effect.Effect<never, ModuleError> =>

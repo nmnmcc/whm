@@ -7,6 +7,8 @@
  */
 import { DateTime, Effect, Option, Order, Schema } from "effect";
 
+import { expects } from "./Problem.ts";
+
 const day = /^\d{4}-\d{2}-\d{2}$/;
 
 const exists = (text: string): boolean =>
@@ -16,9 +18,9 @@ const exists = (text: string): boolean =>
     onSome: (instant) => DateTime.formatIsoDateUtc(instant) === text,
   });
 
-export const CalendarDate = Schema.String.check(
-  Schema.makeFilter(exists, { expected: "a date written YYYY-MM-DD" }),
-).pipe(Schema.brand("CalendarDate"));
+export const CalendarDate = Schema.String.check(Schema.makeFilter(exists, expects("date"))).pipe(
+  Schema.brand("CalendarDate"),
+);
 export type CalendarDate = typeof CalendarDate.Type;
 
 const midnight = (self: CalendarDate): DateTime.Utc => DateTime.makeUnsafe(`${self}T00:00:00Z`);
@@ -58,3 +60,7 @@ export const addMonths = (self: CalendarDate, months: number, anchor: number): C
   const last = DateTime.getPartUtc(DateTime.endOf(first, "month"), "day");
   return fromMidnight(DateTime.add(first, { days: Math.min(anchor, last) - 1 }));
 };
+
+/** The same day some years later, or 28 February if 29 February is missing then. */
+export const addYears = (self: CalendarDate, years: number): CalendarDate =>
+  addMonths(self, 12 * years, dayOfMonth(self));

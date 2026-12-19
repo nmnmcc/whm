@@ -6,7 +6,7 @@
  * not those of one country.
  */
 import { Array, DateTime, Number, Option, Order, pipe, String } from "effect";
-import { toUnicode } from "punycode/";
+import punycode from "punycode/punycode.js";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -68,6 +68,7 @@ export const make = (reader: Reader) => {
   const timeZone = DateTime.zoneToString(reader.timeZone);
   const numbers = new Intl.NumberFormat(locale);
   const percents = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 3 });
+  const plain = new Intl.NumberFormat(locale, { maximumFractionDigits: 3, useGrouping: false });
   const days = new Intl.DateTimeFormat(locale, { dateStyle: "medium", ...utc });
   const instants = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone });
   const instantsWithZone = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "long", timeZone });
@@ -92,11 +93,16 @@ export const make = (reader: Reader) => {
     number: (value: number): string => numbers.format(value),
     count: (value: number): Count => ({ value, text: numbers.format(value) }),
     rate: (rate: Rate.Rate): string => percents.format(rate / Rate.whole),
+    /** A percentage without its sign, in a field to fill in. */
+    percentage: (rate: Rate.Rate): string => plain.format((rate / Rate.whole) * 100),
     money: ({ amount, currency }: Money): string =>
       decimal(amount, currency.decimals, { style: "currency", currency: currency.code }),
     /** An amount where its currency is said elsewhere, such as in a field to fill in. */
     amount: ({ amount, currency }: Money): string => decimal(amount, currency.decimals, { useGrouping: false }),
     day: (day: CalendarDate.CalendarDate): string => days.format(midnight(day)),
+    /** The month that a day is in. Only reports need it, so that nobody else waits for its making. */
+    month: (day: CalendarDate.CalendarDate): string =>
+      new Intl.DateTimeFormat(locale, { year: "numeric", month: "long", ...utc }).format(midnight(day)),
     /** The first and the last day of a period. */
     period: ({ start, end }: Period): string =>
       days.formatRange(midnight(start), midnight(CalendarDate.addDays(end, -1))),
@@ -108,7 +114,7 @@ export const make = (reader: Reader) => {
     currency: (code: CurrencyCode): string => currencies.of(code) ?? code,
     phone: Phone.format,
     /** A domain name in the script it was registered in. */
-    host: (name: HostName): string => toUnicode(name),
+    host: (name: HostName): string => punycode.toUnicode(name),
     /** Sorts texts as a dictionary of the language does. */
     order: Order.make<string>((self, that) => {
       const result = collator.compare(self, that);

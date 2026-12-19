@@ -1,0 +1,249 @@
+import { Array } from "effect";
+
+import { notifications } from "#domain/Modules";
+
+import type { Messages } from "../../Messages.ts";
+
+export const settings: Messages["settings"] = {
+  section: {
+    company: "Unternehmen",
+    invoices: "Rechnungen",
+    services: "Bestellungen und Dienste",
+    taxes: "Steuern",
+    accounts: "Konten",
+    affiliates: "Partnerprogramm",
+    support: "Support",
+    automation: "Automatisierung",
+  },
+  setting: {
+    companyName: { label: "Name des Unternehmens", help: "Steht auf Rechnungen, in E-Mails und oben auf jeder Seite." },
+    companyEmail: {
+      label: "E-Mail-Adresse des Unternehmens",
+      help: "Hier kommen Antworten der Kundschaft und Hinweise für das Team an.",
+    },
+    companyAddress: {
+      label: "Anschrift des Unternehmens",
+      help: "Steht zeilenweise auf Rechnungen und am Ende jeder E-Mail.",
+    },
+    companyTaxId: {
+      label: "Steuernummer",
+      help: "Steht auf Rechnungen. Lassen Sie das Feld leer, wenn Sie keine haben.",
+    },
+    companyCountry: {
+      label: "Land oder Region",
+      help: "Anschriften dort werden ohne den Namen des Landes geschrieben.",
+    },
+    language: {
+      label: "Standardsprache",
+      help: "Gilt, wenn es eine Seite nicht in der gewünschten Sprache gibt, für Texte ohne Übersetzung und für das Protokoll.",
+    },
+    footerLinks: {
+      label: "Links am Ende jeder Seite",
+      help: "Zum Beispiel ein Impressum, wo es gesetzlich vorgeschrieben ist.",
+    },
+    timeZone: { label: "Zeitzone", help: "Bestimmt, wann ein Tag beginnt und wann etwas fällig ist." },
+    termsUrl: {
+      label: "Geschäftsbedingungen",
+      help: "Adresse der Seite, deren Inhalt bei einer Bestellung zugestimmt wird.",
+    },
+
+    invoicePrefix: { label: "Präfix der Rechnungsnummern", help: "Darauf folgt eine fortlaufende Nummer ohne Lücken." },
+    invoiceDaysBefore: {
+      label: "Rechnung im Voraus (Tage)",
+      help: "Wie viele Tage vor der Fälligkeit eine Verlängerung in Rechnung gestellt wird.",
+    },
+    remindDaysBefore: {
+      label: "Zahlungserinnerung (Tage)",
+      help: "Wie viele Tage vor der Fälligkeit an eine offene Rechnung erinnert wird. Lassen Sie das Feld leer, um keine Erinnerung zu senden.",
+    },
+    overdueNoticeDays: {
+      label: "Mahnungen (Tage)",
+      help: "Wie viele Tage nach der Fälligkeit gemahnt wird, zum Beispiel 1, 3 und 7. An diesen Tagen werden hinterlegte Zahlungsmittel erneut belastet.",
+    },
+    applyCredit: {
+      label: "Mit Guthaben bezahlen",
+      help: "Neue Rechnungen werden aus dem Guthaben des Kundenkontos bezahlt, soweit es reicht.",
+    },
+    chargeDaysBefore: {
+      label: "Abbuchung im Voraus (Tage)",
+      help: "Wie viele Tage vor der Fälligkeit ein hinterlegtes Zahlungsmittel belastet wird. Bei 0 geschieht das am Fälligkeitstag.",
+    },
+    lateFee: {
+      label: "Mahngebühr",
+      help: "Kommt einmal zu einer überfälligen Rechnung hinzu: ein Anteil des Gesamtbetrags oder ein fester Betrag in der Standardwährung.",
+    },
+
+    suspendAfter: {
+      label: "Dienste sperren (Tage)",
+      help: "Wie viele Tage nach der Fälligkeit ein unbezahlter Dienst gesperrt wird. Lassen Sie das Feld leer, um nichts automatisch zu sperren.",
+    },
+    unsuspendWhenPaid: {
+      label: "Nach Zahlung entsperren",
+      help: "Ein wegen Zahlungsverzugs gesperrter Dienst wird entsperrt, sobald er bezahlt ist.",
+    },
+    terminateAfter: {
+      label: "Dienste löschen (Tage)",
+      help: "Wie viele Tage nach der Fälligkeit ein gesperrter Dienst mit allen Daten gelöscht wird. Das muss später sein als die Sperre. Lassen Sie das Feld leer, um nichts automatisch zu löschen.",
+    },
+    cancelOrdersAfter: {
+      label: "Unbezahlte Bestellungen stornieren (Tage)",
+      help: "Wie viele Tage nach der Fälligkeit der Rechnung eine unbezahlte Bestellung storniert wird. Lassen Sie das Feld leer, um unbezahlte Bestellungen zu behalten.",
+    },
+    creditDowngrades: {
+      label: "Guthaben bei kleinerem Tarif",
+      help: "Beim Wechsel in einen günstigeren Tarif wird der Unterschied für die schon bezahlte Zeit als Guthaben gutgeschrieben.",
+    },
+    acceptPaidOrders: {
+      label: "Bezahlte Bestellungen automatisch annehmen",
+      help: "Andernfalls prüft das Team jede Bestellung, bevor sie angenommen wird.",
+    },
+    cancellation: {
+      label: "Kündigung im Kundenkonto",
+      help: "Dienste lassen sich im Kundenkonto kündigen, sofort oder zum Ende des bezahlten Zeitraums.",
+    },
+
+    taxes: { label: "Steuern berechnen", help: "Maßgeblich sind die Steuerregeln im Katalog." },
+    taxInclusive: { label: "Preise enthalten Steuern", help: "Andernfalls kommen Steuern zu den Preisen hinzu." },
+    taxCompound: {
+      label: "Zweite Steuer auf die erste erheben",
+      help: "Die zweite Steuer wird auf den Betrag einschließlich der ersten berechnet.",
+    },
+    taxDomains: {
+      label: "Domains besteuern",
+      help: "Registrierungen, Transfers und Verlängerungen von Domains werden besteuert.",
+    },
+    taxLateFees: {
+      label: "Mahngebühren besteuern",
+      help: "Ob das nötig ist, hängt von dem Recht ab, das für Sie gilt.",
+    },
+
+    registration: {
+      label: "Freie Registrierung",
+      help: "Andernfalls kann nur das Team Kundenkonten anlegen.",
+    },
+    verifyEmail: {
+      label: "Bestätigte E-Mail-Adresse verlangen",
+      help: "Bestellt werden kann erst, wenn der Link geöffnet wurde, der an die Adresse gesendet wurde.",
+    },
+
+    affiliates: {
+      label: "Partnerprogramm",
+      help: "Wer einen eigenen Link weitergibt, erhält eine Provision auf Bestellungen, die darüber eingehen.",
+    },
+    commission: {
+      label: "Provision",
+      help: "Ein Anteil jeder Zahlung oder ein fester Betrag in der Standardwährung. Gilt für alle, die ab jetzt beitreten.",
+    },
+    commissionMaturesAfter: {
+      label: "Wartezeit (Tage)",
+      help: "Nach wie vielen Tagen eine Provision ausgezahlt werden kann. Bis dahin kommt es noch zu Erstattungen.",
+    },
+    minimumPayout: {
+      label: "Mindestauszahlung",
+      help: "Ab welchem Stand in der Standardwährung Provisionen ausgezahlt werden können.",
+    },
+
+    closeTicketsAfter: {
+      label: "Beantwortete Tickets schließen (Stunden)",
+      help: "Wie viele Stunden nach Ihrer Antwort ein Ticket geschlossen wird, wenn keine Rückmeldung kommt. Lassen Sie das Feld leer, um Tickets offen zu lassen.",
+    },
+    attachmentTypes: {
+      label: "Erlaubte Dateitypen",
+      help: "Endungen der Dateien, die an Tickets angehängt werden können, zum Beispiel .pdf.",
+    },
+    attachmentMegabytes: {
+      label: "Maximale Dateigröße (MB)",
+      help: "Gilt für jede Datei, die an ein Ticket angehängt wird.",
+    },
+
+    dailyHour: {
+      label: "Stunde der täglichen Aufgaben",
+      help: "Verlängerungen, Erinnerungen, Sperren und Ähnliches laufen einmal am Tag ab dieser Stunde in Ihrer Zeitzone.",
+    },
+    syncDomainsEvery: {
+      label: "Domains abgleichen (Stunden)",
+      help: "Nach wie vielen Stunden eine Domain erneut mit dem Registrar abgeglichen wird.",
+    },
+    nameservers: {
+      label: "Standard-Nameserver",
+      help: "Für neue Domains, wenn bei der Bestellung keine angegeben werden. Ist das Feld leer, verwendet der Registrar seine eigenen.",
+    },
+    keepModuleLogs: {
+      label: "Modulprotokoll aufbewahren (Tage)",
+      help: "Wie lange Aufrufe von Panels, Registraren und Zahlungsdiensten im Protokoll bleiben.",
+    },
+  },
+};
+
+export const modules: Messages["modules"] = {
+  bankTransfer: "Überweisung",
+  setting: {
+    account: "Konto",
+    apiKey: "API-Schlüssel",
+    apiUser: "API-Benutzername",
+    bridge: "Netzwerkbrücke",
+    clientId: "Client-ID",
+    clientIp: "IP-Adresse dieses Servers",
+    clone: "Zu klonende virtuelle Maschine",
+    cloudInit: "cloud-init verwenden",
+    cores: "CPU-Kerne",
+    customerId: "Kundennummer",
+    dedicatedIp: "Eigene IP-Adresse",
+    diskGigabytes: "Festplatte (GB)",
+    guest: "Art des Gasts",
+    instructions: "Zahlungshinweise",
+    ip: "IP-Adresse",
+    memoryMegabytes: "Arbeitsspeicher (MB)",
+    node: "Knoten",
+    package: "Paket",
+    plan: "Serviceplan",
+    reseller: "Reseller-Konto",
+    resellerId: "Reseller-ID",
+    sandbox: "Testumgebung",
+    saveCards: "Karten für Verlängerungen speichern",
+    secret: "Secret",
+    secretKey: "Geheimer Schlüssel",
+    start: "Nach dem Erstellen starten",
+    storage: "Speicherort",
+    template: "Container-Vorlage",
+    webhookId: "Webhook-ID",
+    webhookSecret: "Signaturschlüssel des Webhooks",
+  },
+  help: {
+    "banktransfer.instructions":
+      "Bank, Name des Kontos, IBAN oder Kontonummer und was sonst für die Überweisung nötig ist.",
+    "cpanel.dedicatedIp": "Jedes Konto erhält eine freie IP-Adresse des Servers.",
+    "cpanel.package":
+      "Name des Pakets in WHM, gegebenenfalls mit dem Präfix des Reseller-Kontos, zum Beispiel reseller_basic.",
+    "cpanel.reseller": "Das Konto kann eigene Konten anlegen und verwalten.",
+    "directadmin.ip": "Lassen Sie das Feld leer, um die IP-Adresse des Servers zu verwenden.",
+    "namecheap.account":
+      "Das Konto, in dem Domains registriert werden. Lassen Sie das Feld leer, wenn es das des API-Benutzernamens ist.",
+    "namecheap.apiKey": "In Ihrem Namecheap-Konto unter Profile > Tools > API Access.",
+    "namecheap.clientIp":
+      "Öffentliche IPv4-Adresse dieses Servers. Tragen Sie sie auch unter API Access in die Whitelist ein.",
+    "namecheap.sandbox": "Verwendet sandbox.namecheap.com, wofür ein eigenes Konto nötig ist.",
+    "namesilo.apiKey":
+      "In Ihrem NameSilo-Konto unter API Manager. Beschränken Sie den Schlüssel auf die IP-Adresse dieses Servers.",
+    "namesilo.sandbox": "Verwendet ote.namesilo.com, wofür ein eigener API-Schlüssel nötig ist.",
+    "paypal.clientId": "Im PayPal Developer Dashboard unter Apps & Credentials, zusammen mit dem Secret.",
+    "paypal.webhookId": `Legen Sie in derselben App einen Webhook mit diesen Ereignissen an: ${Array.join(notifications.paypal, ", ")}. Kopieren Sie dann seine ID.`,
+    "plesk.ip": "Lassen Sie das Feld leer, um die IP-Adresse des Servers zu verwenden.",
+    "proxmox.clone": "Nur für virtuelle Maschinen: die ID der Vorlage, die geklont wird.",
+    "proxmox.cloudInit":
+      "Nur, wenn die Vorlage ein cloud-init-Laufwerk hat. Damit werden Benutzername und Passwort gesetzt.",
+    "proxmox.diskGigabytes": "Nur für Container. Virtuelle Maschinen behalten die Festplatte ihrer Vorlage.",
+    "proxmox.template":
+      "Nur für Container: das Volume der Vorlage, zum Beispiel local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst.",
+    "resellerclub.apiKey":
+      "Im Control Panel von ResellerClub unter Settings > API. Geben Sie dort auch die IP-Adresse dieses Servers frei.",
+    "resellerclub.customerId": "Das Kundenkonto bei ResellerClub, unter dem alle Domains registriert werden.",
+    "resellerclub.resellerId": "Steht in Ihrem Profil im Control Panel von ResellerClub.",
+    "resellerclub.sandbox": "Verwendet test.httpapi.com, wofür ein Demokonto nötig ist.",
+    "stripe.saveCards":
+      "Beim Bezahlen kann die Karte gespeichert werden. Verlängerungen werden dann automatisch abgebucht.",
+    "stripe.secretKey": "Im Stripe-Dashboard unter Developers > API keys. Er beginnt mit sk_ oder rk_.",
+    "stripe.webhookSecret": `Legen Sie im Stripe-Dashboard einen Webhook-Endpunkt mit diesen Ereignissen an: ${Array.join(notifications.stripe, ", ")}. Kopieren Sie dann seinen Signaturschlüssel, der mit whsec_ beginnt.`,
+  },
+  guest: { lxc: "Container (LXC)", qemu: "Virtuelle Maschine (QEMU)" },
+};

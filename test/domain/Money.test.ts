@@ -1,10 +1,12 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, Option, Schema } from "effect";
+import { Array, Effect, Option, Record, Schema } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as Discount from "#domain/Discount";
+import { usualDecimals } from "#domain/Money";
 import * as Rate from "#domain/Rate";
 import * as Tax from "#domain/Tax";
+import { CurrencyCode } from "#domain/Text";
 
 const between = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 const Money = between(-1_000_000_000, 1_000_000_000).pipe(Schema.brand("Amount"));
@@ -46,6 +48,16 @@ describe("Amount", () => {
     assert.deepStrictEqual(Amount.parse("12,50", 2), Option.none());
     assert.deepStrictEqual(Amount.parse("", 2), Option.none());
     assert.deepStrictEqual(Amount.parse(".", 2), Option.none());
+  });
+});
+
+describe("Currency", () => {
+  it("has the decimals of ISO 4217, also where everyday use has dropped them", () => {
+    const decimals = { USD: 2, HUF: 2, IDR: 2, JPY: 0, IQD: 3, KWD: 3, CLF: 4 };
+    assert.deepStrictEqual(
+      Record.map(decimals, (_, code) => usualDecimals(CurrencyCode.make(code))),
+      decimals,
+    );
   });
 });
 

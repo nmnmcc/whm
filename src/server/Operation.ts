@@ -30,9 +30,10 @@ export class Office extends Context.Service<
   { readonly settings: Settings; readonly today: CalendarDate; readonly now: DateTime.Utc }
 >()("whm/server/Office") {}
 
-const settingsKey = "settings";
+/** Where the rules of the operator are stored. */
+export const settingsKey = "settings";
 
-const decodeSettings = (stored: ReadonlyArray<{ readonly value: Schema.Json }>) =>
+export const decodeSettings = (stored: ReadonlyArray<{ readonly value: Schema.Json }>) =>
   Schema.decodeUnknownEffect(Settings)(
     Option.match(Array.head(stored), { onNone: () => ({}), onSome: Struct.get("value") }),
   ).pipe(Effect.orDie);

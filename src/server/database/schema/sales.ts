@@ -47,10 +47,11 @@ import type {
 import type { Language } from "#domain/Language";
 import type { RegistrarName } from "#domain/Modules";
 import { Party } from "#domain/Party";
+import { Prospect } from "#domain/Quotes";
 import type { Rate } from "#domain/Rate";
 import { Registrant } from "#domain/Registrant";
 import { Suspension } from "#domain/Suspension";
-import { HostName } from "#domain/Text";
+import { type CurrencyCode, type Extension, HostName } from "#domain/Text";
 import { TranslatedLine } from "#domain/Translated";
 import {
   CancelKind,
@@ -64,7 +65,7 @@ import {
 } from "#domain/Vocabulary";
 
 import { bytes, day, id, instant, json } from "../columns.ts";
-import { addons, cycle, products, promotions, servers } from "./catalog.ts";
+import { addons, currencies, cycle, products, promotions, servers, tlds } from "./catalog.ts";
 import { customers } from "./customers.ts";
 import { admins } from "./system.ts";
 
@@ -163,6 +164,8 @@ export const invoices = snakeCase.table(
     remindersSent: integer().notNull().default(0),
     chargesTried: integer().notNull().default(0),
     lateFeeAdded: boolean().notNull().default(false),
+    /** Whether it was cancelled and the customer has the time that it was for without paying. */
+    waived: boolean().notNull().default(false),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -178,6 +181,7 @@ export const invoices = snakeCase.table(
     check("invoices_paid", sql`${t.paid} >= 0 and ${t.paid} + ${t.credit} >= 0`),
     check("invoices_numbered", sql`${t.number} is not null or ${t.status} in ('draft', 'cancelled')`),
     check("invoices_paid_at", sql`(${t.paidAt} is not null) = (${t.status} in ('paid', 'refunded'))`),
+    check("invoices_waived", sql`not ${t.waived} or ${t.status} = 'cancelled'`),
   ],
 );
 
@@ -242,6 +246,7 @@ export const services = snakeCase.table(
     /** Why it is suspended, if it is. */
     suspension: json(Suspension),
     overdueExempt: boolean().notNull().default(false),
+    /** What was chosen for the options of the product. A trigger keeps the values it names from being deleted. */
     choices: json(Choices).notNull(),
     /** What the module keeps. */
     moduleData: json(Schema.Record(Schema.String, Schema.String)).notNull().default({}),
@@ -255,6 +260,7 @@ export const services = snakeCase.table(
     index().on(t.orderId),
     index().on(t.productId),
     index().on(t.serverId),
+    index("services_choices").using("gin", t.choices.op("jsonb_path_ops")),
     index("services_next_invoice")
       .on(t.nextInvoice)
       .where(sql`${t.status} in ('active', 'suspended')`),
@@ -276,7 +282,8 @@ export const serviceAddons = snakeCase.table(
       .references(() => services.id, { onDelete: "cascade" }),
     addonId: uuid()
       .$type<AddonId>()
-      .references(() => addons.id, { onDelete: "set null" }),
+      .notNull()
+      .references(() => addons.id),
     orderId: uuid()
       .$type<OrderId>()
       .references(() => orders.id),
@@ -296,6 +303,7 @@ export const serviceAddons = snakeCase.table(
   },
   (t) => [
     index().on(t.serviceId),
+    index().on(t.addonId),
     index().on(t.orderId),
     index("service_addons_next_invoice")
       .on(t.nextInvoice)
@@ -366,6 +374,11 @@ export const domains = snakeCase.table(
       .$type<OrderId>()
       .references(() => orders.id),
     name: text().$type<HostName>().notNull(),
+    /** What follows the first label of the name. */
+    extension: text()
+      .$type<Extension>()
+      .generatedAlwaysAs(sql`substring(name from position('.' in name))`)
+      .references(() => tlds.tld),
     registrar: text().$type<RegistrarName>(),
     kind: domainKind().notNull(),
     status: domainStatus().notNull().default("pending"),
@@ -523,8 +536,12 @@ export const quotes = snakeCase.table(
     id: id<QuoteId>(),
     customerId: uuid()
       .$type<CustomerId>()
-      .notNull()
       .references(() => customers.id),
+    /** Whom it is for, if not for a customer, and in which currency. A customer has one in the account. */
+    prospect: json(Prospect),
+    currency: text()
+      .$type<CurrencyCode>()
+      .references(() => currencies.code),
     invoiceId: uuid()
       .$type<InvoiceId>()
       .references(() => invoices.id),
@@ -540,7 +557,12 @@ export const quotes = snakeCase.table(
   (t) => [
     unique().on(t.number),
     index().on(t.customerId),
+    unique().on(t.invoiceId),
     check("quotes_invoice", sql`(${t.invoiceId} is not null) = (${t.stage} = 'accepted')`),
+    check(
+      "quotes_recipient",
+      sql`(${t.customerId} is null) = (${t.prospect} is not null) and (${t.customerId} is null) = (${t.currency} is not null)`,
+    ),
   ],
 );
 
@@ -628,6 +650,8 @@ export const commissions = snakeCase.table(
       .references(() => invoices.id),
     amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     maturesOn: day().notNull(),
+    /** Staff have taken it back, for example because the customer got the money back. */
+    reversed: boolean().notNull().default(false),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -639,7 +663,7 @@ export const commissions = snakeCase.table(
   ],
 );
 
-/** Commission that became credit of the affiliate. */
+/** Commission that the affiliate got. */
 export const payouts = snakeCase.table(
   "payouts",
   {
@@ -649,6 +673,8 @@ export const payouts = snakeCase.table(
       .notNull()
       .references(() => affiliates.id, { onDelete: "cascade" }),
     amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    /** Under which name staff have paid it by themselves. Without one it became credit. */
+    reference: text(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),

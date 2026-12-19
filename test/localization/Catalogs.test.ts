@@ -4,6 +4,7 @@ import { Array, DateTime, HashSet, Option, pipe, Predicate, Record, Schema, Stri
 import { Activity, DomainAction, RecordKind, ServiceAction } from "#domain/Activity";
 import { CreditReason } from "#domain/Credit";
 import { Rule } from "#domain/Errors";
+import { Task } from "#domain/Job";
 import { Language } from "#domain/Language";
 import { Money } from "#domain/Money";
 import { Suspension } from "#domain/Suspension";
@@ -21,6 +22,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   action: [...ServiceAction.literals, ...DomainAction.literals],
   addon: ["Backups"],
   amount: [money],
+  customers: [1, 1200],
   domain: ["xn--bcher-kva.example"],
   email: ["ada@example.org"],
   failures: [0, 1, 7],
@@ -40,6 +42,8 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   reference: ["ch_9"],
   refund: ["re_5"],
   service: ["example.org"],
+  subject: ["Maintenance"],
+  task: Task.literals,
   ticket: ["TCK-8"],
   total: [money],
 };
@@ -69,7 +73,7 @@ const entries = <S extends Schema.Top & { readonly DecodingServices: never }>(
   );
 
 /** Fields that a text says in words of its own, or that only refer to a record. */
-const inWords = HashSet.make("_tag", "action", "kind", "record");
+const inWords = HashSet.make("_tag", "action", "kind", "record", "task");
 
 /** What a reader must find of an entry in its text. */
 const factsOf = (entry: object, format: Format.Format): ReadonlyArray<string> =>

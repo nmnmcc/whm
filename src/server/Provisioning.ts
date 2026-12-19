@@ -16,7 +16,7 @@ import type { Choices } from "#domain/Choice";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
 import type { PanelName } from "#domain/Modules";
 import { Suspension } from "#domain/Suspension";
-import { isLiveService } from "#domain/Vocabulary";
+import { isLiveService, OpenServiceStatus } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -157,8 +157,6 @@ const perform = <A, E1, R1, E2, R2>(
     );
   }).pipe(exclusively(`service:${id}`), Effect.withSpan(`Provisioning.${name}`));
 
-const lettersAndDigits = "abcdefghijkmnopqrstuvwxyz23456789";
-
 /**
  * A name for an account: what can be recognized of the domain, and a few
  * random characters, so that it meets no other account of the panel.
@@ -173,7 +171,7 @@ const usernameFor = Effect.fnUntraced(function* (module: PanelName, domain: stri
   );
   const isReserved =
     String.isEmpty(plain) || Array.some(driver.reservedPrefixes, (prefix) => String.startsWith(prefix)(plain));
-  const suffix = yield* Tokens.text(4, lettersAndDigits);
+  const suffix = yield* Tokens.text(4, Tokens.lettersAndDigits);
   return String.slice(0, driver.usernameLength - suffix.length)(isReserved ? `u${plain}` : plain) + suffix;
 });
 
@@ -199,7 +197,7 @@ const chooseServer = Effect.fnUntraced(function* (module: PanelName, group: stri
     .where(
       and(
         inArray(services.serverId, Array.map(candidates, Struct.get("id"))),
-        inArray(services.status, ["pending", "active", "suspended"]),
+        inArray(services.status, OpenServiceStatus.literals),
       ),
     )
     .groupBy(services.serverId);
@@ -234,11 +232,13 @@ const assign = Effect.fnUntraced(function* (service: Services.Service) {
 
 const allow = (isAllowed: boolean) => (isAllowed ? Effect.void : refuse("service_not_in_state"));
 
+const allowFor = (action: ServiceAction) => (service: Services.Service) => allow(Services.isPossible(action, service));
+
 /** Creates the account of a service that waits for it. */
 export const create = (subject: Subject) =>
   perform(subject, {
     name: "create",
-    begin: (service) => (service.status === "pending" ? assign(service) : refuse("service_not_in_state")),
+    begin: (service) => Effect.andThen(allowFor("create")(service), assign(service)),
     ask: (panel, account) => panel.create(account),
     otherwise: undefined,
     record: (service, created) =>
@@ -263,9 +263,6 @@ const isOverdue = Effect.fnUntraced(function* ({ id, nextDue, overdueExempt }: S
   return Array.some(yield* Services.unpaidLines(id), ({ kind }) => kind === "service");
 });
 
-const isSuspendedOverdue = ({ status, suspension }: Services.Service) =>
-  status === "suspended" && suspension?._tag === "Overdue";
-
 export const suspend = (subject: Subject, suspension: Suspension) =>
   Effect.gen(function* () {
     const { messages } = yield* inquiry(officeWording);
@@ -274,7 +271,7 @@ export const suspend = (subject: Subject, suspension: Suspension) =>
       begin: (service) =>
         suspension._tag === "Overdue"
           ? Effect.flatMap(isOverdue(service), (owes) => allow(owes && service.status === "active"))
-          : allow(isLiveService(service.status)),
+          : allowFor("suspend")(service),
       ask: (panel, account) => panel.suspend(account, Suspension.match(suspension, messages.suspension)),
       otherwise: undefined,
       record: (service) =>
@@ -295,8 +292,8 @@ export const unsuspend = (subject: Subject, which: "any" | "paid") =>
     name: "unsuspend",
     begin: (service) =>
       which === "any"
-        ? allow(service.status === "suspended")
-        : Effect.flatMap(isOverdue(service), (owes) => allow(!owes && isSuspendedOverdue(service))),
+        ? allowFor("unsuspend")(service)
+        : Effect.flatMap(isOverdue(service), (owes) => allow(!owes && Services.isSuspendedOverdue(service))),
     ask: (panel, account) => panel.unsuspend(account),
     otherwise: undefined,
     record: (service) =>
@@ -321,10 +318,10 @@ const isEndRequested = Effect.fnUntraced(function* ({ id, nextDue }: Services.Se
 });
 
 const mayEnd = Effect.fnUntraced(function* (service: Services.Service, why: End) {
-  if (why === "overdue") return isSuspendedOverdue(service) && (yield* isOverdue(service));
+  if (why === "overdue") return Services.isSuspendedOverdue(service) && (yield* isOverdue(service));
   if (why === "requested") return isLiveService(service.status) && (yield* isEndRequested(service));
   if (why === "withdrawn") return service.status === "cancelled" || service.status === "fraud";
-  return service.status !== "terminated";
+  return Services.isPossible("terminate", service);
 });
 
 /** Deletes the account of a service with everything in it. */
@@ -342,7 +339,7 @@ export const terminate = (subject: Subject, why: End) =>
 export const change = (subject: Subject) =>
   perform(subject, {
     name: "change",
-    begin: ({ status }) => allow(isLiveService(status)),
+    begin: allowFor("change"),
     ask: (panel, account) => panel.change(account),
     otherwise: undefined,
     record: () => Effect.void,
@@ -365,7 +362,7 @@ export const setPassword = Effect.fn("Provisioning.setPassword")(function* (
   const sealed = yield* Vault.use((vault) => vault.seal("service", password));
   yield* perform(subject, {
     name: "password",
-    begin: ({ status }) => allow(status === "active"),
+    begin: allowFor("password"),
     ask: (panel, account) => panel.setPassword({ ...account, password }),
     otherwise: undefined,
     record: ({ id }) => Services.update(id, { password: sealed }),

@@ -4,7 +4,9 @@ import { Array, Effect, Ref } from "effect";
 import * as Amount from "#domain/Amount";
 import type { Choices } from "#domain/Choice";
 import type { CustomerId, ServiceId } from "#domain/Ids";
+import { PromotionCode } from "#domain/Promotions";
 import * as Rate from "#domain/Rate";
+import type { ServiceChange } from "#domain/Upgrades";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { first, known, operation } from "#server/Operation";
@@ -22,23 +24,25 @@ const plans = Effect.gen(function* () {
   return { small, big };
 });
 
-const changeOf = (id: ServiceId, values: Partial<Upgrades.Change>) =>
-  Effect.map(World.serviceNow(id), ({ productId, cycle, choices }) => ({ id, productId, cycle, choices, ...values }));
+const changeOf = (id: ServiceId, values: Partial<ServiceChange>) =>
+  Effect.map(World.serviceNow(id), ({ productId, cycle, choices }) => ({ productId, cycle, choices, ...values }));
 
-const upgrade = (customerId: CustomerId, id: ServiceId, values: Partial<Upgrades.Change>) =>
-  Effect.flatMap(changeOf(id, values), (change) => World.onAccount(customerId, Upgrades.order(change)));
+const upgrade = (customerId: CustomerId, id: ServiceId, values: Partial<ServiceChange>) =>
+  Effect.flatMap(changeOf(id, values), (change) => World.onAccount(customerId, Upgrades.order(id, change)));
 
-const quote = (customerId: CustomerId, id: ServiceId, values: Partial<Upgrades.Change>) =>
-  Effect.flatMap(changeOf(id, values), (change) => World.onAccount(customerId, Upgrades.quote(change)));
+const quote = (customerId: CustomerId, id: ServiceId, values: Partial<ServiceChange>) =>
+  Effect.flatMap(changeOf(id, values), (change) => World.onAccount(customerId, Upgrades.quote(id, change)));
 
 const refusal = <A, E extends object, R>(effect: Effect.Effect<A, E, R>, rule: string) =>
   Effect.map(Effect.flip(effect), (error) => World.isWith(error, { _tag: "Refused", rule }));
 
 const atHalf = operation(
   Writer.use((writer) =>
-    writer
-      .insert(tables.promotions)
-      .values({ code: "HALF", discount: { _tag: "Percent", rate: Rate.Rate.make(50_000) }, cycles: [] }),
+    writer.insert(tables.promotions).values({
+      code: PromotionCode.make("HALF"),
+      discount: { _tag: "Percent", rate: Rate.Rate.make(50_000) },
+      cycles: [],
+    }),
   ),
 );
 
@@ -96,7 +100,7 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       yield* World.pay(renewal, "renewal");
       // 5 of 31 days, and the whole period that follows.
       const { due } = yield* quote(id, service.id, { productId: big });
-      World.isWith({ due }, { due: Math.round((3000 * 5) / 31) + 3000 });
+      assert.deepStrictEqual(due, World.dollars(Math.round((3000 * 5) / 31) + 3000));
     }),
   );
 
@@ -106,8 +110,8 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       const { small, big } = yield* plans;
       yield* atHalf;
       const full = yield* World.running(id, big);
-      const half = yield* World.running(id, big, { promotion: "HALF" });
-      World.isWith(yield* quote(id, full.id, { productId: small }), { due: 0 });
+      const half = yield* World.running(id, big, { promotion: PromotionCode.make("HALF") });
+      World.isWith(yield* quote(id, full.id, { productId: small }), { due: World.dollars(0) });
 
       yield* World.setRules({ creditDowngrades: true });
       yield* Effect.all(Array.replicate(Effect.exit(upgrade(id, full.id, { productId: small })), 8), {
@@ -127,7 +131,7 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       yield* World.setDay("2025-01-30");
       const offers = yield* World.onAccount(id, Upgrades.offers(service.id));
       assert.lengthOf(offers, 1);
-      World.isWith(offers[0], { cycle: "annually", due: 10_000 - 516 });
+      World.isWith(offers[0], { cycle: "annually", due: World.dollars(10_000 - 516) });
       const order = yield* upgrade(id, service.id, { cycle: "annually" });
       assert(order !== undefined);
       yield* World.pay(order, "year");
@@ -232,7 +236,7 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
         return Array.map(yield* World.unpaid(id), ({ total }): number => total);
       });
       assert.deepStrictEqual(yield* billed, [1440 + 310]);
-      yield* World.onAccount(id, Services.requestCancellation({ id: service.id, kind: "end_of_period", reason: "" }));
+      yield* World.onAccount(id, Services.requestCancellation(service.id, { kind: "end_of_period", reason: "" }));
       assert.deepStrictEqual(yield* billed, []);
       yield* World.onAccount(id, Services.dismissCancellation(service.id));
       assert.deepStrictEqual(yield* billed, [1440 + 310]);

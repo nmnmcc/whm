@@ -10,7 +10,12 @@ import type { CreditReason } from "#domain/Credit";
 import type { Cycle } from "#domain/Cycle";
 import type { Rule } from "#domain/Errors";
 import type { Task } from "#domain/Job";
+import type { Draft, MessageName } from "#domain/Message";
+import type { ExplainedSetting, SettingName } from "#domain/Modules";
+import type { Age, ColumnName, ReportName, Source } from "#domain/Reports";
+import type { Section, Settings } from "#domain/Settings";
 import type { Suspension } from "#domain/Suspension";
+import type { TemplateName, Variable } from "#domain/Templates";
 import type {
   ActorKind,
   CancelKind,
@@ -34,6 +39,8 @@ import type {
   TicketStatus,
 } from "#domain/Vocabulary";
 
+import type { Common } from "./catalogs/en/common.ts";
+import type { Entrance } from "./catalogs/en/entrance.ts";
 import type { Format } from "./Format.ts";
 import type { Count } from "./Plural.ts";
 
@@ -59,8 +66,53 @@ export interface InvoiceWords {
   readonly change: (from: string, to: string) => string;
   readonly changedOptions: (name: string) => string;
   readonly quote: (number: string, subject: string) => string;
+  /** Several of the same. */
+  readonly times: (count: string, what: string) => string;
   readonly lateFee: string;
   readonly funds: string;
+}
+
+/** The words that are printed on invoices and quotes around what they are about. */
+export interface DocumentWords {
+  readonly invoice: string;
+  readonly quote: string;
+  /** Stands above who gets it. */
+  readonly billTo: string;
+  readonly quoteFor: string;
+  /** Adds what courtesy demands behind the name of the addressee. */
+  readonly addressed: (name: string, kind: "company" | "person") => string;
+  /** The number under which the tax authority knows someone: for VAT, as a registered issuer in Japan, or any other. */
+  readonly taxId: Readonly<Record<"other" | "registration" | "vat", (id: string) => string>>;
+  readonly invoicedOn: string;
+  readonly dueOn: string;
+  readonly paidOn: string;
+  readonly quotedOn: string;
+  readonly validUntil: string;
+  readonly description: string;
+  readonly quantity: string;
+  readonly unitPrice: string;
+  readonly discount: string;
+  readonly amount: string;
+  /** The sum before a tax that is added, the tax, and the sum with it. */
+  readonly net: string;
+  readonly tax: (name: string, rate: string, base: string) => string;
+  readonly gross: string;
+  /** A tax that the prices contain. */
+  readonly taxIncluded: (name: string, rate: string, base: string) => string;
+  /** The sum where there is no tax. */
+  readonly total: string;
+  /** What the credit of the account paid, and what was paid in excess and is credit now. */
+  readonly fromCredit: string;
+  readonly toCredit: string;
+  readonly paid: string;
+  readonly balance: string;
+  readonly payments: string;
+  readonly day: string;
+  readonly method: string;
+  readonly reference: string;
+  readonly bankTransfer: string;
+  readonly notes: string;
+  readonly page: (page: number, pages: number) => string;
 }
 
 /** A name for each of the words that records use for their kinds and states. */
@@ -91,9 +143,68 @@ export interface Vocabulary {
   readonly task: Names<Task>;
 }
 
+/** The words of mails, and of the pages on which operators change them. */
+export interface MailWords {
+  /** What a message is called. */
+  readonly title: Names<MessageName>;
+  /** What a message says, in the same form in which an operator writes it. */
+  readonly draft: Readonly<Record<TemplateName, Draft>>;
+  /** What each variable stands for. */
+  readonly variable: Names<Variable>;
+  /** Without a name if it is not known. */
+  readonly greeting: (name: string | null) => string;
+  readonly signature: (company: string) => string;
+  /** Something that costs an amount, such as a line of an invoice. */
+  readonly item: (description: string, amount: string) => string;
+  /** Says why someone gets news and offers. The link that stops them follows. */
+  readonly unsubscribe: string;
+  /** Made-up words for a look at a template. */
+  readonly sample: Names<"customer" | "message" | "name" | "product" | "reason" | "subject">;
+}
+
+/** A rule of the operator in a form. */
+interface Explained {
+  readonly label: string;
+  readonly help: string;
+}
+
+/** What panels, registrars and payment processors have to be told. */
+export interface ModuleWords {
+  /** What paying by bank transfer is called. The other ways to pay have a name of their own. */
+  readonly bankTransfer: string;
+  readonly setting: Names<SettingName>;
+  readonly help: Names<ExplainedSetting>;
+  /** The kinds of guests of a hypervisor. */
+  readonly guest: Names<"lxc" | "qemu">;
+}
+
+/** The words of reports, which only staff read. */
+export interface ReportWords {
+  readonly report: Readonly<Record<ReportName, { readonly title: string; readonly about: string }>>;
+  readonly column: Names<ColumnName>;
+  readonly age: Names<Age>;
+  readonly source: Names<Source>;
+  readonly answer: Names<"no" | "yes">;
+  /** Stands under a table with amounts. */
+  readonly perCurrency: string;
+  /** Names a sum over several currencies. */
+  readonly converted: string;
+}
+
 export interface Messages {
   readonly vocabulary: Vocabulary;
+  readonly mail: MailWords;
   readonly invoice: InvoiceWords;
+  readonly document: DocumentWords;
+  readonly report: ReportWords;
+  /** The names of what a new installation begins with: the role that may do everything, and two departments. */
+  readonly installation: { readonly full: string; readonly support: string; readonly billing: string };
+  /** The rules of the operator. */
+  readonly settings: {
+    readonly section: Names<Section>;
+    readonly setting: Readonly<Record<keyof Settings, Explained>>;
+  };
+  readonly modules: ModuleWords;
   /** Why credit changed. */
   readonly credit: (format: Format) => Cases<CreditReason>;
   /** What the log says. */
@@ -102,4 +213,10 @@ export interface Messages {
   readonly suspension: Cases<Suspension>;
   /** Why something was not done. */
   readonly rule: Readonly<Record<Rule, string>>;
+}
+
+/** What the pages for customers and those for staff have in common. */
+export interface SharedMessages extends Pick<Messages, "credit" | "rule" | "suspension" | "vocabulary"> {
+  readonly common: Common;
+  readonly entrance: Entrance;
 }

@@ -2,13 +2,13 @@
 import { Array, Effect, pipe, Predicate, String } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
+import type { Information } from "#domain/Domains";
 import * as Phone from "#domain/Phone";
 import type { Registrant } from "#domain/Registrant";
 import type { HostName } from "#domain/Text";
 
 import { addressLines } from "../../Places.ts";
-import type { ModuleError } from "../ModuleError.ts";
-import type { Information } from "../Registrar.ts";
+import { isRefusal, type ModuleError } from "../ModuleError.ts";
 
 /** The first label of a domain and what follows it: `example` and `co.uk`. */
 export const split = (name: HostName): readonly [label: string, extension: string] => {
@@ -59,8 +59,6 @@ export const onItsWay: Information = {
   nameservers: [],
   isLocked: null,
 };
-
-export const isRefusal = ({ reason }: ModuleError): boolean => reason === "Refused";
 
 /**
  * What is known of a domain, also while it is on its way and the account does

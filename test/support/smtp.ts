@@ -1,0 +1,65 @@
+/** A mail server that keeps what it takes, and answers as a test says. */
+import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
+import { Array, ConfigProvider, Effect, Layer, Ref, Stream, String } from "effect";
+import { Socket } from "effect/socket";
+
+import { Mailer } from "#server/mail/Mailer";
+
+/** What it says at the start, to each command, and in the end to a letter. */
+const usual = {
+  start: "220 mail.example",
+  EHLO: "250 mail.example",
+  MAIL: "250 OK",
+  RCPT: "250 OK",
+  DATA: "354 Go on",
+  letter: "250 Taken",
+  QUIT: "221 Bye",
+};
+
+export type Answers = Partial<typeof usual>;
+
+const serve = Effect.fnUntraced(function* (changes: Answers) {
+  const answers: Readonly<Record<string, string>> = { ...usual, ...changes };
+  const taken = yield* Ref.make<ReadonlyArray<string>>([]);
+  const server = yield* NodeSocketServer.make({ port: 0, host: "127.0.0.1" });
+
+  const converse = Effect.fnUntraced(function* (socket: Socket.Socket) {
+    const { write } = yield* socket.writer;
+    const say = (key: string) => write(`${answers[key] ?? "502 What?"}\r\n`);
+    /** The lines of the letter that is being read, if one is. */
+    const letter = yield* Ref.make<ReadonlyArray<string> | null>(null);
+    const read = Stream.runForEach(Socket.toStream(socket).pipe(Stream.decodeText, Stream.splitLines), (line) =>
+      Effect.gen(function* () {
+        const lines = yield* Ref.get(letter);
+        if (lines === null) {
+          const command = String.slice(0, 4)(line);
+          if (command === "DATA") yield* Ref.set(letter, []);
+          return yield* say(command);
+        }
+        if (line !== ".") return yield* Ref.set(letter, Array.append(lines, line));
+        yield* Ref.set(letter, null);
+        yield* Ref.update(taken, Array.append(Array.join(lines, "\r\n")));
+        return yield* say("letter");
+      }),
+    );
+    // Nothing can be written before something reads.
+    yield* Effect.all([read, say("start")], { concurrency: "unbounded" });
+  }, Effect.scoped);
+
+  yield* Effect.forkScoped(server.run(converse));
+  return { address: server.address, taken: Ref.get(taken) };
+});
+
+/** The mailer, and the letters that have arrived at the server to which it speaks. */
+export const start = Effect.fnUntraced(function* (changes: Answers = {}) {
+  const { address, taken } = yield* serve(changes);
+  const env = {
+    WHM_SMTP_HOST: "127.0.0.1",
+    WHM_SMTP_PORT: address._tag === "InetAddressV4" ? globalThis.String(address.port) : "",
+    WHM_SMTP_TLS: "none",
+    WHM_MAIL_FROM: "whm@example.com",
+  };
+  const config = ConfigProvider.layer(ConfigProvider.fromEnv({ env }));
+  const services = yield* Layer.build(Mailer.layer.pipe(Layer.provide(config)));
+  return { mailer: yield* Effect.provideContext(Mailer, services), taken };
+});

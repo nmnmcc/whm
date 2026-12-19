@@ -1,0 +1,392 @@
+import { assert, layer } from "@effect/vitest";
+import { Array, Effect, Schema, Struct } from "effect";
+
+import { Amount, zero } from "#domain/Amount";
+import type { ExtensionEdit } from "#domain/Extensions";
+import type { AddonId, OptionGroupId } from "#domain/Ids";
+import { ProductId } from "#domain/Ids";
+import type { OptionGroupInput, OptionInput } from "#domain/Options";
+import type { PaidCycle } from "#domain/Prices";
+import { type ProductInput, ProductView } from "#domain/Products";
+import { PromotionCode, type PromotionInput } from "#domain/Promotions";
+import { Rate } from "#domain/Rate";
+import { CountryCode, CurrencyCode, Extension, Slug } from "#domain/Text";
+import * as Addons from "#server/Addons";
+import * as Currencies from "#server/Currencies";
+import { Database, Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
+import * as Extensions from "#server/Extensions";
+import { inquiry, known, Office, operation } from "#server/Operation";
+import * as Options from "#server/Options";
+import * as ProductGroups from "#server/ProductGroups";
+import * as Products from "#server/Products";
+import * as Promotions from "#server/Promotions";
+import * as TaxRules from "#server/TaxRules";
+
+import * as World from "../support/world.ts";
+
+const cents = (amount: number) => Amount.make(amount);
+const priceOf = <Cycle extends PaidCycle>(cycle: Cycle, price: number) => ({
+  currency: World.usd,
+  cycle,
+  price: cents(price),
+  setupFee: zero,
+});
+
+/** Which rule refused an operation, or which error it failed with. */
+const refusalOf = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E, R>) =>
+  Effect.map(Effect.flip(operation(effect)), (error) => ("rule" in error ? error.rule : error._tag));
+
+/** What the log says was saved, deleted or put into order. */
+const trail = Database.use(({ read }) => read.query.activities.findMany({ orderBy: { id: "asc" } })).pipe(
+  Effect.map(Array.map(({ activity }) => activity)),
+  Effect.map(
+    Array.filter(({ _tag }) => _tag === "RecordSaved" || _tag === "RecordDeleted" || _tag === "RecordsArranged"),
+  ),
+);
+
+const plan = (values: Partial<ProductInput> = {}) =>
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const group = yield* known(read.query.productGroups.findFirst());
+    return {
+      groupId: group.id,
+      name: { en: "Large", de: "Groß" },
+      slug: Slug.make("large"),
+      description: { en: "Much *space*" },
+      kind: "hosting",
+      plan: { name: "cpanel", settings: { package: "large", dedicatedIp: false, reseller: false } },
+      serverGroup: "",
+      payment: {
+        _tag: "Recurring",
+        prices: [priceOf("monthly", 1000), priceOf("annually", 10_000)],
+        billingDay: 1,
+        chargeNextDays: 5,
+      },
+      setup: "payment",
+      requireDomain: true,
+      stock: 3,
+      taxable: true,
+      hidden: false,
+      retired: false,
+      welcomeTemplateId: null,
+      upgrades: [],
+      addons: [],
+      optionGroups: [],
+      ...values,
+    } satisfies ProductInput;
+  });
+
+const color: OptionInput = {
+  id: null,
+  name: { en: "Color" },
+  moduleKey: "color",
+  hidden: false,
+  kind: "select",
+  values: [
+    { id: null, name: { en: "Red" }, moduleValue: "red", hidden: false, prices: [priceOf("monthly", 100)] },
+    { id: null, name: { en: "Blue" }, moduleValue: "blue", hidden: false, prices: [] },
+  ],
+};
+const backups: OptionInput = {
+  id: null,
+  name: { en: "Backups" },
+  moduleKey: "backups",
+  hidden: false,
+  kind: "toggle",
+  moduleValue: "yes",
+  prices: [priceOf("monthly", 200)],
+};
+const mailboxes: OptionInput = {
+  id: null,
+  name: { en: "Mailboxes" },
+  moduleKey: "mailboxes",
+  hidden: false,
+  kind: "quantity",
+  minimum: 1,
+  maximum: 10,
+  prices: [priceOf("monthly", 50)],
+};
+const extras = (options: ReadonlyArray<OptionInput>, products: ReadonlyArray<ProductId> = []): OptionGroupInput => ({
+  name: { en: "Extras" },
+  description: {},
+  products,
+  options,
+});
+
+const isSelect = (option: OptionInput): option is Extract<OptionInput, { readonly kind: "select" }> =>
+  option.kind === "select";
+
+/** A group with one option of each kind, as it is stored. */
+const addExtras = (products: ReadonlyArray<ProductId> = []) =>
+  Effect.flatMap(operation(Options.add(extras([color, backups, mailboxes], products))), (id) =>
+    inquiry(Options.view(id)),
+  );
+
+const summer: PromotionInput = {
+  code: PromotionCode.make("SUMMER"),
+  discount: { _tag: "Percent", rate: Rate.make(10_000) },
+  recurring: false,
+  renewals: null,
+  cycles: [],
+  products: [],
+  startsOn: null,
+  endsOn: null,
+  maxUses: null,
+  oncePerCustomer: false,
+  newCustomersOnly: false,
+  notes: "",
+};
+
+layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
+  test.effect("keeps what is in use, and logs only what happened", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const used = yield* World.addProduct({ prices: { monthly: 1000 } });
+      yield* World.running(id, used);
+      const { groupId } = yield* inquiry(Products.view(used));
+
+      assert.strictEqual(yield* refusalOf(Products.remove(used)), "in_use");
+      assert.strictEqual(yield* refusalOf(ProductGroups.remove(groupId)), "in_use");
+      const copy = yield* plan({ slug: Slug.make("plan-1") });
+      assert.strictEqual(yield* refusalOf(Products.add(copy)), "products_slug_taken");
+      assert.strictEqual(yield* refusalOf(Products.remove(ProductId.make(id))), "NotFound");
+
+      const unused = yield* operation(Products.add(yield* plan()));
+      yield* operation(Products.remove(unused));
+      const names = Array.map(yield* trail, (activity) => [activity._tag, "name" in activity ? activity.name : ""]);
+      assert.deepStrictEqual(names.slice(-2), [
+        ["RecordSaved", "Large"],
+        ["RecordDeleted", "Large"],
+      ]);
+    }),
+  );
+
+  test.effect("shows a product as it was saved, with what belongs to it", () =>
+    Effect.gen(function* () {
+      const other = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const addon: AddonId = yield* World.addAddon(other, 300, 0);
+      const { id: group } = yield* addExtras();
+      const input = yield* plan({ upgrades: [other], addons: [addon], optionGroups: [group] });
+      const id = yield* operation(Products.add(input));
+      const shown = yield* inquiry(Products.view(id));
+      yield* Schema.decodeEffect(Schema.toType(ProductView), { onExcessProperty: "error" })(shown);
+      World.isWith(shown, { name: input.name, plan: input.plan, stock: 3, upgrades: [other], addons: [addon] });
+      World.isWith(shown.payment, { _tag: "Recurring", billingDay: 1, chargeNextDays: 5 });
+
+      const { stock: _, ...rest } = yield* plan();
+      yield* operation(Products.edit(id, { ...rest, payment: { _tag: "Free" }, plan: null }));
+      const edited = yield* inquiry(Products.view(id));
+      World.isWith(edited, { payment: { _tag: "Free" }, plan: null, upgrades: [], addons: [], optionGroups: [] });
+      assert.strictEqual(edited.stock, 3, "a stock that was left out stays");
+      assert.strictEqual(yield* Database.use(({ read }) => read.$count(tables.prices)), 5, "prices of the others");
+    }),
+  );
+
+  test.effect("copies a product out of sight, and puts products into order", () =>
+    Effect.gen(function* () {
+      const first = yield* operation(Products.add(yield* plan()));
+      const second = yield* operation(Products.duplicate(first));
+      const third = yield* operation(Products.duplicate(second));
+      const copy = yield* inquiry(Products.view(second));
+      World.isWith(copy, { slug: "large-2", hidden: true, name: { en: "Large", de: "Groß" } });
+      assert.deepStrictEqual(copy.payment, (yield* inquiry(Products.view(first))).payment);
+      assert.strictEqual((yield* inquiry(Products.view(third))).slug, "large-2-2");
+
+      yield* operation(Products.arrange([third, first, second]));
+      assert.deepStrictEqual(Array.map(yield* inquiry(Products.list), Struct.get("id")), [third, first, second]);
+    }),
+  );
+
+  test.effect("refuses what refers to something that is not there", () =>
+    Effect.gen(function* () {
+      const nothing = ProductId.make("0192f0c1-2b3c-7d4e-8f5a-6b7c8d9e0f1a");
+      assert.strictEqual(yield* refusalOf(Products.add(yield* plan({ upgrades: [nothing] }))), "reference_missing");
+      const price = { ...priceOf("onetime", 100), currency: CurrencyCode.make("XTS") };
+      const payment = { _tag: "Onetime", prices: [price] } as const;
+      assert.strictEqual(yield* refusalOf(Products.add(yield* plan({ payment }))), "reference_missing");
+    }),
+  );
+
+  test.effect("changes options in place and keeps those that a service has", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id, options } = yield* addExtras([product]);
+      const select = yield* Effect.fromOption(Array.findFirst(options, isSelect));
+      const [, , quantity] = options;
+      assert.isDefined(quantity);
+      const [red] = select.values;
+      assert.isNotNull(red.id);
+      const item = { ...World.cartProduct(product), choices: [{ value: red.id, quantity: 1 }] };
+      yield* World.order(customerId, { products: [item] });
+
+      const renamed: OptionInput = { ...select, values: [{ ...red, name: { en: "Crimson" }, hidden: true }] };
+      yield* operation(Options.edit(id, extras([quantity, renamed], [product])));
+      const edited = yield* inquiry(Options.view(id));
+      assert.deepStrictEqual(Array.map(edited.options, Struct.get("id")), [quantity.id, select.id]);
+      assert.deepStrictEqual(edited.options[1], renamed);
+
+      assert.strictEqual(yield* refusalOf(Options.edit(id, extras([quantity]))), "in_use");
+      assert.strictEqual(yield* refusalOf(Options.remove(id)), "in_use");
+    }),
+  );
+
+  test.effect("never moves an option into another group or makes it one of another kind", () =>
+    Effect.gen(function* () {
+      const { options } = yield* addExtras();
+      const other: OptionGroupId = (yield* addExtras()).id;
+      const [select] = options;
+      assert.isDefined(select);
+      assert.strictEqual(yield* refusalOf(Options.edit(other, extras([select]))), "NotFound");
+      const theirs = yield* inquiry(Options.view(other));
+      const id = theirs.options[0]?.id ?? null;
+      assert.strictEqual(yield* refusalOf(Options.edit(other, extras([{ ...backups, id }]))), "NotFound");
+    }),
+  );
+
+  test.effect("counts the uses of a promotion and keeps one that was used", () =>
+    Effect.gen(function* () {
+      const customer = yield* World.addCustomer();
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const id = yield* operation(Promotions.add({ ...summer, products: [product] }));
+      assert.strictEqual(yield* refusalOf(Promotions.add(summer)), "promotions_code_taken");
+      yield* World.order(customer.id, { products: [World.cartProduct(product)], promotion: summer.code });
+
+      const { entries } = yield* inquiry(Promotions.list({ search: "summ" }));
+      World.isWith(entries[0], { id, code: "SUMMER", uses: 1 });
+      assert.deepStrictEqual((yield* inquiry(Promotions.list({ search: "winter" }))).entries, []);
+      World.isWith(yield* inquiry(Promotions.view(id)), { products: [product], maxUses: null });
+      assert.strictEqual(yield* refusalOf(Promotions.remove(id)), "in_use");
+    }),
+  );
+
+  test.effect("has an extension once, however it is written", () =>
+    Effect.gen(function* () {
+      const extension = yield* Schema.decodeEffect(Extension)("пример");
+      const year = { years: 1, register: cents(900), transfer: null, renew: cents(1100) };
+      const input: ExtensionEdit = {
+        registrar: null,
+        authCodeRequired: true,
+        idProtection: false,
+        graceDays: 30,
+        prices: [{ currency: World.usd, ...year }],
+      };
+      yield* operation(Extensions.add({ extension, ...input }));
+      const same = yield* Schema.decodeEffect(Extension)(".ПРИМЕР");
+      assert.strictEqual(yield* refusalOf(Extensions.add({ extension: same, ...input })), "tlds_pkey");
+      assert.deepStrictEqual<unknown>(yield* inquiry(Extensions.view(extension)), { extension, ...input });
+
+      yield* operation(Extensions.arrange([extension, Extension.make(".com")]));
+      const listed = yield* inquiry(Extensions.list);
+      assert.deepStrictEqual(Array.map(listed, Struct.get("extension")), [extension, ".com"]);
+      World.isWith(listed[0], { register: 900, transfer: null, renew: 1100 });
+
+      const { id } = yield* World.addCustomer();
+      yield* World.order(id, { domains: [World.cartDomain("ada.com")] });
+      assert.strictEqual(yield* refusalOf(Extensions.remove(Extension.make(".com"))), "in_use");
+      yield* operation(Extensions.remove(extension));
+    }),
+  );
+
+  test.effect("has one tax of each level for a place", () =>
+    Effect.gen(function* () {
+      const rule = {
+        level: 1,
+        name: { en: "VAT" },
+        country: CountryCode.make("DE"),
+        area: null,
+        rate: Rate.make(19_000),
+      };
+      const input = { ...rule, level: 1 } as const;
+      const id = yield* operation(TaxRules.add(input));
+      assert.strictEqual(yield* refusalOf(TaxRules.add(input)), "tax_rules_region_taken");
+      yield* operation(TaxRules.add({ ...input, level: 2 }));
+      yield* operation(TaxRules.edit(id, { ...input, rate: Rate.make(16_000) }));
+      assert.deepStrictEqual(Array.map(yield* inquiry(TaxRules.list), Struct.get("rate")), [16_000, 19_000]);
+    }),
+  );
+
+  test.effect("has add-ons that go with a product, and keeps those that a service has", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const input = { name: { en: "Priority" }, description: {}, taxable: true, retired: false };
+      const addon = yield* operation(Addons.add({ ...input, products: [product], prices: [priceOf("monthly", 300)] }));
+      yield* World.running(id, product, { products: [{ ...World.cartProduct(product), addons: [addon] }] });
+      assert.deepStrictEqual(yield* inquiry(Addons.list), [
+        { id: addon, name: input.name, retired: false, products: 1, services: 1 },
+      ]);
+      assert.strictEqual(yield* refusalOf(Addons.remove(addon)), "in_use");
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("Currencies", (test) => {
+  const eur = CurrencyCode.make("EUR");
+  const jpy = CurrencyCode.make("JPY");
+
+  test.effect("are kept while something is priced in them, and the default one always", () =>
+    Effect.gen(function* () {
+      yield* operation(Currencies.add({ code: eur, decimals: 2, rate: 0.9 }));
+      assert.strictEqual(yield* refusalOf(Currencies.add({ code: eur, decimals: 2, rate: 1 })), "currencies_pkey");
+      yield* operation(Currencies.edit(eur, { decimals: 2, rate: 0.8 }));
+      yield* operation(Currencies.edit(World.usd, { decimals: 2, rate: 7 }));
+      assert.deepStrictEqual(
+        Array.map(yield* inquiry(Currencies.list), ({ code, rate }) => [code, rate]),
+        [
+          [World.usd, 1],
+          [eur, 0.8],
+          [jpy, 150],
+        ],
+      );
+      yield* World.addProduct({ prices: { monthly: 1000 } });
+      assert.strictEqual(
+        yield* refusalOf(Currencies.edit(World.usd, { decimals: 3, rate: 1 })),
+        "currencies_decimals_final",
+      );
+      assert.notStrictEqual(yield* refusalOf(Currencies.remove(World.usd)), "NotFound");
+      yield* operation(Currencies.remove(eur));
+    }),
+  );
+
+  test.effect("change places without anyone being charged anything else", () =>
+    Effect.gen(function* () {
+      yield* operation(Currencies.add({ code: eur, decimals: 2, rate: 0.75 }));
+      yield* World.setRules({
+        minimumPayout: 5000,
+        lateFee: { after: 5, fee: { _tag: "Fixed", amount: 200 } },
+        commission: { _tag: "Share", rate: 10_000 },
+      });
+      yield* operation(Currencies.makeStandard(jpy));
+      assert.deepStrictEqual(
+        Array.map(yield* inquiry(Currencies.list), ({ code, isDefault }) => [code, isDefault]),
+        [
+          [jpy, true],
+          [eur, false],
+          [World.usd, false],
+        ],
+      );
+      const { settings } = yield* inquiry(Office);
+      World.isWith(settings, {
+        minimumPayout: 7500,
+        lateFee: { after: 5, fee: { _tag: "Fixed", amount: 300 } },
+        commission: { _tag: "Share", rate: 10_000 },
+      });
+      const { read } = yield* Database;
+      const euro = yield* known(read.query.currencies.findFirst({ where: { code: eur } }));
+      assert.strictEqual(yield* Currencies.local(settings.minimumPayout, euro), 3750);
+
+      yield* operation(Currencies.makeStandard(World.usd));
+      World.isWith((yield* inquiry(Office)).settings, { minimumPayout: 5000 });
+    }),
+  );
+
+  test.effect("cannot lose their default one", () =>
+    Effect.gen(function* () {
+      const unset = Writer.use((writer) => writer.update(tables.currencies).set({ isDefault: false }));
+      assert.strictEqual(yield* refusalOf(unset), "currencies_default_stays");
+      assert.strictEqual(yield* refusalOf(Currencies.makeStandard(eur)), "NotFound");
+    }),
+  );
+});

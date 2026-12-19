@@ -1,0 +1,58 @@
+/** The administrators, what they may do, and the keys of the programs that act for them. */
+import { Schema } from "effect";
+
+import { AdminId, ApiKeyId, DepartmentId, RoleId } from "./Ids.ts";
+import { Language } from "./Language.ts";
+import { Email, Line, ZoneName } from "./Text.ts";
+import { Permission } from "./Vocabulary.ts";
+
+export const RoleInput = Schema.Struct({ name: Line, permissions: Schema.Array(Permission) });
+export type RoleInput = typeof RoleInput.Type;
+
+export const RoleView = Schema.Struct({ ...RoleInput.fields, id: RoleId });
+
+/** What administrators say about themselves. */
+export const StaffProfile = Schema.Struct({
+  name: Line,
+  language: Language,
+  timeZone: Schema.NullOr(ZoneName),
+});
+export type StaffProfile = typeof StaffProfile.Type;
+
+/** An account for a colleague, who gets a link to choose a password. */
+export const AdminInput = Schema.Struct({
+  ...StaffProfile.fields,
+  email: Email,
+  roleId: RoleId,
+  departments: Schema.Array(DepartmentId),
+  disabled: Schema.Boolean,
+});
+export type AdminInput = typeof AdminInput.Type;
+
+export const AdminView = Schema.Struct({
+  ...AdminInput.fields,
+  id: AdminId,
+  role: Schema.String,
+  hasPassword: Schema.Boolean,
+  hasTotp: Schema.Boolean,
+  createdAt: Schema.DateTimeUtc,
+  lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
+});
+
+export const ApiKeyInput = Schema.Struct({
+  description: Line,
+  /** Where the key may be used from; without any from everywhere. */
+  networks: Schema.Array(Schema.IpNetworkFromString).check(Schema.isMaxLength(50)),
+});
+export type ApiKeyInput = typeof ApiKeyInput.Type;
+
+/** A new key, which is told only once. */
+export const ApiKeySecret = Schema.Struct({ id: ApiKeyId, key: Schema.Redacted(Schema.String) });
+
+export const ApiKeyView = Schema.Struct({
+  ...ApiKeyInput.fields,
+  id: ApiKeyId,
+  admin: Schema.Struct({ id: AdminId, name: Schema.String }),
+  createdAt: Schema.DateTimeUtc,
+  lastUsedAt: Schema.NullOr(Schema.DateTimeUtc),
+});

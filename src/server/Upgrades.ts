@@ -8,31 +8,35 @@
  * withdraws a change that nobody has paid for.
  */
 import { and, eq, gt, inArray } from "drizzle-orm";
-import { Array, Effect, Equal, HashSet, Option, pipe, Predicate, Schema, Struct } from "effect";
+import { Array, Effect, Equal, HashSet, Option, pipe, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import type * as CalendarDate from "#domain/CalendarDate";
-import { Choices } from "#domain/Choice";
+import type { Choices } from "#domain/Choice";
 import * as Cycle from "#domain/Cycle";
-import { type AddonId, ProductId, ServiceId, type UpgradeId } from "#domain/Ids";
+import type { AddonId, ProductId, ServiceId, UpgradeId } from "#domain/Ids";
+import { pageOf, size } from "#domain/Page";
 import * as Proration from "#domain/Proration";
+import type {
+  AddonOffer,
+  ChangeQuote,
+  ServiceChange,
+  StaffUpgradeEntry,
+  StaffUpgradeFilter,
+  UpgradeFilter,
+} from "#domain/Upgrades";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import { after, given } from "./database/Search.ts";
 import * as Invoices from "./Invoices.ts";
 import { changePlan } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
-import { Account, accountWording, auditAccount, first, known, Office } from "./Operation.ts";
+import * as Limits from "./Limits.ts";
+import { Account, accountMoney, accountWording, auditAccount, first, known, Office } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
+import { ofCustomer, ofInvoice, ofProduct } from "./Reference.ts";
 import * as Services from "./Services.ts";
-
-export const Change = Schema.Struct({
-  id: ServiceId,
-  productId: ProductId,
-  cycle: Cycle.Cycle,
-  choices: Choices,
-});
-export type Change = typeof Change.Type;
 
 /** Refuses a change of a service that is not running, about to end or not paid for. */
 const requireChangeable = Effect.fnUntraced(function* (service: Services.Service) {
@@ -120,7 +124,7 @@ const settled = ({ amount, period }: ReturnType<ReturnType<typeof Pricing.begin>
 const price = Effect.fn("Upgrades.price")(function* (
   { service, product: old, buyer, renewal }: Situation,
   product: Pricing.Product,
-  wanted: Pick<Change, "choices" | "cycle">,
+  wanted: Pick<ServiceChange, "choices" | "cycle">,
 ) {
   const { settings, today } = yield* Office;
   const isSame = product.id === old.id;
@@ -177,7 +181,20 @@ const price = Effect.fn("Upgrades.price")(function* (
   const refundable = Amount.subtract(yield* paidAhead(service.id, today), charge);
   return { ...quote, due: Amount.negate(Amount.max(Amount.zero, Amount.min(Amount.negate(due), refundable))) };
 });
-export type Quote = Effect.Success<ReturnType<typeof price>>;
+type Priced = Effect.Success<ReturnType<typeof price>>;
+
+/** What a customer sees of a change. */
+const shown = Effect.fnUntraced(function* (priced: Priced) {
+  return {
+    ...Struct.pick(priced, ["cycle", "choices", "labels"]),
+    product: Struct.pick(priced.product, ["id", "name"]),
+    recurring: yield* accountMoney(priced.recurringAmount),
+    credit: yield* accountMoney(priced.credit),
+    charge: yield* accountMoney(priced.charge),
+    due: yield* accountMoney(priced.due),
+    period: priced.period ?? null,
+  } satisfies ChangeQuote;
+});
 
 const targetOf = Effect.fnUntraced(function* ({ product, buyer }: Situation, id: ProductId) {
   if (id === product.id) return product;
@@ -187,9 +204,9 @@ const targetOf = Effect.fnUntraced(function* ({ product, buyer }: Situation, id:
 });
 
 /** Prices a change without making it. */
-export const quote = Effect.fn("Upgrades.quote")(function* (change: Change) {
-  const situation = yield* situationOf(yield* Services.serviceOf(change.id));
-  return yield* price(situation, yield* targetOf(situation, change.productId), change);
+export const quote = Effect.fn("Upgrades.quote")(function* (id: ServiceId, change: ServiceChange) {
+  const situation = yield* situationOf(yield* Services.serviceOf(id));
+  return yield* shown(yield* price(situation, yield* targetOf(situation, change.productId), change));
 });
 
 /** Prices every plan and cycle that a service can be changed to, its own plan first. */
@@ -209,6 +226,7 @@ export const offers = Effect.fn("Upgrades.offers")(function* (id: ServiceId) {
     // What is refused is the plan as it is, or not possible from here.
     ({ target, cycle }) =>
       price(situation, target, { cycle, choices: choicesIn(target, service.choices) }).pipe(
+        Effect.flatMap(shown),
         Effect.asSome,
         Effect.catchTag("Refused", () => Effect.succeedNone),
       ),
@@ -249,7 +267,7 @@ export const apply = Effect.fn("Upgrades.apply")(function* (id: UpgradeId, perio
   yield* auditAccount({ _tag: "UpgradeApplied", ...(yield* Services.reference(service)) });
 });
 
-const describe = Effect.fnUntraced(function* (service: Services.Service, old: Pricing.Product, to: Quote) {
+const describe = Effect.fnUntraced(function* (service: Services.Service, old: Pricing.Product, to: Priced) {
   const wording = yield* accountWording;
   const { invoice, vocabulary } = wording.messages;
   const name = (product: Pricing.Product, cycle: Cycle.Cycle) =>
@@ -264,10 +282,11 @@ const describe = Effect.fnUntraced(function* (service: Services.Service, old: Pr
 });
 
 /** Orders a change. It is made when its invoice is paid, or at once if nothing is due. */
-export const order = Effect.fn("Upgrades.order")(function* (change: Change) {
+export const order = Effect.fn("Upgrades.order")(function* (serviceId: ServiceId, change: ServiceChange) {
   const writer = yield* Writer;
   const { today } = yield* Office;
-  const service = yield* Services.serviceOf(change.id);
+  const service = yield* Services.serviceOf(serviceId);
+  yield* Limits.allowOrder(service.customerId);
   const situation = yield* situationOf(service);
   const wanted = yield* price(situation, yield* targetOf(situation, change.productId), change);
   yield* withdraw(service.id);
@@ -305,7 +324,7 @@ const addonOffersIn = Effect.fnUntraced(function* ({ service, product }: Situati
   const ids = HashSet.fromIterable(Array.map(had, Struct.get("addonId")));
   return pipe(
     product.addons,
-    Array.filter((addon) => !addon.hidden && !HashSet.has(ids, addon.id)),
+    Array.filter(({ id }) => !HashSet.has(ids, id)),
     Array.map((addon) =>
       Option.map(Pricing.addonPrice(addon, service.cycle), ({ cycle, fees }) => {
         const isRecurring = Cycle.isRecurring(cycle);
@@ -332,7 +351,18 @@ const addonOffersIn = Effect.fnUntraced(function* ({ service, product }: Situati
 });
 
 export const addonOffers = Effect.fn("Upgrades.addonOffers")(function* (id: ServiceId) {
-  return yield* addonOffersIn(yield* situationOf(yield* Services.serviceOf(id)));
+  const offered = yield* addonOffersIn(yield* situationOf(yield* Services.serviceOf(id)));
+  return yield* Effect.forEach(offered, ({ addon, cycle, now, period, recurringAmount }) =>
+    Effect.gen(function* () {
+      return {
+        ...Struct.pick(addon, ["id", "name", "description"]),
+        cycle,
+        recurring: yield* accountMoney(recurringAmount),
+        due: yield* accountMoney(now),
+        period: period ?? null,
+      } satisfies AddonOffer;
+    }),
+  );
 });
 
 /** Adds an add-on to a running service. It is billed until the service is due, and together with it from then on. */
@@ -341,6 +371,7 @@ export const orderAddon = Effect.fn("Upgrades.orderAddon")(function* (id: Servic
   const { today } = yield* Office;
   const wording = yield* accountWording;
   const service = yield* Services.serviceOf(id);
+  yield* Limits.allowOrder(service.customerId);
   const offered = yield* addonOffersIn(yield* situationOf(service));
   const offer = Array.findFirst(offered, ({ addon }) => addon.id === addonId);
   if (Option.isNone(offer)) return yield* Ledger.refuse("addon_not_offered");
@@ -382,4 +413,52 @@ export const orderAddon = Effect.fn("Upgrades.orderAddon")(function* (id: Servic
     due: today,
     announce: true,
   });
+});
+
+const select = Effect.fnUntraced(function* ({ before, customerId, serviceId }: StaffUpgradeFilter) {
+  const { read } = yield* Database;
+  return yield* read.query.upgrades.findMany({
+    where: {
+      id: after(before),
+      serviceId: given(serviceId),
+      service: given(customerId === undefined ? undefined : { customerId }),
+    },
+    columns: { id: true, cycle: true, recurringAmount: true, applied: true, createdAt: true },
+    with: {
+      product: ofProduct,
+      service: { columns: { id: true, domain: true }, with: { product: ofProduct, customer: ofCustomer } },
+      lines: { columns: {}, with: { invoice: ofInvoice }, limit: 1 },
+    },
+    orderBy: { id: "desc" },
+    limit: size + 1,
+  });
+});
+
+const entryOf = ({
+  recurringAmount: amount,
+  lines,
+  service: {
+    customer: { money: currency, ...customer },
+    product: { name },
+    ...service
+  },
+  ...upgrade
+}: Effect.Success<ReturnType<typeof select>>[number]): StaffUpgradeEntry => ({
+  ...upgrade,
+  service: { ...service, product: name },
+  recurring: { amount, currency },
+  invoice: lines[0]?.invoice ?? null,
+  customer,
+});
+
+/** The changes that were ordered, the newest first. */
+export const staffList = Effect.fn("Upgrades.staffList")(function* (filter: StaffUpgradeFilter) {
+  return pageOf(Array.map(yield* select(filter), entryOf));
+});
+
+/** The changes that were ordered in the account, the newest first. */
+export const list = Effect.fn("Upgrades.list")(function* (filter: UpgradeFilter) {
+  const { customer } = yield* Account;
+  const found = yield* select({ ...filter, customerId: customer.id });
+  return pageOf(Array.map(found, (upgrade) => Struct.omit(entryOf(upgrade), ["customer"])));
 });

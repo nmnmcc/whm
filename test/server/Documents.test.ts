@@ -1,0 +1,355 @@
+import { NodeServices } from "@effect/platform-node";
+import { assert, describe, it, layer } from "@effect/vitest";
+import { Array, Effect, Layer, Number, Schema, String, Struct } from "effect";
+
+import * as Amount from "#domain/Amount";
+import { CalendarDate } from "#domain/CalendarDate";
+import type { InvoiceId } from "#domain/Ids";
+import * as Rate from "#domain/Rate";
+import { CountryCode, CurrencyCode } from "#domain/Text";
+import { Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
+import { enclosures, invoicePdf, ownInvoicePdf, ownQuotePdf, quotePdf } from "#server/documents/Documents";
+import * as Fonts from "#server/documents/Fonts";
+import { type Block, paginate } from "#server/documents/Pages";
+import { Printer } from "#server/documents/Printer";
+import type { Sheet } from "#server/documents/Sheet";
+import { type Line, typeset, wrap } from "#server/documents/Typesetting";
+import * as Invoices from "#server/Invoices";
+import { Enclosures } from "#server/mail/Enclosures";
+import { inquiry, ofAccount, operation } from "#server/Operation";
+import * as Quotes from "#server/Quotes";
+
+import * as World from "../support/world.ts";
+
+const address = (code: string) => ({
+  country: CountryCode.make(code),
+  area: "",
+  locality: "Town",
+  district: "",
+  postcode: "12345",
+  sortingCode: "",
+  lines: ["1 Street"],
+});
+
+const sheetOf = <E, R>(pdf: Effect.Effect<{ readonly content: Uint8Array }, E, R>) =>
+  Effect.flatMap(inquiry(pdf), ({ content }) =>
+    Effect.orDie(Schema.decodeEffect(World.PrintedSheet)(new TextDecoder().decode(content))),
+  );
+
+const line = (description: string, amount: number, taxable = true) => ({
+  kind: "manual" as const,
+  description,
+  amount: Amount.Amount.make(amount),
+  taxable,
+});
+
+const missing = <A, E extends object, R>(effect: Effect.Effect<A, E, R>) =>
+  Effect.map(Effect.flip(effect), (error) => World.isWith(error, { _tag: "NotFound" }));
+
+/** The office is in Germany and adds 19 %. */
+const office = Effect.gen(function* () {
+  yield* World.setRules({
+    taxes: true,
+    companyName: "Beispiel GmbH",
+    companyAddress: "Weg 1\n10115 Berlin",
+    companyCountry: "DE",
+    companyTaxId: "DE123456789",
+    timeZone: "Europe/Berlin",
+  });
+  yield* operation(
+    Writer.use((writer) =>
+      writer
+        .insert(tables.taxRules)
+        .values({ level: 1, name: { en: "VAT", de: "USt." }, rate: Rate.Rate.make(19_000) }),
+    ),
+  );
+});
+
+/** What is on the invoice of a customer in some country. */
+const sheetFor = (code: string, language: "en" | "ja" | "zh-Hant", taxId: string) =>
+  Effect.gen(function* () {
+    const { id } = yield* World.addCustomer("Ada", { address: address(code), language, taxId });
+    const invoice = yield* World.onAccount(id, Invoices.raise({ lines: [line("Work", 100)], due: World.begin }));
+    return yield* sheetOf(invoicePdf(invoice.id));
+  });
+
+const world = Layer.provideMerge(enclosures, World.layer);
+
+layer(world, { buildPerTest: true })("The document of", (test) => {
+  test.effect("an invoice keeps its language and names, and tells what was paid and is left", () =>
+    Effect.gen(function* () {
+      yield* office;
+      const { id } = yield* World.addCustomer("Ada Lovelace", {
+        company: "Analytical Engines",
+        address: address("DE"),
+        taxId: "DE 987654321",
+        language: "de",
+      });
+      const invoice = yield* World.onAccount(
+        id,
+        Invoices.raise({
+          lines: [line("Beratung", 10_000), line("Porto", 500, false)],
+          due: World.begin,
+          notes: "Danke!",
+        }),
+      );
+      yield* World.pay(invoice, "pi_1", 2000);
+      yield* operation(Writer.use((writer) => writer.update(tables.customers).set({ name: "Other", language: "en" })));
+
+      const sheet = yield* sheetOf(invoicePdf(invoice.id));
+      World.isWith(sheet, { language: "de", paper: "A4", title: "Rechnung", number: invoice.number, han: "sc" });
+      assert.deepStrictEqual(sheet.buyer, {
+        han: "sc",
+        name: "Analytical Engines",
+        lines: ["Ada Lovelace", "1 Street", "12345 Town", "USt-IdNr.: DE 987654321"],
+      });
+      assert.deepStrictEqual(sheet.seller.lines, ["Weg 1", "10115 Berlin", "USt-IdNr.: DE123456789"]);
+      const inEuro = String.replace(/\u00A0/g, " ");
+      assert.deepStrictEqual(
+        Array.map(sheet.sums, ({ isTotal, label, value }) => [inEuro(label), inEuro(value), isTotal]),
+        [
+          ["Nettobetrag", "105,00 $", false],
+          ["USt. (19 % auf 100,00 $)", "19,00 $", false],
+          ["Bruttobetrag", "124,00 $", true],
+          ["Bezahlt", "-20,00 $", false],
+          ["Noch zu zahlen", "104,00 $", true],
+        ],
+      );
+      assert.strictEqual(sheet.payments?.table.rows.length, 1);
+      assert.strictEqual(sheet.notes?.text, "Danke!");
+    }),
+  );
+
+  test.effect("an invoice follows the customs of the country that it goes to", () =>
+    Effect.gen(function* () {
+      yield* office;
+      const american = yield* sheetFor("US", "en", "12-3456789");
+      World.isWith(american, { paper: "LETTER", han: "sc" });
+      assert.include(american.buyer.lines, "United States");
+      assert.include(american.buyer.lines, "Tax ID 12-3456789");
+      assert.include(american.seller.lines, "Germany");
+
+      const japanese = yield* sheetFor("JP", "ja", "T1234567890123");
+      World.isWith(japanese, { paper: "A4", han: "jp" });
+      World.isWith(japanese.buyer, { han: "jp", name: "Ada　様" });
+      assert.include(japanese.buyer.lines, "登録番号：T1234567890123");
+
+      World.isWith(yield* sheetFor("HK", "zh-Hant", ""), { han: "hk" });
+      const brazilian = yield* sheetFor("BR", "en", "12.345.678/0001-95");
+      assert.include(brazilian.buyer.lines, "CNPJ: 12.345.678/0001-95");
+    }),
+  );
+
+  test.effect("an invoice in whose prices the taxes are contained begins with the total", () =>
+    Effect.gen(function* () {
+      yield* office;
+      yield* World.setRules({ taxes: true, taxInclusive: true, companyCountry: "DE" });
+      const { id } = yield* World.addCustomer("Ada", { address: address("GB") });
+      const invoice = yield* World.onAccount(id, Invoices.raise({ lines: [line("Work", 1190)], due: World.begin }));
+      const { sums } = yield* sheetOf(invoicePdf(invoice.id));
+      assert.deepStrictEqual(Array.map(sums, Struct.get("label")), ["Total", "Includes VAT (19% on US$10.00)"]);
+    }),
+  );
+
+  test.effect("an invoice is only for its customer, and only once it is issued", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const { id: other } = yield* World.addCustomer("Charles Babbage");
+      const own = (customerId: typeof id, invoiceId: InvoiceId) =>
+        inquiry(ofAccount(customerId)(ownInvoicePdf(invoiceId)));
+      const bill = { lines: [line("Work", 100)], due: World.begin };
+      const invoice = yield* World.onAccount(id, Invoices.raise(bill));
+      const draft = yield* World.onAccount(id, Invoices.raise({ ...bill, draft: true }));
+      assert.strictEqual((yield* own(id, invoice.id)).name, `Invoice-${invoice.number}.pdf`);
+      yield* missing(own(other, invoice.id));
+      yield* missing(own(id, draft.id));
+      World.isWith(yield* sheetOf(invoicePdf(draft.id)), { number: "" });
+    }),
+  );
+
+  test.effect("a quote is in the language of whoever it is for, and goes with the message about it", () =>
+    Effect.gen(function* () {
+      yield* office;
+      const quote = yield* operation(
+        Quotes.create({
+          recipient: {
+            _tag: "Prospect",
+            currency: CurrencyCode.make("JPY"),
+            prospect: {
+              name: "青木 愛子",
+              company: "青木商店",
+              email: World.registrant.email,
+              address: address("JP"),
+              taxId: "",
+              language: "ja",
+            },
+          },
+          subject: "新しいウェブサイト",
+          validUntil: CalendarDate.make("2025-02-14"),
+          notes: "",
+          lines: [
+            {
+              description: "デザイン",
+              quantity: 3,
+              unitPrice: Amount.Amount.make(10_000),
+              discount: Rate.Rate.make(10_000),
+              taxable: true,
+            },
+          ],
+        }),
+      );
+      const sheet = yield* sheetOf(quotePdf(quote));
+      World.isWith(sheet, {
+        language: "ja",
+        han: "jp",
+        title: "見積書",
+        subject: "新しいウェブサイト",
+        payments: null,
+      });
+      World.isWith(sheet.buyer, { name: "青木商店　御中" });
+      assert.deepStrictEqual(Array.map(sheet.items.rows, Array.drop(1)), [["3", "￥10,000", "10%", "￥27,000"]]);
+
+      const { id } = yield* World.addCustomer();
+      yield* missing(inquiry(ofAccount(id)(ownQuotePdf(quote))));
+      const enclosuresOf = yield* Enclosures;
+      const enclosed = [
+        yield* enclosuresOf({ _tag: "QuoteDelivered", quoteId: quote }),
+        yield* enclosuresOf({ _tag: "VerifyEmail", link: "" }),
+      ];
+      assert.deepStrictEqual(Array.map(enclosed, Array.length), [1, 0]);
+    }),
+  );
+});
+
+const sample: Sheet = {
+  language: "en",
+  han: "sc",
+  paper: "A4",
+  day: CalendarDate.make("2025-01-15"),
+  title: "Invoice",
+  number: "INV-1",
+  status: { text: "Unpaid", tone: "urgent" },
+  seller: { han: "sc", name: "Example Ltd", lines: ["1 Street"] },
+  addressee: "Bill to",
+  buyer: { han: "jp", name: "Ada", lines: ["直接門骨"] },
+  facts: [{ label: "Date", value: "15 Jan 2025" }],
+  subject: "",
+  items: {
+    columns: [
+      { title: "Description", kind: "text" },
+      { title: "Amount", kind: "number" },
+    ],
+    rows: [["Hosting", "$10.00"]],
+  },
+  sums: [{ label: "Total", value: "$10.00", isTotal: true }],
+  payments: null,
+  notes: null,
+};
+
+const withRows = (rows: Sheet["items"]["rows"]): Sheet => ({ ...sample, items: { ...sample.items, rows } });
+
+const pagesOf = (pdf: Uint8Array) =>
+  Array.fromIterable(String.matchAll(/\/Type \/Page\b/g)(new TextDecoder("latin1").decode(pdf))).length;
+
+const printer = Printer.layer.pipe(Layer.provide(NodeServices.layer));
+
+layer(printer, { timeout: "60 seconds" })("The printer", (test) => {
+  test.effect("makes the same file of the same sheet", () =>
+    Effect.gen(function* () {
+      const { print } = yield* Printer;
+      const [one, other, changed] = yield* Effect.all([
+        print(sample),
+        print(sample),
+        print({ ...sample, number: "2" }),
+      ]);
+      assert.deepStrictEqual(one, other);
+      assert.notDeepEqual(one, changed);
+      assert.strictEqual(pagesOf(one), 1);
+    }),
+  );
+
+  test.effect("prints long tables on several pages", () =>
+    Effect.gen(function* () {
+      const { print } = yield* Printer;
+      const pdf = yield* print(withRows(Array.makeBy(120, (index) => [`Line ${index}\n· with a detail`, "$1.00"])));
+      assert.isAbove(pagesOf(pdf), 3);
+    }),
+  );
+
+  test.effect("copes with everything that people write", () =>
+    Effect.gen(function* () {
+      const { print } = yield* Printer;
+      const long = String.repeat(3000)("W");
+      const strange = ["", " ", "\u0000\u202E\t", long, "😀👩‍👩‍👧", "กรุงเทพมหานคร", "שלום (עולם) 12", "\uD800", "\uE000"];
+      yield* print(withRows(Array.map(strange, (each) => [each, long])));
+      yield* print({
+        ...withRows([]),
+        sums: [],
+        status: null,
+        title: "",
+        number: "",
+        buyer: { han: "kr", name: long, lines: strange },
+        notes: { title: long, text: Array.join(strange, "\n") },
+      });
+    }),
+  );
+});
+
+/** Counts every sign as one wide. */
+const widthOf = (runs: Line) =>
+  Number.sumAll(Array.map(runs, ({ text: run }) => Array.length(Array.fromIterable(run))));
+const writtenOf = (runs: Line) => Array.join(Array.map(runs, Struct.get("text")), "");
+
+layer(NodeServices.layer)("Text", (test) => {
+  test.effect("is broken into lines by the rules of its language, and loses nothing", () =>
+    Effect.gen(function* () {
+      const set = typeset(yield* Effect.flatMap(Fonts.find, Fonts.read));
+      const samples = [
+        {
+          language: "en",
+          han: "sc",
+          given: "A word-for-word translation of a Donaudampfschifffahrtsgesellschaft (Ltd.), done.",
+        },
+        {
+          language: "ja",
+          han: "jp",
+          given: "「ウェブホスティング」のご利用、ありがとうございます。次回のお支払いは１０日です！",
+        },
+        {
+          language: "zh-Hans",
+          han: "sc",
+          given: "网络主机（专业版），包含“自动备份”与证书。费用：￥100，含税……谢谢！",
+        },
+      ] as const;
+      for (const { given, han, language } of samples) {
+        for (const width of [1, 5, 8, 13, 40]) {
+          const lines = Array.map(wrap(set(given, { language, han }), width, widthOf), writtenOf);
+          const withoutSpaces = String.replace(/\s/g, "");
+          assert.strictEqual(withoutSpaces(Array.join(lines, "")), withoutSpaces(given));
+          for (const each of lines) assert.isAtMost(Array.fromIterable(each).length, width, each);
+          if (width >= 8) {
+            for (const each of lines) assert.notMatch(each, /^[、。，）」”：！…ー]/u);
+            for (const each of lines) assert.notMatch(each, /[（「“]$/u);
+          }
+        }
+      }
+    }),
+  );
+});
+
+const block = (height: number): Block => ({ height, draw: () => undefined });
+
+describe("Pages", () => {
+  it("hold what fits, and begin with the head of the table that they continue", () => {
+    const head = block(2);
+    const rows = Array.makeBy(10, () => block(3));
+    const placed = paginate([{ blocks: [block(4)] }, { blocks: [head, ...rows], head, isHeaded: true }], 10);
+    for (const { block: each, top } of placed) assert.isAtMost(top + each.height, 10);
+    const drawn = Array.filter(placed, ({ block: each }) => each !== head);
+    assert.deepStrictEqual(Array.map(Array.drop(drawn, 1), Struct.get("block")), rows);
+    for (const { block: each, page, top } of placed) {
+      if (top === 0 && page > 0) assert.strictEqual(each, head);
+    }
+  });
+});

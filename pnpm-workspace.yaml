@@ -10,6 +10,7 @@ catalog:
   "@effect/tsgo": 0.78.3
   "@effect/vitest": ^4.2.1
   "@formatjs/intl-localematcher": ^0.10.4
+  "@types/mustache": ^4.2.6
   "@types/negotiator": ^0.6.5
   "@types/node": ^26.6.12
   "@types/nodemailer": ^8.0.2
@@ -20,6 +21,7 @@ catalog:
   effect: ^4.2.1
   lib-address: ^0.7.0
   libphonenumber-js: ^1.13.19
+  mustache: ^4.2.0
   negotiator: ^1.1.0
   nodemailer: ^10.6.8
   oxfmt: ^0.83.0

@@ -4,11 +4,12 @@
  * that commits.
  */
 import { Context, Duration, Effect, Layer, Schedule } from "effect";
+import { SecureRandom } from "effect/crypto";
 import { PersistedQueue } from "effect/persistence";
 
-import type { CustomerId, DomainId, InvoiceId, ServiceId, UpgradeId } from "#domain/Ids";
+import { type CustomerId, type DomainId, type InvoiceId, MailId, type ServiceId, type UpgradeId } from "#domain/Ids";
 import { type DomainJob, Job, type Recipient, type ServiceJob } from "#domain/Job";
-import type { Message } from "#domain/Message";
+import type { Message, OpenMessage } from "#domain/Message";
 
 /** Jobs of one lane do not wait for those of another: a mail does not wait until all domains are looked up. */
 export type Lane = "mail" | "upkeep" | "work";
@@ -46,6 +47,8 @@ export class Jobs extends Context.Service<
       job: Job,
       options?: { readonly id: string; readonly once?: boolean | undefined },
     ) => Effect.Effect<void>;
+    /** Adds a mail, which gets its ID here. */
+    readonly mail: (recipient: Recipient, message: Message) => Effect.Effect<void>;
     /** Waits for a job of a lane and runs it. */
     readonly take: (lane: Lane) => Queue["take"];
   }
@@ -58,7 +61,7 @@ export class Jobs extends Context.Service<
         upkeep: laneQueue("upkeep"),
         work: laneQueue("work"),
       });
-      return Jobs.of({
+      return yield* make({
         offer: (job, options) =>
           queues[laneOf(job)]
             .offer(
@@ -74,6 +77,16 @@ export class Jobs extends Context.Service<
   );
 }
 
+/** The jobs of a queue, which each mail enters with an ID of its own. */
+export const make = (queue: Pick<Jobs["Service"], "offer" | "take">) =>
+  Effect.map(SecureRandom.SecureRandom, (random) =>
+    Jobs.of({
+      ...queue,
+      mail: (recipient, message) =>
+        Effect.flatMap(random.uuidV4(), (id) => queue.offer({ _tag: "Mail", id: MailId.make(id), recipient, message })),
+    }),
+  );
+
 export const provision = (serviceId: ServiceId, work: Exclude<ServiceJob, "change">) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Provision", serviceId, work }, { id: `${work}:${serviceId}` }));
 
@@ -87,8 +100,11 @@ export const registrar = (domainId: DomainId, work: DomainJob) =>
 export const charge = (invoiceId: InvoiceId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Charge", invoiceId }, { id: `charge:${invoiceId}` }));
 
-export const mail = (recipient: Recipient, message: Message) =>
-  Jobs.use((jobs) => jobs.offer({ _tag: "Mail", recipient, message }));
+/** Sends a message. One that lets its reader into an account can only go to a person. */
+export const mail: {
+  (recipient: Extract<Recipient, { _tag: "Person" }>, message: Message): Effect.Effect<void, never, Jobs>;
+  (recipient: Recipient, message: OpenMessage): Effect.Effect<void, never, Jobs>;
+} = (recipient: Recipient, message: Message) => Jobs.use((jobs) => jobs.mail(recipient, message));
 
-export const mailCustomer = (id: CustomerId, message: Message) => mail({ _tag: "Customer", id }, message);
-export const mailStaff = (message: Message) => mail({ _tag: "Staff" }, message);
+export const mailCustomer = (id: CustomerId, message: OpenMessage) => mail({ _tag: "Customer", id }, message);
+export const mailStaff = (message: OpenMessage) => mail({ _tag: "Staff" }, message);

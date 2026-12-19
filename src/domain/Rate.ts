@@ -2,6 +2,7 @@
 import { Option, Schema } from "effect";
 
 import * as Amount from "./Amount.ts";
+import { expects } from "./Problem.ts";
 
 const unit = 100_000;
 
@@ -13,7 +14,9 @@ export const zero = Rate.make(0);
 export const whole = Rate.make(unit);
 
 /** A rate of at most all of something, such as a discount. */
-export const Share = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: unit })).pipe(Schema.brand("Rate"));
+export const Share = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: unit }, expects("share"))).pipe(
+  Schema.brand("Rate"),
+);
 
 export const of = (amount: Amount.Amount, rate: Rate): Amount.Amount => Amount.scale(amount, rate, unit);
 

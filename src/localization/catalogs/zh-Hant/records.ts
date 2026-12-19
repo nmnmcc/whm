@@ -1,6 +1,7 @@
 import type { RecordKind } from "#domain/Activity";
 
 import type { Messages } from "../../Messages.ts";
+import { vocabulary } from "./vocabulary.ts";
 
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `${company} – 帳單 ${number}`,
@@ -15,6 +16,7 @@ export const invoice: Messages["invoice"] = {
   change: (from, to) => `由 ${from} 變更為 ${to}`,
   changedOptions: (name) => `變更 ${name} 的選項`,
   quote: (number, subject) => `報價單 ${number}：${subject}`,
+  times: (count, what) => `${what} × ${count}`,
   lateFee: "逾期付款費用",
   funds: "帳戶餘額儲值",
 };
@@ -41,6 +43,7 @@ export const credit: Messages["credit"] = () => ({
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "附加項目",
   admin: "管理員",
+  affiliate: "推廣帳戶",
   announcement: "公告",
   apiKey: "API 金鑰",
   article: "文章",
@@ -64,7 +67,6 @@ const records: Readonly<Record<RecordKind, string>> = {
   settings: "設定",
   taxRule: "稅務規則",
   template: "郵件範本",
-  ticket: "支援單",
   tld: "網域後綴",
 };
 
@@ -74,6 +76,7 @@ export const activity: Messages["activity"] = (format) => ({
   InvoiceEdited: ({ invoice: number }) => `修改帳單 ${number}`,
   InvoiceReduced: ({ invoice: number }) => `移除帳單 ${number} 中的部分項目`,
   InvoiceCancelled: ({ invoice: number }) => `取消帳單 ${number}`,
+  InvoiceWaived: ({ invoice: number }) => `取消帳單 ${number}，並免除相應期間的費用`,
   InvoicePaid: ({ invoice: number }) => `帳單 ${number} 已付清`,
   LateFeeAdded: ({ invoice: number, fee }) => `為帳單 ${number} 加收逾期費用 ${format.money(fee)}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
@@ -85,12 +88,14 @@ export const activity: Messages["activity"] = (format) => ({
   ChargeFailed: ({ invoice: number, gateway, reason }) => `透過 ${gateway} 自動扣款帳單 ${number} 失敗：${reason}`,
   CreditAdjusted: ({ amount, note }) => `調整餘額 ${format.money(amount)}：${note}`,
   PayMethodKept: ({ label }) => `儲存付款方式 ${label}`,
+  PayMethodPreferred: ({ label }) => `將付款方式 ${label} 設為自動扣款方式`,
   PayMethodRemoved: ({ label }) => `移除付款方式 ${label}`,
   OrderPlaced: ({ order }) => `送出訂單 ${order}`,
   OrderAccepted: ({ order }) => `接受訂單 ${order}`,
   OrderCancelled: ({ order }) => `取消訂單 ${order}`,
   OrderMarkedFraud: ({ order }) => `將訂單 ${order} 標記為詐騙`,
   ServiceEdited: ({ service }) => `修改服務 ${service}`,
+  ServicePasswordShown: ({ service }) => `查看服務 ${service} 的密碼`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `開通服務 ${service}`,
@@ -124,9 +129,18 @@ export const activity: Messages["activity"] = (format) => ({
   AutoRenewChanged: ({ domain, on }) => `${on ? "開啟" : "關閉"}網域名稱 ${format.host(domain)} 的自動續費`,
   AffiliateJoined: () => "加入推廣計畫",
   CommissionPaid: ({ amount }) => `將佣金 ${format.money(amount)} 轉為餘額`,
+  CommissionApproved: ({ amount }) => `核准佣金 ${format.money(amount)}`,
+  CommissionReversed: ({ amount }) => `撤銷佣金 ${format.money(amount)}`,
+  CommissionSettled: ({ amount, reference }) => `登記佣金 ${format.money(amount)} 的支付（${reference}）`,
   QuoteDelivered: ({ quote }) => `寄送報價單 ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `接受報價單 ${quote}，產生帳單 ${number}`,
+  QuoteDeclined: ({ quote }) => `拒絕報價單 ${quote}`,
+  MessageSent: ({ subject, customers }) => `向 ${format.number(customers)} 位客戶傳送訊息「${subject}」`,
   TicketOpened: ({ ticket }) => `建立支援單 ${ticket}`,
+  TicketReplied: ({ ticket }) => `回覆支援單 ${ticket}`,
+  TicketNoted: ({ ticket }) => `為支援單 ${ticket} 新增內部備註`,
+  TicketEdited: ({ ticket }) => `修改支援單 ${ticket}`,
+  TicketClosed: ({ ticket }) => `關閉支援單 ${ticket}`,
   AccountCreated: () => "建立帳戶",
   AccountClosed: () => "關閉帳戶",
   ProfileChanged: () => "修改帳戶資料",
@@ -137,9 +151,20 @@ export const activity: Messages["activity"] = (format) => ({
   TotpEnabled: () => "開啟兩步驟驗證",
   TotpDisabled: () => "關閉兩步驟驗證",
   SignedIn: () => "登入",
+  SignInFailed: () => "登入失敗",
   ActingBegun: () => "開始代客戶操作",
   RecordSaved: ({ record, name }) => `儲存${records[record]} ${name}`,
   RecordDeleted: ({ record, name }) => `刪除${records[record]} ${name}`,
+  RecordsArranged: ({ record }) => `調整順序：${records[record]}`,
+  JobRetried: ({ task, subject }) => `重試失敗的工作：${vocabulary.task[task]}（${subject}）`,
+  JobDismissed: ({ task, subject }) => `放棄失敗的工作：${vocabulary.task[task]}（${subject}）`,
+  DailyWorkOrdered: () => "手動啟動每日工作",
   DailyWorkDone: ({ failures }) =>
     failures === 0 ? "完成每日工作" : `完成每日工作，其中 ${format.number(failures)} 項失敗`,
 });
+
+export const installation: Messages["installation"] = {
+  full: "完整存取權限",
+  support: "技術支援",
+  billing: "帳單與付款",
+};

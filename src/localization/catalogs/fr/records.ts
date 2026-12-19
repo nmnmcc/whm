@@ -2,6 +2,7 @@ import type { RecordKind } from "#domain/Activity";
 
 import type { Messages } from "../../Messages.ts";
 import { type Count, pluralOf } from "../../Plural.ts";
+import { vocabulary } from "./vocabulary.ts";
 
 const plural = pluralOf("fr");
 const years = (n: Count) => plural(n, { one: `${n.text} an`, many: `${n.text} d’années`, other: `${n.text} ans` });
@@ -10,7 +11,7 @@ export const invoice: Messages["invoice"] = {
   payment: (number, company) => `Facture ${number} – ${company}`,
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what} (${period})`,
-  option: (name, choice) => `${name} : ${choice}`,
+  option: (name, choice) => `${name} : ${choice}`,
   setupFee: (name) => `${name} – frais d’installation`,
   promotion: (code, name) => `Promotion ${code} – ${name}`,
   registration: (domain, n) => `Enregistrement de ${domain} pour ${years(n)}`,
@@ -18,7 +19,8 @@ export const invoice: Messages["invoice"] = {
   renewal: (domain, n) => `Renouvellement de ${domain} pour ${years(n)}`,
   change: (from, to) => `Passage de ${from} à ${to}`,
   changedOptions: (name) => `Changement des options de ${name}`,
-  quote: (number, subject) => `Devis ${number} : ${subject}`,
+  quote: (number, subject) => `Devis ${number} : ${subject}`,
+  times: (count, what) => `${count} × ${what}`,
   lateFee: "Frais de retard de paiement",
   funds: "Crédit du compte",
 };
@@ -36,7 +38,7 @@ export const credit: Messages["credit"] = () => ({
   InvoiceReduced: ({ invoice: number }) => `Restitué par la facture réduite ${number}`,
   PaymentCredited: ({ payment }) => `Remboursement du paiement ${payment}`,
   RefundTaken: ({ refund }) => `Reversé avec le remboursement ${refund}`,
-  WrittenOff: ({ refund }) => `Passé en perte : le remboursement ${refund} comprenait un crédit déjà dépensé`,
+  WrittenOff: ({ refund }) => `Passé en perte : le remboursement ${refund} comprenait un crédit déjà dépensé`,
   Downgraded: ({ service }) => `Durée inutilisée de ${service}`,
   Commission: () => "Commission d’affiliation",
   Adjusted: ({ note }) => note,
@@ -45,6 +47,7 @@ export const credit: Messages["credit"] = () => ({
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "service complémentaire",
   admin: "compte administrateur",
+  affiliate: "compte d’affiliation",
   announcement: "annonce",
   apiKey: "clé d’API",
   article: "article",
@@ -68,7 +71,6 @@ const records: Readonly<Record<RecordKind, string>> = {
   settings: "paramètres",
   taxRule: "règle de taxe",
   template: "modèle d’e-mail",
-  ticket: "ticket",
   tld: "extension de domaine",
 };
 
@@ -78,6 +80,7 @@ export const activity: Messages["activity"] = (format) => ({
   InvoiceEdited: ({ invoice: number }) => `Modification de la facture ${number}`,
   InvoiceReduced: ({ invoice: number }) => `Retrait de lignes de la facture ${number}`,
   InvoiceCancelled: ({ invoice: number }) => `Annulation de la facture ${number}`,
+  InvoiceWaived: ({ invoice: number }) => `Annulation de la facture ${number}, période offerte`,
   InvoicePaid: ({ invoice: number }) => `Facture ${number} payée`,
   LateFeeAdded: ({ invoice: number, fee }) => `Ajout de frais de retard de ${format.money(fee)} à la facture ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
@@ -90,12 +93,14 @@ export const activity: Messages["activity"] = (format) => ({
     `Échec du prélèvement de la facture ${number} via ${gateway} : ${reason}`,
   CreditAdjusted: ({ amount, note }) => `Ajustement du crédit de ${format.money(amount)} : ${note}`,
   PayMethodKept: ({ label }) => `Enregistrement du moyen de paiement ${label}`,
+  PayMethodPreferred: ({ label }) => `Choix du moyen de paiement ${label} pour les paiements automatiques`,
   PayMethodRemoved: ({ label }) => `Suppression du moyen de paiement ${label}`,
   OrderPlaced: ({ order }) => `Commande ${order} passée`,
   OrderAccepted: ({ order }) => `Commande ${order} acceptée`,
   OrderCancelled: ({ order }) => `Commande ${order} annulée`,
   OrderMarkedFraud: ({ order }) => `Commande ${order} signalée comme frauduleuse`,
   ServiceEdited: ({ service }) => `Modification du service ${service}`,
+  ServicePasswordShown: ({ service }) => `Consultation du mot de passe du service ${service}`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `Mise en place du service ${service}`,
@@ -130,9 +135,24 @@ export const activity: Messages["activity"] = (format) => ({
     `${on ? "Activation" : "Désactivation"} du renouvellement automatique du domaine ${format.host(domain)}`,
   AffiliateJoined: () => "Adhésion au programme d’affiliation",
   CommissionPaid: ({ amount }) => `Versement de ${format.money(amount)} de commission en crédit`,
+  CommissionApproved: ({ amount }) => `Validation de ${format.money(amount)} de commission`,
+  CommissionReversed: ({ amount }) => `Reprise de ${format.money(amount)} de commission`,
+  CommissionSettled: ({ amount, reference }) =>
+    `Versement de ${format.money(amount)} de commission consigné (${reference})`,
   QuoteDelivered: ({ quote }) => `Envoi du devis ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `Acceptation du devis ${quote}, facture ${number}`,
+  QuoteDeclined: ({ quote }) => `Refus du devis ${quote}`,
+  MessageSent: ({ subject, customers }) =>
+    `Envoi du message « ${subject} » à ${plural(format.count(customers), {
+      one: `${format.number(customers)} client`,
+      many: `${format.number(customers)} de clients`,
+      other: `${format.number(customers)} clients`,
+    })}`,
   TicketOpened: ({ ticket }) => `Ouverture du ticket ${ticket}`,
+  TicketReplied: ({ ticket }) => `Réponse au ticket ${ticket}`,
+  TicketNoted: ({ ticket }) => `Ajout d’une note interne au ticket ${ticket}`,
+  TicketEdited: ({ ticket }) => `Modification du ticket ${ticket}`,
+  TicketClosed: ({ ticket }) => `Fermeture du ticket ${ticket}`,
   AccountCreated: () => "Création du compte",
   AccountClosed: () => "Fermeture du compte",
   ProfileChanged: () => "Modification des informations du compte",
@@ -143,9 +163,14 @@ export const activity: Messages["activity"] = (format) => ({
   TotpEnabled: () => "Activation de la double authentification",
   TotpDisabled: () => "Désactivation de la double authentification",
   SignedIn: () => "Connexion",
+  SignInFailed: () => "Échec de la connexion",
   ActingBegun: () => "Début d’une intervention au nom du client",
-  RecordSaved: ({ record, name }) => `Enregistrement : ${records[record]} « ${name} »`,
-  RecordDeleted: ({ record, name }) => `Suppression : ${records[record]} « ${name} »`,
+  RecordSaved: ({ record, name }) => `Enregistrement : ${records[record]} « ${name} »`,
+  RecordDeleted: ({ record, name }) => `Suppression : ${records[record]} « ${name} »`,
+  RecordsArranged: ({ record }) => `Modification de l’ordre : ${records[record]}`,
+  JobRetried: ({ task, subject }) => `Nouvelle tentative : ${vocabulary.task[task]} (${subject})`,
+  JobDismissed: ({ task, subject }) => `Abandon d’une tâche en échec : ${vocabulary.task[task]} (${subject})`,
+  DailyWorkOrdered: () => "Lancement manuel des travaux quotidiens",
   DailyWorkDone: ({ failures }) =>
     failures === 0
       ? "Fin des tâches quotidiennes"
@@ -155,3 +180,9 @@ export const activity: Messages["activity"] = (format) => ({
           other: `${format.number(failures)} échecs`,
         })}`,
 });
+
+export const installation: Messages["installation"] = {
+  full: "Accès complet",
+  support: "Assistance",
+  billing: "Facturation",
+};

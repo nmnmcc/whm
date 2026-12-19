@@ -21,9 +21,41 @@ export const inDecimals = ({ amount, currency }: Money, decimals: number): Optio
   return Schema.decodeOption(Amount)(more < 0 ? amount / 10 ** -more : amount * 10 ** more);
 };
 
+/**
+ * The decimals of ISO 4217, where they are not two. `Intl` knows others, since
+ * it drops those that a country hardly uses any more.
+ */
+const exceptions: Readonly<Record<string, number>> = {
+  BIF: 0,
+  CLP: 0,
+  DJF: 0,
+  GNF: 0,
+  ISK: 0,
+  JPY: 0,
+  KMF: 0,
+  KRW: 0,
+  PYG: 0,
+  RWF: 0,
+  UGX: 0,
+  UYI: 0,
+  VND: 0,
+  VUV: 0,
+  XAF: 0,
+  XOF: 0,
+  XPF: 0,
+  BHD: 3,
+  IQD: 3,
+  JOD: 3,
+  KWD: 3,
+  LYD: 3,
+  OMR: 3,
+  TND: 3,
+  CLF: 4,
+  UYW: 4,
+};
+
 /** The decimals of a currency by ISO 4217. They are fixed when an installation begins to use it. */
-export const usualDecimals = (code: CurrencyCode): number =>
-  new Intl.NumberFormat("en", { style: "currency", currency: code }).resolvedOptions().maximumFractionDigits ?? 2;
+export const usualDecimals = (code: CurrencyCode): number => exceptions[code] ?? 2;
 
 /** A currency with what one unit of the operator's default currency is worth in it. */
 export interface Quoted extends Currency {

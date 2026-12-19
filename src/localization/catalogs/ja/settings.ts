@@ -1,0 +1,219 @@
+import { Array } from "effect";
+
+import { notifications } from "#domain/Modules";
+
+import type { Messages } from "../../Messages.ts";
+
+export const settings: Messages["settings"] = {
+  section: {
+    company: "会社",
+    invoices: "請求書",
+    services: "注文とサービス",
+    taxes: "税金",
+    accounts: "アカウント",
+    affiliates: "アフィリエイト",
+    support: "サポート",
+    automation: "自動処理",
+  },
+  setting: {
+    companyName: { label: "会社名", help: "請求書、メール、各ページの上部に表示されます。" },
+    companyEmail: { label: "会社のメールアドレス", help: "お客様からの返信と、スタッフ宛ての通知が届きます。" },
+    companyAddress: { label: "会社の住所", help: "請求書と各メールの末尾に、入力した行のとおりに記載されます。" },
+    companyTaxId: { label: "税務上の登録番号", help: "請求書に記載されます。ない場合は空欄にしてください。" },
+    companyCountry: { label: "国または地域", help: "この国または地域の住所には、その名称を記載しません。" },
+    language: {
+      label: "既定の言語",
+      help: "対応していない言語の閲覧者、翻訳のない文章、およびログに使われます。",
+    },
+    footerLinks: { label: "各ページ下部のリンク", help: "法律で必要とされる事業者の表示などに使います。" },
+    timeZone: { label: "タイムゾーン", help: "一日の始まりと期限の基準になります。" },
+    termsUrl: { label: "利用規約", help: "お客様が注文時に同意するページのアドレスです。" },
+
+    invoicePrefix: { label: "請求書番号の接頭辞", help: "この後に、欠番のない通し番号が続きます。" },
+    invoiceDaysBefore: {
+      label: "請求書の発行（日前）",
+      help: "更新の請求書を、期日の何日前に発行するかを指定します。",
+    },
+    remindDaysBefore: {
+      label: "支払いのお知らせ（日前）",
+      help: "未払いの請求書について、期日の何日前にお知らせを送るかを指定します。送らない場合は空欄にしてください。",
+    },
+    overdueNoticeDays: {
+      label: "督促（日後）",
+      help: "期日の何日後に督促を送るかを、1、3、7 のように指定します。保存されているお支払い方法への請求も、同じ日に再度行われます。",
+    },
+    applyCredit: {
+      label: "クレジット残高で支払う",
+      help: "新しい請求書を、お客様のクレジット残高の範囲で支払います。",
+    },
+    chargeDaysBefore: {
+      label: "自動決済（日前）",
+      help: "保存されているお支払い方法に、期日の何日前に請求するかを指定します。0 の場合は期日当日に請求します。",
+    },
+    lateFee: {
+      label: "延滞料",
+      help: "期日を過ぎた請求書に一度だけ加算されます。合計額に対する割合、または既定の通貨での定額です。",
+    },
+
+    suspendAfter: {
+      label: "サービスの停止（日後）",
+      help: "未払いのサービスを、期日の何日後に停止するかを指定します。自動で停止しない場合は空欄にしてください。",
+    },
+    unsuspendWhenPaid: {
+      label: "支払い後に再開する",
+      help: "未払いで停止したサービスを、支払いが済みしだい再開します。",
+    },
+    terminateAfter: {
+      label: "サービスの削除（日後）",
+      help: "停止中のサービスを、期日の何日後にすべてのデータとともに削除するかを指定します。停止より後の日数にしてください。自動で削除しない場合は空欄にしてください。",
+    },
+    cancelOrdersAfter: {
+      label: "未払いの注文の取消（日後）",
+      help: "未払いの注文を、請求書の期日の何日後に取り消すかを指定します。取り消さない場合は空欄にしてください。",
+    },
+    creditDowngrades: {
+      label: "下位プランへの変更時に残高へ戻す",
+      help: "安いプランへ変更したお客様に、支払い済みの残り期間の差額をクレジット残高として付与します。",
+    },
+    acceptPaidOrders: {
+      label: "支払い済みの注文を自動で承認する",
+      help: "オフにすると、スタッフが注文を一件ずつ確認して承認します。",
+    },
+    cancellation: {
+      label: "お客様による解約",
+      help: "お客様がサービスの解約を申し込めるようにします。即時か、支払い済み期間の終了時かを選べます。",
+    },
+
+    taxes: { label: "税金を請求する", help: "商品カタログの税規則に従って計算されます。" },
+    taxInclusive: { label: "税込価格", help: "オフにすると、価格に税金が加算されます。" },
+    taxCompound: {
+      label: "二つ目の税を一つ目の税にも課す",
+      help: "二つ目の税を、一つ目の税を含む金額に対して計算します。",
+    },
+    taxDomains: { label: "ドメインに課税する", help: "ドメインの登録、移管、更新に課税します。" },
+    taxLateFees: { label: "延滞料に課税する", help: "課税が必要かどうかは、適用される法律によって異なります。" },
+
+    registration: {
+      label: "新規登録を受け付ける",
+      help: "オフにすると、お客様のアカウントはスタッフだけが作成できます。",
+    },
+    verifyEmail: {
+      label: "メールアドレスの確認を必須にする",
+      help: "お客様は、届いたメールのリンクを開いた後に注文できるようになります。",
+    },
+
+    affiliates: {
+      label: "アフィリエイトプログラム",
+      help: "お客様は、自分のリンクからの注文に対して報酬を受け取れます。",
+    },
+    commission: {
+      label: "報酬",
+      help: "支払いごとの割合、または既定の通貨での定額です。今後参加するお客様に適用されます。",
+    },
+    commissionMaturesAfter: {
+      label: "確定までの期間（日）",
+      help: "報酬を受け取れるようになるまでの日数です。この間に支払いが返金されることがあります。",
+    },
+    minimumPayout: {
+      label: "最低支払額",
+      help: "お客様が報酬を受け取れるようになる残高を、既定の通貨で指定します。",
+    },
+
+    closeTicketsAfter: {
+      label: "回答済みチケットの自動終了（時間後）",
+      help: "回答後、お客様からの返信がないチケットを何時間後に終了するかを指定します。終了しない場合は空欄にしてください。",
+    },
+    attachmentTypes: {
+      label: "添付できるファイルの種類",
+      help: "チケットに添付できるファイルの拡張子です（例：.pdf）。",
+    },
+    attachmentMegabytes: { label: "ファイルの最大サイズ（MB）", help: "チケットに添付するファイルごとの上限です。" },
+
+    dailyHour: {
+      label: "日次処理の開始時刻",
+      help: "更新、お知らせ、停止などの処理を、設定したタイムゾーンのこの時刻以降に一日一回行います。",
+    },
+    syncDomainsEvery: {
+      label: "ドメインの照合（時間ごと）",
+      help: "ドメインの情報を、何時間ごとにレジストラと照合するかを指定します。",
+    },
+    nameservers: {
+      label: "既定のネームサーバー",
+      help: "お客様が指定しなかった場合に、新しいドメインに使われます。空欄の場合は、レジストラのものが使われます。",
+    },
+    keepModuleLogs: {
+      label: "モジュールログの保存期間（日）",
+      help: "コントロールパネル、レジストラ、決済サービスの呼び出し記録を保存する日数です。",
+    },
+  },
+};
+
+export const modules: Messages["modules"] = {
+  bankTransfer: "銀行振込",
+  setting: {
+    account: "アカウント",
+    apiKey: "API キー",
+    apiUser: "API ユーザー",
+    bridge: "ネットワークブリッジ",
+    clientId: "クライアント ID",
+    clientIp: "このサーバーの IP アドレス",
+    clone: "複製元の仮想マシン",
+    cloudInit: "cloud-init を使う",
+    cores: "CPU コア数",
+    customerId: "顧客 ID",
+    dedicatedIp: "専用 IP アドレス",
+    diskGigabytes: "ディスク（GB）",
+    guest: "ゲストの種類",
+    instructions: "お支払いのご案内",
+    ip: "IP アドレス",
+    memoryMegabytes: "メモリ（MB）",
+    node: "ノード",
+    package: "パッケージ",
+    plan: "サービスプラン",
+    reseller: "リセラーアカウント",
+    resellerId: "リセラー ID",
+    sandbox: "テスト環境",
+    saveCards: "更新用にカードを保存する",
+    secret: "シークレット",
+    secretKey: "シークレットキー",
+    start: "作成後に起動する",
+    storage: "ストレージ",
+    template: "コンテナのテンプレート",
+    webhookId: "Webhook ID",
+    webhookSecret: "Webhook の署名シークレット",
+  },
+  help: {
+    "banktransfer.instructions":
+      "銀行名、支店名、口座名義、口座番号または IBAN など、振込に必要な情報を入力してください。",
+    "cpanel.dedicatedIp": "アカウントごとに、サーバーの空いている IP アドレスを割り当てます。",
+    "cpanel.package": "WHM でのパッケージ名です。リセラーの接頭辞がある場合は、それも含めます（例：reseller_basic）。",
+    "cpanel.reseller": "お客様が自分でアカウントを作成し、管理できるようになります。",
+    "directadmin.ip": "空欄の場合は、サーバーの IP アドレスを使います。",
+    "namecheap.account": "ドメインを登録するアカウントです。API ユーザーのものと同じ場合は空欄にしてください。",
+    "namecheap.apiKey": "Namecheap のアカウントの Profile > Tools > API Access にあります。",
+    "namecheap.clientIp":
+      "このサーバーのグローバル IPv4 アドレスです。API Access のホワイトリストにも登録してください。",
+    "namecheap.sandbox": "sandbox.namecheap.com を使います。別のアカウントが必要です。",
+    "namesilo.apiKey":
+      "NameSilo のアカウントの API Manager で作成します。キーの利用をこのサーバーの IP アドレスに限定してください。",
+    "namesilo.sandbox": "ote.namesilo.com を使います。別の API キーが必要です。",
+    "paypal.clientId": "PayPal Developer Dashboard の Apps & Credentials に、シークレットとともに表示されます。",
+    "paypal.webhookId": `同じアプリで、次のイベントを受け取る Webhook を作成し、その ID をコピーしてください：${Array.join(notifications.paypal, "、")}`,
+    "plesk.ip": "空欄の場合は、サーバーの IP アドレスを使います。",
+    "proxmox.clone": "仮想マシンの場合のみ使います。複製元のテンプレートの ID です。",
+    "proxmox.cloudInit":
+      "テンプレートに cloud-init ドライブがある場合のみ使えます。ユーザー名とパスワードを設定します。",
+    "proxmox.diskGigabytes": "コンテナの場合のみ使います。仮想マシンのディスクはテンプレートのままです。",
+    "proxmox.template":
+      "コンテナの場合のみ使います。テンプレートのボリュームです（例：local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst）。",
+    "resellerclub.apiKey":
+      "ResellerClub の管理画面の Settings > API にあります。このサーバーの IP アドレスも許可してください。",
+    "resellerclub.customerId": "すべてのドメインの登録先となる、ResellerClub 上の顧客です。",
+    "resellerclub.resellerId": "ResellerClub の管理画面のプロフィールに表示されます。",
+    "resellerclub.sandbox": "test.httpapi.com を使います。デモアカウントが必要です。",
+    "stripe.saveCards": "お客様が支払い時にカードを保存でき、以後の更新が自動で決済されます。",
+    "stripe.secretKey": "Stripe ダッシュボードの Developers > API keys にあります。sk_ または rk_ で始まります。",
+    "stripe.webhookSecret": `Stripe ダッシュボードで、次のイベントを受け取る Webhook エンドポイントを作成し、whsec_ で始まる署名シークレットをコピーしてください：${Array.join(notifications.stripe, "、")}`,
+  },
+  guest: { lxc: "コンテナ（LXC）", qemu: "仮想マシン（QEMU）" },
+};

@@ -1,6 +1,7 @@
 {
   "name": "@nmnmcc/whm",
   "version": "0.1.0",
+  "private": true,
   "description": "Billing, provisioning and support for web hosting providers.",
   "keywords": [
     "billing",
@@ -17,22 +18,15 @@
     "type": "git",
     "url": "git+https://github.com/nmnmcc/whm.git"
   },
-  "bin": {
-    "whm": "./dist/server/main.js"
-  },
-  "files": [
-    "dist",
-    "drizzle"
-  ],
   "type": "module",
   "imports": {
     "#*": "./src/*.ts"
   },
   "scripts": {
     "prepare": "effect-tsgo patch --typescript --oxlint",
-    "dev": "vite",
+    "whm": "node src/main.ts",
+    "dev": "node --watch src/main.ts serve",
     "build": "vite build",
-    "start": "node dist/server/main.js",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
     "lint": "oxlint --deny-warnings",
@@ -50,6 +44,7 @@
     "effect": "catalog:",
     "lib-address": "catalog:",
     "libphonenumber-js": "catalog:",
+    "mustache": "catalog:",
     "negotiator": "catalog:",
     "nodemailer": "catalog:",
     "pdfkit": "catalog:",
@@ -60,6 +55,7 @@
   "devDependencies": {
     "@effect/tsgo": "catalog:",
     "@effect/vitest": "catalog:",
+    "@types/mustache": "catalog:",
     "@types/negotiator": "catalog:",
     "@types/node": "catalog:",
     "@types/nodemailer": "catalog:",
