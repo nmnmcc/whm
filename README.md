@@ -92,6 +92,12 @@ except on the same machine, as passwords and sessions would cross the network in
 
 Everything else, from taxes to payment providers, is set up at `/admin`.
 
+**More than one core.** A process of whm uses one. Start as many as you need, each with a `WHM_PORT` of its own and otherwise the
+same variables, and let the web server share the requests among them, always the same process for the same visitor. What they
+must agree on is in the database, and each takes its part of the work in the background. Only the limits on how often someone
+may try something are counted by each for itself. Each also opens up to `WHM_DATABASE_CONNECTIONS` connections, and on several
+machines they need one common `WHM_DATA_DIR`.
+
 **Updates.** Stop whm, fetch the new source, then `pnpm install --frozen-lockfile && pnpm build && pnpm whm migrate`, and start
 it again. **Backups** are a dump of the database, the directory `WHM_DATA_DIR`, and the key.
 
