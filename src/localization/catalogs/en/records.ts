@@ -6,6 +6,7 @@ import { pluralOf } from "../../Plural.ts";
 const plural = pluralOf("en");
 
 export const invoice: Messages["invoice"] = {
+  payment: (number, company) => `Invoice ${number} – ${company}`,
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what} (${period})`,
   option: (name, choice) => `${name}: ${choice}`,
@@ -21,6 +22,11 @@ export const invoice: Messages["invoice"] = {
   quote: (number, subject) => `Quote ${number}: ${subject}`,
   lateFee: "Fee for late payment",
   funds: "Account credit",
+};
+
+export const suspension: Messages["suspension"] = {
+  Overdue: () => "Overdue on payment",
+  Staff: ({ note }) => note,
 };
 
 export const credit: Messages["credit"] = () => ({

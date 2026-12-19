@@ -7,6 +7,7 @@ const plural = pluralOf("pt-BR");
 const years = (n: Count) => plural(n, { one: `${n.text} ano`, many: `${n.text} de anos`, other: `${n.text} anos` });
 
 export const invoice: Messages["invoice"] = {
+  payment: (number, company) => `Fatura ${number} – ${company}`,
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what} (${period})`,
   option: (name, choice) => `${name}: ${choice}`,
@@ -20,6 +21,11 @@ export const invoice: Messages["invoice"] = {
   quote: (number, subject) => `Orçamento ${number}: ${subject}`,
   lateFee: "Taxa por atraso no pagamento",
   funds: "Crédito na conta",
+};
+
+export const suspension: Messages["suspension"] = {
+  Overdue: () => "Pagamento em atraso",
+  Staff: ({ note }) => note,
 };
 
 export const credit: Messages["credit"] = () => ({

@@ -1,0 +1,221 @@
+import { assert, describe, it } from "@effect/vitest";
+import { Effect, type Schema } from "effect";
+
+import type { Account } from "#server/modules/Panel";
+import { cpanel } from "#server/modules/panels/CPanel";
+
+import type { Reply } from "../../support/http.ts";
+import { account, failureOf, play, server } from "../../support/panels.ts";
+
+const accepted = (data = "{}"): Reply => ({
+  body: `{"metadata":{"version":1,"result":1,"reason":"OK"},"data":${data}}`,
+});
+const denied = (reason: string): Reply => ({
+  body: `{"metadata":{"version":1,"result":0,"reason":"${reason}"}}`,
+});
+
+const nobody = accepted('{"acct":[]}');
+const listed = (email: string, suspended: 0 | 1) =>
+  accepted(`{"acct":[{"user":"joshop","domain":"example.com","email":"${email}","suspended":${suspended}}]}`);
+const active = listed("jo@example.org", 0);
+const suspended = listed("jo@example.org", 1);
+
+const lookup = [
+  "listaccts",
+  { searchtype: "user", searchmethod: "exact", search: "joshop", want: "user,domain,email,suspended" },
+] as const;
+
+const product = { package: "reseller_basic", dedicatedIp: false, reseller: false };
+
+const open = (answers: Readonly<Record<string, Reply>>, settings: Schema.Json = product) =>
+  Effect.gen(function* () {
+    const { calls, driver } = yield* play(cpanel, answers);
+    return { calls, panel: yield* driver.open(server, settings) };
+  });
+
+describe("cPanel", () => {
+  it.effect("signs in with a token, at the usual port, to a server with a valid certificate", () =>
+    Effect.gen(function* () {
+      const { driver, received } = yield* play(cpanel, { version: accepted('{"version":"11.118.0.5"}') });
+      yield* driver.test(server);
+      const [request] = yield* received;
+      assert.strictEqual(request?.method, "POST");
+      assert.strictEqual(request?.url.href, "https://panel.example.net:2087/json-api/version?api.version=1");
+      assert.strictEqual(request?.headers["authorization"], "whm reseller:TOKEN123");
+      assert.isTrue(request?.isVerified);
+    }),
+  );
+
+  it.effect("goes to another port and takes any certificate if it is told to", () =>
+    Effect.gen(function* () {
+      const { driver, received } = yield* play(cpanel, { version: accepted('{"version":"11.118.0.5"}') });
+      yield* driver.test({ ...server, port: 8443, verified: false });
+      const [request] = yield* received;
+      assert.strictEqual(request?.url.host, "panel.example.net:8443");
+      assert.isFalse(request?.isVerified);
+    }),
+  );
+
+  it.effect("tells a wrong token from a server that makes no sense", () =>
+    Effect.gen(function* () {
+      const closed = yield* play(cpanel, { version: { status: 403, body: "<html>Access denied</html>" } });
+      assert.deepStrictEqual(yield* failureOf(closed.driver.test(server)), {
+        reason: "Refused",
+        detail: "WHM does not accept the user or the token.",
+      });
+      const broken = yield* play(cpanel, { version: { status: 502, body: "<html>Bad gateway</html>" } });
+      assert.strictEqual((yield* failureOf(broken.driver.test(server))).reason, "Unreachable");
+      const other = yield* play(cpanel, { version: accepted() });
+      assert.strictEqual((yield* failureOf(other.driver.test(server))).reason, "Unreachable");
+    }),
+  );
+
+  it.effect("creates an account", () =>
+    Effect.gen(function* () {
+      const { calls, panel } = yield* open({ createacct: accepted() });
+      assert.deepStrictEqual(yield* panel.create(account), { username: "joshop", data: {} });
+      assert.deepStrictEqual(yield* calls, [
+        [
+          "createacct",
+          {
+            username: "joshop",
+            domain: "example.com",
+            password: "s3cret&=x",
+            plan: "reseller_basic",
+            contactemail: "jo@example.org",
+          },
+        ],
+      ]);
+    }),
+  );
+
+  it.effect("gives an account what the product has, and first what was chosen", () =>
+    Effect.gen(function* () {
+      const { calls, panel } = yield* open(
+        { createacct: accepted(), changepackage: accepted() },
+        { package: "reseller_basic", dedicatedIp: true, reseller: true },
+      );
+      const chosen: Account = { ...account, options: { package: "reseller_pro" } };
+      yield* panel.create(chosen);
+      yield* panel.change(chosen);
+      yield* panel.change(account);
+      const [[, created] = [], ...changed] = yield* calls;
+      assert.deepInclude(created, { plan: "reseller_pro", ip: "y", reseller: "1" });
+      assert.deepStrictEqual(changed, [
+        ["changepackage", { user: "joshop", pkg: "reseller_pro" }],
+        ["changepackage", { user: "joshop", pkg: "reseller_basic" }],
+      ]);
+    }),
+  );
+
+  it.effect("creates nothing without a domain", () =>
+    Effect.gen(function* () {
+      const { calls, panel } = yield* open({ createacct: accepted() });
+      assert.strictEqual((yield* failureOf(panel.create({ ...account, domain: null }))).reason, "Refused");
+      assert.deepStrictEqual(yield* calls, []);
+    }),
+  );
+
+  it.effect("finds the account that it has created already, and not someone else's", () =>
+    Effect.gen(function* () {
+      const reason = "This system already has an account named “joshop”.";
+      const again = yield* open({ createacct: denied(reason), listaccts: active });
+      assert.deepStrictEqual(yield* again.panel.create(account), { username: "joshop", data: {} });
+      assert.deepStrictEqual((yield* again.calls)[1], lookup);
+      const refused = { reason: "Refused", detail: reason };
+      const taken = yield* open({ createacct: denied(reason), listaccts: listed("someone@example.net", 0) });
+      assert.deepStrictEqual(yield* failureOf(taken.panel.create(account)), refused);
+      const missing = yield* open({ createacct: denied(reason), listaccts: nobody });
+      assert.deepStrictEqual(yield* failureOf(missing.panel.create(account)), refused);
+    }),
+  );
+
+  it.effect("suspends an account and lifts the suspension", () =>
+    Effect.gen(function* () {
+      const { calls, panel } = yield* open({ suspendacct: accepted(), unsuspendacct: accepted() });
+      yield* panel.suspend(account, "Überfällig: Rechnung 7");
+      yield* panel.unsuspend(account);
+      assert.deepStrictEqual(yield* calls, [
+        ["suspendacct", { user: "joshop", reason: "Überfällig: Rechnung 7" }],
+        ["unsuspendacct", { user: "joshop" }],
+      ]);
+    }),
+  );
+
+  it.effect("minds no suspension that is as it should be", () =>
+    Effect.gen(function* () {
+      const no = denied("Not possible.");
+      const isSuspended = yield* open({ suspendacct: no, unsuspendacct: no, listaccts: suspended });
+      yield* isSuspended.panel.suspend(account, "");
+      assert.strictEqual((yield* failureOf(isSuspended.panel.unsuspend(account))).detail, "Not possible.");
+      const isActive = yield* open({ suspendacct: no, unsuspendacct: no, listaccts: active });
+      yield* isActive.panel.unsuspend(account);
+      assert.strictEqual((yield* failureOf(isActive.panel.suspend(account, ""))).detail, "Not possible.");
+    }),
+  );
+
+  it.effect("deletes an account, and does not mind if it is gone", () =>
+    Effect.gen(function* () {
+      const { calls, panel } = yield* open({ removeacct: accepted() });
+      yield* panel.terminate(account);
+      assert.deepStrictEqual(yield* calls, [["removeacct", { username: "joshop" }]]);
+      const gone = yield* open({ removeacct: denied("No such account."), listaccts: nobody });
+      yield* gone.panel.terminate(account);
+    }),
+  );
+
+  it.effect("does not take an account for deleted that is there or that it may not see", () =>
+    Effect.gen(function* () {
+      const no = denied("You may not do this.");
+      const refused = { reason: "Refused", detail: "You may not do this." };
+      const kept = yield* open({ removeacct: no, listaccts: active });
+      assert.deepStrictEqual(yield* failureOf(kept.panel.terminate(account)), refused);
+      const hidden = yield* open({ removeacct: no, listaccts: denied("Nor this.") });
+      assert.deepStrictEqual(yield* failureOf(hidden.panel.terminate(account)), refused);
+      const silent = yield* open({ removeacct: no, listaccts: { status: 502, body: "" } });
+      assert.strictEqual((yield* failureOf(silent.panel.terminate(account))).reason, "Unreachable");
+    }),
+  );
+
+  it.effect("sets a password", () =>
+    Effect.gen(function* () {
+      const { calls, panel } = yield* open({ passwd: accepted() });
+      yield* panel.setPassword(account);
+      assert.deepStrictEqual(yield* calls, [["passwd", { user: "joshop", password: "s3cret&=x" }]]);
+    }),
+  );
+
+  it.effect("reads how much is used, in every unit", () =>
+    Effect.gen(function* () {
+      const usage = Effect.fnUntraced(function* (used: string, limit: string) {
+        const { panel } = yield* open({
+          accountsummary: accepted(`{"acct":[{"diskused":"${used}","disklimit":"${limit}"}]}`),
+        });
+        return yield* panel.usage?.(account) ?? Effect.die("There is no usage.");
+      });
+      const unknown = { trafficMegabytes: null, trafficLimit: null };
+      assert.deepStrictEqual(yield* usage("150M", "2G"), { diskMegabytes: 150, diskLimit: 2048, ...unknown });
+      assert.deepStrictEqual(yield* usage("0M", "unlimited"), { diskMegabytes: 0, diskLimit: null, ...unknown });
+      assert.deepStrictEqual(yield* usage("2048K", "1.5G"), { diskMegabytes: 2, diskLimit: 1536, ...unknown });
+      assert.deepStrictEqual(yield* usage("100", "1T"), { diskMegabytes: 100, diskLimit: 1_048_576, ...unknown });
+      yield* Effect.forEach(["", "M", "-1M", "NaN", "Infinity", "lots"], (nonsense) =>
+        Effect.map(failureOf(usage(nonsense, "1G")), ({ reason }) => assert.strictEqual(reason, "Unreachable")),
+      );
+    }),
+  );
+
+  it.effect("signs a customer in", () =>
+    Effect.gen(function* () {
+      const login = Effect.fnUntraced(function* (url: string) {
+        const { calls, panel } = yield* open({ create_user_session: accepted(`{"url":"${url}"}`) });
+        const link = yield* panel.login?.(account) ?? Effect.die("There is no login.");
+        assert.deepStrictEqual(yield* calls, [["create_user_session", { user: "joshop", service: "cpaneld" }]]);
+        return link.href;
+      });
+      const url = "https://panel.example.net:2083/cpsess1/login/?session=joshop%3Ax";
+      assert.strictEqual(yield* login(url), url);
+      assert.strictEqual((yield* failureOf(login("javascript:alert(1)"))).reason, "Unreachable");
+      assert.strictEqual((yield* failureOf(login("/login"))).reason, "Unreachable");
+    }),
+  );
+});

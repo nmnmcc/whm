@@ -48,6 +48,8 @@ export interface Bill {
   readonly notes?: string | undefined;
   /** A draft has no number, and only staff see it. */
   readonly draft?: boolean | undefined;
+  /** Whether the customer owes it even without paying it, as for a renewal. */
+  readonly owed?: boolean | undefined;
   /** Whether the customer gets a mail about what is left to pay. */
   readonly announce?: boolean | undefined;
 }
@@ -175,6 +177,7 @@ export const raise = Effect.fn("Invoices.raise")(function* (bill: Bill) {
         .values({
           ...Tax.compute(policy, bill.lines),
           customerId: customer.id,
+          owed: bill.owed === true,
           number: draft ? null : yield* nextNumber,
           status: draft ? "draft" : "unpaid",
           issuedOn: today,

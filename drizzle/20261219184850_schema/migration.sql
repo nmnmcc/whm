@@ -118,7 +118,7 @@ CREATE TABLE "products" (
 	"description" jsonb DEFAULT '{}' NOT NULL,
 	"kind" "product_kind" NOT NULL,
 	"module" text,
-	"module_config" jsonb NOT NULL,
+	"module_settings" jsonb DEFAULT '{}' NOT NULL,
 	"server_group" text DEFAULT '' NOT NULL,
 	"pay_type" "pay_type" NOT NULL,
 	"setup" "setup" NOT NULL,
@@ -168,9 +168,9 @@ CREATE TABLE "servers" (
 	"hostname" text NOT NULL,
 	"ip" text DEFAULT '' NOT NULL,
 	"port" integer,
-	"secure" boolean DEFAULT true NOT NULL,
-	"username" text DEFAULT '' NOT NULL,
-	"secret" bytea,
+	"verified" boolean DEFAULT true NOT NULL,
+	"username" text NOT NULL,
+	"secret" bytea NOT NULL,
 	"nameservers" jsonb NOT NULL,
 	"max_accounts" integer,
 	"disabled" boolean DEFAULT false NOT NULL,
@@ -417,6 +417,7 @@ CREATE TABLE "invoice_items" (
 CREATE TABLE "invoices" (
 	"id" uuid PRIMARY KEY DEFAULT uuidv7(),
 	"customer_id" uuid NOT NULL,
+	"owed" boolean NOT NULL,
 	"order_id" uuid UNIQUE,
 	"number" text CONSTRAINT "invoices_number_taken" UNIQUE,
 	"status" "invoice_status" NOT NULL,
@@ -441,6 +442,7 @@ CREATE TABLE "invoices" (
 	"gateway" text,
 	"notes" text DEFAULT '' NOT NULL,
 	"reminders_sent" integer DEFAULT 0 NOT NULL,
+	"charges_tried" integer DEFAULT 0 NOT NULL,
 	"late_fee_added" boolean DEFAULT false NOT NULL,
 	"created_at" timestamptz DEFAULT now() NOT NULL,
 	CONSTRAINT "invoices_total" CHECK ("total" >= 0 and "total" = "subtotal" + "tax1" + "tax2"),
@@ -729,6 +731,20 @@ CREATE TABLE "email_templates" (
 	"disabled" boolean DEFAULT false NOT NULL,
 	"custom" boolean DEFAULT false NOT NULL,
 	CONSTRAINT "email_templates_pkey" PRIMARY KEY("name","language")
+);
+--> statement-breakpoint
+CREATE TABLE "failures" (
+	"id" uuid PRIMARY KEY DEFAULT uuidv7(),
+	"job" jsonb NOT NULL,
+	"subject" text NOT NULL,
+	"trouble" jsonb NOT NULL,
+	"created_at" timestamptz DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "leases" (
+	"subject" text PRIMARY KEY,
+	"holder" uuid NOT NULL,
+	"until" timestamptz NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "module_logs" (

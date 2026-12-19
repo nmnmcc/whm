@@ -4,7 +4,7 @@
  */
 import { Schema } from "effect";
 
-import { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketReplyId } from "./Ids.ts";
+import { DomainId, FailureId, InvoiceId, OrderId, QuoteId, ServiceId, TicketReplyId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import type { MailKind } from "./Vocabulary.ts";
 
@@ -34,7 +34,8 @@ export const Message = Schema.TaggedUnion({
   Custom: { subject: Schema.String, body: Schema.String },
   StaffNewOrder: { orderId: OrderId },
   StaffTicket: { replyId: TicketReplyId },
-  StaffNotice: { subject: Schema.String, body: Schema.String },
+  /** Something that whm was to do by itself has failed for good. */
+  StaffFailure: { failureId: FailureId },
 });
 export type Message = typeof Message.Type;
 export type MessageName = Message["_tag"];
@@ -62,5 +63,5 @@ export const kinds: Record<MessageName, MailKind> = {
   Custom: "general",
   StaffNewOrder: "staff",
   StaffTicket: "staff",
-  StaffNotice: "staff",
+  StaffFailure: "staff",
 };

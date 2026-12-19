@@ -45,7 +45,7 @@ export const reference = Effect.fn("Services.reference")(function* ({ id, domain
 export const update = (id: ServiceId, values: Partial<typeof tables.services.$inferInsert>) =>
   Writer.use((writer) => writer.update(tables.services).set(values).where(eq(tables.services.id, id)));
 
-const updateAddon = (id: ServiceAddonId, values: Partial<typeof tables.serviceAddons.$inferInsert>) =>
+export const updateAddon = (id: ServiceAddonId, values: Partial<typeof tables.serviceAddons.$inferInsert>) =>
   Writer.use((writer) => writer.update(tables.serviceAddons).set(values).where(eq(tables.serviceAddons.id, id)));
 
 /** Gives a service the time that is paid for, and sets it up or lifts its suspension if that waited for the money. */
@@ -65,7 +65,7 @@ export const paid = Effect.fn("Services.paid")(function* (id: ServiceId) {
       service.suspension?._tag === "Overdue" &&
       isCurrent &&
       settings.unsuspendWhenPaid;
-    if (isLifted) yield* provision(id, "unsuspend");
+    if (isLifted) yield* provision(id, "unsuspendPaid");
   }
   const product = yield* known(read.query.products.findFirst({ where: { id: service.productId } }));
   if (service.status === "pending" && product.setup === "payment") yield* provision(id, "create");
@@ -147,7 +147,7 @@ export const requestCancellation = Effect.fn("Services.requestCancellation")(fun
   if (!isLiveService(service.status)) return yield* refuse("service_not_active");
   yield* writer.insert(tables.cancelRequests).values({ serviceId: id, kind, reason });
   yield* unbill(service);
-  if (kind === "immediate") yield* provision(id, "terminate");
+  if (kind === "immediate") yield* provision(id, "terminateRequested");
   return yield* auditAccount({ _tag: "CancellationRequested", ...(yield* reference(service)), kind });
 });
 

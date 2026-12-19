@@ -1,0 +1,165 @@
+import { assert, layer } from "@effect/vitest";
+import { Array, Effect, Exit, Ref } from "effect";
+
+import * as Amount from "#domain/Amount";
+import { Database } from "#server/database/Database";
+import { ModuleError } from "#server/modules/ModuleError";
+import { operation } from "#server/Operation";
+import * as Payments from "#server/Payments";
+import * as Provisioning from "#server/Provisioning";
+import * as Worker from "#server/Worker";
+
+import * as World from "../support/world.ts";
+
+const failures = Database.use(({ read }) => read.query.failures.findMany());
+
+/** A paid order whose service is not set up yet. */
+const paid = Effect.gen(function* () {
+  const { id: customerId } = yield* World.addCustomer();
+  const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+  const { invoice, order } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
+  yield* World.pay(invoice, "payment");
+  const { read } = yield* Database;
+  const service = yield* read.query.services.findFirst({ where: { orderId: order.id } });
+  assert(service !== undefined);
+  return { customerId, invoice, service, job: { _tag: "Provision", serviceId: service.id, work: "create" } } as const;
+});
+
+layer(World.layer, { buildPerTest: true })("Jobs", (test) => {
+  test.effect("are tried again when another system does not answer, and given up in the end", () =>
+    Effect.gen(function* () {
+      const { trouble } = yield* World.Outside;
+      const { job, service } = yield* paid;
+      yield* Ref.set(trouble, World.unreachable);
+      assert.isTrue(Exit.isFailure(yield* Effect.exit(Worker.handle(job, 1))));
+      assert.lengthOf(yield* failures, 0);
+      assert.isTrue(Exit.isSuccess(yield* Effect.exit(Worker.handle(job, 8))));
+      World.isWith(yield* World.serviceNow(service.id), { status: "pending" });
+      const [failure, ...more] = yield* failures;
+      assert(failure !== undefined);
+      assert.lengthOf(more, 0);
+      World.isWith(failure, { job, trouble: { _tag: "Elsewhere", detail: "No answer." } });
+      assert.include(failure.subject, "example.com");
+
+      yield* Ref.set(trouble, undefined);
+      yield* operation(Worker.retry(failure.id));
+      assert.lengthOf(yield* failures, 0);
+      yield* World.work;
+      World.isWith(yield* World.serviceNow(service.id), { status: "active" });
+      assert.strictEqual(yield* World.mailsOf("StaffFailure"), 1);
+    }),
+  );
+
+  test.effect("are given up at once when another system refuses", () =>
+    Effect.gen(function* () {
+      const { trouble } = yield* World.Outside;
+      const { job } = yield* paid;
+      yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "The name is taken." }));
+      yield* Worker.handle(job, 1);
+      const [failure] = yield* failures;
+      assert(failure !== undefined);
+      yield* operation(Worker.dismiss(failure.id));
+      World.isWith(yield* Effect.flip(operation(Worker.dismiss(failure.id))), { _tag: "NotFound" });
+    }),
+  );
+
+  test.effect("are done once, however often they are run", () =>
+    Effect.gen(function* () {
+      const { calls } = yield* World.Outside;
+      const { job } = yield* paid;
+      yield* Worker.handle(job, 1);
+      yield* Worker.handle(job, 1);
+      assert.deepStrictEqual(yield* Ref.get(calls), ["create example.com"]);
+      assert.lengthOf(yield* failures, 0);
+    }),
+  );
+
+  test.effect("do not work on the same service at the same time", () =>
+    Effect.gen(function* () {
+      const { calls } = yield* World.Outside;
+      const { job, service } = yield* paid;
+      const exits = yield* Effect.all(Array.replicate(Effect.exit(Worker.handle(job, 1)), 6), {
+        concurrency: "unbounded",
+      });
+      assert.isTrue(Array.some(exits, Exit.isSuccess));
+      assert.deepStrictEqual(yield* Ref.get(calls), ["create example.com"]);
+      World.isWith(yield* World.serviceNow(service.id), { status: "active" });
+    }),
+  );
+
+  test.effect("that a process left behind can be done by another one later", () =>
+    Effect.gen(function* () {
+      const { calls } = yield* World.Outside;
+      const { customerId, service } = yield* paid;
+      yield* World.work;
+      yield* World.leaveLease(`service:${service.id}`, 1);
+      const suspend = Provisioning.suspend({ customerId, id: service.id }, { _tag: "Staff", note: "Spam" });
+      World.isWith(yield* Effect.flip(suspend), { _tag: "Refused", rule: "action_in_progress" });
+      yield* World.leaveLease(`service:${service.id}`, 21);
+      yield* suspend;
+      assert.include(yield* Ref.get(calls), "suspend example.com");
+    }),
+  );
+});
+
+/** An invoice that was paid through a processor. */
+const paidByCard = Effect.gen(function* () {
+  const { id: customerId } = yield* World.addCustomer();
+  const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+  const { invoice } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
+  yield* Payments.returned({ customerId, id: invoice.id }, "stripe", { session: "session-1" });
+  return { customerId, invoice };
+});
+
+layer(World.layer, { buildPerTest: true })("Payment processors", (test) => {
+  test.effect("pay an invoice once, whoever tells it first", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { invoice } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
+      const subject = { customerId, id: invoice.id };
+      World.isWith(yield* Payments.checkout(subject, "stripe"), { _tag: "Redirect" });
+      const back = Payments.returned(subject, "stripe", { session: "session-1" });
+      yield* Effect.all([back, back, back], { concurrency: "unbounded" });
+      World.isWith(yield* World.invoiceNow(invoice.id), { status: "paid", paid: 1000 });
+      assert.strictEqual(yield* World.creditOf(customerId), 0);
+      World.isWith(yield* Effect.flip(Payments.checkout(subject, "stripe")), { rule: "invoice_not_unpaid" });
+      World.isWith(yield* Effect.flip(Payments.checkout(subject, "paypal")), { rule: "gateway_disabled" });
+    }),
+  );
+
+  test.effect("pay back no more than they got", () =>
+    Effect.gen(function* () {
+      const { calls } = yield* World.Outside;
+      const { customerId, invoice } = yield* paidByCard;
+      const { read } = yield* Database;
+      const payment = yield* read.query.transactions.findFirst({ where: { invoiceId: invoice.id } });
+      assert(payment !== undefined);
+      const refund = (amount: number) =>
+        Payments.refund(customerId, payment.id, Amount.Amount.make(amount), { _tag: "Gateway" });
+      assert.isTrue(yield* refund(400));
+      World.isWith(yield* Effect.flip(refund(700)), { _tag: "Refused", rule: "transactions_refund_limit" });
+      const before = (yield* Ref.get(calls)).length;
+      assert.isTrue(yield* refund(600));
+      assert.strictEqual((yield* Ref.get(calls)).length, before + 1);
+      World.isWith(yield* World.invoiceNow(invoice.id), { status: "refunded" });
+    }),
+  );
+
+  test.effect("that decline a card leave the invoice unpaid and tell the customer", () =>
+    Effect.gen(function* () {
+      const { trouble } = yield* World.Outside;
+      const { id: customerId } = yield* World.addCustomer();
+      yield* World.addPayMethod(customerId);
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { invoice } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
+      yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "Declined." }));
+      yield* Worker.handle({ _tag: "Charge", invoiceId: invoice.id }, 1);
+      yield* Ref.set(trouble, undefined);
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("PaymentFailed"), 1);
+      World.isWith(yield* World.invoiceNow(invoice.id), { status: "unpaid" });
+      assert.lengthOf(yield* failures, 0);
+    }),
+  );
+});

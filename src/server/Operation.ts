@@ -20,7 +20,7 @@ import type { Money } from "#domain/Money";
 import { Settings } from "#domain/Settings";
 
 import { Actor, columns } from "./Actor.ts";
-import { Database, type Failure, Writer } from "./database/Database.ts";
+import { Database, explain, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { wordingFor } from "./Wording.ts";
 
@@ -58,6 +58,13 @@ export const operation = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     return yield* transaction(Effect.provideService(effect, Office, rules));
   });
 
+/** Runs an effect that only reads, with the rules of the operator as they are now. */
+export const inquiry = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  Effect.gen(function* () {
+    const rules = yield* office;
+    return yield* Effect.provideService(effect, Office, rules).pipe(Effect.catch(explain));
+  });
+
 /** The first row of a query, if it has one. */
 export const first = <A, E, R>(query: Effect.Effect<ReadonlyArray<A>, E, R>): Effect.Effect<A | undefined, E, R> =>
   Effect.map(query, (rows) => rows[0]);
@@ -87,6 +94,17 @@ export const withAccount =
       );
       const currency = yield* known(writer.query.currencies.findFirst({ where: { code: customer.currency } }));
       return yield* Effect.provideService(effect, Account, { customer, currency });
+    });
+
+/** Runs an effect that only reads on the account of a customer, without locking it. */
+export const ofAccount =
+  (id: CustomerId) =>
+  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    Effect.gen(function* () {
+      const { read } = yield* Database;
+      const found = yield* asked(read.query.customers.findFirst({ where: { id }, with: { money: true } }));
+      const { money, ...customer } = found;
+      return yield* Effect.provideService(effect, Account, { customer, currency: money });
     });
 
 /** Writes into the log what the operation does, and whom it concerns. */

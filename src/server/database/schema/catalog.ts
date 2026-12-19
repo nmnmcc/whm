@@ -33,6 +33,7 @@ import type {
   TaxRuleId,
   TldPriceId,
 } from "#domain/Ids";
+import type { PanelName, RegistrarName } from "#domain/Modules";
 import type { Rate } from "#domain/Rate";
 import { type CountryCode, type CurrencyCode, type Extension, HostName, type Slug } from "#domain/Text";
 import { TranslatedLine, TranslatedNotes } from "#domain/Translated";
@@ -85,14 +86,15 @@ export const servers = snakeCase.table(
   {
     id: id<ServerId>(),
     name: text().notNull(),
-    module: text().notNull(),
+    module: text().$type<PanelName>().notNull(),
     hostname: text().$type<HostName>().notNull(),
     ip: text().notNull().default(""),
     /** The module's own port if none is given. */
     port: integer(),
-    secure: boolean().notNull().default(true),
-    username: text().notNull().default(""),
-    secret: bytes(),
+    /** Whether its certificate must be valid. */
+    verified: boolean().notNull().default(true),
+    username: text().notNull(),
+    secret: bytes().notNull(),
     nameservers: json(Schema.Array(HostName)).notNull(),
     maxAccounts: integer(),
     disabled: boolean().notNull().default(false),
@@ -120,9 +122,10 @@ export const products = snakeCase.table(
     slug: text().$type<Slug>().notNull(),
     description: json(TranslatedNotes).notNull().default({}),
     kind: productKind().notNull(),
-    /** What sets it up; staff do if there is none. */
-    module: text(),
-    moduleConfig: json(Schema.Record(Schema.String, Schema.String)).notNull(),
+    /** What sets it up. Without one there is nothing to set up, or staff do. */
+    module: text().$type<PanelName>(),
+    /** What the module is told, by its schema. */
+    moduleSettings: json(Schema.Json).notNull().default({}),
     serverGroup: text().notNull().default(""),
     payType: payType().notNull(),
     setup: setup().notNull(),
@@ -290,7 +293,7 @@ export const tlds = snakeCase.table(
   {
     tld: text().$type<Extension>().primaryKey(),
     /** The module that registers its domains; staff do if there is none. */
-    registrar: text(),
+    registrar: text().$type<RegistrarName>(),
     authCodeRequired: boolean().notNull().default(true),
     idProtection: boolean().notNull().default(false),
     dnsManagement: boolean().notNull().default(false),

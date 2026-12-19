@@ -3,6 +3,7 @@ import type { RecordKind } from "#domain/Activity";
 import type { Messages } from "../../Messages.ts";
 
 export const invoice: Messages["invoice"] = {
+  payment: (number, company) => `${company} – 账单 ${number}`,
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what}（${period}）`,
   option: (name, choice) => `${name}：${choice}`,
@@ -16,6 +17,11 @@ export const invoice: Messages["invoice"] = {
   quote: (number, subject) => `报价单 ${number}：${subject}`,
   lateFee: "逾期付款费用",
   funds: "账户余额充值",
+};
+
+export const suspension: Messages["suspension"] = {
+  Overdue: () => "逾期未付款",
+  Staff: ({ note }) => note,
 };
 
 export const credit: Messages["credit"] = () => ({

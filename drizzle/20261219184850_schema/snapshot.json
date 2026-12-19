@@ -2,7 +2,7 @@
   "type": "base",
   "version": "10",
   "dialect": "postgres",
-  "id": "02a6f709-cae0-492f-aaf9-70a6b4f538c7",
+  "id": "5c46c211-0def-4eca-81c0-55cc4d95ba1e",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -1493,6 +1493,44 @@
       "reads": [
         "n|sch|public",
         "n|enum|public.mail_kind"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "failures"
+      ],
+      "writes": [
+        "s|tbl|public.failures",
+        "n|tbl|public.failures",
+        "e|tbl|public.failures",
+        "n|rel|public.failures",
+        "n|type|public.failures",
+        "n|rel|public.failures_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "leases"
+      ],
+      "writes": [
+        "s|tbl|public.leases",
+        "n|tbl|public.leases",
+        "e|tbl|public.leases",
+        "n|rel|public.leases",
+        "n|type|public.leases",
+        "n|rel|public.leases_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
       ]
     },
     {
@@ -4989,6 +5027,18 @@
     },
     {
       "schema": "public",
+      "name": "failures",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "leases",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
       "name": "module_logs",
       "isRlsEnabled": false,
       "entityType": "tables"
@@ -5979,12 +6029,12 @@
     {
       "schema": "public",
       "table": "products",
-      "name": "module_config",
+      "name": "module_settings",
       "type": "jsonb",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
-      "default": null,
+      "default": "'{}'",
       "generated": null,
       "identity": null,
       "entityType": "columns"
@@ -6421,7 +6471,7 @@
     {
       "schema": "public",
       "table": "servers",
-      "name": "secure",
+      "name": "verified",
       "type": "boolean",
       "typeSchema": null,
       "notNull": true,
@@ -6439,7 +6489,7 @@
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
-      "default": "''",
+      "default": null,
       "generated": null,
       "identity": null,
       "entityType": "columns"
@@ -6450,7 +6500,7 @@
       "name": "secret",
       "type": "bytea",
       "typeSchema": null,
-      "notNull": false,
+      "notNull": true,
       "dimensions": 0,
       "default": null,
       "generated": null,
@@ -8540,6 +8590,19 @@
     {
       "schema": "public",
       "table": "invoices",
+      "name": "owed",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "invoices",
       "name": "order_id",
       "type": "uuid",
       "typeSchema": null,
@@ -8840,6 +8903,19 @@
       "schema": "public",
       "table": "invoices",
       "name": "reminders_sent",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "0",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "invoices",
+      "name": "charges_tried",
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -11393,6 +11469,110 @@
       "notNull": true,
       "dimensions": 0,
       "default": "false",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "failures",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "failures",
+      "name": "job",
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "failures",
+      "name": "subject",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "failures",
+      "name": "trouble",
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "failures",
+      "name": "created_at",
+      "type": "timestamptz",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "leases",
+      "name": "subject",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "leases",
+      "name": "holder",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "leases",
+      "name": "until",
+      "type": "timestamptz",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
       "generated": null,
       "identity": null,
       "entityType": "columns"
@@ -14779,6 +14959,26 @@
       "name": "counters_pkey",
       "columns": [
         "name"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "failures",
+      "name": "failures_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "leases",
+      "name": "leases_pkey",
+      "columns": [
+        "subject"
       ],
       "nameExplicit": false,
       "entityType": "pks"

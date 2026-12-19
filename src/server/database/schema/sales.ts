@@ -45,6 +45,7 @@ import type {
   UpgradeId,
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
+import type { RegistrarName } from "#domain/Modules";
 import { Party } from "#domain/Party";
 import type { Rate } from "#domain/Rate";
 import { Registrant } from "#domain/Registrant";
@@ -121,6 +122,12 @@ export const invoices = snakeCase.table(
       .$type<CustomerId>()
       .notNull()
       .references(() => customers.id),
+    /**
+     * Whether the customer owes it, as for the renewal of what is running.
+     * What is only ordered is not delivered before it is paid, so nobody is
+     * charged for it unasked, nor fined for paying late.
+     */
+    owed: boolean().notNull(),
     /** The order it is the first payment of. */
     orderId: uuid()
       .$type<OrderId>()
@@ -152,7 +159,9 @@ export const invoices = snakeCase.table(
     credit: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     gateway: text(),
     notes: text().notNull().default(""),
+    /** How many of the notices about it were sent, and how many attempts to charge it were made. */
     remindersSent: integer().notNull().default(0),
+    chargesTried: integer().notNull().default(0),
     lateFeeAdded: boolean().notNull().default(false),
     createdAt: instant()
       .notNull()
@@ -357,7 +366,7 @@ export const domains = snakeCase.table(
       .$type<OrderId>()
       .references(() => orders.id),
     name: text().$type<HostName>().notNull(),
-    registrar: text(),
+    registrar: text().$type<RegistrarName>(),
     kind: domainKind().notNull(),
     status: domainStatus().notNull().default("pending"),
     years: integer().notNull(),

@@ -5,6 +5,7 @@
 import { Effect, Predicate, Schema } from "effect";
 
 import * as Amount from "./Amount.ts";
+import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
 import { Language } from "./Language.ts";
 import * as Rate from "./Rate.ts";
@@ -85,6 +86,10 @@ export const Settings = Schema.Struct({
   /** The hour of the day at which the daily work begins. */
   dailyHour: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 23 })), 3),
   syncDomainsEvery: setting(Hours, 24),
+  /** Where a new domain leads if its customer does not say. Without any the registrar decides. */
+  nameservers: setting(Nameservers, []),
+  /** How many days the calls to panels, registrars and gateways stay in their log. */
+  keepModuleLogs: setting(Days, 90),
 }).check(
   Schema.makeFilter(
     ({ suspendAfter, terminateAfter }) =>

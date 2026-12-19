@@ -1,0 +1,414 @@
+import { assert, describe, it } from "@effect/vitest";
+import { Array, Effect, Layer, pipe, Redacted, String } from "effect";
+
+import { CountryCode } from "#domain/Text";
+import type { Account } from "#server/modules/Panel";
+import { plesk } from "#server/modules/panels/Plesk";
+
+import { type Reply, simulate } from "../../support/http.ts";
+import { failureOf, server, account as shop } from "../../support/panels.ts";
+
+const account: Account = {
+  ...shop,
+  owner: { ...shop.owner, name: "Jo <Doe>", company: "Jo & Co", language: "pt-BR", country: CountryCode.make("BR") },
+  username: "jo",
+  password: Redacted.make("s3cret<&>"),
+  data: { customerId: "7", webspaceId: "12" },
+};
+const fresh: Account = { ...account, data: {} };
+
+const done = (inner = "") => `<result><status>ok</status>${inner}</result>`;
+const failed = (code: number, text: string) =>
+  `<result><status>error</status><errcode>${code}</errcode><errtext>${text}</errtext></result>`;
+
+const portuguese = done("<info><id>pt-BR</id><lang>PORTUGUESE</lang><used>0</used><enabled>true</enabled></info>");
+const nameIsTaken = failed(1007, "User account with login name jo already exists.");
+const domainIsTaken = failed(1007, "Domain already exists.");
+
+const start = '<?xml version="1.0" encoding="UTF-8"?><packet>';
+const end = "</packet>";
+
+/** A request without what is the same in all of them. */
+const contentOf = ({ body }: { readonly body: string }) => String.slice(start.length, -end.length)(body);
+
+/** The operator and the operation of a request. */
+const nameOf = (content: string): readonly [operator: string, operation: string] => {
+  const [, operator = "", operation = ""] = /^<([a-z-]+)><([a-z-]+)>/.exec(content) ?? [];
+  return [operator, operation];
+};
+
+/** Plesk that always gives the same answer. */
+const answering = Effect.fnUntraced(function* (reply: Reply) {
+  const { http, received } = yield* simulate(() => reply);
+  return { driver: yield* Effect.provide(plesk, yield* Layer.build(http)), received };
+});
+
+const open = Effect.fnUntraced(function* (
+  /** By operator and operation, as in `webspace add`. */
+  results: Readonly<Record<string, string>>,
+  { ip = "", on = server } = {},
+) {
+  const { http, received } = yield* simulate((request): Reply => {
+    const [operator, operation] = nameOf(contentOf(request));
+    const result = results[`${operator} ${operation}`];
+    if (result === undefined) return { status: 500, body: "" };
+    return {
+      body: `<?xml version="1.0" encoding="UTF-8"?>
+<packet version="1.6.9.1">
+  <${operator}>
+    <${operation}>${result}</${operation}>
+  </${operator}>
+</packet>`,
+    };
+  });
+  const driver = yield* Effect.provide(plesk, yield* Layer.build(http));
+  const packets = Effect.map(received, Array.map(contentOf));
+  return {
+    panel: yield* driver.open(on, { plan: "Default Domain", ip }),
+    packets,
+    operations: Effect.map(
+      packets,
+      Array.map((packet) => Array.join(nameOf(packet), " ")),
+    ),
+  };
+});
+
+const customerAdd =
+  "<customer><add><gen_info><cname>Jo &amp; Co</cname><pname>Jo &lt;Doe&gt;</pname><login>jo</login>" +
+  "<passwd>s3cret&lt;&amp;&gt;</passwd><email>jo@example.org</email><country>BR</country><locale>pt-BR</locale>" +
+  `<external-id>${account.id}</external-id></gen_info></add></customer>`;
+
+const webspaceAdd =
+  "<webspace><add><gen_setup><name>example.com</name><owner-id>7</owner-id><htype>vrt_hst</htype>" +
+  `<ip_address>192.0.2.10</ip_address><external-id>${account.id}</external-id></gen_setup><hosting><vrt_hst>` +
+  "<property><name>ftp_login</name><value>jo</value></property>" +
+  "<property><name>ftp_password</name><value>s3cret&lt;&amp;&gt;</value></property>" +
+  "<ip_address>192.0.2.10</ip_address></vrt_hst></hosting><plan-name>Default Domain</plan-name></add></webspace>";
+
+const statusSet = (status: string) =>
+  `<webspace><set><filter><id>12</id></filter><values><gen_setup><status>${status}</status></gen_setup></values>` +
+  "</set></webspace>";
+
+describe("Plesk", () => {
+  it.effect("lets whm in with a secret key, at the usual port of a server with a valid certificate", () =>
+    Effect.gen(function* () {
+      const gen = "<gen_info><server_name>p</server_name></gen_info>";
+      const { driver, received } = yield* answering({
+        body: `<packet><server><get>${done(gen)}</get></server></packet>`,
+      });
+      yield* driver.test({ ...server, username: "" });
+      const [request] = yield* received;
+      assert.strictEqual(request?.method, "POST");
+      assert.strictEqual(request?.url.href, "https://panel.example.net:8443/enterprise/control/agent.php");
+      assert.strictEqual(request?.headers["content-type"], "text/xml; charset=utf-8");
+      assert.strictEqual(request?.headers["key"], "TOKEN123");
+      assert.isUndefined(request?.headers["http_auth_login"]);
+      assert.strictEqual(request?.body, `${start}<server><get><gen_info></gen_info></get></server>${end}`);
+      assert.isTrue(request?.isVerified);
+    }),
+  );
+
+  it.effect("lets whm in with a name and a password, at another port and with any certificate", () =>
+    Effect.gen(function* () {
+      const { driver, received } = yield* answering({ body: `<packet><server><get>${done()}</get></server></packet>` });
+      yield* driver.test({ ...server, port: 443, verified: false });
+      const [request] = yield* received;
+      assert.strictEqual(request?.url.host, "panel.example.net");
+      assert.strictEqual(request?.headers["http_auth_login"], "reseller");
+      assert.strictEqual(request?.headers["http_auth_passwd"], "TOKEN123");
+      assert.isUndefined(request?.headers["key"]);
+      assert.isFalse(request?.isVerified);
+    }),
+  );
+
+  it.effect("says why it does not let whm in", () =>
+    Effect.gen(function* () {
+      const { driver } = yield* answering({
+        body:
+          '<?xml version="1.0"?><packet version="1.6.9.1"><system><status>error</status><errcode>1001</errcode>' +
+          "<errtext>Authentication failed - wrong password.</errtext></system></packet>",
+      });
+      assert.deepStrictEqual(yield* failureOf(driver.test(server)), {
+        reason: "Refused",
+        detail: "Authentication failed - wrong password. (error 1001)",
+      });
+    }),
+  );
+
+  it.effect.each([
+    ["", "The answer makes no sense."],
+    ["<packet>", "The answer makes no sense."],
+    ["<html></html>", "The answer makes no sense."],
+    ["<packet><server><get><result>so so</result></get></server></packet>", "The answer makes no sense."],
+    ["<packet><server><get></get></server></packet>", "Plesk does not say what came of it."],
+    [`<packet><server><get>${done()}${done()}</get></server></packet>`, "Plesk does not say what came of it."],
+  ] as const)("is not understood when it answers %j", ([body, detail]) =>
+    Effect.gen(function* () {
+      const { driver } = yield* answering({ body });
+      assert.deepStrictEqual(yield* failureOf(driver.test(server)), { reason: "Unreachable", detail });
+    }),
+  );
+
+  it.effect("may be out of order", () =>
+    Effect.gen(function* () {
+      const { driver } = yield* answering({ status: 502, body: "<html></html>" });
+      assert.deepStrictEqual(yield* failureOf(driver.test(server)), {
+        reason: "Unreachable",
+        detail: "Plesk answered with status 502.",
+      });
+    }),
+  );
+});
+
+describe("An account of Plesk", () => {
+  it.effect("is a customer with a subscription", () =>
+    Effect.gen(function* () {
+      const { packets, panel } = yield* open({
+        "locale get": portuguese,
+        "customer add": done("<id>7</id><guid>abc</guid>"),
+        "webspace add": done("<id>12</id><guid>def</guid>"),
+      });
+      assert.deepStrictEqual(yield* panel.create(fresh), {
+        username: "jo",
+        data: { customerId: "7", webspaceId: "12" },
+      });
+      assert.deepStrictEqual(yield* packets, [
+        "<locale><get><filter><id>pt-BR</id></filter></get></locale>",
+        customerAdd,
+        webspaceAdd,
+      ]);
+    }),
+  );
+
+  it.effect("has the address of its product and the plan that was chosen, and leaves out what is not known", () =>
+    Effect.gen(function* () {
+      const { packets, panel } = yield* open(
+        {
+          "locale get": failed(1013, "Locale does not exist"),
+          "customer add": done("<id>7</id>"),
+          "webspace add": done("<id>12</id>"),
+        },
+        { ip: "192.0.2.21" },
+      );
+      yield* panel.create({
+        ...fresh,
+        owner: { ...account.owner, name: "", company: "", country: null },
+        options: { plan: "Unlimited" },
+      });
+      const [, customer, webspace] = yield* packets;
+      assert.strictEqual(
+        customer,
+        "<customer><add><gen_info><pname>jo</pname><login>jo</login><passwd>s3cret&lt;&amp;&gt;</passwd>" +
+          `<email>jo@example.org</email><external-id>${account.id}</external-id></gen_info></add></customer>`,
+      );
+      assert.strictEqual(
+        webspace,
+        pipe(webspaceAdd, String.replaceAll("192.0.2.10", "192.0.2.21"), String.replace("Default Domain", "Unlimited")),
+      );
+    }),
+  );
+
+  it.effect("is found if it was created already and the answer got lost", () =>
+    Effect.gen(function* () {
+      const { operations, packets, panel } = yield* open({
+        "locale get": portuguese,
+        "customer add": nameIsTaken,
+        "customer get": done("<filter-id>x</filter-id><id>7</id><data><gen_info><login>jo</login></gen_info></data>"),
+        "webspace add": domainIsTaken,
+        "webspace get": done("<id>12</id>"),
+      });
+      assert.deepStrictEqual(yield* panel.create(fresh), {
+        username: "jo",
+        data: { customerId: "7", webspaceId: "12" },
+      });
+      assert.deepStrictEqual(yield* operations, [
+        "locale get",
+        "customer add",
+        "customer get",
+        "webspace add",
+        "webspace get",
+      ]);
+      assert.strictEqual(
+        (yield* packets)[2],
+        `<customer><get><filter><external-id>${account.id}</external-id></filter>` +
+          "<dataset><gen_info></gen_info></dataset></get></customer>",
+      );
+    }),
+  );
+
+  it.effect.each([failed(1013, "client does not exist"), done(), ""])(
+    "is not the one of someone else with the same name, when the search gives %j",
+    (nothing) =>
+      Effect.gen(function* () {
+        const { operations, panel } = yield* open({
+          "locale get": portuguese,
+          "customer add": nameIsTaken,
+          "customer get": nothing,
+        });
+        assert.deepStrictEqual(yield* failureOf(panel.create(fresh)), {
+          reason: "Refused",
+          detail: "User account with login name jo already exists. (error 1007)",
+        });
+        assert.deepStrictEqual(yield* operations, ["locale get", "customer add", "customer get"]);
+      }),
+  );
+
+  it.effect("leaves no customer behind if the subscription is refused", () =>
+    Effect.gen(function* () {
+      const { packets, panel } = yield* open({
+        "locale get": portuguese,
+        "customer add": done("<id>8</id>"),
+        "webspace add": domainIsTaken,
+        "webspace get": "",
+        "customer del": done("<filter-id>8</filter-id><id>8</id>"),
+      });
+      assert.deepStrictEqual(yield* failureOf(panel.create(fresh)), {
+        reason: "Refused",
+        detail: "Domain already exists. (error 1007)",
+      });
+      assert.strictEqual((yield* packets)[4], "<customer><del><filter><id>8</id></filter></del></customer>");
+    }),
+  );
+
+  it.effect("keeps a customer whom this attempt did not add", () =>
+    Effect.gen(function* () {
+      const { operations, panel } = yield* open({
+        "locale get": portuguese,
+        "customer add": nameIsTaken,
+        "customer get": done("<id>7</id>"),
+        "webspace add": failed(1023, "Operation failed."),
+        "webspace get": "",
+      });
+      yield* failureOf(panel.create(fresh));
+      assert.notInclude(yield* operations, "customer del");
+    }),
+  );
+
+  it.effect("stays half done for the next attempt if there is no answer", () =>
+    Effect.gen(function* () {
+      const { operations, panel } = yield* open({ "locale get": portuguese, "customer add": done("<id>7</id>") });
+      assert.deepStrictEqual(yield* failureOf(panel.create(fresh)), {
+        reason: "Unreachable",
+        detail: "Plesk answered with status 500.",
+      });
+      assert.deepStrictEqual(yield* operations, ["locale get", "customer add", "webspace add"]);
+    }),
+  );
+
+  it.effect("needs a domain and an address", () =>
+    Effect.gen(function* () {
+      const { packets, panel } = yield* open({}, { on: { ...server, ip: "" } });
+      assert.deepStrictEqual(yield* failureOf(panel.create({ ...fresh, domain: null })), {
+        reason: "Refused",
+        detail: "A subscription needs a domain.",
+      });
+      assert.deepStrictEqual(yield* failureOf(panel.create(fresh)), {
+        reason: "Refused",
+        detail: "Neither the product nor the server has an IP address.",
+      });
+      assert.deepStrictEqual(yield* packets, []);
+    }),
+  );
+
+  it.effect("is suspended and unsuspended with its subscription", () =>
+    Effect.gen(function* () {
+      const { packets, panel } = yield* open({ "webspace set": done("<filter-id>12</filter-id><id>12</id>") });
+      yield* panel.suspend(account, "overdue");
+      yield* panel.unsuspend(account);
+      assert.deepStrictEqual(yield* packets, [statusSet("16"), statusSet("0")]);
+    }),
+  );
+
+  it.effect("is known by its domain if whm did not create it", () =>
+    Effect.gen(function* () {
+      const { packets, panel } = yield* open({ "webspace del": done("<id>12</id>") });
+      yield* panel.terminate(fresh);
+      assert.deepStrictEqual(yield* failureOf(panel.terminate({ ...fresh, domain: null })), {
+        reason: "Refused",
+        detail: "The service has neither a subscription nor a domain.",
+      });
+      assert.deepStrictEqual(yield* packets, [
+        "<webspace><del><filter><name>example.com</name></filter></del></webspace>",
+      ]);
+    }),
+  );
+
+  it.effect.each([
+    [done("<id>12</id>"), done("<id>7</id>")],
+    [failed(1013, "Domain does not exist"), failed(1013, "Client does not exist")],
+    ["", ""],
+  ] as const)("is deleted with its customer, also if one or both are gone", ([webspace, customer]) =>
+    Effect.gen(function* () {
+      const { packets, panel } = yield* open({ "webspace del": webspace, "customer del": customer });
+      yield* panel.terminate(account);
+      assert.deepStrictEqual(yield* packets, [
+        "<webspace><del><filter><id>12</id></filter></del></webspace>",
+        "<customer><del><filter><id>7</id></filter></del></customer>",
+      ]);
+    }),
+  );
+
+  it.effect("stays if Plesk refuses to delete it", () =>
+    Effect.gen(function* () {
+      const { operations, panel } = yield* open({ "webspace del": failed(1006, "Permission denied.") });
+      assert.deepStrictEqual(yield* failureOf(panel.terminate(account)), {
+        reason: "Refused",
+        detail: "Permission denied. (error 1006)",
+      });
+      assert.deepStrictEqual(yield* operations, ["webspace del"]);
+    }),
+  );
+
+  it.effect("changes to the plan that was chosen", () =>
+    Effect.gen(function* () {
+      const { packets, panel } = yield* open({
+        "service-plan get": done("<id>3</id><name>Unlimited</name><guid>5c1f-guid</guid>"),
+        "webspace switch-subscription": done("<id>12</id>"),
+      });
+      yield* panel.change({ ...account, options: { plan: "Unlimited" } });
+      assert.deepStrictEqual(yield* packets, [
+        "<service-plan><get><filter><name>Unlimited</name></filter></get></service-plan>",
+        "<webspace><switch-subscription><filter><id>12</id></filter><plan-guid>5c1f-guid</plan-guid>" +
+          "</switch-subscription></webspace>",
+      ]);
+    }),
+  );
+
+  it.effect("keeps its plan if the new one does not exist", () =>
+    Effect.gen(function* () {
+      const { operations, panel } = yield* open({ "service-plan get": failed(1013, "Service plan does not exist") });
+      assert.deepStrictEqual(yield* failureOf(panel.change(account)), {
+        reason: "Refused",
+        detail: "Service plan does not exist (error 1013)",
+      });
+      assert.deepStrictEqual(yield* operations, ["service-plan get"]);
+    }),
+  );
+
+  it.effect("has one password for its files and for Plesk", () =>
+    Effect.gen(function* () {
+      const { packets, panel } = yield* open({
+        "webspace set": done("<id>12</id>"),
+        "customer set": done("<id>7</id>"),
+      });
+      yield* panel.setPassword(account);
+      assert.deepStrictEqual(yield* packets, [
+        "<webspace><set><filter><id>12</id></filter><values><hosting><vrt_hst><property><name>ftp_password</name>" +
+          "<value>s3cret&lt;&amp;&gt;</value></property></vrt_hst></hosting></values></set></webspace>",
+        "<customer><set><filter><id>7</id></filter><values><gen_info><passwd>s3cret&lt;&amp;&gt;</passwd></gen_info>" +
+          "</values></set></customer>",
+      ]);
+    }),
+  );
+
+  it.effect("cannot have a password that XML cannot hold", () =>
+    Effect.gen(function* () {
+      const { packets, panel } = yield* open({});
+      assert.deepStrictEqual(yield* failureOf(panel.setPassword({ ...account, password: Redacted.make("a\0b") })), {
+        reason: "Refused",
+        detail: "The account has characters that Plesk cannot be told.",
+      });
+      assert.deepStrictEqual(yield* packets, []);
+    }),
+  );
+});

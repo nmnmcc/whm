@@ -1,5 +1,5 @@
 /** What whm asks of a company that registers domains. */
-import { Effect, type Redacted, Schema } from "effect";
+import { Context, Effect, type Redacted, Schema } from "effect";
 
 import type { CalendarDate } from "#domain/CalendarDate";
 import { type RegistrarName, registrars, type RegistrarSettings } from "#domain/Modules";
@@ -73,3 +73,7 @@ export const define = <Name extends RegistrarName>(
       Effect.map(open),
     ),
 });
+
+export class Registrars extends Context.Service<Registrars, Readonly<Record<RegistrarName, RegistrarDriver>>>()(
+  "whm/server/modules/Registrars",
+) {}

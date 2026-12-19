@@ -1,0 +1,408 @@
+/**
+ * The daily work: what is due is billed, charged, reminded of, suspended and
+ * ended.
+ *
+ * The state of the records and not the calendar decides what is done. So the
+ * work may run twice a day or not at all for a week; it then does what is
+ * left. Its parts do not depend on each other, and a customer whose records
+ * cause trouble does not stop the others.
+ */
+import { and, eq, exists, lt, lte, sql } from "drizzle-orm";
+import { Array, Cause, DateTime, Duration, Effect, HashMap, Number, Option, pipe, Predicate } from "effect";
+
+import * as CalendarDate from "#domain/CalendarDate";
+import type { CustomerId } from "#domain/Ids";
+import { LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
+
+import { Database, type Failure, Writer } from "./database/Database.ts";
+import * as tables from "./database/schema/index.ts";
+import * as Domains from "./Domains.ts";
+import * as Invoices from "./Invoices.ts";
+import { charge, mailCustomer, provision, registrar } from "./Jobs.ts";
+import * as Ledger from "./Ledger.ts";
+import { audit, inquiry, Office, operation, withAccount } from "./Operation.ts";
+import * as Orders from "./Orders.ts";
+import { extensionOf } from "./Pricing.ts";
+import * as Renewals from "./Renewals.ts";
+
+/** How often something went wrong. */
+type Failures = number;
+
+const reported = <A, E, R>(effect: Effect.Effect<A, E, R>, part: string): Effect.Effect<Failures, never, R> =>
+  effect.pipe(
+    Effect.as(0),
+    Effect.catchCause((cause) =>
+      Cause.hasInterruptsOnly(cause)
+        ? Effect.interrupt
+        : Effect.as(Effect.logError(`The daily work failed: ${part}`, cause), 1),
+    ),
+  );
+
+/** Finds what a part of the work is about, and does it for each on its own. */
+const part = <A, E1, R1, B, E2, R2>(
+  name: string,
+  find: Effect.Effect<ReadonlyArray<A>, E1, R1>,
+  act: (item: A) => Effect.Effect<B, E2, R2>,
+) =>
+  inquiry(find).pipe(
+    Effect.flatMap((items) => Effect.forEach(items, (item) => reported(act(item), name))),
+    Effect.map(Number.sumAll),
+    Effect.catchCause((cause) => reported(Effect.failCause(cause), name)),
+    Effect.withSpan(`Daily.${name}`),
+  );
+
+/** A part that the rules of the operator may switch off. */
+const onlyIf = <A, E, R>(
+  days: (office: Office["Service"]) => number | null,
+  query: (days: number, office: Office["Service"]) => Effect.Effect<ReadonlyArray<A>, E, R>,
+) =>
+  Effect.gen(function* () {
+    const office = yield* Office;
+    const set = days(office);
+    return Predicate.isNull(set) ? [] : yield* query(set, office);
+  });
+
+const onAccount = <A, E, R>(customerId: CustomerId, effect: Effect.Effect<A, E, R>) =>
+  operation(withAccount(customerId)(effect));
+
+const renewals = part(
+  "renewals",
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { settings, today } = yield* Office;
+    const { customers, domains, serviceAddons, services } = tables;
+    const last = CalendarDate.addDays(today, settings.invoiceDaysBefore);
+    const having = (query: Parameters<typeof exists>[0]) =>
+      read.select({ id: customers.id }).from(customers).where(exists(query));
+    const isRunning = sql`${services.status} in ('active', 'suspended')`;
+    return yield* having(
+      read
+        .select({ one: sql`1` })
+        .from(services)
+        .where(and(eq(services.customerId, customers.id), isRunning, lte(services.nextInvoice, last))),
+    )
+      .union(
+        having(
+          read
+            .select({ one: sql`1` })
+            .from(serviceAddons)
+            .innerJoin(services, eq(services.id, serviceAddons.serviceId))
+            .where(and(eq(services.customerId, customers.id), isRunning, lte(serviceAddons.nextInvoice, last))),
+        ),
+      )
+      .union(
+        having(
+          read
+            .select({ one: sql`1` })
+            .from(domains)
+            .where(
+              and(
+                eq(domains.customerId, customers.id),
+                eq(domains.autoRenew, true),
+                sql`${domains.status} in ('active', 'grace')`,
+                lte(domains.nextInvoice, last),
+              ),
+            ),
+        ),
+      );
+  }),
+  ({ id }) => onAccount(id, Renewals.invoice),
+);
+
+/** How many of the days on which something is done about an invoice have come. Each is counted from when it is due. */
+const daysReached = (
+  dueOn: CalendarDate.CalendarDate,
+  day: CalendarDate.CalendarDate,
+  offsets: ReadonlyArray<number>,
+): number => Array.countBy(offsets, (offset) => CalendarDate.addDays(dueOn, offset) <= day);
+
+/** Tries to charge an invoice before it is due and on each day of a notice, not every day: processors count attempts. */
+const charges = part(
+  "charges",
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { settings, today } = yield* Office;
+    const offsets = [-settings.chargeDaysBefore, ...settings.overdueNoticeDays];
+    const invoices = yield* read.query.invoices.findMany({
+      columns: { id: true, customerId: true, dueOn: true, chargesTried: true },
+      where: {
+        status: "unpaid",
+        owed: true,
+        dueOn: { lte: CalendarDate.addDays(today, settings.chargeDaysBefore) },
+        customer: { payMethods: true },
+      },
+    });
+    return pipe(
+      invoices,
+      Array.map((invoice) => ({ ...invoice, reached: daysReached(invoice.dueOn, today, offsets) })),
+      Array.filter(({ chargesTried, reached }) => reached > chargesTried),
+    );
+  }),
+  ({ customerId, id, reached }) =>
+    onAccount(
+      customerId,
+      Effect.gen(function* () {
+        const writer = yield* Writer;
+        yield* writer.update(tables.invoices).set({ chargesTried: reached }).where(eq(tables.invoices.id, id));
+        yield* charge(id);
+      }),
+    ),
+);
+
+const reminders = part(
+  "reminders",
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { settings, today } = yield* Office;
+    const before = settings.remindDaysBefore;
+    const offsets = [...(Predicate.isNull(before) ? [] : [-before]), ...settings.overdueNoticeDays];
+    const invoices = yield* read.query.invoices.findMany({
+      columns: { id: true, customerId: true, issuedOn: true, dueOn: true, remindersSent: true },
+      where: { status: "unpaid", dueOn: { lte: CalendarDate.addDays(today, before ?? 0) } },
+    });
+    return pipe(
+      invoices,
+      Array.map(({ issuedOn, remindersSent, ...invoice }) => ({
+        ...invoice,
+        reached: daysReached(invoice.dueOn, today, offsets),
+        // The mail with the invoice stands for the notices of the days before.
+        sent: Math.max(remindersSent, daysReached(invoice.dueOn, issuedOn, offsets)),
+        isOverdue: CalendarDate.isBefore(invoice.dueOn, today),
+      })),
+      Array.filter(({ reached, sent }) => reached > sent),
+    );
+  }),
+  ({ customerId, id, isOverdue, reached }) =>
+    onAccount(
+      customerId,
+      Effect.gen(function* () {
+        const writer = yield* Writer;
+        const invoice = yield* Ledger.invoiceOf(id);
+        if (invoice.status !== "unpaid") return;
+        yield* writer.update(tables.invoices).set({ remindersSent: reached }).where(eq(tables.invoices.id, id));
+        yield* mailCustomer(customerId, { _tag: isOverdue ? "InvoiceOverdue" : "InvoiceReminder", invoiceId: id });
+      }),
+    ),
+);
+
+const lateFees = part(
+  "late fees",
+  onlyIf(
+    ({ settings }) => settings.lateFee?.after ?? null,
+    (after, { today }) =>
+      Database.use(({ read }) =>
+        read.query.invoices.findMany({
+          columns: { id: true, customerId: true },
+          where: {
+            status: "unpaid",
+            owed: true,
+            lateFeeAdded: false,
+            dueOn: { lt: today, lte: CalendarDate.addDays(today, -after) },
+          },
+        }),
+      ),
+  ),
+  ({ customerId, id }) => onAccount(customerId, Invoices.addLateFee(id)),
+);
+
+const cancellations = part(
+  "cancellations",
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { today } = yield* Office;
+    return yield* read.query.cancelRequests.findMany({
+      columns: { serviceId: true },
+      where: {
+        done: false,
+        service: { status: { in: [...LiveServiceStatus.literals] } },
+        OR: [{ kind: "immediate" }, { service: { OR: [{ nextDue: { isNull: true } }, { nextDue: { lte: today } }] } }],
+      },
+    });
+  }),
+  ({ serviceId }) => operation(provision(serviceId, "terminateRequested")),
+);
+
+const suspensions = part(
+  "suspensions",
+  onlyIf(
+    ({ settings }) => settings.suspendAfter,
+    (after, { today }) =>
+      Database.use(({ read }) =>
+        read.query.services.findMany({
+          columns: { id: true },
+          where: {
+            status: "active",
+            nextDue: { lt: today, lte: CalendarDate.addDays(today, -after) },
+            overdueExempt: false,
+            customer: { overdueExempt: false },
+          },
+        }),
+      ),
+  ),
+  ({ id }) => operation(provision(id, "suspendOverdue")),
+);
+
+const terminations = part(
+  "terminations",
+  onlyIf(
+    ({ settings }) => settings.terminateAfter,
+    (after, { today }) =>
+      Effect.gen(function* () {
+        const { read } = yield* Database;
+        const services = yield* read.query.services.findMany({
+          columns: { id: true, suspension: true },
+          where: { status: "suspended", nextDue: { lt: today, lte: CalendarDate.addDays(today, -after) } },
+        });
+        // Staff decide about what staff have suspended.
+        return Array.filter(services, ({ suspension }) => suspension?._tag === "Overdue");
+      }),
+  ),
+  ({ id }) => operation(provision(id, "terminateOverdue")),
+);
+
+const unpaidOrders = part(
+  "unpaid orders",
+  onlyIf(
+    ({ settings }) => settings.cancelOrdersAfter,
+    (after, { today }) =>
+      Database.use(({ read }) =>
+        read.query.orders.findMany({
+          columns: { id: true, customerId: true },
+          where: {
+            status: "pending",
+            invoice: { status: "unpaid", dueOn: { lte: CalendarDate.addDays(today, -after) } },
+          },
+        }),
+      ),
+  ),
+  ({ customerId, id }) => onAccount(customerId, Orders.withdraw(id, "cancelled")),
+);
+
+/** Domains whose time is over: some can still be renewed for a while. */
+const expiries = part(
+  "expired domains",
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { today } = yield* Office;
+    const tlds = yield* read.query.tlds.findMany({ columns: { tld: true, graceDays: true } });
+    const grace = HashMap.fromIterable(Array.map(tlds, ({ tld, graceDays }) => [tld, graceDays] as const));
+    const domains = yield* read.query.domains.findMany({
+      where: { status: { in: [...LiveDomainStatus.literals] }, expiresOn: { lt: today } },
+    });
+    return pipe(
+      domains,
+      Array.filter((domain) => !Domains.awaitsRenewal(domain)),
+      Array.map((domain) => {
+        const days = pipe(
+          extensionOf(domain.name),
+          Option.flatMap((extension) => HashMap.get(grace, extension)),
+          Option.getOrElse(() => 0),
+        );
+        const isOver = Predicate.isNull(domain.expiresOn) || CalendarDate.addDays(domain.expiresOn, days) < today;
+        return { id: domain.id, customerId: domain.customerId, was: domain.status, isOver };
+      }),
+      Array.filter(({ isOver, was }) => isOver || was === "active"),
+    );
+  }),
+  ({ customerId, id, isOver }) =>
+    onAccount(
+      customerId,
+      Effect.gen(function* () {
+        const domain = yield* Domains.domainFrom(id);
+        return isOver ? yield* Domains.ended(domain, "expired") : yield* Domains.update(id, { status: "grace" });
+      }),
+    ),
+);
+
+/** Renewals that were paid for and did not happen. */
+const missedRenewals = part(
+  "missed renewals",
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const domains = yield* read.query.domains.findMany({
+      where: {
+        status: { in: ["active", "grace", "expired"] },
+        RAW: ({ expiresOn, nextDue }) => sql`${expiresOn} < ${nextDue}`,
+      },
+    });
+    return Array.filter(domains, Domains.awaitsRenewal);
+  }),
+  ({ id }) => operation(registrar(id, "renew")),
+);
+
+const domainSyncs = part(
+  "domain syncs",
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { now, settings } = yield* Office;
+    return yield* read.query.domains.findMany({
+      columns: { id: true },
+      where: {
+        status: { in: ["pending_transfer", ...LiveDomainStatus.literals] },
+        registrar: { isNotNull: true },
+        OR: [
+          { syncedAt: { isNull: true } },
+          { syncedAt: { lt: DateTime.subtractDuration(now, Duration.hours(settings.syncDomainsEvery)) } },
+        ],
+      },
+    });
+  }),
+  ({ id }) => operation(registrar(id, "sync")),
+);
+
+const changeAll = (name: string, change: Effect.Effect<unknown, Failure, Writer | Office>) =>
+  reported(operation(change), name).pipe(Effect.withSpan(`Daily.${name}`));
+
+const staleTickets = changeAll(
+  "stale tickets",
+  Effect.gen(function* () {
+    const writer = yield* Writer;
+    const { now, settings } = yield* Office;
+    const { tickets } = tables;
+    if (Predicate.isNull(settings.closeTicketsAfter)) return;
+    const before = DateTime.subtractDuration(now, Duration.hours(settings.closeTicketsAfter));
+    yield* writer
+      .update(tickets)
+      .set({ status: "closed" })
+      .where(and(eq(tickets.status, "answered"), lt(tickets.lastReplyAt, before)));
+  }),
+);
+
+/** Deletes what has no use any more. */
+const leftovers = changeAll(
+  "leftovers",
+  Effect.gen(function* () {
+    const writer = yield* Writer;
+    const { now, settings } = yield* Office;
+    const { failures, leases, moduleLogs, sessions, tokens } = tables;
+    const old = DateTime.subtractDuration(now, Duration.days(settings.keepModuleLogs));
+    yield* writer.delete(tokens).where(lt(tokens.expiresAt, now));
+    yield* writer.delete(sessions).where(lt(sessions.expiresAt, now));
+    yield* writer.delete(leases).where(lt(leases.until, sql`now()`));
+    yield* writer.delete(moduleLogs).where(lt(moduleLogs.createdAt, old));
+    yield* writer.delete(failures).where(lt(failures.createdAt, old));
+  }),
+);
+
+/** Does the work of a day, and answers how often something went wrong. */
+export const run = Effect.gen(function* () {
+  // What is raised first can be charged on the same day.
+  const failures = yield* Effect.all([
+    renewals,
+    charges,
+    reminders,
+    lateFees,
+    cancellations,
+    suspensions,
+    terminations,
+    unpaidOrders,
+    expiries,
+    missedRenewals,
+    domainSyncs,
+    staleTickets,
+    leftovers,
+  ]);
+  const total = Number.sumAll(failures);
+  yield* operation(audit({ _tag: "DailyWorkDone", failures: total }));
+  return total;
+}).pipe(Effect.withSpan("Daily.run"));

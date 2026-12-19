@@ -1,5 +1,5 @@
 /** An amount together with its currency, as it leaves the books for people to read. */
-import { Schema } from "effect";
+import { type Option, Schema } from "effect";
 
 import { Amount } from "./Amount.ts";
 import { CurrencyCode } from "./Text.ts";
@@ -13,6 +13,13 @@ export type Currency = typeof Currency.Type;
 
 export const Money = Schema.Struct({ amount: Amount, currency: Currency });
 export type Money = typeof Money.Type;
+
+/** The same amount in a currency with other decimals. Nothing if it has more digits than that currency. */
+export const inDecimals = ({ amount, currency }: Money, decimals: number): Option.Option<Amount> => {
+  const more = decimals - currency.decimals;
+  // Dividing by a power of ten is exact if the result is whole; multiplying by its inverse is not.
+  return Schema.decodeOption(Amount)(more < 0 ? amount / 10 ** -more : amount * 10 ** more);
+};
 
 /** The decimals of a currency by ISO 4217. They are fixed when an installation begins to use it. */
 export const usualDecimals = (code: CurrencyCode): number =>

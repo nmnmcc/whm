@@ -7,7 +7,7 @@
  * signature or by asking the processor. Each event has the processor's name
  * for the payment, which makes a repeated one harmless.
  */
-import { Effect, type Redacted, Schema } from "effect";
+import { Context, Effect, type Redacted, Schema } from "effect";
 import type { Headers } from "effect/http";
 
 import type { CustomerId, InvoiceId } from "#domain/Ids";
@@ -56,7 +56,7 @@ export type Event =
       readonly invoiceId: InvoiceId;
       /** The processor's name for the payment. */
       readonly reference: string;
-      /** Must be in the currency of the invoice, with the same decimals. */
+      /** As the processor counts it. The core refuses another currency than that of the invoice. */
       readonly amount: Money;
       /** What the processor keeps. */
       readonly fee: Money | null;
@@ -124,3 +124,7 @@ export const define = <Name extends GatewayName>(
       Effect.map(open),
     ),
 });
+
+export class Gateways extends Context.Service<Gateways, Readonly<Record<GatewayName, GatewayDriver>>>()(
+  "whm/server/modules/Gateways",
+) {}

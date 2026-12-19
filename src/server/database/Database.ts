@@ -59,7 +59,7 @@ const lostRace = (error: unknown): boolean =>
 const isOwn = <E>(error: E): error is Exclude<E, Failure> => !isFailure(error);
 
 /** An error of the operation itself passes; one of the database is a broken rule or a defect. */
-const explain = <E>(error: E): Effect.Effect<never, Exclude<E, Failure> | Refused> =>
+export const explain = <E>(error: E): Effect.Effect<never, Exclude<E, Failure> | Refused> =>
   isOwn(error)
     ? Effect.fail(error)
     : Option.match(refusalOf(error), { onNone: () => Effect.die(error), onSome: Effect.fail });

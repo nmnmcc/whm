@@ -6,6 +6,7 @@ import { CreditReason } from "#domain/Credit";
 import { Rule } from "#domain/Errors";
 import { Language } from "#domain/Language";
 import { Money } from "#domain/Money";
+import { Suspension } from "#domain/Suspension";
 import { HostName } from "#domain/Text";
 import { CancelKind } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
@@ -107,15 +108,21 @@ describe("Catalogs", () => {
       const format = Format.make({ language, region: null, timeZone: DateTime.zoneMakeOffset(0) });
       const activity = catalogs[language].activity(format);
       const credit = catalogs[language].credit(format);
-      const told = [
-        ...Array.map(entries(Activity), (entry) => ({ entry, text: Activity.match(entry, activity) })),
-        ...Array.map(entries(CreditReason), (entry) => ({ entry, text: CreditReason.match(entry, credit) })),
+      const lists = [
+        Array.map(entries(Activity), (entry) => ({ entry, text: Activity.match(entry, activity) })),
+        Array.map(entries(CreditReason), (entry) => ({ entry, text: CreditReason.match(entry, credit) })),
+        Array.map(entries(Suspension), (entry) => ({
+          entry,
+          text: Suspension.match(entry, catalogs[language].suspension),
+        })),
       ];
-      for (const { entry, text } of told) {
-        for (const fact of factsOf(entry, format)) assert.include(text, fact, `${language} ${entry._tag}`);
+      for (const told of lists) {
+        for (const { entry, text } of told) {
+          for (const fact of factsOf(entry, format)) assert.include(text, fact, `${language} ${entry._tag}`);
+        }
+        const texts = Array.map(told, Struct.get("text"));
+        assert.deepStrictEqual(texts, Array.dedupe(texts), language);
       }
-      const texts = Array.map(told, Struct.get("text"));
-      assert.deepStrictEqual(texts, Array.dedupe(texts), language);
     }
   });
 });

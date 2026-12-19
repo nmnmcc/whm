@@ -3,7 +3,7 @@
  * When something is done, whether it is tried again and what it means for
  * the records is decided elsewhere.
  */
-import { Effect, type Redacted, Schema } from "effect";
+import { Context, Effect, type Redacted, Schema } from "effect";
 
 import type { ServiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
@@ -114,3 +114,7 @@ export const define = <Name extends PanelName>(name: Name, definition: PanelDefi
       Effect.map((decoded) => definition.open(server, decoded)),
     ),
 });
+
+export class Panels extends Context.Service<Panels, Readonly<Record<PanelName, PanelDriver>>>()(
+  "whm/server/modules/Panels",
+) {}

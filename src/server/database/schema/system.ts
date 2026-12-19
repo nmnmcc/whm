@@ -3,7 +3,8 @@ import { sql } from "drizzle-orm";
 import { bigint, boolean, check, pgEnum, primaryKey, snakeCase, text, unique, uuid } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
-import type { AdminId, ApiKeyId, ModuleLogId, RoleId } from "#domain/Ids";
+import type { AdminId, ApiKeyId, FailureId, ModuleLogId, RoleId } from "#domain/Ids";
+import { Job, Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import type { Email } from "#domain/Text";
 import { MailKind, Permission } from "#domain/Vocabulary";
@@ -22,6 +23,17 @@ export const settings = snakeCase.table("settings", {
 export const counters = snakeCase.table("counters", {
   name: text().primaryKey(),
   last: bigint({ mode: "number" }).notNull().default(0),
+});
+
+/**
+ * What is being done outside of a transaction. Nobody else begins with the
+ * same subject before it ends, or before its time is over because the process
+ * that did it is gone.
+ */
+export const leases = snakeCase.table("leases", {
+  subject: text().primaryKey(),
+  holder: uuid().notNull(),
+  until: instant().notNull(),
 });
 
 /** Permissions shared by administrators. */
@@ -93,6 +105,18 @@ export const emailTemplates = snakeCase.table(
   },
   (t) => [primaryKey({ columns: [t.name, t.language] })],
 );
+
+/** A job that was given up. Staff have it done again, or do without. */
+export const failures = snakeCase.table("failures", {
+  id: id<FailureId>(),
+  job: json(Job).notNull(),
+  /** What it was about: the name of a service or domain, or the number of an invoice. */
+  subject: text().notNull(),
+  trouble: json(Trouble).notNull(),
+  createdAt: instant()
+    .notNull()
+    .default(sql`now()`),
+});
 
 /** A call to a panel, registrar or gateway, without its secrets. */
 export const moduleLogs = snakeCase.table("module_logs", {

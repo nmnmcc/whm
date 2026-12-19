@@ -9,6 +9,8 @@ import type { Activity } from "#domain/Activity";
 import type { CreditReason } from "#domain/Credit";
 import type { Cycle } from "#domain/Cycle";
 import type { Rule } from "#domain/Errors";
+import type { Task } from "#domain/Job";
+import type { Suspension } from "#domain/Suspension";
 import type {
   ActorKind,
   CancelKind,
@@ -42,6 +44,8 @@ export type Cases<Union extends { readonly _tag: string }> = {
 
 /** The words on invoices. */
 export interface InvoiceWords {
+  /** What the payment of an invoice is called at the processor and on the statement of the customer. */
+  readonly payment: (number: string, company: string) => string;
   /** A service or add-on together with the domain it is for. */
   readonly named: (name: string, domain: string) => string;
   readonly during: (what: string, period: string) => string;
@@ -84,6 +88,7 @@ export interface Vocabulary {
   readonly issueStatus: Names<IssueStatus>;
   readonly mailKind: Names<MailKind>;
   readonly actorKind: Names<ActorKind>;
+  readonly task: Names<Task>;
 }
 
 export interface Messages {
@@ -93,6 +98,8 @@ export interface Messages {
   readonly credit: (format: Format) => Cases<CreditReason>;
   /** What the log says. */
   readonly activity: (format: Format) => Cases<Activity>;
+  /** Why a service is suspended. */
+  readonly suspension: Cases<Suspension>;
   /** Why something was not done. */
   readonly rule: Readonly<Record<Rule, string>>;
 }

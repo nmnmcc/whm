@@ -58,11 +58,17 @@ export const addressLines = (address: Address, recipient?: Recipient): ReadonlyA
   const isLatin = latin.test(Array.join([...address.lines, address.locality], ""));
   const format = (isLatin ? data?.lfmt : undefined) ?? data?.fmt ?? usual;
   const region = Array.findFirst(data?.sub_regions ?? [], ({ key }) => key === address.area);
+  // A name in another script has no place in an address in Latin letters.
+  const named = (names: { readonly latin?: string; readonly default?: string }) =>
+    Array.findFirst(
+      [isLatin ? names.latin : undefined, names.default, address.area],
+      (name): name is string => name !== undefined && (!isLatin || latin.test(name)),
+    );
   const area = HashSet.has(abbreviated, address.country)
     ? address.area
     : Option.match(region, {
         onNone: () => address.area,
-        onSome: ({ name }) => (isLatin ? name.latin : undefined) ?? name.default ?? address.area,
+        onSome: ({ name }) => Option.getOrElse(named(name), () => address.area),
       });
   const parts = {
     S: area,

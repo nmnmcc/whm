@@ -1,0 +1,294 @@
+import { assert, layer } from "@effect/vitest";
+import { Array, Effect, pipe, Ref, Struct } from "effect";
+
+import * as Amount from "#domain/Amount";
+import * as Daily from "#server/Daily";
+import * as Domains from "#server/Domains";
+import * as Invoices from "#server/Invoices";
+import * as Ledger from "#server/Ledger";
+import * as Provisioning from "#server/Provisioning";
+import * as Renewals from "#server/Renewals";
+import * as Services from "#server/Services";
+
+import * as World from "../support/world.ts";
+
+const twice = (day: string) => Effect.andThen(World.liveThrough(day), World.liveThrough(day));
+
+layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
+  test.effect("a service is billed once before it is due, suspended when that stays unpaid, and runs again", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const { id: serviceId } = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+
+      yield* World.liveThrough("2025-02-01");
+      yield* World.liveThrough("2025-02-01");
+      const [renewal, ...more] = yield* World.unpaid(id);
+      assert(renewal !== undefined);
+      assert.lengthOf(more, 0);
+      World.isWith(renewal, { dueOn: "2025-02-15" });
+      World.isWith(renewal.items[0], { periodStart: "2025-02-15", periodEnd: "2025-03-15" });
+
+      yield* World.liveThrough("2025-02-17");
+      World.isWith(yield* World.serviceNow(serviceId), { status: "active" });
+      yield* World.liveThrough("2025-02-18");
+      World.isWith(yield* World.serviceNow(serviceId), { status: "suspended", suspension: { _tag: "Overdue" } });
+
+      yield* World.pay(renewal, "renewal");
+      yield* World.work;
+      World.isWith(yield* World.serviceNow(serviceId), { status: "active", nextDue: "2025-03-15" });
+    }),
+  );
+
+  test.effect("the daily work takes an unpaid service from the reminder to its end, each step once", () =>
+    Effect.gen(function* () {
+      const { accounts, calls } = yield* World.Outside;
+      yield* World.setRules({
+        terminateAfter: 10,
+        lateFee: { after: 2, fee: { _tag: "Fixed", amount: 250 } },
+      });
+      const { id } = yield* World.addCustomer();
+      const service = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+
+      yield* twice("2025-02-01");
+      yield* twice("2025-02-10");
+      assert.strictEqual(yield* World.mailsOf("InvoiceReminder"), 1);
+      yield* twice("2025-02-17");
+      const [late] = yield* World.unpaid(id);
+      World.isWith(late, { total: 1250 });
+      assert.strictEqual(yield* World.mailsOf("InvoiceOverdue"), 1);
+      yield* twice("2025-02-19");
+      World.isWith(yield* World.serviceNow(service.id), { status: "suspended" });
+      yield* twice("2025-02-26");
+      World.isWith(yield* World.serviceNow(service.id), { status: "terminated" });
+      assert.strictEqual(Array.fromIterable(yield* Ref.get(accounts)).length, 0);
+      assert.deepStrictEqual(yield* Ref.get(calls), [
+        "create example.com",
+        "suspend example.com",
+        "terminate example.com",
+      ]);
+    }),
+  );
+
+  test.effect("who pays before the work begins is not suspended", () =>
+    Effect.gen(function* () {
+      const { calls } = yield* World.Outside;
+      const { id } = yield* World.addCustomer();
+      const service = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      yield* World.liveThrough("2025-02-01");
+      yield* World.setDay("2025-02-20");
+      yield* Daily.run;
+      assert.include(yield* World.waiting, "suspendOverdue");
+      const [renewal] = yield* World.unpaid(id);
+      assert(renewal !== undefined);
+      yield* World.pay(renewal, "just in time");
+      yield* World.work;
+      World.isWith(yield* World.serviceNow(service.id), { status: "active" });
+      assert.deepStrictEqual(yield* Ref.get(calls), ["create example.com"]);
+    }),
+  );
+
+  test.effect("periods that are paid out of their order are counted in their order", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const { id: serviceId } = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      yield* World.setDay("2025-02-01");
+      yield* World.onAccount(id, Renewals.invoice);
+      yield* World.setDay("2025-03-01");
+      yield* World.onAccount(id, Renewals.invoice);
+      const [earlier, later] = yield* World.unpaid(id);
+      assert(earlier !== undefined && later !== undefined);
+      yield* World.pay(later, "later");
+      World.isWith(yield* World.serviceNow(serviceId), { nextDue: "2025-02-15" });
+      yield* World.pay(earlier, "earlier");
+      World.isWith(yield* World.serviceNow(serviceId), { nextDue: "2025-04-15" });
+    }),
+  );
+
+  test.effect("all periods that were missed are on one invoice", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      yield* World.setDay("2025-03-10");
+      yield* World.onAccount(id, Renewals.invoice);
+      const [invoice, ...more] = yield* World.unpaid(id);
+      assert.lengthOf(more, 0);
+      assert.deepStrictEqual(
+        pipe(
+          invoice?.items ?? [],
+          Array.map(({ periodStart }): string | null => periodStart),
+        ),
+        ["2025-02-15", "2025-03-15"],
+      );
+    }),
+  );
+
+  test.effect("cancelling one service leaves what else is on the invoice, and returns what is paid too much", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const small = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const big = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 4000 } }));
+      yield* World.setDay("2025-02-05");
+      yield* World.onAccount(id, Renewals.invoice);
+      const [shared] = yield* World.unpaid(id);
+      assert(shared !== undefined);
+      World.isWith(shared, { total: 5000 });
+      yield* World.pay(shared, "part", 1500);
+      yield* World.onAccount(id, Services.requestCancellation({ id: big.id, kind: "end_of_period", reason: "" }));
+      World.isWith(yield* World.invoiceNow(shared.id), { status: "paid", total: 1000, paid: 1500, credit: -500 });
+      assert.strictEqual(yield* World.creditOf(id), 500);
+      World.isWith(yield* World.serviceNow(small.id), { nextDue: "2025-03-15" });
+
+      yield* World.liveThrough("2025-02-15");
+      World.isWith(yield* World.serviceNow(big.id), { status: "cancelled" });
+      World.isWith(yield* World.serviceNow(small.id), { status: "active" });
+    }),
+  );
+
+  test.effect("what staff have suspended stays suspended when it is paid", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const service = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      yield* Provisioning.suspend({ customerId: id, id: service.id }, { _tag: "Staff", note: "Spam" });
+      yield* World.setDay("2025-02-05");
+      yield* World.onAccount(id, Renewals.invoice);
+      const [renewal] = yield* World.unpaid(id);
+      assert(renewal !== undefined);
+      yield* World.pay(renewal, "renewal");
+      yield* World.work;
+      World.isWith(yield* World.serviceNow(service.id), { status: "suspended" });
+    }),
+  );
+
+  test.effect("a saved payment method is charged on the day an invoice is due", () =>
+    Effect.gen(function* () {
+      const { calls } = yield* World.Outside;
+      const { id } = yield* World.addCustomer();
+      const service = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      yield* World.addPayMethod(id);
+      yield* World.liveThrough("2025-02-01");
+      yield* World.liveThrough("2025-02-14");
+      assert.notInclude(yield* Ref.get(calls), "charge INV-2");
+      yield* World.liveThrough("2025-02-15");
+      assert.include(yield* Ref.get(calls), "charge INV-2");
+      World.isWith(yield* World.serviceNow(service.id), { nextDue: "2025-03-15" });
+    }),
+  );
+
+  test.effect("a renewal is not charged for what was only ordered", () =>
+    Effect.gen(function* () {
+      const { calls } = yield* World.Outside;
+      yield* World.setRules({ cancelOrdersAfter: 5 });
+      const { id } = yield* World.addCustomer();
+      yield* World.addPayMethod(id);
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { invoice } = yield* World.order(id, { products: [World.cartProduct(plan)] });
+      yield* World.liveThrough("2025-01-19");
+      World.isWith(yield* World.invoiceNow(invoice.id), { status: "unpaid" });
+      yield* World.liveThrough("2025-01-20");
+      World.isWith(yield* World.invoiceNow(invoice.id), { status: "cancelled" });
+      assert.deepStrictEqual(yield* Ref.get(calls), []);
+    }),
+  );
+
+  test.effect("an invoice that is reduced below what was paid returns the difference", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      yield* World.onAccount(id, Ledger.grant(Amount.Amount.make(300), { _tag: "Adjusted", note: "Gift" }));
+      const line: Invoices.Line = {
+        kind: "manual",
+        description: "Work",
+        amount: Amount.Amount.make(1000),
+        taxable: false,
+      };
+      const invoice = yield* World.onAccount(id, Invoices.raise({ lines: [line], due: World.begin, announce: true }));
+      yield* World.pay(invoice, "part", 400);
+      const { items } = yield* World.invoiceNow(invoice.id);
+      yield* World.onAccount(
+        id,
+        Invoices.edit({
+          id: invoice.id,
+          due: invoice.dueOn,
+          notes: "",
+          lines: Array.map(items, (item) => ({
+            ...Struct.pick(item, ["id", "description", "taxable"]),
+            amount: Amount.Amount.make(500),
+          })),
+        }),
+      );
+      const after = yield* World.invoiceNow(invoice.id);
+      World.isWith(after, { status: "paid" });
+      assert.strictEqual(Ledger.heldBy(after), Amount.Amount.make(500));
+      assert.strictEqual(yield* World.creditOf(id), 200);
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("Domains", (test) => {
+  test.effect("are registered when they are paid for, and renewed once for each payment", () =>
+    Effect.gen(function* () {
+      const { calls } = yield* World.Outside;
+      const { id } = yield* World.addCustomer();
+      const { invoice } = yield* World.order(id, { domains: [World.cartDomain("example.com")] });
+      World.isWith(invoice, { total: 1200 });
+      yield* World.pay(invoice, "domain");
+      yield* World.work;
+      const domain = yield* World.onlyDomain;
+      World.isWith(domain, { name: "example.com", status: "active", expiresOn: "2026-01-15" });
+      const again = yield* Effect.flip(World.order(id, { domains: [World.cartDomain("example.com")] }));
+      assert.strictEqual(again._tag, "Refused");
+
+      yield* World.liveThrough("2026-01-05");
+      const [renewal] = yield* World.unpaid(id);
+      assert(renewal !== undefined);
+      World.isWith(renewal, { total: 1200 });
+      yield* World.pay(renewal, "renewal");
+      yield* World.work;
+      yield* World.liveThrough("2026-01-16");
+      World.isWith(yield* World.domainNow(domain.id), { expiresOn: "2027-01-15" });
+      assert.deepStrictEqual(yield* Ref.get(calls), ["register example.com", "renew 1 example.com"]);
+    }),
+  );
+
+  test.effect("are not billed while they are not to be renewed", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const { invoice } = yield* World.order(id, { domains: [World.cartDomain("example.com")] });
+      yield* World.pay(invoice, "domain");
+      yield* World.work;
+      const domain = yield* World.onlyDomain;
+      yield* World.setDay("2026-01-10");
+      const billed = (isOn: boolean) =>
+        Effect.gen(function* () {
+          yield* World.onAccount(id, Domains.setAutoRenew(domain.id, isOn));
+          yield* World.onAccount(id, Renewals.invoice);
+          return (yield* World.unpaid(id)).length;
+        });
+      assert.strictEqual(yield* billed(true), 1);
+      assert.strictEqual(yield* billed(false), 0);
+      assert.strictEqual(yield* billed(true), 1);
+      yield* World.liveThrough("2026-01-20");
+      World.isWith(yield* World.domainNow(domain.id), { status: "expired" });
+    }),
+  );
+
+  test.effect("whose renewal was missed are renewed later", () =>
+    Effect.gen(function* () {
+      const { trouble } = yield* World.Outside;
+      const { id } = yield* World.addCustomer();
+      const { invoice } = yield* World.order(id, { domains: [World.cartDomain("example.com")] });
+      yield* World.pay(invoice, "domain");
+      yield* World.work;
+      const domain = yield* World.onlyDomain;
+      yield* World.liveThrough("2026-01-05");
+      const [renewal] = yield* World.unpaid(id);
+      assert(renewal !== undefined);
+      yield* World.pay(renewal, "renewal");
+      yield* Ref.set(trouble, World.unreachable);
+      yield* World.work;
+      World.isWith(yield* World.domainNow(domain.id), { expiresOn: "2026-01-15" });
+      yield* Ref.set(trouble, undefined);
+      yield* World.liveThrough("2026-01-06");
+      World.isWith(yield* World.domainNow(domain.id), { expiresOn: "2027-01-15" });
+    }),
+  );
+});
