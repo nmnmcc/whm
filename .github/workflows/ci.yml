@@ -37,11 +37,11 @@ jobs:
             .devenv/state/go/pkg/mod
           key: go-${{ runner.os }}-${{ hashFiles('go.sum', 'devenv.lock') }}
           restore-keys: go-${{ runner.os }}-
-      # Builds the shell, runs the git hooks over the tree, starts PostgreSQL
-      # and runs enterTest: go vet, golangci-lint, go test -race.
+      # Runs the git hooks over the tree, starts the services and whm itself,
+      # then runs the race-enabled tests.
       - name: devenv test
         run: devenv test
       - name: govulncheck
         run: devenv shell -- govulncheck ./...
       - name: Release build
-        run: devenv shell -- dist
+        run: devenv shell -- goreleaser build --snapshot --clean

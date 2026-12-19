@@ -69,28 +69,23 @@ toolchain, linters, PostgreSQL and Mailpit, pinned in `devenv.lock`.
    devenv shell
    ```
 
-3. Start PostgreSQL, Mailpit and whm. Ports are printed on start; Mailpit's web
-   UI shows every e-mail the application sends.
+3. Start PostgreSQL, Mailpit and whm. Mailpit's web UI shows every e-mail the
+   application sends.
 
    ```bash
    devenv up
    ```
 
-4. Run what CI runs: git hooks, `go vet`, golangci-lint and the race-enabled
+4. Run what CI runs: the git hooks (gofmt, golangci-lint) and the race-enabled
    test suite against a real database.
 
    ```bash
    devenv test
    ```
 
-Other commands inside the shell:
-
-| Command                | Does                                                 |
-| ---------------------- | ---------------------------------------------------- |
-| `go test ./...`        | unit and integration tests (`WHM_TEST_DATABASE_URL`) |
-| `lint`                 | `go vet`, golangci-lint, govulncheck                 |
-| `dist v1.2.3`          | reproducible static release archives in `dist/`      |
-| `go run ./cmd/whm ...` | the program itself                                   |
+Inside the shell, `go`, `golangci-lint`, `govulncheck` and `goreleaser` work as
+usual; `goreleaser build --snapshot --clean` builds the release binaries into
+`dist/`.
 
 Without Nix you need Go ≥ 1.26.10 and PostgreSQL ≥ 14. Set
 `WHM_TEST_DATABASE_URL` to an empty database to run the integration tests.
@@ -125,9 +120,10 @@ the database.
 
 ## Releases
 
-Pushing a `v*` tag runs the test suite, builds static binaries for
-linux/amd64, linux/arm64, freebsd/amd64 and darwin/arm64, attests their build
-provenance and publishes them with checksums as a GitHub release.
+Pushing a `v*` tag runs the test suite; [GoReleaser](https://goreleaser.com)
+then builds static binaries for linux/amd64, linux/arm64, freebsd/amd64 and
+darwin/arm64 and publishes them with checksums as a GitHub release, with build
+provenance attested.
 
 ## License
 
