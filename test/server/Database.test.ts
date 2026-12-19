@@ -34,21 +34,22 @@ describe("Database", () => {
         const id = yield* transaction(
           Effect.gen(function* () {
             const tx = yield* Writer;
-            yield* tx.insert(currencies).values({ code: CurrencyCode.make("USD"), isDefault: true });
+            yield* tx.insert(currencies).values({ code: CurrencyCode.make("USD"), decimals: 2, isDefault: true });
             const [customer] = yield* tx
               .insert(customers)
               .values({
                 email: Email.make("ada@example.com"),
-                firstName: "Ada",
-                lastName: "Lovelace",
+                name: "Ada Lovelace",
                 currency: CurrencyCode.make("USD"),
                 language: "en",
               })
               .returning();
             assert.isDefined(customer);
-            yield* tx
-              .insert(creditEntries)
-              .values({ customerId: customer.id, amount: Amount.Amount.make(500), description: "Gift" });
+            yield* tx.insert(creditEntries).values({
+              customerId: customer.id,
+              amount: Amount.Amount.make(500),
+              reason: { _tag: "Adjusted", note: "Gift" },
+            });
             return customer.id;
           }),
         );
@@ -59,9 +60,11 @@ describe("Database", () => {
         const refused = yield* transaction(
           Effect.gen(function* () {
             const tx = yield* Writer;
-            yield* tx
-              .insert(creditEntries)
-              .values({ customerId: id, amount: Amount.Amount.make(-501), description: "Too much" });
+            yield* tx.insert(creditEntries).values({
+              customerId: id,
+              amount: Amount.Amount.make(-501),
+              reason: { _tag: "Adjusted", note: "Too much" },
+            });
           }),
         ).pipe(Effect.flip);
         assert.strictEqual(refused.rule, "customers_credit_covers");

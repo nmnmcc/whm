@@ -4,12 +4,12 @@ import { bigint, boolean, check, pgEnum, primaryKey, snakeCase, text, unique, uu
 import { Schema } from "effect";
 
 import type { AdminId, ApiKeyId, ModuleLogId, RoleId } from "#domain/Ids";
-import { type Email, Language } from "#domain/Text";
+import type { Language } from "#domain/Language";
+import type { Email } from "#domain/Text";
 import { MailKind, Permission } from "#domain/Vocabulary";
 
 import { bytes, id, instant, json } from "../columns.ts";
 
-export const language = pgEnum("language", Language.literals);
 export const mailKind = pgEnum("mail_kind", MailKind.literals);
 
 /** A group of settings as a JSON document, whose schema the code that reads it knows. */
@@ -47,7 +47,8 @@ export const admins = snakeCase.table(
     name: text().notNull(),
     passwordHash: text().notNull(),
     totpSecret: bytes(),
-    language: language().notNull().default("en"),
+    language: text().$type<Language>().notNull(),
+    timeZone: text(),
     disabled: boolean().notNull().default(false),
     createdAt: instant()
       .notNull()
@@ -83,7 +84,7 @@ export const emailTemplates = snakeCase.table(
   "email_templates",
   {
     name: text().notNull(),
-    language: language().notNull(),
+    language: text().$type<Language>().notNull(),
     kind: mailKind().notNull(),
     subject: text().notNull(),
     body: text().notNull(),

@@ -19,6 +19,7 @@ import { Schema } from "effect";
 import * as Amount from "#domain/Amount";
 import { Charge } from "#domain/Charge";
 import { Choices } from "#domain/Choice";
+import { CreditReason } from "#domain/Credit";
 import type {
   AddonId,
   AdminId,
@@ -43,8 +44,13 @@ import type {
   TransactionId,
   UpgradeId,
 } from "#domain/Ids";
+import type { Language } from "#domain/Language";
+import { Party } from "#domain/Party";
 import type { Rate } from "#domain/Rate";
+import { Registrant } from "#domain/Registrant";
+import { Suspension } from "#domain/Suspension";
 import { HostName } from "#domain/Text";
+import { TranslatedLine } from "#domain/Translated";
 import {
   CancelKind,
   DomainKind,
@@ -70,6 +76,38 @@ export const orderStatus = pgEnum("order_status", OrderStatus.literals);
 export const quoteStage = pgEnum("quote_stage", QuoteStage.literals);
 export const serviceStatus = pgEnum("service_status", ServiceStatus.literals);
 
+/** What a customer bought at once. */
+export const orders = snakeCase.table(
+  "orders",
+  {
+    id: id<OrderId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id),
+    promotionId: uuid()
+      .$type<PromotionId>()
+      .references(() => promotions.id),
+    number: text().notNull(),
+    status: orderStatus().notNull().default("pending"),
+    total: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    placedOn: day().notNull(),
+    ip: text().notNull().default(""),
+    notes: text().notNull().default(""),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    unique().on(t.number),
+    index().on(t.customerId),
+    index().on(t.promotionId),
+    index("orders_pending")
+      .on(t.id)
+      .where(sql`${t.status} = 'pending'`),
+  ],
+);
+
 /**
  * A bill. What it holds is `paid + credit`, the sums of the transactions and
  * credit entries that name it. Triggers keep both sums and tie them to the
@@ -83,12 +121,21 @@ export const invoices = snakeCase.table(
       .$type<CustomerId>()
       .notNull()
       .references(() => customers.id),
+    /** The order it is the first payment of. */
+    orderId: uuid()
+      .$type<OrderId>()
+      .references(() => orders.id),
     /** Given when the invoice is issued, without gaps. */
     number: text(),
     status: invoiceStatus().notNull(),
     issuedOn: day().notNull(),
     dueOn: day().notNull(),
     paidAt: instant(),
+    /** The language in which it is written. */
+    language: text().$type<Language>().notNull(),
+    /** Who issued it and who pays it, as they were when it was issued. */
+    seller: json(Party).notNull(),
+    buyer: json(Party).notNull(),
     subtotal: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     tax1: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     tax2: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
@@ -113,6 +160,7 @@ export const invoices = snakeCase.table(
   },
   (t) => [
     unique("invoices_number_taken").on(t.number),
+    unique().on(t.orderId),
     index().on(t.customerId, t.id),
     index("invoices_due")
       .on(t.dueOn)
@@ -121,42 +169,6 @@ export const invoices = snakeCase.table(
     check("invoices_paid", sql`${t.paid} >= 0 and ${t.paid} + ${t.credit} >= 0`),
     check("invoices_numbered", sql`${t.number} is not null or ${t.status} in ('draft', 'cancelled')`),
     check("invoices_paid_at", sql`(${t.paidAt} is not null) = (${t.status} in ('paid', 'refunded'))`),
-  ],
-);
-
-/** What a customer bought at once. */
-export const orders = snakeCase.table(
-  "orders",
-  {
-    id: id<OrderId>(),
-    customerId: uuid()
-      .$type<CustomerId>()
-      .notNull()
-      .references(() => customers.id),
-    invoiceId: uuid()
-      .$type<InvoiceId>()
-      .references(() => invoices.id),
-    promotionId: uuid()
-      .$type<PromotionId>()
-      .references(() => promotions.id),
-    number: text().notNull(),
-    status: orderStatus().notNull().default("pending"),
-    total: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
-    placedOn: day().notNull(),
-    ip: text().notNull().default(""),
-    notes: text().notNull().default(""),
-    createdAt: instant()
-      .notNull()
-      .default(sql`now()`),
-  },
-  (t) => [
-    unique().on(t.number),
-    unique().on(t.invoiceId),
-    index().on(t.customerId),
-    index().on(t.promotionId),
-    index("orders_pending")
-      .on(t.id)
-      .where(sql`${t.status} = 'pending'`),
   ],
 );
 
@@ -218,7 +230,8 @@ export const services = snakeCase.table(
     /** The first day that is not invoiced. */
     nextInvoice: day(),
     terminatedOn: day(),
-    suspendReason: text().notNull().default(""),
+    /** Why it is suspended, if it is. */
+    suspension: json(Suspension),
     overdueExempt: boolean().notNull().default(false),
     choices: json(Choices).notNull(),
     /** What the module keeps. */
@@ -258,7 +271,7 @@ export const serviceAddons = snakeCase.table(
     orderId: uuid()
       .$type<OrderId>()
       .references(() => orders.id),
-    name: text().notNull(),
+    name: json(TranslatedLine).notNull(),
     status: serviceStatus().notNull().default("pending"),
     cycle: cycle().notNull(),
     firstAmount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
@@ -357,6 +370,7 @@ export const domains = snakeCase.table(
     autoRenew: boolean().notNull().default(true),
     idProtection: boolean().notNull().default(false),
     authCode: bytes(),
+    registrant: json(Registrant).notNull(),
     nameservers: json(Schema.Array(HostName)).notNull(),
     notes: text().notNull().default(""),
     syncedAt: instant(),
@@ -445,7 +459,7 @@ export const transactions = snakeCase.table(
     refundOf: uuid()
       .$type<TransactionId>()
       .references((): AnyPgColumn => transactions.id),
-    description: text().notNull().default(""),
+    note: text().notNull().default(""),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -479,7 +493,7 @@ export const creditEntries = snakeCase.table(
       .$type<AdminId>()
       .references(() => admins.id),
     amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
-    description: text().notNull(),
+    reason: json(CreditReason).notNull(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),

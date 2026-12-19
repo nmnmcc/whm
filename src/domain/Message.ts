@@ -5,6 +5,7 @@
 import { Schema } from "effect";
 
 import { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketReplyId } from "./Ids.ts";
+import { Money } from "./Money.ts";
 import type { MailKind } from "./Vocabulary.ts";
 
 const Link = Schema.String;
@@ -28,7 +29,7 @@ export const Message = Schema.TaggedUnion({
   TicketOpened: { replyId: TicketReplyId },
   TicketReplied: { replyId: TicketReplyId },
   QuoteDelivered: { quoteId: QuoteId },
-  CommissionPaid: { amount: Schema.String },
+  CommissionPaid: { amount: Money },
   /** Written by staff for one occasion. */
   Custom: { subject: Schema.String, body: Schema.String },
   StaffNewOrder: { orderId: OrderId },

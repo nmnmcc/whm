@@ -78,14 +78,12 @@ export const format = (self: Amount, decimals: number): string => {
 const decimalNumber = /^([+-]?)(\d*)(?:\.(\d*))?$/;
 
 /**
- * Reads a decimal number such as `12.5`, `-0.01` or `1,234.00`. More decimals
- * than the currency has are refused, not rounded.
+ * Reads a decimal number such as `12.5` or `-0.01`, as programs write it. More
+ * decimals than the currency has are refused, not rounded.
  */
 export const parse = (text: string, decimals: number): Option.Option<Amount> =>
   pipe(
     text,
-    String.trim,
-    String.replaceAll(",", ""),
     String.match(decimalNumber),
     Option.filter(([, , whole = "", fraction = ""]) => whole + fraction !== "" && fraction.length <= decimals),
     Option.flatMap(([, sign = "", whole = "", fraction = ""]) =>

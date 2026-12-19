@@ -41,8 +41,9 @@ describe("Amount", () => {
   });
 
   it("refuses more decimals than the currency has", () => {
-    assert.deepStrictEqual(Amount.parse("1,234.50", 2), Option.some(Amount.Amount.make(123_450)));
+    assert.deepStrictEqual(Amount.parse("1234.50", 2), Option.some(Amount.Amount.make(123_450)));
     assert.deepStrictEqual(Amount.parse("1.005", 2), Option.none());
+    assert.deepStrictEqual(Amount.parse("12,50", 2), Option.none());
     assert.deepStrictEqual(Amount.parse("", 2), Option.none());
     assert.deepStrictEqual(Amount.parse(".", 2), Option.none());
   });

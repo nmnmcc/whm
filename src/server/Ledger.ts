@@ -11,7 +11,7 @@ import { and, eq } from "drizzle-orm";
 import { Array, Context, Effect, Option, pipe, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
-import * as Currency from "#domain/Currency";
+import type { CreditReason } from "#domain/Credit";
 import { Refused, type Rule } from "#domain/Errors";
 import type { InvoiceId, TransactionId } from "#domain/Ids";
 
@@ -19,8 +19,7 @@ import { Actor, adminId } from "./Actor.ts";
 import { type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import type { Jobs } from "./Jobs.ts";
-import { Account, auditAccount, found, Office } from "./Operation.ts";
-import { texts } from "./texts.ts";
+import { Account, accountMoney, asked, auditAccount, known, Office } from "./Operation.ts";
 
 export type Invoice = typeof tables.invoices.$inferSelect & {
   readonly items: ReadonlyArray<typeof tables.invoiceItems.$inferSelect>;
@@ -58,27 +57,27 @@ export const fundsOf = (invoice: Invoice): Amount.Amount =>
     Amount.sumAll,
   );
 
-/** The texts in the language of the account. */
-export const accountTexts = Effect.map(Account, ({ customer }) => texts[customer.language]);
-
-/** An amount as the log writes it. */
-export const inWords = (amount: Amount.Amount) =>
-  Effect.map(Account, ({ currency }) => `${Currency.format(currency, amount)} ${currency.code}`);
-
-/** An invoice of the account with its lines. */
-export const invoiceOf = Effect.fn("Ledger.invoiceOf")(function* (id: InvoiceId) {
-  const writer = yield* Writer;
-  const { customer } = yield* Account;
-  return yield* found(
-    writer.query.invoices.findFirst({
-      where: { id, customerId: customer.id },
-      with: { items: { orderBy: { id: "asc" } } },
-    }),
-  );
+/** An invoice as the log refers to it. */
+export const reference = (invoice: Pick<Invoice, "id" | "number">) => ({
+  invoiceId: invoice.id,
+  invoice: nameOf(invoice),
 });
 
-/** An invoice that the operation itself has just written. */
-const again = (invoice: Invoice) => Effect.catchTag(invoiceOf(invoice.id), "NotFound", Effect.die);
+const findInvoice = (id: InvoiceId) =>
+  Effect.gen(function* () {
+    const writer = yield* Writer;
+    const { customer } = yield* Account;
+    return yield* writer.query.invoices.findFirst({
+      where: { id, customerId: customer.id },
+      with: { items: { orderBy: { id: "asc" } } },
+    });
+  });
+
+/** An invoice of the account with its lines. */
+export const invoiceOf = (id: InvoiceId) => asked(findInvoice(id));
+
+/** An invoice as it is after the operation has changed it. */
+export const again = ({ id }: Pick<Invoice, "id">) => known(findInvoice(id));
 
 /** The credit of the account now. */
 export const creditNow = Effect.gen(function* () {
@@ -92,18 +91,18 @@ export const creditNow = Effect.gen(function* () {
 });
 
 /** Moves credit from the customer to an invoice, or back if the amount is negative. */
-const move = Effect.fn("Ledger.move")(function* (invoice: Invoice, amount: Amount.Amount, description: string) {
+const move = Effect.fn("Ledger.move")(function* (invoice: Invoice, amount: Amount.Amount, reason: CreditReason) {
   if (amount === 0) return invoice;
   const writer = yield* Writer;
   const { customer } = yield* Account;
   yield* writer
     .insert(tables.creditEntries)
-    .values({ customerId: customer.id, invoiceId: invoice.id, amount: Amount.negate(amount), description });
+    .values({ customerId: customer.id, invoiceId: invoice.id, amount: Amount.negate(amount), reason });
   return yield* again(invoice);
 });
 
 /** Grants credit that comes from no invoice, or takes it away. */
-export const grant = Effect.fn("Ledger.grant")(function* (amount: Amount.Amount, description: string) {
+export const grant = Effect.fn("Ledger.grant")(function* (amount: Amount.Amount, reason: CreditReason) {
   if (amount === 0) return;
   const writer = yield* Writer;
   const { customer } = yield* Account;
@@ -111,7 +110,7 @@ export const grant = Effect.fn("Ledger.grant")(function* (amount: Amount.Amount,
     customerId: customer.id,
     adminId: Option.getOrNull(adminId(yield* Actor)),
     amount,
-    description,
+    reason,
   });
 });
 
@@ -141,14 +140,22 @@ const priceOf = (invoice: Invoice): Amount.Amount =>
  * it was overpaid, paid twice, paid after it was cancelled, became cheaper, or
  * sold credit.
  */
-export const settle = Effect.fn("Ledger.settle")(function* (given: Invoice, excess: (invoice: string) => string) {
-  const words = yield* accountTexts;
+export const settle = Effect.fn("Ledger.settle")(function* (
+  given: Invoice,
+  excess: "InvoiceCancelled" | "InvoiceReduced" | "Overpaid",
+) {
   const isPaid = given.status === "unpaid" && heldBy(given) >= given.total;
   const invoice = isPaid ? yield* setStatus(given, "paid") : given;
   const bought = isPaid ? fundsOf(invoice) : Amount.zero;
-  const withoutFunds = yield* move(invoice, Amount.negate(bought), words.fundsAdded(nameOf(invoice)));
+  const withoutFunds = yield* move(invoice, Amount.negate(bought), {
+    _tag: "FundsAdded",
+    invoice: nameOf(invoice),
+  });
   const surplus = Amount.max(Amount.zero, Amount.subtract(heldBy(withoutFunds), priceOf(withoutFunds)));
-  const settled = yield* move(withoutFunds, Amount.negate(surplus), excess(nameOf(invoice)));
+  const settled = yield* move(withoutFunds, Amount.negate(surplus), {
+    _tag: excess,
+    invoice: nameOf(invoice),
+  });
   if (!isPaid) return settled;
   const { deliver } = yield* Delivery;
   yield* deliver(settled);
@@ -156,12 +163,12 @@ export const settle = Effect.fn("Ledger.settle")(function* (given: Invoice, exce
 });
 
 /** Whether the books have an entry of a gateway already. */
-const isKnown = (gateway: string, reference: string) =>
+const isKnown = (gateway: string, named: string) =>
   Effect.gen(function* () {
     const writer = yield* Writer;
     const count = yield* writer.$count(
       tables.transactions,
-      and(eq(tables.transactions.gateway, gateway), eq(tables.transactions.reference, reference)),
+      and(eq(tables.transactions.gateway, gateway), eq(tables.transactions.reference, named)),
     );
     return count > 0;
   });
@@ -172,7 +179,7 @@ export interface Payment {
   readonly reference: string;
   readonly amount: Amount.Amount;
   readonly fee?: Amount.Amount | undefined;
-  readonly description?: string | undefined;
+  readonly note?: string | undefined;
 }
 
 /** Books a payment and settles its invoice. Answers whether the payment was new. */
@@ -180,26 +187,28 @@ export const receive = Effect.fn("Ledger.receive")(function* (invoice: Invoice, 
   if (payment.amount <= 0) return yield* refuse("amount_not_positive");
   if (yield* isKnown(payment.gateway, payment.reference)) return false;
   const writer = yield* Writer;
-  const words = yield* accountTexts;
   yield* writer.insert(tables.transactions).values({
     invoiceId: invoice.id,
     gateway: payment.gateway,
     reference: payment.reference,
     amount: payment.amount,
     fee: payment.fee ?? Amount.zero,
-    description: payment.description ?? "",
+    note: payment.note ?? "",
   });
-  yield* auditAccount(
-    `Received ${yield* inWords(payment.amount)} via ${payment.gateway} (${payment.reference}) for invoice ${nameOf(invoice)}`,
-  );
-  yield* settle(yield* again(invoice), words.overpaid);
+  yield* auditAccount({
+    _tag: "PaymentReceived",
+    ...reference(invoice),
+    amount: yield* accountMoney(payment.amount),
+    gateway: payment.gateway,
+    reference: payment.reference,
+  });
+  yield* settle(yield* again(invoice), "Overpaid");
   return true;
 });
 
 /** Pays an unpaid invoice, or a part of it, from the customer's credit. */
 export const useCredit = Effect.fn("Ledger.useCredit")(function* (invoice: Invoice, amount: Amount.Amount) {
-  const words = yield* accountTexts;
-  return yield* settle(yield* move(invoice, amount, words.creditApplied(nameOf(invoice))), words.overpaid);
+  return yield* settle(yield* move(invoice, amount, { _tag: "Applied", invoice: nameOf(invoice) }), "Overpaid");
 });
 
 /**
@@ -219,9 +228,15 @@ export const refundToCredit = Effect.fn("Ledger.refundToCredit")(function* (
 ) {
   if (amount <= 0) return yield* refuse("amount_not_positive");
   if (amount > heldBy(invoice)) return yield* refuse("amount_exceeds_balance");
-  const words = yield* accountTexts;
-  yield* markRefunded(yield* move(invoice, Amount.negate(amount), words.refundedToCredit(payment.reference)));
-  return yield* auditAccount(`Refunded ${yield* inWords(amount)} of payment ${payment.reference} to credit`);
+  yield* markRefunded(
+    yield* move(invoice, Amount.negate(amount), { _tag: "PaymentCredited", payment: payment.reference }),
+  );
+  return yield* auditAccount({
+    _tag: "PaymentCredited",
+    ...reference(invoice),
+    amount: yield* accountMoney(amount),
+    reference: payment.reference,
+  });
 });
 
 /**
@@ -237,30 +252,33 @@ export const payBack = Effect.fn("Ledger.payBack")(function* (
   invoice: Invoice,
   payment: Transaction,
   amount: Amount.Amount,
-  reference: string,
+  refund: string,
 ) {
-  if (yield* isKnown(payment.gateway, reference)) return;
+  if (yield* isKnown(payment.gateway, refund)) return;
   const writer = yield* Writer;
-  const words = yield* accountTexts;
   const short = Amount.max(Amount.zero, Amount.subtract(amount, heldBy(invoice)));
   const missing = Amount.max(Amount.zero, Amount.subtract(short, yield* creditNow));
-  yield* grant(missing, words.writtenOff(reference));
-  const covered = yield* move(invoice, short, words.takenBack(reference));
+  yield* grant(missing, { _tag: "WrittenOff", refund });
+  const covered = yield* move(invoice, short, { _tag: "RefundTaken", refund });
   yield* writer.insert(tables.transactions).values({
     invoiceId: invoice.id,
     gateway: payment.gateway,
-    reference,
+    reference: refund,
     amount: Amount.negate(amount),
     refundOf: payment.id,
-    description: words.refundOf(payment.reference),
   });
   yield* markRefunded(yield* again(covered));
-  yield* auditAccount(`Refunded ${yield* inWords(amount)} of payment ${payment.reference}`);
+  yield* auditAccount({
+    _tag: "PaymentRefunded",
+    ...reference(invoice),
+    amount: yield* accountMoney(amount),
+    reference: payment.reference,
+  });
 });
 
 /** A payment of the account, not a refund, and its invoice. */
 export const paymentOf = Effect.fn("Ledger.paymentOf")(function* (id: TransactionId) {
   const writer = yield* Writer;
-  const payment = yield* found(writer.query.transactions.findFirst({ where: { id, refundOf: { isNull: true } } }));
+  const payment = yield* asked(writer.query.transactions.findFirst({ where: { id, refundOf: { isNull: true } } }));
   return { payment, invoice: yield* invoiceOf(payment.invoiceId) };
 });

@@ -5,18 +5,20 @@
 import { Context, Duration, Effect, Layer, Schedule, Schema } from "effect";
 import { PersistedQueue } from "effect/persistence";
 
+import { DomainAction, ServiceAction } from "#domain/Activity";
 import { CalendarDate } from "#domain/CalendarDate";
-import { CustomerId, DomainId, InvoiceId, ServiceId } from "#domain/Ids";
+import { CustomerId, DomainId, InvoiceId, ServiceId, type UpgradeId } from "#domain/Ids";
 import { Message } from "#domain/Message";
+import { Suspension } from "#domain/Suspension";
 import { Email } from "#domain/Text";
 
-/** What is done to the account of a service at its panel. */
-export const ServiceAction = Schema.Literals(["create", "suspend", "unsuspend", "terminate", "change"]);
-export type ServiceAction = typeof ServiceAction.Type;
+/** What is done to the account of a service by itself, without anyone waiting for it. */
+export const ServiceJob = ServiceAction.pick(["create", "unsuspend", "terminate", "change"]);
+export type ServiceJob = typeof ServiceJob.Type;
 
-/** What is done to a domain at its registrar. */
-export const DomainAction = Schema.Literals(["register", "transfer", "renew", "sync"]);
-export type DomainAction = typeof DomainAction.Type;
+/** What is done to a domain by itself. */
+export const DomainJob = DomainAction.pick(["register", "transfer", "renew", "sync"]);
+export type DomainJob = typeof DomainJob.Type;
 
 /** Who gets a message: a customer and the contacts who asked for copies, or the addresses given. */
 export const Recipient = Schema.TaggedUnion({
@@ -27,8 +29,9 @@ export const Recipient = Schema.TaggedUnion({
 export type Recipient = typeof Recipient.Type;
 
 export const Job = Schema.TaggedUnion({
-  Provision: { serviceId: ServiceId, action: ServiceAction, reason: Schema.String },
-  Registrar: { domainId: DomainId, action: DomainAction },
+  Provision: { serviceId: ServiceId, action: ServiceJob },
+  Suspend: { serviceId: ServiceId, suspension: Suspension },
+  Registrar: { domainId: DomainId, action: DomainJob },
   /** Pays an invoice with the payment method kept for it. */
   Charge: { invoiceId: InvoiceId },
   Mail: { recipient: Recipient, message: Message },
@@ -82,13 +85,18 @@ export class Jobs extends Context.Service<
   );
 }
 
-export const provision = (serviceId: ServiceId, action: ServiceAction, reason = "") =>
-  Jobs.use((jobs) =>
-    jobs.offer({ _tag: "Provision", serviceId, action, reason }, { id: `provision:${action}:${serviceId}` }),
-  );
+export const provision = (serviceId: ServiceId, action: Exclude<ServiceJob, "change">) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Provision", serviceId, action }, { id: `${action}:${serviceId}` }));
 
-export const registrar = (domainId: DomainId, action: DomainAction) =>
-  Jobs.use((jobs) => jobs.offer({ _tag: "Registrar", domainId, action }, { id: `registrar:${action}:${domainId}` }));
+/** Tells the panel of a service about a change of plan. Each change is told, also if another one is on its way. */
+export const changePlan = (serviceId: ServiceId, upgradeId: UpgradeId) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Provision", serviceId, action: "change" }, { id: `change:${upgradeId}` }));
+
+export const suspend = (serviceId: ServiceId, suspension: Suspension) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Suspend", serviceId, suspension }, { id: `suspend:${serviceId}` }));
+
+export const registrar = (domainId: DomainId, action: DomainJob) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Registrar", domainId, action }, { id: `${action}:${domainId}` }));
 
 export const charge = (invoiceId: InvoiceId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Charge", invoiceId }, { id: `charge:${invoiceId}` }));

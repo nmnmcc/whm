@@ -33,7 +33,9 @@ import type {
   TicketId,
   TicketReplyId,
 } from "#domain/Ids";
+import type { Language } from "#domain/Language";
 import { Email } from "#domain/Text";
+import { TranslatedBody, TranslatedLine, TranslatedNotes } from "#domain/Translated";
 import { IssueKind, IssueStatus, Priority, ReplyAuthor, TicketStatus } from "#domain/Vocabulary";
 
 import { bytes, id, instant, json } from "../columns.ts";
@@ -53,9 +55,9 @@ export const departments = snakeCase.table(
   "departments",
   {
     id: id<DepartmentId>(),
-    name: text().notNull(),
+    name: json(TranslatedLine).notNull(),
     email: text().$type<Email>(),
-    description: text().notNull().default(""),
+    description: json(TranslatedNotes).notNull().default({}),
     customersOnly: boolean().notNull().default(true),
     hidden: boolean().notNull().default(false),
     position: integer().notNull().default(0),
@@ -109,6 +111,8 @@ export const tickets = snakeCase.table(
     guestName: text(),
     guestEmail: text().$type<Email>(),
     copies: json(Schema.Array(Email)).notNull(),
+    /** The language the requester writes in. */
+    language: text().$type<Language>().notNull(),
     subject: text().notNull(),
     status: ticketStatus().notNull().default("open"),
     priority: priority().notNull().default("medium"),
@@ -192,8 +196,8 @@ export const cannedReplies = snakeCase.table("canned_replies", {
 
 export const announcements = snakeCase.table("announcements", {
   id: id<AnnouncementId>(),
-  title: text().notNull(),
-  body: text().notNull(),
+  title: json(TranslatedLine).notNull(),
+  body: json(TranslatedBody).notNull(),
   published: boolean().notNull().default(false),
   publishedAt: instant()
     .notNull()
@@ -208,7 +212,7 @@ export const categories = snakeCase.table(
     parentId: uuid()
       .$type<CategoryId>()
       .references((): AnyPgColumn => categories.id, { onDelete: "cascade" }),
-    name: text().notNull(),
+    name: json(TranslatedLine).notNull(),
     hidden: boolean().notNull().default(false),
     position: integer().notNull().default(0),
   },
@@ -223,8 +227,8 @@ export const articles = snakeCase.table(
       .$type<CategoryId>()
       .notNull()
       .references(() => categories.id, { onDelete: "cascade" }),
-    title: text().notNull(),
-    body: text().notNull(),
+    title: json(TranslatedLine).notNull(),
+    body: json(TranslatedBody).notNull(),
     views: bigint({ mode: "number" }).notNull().default(0),
     useful: bigint({ mode: "number" }).notNull().default(0),
     hidden: boolean().notNull().default(false),
@@ -238,8 +242,8 @@ export const articles = snakeCase.table(
 /** Tells customers about an outage or maintenance. */
 export const networkIssues = snakeCase.table("network_issues", {
   id: id<NetworkIssueId>(),
-  title: text().notNull(),
-  body: text().notNull(),
+  title: json(TranslatedLine).notNull(),
+  body: json(TranslatedBody).notNull(),
   kind: issueKind().notNull(),
   serverId: uuid()
     .$type<ServerId>()

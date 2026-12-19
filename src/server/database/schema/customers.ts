@@ -3,15 +3,19 @@ import { sql } from "drizzle-orm";
 import { bigint, boolean, check, index, pgEnum, snakeCase, text, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
+import { Activity } from "#domain/Activity";
+import { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import type { ActivityId, AdminId, ContactId, CustomerGroupId, CustomerId, EmailLogId, PayMethodId } from "#domain/Ids";
+import type { Language } from "#domain/Language";
+import type { Phone } from "#domain/Phone";
 import type { Rate } from "#domain/Rate";
-import type { CountryCode, CurrencyCode, Email } from "#domain/Text";
+import type { CurrencyCode, Email } from "#domain/Text";
 import { ActorKind, ContactMailKind, ContactPermission, CustomerStatus, TokenPurpose } from "#domain/Vocabulary";
 
 import { bytes, id, instant, json } from "../columns.ts";
 import { currencies } from "./catalog.ts";
-import { admins, language } from "./system.ts";
+import { admins } from "./system.ts";
 
 export const actorKind = pgEnum("actor_kind", ActorKind.literals);
 export const customerStatus = pgEnum("customer_status", CustomerStatus.literals);
@@ -52,18 +56,15 @@ export const customers = snakeCase.table(
     /** Without one the owner cannot sign in. */
     passwordHash: text(),
     totpSecret: bytes(),
-    firstName: text().notNull(),
-    lastName: text().notNull(),
+    /** The whole name, written as its bearer writes it. */
+    name: text().notNull(),
     company: text().notNull().default(""),
-    address1: text().notNull().default(""),
-    address2: text().notNull().default(""),
-    city: text().notNull().default(""),
-    state: text().notNull().default(""),
-    postcode: text().notNull().default(""),
-    country: text().$type<CountryCode>(),
-    phone: text().notNull().default(""),
+    address: json(Address),
+    phone: text().$type<Phone>(),
     taxId: text().notNull().default(""),
-    language: language().notNull(),
+    language: text().$type<Language>().notNull(),
+    /** Where the customer lives, if that is not where the operator does. */
+    timeZone: text(),
     credit: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     taxExempt: boolean().notNull().default(false),
     lateFeeExempt: boolean().notNull().default(false),
@@ -81,7 +82,6 @@ export const customers = snakeCase.table(
     unique("customers_email_taken").on(t.email),
     index().on(t.groupId),
     check("customers_email_lower", sql`${t.email} = lower(${t.email})`),
-    check("customers_country", sql`${t.country} ~ '^[A-Z]{2}$'`),
     check("customers_credit_covers", sql`${t.credit} >= 0`),
   ],
 );
@@ -97,9 +97,9 @@ export const contacts = snakeCase.table(
       .references(() => customers.id, { onDelete: "cascade" }),
     email: text().$type<Email>().notNull(),
     passwordHash: text(),
-    firstName: text().notNull(),
-    lastName: text().notNull(),
-    phone: text().notNull().default(""),
+    name: text().notNull(),
+    phone: text().$type<Phone>(),
+    language: text().$type<Language>().notNull(),
     permissions: json(Schema.Array(ContactPermission)).notNull(),
     /** The kinds of mail copied to them. */
     copies: json(Schema.Array(ContactMailKind)).notNull(),
@@ -210,7 +210,7 @@ export const activities = snakeCase.table(
     customerId: uuid()
       .$type<CustomerId>()
       .references(() => customers.id),
-    message: text().notNull(),
+    activity: json(Activity).notNull(),
     ip: text().notNull().default(""),
     createdAt: instant()
       .notNull()

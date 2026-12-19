@@ -1,0 +1,453 @@
+/**
+ * What products, options, add-ons and domains cost someone. Nothing is
+ * changed here, and a quote and the order that follows from it are priced by
+ * the same functions.
+ */
+import { and, eq, inArray } from "drizzle-orm";
+import { Array, Effect, HashSet, Option, pipe, Predicate, Result, Schema, String, Struct } from "effect";
+
+import type { Address } from "#domain/Address";
+import * as Amount from "#domain/Amount";
+import * as CalendarDate from "#domain/CalendarDate";
+import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
+import type { Choice, Choices } from "#domain/Choice";
+import * as Cycle from "#domain/Cycle";
+import * as Discount from "#domain/Discount";
+import type { CustomerId, OptionValueId, ProductId } from "#domain/Ids";
+import * as Proration from "#domain/Proration";
+import * as Rate from "#domain/Rate";
+import * as Tax from "#domain/Tax";
+import { type CurrencyCode, Extension, type HostName } from "#domain/Text";
+
+import { Database } from "./database/Database.ts";
+import * as tables from "./database/schema/index.ts";
+import { type Content, taxPolicy } from "./Invoices.ts";
+import { refuse } from "./Ledger.ts";
+import { known, Office } from "./Operation.ts";
+import { type Wording, wordingFor } from "./Wording.ts";
+
+/** Who asks for a price: a customer, or a visitor of whom little is known. */
+export interface Buyer {
+  readonly id: CustomerId | null;
+  readonly currency: CurrencyCode;
+  readonly wording: Wording;
+  /** What the customer's group gives. */
+  readonly discount: Rate.Rate;
+  /** Where the buyer is, as far as it is known. */
+  readonly address: Pick<Address, "area" | "country"> | null;
+  readonly taxExempt: boolean;
+}
+
+export const buyerOf = Effect.fn("Pricing.buyerOf")(function* (customer: typeof tables.customers.$inferSelect) {
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  const group = Predicate.isNull(customer.groupId)
+    ? undefined
+    : yield* read.query.customerGroups.findFirst({ where: { id: customer.groupId } });
+  return {
+    id: customer.id,
+    currency: customer.currency,
+    wording: wordingFor({ ...customer, region: customer.address?.country ?? null }, settings),
+    discount: group?.discount ?? Rate.zero,
+    address: customer.address,
+    taxExempt: customer.taxExempt,
+  } satisfies Buyer;
+});
+
+/** A product with everything that has a price in the currency. */
+export const findProduct = Effect.fn("Pricing.findProduct")(function* (id: ProductId, currency: CurrencyCode) {
+  const { read } = yield* Database;
+  return yield* read.query.products.findFirst({
+    where: { id },
+    with: {
+      prices: { where: { currency } },
+      addons: { where: { retired: false }, with: { prices: { where: { currency } } } },
+      upgrades: { columns: { id: true } },
+      optionGroups: {
+        orderBy: { id: "asc" },
+        with: {
+          options: {
+            orderBy: { position: "asc", id: "asc" },
+            with: {
+              values: { orderBy: { position: "asc", id: "asc" }, with: { prices: { where: { currency } } } },
+            },
+          },
+        },
+      },
+    },
+  });
+});
+export type Product = NonNullable<Effect.Success<ReturnType<typeof findProduct>>>;
+type ProductOption = Product["optionGroups"][number]["options"][number];
+type OptionValue = ProductOption["values"][number];
+
+const free: Discount.Fees = { price: Amount.zero, setup: Amount.zero };
+
+const add = (self: Discount.Fees, that: Discount.Fees): Discount.Fees => ({
+  price: Amount.sum(self.price, that.price),
+  setup: Amount.sum(self.setup, that.setup),
+});
+
+const subtract = (self: Discount.Fees, that: Discount.Fees): Discount.Fees => ({
+  price: Amount.subtract(self.price, that.price),
+  setup: Amount.subtract(self.setup, that.setup),
+});
+
+/** What something costs in a cycle, if it is offered for it. */
+const feesIn = (prices: Product["prices"], cycle: Cycle.Cycle): Option.Option<Discount.Fees> =>
+  pipe(
+    prices,
+    Array.findFirst((price) => price.cycle === cycle),
+    Option.map(({ price, setupFee }) => ({ price, setup: setupFee })),
+  );
+
+interface Chosen {
+  readonly choice: Choice;
+  readonly label: string;
+  readonly fees: Discount.Fees;
+}
+
+/** What is chosen for an option: one value at most, and the first one if a value is needed and none was given. */
+const choose = Effect.fnUntraced(function* (
+  option: ProductOption,
+  cycle: Cycle.Cycle,
+  choices: Choices,
+  held: HashSet.HashSet<OptionValueId>,
+  { messages, translate, format }: Wording,
+) {
+  const ids = HashSet.fromIterable(Array.map(option.values, Struct.get("id")));
+  const given = Array.filter(choices, ({ value }) => HashSet.has(ids, value));
+  const isOffered = ({ hidden, id }: OptionValue) => HashSet.has(held, id) || !(hidden || option.hidden);
+  const value = Array.isReadonlyArrayNonEmpty(given)
+    ? Array.findFirst(option.values, ({ id }) => id === given[0].value)
+    : Array.findFirst(option.values, isOffered);
+  if (given.length > 1 || (given.length === 1 && !Option.exists(value, isOffered))) {
+    return yield* refuse("option_value_not_offered");
+  }
+  if (Option.isNone(value) || (option.kind === "toggle" && given.length === 0)) return Option.none<Chosen>();
+  const quantity = given[0]?.quantity ?? (option.kind === "quantity" ? option.minimum : 1);
+  const limits =
+    option.kind === "quantity" ? { minimum: option.minimum, maximum: option.maximum } : { minimum: 1, maximum: 1 };
+  if (quantity < limits.minimum || (Predicate.isNotNull(limits.maximum) && quantity > limits.maximum)) {
+    return yield* refuse("option_quantity_out_of_range");
+  }
+  if (quantity === 0) return Option.none<Chosen>();
+  const { price, setup } = Option.getOrElse(feesIn(value.value.prices, cycle), () => free);
+  return Option.some<Chosen>({
+    choice: { value: value.value.id, quantity },
+    label: {
+      select: messages.invoice.option(translate(option.name), translate(value.value.name)),
+      toggle: translate(option.name),
+      quantity: messages.invoice.option(translate(option.name), format.number(quantity)),
+    }[option.kind],
+    fees: { price: Amount.times(price, quantity), setup: Amount.times(setup, quantity) },
+  });
+});
+
+/** The cycle in which a product is billed if `wanted` is asked for. */
+const cycleOf = ({ payType }: Pick<Product, "payType">, wanted: Cycle.Cycle) =>
+  payType !== "recurring"
+    ? Effect.succeed(payType)
+    : Cycle.isRecurring(wanted)
+      ? Effect.succeed(wanted)
+      : refuse("cycle_not_offered");
+
+export interface Listed {
+  readonly cycle: Cycle.Cycle;
+  /** The choices as they are stored, the ones made by default included. */
+  readonly choices: Choices;
+  readonly labels: ReadonlyArray<string>;
+  readonly fees: Discount.Fees;
+}
+
+/**
+ * What a product with the chosen options costs per cycle and to set up, after
+ * the discount of the customer's group and before any promotion. A service may
+ * keep what it has already although it is no longer offered.
+ */
+export const list = Effect.fn("Pricing.list")(function* (
+  product: Product,
+  { discount, wording }: Pick<Buyer, "discount" | "wording">,
+  wanted: Cycle.Cycle,
+  choices: Choices,
+  has: Choices = [],
+) {
+  const cycle = yield* cycleOf(product, wanted);
+  const own = cycle === "free" ? Option.some(free) : feesIn(product.prices, cycle);
+  if (Option.isNone(own)) return yield* refuse("cycle_not_offered");
+  const held = HashSet.fromIterable(Array.map(has, Struct.get("value")));
+  const chosen = Array.getSomes(
+    yield* Effect.forEach(Array.flatMap(product.optionGroups, Struct.get("options")), (option) =>
+      choose(option, cycle, choices, held, wording),
+    ),
+  );
+  const values = HashSet.fromIterable(Array.map(chosen, ({ choice }) => choice.value));
+  if (!Array.every(choices, ({ value }) => HashSet.has(values, value))) {
+    return yield* refuse("option_value_not_offered");
+  }
+  const full = Array.reduce(Array.map(chosen, Struct.get("fees")), own.value, add);
+  return {
+    cycle,
+    choices: Array.map(chosen, Struct.get("choice")),
+    labels: Array.map(chosen, Struct.get("label")),
+    fees: subtract(full, { price: Rate.of(full.price, discount), setup: Rate.of(full.setup, discount) }),
+  } satisfies Listed;
+});
+
+const findPromotion = Effect.fn("Pricing.findPromotion")(function* (
+  where: { readonly code: string } | { readonly id: typeof tables.promotions.$inferSelect.id },
+) {
+  const { read } = yield* Database;
+  return yield* read.query.promotions.findFirst({ where, with: { products: { columns: { id: true } } } });
+});
+export type Promotion = NonNullable<Effect.Success<ReturnType<typeof findPromotion>>>;
+
+/** Whether a promotion is for a product in a cycle. */
+const covers = (promotion: Promotion, productId: ProductId, cycle: Cycle.Cycle): boolean =>
+  (promotion.products.length === 0 || Array.some(promotion.products, ({ id }) => id === productId)) &&
+  (promotion.cycles.length === 0 || Array.contains(promotion.cycles, cycle));
+
+/** The promotion with a code, if the buyer can use it today. */
+const usablePromotion = Effect.fn("Pricing.usablePromotion")(function* (code: string, buyer: Buyer) {
+  const { read } = yield* Database;
+  const { today } = yield* Office;
+  const promotion = yield* findPromotion({ code: String.toUpperCase(code) });
+  if (
+    promotion === undefined ||
+    !Discount.isIn(promotion.discount, buyer.currency) ||
+    (Predicate.isNotNull(promotion.startsOn) && CalendarDate.isBefore(today, promotion.startsOn)) ||
+    (Predicate.isNotNull(promotion.endsOn) && CalendarDate.isAfter(today, promotion.endsOn))
+  ) {
+    return yield* refuse("promotion_not_valid");
+  }
+  const { orders } = tables;
+  const standing = inArray(orders.status, ["pending", "active"]);
+  const uses = yield* read.$count(orders, and(standing, eq(orders.promotionId, promotion.id)));
+  if (Predicate.isNotNull(promotion.maxUses) && uses >= promotion.maxUses) return yield* refuse("promotion_not_valid");
+  if (Predicate.isNotNull(buyer.id)) {
+    const own = and(standing, eq(orders.customerId, buyer.id));
+    if (
+      (promotion.newCustomersOnly && (yield* read.$count(orders, own)) > 0) ||
+      (promotion.oncePerCustomer && (yield* read.$count(orders, and(own, eq(orders.promotionId, promotion.id)))) > 0)
+    ) {
+      return yield* refuse("promotion_not_valid");
+    }
+  }
+  return promotion;
+});
+
+/**
+ * What each renewal of a service costs, and whether its promotion lowers that.
+ * `renewal` counts from 1.
+ */
+export const renewalOf = Effect.fn("Pricing.renewalOf")(function* (
+  promotionId: typeof tables.promotions.$inferSelect.id | null,
+  product: Product,
+  { cycle, fees }: Pick<Listed, "cycle" | "fees">,
+  renewal: number,
+) {
+  if (Predicate.isNull(promotionId)) return { price: fees.price, lowered: false };
+  const promotion = yield* known(findPromotion({ id: promotionId }));
+  const applies =
+    promotion.recurring &&
+    (Predicate.isNull(promotion.renewals) || renewal <= promotion.renewals) &&
+    covers(promotion, product.id, cycle);
+  const off = applies ? Discount.off(promotion.discount, fees).price : Amount.zero;
+  return { price: Amount.subtract(fees.price, off), lowered: off > 0 };
+});
+
+/** The first period of something ordered today, and what it costs at a price per cycle. */
+const begin = (
+  { billingDay, chargeNextDays }: Product,
+  cycle: Cycle.Cycle,
+  today: CalendarDate.CalendarDate,
+): {
+  readonly anchorDay: number;
+  readonly first: (price: Amount.Amount) => {
+    readonly amount: Amount.Amount;
+    readonly period?: Cycle.Period | undefined;
+  };
+} => {
+  const anchorDay = billingDay ?? CalendarDate.dayOfMonth(today);
+  return {
+    anchorDay,
+    first: (amount) =>
+      Cycle.isRecurring(cycle) ? Proration.first(amount, cycle, today, anchorDay, chargeNextDays) : { amount },
+  };
+};
+
+const pricedAddon = Effect.fnUntraced(function* (product: Product, id: string, cycle: Cycle.Cycle) {
+  const { today } = yield* Office;
+  const addon = Array.findFirst(product.addons, (one) => one.id === id);
+  if (Option.isNone(addon) || addon.value.hidden) return yield* refuse("addon_not_offered");
+  const offers = pipe(
+    [cycle, "onetime" as const],
+    Array.filterMap((each) =>
+      Result.map(
+        Result.fromOption(feesIn(addon.value.prices, each), () => undefined),
+        (fees) => ({ cycle: each, fees }),
+      ),
+    ),
+    Array.head,
+  );
+  if (Option.isNone(offers)) return yield* refuse("addon_not_offered");
+  const { cycle: billed, fees } = offers.value;
+  const { amount, period } = begin(product, billed, today).first(fees.price);
+  const firstAmount = Amount.sum(amount, fees.setup);
+  return {
+    addon: addon.value,
+    cycle: billed,
+    firstAmount,
+    recurringAmount: Cycle.isRecurring(billed) ? fees.price : Amount.zero,
+    period,
+  };
+});
+
+/** The words of a line, with the period it pays for. */
+export const during = ({ messages, format }: Wording, what: string, period: Cycle.Period | undefined) =>
+  period === undefined ? what : messages.invoice.during(what, format.period(period));
+
+/** A product or add-on together with the domain it is for. */
+export const named = ({ messages, format }: Wording, name: string, domain: HostName | null) =>
+  Predicate.isNull(domain) ? name : messages.invoice.named(name, format.host(domain));
+
+const pricedProduct = Effect.fn("Pricing.product")(function* (
+  item: CartProduct,
+  buyer: Buyer,
+  promotion: Promotion | undefined,
+) {
+  const { today } = yield* Office;
+  const { wording } = buyer;
+  const words = wording.messages.invoice;
+  const product = yield* findProduct(item.productId, buyer.currency);
+  if (product === undefined || product.retired) return yield* refuse("product_not_available");
+  if (product.requireDomain && Predicate.isNull(item.domain)) return yield* refuse("domain_required");
+  const listed = yield* list(product, buyer, item.cycle, item.choices);
+  const { cycle, fees } = listed;
+  const { anchorDay, first } = begin(product, cycle, today);
+  const { amount, period } = first(fees.price);
+  const applied = promotion !== undefined && covers(promotion, product.id, cycle) ? promotion : undefined;
+  const off = applied === undefined ? free : Discount.off(applied.discount, fees);
+  // What is off a full cycle is off the first period in the same proportion.
+  const offFirst = fees.price === 0 ? Amount.zero : Amount.scale(off.price, amount, fees.price);
+  const offAll = Amount.sum(offFirst, off.setup);
+  const lowered = applied?.recurring === true && off.price > 0;
+  const { taxable } = product;
+  const name = wording.translate(product.name);
+  const lines: ReadonlyArray<Content & { readonly kind: "promo" | "service" | "setup" }> = [
+    {
+      kind: "service",
+      description: Array.join([during(wording, named(wording, name, item.domain), period), ...listed.labels], "\n· "),
+      amount,
+      taxable,
+      period,
+    },
+    ...(fees.setup === 0
+      ? []
+      : [{ kind: "setup" as const, description: words.setupFee(name), amount: fees.setup, taxable }]),
+    ...(applied === undefined || offAll === 0
+      ? []
+      : [
+          {
+            kind: "promo" as const,
+            description: words.promotion(applied.code, name),
+            amount: Amount.negate(offAll),
+            taxable,
+            period,
+          },
+        ]),
+  ];
+  return {
+    product,
+    cycle,
+    domain: item.domain,
+    choices: listed.choices,
+    anchorDay,
+    period,
+    firstAmount: Amount.subtract(Amount.sum(amount, fees.setup), offAll),
+    recurringAmount: !Cycle.isRecurring(cycle)
+      ? Amount.zero
+      : lowered
+        ? Amount.subtract(fees.price, off.price)
+        : fees.price,
+    promotionId: lowered ? applied.id : null,
+    isDiscounted: offAll > 0,
+    lines,
+    addons: yield* Effect.forEach(item.addons, (id) => pricedAddon(product, id, cycle)),
+  };
+});
+export type PricedProduct = Effect.Success<ReturnType<typeof pricedProduct>>;
+
+/** The extension of a name that can be registered: what follows its first label. */
+export const extensionOf = (name: HostName): Option.Option<Extension> =>
+  pipe(
+    String.indexOf(".")(name),
+    Option.map((dot) => String.slice(dot)(name)),
+    Option.flatMap(Schema.decodeOption(Extension)),
+  );
+
+/** What an extension costs for a number of years. */
+export const domainPrice = Effect.fn("Pricing.domainPrice")(function* (
+  name: HostName,
+  years: number,
+  currency: CurrencyCode,
+) {
+  const { read } = yield* Database;
+  const tld = yield* Option.match(extensionOf(name), {
+    onNone: () => Effect.undefined,
+    onSome: (extension) =>
+      read.query.tlds.findFirst({ where: { tld: extension }, with: { prices: { where: { currency, years } } } }),
+  });
+  const price = tld?.prices[0];
+  return tld === undefined || price === undefined ? yield* refuse("domain_not_offered") : { tld, price };
+});
+
+const pricedDomain = Effect.fn("Pricing.domain")(function* (item: CartDomain, buyer: Buyer) {
+  const { settings, today } = yield* Office;
+  const { format, messages } = buyer.wording;
+  const { tld, price } = yield* domainPrice(item.name, item.years, buyer.currency);
+  const amount = item.kind === "transfer" ? price.transfer : price.register;
+  if (Predicate.isNull(amount)) return yield* refuse("domain_not_offered");
+  if (item.kind === "transfer" && tld.authCodeRequired && Predicate.isNull(item.authCode)) {
+    return yield* refuse("auth_code_required");
+  }
+  const end = CalendarDate.addMonths(today, 12 * item.years, CalendarDate.dayOfMonth(today));
+  return {
+    item,
+    tld,
+    firstAmount: amount,
+    recurringAmount: price.renew ?? amount,
+    period: { start: today, end },
+    line: {
+      kind: ({ register: "domain_register", transfer: "domain_transfer" } as const)[item.kind],
+      description: { register: messages.invoice.registration, transfer: messages.invoice.transfer }[item.kind](
+        format.host(item.name),
+        format.count(item.years),
+      ),
+      amount,
+      taxable: settings.taxDomains,
+      period: { start: today, end },
+    },
+  };
+});
+export type PricedDomain = Effect.Success<ReturnType<typeof pricedDomain>>;
+
+/** Prices everything in a cart. */
+export const cart = Effect.fn("Pricing.cart")(function* (given: Cart, buyer: Buyer) {
+  const promotion = Predicate.isNull(given.promotion) ? undefined : yield* usablePromotion(given.promotion, buyer);
+  const products = yield* Effect.forEach(given.products, (item) => pricedProduct(item, buyer, promotion));
+  if (promotion !== undefined && !Array.some(products, Struct.get("isDiscounted"))) {
+    return yield* refuse("promotion_not_valid");
+  }
+  const domains = yield* Effect.forEach(given.domains, (item) => pricedDomain(item, buyer));
+  const policy = yield* taxPolicy(buyer, buyer.wording);
+  const totals = Tax.compute(policy, [
+    ...Array.flatMap(products, ({ lines, addons }) => [
+      ...lines,
+      ...Array.map(addons, ({ addon, firstAmount }) => ({ amount: firstAmount, taxable: addon.taxable })),
+    ]),
+    ...Array.map(domains, Struct.get("line")),
+  ]);
+  return { products, domains, promotion, policy, totals };
+});
+export type PricedCart = Effect.Success<ReturnType<typeof cart>>;

@@ -11,14 +11,18 @@
 import { eq } from "drizzle-orm";
 import { Array, Context, DateTime, Effect, Option, Predicate, Schema, Struct } from "effect";
 
+import type { Activity } from "#domain/Activity";
+import type * as Amount from "#domain/Amount";
 import { type CalendarDate, ofInstant } from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
 import type { CustomerId } from "#domain/Ids";
+import type { Money } from "#domain/Money";
 import { Settings } from "#domain/Settings";
 
 import { Actor, columns } from "./Actor.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import { wordingFor } from "./Wording.ts";
 
 /** The rules of the operator and the day, as they were when the operation began. */
 export class Office extends Context.Service<
@@ -54,13 +58,17 @@ export const operation = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     return yield* transaction(Effect.provideService(effect, Office, rules));
   });
 
-/** The first row of a query for something that must exist. */
-export const one = <A, E, R>(query: Effect.Effect<ReadonlyArray<A>, E, R>): Effect.Effect<A, E | NotFound, R> =>
-  Effect.flatMap(query, (rows) => Effect.mapError(Effect.fromOption(Array.head(rows)), () => new NotFound()));
+/** The first row of a query, if it has one. */
+export const first = <A, E, R>(query: Effect.Effect<ReadonlyArray<A>, E, R>): Effect.Effect<A | undefined, E, R> =>
+  Effect.map(query, (rows) => rows[0]);
 
-/** What a query for something that must exist finds. */
-export const found = <A, E, R>(query: Effect.Effect<A | undefined, E, R>): Effect.Effect<A, E | NotFound, R> =>
+/** What a query finds for someone who asked for it by its ID. */
+export const asked = <A, E, R>(query: Effect.Effect<A | undefined, E, R>): Effect.Effect<A, E | NotFound, R> =>
   Effect.filterOrFail(query, Predicate.isNotUndefined, () => new NotFound());
+
+/** What a query finds because another record refers to it, or because it was just written. */
+export const known = <A, E, R>(query: Effect.Effect<A | undefined, E, R>): Effect.Effect<A, E, R> =>
+  Effect.filterOrElse(query, Predicate.isNotUndefined, () => Effect.die(new NotFound()));
 
 /** The customer whose record the operation has locked, as it was then. */
 export class Account extends Context.Service<
@@ -74,21 +82,36 @@ export const withAccount =
   <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E | NotFound | Failure, Writer | Exclude<R, Account>> =>
     Effect.gen(function* () {
       const writer = yield* Writer;
-      const customer = yield* one(
-        writer.select().from(tables.customers).where(eq(tables.customers.id, id)).for("update"),
+      const customer = yield* asked(
+        first(writer.select().from(tables.customers).where(eq(tables.customers.id, id)).for("update")),
       );
-      const currency = yield* one(
-        writer.select().from(tables.currencies).where(eq(tables.currencies.code, customer.currency)),
-      );
+      const currency = yield* known(writer.query.currencies.findFirst({ where: { code: customer.currency } }));
       return yield* Effect.provideService(effect, Account, { customer, currency });
     });
 
-/** Writes into the audit log what the operation does, and whom it concerns. */
-export const audit = Effect.fn("audit")(function* (message: string, customerId: CustomerId | null = null) {
+/** Writes into the log what the operation does, and whom it concerns. */
+export const audit = Effect.fn("audit")(function* (activity: Activity, customerId: CustomerId | null = null) {
   const writer = yield* Writer;
   const actor = yield* Actor;
-  yield* writer.insert(tables.activities).values({ ...columns(actor), customerId, message });
+  yield* writer.insert(tables.activities).values({ ...columns(actor), customerId, activity });
 });
 
-/** Writes into the audit log what the operation does to the account. */
-export const auditAccount = (message: string) => Effect.flatMap(Account, ({ customer }) => audit(message, customer.id));
+/** Writes into the log what the operation does to the account. */
+export const auditAccount = (activity: Activity) =>
+  Effect.flatMap(Account, ({ customer }) => audit(activity, customer.id));
+
+/** How to speak to the customer. */
+export const accountWording = Effect.gen(function* () {
+  const { customer } = yield* Account;
+  const { settings } = yield* Office;
+  return wordingFor({ ...customer, region: customer.address?.country ?? null }, settings);
+});
+
+/** The operator's own language, for names that the log keeps. */
+export const officeWording = Effect.map(Office, ({ settings }) =>
+  wordingFor({ language: settings.language, region: settings.companyCountry, timeZone: null }, settings),
+);
+
+/** An amount in the currency of the account. */
+export const accountMoney = (amount: Amount.Amount) =>
+  Effect.map(Account, ({ currency: { code, decimals } }): Money => ({ amount, currency: { code, decimals } }));

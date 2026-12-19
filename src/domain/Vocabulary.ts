@@ -41,10 +41,6 @@ export type Setup = typeof Setup.Type;
 export const OptionKind = Schema.Literals(["select", "toggle", "quantity"]);
 export type OptionKind = typeof OptionKind.Type;
 
-/** A rate off, an amount off, another price, or no setup fee. */
-export const PromotionKind = Schema.Literals(["percent", "fixed", "override", "freesetup"]);
-export type PromotionKind = typeof PromotionKind.Type;
-
 export const InvoiceStatus = Schema.Literals(["draft", "unpaid", "paid", "cancelled", "refunded"]);
 export type InvoiceStatus = typeof InvoiceStatus.Type;
 

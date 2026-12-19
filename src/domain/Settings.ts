@@ -6,8 +6,10 @@ import { Effect, Predicate, Schema } from "effect";
 
 import * as Amount from "./Amount.ts";
 import { Charge } from "./Charge.ts";
+import { Language } from "./Language.ts";
 import * as Rate from "./Rate.ts";
-import { Email, Notes, OptionalLine } from "./Text.ts";
+import { CountryCode, Email, Line, Notes, OptionalLine } from "./Text.ts";
+import { TranslatedLine } from "./Translated.ts";
 
 const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
   Schema.withDecodingDefaultKey<S>(Effect.succeed(value))(schema);
@@ -20,11 +22,20 @@ const FileExtension = Schema.String.check(
 );
 
 export const Settings = Schema.Struct({
-  companyName: setting(OptionalLine, "My Hosting Company"),
+  companyName: setting(Line, "whm"),
   /** Where answers of customers go, and what concerns the staff. */
   companyEmail: setting(Schema.NullOr(Email), null),
   companyAddress: setting(Notes, ""),
   companyTaxId: setting(OptionalLine, ""),
+  /** Addresses there are written without the country. */
+  companyCountry: setting(Schema.NullOr(CountryCode), null),
+  /** For visitors whose language whm does not speak, and for what is not translated into another. */
+  language: setting(Language, "en"),
+  /** Links at the foot of each page, such as a legal notice where the law demands one. */
+  footerLinks: setting(
+    Schema.Array(Schema.Struct({ label: TranslatedLine, url: Schema.URLFromString })).check(Schema.isMaxLength(20)),
+    [],
+  ),
   /** Decides when a day begins. */
   timeZone: setting(Schema.TimeZoneNamedFromString, "UTC"),
   termsUrl: setting(Schema.NullOr(Schema.URLFromString), null),

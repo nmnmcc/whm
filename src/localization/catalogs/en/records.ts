@@ -1,0 +1,153 @@
+import type { RecordKind } from "#domain/Activity";
+
+import type { Messages } from "../../Messages.ts";
+import { pluralOf } from "../../Plural.ts";
+
+const plural = pluralOf("en");
+
+export const invoice: Messages["invoice"] = {
+  named: (name, domain) => `${name} – ${domain}`,
+  during: (what, period) => `${what} (${period})`,
+  option: (name, choice) => `${name}: ${choice}`,
+  setupFee: (name) => `${name} – setup fee`,
+  promotion: (code, name) => `Promotion ${code} – ${name}`,
+  registration: (domain, n) =>
+    `Registration of ${domain} for ${plural(n, { one: `${n.text} year`, other: `${n.text} years` })}`,
+  transfer: (domain, n) =>
+    `Transfer of ${domain} with ${plural(n, { one: `${n.text} more year`, other: `${n.text} more years` })}`,
+  renewal: (domain, n) => `Renewal of ${domain} for ${plural(n, { one: `${n.text} year`, other: `${n.text} years` })}`,
+  change: (from, to) => `Change from ${from} to ${to}`,
+  changedOptions: (name) => `Changed options of ${name}`,
+  quote: (number, subject) => `Quote ${number}: ${subject}`,
+  lateFee: "Fee for late payment",
+  funds: "Account credit",
+};
+
+export const credit: Messages["credit"] = () => ({
+  Applied: ({ invoice: number }) => `Used for invoice ${number}`,
+  Overpaid: ({ invoice: number }) => `Overpayment of invoice ${number}`,
+  FundsAdded: ({ invoice: number }) => `Bought with invoice ${number}`,
+  InvoiceCancelled: ({ invoice: number }) => `Returned from cancelled invoice ${number}`,
+  InvoiceReduced: ({ invoice: number }) => `Returned from reduced invoice ${number}`,
+  PaymentCredited: ({ payment }) => `Refund of payment ${payment}`,
+  RefundTaken: ({ refund }) => `Paid back with refund ${refund}`,
+  WrittenOff: ({ refund }) => `Written off: refund ${refund} included credit already spent`,
+  Downgraded: ({ service }) => `Unused time of ${service}`,
+  Commission: () => "Affiliate commission",
+  Adjusted: ({ note }) => note,
+});
+
+export const activity: Messages["activity"] = (format) => ({
+  InvoiceCreated: ({ invoice: number, total }) => `Created invoice ${number} for ${format.money(total)}`,
+  InvoiceIssued: ({ invoice: number }) => `Issued invoice ${number}`,
+  InvoiceEdited: ({ invoice: number }) => `Edited invoice ${number}`,
+  InvoiceReduced: ({ invoice: number }) => `Removed items from invoice ${number}`,
+  InvoiceCancelled: ({ invoice: number }) => `Cancelled invoice ${number}`,
+  InvoicePaid: ({ invoice: number }) => `Invoice ${number} was paid`,
+  LateFeeAdded: ({ invoice: number, fee }) => `Added a late fee of ${format.money(fee)} to invoice ${number}`,
+  PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
+    `Received ${format.money(amount)} for invoice ${number} through ${gateway} (${reference})`,
+  PaymentRefunded: ({ invoice: number, amount, reference }) =>
+    `Paid back ${format.money(amount)} of payment ${reference} for invoice ${number}`,
+  PaymentCredited: ({ invoice: number, amount, reference }) =>
+    `Turned ${format.money(amount)} of payment ${reference} for invoice ${number} into credit`,
+  ChargeFailed: ({ invoice: number, gateway, reason }) =>
+    `Could not charge invoice ${number} through ${gateway}: ${reason}`,
+  CreditAdjusted: ({ amount, note }) => `Changed the credit by ${format.money(amount)}: ${note}`,
+  PayMethodKept: ({ label }) => `Saved the payment method ${label}`,
+  PayMethodRemoved: ({ label }) => `Removed the payment method ${label}`,
+  OrderPlaced: ({ order }) => `Placed order ${order}`,
+  OrderAccepted: ({ order }) => `Accepted order ${order}`,
+  OrderCancelled: ({ order }) => `Cancelled order ${order}`,
+  OrderMarkedFraud: ({ order }) => `Marked order ${order} as fraudulent`,
+  ServiceEdited: ({ service }) => `Edited service ${service}`,
+  ServiceActed: ({ service, action }) =>
+    ({
+      create: `Set up service ${service}`,
+      suspend: `Suspended service ${service}`,
+      unsuspend: `Lifted the suspension of service ${service}`,
+      terminate: `Deleted service ${service}`,
+      change: `Changed the plan of service ${service} at its panel`,
+      password: `Changed the password of service ${service}`,
+      login: `Signed in to the panel of service ${service}`,
+    })[action],
+  CancellationRequested: ({ service, kind }) =>
+    ({
+      immediate: `Requested the immediate cancellation of service ${service}`,
+      end_of_period: `Requested the cancellation of service ${service} at the end of its term`,
+    })[kind],
+  CancellationDismissed: ({ service }) => `Dismissed the cancellation of service ${service}`,
+  UpgradeApplied: ({ service }) => `Changed the plan of service ${service}`,
+  AddonOrdered: ({ service, addon }) => `Ordered the add-on ${addon} for service ${service}`,
+  DomainEdited: ({ domain }) => `Edited domain ${format.host(domain)}`,
+  DomainActed: ({ domain, action }) =>
+    ({
+      register: `Registered ${format.host(domain)}`,
+      transfer: `Started the transfer of ${format.host(domain)}`,
+      renew: `Renewed ${format.host(domain)}`,
+      sync: `Synchronised ${format.host(domain)} with its registrar`,
+      nameservers: `Changed the name servers of ${format.host(domain)}`,
+      lock: `Locked ${format.host(domain)} against transfers`,
+      unlock: `Unlocked ${format.host(domain)} for transfers`,
+      authCode: `Requested the transfer code of ${format.host(domain)}`,
+    })[action],
+  AutoRenewChanged: ({ domain, on }) =>
+    on
+      ? `Turned on automatic renewal of ${format.host(domain)}`
+      : `Turned off automatic renewal of ${format.host(domain)}`,
+  AffiliateJoined: () => "Joined the affiliate programme",
+  CommissionPaid: ({ amount }) => `Paid out ${format.money(amount)} of commission as credit`,
+  QuoteDelivered: ({ quote }) => `Sent quote ${quote}`,
+  QuoteAccepted: ({ quote, invoice: number }) => `Accepted quote ${quote}, invoiced as ${number}`,
+  TicketOpened: ({ ticket }) => `Opened ticket ${ticket}`,
+  AccountCreated: () => "Created the account",
+  AccountClosed: () => "Closed the account",
+  ProfileChanged: () => "Changed the account details",
+  EmailChanged: ({ email }) => `Changed the e-mail address to ${email}`,
+  EmailVerified: () => "Confirmed the e-mail address",
+  PasswordChanged: () => "Changed the password",
+  PasswordResetRequested: () => "Asked to reset the password",
+  TotpEnabled: () => "Turned on two-factor authentication",
+  TotpDisabled: () => "Turned off two-factor authentication",
+  SignedIn: () => "Signed in",
+  ActingBegun: () => "Began to act for the customer",
+  RecordSaved: ({ record, name }) => `Saved ${records[record]} ${name}`,
+  RecordDeleted: ({ record, name }) => `Deleted ${records[record]} ${name}`,
+  DailyWorkDone: ({ failures }) =>
+    failures === 0
+      ? "Finished the daily work"
+      : `Finished the daily work with ${plural(format.count(failures), {
+          one: `${format.number(failures)} failure`,
+          other: `${format.number(failures)} failures`,
+        })}`,
+});
+
+const records: Readonly<Record<RecordKind, string>> = {
+  addon: "add-on",
+  admin: "administrator",
+  announcement: "announcement",
+  apiKey: "API key",
+  article: "article",
+  cannedReply: "prepared reply",
+  category: "category",
+  contact: "contact",
+  currency: "currency",
+  customer: "customer",
+  customerGroup: "customer group",
+  department: "department",
+  gateway: "payment gateway",
+  networkIssue: "network issue",
+  optionGroup: "option group",
+  product: "product",
+  productGroup: "product group",
+  promotion: "promotion",
+  quote: "quote",
+  registrar: "registrar",
+  role: "role",
+  server: "server",
+  settings: "settings",
+  taxRule: "tax rule",
+  template: "mail template",
+  ticket: "ticket",
+  tld: "domain extension",
+};

@@ -1,0 +1,121 @@
+import { assert, describe, it } from "@effect/vitest";
+import { Array, DateTime, HashSet, Option, pipe, Predicate, Record, Schema, String, Struct } from "effect";
+
+import { Activity, DomainAction, RecordKind, ServiceAction } from "#domain/Activity";
+import { CreditReason } from "#domain/Credit";
+import { Rule } from "#domain/Errors";
+import { Language } from "#domain/Language";
+import { Money } from "#domain/Money";
+import { HostName } from "#domain/Text";
+import { CancelKind } from "#domain/Vocabulary";
+import { catalogs } from "#localization/Catalogs";
+import * as Format from "#localization/Format";
+import { categories } from "#localization/Plural";
+
+const id = "0192f0c1-2b3c-7d4e-8f5a-6b7c8d9e0f1a";
+const money = { amount: 123_450, currency: { code: "EUR", decimals: 2 } };
+
+/** What each field may hold. Fields with the same name mean the same. */
+const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
+  action: [...ServiceAction.literals, ...DomainAction.literals],
+  addon: ["Backups"],
+  amount: [money],
+  domain: ["xn--bcher-kva.example"],
+  email: ["ada@example.org"],
+  failures: [0, 1, 7],
+  fee: [money],
+  gateway: ["Stripe"],
+  invoice: ["INV-2041"],
+  kind: CancelKind.literals,
+  label: ["Visa 4242"],
+  name: ["Example"],
+  note: ["Goodwill"],
+  on: [true, false],
+  order: ["ORD-17"],
+  payment: ["pi_1"],
+  quote: ["QUO-3"],
+  reason: ["insufficient funds"],
+  record: RecordKind.literals,
+  reference: ["ch_9"],
+  refund: ["re_5"],
+  service: ["example.org"],
+  ticket: ["TCK-8"],
+  total: [money],
+};
+
+const valuesOf = (field: string): ReadonlyArray<Schema.Json> =>
+  String.endsWith("Id")(field) ? [id] : Option.getOrElse(Record.get(samples, field), () => []);
+
+/** Every entry that the samples make for a case. */
+const entriesOf = (tag: string, fields: ReadonlyArray<string>): ReadonlyArray<Readonly<Record<string, Schema.Json>>> =>
+  Array.reduce(
+    Array.filter(fields, (field) => field !== "_tag"),
+    [{ _tag: tag }] as ReadonlyArray<Readonly<Record<string, Schema.Json>>>,
+    (entries, field) =>
+      Array.flatMap(entries, (entry) => Array.map(valuesOf(field), (value) => ({ ...entry, [field]: value }))),
+  );
+
+const entries = <S extends Schema.Top & { readonly DecodingServices: never }>(
+  union: S & { readonly cases: Readonly<Record<string, { readonly fields: object }>> },
+): ReadonlyArray<S["Type"]> =>
+  pipe(
+    Record.toEntries(union.cases),
+    Array.flatMap(([tag, { fields }]) => {
+      const decoded = Array.map(entriesOf(tag, Struct.keys(fields)), (entry) => Schema.decodeOption(union)(entry));
+      assert.isNotEmpty(Array.getSomes(decoded), `${tag} has no sample`);
+      return Array.getSomes(decoded);
+    }),
+  );
+
+/** Fields that a text says in words of its own, or that only refer to a record. */
+const inWords = HashSet.make("_tag", "action", "kind", "record");
+
+/** What a reader must find of an entry in its text. */
+const factsOf = (entry: object, format: Format.Format): ReadonlyArray<string> =>
+  pipe(
+    Record.toEntries({ ...entry }),
+    Array.filter(([field]) => !(HashSet.has(inWords, field) || String.endsWith("Id")(field))),
+    Array.flatMap(([field, value]) =>
+      Schema.is(Money)(value)
+        ? [format.money(value)]
+        : field === "domain" && Schema.is(HostName)(value)
+          ? [format.host(value)]
+          : Predicate.isString(value)
+            ? [value]
+            : [],
+    ),
+  );
+
+describe("Catalogs", () => {
+  it("have the plural forms that CLDR knows", () => {
+    for (const language of Language.literals) {
+      const { pluralCategories } = new Intl.PluralRules(language).resolvedOptions();
+      assert.sameMembers([...categories[language]], pluralCategories, language);
+    }
+  });
+
+  it("leave no refusal in English", () => {
+    for (const language of Language.literals) {
+      if (language === "en") continue;
+      const left = Array.filter(Rule.literals, (rule) => catalogs[language].rule[rule] === catalogs.en.rule[rule]);
+      assert.deepStrictEqual(left, [], language);
+    }
+  });
+
+  it("tell every fact of an entry, and each kind of entry differently", () => {
+    for (const language of Language.literals) {
+      const format = Format.make({ language, region: null, timeZone: DateTime.zoneMakeOffset(0) });
+      const activity = catalogs[language].activity(format);
+      const credit = catalogs[language].credit(format);
+      const told = [
+        ...Array.map(entries(Activity), (entry) => ({ entry, text: Activity.match(entry, activity) })),
+        ...Array.map(entries(CreditReason), (entry) => ({ entry, text: CreditReason.match(entry, credit) })),
+      ];
+      for (const { entry, text } of told) {
+        for (const fact of factsOf(entry, format)) assert.include(text, fact, `${language} ${entry._tag}`);
+      }
+      const texts = Array.map(told, Struct.get("text"));
+      assert.deepStrictEqual(texts, Array.dedupe(texts), language);
+    }
+  });
+});

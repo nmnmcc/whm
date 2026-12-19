@@ -1,0 +1,151 @@
+import type { RecordKind } from "#domain/Activity";
+
+import type { Messages } from "../../Messages.ts";
+import { type Count, pluralOf } from "../../Plural.ts";
+
+const plural = pluralOf("fr");
+const years = (n: Count) => plural(n, { one: `${n.text} an`, many: `${n.text} d’années`, other: `${n.text} ans` });
+
+export const invoice: Messages["invoice"] = {
+  named: (name, domain) => `${name} – ${domain}`,
+  during: (what, period) => `${what} (${period})`,
+  option: (name, choice) => `${name} : ${choice}`,
+  setupFee: (name) => `${name} – frais d’installation`,
+  promotion: (code, name) => `Promotion ${code} – ${name}`,
+  registration: (domain, n) => `Enregistrement de ${domain} pour ${years(n)}`,
+  transfer: (domain, n) => `Transfert de ${domain}, prolongé de ${years(n)}`,
+  renewal: (domain, n) => `Renouvellement de ${domain} pour ${years(n)}`,
+  change: (from, to) => `Passage de ${from} à ${to}`,
+  changedOptions: (name) => `Changement des options de ${name}`,
+  quote: (number, subject) => `Devis ${number} : ${subject}`,
+  lateFee: "Frais de retard de paiement",
+  funds: "Crédit du compte",
+};
+
+export const credit: Messages["credit"] = () => ({
+  Applied: ({ invoice: number }) => `Utilisé pour la facture ${number}`,
+  Overpaid: ({ invoice: number }) => `Trop-perçu sur la facture ${number}`,
+  FundsAdded: ({ invoice: number }) => `Acheté avec la facture ${number}`,
+  InvoiceCancelled: ({ invoice: number }) => `Restitué par la facture annulée ${number}`,
+  InvoiceReduced: ({ invoice: number }) => `Restitué par la facture réduite ${number}`,
+  PaymentCredited: ({ payment }) => `Remboursement du paiement ${payment}`,
+  RefundTaken: ({ refund }) => `Reversé avec le remboursement ${refund}`,
+  WrittenOff: ({ refund }) => `Passé en perte : le remboursement ${refund} comprenait un crédit déjà dépensé`,
+  Downgraded: ({ service }) => `Durée inutilisée de ${service}`,
+  Commission: () => "Commission d’affiliation",
+  Adjusted: ({ note }) => note,
+});
+
+const records: Readonly<Record<RecordKind, string>> = {
+  addon: "service complémentaire",
+  admin: "compte administrateur",
+  announcement: "annonce",
+  apiKey: "clé d’API",
+  article: "article",
+  cannedReply: "réponse type",
+  category: "catégorie",
+  contact: "contact",
+  currency: "devise",
+  customer: "client",
+  customerGroup: "groupe de clients",
+  department: "service d’assistance",
+  gateway: "moyen de paiement",
+  networkIssue: "incident réseau",
+  optionGroup: "groupe d’options",
+  product: "produit",
+  productGroup: "groupe de produits",
+  promotion: "promotion",
+  quote: "devis",
+  registrar: "bureau d’enregistrement",
+  role: "rôle",
+  server: "serveur",
+  settings: "paramètres",
+  taxRule: "règle de taxe",
+  template: "modèle d’e-mail",
+  ticket: "ticket",
+  tld: "extension de domaine",
+};
+
+export const activity: Messages["activity"] = (format) => ({
+  InvoiceCreated: ({ invoice: number, total }) => `Création de la facture ${number} de ${format.money(total)}`,
+  InvoiceIssued: ({ invoice: number }) => `Émission de la facture ${number}`,
+  InvoiceEdited: ({ invoice: number }) => `Modification de la facture ${number}`,
+  InvoiceReduced: ({ invoice: number }) => `Retrait de lignes de la facture ${number}`,
+  InvoiceCancelled: ({ invoice: number }) => `Annulation de la facture ${number}`,
+  InvoicePaid: ({ invoice: number }) => `Facture ${number} payée`,
+  LateFeeAdded: ({ invoice: number, fee }) => `Ajout de frais de retard de ${format.money(fee)} à la facture ${number}`,
+  PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
+    `Réception de ${format.money(amount)} pour la facture ${number} via ${gateway} (${reference})`,
+  PaymentRefunded: ({ invoice: number, amount, reference }) =>
+    `Remboursement de ${format.money(amount)} du paiement ${reference} de la facture ${number}`,
+  PaymentCredited: ({ invoice: number, amount, reference }) =>
+    `Conversion en crédit de ${format.money(amount)} du paiement ${reference} de la facture ${number}`,
+  ChargeFailed: ({ invoice: number, gateway, reason }) =>
+    `Échec du prélèvement de la facture ${number} via ${gateway} : ${reason}`,
+  CreditAdjusted: ({ amount, note }) => `Ajustement du crédit de ${format.money(amount)} : ${note}`,
+  PayMethodKept: ({ label }) => `Enregistrement du moyen de paiement ${label}`,
+  PayMethodRemoved: ({ label }) => `Suppression du moyen de paiement ${label}`,
+  OrderPlaced: ({ order }) => `Commande ${order} passée`,
+  OrderAccepted: ({ order }) => `Commande ${order} acceptée`,
+  OrderCancelled: ({ order }) => `Commande ${order} annulée`,
+  OrderMarkedFraud: ({ order }) => `Commande ${order} signalée comme frauduleuse`,
+  ServiceEdited: ({ service }) => `Modification du service ${service}`,
+  ServiceActed: ({ service, action }) =>
+    ({
+      create: `Mise en place du service ${service}`,
+      suspend: `Suspension du service ${service}`,
+      unsuspend: `Levée de la suspension du service ${service}`,
+      terminate: `Suppression du service ${service}`,
+      change: `Changement de formule du service ${service} sur son panneau`,
+      password: `Changement du mot de passe du service ${service}`,
+      login: `Connexion au panneau du service ${service}`,
+    })[action],
+  CancellationRequested: ({ service, kind }) =>
+    ({
+      immediate: `Demande de résiliation immédiate du service ${service}`,
+      end_of_period: `Demande de résiliation du service ${service} à l’échéance`,
+    })[kind],
+  CancellationDismissed: ({ service }) => `Abandon de la résiliation du service ${service}`,
+  UpgradeApplied: ({ service }) => `Changement de formule du service ${service}`,
+  AddonOrdered: ({ service, addon }) => `Commande du service complémentaire ${addon} pour ${service}`,
+  DomainEdited: ({ domain }) => `Modification du domaine ${format.host(domain)}`,
+  DomainActed: ({ domain, action }) =>
+    ({
+      register: `Enregistrement du domaine ${format.host(domain)}`,
+      transfer: `Début du transfert du domaine ${format.host(domain)}`,
+      renew: `Renouvellement du domaine ${format.host(domain)}`,
+      sync: `Synchronisation du domaine ${format.host(domain)} avec le bureau d’enregistrement`,
+      nameservers: `Changement des serveurs de noms du domaine ${format.host(domain)}`,
+      lock: `Verrouillage du domaine ${format.host(domain)} contre les transferts`,
+      unlock: `Déverrouillage du domaine ${format.host(domain)} pour un transfert`,
+      authCode: `Obtention du code de transfert du domaine ${format.host(domain)}`,
+    })[action],
+  AutoRenewChanged: ({ domain, on }) =>
+    `${on ? "Activation" : "Désactivation"} du renouvellement automatique du domaine ${format.host(domain)}`,
+  AffiliateJoined: () => "Adhésion au programme d’affiliation",
+  CommissionPaid: ({ amount }) => `Versement de ${format.money(amount)} de commission en crédit`,
+  QuoteDelivered: ({ quote }) => `Envoi du devis ${quote}`,
+  QuoteAccepted: ({ quote, invoice: number }) => `Acceptation du devis ${quote}, facture ${number}`,
+  TicketOpened: ({ ticket }) => `Ouverture du ticket ${ticket}`,
+  AccountCreated: () => "Création du compte",
+  AccountClosed: () => "Fermeture du compte",
+  ProfileChanged: () => "Modification des informations du compte",
+  EmailChanged: ({ email }) => `Remplacement de l’adresse e-mail par ${email}`,
+  EmailVerified: () => "Confirmation de l’adresse e-mail",
+  PasswordChanged: () => "Changement du mot de passe",
+  PasswordResetRequested: () => "Demande de réinitialisation du mot de passe",
+  TotpEnabled: () => "Activation de la double authentification",
+  TotpDisabled: () => "Désactivation de la double authentification",
+  SignedIn: () => "Connexion",
+  ActingBegun: () => "Début d’une intervention au nom du client",
+  RecordSaved: ({ record, name }) => `Enregistrement : ${records[record]} « ${name} »`,
+  RecordDeleted: ({ record, name }) => `Suppression : ${records[record]} « ${name} »`,
+  DailyWorkDone: ({ failures }) =>
+    failures === 0
+      ? "Fin des tâches quotidiennes"
+      : `Fin des tâches quotidiennes avec ${plural(format.count(failures), {
+          one: `${format.number(failures)} échec`,
+          many: `${format.number(failures)} d’échecs`,
+          other: `${format.number(failures)} échecs`,
+        })}`,
+});
