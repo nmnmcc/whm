@@ -249,7 +249,7 @@ func (m *Module) call(ctx context.Context, s provision.Server, fn string, p url.
 	if err != nil {
 		return fmt.Errorf("cpanel: %s: %w", fn, err)
 	}
-	u = u.JoinPath("json-api", fn)
+	u = u.JoinPath("json-api", url.PathEscape(fn))
 	u.RawQuery = "api.version=1"
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u.String(), strings.NewReader(p.Encode()))
 	if err != nil {
@@ -262,7 +262,7 @@ func (m *Module) call(ctx context.Context, s provision.Server, fn string, p url.
 	req.Header.Set("Authorization", "whm "+user+":"+s.Secret)
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Accept", "application/json")
-	resp, body, err := panel.Do(panel.Client(m.Client, s), req)
+	resp, err := panel.Do(panel.Client(m.Client, s), req)
 	if err != nil {
 		return fmt.Errorf("cpanel: %s: %w", fn, err)
 	}
@@ -273,8 +273,8 @@ func (m *Module) call(ctx context.Context, s provision.Server, fn string, p url.
 		} `json:"metadata"`
 		Data json.RawMessage `json:"data"`
 	}
-	if err := json.Unmarshal(body, &env); err != nil {
-		if !panel.OK(resp) {
+	if err := json.Unmarshal(resp.Body, &env); err != nil {
+		if !resp.OK() {
 			return fmt.Errorf("cpanel: %s: HTTP %s", fn, resp.Status)
 		}
 		return fmt.Errorf("cpanel: %s: decoding response: %w", fn, err)
@@ -283,7 +283,7 @@ func (m *Module) call(ctx context.Context, s provision.Server, fn string, p url.
 		reason := env.Metadata.Reason
 		switch {
 		case reason != "":
-		case !panel.OK(resp):
+		case !resp.OK():
 			reason = "HTTP " + resp.Status
 		default:
 			reason = "no result in response"

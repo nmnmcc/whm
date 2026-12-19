@@ -235,7 +235,7 @@ func (m *Module) call(ctx context.Context, s provision.Server, method, cmd strin
 	if err != nil {
 		return nil, fmt.Errorf("directadmin: %s: %w", cmd, err)
 	}
-	u = u.JoinPath(cmd)
+	u = u.JoinPath(url.PathEscape(cmd))
 	var form io.Reader
 	if method == http.MethodGet {
 		u.RawQuery = p.Encode()
@@ -250,14 +250,14 @@ func (m *Module) call(ctx context.Context, s provision.Server, method, cmd strin
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	}
 	req.SetBasicAuth(s.Username, s.Secret)
-	resp, body, err := panel.Do(panel.Client(m.Client, s), req)
+	resp, err := panel.Do(panel.Client(m.Client, s), req)
 	if err != nil {
 		return nil, fmt.Errorf("directadmin: %s: %w", cmd, err)
 	}
-	if !panel.OK(resp) {
+	if !resp.OK() {
 		return nil, fmt.Errorf("directadmin: %s: HTTP %s", cmd, resp.Status)
 	}
-	body = bytes.TrimSpace(body)
+	body := bytes.TrimSpace(resp.Body)
 	if bytes.HasPrefix(body, []byte("<")) || resp.Header.Get("X-DirectAdmin") == "unauthorized" {
 		return nil, fmt.Errorf("directadmin: %s: got an HTML page, not an API answer (bad credentials?)", cmd)
 	}

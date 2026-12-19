@@ -374,7 +374,7 @@ func (r *Registrar) details(ctx context.Context, cfg plugin.Config, name string)
 	var d domainDetails
 	var raw map[string]json.RawMessage
 	if err := cmp.Or(json.Unmarshal(body, &d), json.Unmarshal(body, &raw)); err != nil {
-		return domainDetails{}, fail(detailsPath, name, fmt.Errorf("decoding reply: %v", err))
+		return domainDetails{}, fail(detailsPath, name, fmt.Errorf("decoding reply: %w", err))
 	}
 	for i := 1; i <= maxNameservers; i++ {
 		var ns string
@@ -451,7 +451,7 @@ func (r *Registrar) call(ctx context.Context, cfg plugin.Config, method, path, s
 		return fail(path, subject, fmt.Errorf("HTTP status %s", resp.Status))
 	}
 	if err := json.Unmarshal(body, out); err != nil {
-		return fail(path, subject, fmt.Errorf("decoding reply: %v", err))
+		return fail(path, subject, fmt.Errorf("decoding reply: %w", err))
 	}
 	return nil
 }
@@ -467,7 +467,14 @@ func apiError(body []byte) (string, bool) {
 		Message string `json:"message"`
 		Error   string `json:"error"`
 	}
-	json.Unmarshal(body, &e) // fields of unexpected type are left empty
+	if err := json.Unmarshal(body, &e); err != nil {
+		var te *json.UnmarshalTypeError
+		if !errors.As(err, &te) {
+			return "", false // not JSON after all; the caller reports the reply as undecodable
+		}
+		// A field of unexpected type is left empty; the others are still
+		// filled in and good enough to recognise an error reply.
+	}
 	if !strings.EqualFold(e.Status, "error") {
 		return "", false
 	}

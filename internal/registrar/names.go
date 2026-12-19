@@ -57,7 +57,9 @@ func checkLabel(l string) error {
 	}
 	for i := 0; i < len(l); i++ {
 		c := l[i]
-		if !('a' <= c && c <= 'z' || '0' <= c && c <= '9' || c == '-') {
+		switch {
+		case 'a' <= c && c <= 'z', '0' <= c && c <= '9', c == '-':
+		default:
 			return fmt.Errorf("label %q contains %q (want lower-case a-z, 0-9, hyphen)", l, c)
 		}
 	}

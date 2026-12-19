@@ -117,12 +117,6 @@ func (e *env) product(price money.Amount, cycle billing.Cycle) store.Product {
 	return p
 }
 
-func (e *env) jobs(kind string) int {
-	var n int
-	e.must(e.c.DB.QueryRow(e.ctx, `SELECT count(*) FROM river_job WHERE kind=$1`, kind).Scan(&n))
-	return n
-}
-
 func (e *env) jobsWithArg(kind, action string) int {
 	var n int
 	e.must(e.c.DB.QueryRow(e.ctx, `SELECT count(*) FROM river_job WHERE kind=$1 AND args->>'action'=$2`, kind, action).Scan(&n))

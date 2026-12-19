@@ -315,14 +315,14 @@ func (m *Module) call(ctx context.Context, s provision.Server, op string, p *pac
 	} else {
 		req.Header.Set("KEY", s.Secret)
 	}
-	resp, body, err := panel.Do(panel.Client(m.Client, s), req)
+	resp, err := panel.Do(panel.Client(m.Client, s), req)
 	if err != nil {
 		return result{}, fmt.Errorf("plesk: %s: %w", op, err)
 	}
-	if !panel.OK(resp) {
+	if !resp.OK() {
 		return result{}, fmt.Errorf("plesk: %s: HTTP %s", op, resp.Status)
 	}
-	return parse(op, body)
+	return parse(op, resp.Body)
 }
 
 func (m *Module) url(s provision.Server) (*url.URL, error) {
@@ -342,7 +342,7 @@ func parse(op string, body []byte) (result, error) {
 	var rs []result
 	for {
 		tok, err := d.Token()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {

@@ -160,7 +160,7 @@ func (c *Core) UpdateClient(ctx context.Context, a Actor, id int64, in ClientInp
 func (c *Core) ClientLogin(ctx context.Context, email, password, code, ip string) (store.Client, error) {
 	cl, err := store.GetClientByEmail(ctx, c.DB, email)
 	if err != nil {
-		auth.VerifyPassword("", password) // equalise timing
+		_ = auth.VerifyPassword("", password) // equalise timing; always a mismatch
 		return cl, ErrBadLogin
 	}
 	if err := auth.VerifyPassword(cl.PasswordHash, password); err != nil {
@@ -223,7 +223,13 @@ const (
 // for accounts.
 func (c *Core) RequestPasswordReset(ctx context.Context, email string) error {
 	cl, err := store.GetClientByEmail(ctx, c.DB, email)
-	if err != nil || cl.Status == "closed" {
+	if errors.Is(err, store.ErrNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err // a database failure, the same whatever the address
+	}
+	if cl.Status == "closed" {
 		return nil
 	}
 	tok, digest := auth.Token()
@@ -258,7 +264,7 @@ func (c *Core) ResetPassword(ctx context.Context, token, password string) error 
 			return err
 		}
 		// Resetting by e-mail proves control of the address.
-		if err := store.MarkClientEmailVerified(ctx, tx, id); err != nil && err != store.ErrNotFound {
+		if err := store.MarkClientEmailVerified(ctx, tx, id); err != nil && !errors.Is(err, store.ErrNotFound) {
 			return err
 		}
 		return c.audit(ctx, tx, Actor{Kind: "client", ID: id}, id, "Reset password by e-mail")
@@ -289,7 +295,7 @@ func (c *Core) VerifyEmail(ctx context.Context, token string) error {
 			return err
 		}
 		err = store.MarkClientEmailVerified(ctx, tx, id)
-		if err == store.ErrNotFound {
+		if errors.Is(err, store.ErrNotFound) {
 			return nil
 		}
 		return err
@@ -301,7 +307,7 @@ func (c *Core) VerifyEmail(ctx context.Context, token string) error {
 func (c *Core) AdminLogin(ctx context.Context, email, password, code, ip string) (store.Admin, error) {
 	ad, err := store.GetAdminByEmail(ctx, c.DB, email)
 	if err != nil {
-		auth.VerifyPassword("", password)
+		_ = auth.VerifyPassword("", password) // equalise timing; always a mismatch
 		return ad, ErrBadLogin
 	}
 	if err := auth.VerifyPassword(ad.PasswordHash, password); err != nil || ad.Disabled {

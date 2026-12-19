@@ -279,7 +279,7 @@ func (g *Gateway) Webhook(ctx context.Context, cfg plugin.Config, r *http.Reques
 // decode unmarshals the object an event carries.
 func decode(ev api.Event, v any) error {
 	if err := json.Unmarshal(ev.Data.Raw, v); err != nil {
-		return fmt.Errorf("%w: stripe %s object: %v", gateway.ErrInvalid, ev.Type, err)
+		return fmt.Errorf("%w: stripe %s object: %w", gateway.ErrInvalid, ev.Type, err)
 	}
 	return nil
 }
@@ -602,7 +602,9 @@ func validID(s, prefix string) bool {
 	}
 	for i := 0; i < len(rest); i++ {
 		c := rest[i]
-		if !('a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' || '0' <= c && c <= '9' || c == '_') {
+		switch {
+		case 'a' <= c && c <= 'z', 'A' <= c && c <= 'Z', '0' <= c && c <= '9', c == '_':
+		default:
 			return false
 		}
 	}

@@ -162,7 +162,7 @@ func (r *Registrar) Register(ctx context.Context, cfg plugin.Config, d registrar
 		return err
 	}
 	if res.Create == nil || !truth(res.Create.Registered) {
-		return fail(cmd, d.Name, errors.New("Namecheap did not confirm the registration"))
+		return fail(cmd, d.Name, errors.New("the registrar did not confirm the registration"))
 	}
 	return nil
 }
@@ -213,7 +213,7 @@ func (r *Registrar) Renew(ctx context.Context, cfg plugin.Config, name string, y
 		return err
 	}
 	if res.Renew == nil || !truth(res.Renew.Renew) {
-		return fail(cmd, name, errors.New("Namecheap did not confirm the renewal"))
+		return fail(cmd, name, errors.New("the registrar did not confirm the renewal"))
 	}
 	return nil
 }
@@ -272,7 +272,7 @@ func (r *Registrar) SetNameservers(ctx context.Context, cfg plugin.Config, name 
 		return err
 	}
 	if res.SetCustom == nil || !truth(res.SetCustom.Updated) {
-		return fail(cmd, name, errors.New("Namecheap did not confirm the update"))
+		return fail(cmd, name, errors.New("the registrar did not confirm the update"))
 	}
 	return nil
 }
@@ -299,7 +299,7 @@ func (r *Registrar) SetLock(ctx context.Context, cfg plugin.Config, name string,
 		return err
 	}
 	if res.SetLock == nil || !truth(res.SetLock.Success) {
-		return fail(cmd, name, errors.New("Namecheap did not confirm the change"))
+		return fail(cmd, name, errors.New("the registrar did not confirm the change"))
 	}
 	return nil
 }
@@ -352,7 +352,7 @@ func (r *Registrar) call(ctx context.Context, cfg plugin.Config, cmd, subject st
 		Command commandResponse `xml:"CommandResponse"`
 	}
 	if err := xml.Unmarshal(body, &res); err != nil {
-		return nil, fail(cmd, subject, fmt.Errorf("decoding reply: %v", err))
+		return nil, fail(cmd, subject, fmt.Errorf("decoding reply: %w", err))
 	}
 	if !strings.EqualFold(res.Status, "OK") {
 		var msgs []string

@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -15,10 +16,10 @@ func TestPassword(t *testing.T) {
 	if err := VerifyPassword(h, "correct horse battery"); err != nil {
 		t.Errorf("verify: %v", err)
 	}
-	if err := VerifyPassword(h, "wrong"); err != ErrMismatch {
+	if err := VerifyPassword(h, "wrong"); !errors.Is(err, ErrMismatch) {
 		t.Errorf("wrong password: %v", err)
 	}
-	if err := VerifyPassword("", "x"); err != ErrMismatch {
+	if err := VerifyPassword("", "x"); !errors.Is(err, ErrMismatch) {
 		t.Errorf("empty hash: %v", err)
 	}
 	if NeedsRehash(h) {

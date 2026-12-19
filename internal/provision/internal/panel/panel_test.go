@@ -126,7 +126,7 @@ func TestClientAgainstSelfSigned(t *testing.T) {
 			t.Fatal(err)
 		}
 		req, _ := http.NewRequest(http.MethodGet, base.String(), nil)
-		_, _, err = Do(Client(NewClient(), s), req)
+		_, err = Do(Client(NewClient(), s), req)
 		if secure && err == nil {
 			t.Error("secure server: self-signed certificate accepted")
 		}

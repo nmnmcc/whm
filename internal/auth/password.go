@@ -63,7 +63,7 @@ var dummyHash, _ = HashPassword("not a real password, only spends time")
 // (account without a password) never matches but costs the same time.
 func VerifyPassword(hash, pw string) error {
 	if hash == "" || len(pw) > MaxPasswordLen {
-		verify(dummyHash, pw)
+		_ = verify(dummyHash, pw) // only spends the time a real check would
 		return ErrMismatch
 	}
 	return verify(hash, pw)

@@ -145,7 +145,7 @@ const settingsKey = "system"
 func (c *Core) ReloadSettings(ctx context.Context) error {
 	s := DefaultSettings()
 	raw, err := store.GetSetting(ctx, c.DB, settingsKey)
-	if err != nil && err != store.ErrNotFound {
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return err
 	}
 	if err == nil {
@@ -194,7 +194,7 @@ func pluginKey(kind, name string) string { return kind + ":" + name }
 func (c *Core) PluginConfig(ctx context.Context, q db.Q, kind, name string, fields []plugin.Field) (PluginState, error) {
 	var st PluginState
 	raw, err := store.GetSetting(ctx, q, pluginKey(kind, name))
-	if err == store.ErrNotFound {
+	if errors.Is(err, store.ErrNotFound) {
 		return PluginState{Config: plugin.Config{}}, nil
 	}
 	if err != nil {

@@ -285,7 +285,7 @@ func (g *Gateway) do(req *http.Request, out any) error {
 		return nil
 	}
 	if err := json.Unmarshal(b, out); err != nil {
-		return fmt.Errorf("%w: paypal response: %v", gateway.ErrInvalid, err)
+		return fmt.Errorf("%w: paypal response: %w", gateway.ErrInvalid, err)
 	}
 	return nil
 }
@@ -501,13 +501,13 @@ func (g *Gateway) Webhook(ctx context.Context, cfg plugin.Config, r *http.Reques
 		Resource json.RawMessage `json:"resource"`
 	}
 	if err := json.Unmarshal(body, &ev); err != nil {
-		return nil, fmt.Errorf("%w: paypal webhook: %v", gateway.ErrInvalid, err)
+		return nil, fmt.Errorf("%w: paypal webhook: %w", gateway.ErrInvalid, err)
 	}
 	switch ev.Type {
 	case "PAYMENT.CAPTURE.COMPLETED":
 		var c capture
 		if err := json.Unmarshal(ev.Resource, &c); err != nil {
-			return nil, fmt.Errorf("%w: paypal capture: %v", gateway.ErrInvalid, err)
+			return nil, fmt.Errorf("%w: paypal capture: %w", gateway.ErrInvalid, err)
 		}
 		inv, ok := invoiceOf(c.CustomID)
 		if !ok {
@@ -521,7 +521,7 @@ func (g *Gateway) Webhook(ctx context.Context, cfg plugin.Config, r *http.Reques
 	case "PAYMENT.CAPTURE.REFUNDED":
 		var rf refund
 		if err := json.Unmarshal(ev.Resource, &rf); err != nil {
-			return nil, fmt.Errorf("%w: paypal refund: %v", gateway.ErrInvalid, err)
+			return nil, fmt.Errorf("%w: paypal refund: %w", gateway.ErrInvalid, err)
 		}
 		parent := up(rf.Links)
 		if parent == "" {
@@ -678,7 +678,9 @@ func validID(s string) bool {
 	}
 	for i := 0; i < len(s); i++ {
 		c := s[i]
-		if !('A' <= c && c <= 'Z' || 'a' <= c && c <= 'z' || '0' <= c && c <= '9' || c == '-' || c == '_') {
+		switch {
+		case 'A' <= c && c <= 'Z', 'a' <= c && c <= 'z', '0' <= c && c <= '9', c == '-', c == '_':
+		default:
 			return false
 		}
 	}

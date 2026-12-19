@@ -294,7 +294,7 @@ func (r *Registrar) call(ctx context.Context, cfg plugin.Config, op, subject str
 		} `xml:"reply"`
 	}
 	if err := xml.Unmarshal(body, &st); err != nil {
-		return fail(op, subject, fmt.Errorf("decoding reply: %v", err))
+		return fail(op, subject, fmt.Errorf("decoding reply: %w", err))
 	}
 	code, err := strconv.Atoi(strings.TrimSpace(st.Reply.Code))
 	if err != nil {
@@ -305,7 +305,7 @@ func (r *Registrar) call(ctx context.Context, cfg plugin.Config, op, subject str
 	}
 	if out != nil {
 		if err := xml.Unmarshal(body, out); err != nil {
-			return fail(op, subject, fmt.Errorf("decoding reply: %v", err))
+			return fail(op, subject, fmt.Errorf("decoding reply: %w", err))
 		}
 	}
 	return nil

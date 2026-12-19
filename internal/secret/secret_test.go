@@ -1,6 +1,9 @@
 package secret
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
 func TestRoundTrip(t *testing.T) {
 	b, err := FromBase64(GenerateKey())
@@ -18,12 +21,12 @@ func TestRoundTrip(t *testing.T) {
 		}
 	}
 	other, _ := FromBase64(GenerateKey())
-	if _, err := other.Open(b.Seal("x")); err != ErrOpen {
+	if _, err := other.Open(b.Seal("x")); !errors.Is(err, ErrOpen) {
 		t.Errorf("wrong key opened: %v", err)
 	}
 	sealed := b.Seal("x")
 	sealed[len(sealed)-1] ^= 1
-	if _, err := b.Open(sealed); err != ErrOpen {
+	if _, err := b.Open(sealed); !errors.Is(err, ErrOpen) {
 		t.Error("tampering not detected")
 	}
 	if _, err := New([]byte("short")); err == nil {

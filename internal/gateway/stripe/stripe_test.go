@@ -566,7 +566,7 @@ func checkErr(t *testing.T, err, want error) {
 	switch {
 	case want == nil && err != nil:
 		t.Fatalf("unexpected error: %v", err)
-	case want == errAny && err == nil, want != nil && want != errAny && !errors.Is(err, want):
+	case errors.Is(want, errAny) && err == nil, want != nil && !errors.Is(want, errAny) && !errors.Is(err, want):
 		t.Fatalf("err = %v, want %v", err, want)
 	case err != nil && strings.Contains(err.Error(), "sk_test_123"):
 		t.Fatalf("error leaks secret: %v", err)

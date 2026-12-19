@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/nmnmcc/whm/internal/auth"
@@ -40,7 +41,7 @@ func (c *Core) affiliateCommission(ctx context.Context, tx db.Tx, inv store.Invo
 		return nil
 	}
 	ref, err := store.ReferralForService(ctx, tx, serviceID)
-	if err == store.ErrNotFound {
+	if errors.Is(err, store.ErrNotFound) {
 		return nil
 	}
 	if err != nil {

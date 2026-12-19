@@ -2,8 +2,10 @@ package store
 
 import (
 	"context"
+	"errors"
 
 	"github.com/jackc/pgx/v5"
+
 	"github.com/nmnmcc/whm/internal/date"
 	"github.com/nmnmcc/whm/internal/db"
 	"github.com/nmnmcc/whm/internal/money"
@@ -140,7 +142,7 @@ func InsertTransaction(ctx context.Context, q db.Q, t Transaction) (Transaction,
 		amount_in, amount_out, fees, refund_of, description) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
 		ON CONFLICT (gateway, gateway_ref) DO NOTHING RETURNING *`,
 		t.ClientID, t.InvoiceID, t.Gateway, t.GatewayRef, t.Currency, t.AmountIn, t.AmountOut, t.Fees, t.RefundOf, t.Description)
-	if err == ErrNotFound {
+	if errors.Is(err, ErrNotFound) {
 		return t, false, nil
 	}
 	return t2, err == nil, err

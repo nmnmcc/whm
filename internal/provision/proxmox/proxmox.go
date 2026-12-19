@@ -473,18 +473,22 @@ func (m *Module) wait(ctx context.Context, s provision.Server, node, upid string
 
 // do calls the API at /api2/json/<path...> and decodes the "data" member
 // of the answer into out (if not nil). Path elements are escaped one by
-// one; p is the query for GET and DELETE, the form body otherwise.
+// one (and must not be empty, "." or ".."); p is the query for GET and
+// DELETE, the form body otherwise.
 func (m *Module) do(ctx context.Context, s provision.Server, method string, path []string, p url.Values, out any) error {
 	op := method + " /" + strings.Join(path, "/")
 	u, err := m.url(s)
 	if err != nil {
 		return fmt.Errorf("proxmox: %s: %w", op, err)
 	}
-	elem := []string{"api2", "json"}
+	u = u.JoinPath("api2", "json")
 	for _, e := range path {
-		elem = append(elem, url.PathEscape(e))
+		// PathEscape leaves dots alone, and JoinPath would resolve them.
+		if e == "" || e == "." || e == ".." {
+			return fmt.Errorf("proxmox: %s: invalid path element %q", op, e)
+		}
+		u = u.JoinPath(url.PathEscape(e))
 	}
-	u = u.JoinPath(elem...)
 	var body io.Reader
 	if method == http.MethodGet || method == http.MethodDelete {
 		u.RawQuery = p.Encode()
@@ -499,7 +503,7 @@ func (m *Module) do(ctx context.Context, s provision.Server, method string, path
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	}
 	req.Header.Set("Authorization", "PVEAPIToken="+s.Username+"="+s.Secret)
-	resp, b, err := panel.Do(panel.Client(m.Client, s), req)
+	resp, err := panel.Do(panel.Client(m.Client, s), req)
 	if err != nil {
 		return fmt.Errorf("proxmox: %s: %w", op, err)
 	}
@@ -507,8 +511,8 @@ func (m *Module) do(ctx context.Context, s provision.Server, method string, path
 		Data   json.RawMessage   `json:"data"`
 		Errors map[string]string `json:"errors"`
 	}
-	jerr := json.Unmarshal(b, &env)
-	if !panel.OK(resp) {
+	jerr := json.Unmarshal(resp.Body, &env)
+	if !resp.OK() {
 		return &Error{Op: op, Status: resp.Status, Params: env.Errors}
 	}
 	if jerr != nil {
@@ -581,7 +585,9 @@ func validID(s string) bool {
 	}
 	for i := 0; i < len(s); i++ {
 		c := s[i]
-		if !('a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' || '0' <= c && c <= '9' || i > 0 && (c == '-' || c == '_' || c == '.')) {
+		alnum := 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' || '0' <= c && c <= '9'
+		punct := i > 0 && (c == '-' || c == '_' || c == '.')
+		if !alnum && !punct {
 			return false
 		}
 	}

@@ -303,6 +303,11 @@ func (c *Core) saveUploads(ups []Upload) ([]savedFile, error) {
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return nil, err
 	}
+	root, err := os.OpenRoot(dir) // files are created in dir and nowhere else
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
 	var out []savedFile
 	for _, u := range ups {
 		name := filepath.Base(strings.ReplaceAll(cleanLine(u.Name), "\\", "/"))
@@ -312,7 +317,7 @@ func (c *Core) saveUploads(ups []Upload) ([]savedFile, error) {
 			return nil, Userf("files of type %q are not accepted", ext)
 		}
 		stored := auth.RandomString(32, "abcdefghijklmnopqrstuvwxyz0123456789")
-		f, err := os.OpenFile(filepath.Join(dir, stored), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o640)
+		f, err := root.OpenFile(stored, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 		if err != nil {
 			removeFiles(c.DataDir, out)
 			return nil, err
@@ -349,7 +354,9 @@ func (c *Core) recordUploads(ctx context.Context, tx db.Tx, ticketID, replyID in
 
 func removeFiles(dataDir string, files []savedFile) {
 	for _, f := range files {
-		os.Remove(filepath.Join(dataDir, "attachments", f.stored))
+		// Best-effort cleanup after a failed upload: there is a more useful
+		// error to report already, and a leftover file is never referenced.
+		_ = os.Remove(filepath.Join(dataDir, "attachments", f.stored))
 	}
 }
 

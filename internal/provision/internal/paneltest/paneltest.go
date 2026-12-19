@@ -67,7 +67,7 @@ func New(t testing.TB, resps ...Response) *Server {
 		if resp.Status != 0 {
 			w.WriteHeader(resp.Status)
 		}
-		io.WriteString(w, resp.Body)
+		_, _ = io.WriteString(w, resp.Body) // a failed write shows up in the module under test
 	}))
 	t.Cleanup(s.srv.Close)
 	return s

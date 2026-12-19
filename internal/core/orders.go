@@ -2,9 +2,12 @@ package core
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/nmnmcc/whm/internal/auth"
 	"github.com/nmnmcc/whm/internal/billing"
@@ -614,8 +617,11 @@ func cleanNotes(s string) string {
 func (c *Core) orderPaid(ctx context.Context, tx db.Tx, a Actor, invoiceID int64) error {
 	var id int64
 	err := tx.QueryRow(ctx, `SELECT id FROM orders WHERE invoice_id=$1 AND status='pending'`, invoiceID).Scan(&id)
-	if err != nil {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return nil // not an order invoice, or already handled
+	}
+	if err != nil {
+		return err
 	}
 	if c.Settings().OrderAutoAccept {
 		return c.acceptOrder(ctx, tx, a, id)

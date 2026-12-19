@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"errors"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -82,15 +83,15 @@ func TestDecimalsRoundTrip(t *testing.T) {
 }
 
 func TestReadBody(t *testing.T) {
-	r := httptest.NewRequest("POST", "/", strings.NewReader("hello"))
+	r := httptest.NewRequest(http.MethodPost, "/", strings.NewReader("hello"))
 	if b, err := ReadBody(r); err != nil || string(b) != "hello" {
 		t.Fatalf("ReadBody = %q, %v", b, err)
 	}
-	r = httptest.NewRequest("POST", "/", strings.NewReader(""))
+	r = httptest.NewRequest(http.MethodPost, "/", strings.NewReader(""))
 	if _, err := ReadBody(r); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("empty: %v", err)
 	}
-	r = httptest.NewRequest("POST", "/", strings.NewReader(strings.Repeat("x", MaxBody+1)))
+	r = httptest.NewRequest(http.MethodPost, "/", strings.NewReader(strings.Repeat("x", MaxBody+1)))
 	if _, err := ReadBody(r); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("oversized: %v", err)
 	}

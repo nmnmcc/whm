@@ -56,7 +56,7 @@ func Client(c *http.Client, s provision.Server) *http.Client {
 	if t.TLSClientConfig == nil {
 		t.TLSClientConfig = &tls.Config{}
 	}
-	t.TLSClientConfig.InsecureSkipVerify = true // see the risk above
+	t.TLSClientConfig.InsecureSkipVerify = true //nolint:gosec // G402: deliberate; the admin turned verification off for this server, see the risk above
 	t.DisableKeepAlives = true
 	cc := *c
 	cc.Transport = t
@@ -83,26 +83,35 @@ func BaseURL(s provision.Server, defPort int) (*url.URL, error) {
 	return &url.URL{Scheme: "https", Host: net.JoinHostPort(host, strconv.Itoa(port))}, nil
 }
 
+// Response is what Do returns: the status line, headers and the body,
+// already read in full. Unlike an *http.Response there is nothing to close.
+type Response struct {
+	Status     string // e.g. "200 OK"
+	StatusCode int    // e.g. 200
+	Header     http.Header
+	Body       []byte
+}
+
+// OK reports whether r has a 2xx status.
+func (r *Response) OK() bool { return r.StatusCode/100 == 2 }
+
 // Do sends req and returns the response with its body read (and closed).
 // The status is not checked: every panel reports errors its own way.
-func Do(c *http.Client, req *http.Request) (*http.Response, []byte, error) {
+func Do(c *http.Client, req *http.Request) (*Response, error) {
 	resp, err := c.Do(req)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	defer resp.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	if len(body) > maxBody {
-		return nil, nil, errors.New("response too large")
+		return nil, errors.New("response too large")
 	}
-	return resp, body, nil
+	return &Response{Status: resp.Status, StatusCode: resp.StatusCode, Header: resp.Header, Body: body}, nil
 }
-
-// OK reports whether resp has a 2xx status.
-func OK(resp *http.Response) bool { return resp.StatusCode/100 == 2 }
 
 // Param returns the client's configurable option key if set, else the
 // product setting of the same name.

@@ -486,7 +486,7 @@ func productName(ctx context.Context, q db.Q, id int64) string {
 // applyUpgrade switches the service to its new plan, once.
 func (c *Core) applyUpgrade(ctx context.Context, tx db.Tx, a Actor, upgradeID int64) error {
 	up, err := store.ClaimUpgrade(ctx, tx, upgradeID)
-	if err == store.ErrNotFound {
+	if errors.Is(err, store.ErrNotFound) {
 		return nil // already applied
 	}
 	if err != nil {

@@ -197,12 +197,18 @@ func (c *Core) Capture(ctx context.Context, a Actor, invoiceID int64) error {
 		return nil
 	}
 	pm, err := store.DefaultPayMethod(ctx, c.DB, inv.ClientID)
-	if err != nil {
+	if errors.Is(err, store.ErrNotFound) {
 		return nil // nothing stored: client pays by hand
 	}
-	g, err := c.gateway(ctx, pm.Gateway)
 	if err != nil {
-		return nil
+		return err
+	}
+	g, err := c.gateway(ctx, pm.Gateway)
+	if errors.Is(err, ErrNotFound) {
+		return nil // gateway removed or disabled since: client pays by hand
+	}
+	if err != nil {
+		return err
 	}
 	cp, ok := g.Gateway.(gateway.Capturer)
 	if !ok {
