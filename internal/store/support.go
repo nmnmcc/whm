@@ -75,7 +75,8 @@ func UpdateTicket(ctx context.Context, q db.Q, t Ticket) error {
 type TicketFilter struct {
 	ClientID     int64
 	DepartmentID int64
-	Status       string // "" = any; "active" = not closed
+	Departments  []int64 // any of these; empty = all
+	Status       string  // "" = any; "active" = not closed
 	AssignedTo   int64
 	Search       string
 }
@@ -83,9 +84,9 @@ type TicketFilter struct {
 // TicketRow is a ticket with names for lists.
 type TicketRow struct {
 	Ticket
-	DepartmentName string
-	ClientName     *string
-	AssigneeName   *string
+	DepartmentName string  `json:"department_name"`
+	ClientName     *string `json:"client_name"`
+	AssigneeName   *string `json:"assignee_name"`
 }
 
 // ListTickets lists tickets, most recently active first.
@@ -96,6 +97,9 @@ func ListTickets(ctx context.Context, q db.Q, f TicketFilter, p Page) ([]TicketR
 	}
 	if f.DepartmentID != 0 {
 		w.add(`t.department_id = ?`, f.DepartmentID)
+	}
+	if len(f.Departments) > 0 {
+		w.add(`t.department_id = ANY(?)`, f.Departments)
 	}
 	switch f.Status {
 	case "":
@@ -131,7 +135,7 @@ func AddReply(ctx context.Context, q db.Q, r TicketReply) (TicketReply, error) {
 // TicketReplyRow is a reply with the author's display name.
 type TicketReplyRow struct {
 	TicketReply
-	Author string
+	Author string `json:"author"`
 }
 
 // TicketReplies returns a ticket's replies in order; internal notes only

@@ -25,11 +25,14 @@ type Line struct {
 
 // Totals is the summary of an invoice.
 type Totals struct {
-	Subtotal money.Amount // sum of lines, excluding any tax added on top
-	Tax1     money.Amount
-	Tax2     money.Amount
-	Total    money.Amount // what the customer owes before credit
+	Subtotal money.Amount `json:"subtotal"` // sum of lines, excluding any tax added on top
+	Tax1     money.Amount `json:"tax1"`
+	Tax2     money.Amount `json:"tax2"`
+	Total    money.Amount `json:"total"` // what the customer owes before credit
 }
+
+// Tax is the sum of both tax levels.
+func (t Totals) Tax() money.Amount { return t.Tax1 + t.Tax2 }
 
 // Compute sums lines and applies tax once, on the taxable subtotal. Taxing the
 // subtotal rather than each line means the tax on an invoice never depends on

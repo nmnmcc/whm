@@ -2,9 +2,7 @@ package core
 
 import (
 	"context"
-	"io"
 	"log/slog"
-	"os"
 	"sync"
 	"testing"
 	"time"
@@ -12,6 +10,7 @@ import (
 	"github.com/nmnmcc/whm/internal/billing"
 	"github.com/nmnmcc/whm/internal/date"
 	"github.com/nmnmcc/whm/internal/db"
+	"github.com/nmnmcc/whm/internal/dbtest"
 	"github.com/nmnmcc/whm/internal/gateway"
 	"github.com/nmnmcc/whm/internal/mail"
 	"github.com/nmnmcc/whm/internal/money"
@@ -24,8 +23,8 @@ import (
 )
 
 // These tests run against a real PostgreSQL, because the guarantees that
-// matter (locking, uniqueness, transactional enqueue) live there. Set
-// WHM_TEST_DATABASE_URL to a database that may be wiped.
+// matter (locking, uniqueness, transactional enqueue) live there. See
+// package dbtest.
 
 type sentMail struct {
 	mu   sync.Mutex
@@ -49,23 +48,10 @@ type env struct {
 
 func newEnv(t *testing.T) *env {
 	t.Helper()
-	url := os.Getenv("WHM_TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("WHM_TEST_DATABASE_URL not set")
-	}
+	t.Parallel()
 	ctx := context.Background()
-	pool, err := db.Open(ctx, url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
-	if _, err := pool.Exec(ctx, `DROP SCHEMA public CASCADE; CREATE SCHEMA public;`); err != nil {
-		t.Fatal(err)
-	}
-	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	if err := db.Migrate(ctx, pool, log); err != nil {
-		t.Fatal(err)
-	}
+	pool := dbtest.New(t)
+	log := slog.New(slog.DiscardHandler)
 	box, _ := secret.FromBase64(secret.GenerateKey())
 	m := &sentMail{}
 	c, err := New(ctx, Options{DB: pool, Box: box, Mailer: m, Log: log, BaseURL: "https://billing.test", DataDir: t.TempDir(),

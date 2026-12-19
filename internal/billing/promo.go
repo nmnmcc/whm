@@ -57,13 +57,13 @@ func (p Promo) Applies(productID int64, cycle Cycle, today date.Date) bool {
 	if p.MaxUses > 0 && p.Uses >= p.MaxUses {
 		return false
 	}
-	if len(p.Products) > 0 && !slices.Contains(p.Products, productID) {
-		return false
-	}
-	if len(p.Cycles) > 0 && !slices.Contains(p.Cycles, cycle) {
-		return false
-	}
-	return true
+	return p.Covers(productID, cycle)
+}
+
+// Covers reports whether p is meant for productID billed every cycle.
+func (p Promo) Covers(productID int64, cycle Cycle) bool {
+	return (len(p.Products) == 0 || slices.Contains(p.Products, productID)) &&
+		(len(p.Cycles) == 0 || slices.Contains(p.Cycles, cycle))
 }
 
 // AppliesToRenewal reports whether the discount still applies on the nth

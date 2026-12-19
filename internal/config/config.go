@@ -22,6 +22,7 @@ type Config struct {
 	SMTPURL     string // WHM_SMTP_URL, smtp://user:pass@host:587 or smtps://...; empty logs mail
 	MailFrom    string // WHM_MAIL_FROM
 	TrustProxy  bool   // WHM_TRUST_PROXY: honour X-Forwarded-For from a reverse proxy
+	SourceURL   string // WHM_SOURCE_URL: where users get the source of what is running, when it was modified (AGPL section 13)
 	Workers     int    // job workers; 0 disables background processing in this process
 }
 
@@ -36,6 +37,7 @@ func FromEnv() (Config, error) {
 		SMTPURL:     os.Getenv("WHM_SMTP_URL"),
 		MailFrom:    os.Getenv("WHM_MAIL_FROM"),
 		TrustProxy:  os.Getenv("WHM_TRUST_PROXY") == "1",
+		SourceURL:   envOr("WHM_SOURCE_URL", "https://github.com/nmnmcc/whm"),
 		Workers:     10,
 	}
 	if v := os.Getenv("WHM_WORKERS"); v != "" {

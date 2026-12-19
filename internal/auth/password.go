@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"runtime"
 	"strings"
 
 	"golang.org/x/crypto/argon2"
@@ -33,6 +34,16 @@ var ErrMismatch = errors.New("auth: password mismatch")
 // ErrWeakPassword means a new password is too short or too long.
 var ErrWeakPassword = fmt.Errorf("auth: password must be %d to %d characters", MinPasswordLen, MaxPasswordLen)
 
+// hashSlots bounds concurrent argon2 computations. Each one takes 64 MiB,
+// so without a bound a burst of login attempts could exhaust memory.
+var hashSlots = make(chan struct{}, max(2, runtime.GOMAXPROCS(0)))
+
+func idKey(pw string, salt []byte, t, m uint32, p uint8, n uint32) []byte {
+	hashSlots <- struct{}{}
+	defer func() { <-hashSlots }()
+	return argon2.IDKey([]byte(pw), salt, t, m, p, n)
+}
+
 // CheckNewPassword enforces length rules on a password being set.
 // Length beats composition rules (NIST SP 800-63B).
 func CheckNewPassword(pw string) error {
@@ -49,7 +60,7 @@ func HashPassword(pw string) (string, error) {
 	}
 	salt := make([]byte, saltLen)
 	rand.Read(salt)
-	key := argon2.IDKey([]byte(pw), salt, argonTime, argonMemory, argonThreads, argonKeyLen)
+	key := idKey(pw, salt, argonTime, argonMemory, argonThreads, argonKeyLen)
 	enc := base64.RawStdEncoding
 	return fmt.Sprintf("$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s",
 		argon2.Version, argonMemory, argonTime, argonThreads, enc.EncodeToString(salt), enc.EncodeToString(key)), nil
@@ -90,7 +101,7 @@ func verify(hash, pw string) error {
 	if err1 != nil || err2 != nil || len(want) == 0 {
 		return errors.New("auth: malformed hash")
 	}
-	got := argon2.IDKey([]byte(pw), salt, t, m, p, uint32(len(want)))
+	got := idKey(pw, salt, t, m, p, uint32(len(want)))
 	if subtle.ConstantTimeCompare(got, want) != 1 {
 		return ErrMismatch
 	}
@@ -112,6 +123,9 @@ func Token() (token string, digest []byte) {
 	return token, Digest(token)
 }
 
+// EqualDigest compares digests in constant time.
+func EqualDigest(a, b []byte) bool { return subtle.ConstantTimeCompare(a, b) == 1 }
+
 // Digest hashes a token for storage or lookup.
 func Digest(token string) []byte {
 	h := sha256.Sum256([]byte(token))
@@ -121,11 +135,11 @@ func Digest(token string) []byte {
 // RandomString returns n characters from alphabet chosen uniformly.
 func RandomString(n int, alphabet string) string {
 	out := make([]byte, n)
-	max := 256 - 256%len(alphabet) // reject to avoid modulo bias
+	limit := 256 - 256%len(alphabet) // reject to avoid modulo bias
 	buf := make([]byte, 1)
 	for i := 0; i < n; {
 		rand.Read(buf)
-		if int(buf[0]) >= max {
+		if int(buf[0]) >= limit {
 			continue
 		}
 		out[i] = alphabet[int(buf[0])%len(alphabet)]

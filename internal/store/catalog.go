@@ -29,6 +29,13 @@ func SaveCurrency(ctx context.Context, q db.Q, c Currency) error {
 	return err
 }
 
+// DeleteCurrency removes a currency nothing was ever billed in.
+func DeleteCurrency(ctx context.Context, q db.Q, code string) error {
+	return exec(ctx, q, `DELETE FROM currencies WHERE code=$1 AND NOT is_default
+		AND NOT EXISTS (SELECT 1 FROM invoices WHERE currency=$1) AND NOT EXISTS (SELECT 1 FROM orders WHERE currency=$1)
+		AND NOT EXISTS (SELECT 1 FROM transactions WHERE currency=$1) AND NOT EXISTS (SELECT 1 FROM quotes WHERE currency=$1)`, code)
+}
+
 // Product groups.
 
 // ListProductGroups returns all groups in display order.
@@ -97,6 +104,11 @@ func SaveProduct(ctx context.Context, q db.Q, p Product) (Product, error) {
 		module_config=$7, server_group=$8, pay_type=$9, auto_setup=$10, require_domain=$11, stock=$12, taxable=$13,
 		hidden=$14, retired=$15, prorata=$16, prorata_day=$17, prorata_charge_next=$18, welcome_email=$19,
 		upgrades=$20, sort=$21 WHERE id=$22 RETURNING *`, append(args, p.ID)...)
+}
+
+// DeleteProduct removes a product that was never sold; others are retired.
+func DeleteProduct(ctx context.Context, q db.Q, id int64) error {
+	return exec(ctx, q, `DELETE FROM products WHERE id=$1`, id)
 }
 
 // TakeStock decrements a product's stock if it is limited. It reports false
@@ -206,18 +218,18 @@ func DeleteOption(ctx context.Context, q db.Q, id int64) error {
 // SaveOptionValue inserts or updates a value and replaces its prices.
 func SaveOptionValue(ctx context.Context, q db.Q, v OptionValue) (OptionValue, error) {
 	var err error
+	prices := v.Prices
 	if v.ID == 0 {
 		v, err = one[OptionValue](ctx, q, `INSERT INTO option_values (option_id, name, module_value, hidden, sort)
 			VALUES ($1,$2,$3,$4,$5) RETURNING *`, v.OptionID, v.Name, v.ModuleValue, v.Hidden, v.Sort)
 	} else {
-		prices := v.Prices
 		v, err = one[OptionValue](ctx, q, `UPDATE option_values SET name=$2, module_value=$3, hidden=$4, sort=$5
 			WHERE id=$1 RETURNING *`, v.ID, v.Name, v.ModuleValue, v.Hidden, v.Sort)
-		v.Prices = prices
 	}
 	if err != nil {
 		return v, err
 	}
+	v.Prices = prices
 	return v, setPrices(ctx, q, "option_prices", "value_id", v.ID, v.Prices)
 }
 
@@ -307,6 +319,11 @@ func SaveAddon(ctx context.Context, q db.Q, a Addon) (Addon, error) {
 	}
 	return one[Addon](ctx, q, `UPDATE addons SET name=$2, description=$3, products=$4, module=$5, taxable=$6, auto_setup=$7,
 		hidden=$8, retired=$9 WHERE id=$1 RETURNING *`, a.ID, a.Name, a.Description, a.Products, a.Module, a.Taxable, a.AutoSetup, a.Hidden, a.Retired)
+}
+
+// DeleteAddon removes an addon from sale. Services that have it keep it.
+func DeleteAddon(ctx context.Context, q db.Q, id int64) error {
+	return exec(ctx, q, `DELETE FROM addons WHERE id=$1`, id)
 }
 
 // AddonPrices returns an addon's prices.

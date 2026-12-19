@@ -330,16 +330,16 @@ func (c *Core) SetDomainLock(ctx context.Context, a Actor, domainID int64, locke
 
 // DomainUpdate is a staff edit of a domain record.
 type DomainUpdate struct {
-	ID           int64
-	Registrar    string
-	Status       string
-	Years        int
-	ExpiresOn    string
-	NextDue      string
-	AutoRenew    bool
-	IDProtection bool
-	DNSMgmt      bool
-	Notes        string
+	ID           int64  `json:"-"`
+	Registrar    string `json:"registrar"`
+	Status       string `json:"status"`
+	Years        int    `json:"years"`
+	ExpiresOn    string `json:"expires_on"`
+	NextDue      string `json:"next_due"`
+	AutoRenew    bool   `json:"auto_renew"`
+	IDProtection bool   `json:"id_protection"`
+	DNSMgmt      bool   `json:"dns_management"`
+	Notes        string `json:"notes"`
 }
 
 // UpdateDomain applies a staff edit to a domain record.
@@ -375,5 +375,46 @@ func (c *Core) UpdateDomain(ctx context.Context, a Actor, u DomainUpdate) error 
 			return err
 		}
 		return c.audit(ctx, tx, a, d.ClientID, "Edited domain %s", d.Name)
+	})
+}
+
+// SetAutoRenew turns automatic renewal of a domain on or off. Turning it
+// off takes an unpaid renewal off its invoice; turning it on again lets
+// the next billing run raise a new one.
+func (c *Core) SetAutoRenew(ctx context.Context, a Actor, domainID int64, on bool) error {
+	return c.tx(ctx, func(tx db.Tx) error {
+		d0, err := store.GetDomain(ctx, tx, domainID)
+		if err != nil {
+			return err
+		}
+		if _, err := store.LockClient(ctx, tx, d0.ClientID); err != nil {
+			return err
+		}
+		d, err := store.LockDomain(ctx, tx, domainID)
+		if err != nil {
+			return err
+		}
+		if d.AutoRenew == on {
+			return nil
+		}
+		d.AutoRenew = on
+		if !on {
+			items, err := store.UnpaidItemsFor(ctx, tx, []string{ItemDomainRenew}, d.ID)
+			if err != nil {
+				return err
+			}
+			if err := c.unbill(ctx, tx, a, items); err != nil {
+				return err
+			}
+			for _, it := range items {
+				if it.PeriodStart.Before(d.NextInvoice) {
+					d.NextInvoice = it.PeriodStart
+				}
+			}
+		}
+		if err := store.UpdateDomain(ctx, tx, d); err != nil {
+			return err
+		}
+		return c.audit(ctx, tx, a, d.ClientID, "Set automatic renewal of %s to %v", d.Name, on)
 	})
 }

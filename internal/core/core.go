@@ -45,7 +45,7 @@ func Userf(format string, args ...any) error { return &UserError{fmt.Sprintf(for
 
 // Actor identifies who performs an operation, for the audit log.
 type Actor struct {
-	Kind string // "system", "admin", "client", "api"
+	Kind string // "system", "admin", "client", "gateway", "mail"
 	ID   int64
 	IP   string
 }
@@ -54,8 +54,8 @@ type Actor struct {
 var System = Actor{Kind: "system"}
 
 func (a Actor) String() string {
-	if a.Kind == "system" {
-		return "system"
+	if a.ID == 0 { // "system", "gateway", "mail"
+		return a.Kind
 	}
 	return fmt.Sprintf("%s:%d", a.Kind, a.ID)
 }

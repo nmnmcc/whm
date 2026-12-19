@@ -98,11 +98,11 @@ func Payout(ctx context.Context, q db.Q, affiliateID int64, amount money.Amount,
 
 // AffiliateReferralRow is a referral with service details.
 type AffiliateReferralRow struct {
-	ID          int64
-	ServiceID   int64
-	ProductName string
-	Status      string
-	CreatedAt   date.Date
+	ID          int64     `json:"id"`
+	ServiceID   int64     `json:"service_id"`
+	ProductName string    `json:"product_name"`
+	Status      string    `json:"status"`
+	CreatedAt   date.Date `json:"created_at"`
 }
 
 // AffiliateReferrals lists an affiliate's referrals.

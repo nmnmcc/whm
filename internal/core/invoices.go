@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 
 	"github.com/nmnmcc/whm/internal/billing"
@@ -162,13 +163,13 @@ func (c *Core) recompute(ctx context.Context, q db.Q, inv store.Invoice) (store.
 
 // PaymentInput describes money received for an invoice.
 type PaymentInput struct {
-	InvoiceID   int64
-	Gateway     string
-	Ref         string // unique per gateway; replays are ignored
-	Amount      money.Amount
-	Fee         money.Amount
-	Currency    string // must match the invoice
-	Description string
+	InvoiceID   int64        `json:"-"`
+	Gateway     string       `json:"gateway"`
+	Ref         string       `json:"ref"` // unique per gateway; replays are ignored
+	Amount      money.Amount `json:"amount"`
+	Fee         money.Amount `json:"fee"`
+	Currency    string       `json:"currency"` // must match the invoice
+	Description string       `json:"description"`
 }
 
 // ApplyPayment records a payment and applies it to its invoice. Money is
@@ -313,7 +314,7 @@ func (c *Core) markPaid(ctx context.Context, tx db.Tx, a Actor, inv store.Invoic
 				return inv, err
 			}
 		case ItemUpgrade:
-			if err := c.applyUpgrade(ctx, tx, a, id); err != nil {
+			if err := c.applyUpgrade(ctx, tx, a, id, billing.Period{Start: it.PeriodStart, End: it.PeriodEnd}); err != nil {
 				return inv, err
 			}
 		}
@@ -421,12 +422,12 @@ func (c *Core) settleAddon(ctx context.Context, tx db.Tx, id int64) error {
 
 // CreateInvoiceInput is a manual invoice.
 type CreateInvoiceInput struct {
-	ClientID int64
-	DueOn    date.Date
-	Items    []store.InvoiceItem // Kind defaults to manual
-	Notes    string
-	Draft    bool
-	Notify   bool
+	ClientID int64               `json:"client_id"`
+	DueOn    date.Date           `json:"due_on"`
+	Items    []store.InvoiceItem `json:"items"` // Kind defaults to manual
+	Notes    string              `json:"notes"`
+	Draft    bool                `json:"draft"`
+	Notify   bool                `json:"notify"`
 }
 
 // CreateInvoice raises a manual invoice.
@@ -504,12 +505,12 @@ func (c *Core) PublishInvoice(ctx context.Context, a Actor, id int64, notify boo
 
 // EditInvoiceInput changes an unpaid or draft invoice.
 type EditInvoiceInput struct {
-	ID     int64
-	DueOn  date.Date
-	Notes  string
-	Update []store.InvoiceItem // existing items to change (by ID)
-	Add    []store.InvoiceItem
-	Delete []int64
+	ID     int64               `json:"-"`
+	DueOn  date.Date           `json:"due_on"`
+	Notes  string              `json:"notes"`
+	Update []store.InvoiceItem `json:"update"` // existing items to change (by ID)
+	Add    []store.InvoiceItem `json:"add"`
+	Delete []int64             `json:"delete"`
 }
 
 // EditInvoice edits a draft or unpaid invoice and recomputes it.
@@ -557,13 +558,74 @@ func (c *Core) EditInvoice(ctx context.Context, a Actor, in EditInvoiceInput) er
 		if inv, err = c.recompute(ctx, tx, inv); err != nil {
 			return err
 		}
-		if inv.Status == InvoiceUnpaid && inv.Balance() == 0 {
-			if _, err := c.markPaid(ctx, tx, a, inv); err != nil {
-				return err
-			}
+		if err := c.rebalance(ctx, tx, a, inv); err != nil {
+			return err
 		}
 		return c.audit(ctx, tx, a, cl.ID, "Edited invoice %s", inv.Ref())
 	})
+}
+
+// rebalance settles an unpaid invoice whose total has changed. Anything
+// paid beyond the new total goes back to the client's credit.
+func (c *Core) rebalance(ctx context.Context, tx db.Tx, a Actor, inv store.Invoice) error {
+	if inv.Status != InvoiceUnpaid || inv.Balance() > 0 {
+		return nil
+	}
+	if over := inv.Credit + inv.Paid - inv.Total; over > 0 {
+		credit := money.Min(over, inv.Credit)
+		inv.Credit -= credit
+		inv.Paid -= over - credit
+		if err := store.AddCredit(ctx, tx, inv.ClientID, over, "Returned from reduced invoice "+inv.Ref(), &inv.ID, nil); err != nil {
+			return err
+		}
+	}
+	_, err := c.markPaid(ctx, tx, a, inv)
+	return err
+}
+
+// unbill takes lines off the unpaid invoices they are on. An invoice with
+// nothing else on it is cancelled whole, which keeps it readable; any
+// other shrinks. The client must be locked.
+func (c *Core) unbill(ctx context.Context, tx db.Tx, a Actor, lines []store.InvoiceItem) error {
+	byInvoice := map[int64][]int64{}
+	for _, it := range lines {
+		byInvoice[it.InvoiceID] = append(byInvoice[it.InvoiceID], it.ID)
+	}
+	for _, id := range slices.Sorted(maps.Keys(byInvoice)) {
+		inv, err := store.LockInvoice(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		items, err := store.InvoiceItems(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		// A fee for paying late falls with the debt it was raised on.
+		rest := slices.ContainsFunc(items, func(it store.InvoiceItem) bool {
+			return it.Kind != ItemLateFee && !slices.Contains(byInvoice[id], it.ID)
+		})
+		if !rest {
+			if err := c.cancelInvoice(ctx, tx, a, inv); err != nil {
+				return err
+			}
+			continue
+		}
+		for _, item := range byInvoice[id] {
+			if err := store.DeleteInvoiceItem(ctx, tx, id, item); err != nil {
+				return err
+			}
+		}
+		if inv, err = c.recompute(ctx, tx, inv); err != nil {
+			return err
+		}
+		if err := c.audit(ctx, tx, a, inv.ClientID, "Removed %d lines from invoice %s", len(byInvoice[id]), inv.Ref()); err != nil {
+			return err
+		}
+		if err := c.rebalance(ctx, tx, a, inv); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // CancelInvoice cancels an unpaid invoice. Credit and partial payments
@@ -635,14 +697,14 @@ func (c *Core) AdjustCredit(ctx context.Context, a Actor, clientID int64, amount
 
 // RefundInput describes a refund of a received payment.
 type RefundInput struct {
-	TransactionID int64
-	Amount        money.Amount
+	TransactionID int64        `json:"-"`
+	Amount        money.Amount `json:"amount"`
 	// ToCredit refunds into the client's account credit instead of
 	// returning money through the gateway.
-	ToCredit bool
+	ToCredit bool `json:"to_credit"`
 	// Ref, for refunds made outside the system (e.g. a bank transfer back),
 	// records the external reference; the gateway is not called.
-	Ref string
+	Ref string `json:"ref"`
 }
 
 // Refund returns (part of) a payment. When the gateway supports it and
@@ -767,9 +829,10 @@ func (c *Core) currencies(ctx context.Context) []store.Currency {
 
 // Currency returns a currency by code.
 func (c *Core) Currency(ctx context.Context, code string) (store.Currency, error) {
-	i := slices.IndexFunc(c.currencies(ctx), func(x store.Currency) bool { return x.Code == code })
+	cs := c.currencies(ctx)
+	i := slices.IndexFunc(cs, func(x store.Currency) bool { return x.Code == code })
 	if i < 0 {
 		return store.Currency{}, fmt.Errorf("core: unknown currency %s", code)
 	}
-	return c.currencies(ctx)[i], nil
+	return cs[i], nil
 }

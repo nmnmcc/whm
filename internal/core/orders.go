@@ -20,49 +20,49 @@ import (
 
 // CartItem is a product in a cart.
 type CartItem struct {
-	ProductID int64
-	Cycle     billing.Cycle
-	Domain    string
+	ProductID int64         `json:"product_id"`
+	Cycle     billing.Cycle `json:"cycle"`
+	Domain    string        `json:"domain"`
 	// Options maps option ID to a value ID (select, toggle; 0 = off) or a
 	// quantity (quantity options).
-	Options map[int64]int64
-	Addons  []int64
+	Options map[int64]int64 `json:"options"`
+	Addons  []int64         `json:"addons"`
 }
 
 // CartDomain is a domain registration or transfer in a cart.
 type CartDomain struct {
-	Name         string
-	Transfer     bool
-	Years        int
-	EPPCode      string
-	IDProtection bool
-	Nameservers  []string
+	Name         string   `json:"name"`
+	Transfer     bool     `json:"transfer"`
+	Years        int      `json:"years"`
+	EPPCode      string   `json:"epp_code"`
+	IDProtection bool     `json:"id_protection"`
+	Nameservers  []string `json:"nameservers"`
 }
 
 // Cart is what a client is about to order.
 type Cart struct {
-	Items     []CartItem
-	Domains   []CartDomain
-	PromoCode string
+	Items     []CartItem   `json:"items"`
+	Domains   []CartDomain `json:"domains"`
+	PromoCode string       `json:"promo_code"`
 }
 
 // QuoteLine is one priced line of a cart.
 type QuoteLine struct {
-	Kind        string
-	Description string
-	Amount      money.Amount // due now
-	Recurring   money.Amount // per cycle afterwards
-	Cycle       billing.Cycle
-	Taxable     bool
-	Item        int // index into Cart.Items, or -1 - index into Cart.Domains
+	Kind        string        `json:"kind"`
+	Description string        `json:"description"`
+	Amount      money.Amount  `json:"amount"`    // due now
+	Recurring   money.Amount  `json:"recurring"` // per cycle afterwards
+	Cycle       billing.Cycle `json:"cycle"`
+	Taxable     bool          `json:"taxable"`
+	Item        int           `json:"item"` // index into Cart.Items, or -1 - index into Cart.Domains
 }
 
 // CartQuote is a priced cart.
 type CartQuote struct {
-	Currency string
-	Lines    []QuoteLine
-	Totals   billing.Totals
-	Promo    *store.Promotion
+	Currency string           `json:"currency"`
+	Lines    []QuoteLine      `json:"lines"`
+	Totals   billing.Totals   `json:"totals"`
+	Promo    *store.Promotion `json:"promo"`
 
 	items   []pricedItem
 	domains []pricedDomain
@@ -103,8 +103,9 @@ type optionPrice struct {
 
 // priceOptions validates the chosen configurable options of a product and
 // prices them. chosen maps option IDs (as strings, the stored form) to
-// value IDs or quantities.
-func (c *Core) priceOptions(ctx context.Context, q db.Q, productID int64, cur string, cycle billing.Cycle, chosen map[string]int64) (optionPrice, error) {
+// value IDs or quantities; held is what the service has already, which it
+// may keep even if it is no longer offered.
+func (c *Core) priceOptions(ctx context.Context, q db.Q, productID int64, cur string, cycle billing.Cycle, chosen, held map[string]int64) (optionPrice, error) {
 	out := optionPrice{config: map[string]int64{}}
 	opts, err := store.ProductOptions(ctx, q, productID)
 	if err != nil {
@@ -123,6 +124,9 @@ func (c *Core) priceOptions(ctx context.Context, q db.Q, productID int64, cur st
 		v, set := chosen[key]
 		switch o.Kind {
 		case "quantity":
+			if !set {
+				v = int64(o.MinQty)
+			}
 			if v < int64(o.MinQty) || (o.MaxQty > 0 && v > int64(o.MaxQty)) {
 				return out, Userf("%s must be between %d and %d", o.Name, o.MinQty, o.MaxQty)
 			}
@@ -154,7 +158,7 @@ func (c *Core) priceOptions(ctx context.Context, q db.Q, productID int64, cur st
 			}
 			found := false
 			for _, val := range o.Values {
-				if val.ID == v && !val.Hidden {
+				if val.ID == v && (!val.Hidden || held[key] == v) {
 					p, _ := priceOf(val)
 					out.recurring += p.Price
 					out.setup += p.SetupFee
@@ -167,6 +171,36 @@ func (c *Core) priceOptions(ctx context.Context, q db.Q, productID int64, cur st
 			}
 			out.config[key] = v
 		}
+	}
+	return out, nil
+}
+
+// listPrice is what a product with the chosen options costs a client per
+// cycle and to set up, after the discount of the client's group and before
+// any promotion.
+func (c *Core) listPrice(ctx context.Context, q db.Q, cl store.Client, p store.Product, cur string, cycle billing.Cycle, chosen, held map[string]int64) (optionPrice, error) {
+	var price store.Price
+	var err error
+	if cycle != billing.Free {
+		if price, err = store.GetProductPrice(ctx, q, p.ID, cur, cycle); errors.Is(err, store.ErrNotFound) {
+			return optionPrice{}, Userf("%s is not available %s in %s", p.Name, strings.ToLower(cycle.Label()), cur)
+		} else if err != nil {
+			return optionPrice{}, err
+		}
+	}
+	out, err := c.priceOptions(ctx, q, p.ID, cur, cycle, chosen, held)
+	if err != nil {
+		return out, err
+	}
+	out.recurring += price.Price
+	out.setup += price.SetupFee
+	if cl.GroupID != nil {
+		g, err := store.GetClientGroup(ctx, q, *cl.GroupID)
+		if err != nil {
+			return out, err
+		}
+		out.recurring -= out.recurring.MulDiv(int64(g.Discount), billing.RateScale)
+		out.setup -= out.setup.MulDiv(int64(g.Discount), billing.RateScale)
 	}
 	return out, nil
 }
@@ -230,13 +264,6 @@ func (c *Core) priceCart(ctx context.Context, q db.Q, cl store.Client, cart Cart
 		pp := p.Promo()
 		promo = &pp
 	}
-	var groupDiscount int64
-	if cl.GroupID != nil {
-		g, err := store.GetClientGroup(ctx, q, *cl.GroupID)
-		if err == nil {
-			groupDiscount = int64(g.Discount)
-		}
-	}
 	promoUsed := false
 	for i, it := range cart.Items {
 		p, err := store.GetProduct(ctx, q, it.ProductID)
@@ -250,13 +277,6 @@ func (c *Core) priceCart(ctx context.Context, q db.Q, cl store.Client, cart Cart
 		case "onetime":
 			cycle = billing.OneTime
 		}
-		var price store.Price
-		if cycle != billing.Free {
-			price, err = store.GetProductPrice(ctx, q, p.ID, cur, cycle)
-			if err != nil {
-				return out, Userf("%s is not available %s in %s", p.Name, strings.ToLower(cycle.Label()), cur)
-			}
-		}
 		dom := strings.ToLower(strings.TrimSpace(it.Domain))
 		if p.RequireDomain {
 			if err := registrar.CheckName(dom); err != nil {
@@ -267,15 +287,11 @@ func (c *Core) priceCart(ctx context.Context, q db.Q, cl store.Client, cart Cart
 		for k, v := range it.Options {
 			chosen[strconv.FormatInt(k, 10)] = v
 		}
-		op, err := c.priceOptions(ctx, q, p.ID, cur, cycle, chosen)
+		op, err := c.listPrice(ctx, q, cl, p, cur, cycle, chosen, nil)
 		if err != nil {
 			return out, err
 		}
-		base, setup := price.Price+op.recurring, price.SetupFee+op.setup
-		if groupDiscount > 0 {
-			base -= base.MulDiv(groupDiscount, billing.RateScale)
-			setup -= setup.MulDiv(groupDiscount, billing.RateScale)
-		}
+		base, setup := op.recurring, op.setup
 		var offPrice, offSetup money.Amount
 		if promo != nil && promo.Applies(p.ID, cycle, today) {
 			offPrice, offSetup = promo.Discount(base, setup)
@@ -429,12 +445,12 @@ func matchTLD(tlds []store.TLD, name string) (store.TLD, bool) {
 
 // PlaceOrderInput is a checkout.
 type PlaceOrderInput struct {
-	ClientID int64
-	Cart     Cart
-	Gateway  string
-	IP       string
-	Notes    string
-	Referrer string // affiliate code from the visitor's cookie
+	ClientID int64  `json:"client_id"`
+	Cart     Cart   `json:"cart"`
+	Gateway  string `json:"gateway"`
+	IP       string `json:"-"`
+	Notes    string `json:"notes"`
+	Referrer string `json:"-"` // affiliate code from the visitor's cookie
 }
 
 // PlaceOrder turns a cart into an order, pending services and domains, and
@@ -517,7 +533,12 @@ func (c *Core) PlaceOrder(ctx context.Context, a Actor, in PlaceOrderInput) (sto
 					if pi.cycle.Recurring() {
 						it.PeriodStart, it.PeriodEnd = today, pi.period.End
 					}
-				case ItemSetup, ItemPromo:
+				case ItemPromo:
+					it.RelID = &svc.ID
+					if pi.cycle.Recurring() {
+						it.PeriodStart, it.PeriodEnd = today, pi.period.End
+					}
+				case ItemSetup:
 					it.RelID = &svc.ID
 				case ItemAddon:
 					continue // added below with its own record

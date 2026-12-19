@@ -7,7 +7,9 @@ import (
 	"strings"
 	"text/template"
 
+	"github.com/nmnmcc/whm/internal/db"
 	"github.com/nmnmcc/whm/internal/mail"
+	"github.com/nmnmcc/whm/internal/money"
 	"github.com/nmnmcc/whm/internal/store"
 )
 
@@ -142,6 +144,18 @@ Reply at {{.TicketURL}}
 	{Name: "admin_ticket", Kind: "admin", Subject: "[Ticket #{{.Ticket.Mask}}] {{.Ticket.Subject}}", Body: `{{.Reply.Message}}
 
 {{.URL}}/admin/tickets/{{.Ticket.ID}}`},
+	{Name: "quote_sent", Kind: "invoice", Subject: "Quote #{{.Quote.ID}}: {{.Quote.Subject}}", Body: `Dear {{.Client.FirstName}},
+
+We have prepared a quote for you, valid until {{.Quote.ValidUntil}}.
+
+View and accept it at {{.URL}}/quotes/{{.Quote.ID}}
+
+{{.Signature}}`},
+	{Name: "message", Kind: "general", Subject: "{{.Vars.subject}}", Body: `Dear {{.Client.FirstName}},
+
+{{.Vars.body}}
+
+{{.Signature}}`},
 	{Name: "affiliate_payout", Kind: "affiliate", Subject: "Affiliate payout", Body: `Dear {{.Client.FirstName}},
 
 {{.Vars.amount}} of affiliate commission has been added to your account credit.
@@ -173,6 +187,7 @@ type emailData struct {
 	Product   *store.Product
 	Server    *store.Server
 	Domain    *store.Domain
+	Quote     *store.Quote
 	Ticket    *store.Ticket
 	Reply     *store.TicketReply
 	TicketURL string
@@ -181,9 +196,7 @@ type emailData struct {
 }
 
 // Money formats an amount in the message's currency.
-func (d emailData) Money(a interface{ Format(int) string }) string {
-	return d.currency.Prefix + a.Format(int(d.currency.Decimals)) + d.currency.Suffix
-}
+func (d emailData) Money(a money.Amount) string { return d.currency.Format(a) }
 
 // sendEmail renders a template and delivers it, logging the outcome.
 func (c *Core) sendEmail(ctx context.Context, a EmailArgs) error {
@@ -200,6 +213,7 @@ func (c *Core) sendEmail(ctx context.Context, a EmailArgs) error {
 		d.Vars = map[string]string{}
 	}
 	to := a.To
+	var cc []string
 	if a.ClientID != 0 {
 		cl, err := store.GetClient(ctx, c.DB, a.ClientID)
 		if err != nil {
@@ -208,6 +222,11 @@ func (c *Core) sendEmail(ctx context.Context, a EmailArgs) error {
 		d.Client, d.Name = &cl, cl.FirstName
 		if len(to) == 0 {
 			to = []string{cl.Email}
+			if d.Vars["link"] == "" { // one-time links are for the owner alone
+				if cc, err = c.copiedContacts(ctx, cl.ID, t.Kind); err != nil {
+					return err
+				}
+			}
 		}
 		d.currency, _ = c.Currency(ctx, cl.Currency)
 	}
@@ -229,7 +248,13 @@ func (c *Core) sendEmail(ctx context.Context, a EmailArgs) error {
 		return err
 	}
 	subject = strings.Join(strings.Fields(subject), " ") // no header injection
-	sendErr := c.Mailer.Send(ctx, mail.Message{To: to, ReplyTo: s.CompanyEmail, Subject: subject, Body: body})
+	replyTo := s.CompanyEmail
+	if d.Ticket != nil { // answers by mail must reach the ticket
+		if dept, err := store.GetDepartment(ctx, c.DB, d.Ticket.DepartmentID); err == nil && dept.Email != "" {
+			replyTo = dept.Email
+		}
+	}
+	sendErr := c.Mailer.Send(ctx, mail.Message{To: to, Cc: cc, ReplyTo: replyTo, Subject: subject, Body: body})
 	logBody := body
 	if d.Vars["password"] != "" {
 		logBody = strings.ReplaceAll(logBody, d.Vars["password"], "********")
@@ -250,6 +275,38 @@ func (c *Core) sendEmail(ctx context.Context, a EmailArgs) error {
 		c.Log.Error("email log", "err", err)
 	}
 	return sendErr
+}
+
+// copiedContacts returns the contacts who asked for copies of a kind of mail.
+func (c *Core) copiedContacts(ctx context.Context, clientID int64, kind string) ([]string, error) {
+	cts, err := store.ListContacts(ctx, c.DB, clientID)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, ct := range cts {
+		if contains(ct.EmailPrefs, kind) {
+			out = append(out, ct.Email)
+		}
+	}
+	return out, nil
+}
+
+// SendMessage mails a free-form message to clients, one copy each.
+func (c *Core) SendMessage(ctx context.Context, a Actor, clientIDs []int64, subject, body string) error {
+	subject, body = cleanLine(subject), strings.TrimSpace(body)
+	if subject == "" || body == "" || len(clientIDs) == 0 {
+		return Userf("a subject, a message and at least one recipient are required")
+	}
+	return c.tx(ctx, func(tx db.Tx) error {
+		for _, id := range clientIDs {
+			if err := c.email(ctx, tx, EmailArgs{Template: "message", ClientID: id,
+				Vars: map[string]string{"subject": subject, "body": body}}); err != nil {
+				return err
+			}
+		}
+		return c.audit(ctx, tx, a, 0, "Sent message %q to %d clients", subject, len(clientIDs))
+	})
 }
 
 func (c *Core) publicURL() string {
@@ -312,6 +369,13 @@ func (c *Core) loadEmailRefs(ctx context.Context, d *emailData, r map[string]int
 		}
 		d.Domain = &dm
 	}
+	if id, ok := r["quote"]; ok {
+		qt, err := store.GetQuote(ctx, q, id)
+		if err != nil {
+			return err
+		}
+		d.Quote = &qt
+	}
 	if id, ok := r["ticket"]; ok {
 		t, err := store.GetTicket(ctx, q, id)
 		if err != nil {
@@ -350,7 +414,7 @@ func render(name, src string, data any) (string, error) {
 // staff learn about mistakes when saving, not when mail fails to send.
 func ValidateTemplate(subject, body string) error {
 	d := emailData{Vars: map[string]string{}, Client: &store.Client{}, Invoice: &store.Invoice{}, Order: &store.Order{},
-		Service: &store.Service{}, Product: &store.Product{}, Domain: &store.Domain{}, Ticket: &store.Ticket{}, Reply: &store.TicketReply{}}
+		Service: &store.Service{}, Product: &store.Product{}, Domain: &store.Domain{}, Quote: &store.Quote{}, Ticket: &store.Ticket{}, Reply: &store.TicketReply{}}
 	if _, err := render("subject", subject, d); err != nil {
 		return Userf("subject: %v", err)
 	}

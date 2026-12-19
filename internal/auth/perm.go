@@ -31,3 +31,31 @@ var AllPerms = []Perm{PermClients, PermClientsDelete, PermOrders, PermBilling, P
 func Has(granted []string, p Perm) bool {
 	return slices.Contains(granted, string(PermAll)) || slices.Contains(granted, string(p))
 }
+
+// Covers reports whether someone holding granted may hand out wanted:
+// nobody can give away more than they have.
+func Covers(granted, wanted []string) bool {
+	for _, w := range wanted {
+		if !Has(granted, Perm(w)) {
+			return false
+		}
+	}
+	return true
+}
+
+// Contact permissions: what a client's sub-account may do in the client
+// area. The account owner can do everything.
+const (
+	ContactProfile  = "profile"  // account details, contacts, security
+	ContactOrders   = "orders"   // place orders
+	ContactBilling  = "billing"  // invoices, quotes, payment methods
+	ContactServices = "services" // view and manage services
+	ContactDomains  = "domains"  // view and manage domains
+	ContactSupport  = "support"  // open and read tickets
+)
+
+// ContactPerms lists every assignable contact permission.
+var ContactPerms = []string{ContactProfile, ContactOrders, ContactBilling, ContactServices, ContactDomains, ContactSupport}
+
+// ContactEmailKinds are the kinds of mail a contact may receive copies of.
+var ContactEmailKinds = []string{"general", "invoice", "product", "domain", "support"}

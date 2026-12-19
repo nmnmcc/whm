@@ -4,6 +4,8 @@ import (
 	"context"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/nmnmcc/whm/internal/db"
 	"github.com/nmnmcc/whm/internal/money"
 )
@@ -69,6 +71,11 @@ func SetClientPassword(ctx context.Context, q db.Q, id int64, hash string) error
 	return exec(ctx, q, `UPDATE clients SET password_hash=$2, updated_at=now() WHERE id=$1`, id, hash)
 }
 
+// SetClientLanguage records a client's preferred interface language.
+func SetClientLanguage(ctx context.Context, q db.Q, id int64, lang string) error {
+	return exec(ctx, q, `UPDATE clients SET language=$2 WHERE id=$1`, id, lang)
+}
+
 // SetClientTOTP sets or clears (empty) a client's TOTP secret.
 func SetClientTOTP(ctx context.Context, q db.Q, id int64, secret string) error {
 	return exec(ctx, q, `UPDATE clients SET totp_secret=$2 WHERE id=$1`, id, secret)
@@ -91,10 +98,41 @@ type ClientFilter struct {
 	GroupID int64
 }
 
+// Audience selects clients to write to; zero fields do not restrict it.
+type Audience struct {
+	GroupID   int64
+	ProductID int64 // with an active or suspended service of this product
+	ServerID  int64 // with such a service on this server
+	OptedIn   bool  // agreed to receive news and offers
+}
+
+// AudienceIDs returns the active clients of an audience.
+func AudienceIDs(ctx context.Context, q db.Q, a Audience) ([]int64, error) {
+	var w where
+	w.add(`c.status = 'active'`)
+	if a.GroupID != 0 {
+		w.add(`c.group_id = ?`, a.GroupID)
+	}
+	if a.OptedIn {
+		w.add(`c.marketing_opt_in`)
+	}
+	if a.ProductID != 0 {
+		w.add(`EXISTS (SELECT 1 FROM services s WHERE s.client_id=c.id AND s.product_id=? AND s.status IN ('active','suspended'))`, a.ProductID)
+	}
+	if a.ServerID != 0 {
+		w.add(`EXISTS (SELECT 1 FROM services s WHERE s.client_id=c.id AND s.server_id=? AND s.status IN ('active','suspended'))`, a.ServerID)
+	}
+	rows, err := q.Query(ctx, `SELECT c.id FROM clients c`+w.sql()+` ORDER BY c.id`, w.args...)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[int64])
+}
+
 // ClientRow is a client with summary figures for lists.
 type ClientRow struct {
 	Client
-	Services int64
+	Services int64 `json:"services"`
 }
 
 // ListClients returns clients matching f, newest first, and the total count.

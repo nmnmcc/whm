@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/nmnmcc/whm/internal/billing"
 	"github.com/nmnmcc/whm/internal/date"
 	"github.com/nmnmcc/whm/internal/db"
@@ -92,7 +94,7 @@ func (c *Core) invoiceClient(ctx context.Context, clientID int64, until date.Dat
 				per := billing.Period{Start: s.NextInvoice, End: s.Cycle.Next(s.NextInvoice, int(s.AnchorDay))}
 				amount := s.RecurringAmount
 				if s.PromoID != nil {
-					amount = c.renewalPrice(ctx, tx, s)
+					amount = c.renewalPrice(ctx, tx, cl, p, s)
 				}
 				desc := p.Name
 				if s.Domain != "" {
@@ -105,6 +107,10 @@ func (c *Core) invoiceClient(ctx context.Context, clientID int64, until date.Dat
 				s.NextInvoice = per.End
 			}
 			if err := store.UpdateService(ctx, tx, s); err != nil {
+				return err
+			}
+			// Upgrades are priced for the period that now comes to its end.
+			if err := c.lapseUpgrades(ctx, tx, System, s.ID); err != nil {
 				return err
 			}
 		}
@@ -151,23 +157,16 @@ func (c *Core) invoiceClient(ctx context.Context, clientID int64, until date.Dat
 // renewalPrice is the price of the next renewal of a service bought with a
 // promotion: discounted while the promotion's recurring limit lasts, the
 // full price afterwards.
-func (c *Core) renewalPrice(ctx context.Context, q db.Q, s store.Service) money.Amount {
+func (c *Core) renewalPrice(ctx context.Context, q db.Q, cl store.Client, p store.Product, s store.Service) money.Amount {
 	promo, err := store.GetPromotion(ctx, q, *s.PromoID)
+	if err != nil || promo.Promo().AppliesToRenewal(int(s.PromoRenewals)+1) {
+		return s.RecurringAmount
+	}
+	full, err := c.listPrice(ctx, q, cl, p, s.Currency, s.Cycle, s.Config, s.Config)
 	if err != nil {
-		return s.RecurringAmount
+		return s.RecurringAmount // no longer sold this way: the agreed price stands
 	}
-	if promo.Promo().AppliesToRenewal(int(s.PromoRenewals) + 1) {
-		return s.RecurringAmount
-	}
-	full, err := store.GetProductPrice(ctx, q, s.ProductID, s.Currency, s.Cycle)
-	if err != nil {
-		return s.RecurringAmount
-	}
-	opts, err := c.priceOptions(ctx, q, s.ProductID, s.Currency, s.Cycle, s.Config)
-	if err != nil {
-		return s.RecurringAmount
-	}
-	return full.Price + opts.recurring
+	return full.recurring
 }
 
 // queueCharges schedules automatic captures of invoices due soon.
@@ -350,15 +349,8 @@ func (c *Core) cancelUnpaidOrders(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	var ids []int64
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			return err
-		}
-		ids = append(ids, id)
-	}
-	if err := rows.Err(); err != nil {
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
 		return err
 	}
 	var errs []error

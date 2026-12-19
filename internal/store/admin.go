@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/nmnmcc/whm/internal/db"
 )
 
@@ -30,6 +32,11 @@ func SaveAdminRole(ctx context.Context, q db.Q, r AdminRole) (AdminRole, error) 
 		return one[AdminRole](ctx, q, `INSERT INTO admin_roles (name, permissions) VALUES ($1,$2) RETURNING *`, r.Name, r.Permissions)
 	}
 	return one[AdminRole](ctx, q, `UPDATE admin_roles SET name=$2, permissions=$3 WHERE id=$1 RETURNING *`, r.ID, r.Name, r.Permissions)
+}
+
+// DeleteAdminRole removes a role nobody holds.
+func DeleteAdminRole(ctx context.Context, q db.Q, id int64) error {
+	return exec(ctx, q, `DELETE FROM admin_roles WHERE id=$1`, id)
 }
 
 // Admins.
@@ -82,15 +89,7 @@ func AdminDepartments(ctx context.Context, q db.Q, adminID int64) ([]int64, erro
 	if err != nil {
 		return nil, err
 	}
-	var ids []int64
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	return ids, rows.Err()
+	return pgx.CollectRows(rows, pgx.RowTo[int64])
 }
 
 // SetAdminDepartments replaces an admin's department assignments.
@@ -147,6 +146,12 @@ func PutToken(ctx context.Context, q db.Q, digest []byte, purpose, subject strin
 // so a token works once.
 func TakeToken(ctx context.Context, q db.Q, digest []byte, purpose string) (string, error) {
 	return scalar[string](ctx, q, `DELETE FROM tokens WHERE hash=$1 AND purpose=$2 AND expires_at > now() RETURNING subject`, digest, purpose)
+}
+
+// DropTokens deletes every token of a subject for purpose.
+func DropTokens(ctx context.Context, q db.Q, purpose, subject string) error {
+	_, err := q.Exec(ctx, `DELETE FROM tokens WHERE purpose=$1 AND subject=$2`, purpose, subject)
+	return err
 }
 
 // PurgeExpired deletes expired tokens.
@@ -230,4 +235,9 @@ func ListEmailLog(ctx context.Context, q db.Q, clientID int64, p Page) ([]EmailL
 // GetEmailLog loads one logged message.
 func GetEmailLog(ctx context.Context, q db.Q, id int64) (EmailLog, error) {
 	return one[EmailLog](ctx, q, `SELECT * FROM email_log WHERE id=$1`, id)
+}
+
+// DeleteEmailTemplate removes a custom template; built-in ones stay.
+func DeleteEmailTemplate(ctx context.Context, q db.Q, name string) error {
+	return exec(ctx, q, `DELETE FROM email_templates WHERE name=$1 AND custom`, name)
 }

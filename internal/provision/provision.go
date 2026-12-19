@@ -63,9 +63,11 @@ type Result struct {
 
 // Usage is resource usage, for modules that report it.
 type Usage struct {
-	DiskMB, DiskLimitMB           int64
-	BandwidthMB, BandwidthLimitMB int64
-	UpdatedAt                     time.Time
+	DiskMB           int64     `json:"disk_mb"`
+	DiskLimitMB      int64     `json:"disk_limit_mb"`
+	BandwidthMB      int64     `json:"bandwidth_mb"`
+	BandwidthLimitMB int64     `json:"bandwidth_limit_mb"`
+	UpdatedAt        time.Time `json:"updated_at"`
 }
 
 // Module manages accounts on one kind of panel.

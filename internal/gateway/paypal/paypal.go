@@ -492,7 +492,7 @@ func (g *Gateway) Webhook(ctx context.Context, cfg plugin.Config, r *http.Reques
 		return nil, fmt.Errorf("paypal: verifying webhook: %w", err)
 	}
 	if verdict.Status != "SUCCESS" {
-		return nil, fmt.Errorf("paypal: webhook signature rejected (%s)", verdict.Status)
+		return nil, fmt.Errorf("%w: paypal webhook signature: %s", gateway.ErrInvalid, verdict.Status)
 	}
 
 	var ev struct {

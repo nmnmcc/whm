@@ -87,7 +87,7 @@ func TestTaxInclusiveConserves(t *testing.T) {
 	}
 }
 
-func TestProrateAndUpgrade(t *testing.T) {
+func TestProrate(t *testing.T) {
 	p := Period{d("2024-01-01"), d("2024-01-31")} // 30 days
 	if got := Prorate(3000, p, d("2024-01-16")); got != 1500 {
 		t.Errorf("half: %d", got)
@@ -98,13 +98,26 @@ func TestProrateAndUpgrade(t *testing.T) {
 	if got := Prorate(3000, p, d("2024-02-01")); got != 0 {
 		t.Errorf("after end: %d", got)
 	}
-	u := QuoteUpgrade(1000, 2500, p, d("2024-01-21"))
-	if u.Credit != 333 || u.Charge != 833 || u.Due != 500 {
-		t.Errorf("upgrade %+v", u)
+}
+
+func TestRemaining(t *testing.T) {
+	// Due on Feb 1 and bought by the month: January has 31 days.
+	for _, c := range []struct {
+		today string
+		want  money.Amount
+	}{
+		{"2024-01-01", 3100},        // a whole month
+		{"2024-01-21", 1100},        // 11 days
+		{"2023-12-21", 1100 + 3100}, // the rest of December and January
+		{"2024-02-01", 0},
+		{"2024-03-01", 0},
+	} {
+		if got := Remaining(3100, Monthly, d("2024-02-01"), 1, d(c.today)); got != c.want {
+			t.Errorf("on %s: %d, want %d", c.today, got, c.want)
+		}
 	}
-	down := QuoteUpgrade(2500, 1000, p, d("2024-01-21"))
-	if down.Due != -500 {
-		t.Errorf("downgrade %+v", down)
+	if got := Remaining(3100, OneTime, d("2024-02-01"), 1, d("2024-01-01")); got != 0 {
+		t.Errorf("bought once: %d", got)
 	}
 }
 

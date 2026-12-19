@@ -31,9 +31,16 @@ func TestPassword(t *testing.T) {
 }
 
 func TestTOTP(t *testing.T) {
-	sec, url, err := NewTOTP("WHM", "a@example.com")
-	if err != nil || url == "" {
+	url, err := NewTOTP("WHM", "a@example.com")
+	if err != nil {
 		t.Fatal(err)
+	}
+	sec, err := TOTPSecret(url)
+	if err != nil || sec == "" {
+		t.Fatalf("TOTPSecret = %q, %v", sec, err)
+	}
+	if img, err := TOTPImage(url); err != nil || len(img) == 0 {
+		t.Errorf("TOTPImage: %v", err)
 	}
 	code, _ := totp.GenerateCode(sec, time.Now().UTC())
 	if !CheckTOTP(sec, code) {

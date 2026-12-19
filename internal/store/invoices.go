@@ -84,14 +84,16 @@ func DeleteInvoiceItem(ctx context.Context, q db.Q, invoiceID, itemID int64) err
 type InvoiceFilter struct {
 	ClientID int64
 	Status   string
+	Issued   bool // leave out drafts
 	Overdue  bool // unpaid and past due as of Today
 	Today    date.Date
+	Search   string // number, or part of the client's name
 }
 
 // InvoiceRow is an invoice with its client's name.
 type InvoiceRow struct {
 	Invoice
-	ClientName string
+	ClientName string `json:"client_name"`
 }
 
 // ListInvoices lists invoices, newest first.
@@ -103,10 +105,16 @@ func ListInvoices(ctx context.Context, q db.Q, f InvoiceFilter, p Page) ([]Invoi
 	if f.Status != "" {
 		w.add(`i.status = ?`, f.Status)
 	}
+	if f.Issued {
+		w.add(`i.status <> 'draft'`)
+	}
 	if f.Overdue {
 		w.add(`i.status = 'unpaid' AND i.due_on < ?`, f.Today)
 	}
-	n, err := scalar[int64](ctx, q, `SELECT count(*) FROM invoices i`+w.sql(), w.args...)
+	if f.Search != "" {
+		w.add(`(i.number ILIKE ? OR c.first_name || ' ' || c.last_name ILIKE ?)`, like(f.Search), like(f.Search))
+	}
+	n, err := scalar[int64](ctx, q, `SELECT count(*) FROM invoices i JOIN clients c ON c.id=i.client_id`+w.sql(), w.args...)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -130,6 +138,24 @@ func ClientUnpaidInvoices(ctx context.Context, q db.Q, clientID int64) ([]Invoic
 func UnpaidItemsFor(ctx context.Context, q db.Q, kinds []string, relID int64) ([]InvoiceItem, error) {
 	return all[InvoiceItem](ctx, q, `SELECT it.* FROM invoice_items it JOIN invoices i ON i.id=it.invoice_id
 		WHERE i.status='unpaid' AND it.kind = ANY($1) AND it.rel_id=$2`, kinds, relID)
+}
+
+// UnpaidForService returns every unpaid invoice line about a service: its
+// own, those of its add-ons and those of upgrades waiting to be paid.
+func UnpaidForService(ctx context.Context, q db.Q, serviceID int64) ([]InvoiceItem, error) {
+	return all[InvoiceItem](ctx, q, `SELECT it.* FROM invoice_items it JOIN invoices i ON i.id=it.invoice_id
+		WHERE i.status='unpaid' AND (it.kind IN ('service','setup','promo') AND it.rel_id=$1
+			OR it.kind='addon' AND it.rel_id IN (SELECT id FROM service_addons WHERE service_id=$1)
+			OR it.kind='upgrade' AND it.rel_id IN (SELECT id FROM upgrades WHERE service_id=$1))
+		ORDER BY it.id`, serviceID)
+}
+
+// PaidForService returns the paid invoice lines for a service, upgrades
+// included, whose period reaches beyond today.
+func PaidForService(ctx context.Context, q db.Q, serviceID int64, today date.Date) ([]InvoiceItem, error) {
+	return all[InvoiceItem](ctx, q, `SELECT it.* FROM invoice_items it JOIN invoices i ON i.id=it.invoice_id
+		WHERE i.status='paid' AND it.period_end > $2 AND (it.kind IN ('service','promo') AND it.rel_id=$1
+			OR it.kind='upgrade' AND it.rel_id IN (SELECT id FROM upgrades WHERE service_id=$1))`, serviceID, today)
 }
 
 // Transactions.
@@ -223,6 +249,11 @@ func SaveQuote(ctx context.Context, q db.Q, qt Quote) (Quote, error) {
 // GetQuote loads a quote.
 func GetQuote(ctx context.Context, q db.Q, id int64) (Quote, error) {
 	return one[Quote](ctx, q, `SELECT * FROM quotes WHERE id=$1`, id)
+}
+
+// LockQuote loads and locks a quote.
+func LockQuote(ctx context.Context, q db.Q, id int64) (Quote, error) {
+	return one[Quote](ctx, q, `SELECT * FROM quotes WHERE id=$1 FOR UPDATE`, id)
 }
 
 // ListQuotes lists quotes, optionally for one client.

@@ -37,9 +37,9 @@ type Domain struct {
 
 // Availability is the result of a check.
 type Availability struct {
-	Name      string
-	Available bool
-	Premium   bool
+	Name      string `json:"name"`
+	Available bool   `json:"available"`
+	Premium   bool   `json:"premium"`
 }
 
 // Info is the registrar's view of a domain.

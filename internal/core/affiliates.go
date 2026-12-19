@@ -18,8 +18,8 @@ func (c *Core) JoinAffiliates(ctx context.Context, a Actor, clientID int64) (sto
 	if !s.AffiliatesEnabled {
 		return store.Affiliate{}, Userf("the affiliate programme is closed")
 	}
-	if af, err := store.GetAffiliateByClient(ctx, c.DB, clientID); err == nil {
-		return af, nil
+	if af, err := store.GetAffiliateByClient(ctx, c.DB, clientID); !errors.Is(err, store.ErrNotFound) {
+		return af, err
 	}
 	kind := "fixed"
 	if s.AffiliatePercent {

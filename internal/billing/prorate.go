@@ -22,22 +22,19 @@ func Prorate(price money.Amount, period Period, from date.Date) money.Amount {
 	return price.MulDiv(int64(left), int64(total))
 }
 
-// Upgrade is the result of changing a service's price mid-cycle.
-type Upgrade struct {
-	Credit money.Amount // unused value of the old plan
-	Charge money.Amount // cost of the new plan for the rest of the period
-	Due    money.Amount // Charge - Credit; negative means the client is owed
-}
-
-// QuoteUpgrade prices moving from oldPrice to newPrice on day today within
-// the paid period. Both prices are per full period.
-func QuoteUpgrade(oldPrice, newPrice money.Amount, period Period, today date.Date) Upgrade {
-	u := Upgrade{
-		Credit: Prorate(oldPrice, period, today),
-		Charge: Prorate(newPrice, period, today),
+// Remaining is what the time already paid for, from today to due, costs at
+// price per cycle. It may span several cycles when renewals were paid ahead.
+func Remaining(price money.Amount, cycle Cycle, due date.Date, anchorDay int, today date.Date) money.Amount {
+	if !cycle.Recurring() {
+		return 0
 	}
-	u.Due = u.Charge - u.Credit
-	return u
+	var sum money.Amount
+	for end := due; end.After(today); {
+		start := end.AddMonths(-cycle.Months(), anchorDay)
+		sum += Prorate(price, Period{Start: start, End: end}, today)
+		end = start
+	}
+	return sum
 }
 
 // ProrataFirstPeriod prices the first invoice of a product that bills every

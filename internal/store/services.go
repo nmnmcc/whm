@@ -34,8 +34,8 @@ func SetOrderStatus(ctx context.Context, q db.Q, id int64, status string) error 
 // OrderRow is an order with its client's name for lists.
 type OrderRow struct {
 	Order
-	ClientName    string
-	InvoiceStatus *string
+	ClientName    string  `json:"client_name"`
+	InvoiceStatus *string `json:"invoice_status"`
 }
 
 // ListOrders lists orders, optionally by status and client.
@@ -106,8 +106,8 @@ func UpdateService(ctx context.Context, q db.Q, s Service) error {
 // ServiceRow is a service with display names.
 type ServiceRow struct {
 	Service
-	ProductName string
-	ClientName  string
+	ProductName string `json:"product_name"`
+	ClientName  string `json:"client_name"`
 }
 
 // ServiceFilter narrows ListServices.
@@ -116,6 +116,7 @@ type ServiceFilter struct {
 	Status    string
 	ProductID int64
 	ServerID  int64
+	OrderID   int64
 	Search    string // domain or username
 }
 
@@ -124,6 +125,9 @@ func ListServices(ctx context.Context, q db.Q, f ServiceFilter, p Page) ([]Servi
 	var w where
 	if f.ClientID != 0 {
 		w.add(`s.client_id = ?`, f.ClientID)
+	}
+	if f.OrderID != 0 {
+		w.add(`s.order_id = ?`, f.OrderID)
 	}
 	if f.Status != "" {
 		w.add(`s.status = ?`, f.Status)
@@ -224,7 +228,9 @@ func ListServiceAddons(ctx context.Context, q db.Q, serviceID int64) ([]ServiceA
 func AddonsToInvoice(ctx context.Context, q db.Q, clientID int64, until date.Date) ([]ServiceAddon, error) {
 	return all[ServiceAddon](ctx, q, `SELECT a.* FROM service_addons a JOIN services s ON s.id=a.service_id
 		WHERE s.client_id=$1 AND a.status IN ('active','suspended') AND a.next_invoice IS NOT NULL AND a.next_invoice <= $2
-		AND a.cycle NOT IN ('free','onetime') ORDER BY a.id FOR UPDATE OF a SKIP LOCKED`, clientID, until)
+		AND a.cycle NOT IN ('free','onetime')
+		AND NOT EXISTS (SELECT 1 FROM cancel_requests r WHERE r.service_id=s.id AND NOT r.done)
+		ORDER BY a.id FOR UPDATE OF a SKIP LOCKED`, clientID, until)
 }
 
 // Domains.
@@ -268,6 +274,7 @@ func UpdateDomain(ctx context.Context, q db.Q, d Domain) error {
 // DomainFilter narrows ListDomains.
 type DomainFilter struct {
 	ClientID int64
+	OrderID  int64
 	Status   string
 	Search   string
 }
@@ -275,7 +282,7 @@ type DomainFilter struct {
 // DomainRow is a domain with its client's name.
 type DomainRow struct {
 	Domain
-	ClientName string
+	ClientName string `json:"client_name"`
 }
 
 // ListDomains lists domains.
@@ -283,6 +290,9 @@ func ListDomains(ctx context.Context, q db.Q, f DomainFilter, p Page) ([]DomainR
 	var w where
 	if f.ClientID != 0 {
 		w.add(`d.client_id = ?`, f.ClientID)
+	}
+	if f.OrderID != 0 {
+		w.add(`d.order_id = ?`, f.OrderID)
 	}
 	if f.Status != "" {
 		w.add(`d.status = ?`, f.Status)
@@ -319,6 +329,16 @@ func DomainLive(ctx context.Context, q db.Q, name string) (bool, error) {
 		AND status NOT IN ('cancelled','expired','transferred_away','fraud'))`, name)
 }
 
+// BillServiceFrom makes a service's next invoice start no later than day.
+func BillServiceFrom(ctx context.Context, q db.Q, id int64, day date.Date) error {
+	return exec(ctx, q, `UPDATE services SET next_invoice=LEAST(next_invoice, $2) WHERE id=$1`, id, day)
+}
+
+// BillAddonFrom makes an add-on's next invoice start no later than day.
+func BillAddonFrom(ctx context.Context, q db.Q, id int64, day date.Date) error {
+	return exec(ctx, q, `UPDATE service_addons SET next_invoice=LEAST(next_invoice, $2) WHERE id=$1`, id, day)
+}
+
 // Upgrades.
 
 // CreateUpgrade records a pending upgrade.
@@ -353,11 +373,11 @@ func OpenCancelRequest(ctx context.Context, q db.Q, serviceID int64) (CancelRequ
 // CancelRequestRow joins a request with its service for listing.
 type CancelRequestRow struct {
 	CancelRequest
-	ClientID    int64
-	ClientName  string
-	ProductName string
-	Domain      string
-	NextDue     date.Date
+	ClientID    int64     `json:"client_id"`
+	ClientName  string    `json:"client_name"`
+	ProductName string    `json:"product_name"`
+	Domain      string    `json:"domain"`
+	NextDue     date.Date `json:"next_due"`
 }
 
 // ListCancelRequests returns open requests.

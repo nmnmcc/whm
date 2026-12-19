@@ -83,6 +83,19 @@ func InTx(ctx context.Context, pool *pgxpool.Pool, fn func(pgx.Tx) error) error 
 	return pgx.BeginFunc(ctx, pool, fn)
 }
 
+// IsInUse reports whether err is a delete refused because other rows
+// refer to the row.
+func IsInUse(err error) bool {
+	var pe *pgconn.PgError
+	return errors.As(err, &pe) && pe.Code == "23503"
+}
+
+// IsInvalid reports whether err is a value refused by a CHECK constraint.
+func IsInvalid(err error) bool {
+	var pe *pgconn.PgError
+	return errors.As(err, &pe) && pe.Code == "23514"
+}
+
 // IsUniqueViolation reports whether err is a unique constraint failure,
 // optionally of the named constraint or index.
 func IsUniqueViolation(err error, constraint string) bool {

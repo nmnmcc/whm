@@ -162,7 +162,7 @@ func (c *Core) RunModule(ctx context.Context, a Actor, serviceID int64, action, 
 		return fmt.Errorf("%s %s: %w", mod.Name(), action, err)
 	}
 	return c.tx(ctx, func(tx db.Tx) error {
-		cur, err := store.LockService(ctx, tx, svc.ID)
+		cur, err := lockService(ctx, tx, svc.ID)
 		if err != nil {
 			return err
 		}
@@ -200,6 +200,9 @@ func (c *Core) RunModule(ctx context.Context, a Actor, serviceID int64, action, 
 			if err := c.deactivateAddons(ctx, tx, cur.ID, StatusTerminated); err != nil {
 				return err
 			}
+			if err := c.lapseUpgrades(ctx, tx, a, cur.ID); err != nil {
+				return err
+			}
 		}
 		if err := store.UpdateService(ctx, tx, cur); err != nil {
 			return err
@@ -229,19 +232,19 @@ func (c *Core) QueueModule(ctx context.Context, a Actor, serviceID int64, action
 
 // ServiceUpdate is what staff may change on a service directly.
 type ServiceUpdate struct {
-	ID              int64
-	ProductID       int64
-	ServerID        *int64
-	Domain          string
-	Username        string
-	Password        string // empty keeps the current one
-	DedicatedIP     string
-	Status          string
-	Cycle           billing.Cycle
-	RecurringAmount money.Amount
-	NextDue         string // YYYY-MM-DD; empty keeps
-	OverdueExempt   bool
-	Notes           string
+	ID              int64         `json:"-"`
+	ProductID       int64         `json:"product_id"`
+	ServerID        *int64        `json:"server_id"`
+	Domain          string        `json:"domain"`
+	Username        string        `json:"username"`
+	Password        string        `json:"password"` // empty keeps the current one
+	DedicatedIP     string        `json:"dedicated_ip"`
+	Status          string        `json:"status"`
+	Cycle           billing.Cycle `json:"cycle"`
+	RecurringAmount money.Amount  `json:"recurring_amount"`
+	NextDue         string        `json:"next_due"` // YYYY-MM-DD; empty keeps
+	OverdueExempt   bool          `json:"overdue_exempt"`
+	Notes           string        `json:"notes"`
 }
 
 // UpdateService applies a staff edit. It changes records only; it does
@@ -318,14 +321,14 @@ type CancelRequestInput struct {
 
 // RequestCancellation records a cancellation request. Immediate requests
 // terminate the service now; others take effect at the end of the paid
-// period. Unpaid invoices for the service's renewals are cancelled.
+// period. Whatever is still unpaid for the service leaves its invoices.
 func (c *Core) RequestCancellation(ctx context.Context, a Actor, in CancelRequestInput) error {
 	kind := "end_of_period"
 	if in.Immediate {
 		kind = "immediate"
 	}
 	return c.tx(ctx, func(tx db.Tx) error {
-		s, err := store.LockService(ctx, tx, in.ServiceID)
+		s, err := lockService(ctx, tx, in.ServiceID)
 		if err != nil {
 			return err
 		}
@@ -334,12 +337,33 @@ func (c *Core) RequestCancellation(ctx context.Context, a Actor, in CancelReques
 		}
 		if _, err := store.OpenCancelRequest(ctx, tx, s.ID); err == nil {
 			return Userf("a cancellation request is already pending")
+		} else if !errors.Is(err, store.ErrNotFound) {
+			return err
 		}
 		if _, err := store.CreateCancelRequest(ctx, tx, store.CancelRequest{ServiceID: s.ID, Kind: kind, Reason: cleanLine(in.Reason)}); err != nil {
 			return err
 		}
-		if err := c.cancelRenewalInvoices(ctx, tx, a, s.ID); err != nil {
+		lines, err := store.UnpaidForService(ctx, tx, s.ID)
+		if err != nil {
 			return err
+		}
+		if err := c.unbill(ctx, tx, a, lines); err != nil {
+			return err
+		}
+		// Should staff dismiss the request, billing resumes where it stopped.
+		for _, it := range lines {
+			if it.PeriodStart.IsZero() {
+				continue
+			}
+			switch it.Kind {
+			case ItemService:
+				err = store.BillServiceFrom(ctx, tx, *it.RelID, it.PeriodStart)
+			case ItemAddon:
+				err = store.BillAddonFrom(ctx, tx, *it.RelID, it.PeriodStart)
+			}
+			if err != nil {
+				return err
+			}
 		}
 		if in.Immediate {
 			if err := c.enqueueProvision(ctx, tx, s.ID, ActTerminate, ""); err != nil {
@@ -350,160 +374,17 @@ func (c *Core) RequestCancellation(ctx context.Context, a Actor, in CancelReques
 	})
 }
 
-// cancelRenewalInvoices cancels unpaid invoices that bill only this
-// service (and its setup/addons/upgrades) and nothing else.
-func (c *Core) cancelRenewalInvoices(ctx context.Context, tx db.Tx, a Actor, serviceID int64) error {
-	items, err := store.UnpaidItemsFor(ctx, tx, []string{ItemService}, serviceID)
+// lockService locks a service after its client, in the order every path
+// that touches money follows.
+func lockService(ctx context.Context, tx db.Tx, id int64) (store.Service, error) {
+	s, err := store.GetService(ctx, tx, id)
 	if err != nil {
-		return err
+		return s, err
 	}
-	seen := map[int64]bool{}
-	for _, it := range items {
-		if seen[it.InvoiceID] {
-			continue
-		}
-		seen[it.InvoiceID] = true
-		var others int
-		if err := tx.QueryRow(ctx, `SELECT count(*) FROM invoice_items WHERE invoice_id=$1
-			AND NOT (kind IN ('service','setup','promo') AND (rel_id=$2 OR rel_id IS NULL))`, it.InvoiceID, serviceID).Scan(&others); err != nil {
-			return err
-		}
-		if others > 0 {
-			continue
-		}
-		inv, err := store.LockInvoice(ctx, tx, it.InvoiceID)
-		if err != nil {
-			return err
-		}
-		if err := c.cancelInvoice(ctx, tx, a, inv); err != nil {
-			return err
-		}
+	if _, err := store.LockClient(ctx, tx, s.ClientID); err != nil {
+		return s, err
 	}
-	return nil
-}
-
-// UpgradeQuote is the price of changing a service's plan.
-type UpgradeQuote struct {
-	Service      store.Service
-	NewProduct   store.Product
-	NewCycle     billing.Cycle
-	NewRecurring money.Amount
-	billing.Upgrade
-}
-
-// QuoteUpgrade prices moving a service to another product or cycle for the
-// rest of the paid period.
-func (c *Core) QuoteUpgrade(ctx context.Context, serviceID, productID int64, cycle billing.Cycle) (UpgradeQuote, error) {
-	var q UpgradeQuote
-	svc, err := store.GetService(ctx, c.DB, serviceID)
-	if err != nil {
-		return q, err
-	}
-	cur, err := store.GetProduct(ctx, c.DB, svc.ProductID)
-	if err != nil {
-		return q, err
-	}
-	if svc.Status != StatusActive {
-		return q, Userf("only active services can be upgraded")
-	}
-	if productID != svc.ProductID && !contains(cur.Upgrades, productID) {
-		return q, Userf("this product cannot be changed to the one requested")
-	}
-	np, err := store.GetProduct(ctx, c.DB, productID)
-	if err != nil {
-		return q, err
-	}
-	if cycle == "" {
-		cycle = svc.Cycle
-	}
-	if cycle != svc.Cycle {
-		return q, Userf("changing the billing cycle is done at renewal")
-	}
-	price, err := store.GetProductPrice(ctx, c.DB, productID, svc.Currency, cycle)
-	if err != nil {
-		return q, Userf("the new product has no %s price in %s", cycle.Label(), svc.Currency)
-	}
-	opts, err := c.priceOptions(ctx, c.DB, productID, svc.Currency, cycle, svc.Config)
-	if err != nil {
-		return q, err
-	}
-	q.Service, q.NewProduct, q.NewCycle = svc, np, cycle
-	q.NewRecurring = price.Price + opts.recurring
-	if !svc.Cycle.Recurring() || svc.NextDue.IsZero() {
-		q.Upgrade = billing.Upgrade{Charge: q.NewRecurring - svc.RecurringAmount, Due: q.NewRecurring - svc.RecurringAmount}
-		return q, nil
-	}
-	start := svc.NextDue.AddMonths(-svc.Cycle.Months(), int(svc.AnchorDay))
-	q.Upgrade = billing.QuoteUpgrade(svc.RecurringAmount, q.NewRecurring, billing.Period{Start: start, End: svc.NextDue}, c.Today())
-	return q, nil
-}
-
-// Upgrade orders a plan change. A positive difference is invoiced and
-// applied on payment; otherwise it is applied at once, crediting the
-// difference if the operator allows it.
-func (c *Core) Upgrade(ctx context.Context, a Actor, serviceID, productID int64) (*store.Invoice, error) {
-	q, err := c.QuoteUpgrade(ctx, serviceID, productID, "")
-	if err != nil {
-		return nil, err
-	}
-	var out *store.Invoice
-	err = c.tx(ctx, func(tx db.Tx) error {
-		cl, err := store.LockClient(ctx, tx, q.Service.ClientID)
-		if err != nil {
-			return err
-		}
-		up, err := store.CreateUpgrade(ctx, tx, store.Upgrade{ServiceID: serviceID, NewProductID: productID,
-			NewCycle: q.NewCycle, NewConfig: q.Service.Config, NewRecurring: q.NewRecurring, Amount: q.Due})
-		if err != nil {
-			return err
-		}
-		if q.Due <= 0 {
-			if err := c.applyUpgrade(ctx, tx, a, up.ID); err != nil {
-				return err
-			}
-			if q.Due < 0 && c.Settings().CreditOnDowngrade {
-				return store.AddCredit(ctx, tx, cl.ID, -q.Due, fmt.Sprintf("Downgrade of service %d", serviceID), nil, nil)
-			}
-			return nil
-		}
-		inv, err := c.newInvoice(ctx, tx, a, cl, []store.InvoiceItem{{Kind: ItemUpgrade, RelID: &up.ID,
-			Description: fmt.Sprintf("Upgrade: %s → %s (%s)", productName(ctx, tx, q.Service.ProductID), q.NewProduct.Name, q.Service.Domain),
-			Amount:      q.Due, Taxable: q.NewProduct.Taxable}}, c.Today(), "", InvoiceUnpaid, true)
-		out = &inv
-		return err
-	})
-	return out, err
-}
-
-func productName(ctx context.Context, q db.Q, id int64) string {
-	p, err := store.GetProduct(ctx, q, id)
-	if err != nil {
-		return fmt.Sprintf("product %d", id)
-	}
-	return p.Name
-}
-
-// applyUpgrade switches the service to its new plan, once.
-func (c *Core) applyUpgrade(ctx context.Context, tx db.Tx, a Actor, upgradeID int64) error {
-	up, err := store.ClaimUpgrade(ctx, tx, upgradeID)
-	if errors.Is(err, store.ErrNotFound) {
-		return nil // already applied
-	}
-	if err != nil {
-		return err
-	}
-	svc, err := store.LockService(ctx, tx, up.ServiceID)
-	if err != nil {
-		return err
-	}
-	svc.ProductID, svc.Cycle, svc.Config, svc.RecurringAmount = up.NewProductID, up.NewCycle, up.NewConfig, up.NewRecurring
-	if err := store.UpdateService(ctx, tx, svc); err != nil {
-		return err
-	}
-	if err := c.enqueueProvision(ctx, tx, svc.ID, ActChangePackage, ""); err != nil {
-		return err
-	}
-	return c.audit(ctx, tx, a, svc.ClientID, "Applied upgrade %d to service %d", up.ID, svc.ID)
+	return store.LockService(ctx, tx, id)
 }
 
 func contains[T comparable](s []T, v T) bool {
@@ -513,4 +394,137 @@ func contains[T comparable](s []T, v T) bool {
 		}
 	}
 	return false
+}
+
+// moduleFor loads a service with its module and the module's view of it.
+func (c *Core) moduleFor(ctx context.Context, serviceID int64) (store.Service, provision.Module, provision.Account, error) {
+	var acct provision.Account
+	svc, err := store.GetService(ctx, c.DB, serviceID)
+	if err != nil {
+		return svc, nil, acct, err
+	}
+	p, err := store.GetProduct(ctx, c.DB, svc.ProductID)
+	if err != nil {
+		return svc, nil, acct, err
+	}
+	mod := c.Modules[p.Module]
+	if mod == nil {
+		return svc, nil, acct, nil
+	}
+	acct, err = c.account(ctx, c.DB, svc, p)
+	return svc, mod, acct, err
+}
+
+// PanelFeatures says which live panel functions a service offers.
+type PanelFeatures struct{ Login, Usage, Password bool }
+
+// Panel reports the panel functions available for a service of product p.
+func (c *Core) Panel(s store.Service, p store.Product) PanelFeatures {
+	mod := c.Modules[p.Module]
+	if mod == nil || s.Status != StatusActive || s.ServerID == nil {
+		return PanelFeatures{}
+	}
+	_, login := mod.(provision.SingleSignOn)
+	_, usage := mod.(provision.UsageReporter)
+	return PanelFeatures{Login: login, Usage: usage, Password: s.Username != ""}
+}
+
+// ServiceLoginURL mints a one-time URL that signs the client in to their
+// control panel.
+func (c *Core) ServiceLoginURL(ctx context.Context, a Actor, serviceID int64) (string, error) {
+	svc, mod, acct, err := c.moduleFor(ctx, serviceID)
+	if err != nil {
+		return "", err
+	}
+	sso, ok := mod.(provision.SingleSignOn)
+	if !ok || svc.Status != StatusActive {
+		return "", Userf("direct login is not available for this service")
+	}
+	u, err := sso.LoginURL(ctx, acct)
+	if err != nil {
+		return "", fmt.Errorf("%s login: %w", mod.Name(), err)
+	}
+	c.Audit(ctx, a, svc.ClientID, "Signed in to the control panel of service %d", svc.ID)
+	return u, nil
+}
+
+// ServiceUsage asks the control panel for a service's resource usage.
+func (c *Core) ServiceUsage(ctx context.Context, serviceID int64) (provision.Usage, error) {
+	_, mod, acct, err := c.moduleFor(ctx, serviceID)
+	if err != nil {
+		return provision.Usage{}, err
+	}
+	ur, ok := mod.(provision.UsageReporter)
+	if !ok {
+		return provision.Usage{}, provision.ErrNotSupported
+	}
+	return ur.Usage(ctx, acct)
+}
+
+// TestServer checks that a server's panel is reachable with its stored
+// credentials.
+func (c *Core) TestServer(ctx context.Context, id int64) error {
+	s, err := store.GetServer(ctx, c.DB, id)
+	if err != nil {
+		return err
+	}
+	mod := c.Modules[s.Module]
+	if mod == nil {
+		return Userf("unknown module %q", s.Module)
+	}
+	ms, err := c.moduleServer(s)
+	if err != nil {
+		return err
+	}
+	if err := mod.Test(ctx, ms); err != nil {
+		return Userf("%v", err) // staff need the panel's own words
+	}
+	return nil
+}
+
+// ServicePassword opens the stored password of a service.
+func (c *Core) ServicePassword(s store.Service) (string, error) { return c.Box.Open(s.Password) }
+
+// SaveServer stores a server; an empty secret keeps the current one.
+func (c *Core) SaveServer(ctx context.Context, a Actor, s store.Server, secret string) (store.Server, error) {
+	if s.Name == "" || s.Hostname == "" || c.Modules[s.Module] == nil {
+		return s, Userf("a server needs a name, a host name and a module")
+	}
+	s.Secret = nil
+	if secret != "" {
+		s.Secret = c.Box.Seal(secret)
+	}
+	s, err := store.SaveServer(ctx, c.DB, s)
+	if err == nil {
+		c.Audit(ctx, a, 0, "Saved server %s", s.Name)
+	}
+	return s, err
+}
+
+// DescribeOptions renders a service's configurable options for people.
+func (c *Core) DescribeOptions(ctx context.Context, s store.Service) ([]string, error) {
+	opts, err := store.ProductOptions(ctx, c.DB, s.ProductID)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, o := range opts {
+		v, ok := s.Config[strconv.FormatInt(o.ID, 10)]
+		if !ok {
+			continue
+		}
+		switch o.Kind {
+		case "quantity":
+			out = append(out, fmt.Sprintf("%s: %d", o.Name, v))
+		case "toggle":
+			out = append(out, o.Name)
+		default:
+			for _, val := range o.Values {
+				if val.ID == v {
+					out = append(out, o.Name+": "+val.Name)
+				}
+			}
+		}
+	}
+	return out, nil
 }

@@ -217,7 +217,7 @@ func (g *Gateway) Webhook(ctx context.Context, cfg plugin.Config, r *http.Reques
 	ev, err := webhook.ConstructEventWithOptions(body, r.Header.Get("Stripe-Signature"), secret,
 		webhook.ConstructEventOptions{IgnoreAPIVersionMismatch: true})
 	if err != nil {
-		return nil, fmt.Errorf("stripe: webhook rejected: %w", err)
+		return nil, fmt.Errorf("%w: stripe webhook: %w", gateway.ErrInvalid, err)
 	}
 	if ev.Data == nil || len(ev.Data.Raw) == 0 {
 		return nil, fmt.Errorf("%w: stripe event %s has no object", gateway.ErrInvalid, ev.ID)

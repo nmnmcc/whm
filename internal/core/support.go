@@ -25,16 +25,17 @@ type Upload struct {
 
 // OpenTicketInput opens a ticket. Either ClientID or Name+Email is set.
 type OpenTicketInput struct {
-	ClientID     int64
-	ContactID    int64
-	Name, Email  string
-	DepartmentID int64
-	ServiceID    int64
-	Subject      string
-	Message      string
-	Priority     string
-	Uploads      []Upload
-	ByAdmin      int64 // staff opening a ticket on behalf of a client
+	ClientID     int64    `json:"client_id"`
+	ContactID    int64    `json:"-"`
+	Name         string   `json:"name"`
+	Email        string   `json:"email"`
+	DepartmentID int64    `json:"department_id"`
+	ServiceID    int64    `json:"service_id"`
+	Subject      string   `json:"subject"`
+	Message      string   `json:"message"`
+	Priority     string   `json:"priority"`
+	Uploads      []Upload `json:"-"`
+	ByAdmin      int64    `json:"-"` // staff opening a ticket on behalf of a client
 }
 
 // OpenTicket creates a ticket with its first message.
@@ -148,14 +149,14 @@ func (c *Core) notifyStaff(ctx context.Context, tx db.Tx, dept store.Department,
 
 // ReplyInput is a message added to a ticket.
 type ReplyInput struct {
-	TicketID  int64
-	AdminID   int64 // staff reply when set
-	ClientID  int64 // client reply when set; otherwise a guest
-	ContactID int64
-	Message   string
-	Internal  bool   // staff note
-	Status    string // staff may set the resulting status
-	Uploads   []Upload
+	TicketID  int64    `json:"-"`
+	AdminID   int64    `json:"-"` // staff reply when set
+	ClientID  int64    `json:"-"` // client reply when set; otherwise a guest
+	ContactID int64    `json:"-"`
+	Message   string   `json:"message"`
+	Internal  bool     `json:"internal"` // staff note
+	Status    string   `json:"status"`   // staff may set the resulting status
+	Uploads   []Upload `json:"-"`
 }
 
 // ReplyTicket adds a message and updates the ticket's status.
@@ -239,12 +240,12 @@ func (c *Core) ReplyTicket(ctx context.Context, a Actor, in ReplyInput) error {
 
 // TicketUpdate is a staff change to ticket metadata.
 type TicketUpdate struct {
-	ID           int64
-	DepartmentID int64
-	Status       string
-	Priority     string
-	AssignedTo   int64
-	Flagged      bool
+	ID           int64  `json:"-"`
+	DepartmentID int64  `json:"department_id"`
+	Status       string `json:"status"`
+	Priority     string `json:"priority"`
+	AssignedTo   int64  `json:"assigned_to"`
+	Flagged      bool   `json:"flagged"`
 }
 
 // UpdateTicket changes a ticket's metadata.
@@ -277,8 +278,21 @@ func (c *Core) UpdateTicket(ctx context.Context, a Actor, u TicketUpdate) error 
 
 // CloseTicket closes a ticket.
 func (c *Core) CloseTicket(ctx context.Context, a Actor, id int64) error {
-	_, err := c.DB.Exec(ctx, `UPDATE tickets SET status='closed' WHERE id=$1`, id)
-	return err
+	return c.tx(ctx, func(tx db.Tx) error {
+		t, err := store.GetTicket(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		t.Status = "closed"
+		if err := store.UpdateTicket(ctx, tx, t); err != nil {
+			return err
+		}
+		var cid int64
+		if t.ClientID != nil {
+			cid = *t.ClientID
+		}
+		return c.audit(ctx, tx, a, cid, "Closed ticket #%s", t.Mask)
+	})
 }
 
 type savedFile struct {
@@ -311,7 +325,7 @@ func (c *Core) saveUploads(ups []Upload) ([]savedFile, error) {
 	var out []savedFile
 	for _, u := range ups {
 		name := filepath.Base(strings.ReplaceAll(cleanLine(u.Name), "\\", "/"))
-		ext := strings.ToLower(filepath.Ext(name))
+		ext := extension(name)
 		if !contains(s.AttachmentTypes, ext) {
 			removeFiles(c.DataDir, out)
 			return nil, Userf("files of type %q are not accepted", ext)
