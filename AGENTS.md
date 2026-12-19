@@ -1,0 +1,73 @@
+# Working on whm
+
+whm is billing, provisioning and support for web hosting providers, written in TypeScript with
+[Effect 4](https://effect.website), unstable modules included. Effect is the language here, not a library among others: if it
+has something for a purpose, that is what we use. Read the source of the installed version before you call something you do not
+know, `node_modules/effect/src` and the examples in `node_modules/effect/ai-docs`. Version 4 differs from what you may remember.
+
+## Where things are
+
+| Directory                   | What is in it                                                                                    |
+| --------------------------- | ------------------------------------------------------------------------------------------------ |
+| `src/domain`                | Schemas of everything that goes in or out, and the rules that need nothing else. Runs everywhere |
+| `src/domain/api`            | The contract of the HTTP API. One half is for customers and visitors, the other for staff        |
+| `src/localization`          | Languages, formats, and all texts in `catalogs/<language>`                                       |
+| `src/server`                | What whm does: one module per topic, the database, mails, documents, drivers for other systems   |
+| `src/server/http`           | The handlers of the API, the rendering of pages, and what protects both                          |
+| `src/components`            | Parts of pages that both sides share: forms, tables, lists, addresses                            |
+| `src/customer`, `src/staff` | The pages of each side. `routes.ts` has every address, `pages/<area>/<Route>.ts` one page each   |
+| `src/entrance`              | Signing in, passwords and two-step sign-in, for both sides                                       |
+| `drizzle`                   | Migrations. The one named `ledger` holds the rules that drizzle cannot express                   |
+| `test`                      | Tests, with the same folders. `test/support/world.ts` makes a small company to play with         |
+
+Import from the same top-level folder with a relative path, from elsewhere with `#`, such as `#domain/Amount`.
+
+## Correctness
+
+- It comes from mechanisms, not from care: types that cannot hold a wrong state, schemas, constraints in the database, code that
+  follows from a description. Before you add a check, ask which change of the model makes it needless. Before you fix a mistake,
+  ask what let it in, and close that.
+- An operation that changes something is `operation(...)`: one transaction, with the rules of the operator (`Office`), whoever
+  acts (`Actor`), and, for what belongs to a customer, the locked account (`withAccount`). It ends with an `Activity` in the log.
+  Jobs and mails are ordered in the same transaction.
+- What the rules forbid is `Refused` with a `Rule`, what is not there is `NotFound`, and both have texts in every language.
+  Everything else that fails is a defect.
+- The records of other customers are `NotFound` to a customer. Views hold what their reader may see and nothing more.
+- Money is `Amount`, a day is `CalendarDate`, a moment is `DateTime.Utc`, a secret is `Redacted`, an ID has the brand of its record.
+- Text from outside is never markup, and names from outside never become paths.
+
+## Languages and places
+
+Every text that a person reads is in a catalog. English gives the shape, and a language that lacks a text does not compile.
+Translate what is meant, as a native technical writer would: German says "Sie" and is neutral about gender, French says
+"vous", Brazilian Portuguese "você", Japanese です・ます, Chinese 您 with full-width punctuation, and traditional Chinese
+takes no side among its regions. [GLOSSARY.md](GLOSSARY.md) has the words that must be the same everywhere. Never glue sentences together in code.
+
+No place is the usual one. A name is one field. An address follows its country (`src/server/Places.ts`). Numbers, money, dates,
+lists and names of countries are written by `words.format`. Styles use logical properties (`margin-inline`, not `margin-left`).
+
+## Pages
+
+A page is a component with the name of its route. What can be known from the address, the queries or the props is not in its
+state. Forms are made from the schema of what they send (`components/Form.ts`, `components/Fields.ts`), so the rules are never written
+twice. Every command makes everything on the page fresh (`Everything`). Start from a page that is like yours:
+`customer/pages/account/{Mails,Mail,Account,Contacts}.ts`, `staff/pages/content/Announcements.ts`.
+
+`test/browser/Pages.test.ts` follows every link as a visitor, a customer and an administrator, and fails on errors in the
+console, on what is not accessible, and on pages that do not fit a small screen or that no link leads to.
+
+## Style
+
+Code reads like prose. Names say what things are; comments say why, in short and plain sentences. The obvious solution,
+completely: no dead code, no options that nobody asked for, no abstraction with one user, no copies. No `as`, no `any`, no `!`, no
+`throw`. The linter enforces most of it; a rule is only silenced with a reason beside it. Change what is wrong instead of
+working around it. Nothing has to stay compatible before the first release.
+
+## Commands
+
+```bash
+devenv up              # everything, with changes shown as they are saved
+pnpm check             # format, types, lint
+pnpm test [files]      # needs PostgreSQL, the fonts and a browser, which devenv provides
+pnpm migration --name <what>   # after a change of src/server/database/schema
+```
