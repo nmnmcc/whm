@@ -104,7 +104,7 @@ func (c *Core) newInvoice(ctx context.Context, tx db.Tx, a Actor, cl store.Clien
 	if inv, err = c.recompute(ctx, tx, inv); err != nil {
 		return inv, err
 	}
-	if err := c.audit(ctx, tx, a, cl.ID, "Created invoice %s for %s", inv.Ref(), c.format(ctx, inv.Currency, inv.Total)); err != nil {
+	if err := c.audit(ctx, tx, a, cl.ID, "Created invoice %s for %s", inv.Ref(), c.format(ctx, tx, inv.Currency, inv.Total)); err != nil {
 		return inv, err
 	}
 	if status == InvoiceDraft {
@@ -208,7 +208,7 @@ func (c *Core) ApplyPayment(ctx context.Context, a Actor, p PaymentInput) (bool,
 		}
 		applied = true
 		if err := c.audit(ctx, tx, a, cl.ID, "Received %s via %s (ref %s) for invoice %s",
-			c.format(ctx, inv.Currency, p.Amount), p.Gateway, p.Ref, inv.Ref()); err != nil {
+			c.format(ctx, tx, inv.Currency, p.Amount), p.Gateway, p.Ref, inv.Ref()); err != nil {
 			return err
 		}
 		toCredit := p.Amount
@@ -629,7 +629,7 @@ func (c *Core) AdjustCredit(ctx context.Context, a Actor, clientID int64, amount
 		if err := store.AddCredit(ctx, tx, clientID, amount, desc, nil, admin); err != nil {
 			return err
 		}
-		return c.audit(ctx, tx, a, clientID, "Adjusted credit by %s: %s", c.format(ctx, cl.Currency, amount), desc)
+		return c.audit(ctx, tx, a, clientID, "Adjusted credit by %s: %s", c.format(ctx, tx, cl.Currency, amount), desc)
 	})
 }
 
@@ -661,7 +661,7 @@ func (c *Core) Refund(ctx context.Context, a Actor, in RefundInput) error {
 		return err
 	}
 	if in.Amount <= 0 || in.Amount > t.AmountIn-done {
-		return Userf("refund must be positive and at most %s", c.format(ctx, t.Currency, t.AmountIn-done))
+		return Userf("refund must be positive and at most %s", c.format(ctx, c.DB, t.Currency, t.AmountIn-done))
 	}
 	gw, ref := t.Gateway, in.Ref
 	switch {
@@ -715,7 +715,7 @@ func (c *Core) recordRefund(ctx context.Context, a Actor, t store.Transaction, a
 				return err
 			}
 		}
-		return c.audit(ctx, tx, a, t.ClientID, "Refunded %s of transaction %s", c.format(ctx, t.Currency, amount), t.GatewayRef)
+		return c.audit(ctx, tx, a, t.ClientID, "Refunded %s of transaction %s", c.format(ctx, tx, t.Currency, amount), t.GatewayRef)
 	})
 }
 
@@ -741,8 +741,14 @@ func (c *Core) addLateFee(ctx context.Context, tx db.Tx, inv store.Invoice) erro
 }
 
 // format renders an amount in a currency, falling back to the code.
-func (c *Core) format(ctx context.Context, code string, a money.Amount) string {
-	for _, cur := range c.currencies(ctx) {
+// It reads through q so that callers inside a transaction never borrow a
+// second pool connection (which can starve the pool under load).
+func (c *Core) format(ctx context.Context, q db.Q, code string, a money.Amount) string {
+	cs, err := store.ListCurrencies(ctx, q)
+	if err != nil {
+		c.Log.Error("list currencies", "err", err)
+	}
+	for _, cur := range cs {
 		if cur.Code == code {
 			return cur.Format(a)
 		}

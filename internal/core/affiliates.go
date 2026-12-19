@@ -76,7 +76,7 @@ func (c *Core) AffiliatePayout(ctx context.Context, a Actor, affiliateID int64) 
 			return err
 		}
 		if af.Balance <= 0 || af.Balance < c.Settings().AffiliatePayoutMin && a.Kind != "admin" {
-			return Userf("the balance has not reached the payout minimum of %s", c.format(ctx, cl.Currency, c.Settings().AffiliatePayoutMin))
+			return Userf("the balance has not reached the payout minimum of %s", c.format(ctx, tx, cl.Currency, c.Settings().AffiliatePayoutMin))
 		}
 		if err := store.Payout(ctx, tx, af.ID, af.Balance, "credit"); err != nil {
 			return err
@@ -85,7 +85,7 @@ func (c *Core) AffiliatePayout(ctx context.Context, a Actor, affiliateID int64) 
 			return err
 		}
 		if err := c.email(ctx, tx, EmailArgs{Template: "affiliate_payout", ClientID: cl.ID,
-			Vars: map[string]string{"amount": c.format(ctx, cl.Currency, af.Balance)}}); err != nil {
+			Vars: map[string]string{"amount": c.format(ctx, tx, cl.Currency, af.Balance)}}); err != nil {
 			return err
 		}
 		return c.audit(ctx, tx, a, cl.ID, "Paid out %s of affiliate commission", fmt.Sprint(af.Balance))
