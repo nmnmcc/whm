@@ -133,7 +133,7 @@ templ clientPage(c *reqCtx, d clientView) {
 					@fact(c, "Since", c.time(d.Client.CreatedAt))
 					@fact(c, "Last sign-in", c.timep(d.Client.LastLoginAt))
 					if d.Client.TOTPSecret != "" {
-						@fact(c, "Two-factor login", c.T("On"))
+						@fact(c, "Two-factor login", c.T("Enabled"))
 					}
 				</dl>
 			</section>
@@ -399,7 +399,7 @@ templ staffTicketPage(c *reqCtx, d staffThread) {
 					if d.Client != nil {
 						@linkFact(c, "Client", d.Client.Name(), urlf("/admin/clients/%d", d.Client.ID))
 					} else {
-						@fact(c, "From", d.Ticket.Name)
+						@fact(c, "Sender", d.Ticket.Name)
 					}
 					@fact(c, "E-mail", d.Ticket.Email)
 					@fact(c, "Copies to", strings.Join(d.Ticket.CC, ", "))

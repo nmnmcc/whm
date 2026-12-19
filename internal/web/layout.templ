@@ -108,7 +108,7 @@ templ clientNav(c *reqCtx) {
 			} else {
 				@navLink(c, "/login", "Sign in")
 				if c.settings().AllowRegistration {
-					@navLink(c, "/register", "Register")
+					@navLink(c, "/register", "Create account")
 				}
 			}
 		</nav>

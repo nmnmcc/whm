@@ -6,9 +6,12 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
+	"slices"
 	"strings"
 
 	"golang.org/x/text/language"
+
+	"github.com/nmnmcc/whm/internal/core"
 )
 
 //go:embed locales
@@ -65,10 +68,32 @@ func (c *reqCtx) language() string {
 	return languages[i].Code
 }
 
+// explain words an error for the visitor.
+func (c *reqCtx) explain(ue *core.UserError) string {
+	f := ue.Format
+	if t := translations[c.lang][f]; t != "" {
+		f = t
+	}
+	args := slices.Clone(ue.Args)
+	for i, a := range args { // such as the state of an order
+		if s, ok := a.(string); ok {
+			if t := translations[c.lang][humanise(s)]; t != "" {
+				args[i] = t
+			}
+		}
+	}
+	return sentence(fmt.Sprintf(f, args...))
+}
+
 // T translates an interface string and fills in its arguments.
 func (c *reqCtx) T(s string, args ...any) string {
+	if s == "" {
+		return s
+	}
 	if t := translations[c.lang][s]; t != "" {
 		s = t
+	} else if c.lang != "en" {
+		c.s.log.Debug("no translation", "language", c.lang, "text", s)
 	}
 	if len(args) > 0 {
 		return fmt.Sprintf(s, args...)

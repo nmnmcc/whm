@@ -36,12 +36,16 @@ var (
 )
 
 // UserError is an error whose message is safe and useful to show the user.
-type UserError struct{ Msg string }
+// Format and Args are kept apart so that the message can be translated.
+type UserError struct {
+	Format string
+	Args   []any
+}
 
-func (e *UserError) Error() string { return e.Msg }
+func (e *UserError) Error() string { return fmt.Sprintf(e.Format, e.Args...) }
 
 // Userf returns a UserError.
-func Userf(format string, args ...any) error { return &UserError{fmt.Sprintf(format, args...)} }
+func Userf(format string, args ...any) error { return &UserError{format, args} }
 
 // Actor identifies who performs an operation, for the audit log.
 type Actor struct {

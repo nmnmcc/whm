@@ -25,6 +25,8 @@ templ cellView(c *reqCtx, l cell) {
 				–
 			}
 		</a>
+	} else if l.Phrase {
+		{ c.T(l.Text) }
 	} else {
 		{ l.Text }
 	}
@@ -146,7 +148,7 @@ templ formView(c *reqCtx, f *form) {
 		if f.Intro != "" {
 			<p>{ c.T(f.Intro) }</p>
 		}
-		@errorText(c, f.Error)
+		@errorText(f.Error)
 		for _, fd := range f.Fields {
 			@fieldView(c, fd)
 		}
@@ -159,16 +161,16 @@ templ formView(c *reqCtx, f *form) {
 	}
 }
 
-templ errorText(c *reqCtx, msg string) {
+templ errorText(msg string) {
 	if msg != "" {
-		<p class="error" role="alert">{ c.T(msg) }</p>
+		<p class="error" role="alert">{ msg }</p>
 	}
 }
 
 templ fieldHints(c *reqCtx, f *field) {
-	@errorText(c, f.Error)
-	if f.Help != "" {
-		<p class="hint">{ c.T(f.Help) }</p>
+	@errorText(f.Error)
+	for _, h := range f.Help {
+		<p class="hint">{ c.T(h) }</p>
 	}
 }
 
@@ -280,7 +282,7 @@ templ gridInput(l gridCell, label string) {
 			if l.Kind == "decimal" {
 				inputmode="decimal"
 			}
-			if l.Error != "" {
+			if l.Bad {
 				aria-invalid="true"
 			}
 		/>
@@ -288,7 +290,7 @@ templ gridInput(l gridCell, label string) {
 }
 
 templ errorPage(c *reqCtx, msg string) {
-	<p>{ c.T(msg) }</p>
+	<p>{ msg }</p>
 	<p>
 		if c.adminArea() {
 			<a href="/admin">{ c.T("Go to the start page") }</a>

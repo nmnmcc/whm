@@ -282,7 +282,7 @@ func (s *Server) login(c *reqCtx) error {
 			s.sessions.Put(c, keyPending, l.Client.ID)
 			return c.redirect("/login/code")
 		case errors.Is(err, core.ErrBadLogin):
-			f.Reject(core.Userf("%v", err))
+			f.Reject(err)
 		default:
 			return err
 		}
@@ -310,7 +310,7 @@ func (s *Server) loginCode(c *reqCtx) error {
 		if !errors.Is(err, core.ErrBadCode) {
 			return err
 		}
-		f.Reject(core.Userf("%v", err))
+		f.Reject(err)
 	}
 	return c.showForm("Two-factor login", f)
 }

@@ -615,7 +615,7 @@ func clientPage(c *reqCtx, d clientView) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if d.Client.TOTPSecret != "" {
-			templ_7745c5c3_Err = fact(c, "Two-factor login", c.T("On")).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = fact(c, "Two-factor login", c.T("Enabled")).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1939,7 +1939,7 @@ func staffTicketPage(c *reqCtx, d staffThread) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = fact(c, "From", d.Ticket.Name).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = fact(c, "Sender", d.Ticket.Name).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -23,6 +23,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/alexedwards/scs/pgxstore"
 	"github.com/alexedwards/scs/v2"
@@ -396,7 +398,7 @@ func (c *reqCtx) flashError(err error) error {
 	if !errors.As(err, &ue) {
 		return err
 	}
-	c.s.sessions.Put(c, keyFlash, "!"+c.T(sentence(ue.Msg)))
+	c.s.sessions.Put(c, keyFlash, "!"+c.explain(ue))
 	return nil
 }
 
@@ -414,10 +416,11 @@ func (c *reqCtx) do(err error, fallback, success string, args ...any) error {
 }
 
 func sentence(s string) string {
-	if s == "" {
+	r, n := utf8.DecodeRuneInString(s)
+	if n == 0 {
 		return s
 	}
-	return strings.ToUpper(s[:1]) + s[1:]
+	return string(unicode.ToUpper(r)) + s[n:]
 }
 
 // fail answers a request that ended in err. Details of unexpected errors
@@ -425,7 +428,7 @@ func sentence(s string) string {
 func (c *reqCtx) fail(err error) {
 	var ue *core.UserError
 	var tooBig *http.MaxBytesError
-	status, msg := http.StatusInternalServerError, "Something went wrong on our side. Please try again later."
+	status, msg := http.StatusInternalServerError, c.T("Something went wrong on our side. Please try again later.")
 	switch {
 	case errors.Is(err, context.Canceled) && c.r.Context().Err() != nil:
 		return // the visitor left
@@ -440,16 +443,16 @@ func (c *reqCtx) fail(err error) {
 		}
 		return
 	case errors.Is(err, core.ErrNotFound):
-		status, msg = http.StatusNotFound, "We could not find that page."
+		status, msg = http.StatusNotFound, c.T("We could not find that page.")
 	case errors.Is(err, core.ErrForbidden):
-		status, msg = http.StatusForbidden, "You do not have permission to do that."
+		status, msg = http.StatusForbidden, c.T("You do not have permission to do that.")
 	case errors.Is(err, errTooMany):
 		c.w.Header().Set("Retry-After", "60")
-		status, msg = http.StatusTooManyRequests, "Too many attempts. Please wait a minute and try again."
+		status, msg = http.StatusTooManyRequests, c.T("Too many attempts. Please wait a minute and try again.")
 	case errors.As(err, &ue):
-		status, msg = http.StatusUnprocessableEntity, sentence(ue.Msg)
+		status, msg = http.StatusUnprocessableEntity, c.explain(ue)
 	case errors.As(err, &tooBig):
-		status, msg = http.StatusRequestEntityTooLarge, "That is more data than we accept."
+		status, msg = http.StatusRequestEntityTooLarge, c.T("That is more data than we accept.")
 	default:
 		c.s.log.Error("request failed", "err", err, "method", c.r.Method, "path", c.r.URL.Path)
 	}

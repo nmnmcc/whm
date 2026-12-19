@@ -93,7 +93,7 @@ func main() {
 		code := 1
 		var ue *core.UserError
 		if errors.As(err, &ue) {
-			fmt.Fprintln(os.Stderr, "whm:", ue.Msg)
+			fmt.Fprintln(os.Stderr, "whm:", ue)
 		} else {
 			log.Error(cmd+" failed", "err", err)
 		}

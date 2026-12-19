@@ -673,7 +673,7 @@ func clientNav(c *reqCtx) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if c.settings().AllowRegistration {
-				templ_7745c5c3_Err = navLink(c, "/register", "Register").Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = navLink(c, "/register", "Create account").Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

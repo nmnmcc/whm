@@ -102,7 +102,7 @@ func (s *Server) setupRoutes() {
 
 	manage(s, records[store.Currency]{section: section, path: "/setup/currencies", perm: auth.PermSettings,
 		title: "Currencies", one: "currency", about: "What clients can be billed in.",
-		cols: []string{"Code", "Example", "Rate", "Default"},
+		cols: []string{"Code", "Example", "Exchange rate", "Default"},
 		list: func(c *reqCtx) ([]store.Currency, error) { return store.ListCurrencies(c, pool) },
 		key:  func(v store.Currency) string { return v.Code },
 		row: func(_ *reqCtx, v store.Currency) []cell {
@@ -144,7 +144,7 @@ func (s *Server) setupRoutes() {
 
 	manage(s, records[store.TaxRule]{section: section, path: "/setup/tax", perm: auth.PermSettings,
 		title: "Tax rules", one: "tax rule", about: "Rates by country and state. Turn tax on in the settings.",
-		cols: []string{"Name", "Level", "Country", "State", "Rate"},
+		cols: []string{"Name", "Level", "Country", "State or province", "Rate"},
 		list: func(c *reqCtx) ([]store.TaxRule, error) { return store.ListTaxRules(c, pool) },
 		key:  func(v store.TaxRule) string { return idKey(v.ID) },
 		row: func(_ *reqCtx, v store.TaxRule) []cell {
@@ -152,13 +152,13 @@ func (s *Server) setupRoutes() {
 		},
 		blank: func(*reqCtx) store.TaxRule { return store.TaxRule{Level: 1} },
 		fields: func(c *reqCtx, f *form, v *store.TaxRule) error {
-			countries := countryOptions(c.lang)
-			countries[0].Label = "Everywhere else"
+			where := countryOptions(c.lang)
+			where[0].Label = "Everywhere else"
 			level := strconv.Itoa(int(v.Level))
 			f.Text("name", "Name", &v.Name).Req().Hint("Shown on invoices, such as VAT.")
 			percent(f, "rate", "Rate in percent", &v.Rate).Req()
-			f.Select("country", "Country", &v.Country, countries)
-			f.Text("state", "State", &v.State).Hint("Leave empty for the whole country.")
+			f.Select("country", "Country", &v.Country, where)
+			f.Text("state", "State or province", &v.State).Hint("Leave empty for the whole country.")
 			f.Select("level", "Level", &level, []option{{Value: "1", Label: "First tax"}, {Value: "2", Label: "Second tax, charged as well"}}).
 				Hint("For places with two taxes. The most precise rule of each level applies.").then(func() {
 				v.Level = 1

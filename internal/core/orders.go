@@ -183,7 +183,7 @@ func (c *Core) listPrice(ctx context.Context, q db.Q, cl store.Client, p store.P
 	var err error
 	if cycle != billing.Free {
 		if price, err = store.GetProductPrice(ctx, q, p.ID, cur, cycle); errors.Is(err, store.ErrNotFound) {
-			return optionPrice{}, Userf("%s is not available %s in %s", p.Name, strings.ToLower(cycle.Label()), cur)
+			return optionPrice{}, Userf("%s has no price for this billing cycle in %s", p.Name, cur)
 		} else if err != nil {
 			return optionPrice{}, err
 		}

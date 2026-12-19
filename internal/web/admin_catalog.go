@@ -88,7 +88,7 @@ func (s *Server) catalogRoutes() {
 
 	manage(s, records[pricedProduct]{section: section, path: "/catalog/products", perm: auth.PermCatalog, stay: true,
 		title: "Products", one: "product", about: "What clients can order.",
-		cols: []string{"Name", "Kind", "Module", "Stock", "State"},
+		cols: []string{"Name", "Kind", "Module", "Stock", "Status"},
 		list: func(c *reqCtx) ([]pricedProduct, error) {
 			ps, err := store.ListProducts(c, pool, 0)
 			out := make([]pricedProduct, len(ps))
@@ -293,7 +293,7 @@ func (s *Server) productFields(c *reqCtx, f *form, v *pricedProduct) error {
 	number(f, "prorata_day", "Day of the month", &v.ProrataDay)
 	number(f, "prorata_next", "Include the next month when ordered after day", &v.ProrataChargeNext).Hint("0 turns this off.")
 
-	f.Section("Setup")
+	f.Section("Provisioning")
 	f.Select("module", "Module", &v.Module, c.moduleOptions("None, staff do it by hand")).Hint("Save after changing it to see its settings.")
 	if m := s.core.Modules[v.Module]; m != nil {
 		v.ModuleConfig = maps.Clone(v.ModuleConfig)

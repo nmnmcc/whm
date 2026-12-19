@@ -156,7 +156,7 @@ func (s *Server) adminLogin(c *reqCtx) error {
 			s.sessions.Put(c, keyPendingAdmin, a.ID)
 			return c.redirect("/admin/login/code")
 		case errors.Is(err, core.ErrBadLogin):
-			f.Reject(core.Userf("%v", err))
+			f.Reject(err)
 		default:
 			return err
 		}
@@ -183,7 +183,7 @@ func (s *Server) adminLoginCode(c *reqCtx) error {
 		if !errors.Is(err, core.ErrBadCode) {
 			return err
 		}
-		f.Reject(core.Userf("%v", err))
+		f.Reject(err)
 	}
 	return c.showForm("Two-factor login", f)
 }
@@ -390,7 +390,7 @@ func manage[T any](s *Server, r records[T]) {
 		}
 		p := listPage{Intro: r.about, Table: table{Cols: r.cols}}
 		if r.blank != nil {
-			p.Actions = []cell{{Text: "Add a " + r.one, Href: base(c) + "/" + newKey}}
+			p.Actions = []cell{{Text: c.T("New %s", c.T(r.one)), Href: base(c) + "/" + newKey}}
 		}
 		for _, v := range all {
 			row := r.row(c, v)
@@ -402,14 +402,14 @@ func manage[T any](s *Server, r records[T]) {
 
 	s.staff(r.path+"/{key}", r.perm, func(c *reqCtx) error {
 		var v T
-		title := "Edit " + r.one
+		title := c.T("Edit %s", c.T(r.one))
 		f := c.form("Save")
 		var extra []cell
 		if c.r.PathValue("key") == newKey {
 			if r.blank == nil {
 				return core.ErrNotFound
 			}
-			v, title = r.blank(c), "Add a "+r.one
+			v, title = r.blank(c), c.T("New %s", c.T(r.one))
 		} else {
 			var err error
 			if v, err = find(c); err != nil {

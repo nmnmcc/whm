@@ -52,15 +52,16 @@ func chosenOption(opts []option) int {
 }
 
 type field struct {
-	Name, Label, Help string
-	Kind              string // input type, or section, select, checks, textarea, grid
-	Value             string
-	On                bool
-	Options           []option
-	Required          bool
-	Auto              string // autocomplete hint
-	Error             string
-	Grid              *grid
+	Name, Label string
+	Help        []string
+	Kind        string // input type, or section, select, checks, textarea, grid
+	Value       string
+	On          bool
+	Options     []option
+	Required    bool
+	Auto        string // autocomplete hint
+	Error       string
+	Grid        *grid
 
 	set func(vals []string) error // reads submitted values
 }
@@ -93,7 +94,7 @@ func (f *form) add(kind, name, label, value string, set func(string) error) *fie
 func (fd *field) Req() *field { fd.Required = true; return fd }
 
 // Hint adds an explanation.
-func (fd *field) Hint(s string) *field { fd.Help = s; return fd }
+func (fd *field) Hint(s string) *field { fd.Help = append(fd.Help, s); return fd }
 
 // Complete sets the autocomplete hint browsers and password managers use.
 func (fd *field) Complete(s string) *field { fd.Auto = s; return fd }
@@ -447,7 +448,7 @@ func (f *form) Plugin(prefix string, fields []plugin.Field, cfg plugin.Config) {
 			}
 		case plugin.Password:
 			fd = f.add("password", name, pf.Label, "", store)
-			fd.Help = "Leave empty to keep the current value."
+			fd.Hint("Leave empty to keep the current value.")
 		case plugin.TextArea:
 			fd = f.add("textarea", name, pf.Label, v, store)
 		case plugin.Number:
@@ -466,7 +467,7 @@ func (f *form) Plugin(prefix string, fields []plugin.Field, cfg plugin.Config) {
 			fd = f.add("text", name, pf.Label, v, store)
 		}
 		if pf.Description != "" {
-			fd.Help = strings.TrimSpace(pf.Description + " " + fd.Help)
+			fd.Help = slices.Insert(fd.Help, 0, pf.Description)
 		}
 	}
 }
@@ -487,7 +488,7 @@ type gridRow struct {
 type gridCell struct {
 	Name, Kind, Value string // Kind is text, decimal or checkbox
 	On                bool
-	Error             string
+	Bad               bool // not an amount
 }
 
 func decimalCell(name, value string) gridCell {
@@ -496,13 +497,12 @@ func decimalCell(name, value string) gridCell {
 
 // amount reads a submitted cell; ok is false when it was left empty.
 func (l *gridCell) amount(r *http.Request, decimals int) (a money.Amount, ok bool, err error) {
-	l.Value, l.Error = strings.TrimSpace(r.PostFormValue(l.Name)), ""
+	l.Value = strings.TrimSpace(r.PostFormValue(l.Name))
 	if l.Value == "" {
 		return 0, false, nil
 	}
-	if a, err = money.Parse(l.Value, decimals); err != nil {
-		l.Error = "Please enter an amount, such as 12.50."
-	}
+	a, err = money.Parse(l.Value, decimals)
+	l.Bad = err != nil
 	return a, true, err
 }
 
@@ -733,7 +733,7 @@ func (f *form) Valid() bool {
 		return false
 	}
 	if err := f.c.r.ParseForm(); err != nil {
-		f.Error = "The form could not be read."
+		f.Error = f.c.T("The form could not be read.")
 		return false
 	}
 	ok := true
@@ -742,7 +742,7 @@ func (f *form) Valid() bool {
 			continue
 		}
 		if err := fd.set(f.c.r.PostForm[fd.Name]); err != nil {
-			fd.Error, ok = err.Error(), false
+			fd.Error, ok = f.c.T(err.Error()), false
 		}
 	}
 	return ok
@@ -755,7 +755,7 @@ func (f *form) Reject(err error) bool {
 	if !errors.As(err, &ue) {
 		return false
 	}
-	f.Error = sentence(ue.Msg)
+	f.Error = f.c.explain(ue)
 	f.c.status = http.StatusUnprocessableEntity
 	return true
 }

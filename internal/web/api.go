@@ -147,7 +147,7 @@ func (c *reqCtx) failAPI(err error) {
 	case errors.As(err, &bad):
 		status, msg = http.StatusBadRequest, bad.Error()
 	case errors.As(err, &ue):
-		status, msg = http.StatusUnprocessableEntity, ue.Msg
+		status, msg = http.StatusUnprocessableEntity, ue.Error()
 	default:
 		c.s.log.Error("api request failed", "err", err, "method", c.r.Method, "path", c.r.URL.Path)
 	}

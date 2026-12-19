@@ -239,7 +239,7 @@ func (s *Server) serviceOptions(c *reqCtx) error {
 		var ue *core.UserError
 		switch {
 		case errors.As(err, &ue):
-			d.Error = sentence(ue.Msg)
+			d.Error = c.explain(ue)
 			c.status = http.StatusUnprocessableEntity
 		case err != nil:
 			return err

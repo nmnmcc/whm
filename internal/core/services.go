@@ -286,8 +286,8 @@ func (c *Core) UpdateService(ctx context.Context, a Actor, u ServiceUpdate) erro
 
 // ChangeServicePassword sets a new password on the panel and stores it.
 func (c *Core) ChangeServicePassword(ctx context.Context, a Actor, serviceID int64, pw string) error {
-	if err := auth.CheckNewPassword(pw); err != nil {
-		return Userf("%v", err)
+	if err := checkNewPassword(pw); err != nil {
+		return err
 	}
 	var old []byte
 	err := c.tx(ctx, func(tx db.Tx) error {

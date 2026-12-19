@@ -60,13 +60,13 @@ func (c Cycle) Label() string {
 	case Free:
 		return "Free"
 	case OneTime:
-		return "One Time"
+		return "One time"
 	case Monthly:
 		return "Monthly"
 	case Quarterly:
 		return "Quarterly"
 	case SemiAnnually:
-		return "Semi-Annually"
+		return "Semi-annually"
 	case Annually:
 		return "Annually"
 	case Biennially:

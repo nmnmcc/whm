@@ -16,12 +16,19 @@ import (
 	"github.com/nmnmcc/whm/internal/store"
 )
 
+func checkNewPassword(pw string) error {
+	if auth.CheckNewPassword(pw) != nil {
+		return Userf("a password must have %d to %d characters", auth.MinPasswordLen, auth.MaxPasswordLen)
+	}
+	return nil
+}
+
 // ErrBadLogin is returned for any authentication failure; callers must not
 // reveal which part was wrong.
-var ErrBadLogin = errors.New("invalid e-mail address or password")
+var ErrBadLogin = Userf("invalid e-mail address or password")
 
 // ErrBadCode is returned for a wrong, expired or reused one-time code.
-var ErrBadCode = errors.New("invalid one-time code")
+var ErrBadCode = Userf("invalid one-time code")
 
 // ErrNeedTOTP means the password was right and a one-time code is needed.
 var ErrNeedTOTP = errors.New("one-time code required")
@@ -81,8 +88,8 @@ func (c *Core) Register(ctx context.Context, a Actor, in ClientInput) (store.Cli
 	}
 	var hash string
 	if in.Password != "" || a.Kind != "admin" {
-		if err := auth.CheckNewPassword(in.Password); err != nil {
-			return cl, Userf("%v", err)
+		if err := checkNewPassword(in.Password); err != nil {
+			return cl, err
 		}
 		var err error
 		if hash, err = auth.HashPassword(in.Password); err != nil {
@@ -333,8 +340,8 @@ func (c *Core) SaveContact(ctx context.Context, a Actor, in ContactInput) (store
 	}
 	var hash string
 	if in.Password != "" {
-		if err := auth.CheckNewPassword(in.Password); err != nil {
-			return ct, Userf("%v", err)
+		if err := checkNewPassword(in.Password); err != nil {
+			return ct, err
 		}
 		var err error
 		if hash, err = auth.HashPassword(in.Password); err != nil {
@@ -368,8 +375,8 @@ func (c *Core) ChangePassword(ctx context.Context, a Actor, l Login, current, ne
 	if a.Kind != "admin" && auth.VerifyPassword(l.PasswordHash(), current) != nil {
 		return Userf("the current password is wrong")
 	}
-	if err := auth.CheckNewPassword(next); err != nil {
-		return Userf("%v", err)
+	if err := checkNewPassword(next); err != nil {
+		return err
 	}
 	h, err := auth.HashPassword(next)
 	if err != nil {
@@ -426,8 +433,8 @@ func (c *Core) RequestPasswordReset(ctx context.Context, email string) error {
 
 // ResetPassword consumes a reset token and sets a new password.
 func (c *Core) ResetPassword(ctx context.Context, token, password string) error {
-	if err := auth.CheckNewPassword(password); err != nil {
-		return Userf("%v", err)
+	if err := checkNewPassword(password); err != nil {
+		return err
 	}
 	h, err := auth.HashPassword(password)
 	if err != nil {
@@ -506,8 +513,8 @@ func (c *Core) ChangeAdminPassword(ctx context.Context, a Actor, ad store.Admin,
 	if auth.VerifyPassword(ad.PasswordHash, current) != nil {
 		return Userf("the current password is wrong")
 	}
-	if err := auth.CheckNewPassword(next); err != nil {
-		return Userf("%v", err)
+	if err := checkNewPassword(next); err != nil {
+		return err
 	}
 	h, err := auth.HashPassword(next)
 	if err != nil {
@@ -656,8 +663,8 @@ func (c *Core) SaveAdmin(ctx context.Context, a Actor, in AdminInput) (store.Adm
 	}
 	var hash string
 	if in.Password != "" || in.ID == 0 {
-		if err := auth.CheckNewPassword(in.Password); err != nil {
-			return ad, Userf("%v", err)
+		if err := checkNewPassword(in.Password); err != nil {
+			return ad, err
 		}
 		var err error
 		if hash, err = auth.HashPassword(in.Password); err != nil {
@@ -739,8 +746,8 @@ func (c *Core) Bootstrap(ctx context.Context, email, name, password, currency st
 			return err
 		}
 		in := AdminInput{RoleID: role.ID, Email: email, Name: name, Password: password}
-		if err := auth.CheckNewPassword(password); err != nil {
-			return Userf("%v", err)
+		if err := checkNewPassword(password); err != nil {
+			return err
 		}
 		h, err := auth.HashPassword(in.Password)
 		if err != nil {

@@ -59,7 +59,7 @@ func (e *env) setting(change func(*Settings)) {
 func (e *env) refused(err error, what string) {
 	e.t.Helper()
 	var ue *UserError
-	if !errors.As(err, &ue) || !strings.Contains(ue.Msg, what) {
+	if !errors.As(err, &ue) || !strings.Contains(err.Error(), what) {
 		e.t.Fatalf("got %v, want a refusal about %q", err, what)
 	}
 }

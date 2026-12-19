@@ -182,11 +182,12 @@ type table struct {
 }
 
 type cell struct {
-	Text  string
-	Href  string
-	Badge string // status shown as a coloured label
-	Num   bool
-	Post  string // renders a button posting to this path
+	Text   string
+	Href   string
+	Badge  string // status shown as a coloured label
+	Num    bool
+	Post   string // renders a button posting to this path
+	Phrase bool   // Text belongs to the interface and is translated
 }
 
 func text(s string) cell                   { return cell{Text: s} }
@@ -198,7 +199,7 @@ func button(s, path string, a ...any) cell { return cell{Text: s, Post: fmt.Spri
 
 func yes(b bool) cell {
 	if b {
-		return cell{Text: "Yes"}
+		return cell{Text: "Yes", Phrase: true}
 	}
 	return cell{}
 }

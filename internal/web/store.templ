@@ -64,7 +64,7 @@ templ configurePage(c *reqCtx, d configuration) {
 		@markdown(d.Product.Description)
 	</div>
 	<form method="post" class="card">
-		@errorText(c, d.Error)
+		@errorText(d.Error)
 		if len(d.Prices) > 0 {
 			<fieldset class="field">
 				<legend>{ c.T("Billing cycle") }</legend>
@@ -178,7 +178,7 @@ templ cartLines(c *reqCtx, q *core.CartQuote) {
 
 templ cartPage(c *reqCtx, v cartView) {
 	if v.Error != "" {
-		<p class="flash bad" role="alert">{ c.T(v.Error) }</p>
+		<p class="flash bad" role="alert">{ v.Error }</p>
 	}
 	if v.Cart.size() == 0 {
 		<p class="empty">{ c.T("Your cart is empty.") }</p>
@@ -220,7 +220,7 @@ templ cartPage(c *reqCtx, v cartView) {
 
 templ checkoutPage(c *reqCtx, d checkout) {
 	if d.Error != "" {
-		<p class="flash bad" role="alert">{ c.T(d.Error) }</p>
+		<p class="flash bad" role="alert">{ d.Error }</p>
 	}
 	@cartLines(c, d.Quote)
 	<form method="post" class="card">
@@ -249,7 +249,7 @@ templ domainSearchPage(c *reqCtx, d domainResults) {
 		<label>{ c.T("Domain name") } <input type="search" name="q" value={ d.Query } placeholder="example.com" required/></label>
 		<button>{ c.T("Search") }</button>
 	</form>
-	@errorText(c, d.Error)
+	@errorText(d.Error)
 	for _, o := range d.Results {
 		<section class="card">
 			<h2>

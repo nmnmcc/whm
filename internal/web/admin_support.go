@@ -38,7 +38,7 @@ func (s *Server) ticketAdminRoutes() {
 }
 
 func (c *reqCtx) staffTicketTable(rows []store.TicketRow) table {
-	t := table{Cols: []string{"Subject", "From", "Department", "Assigned to", "Priority", "Last update", "Status"}, Empty: "There are no tickets."}
+	t := table{Cols: []string{"Subject", "Sender", "Department", "Assigned to", "Priority", "Last update", "Status"}, Empty: "There are no tickets."}
 	for _, r := range rows {
 		from := cell{Text: r.Name}
 		if r.ClientName != nil && r.ClientID != nil {

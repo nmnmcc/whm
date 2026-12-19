@@ -7,10 +7,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
-
-	"golang.org/x/text/language"
-	"golang.org/x/text/language/display"
 
 	"github.com/nmnmcc/whm/internal/billing"
 	"github.com/nmnmcc/whm/internal/core"
@@ -23,33 +19,6 @@ func (c *reqCtx) setCookie(name, value string, maxAge int) {
 	//nolint:gosec // Secure is off only when the operator serves plain HTTP
 	http.SetCookie(c.w, &http.Cookie{Name: name, Value: value, Path: "/", MaxAge: maxAge, HttpOnly: true,
 		Secure: c.s.secure, SameSite: http.SameSiteLaxMode})
-}
-
-// regions lists every country, found by trying each two-letter code.
-var regions = sync.OnceValue(func() []language.Region {
-	var out []language.Region
-	for a := 'A'; a <= 'Z'; a++ {
-		for b := 'A'; b <= 'Z'; b++ {
-			r, err := language.ParseRegion(string([]rune{a, b}))
-			if err == nil && r.IsCountry() && r.String() == string([]rune{a, b}) && r.Canonicalize() == r {
-				out = append(out, r)
-			}
-		}
-	}
-	return out
-})
-
-func countryOptions(lang string) []option {
-	names := display.Regions(language.Make(lang))
-	if names == nil {
-		names = display.Regions(language.English)
-	}
-	out := []option{{Label: "Please choose"}}
-	for _, r := range regions() {
-		out = append(out, option{Value: r.String(), Label: names.Name(r)})
-	}
-	slices.SortStableFunc(out[1:], func(a, b option) int { return strings.Compare(a.Label, b.Label) })
-	return out
 }
 
 func currencyOptions(cs []store.Currency) []option {
@@ -273,7 +242,7 @@ func (s *Server) configure(c *reqCtx) error {
 		if !errors.As(err, &ue) {
 			return err
 		}
-		d.Error = sentence(ue.Msg)
+		d.Error = c.explain(ue)
 		c.status = http.StatusUnprocessableEntity
 	}
 	return c.render(p.Name, configurePage(c, d))
@@ -387,7 +356,7 @@ func (c *reqCtx) priced() (cartView, error) {
 	q, err := c.s.core.PriceCart(c, c.shopper(), v.Cart.Cart)
 	var ue *core.UserError
 	if errors.As(err, &ue) {
-		v.Error = sentence(ue.Msg)
+		v.Error = c.explain(ue)
 		return v, nil
 	}
 	if err != nil {
@@ -469,7 +438,7 @@ func (s *Server) checkout(c *reqCtx) error {
 	d := checkout{cartView: v, Terms: c.settings().TermsURL}
 	chosen := c.r.PostFormValue("gateway")
 	for _, g := range gws {
-		d.Gateways = append(d.Gateways, option{Value: g.Name(), Label: g.Label(), On: g.Name() == chosen})
+		d.Gateways = append(d.Gateways, option{Value: g.Name(), Label: c.T(g.Label()), On: g.Name() == chosen})
 	}
 	if c.post() {
 		d.Notes = c.r.PostFormValue("notes")
@@ -494,7 +463,7 @@ func (s *Server) checkout(c *reqCtx) error {
 		if !errors.As(err, &ue) {
 			return err
 		}
-		d.Error = sentence(ue.Msg)
+		d.Error = c.explain(ue)
 		c.status = http.StatusUnprocessableEntity
 	}
 	return c.render("Checkout", checkoutPage(c, d))
@@ -543,13 +512,13 @@ func (s *Server) domainSearch(c *reqCtx) error {
 	}
 	names := domainCandidates(d.Query, tlds)
 	if len(names) == 0 || registrar.CheckName(names[0]) != nil {
-		d.Error = "Please enter a domain name, such as example.com."
+		d.Error = c.T("Please enter a domain name, such as example.com.")
 		return c.render("Find a domain", domainSearchPage(c, d))
 	}
 	found, err := s.core.CheckDomains(c, names)
 	var ue *core.UserError
 	if errors.As(err, &ue) {
-		d.Error = sentence(ue.Msg)
+		d.Error = c.explain(ue)
 		return c.render("Find a domain", domainSearchPage(c, d))
 	}
 	if err != nil {

@@ -96,7 +96,7 @@ func transactionTable(c *reqCtx, ts []store.Transaction, staff bool) table {
 // also carry the name of one that is no longer built in.
 func (c *reqCtx) gatewayLabel(name string) string {
 	if g, ok := c.s.core.Gateways[name]; ok {
-		return g.Label()
+		return c.T(g.Label())
 	}
 	return humanise(name)
 }
@@ -124,7 +124,7 @@ func (s *Server) renderInvoice(c *reqCtx, inv store.Invoice, instructions string
 	d := payableInvoice{invoiceView: v, Instructions: instructions}
 	if inv.Status == core.InvoiceUnpaid {
 		for _, g := range s.core.EnabledGateways(c) {
-			d.Gateways = append(d.Gateways, option{Value: g.Name(), Label: g.Label(), On: g.Name() == inv.Gateway})
+			d.Gateways = append(d.Gateways, option{Value: g.Name(), Label: c.T(g.Label()), On: g.Name() == inv.Gateway})
 		}
 		d.Credit = money.Min(c.client.Credit, inv.Balance())
 	}

@@ -319,7 +319,7 @@ templ upgradePage(c *reqCtx, cur store.Product, plans []planOffer) {
 
 templ optionsPage(c *reqCtx, d optionChange) {
 	if d.Error != "" {
-		<p class="flash bad" role="alert">{ c.T(d.Error) }</p>
+		<p class="flash bad" role="alert">{ d.Error }</p>
 	}
 	<form method="post" class="card">
 		for _, o := range d.Options {
@@ -351,7 +351,7 @@ templ addonsPage(c *reqCtx, svc store.Service, offers []core.AddonOffer) {
 				if o.Price.Cycle.Recurring() {
 					<p>{ c.T("You pay %s now; after that it renews together with the service.", c.money(svc.Currency, o.Now)) }</p>
 				}
-				<form method="post"><button name="addon" value={ itoa(o.Addon.ID) }>{ c.T("Order") }</button></form>
+				<form method="post"><button name="addon" value={ itoa(o.Addon.ID) }>{ c.T("Place order") }</button></form>
 			</section>
 		}
 	</div>
@@ -557,7 +557,7 @@ templ quotePage(c *reqCtx, v quoteView) {
 
 templ newTicketPage(c *reqCtx, f *form) {
 	<form method="post" enctype="multipart/form-data" class="card">
-		@errorText(c, f.Error)
+		@errorText(f.Error)
 		for _, fd := range f.Fields {
 			@fieldView(c, fd)
 		}
