@@ -7,10 +7,10 @@ whm is a clean-room implementation of the feature set hosting providers expect
 from a billing panel (WHMCS-class), written from public documentation of
 behaviour, not from anyone's code.
 
-> **Status: under construction, developed in public.** The billing kernel,
-> the database schema and the integrations are in place and tested; the web
-> interface (admin area, client area, REST API) is being written now. It is
-> not ready for production use.
+> **Status: complete in scope, young in use.** Everything below is implemented
+> and tested, the integrations against simulated servers rather
+> than live accounts. No provider has run it in production yet: try your own
+> panel, registrar and payment accounts in their sandboxes first.
 
 ## What it does
 
@@ -31,6 +31,8 @@ behaviour, not from anyone's code.
   announcements, knowledge base, network status.
 - **Accounts**: clients and contacts, affiliates and commissions, staff roles
   and permissions, TOTP two-factor login, API keys, audit log, e-mail templates.
+- **Interfaces**: admin area and client area in English and Simplified Chinese,
+  and a JSON API that describes itself at `/api/v1`.
 
 ## Design
 
@@ -44,11 +46,15 @@ behaviour, not from anyone's code.
 - **Secrets stay sealed.** Gateway and server credentials are encrypted with
   AES-256-GCM under `WHM_SECRET_KEY`. Passwords are hashed with argon2id, and
   tokens are stored only as digests.
+- **Plain web pages.** The interface is rendered on the server with
+  [templ](https://templ.guide), works without JavaScript and runs under a
+  content security policy that allows nothing from elsewhere.
 
 ## Development
 
 The development environment is [devenv](https://devenv.sh). It provides the Go
-toolchain, linters, PostgreSQL and Mailpit, pinned in `devenv.lock`.
+toolchain, linters, PostgreSQL, Mailpit, and Playwright with its browsers and
+fonts, pinned in `devenv.lock`.
 
 1. Install [Nix](https://nixos.org/download) and devenv, plus
    [direnv](https://direnv.net) if you want the shell to load itself:
@@ -76,8 +82,8 @@ toolchain, linters, PostgreSQL and Mailpit, pinned in `devenv.lock`.
    devenv up
    ```
 
-4. Run what CI runs: the git hooks (gofmt, golangci-lint) and the race-enabled
-   test suite against a real database.
+4. Run what CI runs: the git hooks (gofmt, golangci-lint, templ) and the
+   race-enabled test suite against a real database and real browsers.
 
    ```bash
    devenv test
@@ -87,8 +93,21 @@ Inside the shell, `go`, `golangci-lint`, `govulncheck` and `goreleaser` work as
 usual; `goreleaser build --snapshot --clean` builds the release binaries into
 `dist/`.
 
+Pages live in `internal/web/*.templ`. After changing one, regenerate the Go
+code next to it, which is committed:
+
+```bash
+go tool templ generate -path internal/web
+```
+
+Every phrase of the interface is written in English in the source; a file in
+`internal/web/locales` translates them. To add a language, copy `zh-CN.json`
+under the new language's code and translate the values. The tests name every
+phrase a translation lacks.
+
 Without Nix you need Go ≥ 1.26.10 and PostgreSQL ≥ 14. Set
-`WHM_TEST_DATABASE_URL` to an empty database to run the integration tests.
+`WHM_TEST_DATABASE_URL` to an empty database to run the integration tests; the
+browser tests run when `playwright` is on the `PATH`.
 
 ## Running
 
@@ -112,7 +131,18 @@ whm serve
 | `WHM_SMTP_URL`     | `smtp://user:pass@host:587`, `smtps://...:465`; unset logs mail |
 | `WHM_MAIL_FROM`    | sender address                                              |
 | `WHM_TRUST_PROXY`  | `1` to honour `X-Forwarded-For` from a reverse proxy        |
+| `WHM_SOURCE_URL`   | where users get the source of what you run; set it if you changed whm |
 | `WHM_WORKERS`      | background job workers in this process, default 10; `0` for none |
+
+To open tickets from e-mail, have the mail server pipe every message for a
+support department to `whm receive`, for example with this line in
+`/etc/aliases`:
+
+```
+support: "|/usr/local/bin/whm receive"
+```
+
+The command needs the same environment variables as `whm serve`.
 
 Everything else (company details, currencies, taxes, gateways, servers,
 registrars, e-mail templates) is configured in the admin area and stored in
@@ -135,4 +165,5 @@ Software Foundation. See [LICENSE](LICENSE).
 
 If you run a modified version for users over a network, section 13 of the
 license requires you to offer them its source code. The web interface links
-to the source for this reason; point that link at your modified source.
+to the source for this reason; point that link at your modified source with
+`WHM_SOURCE_URL`.
