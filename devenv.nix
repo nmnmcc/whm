@@ -59,6 +59,12 @@ in
   git-hooks.hooks = {
     gofmt.enable = true;
     golangci-lint.enable = true;
+    templ = {
+      enable = true;
+      entry = "go tool templ generate -check -path internal/web";
+      files = "\\.templ$|_templ\\.go$";
+      pass_filenames = false;
+    };
   };
 
   enterTest = "go test -race ./...";
