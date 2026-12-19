@@ -8,9 +8,9 @@ from a billing panel (WHMCS-class), written from public documentation of
 behaviour, not from anyone's code.
 
 > **Status: complete in scope, young in use.** Everything below is implemented
-> and tested, the integrations against simulated servers rather
-> than live accounts. No provider has run it in production yet: try your own
-> panel, registrar and payment accounts in their sandboxes first.
+> and tested, the integrations against simulated servers rather than live
+> accounts. No provider has run it in production yet: try your own panel,
+> registrar and payment accounts in their sandboxes first.
 
 ## What it does
 
@@ -32,7 +32,8 @@ behaviour, not from anyone's code.
 - **Accounts**: clients and contacts, affiliates and commissions, staff roles
   and permissions, TOTP two-factor login, API keys, audit log, e-mail templates.
 - **Interfaces**: admin area and client area in English and Simplified Chinese,
-  and a JSON API that describes itself at `/api/v1`.
+  and a JSON API that describes itself at `/api/v1`. The e-mail templates come
+  in English and can be rewritten in the admin area.
 
 ## Design
 
@@ -162,6 +163,10 @@ Copyright © the whm contributors.
 whm is free software: you can redistribute it and/or modify it under the terms
 of the GNU Affero General Public License, version 3, as published by the Free
 Software Foundation. See [LICENSE](LICENSE).
+
+Invoices in other than Western European letters use Droid Sans Fallback, which
+is part of the program under the Apache License 2.0. See
+[internal/pdf/font/LICENSE](internal/pdf/font/LICENSE).
 
 If you run a modified version for users over a network, section 13 of the
 license requires you to offer them its source code. The web interface links

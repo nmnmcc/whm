@@ -28,7 +28,8 @@ import (
 )
 
 // phrases collects what the program says from its source: every string in
-// this package that reads like text, and every format given to Userf.
+// this package that reads like text, what documents say, and every format
+// given to Userf.
 func phrases(t *testing.T) map[string]string {
 	t.Helper()
 	out := map[string]string{}
@@ -78,6 +79,11 @@ func phrases(t *testing.T) map[string]string {
 						if l, ok := n.Args[0].(*ast.BasicLit); ok && !strings.HasSuffix(l.Value, `."`) {
 							return false
 						}
+					}
+				case "T": // a label on a document
+					if l, ok := n.Args[0].(*ast.BasicLit); ok && !web {
+						s, _ := strconv.Unquote(l.Value)
+						out[s] = fset.Position(l.Pos()).String()
 					}
 				case "Change": // its text is for the activity log
 					for _, a := range n.Args {

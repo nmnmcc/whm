@@ -217,21 +217,21 @@ func (c *reqCtx) sendPDF(inv store.Invoice) error {
 		Client: pdf.Party{Name: cl.Name, Company: cl.Company, TaxID: cl.TaxID, Email: cl.Email,
 			Address: addressLines(cl)},
 		Subtotal: inv.Subtotal, Tax1: inv.Tax1, Tax2: inv.Tax2, Tax1Name: inv.Tax1Name, Tax2Name: inv.Tax2Name,
-		Tax1Rate: int64(inv.Tax1Rate), Tax2Rate: int64(inv.Tax2Rate), Credit: inv.Credit, Total: inv.Total, Paid: inv.Paid, Notes: inv.Notes}
+		Tax1Rate: int64(inv.Tax1Rate), Tax2Rate: int64(inv.Tax2Rate), TaxIncluded: inv.TaxInclusive, Credit: inv.Credit, Total: inv.Total, Paid: inv.Paid, Notes: inv.Notes}
 	if inv.Status == core.InvoiceUnpaid {
 		doc.Balance = inv.Balance()
 	}
 	if inv.PaidAt != nil {
-		doc.PaidAt = *inv.PaidAt
+		doc.PaidAt = inv.PaidAt.In(c.s.core.Location())
 	}
 	for _, it := range v.Items {
 		doc.Items = append(doc.Items, pdf.Item{Description: it.Description, Amount: it.Amount})
 	}
 	for _, t := range v.Transactions {
-		doc.Transactions = append(doc.Transactions, pdf.Txn{Date: t.CreatedAt, Gateway: t.Gateway, Ref: t.GatewayRef, Amount: t.AmountIn - t.AmountOut})
+		doc.Transactions = append(doc.Transactions, pdf.Txn{Date: t.CreatedAt.In(c.s.core.Location()), Gateway: c.gatewayLabel(t.Gateway), Ref: t.GatewayRef, Amount: t.AmountIn - t.AmountOut})
 	}
 	var b bytes.Buffer
-	if err := pdf.Render(&b, doc); err != nil {
+	if err := pdf.Render(&b, doc, c.T); err != nil {
 		return err
 	}
 	return c.download("invoice-"+strings.TrimPrefix(inv.Ref(), "#")+".pdf", "application/pdf", b.Bytes())

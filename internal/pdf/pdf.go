@@ -2,17 +2,21 @@
 //
 // The renderer is deliberately self-contained: it takes a plain description
 // of an invoice (this package's Invoice, filled by the caller from whatever
-// it stores) and lays it out on A4 with the PDF core fonts. Text is
-// translated from UTF-8 to Windows-1252, which covers the accented Latin
-// alphabets; characters outside it cannot be drawn by the core fonts.
+// it stores) and lays it out on A4. Western European text uses the PDF core
+// fonts, which every reader has. Any other text uses an embedded font that
+// covers Chinese, Japanese, Korean, Cyrillic, Greek, Vietnamese and the rest
+// of the Latin alphabets; only the characters in use end up in the file.
+// Scripts that need shaping, such as Arabic and Thai, are not supported.
 //
 // Output is deterministic: the same Invoice always yields the same bytes,
 // because the document dates are taken from the invoice, not the clock.
 package pdf
 
 import (
+	_ "embed"
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
 	"time"
 
@@ -22,10 +26,26 @@ import (
 	"github.com/nmnmcc/whm/internal/money"
 )
 
+// Droid Sans Fallback, under the Apache License 2.0 (see font/LICENSE).
+//
+//go:embed font/DroidSansFallback.ttf
+var fallbackFont []byte
+
+// Translate returns a phrase in the language of the document, with its
+// arguments filled in.
+type Translate func(phrase string, args ...any) string
+
+func english(phrase string, args ...any) string {
+	if len(args) == 0 {
+		return phrase
+	}
+	return fmt.Sprintf(phrase, args...)
+}
+
 // Invoice is everything printed on an invoice. Amounts are in minor units
 // of Currency, which has Decimals digits after the point.
 type Invoice struct {
-	Number       string
+	Number       string // as it is to be shown
 	Status       string // Paid, Unpaid, Cancelled, Refunded, …
 	IssuedOn     date.Date
 	DueOn        date.Date
@@ -47,6 +67,7 @@ type Invoice struct {
 	Tax2Name     string
 	Tax1Rate     int64 // in 1/100000: 20000 is 20%
 	Tax2Rate     int64
+	TaxIncluded  bool // in the prices, rather than added to them
 	Notes        string
 	Transactions []Txn
 }
@@ -94,15 +115,19 @@ var (
 	shade = [3]int{244, 245, 247}
 )
 
-// Render writes inv to w as a PDF document.
-func Render(w io.Writer, inv Invoice) error { return render(w, inv, true) }
+// Render writes inv to w as a PDF document. The labels are in English
+// unless t is given.
+func Render(w io.Writer, inv Invoice, t Translate) error { return render(w, inv, t, true) }
 
-func render(w io.Writer, inv Invoice, compress bool) error {
+func render(w io.Writer, inv Invoice, t Translate, compress bool) error {
 	if inv.Decimals < 0 || inv.Decimals > 6 {
 		return fmt.Errorf("pdf: unsupported number of decimals %d", inv.Decimals)
 	}
 	f := fpdf.New("P", "mm", "A4", "")
-	r := &renderer{f: f, inv: inv, tr: f.UnicodeTranslatorFromDescriptor("")}
+	if t == nil {
+		t = english
+	}
+	r := &renderer{f: f, inv: inv, T: t, cp1252: f.UnicodeTranslatorFromDescriptor("")}
 
 	stamp := inv.IssuedOn.Time(time.UTC)
 	if inv.IssuedOn.IsZero() {
@@ -112,8 +137,8 @@ func render(w io.Writer, inv Invoice, compress bool) error {
 	f.SetModificationDate(stamp)
 	f.SetCatalogSort(true)
 	f.SetCompression(compress)
-	f.SetTitle("Invoice "+inv.Number, true)
-	f.SetAuthor(firstNonEmpty(inv.Company.Company, inv.Company.Name), true)
+	f.SetTitle(clean(t("Invoice %s", inv.Number)), true)
+	f.SetAuthor(clean(firstNonEmpty(inv.Company.Company, inv.Company.Name)), true)
 	f.SetCreator("whm", false)
 	f.SetMargins(margin, margin, margin)
 	f.SetAutoPageBreak(true, bottom)
@@ -135,37 +160,143 @@ func render(w io.Writer, inv Invoice, compress bool) error {
 }
 
 type renderer struct {
-	f   *fpdf.Fpdf
-	inv Invoice
-	tr  func(string) string
+	f      *fpdf.Fpdf
+	inv    Invoice
+	T      Translate
+	cp1252 func(string) string
+
+	style    string
+	size     float64
+	embedded bool // the embedded font is in the document
+	utf8     bool // the embedded font is the current one
 }
 
 func (r *renderer) font(style string, size float64, c [3]int) {
-	r.f.SetFont("Helvetica", style, size)
+	r.style, r.size = style, size
 	r.f.SetTextColor(c[0], c[1], c[2])
 }
 
-// text writes a single-line cell of width w at the current position.
+// core reports whether the core fonts have all characters of s.
+func core(s string) bool {
+	for _, c := range s {
+		if c >= 0x7f && (c < 0xa0 || c > 0xff) && !strings.ContainsRune("€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ", c) {
+			return false
+		}
+	}
+	return true
+}
+
+// clean replaces what the PDF library cannot take: broken UTF-8, and the
+// characters past the 16 bits of its tables, which are mostly emoji.
+func clean(s string) string {
+	return strings.Map(func(c rune) rune {
+		if c > 0xffff {
+			return '\uFFFD'
+		}
+		return c
+	}, strings.ToValidUTF8(s, "\uFFFD"))
+}
+
+// use selects the font that s is to be measured and drawn in.
+func (r *renderer) use(s string) {
+	if r.utf8 = !core(s); !r.utf8 {
+		r.f.SetFont("Helvetica", r.style, r.size)
+		return
+	}
+	if !r.embedded {
+		r.f.AddUTF8FontFromBytes("fallback", "", fallbackFont)
+		r.embedded = true
+	}
+	r.f.SetFont("fallback", "", r.size)
+}
+
+// enc encodes s for the current font.
+func (r *renderer) enc(s string) string {
+	if r.utf8 {
+		return s
+	}
+	return r.cp1252(s)
+}
+
+func (r *renderer) width(s string) float64 { return r.f.GetStringWidth(r.enc(s)) }
+
+// cell draws a box with one line of text at the current position, as
+// fpdf.CellFormat does.
+func (r *renderer) cell(w, h float64, s, border string, ln int, align string, fill bool) {
+	s = clean(s)
+	r.use(s)
+	r.f.CellFormat(w, h, r.enc(s), border, ln, align, fill, 0, "")
+}
+
+// text draws a single line in a box of width w, shortened to fit.
 func (r *renderer) text(w, h float64, s, align string, newline bool) {
 	ln := 0
 	if newline {
 		ln = 2 // below, at the same x
 	}
-	r.f.CellFormat(w, h, r.fit(s, w), "", ln, align, false, 0, "")
+	r.cell(w, h, r.fit(s, w), "", ln, align, false)
 }
 
-// fit translates s and shortens it with an ellipsis until it fits in w.
+// fit shortens s with an ellipsis until it fits in w.
 func (r *renderer) fit(s string, w float64) string {
-	t := r.tr(s)
+	s = clean(s)
+	r.use(s)
 	room := w - 2*r.f.GetCellMargin()
-	if r.f.GetStringWidth(t) <= room {
-		return t
+	if r.width(s) <= room {
+		return s
 	}
-	const dots = "\x85" // … in Windows-1252
-	for len(t) > 0 && r.f.GetStringWidth(t+dots) > room {
+	t := []rune(s)
+	for len(t) > 0 && r.width(string(t)+"…") > room {
 		t = t[:len(t)-1]
 	}
-	return t + dots
+	return string(t) + "…"
+}
+
+// wrap splits s into lines that fit in w, in the font it leaves selected.
+// Lines break after spaces and between ideographs; the library can do
+// neither without losing characters.
+func (r *renderer) wrap(s string, w float64) []string {
+	s = clean(strings.TrimSpace(strings.ReplaceAll(s, "\r", "")))
+	r.use(s)
+	room := w - 2*r.f.GetCellMargin()
+	var out []string
+	for para := range strings.SplitSeq(s, "\n") {
+		line := []rune(para)
+		for {
+			n, end, used := 0, 0, 0.0
+			for ; n < len(line); n++ {
+				used += r.width(string(line[n]))
+				if used > room && n > 0 && line[n] != ' ' {
+					break
+				}
+				if n+1 < len(line) && mayBreak(line[n], line[n+1]) {
+					end = n + 1
+				}
+			}
+			if n == len(line) {
+				out = append(out, string(line))
+				break
+			}
+			if end == 0 {
+				end = n // a word longer than the line
+			}
+			out = append(out, strings.TrimRight(string(line[:end]), " "))
+			line = line[end:]
+		}
+	}
+	return out
+}
+
+// line draws a line that wrap made of text, in the font it was measured in.
+func (r *renderer) line(w float64, s, text string, ln int) {
+	r.use(text)
+	r.f.CellFormat(w, lineH, r.enc(s), "", ln, "L", false, 0, "")
+}
+
+// mayBreak reports whether a line may end between a and b.
+func mayBreak(a, b rune) bool {
+	const cjk = 0x2e80 // where the ideographs and kana begin
+	return a == ' ' || (a >= cjk || b >= cjk) && !strings.ContainsRune("，。、；：！？）》〉」』】〕”’…", b) && !strings.ContainsRune("（《〈「『【〔“‘", a)
 }
 
 func (r *renderer) hline(y float64) {
@@ -193,7 +324,7 @@ func (r *renderer) header() {
 	r.font("B", 15, ink)
 	r.text(110, 7, firstNonEmpty(inv.Company.Company, inv.Company.Name), "L", true)
 	r.font("", 9, muted)
-	for _, l := range partyLines(inv.Company) {
+	for _, l := range r.partyLines(inv.Company) {
 		r.text(110, 4.5, l, "L", true)
 	}
 	leftY := f.GetY()
@@ -201,18 +332,20 @@ func (r *renderer) header() {
 	// Title and status, top right.
 	f.SetXY(right-80, top)
 	r.font("B", 22, ink)
-	r.text(80, 9, "INVOICE", "R", true)
+	r.text(80, 9, strings.ToUpper(r.T("Invoice")), "R", true)
 	r.font("", 11, muted)
-	r.text(80, 6, "#"+inv.Number, "R", true)
-	if s := strings.ToUpper(strings.TrimSpace(inv.Status)); s != "" {
-		c := stampColour(s)
+	r.text(80, 6, inv.Number, "R", true)
+	if inv.Status != "" {
+		c := stampColour(inv.Status)
 		r.font("B", 11, c)
-		w := f.GetStringWidth(r.tr(s)) + 8
+		s := clean(strings.ToUpper(r.T(inv.Status)))
+		r.use(s)
+		w := r.width(s) + 8
 		y := f.GetY() + 2
 		f.SetDrawColor(c[0], c[1], c[2])
 		f.SetLineWidth(0.6)
 		f.SetXY(right-w, y)
-		f.CellFormat(w, 8, r.tr(s), "1", 2, "C", false, 0, "")
+		r.cell(w, 8, s, "1", 2, "C", false)
 	}
 	rightY := f.GetY()
 
@@ -222,7 +355,7 @@ func (r *renderer) header() {
 }
 
 func stampColour(status string) [3]int {
-	switch status {
+	switch strings.ToUpper(status) {
 	case "PAID":
 		return [3]int{25, 135, 84}
 	case "UNPAID", "OVERDUE", "COLLECTIONS":
@@ -235,7 +368,7 @@ func stampColour(status string) [3]int {
 
 // partyLines returns the lines printed under a party's display name
 // (its company, or its name when it has none).
-func partyLines(p Party) []string {
+func (r *renderer) partyLines(p Party) []string {
 	var out []string
 	if p.Company != "" && p.Name != "" {
 		out = append(out, p.Name)
@@ -246,7 +379,7 @@ func partyLines(p Party) []string {
 		}
 	}
 	if p.TaxID != "" {
-		out = append(out, "Tax ID: "+p.TaxID)
+		out = append(out, r.T("Tax ID")+": "+p.TaxID)
 	}
 	if p.Email != "" {
 		out = append(out, p.Email)
@@ -259,12 +392,12 @@ func (r *renderer) parties() {
 	top := f.GetY()
 
 	r.font("B", 8, muted)
-	r.text(100, 5, "BILL TO", "L", true)
+	r.text(100, 5, strings.ToUpper(r.T("Bill to")), "L", true)
 	r.font("B", 10.5, ink)
 	c := inv.Client
 	r.text(100, 5.5, firstNonEmpty(c.Company, c.Name), "L", true)
 	r.font("", 9.5, ink)
-	for _, l := range partyLines(c) {
+	for _, l := range r.partyLines(c) {
 		r.text(100, 4.8, l, "L", true)
 	}
 	leftY := f.GetY()
@@ -281,10 +414,10 @@ func (r *renderer) parties() {
 		r.text(36, 5.5, value, "R", false)
 		f.SetXY(x, f.GetY()+5.5)
 	}
-	row("Invoice date", inv.IssuedOn.String())
-	row("Due date", inv.DueOn.String())
+	row(r.T("Invoice date"), inv.IssuedOn.String())
+	row(r.T("Due date"), inv.DueOn.String())
 	if !inv.PaidAt.IsZero() {
-		row("Paid on", inv.PaidAt.Format(time.DateOnly))
+		row(r.T("Paid on"), inv.PaidAt.Format(time.DateOnly))
 	}
 	f.SetXY(margin, max(leftY, f.GetY())+8)
 }
@@ -294,8 +427,8 @@ func (r *renderer) itemsHeader() {
 	f.SetFillColor(shade[0], shade[1], shade[2])
 	r.font("B", 9, muted)
 	f.SetX(margin)
-	f.CellFormat(width-amountW, 8, r.tr("DESCRIPTION"), "", 0, "L", true, 0, "")
-	f.CellFormat(amountW, 8, r.tr("AMOUNT"), "", 1, "R", true, 0, "")
+	r.cell(width-amountW, 8, strings.ToUpper(r.T("Description")), "", 0, "L", true)
+	r.cell(amountW, 8, strings.ToUpper(r.T("Amount")), "", 1, "R", true)
 }
 
 func (r *renderer) items() {
@@ -305,10 +438,7 @@ func (r *renderer) items() {
 	descW := width - amountW
 	for _, it := range r.inv.Items {
 		r.font("", 9.5, ink)
-		lines := f.SplitLines([]byte(r.tr(strings.ReplaceAll(it.Description, "\r", ""))), descW)
-		if len(lines) == 0 {
-			lines = [][]byte{nil}
-		}
+		lines := r.wrap(it.Description, descW)
 		// Keep an item on one page unless it is longer than a page.
 		if h := float64(len(lines))*lineH + 3; h < (pageH-bottom-margin)/2 && r.need(h) {
 			r.itemsHeader()
@@ -322,12 +452,12 @@ func (r *renderer) items() {
 				f.SetY(f.GetY() + 1.5)
 			}
 			f.SetX(margin)
-			f.CellFormat(descW, lineH, string(l), "", 0, "L", false, 0, "")
+			r.line(descW, l, it.Description, 0)
 			amount := ""
 			if i == 0 {
 				amount = r.money(it.Amount)
 			}
-			f.CellFormat(amountW, lineH, r.tr(amount), "", 1, "R", false, 0, "")
+			r.cell(amountW, lineH, amount, "", 1, "R", false)
 		}
 		f.SetY(f.GetY() + 1.5)
 		r.hline(f.GetY())
@@ -342,21 +472,21 @@ func (r *renderer) totals() {
 		value money.Amount
 		bold  bool
 	}
-	rows := []row{{"Subtotal", inv.Subtotal, false}}
+	rows := []row{{r.T("Subtotal"), inv.Subtotal, false}}
 	if inv.Tax1 != 0 {
-		rows = append(rows, row{taxLabel(inv.Tax1Name, inv.Tax1Rate), inv.Tax1, false})
+		rows = append(rows, row{r.taxLabel(inv.Tax1Name, inv.Tax1Rate), inv.Tax1, false})
 	}
 	if inv.Tax2 != 0 {
-		rows = append(rows, row{taxLabel(inv.Tax2Name, inv.Tax2Rate), inv.Tax2, false})
+		rows = append(rows, row{r.taxLabel(inv.Tax2Name, inv.Tax2Rate), inv.Tax2, false})
 	}
+	rows = append(rows, row{r.T("Total"), inv.Total, true})
 	if inv.Credit != 0 {
-		rows = append(rows, row{"Credit", -inv.Credit, false})
+		rows = append(rows, row{r.T("Paid from credit"), -inv.Credit, false})
 	}
-	rows = append(rows, row{"Total", inv.Total, true})
 	if inv.Paid != 0 {
-		rows = append(rows, row{"Amount paid", -inv.Paid, false})
+		rows = append(rows, row{r.T("Amount paid"), -inv.Paid, false})
 	}
-	rows = append(rows, row{"Balance due", inv.Balance, true})
+	rows = append(rows, row{r.T("Balance due"), inv.Balance, true})
 
 	r.need(float64(len(rows))*6.5 + 4)
 	const labelW, valueW = 54.0, amountW
@@ -386,14 +516,21 @@ func (r *renderer) totals() {
 	f.Ln(6)
 }
 
-func taxLabel(name string, rate int64) string {
+func (r *renderer) taxLabel(name string, rate int64) string {
 	if name == "" {
-		name = "Tax"
+		name = r.T("Tax")
 	}
-	if rate == 0 {
+	var about []string
+	if rate != 0 {
+		about = append(about, Rate(rate))
+	}
+	if r.inv.TaxIncluded {
+		about = append(about, r.T("included"))
+	}
+	if about == nil {
 		return name
 	}
-	return name + " (" + Rate(rate) + ")"
+	return name + " (" + strings.Join(about, ", ") + ")"
 }
 
 // Rate formats a tax rate given in 1/100000 as a percentage with no
@@ -418,12 +555,12 @@ func (r *renderer) transactions() {
 		w     float64
 		align string
 	}{
-		{"DATE", 30, "L"}, {"GATEWAY", 42, "L"}, {"TRANSACTION ID", width - 30 - 42 - amountW, "L"}, {"AMOUNT", amountW, "R"},
+		{r.T("Date"), 30, "L"}, {r.T("Payment method"), 42, "L"}, {r.T("Reference"), width - 30 - 42 - amountW, "L"}, {r.T("Amount"), amountW, "R"},
 	}
 	head := func() {
 		r.font("B", 11, ink)
 		f.SetX(margin)
-		r.text(width, 7, "Transactions", "L", true)
+		r.text(width, 7, r.T("Transactions"), "L", true)
 		f.SetFillColor(shade[0], shade[1], shade[2])
 		r.font("B", 9, muted)
 		f.SetX(margin)
@@ -432,7 +569,7 @@ func (r *renderer) transactions() {
 			if i == len(cols)-1 {
 				ln = 1
 			}
-			f.CellFormat(c.w, 7, r.tr(c.title), "", ln, c.align, true, 0, "")
+			r.cell(c.w, 7, strings.ToUpper(c.title), "", ln, c.align, true)
 		}
 	}
 	r.need(7 + 7 + 6)
@@ -440,7 +577,7 @@ func (r *renderer) transactions() {
 	if len(r.inv.Transactions) == 0 {
 		r.font("I", 9.5, muted)
 		f.SetX(margin)
-		r.text(width, 7, "No related transactions.", "C", true)
+		r.text(width, 7, r.T("No related transactions."), "C", true)
 	}
 	for _, t := range r.inv.Transactions {
 		if r.need(6) {
@@ -462,29 +599,31 @@ func (r *renderer) transactions() {
 }
 
 func (r *renderer) notes() {
-	notes := strings.TrimSpace(strings.ReplaceAll(r.inv.Notes, "\r", ""))
-	if notes == "" {
+	if strings.TrimSpace(r.inv.Notes) == "" {
 		return
 	}
 	f := r.f
 	r.need(7 + 2*lineH)
 	r.font("B", 11, ink)
 	f.SetX(margin)
-	r.text(width, 7, "Notes", "L", true)
+	r.text(width, 7, r.T("Notes"), "L", true)
 	r.font("", 9.5, ink)
-	f.SetX(margin)
-	f.MultiCell(width, lineH, r.tr(notes), "", "L", false)
+	for _, l := range r.wrap(r.inv.Notes, width) {
+		f.SetX(margin)
+		r.line(width, l, r.inv.Notes, 1)
+	}
 }
 
 func (r *renderer) footer() {
 	f := r.f
+	defer func(style string, size float64, utf8 bool) { r.style, r.size, r.utf8 = style, size, utf8 }(r.style, r.size, r.utf8)
 	f.SetY(-14)
 	r.font("", 8, muted)
 	f.SetX(margin)
 	// The page count is left-aligned: its width is measured before the
 	// {nb} alias is replaced, so right alignment would drift.
-	f.CellFormat(width/2, 5, fmt.Sprintf("Page %d of {nb}", f.PageNo()), "", 0, "L", false, 0, "")
-	f.CellFormat(width/2, 5, r.fit("Invoice #"+r.inv.Number, width/2), "", 0, "R", false, 0, "")
+	r.cell(width/2, 5, r.T("Page %s of %s", strconv.Itoa(f.PageNo()), "{nb}"), "", 0, "L", false)
+	r.text(width/2, 5, r.T("Invoice %s", r.inv.Number), "R", false)
 }
 
 // money formats a with the invoice's currency decoration and thousands
