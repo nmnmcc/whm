@@ -152,6 +152,33 @@ func TestSignIn(t *testing.T) {
 	}
 }
 
+// A sign-in lasts while it is used. Reading pages does not write the
+// session, so that one still loading cannot undo a sign-out.
+func TestIdle(t *testing.T) {
+	s := newSite(t)
+	start, after := time.Now(), time.Duration(0)
+	s.core.Now = func() time.Time { return start.Add(after) }
+	version := func() (v string) { // changes whenever a row is written
+		s.must(s.core.DB.QueryRow(s.ctx, "SELECT string_agg(xmin::text, ' ') FROM sessions").Scan(&v))
+		return v
+	}
+	b := s.asClient()
+	b.get("/account").want("Your account")
+	before := version()
+	b.get("/services")
+	if version() != before {
+		t.Error("reading a page wrote the session")
+	}
+	for range 3 {
+		after += 11 * time.Hour
+		b.get("/account").want("Your account")
+	}
+	after += 13 * time.Hour
+	if p := b.get("/account"); p.path != "/login" {
+		t.Errorf("after 13 idle hours the session still opens %s", p.path)
+	}
+}
+
 func TestLimits(t *testing.T) {
 	s := newSite(t)
 	s.web.logins = newLimiter(time.Hour, 3)

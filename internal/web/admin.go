@@ -129,6 +129,7 @@ func (c *reqCtx) signInAdmin(a store.Admin) error {
 	}
 	sm.Remove(c, keyPendingAdmin)
 	sm.Put(c, keyAdmin, a.ID)
+	c.seen()
 	sm.Put(c, keyAdminOK, stamp(a.PasswordHash))
 	return c.goNext("/admin")
 }
@@ -154,6 +155,7 @@ func (s *Server) adminLogin(c *reqCtx) error {
 				return err
 			}
 			s.sessions.Put(c, keyPendingAdmin, a.ID)
+			c.seen()
 			return c.redirect("/admin/login/code")
 		case errors.Is(err, core.ErrBadLogin):
 			f.Reject(err)

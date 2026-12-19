@@ -240,6 +240,7 @@ func (c *reqCtx) signIn(l core.Login) error {
 		return err
 	}
 	sm.Put(c, keyClient, l.Client.ID)
+	c.seen()
 	sm.Remove(c, keyContact)
 	if l.Contact != nil {
 		sm.Put(c, keyContact, l.Contact.ID)
@@ -280,6 +281,7 @@ func (s *Server) login(c *reqCtx) error {
 				return err
 			}
 			s.sessions.Put(c, keyPending, l.Client.ID)
+			c.seen()
 			return c.redirect("/login/code")
 		case errors.Is(err, core.ErrBadLogin):
 			f.Reject(err)

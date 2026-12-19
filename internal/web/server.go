@@ -73,7 +73,6 @@ func New(o Options) (*Server, error) {
 	s.sessions = scs.New()
 	s.sessions.Store = s.sessionDB
 	s.sessions.Lifetime = 7 * 24 * time.Hour
-	s.sessions.IdleTimeout = 12 * time.Hour
 	s.sessions.HashTokenInStore = true // a leaked table does not leak sessions
 	s.sessions.Cookie.Name = "whm"
 	s.sessions.Cookie.HttpOnly = true
@@ -83,6 +82,9 @@ func New(o Options) (*Server, error) {
 		s.sessions.Cookie.Name = "__Host-whm"
 	}
 	s.sessions.ErrorFunc = func(w http.ResponseWriter, r *http.Request, err error) {
+		if r.Context().Err() != nil {
+			return // the visitor left
+		}
 		s.log.Error("session", "err", err, "path", r.URL.Path)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 	}
@@ -184,6 +186,7 @@ const (
 	keyClient  = "client"  // signed-in client ID
 	keyContact = "contact" // contact ID when a contact signed in
 	keyStamp   = "stamp"   // fingerprint of the credential used
+	keySeen    = "seen"    // when a signed-in visitor was last here
 	keyAdmin   = "admin"
 	keyAdminOK = "admin_stamp"
 	keyFlash   = "flash"
@@ -267,9 +270,38 @@ func (c *reqCtx) admit() error {
 	return nil
 }
 
+// A sign-in, finished or not, ends after idleTimeout without a request. The time of the last
+// one is written down every idleStep only. The session manager can do this by
+// itself, but with a write for every page: slow, and a page still loading
+// while its visitor signs out would bring the session back.
+const (
+	idleTimeout = 12 * time.Hour
+	idleStep    = 5 * time.Minute
+)
+
+func (c *reqCtx) seen() { c.s.sessions.Put(c, keySeen, c.s.core.Now().Unix()) }
+
+func (c *reqCtx) endIdle() error {
+	sm := c.s.sessions
+	if !sm.Exists(c, keySeen) { // a guest
+		return nil
+	}
+	idle := c.s.core.Now().Sub(time.Unix(sm.GetInt64(c, keySeen), 0))
+	if idle > idleTimeout {
+		return sm.Destroy(c)
+	}
+	if idle > idleStep {
+		c.seen()
+	}
+	return nil
+}
+
 // identify loads who is signed in, dropping sessions whose account was
 // closed, disabled or given a new password since.
 func (c *reqCtx) identify() error {
+	if err := c.endIdle(); err != nil {
+		return err
+	}
 	sm, db := c.s.sessions, c.s.core.DB
 	if id := sm.GetInt64(c, keyAdmin); id != 0 {
 		a, err := store.GetAdmin(c, db, id)
