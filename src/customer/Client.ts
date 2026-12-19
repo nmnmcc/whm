@@ -1,6 +1,7 @@
 import { Context, Layer } from "effect";
 import { HttpApiClient } from "effect/http-api";
 
+import { Everything } from "#components/Everything";
 import { CustomerSide } from "#domain/api/CustomerSide";
 
 export class CustomerClient extends Context.Service<CustomerClient, HttpApiClient.ForApi<typeof CustomerSide>>()(
@@ -9,5 +10,16 @@ export class CustomerClient extends Context.Service<CustomerClient, HttpApiClien
   static readonly layer = Layer.effect(this, HttpApiClient.make(CustomerSide));
 }
 
-/** Where the queries and commands of the pages for customers find it. */
-export const customer = { api: CustomerSide, client: CustomerClient } as const;
+/** What the queries of the pages for customers have in common. */
+export const queries = {
+  api: CustomerSide,
+  client: CustomerClient,
+  tags: [Everything],
+  staleTime: "10 seconds",
+} as const;
+
+/** What the commands have in common. One that changes nothing, such as a preview, has `invalidates: () => []`. */
+export const commands = { api: CustomerSide, client: CustomerClient, invalidates: () => [Everything] } as const;
+
+/** The addresses of what the API has for people to open and to keep, such as documents. Such a link is `rel="external"`. */
+export const addresses = HttpApiClient.urlBuilder(CustomerSide);

@@ -9,14 +9,20 @@ import { type Route, Router } from "effect/ui";
 import { HtmlServer } from "effect/ui/html";
 
 import { SharedClient } from "#components/SharedClient";
-import { App, pages as customerPages } from "#customer/App";
+import { App } from "#customer/App";
 import { CustomerClient } from "#customer/Client";
+import { pages as customerPages } from "#customer/Pages";
 import * as Customer from "#customer/routes";
 import * as CustomerTexts from "#customer/Texts";
-import { customerCookie } from "#domain/api/Access";
+import { customerCookie, staffCookie } from "#domain/api/Access";
 import { Language } from "#domain/Language";
 import type { Settings } from "#domain/Settings";
-import { CustomerVisit, type Reading, type SiteView } from "#domain/Site";
+import { CustomerVisit, type Reading, type SiteView, StaffVisit } from "#domain/Site";
+import { App as StaffApp } from "#staff/App";
+import { StaffClient } from "#staff/Client";
+import { pages as staffPages } from "#staff/Pages";
+import * as Staff from "#staff/routes";
+import * as StaffTexts from "#staff/Texts";
 
 import * as Currencies from "../Currencies.ts";
 import { office } from "../Operation.ts";
@@ -180,7 +186,10 @@ const answer = <Session extends Preferences, Clients, R>(side: Side<Session, Cli
 
 const encodeCustomerVisit = Schema.encodeEffect(Schema.fromJsonString(Schema.toCodecJson(CustomerVisit)));
 
+const encodeStaffVisit = Schema.encodeEffect(Schema.fromJsonString(Schema.toCodecJson(StaffVisit)));
+
 const { CustomerRoute } = Customer;
+const { StaffRoute } = Staff;
 
 /** The texts of a side in every language. Here they are all in memory. */
 const inMemory = <A>(load: Readonly<Record<Language, () => Promise<A>>>) =>
@@ -213,9 +222,36 @@ const customers = Effect.map(Effect.tap(inMemory(CustomerTexts.load), preloaded(
   }),
 );
 
+const staff = Effect.map(Effect.tap(inMemory(StaffTexts.load), preloaded(staffPages)), (catalogs) =>
+  answer({
+    look: sightOf(StaffRoute, Staff),
+    routes: StaffRoute,
+    clients: Layer.mergeAll(StaffClient.layer, SharedClient.layer),
+    session: Effect.flatMap(HttpApiBuilder.securityDecode(staffCookie), Sessions.staffOf),
+    signIn: (next) => StaffRoute.SignIn.href({ search: { next } }),
+    home: StaffRoute.Overview.href(),
+    folder: "staff",
+    render: (visit: StaffVisit) =>
+      Effect.all({
+        rendered: HtmlServer.renderToHtml(
+          StaffApp,
+          Effect.map(Router.props(StaffRoute), ({ route }) => ({
+            route,
+            visit,
+            ...catalogs[visit.reading.language],
+          })),
+        ),
+        visit: Effect.orDie(encodeStaffVisit(visit)),
+      }),
+  }),
+);
+
 export const layer = HttpRouter.use((router) =>
   Effect.gen(function* () {
     yield* router.add("GET", "/*", yield* customers);
+    const forStaff = yield* staff;
+    yield* router.add("GET", "/admin", forStaff);
+    yield* router.add("GET", "/admin/*", forStaff);
     // A form was sent before the script of the page ran. Its page comes again.
     yield* router.add("POST", "/*", ({ url }) => Effect.succeed(elsewhere(url, 303)));
   }),

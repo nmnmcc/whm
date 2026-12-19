@@ -159,7 +159,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.include(entry.body, "••••••••");
 
       const owner = { _tag: "Customer", id: customerId } as const;
-      const another = MailId.make("7f0c1d2e-3b4a-4c5d-8e6f-7a8b9c0d1e2f");
+      const another = MailId.make("7f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1e2f");
       yield* Post.deliver({ _tag: "Person", person: owner }, { _tag: "VerifyEmail", link }, another);
       assert.deepStrictEqual([...(yield* Post.addressesWritten)], ["kim@example.com", customer.email]);
     }),
@@ -293,7 +293,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.notInclude(letter.html, 'href="https://evil');
       assert.include(letter.text, name);
       assert.include(letter.text, "{{signature}}");
-      yield* Post.deliver(toCustomer(id), { _tag: "Welcome" }, MailId.make("7f0c1d2e-3b4a-4c5d-8e6f-7a8b9c0d1e2f"));
+      yield* Post.deliver(toCustomer(id), { _tag: "Welcome" }, MailId.make("7f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1e2f"));
       const welcome = Option.getOrThrow(Array.last(yield* Post.letters));
       assert.strictEqual(welcome.subject, "Welcome to Ben & Co");
       assert.include(welcome.html, "Ben &amp; Co");
@@ -549,7 +549,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       World.isWith(yield* Effect.flip(Mails.unsubscribe("made up")), { rule: "link_expired" });
       yield* Mails.unsubscribe(token);
       yield* Mails.unsubscribe(token);
-      yield* Post.deliver(toCustomer(id), news, MailId.make("7f0c1d2e-3b4a-4c5d-8e6f-7a8b9c0d1e2f"));
+      yield* Post.deliver(toCustomer(id), news, MailId.make("7f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1e2f"));
       assert.lengthOf(yield* Post.letters, 1);
       const { marketing } = yield* Database.use(({ read }) => known(read.query.customers.findFirst({ where: { id } })));
       assert.isFalse(marketing);
@@ -559,7 +559,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       yield* Post.deliver(
         toCustomer(id),
         custom("Maintenance", "{{greeting}}"),
-        MailId.make("8f0c1d2e-3b4a-4c5d-8e6f-7a8b9c0d1e2f"),
+        MailId.make("8f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1e2f"),
       );
       const [, notice, copy, ...more] = yield* Post.letters;
       assert.isEmpty(more);

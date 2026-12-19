@@ -1,0 +1,35 @@
+/** The texts of the pages for staff. The other languages have the same ones. */
+import { billing } from "./billing.ts";
+import { catalog } from "./catalog.ts";
+import { content } from "./content.ts";
+import { customers } from "./customers.ts";
+import { entrance } from "./entrance.ts";
+import { frame } from "./frame.ts";
+import { logs } from "./logs.ts";
+import { overview } from "./overview.ts";
+import { profile } from "./profile.ts";
+import { reports } from "./reports.ts";
+import { sales } from "./sales.ts";
+import { setup } from "./setup.ts";
+import { support } from "./support.ts";
+import { titles } from "./titles.ts";
+
+export { shared } from "../shared.ts";
+
+export const texts = {
+  frame,
+  billing,
+  catalog,
+  content,
+  customers,
+  entrance,
+  logs,
+  overview,
+  profile,
+  reports,
+  sales,
+  setup,
+  support,
+  titles,
+};
+export type StaffTexts = typeof texts;

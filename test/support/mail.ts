@@ -16,7 +16,7 @@ import * as World from "./world.ts";
 
 export const layer = Postman.layer.pipe(Layer.provideMerge(World.layer));
 
-export const someMail = MailId.make("6f0c1d2e-3b4a-4c5d-8e6f-7a8b9c0d1e2f");
+export const someMail = MailId.make("6f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1e2f");
 
 /** Delivers a message, as if for the first time unless the mail is named. */
 export const deliver = (recipient: Recipient, message: Message, id = someMail) =>

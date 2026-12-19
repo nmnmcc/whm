@@ -83,7 +83,7 @@ export const make = (queue: Pick<Jobs["Service"], "offer" | "take">) =>
     Jobs.of({
       ...queue,
       mail: (recipient, message) =>
-        Effect.flatMap(random.uuidV4(), (id) => queue.offer({ _tag: "Mail", id: MailId.make(id), recipient, message })),
+        Effect.flatMap(random.uuidV7(), (id) => queue.offer({ _tag: "Mail", id: MailId.make(id), recipient, message })),
     }),
   );
 

@@ -1,0 +1,18 @@
+import type { CustomerTexts } from "../../en/customer/index.ts";
+
+export const frame: CustomerTexts["frame"] = {
+  areas: {
+    services: "服務",
+    domains: "網域",
+    billing: "帳務",
+    support: "支援",
+    account: "帳戶",
+  },
+  terms: "服務條款",
+  unverified: "請透過我們寄給您的連結確認您的電子郵件地址。",
+  sendAgain: "重新傳送連結",
+  sent: "連結已寄出。",
+  stopActing: "返回客戶頁面",
+  acting: (staff: string, customer: string) =>
+    `${staff} 正在代表 ${customer} 操作。此處的所有操作都會記錄為由工作人員完成。`,
+};

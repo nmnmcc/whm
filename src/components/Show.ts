@@ -1,5 +1,5 @@
 /** How single values are shown, the same on every page. */
-import { Array, DateTime, Predicate } from "effect";
+import { Array, DateTime } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -21,30 +21,38 @@ export const Badge = <M>(h: Html.H<M>, mood: Mood, text: string) =>
   h.span.class(mood === "quiet" ? "badge" : `badge badge-${mood}`).children(text);
 
 /** Names with what they stand for. Those without anything are left out. */
-export const Facts = <M, C extends View.Content<M>>(
+export const Facts = <M, const Values extends ReadonlyArray<View.Children<M>[number]>>(
   h: Html.H<M>,
-  facts: ReadonlyArray<readonly [name: string, value: C | null]>,
-) =>
-  h.dl
+  facts: { readonly [Index in keyof Values]: readonly [name: string, value: Values[Index]] },
+) => {
+  const all: ReadonlyArray<readonly [name: string, value: Values[number]]> = facts;
+  return h.dl
     .class("facts")
     .children(
-      Array.flatMap(facts, ([name, value]) =>
-        Predicate.isNull(value) ? [] : [h.dt.key(`${name} name`).children(name), h.dd.key(name).children(value)],
+      ...Array.flatMap(all, ([name, value]) =>
+        value === null || value === "" ? [] : [h.dt.key(`${name} name`).children(name), h.dd.key(name).children(value)],
       ),
     );
+};
 
-/** Leads through a list in parts. `next` is the page with older entries, and `first` the one with the newest. */
-export const Pager = <M>(
+/** Leads through a list in parts: from the part that begins before an entry to the one after it, and to the newest. */
+export const Pager = <M, Id extends string>(
   h: Html.H<M>,
   { messages: { common } }: Wording,
-  { first, next }: { readonly first: string | null; readonly next: string | null },
+  current: Id | undefined,
+  next: Id | undefined,
+  href: (more: { readonly before?: Id }) => string,
 ) =>
-  first === null && next === null
+  current === undefined && next === undefined
     ? null
     : h.nav
         .class("row")
         .attr("aria-label", common.pages)
         .children(
-          first !== null && h.a.class("button").attr("href", first).children(common.newest),
-          next !== null && h.a.class("button").attr("href", next).children(common.older),
+          current !== undefined && h.a.class("button").attr("href", href({})).children(common.newest),
+          next !== undefined &&
+            h.a
+              .class("button")
+              .attr("href", href({ before: next }))
+              .children(common.older),
         );

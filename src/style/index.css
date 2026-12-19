@@ -196,6 +196,12 @@
   .stack-l {
     gap: var(--gap-l);
   }
+  .stack > .button,
+  .stack > .action,
+  .action > .button {
+    justify-self: start;
+    align-self: start;
+  }
   .row {
     display: flex;
     flex-wrap: wrap;
@@ -386,6 +392,41 @@
     border-color: var(--bad) !important;
   }
 
+  .field-language {
+    color: var(--faint);
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+  .field > details > summary {
+    color: var(--faint);
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+  .field > details > .stack {
+    padding-block-start: var(--gap-s);
+  }
+  .entry {
+    display: grid;
+    gap: var(--gap-s);
+    justify-items: start;
+    padding-block-end: var(--gap-m);
+    border-block-end: 1px solid var(--line);
+  }
+  .entry > :first-child {
+    inline-size: 100%;
+  }
+
+  /* What narrows a list down, in one line where there is room. */
+  .filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--gap-s) var(--gap-m);
+  }
+  .filter > .field {
+    min-inline-size: 10rem;
+  }
+
   .notice {
     padding: var(--gap-s) var(--gap-m);
     border-inline-start: 0.25rem solid var(--edge);
@@ -537,6 +578,40 @@
     text-align: center;
   }
 
+  /* Text as someone wrote it, with its own lines. */
+  .written {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  /* What is wider than the page scrolls by itself. */
+  .scroll {
+    overflow-x: auto;
+  }
+
+  .action {
+    display: inline-flex;
+    flex-direction: column;
+    gap: var(--gap-s);
+  }
+
+  .languages ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gap-s) var(--gap-m);
+    list-style: none;
+  }
+  .languages a[aria-current] {
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  /* Dark on light always, or telephones cannot read it. */
+  .qr {
+    inline-size: 12rem;
+    background: white;
+  }
+
   .backdrop {
     position: fixed;
     inset: 0;
@@ -654,10 +729,16 @@
     border-inline-end: 1px solid var(--line);
     background: var(--band);
   }
-  .side nav ul {
+  .side nav,
+  .side details {
     display: grid;
     gap: 0.125rem;
-    list-style: none;
+  }
+  .side summary {
+    padding: 0.3125rem 0.625rem;
+    color: var(--faint);
+    font-size: 0.875rem;
+    cursor: pointer;
   }
   .side nav a {
     display: block;

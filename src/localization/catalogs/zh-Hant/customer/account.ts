@@ -1,0 +1,47 @@
+import type { CustomerTexts } from "../../en/customer/index.ts";
+
+export const account: CustomerTexts["account"] = {
+  profile: {
+    name: "姓名",
+    nameHint: "請按照您平時的寫法填寫全名。",
+    company: "公司",
+    phone: "電話",
+    phoneHint: "請以 + 和國家／地區代碼開頭。",
+    taxId: "稅號",
+    taxIdHint: "貴公司繳納營業稅或加值稅所用的號碼（如有）。",
+    language: "語言",
+    languageHint: "用於這些頁面和我們寄給您的郵件。",
+    timeZone: "時區",
+    timeZoneNone: "使用瀏覽器的時區",
+    marketing: "接收最新消息與優惠",
+    credit: "餘額",
+    since: "註冊日期",
+  },
+  email: {
+    title: "電子郵件地址",
+    next: "新的電子郵件地址",
+    hint: "此後您將使用它登入，我們會向其寄送確認連結。",
+    password: "您的密碼",
+    save: "變更地址",
+    done: "地址已變更，請透過我們寄送的連結進行確認。",
+  },
+  contacts: {
+    intro: "聯絡人可以使用自己的密碼登入，並執行您允許的操作，也可以收到我們郵件的副本。",
+    add: "新增聯絡人",
+    edit: "編輯聯絡人",
+    canSignIn: "允許登入",
+    canSignInHint: "我們會向該聯絡人寄送設定密碼的連結。",
+    permissions: "可以使用",
+    copies: "接收以下郵件的副本",
+    lastLogin: "上次登入",
+    never: "從未",
+    question: (name: string) => `移除 ${name}？`,
+    consequence: "該聯絡人將無法再登入，也不會再收到郵件。",
+  },
+  mails: {
+    intro: "我們寄給您和您的聯絡人的郵件。",
+    subject: "主旨",
+    to: "收件人",
+    date: "日期",
+  },
+};

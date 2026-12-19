@@ -1,20 +1,23 @@
 /** The fields of forms, with their labels and with what is wrong with them. */
-import { Array, Match, Option, pipe, Predicate, Redacted, String } from "effect";
+import { Array, type DateTime, Match, Option, pipe, Predicate, Redacted, String, Struct } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import * as Amount from "#domain/Amount";
+import { endonyms, Language } from "#domain/Language";
 import type { Currency } from "#domain/Money";
 import type { Problem } from "#domain/Problem";
 import * as Rate from "#domain/Rate";
+import type { InEach } from "#domain/Translated";
 
 import * as Form from "./Form.ts";
+import { Outcome, type Submission, Submit } from "./Submission.ts";
 import type { Wording } from "./Words.ts";
 
 /** What a form gives to whoever draws it. */
 export interface Parts<Whole> {
   readonly whole: Form.Cell<Whole, Whole>;
-  readonly pending: boolean;
+  readonly submission: Submission;
   readonly id: (path: string) => string;
   readonly problem: (path: string) => Problem | undefined;
   readonly isRequired: <A>(cell: Form.Cell<A, Whole>, blank: A) => boolean;
@@ -32,6 +35,8 @@ export interface Parts<Whole> {
 export interface Labelled {
   readonly label: string;
   readonly hint?: string | undefined;
+  /** Most people have to fill it in, even though whm cannot know that. It is not called optional then. */
+  readonly isExpected?: boolean;
 }
 
 export interface Texted extends Labelled {
@@ -68,7 +73,8 @@ const nothing = Redacted.make("");
 const keyed = <A extends string>(options: Offered<A>["options"]) =>
   Array.map(options, ({ label, value }) => ({ key: value, label, value }));
 
-export const of = <M, Whole extends object>(h: Html.H<M>, { format, messages }: Wording, form: Parts<Whole>) => {
+export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: Parts<Whole>) => {
+  const { format, messages } = words;
   const { common } = messages;
 
   const problemAt = (path: string): string | undefined => {
@@ -108,13 +114,16 @@ export const of = <M, Whole extends object>(h: Html.H<M>, { format, messages }: 
     ];
   };
 
-  const framed = <C extends View.Content<M>>(path: string, labelled: Labelled, isRequired: boolean, control: C) =>
+  const framed = <C extends View.Content<M, any>>(path: string, labelled: Labelled, isRequired: boolean, control: C) =>
     h.div
       .class("field")
       .children(
         h.label
           .attr("for", form.id(path))
-          .children(labelled.label, !isRequired && h.span.class("field-optional").children(common.optional)),
+          .children(
+            labelled.label,
+            !isRequired && labelled.isExpected !== true && h.span.class("field-optional").children(common.optional),
+          ),
         control,
         ...notes(path, labelled),
       );
@@ -135,6 +144,10 @@ export const of = <M, Whole extends object>(h: Html.H<M>, { format, messages }: 
       ),
     );
   };
+
+  /** A text that is null as long as there is none. */
+  const optionalText = ({ path, set, value }: Form.Cell<string | null, Whole>, options: Texted) =>
+    text({ path, value: value ?? "", set: (typed) => set(typed === "" ? null : typed) }, options);
 
   const area = (cell: Form.Cell<string, Whole>, options: Labelled & { readonly rows?: number }) => {
     const isRequired = form.isRequired(cell, "");
@@ -170,8 +183,119 @@ export const of = <M, Whole extends object>(h: Html.H<M>, { format, messages }: 
     );
   };
 
+  /** A day, in the calendar of the browser. */
+  const day = <Day extends string | null>(
+    cell: Form.Cell<Day, Whole>,
+    blank: Day,
+    read: (typed: string) => Day,
+    options: Labelled,
+  ) => {
+    const isRequired = form.isRequired(cell, blank);
+    return framed(
+      cell.path,
+      options,
+      isRequired,
+      form.text(
+        h.input.attrs({ ...described(cell.path, options, isRequired), type: "date" }),
+        Form.inNotation(cell, { show: (value) => value ?? "", read }),
+      ),
+    );
+  };
+
+  /** A moment, on the clocks of the reader. One that cannot be read is not taken, and the last one stands again. */
+  const moment = <At extends DateTime.Utc | null>(
+    cell: Form.Cell<At, Whole>,
+    isRequired: boolean,
+    read: (typed: string) => At,
+    options: Labelled,
+  ) =>
+    framed(
+      cell.path,
+      options,
+      isRequired,
+      form.text(
+        h.input.attrs({ ...described(cell.path, options, isRequired), type: "datetime-local" }),
+        Form.inNotation(cell, { show: (value) => (value === null ? "" : format.localTime(value)), read }),
+      ),
+    );
+
+  /** A text that the operator writes in as many languages as wanted, first in the one that others get as well. */
+  const translated = (
+    cell: Form.Cell<InEach<string>, Whole>,
+    { rows, ...options }: Labelled & { readonly rows?: number },
+  ) => {
+    const isRequired = form.isRequired(cell, {});
+    const inLanguage = (language: Language) => {
+      const each: Form.Cell<string, Whole> = {
+        path: `${cell.path}.${language}`,
+        value: cell.value[language] ?? "",
+        // A language without a text is left out.
+        set: (typed) =>
+          cell.set(typed === "" ? Struct.omit(cell.value, [language]) : { ...cell.value, [language]: typed }),
+      };
+      const attributes = { ...described(each.path, { label: "" }, false), lang: language };
+      return h.div
+        .key(language)
+        .class("field")
+        .children(
+          h.label.class("field-language").attr("for", form.id(each.path)).children(endonyms[language]),
+          rows === undefined
+            ? form.text(h.input.attrs({ ...attributes, type: "text" }), each)
+            : form.lines(h.textarea.attrs({ ...attributes, rows: `${rows}` }), each),
+          ...notes(each.path, { label: "" }),
+        );
+    };
+    return h.fieldset.class("field").children(
+      h.legend(options.label, !isRequired && h.span.class("field-optional").children(common.optional)),
+      inLanguage(words.house),
+      h.details(
+        h.summary(common.otherLanguages),
+        h.div.class("stack").children(
+          Array.map(
+            Array.filter(Language.literals, (language) => language !== words.house),
+            inLanguage,
+          ),
+        ),
+      ),
+      ...notes(cell.path, options),
+    );
+  };
+
+  /** Any number of entries that have the same fields. */
+  const entries = <A, C extends View.Content<M, any>>(
+    cell: Form.Cell<ReadonlyArray<A>, Whole>,
+    {
+      add,
+      blank,
+      entry,
+      ...options
+    }: Labelled & {
+      /** What the button says that adds one. */
+      readonly add: string;
+      readonly blank: A;
+      readonly entry: (cell: Form.Cell<A, Whole>) => C;
+    },
+  ) =>
+    h.fieldset.class("field").children(
+      h.legend(options.label),
+      ...Array.map(Form.entriesOf(cell), (each, index) =>
+        h.div
+          .key(`${index}`)
+          .class("entry")
+          .children(
+            entry(each),
+            form.changes(h.button.class("button button-plain"), Form.removed(cell, index)).children(common.remove),
+          ),
+      ),
+      h.div(form.changes(h.button.class("button"), Form.added(cell, blank)).children(add)),
+      ...notes(cell.path, options),
+    );
+
   /** The digits that an authenticator shows at the moment. */
-  const code = (cell: Form.Cell<Redacted.Redacted | null, Whole>, options: Labelled) =>
+  const code = (
+    cell: Omit<Form.Cell<Redacted.Redacted, Whole>, "value"> & { readonly value: Redacted.Redacted | null },
+    options: Labelled,
+  ) =>
     framed(
       cell.path,
       options,
@@ -287,11 +411,24 @@ export const of = <M, Whole extends object>(h: Html.H<M>, { format, messages }: 
   return {
     /** The form itself, around its fields. */
     form: <C extends View.Children<M>>(...children: C) => form.root(h.form.class("form")).children(...children),
+    /** Sends the form, and says what came of it. */
+    submit: (label: string, success?: string) =>
+      h.div.class("stack").children(Outcome(h, words, form.submission, success), Submit(h, label, form.submission)),
     code,
     cell: <K extends keyof Whole & string>(key: K) => Form.at(form.whole, key),
     text,
+    optionalText,
     area,
     lines,
+    translated,
+    entries,
+    day: (cell: Form.Cell<string, Whole>, options: Labelled) => day(cell, "", (typed) => typed, options),
+    optionalDay: (cell: Form.Cell<string | null, Whole>, options: Labelled) =>
+      day<string | null>(cell, null, (typed) => (typed === "" ? null : typed), options),
+    moment: (cell: Form.Cell<DateTime.Utc, Whole>, options: Labelled) =>
+      moment(cell, true, (typed) => Option.getOrElse(format.parseLocalTime(typed), () => cell.value), options),
+    optionalMoment: (cell: Form.Cell<DateTime.Utc | null, Whole>, options: Labelled) =>
+      moment<DateTime.Utc | null>(cell, false, (typed) => Option.getOrNull(format.parseLocalTime(typed)), options),
     password,
     checkbox,
     integer: written(integers, unreadable),

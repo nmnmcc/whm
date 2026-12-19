@@ -52,6 +52,9 @@ export const common: Common = {
   remove: "Entfernen",
   back: "Zurück",
   search: "Suchen",
+  filter: "Anzeigen",
+  any: "Alle",
+  otherLanguages: "Weitere Sprachen",
   pages: "Seiten dieser Liste",
   newest: "Neueste",
   older: "Ältere",
@@ -71,6 +74,7 @@ export const common: Common = {
   forbiddenPage: { title: "Kein Zugriff", text: "Sie haben keine Berechtigung, das zu sehen." },
   country: "Land oder Region",
   street: "Straße und Hausnummer",
+  address: "Adresse",
   place: {
     area: "Gebiet",
     city: "Ort",

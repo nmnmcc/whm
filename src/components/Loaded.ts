@@ -13,7 +13,7 @@ import type { Wording } from "./Words.ts";
 const isMissing = Schema.is(NotFound);
 
 /** Within a page, such as a list beside others. */
-export const Loaded = <M, A, C extends View.Content<M>>(
+export const Loaded = <M, A, C extends View.Content<M, any>>(
   h: Html.H<M>,
   words: Wording,
   result: AsyncResult.AsyncResult<A, Failure>,
@@ -35,7 +35,7 @@ export const Loaded = <M, A, C extends View.Content<M>>(
   });
 
 /** A page of its own. One that does not exist says so, and so does its title. */
-export const LoadedPage = <M, A, C extends View.Content<M>>(
+export const LoadedPage = <M, A, C extends View.Content<M, any>>(
   h: Html.H<M>,
   words: Wording,
   result: AsyncResult.AsyncResult<A, Failure>,

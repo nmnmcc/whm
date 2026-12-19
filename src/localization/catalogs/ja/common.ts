@@ -49,6 +49,9 @@ export const common: Common = {
   remove: "削除",
   back: "戻る",
   search: "検索",
+  filter: "表示する",
+  any: "すべて",
+  otherLanguages: "ほかの言語",
   pages: "一覧のページ",
   newest: "最新",
   older: "以前の項目",
@@ -68,6 +71,7 @@ export const common: Common = {
   forbiddenPage: { title: "アクセスできません", text: "このページを見る権限がありません。" },
   country: "国・地域",
   street: "番地・建物名",
+  address: "市区町村・番地・建物名",
   place: {
     area: "地域",
     city: "市区町村",

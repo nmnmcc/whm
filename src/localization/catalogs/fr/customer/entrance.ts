@@ -1,0 +1,23 @@
+import type { CustomerTexts } from "../../en/customer/index.ts";
+
+export const entrance: CustomerTexts["entrance"] = {
+  register: {
+    intro: "Un compte vous permet de commander et de gérer vos services.",
+    closed: "Il n’est pas possible de créer un compte ici pour le moment.",
+    known: "Vous avez déjà un compte ? Se connecter",
+    currency: "Devise",
+    currencyHint: "Vos prix et vos factures sont dans cette devise. Elle ne peut plus être changée ensuite.",
+    create: "Créer le compte",
+  },
+  verify: {
+    intro: "Vous confirmez ainsi que cette adresse est la vôtre.",
+    confirm: "Confirmer mon adresse",
+    done: "Merci. Votre adresse est confirmée.",
+  },
+  unsubscribe: {
+    intro:
+      "Vous ne recevrez plus nos actualités ni nos offres. Les factures et les messages au sujet de vos services vous parviendront toujours.",
+    confirm: "Ne plus recevoir d’actualités ni d’offres",
+    done: "C’est fait. Vous ne recevrez plus nos actualités ni nos offres.",
+  },
+};

@@ -9,6 +9,7 @@ import { Language } from "#domain/Language";
 import { CountryCode } from "#domain/Text";
 import { countries } from "#localization/Names";
 
+import { explain } from "./Failure.ts";
 import type { Fields } from "./Fields.ts";
 import * as Form from "./Form.ts";
 import { shared } from "./SharedClient.ts";
@@ -42,6 +43,7 @@ const PlaceForm = Html.component({
   init: () => null,
   update: ($) => $.model,
   parts: ({ queries }) => ({
+    failure: Option.orElse(AsyncResult.error(queries.list), () => AsyncResult.error(queries.place)),
     codes: Option.match(AsyncResult.value(queries.list), { onNone: () => [], onSome: (list) => list.countries }),
     place: AsyncResult.value(queries.place),
   }),
@@ -59,14 +61,20 @@ type Written = typeof Address.Encoded;
 
 export const AddressFields = <M, Whole extends object>(
   h: Html.H<M>,
-  { format, language, messages: { common } }: Wording,
+  words: Wording,
   fields: Fields<M, Whole>,
   address: Form.Cell<Written, Whole>,
-) =>
-  PlaceForm(h, {
+) => {
+  const { format, language } = words;
+  const { common } = words.messages;
+  return PlaceForm(h, {
     props: { country: Schema.decodeOption(CountryCode)(address.value.country), language },
-    view: ({ codes, place }) =>
+    view: ({ codes, failure, place }) =>
       h.div.class("stack").children(
+        Option.match(failure, {
+          onNone: () => null,
+          onSome: (error) => h.p.class("notice notice-bad").attr("role", "alert").children(explain(error, words)),
+        }),
         fields.select(
           {
             ...Form.at(address, "country"),
@@ -81,7 +89,8 @@ export const AddressFields = <M, Whole extends object>(
             Array.map(parts, (each) => {
               if (each.part === "lines") {
                 return fields.lines(Form.at(address, "lines"), {
-                  label: common.street,
+                  // Where there is no field for the city, it is written before the street.
+                  label: Array.some(parts, ({ part }) => part === "locality") ? common.street : common.address,
                   autocomplete: "street-address",
                 });
               }
@@ -89,7 +98,7 @@ export const AddressFields = <M, Whole extends object>(
               const options = {
                 label: common.place[each.name],
                 autocomplete: autocomplete[each.part],
-                isUsual: each.isUsual,
+                isExpected: each.isUsual,
               };
               return each.part === "area" && Array.isReadonlyArrayNonEmpty(areas)
                 ? fields.select(cell, {
@@ -101,3 +110,4 @@ export const AddressFields = <M, Whole extends object>(
         }),
       ),
   });
+};

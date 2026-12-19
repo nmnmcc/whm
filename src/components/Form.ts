@@ -8,11 +8,14 @@
  * draws what is common, and a page may draw any other control with the parts.
  */
 import { Array, Function, Optic, Option, pipe, Record, Redacted, Result, Schema, String } from "effect";
-import { UiSchema } from "effect/ui";
+import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { FormFocusInvalid } from "effect/ui/kit";
 
 import * as Problem from "#domain/Problem";
+
+import { Failure } from "./Failure.ts";
+import { done, failed, idle, pending, Submission } from "./Submission.ts";
 
 /** A part of what a form holds, and how the whole looks with another value in its place. */
 export interface Cell<A, Whole> {
@@ -64,55 +67,103 @@ export const inNotation = <A, Whole>(
   { read, show }: Notation<A>,
 ): Cell<string, Whole> => ({ path, value: show(value), set: (text) => set(read(text)) });
 
+/** What a form holds at first when it changes something that is there already. */
+export const filled = <A, Whole>(input: Schema.Codec<A, Whole>): ((value: A) => Whole) => {
+  const encode = Schema.encodeUnknownResult(input);
+  // What the server has sent was read by the same schema, so it can be written by it.
+  return (value) => Result.getOrThrow(encode(value));
+};
+
 const Root = Html.ref("Form", "form");
 
-/** Makes the form for a schema. The name of the component is only told apart from others at run time. */
-export const make = <A, Whole extends object>(name: string, input: Schema.Codec<A, Whole>) => {
+/** The call that a form or a button makes: a command service for an endpoint of the API, or one that does the same. */
+export interface Sender<Args, Sent, R> {
+  readonly success: Schema.Codec<Sent>;
+  readonly make: (args: Args) => Command.Unmatched<Sent, Failure, R, "Effect">;
+}
+
+interface Options<A, Whole, Args, Sent, R> {
+  /** What is sent. */
+  readonly input: Schema.Codec<A, Whole>;
+  readonly command: Sender<Args, Sent, R>;
+  /** The form is blank again once it was sent, as befits one that adds something or holds a secret. */
+  readonly isOnceOnly?: boolean;
+}
+
+const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
+  name: string,
+  subject: Schema.Codec<Subject, SubjectCode>,
+  { command, input, isOnceOnly = false }: Options<A, Whole, Args, Sent, R>,
+  args: (input: A, subject: Subject) => Args,
+) => {
   const Values: Schema.Codec<Whole> = Schema.toEncoded(input);
+  const Drafts = Schema.Record(Schema.String, Schema.String);
   const Message = UiSchema.TaggedEnum({
-    Changed: { values: Values, drafts: Schema.Record(Schema.String, Schema.String) },
+    Changed: { values: Values, drafts: Drafts },
     Pressed: {},
+    Sent: { result: command.success },
+    Failed: { failure: Failure },
   });
-  const Events = UiSchema.TaggedEnum({ Submitted: { input: Schema.toType(input) } });
+  const Events = UiSchema.TaggedEnum({ Sent: { result: command.success } });
   const decode = Schema.decodeUnknownResult(input, { errors: "all", reportInput: true });
   const problemsOf = (values: Whole): Problem.Problems =>
     Result.match(decode(values), { onFailure: ({ issue }) => Problem.ofIssue(issue), onSuccess: () => new Map() });
 
   return Html.component({
     name,
-    props: Schema.Struct({
-      initial: Values,
-      /** Nothing is sent while the last thing is on its way. */
-      pending: Schema.Boolean,
-    }),
+    props: Schema.Struct({ initial: Values, subject }),
     model: Schema.Struct({
       values: Values,
       /** What stands in the fields whose values are not texts. */
-      drafts: Schema.Record(Schema.String, Schema.String),
+      drafts: Drafts,
       /** Nobody is told what is wrong before they tried to send the form. */
       tried: Schema.Boolean,
+      submission: Submission,
     }),
     message: Message,
     events: Events,
   }).make({
-    init: ($) => ({ values: $.props.initial, drafts: {}, tried: false }),
+    init: ($) => ({ values: $.props.initial, drafts: {}, tried: false, submission: idle }),
     update: ($, message) =>
       Message.match(message, {
-        Changed: ({ drafts, values }) => ({ ...$.model, drafts, values }),
+        Changed: ({ drafts, values }) => ({
+          ...$.model,
+          drafts,
+          values,
+          submission: $.model.submission._tag === "Done" ? idle : $.model.submission,
+        }),
+        // Nothing is sent while the last thing is on its way.
         Pressed: () =>
-          $.props.pending
+          $.model.submission._tag === "Pending"
             ? $.model
             : Result.match(decode($.model.values), {
-                onFailure: () => $.set({ ...$.model, tried: true }).run(FormFocusInvalid.make({ ref: Root })),
-                onSuccess: (decoded) => $.set({ ...$.model, tried: false }).emit(Events.Submitted({ input: decoded })),
+                onFailure: () =>
+                  $.set({ ...$.model, tried: true, submission: idle }).run(FormFocusInvalid.make({ ref: Root })),
+                onSuccess: (decoded) =>
+                  $.set({ ...$.model, tried: false, submission: pending }).run(
+                    command.make(args(decoded, $.props.subject)).pipe(
+                      Command.match({
+                        onSuccess: (result) => Message.Sent({ result }),
+                        onFailure: (failure) => Message.Failed({ failure }),
+                      }),
+                    ),
+                  ),
               }),
+        Sent: ({ result }) =>
+          $.set({
+            values: isOnceOnly ? $.props.initial : $.model.values,
+            drafts: isOnceOnly ? {} : $.model.drafts,
+            tried: false,
+            submission: done,
+          }).emit(Events.Sent({ result })),
+        Failed: ({ failure }) => ({ ...$.model, submission: failed(failure) }),
       }),
-    parts: (p, { drafts, tried, values }) => {
+    parts: (p, { drafts, submission, tried, values }) => {
       const problems = tried ? problemsOf(values) : new Map<string, Problem.Problem>();
       const whole: Cell<Whole, Whole> = { path: "", value: values, set: Function.identity };
       return {
         whole,
-        pending: p.props.pending,
+        submission,
         id: (path: string): string => p.id(path),
         /** What is wrong with a part, or with the first one within it that has something. */
         problem: (path: string): Problem.Problem | undefined =>
@@ -186,3 +237,16 @@ export const make = <A, Whole extends object>(name: string, input: Schema.Codec<
     },
   });
 };
+
+/** Makes the form for a schema. The name of the component is only told apart from others at run time. */
+export const make = <A, Whole extends object, Args, Sent, R>(
+  name: string,
+  options: Options<A, Whole, Args, Sent, R> & { readonly args: (input: A) => Args },
+) => build(name, Schema.Null, options, options.args);
+
+/** Makes a form about something that is there already, such as the service whose ID goes along with what is sent. */
+export const about = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
+  name: string,
+  subject: Schema.Codec<Subject, SubjectCode>,
+  options: Options<A, Whole, Args, Sent, R> & { readonly args: (input: A, subject: Subject) => Args },
+) => build(name, subject, options, options.args);

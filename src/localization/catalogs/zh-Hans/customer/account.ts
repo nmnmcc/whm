@@ -1,0 +1,47 @@
+import type { CustomerTexts } from "../../en/customer/index.ts";
+
+export const account: CustomerTexts["account"] = {
+  profile: {
+    name: "姓名",
+    nameHint: "请按照您平时的写法填写全名。",
+    company: "公司",
+    phone: "电话",
+    phoneHint: "请以 + 和国家/地区代码开头。",
+    taxId: "税号",
+    taxIdHint: "贵公司缴纳销售税或增值税所用的号码（如有）。",
+    language: "语言",
+    languageHint: "用于这些页面和我们发送给您的邮件。",
+    timeZone: "时区",
+    timeZoneNone: "使用浏览器的时区",
+    marketing: "接收新闻与优惠",
+    credit: "余额",
+    since: "注册日期",
+  },
+  email: {
+    title: "电子邮件地址",
+    next: "新的电子邮件地址",
+    hint: "此后您将使用它登录，我们会向其发送确认链接。",
+    password: "您的密码",
+    save: "更改地址",
+    done: "地址已更改，请通过我们发送的链接进行确认。",
+  },
+  contacts: {
+    intro: "联系人可以使用自己的密码登录，并执行您允许的操作，也可以收到我们邮件的副本。",
+    add: "添加联系人",
+    edit: "编辑联系人",
+    canSignIn: "允许登录",
+    canSignInHint: "我们会向该联系人发送设置密码的链接。",
+    permissions: "可以使用",
+    copies: "接收以下邮件的副本",
+    lastLogin: "上次登录",
+    never: "从未",
+    question: (name: string) => `移除 ${name}？`,
+    consequence: "该联系人将无法再登录，也不会再收到邮件。",
+  },
+  mails: {
+    intro: "我们发送给您和您的联系人的邮件。",
+    subject: "主题",
+    to: "收件人",
+    date: "日期",
+  },
+};

@@ -65,7 +65,7 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
       const { read } = yield* Database;
       const job: Job = {
         _tag: "Mail",
-        id: MailId.make("01948a3e-0000-4000-8000-000000000000"),
+        id: MailId.make("01948a3e-0000-7000-8000-000000000000"),
         recipient: { _tag: "Person", person: { _tag: "Customer", id } },
         message: { _tag: "EmailChanged", email: "secret-link@example.com" },
       };

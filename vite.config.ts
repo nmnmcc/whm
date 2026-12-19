@@ -9,6 +9,6 @@ export default defineConfig({
     target: "baseline-widely-available",
     // The server writes the tags for them, with those for the language and the page.
     modulePreload: { polyfill: false },
-    rolldownOptions: { input: ["src/customer/main.ts"] },
+    rolldownOptions: { input: ["src/customer/main.ts", "src/staff/main.ts"] },
   },
 });

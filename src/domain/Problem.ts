@@ -127,7 +127,9 @@ const isBlank = (input: unknown): boolean =>
 /** The same checks keep the limits of a text and of a list, which are not told in the same words. */
 const ofList = (problem: Problem): Problem =>
   problem._tag === "TooShort"
-    ? { _tag: "TooFew", least: problem.least }
+    ? problem.least === 1
+      ? missing
+      : { _tag: "TooFew", least: problem.least }
     : problem._tag === "TooLong"
       ? { _tag: "TooMany", most: problem.most }
       : problem;

@@ -1,5 +1,3 @@
 import type { CustomerTexts } from "../../en/customer/index.ts";
 
-export const home: CustomerTexts["home"] = {
-  title: "Accueil",
-};
+export const home: CustomerTexts["home"] = {};

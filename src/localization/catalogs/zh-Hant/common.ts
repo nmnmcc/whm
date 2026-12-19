@@ -49,6 +49,9 @@ export const common: Common = {
   remove: "移除",
   back: "返回",
   search: "搜尋",
+  filter: "顯示",
+  any: "全部",
+  otherLanguages: "其他語言",
   pages: "清單分頁",
   newest: "最新",
   older: "更早",
@@ -65,6 +68,7 @@ export const common: Common = {
   forbiddenPage: { title: "無法存取", text: "您沒有檢視此內容的權限。" },
   country: "國家或地區",
   street: "街道地址",
+  address: "地址",
   place: {
     area: "地區",
     city: "城市",

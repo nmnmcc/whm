@@ -24,6 +24,8 @@ export const make = <Messages>({ language, region, timeZone }: Reads, house: Hou
   const preferred = [language, house.language];
   return {
     language,
+    /** The language that the operator prefers. */
+    house: house.language,
     messages,
     format: Format.make({
       language,

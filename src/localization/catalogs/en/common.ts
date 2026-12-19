@@ -53,6 +53,10 @@ export const common = {
   remove: "Remove",
   back: "Back",
   search: "Search",
+  /** The button that narrows a list down to what was chosen. */
+  filter: "Show",
+  any: "All",
+  otherLanguages: "Other languages",
   pages: "Pages of this list",
   newest: "Newest",
   older: "Older",
@@ -70,6 +74,8 @@ export const common = {
   forbiddenPage: { title: "No access", text: "You do not have permission to see this." },
   country: "Country or region",
   street: "Street address",
+  /** Where the city is part of it. */
+  address: "Address",
   /** What people call the parts of an address, which depends on the country. */
   place: {
     area: "Area",

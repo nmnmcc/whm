@@ -70,7 +70,7 @@ export const InvoiceItemId = id.pipe(Schema.brand("InvoiceItemId"));
 export type InvoiceItemId = typeof InvoiceItemId.Type;
 
 /** A mail as it was ordered, for however many recipients. */
-export const MailId = Schema.String.check(Schema.isUUID(4)).pipe(Schema.brand("MailId"));
+export const MailId = id.pipe(Schema.brand("MailId"));
 export type MailId = typeof MailId.Type;
 
 export const ModuleLogId = id.pipe(Schema.brand("ModuleLogId"));

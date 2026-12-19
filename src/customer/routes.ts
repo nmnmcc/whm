@@ -2,20 +2,32 @@
 import { Array, Schema } from "effect";
 import { Route } from "effect/ui";
 
+import { CreditFilter } from "#domain/Credit";
+import { DomainFilter } from "#domain/Domains";
 import {
   AnnouncementId,
   ArticleId,
   CategoryId,
+  CommissionId,
+  ContactId,
   DomainId,
+  EmailLogId,
   InvoiceId,
-  MailId,
+  NetworkIssueId,
   OrderId,
+  PayoutId,
   QuoteId,
   ServiceId,
+  TicketId,
 } from "#domain/Ids";
+import { InvoiceFilter } from "#domain/Invoices";
+import { OrderFilter } from "#domain/Orders";
 import { Unpaid } from "#domain/Payments";
+import { QuoteFilter } from "#domain/Quotes";
+import { ServiceFilter } from "#domain/Services";
 
 const text = Schema.optional(Schema.String);
+const New = Schema.Literal("new");
 
 export const CustomerRoute = Route.union({
   Home: Route.make("/"),
@@ -38,40 +50,42 @@ export const CustomerRoute = Route.union({
 
   Account: Route.make("/account"),
   Security: Route.make("/account/security"),
-  Contacts: Route.make("/account/contacts"),
-  Mails: Route.make("/account/mails"),
-  Mail: Route.make("/account/mails/:id", { params: { id: MailId } }),
+  Contacts: Route.make("/account/contacts", { search: { edit: Schema.optionalKey(Schema.Union([New, ContactId])) } }),
+  Mails: Route.make("/account/mails", { search: { before: Schema.optionalKey(EmailLogId) } }),
+  Mail: Route.make("/account/mails/:id", { params: { id: EmailLogId } }),
   PayMethods: Route.make("/account/payment-methods"),
-  Affiliate: Route.make("/account/affiliate"),
+  Affiliate: Route.make("/account/affiliate", {
+    search: { commissions: Schema.optionalKey(CommissionId), payouts: Schema.optionalKey(PayoutId) },
+  }),
 
-  Services: Route.make("/services"),
+  Services: Route.make("/services", { search: ServiceFilter.fields }),
   Service: Route.make("/services/:id", { params: { id: ServiceId } }),
   ServiceUpgrade: Route.make("/services/:id/upgrade", { params: { id: ServiceId } }),
-  Domains: Route.make("/domains"),
+  Domains: Route.make("/domains", { search: DomainFilter.fields }),
   Domain: Route.make("/domains/:id", { params: { id: DomainId } }),
-  Orders: Route.make("/orders"),
+  Orders: Route.make("/orders", { search: OrderFilter.fields }),
   Order: Route.make("/orders/:id", { params: { id: OrderId } }),
 
-  Invoices: Route.make("/invoices"),
+  Invoices: Route.make("/invoices", { search: InvoiceFilter.fields }),
   /** Whoever comes back from a payment processor and has not paid learns why. */
   Invoice: Route.make("/invoices/:id", {
     params: { id: InvoiceId },
     search: { payment: Schema.optional(Unpaid) },
   }),
-  Credit: Route.make("/credit"),
-  Quotes: Route.make("/quotes"),
+  Credit: Route.make("/credit", { search: CreditFilter.fields }),
+  Quotes: Route.make("/quotes", { search: QuoteFilter.fields }),
   Quote: Route.make("/quotes/:id", { params: { id: QuoteId } }),
 
-  Tickets: Route.make("/tickets"),
+  Tickets: Route.make("/tickets", { search: { before: Schema.optionalKey(TicketId) } }),
   NewTicket: Route.make("/tickets/new"),
   /** Guests have the key of their ticket in the link. */
   Ticket: Route.make("/tickets/:number", { params: { number: Schema.String }, search: { key: text } }),
   Help: Route.make("/help", { search: { search: text } }),
   HelpCategory: Route.make("/help/categories/:id", { params: { id: CategoryId } }),
   Article: Route.make("/help/:id", { params: { id: ArticleId } }),
-  News: Route.make("/news"),
+  News: Route.make("/news", { search: { before: Schema.optionalKey(AnnouncementId) } }),
   Announcement: Route.make("/news/:id", { params: { id: AnnouncementId } }),
-  Status: Route.make("/status"),
+  Status: Route.make("/status", { search: { before: Schema.optionalKey(NetworkIssueId) } }),
 
   NotFound: Route.make("/*"),
 });

@@ -1,7 +1,8 @@
 /** The API as one effect, which the server calls for requests from outside, and for the pages it renders. */
 import { Context, Effect, Layer, Number, Ref, Scope } from "effect";
-import { Headers, HttpClient, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { Headers, HttpClient, HttpClientRequest, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
+import { Site } from "../Site.ts";
 import * as Api from "./Api.ts";
 import * as Gateways from "./Gateways.ts";
 
@@ -35,6 +36,7 @@ export class Backend extends Context.Service<
  */
 export const clientFor = Effect.fnUntraced(function* ({ headers, remoteAddress }: HttpServerRequest.HttpServerRequest) {
   const { answer } = yield* Backend;
+  const { url } = yield* Site;
   const scope = yield* Scope.Scope;
   const status = yield* Ref.make(200);
   const client = HttpClient.make((request) => {
@@ -50,5 +52,11 @@ export const clientFor = Effect.fnUntraced(function* ({ headers, remoteAddress }
       Effect.orDie,
     );
   });
-  return { client, status: Ref.get(status) };
+  return {
+    client: client.pipe(
+      HttpClient.mapRequest(HttpClientRequest.prependUrl(url.origin)),
+      HttpClient.tapError((error) => Effect.logError("A page could not ask the API", error)),
+    ),
+    status: Ref.get(status),
+  };
 });
