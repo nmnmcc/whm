@@ -49,6 +49,12 @@ in
   ];
 
   env = {
+    # Security floor for what we build and ship, ahead of nixpkgs when a Go
+    # point release fixes vulnerabilities. The go command fetches it once and
+    # verifies it against the checksum database; govulncheck in CI keeps this
+    # honest. Drop it when pkgs.go_1_27 catches up.
+    GOTOOLCHAIN = lib.mkForce "go1.27.5";
+
     WHM_DATABASE_URL = dsn "whm";
     WHM_TEST_DATABASE_URL = dsn "whm_test";
     WHM_DATA_DIR = "${config.env.DEVENV_STATE}/whm/data";
