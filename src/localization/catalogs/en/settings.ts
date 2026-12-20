@@ -247,6 +247,15 @@ export const settings: Messages["settings"] = {
       label: "Department for work by hand",
       help: "For a product without a panel, wsctl opens a ticket there when a service is to be set up, suspended, reactivated, deleted or changed, unless staff did it themselves. None: nobody is told.",
     },
+    accountNames: { label: "How account names are made", help: "Panels that keep their own limits may shorten them." },
+    passwordLength: {
+      label: "Length of new passwords",
+      help: "Of accounts at panels. They have small and capital letters and digits.",
+    },
+    passwordSigns: {
+      label: "With signs in new passwords",
+      help: "Such as ! or %. Some panels and programs of customers handle them badly.",
+    },
     acceptPaidOrders: {
       label: "Accept paid orders automatically",
       help: "Otherwise, staff accept every order. Products that are set up once their order is accepted wait for that.",
@@ -426,6 +435,7 @@ export const modules: Messages["modules"] = {
     guest: "Type of guest",
     instructions: "Payment instructions",
     ip: "IP address",
+    keepDns: "Keep the DNS zone",
     memoryMegabytes: "Memory (MB)",
     node: "Node",
     package: "Package",
@@ -446,6 +456,8 @@ export const modules: Messages["modules"] = {
     "banktransfer.instructions":
       "Bank, account holder, account number or IBAN, and whatever else is needed for the transfer.",
     "cpanel.dedicatedIp": "Every account gets a free IP address of the server.",
+    "cpanel.keepDns":
+      "When the account is deleted, its domain stays in the DNS of the server, for instance for mail elsewhere.",
     "cpanel.package":
       "Name of the package in WHM, including the prefix of the reseller if there is one, such as reseller_basic.",
     "cpanel.reseller": "Customers can create and manage accounts of their own.",

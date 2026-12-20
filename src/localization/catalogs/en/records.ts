@@ -43,7 +43,7 @@ export const invoice: Messages["invoice"] = {
 
 export const suspension: Messages["suspension"] = {
   Overdue: () => "Overdue on payment",
-  Staff: ({ note }) => note,
+  Staff: ({ note }) => (note === "" ? "Decision of our staff" : note),
 };
 
 export const credit: Messages["credit"] = () => ({

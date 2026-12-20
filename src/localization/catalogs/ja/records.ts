@@ -38,7 +38,7 @@ export const invoice: Messages["invoice"] = {
 
 export const suspension: Messages["suspension"] = {
   Overdue: () => "お支払い期限を過ぎているため",
-  Staff: ({ note }) => note,
+  Staff: ({ note }) => (note === "" ? "当社スタッフの判断によるため" : note),
 };
 
 export const credit: Messages["credit"] = () => ({

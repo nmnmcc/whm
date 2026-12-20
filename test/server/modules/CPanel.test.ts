@@ -27,7 +27,7 @@ const lookup = [
   { searchtype: "user", searchmethod: "exact", search: "joshop", want: "user,domain,email,suspended" },
 ] as const;
 
-const product = { package: "reseller_basic", dedicatedIp: false, reseller: false };
+const product = { package: "reseller_basic", dedicatedIp: false, reseller: false, keepDns: false };
 
 const open = (answers: Readonly<Record<string, Reply>>, settings: Schema.Json = product) =>
   Effect.gen(function* () {
@@ -95,7 +95,7 @@ describe("cPanel", () => {
     Effect.gen(function* () {
       const { calls, panel } = yield* open(
         { createacct: accepted(), changepackage: accepted() },
-        { package: "reseller_basic", dedicatedIp: true, reseller: true },
+        { package: "reseller_basic", dedicatedIp: true, reseller: true, keepDns: false },
       );
       const chosen: Account = { ...account, options: { package: "reseller_pro" } };
       yield* panel.create(chosen);
@@ -198,9 +198,12 @@ describe("cPanel", () => {
     Effect.gen(function* () {
       const { calls, panel } = yield* open({ removeacct: accepted() });
       yield* panel.terminate(account);
-      assert.deepStrictEqual(yield* calls, [["removeacct", { username: "joshop" }]]);
+      assert.deepStrictEqual(yield* calls, [["removeacct", { username: "joshop", keepdns: "0" }]]);
       const gone = yield* open({ removeacct: denied("No such account."), listaccts: nobody });
       yield* gone.panel.terminate(account);
+      const keeping = yield* open({ removeacct: accepted() }, { ...product, keepDns: true });
+      yield* keeping.panel.terminate(account);
+      assert.deepStrictEqual(yield* keeping.calls, [["removeacct", { username: "joshop", keepdns: "1" }]]);
     }),
   );
 

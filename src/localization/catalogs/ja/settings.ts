@@ -241,6 +241,18 @@ export const settings: Messages["settings"] = {
       label: "手作業を担当する部署",
       help: "コントロールパネルのない商品では、サービスのセットアップ、停止、再開、削除、変更が必要になると、スタッフ自身が行った場合を除き、wsctl がこの部署にチケットを作成します。なしの場合は誰にも通知されません。",
     },
+    accountNames: {
+      label: "アカウント名の作り方",
+      help: "独自の上限を持つコントロールパネルでは短くなる場合があります。",
+    },
+    passwordLength: {
+      label: "新しいパスワードの長さ",
+      help: "コントロールパネルのアカウント用です。小文字、大文字、数字を含みます。",
+    },
+    passwordSigns: {
+      label: "新しいパスワードに記号を含める",
+      help: "! や % などです。一部のコントロールパネルやお客様のソフトウェアでは正しく扱われないことがあります。",
+    },
     acceptPaidOrders: {
       label: "支払い済みの注文を自動で承認する",
       help: "オフにすると、スタッフが注文を一件ずつ承認します。承認後に開設する商品は、承認されるまで開設されません。",
@@ -423,6 +435,7 @@ export const modules: Messages["modules"] = {
     guest: "ゲストの種類",
     instructions: "お支払いのご案内",
     ip: "IP アドレス",
+    keepDns: "DNS ゾーンを残す",
     memoryMegabytes: "メモリ（MB）",
     node: "ノード",
     package: "パッケージ",
@@ -443,6 +456,8 @@ export const modules: Messages["modules"] = {
     "banktransfer.instructions":
       "銀行名、支店名、口座名義、口座番号または IBAN など、振込に必要な情報を入力してください。",
     "cpanel.dedicatedIp": "アカウントごとに、サーバーの空いている IP アドレスを割り当てます。",
+    "cpanel.keepDns":
+      "アカウントを削除しても、そのドメインはサーバーの DNS に残ります。メールを別の場所で運用する場合などに使います。",
     "cpanel.package": "WHM でのパッケージ名です。リセラーの接頭辞がある場合は、それも含めます（例：reseller_basic）。",
     "cpanel.reseller": "顧客が自分でアカウントを作成し、管理できるようになります。",
     "directadmin.ip": "空欄の場合は、サーバーの IP アドレスを使います。",

@@ -238,7 +238,11 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
               Option.exists(({ suspended }) => suspended === 0),
             ),
           ),
-        terminate: ({ username }) => once(run("removeacct", { username }), Effect.map(find(username), Option.isNone)),
+        terminate: ({ username }) =>
+          once(
+            run("removeacct", { username, keepdns: settings.keepDns ? 1 : 0 }),
+            Effect.map(find(username), Option.isNone),
+          ),
         // The package brings its own limits, and the options then set theirs.
         change: Effect.fn("CPanel.change")(function* (account) {
           const limited = yield* limitsOf(account.options);

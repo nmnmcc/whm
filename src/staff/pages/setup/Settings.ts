@@ -19,7 +19,15 @@ import { MachineAction } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
 import { noNumber } from "#domain/Problem";
-import { Renewed, Section, sectionOf, type Settings as Rules, SettingsForm, usualSeries } from "#domain/Settings";
+import {
+  AccountNames,
+  Renewed,
+  Section,
+  sectionOf,
+  type Settings as Rules,
+  SettingsForm,
+  usualSeries,
+} from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
 import { Restart } from "#domain/Vocabulary";
 import { countries } from "#localization/Names";
@@ -298,6 +306,15 @@ export const Settings = Html.component({
                 ...said("handWork"),
                 options: Array.map(departments, ({ id, name }) => ({ value: id, label: words.translate(name) })),
               }),
+            ),
+            group(
+              "accounts",
+              fields.radios(cell("accountNames"), {
+                ...said("accountNames"),
+                options: Array.map(AccountNames.literals, (value) => ({ value, label: own.accountNames[value] })),
+              }),
+              fields.integer(cell("passwordLength"), said("passwordLength")),
+              fields.checkbox(cell("passwordSigns"), said("passwordSigns")),
             ),
             group(
               "unpaid",

@@ -686,7 +686,7 @@ export const addProduct = ({ prices, setup = "payment", package: plan = "starter
               slug: Slug.make(`plan-${count + 1}`),
               kind: "hosting",
               module: "cpanel",
-              moduleSettings: { package: plan, dedicatedIp: false, reseller: false },
+              moduleSettings: { package: plan, dedicatedIp: false, reseller: false, keepDns: false },
               payType: "recurring",
               setup,
               ...values,

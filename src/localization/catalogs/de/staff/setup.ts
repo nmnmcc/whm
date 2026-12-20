@@ -112,6 +112,7 @@ export const setup: StaffTexts["setup"] = {
       late: "Nach der Fälligkeit",
       credit: "Guthaben aufladen",
       orders: "Bestellungen",
+      accounts: "Neue Konten an Panels",
       unpaid: "Unbezahlte Dienste",
       customers: "Was im Kundenkonto möglich ist",
       sums: "Wie Steuern berechnet werden",
@@ -138,6 +139,7 @@ export const setup: StaffTexts["setup"] = {
       published: "Was veröffentlicht wird",
       downloads: "Downloads",
     },
+    accountNames: { domain: "Aus der Domain, mit vier zufälligen Zeichen", random: "Acht zufällige Zeichen" },
     units: {
       beforeDue: (count: Count) => plural(count, { one: `Tag vor der Fälligkeit`, other: `Tage vor der Fälligkeit` }),
       afterDue: (count: Count) => plural(count, { one: `Tag nach der Fälligkeit`, other: `Tage nach der Fälligkeit` }),

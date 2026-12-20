@@ -259,6 +259,15 @@ export const settings: Messages["settings"] = {
       label: "Abteilung für Handarbeit",
       help: "Bei einem Produkt ohne Panel eröffnet wsctl dort ein Ticket, wenn ein Dienst einzurichten, zu sperren, wieder freizugeben, zu löschen oder zu ändern ist, sofern das Personal es nicht selbst getan hat. Keine: Niemand wird benachrichtigt.",
     },
+    accountNames: { label: "Wie Kontonamen entstehen", help: "Panels mit eigenen Grenzen können sie kürzen." },
+    passwordLength: {
+      label: "Länge neuer Passwörter",
+      help: "Für Konten an Panels. Sie enthalten Klein- und Großbuchstaben sowie Ziffern.",
+    },
+    passwordSigns: {
+      label: "Sonderzeichen in neuen Passwörtern",
+      help: "Etwa ! oder %. Manche Panels und Programme der Kunden kommen damit schlecht zurecht.",
+    },
     acceptPaidOrders: {
       label: "Bezahlte Bestellungen automatisch annehmen",
       help: "Andernfalls nimmt das Team jede Bestellung selbst an. Produkte, die nach der Annahme eingerichtet werden, warten darauf.",
@@ -453,6 +462,7 @@ export const modules: Messages["modules"] = {
     guest: "Art des Gasts",
     instructions: "Zahlungshinweise",
     ip: "IP-Adresse",
+    keepDns: "DNS-Zone behalten",
     memoryMegabytes: "Arbeitsspeicher (MB)",
     node: "Knoten",
     package: "Paket",
@@ -473,6 +483,7 @@ export const modules: Messages["modules"] = {
     "banktransfer.instructions":
       "Bank, Name des Kontos, IBAN oder Kontonummer und was sonst für die Überweisung nötig ist.",
     "cpanel.dedicatedIp": "Jedes Konto erhält eine freie IP-Adresse des Servers.",
+    "cpanel.keepDns": "Wenn das Konto gelöscht wird, bleibt seine Domain im DNS des Servers, etwa für E-Mail anderswo.",
     "cpanel.package":
       "Name des Pakets in WHM, gegebenenfalls mit dem Präfix des Reseller-Kontos, zum Beispiel reseller_basic.",
     "cpanel.reseller": "Das Konto kann eigene Konten anlegen und verwalten.",

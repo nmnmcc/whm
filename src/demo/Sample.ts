@@ -327,7 +327,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       slug: "vps-s",
       description: { en: "2 cores, 4 GB of memory, 80 GB of storage" },
       kind: "server",
-      plan: { name: "cpanel", settings: { package: "vps-s", dedicatedIp: true, reseller: false } },
+      plan: { name: "cpanel", settings: { package: "vps-s", dedicatedIp: true, reseller: false, keepDns: false } },
       serverGroup: "shared",
       payment: { ...recurring, prices: inEuros(900) },
     }),

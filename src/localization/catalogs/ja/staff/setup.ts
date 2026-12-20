@@ -110,6 +110,7 @@ export const setup: StaffTexts["setup"] = {
       late: "支払い期限の後",
       credit: "残高のチャージ",
       orders: "注文",
+      accounts: "コントロールパネルの新しいアカウント",
       unpaid: "未払いのサービス",
       customers: "顧客ができること",
       sums: "税の計算方法",
@@ -136,6 +137,7 @@ export const setup: StaffTexts["setup"] = {
       published: "公開する内容",
       downloads: "ダウンロード",
     },
+    accountNames: { domain: "ドメインから作り、ランダムな 4 文字を付ける", random: "ランダムな 8 文字" },
     units: {
       beforeDue: (count: Count) => plural(count, { other: `日前（支払い期限から）` }),
       afterDue: (count: Count) => plural(count, { other: `日後（支払い期限から）` }),

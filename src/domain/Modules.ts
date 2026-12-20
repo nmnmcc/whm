@@ -80,7 +80,13 @@ export const panels = {
     lists: true,
     signsIn: true,
     plan: "package",
-    settings: Schema.Struct({ package: Line, dedicatedIp: Schema.Boolean, reseller: Schema.Boolean }),
+    settings: Schema.Struct({
+      package: Line,
+      dedicatedIp: Schema.Boolean,
+      reseller: Schema.Boolean,
+      /** Whether the zone of the domain stays in its DNS when the account is deleted. */
+      keepDns: Schema.Boolean,
+    }),
     options: [
       "package",
       "disk",
@@ -223,7 +229,7 @@ export const planSetting = (panel: PanelName): string | null => panels[panel].pl
 /** What a product says whose accounts have a plan of the panel and nothing else. */
 export const planNamed = (panel: PanelName, name: string): PanelPlan | null => {
   const named: Readonly<Record<PanelName, PanelPlan | null>> = {
-    cpanel: { name: "cpanel", settings: { package: name, dedicatedIp: false, reseller: false } },
+    cpanel: { name: "cpanel", settings: { package: name, dedicatedIp: false, reseller: false, keepDns: false } },
     directadmin: { name: "directadmin", settings: { package: name, ip: "" } },
     hestiacp: { name: "hestiacp", settings: { package: name, ip: "" } },
     interworx: { name: "interworx", settings: { package: name, ip: "" } },
@@ -366,6 +372,7 @@ export type SettingName =
 export type ExplainedSetting =
   | "banktransfer.instructions"
   | "cpanel.dedicatedIp"
+  | "cpanel.keepDns"
   | "cpanel.package"
   | "cpanel.reseller"
   | "directadmin.ip"

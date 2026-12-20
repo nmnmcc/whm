@@ -259,6 +259,18 @@ export const settings: Messages["settings"] = {
       label: "Departamento para trabalho manual",
       help: "Para um produto sem painel, o wsctl abre um ticket nele quando um serviço precisa ser configurado, suspenso, reativado, excluído ou alterado, a menos que a equipe já o tenha feito. Nenhum: ninguém é avisado.",
     },
+    accountNames: {
+      label: "Como os nomes de conta são criados",
+      help: "Painéis com limites próprios podem encurtá-los.",
+    },
+    passwordLength: {
+      label: "Tamanho das novas senhas",
+      help: "Das contas nos painéis. Elas têm letras minúsculas e maiúsculas e dígitos.",
+    },
+    passwordSigns: {
+      label: "Sinais nas novas senhas",
+      help: "Como ! ou %. Alguns painéis e programas dos clientes lidam mal com eles.",
+    },
     acceptPaidOrders: {
       label: "Aceitar pedidos pagos automaticamente",
       help: "Caso contrário, a equipe aceita cada pedido. Os produtos que são ativados depois da aceitação esperam por ela.",
@@ -450,6 +462,7 @@ export const modules: Messages["modules"] = {
     guest: "Tipo de convidado",
     instructions: "Instruções de pagamento",
     ip: "Endereço IP",
+    keepDns: "Manter a zona DNS",
     memoryMegabytes: "Memória (MB)",
     node: "Nó",
     package: "Pacote",
@@ -470,6 +483,8 @@ export const modules: Messages["modules"] = {
     "banktransfer.instructions":
       "Banco, titular, agência e número da conta ou IBAN, e o que mais for necessário para a transferência.",
     "cpanel.dedicatedIp": "Cada conta recebe um endereço IP livre do servidor.",
+    "cpanel.keepDns":
+      "Quando a conta é excluída, o domínio continua no DNS do servidor, por exemplo para e-mails hospedados em outro lugar.",
     "cpanel.package": "Nome do pacote no WHM, com o prefixo da revenda, se houver, por exemplo reseller_basic.",
     "cpanel.reseller": "Os clientes podem criar e administrar as próprias contas.",
     "directadmin.ip": "Deixe em branco para usar o endereço IP do servidor.",

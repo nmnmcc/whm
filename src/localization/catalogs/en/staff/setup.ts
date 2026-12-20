@@ -110,6 +110,7 @@ export const setup = {
       late: "After the due date",
       credit: "Buying credit",
       orders: "Orders",
+      accounts: "New accounts at panels",
       unpaid: "Unpaid services",
       customers: "What customers may do",
       sums: "How taxes are calculated",
@@ -136,6 +137,7 @@ export const setup = {
       published: "What is published",
       downloads: "Downloads",
     },
+    accountNames: { domain: "From the domain, with four random characters", random: "Eight random characters" },
     units: {
       beforeDue: (count: Count) => plural(count, { one: `day before the due date`, other: `days before the due date` }),
       afterDue: (count: Count) => plural(count, { one: `day after the due date`, other: `days after the due date` }),

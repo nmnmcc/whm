@@ -110,6 +110,7 @@ export const setup: StaffTexts["setup"] = {
       late: "到期日之后",
       credit: "余额充值",
       orders: "订单",
+      accounts: "控制面板上的新账户",
       unpaid: "未付费的服务",
       customers: "客户可以做什么",
       sums: "税费的计算方式",
@@ -136,6 +137,7 @@ export const setup: StaffTexts["setup"] = {
       published: "发布的内容",
       downloads: "下载",
     },
+    accountNames: { domain: "取自域名，并附加四个随机字符", random: "八个随机字符" },
     units: {
       beforeDue: (count: Count) => plural(count, { other: `天（到期日之前）` }),
       afterDue: (count: Count) => plural(count, { other: `天（到期日之后）` }),

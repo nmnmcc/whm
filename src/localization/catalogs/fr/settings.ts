@@ -259,6 +259,18 @@ export const settings: Messages["settings"] = {
       label: "Service pour le travail manuel",
       help: "Pour un produit sans panneau, wsctl y ouvre un ticket quand un service doit être mis en place, suspendu, réactivé, supprimé ou modifié, sauf si l’équipe l’a fait elle-même. Aucun : personne n’est prévenu.",
     },
+    accountNames: {
+      label: "Formation des noms de compte",
+      help: "Les panneaux qui ont leurs propres limites peuvent les raccourcir.",
+    },
+    passwordLength: {
+      label: "Longueur des nouveaux mots de passe",
+      help: "Des comptes sur les panneaux. Ils comportent des minuscules, des majuscules et des chiffres.",
+    },
+    passwordSigns: {
+      label: "Signes dans les nouveaux mots de passe",
+      help: "Comme ! ou %. Certains panneaux et logiciels des clients les gèrent mal.",
+    },
     acceptPaidOrders: {
       label: "Accepter automatiquement les commandes payées",
       help: "Sinon, l’équipe accepte elle-même chaque commande. Les produits mis en service après l’acceptation attendent celle-ci.",
@@ -453,6 +465,7 @@ export const modules: Messages["modules"] = {
     guest: "Type d’invité",
     instructions: "Instructions de paiement",
     ip: "Adresse IP",
+    keepDns: "Conserver la zone DNS",
     memoryMegabytes: "Mémoire (Mo)",
     node: "Nœud",
     package: "Forfait",
@@ -473,6 +486,8 @@ export const modules: Messages["modules"] = {
     "banktransfer.instructions":
       "Banque, titulaire, IBAN ou numéro de compte, et tout ce qui est nécessaire pour effectuer le virement.",
     "cpanel.dedicatedIp": "Chaque compte reçoit une adresse IP libre du serveur.",
+    "cpanel.keepDns":
+      "À la suppression du compte, son domaine reste dans le DNS du serveur, par exemple pour des e-mails hébergés ailleurs.",
     "cpanel.package":
       "Nom du forfait dans WHM, avec le préfixe du revendeur s’il y en a un, par exemple reseller_basic.",
     "cpanel.reseller": "Les clients peuvent créer et gérer leurs propres comptes.",

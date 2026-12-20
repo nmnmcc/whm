@@ -112,6 +112,7 @@ export const setup: StaffTexts["setup"] = {
       late: "Depois do vencimento",
       credit: "Compra de crédito",
       orders: "Pedidos",
+      accounts: "Novas contas nos painéis",
       unpaid: "Serviços não pagos",
       customers: "O que os clientes podem fazer",
       sums: "Como os impostos são calculados",
@@ -137,6 +138,10 @@ export const setup: StaffTexts["setup"] = {
       documentTexts: "O que os documentos dizem",
       published: "O que é publicado",
       downloads: "Downloads",
+    },
+    accountNames: {
+      domain: "A partir do domínio, com quatro caracteres aleatórios",
+      random: "Oito caracteres aleatórios",
     },
     units: {
       beforeDue: (count: Count) =>

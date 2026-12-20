@@ -179,10 +179,17 @@ const usernameFor = Effect.fnUntraced(function* (module: PanelName, domain: stri
     String.replace(/\..*/, ""),
     String.replaceAll(/^[^a-z]+|[^a-z0-9]/g, ""),
   );
-  const isReserved =
-    String.isEmpty(plain) || Array.some(driver.reservedPrefixes, (prefix) => String.startsWith(prefix)(plain));
+  const { settings } = yield* Office;
+  const isReserved = (name: string) =>
+    String.isEmpty(name) || Array.some(driver.reservedPrefixes, (prefix) => String.startsWith(prefix)(name));
+  if (settings.accountNames === "random") {
+    // It begins with a letter, as names of a domain do.
+    const length = Math.min(8, driver.usernameLength);
+    const name = (yield* Tokens.text(1, Tokens.letters)) + (yield* Tokens.text(length - 1, Tokens.lettersAndDigits));
+    return isReserved(name) ? String.slice(0, length)(`u${name}`) : name;
+  }
   const suffix = yield* Tokens.text(4, Tokens.lettersAndDigits);
-  return String.slice(0, driver.usernameLength - suffix.length)(isReserved ? `u${plain}` : plain) + suffix;
+  return String.slice(0, driver.usernameLength - suffix.length)(isReserved(plain) ? `u${plain}` : plain) + suffix;
 });
 
 /** Puts the servers with room in the order in which they take new services. */
@@ -266,12 +273,15 @@ const chooseServer = Effect.fnUntraced(function* (module: PanelName, group: stri
 const assign = Effect.fnUntraced(function* (service: Services.Service) {
   const { read } = yield* Database;
   const vault = yield* Vault;
+  const { settings } = yield* Office;
   const product = yield* known(read.query.products.findFirst({ where: { id: service.productId } }));
   if (Predicate.isNull(product.module)) return;
   yield* Services.update(service.id, {
     serverId: service.serverId ?? (yield* chooseServer(product.module, product.serverGroup)),
     username: service.username === "" ? yield* usernameFor(product.module, service.domain) : service.username,
-    password: service.password ?? (yield* vault.seal("service", yield* Tokens.panelPassword)),
+    password:
+      service.password ??
+      (yield* vault.seal("service", yield* Tokens.panelPassword(settings.passwordLength, settings.passwordSigns))),
   });
 });
 

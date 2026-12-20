@@ -202,6 +202,9 @@ export const settings: Messages["settings"] = {
       label: "负责手动操作的部门",
       help: "对于没有控制面板的产品，当服务需要开通、暂停、恢复、删除或变更时，除非工作人员已亲自完成，wsctl 会在此部门创建工单。选择“无”则不通知任何人。",
     },
+    accountNames: { label: "账户名的生成方式", help: "有自身长度限制的控制面板可能会截短账户名。" },
+    passwordLength: { label: "新密码长度", help: "用于控制面板上的账户。密码包含小写字母、大写字母和数字。" },
+    passwordSigns: { label: "新密码中包含符号", help: "例如 ! 或 %。部分控制面板和客户的软件可能无法正确处理。" },
     acceptPaidOrders: {
       label: "自动接受已付款的订单",
       help: "关闭后，每个订单都由员工接受；设为“接受订单时”开通的产品会等到那时。",
@@ -348,6 +351,7 @@ export const modules: Messages["modules"] = {
     guest: "实例类型",
     instructions: "付款说明",
     ip: "IP 地址",
+    keepDns: "保留 DNS 区域",
     memoryMegabytes: "内存（MB）",
     node: "节点",
     package: "套餐",
@@ -367,6 +371,7 @@ export const modules: Messages["modules"] = {
   help: {
     "banktransfer.instructions": "开户行、户名、账号或 IBAN，以及转账所需的其他信息。",
     "cpanel.dedicatedIp": "为每个账户分配服务器的一个空闲 IP 地址。",
+    "cpanel.keepDns": "删除账户时，其域名仍保留在服务器的 DNS 中，例如邮件托管在别处时。",
     "cpanel.package": "WHM 中的套餐名称，如有代理商前缀也请写上，例如 reseller_basic。",
     "cpanel.reseller": "客户可以创建并管理自己的账户。",
     "directadmin.ip": "留空则使用服务器的 IP 地址。",

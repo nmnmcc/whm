@@ -202,6 +202,9 @@ export const settings: Messages["settings"] = {
       label: "負責手動作業的部門",
       help: "對於沒有控制面板的產品，當服務需要開通、暫停、恢復、刪除或變更時，除非工作人員已親自完成，wsctl 會在此部門建立工單。選擇「無」則不通知任何人。",
     },
+    accountNames: { label: "帳戶名稱的產生方式", help: "有自身長度限制的控制面板可能會截短帳戶名稱。" },
+    passwordLength: { label: "新密碼長度", help: "用於控制面板上的帳戶。密碼包含小寫字母、大寫字母和數字。" },
+    passwordSigns: { label: "新密碼中包含符號", help: "例如 ! 或 %。部分控制面板和客戶的軟體可能無法正確處理。" },
     acceptPaidOrders: {
       label: "自動接受已付款的訂單",
       help: "關閉後，每份訂單都由員工接受；設為「接受訂單時」開通的產品會等到那時。",
@@ -348,6 +351,7 @@ export const modules: Messages["modules"] = {
     guest: "執行個體類型",
     instructions: "付款說明",
     ip: "IP 位址",
+    keepDns: "保留 DNS 區域",
     memoryMegabytes: "記憶體（MB）",
     node: "節點",
     package: "套裝方案",
@@ -367,6 +371,7 @@ export const modules: Messages["modules"] = {
   help: {
     "banktransfer.instructions": "銀行、戶名、帳號或 IBAN，以及轉帳所需的其他資料。",
     "cpanel.dedicatedIp": "為每個帳戶分配伺服器的一個閒置 IP 位址。",
+    "cpanel.keepDns": "刪除帳戶時，其網域仍保留在伺服器的 DNS 中，例如郵件託管在別處時。",
     "cpanel.package": "WHM 中的套裝方案名稱，如有經銷商字首也請寫上，例如 reseller_basic。",
     "cpanel.reseller": "客戶可以建立並管理自己的帳戶。",
     "directadmin.ip": "留空則使用伺服器的 IP 位址。",

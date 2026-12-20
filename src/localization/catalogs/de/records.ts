@@ -42,7 +42,7 @@ export const invoice: Messages["invoice"] = {
 
 export const suspension: Messages["suspension"] = {
   Overdue: () => "Zahlung überfällig",
-  Staff: ({ note }) => note,
+  Staff: ({ note }) => (note === "" ? "Entscheidung unseres Teams" : note),
 };
 
 export const credit: Messages["credit"] = () => ({

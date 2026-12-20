@@ -28,6 +28,8 @@ import { type DocumentKind, Readers } from "./Vocabulary.ts";
 const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
   Schema.withDecodingDefaultKey<S>(Effect.succeed(value))(schema);
 
+export const AccountNames = Schema.Literals(["domain", "random"]);
+
 const Days = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }));
 const Hours = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 8760 }));
 
@@ -183,6 +185,11 @@ const rules = {
   customerActions: setting(Schema.UniqueArray(MachineAction), []),
   /** The department that gets a ticket when something is to be done by hand for a service without a panel. */
   handWork: setting(Schema.NullOr(DepartmentId), null),
+  /** Whether the names of new accounts at panels come from their domain or are random. */
+  accountNames: setting(AccountNames, "domain"),
+  /** Of new passwords of accounts at panels. */
+  passwordLength: setting(Schema.Int.check(Schema.isBetween({ minimum: 12, maximum: 64 })), 20),
+  passwordSigns: setting(Schema.Boolean, true),
   acceptPaidOrders: setting(Schema.Boolean, true),
 
   taxes: setting(Schema.Boolean, false),
@@ -376,6 +383,9 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   creditDowngrades: "services",
   customerActions: "services",
   handWork: "services",
+  accountNames: "services",
+  passwordLength: "services",
+  passwordSigns: "services",
   acceptPaidOrders: "services",
   cancellation: "services",
   taxes: "taxes",

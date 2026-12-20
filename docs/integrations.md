@@ -44,8 +44,10 @@ says below the list of servers:
 
 If none has room, the work fails with a message that says so.
 
-wsctl chooses the user name, from the domain and four random characters, and a password of 20 characters. Both are in
-the welcome mail.
+wsctl chooses the user name, from the domain and four random characters, and a password of 20 characters with signs such
+as `!` or `%`. Both are in the welcome mail. In **Setup → Orders and services**, under **New accounts at panels**, names
+can be eight random characters instead, and passwords longer, or without signs for panels and programs that handle them
+badly. A suspension that staff give no reason for says that it is a decision of the staff.
 
 Each panel sets up, suspends, reactivates and deletes accounts, changes their plan and their password. Beyond that:
 
@@ -79,6 +81,8 @@ so the customer hears of it only when staff answer.
 
 Make an API token in WHM, for `root` or for a reseller, with the right to create, change, suspend and delete accounts and to
 create user sessions. **Package** is the name of the package in WHM, with the prefix of the reseller if there is one.
+With **Keep the DNS zone**, the domain of a deleted account stays in the DNS of the server, for instance if its mail is
+elsewhere.
 
 Staff whose role has **Sign in to the panels of servers** go from the page of the server to WHM with **Sign in to the
 panel**, as the user of the token, without its password. The log says who did.
