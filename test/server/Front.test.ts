@@ -8,6 +8,7 @@ import { Assets } from "#server/http/Assets";
 import { Backend } from "#server/http/Backend";
 import * as Look from "#server/http/Look";
 import * as Pages from "#server/http/Pages";
+import * as Robots from "#server/http/Robots";
 import { inquiry, operation } from "#server/Operation";
 import * as OwnWords from "#server/OwnWords";
 import * as Sessions from "#server/Sessions";
@@ -23,7 +24,7 @@ const services = Layer.merge(Backend.layer, Layer.succeed(Assets, { vite: null, 
 
 const answered = (path: string, headers: Readonly<Record<string, string>> = {}) =>
   Effect.gen(function* () {
-    const answer = yield* HttpRouter.toHttpEffect(Layer.merge(Pages.layer, Look.layer));
+    const answer = yield* HttpRouter.toHttpEffect(Layer.mergeAll(Pages.layer, Look.layer, Robots.layer));
     const request = new Request(`https://my.example.com${path}`, { headers: { "accept-language": "en", ...headers } });
     const response = HttpServerResponse.toWeb(
       yield* Effect.provideService(answer, HttpServerRequest.HttpServerRequest, HttpServerRequest.fromWeb(request)),
@@ -145,6 +146,36 @@ layer(services)("What visitors find", (test) => {
       const sent = yield* answered("/store");
       assert.strictEqual(sent.headers.get("location"), "https://status.example/");
       assert.strictEqual((yield* answered("/store", staff)).status, 200);
+    }),
+  );
+
+  test.effect("are found by search engines with what the operator has written for them", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ companyName: "One Hosting" });
+      yield* World.addProduct({
+        prices: { monthly: 500, annually: 5000 },
+        values: { searchTexts: { title: { en: "Cheap hosting" }, description: { en: "Fast discs" } } },
+      });
+      const page = yield* asked("/store/hosting/plan-1?language=de&currency=USD");
+      assert.include(page, "<title data-eui>Cheap hosting · One Hosting</title>");
+      assert.include(page, 'content="Fast discs"');
+      assert.include(page, '<link rel="canonical" href="https://my.example/store/hosting/plan-1?language=de">');
+      assert.include(page, 'hreflang="x-default" href="https://my.example/store/hosting/plan-1">');
+      assert.include(page, '"@type":"Product"');
+      assert.include(page, '"highPrice":"50.00","lowPrice":"5.00"');
+
+      const map = yield* answered("/sitemap.xml");
+      assert.strictEqual(map.headers.get("content-type"), "application/xml; charset=utf-8");
+      assert.include(map.text, "<loc>https://my.example/store/hosting/plan-1</loc>");
+      assert.notInclude(map.text, "/cart");
+      const robots = yield* asked("/robots.txt");
+      assert.include(robots, "Disallow: /admin");
+      assert.include(robots, "Sitemap: https://my.example/sitemap.xml");
+
+      yield* World.setRules({ indexed: false });
+      assert.strictEqual((yield* answered("/sitemap.xml")).status, 404);
+      assert.strictEqual((yield* answered("/store")).headers.get("x-robots-tag"), "noindex");
+      assert.notInclude(yield* asked("/robots.txt"), "Sitemap");
     }),
   );
 });

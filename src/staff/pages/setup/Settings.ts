@@ -128,6 +128,7 @@ export const Settings = Html.component({
             fields.translated(cell("maintenanceText"), { ...said("maintenanceText"), rows: 3 }),
             fields.optionalText(cell("maintenanceUrl"), { ...said("maintenanceUrl"), type: "url" }),
           ],
+          web: () => [fields.checkbox(cell("indexed"), said("indexed"))],
           documents: () => documentFields(texts, fields, said),
           invoices: () => [
             fields.text(cell("invoicePrefix"), said("invoicePrefix")),

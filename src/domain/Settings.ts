@@ -84,6 +84,9 @@ const rules = {
   pageHeader: setting(TranslatedNotes, {}),
   pageFooter: setting(TranslatedNotes, {}),
 
+  /** Whether search engines may list the pages that everyone can read. */
+  indexed: setting(Schema.Boolean, true),
+
   documentPaper: setting(PaperChoice, "reader"),
   /** In millimetres. */
   documentLogoWidth: setting(Schema.Int.check(Schema.isBetween({ minimum: 10, maximum: 120 })), 45),
@@ -206,6 +209,7 @@ export const Section = Schema.Literals([
   "look",
   "front",
   "frame",
+  "web",
   "documents",
   "maintenance",
   "invoices",
@@ -246,6 +250,7 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   socialAccounts: "frame",
   pageHeader: "frame",
   pageFooter: "frame",
+  indexed: "web",
   documentPaper: "documents",
   documentLogoWidth: "documents",
   documentHeader: "documents",

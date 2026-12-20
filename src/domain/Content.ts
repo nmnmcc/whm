@@ -3,6 +3,7 @@ import { DateTime, Predicate, Schema } from "effect";
 
 import { AnnouncementId, ArticleId, CategoryId, NetworkIssueId, ServerId } from "./Ids.ts";
 import { fitting } from "./Problem.ts";
+import { SearchTexts, SearchTextsView } from "./SearchTexts.ts";
 import { OptionalLine } from "./Text.ts";
 import { FoundText, TranslatedBody, TranslatedLine } from "./Translated.ts";
 import { IssueKind, IssueStatus, Priority } from "./Vocabulary.ts";
@@ -40,7 +41,13 @@ export type CategoryInput = typeof CategoryInput.Type;
 
 export const CategoryRecord = Schema.Struct({ ...CategoryInput.fields, id: CategoryId });
 
-export const ArticleInput = Schema.Struct({ ...text, categoryId: CategoryId, hidden: Schema.Boolean });
+export const ArticleInput = Schema.Struct({
+  ...text,
+  /** What search engines show. It stays as it is if it is left out. */
+  searchTexts: Schema.optionalKey(SearchTexts),
+  categoryId: CategoryId,
+  hidden: Schema.Boolean,
+});
 export type ArticleInput = typeof ArticleInput.Type;
 
 /** A line in the list of articles that staff edit. */
@@ -55,7 +62,11 @@ export const StaffArticleEntry = Schema.Struct({
   useful: Schema.Int,
 });
 
-export const ArticleRecord = Schema.Struct({ ...StaffArticleEntry.fields, body: TranslatedBody });
+export const ArticleRecord = Schema.Struct({
+  ...StaffArticleEntry.fields,
+  body: TranslatedBody,
+  searchTexts: SearchTexts,
+});
 
 export const ArticleFilter = Schema.Struct({
   categoryId: Schema.optionalKey(CategoryId),
@@ -84,6 +95,7 @@ export const Section = Schema.Struct({
 
 export const ArticleView = Schema.Struct({
   ...foundText,
+  searchTexts: SearchTextsView,
   id: ArticleId,
   updatedAt: Schema.DateTimeUtc,
   /** The sections that lead to it, the outermost first. */

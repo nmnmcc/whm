@@ -82,6 +82,19 @@ an address that you name. Programs and search engines are told that it is for a 
 Staff who are signed in see all pages as before, with a note that others do not. So you can try out what you have changed. The
 API, jobs, mails, payments and the health check go on.
 
+## Search engines
+
+Products, their groups and articles have **In search results**: a title and a description for search engines, in each language.
+Without them, the name and the beginning of the text stand there.
+
+The rest comes by itself. whm makes a map of all pages that everyone can read at `/sitemap.xml`, and `/robots.txt` names it. Each
+page says which address is its own, where it is in the other languages, and what is on it: products with their prices, articles,
+news, and your company with its accounts elsewhere. If whm runs below a path, such as `https://example.com/billing`, name the map
+in the `robots.txt` of your website, since search engines look for that only at the top.
+
+Who wants none of this switches it off under **Setup → Search, statistics, scripts**. The pages tell search engines then not to
+list them.
+
 ## Mails
 
 Mails have your logo and your colour too, in light and in dark mail programs. Most programs show a picture only after the

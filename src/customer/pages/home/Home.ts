@@ -16,6 +16,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { StartView } from "#domain/Front";
 import type { ContactPermission } from "#domain/Vocabulary";
 
+import * as About from "../../About.ts";
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -305,7 +306,10 @@ export const Home = Html.component({
         props: {
           title: session === null ? (headline?.text ?? own.welcome(site.companyName)) : titles.Home,
           ...(session === null
-            ? { description: text === null ? own.about(site.companyName) : beginningOf(text.text) }
+            ? {
+                description: text === null ? own.about(site.companyName) : beginningOf(text.text),
+                about: About.company(site, visit.frame),
+              }
             : { isPrivate: true }),
         },
         view: (page) =>

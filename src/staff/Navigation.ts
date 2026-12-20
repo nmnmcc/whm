@@ -77,6 +77,7 @@ const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly place
       rules("frame", "web_asset"),
       place("OwnWords", StaffRoute.OwnWords, "format_quote"),
       rules("documents", "description"),
+      rules("web", "query_stats"),
     ],
   },
   {

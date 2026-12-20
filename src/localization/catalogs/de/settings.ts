@@ -6,6 +6,7 @@ export const settings: Messages["settings"] = {
     look: "Aussehen",
     front: "Startseite",
     frame: "Menü und Fuß",
+    web: "Suche, Statistik, Skripte",
     documents: "Dokumente",
     maintenance: "Wartung",
     invoices: "Rechnungen",
@@ -99,6 +100,10 @@ export const settings: Messages["settings"] = {
     pageFooter: {
       label: "Text unter jeder Seite",
       help: "Über den Links am Fuß.",
+    },
+    indexed: {
+      label: "Suchmaschinen dürfen die Seiten aufnehmen",
+      help: "Nur die, die jeder lesen kann. whm erstellt dafür eine Übersicht für Suchmaschinen.",
     },
     maintenance: {
       label: "Seiten für die Kundschaft schließen",

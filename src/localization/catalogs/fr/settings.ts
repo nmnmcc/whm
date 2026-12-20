@@ -6,6 +6,7 @@ export const settings: Messages["settings"] = {
     look: "Apparence",
     front: "Page d’accueil",
     frame: "Menu et pied de page",
+    web: "Recherche, statistiques, scripts",
     documents: "Documents",
     maintenance: "Maintenance",
     invoices: "Factures",
@@ -99,6 +100,10 @@ export const settings: Messages["settings"] = {
     pageFooter: {
       label: "Texte au-dessous de chaque page",
       help: "Au-dessus des liens du pied de page.",
+    },
+    indexed: {
+      label: "Les moteurs de recherche peuvent référencer les pages",
+      help: "Uniquement celles que tout le monde peut lire. whm en dresse un plan pour les moteurs de recherche.",
     },
     maintenance: {
       label: "Fermer les pages des clients",

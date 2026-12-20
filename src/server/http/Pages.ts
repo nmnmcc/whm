@@ -105,16 +105,27 @@ const sightOf =
 const inScript = (id: string, json: string): string =>
   `<script type="application/json" id="${id}">${String.replaceAll("<", "\\u003c")(json)}</script>`;
 
-/** Tells search engines where a page is in each language. */
-const alternates = (url: URL): string =>
-  Array.join(
-    Array.map(Language.literals, (language) => {
-      const other = new URL(url);
-      other.searchParams.set("language", language);
-      return `<link rel="alternate" hreflang="${language}" href="${escaped(other.href)}">`;
-    }),
+/** The parts of an address that make another page of it. The others only say how it is shown, or are from elsewhere. */
+const telling = ["language", "before"];
+
+/** Tells search engines the one address of a page, and where it is in each language. */
+const addressesOf = (asked: URL): string => {
+  const own = new URL(asked.pathname, asked);
+  for (const name of telling) {
+    const value = asked.searchParams.get(name);
+    if (value !== null) own.searchParams.set(name, value);
+  }
+  const inLanguage = (language: Language | null) => {
+    const other = new URL(own);
+    if (language === null) other.searchParams.delete("language");
+    else other.searchParams.set("language", language);
+    return `<link rel="alternate" hreflang="${language ?? "x-default"}" href="${escaped(other.href)}">`;
+  };
+  return Array.join(
+    [`<link rel="canonical" href="${escaped(own.href)}">`, ...Array.map([null, ...Language.literals], inLanguage)],
     "",
   );
+};
 
 const documentOf = ({ rendered, visit }: Page, head: string): string =>
   Array.join(
@@ -180,7 +191,7 @@ const answerOf = <Session extends Preferences, Clients, R>(
     const wanted = [`/${page}.ts`, `/${reading.language}/${side.folder}/index.ts`];
     const head = [
       tags(`${side.folder}/main.ts`, (source) => Array.some(wanted, (end) => String.endsWith(end)(source))),
-      isOpen && isKnown ? alternates(new URL(here, url)) : "",
+      isOpen && isKnown ? addressesOf(new URL(here, url)) : "",
       Look.tags(url, settings),
       side.folder === "customer" ? Look.ownSheet(url, settings) : "",
     ];
@@ -193,6 +204,7 @@ const answerOf = <Session extends Preferences, Clients, R>(
         vary: "accept-language, cookie",
         // Search engines come back, and do not forget the page. Nobody knows how long it takes.
         ...(isClosed ? { "retry-after": "3600" } : {}),
+        ...(side.folder === "staff" || !settings.indexed ? { "x-robots-tag": "noindex" } : {}),
       },
     });
     return yield* remembering(request, response);

@@ -18,6 +18,7 @@ export const list = Database.use(({ read }) =>
       name: productGroups.name,
       slug: productGroups.slug,
       headline: productGroups.headline,
+      searchTexts: productGroups.searchTexts,
       hidden: productGroups.hidden,
       products: read.$count(products, eq(products.groupId, productGroups.id)),
     })

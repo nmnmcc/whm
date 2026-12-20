@@ -21,6 +21,7 @@ export const setup: StaffTexts["setup"] = {
       front: "O que os visitantes encontram primeiro, e em que ordem.",
       frame: "Para onde o menu leva, os links do rodapé e suas contas nas redes.",
       OwnWords: "O que botões, títulos e avisos dizem aos seus clientes.",
+      web: "Quem encontra suas páginas, quem conta as visitas e scripts de outros fornecedores.",
       maintenance: "Fechar as páginas dos clientes enquanto você trabalha em algo.",
       documents: "Como faturas e orçamentos ficam no papel, e se os e-mails os levam.",
       invoices: "Números, vencimentos, lembretes e multas por atraso.",

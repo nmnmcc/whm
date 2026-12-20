@@ -9,9 +9,11 @@ import { beginningOf, foreign, Prose } from "#components/Prose";
 import { Moment } from "#components/Show";
 import { Words } from "#components/Words";
 
+import * as About from "../../About.ts";
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 
 class GetAnnouncement extends UiHttpApi.QueryService<GetAnnouncement>()("customer/GetAnnouncement", {
   ...queries,
@@ -24,7 +26,7 @@ export const Announcement = Html.component({
   props: Schema.Struct({ route: CustomerRoute.subset(["Announcement"]) }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     announcement: {
       query: GetAnnouncement,
@@ -36,10 +38,14 @@ export const Announcement = Html.component({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       return LoadedPage(h, words, h.queries.announcement, ({ body, publishedAt, title }) =>
         Page(h, {
-          props: { title: title.text, description: beginningOf(body.text) },
+          props: {
+            title: title.text,
+            description: beginningOf(body.text),
+            about: About.reading("NewsArticle", visit.site, { title, body, at: publishedAt }),
+          },
           view: (page) =>
             h.article
               .class("stack")

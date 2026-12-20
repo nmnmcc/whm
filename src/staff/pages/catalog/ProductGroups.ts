@@ -16,6 +16,7 @@ import { ProductGroupInput } from "#domain/ProductGroups";
 
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
+import { searchFields } from "../../SearchFields.ts";
 import { Texts } from "../../Texts.ts";
 import * as Order from "./Order.ts";
 import { followedName, ListProductGroups } from "./Parts.ts";
@@ -88,6 +89,7 @@ export const ProductGroups = Html.component({
           }),
           fields.translated(fields.cell("headline"), { label: own.headline, hint: own.headlineHint, rows: 3 }),
           fields.text(fields.cell("slug"), { label: common.address, hint: common.addressHint }),
+          searchFields(fields, common, fields.cell("searchTexts")),
           fields.checkbox(fields.cell("hidden"), { label: common.hidden, hint: own.hiddenHint }),
           fields.finish(words.messages.common.save, StaffRoute.ProductGroups.href()),
         );

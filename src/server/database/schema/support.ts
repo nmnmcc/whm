@@ -34,6 +34,7 @@ import type {
   TicketReplyId,
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
+import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
 import type { TicketNumber } from "#domain/Support";
 import { Email } from "#domain/Text";
 import { TranslatedBody, TranslatedLine, TranslatedNotes } from "#domain/Translated";
@@ -247,6 +248,8 @@ export const articles = snakeCase.table(
     body: json(TranslatedBody).notNull(),
     /** The title and the body in every language, in the form in which texts are compared when someone searches. */
     searchable: text().notNull(),
+    /** What search engines show. */
+    searchTexts: json(SearchTexts).notNull().default(noSearchTexts),
     views: bigint({ mode: "number" }).notNull().default(0),
     useful: bigint({ mode: "number" }).notNull().default(0),
     hidden: boolean().notNull().default(false),

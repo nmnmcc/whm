@@ -20,6 +20,7 @@ export const setup = {
       front: "What visitors find first, and in which order.",
       frame: "What the menu leads to, the links at the foot, and your accounts in networks.",
       OwnWords: "What buttons, titles and notes say to your customers.",
+      web: "Who finds your pages, who counts visits, and scripts of other makers.",
       maintenance: "Close the pages for customers while you work on something.",
       documents: "How invoices and quotes look on paper, and whether mails carry them.",
       invoices: "Numbers, due dates, reminders and late fees.",

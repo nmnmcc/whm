@@ -6,6 +6,7 @@ export const settings: Messages["settings"] = {
     look: "外觀",
     front: "首頁",
     frame: "選單與頁尾",
+    web: "搜尋、統計與指令碼",
     documents: "單據",
     maintenance: "維護",
     invoices: "帳單",
@@ -78,6 +79,10 @@ export const settings: Messages["settings"] = {
     pageFooter: {
       label: "每頁下方的文字",
       help: "位於頁尾連結之上。",
+    },
+    indexed: {
+      label: "允許搜尋引擎收錄頁面",
+      help: "僅限所有人都能閱讀的頁面。whm 會為搜尋引擎產生網站地圖。",
     },
     maintenance: {
       label: "關閉客戶頁面",

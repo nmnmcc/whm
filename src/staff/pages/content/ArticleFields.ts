@@ -5,6 +5,7 @@ import type { Wording } from "#components/Words";
 import type { ArticleInput, CategoryRecord } from "#domain/Content";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
+import { searchFields } from "../../SearchFields.ts";
 import { choicesOf, placesOf } from "./Sections.ts";
 
 export const articleFields = <M>(
@@ -21,6 +22,7 @@ export const articleFields = <M>(
       options: choicesOf(placesOf(words, categories)),
     }),
     fields.translated(fields.cell("body"), { label: own.body, hint: own.bodyHint, rows: 12 }),
+    searchFields(fields, texts.catalog, fields.cell("searchTexts")),
     fields.checkbox(fields.cell("hidden"), { label: own.hidden, hint: own.hiddenHint }),
     fields.finish(words.messages.common.save, back),
   );

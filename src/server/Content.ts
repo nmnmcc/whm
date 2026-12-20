@@ -213,7 +213,7 @@ export const articleRecords = Effect.fn("Content.articleRecords")(function* ({ b
     ...newest,
     where: { ...where, ...(before === undefined ? {} : { id: { lt: before } }) },
     orderBy: { id: "desc" },
-    columns: { body: false, searchable: false },
+    columns: { body: false, searchable: false, searchTexts: false },
   });
   return pageOf(found);
 });
@@ -293,6 +293,25 @@ export const search = Effect.fn("Content.search")(function* (wanted: string, lan
   return Array.map(found, ({ id, title }): ArticleEntry => ({ id, title: inLanguage(title) }));
 });
 
+/** Everything that visitors can read by itself, for whoever makes a map of the pages. */
+export const readable = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const shown = Array.map(yield* shownSections, ({ id }) => id);
+  return {
+    sections: shown,
+    articles: yield* read.query.articles.findMany({
+      columns: { id: true, updatedAt: true },
+      where: { hidden: false, categoryId: { in: shown } },
+      orderBy: { id: "asc" },
+    }),
+    announcements: yield* read.query.announcements.findMany({
+      columns: { id: true, publishedAt: true },
+      where: yield* announced,
+      orderBy: { id: "asc" },
+    }),
+  };
+});
+
 /** An article that readers can see, and the sections that lead to it. */
 const shownArticle = Effect.fnUntraced(function* (id: ArticleId) {
   const { read } = yield* Database;
@@ -303,11 +322,14 @@ const shownArticle = Effect.fnUntraced(function* (id: ArticleId) {
 
 export const article = Effect.fn("Content.article")(function* (id: ArticleId, language: Language) {
   const inLanguage = yield* reading(language);
-  const { body, path, title, updatedAt } = yield* shownArticle(id);
+  const { settings } = yield* Office;
+  const { body, path, searchTexts, title, updatedAt } = yield* shownArticle(id);
+  const written = (text: Translated) => find(text, [language, settings.language])?.text ?? null;
   return {
     id,
     title: inLanguage(title),
     body: inLanguage(body),
+    searchTexts: { title: written(searchTexts.title), description: written(searchTexts.description) },
     updatedAt,
     path: Array.map(path, (category) => ({ id: category.id, name: inLanguage(category.name) })),
   };

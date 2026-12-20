@@ -21,6 +21,7 @@ export const setup: StaffTexts["setup"] = {
       front: "访客最先看到的内容及其顺序。",
       frame: "菜单通往何处、页脚的链接以及您的社交账号。",
       OwnWords: "按钮、标题和提示向客户显示的文字。",
+      web: "谁能找到您的页面、由谁统计访问，以及其他厂商的脚本。",
       maintenance: "在您处理工作期间关闭客户页面。",
       documents: "账单和报价单打印出来的样子，以及邮件是否附上它们。",
       invoices: "编号、到期日、催款提醒和逾期费用。",

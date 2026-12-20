@@ -6,6 +6,7 @@ export const settings: Messages["settings"] = {
     look: "外観",
     front: "トップページ",
     frame: "メニューとフッター",
+    web: "検索・統計・スクリプト",
     documents: "書類",
     maintenance: "メンテナンス",
     invoices: "請求書",
@@ -84,6 +85,10 @@ export const settings: Messages["settings"] = {
     pageFooter: {
       label: "各ページの下のテキスト",
       help: "フッターのリンクの上に表示されます。",
+    },
+    indexed: {
+      label: "検索エンジンへの掲載を許可する",
+      help: "誰でも読めるページだけが対象です。whm が検索エンジン用のサイトマップを作ります。",
     },
     maintenance: {
       label: "顧客向けページを閉じる",

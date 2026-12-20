@@ -6,6 +6,7 @@ export const settings: Messages["settings"] = {
     look: "外观",
     front: "首页",
     frame: "菜单与页脚",
+    web: "搜索、统计与脚本",
     documents: "单据",
     maintenance: "维护",
     invoices: "账单",
@@ -78,6 +79,10 @@ export const settings: Messages["settings"] = {
     pageFooter: {
       label: "每页下方的文字",
       help: "位于页脚链接之上。",
+    },
+    indexed: {
+      label: "允许搜索引擎收录页面",
+      help: "仅限所有人都能阅读的页面。whm 会为搜索引擎生成站点地图。",
     },
     maintenance: {
       label: "关闭客户页面",
