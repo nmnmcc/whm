@@ -97,7 +97,7 @@ who writes SQL by hand:
 - Keep the operating system, Node.js, PostgreSQL and whm up to date. There are no releases and no list of announcements yet,
   so watch the [repository](https://github.com/nmnmcc/whm).
 - Let nobody but the web server reach whm, and nobody but whm reach PostgreSQL.
-- Protect `/etc/whm/whm.env`. With it and the database, one can read the credentials of your panels.
+- Protect `/etc/whm/whm.env`. With it and the database, one can read the credentials of your panels and mail accounts.
 - Give whm no more than it needs at other systems: the token of a reseller instead of `root` if that is enough, a restricted
   key at Stripe.
 - Give each colleague an account and a role of their own.
@@ -114,8 +114,8 @@ whm stores of a customer: name, company, addresses, phone number and tax number;
 that they got; what they did, with the time and the IP address; and for domains the data of the registrant.
 
 Some of it goes to others, because it has to: to the registrar (the registrant of a domain), to the payment provider (the
-invoice with name and address), to the panel (the name and the e-mail address), to your mail server, and to a collector of
-OpenTelemetry if you have one.
+invoice with name and address), to the panel (the name and the e-mail address), to your mail server or the provider of your
+mail accounts, and to a collector of OpenTelemetry if you have one.
 
 whm sends nothing to its makers.
 

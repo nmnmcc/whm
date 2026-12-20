@@ -9,6 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "Comptes",
     affiliates: "Affiliation",
     support: "Assistance",
+    mails: "E-mails",
     automation: "Automatisation",
   },
   setting: {
@@ -163,6 +164,10 @@ export const settings: Messages["settings"] = {
       help: "S’applique à chaque fichier joint à un ticket.",
     },
 
+    sendMails: {
+      label: "Envoyer les e-mails",
+      help: "Sinon, whm les note seulement dans le journal, par exemple pendant que vous transférez vos clients ici.",
+    },
     dailyHour: {
       label: "Heure des tâches quotidiennes",
       help: "Les renouvellements, rappels, suspensions et autres tâches sont exécutés une fois par jour à partir de cette heure, dans votre fuseau horaire.",

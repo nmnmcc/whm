@@ -1,12 +1,14 @@
 /** Hands mails to a mail server. */
-import { Array, Config, Effect, Layer, Option, Redacted, Schema, String } from "effect";
+import { Array, Config, Effect, Layer, Option, Schema, String } from "effect";
 import { createTransport } from "nodemailer";
 import type * as SmtpTransport from "nodemailer/lib/smtp-transport";
 
+import { Encryption, usualPorts } from "#domain/MailAccounts";
 import { Email } from "#domain/Text";
 
 import { ModuleError } from "../modules/ModuleError.ts";
-import { Mailer } from "./Mailer.ts";
+import { authOf, explainedBy, type Login, patience } from "./Login.ts";
+import { type Letter, Mailer, type Route } from "./Mailer.ts";
 
 const Failure = Schema.Struct({
   code: Schema.optional(Schema.String),
@@ -26,100 +28,98 @@ const isFinal = ({ code, command, responseCode }: typeof Failure.Type): boolean 
   command !== "MAIL FROM" &&
   (responseCode === undefined || (responseCode >= 500 && responseCode !== 503));
 
-const explain = (error: unknown): ModuleError =>
-  Option.match(Schema.decodeUnknownOption(Failure)(error), {
-    onNone: () => new ModuleError({ reason: "Unreachable", detail: "The mail server cannot be spoken to." }),
-    onSome: (failure) =>
+const explain = (isRefusal: (failure: typeof Failure.Type) => boolean) =>
+  explainedBy(
+    Failure,
+    (failure) =>
       new ModuleError({
-        reason: isFinal(failure) ? "Refused" : "Unreachable",
+        reason: isRefusal(failure) ? "Refused" : "Unreachable",
         detail: failure.response ?? failure.message,
       }),
-  });
+  );
 
-const usualPort = { implicit: 465, starttls: 587, none: 25 };
+const transportOf = (login: Login) => {
+  const { encryption, hostname, port } = login;
+  const options: SmtpTransport.Options = {
+    host: hostname,
+    port,
+    secure: encryption === "implicit",
+    requireTLS: encryption === "starttls",
+    ignoreTLS: encryption === "none",
+    ...authOf(login),
+    ...patience,
+    // A letter has only what is handed over with it.
+    disableFileAccess: true,
+    disableUrlAccess: true,
+  };
+  return createTransport(options);
+};
+
+const mailOf = (from: Email, letter: Letter) => {
+  const domain = String.replace(/^.*@/, "")(from);
+  const nameOf = (id: string) => `<${id}@${domain}>`;
+  return {
+    messageId: nameOf(letter.id),
+    ...Option.match(Array.head(letter.references), {
+      onNone: () => ({}),
+      onSome: (thread) => ({ inReplyTo: nameOf(thread), references: Array.map(letter.references, nameOf) }),
+    }),
+    from: { name: letter.sender, address: from },
+    to: { name: letter.to.name ?? "", address: letter.to.address },
+    ...(letter.replyTo === null ? {} : { replyTo: letter.replyTo }),
+    subject: letter.subject,
+    text: letter.text,
+    html: letter.html,
+    attachments: Array.map(letter.enclosures, ({ name, type, content }) => ({
+      filename: name,
+      contentType: type,
+      content: Buffer.from(content),
+    })),
+    headers: {
+      "Auto-Submitted": "auto-generated",
+      "Content-Language": letter.language,
+      ...(letter.unsubscribe === null
+        ? {}
+        : {
+            "List-Unsubscribe": `<${letter.unsubscribe.href}>`,
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+          }),
+    },
+  };
+};
+
+const sendOn = ({ from, login }: Route, letter: Letter) =>
+  Effect.tryPromise({ try: () => transportOf(login).sendMail(mailOf(from, letter)), catch: explain(isFinal) }).pipe(
+    Effect.asVoid,
+  );
+
+/** Only says what it would send. Links in letters let people in, so the log has them only if it is to have details. */
+const toLog = ({ subject, text, to }: Letter) =>
+  Effect.andThen(Effect.logInfo("A mail", { to: to.address, subject }), Effect.logDebug(text));
 
 const server = Config.all({
-  host: Config.NonEmptyString("WHM_SMTP_HOST"),
+  hostname: Config.NonEmptyString("WHM_SMTP_HOST"),
   port: Config.option(Config.Port("WHM_SMTP_PORT")),
-  tls: Config.Literals(["implicit", "starttls", "none"], "WHM_SMTP_TLS").pipe(Config.withDefault("starttls")),
+  encryption: Config.Literals(Encryption.literals, "WHM_SMTP_TLS").pipe(Config.withDefault("starttls")),
   user: Config.option(Config.NonEmptyString("WHM_SMTP_USER")),
   password: Config.option(Config.Redacted("WHM_SMTP_PASSWORD")),
   from: Config.schema(Email, "WHM_MAIL_FROM"),
 });
 
-const overSmtp = Effect.gen(function* () {
-  const { host, port, tls, user, password, from } = yield* server;
-  const auth = Option.map(Option.all({ user, password }), (login) => ({
-    user: login.user,
-    pass: Redacted.value(login.password),
-  }));
-  const options: SmtpTransport.Options = {
-    host,
-    port: Option.getOrElse(port, () => usualPort[tls]),
-    secure: tls === "implicit",
-    requireTLS: tls === "starttls",
-    ignoreTLS: tls === "none",
-    ...Option.match(auth, { onNone: () => ({}), onSome: (login) => ({ auth: login }) }),
-    connectionTimeout: 30_000,
-    greetingTimeout: 30_000,
-    socketTimeout: 60_000,
-    // A letter has only what is handed over with it.
-    disableFileAccess: true,
-    disableUrlAccess: true,
-  };
-  const transport = createTransport(options);
-  const domain = String.replace(/^.*@/, "")(from);
-  const nameOf = (id: string) => `<${id}@${domain}>`;
-
-  return Mailer.of({
-    send: Effect.fn("Mailer.send")((letter) =>
-      Effect.tryPromise({
-        try: () =>
-          transport.sendMail({
-            messageId: nameOf(letter.id),
-            ...Option.match(Array.head(letter.references), {
-              onNone: () => ({}),
-              onSome: (thread) => ({
-                inReplyTo: nameOf(thread),
-                references: Array.map(letter.references, nameOf),
-              }),
-            }),
-            from: { name: letter.sender, address: from },
-            to: { name: letter.to.name ?? "", address: letter.to.address },
-            ...(letter.replyTo === null ? {} : { replyTo: letter.replyTo }),
-            subject: letter.subject,
-            text: letter.text,
-            html: letter.html,
-            attachments: Array.map(letter.enclosures, ({ name, type, content }) => ({
-              filename: name,
-              contentType: type,
-              content: Buffer.from(content),
-            })),
-            headers: {
-              "Auto-Submitted": "auto-generated",
-              "Content-Language": letter.language,
-              ...(letter.unsubscribe === null
-                ? {}
-                : {
-                    "List-Unsubscribe": `<${letter.unsubscribe.href}>`,
-                    "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-                  }),
-            },
-          }),
-        catch: explain,
-      }).pipe(Effect.asVoid),
+const routeOfEnvironment = Effect.map(server, ({ encryption, from, hostname, password, port, user }): Route => ({
+  from,
+  login: {
+    hostname,
+    encryption,
+    port: Option.getOrElse(port, () => usualPorts.smtp[encryption]),
+    as: Option.getOrNull(
+      Option.map(Option.all({ user, password }), (login) => ({
+        user: login.user,
+        proof: { _tag: "Password" as const, secret: login.password },
+      })),
     ),
-  });
-});
-
-/** Only says what it would send. Links in letters let people in, so the log has them only if it is to have details. */
-const toLog = Effect.gen(function* () {
-  yield* Effect.logWarning("Mails are only logged and not sent, because WHM_SMTP_HOST is not set.");
-  return Mailer.of({
-    send: ({ to, subject, text }) =>
-      Effect.andThen(Effect.logInfo("A mail", { to: to.address, subject }), Effect.logDebug(text)),
-  });
-});
+  },
+}));
 
 /**
  * `WHM_SMTP_HOST` is the mail server, and `WHM_MAIL_FROM` the address from
@@ -129,7 +129,25 @@ const toLog = Effect.gen(function* () {
  */
 export const layer = Layer.effect(
   Mailer,
-  Effect.flatMap(Config.option(Config.NonEmptyString("WHM_SMTP_HOST")), (host) =>
-    Option.isSome(host) ? overSmtp : toLog,
-  ),
+  Effect.gen(function* () {
+    const host = yield* Config.option(Config.NonEmptyString("WHM_SMTP_HOST"));
+    const usual = Option.isSome(host) ? yield* routeOfEnvironment : null;
+    if (usual === null) {
+      yield* Effect.logWarning(
+        "WHM_SMTP_HOST is not set. As long as no mail account is there to send them, mails are only logged.",
+      );
+    }
+    return Mailer.of({
+      send: Effect.fn("Mailer.send")((route, letter) => {
+        const taken = route ?? usual;
+        return taken === null ? toLog(letter) : sendOn(taken, letter);
+      }),
+      check: Effect.fn("Mailer.check")(({ login }) =>
+        Effect.tryPromise({
+          try: () => transportOf(login).verify(),
+          catch: explain(({ code }) => code === "EAUTH"),
+        }).pipe(Effect.asVoid),
+      ),
+    });
+  }),
 );

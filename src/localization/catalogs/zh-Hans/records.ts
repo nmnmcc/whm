@@ -55,6 +55,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customerGroup: "客户组",
   department: "部门",
   gateway: "付款方式",
+  mailAccount: "邮件账户",
   mailFilter: "邮件过滤条件",
   networkIssue: "网络事件",
   optionGroup: "选项组",

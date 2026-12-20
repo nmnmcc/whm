@@ -137,6 +137,10 @@ export const mail: Messages["mail"] = {
       subject: "{{subject}}",
       body: letter("您的请求 {{ticket}} 有新回复：", "{{message}}", given("link", "您可以在此回复：\n{{link}}")),
     },
+    MailRefused: {
+      subject: "您的邮件未被接收",
+      body: letter("您的邮件{{#subject}}“{{subject}}”{{/subject}}未被接收，没有人看到它。", "{{reason}}"),
+    },
     QuoteDelivered: {
       subject: "报价单 {{quote}}：{{subject}}",
       body: letter(
@@ -182,6 +186,16 @@ export const mail: Messages["mail"] = {
   greeting: (name) => (name === null ? "您好！" : `${name}，您好！`),
   signature: (company) => `此致\n${company}`,
   border: "请在此行上方填写您的回复",
+  refusal: {
+    unreadable: "无法读取这封邮件。",
+    too_large: "这封邮件太大。",
+    no_sender: "这封邮件没有写明发件人。",
+    empty: "这封邮件没有内容。",
+    no_department: "这里没有这个电子邮箱。",
+    customers_only: "此地址只接收客户的邮件。",
+    ticket_closed: "此工单已关闭。请另写一封新邮件，主题中不要带有它的编号。",
+  },
+  trial: { subject: "来自 whm 的邮件", body: letter("这封邮件是通过邮件账户 {{account}} 发送的。一切正常。") },
   item: (description, amount) => `${description}：${amount}`,
   unsubscribe: "您收到此邮件，是因为您选择了接收新闻和优惠信息。您可以在此退订：",
   sample: {

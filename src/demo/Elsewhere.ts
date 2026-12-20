@@ -1,9 +1,10 @@
 /**
  * The other systems that whm speaks to, as the demo plays them: a panel, a
- * registrar and a payment processor. They remember what they were told in the
+ * registrar, a payment processor and mailboxes. They remember what they were told in the
  * same database, so that a world that was put away comes back as a whole.
  */
 import { Context, DateTime, Effect, Hash, Layer, Option, Redacted, Schema, String, Struct } from "effect";
+import { HttpClient, HttpClientError } from "effect/http";
 import { KeyValueStore } from "effect/persistence";
 
 import { Amount } from "#domain/Amount";
@@ -12,8 +13,10 @@ import { InvoiceId } from "#domain/Ids";
 import { Money } from "#domain/Money";
 import { addressIn } from "#domain/Site";
 import { HostName } from "#domain/Text";
+import { Mailboxes } from "#server/mail/Mailboxes";
 import * as Gateway from "#server/modules/Gateway";
 import { banktransfer } from "#server/modules/gateways/BankTransfer";
+import { Http } from "#server/modules/Http";
 import { type ModuleError, refused } from "#server/modules/ModuleError";
 import * as Panel from "#server/modules/Panel";
 import * as Registrar from "#server/modules/Registrar";
@@ -218,8 +221,27 @@ const gateways = Effect.map(Effect.all([Elsewhere, Site, banktransfer]), ([{ bil
   });
 });
 
+/** Nobody writes to the demo. */
+const mailboxes = Mailboxes.of({
+  open: () =>
+    Effect.succeed({
+      validity: 1n,
+      waiting: [],
+      isMore: false,
+      read: () => refused("There is no such mail here."),
+      remove: () => Effect.void,
+    }),
+});
+
+/** Whatever is not played here is out of reach. */
+const nowhere = HttpClient.make((request) =>
+  Effect.fail(new HttpClientError.HttpClientError({ reason: new HttpClientError.TransportError({ request }) })),
+);
+
 /** Every system that whm knows how to speak to. */
 export const layer = Layer.mergeAll(
+  Layer.succeed(Mailboxes, mailboxes),
+  Layer.succeed(Http, Http.of({ verifying: nowhere, trusting: nowhere })),
   Layer.effect(Panel.Panels, panels),
   Layer.effect(Registrar.Registrars, registrars),
   Layer.effect(Gateway.Gateways, gateways),

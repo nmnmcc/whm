@@ -162,6 +162,7 @@ export const vocabulary: Messages["vocabulary"] = {
     sync: "查詢網域狀態",
     charge: "自動扣款",
     mail: "寄送郵件",
+    mailbox: "讀取信箱",
     daily: "每日工作",
   },
 };

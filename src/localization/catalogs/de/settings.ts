@@ -9,6 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "Konten",
     affiliates: "Partnerprogramm",
     support: "Support",
+    mails: "E-Mails",
     automation: "Automatisierung",
   },
   setting: {
@@ -160,6 +161,10 @@ export const settings: Messages["settings"] = {
       help: "Gilt für jede Datei, die an eine Anfrage angehängt wird.",
     },
 
+    sendMails: {
+      label: "E-Mails senden",
+      help: "Andernfalls schreibt whm sie nur ins Protokoll, zum Beispiel während Sie Ihre Kundschaft hierher umziehen.",
+    },
     dailyHour: {
       label: "Stunde der täglichen Aufgaben",
       help: "Verlängerungen, Erinnerungen, Sperren und Ähnliches laufen einmal am Tag ab dieser Stunde in Ihrer Zeitzone.",

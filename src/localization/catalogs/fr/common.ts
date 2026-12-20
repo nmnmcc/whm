@@ -22,6 +22,8 @@ const shape: Readonly<Record<Shape, string>> = {
   file_type: "Ce type de fichier n’est pas accepté.",
   host: "Saisissez un nom comme example.com.",
   ip_address: "Saisissez une adresse IP, par exemple 203.0.113.10.",
+  mail_read: "Rien ne peut y être relevé. Indiquez d’abord un serveur de réception.",
+  mail_sent: "Rien ne peut en être envoyé. Indiquez d’abord un serveur d’envoi.",
   maximum_after_minimum: "Le maximum ne peut pas être inférieur au minimum.",
   network: "Saisissez une adresse IP ou un réseau, par exemple 203.0.113.0/24.",
   not_zero: "Saisissez un montant différent de zéro.",

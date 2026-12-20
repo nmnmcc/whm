@@ -11,6 +11,7 @@ import { AnnouncementInput, ArticleInput, CategoryInput, NetworkIssueInput } fro
 import { CurrencyInput } from "#domain/Currencies";
 import { ExtensionInput } from "#domain/Extensions";
 import { InvoiceInput } from "#domain/Invoices";
+import { MailAccountInput } from "#domain/MailAccounts";
 import { GatewayInput } from "#domain/Modules";
 import { OptionGroupInput } from "#domain/Options";
 import { Placement } from "#domain/Orders";
@@ -198,6 +199,16 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       groupName: "shared",
       module: "cpanel",
       secret: Redacted.make("not a token"),
+    }),
+  });
+  // It waits until somebody signs in at Google, which nobody does here.
+  yield* setup.addMailAccount({
+    payload: yield* given(MailAccountInput, {
+      address: "hello@example.com",
+      service: { _tag: "Google", clientId: "aoi-hosting.apps.googleusercontent.com" },
+      departmentId: null,
+      sends: false,
+      secret: Redacted.make("not a secret"),
     }),
   });
 

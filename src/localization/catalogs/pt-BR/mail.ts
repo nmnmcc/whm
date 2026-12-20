@@ -151,6 +151,10 @@ export const mail: Messages["mail"] = {
         given("link", "Você pode responder aqui:\n{{link}}"),
       ),
     },
+    MailRefused: {
+      subject: "Sua mensagem não foi aceita",
+      body: letter("Sua mensagem{{#subject}} “{{subject}}”{{/subject}} não foi aceita, e ninguém a leu.", "{{reason}}"),
+    },
     QuoteDelivered: {
       subject: "Orçamento {{quote}}: {{subject}}",
       body: letter(
@@ -202,6 +206,19 @@ export const mail: Messages["mail"] = {
   greeting: (name) => (name === null ? "Olá!" : `Olá, ${name}!`),
   signature: (company) => `Atenciosamente,\n${company}`,
   border: "Escreva sua resposta acima desta linha",
+  refusal: {
+    unreadable: "Não é possível ler esta mensagem.",
+    too_large: "Esta mensagem é grande demais.",
+    no_sender: "Esta mensagem não diz quem a enviou.",
+    empty: "Esta mensagem está vazia.",
+    no_department: "Este endereço não existe aqui.",
+    customers_only: "Este endereço só aceita mensagens de clientes.",
+    ticket_closed: "Este chamado está encerrado. Escreva uma nova mensagem, sem o número dele no assunto.",
+  },
+  trial: {
+    subject: "Um e-mail do whm",
+    body: letter("Este e-mail foi enviado pela conta de e-mail {{account}}. Está funcionando."),
+  },
   item: (description, amount) => `${description}: ${amount}`,
   unsubscribe: "Você recebe esta mensagem porque pediu novidades e ofertas. Você pode cancelar a inscrição aqui:",
   sample: {

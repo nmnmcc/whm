@@ -29,6 +29,7 @@ export const rule: Messages["rule"] = {
   welcome_templates_name_taken: "Un message de bienvenue porte déjà ce nom.",
   categories_tree: "Une catégorie ne peut pas se trouver à l’intérieur d’elle-même.",
   departments_email_taken: "Un autre service reçoit déjà les e-mails à cette adresse.",
+  mail_accounts_read_once: "Un autre compte relève déjà cette boîte aux lettres.",
   mail_filters_taken: "Ce filtre existe déjà.",
   domains_name_taken: "Ce domaine figure déjà dans notre système.",
   cancel_requests_one_open: "La résiliation de ce service a déjà été demandée.",
@@ -72,11 +73,12 @@ export const rule: Messages["rule"] = {
   invoice_renewal_exists: "Veuillez d’abord payer la facture en attente de ce service.",
   link_expired: "Ce lien a expiré ou a déjà été utilisé.",
   module_refused:
-    "Le panneau, le bureau d’enregistrement ou le prestataire de paiement n’a pas accepté cette opération.",
+    "Le panneau, le bureau d’enregistrement, le prestataire de paiement ou le serveur de messagerie n’a pas accepté cette opération.",
   module_settings_incomplete: "Veuillez renseigner tous les paramètres, y compris les clés secrètes.",
-  module_unavailable: "Le panneau ou le bureau d’enregistrement ne permet pas cette opération.",
+  module_unavailable:
+    "Le panneau, le bureau d’enregistrement ou le serveur de messagerie ne permet pas cette opération.",
   module_unreachable:
-    "Le panneau, le bureau d’enregistrement ou le prestataire de paiement est injoignable. Veuillez réessayer plus tard.",
+    "Le panneau, le bureau d’enregistrement, le prestataire de paiement ou le serveur de messagerie est injoignable. Veuillez réessayer plus tard.",
   option_value_not_offered: "L’une des options choisies n’est pas disponible.",
   option_quantity_out_of_range: "L’une des quantités choisies est hors limites.",
   order_not_pending: "Cette commande a déjà été traitée.",

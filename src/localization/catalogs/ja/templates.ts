@@ -22,6 +22,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     DomainRenewed: "ドメイン更新の完了",
     TicketOpened: "お問い合わせの受付",
     TicketReplied: "お問い合わせへの返信",
+    MailRefused: "受け付けられなかったメール",
     QuoteDelivered: "見積書",
     CommissionPaid: "報酬の支払い",
     Custom: "スタッフからのメッセージ",

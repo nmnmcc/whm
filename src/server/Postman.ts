@@ -22,6 +22,8 @@ import * as Notices from "./mail/Notices.ts";
 import { type Reader, readersOf } from "./mail/Readers.ts";
 import { type Subject, subjectOf } from "./mail/Subjects.ts";
 import { inUse } from "./mail/Template.ts";
+import { outgoing } from "./MailAccounts.ts";
+import type { Http } from "./modules/Http.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { inquiry, Office } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
@@ -75,8 +77,29 @@ const namesOf = Effect.fnUntraced(function* (mail: Mail, subject: Subject, { add
   return { id: own, references: [thread, `answer.${own}`] };
 });
 
+/**
+ * The way that all mails take. That of an account may be closed for now. This
+ * is not about the mail, which goes once somebody has opened it again.
+ */
+const closed = (detail: string) => Effect.succeed(Result.fail(new ModuleError({ reason: "Unreachable", detail })));
+const way = outgoing.pipe(
+  Effect.map(Result.succeed),
+  Effect.catchTags({
+    ModuleError: ({ detail }) => closed(detail),
+    Refused: () => closed("The consent for the mail account is being renewed."),
+    NotFound: () => closed("The mail account has been removed."),
+  }),
+);
+type Way = Effect.Success<typeof way>;
+
 /** Writes the mail of one reader and sends it. The log has it before anything else can happen. */
-const sendTo = Effect.fn("Postman.sendTo")(function* (mail: Mail, subject: Subject, own: Drafts, reader: Reader) {
+const sendTo = Effect.fn("Postman.sendTo")(function* (
+  mail: Mail,
+  subject: Subject,
+  own: Drafts,
+  reader: Reader,
+  taken: Way,
+) {
   const { transaction } = yield* Database;
   const { settings } = yield* Office;
   const mailer = yield* Mailer;
@@ -99,21 +122,24 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (mail: Mail, subject: Subje
     wording,
     settings,
   );
-  const result = yield* Effect.result(
-    mailer.send({
-      ...rendition,
-      ...(yield* namesOf(mail, subject, reader)),
-      sender: settings.companyName,
-      to: reader,
-      replyTo: ticket?.department.email ?? settings.companyEmail,
-      language,
-      unsubscribe: unsubscribe.call,
-      enclosures: yield* enclosuresOf(message),
-    }),
-  );
-  const outcome = Result.isSuccess(result)
-    ? { sentAt: yield* DateTime.now, error: null }
-    : { sentAt: null, error: result.failure.detail };
+  const letter = {
+    ...rendition,
+    ...(yield* namesOf(mail, subject, reader)),
+    sender: settings.companyName,
+    to: reader,
+    replyTo: ticket?.department.email ?? settings.companyEmail,
+    language,
+    unsubscribe: unsubscribe.call,
+    enclosures: yield* enclosuresOf(message),
+  };
+  const isHeldBack = !settings.sendMails;
+  const result = isHeldBack
+    ? Result.void
+    : yield* Effect.result(Effect.flatMap(Effect.fromResult(taken), (route) => mailer.send(route, letter)));
+  const outcome = {
+    sentAt: isHeldBack || Result.isFailure(result) ? null : yield* DateTime.now,
+    error: Result.isFailure(result) ? result.failure.detail : null,
+  };
   const customerId = recipient._tag === "Addresses" ? recipient.customerId : reader.customerId;
   const entry = { language, subject: record.subject, body: record.text, ...outcome };
   yield* transaction(
@@ -143,11 +169,12 @@ const deliver = Effect.fn("Postman.deliver")(function* (mail: Mail) {
   const readers = yield* readersOf(recipient, message, subject.ticket);
   const done = yield* read.query.emailLogs.findMany({
     columns: { recipient: true },
-    where: { mailId: id, sentAt: { isNotNull: true } },
+    where: { mailId: id, error: { isNull: true } },
   });
+  const taken = yield* way;
   const results = yield* Effect.forEach(
     Array.filter(readers, ({ address }) => !Array.some(done, (sent) => sent.recipient === address)),
-    (reader) => sendTo(mail, subject, template?.drafts ?? {}, reader),
+    (reader) => sendTo(mail, subject, template?.drafts ?? {}, reader, taken),
   );
   const failures = Array.getFailures(results);
   if (Array.isArrayEmpty(failures)) return undefined;
@@ -169,7 +196,7 @@ export class Postman extends Context.Service<
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const context = yield* Effect.context<Database | Mailer | Site | Vault>();
+      const context = yield* Effect.context<Database | Http | Mailer | Site | Vault>();
       return Postman.of({
         deliver: (mail) =>
           inquiry(deliver(mail)).pipe(

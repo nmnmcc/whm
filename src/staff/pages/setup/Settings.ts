@@ -216,6 +216,7 @@ export const Settings = Html.component({
             ),
             fields.integer(cell("attachmentMegabytes"), said("attachmentMegabytes")),
           ],
+          mails: () => [fields.checkbox(cell("sendMails"), said("sendMails"))],
           automation: () => [
             fields.select(
               {

@@ -19,6 +19,8 @@ const shape: Readonly<Record<Shape, string>> = {
   file_type: "不支持此类文件。",
   host: "请输入类似 example.com 的名称。",
   ip_address: "请输入 IP 地址，例如 203.0.113.10。",
+  mail_read: "此账户无法读取邮件。请先填写收信服务器。",
+  mail_sent: "此账户无法发送邮件。请先填写发信服务器。",
   maximum_after_minimum: "最大值不能小于最小值。",
   network: "请输入 IP 地址或网段，例如 203.0.113.0/24。",
   not_zero: "请输入不为零的金额。",

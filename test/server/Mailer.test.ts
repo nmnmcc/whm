@@ -1,9 +1,10 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, Option } from "effect";
+import { Array, Effect, Option, Redacted } from "effect";
+import { Base64 } from "effect/encoding";
 import PostalMime from "postal-mime";
 
 import { Email } from "#domain/Text";
-import type { Letter } from "#server/mail/Mailer";
+import type { Letter, Route } from "#server/mail/Mailer";
 
 import * as Smtp from "../support/smtp.ts";
 import * as World from "../support/world.ts";
@@ -42,7 +43,7 @@ const outcome = (answers: Smtp.Answers) =>
   Effect.scoped(
     Effect.gen(function* () {
       const { mailer } = yield* Smtp.start(answers);
-      const error = yield* Effect.flip(mailer.send(letter));
+      const error = yield* Effect.flip(mailer.send(null, letter));
       return `${error.reason} ${error.detail}`;
     }),
   );
@@ -51,7 +52,7 @@ describe("Mailer", () => {
   it.live("sends letters that say that a machine wrote them, and to whom", () =>
     Effect.gen(function* () {
       const { mailer, taken } = yield* Smtp.start();
-      yield* mailer.send(letter);
+      yield* mailer.send(null, letter);
       const { header, mail } = yield* read(taken);
       World.isWith(mail, {
         messageId: "<one@example.com>",
@@ -71,7 +72,7 @@ describe("Mailer", () => {
   it.live("sends what belongs to a conversation, how to end news, and files", () =>
     Effect.gen(function* () {
       const { mailer, taken } = yield* Smtp.start();
-      yield* mailer.send({
+      yield* mailer.send(null, {
         ...letter,
         references: ["ticket.7", "answer.8"],
         replyTo: Email.make("help@example.com"),
@@ -91,7 +92,7 @@ describe("Mailer", () => {
   it.live("does not let a line break into the header", () =>
     Effect.gen(function* () {
       const { mailer, taken } = yield* Smtp.start();
-      yield* mailer.send({
+      yield* mailer.send(null, {
         ...letter,
         sender: "Ada\r\nBcc: one@example.org",
         to: { ...letter.to, name: "Ada\nBcc: two@example.org" },
@@ -101,6 +102,38 @@ describe("Mailer", () => {
       assert.isUndefined(header("bcc"));
       assert.lengthOf(mail.to ?? [], 1);
       assert.include(mail.text, "第一行");
+    }),
+  );
+
+  it.live("sends from an account, and signs in there with its password or token", () =>
+    Effect.gen(function* () {
+      const { mailer, port, proofs, taken } = yield* Smtp.start();
+      const route = (_tag: "Password" | "Token"): Route => ({
+        from: Email.make("desk@example.org"),
+        login: {
+          hostname: "127.0.0.1",
+          port,
+          encryption: "none",
+          as: { user: "desk", proof: { _tag, secret: Redacted.make("secret") } },
+        },
+      });
+      yield* mailer.check(route("Password"));
+      assert.isEmpty(yield* taken);
+      yield* mailer.send(route("Token"), letter);
+      const { mail } = yield* read(taken);
+      assert.strictEqual(mail.messageId, "<one@example.org>");
+      assert.strictEqual(mail.from?.address, "desk@example.org");
+      assert.deepStrictEqual(yield* proofs, [
+        `AUTH PLAIN ${Base64.encode("\0desk\0secret")}`,
+        `AUTH XOAUTH2 ${Base64.encode("user=desk\u0001auth=Bearer secret\u0001\u0001")}`,
+      ]);
+
+      const { mailer: strict, port: other } = yield* Smtp.start({ AUTH: "535 5.7.8 Wrong password" });
+      const { login, ...rest } = route("Password");
+      World.isWith(yield* Effect.flip(strict.check({ ...rest, login: { ...login, port: other } })), {
+        reason: "Refused",
+        detail: "535 5.7.8 Wrong password",
+      });
     }),
   );
 

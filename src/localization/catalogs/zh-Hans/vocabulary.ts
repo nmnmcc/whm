@@ -162,6 +162,7 @@ export const vocabulary: Messages["vocabulary"] = {
     sync: "查询域名状态",
     charge: "自动扣款",
     mail: "发送邮件",
+    mailbox: "读取邮箱",
     daily: "每日任务",
   },
 };

@@ -44,6 +44,7 @@ whichever place they are from, so a word that only one of them uses is not in it
 | tax rule            | Steuerregel                | règle de taxation       | regra de impostos      | 税率ルール                  | 税务规则                | 稅務規則                |
 | canned reply        | Textbaustein               | réponse type            | resposta pronta        | 定型文                      | 预设回复                | 預設回覆                |
 | department          | Abteilung                  | service d’assistance    | departamento           | 部署                        | 部门                    | 部門                    |
+| mail account        | E-Mail-Konto               | compte de messagerie    | conta de e-mail        | メールアカウント            | 邮件账户                | 郵件帳戶                |
 | settings            | Einstellungen              | paramètres              | configurações          | 設定                        | 设置                    | 設定                    |
 
 ## What happens to a service

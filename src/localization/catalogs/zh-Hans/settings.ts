@@ -9,6 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "账户",
     affiliates: "推广计划",
     support: "支持",
+    mails: "邮件",
     automation: "自动化",
   },
   setting: {
@@ -91,6 +92,7 @@ export const settings: Messages["settings"] = {
     attachmentTypes: { label: "允许的文件类型", help: "可以附加到工单的文件扩展名，例如 .pdf。" },
     attachmentMegabytes: { label: "文件大小上限（MB）", help: "适用于附加到工单的每个文件。" },
 
+    sendMails: { label: "发送邮件", help: "关闭后，whm 只把邮件写入日志而不发送，例如在您迁移客户期间。" },
     dailyHour: {
       label: "每日任务的时间（时）",
       help: "续费、提醒、暂停等任务每天执行一次，从您所在时区的这个钟点开始。",

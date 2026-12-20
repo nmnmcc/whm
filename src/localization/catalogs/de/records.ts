@@ -59,6 +59,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customerGroup: "Kundengruppe",
   department: "Abteilung",
   gateway: "Zahlungsart",
+  mailAccount: "E-Mail-Konto",
   mailFilter: "E-Mail-Filter",
   networkIssue: "Netzwerkmeldung",
   optionGroup: "Optionsgruppe",

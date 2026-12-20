@@ -1,14 +1,28 @@
-/** Mail that people send to the departments. */
+/** Mail that people send to the departments, and the accounts through which it comes and goes. */
 import { sql } from "drizzle-orm";
-import { check, index, pgEnum, snakeCase, text, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  boolean,
+  check,
+  index,
+  integer,
+  pgEnum,
+  primaryKey,
+  snakeCase,
+  text,
+  unique,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 
-import type { IncomingMailId, MailFilterId, TicketId, TicketReplyId } from "#domain/Ids";
+import type { DepartmentId, IncomingMailId, MailAccountId, MailFilterId, TicketId, TicketReplyId } from "#domain/Ids";
 import type { UnfiledMail } from "#domain/Incoming";
+import { MailService } from "#domain/MailAccounts";
 import type { Email } from "#domain/Text";
 import { MailFilterKind, MailOutcome } from "#domain/Vocabulary";
 
-import { id, instant } from "../columns.ts";
-import { ticketReplies, tickets } from "./support.ts";
+import { bytes, id, instant, json } from "../columns.ts";
+import { departments, ticketReplies, tickets } from "./support.ts";
 
 export const mailFilterKind = pgEnum("mail_filter_kind", MailFilterKind.literals);
 export const mailOutcome = pgEnum("mail_outcome", MailOutcome.literals);
@@ -57,4 +71,59 @@ export const mailFilters = snakeCase.table(
     value: text().notNull(),
   },
   (t) => [uniqueIndex("mail_filters_taken").on(t.kind, sql`lower(${t.value})`)],
+);
+
+/** Accounts at mail servers. What lets whm in is sealed. */
+export const mailAccounts = snakeCase.table(
+  "mail_accounts",
+  {
+    id: id<MailAccountId>(),
+    address: text().$type<Email>().notNull(),
+    service: json(MailService).notNull(),
+    /** The password, or what shows a service that asks for consent that it is whm. */
+    secret: bytes().notNull(),
+    /** The consent, if there has to be one and somebody has given it. */
+    grant: bytes(),
+    departmentId: uuid()
+      .$type<DepartmentId>()
+      .references(() => departments.id, { onDelete: "set null" }),
+    sends: boolean().notNull().default(false),
+    /** When the mailbox is to be read again. */
+    dueAt: instant()
+      .notNull()
+      .default(sql`now()`),
+    readAt: instant(),
+    trouble: text(),
+    /** How often in a row it could not be read. */
+    failures: integer().notNull().default(0),
+  },
+  (t) => [
+    // Two that read the same mailbox would take in the same mail.
+    uniqueIndex("mail_accounts_read_once")
+      .on(t.address)
+      .where(sql`${t.departmentId} is not null`),
+    uniqueIndex("mail_accounts_one_sends")
+      .on(t.sends)
+      .where(sql`${t.sends}`),
+    check("mail_accounts_address_lower", sql`${t.address} = lower(${t.address})`),
+  ],
+);
+
+/**
+ * Mails that were taken in and are still in their mailbox. They are written
+ * down together with what became of them and forgotten once they are deleted
+ * there, so that each is taken in once, whatever happens in between.
+ */
+export const takenMails = snakeCase.table(
+  "taken_mails",
+  {
+    accountId: uuid()
+      .$type<MailAccountId>()
+      .notNull()
+      .references(() => mailAccounts.id, { onDelete: "cascade" }),
+    /** The numbers of a mailbox mean something else once this has changed. */
+    validity: bigint({ mode: "bigint" }).notNull(),
+    uid: bigint({ mode: "number" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.validity, t.uid] })],
 );

@@ -1,0 +1,43 @@
+/** Mails that administrators send to themselves, to see whether they arrive and how they look. The log does not have them. */
+import { Effect } from "effect";
+import { SecureRandom } from "effect/crypto";
+
+import { NotFound } from "#domain/Errors";
+import type { Language } from "#domain/Language";
+import type { Rendition } from "#domain/Templates";
+
+import { Actor, adminId } from "../Actor.ts";
+import { Database } from "../database/Database.ts";
+import { asked, Office } from "../Operation.ts";
+import { Mailer, type Route } from "./Mailer.ts";
+
+/** The administrator who asks for it. */
+export const whoAsks = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const id = yield* Effect.mapError(Effect.fromOption(adminId(yield* Actor)), () => new NotFound());
+  return yield* asked(read.query.admins.findFirst({ where: { id } }));
+});
+
+type Admin = Effect.Success<typeof whoAsks>;
+
+export const sendTrial = Effect.fn("Trial.send")(function* (
+  route: Route | null,
+  { email, name }: Admin,
+  language: Language,
+  rendition: Rendition,
+) {
+  const { settings } = yield* Office;
+  const mailer = yield* Mailer;
+  const random = yield* SecureRandom.SecureRandom;
+  yield* mailer.send(route, {
+    ...rendition,
+    id: yield* random.uuidV4(),
+    references: [],
+    sender: settings.companyName,
+    to: { address: email, name },
+    replyTo: null,
+    language,
+    unsubscribe: null,
+    enclosures: [],
+  });
+});

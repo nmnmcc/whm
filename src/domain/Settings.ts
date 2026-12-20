@@ -94,6 +94,9 @@ export const Settings = Schema.Struct({
   ]),
   attachmentMegabytes: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 })), 8),
 
+  /** Otherwise all mails are only written down. */
+  sendMails: setting(Schema.Boolean, true),
+
   /** The hour of the day at which the daily work begins. */
   dailyHour: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 23 })), 3),
   syncDomainsEvery: setting(Hours, 24),
@@ -125,6 +128,7 @@ export const Section = Schema.Literals([
   "accounts",
   "affiliates",
   "support",
+  "mails",
   "automation",
 ]);
 export type Section = typeof Section.Type;
@@ -170,6 +174,7 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   copiesByMail: "support",
   attachmentTypes: "support",
   attachmentMegabytes: "support",
+  sendMails: "mails",
   dailyHour: "automation",
   syncDomainsEvery: "automation",
   nameservers: "automation",

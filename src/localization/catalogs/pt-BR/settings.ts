@@ -9,6 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "Contas",
     affiliates: "Afiliados",
     support: "Suporte",
+    mails: "E-mails",
     automation: "Automação",
   },
   setting: {
@@ -160,6 +161,10 @@ export const settings: Messages["settings"] = {
       help: "Vale para cada arquivo anexado a um chamado.",
     },
 
+    sendMails: {
+      label: "Enviar e-mails",
+      help: "Caso contrário, o whm apenas os anota no registro, por exemplo enquanto você traz seus clientes para cá.",
+    },
     dailyHour: {
       label: "Hora das tarefas diárias",
       help: "Renovações, lembretes, suspensões e outras tarefas são executados uma vez por dia a partir desta hora, no seu fuso horário.",

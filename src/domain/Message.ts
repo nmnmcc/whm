@@ -8,7 +8,7 @@ import { DomainId, FailureId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId, 
 import { Money } from "./Money.ts";
 import { Body, Line } from "./Text.ts";
 import { inEach, inSomeLanguage } from "./Translated.ts";
-import type { MailKind, StaffNotice } from "./Vocabulary.ts";
+import { type MailKind, RefusedMail, type StaffNotice } from "./Vocabulary.ts";
 
 /** What someone writes to be sent. Variables in it are filled in for each reader. */
 export const Draft = Schema.Struct({ subject: Line, body: Body });
@@ -44,6 +44,8 @@ export const Message = Schema.TaggedUnion({
   DomainRenewed: { domainId: DomainId },
   TicketOpened: { replyId: TicketReplyId },
   TicketReplied: { replyId: TicketReplyId },
+  /** Nobody has got what someone wrote to a department. */
+  MailRefused: { subject: Schema.String, reason: RefusedMail },
   QuoteDelivered: { quoteId: QuoteId },
   CommissionPaid: { amount: Money },
   /** Written by staff for one occasion. */
@@ -99,6 +101,7 @@ export const kinds: Record<MessageName, MailKind> = {
   DomainRenewed: "domain",
   TicketOpened: "support",
   TicketReplied: "support",
+  MailRefused: "support",
   QuoteDelivered: "invoice",
   CommissionPaid: "affiliate",
   Custom: "general",

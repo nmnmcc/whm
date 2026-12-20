@@ -69,6 +69,7 @@ export const facts = {
   DomainRenewed: ["domain", "expiresOn", "link"],
   TicketOpened: ["ticket", "subject", "link"],
   TicketReplied: ["ticket", "subject", "message", "link"],
+  MailRefused: ["subject", "reason"],
   QuoteDelivered: ["quote", "subject", "items", "total", "validUntil", "link"],
   CommissionPaid: ["amount"],
   StaffNewOrder: ["order", "customer", "items", "total", "link"],

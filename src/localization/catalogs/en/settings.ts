@@ -9,6 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "Accounts",
     affiliates: "Affiliates",
     support: "Support",
+    mails: "Mails",
     automation: "Automation",
   },
   setting: {
@@ -139,6 +140,10 @@ export const settings: Messages["settings"] = {
     },
     attachmentMegabytes: { label: "Maximum file size (MB)", help: "Applies to each file attached to a ticket." },
 
+    sendMails: {
+      label: "Send mails",
+      help: "Otherwise whm only writes them down in the log, for example while you are moving your customers here.",
+    },
     dailyHour: {
       label: "Hour of the daily tasks",
       help: "Renewals, reminders, suspensions and the like run once a day from this hour on, in your time zone.",

@@ -72,6 +72,9 @@ export type InvoiceId = typeof InvoiceId.Type;
 export const InvoiceItemId = id.pipe(Schema.brand("InvoiceItemId"));
 export type InvoiceItemId = typeof InvoiceItemId.Type;
 
+export const MailAccountId = id.pipe(Schema.brand("MailAccountId"));
+export type MailAccountId = typeof MailAccountId.Type;
+
 export const MailFilterId = id.pipe(Schema.brand("MailFilterId"));
 export type MailFilterId = typeof MailFilterId.Type;
 

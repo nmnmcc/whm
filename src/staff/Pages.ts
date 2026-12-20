@@ -130,6 +130,15 @@ export const pages = {
   Servers: Component.lazy("Servers", () => import("./pages/setup/Servers.ts").then((file) => file.Servers)),
   NewServer: Component.lazy("NewServer", () => import("./pages/setup/NewServer.ts").then((file) => file.NewServer)),
   Server: Component.lazy("Server", () => import("./pages/setup/Server.ts").then((file) => file.Server)),
+  MailAccounts: Component.lazy("MailAccounts", () =>
+    import("./pages/setup/MailAccounts.ts").then((file) => file.MailAccounts),
+  ),
+  NewMailAccount: Component.lazy("NewMailAccount", () =>
+    import("./pages/setup/NewMailAccount.ts").then((file) => file.NewMailAccount),
+  ),
+  MailAccount: Component.lazy("MailAccount", () =>
+    import("./pages/setup/MailAccount.ts").then((file) => file.MailAccount),
+  ),
   Gateways: Component.lazy("Gateways", () => import("./pages/setup/Gateways.ts").then((file) => file.Gateways)),
   Registrars: Component.lazy("Registrars", () => import("./pages/setup/Registrars.ts").then((file) => file.Registrars)),
   Currencies: Component.lazy("Currencies", () => import("./pages/setup/Currencies.ts").then((file) => file.Currencies)),
@@ -235,6 +244,9 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Servers: (route) => pages.Servers(h, of(route)),
     NewServer: (route) => pages.NewServer(h, of(route)),
     Server: (route) => pages.Server(h, of(route)),
+    MailAccounts: (route) => pages.MailAccounts(h, of(route)),
+    NewMailAccount: (route) => pages.NewMailAccount(h, of(route)),
+    MailAccount: (route) => pages.MailAccount(h, of(route)),
     Gateways: (route) => pages.Gateways(h, of(route)),
     Registrars: (route) => pages.Registrars(h, of(route)),
     Currencies: (route) => pages.Currencies(h, of(route)),

@@ -22,6 +22,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     DomainRenewed: "Domínio renovado",
     TicketOpened: "Solicitação recebida",
     TicketReplied: "Resposta a um chamado",
+    MailRefused: "Mensagem não aceita",
     QuoteDelivered: "Orçamento",
     CommissionPaid: "Comissão paga",
     Custom: "Mensagem da equipe",

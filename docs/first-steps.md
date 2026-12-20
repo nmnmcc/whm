@@ -45,8 +45,9 @@ price of its own in each currency, and what has none is not offered in it.
 
 ## 4. Mail
 
-With `WHM_SMTP_HOST` set, open **Setup → Mail templates**, choose a mail and press **Send me a test**. **Logs → Sent mails**
-shows what became of it. How to change the texts and to take in tickets by mail is in [Mail](mail.md).
+Set `WHM_SMTP_HOST`, or add a [mail account](mail.md#mail-accounts) in **Setup → Mail accounts** from which whm sends. Then
+open **Setup → Mail templates**, choose a mail and press **Send me a test**. **Logs → Sent mails** shows what became of it. How
+to change the texts and to take in tickets by mail is in [Mail](mail.md).
 
 ## 5. A way to pay
 

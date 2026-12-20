@@ -1,9 +1,7 @@
 /** The words of the mails, which operators replace by their own in any language. */
 import { eq, sql } from "drizzle-orm";
 import { Array, Effect, Option, Record } from "effect";
-import { SecureRandom } from "effect/crypto";
 
-import { NotFound } from "#domain/Errors";
 import type { WelcomeTemplateId } from "#domain/Ids";
 import { Language } from "#domain/Language";
 import { type Draft, type Drafts, kinds, type MessageName } from "#domain/Message";
@@ -17,13 +15,13 @@ import {
 } from "#domain/Templates";
 import { catalogs } from "#localization/Catalogs";
 
-import { Actor, adminId } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { compose } from "./mail/Letter.ts";
-import { Mailer } from "./mail/Mailer.ts";
 import * as Samples from "./mail/Samples.ts";
 import { check, checkAll, inUse } from "./mail/Template.ts";
+import { sendTrial, whoAsks } from "./mail/Trial.ts";
+import { outgoing } from "./MailAccounts.ts";
 import { asked, audit, first, known, Office, officeWording } from "./Operation.ts";
 import { wordingFor } from "./Wording.ts";
 
@@ -133,23 +131,8 @@ export const preview = Effect.fn("Templates.preview")(function* (message: Messag
 
 /** Sends words for a message, with made-up facts, to the administrator who asks for that. */
 export const sendTest = Effect.fn("Templates.sendTest")(function* (message: MessageName, words: Attempt) {
-  const { read } = yield* Database;
-  const { settings } = yield* Office;
-  const mailer = yield* Mailer;
-  const random = yield* SecureRandom.SecureRandom;
-  const id = yield* Effect.mapError(Effect.fromOption(adminId(yield* Actor)), () => new NotFound());
-  const admin = yield* known(read.query.admins.findFirst({ where: { id } }));
-  yield* mailer.send({
-    ...(yield* attempt(message, words, admin)),
-    id: yield* random.uuidV4(),
-    references: [],
-    sender: settings.companyName,
-    to: { address: admin.email, name: admin.name },
-    replyTo: null,
-    language: words.language,
-    unsubscribe: null,
-    enclosures: [],
-  });
+  const admin = yield* whoAsks;
+  yield* sendTrial(yield* outgoing, admin, words.language, yield* attempt(message, words, admin));
 });
 
 /** The welcomes that products can have instead of the usual one. */

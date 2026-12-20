@@ -172,6 +172,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customerGroup: "customer group",
   department: "department",
   gateway: "payment provider",
+  mailAccount: "mail account",
   mailFilter: "mail filter",
   networkIssue: "network issue",
   optionGroup: "option group",

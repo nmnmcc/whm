@@ -61,6 +61,20 @@ export const sendsMany = Effect.fnUntraced(function* (sender: Email) {
   return recent >= most;
 });
 
+/** How many mails of a sender were refused within a day. */
+export const refusedToday = Effect.fnUntraced(function* (sender: Email) {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  return yield* read.$count(
+    incomingMails,
+    and(
+      eq(incomingMails.sender, sender),
+      eq(incomingMails.outcome, "refused"),
+      gt(incomingMails.createdAt, DateTime.subtractDuration(now, Duration.days(1))),
+    ),
+  );
+});
+
 /** The form in which words are compared. */
 const plain = (text: string): string => pipe(text, String.normalize("NFKC"), String.toLowerCase);
 

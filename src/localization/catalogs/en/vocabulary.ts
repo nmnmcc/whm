@@ -162,6 +162,7 @@ export const vocabulary: Messages["vocabulary"] = {
     sync: "Look up a domain",
     charge: "Charge an invoice",
     mail: "Send a mail",
+    mailbox: "Read a mailbox",
     daily: "Daily work",
   },
 };

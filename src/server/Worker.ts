@@ -10,10 +10,12 @@ import type { DomainId, InvoiceId, ServiceId } from "#domain/Ids";
 import { Job, type ServiceJob, type Trouble } from "#domain/Job";
 
 import { Actor, system } from "./Actor.ts";
+import * as Collecting from "./Collecting.ts";
 import * as Daily from "./Daily.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { Jobs, type Lane, mailStaff, maxAttempts } from "./Jobs.ts";
+import { view } from "./MailAccounts.ts";
 import { measured, tries } from "./Measures.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { asked, first, inquiry, known, ofAccount, office, operation } from "./Operation.ts";
@@ -53,6 +55,7 @@ const perform = Job.match({
   Registrar: ({ domainId, work }) => Effect.flatMap(findDomain(domainId), (domain) => Registration.run(domain, work)),
   Charge: ({ invoiceId }) => Effect.flatMap(findInvoice(invoiceId), Payments.charge),
   Mail: (mail) => Postman.use((postman) => postman.deliver(mail)),
+  Mailbox: ({ accountId }) => Collecting.collect(accountId),
   Daily: () =>
     Effect.flatMap(Daily.run, (failures) => (failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })))),
 });
@@ -98,6 +101,7 @@ const subjectOf = Job.match({
   Registrar: ({ domainId }) => Effect.map(findDomain(domainId), ({ name }) => name),
   Charge: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
   Mail: ({ message }) => Effect.succeed(message._tag),
+  Mailbox: ({ accountId }) => Effect.map(inquiry(view(accountId)), ({ address }) => address),
   Daily: ({ day }) => Effect.succeed(day),
 });
 
@@ -137,6 +141,7 @@ export const handle = (job: Job, attempt: number) =>
   );
 
 const workers: ReadonlyArray<readonly [Lane, number]> = [
+  ["intake", 2],
   ["mail", 4],
   ["upkeep", 2],
   ["work", 8],
@@ -172,10 +177,9 @@ export const layer = Layer.effectDiscard(
       (lane) => Effect.forkScoped(work(lane)),
       { discard: true },
     );
-    yield* orderDaily.pipe(
-      Effect.catchCause((cause) => Effect.logError("The daily work was not ordered", cause)),
-      Effect.repeat(Schedule.spaced(Duration.minutes(1))),
-      Effect.forkScoped,
-    );
+    yield* Effect.all([
+      orderDaily.pipe(Effect.catchCause((cause) => Effect.logError("The daily work was not ordered", cause))),
+      Collecting.order.pipe(Effect.catchCause((cause) => Effect.logError("No mailbox was ordered to be read", cause))),
+    ]).pipe(Effect.repeat(Schedule.spaced(Duration.minutes(1))), Effect.forkScoped);
   }),
 );

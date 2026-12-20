@@ -263,6 +263,8 @@ const abouts = {
   DomainRenewed: aboutDomain,
   TicketOpened: aboutTicket,
   TicketReplied: aboutTicket,
+  MailRefused: ({ reason, subject }) =>
+    Effect.succeed({ facts: ({ messages }) => ({ subject, reason: messages.mail.refusal[reason] }) }),
   QuoteDelivered: Effect.fnUntraced(function* ({ quoteId: id }) {
     const { own: quote } = yield* Quotes.find(id);
     if (quote.stage !== "delivered") return yield* new NotFound();

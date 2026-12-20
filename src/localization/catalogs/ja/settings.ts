@@ -9,6 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "アカウント",
     affiliates: "アフィリエイト",
     support: "サポート",
+    mails: "メール",
     automation: "自動処理",
   },
   setting: {
@@ -136,6 +137,10 @@ export const settings: Messages["settings"] = {
     },
     attachmentMegabytes: { label: "ファイルの最大サイズ（MB）", help: "チケットに添付するファイルごとの上限です。" },
 
+    sendMails: {
+      label: "メールを送信する",
+      help: "オフにすると、whm はメールを記録するだけで送信しません。顧客データの移行中などに便利です。",
+    },
     dailyHour: {
       label: "日次処理の開始時刻",
       help: "更新、お知らせ、停止などの処理を、設定したタイムゾーンのこの時刻以降に一日一回行います。",

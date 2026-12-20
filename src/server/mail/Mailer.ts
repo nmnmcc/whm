@@ -7,6 +7,7 @@ import type { Email } from "#domain/Text";
 
 import type { ModuleError } from "../modules/ModuleError.ts";
 import type { Enclosure } from "./Enclosures.ts";
+import type { Login } from "./Login.ts";
 
 export interface Letter extends Rendition {
   /** Stays the same when the letter is sent again, so that programs can tell that they have it. */
@@ -22,7 +23,18 @@ export interface Letter extends Rendition {
   readonly enclosures: ReadonlyArray<Enclosure>;
 }
 
+/** A mail server that takes letters from whm, and the address from which they come. */
+export interface Route {
+  readonly login: Login;
+  readonly from: Email;
+}
+
 export class Mailer extends Context.Service<
   Mailer,
-  { readonly send: (letter: Letter) => Effect.Effect<void, ModuleError> }
+  {
+    /** Sends a letter on a route, or on the one that the environment names. */
+    readonly send: (route: Route | null, letter: Letter) => Effect.Effect<void, ModuleError>;
+    /** Finds out whether a mail server lets whm in. */
+    readonly check: (route: Route) => Effect.Effect<void, ModuleError>;
+  }
 >()("whm/server/mail/Mailer") {}

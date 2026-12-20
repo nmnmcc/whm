@@ -22,6 +22,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     DomainRenewed: "域名已续费",
     TicketOpened: "已收到请求",
     TicketReplied: "工单回复",
+    MailRefused: "未被接收的邮件",
     QuoteDelivered: "报价单",
     CommissionPaid: "佣金已发放",
     Custom: "员工发送的消息",

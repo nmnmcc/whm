@@ -1,6 +1,7 @@
 /**
  * Mail that people send to the departments. The mail server passes each
- * message on, and it becomes an answer in a ticket or a ticket of its own.
+ * message on, or whm finds it in a mailbox, and it becomes an answer in a
+ * ticket or a ticket of its own.
  *
  * Whoever sends it is believed to be who the message says. That is for the
  * mail server to check, before it passes a message on. For an administrator
@@ -32,29 +33,28 @@ import type { Settings } from "#domain/Settings";
 import { maxAttachments, taggedNumber, type TicketNumber, withoutTags } from "#domain/Support";
 import { Email } from "#domain/Text";
 import { type IgnoredMail, RefusedMail } from "#domain/Vocabulary";
+import { catalogs } from "#localization/Catalogs";
 import { accepted, languageFor } from "#localization/Negotiation";
 
 import { Actor } from "./Actor.ts";
 import { cleanName, isAccepted, largest, type StoredFile, type Upload, withFiles } from "./Attachments.ts";
-import { Database } from "./database/Database.ts";
+import { Database, type Failure, type Writer } from "./database/Database.ts";
 import * as Incoming from "./Incoming.ts";
+import * as Jobs from "./Jobs.ts";
 import * as Notices from "./mail/Notices.ts";
 import { answerIn, isForward } from "./mail/Quoted.ts";
 import { Office, office, operation, withAccount } from "./Operation.ts";
 import * as Support from "./Support.ts";
 
-/** What the sender of a message is told that is never accepted, and the exit code for the mail server (`sysexits.h`). */
-const refusals: Readonly<Record<RefusedMail, { readonly exitCode: number; readonly text: string }>> = {
-  unreadable: { exitCode: 65, text: "This message cannot be read." },
-  too_large: { exitCode: 65, text: "This message is too large." },
-  no_sender: { exitCode: 65, text: "This message does not say who sent it." },
-  empty: { exitCode: 65, text: "This message is empty." },
-  no_department: { exitCode: 67, text: "Nobody here has this address." },
-  customers_only: { exitCode: 77, text: "This address only takes messages from customers." },
-  ticket_closed: {
-    exitCode: 77,
-    text: "This ticket is closed. Please write a new message, without its number in the subject.",
-  },
+/** The exit codes that tell a mail server why a message is never accepted (`sysexits.h`). */
+const exitCodes: Readonly<Record<RefusedMail, number>> = {
+  unreadable: 65,
+  too_large: 65,
+  no_sender: 65,
+  empty: 65,
+  no_department: 67,
+  customers_only: 77,
+  ticket_closed: 77,
 };
 
 /** The message is not accepted, however often it comes. The mail server gives it back to its sender. */
@@ -62,9 +62,9 @@ export class Undeliverable extends Schema.TaggedError<Undeliverable, { readonly 
   "Undeliverable",
   { reason: RefusedMail },
 ) {
-  override readonly [Runtime.errorExitCode] = refusals[this.reason].exitCode;
-  /** It stands in the mail that the sender gets back. */
-  override readonly [CliError.userMessage] = refusals[this.reason].text;
+  override readonly [Runtime.errorExitCode] = exitCodes[this.reason];
+  /** It stands in the mail that the sender gets back. Nobody knows the language of that yet. */
+  override readonly [CliError.userMessage] = catalogs.en.mail.refusal[this.reason];
 }
 
 /** Something is broken here and not in the message. The mail server keeps it and tries again later. */
@@ -84,9 +84,10 @@ const ignore = (reason: IgnoredMail, filter: string | null = null) =>
 const refuse = (reason: RefusedMail, ticketId: TicketId | null = null) =>
   new Unfiled({ verdict: { outcome: "refused", reason, ticketId } });
 
-const largestMessage = "32 MiB";
+/** In bytes. */
+export const largestMessage = 32 * 1024 * 1024;
 /** How much is read of a larger one, to say what it was. */
-const beginning = 64 * 1024;
+export const beginning = 64 * 1024;
 
 const parse = (bytes: Uint8Array | string) =>
   Effect.tryPromise({ try: () => PostalMime.parse(bytes), catch: () => refuse("unreadable") });
@@ -442,44 +443,83 @@ const file = Effect.fnUntraced(function* (
   return { outcome: "opened", ticketId: opened.id, replyId: opened.replyId } satisfies Incoming.Verdict;
 });
 
-/** Enters a message in the log that has no other place. */
-const enter = (arrival: Incoming.Arrival, { verdict }: Unfiled) =>
-  Effect.as(operation(Incoming.record(arrival, verdict)), verdict);
+/** The mailbox in which whm has found a message. */
+export interface Origin {
+  /** Everything that arrives there is for one department, whatever address it was written to. */
+  readonly departmentId: DepartmentId;
+  readonly address: Email;
+  /** What is written down together with what became of the message. */
+  readonly alongside: Effect.Effect<unknown, Failure, Writer>;
+}
+
+/** What a sender is told by mail. Of the rest there is no sender, or the message was not for anybody here. */
+const worthAnAnswer: ReadonlyArray<RefusedMail> = ["too_large", "empty", "customers_only", "ticket_closed"];
+/** Somebody can write under the address of another, who shall not get any number of mails for that. */
+const mostAnswers = 3;
+
+/** Tells the sender of a message from a mailbox that nobody reads it, as a mail server would do. */
+const giveBack = Effect.fnUntraced(function* ({ sender, subject }: Incoming.Arrival, reason: RefusedMail) {
+  if (Predicate.isNull(sender) || !Array.contains(worthAnAnswer, reason)) return;
+  if ((yield* Incoming.refusedToday(sender)) >= mostAnswers) return;
+  yield* Jobs.mail({ _tag: "Addresses", customerId: null, to: [sender] }, { _tag: "MailRefused", subject, reason });
+});
 
 const nothing: Incoming.Arrival = { sender: null, senderName: "", recipient: null, subject: "", message: "" };
 
 /** Reads a message and files it, unless it is of no use. The log has it in any case. */
-const take = Effect.fn("Inbound.take")(function* (bytes: Uint8Array, isWhole: boolean) {
+const take = Effect.fn("Inbound.take")(function* (bytes: Uint8Array, isWhole: boolean, origin: Origin | null) {
   const { settings } = yield* office;
   const { read } = yield* Database;
   const departments = yield* read.query.departments.findMany({
-    where: { email: { isNotNull: true } },
     columns: { id: true, email: true, customersOnly: true },
   });
+  const accounts = yield* read.query.mailAccounts.findMany({ columns: { address: true } });
   // What whm sends to a department comes back if the department has no other mailbox.
   const own: Own = {
     name: settings.companyName,
-    addresses: Array.flatMap([settings.companyEmail, ...Array.map(departments, ({ email }) => email)], (address) =>
-      Array.fromNullishOr(address),
+    addresses: Array.flatMap(
+      [
+        settings.companyEmail,
+        ...Array.map(departments, ({ email }) => email),
+        ...Array.map(accounts, ({ address }) => address),
+      ],
+      (address) => Array.fromNullishOr(address),
     ),
   };
+  const record = (arrival: Incoming.Arrival, verdict: Incoming.Verdict) =>
+    Effect.andThen(Incoming.record(arrival, verdict), Predicate.isNull(origin) ? Effect.void : origin.alongside);
+  /** Enters a message in the log that has no other place. */
+  const enter = (arrival: Incoming.Arrival, { verdict }: Unfiled, isTrusted: boolean) =>
+    operation(
+      Effect.gen(function* () {
+        if (Predicate.isNotNull(origin) && isTrusted && verdict.outcome === "refused") {
+          yield* giveBack(arrival, verdict.reason);
+        }
+        yield* record(arrival, verdict);
+        return verdict;
+      }),
+    );
+
   const parsed = yield* Effect.option(parse(bytes));
-  if (Option.isNone(parsed)) return yield* enter(nothing, refuse("unreadable"));
+  if (Option.isNone(parsed)) return yield* enter(nothing, refuse("unreadable"), false);
   const mail = parsed.value;
-  const department = departmentOf(mail, departments);
+  const department = Predicate.isNull(origin)
+    ? departmentOf(mail, departments)
+    : pipe(
+        Array.findFirst(departments, ({ id }) => id === origin.departmentId),
+        Option.map((found): Department => ({ ...found, email: origin.address })),
+      );
   const arrival = yield* arrivalOf(mail, department);
   const filing = Effect.gen(function* () {
-    if (!isWhole) return yield* refuse("too_large");
     if (isAutomatic(mail)) return yield* ignore("automatic");
+    if (!isWhole) return yield* refuse("too_large");
     const uploads = uploadsOf(mail, settings);
     const letter = yield* letterOf(mail, arrival, uploads, own);
     return yield* withFiles(uploads, (files) =>
-      operation(
-        Effect.tap(file(arrival, letter, department, own, files), (verdict) => Incoming.record(arrival, verdict)),
-      ),
+      operation(Effect.tap(file(arrival, letter, department, own, files), (verdict) => record(arrival, verdict))),
     );
   });
-  return yield* Effect.catchTag(filing, "Unfiled", (unfiled) => enter(arrival, unfiled));
+  return yield* Effect.catchTag(filing, "Unfiled", (unfiled) => enter(arrival, unfiled, !isDoubtful(mail)));
 });
 
 /** Takes in a message of RFC 5322 for the departments. */
@@ -490,9 +530,17 @@ export const receive = Effect.fn("Inbound.receive")(
       const bytes = yield* Stream.mkUint8Array(
         Stream.limitBytes(content, largestMessage, () => Stream.fromEffectDrain(Ref.set(isCut, true))),
       );
-      const verdict = yield* (yield* Ref.get(isCut)) ? take(bytes.subarray(0, beginning), false) : take(bytes, true);
+      const verdict = yield* (yield* Ref.get(isCut))
+        ? take(bytes.subarray(0, beginning), false, null)
+        : take(bytes, true, null);
       return verdict.outcome === "refused" ? yield* new Undeliverable({ reason: verdict.reason }) : undefined;
     }),
+  Effect.provideService(Actor, { _tag: "Mail" }),
+);
+
+/** Takes in a message that was in a mailbox, or the beginning of one that is too large. */
+export const takeFrom = Effect.fn("Inbound.takeFrom")(
+  (origin: Origin, bytes: Uint8Array, isWhole: boolean) => take(bytes, isWhole, origin),
   Effect.provideService(Actor, { _tag: "Mail" }),
 );
 

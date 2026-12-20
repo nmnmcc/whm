@@ -1,0 +1,145 @@
+/** Accounts at mail servers: the mailboxes that whm reads for the departments, and the one from which it sends. */
+import { Predicate, Schema, Struct } from "effect";
+
+import { DepartmentId, MailAccountId } from "./Ids.ts";
+import { Secret } from "./Modules.ts";
+import { expects, fitting } from "./Problem.ts";
+import { Email, HostName, Line, OptionalLine, WebAddress } from "./Text.ts";
+
+/**
+ * How nobody else reads along. A connection is secret from the beginning, or
+ * becomes so before anything is said. `none` is for a server of the own network.
+ */
+export const Encryption = Schema.Literals(["implicit", "starttls", "none"]);
+export type Encryption = typeof Encryption.Type;
+
+/** Where servers listen, unless they say otherwise. */
+export const usualPorts = {
+  imap: { implicit: 993, starttls: 143, none: 143 },
+  smtp: { implicit: 465, starttls: 587, none: 25 },
+} as const satisfies Record<string, Record<Encryption, number>>;
+
+export const MailServer = Schema.Struct({
+  hostname: HostName,
+  /** The usual one for the encryption, if it is null. */
+  port: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 65_535 }))),
+  encryption: Encryption,
+});
+export type MailServer = typeof MailServer.Type;
+
+/** Secrets go there, so nobody may read along. */
+const EncryptedAddress = WebAddress.check(
+  Schema.makeFilter(({ protocol }) => protocol === "https:", expects("web_address")),
+);
+
+/** Where the data of customers is kept, which the law may have a say in. */
+const Region = Schema.Literals(["us", "eu"]);
+
+const own = {
+  /** Empty if it is the address. */
+  username: OptionalLine,
+  /** From where mails are read. */
+  imap: Schema.NullOr(MailServer),
+  /** Through which they are sent. */
+  smtp: Schema.NullOr(MailServer),
+};
+
+/**
+ * Who keeps an account. Google and Microsoft let programs in only with the
+ * consent of whoever it belongs to (OAuth 2), and so do some others. The last
+ * three only send.
+ */
+export const MailService = Schema.TaggedUnion({
+  Password: own,
+  Google: { clientId: Line },
+  /** A tenant is an organization, by its ID or one of its domains. */
+  Microsoft: { tenant: Line, clientId: Line },
+  Consent: { ...own, authorizeUrl: EncryptedAddress, tokenUrl: EncryptedAddress, scope: Line, clientId: Line },
+  Mailgun: { username: Line, region: Region },
+  SendGrid: {},
+  SparkPost: { region: Region },
+});
+export type MailService = typeof MailService.Type;
+export type MailServiceName = MailService["_tag"];
+
+interface Servers {
+  readonly imap: MailServer | null;
+  readonly smtp: MailServer | null;
+}
+
+const at = (hostname: string, encryption: Encryption): MailServer => ({
+  hostname: HostName.make(hostname),
+  port: null,
+  encryption,
+});
+
+/** The servers of an account, as the services name them in their manuals. */
+export const serversOf: (service: MailService) => Servers = MailService.match({
+  Password: Struct.pick(["imap", "smtp"]),
+  Google: () => ({ imap: at("imap.gmail.com", "implicit"), smtp: at("smtp.gmail.com", "implicit") }),
+  Microsoft: () => ({ imap: at("outlook.office365.com", "implicit"), smtp: at("smtp.office365.com", "starttls") }),
+  Consent: Struct.pick(["imap", "smtp"]),
+  Mailgun: ({ region }) => ({
+    imap: null,
+    smtp: at(region === "eu" ? "smtp.eu.mailgun.org" : "smtp.mailgun.org", "implicit"),
+  }),
+  SendGrid: () => ({ imap: null, smtp: at("smtp.sendgrid.net", "implicit") }),
+  SparkPost: ({ region }) => ({
+    imap: null,
+    smtp: at(region === "eu" ? "smtp.eu.sparkpostmail.com" : "smtp.sparkpostmail.com", "starttls"),
+  }),
+});
+
+export type ByConsent = Extract<MailService, { readonly clientId: string }>;
+
+/** Whether whm is let in by consent, and not with a password. */
+export const isByConsent = (service: MailService): service is ByConsent => "clientId" in service;
+
+const account = {
+  address: Email,
+  service: MailService,
+  /** The department that gets what arrives in the mailbox. Without one it is not read. */
+  departmentId: Schema.NullOr(DepartmentId),
+  /** Whether whm sends its mails from here. Only one account does so. */
+  sends: Schema.Boolean,
+};
+
+type Used = Pick<Schema.Struct.Type<typeof account>, "departmentId" | "sends" | "service">;
+
+const hasServers = [
+  fitting<Used>(
+    "departmentId",
+    "mail_read",
+    ({ departmentId, service }) => Predicate.isNull(departmentId) || Predicate.isNotNull(serversOf(service).imap),
+  ),
+  fitting<Used>("sends", "mail_sent", ({ sends, service }) => !sends || Predicate.isNotNull(serversOf(service).smtp)),
+] as const;
+
+export const MailAccountInput = Schema.Struct({
+  ...account,
+  /** The password, the key, or with a consent the secret by which the service knows whm. */
+  secret: Secret,
+}).check(...hasServers);
+export type MailAccountInput = typeof MailAccountInput.Type;
+
+export const MailAccountEdit = Schema.Struct({
+  ...account,
+  /** Left out if it shall stay. */
+  secret: Schema.optionalKey(Secret),
+}).check(...hasServers);
+export type MailAccountEdit = typeof MailAccountEdit.Type;
+
+export const MailAccountView = Schema.Struct({
+  ...account,
+  id: MailAccountId,
+  /** Whether whm can sign in, as far as it knows. It cannot as long as somebody has to consent. */
+  isOpen: Schema.Boolean,
+  /** When the mailbox was read for the last time. */
+  readAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** Why it could not be read, or used at all, in the words of the other system. */
+  trouble: Schema.NullOr(Schema.String),
+});
+export type MailAccountView = typeof MailAccountView.Type;
+
+/** Where whoever has consented comes back to. Services want to know it in advance. */
+export const consentPath = "/api/mail-accounts/consent";

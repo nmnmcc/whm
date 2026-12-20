@@ -162,6 +162,7 @@ export const vocabulary: Messages["vocabulary"] = {
     sync: "ドメイン情報の照会",
     charge: "自動決済",
     mail: "メールの送信",
+    mailbox: "メールボックスの読み込み",
     daily: "日次処理",
   },
 };
