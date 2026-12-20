@@ -20,6 +20,7 @@ import { type InvoiceStatus, LiveServiceStatus, type ServiceStatus } from "#doma
 import { policyOf } from "../Corrections.ts";
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
+import { shown } from "../Invoices.ts";
 import { balanceOf, type Invoice } from "../Ledger.ts";
 import { asked } from "../Operation.ts";
 import * as Quotes from "../Quotes.ts";
@@ -73,7 +74,13 @@ const itemsOf = (
 
 const itemsOfInvoice = (invoice: Omit<Invoice, "corrections">, currency: Currency, wording: Wording): string => {
   const policy = policyOf(invoice);
-  return itemsOf(invoice.items, Tax.charges(policy, invoice.items), policy.inclusive, currency, wording);
+  return itemsOf(
+    shown(invoice, invoice.items, wording),
+    Tax.charges(policy, invoice.items),
+    policy.inclusive,
+    currency,
+    wording,
+  );
 };
 
 /** What debit notes added is on them. */

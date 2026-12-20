@@ -44,6 +44,10 @@ export const settings: Messages["settings"] = {
       help: "在到期日后的第几天发送通知，例如 1、3、7。系统会在这些日子再次从已保存的付款方式扣款。",
     },
     applyCredit: { label: "使用余额支付", help: "新账单优先从客户的余额中支付，直至余额用完。" },
+    groupLines: {
+      label: "合并相同的明细",
+      help: "账单上显示“虚拟主机 × 5”，而不是五条明细。可以对个别客户或客户组关闭。",
+    },
     chargeDaysBefore: {
       label: "提前扣款（天）",
       help: "在到期日前多少天从已保存的付款方式扣款。填 0 则在到期日当天扣款。",

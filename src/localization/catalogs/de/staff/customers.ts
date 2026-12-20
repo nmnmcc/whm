@@ -24,6 +24,7 @@ export const customers: StaffTexts["customers"] = {
     lateFeeExempt: "Zahlt keine Mahngebühren",
     overdueExempt: "Wird bei Zahlungsverzug nie gesperrt",
     separateInvoices: "Jeder Dienst und jede Domain wird mit einer eigenen Rechnung verlängert",
+    separateLines: "Gleiche Posten einer Rechnung werden einzeln aufgeführt",
     notes: "Notizen",
     notesHint: "Nur das Team sieht sie.",
     credit: "Guthaben",

@@ -74,6 +74,10 @@ export const settings: Messages["settings"] = {
       label: "Pay with credit",
       help: "New invoices are paid from the customer’s credit as far as it goes.",
     },
+    groupLines: {
+      label: "Group lines that are alike",
+      help: "An invoice says “5 × Web hosting” instead of five lines. You can switch it off for a customer or a group.",
+    },
     chargeDaysBefore: {
       label: "Charge in advance (days)",
       help: "How many days before the due date a saved payment method is charged. With 0, it is charged on the due date.",

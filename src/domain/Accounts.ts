@@ -57,6 +57,8 @@ export const CustomerEdit = Schema.Struct({
   overdueExempt: Schema.Boolean,
   /** Whether each service and each domain is renewed with an invoice of its own. */
   separateInvoices: Schema.Boolean,
+  /** Whether lines of an invoice that are alike are shown one by one. */
+  separateLines: Schema.Boolean,
   notes: Notes,
 });
 export type CustomerEdit = typeof CustomerEdit.Type;
@@ -153,6 +155,7 @@ export const GroupInput = Schema.Struct({
   /** What holds for all customers in the group, whatever their own account says. */
   overdueExempt: Schema.Boolean,
   separateInvoices: Schema.Boolean,
+  separateLines: Schema.Boolean,
 });
 export type GroupInput = typeof GroupInput.Type;
 

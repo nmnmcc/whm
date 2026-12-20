@@ -24,6 +24,7 @@ export const customers: StaffTexts["customers"] = {
     lateFeeExempt: "延滞料を請求しない",
     overdueExempt: "未払いでもサービスを停止しない",
     separateInvoices: "更新の請求書をサービスやドメインごとに分ける",
+    separateLines: "請求書の同じ明細をまとめずに表示する",
     notes: "メモ",
     notesHint: "スタッフだけに表示されます。",
     credit: "残高",

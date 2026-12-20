@@ -83,6 +83,10 @@ export const settings: Messages["settings"] = {
       label: "Payer avec le crédit",
       help: "Les nouvelles factures sont réglées avec le crédit du client, dans la limite disponible.",
     },
+    groupLines: {
+      label: "Regrouper les lignes identiques",
+      help: "Une facture indique « 5 × Hébergement web » au lieu de cinq lignes. Vous pouvez le désactiver pour un client ou un groupe.",
+    },
     chargeDaysBefore: {
       label: "Prélèvement à l’avance (jours)",
       help: "Nombre de jours avant l’échéance où le moyen de paiement enregistré est débité. Avec 0, il l’est le jour de l’échéance.",

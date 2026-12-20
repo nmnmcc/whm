@@ -70,6 +70,7 @@ const invoiced = (
               tax2Rate: policy.tax2.rate,
               taxCompound: policy.compound,
               taxInclusive: policy.inclusive,
+              groupsLines: true,
             })
             .returning(),
         ),

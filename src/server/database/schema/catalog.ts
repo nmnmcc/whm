@@ -316,6 +316,7 @@ export const customerGroups = snakeCase.table(
     discount: bigint({ mode: "number" }).$type<Rate>().notNull(),
     overdueExempt: boolean().notNull().default(false),
     separateInvoices: boolean().notNull().default(false),
+    separateLines: boolean().notNull().default(false),
   },
   (t) => [
     unique("customer_groups_name_taken").on(t.name),

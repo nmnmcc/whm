@@ -44,6 +44,10 @@ export const settings: Messages["settings"] = {
       help: "在到期日後的第幾天發出通知，例如 1、3、7。系統會在這些日子再次從已儲存的付款方式扣款。",
     },
     applyCredit: { label: "使用餘額付款", help: "新帳單會先從客戶的餘額支付，直至餘額用完。" },
+    groupLines: {
+      label: "合併相同的明細",
+      help: "帳單上顯示「虛擬主機 × 5」，而不是五條明細。可以對個別客戶或客戶群組關閉。",
+    },
     chargeDaysBefore: {
       label: "提前扣款（天）",
       help: "在到期日前多少天從已儲存的付款方式扣款。填 0 則在到期日當天扣款。",

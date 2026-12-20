@@ -452,6 +452,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       discount: 10_000,
       overdueExempt: true,
       separateInvoices: false,
+      separateLines: false,
     }),
   });
   const id = yield* idOf(lena);

@@ -7,6 +7,7 @@ import { CalendarDate } from "#domain/CalendarDate";
 import type { InvoiceId } from "#domain/Ids";
 import * as Rate from "#domain/Rate";
 import { CountryCode, CurrencyCode } from "#domain/Text";
+import * as Billing from "#server/Billing";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { enclosures, invoicePdf, ownInvoicePdf, ownQuotePdf, quotePdf } from "#server/documents/Documents";
@@ -44,6 +45,9 @@ const line = (description: string, amount: number, taxable = true) => ({
   amount: Amount.Amount.make(amount),
   taxable,
 });
+
+const rowsOf = (invoiceId: InvoiceId) =>
+  Effect.map(sheetOf(invoicePdf(invoiceId)), ({ items }) => Array.map(items.rows, Array.join(": ")));
 
 const missing = <A, E extends object, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.map(Effect.flip(effect), (error) => World.isWith(error, { _tag: "NotFound" }));
@@ -150,6 +154,30 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       const invoice = yield* World.onAccount(id, Invoices.raise({ lines: [line("Work", 1190)], due: World.begin }));
       const { sums } = yield* sheetOf(invoicePdf(invoice.id));
       assert.deepStrictEqual(Array.map(sums, Struct.get("label")), ["Total", "Includes VAT (19% on US$10.00)"]);
+    }),
+  );
+
+  test.effect("an invoice tells lines that are alike in one, if it was to when it was issued", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const twice = line("Hosting", 1000);
+      const bill = {
+        lines: [twice, line("Help", 1000), twice, line("Hosting", 1000, false), line("Hosting", 900)],
+        due: World.begin,
+      };
+      const invoice = yield* World.onAccount(id, Invoices.raise(bill));
+      const grouped = ["2 × Hosting: US$20.00", "Help: US$10.00", "Hosting: US$10.00", "Hosting: US$9.00"];
+      assert.deepStrictEqual(yield* rowsOf(invoice.id), grouped);
+      const { lines } = yield* inquiry(ofAccount(id)(Billing.view(invoice.id)));
+      assert.deepStrictEqual(Array.map(lines, Struct.get("amount")), [2000, 1000, 1000, 900]);
+
+      yield* operation(Writer.use((writer) => writer.update(tables.customers).set({ separateLines: true })));
+      assert.deepStrictEqual(yield* rowsOf(invoice.id), grouped);
+      const separate = yield* World.onAccount(id, Invoices.raise(bill));
+      assert.lengthOf(yield* rowsOf(separate.id), 5);
+      yield* operation(Writer.use((writer) => writer.update(tables.customers).set({ separateLines: false })));
+      yield* World.setRules({ groupLines: false });
+      assert.lengthOf(yield* rowsOf((yield* World.onAccount(id, Invoices.raise(bill))).id), 5);
     }),
   );
 

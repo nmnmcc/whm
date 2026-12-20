@@ -52,6 +52,7 @@ import {
 import * as Payments from "./Payments.ts";
 import { ofCustomer, ofInvoice, ofOrder } from "./Reference.ts";
 import * as Services from "./Services.ts";
+import { wordingFor } from "./Wording.ts";
 
 /** Runs an effect on the locked account of the customer whose invoice it is. */
 export const withOwnerOf =
@@ -171,12 +172,14 @@ const waysFor = Effect.fnUntraced(function* (invoice: Found) {
 const own = ({ correctionId }: Invoices.Item) => Predicate.isNull(correctionId);
 
 const viewOf = Effect.fnUntraced(function* (invoice: Found) {
+  const { settings } = yield* Office;
   const items = Array.filter(invoice.items, own);
+  const wording = wordingFor({ language: invoice.language, region: invoice.buyer.country, timeZone: null }, settings);
   return {
     ...Struct.omit(entryOf(invoice), ["customer"]),
     ...Struct.pick(invoice, ["paidAt", "seller", "buyer", "subtotal", "taxInclusive", "paid", "credit", "notes"]),
     ...Struct.pick(invoice, ["replacedBy", "replaces"]),
-    lines: Array.map(items, Struct.pick(["id", "description", "amount"])),
+    lines: Array.map(Invoices.shown(invoice, items, wording), Struct.pick(["id", "description", "amount"])),
     taxes: Tax.charges(Corrections.policyOf(invoice), items),
     corrections: Array.map(invoice.corrections, Struct.pick(["id", "kind", "number", "issuedOn", "reason", "total"])),
     payments: Array.map(invoice.transactions, Struct.pick(["id", "gateway", "reference", "amount", "createdAt"])),

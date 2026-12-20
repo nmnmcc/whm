@@ -24,6 +24,7 @@ export const customers: StaffTexts["customers"] = {
     lateFeeExempt: "免收逾期费用",
     overdueExempt: "欠费时不暂停服务",
     separateInvoices: "每项服务和每个域名续费时单独开账单",
+    separateLines: "账单中相同的明细逐条显示",
     notes: "备注",
     notesHint: "仅员工可见。",
     credit: "余额",

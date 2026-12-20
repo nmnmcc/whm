@@ -1,6 +1,6 @@
 /** Raising invoices, changing them before they are final, and taking back what is unpaid. */
 import { and, desc, eq, getColumns, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
-import { Array, Effect, Function, Option, Order, pipe, Predicate, Result, Struct } from "effect";
+import { Array, Effect, Function, Option, Order, pipe, Predicate, Record, Result, Struct } from "effect";
 
 import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
@@ -30,6 +30,7 @@ import * as Issuing from "./Issuing.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import { Account, accountMoney, accountWording, asked, auditAccount, first, known, Office } from "./Operation.ts";
+import { termsOf } from "./Terms.ts";
 import type { Wording } from "./Wording.ts";
 
 /** What a line is for. Its kind says what it names. */
@@ -112,6 +113,35 @@ export const taxPolicy = Effect.fn("Invoices.taxPolicy")(function* (
   } satisfies Tax.Policy;
 });
 
+interface Shown {
+  readonly description: string;
+  readonly amount: Amount.Amount;
+  readonly taxable: boolean;
+}
+
+/** The lines of an invoice as its readers see them: those that are alike as one, if it is written so. */
+export const shown = <L extends Shown>(
+  { groupsLines }: Pick<typeof tables.invoices.$inferSelect, "groupsLines">,
+  lines: ReadonlyArray<L>,
+  { format, messages }: Wording,
+): ReadonlyArray<L> =>
+  groupsLines
+    ? pipe(
+        lines,
+        Array.groupBy(({ amount, description, taxable }) => `${amount} ${taxable} ${description}`),
+        Record.values,
+        Array.map((alike) =>
+          alike.length === 1
+            ? alike[0]
+            : {
+                ...alike[0],
+                description: messages.invoice.times(format.number(alike.length), alike[0].description),
+                amount: Amount.sumAll(Array.map(alike, Struct.get("amount"))),
+              },
+        ),
+      )
+    : lines;
+
 const addLines = Effect.fn("Invoices.addLines")(function* (invoiceId: InvoiceId, lines: ReadonlyArray<Line>) {
   if (!Array.isReadonlyArrayNonEmpty(lines)) return;
   const writer = yield* Writer;
@@ -166,7 +196,8 @@ const issue = Effect.fnUntraced(function* (draft: Ledger.Invoice) {
 export const raise = Effect.fn("Invoices.raise")(function* (bill: Bill) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
-  const { today } = yield* Office;
+  const { settings, today } = yield* Office;
+  const { separateLines } = yield* termsOf(customer);
   const wording = yield* accountWording;
   const policy = yield* taxPolicy(customer, wording);
   const { id } = yield* known(
@@ -186,6 +217,7 @@ export const raise = Effect.fn("Invoices.raise")(function* (bill: Bill) {
           tax2Rate: policy.tax2.rate,
           taxCompound: policy.compound,
           taxInclusive: policy.inclusive,
+          groupsLines: settings.groupLines && !separateLines,
           gateway: bill.gateway ?? null,
           language: customer.language,
           ...(yield* Issuing.parties),

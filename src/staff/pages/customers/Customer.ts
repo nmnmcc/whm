@@ -155,6 +155,7 @@ export const Customer = Html.component({
             found.lateFeeExempt && labels.lateFeeExempt,
             found.overdueExempt && labels.overdueExempt,
             found.separateInvoices && labels.separateInvoices,
+            found.separateLines && labels.separateLines,
           ],
           Predicate.isString,
         );

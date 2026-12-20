@@ -172,6 +172,7 @@ export const Settings = Html.component({
             fields.optionalInteger(cell("remindDaysBefore"), { ...said("remindDaysBefore"), none: setup.never }),
             fields.integers(cell("overdueNoticeDays"), { ...said("overdueNoticeDays"), none: setup.never }),
             fields.checkbox(cell("applyCredit"), said("applyCredit")),
+            fields.checkbox(cell("groupLines"), said("groupLines")),
             fields.integer(cell("chargeDaysBefore"), said("chargeDaysBefore")),
             fields.select(
               {

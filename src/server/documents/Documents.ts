@@ -15,6 +15,7 @@ import { taxIdOf } from "#localization/TaxId";
 import * as Corrections from "../Corrections.ts";
 import { Database } from "../database/Database.ts";
 import { given } from "../database/Search.ts";
+import * as Invoices from "../Invoices.ts";
 import * as Issuing from "../Issuing.ts";
 import { type Enclosure, Enclosures } from "../mail/Enclosures.ts";
 import { Account, asked, inquiry, Office } from "../Operation.ts";
@@ -160,7 +161,10 @@ export const invoicePdf = Effect.fn("Documents.invoicePdf")(function* (id: Invoi
         { title: document.description, kind: "text" },
         { title: document.amount, kind: "number" },
       ],
-      rows: Array.map(items, ({ amount, description }) => [description, money(amount)]),
+      rows: Array.map(Invoices.shown(invoice, items, wording), ({ amount, description }) => [
+        description,
+        money(amount),
+      ]),
     },
     sums: [
       ...sumsOf(
@@ -242,7 +246,10 @@ export const correctionPdf = Effect.fn("Documents.correctionPdf")(function* (
         { title: document.description, kind: "text" },
         { title: document.amount, kind: "number" },
       ],
-      rows: Array.map(lines, ({ amount, description }) => [description, format.money({ amount, currency })]),
+      rows: Array.map(Invoices.shown(invoice, lines, wording), ({ amount, description }) => [
+        description,
+        format.money({ amount, currency }),
+      ]),
     },
     sums: sumsOf(
       {

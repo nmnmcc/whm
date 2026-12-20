@@ -83,6 +83,10 @@ export const settings: Messages["settings"] = {
       label: "Mit Guthaben bezahlen",
       help: "Neue Rechnungen werden aus dem Guthaben des Kundenkontos bezahlt, soweit es reicht.",
     },
+    groupLines: {
+      label: "Gleiche Posten zusammenfassen",
+      help: "Auf einer Rechnung steht „5 × Webhosting“ statt fünf einzelner Posten. Für Kunden und Gruppen lässt es sich abschalten.",
+    },
     chargeDaysBefore: {
       label: "Abbuchung im Voraus (Tage)",
       help: "Wie viele Tage vor der Fälligkeit ein hinterlegtes Zahlungsmittel belastet wird. Bei 0 geschieht das am Fälligkeitstag.",

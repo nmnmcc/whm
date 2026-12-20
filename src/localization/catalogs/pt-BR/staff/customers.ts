@@ -24,6 +24,7 @@ export const customers: StaffTexts["customers"] = {
     lateFeeExempt: "Isento de multa por atraso",
     overdueExempt: "Nunca suspenso por falta de pagamento",
     separateInvoices: "Cada serviço e domínio é renovado com uma fatura própria",
+    separateLines: "Linhas iguais de uma fatura são mostradas uma a uma",
     notes: "Observações",
     notesHint: "Só a equipe vê.",
     credit: "Crédito",

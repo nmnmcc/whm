@@ -77,6 +77,10 @@ export const settings: Messages["settings"] = {
       label: "Pagar com crédito",
       help: "As novas faturas são pagas com o crédito do cliente, até onde ele for suficiente.",
     },
+    groupLines: {
+      label: "Agrupar linhas iguais",
+      help: "A fatura mostra “5 × Hospedagem” em vez de cinco linhas. Você pode desativar isso para um cliente ou um grupo.",
+    },
     chargeDaysBefore: {
       label: "Cobrar com antecedência (dias)",
       help: "Quantos dias antes do vencimento a forma de pagamento salva é cobrada. Com 0, a cobrança é feita no dia do vencimento.",

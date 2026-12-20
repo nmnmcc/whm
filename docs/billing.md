@@ -390,9 +390,14 @@ A group in **Customers → Customer groups** says what holds for all customers i
 - **Never suspended for not paying**: their services are neither suspended nor ended, and they still get their reminders.
 - **Each service and domain is renewed with an invoice of its own**. Otherwise everything that is to be renewed on one day is
   on one invoice. A service keeps its add-ons on its invoice.
+- **Lines of an invoice that are alike are shown one by one**, as below.
 - **Colour**, by which staff recognise its customers in lists and tickets.
 
-The second and the third can also be switched on for one customer alone.
+All but the discount and the colour can also be switched on for one customer alone.
+
+Whoever has five hosting packages that cost the same reads “5 × Web hosting” on the invoice, in mails and on the PDF. That is
+**Group lines that are alike** in the settings. Some customers want to see each line, and so does staff on the page of the invoice.
+An invoice that is issued already stays as it is.
 
 A domain extension can have prices for a group, below those for everyone in **Catalog → Domain extensions**. Where a field is
 empty, the group pays what everyone pays. A domain keeps the price to renew it that was agreed when it was ordered.

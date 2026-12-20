@@ -23,6 +23,7 @@ export const customers = {
     lateFeeExempt: "Pays no late fees",
     overdueExempt: "Never suspended for not paying",
     separateInvoices: "Each service and domain is renewed with an invoice of its own",
+    separateLines: "Lines of an invoice that are alike are shown one by one",
     notes: "Notes",
     notesHint: "Only staff see them.",
     credit: "Credit",

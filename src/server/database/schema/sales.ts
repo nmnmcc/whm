@@ -182,6 +182,8 @@ export const invoices = snakeCase.table(
     tax2Rate: bigint({ mode: "number" }).$type<Rate>().notNull(),
     taxCompound: boolean().notNull(),
     taxInclusive: boolean().notNull(),
+    /** Whether its readers see lines that are alike as one. */
+    groupsLines: boolean().notNull(),
     /** Money received less what was paid back. */
     paid: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     /** What came from the customer's credit less what went there. */
