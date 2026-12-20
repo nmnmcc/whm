@@ -337,6 +337,14 @@ export const withdraw = Effect.fn("Invoices.withdraw")(function* (invoice: Ledge
   return yield* Ledger.settle(yield* Ledger.again(invoice), "InvoiceCancelled");
 });
 
+/** Withdraws an invoice for which nothing was ever paid. */
+export const giveUp = Effect.fn("Invoices.giveUp")(function* (id: InvoiceId) {
+  const { messages } = yield* accountWording;
+  const invoice = yield* Ledger.invoiceOf(id);
+  if (invoice.status !== "unpaid" || Predicate.isNotNull(invoice.hold) || Ledger.heldBy(invoice) !== 0) return;
+  yield* withdraw(invoice, "withdrawn", messages.invoice.neverPaid);
+});
+
 /**
  * Takes lines off the unpaid invoices they are on, with a credit note where
  * there is an invoice already. A fee for paying late falls with the debt it
@@ -381,7 +389,11 @@ export const addLateFee = Effect.fn("Invoices.addLateFee")(function* (id: Invoic
   if (Predicate.isNull(settings.lateFee) || !isPursued || invoice.lateFeeAdded) return;
   const writer = yield* Writer;
   yield* writer.update(tables.invoices).set({ lateFeeAdded: true }).where(eq(tables.invoices.id, id));
-  const amount = yield* Currencies.charge(settings.lateFee.fee, invoice.payable, currency);
+  const { fee, minimum } = settings.lateFee;
+  const amount = Amount.max(
+    yield* Currencies.charge(fee, invoice.payable, currency),
+    yield* Currencies.local(minimum ?? Amount.zero, currency),
+  );
   if (amount <= 0 || customer.lateFeeExempt) return;
   const { messages } = yield* accountWording;
   const line = {
@@ -406,6 +418,19 @@ export const settled = {
 
 /** The lines that somebody has to pay. */
 export const unpaid = { standing: "billed" as const, invoice: { status: "unpaid" as const } };
+
+/** What can be renewed. */
+export type Renewable =
+  | { readonly serviceId: ServiceId }
+  | { readonly serviceAddonId: ServiceAddonId }
+  | { readonly domainId: DomainId };
+
+/** Whether an invoice for something waits for its payment. */
+export const isOwed = Effect.fn("Invoices.isOwed")(function* (what: Renewable) {
+  const { read } = yield* Database;
+  const line = yield* read.query.invoiceItems.findFirst({ where: { ...what, ...unpaid }, columns: { id: true } });
+  return Predicate.isNotUndefined(line);
+});
 
 type Paid = Pick<typeof tables.invoiceItems.$inferSelect, "periodEnd" | "periodStart">;
 
@@ -443,10 +468,7 @@ export const advance = ({ nextDue, nextInvoice }: Days, paid: ReadonlyArray<Paid
  * what was paid from then on does not count any more.
  */
 export const uninvoiced = Effect.fn("Invoices.uninvoiced")(function* (
-  what:
-    | { readonly serviceId: ServiceId }
-    | { readonly serviceAddonId: ServiceAddonId }
-    | { readonly domainId: DomainId },
+  what: Renewable,
   nextDue: CalendarDate.CalendarDate | null,
   periods: ReadonlyArray<Period>,
 ) {

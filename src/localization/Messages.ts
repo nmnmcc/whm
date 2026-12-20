@@ -79,6 +79,7 @@ export interface InvoiceWords {
   readonly withdrawn: string;
   readonly replaced: string;
   readonly paidLate: string;
+  readonly neverPaid: string;
   readonly serviceEnds: string;
   readonly notRenewed: string;
   readonly changeWithdrawn: string;

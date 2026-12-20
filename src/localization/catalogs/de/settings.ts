@@ -63,6 +63,14 @@ export const settings: Messages["settings"] = {
       label: "Rechnung im Voraus (Tage)",
       help: "Wie viele Tage vor der Fälligkeit eine Verlängerung in Rechnung gestellt wird.",
     },
+    invoiceDaysFor: {
+      label: "Rechnung im Voraus je Zeitraum",
+      help: "Lassen Sie ein Feld leer, damit die Zahl der Tage oben gilt. Wer jährlich zahlt, möchte oft mehr Zeit haben.",
+    },
+    onlyOneUnpaid: {
+      label: "Nur eine unbezahlte Rechnung",
+      help: "Ein Dienst wird nicht erneut in Rechnung gestellt, solange eine frühere Rechnung dafür unbezahlt ist. Versäumte Zeiträume folgen danach einzeln, einer pro Tag. Andernfalls wird jeder Zeitraum zu seiner Zeit in Rechnung gestellt.",
+    },
     remindDaysBefore: {
       label: "Zahlungserinnerung (Tage)",
       help: "Wie viele Tage vor der Fälligkeit an eine offene Rechnung erinnert wird. Lassen Sie das Feld leer, um keine Erinnerung zu senden.",
@@ -82,6 +90,10 @@ export const settings: Messages["settings"] = {
     lateFee: {
       label: "Mahngebühr",
       help: "Kommt einmal zu einer überfälligen Rechnung hinzu: ein Anteil des Gesamtbetrags oder ein fester Betrag in der Standardwährung.",
+    },
+    cancelInvoicesAfter: {
+      label: "Unbezahlte Rechnungen stornieren (Tage)",
+      help: "Wie viele Tage nach der Fälligkeit eine Rechnung storniert wird, auf die nichts bezahlt wurde. Rechnungen für Dienste und Domains, die es noch gibt, bleiben. Lassen Sie das Feld leer, um alle zu behalten.",
     },
 
     suspendAfter: {

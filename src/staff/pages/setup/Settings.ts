@@ -13,7 +13,7 @@ import { Words } from "#components/Words";
 import type { Charge } from "#domain/Charge";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
-import { Section, sectionOf, Settings as Rules, SettingsForm, usualSeries } from "#domain/Settings";
+import { Section, sectionOf, Settings as Rules, SettingsForm, Renewed, usualSeries } from "#domain/Settings";
 import { Restart } from "#domain/Vocabulary";
 import { countries } from "#localization/Names";
 
@@ -161,6 +161,14 @@ export const Settings = Html.component({
             ...numbers("debitNoteNumbers", usualSeries.debit_note, own.withInvoices),
             h.p(h.a.attr("href", StaffRoute.Numbers.href()).children(titles.Numbers)),
             fields.integer(cell("invoiceDaysBefore"), said("invoiceDaysBefore")),
+            h.p(said("invoiceDaysFor").hint),
+            ...Array.map(Renewed.literals, (kind) =>
+              fields.optionalInteger(Form.at(cell("invoiceDaysFor"), kind), {
+                label: own.daysFor(kind === "domains" ? titles.Domains : words.messages.vocabulary.cycle[kind]),
+                none: own.asAbove,
+              }),
+            ),
+            fields.checkbox(cell("onlyOneUnpaid"), said("onlyOneUnpaid")),
             fields.optionalInteger(cell("remindDaysBefore"), { ...said("remindDaysBefore"), none: setup.never }),
             fields.integers(cell("overdueNoticeDays"), { ...said("overdueNoticeDays"), none: setup.never }),
             fields.checkbox(cell("applyCredit"), said("applyCredit")),
@@ -171,7 +179,8 @@ export const Settings = Html.component({
                 value: lateFee === null ? "none" : lateFee.fee._tag,
                 set: (kind) => ({
                   ...form.whole.value,
-                  lateFee: kind === "none" ? null : { after: lateFee?.after ?? noNumber, fee: blank[kind] },
+                  lateFee:
+                    kind === "none" ? null : { after: lateFee?.after ?? noNumber, fee: blank[kind], minimum: null },
                 }),
               },
               { ...said("lateFee"), options: [{ value: "none", label: own.noLateFee }, ...kinds] },
@@ -183,6 +192,17 @@ export const Settings = Html.component({
                 set: (fee) => ({ ...form.whole.value, lateFee: { ...lateFee, fee } }),
               }),
             lateFee !== null &&
+              lateFee.fee._tag === "Share" &&
+              fields.optionalAmount(
+                {
+                  path: "lateFee.minimum",
+                  value: lateFee.minimum,
+                  set: (minimum) => ({ ...form.whole.value, lateFee: { ...lateFee, minimum } }),
+                },
+                currency,
+                { label: own.lateFeeMinimum, hint: own.lateFeeMinimumHint },
+              ),
+            lateFee !== null &&
               fields.integer(
                 {
                   path: "lateFee.after",
@@ -191,6 +211,7 @@ export const Settings = Html.component({
                 },
                 { label: own.lateFeeAfter },
               ),
+            fields.optionalInteger(cell("cancelInvoicesAfter"), { ...said("cancelInvoicesAfter"), none: setup.never }),
           ],
           services: () => [
             fields.checkbox(cell("acceptPaidOrders"), said("acceptPaidOrders")),

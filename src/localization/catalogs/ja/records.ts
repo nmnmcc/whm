@@ -23,6 +23,7 @@ export const invoice: Messages["invoice"] = {
   withdrawn: "請求書の取消",
   replaced: "別の請求書への差し替え",
   paidLate: "お支払いの遅延",
+  neverPaid: "未入金",
   serviceEnds: "サービスの終了",
   notRenewed: "ドメインの更新なし",
   changeWithdrawn: "変更の取下げ",

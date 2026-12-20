@@ -390,7 +390,7 @@ layer(World.layer, { buildPerTest: true })("Currencies", (test) => {
       yield* operation(Currencies.add({ code: eur, decimals: 2, rate: 0.75 }));
       yield* World.setRules({
         minimumPayout: 5000,
-        lateFee: { after: 5, fee: { _tag: "Fixed", amount: 200 } },
+        lateFee: { after: 5, fee: { _tag: "Fixed", amount: 200 }, minimum: 20 },
         commission: { _tag: "Share", rate: 10_000 },
       });
       yield* operation(Currencies.makeStandard(jpy));
@@ -405,7 +405,7 @@ layer(World.layer, { buildPerTest: true })("Currencies", (test) => {
       const { settings } = yield* inquiry(Office);
       World.isWith(settings, {
         minimumPayout: 7500,
-        lateFee: { after: 5, fee: { _tag: "Fixed", amount: 300 } },
+        lateFee: { after: 5, fee: { _tag: "Fixed", amount: 300 }, minimum: 30 },
         commission: { _tag: "Share", rate: 10_000 },
       });
       const { read } = yield* Database;

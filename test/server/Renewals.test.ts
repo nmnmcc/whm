@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, pipe, Ref, Struct } from "effect";
+import { Array, Effect, pipe, Ref, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { Rate } from "#domain/Rate";
@@ -7,6 +7,7 @@ import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Domains from "#server/Domains";
+import * as Holds from "#server/Holds";
 import * as Invoices from "#server/Invoices";
 import * as Ledger from "#server/Ledger";
 import { operation } from "#server/Operation";
@@ -16,6 +17,13 @@ import * as Renewals from "#server/Renewals";
 import * as Services from "#server/Services";
 
 import * as World from "../support/world.ts";
+
+const work = (amount: number): Invoices.Line => ({
+  kind: "manual",
+  description: "Work",
+  amount: Amount.Amount.make(amount),
+  taxable: false,
+});
 
 const twice = (day: string) => Effect.andThen(World.liveThrough(day), World.liveThrough(day));
 
@@ -49,7 +57,7 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
       const { accounts, calls } = yield* World.Outside;
       yield* World.setRules({
         terminateAfter: 10,
-        lateFee: { after: 2, fee: { _tag: "Fixed", amount: 250 } },
+        lateFee: { after: 2, fee: { _tag: "Fixed", amount: 250 }, minimum: null },
       });
       const { id } = yield* World.addCustomer();
       const service = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
@@ -124,6 +132,83 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
         ),
         ["2025-02-15", "2025-03-15"],
       );
+    }),
+  );
+
+  test.effect("what is paid yearly and what are domains can be invoiced earlier than the rest", () =>
+    Effect.gen(function* () {
+      const none = { quarterly: null, semiannually: null, biennially: null, triennially: null };
+      yield* World.setRules({ invoiceDaysFor: { ...none, monthly: 0, annually: 60, domains: 30 } });
+      const { id } = yield* World.addCustomer();
+      const product = yield* World.addProduct({ prices: { monthly: 1000, annually: 10_000 } });
+      yield* World.running(id, product, { domains: [World.cartDomain("example.com")] });
+      yield* World.running(id, product, {}, "annually");
+      const invoiced = Effect.fnUntraced(function* (day: string) {
+        yield* World.liveThrough(day);
+        const invoices = yield* World.unpaid(id);
+        yield* Effect.forEach(invoices, (invoice) => World.pay(invoice, day));
+        return Array.flatMap(invoices, ({ items }) => Array.map(items, Struct.get("amount")));
+      });
+      assert.deepStrictEqual<unknown>(yield* invoiced("2025-02-14"), []);
+      assert.deepStrictEqual<unknown>(yield* invoiced("2025-02-15"), [1000]);
+      yield* Effect.forEach(
+        Array.map(Array.range(3, 11), (month) => `2025-${String.padStart(2, "0")(`${month}`)}-15`),
+        invoiced,
+      );
+      assert.deepStrictEqual<unknown>(yield* invoiced("2025-11-15"), []);
+      assert.deepStrictEqual<unknown>(yield* invoiced("2025-11-16"), [10_000]);
+      assert.deepStrictEqual<unknown>(yield* invoiced("2025-12-15"), [1000]);
+      assert.deepStrictEqual<unknown>(yield* invoiced("2025-12-16"), [1200]);
+    }),
+  );
+
+  test.effect("a service can have one unpaid invoice at a time, and what was missed follows day by day", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ onlyOneUnpaid: true, suspendAfter: null });
+      const { id } = yield* World.addCustomer();
+      const service = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const periods = Effect.map(
+        World.unpaid(id),
+        Array.flatMap(({ items }) => Array.map(items, Struct.get("periodStart"))),
+      );
+      yield* twice("2025-02-01");
+      yield* twice("2025-05-01");
+      assert.deepStrictEqual<unknown>(yield* periods, ["2025-02-15"]);
+
+      const [first] = yield* World.unpaid(id);
+      assert(first !== undefined);
+      yield* World.pay(first, "first");
+      // From credit, each is paid at once.
+      yield* World.onAccount(id, Ledger.grant(Amount.Amount.make(1500), { _tag: "Adjusted", note: "Gift" }));
+      yield* World.liveThrough("2025-05-02");
+      World.isWith(yield* World.serviceNow(service.id), { nextDue: "2025-04-15" });
+      yield* World.liveThrough("2025-05-03");
+      yield* World.liveThrough("2025-05-04");
+      assert.deepStrictEqual<unknown>(yield* periods, ["2025-04-15"]);
+    }),
+  );
+
+  test.effect("invoices that nobody ever paid are cancelled, but not those for something that goes on", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ cancelInvoicesAfter: 10, suspendAfter: null });
+      const { id } = yield* World.addCustomer();
+      yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const raise = (amount: number) =>
+        World.onAccount(id, Invoices.raise({ lines: [work(amount)], due: World.begin, owed: true, announce: false }));
+      const nothing = yield* raise(100);
+      const part = yield* raise(200);
+      yield* World.pay(part, "part", 50);
+      const awaited = yield* raise(300);
+      yield* World.onAccount(id, Holds.put(awaited.id, { _tag: "Collections" }));
+
+      yield* World.liveThrough("2025-01-24");
+      World.isWith(yield* World.invoiceNow(nothing.id), { status: "unpaid" });
+      yield* World.liveThrough("2025-01-25");
+      World.isWith(yield* World.invoiceNow(nothing.id), { status: "cancelled" });
+      const { corrections } = yield* World.onAccount(id, Ledger.invoiceOf(nothing.id));
+      assert.deepStrictEqual<unknown>(Array.map(corrections, Struct.get("reason")), ["Not paid"]);
+      yield* World.liveThrough("2025-03-10");
+      assert.deepStrictEqual<unknown>(Array.map(yield* World.unpaid(id), Struct.get("total")), [200, 300, 2000]);
     }),
   );
 

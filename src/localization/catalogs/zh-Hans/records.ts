@@ -23,6 +23,7 @@ export const invoice: Messages["invoice"] = {
   withdrawn: "账单已取消",
   replaced: "已由另一张账单替换",
   paidLate: "付款逾期",
+  neverPaid: "未付款",
   serviceEnds: "服务不再继续",
   notRenewed: "域名不再续费",
   changeWithdrawn: "变更已撤回",

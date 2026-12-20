@@ -33,7 +33,10 @@ const tags = Effect.map(
 
 /** A service whose renewal is due on the 15th of February and not paid. */
 const renewed = Effect.fnUntraced(function* (token?: string) {
-  yield* World.setRules({ terminateAfter: 10, lateFee: { after: 2, fee: { _tag: "Fixed", amount: 250 } } });
+  yield* World.setRules({
+    terminateAfter: 10,
+    lateFee: { after: 2, fee: { _tag: "Fixed", amount: 250 }, minimum: null },
+  });
   const { id: customerId } = yield* World.addCustomer();
   const service = yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 1000 } }));
   if (token !== undefined) yield* World.addPayMethod(customerId, token);

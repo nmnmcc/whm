@@ -112,6 +112,13 @@ that run. To change what one customer pays, edit the service.
 Every day whm looks for what begins within **Invoice in advance (days)**: services, their add-ons, and domains with automatic
 renewal. All of one customer comes on one invoice, which is due on the first day that one of them begins.
 
+Below that setting you can give another number of days to each cycle and to domains, for example 30 days for what is paid
+yearly. Cycles without a number use the general one.
+
+Without **One unpaid invoice at a time**, each period is invoiced at its time, also while earlier ones are unpaid. With it, a
+service, an add-on or a domain gets no further invoice while one for it is unpaid. As soon as that is paid, the periods that
+were missed follow, one with each daily work.
+
 Nothing is invoiced for a service whose end was asked for, and nothing for an account that is closed.
 
 ## Taxes
@@ -201,9 +208,19 @@ it, and staff find all such invoices with the filter **On hold**.
 ### Late fee
 
 **Late fee** is a percentage of the total of the invoice, or a fixed amount in your default currency that is converted for
-others. It is added once, so many days after the invoice was due, to invoices that a customer owes in the sense above. A
+others. To a percentage you can add a minimum, which is in your default currency as well. The fee is added once, so many days after the invoice was due, to invoices that a customer owes in the sense above. A
 customer with **Pays no late fees** is spared. The fee comes with a debit note. If the invoice is cancelled, its credit note
 takes back the fee as well.
+
+### Invoices that nobody pays
+
+**Cancel unpaid invoices (days)** cancels an invoice so many days after it was due, with a credit note, if nothing was ever
+paid for it. It is empty at first. It is meant for what nobody took in the end, such as work that staff have invoiced or
+credit that somebody wanted to buy. These stay:
+
+- invoices for services, add-ons and domains, as those are paid for or end, and their invoices with them,
+- invoices that were paid in part, and
+- invoices with a payment under way or in collection.
 
 ## Suspension and deletion
 

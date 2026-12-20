@@ -7,10 +7,12 @@
  * left. Its parts do not depend on each other, and a customer whose records
  * cause trouble does not stop the others.
  */
-import { and, eq, exists, lt, lte, sql } from "drizzle-orm";
+import { and, eq, exists, lt, lte, or, sql } from "drizzle-orm";
 import { Array, Cause, DateTime, Duration, Effect, HashMap, Number, Option, pipe, Predicate } from "effect";
 
+import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
+import { Recurring } from "#domain/Cycle";
 import type { CustomerId } from "#domain/Ids";
 import { extensionOf } from "#domain/Text";
 import { LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
@@ -71,9 +73,10 @@ const renewals = part(
   "renewals",
   Effect.gen(function* () {
     const { read } = yield* Database;
-    const { settings, today } = yield* Office;
     const { customers, domains, serviceAddons, services } = tables;
-    const last = CalendarDate.addDays(today, settings.invoiceDaysBefore);
+    const last = yield* Renewals.horizon;
+    const begins = ({ cycle, nextInvoice }: typeof services | typeof serviceAddons) =>
+      or(...Array.map(Recurring.literals, (each) => and(eq(cycle, each), lte(nextInvoice, last(each)))));
     const having = (query: Parameters<typeof exists>[0]) =>
       read.select({ id: customers.id }).from(customers).where(exists(query));
     const isRunning = sql`${services.status} in ('active', 'suspended')`;
@@ -81,7 +84,7 @@ const renewals = part(
       read
         .select({ one: sql`1` })
         .from(services)
-        .where(and(eq(services.customerId, customers.id), isRunning, lte(services.nextInvoice, last))),
+        .where(and(eq(services.customerId, customers.id), isRunning, begins(services))),
     )
       .union(
         having(
@@ -89,7 +92,7 @@ const renewals = part(
             .select({ one: sql`1` })
             .from(serviceAddons)
             .innerJoin(services, eq(services.id, serviceAddons.serviceId))
-            .where(and(eq(services.customerId, customers.id), isRunning, lte(serviceAddons.nextInvoice, last))),
+            .where(and(eq(services.customerId, customers.id), isRunning, begins(serviceAddons))),
         ),
       )
       .union(
@@ -102,7 +105,7 @@ const renewals = part(
                 eq(domains.customerId, customers.id),
                 eq(domains.autoRenew, true),
                 sql`${domains.status} in ('active', 'grace')`,
-                lte(domains.nextInvoice, last),
+                lte(domains.nextInvoice, last("domains")),
               ),
             ),
         ),
@@ -223,6 +226,42 @@ const lateFees = part(
       ),
   ),
   ({ customerId, id }) => onAccount(customerId, Invoices.addLateFee(id)),
+);
+
+/**
+ * Invoices for which nothing was paid for long. One for something that goes
+ * on is settled in another way: that is paid for, or it ends, and the invoice
+ * with it.
+ */
+const unpaidInvoices = part(
+  "unpaid invoices",
+  onlyIf(
+    ({ settings }) => settings.cancelInvoicesAfter,
+    (after, { today }) =>
+      Database.use(({ read }) =>
+        read.query.invoices.findMany({
+          columns: { id: true, customerId: true },
+          where: {
+            ...pursued,
+            paid: Amount.zero,
+            credit: Amount.zero,
+            dueOn: { lt: today, lte: CalendarDate.addDays(today, -after) },
+            NOT: {
+              items: {
+                standing: "billed",
+                OR: [
+                  { serviceId: { isNotNull: true } },
+                  { serviceAddonId: { isNotNull: true } },
+                  { domainId: { isNotNull: true } },
+                  { upgradeId: { isNotNull: true } },
+                ],
+              },
+            },
+          },
+        }),
+      ),
+  ),
+  ({ customerId, id }) => onAccount(customerId, Invoices.giveUp(id)),
 );
 
 const cancellations = part(
@@ -420,6 +459,7 @@ export const run = Effect.gen(function* () {
     charges,
     reminders,
     lateFees,
+    unpaidInvoices,
     cancellations,
     suspensions,
     terminations,

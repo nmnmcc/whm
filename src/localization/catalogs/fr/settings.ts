@@ -63,6 +63,14 @@ export const settings: Messages["settings"] = {
       label: "Facturation à l’avance (jours)",
       help: "Nombre de jours avant l’échéance où un renouvellement est facturé.",
     },
+    invoiceDaysFor: {
+      label: "Facturation à l’avance, par période",
+      help: "Laissez un champ vide pour appliquer le nombre de jours ci-dessus. Les clients qui paient à l’année souhaitent souvent plus de temps.",
+    },
+    onlyOneUnpaid: {
+      label: "Une seule facture impayée à la fois",
+      help: "Un service n’est pas facturé de nouveau tant qu’une facture antérieure reste impayée. Les périodes manquées suivent ensuite, une par jour. Sinon, chaque période est facturée à son échéance.",
+    },
     remindDaysBefore: {
       label: "Rappel de paiement (jours)",
       help: "Nombre de jours avant l’échéance où un rappel est envoyé pour une facture impayée. Laissez ce champ vide pour n’en envoyer aucun.",
@@ -82,6 +90,10 @@ export const settings: Messages["settings"] = {
     lateFee: {
       label: "Frais de retard",
       help: "Ajoutés une seule fois à une facture en retard : un pourcentage du total ou un montant fixe dans la devise par défaut.",
+    },
+    cancelInvoicesAfter: {
+      label: "Annuler les factures impayées (jours)",
+      help: "Nombre de jours après l’échéance où une facture est annulée si rien n’a été payé. Les factures de services et de domaines qui existent encore sont conservées. Laissez ce champ vide pour toutes les conserver.",
     },
 
     suspendAfter: {

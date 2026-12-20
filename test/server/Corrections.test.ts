@@ -7,6 +7,7 @@ import { CalendarDate } from "#domain/CalendarDate";
 import type { CreditNoteInput } from "#domain/Corrections";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
+import { CurrencyCode } from "#domain/Text";
 import * as Billing from "#server/Billing";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -381,7 +382,10 @@ layer(World.layer, { buildPerTest: true })("A debit note", (test) => {
 
   test.effect("says that someone was late, once", () =>
     Effect.gen(function* () {
-      yield* World.setRules({ lateFee: { after: 2, fee: { _tag: "Share", rate: 5000 } }, suspendAfter: null });
+      yield* World.setRules({
+        lateFee: { after: 2, fee: { _tag: "Share", rate: 5000 }, minimum: null },
+        suspendAfter: null,
+      });
       const { id: customerId } = yield* World.addCustomer();
       const invoice = yield* raise(customerId, [10_000]);
       yield* World.liveThrough("2025-01-17");
@@ -391,6 +395,23 @@ layer(World.layer, { buildPerTest: true })("A debit note", (test) => {
       // The fee falls with the debt that it was raised on.
       yield* cancel(invoice.id);
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "cancelled", payable: 0 });
+    }),
+  );
+
+  test.effect("costs no less than the operator wants, in the currency of the customer", () =>
+    Effect.gen(function* () {
+      const late = { after: 2, fee: { _tag: "Share", rate: 5000 }, minimum: 300 } as const;
+      yield* World.setRules({ lateFee: late });
+      const { id: customerId } = yield* World.addCustomer();
+      const yen = yield* World.addCustomer("Hanako", { currency: CurrencyCode.make("JPY") });
+      const small = yield* raise(customerId, [1000]);
+      const big = yield* raise(customerId, [10_000]);
+      const foreign = yield* raise(yen.id, [1000]);
+      yield* World.liveThrough("2025-01-17");
+      const fees = yield* Effect.forEach([small, big, foreign], ({ id }) =>
+        Effect.map(World.invoiceNow(id), Struct.get("adjusted")),
+      );
+      assert.deepStrictEqual<unknown>(fees, [300, 500, 450]);
     }),
   );
 });

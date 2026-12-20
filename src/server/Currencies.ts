@@ -98,7 +98,13 @@ export const makeStandard = Effect.fn("Currencies.makeStandard")(function* (code
     ...settings,
     minimumPayout: converted(settings.minimumPayout),
     commission: chargeIn(settings.commission),
-    lateFee: Predicate.isNull(settings.lateFee) ? null : { ...settings.lateFee, fee: chargeIn(settings.lateFee.fee) },
+    lateFee: Predicate.isNull(settings.lateFee)
+      ? null
+      : {
+          ...settings.lateFee,
+          fee: chargeIn(settings.lateFee.fee),
+          minimum: Predicate.isNull(settings.lateFee.minimum) ? null : converted(settings.lateFee.minimum),
+        },
   }));
   const agreed = yield* writer
     .select({ id: affiliates.id, commission: affiliates.commission })

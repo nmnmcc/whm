@@ -54,6 +54,14 @@ export const settings: Messages["settings"] = {
       label: "Invoice in advance (days)",
       help: "How many days before the due date a renewal is invoiced.",
     },
+    invoiceDaysFor: {
+      label: "Invoice in advance, by cycle",
+      help: "Leave a field empty to use the number of days above. Customers who pay yearly often want more time.",
+    },
+    onlyOneUnpaid: {
+      label: "One unpaid invoice at a time",
+      help: "A service is not invoiced again while an earlier invoice for it is unpaid. What was missed follows one period a day. Otherwise, each period is invoiced when it is due.",
+    },
     remindDaysBefore: {
       label: "Payment reminder (days)",
       help: "How many days before the due date a reminder is sent for an unpaid invoice. Leave it empty to send none.",
@@ -73,6 +81,10 @@ export const settings: Messages["settings"] = {
     lateFee: {
       label: "Late fee",
       help: "Added once to an invoice that stays unpaid: a percentage of its total, or a fixed amount in the default currency.",
+    },
+    cancelInvoicesAfter: {
+      label: "Cancel unpaid invoices (days)",
+      help: "How many days after the due date an invoice is cancelled if nothing was paid for it. Invoices for services and domains that still exist stay. Leave it empty to keep all of them.",
     },
 
     suspendAfter: {

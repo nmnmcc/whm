@@ -7,6 +7,7 @@ import { Effect, Predicate, Schema, Struct } from "effect";
 import * as Amount from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
+import { Recurring } from "./Cycle.ts";
 import { Language } from "./Language.ts";
 import { areDistinct, Series } from "./Numbering.ts";
 import { expects, fitting } from "./Problem.ts";
@@ -20,6 +21,21 @@ const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
 
 const Days = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }));
 const Hours = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 8760 }));
+
+/** What is renewed, as far as it can be invoiced earlier or later than the rest. */
+export const Renewed = Schema.Literals([...Recurring.literals, "domains"]);
+export type Renewed = typeof Renewed.Type;
+
+const OwnDays = Schema.Record(Renewed, Schema.NullOr(Days));
+const noOwnDays = {
+  monthly: null,
+  quarterly: null,
+  semiannually: null,
+  annually: null,
+  biennially: null,
+  triennially: null,
+  domains: null,
+};
 
 const FileExtension = Schema.String.check(Schema.isPattern(/^\.[a-z0-9]{1,10}$/, expects("file_extension")));
 
@@ -74,11 +90,20 @@ export const Settings = Schema.Struct({
   creditNoteNumbers: setting(Schema.NullOr(Series), usualSeries.credit_note),
   debitNoteNumbers: setting(Schema.NullOr(Series), usualSeries.debit_note),
   invoiceDaysBefore: setting(Days, 14),
+  invoiceDaysFor: setting(OwnDays, noOwnDays),
+  /** A service has no second unpaid invoice. What was missed is invoiced later, one period a day. */
+  onlyOneUnpaid: setting(Schema.Boolean, false),
   remindDaysBefore: setting(Schema.NullOr(Days), 7),
   overdueNoticeDays: setting(Schema.Array(Days).check(Schema.isMaxLength(20)), [1, 3, 7]),
   applyCredit: setting(Schema.Boolean, true),
   chargeDaysBefore: setting(Days, 0),
-  lateFee: setting(Schema.NullOr(Schema.Struct({ after: Days, fee: Charge })), null),
+  lateFee: setting(
+    /** The minimum is in the currency of the operator, as a fixed fee is. */
+    Schema.NullOr(Schema.Struct({ after: Days, fee: Charge, minimum: Schema.NullOr(Amount.Price) })),
+    null,
+  ),
+  /** Nothing was paid for them, and they are for nothing that goes on. */
+  cancelInvoicesAfter: setting(Schema.NullOr(Days), null),
   suspendAfter: setting(Schema.NullOr(Days), 3),
   unsuspendWhenPaid: setting(Schema.Boolean, true),
   terminateAfter: setting(Schema.NullOr(Days), null),
@@ -163,11 +188,14 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   creditNoteNumbers: "invoices",
   debitNoteNumbers: "invoices",
   invoiceDaysBefore: "invoices",
+  invoiceDaysFor: "invoices",
+  onlyOneUnpaid: "invoices",
   remindDaysBefore: "invoices",
   overdueNoticeDays: "invoices",
   applyCredit: "invoices",
   chargeDaysBefore: "invoices",
   lateFee: "invoices",
+  cancelInvoicesAfter: "invoices",
   suspendAfter: "services",
   unsuspendWhenPaid: "services",
   terminateAfter: "services",

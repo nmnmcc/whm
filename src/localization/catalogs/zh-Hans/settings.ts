@@ -33,6 +33,11 @@ export const settings: Messages["settings"] = {
     },
     debitNoteNumbers: { label: "借项通知单编号", help: "借项通知单用于向账单增加金额，例如逾期费用。" },
     invoiceDaysBefore: { label: "提前出账（天）", help: "在到期日前多少天为续费开具账单。" },
+    invoiceDaysFor: { label: "按周期提前出账", help: "留空则采用上面的天数。按年付款的客户往往希望有更多时间。" },
+    onlyOneUnpaid: {
+      label: "每次仅一张未付账单",
+      help: "服务仍有未付账单时，不再为其开具新账单。漏开的周期随后每天补开一个。关闭后，每个周期都会按时开具账单。",
+    },
     remindDaysBefore: { label: "付款提醒（天）", help: "在到期日前多少天提醒客户支付未付账单。留空则不提醒。" },
     overdueNoticeDays: {
       label: "逾期通知（天）",
@@ -44,6 +49,10 @@ export const settings: Messages["settings"] = {
       help: "在到期日前多少天从已保存的付款方式扣款。填 0 则在到期日当天扣款。",
     },
     lateFee: { label: "逾期费用", help: "对逾期账单仅收取一次：按总额的百分比，或以默认货币计的固定金额。" },
+    cancelInvoicesAfter: {
+      label: "取消未付账单（天）",
+      help: "在到期日后多少天取消分文未付的账单。仍然存在的服务和域名的账单会保留。留空则全部保留。",
+    },
 
     suspendAfter: { label: "暂停服务（天）", help: "在到期日后多少天暂停未付费的服务。留空则不自动暂停。" },
     unsuspendWhenPaid: { label: "付款后恢复服务", help: "因逾期而暂停的服务在付款后立即恢复。" },

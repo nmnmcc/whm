@@ -27,6 +27,7 @@ export const invoice: Messages["invoice"] = {
   withdrawn: "Rechnung storniert",
   replaced: "Durch eine andere Rechnung ersetzt",
   paidLate: "Zahlung überfällig",
+  neverPaid: "Nicht bezahlt",
   serviceEnds: "Dienst wird nicht fortgesetzt",
   notRenewed: "Domain wird nicht verlängert",
   changeWithdrawn: "Änderung zurückgenommen",

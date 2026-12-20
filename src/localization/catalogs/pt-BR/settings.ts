@@ -57,6 +57,14 @@ export const settings: Messages["settings"] = {
       label: "Faturar com antecedência (dias)",
       help: "Quantos dias antes do vencimento uma renovação é faturada.",
     },
+    invoiceDaysFor: {
+      label: "Faturar com antecedência, por ciclo",
+      help: "Deixe um campo em branco para usar o número de dias acima. Quem paga por ano costuma querer mais tempo.",
+    },
+    onlyOneUnpaid: {
+      label: "Uma fatura não paga por vez",
+      help: "Um serviço não é faturado de novo enquanto uma fatura anterior dele não for paga. Os períodos que ficaram para trás vêm depois, um por dia. Caso contrário, cada período é faturado no seu vencimento.",
+    },
     remindDaysBefore: {
       label: "Lembrete de pagamento (dias)",
       help: "Quantos dias antes do vencimento é enviado um lembrete de uma fatura não paga. Deixe em branco para não enviar nenhum.",
@@ -76,6 +84,10 @@ export const settings: Messages["settings"] = {
     lateFee: {
       label: "Multa por atraso",
       help: "Acrescentada uma única vez a uma fatura em atraso: uma porcentagem do total ou um valor fixo na moeda padrão.",
+    },
+    cancelInvoicesAfter: {
+      label: "Cancelar faturas não pagas (dias)",
+      help: "Quantos dias após o vencimento uma fatura é cancelada se nada foi pago. Faturas de serviços e domínios que ainda existem são mantidas. Deixe em branco para manter todas.",
     },
 
     suspendAfter: {
