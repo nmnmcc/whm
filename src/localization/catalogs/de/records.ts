@@ -54,6 +54,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   block: "gesperrtes Netz",
   mail_domain: "abgelehnte E-Mail-Domain",
   identity_provider: "Dienst zur Anmeldung",
+  captcha: "Schutz vor Bots",
   cannedReply: "Textbaustein",
   category: "Kategorie",
   contact: "Kontakt",

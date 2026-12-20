@@ -444,11 +444,11 @@ const printer = Layer.succeed(
   }),
 );
 
-/** The list that comes with whm. The service that knows more does not answer. */
+/** The list that comes with whm. Other services, which know more or say who somebody is, do not answer. */
 const leaks = Layer.unwrap(
   Effect.map(
     simulate(() => ({ status: 503, body: "" })),
-    ({ http }) => Layer.provide(Layer.merge(Leaks.layer, OpenId.layer), http),
+    ({ http }) => Layer.provideMerge(Layer.merge(Leaks.layer, OpenId.layer), http),
   ),
 ).pipe(Layer.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)));
 

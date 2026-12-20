@@ -22,6 +22,7 @@ import type { Realm } from "#domain/Access";
 import { customerCookie, needOfCustomer, needOfStaff, staffCookie } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { openapiPath } from "#domain/api/StaffSide";
+import { proofHeader } from "#domain/Captcha";
 import type { AdminId, UserId } from "#domain/Ids";
 import { grants, Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
@@ -38,6 +39,7 @@ import * as Staff from "#server/Staff";
 import * as Users from "#server/Users";
 
 import * as Desk from "../support/desk.ts";
+import { proofFor, proven } from "../support/proof.ts";
 import * as World from "../support/world.ts";
 
 interface Called {
@@ -173,6 +175,9 @@ const statusWith = (path: string, cookie: string) =>
   Effect.map(send(path, { headers: { cookie } }), ({ status }) => status);
 
 const password = Redacted.make("correct horse battery");
+
+const register = (headers: Readonly<Record<string, string>>) =>
+  send("/api/registration", { method: "POST", headers, body: { email: "nobody" } });
 
 const makeAdmin = Effect.fnUntraced(function* (name: string, permissions: ReadonlyArray<Permission>) {
   const passwordHash = yield* (yield* Passwords).hash(password);
@@ -399,14 +404,30 @@ layer(services, { buildPerTest: true })("The API", (test) => {
     }),
   );
 
+  test.effect("asks strangers to show that they are people, with a puzzle that is solved once", () =>
+    Effect.gen(function* () {
+      const asked = yield* register({});
+      assert.strictEqual(asked.status, 428);
+      const proof = yield* proofFor(asked);
+      // Solved, it gets to the form, which is not filled in.
+      assert.strictEqual((yield* register(proof)).status, 400);
+      assert.strictEqual((yield* register(proof)).status, 428);
+      const wrong = { [proofHeader]: `${String.split(".")(proof[proofHeader] ?? "")[0]}.0` };
+      assert.strictEqual((yield* register(wrong)).status, 428);
+    }),
+  );
+
   test.effect("signs in and out", () =>
     Effect.gen(function* () {
       yield* makeAdmin("grace", ["support"]);
       const signIn = (secret: string) =>
-        send("/api/sessions/staff", {
-          method: "POST",
-          body: { email: " Grace@Example.com", password: secret, code: null },
-        });
+        proven((headers) =>
+          send("/api/sessions/staff", {
+            method: "POST",
+            headers,
+            body: { email: " Grace@Example.com", password: secret, code: null },
+          }),
+        );
       assert.strictEqual((yield* signIn("wrong")).status, 409);
       const { headers, status } = yield* signIn(Redacted.value(password));
       assert.strictEqual(status, 200);

@@ -1,6 +1,8 @@
 /** What an operation answers when it is not carried out. None of it is a mistake of whm's, which would be reported. */
 import { ErrorReporter, Schema } from "effect";
 
+import { Puzzle } from "./Captcha.ts";
+
 /**
  * Rules the database enforces, named as the constraints and triggers that do.
  * Nothing checks them in advance: the database has the last word.
@@ -88,6 +90,7 @@ export const ProgramRule = Schema.Literals([
   "entry_links_off",
   "elsewhere_expired",
   "elsewhere_failed",
+  "captcha_incomplete",
   "phone_pin_off",
   "module_refused",
   "module_settings_incomplete",
@@ -171,6 +174,15 @@ export class Unauthorized extends Schema.TaggedError<Unauthorized, { readonly br
   "Unauthorized",
   {},
   { httpApiStatus: 401 },
+) {
+  override readonly [ErrorReporter.ignore] = true;
+}
+
+/** A person has to show that they are one first, with the puzzle that comes along. */
+export class Unproven extends Schema.TaggedError<Unproven, { readonly brand: unique symbol }>()(
+  "Unproven",
+  { puzzle: Puzzle },
+  { httpApiStatus: 428 },
 ) {
   override readonly [ErrorReporter.ignore] = true;
 }

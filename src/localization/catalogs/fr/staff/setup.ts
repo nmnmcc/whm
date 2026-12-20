@@ -151,6 +151,22 @@ export const setup: StaffTexts["setup"] = {
     question: (name: string) => `Supprimer ${name}?`,
     consequence: "Tous ceux qui se connectaient avec doivent ensuite se connecter autrement.",
   },
+  captcha: {
+    intro:
+      "Des programmes créent des comptes, essaient des mots de passe et commandent avec des cartes volées par milliers. Là où vous le choisissez, whm demande à quiconque envoie un formulaire de montrer d’abord qu’il s’agit d’une personne.",
+    kind: "Méthode",
+    work: "Le navigateur résout seul une énigme, ce qui lui prend environ une seconde. Personne n’a rien à cliquer, et rien ne part vers d’autres services.",
+    service:
+      "Les pages chargent un script du service, qui peut demander de résoudre une énigme en images. Le service voit l’adresse et le navigateur de la personne.",
+    none: "Personne n’est sollicité. Seules les limites de tentatives protègent les formulaires.",
+    places: "Où",
+    who: "Qui",
+    visitors: "Uniquement les personnes non connectées",
+    everybody: "Tout le monde, y compris les clients connectés",
+    siteKey: "Clé de site",
+    secret: "Clé secrète",
+    secretHint: "whm la conserve scellée et ne l’envoie qu’au service.",
+  },
   mailDomains: {
     intro:
       "Personne ne peut créer de compte avec une adresse e-mail de ces domaines ou de leurs sous-domaines. L’équipe le peut toujours, et les clients existants ne sont pas concernés.",

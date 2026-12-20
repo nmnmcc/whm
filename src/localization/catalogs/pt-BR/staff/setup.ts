@@ -151,6 +151,22 @@ export const setup: StaffTexts["setup"] = {
     question: (name: string) => `Excluir ${name}?`,
     consequence: "Todos que entravam com ele passarão a entrar de outra forma.",
   },
+  captcha: {
+    intro:
+      "Programas criam contas, testam senhas e fazem pedidos com cartões roubados aos milhares. Onde você escolher, o whm pede a quem envia um formulário que mostre antes que é uma pessoa.",
+    kind: "Método",
+    work: "O navegador resolve sozinho um desafio, o que leva cerca de um segundo. Ninguém precisa clicar em nada, e nada vai para outros serviços.",
+    service:
+      "As páginas carregam um script do serviço, que pode pedir a solução de um desafio com imagens. O serviço vê o endereço e o navegador da pessoa.",
+    none: "Ninguém é solicitado. Só os limites de tentativas protegem os formulários.",
+    places: "Onde",
+    who: "Quem",
+    visitors: "Só quem não está conectado",
+    everybody: "Todos, inclusive clientes conectados",
+    siteKey: "Chave do site",
+    secret: "Chave secreta",
+    secretHint: "O whm a guarda selada e a envia apenas ao serviço.",
+  },
   mailDomains: {
     intro:
       "Ninguém pode criar uma conta com um endereço de e-mail nestes domínios ou em subdomínios deles. A equipe ainda pode, e os clientes existentes não são afetados.",

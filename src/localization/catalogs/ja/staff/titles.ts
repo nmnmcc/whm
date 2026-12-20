@@ -73,6 +73,7 @@ export const titles: StaffTexts["titles"] = {
   TaxRules: "税率ルール",
   Blocks: "ブロックしたネットワーク",
   MailDomains: "拒否するメールドメイン",
+  Captcha: "ボット対策",
   IdentityProviders: "他のサービスでのログイン",
   MailTemplates: "メールテンプレート",
   MailTemplate: "メールテンプレート",

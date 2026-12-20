@@ -26,6 +26,7 @@ import { pages as staffPages } from "#staff/Pages";
 import * as Staff from "#staff/routes";
 import * as StaffTexts from "#staff/Texts";
 
+import * as Captcha from "../Captcha.ts";
 import * as Currencies from "../Currencies.ts";
 import * as Identities from "../Identities.ts";
 import { escaped } from "../Markup.ts";
@@ -35,6 +36,7 @@ import { Site } from "../Site.ts";
 import { Assets } from "./Assets.ts";
 import * as Backend from "./Backend.ts";
 import * as Icon from "./Icon.ts";
+import { policy } from "./Policy.ts";
 import { type Preferences, readingOf, remembering } from "./Reader.ts";
 
 const siteOf = (settings: Settings) =>
@@ -194,7 +196,7 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R>(
     yield* Effect.forEach(failures, ({ cause, path }) => Effect.logError(`A part of a page failed: ${path}`, cause), {
       discard: true,
     });
-    const { tags } = yield* Assets;
+    const { tags, vite } = yield* Assets;
     const wanted = [`/${route._tag}.ts`, `/${reading.language}/${side.folder}/index.ts`];
     const head = [
       tags(`${side.folder}/main.ts`, (source) => Array.some(wanted, (end) => String.endsWith(end)(source))),
@@ -207,6 +209,7 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R>(
       headers: {
         "cache-control": "no-store",
         "content-language": reading.language,
+        "content-security-policy": policy(vite, yield* Captcha.kind),
         vary: "accept-language, cookie",
       },
     });

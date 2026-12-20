@@ -52,6 +52,8 @@ export const common: Common = {
   saved: "已保存。",
   cancel: "取消",
   close: "关闭",
+  /** Above the puzzle of a service that is not sure that a person sends a form. */
+  confirmPerson: "请确认您是真人",
   add: "添加",
   edit: "编辑",
   remove: "移除",
@@ -127,6 +129,7 @@ export const common: Common = {
     tooMany: "操作过于频繁，请稍候再试。",
     unreachable: "无法连接服务器。请检查网络后重试。",
     broken: "我们这边出了问题，请稍后再试。",
+    unproven: "无法确认这是由真人发送的。请重试。",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "请填写此项。",

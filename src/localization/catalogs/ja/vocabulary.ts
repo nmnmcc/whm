@@ -49,6 +49,20 @@ export const vocabulary: Messages["vocabulary"] = {
     github: "GitHub",
     oidc: "その他のサービス (OpenID Connect)",
   },
+  captchaKind: {
+    work: "whm 独自のパズル",
+    hcaptcha: "hCaptcha",
+    turnstile: "Cloudflare Turnstile",
+    none: "使用しない",
+  },
+  captchaPlace: {
+    checkout: "注文の確定",
+    domainSearch: "ドメイン検索",
+    registration: "アカウント作成",
+    contact: "アカウントなしでのお問い合わせ",
+    ticket: "チケットの作成",
+    signIn: "ログインと新しいパスワードの申請",
+  },
   contactState: { member: "ログイン可", invited: "招待中", missed: "招待の期限切れ", copies: "控えの受け取りのみ" },
   productKind: {
     hosting: "レンタルサーバー",

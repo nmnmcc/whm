@@ -50,6 +50,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   block: "封鎖的網路",
   mail_domain: "拒絕的電子郵件網域",
   identity_provider: "登入服務",
+  captcha: "防機器人保護",
   cannedReply: "預設回覆",
   category: "分類",
   contact: "聯絡人",

@@ -189,6 +189,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   block: "blocked network",
   mail_domain: "refused e-mail domain",
   identity_provider: "service for signing in",
+  captcha: "protection against bots",
   cannedReply: "canned reply",
   category: "category",
   contact: "contact",

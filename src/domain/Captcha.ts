@@ -1,0 +1,73 @@
+/**
+ * Showing that a person is there, before whm does what programs would do by
+ * the thousand: make accounts, try passwords, order with stolen cards, look up
+ * domains. The first way needs nobody else: the browser searches for a number
+ * that makes a digest begin with enough zeros, which costs it about a second
+ * and whm one digest to check. hCaptcha and Turnstile can take its place.
+ */
+import { Schema } from "effect";
+
+import { Secret } from "./Modules.ts";
+import { OptionalLine } from "./Text.ts";
+
+/** How people show it: by a puzzle of whm's own, by a service, or not at all. */
+export const CaptchaKind = Schema.Literals(["work", "hcaptcha", "turnstile", "none"]);
+export type CaptchaKind = typeof CaptchaKind.Type;
+
+/** The services that can stand in for the puzzle of whm. */
+export const CaptchaService = CaptchaKind.pick(["hcaptcha", "turnstile"]);
+export type CaptchaService = typeof CaptchaService.Type;
+
+/** Where people are asked. */
+export const CaptchaPlace = Schema.Literals([
+  "checkout",
+  "domainSearch",
+  "registration",
+  "contact",
+  "ticket",
+  "signIn",
+]);
+export type CaptchaPlace = typeof CaptchaPlace.Type;
+
+/** Only whoever is not signed in, or everybody. */
+export const CaptchaWho = Schema.Literals(["visitors", "everybody"]);
+export type CaptchaWho = typeof CaptchaWho.Type;
+
+const captcha = {
+  kind: CaptchaKind,
+  places: Schema.Array(CaptchaPlace),
+  who: CaptchaWho,
+  /** What the service gives for the pages. Anybody may see it. */
+  siteKey: OptionalLine,
+};
+
+/** As staff see it. The secret of the service never leaves whm. */
+export const CaptchaView = Schema.Struct({ ...captcha, hasSecret: Schema.Boolean });
+export type CaptchaView = typeof CaptchaView.Type;
+
+/** As staff change it. Without a secret, the one there is stays. */
+export const CaptchaInput = Schema.Struct({ ...captcha, secret: Schema.optionalKey(Secret) });
+export type CaptchaInput = typeof CaptchaInput.Type;
+
+/** What the browser has to solve. */
+export const Puzzle = Schema.TaggedUnion({
+  /** A number that makes the digest of `challenge.number` begin with `bits` zero bits. */
+  Work: { challenge: Schema.String, bits: Schema.Int },
+  Widget: { service: CaptchaService, siteKey: Schema.String },
+});
+export type Puzzle = typeof Puzzle.Type;
+
+/** The header in which a request carries what was solved. */
+export const proofHeader = "whm-captcha";
+
+/** What is sent for the puzzle of whm: the challenge, a dot, and the number. */
+export const workOf = (challenge: string, number: number): string => `${challenge}.${number}`;
+
+/** Whether a digest begins with at least that many zero bits. */
+export const isSolved = (digest: Uint8Array, bits: number): boolean => {
+  const whole = Math.floor(bits / 8);
+  const rest = bits % 8;
+  const zeros = digest.subarray(0, whole).every((byte) => byte === 0);
+  const next = digest[whole] ?? 0;
+  return zeros && (rest === 0 || next >> (8 - rest) === 0);
+};

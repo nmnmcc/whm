@@ -6,6 +6,7 @@
  * A number that decides the form of a word is passed as a `Count`.
  */
 import type { Activity } from "#domain/Activity";
+import type { CaptchaKind, CaptchaPlace } from "#domain/Captcha";
 import type { CreditReason } from "#domain/Credit";
 import type { Cycle } from "#domain/Cycle";
 import type { Rule } from "#domain/Errors";
@@ -128,6 +129,8 @@ export interface Vocabulary {
   /** Whole sentences, as they stand in a mail. */
   readonly signInChange: Names<SignInChange>;
   readonly providerKind: Names<ProviderKind>;
+  readonly captchaKind: Names<CaptchaKind>;
+  readonly captchaPlace: Names<CaptchaPlace>;
   readonly contactPermission: Names<ContactPermission>;
   readonly productKind: Names<ProductKind>;
   readonly payType: Names<PayType>;

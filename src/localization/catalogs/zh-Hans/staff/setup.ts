@@ -146,6 +146,21 @@ export const setup: StaffTexts["setup"] = {
     question: (name: string) => `要删除 ${name} 吗？`,
     consequence: "此后，所有通过它登录的人都需改用其他方式登录。",
   },
+  captcha: {
+    intro:
+      "程序会成千上万地创建账户、尝试密码、用被盗的银行卡下单。在您选择的位置，whm 会先要求提交表单的人证明自己是真人。",
+    kind: "方式",
+    work: "浏览器会自动解一道谜题，大约需要一秒。无需点击任何内容，也不会向其他服务发送任何信息。",
+    service: "页面会加载该服务的脚本，可能要求用户完成图片验证。该服务能看到用户的地址和浏览器。",
+    none: "不进行任何验证。只有尝试次数限制保护表单。",
+    places: "位置",
+    who: "对象",
+    visitors: "仅未登录的人",
+    everybody: "所有人，包括已登录的客户",
+    siteKey: "站点密钥",
+    secret: "私密密钥",
+    secretHint: "whm 会加密保存，并且只发送给该服务。",
+  },
   mailDomains: {
     intro: "任何人都不能使用这些域名及其子域名的电子邮箱创建账户。员工仍可创建，现有客户不受影响。",
     domain: "域名",

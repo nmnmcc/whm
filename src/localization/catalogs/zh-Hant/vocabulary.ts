@@ -49,6 +49,20 @@ export const vocabulary: Messages["vocabulary"] = {
     github: "GitHub",
     oidc: "其他服務（OpenID Connect）",
   },
+  captchaKind: {
+    work: "whm 內建的謎題",
+    hcaptcha: "hCaptcha",
+    turnstile: "Cloudflare Turnstile",
+    none: "不使用",
+  },
+  captchaPlace: {
+    checkout: "送出訂單",
+    domainSearch: "搜尋網域",
+    registration: "建立帳戶",
+    contact: "無帳戶留言",
+    ticket: "建立工單",
+    signIn: "登入及申請新密碼",
+  },
   contactState: { member: "可以登入", invited: "已邀請", missed: "邀請已過期", copies: "僅接收副本" },
   productKind: {
     hosting: "虛擬主機",

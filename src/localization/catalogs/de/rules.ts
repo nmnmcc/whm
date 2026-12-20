@@ -86,6 +86,8 @@ export const rule: Messages["rule"] = {
     "Das hat zu lange gedauert oder wurde in einem anderen Browser begonnen. Bitte versuchen Sie es noch einmal.",
   elsewhere_failed:
     "Der Dienst hat nicht bestätigt, wer Sie sind. Bitte versuchen Sie es später noch einmal oder melden Sie sich anders an.",
+  captcha_incomplete:
+    "hCaptcha und Turnstile brauchen den Websiteschlüssel und den geheimen Schlüssel, die Sie dort erhalten.",
   phone_pin_off: "Hier gibt es keine Telefon-PIN.",
   module_refused: "Das Panel, der Registrar oder der Zahlungsanbieter hat das nicht angenommen.",
   module_settings_incomplete: "Bitte füllen Sie alle Einstellungen aus, auch die geheimen.",

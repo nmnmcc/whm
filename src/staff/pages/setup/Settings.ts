@@ -194,6 +194,7 @@ export const Settings = Html.component({
             fields.integer(cell("blockStaffFor"), said("blockStaffFor")),
             fields.lines(cell("trustedNetworks"), said("trustedNetworks")),
             h.p(h.a.attr("href", StaffRoute.Blocks.href()).children(titles.Blocks)),
+            h.p(h.a.attr("href", StaffRoute.Captcha.href()).children(titles.Captcha)),
           ],
           accounts: () => [
             fields.select(cell("registration"), {

@@ -22,6 +22,7 @@ import { Digest, Kdf } from "effect/crypto";
 import {
   HttpBody,
   HttpClient,
+  HttpClientError,
   HttpClientRequest,
   HttpEffect,
   HttpRouter,
@@ -37,6 +38,7 @@ import { Database, Queries } from "#server/database/Database";
 import { relations } from "#server/database/relations";
 import * as Answers from "#server/http/Answers";
 import { Backend } from "#server/http/Backend";
+import { Http } from "#server/modules/Http";
 import * as Program from "#server/Program";
 import { Leaks } from "#server/security/Leaks";
 import { OpenId } from "#server/security/OpenId";
@@ -68,6 +70,16 @@ const openId = Layer.succeed(
   OpenId,
   OpenId.of({ depart: () => elsewhere, redeem: () => elsewhere, check: () => elsewhere }),
 );
+
+/** Nor can it reach hCaptcha or Turnstile, if somebody chooses one. */
+const offline = HttpClient.make((request) =>
+  Effect.fail(
+    new HttpClientError.HttpClientError({
+      reason: new HttpClientError.TransportError({ request, description: "The demo has no network." }),
+    }),
+  ),
+);
+const http = Layer.succeed(Http, Http.of({ verifying: offline, trusting: offline }));
 
 /** Keeps files for as long as the world is open. */
 const storage = Layer.sync(Storage, () => {
@@ -166,7 +178,7 @@ export const layer = (url: URL) =>
     Layer.provideMerge(Program.mails),
     Layer.provideMerge(Elsewhere.layer),
     Layer.provideMerge(Program.core),
-    Layer.provideMerge(Layer.mergeAll(passwords, leaks, openId, storage, database)),
+    Layer.provideMerge(Layer.mergeAll(passwords, leaks, openId, http, storage, database)),
     Layer.provide(uploads),
     Layer.provide(HttpServer.layerServices),
     Layer.provide(configuration(url)),

@@ -232,8 +232,30 @@ forgotten their password does not keep the others out.
 If every visitor seems to come from the address of your web server, so does every failed attempt. Set
 [`WHM_TRUSTED_PROXIES`](configuration.md#where-it-listens) first.
 
-whm has no captcha, and no limit on how many pages somebody reads. If you need that, it is a task for the web server in
-front.
+whm has no limit on how many pages somebody reads. If you need that, it is a task for the web server in front.
+
+### People and programs
+
+Programs make accounts, try passwords and order with stolen cards by the thousand. So before a visitor places an order, makes
+an account, writes to you without an account, signs in or asks for a new password, their browser solves a puzzle of whm: it
+searches for a number that gives a hash with 16 leading zero bits, which takes it a moment and a program that wants to send a
+thousand forms a thousand moments. Nobody has to read or click anything, and nothing goes to other services. A puzzle is good
+once, and for ten minutes.
+
+In **Setup → Protection against bots** you choose:
+
+- **Way**: the puzzle of whm, [hCaptcha](https://www.hcaptcha.com), [Cloudflare Turnstile](https://www.cloudflare.com/application-services/products/turnstile/),
+  or none.
+- **Where**: placing an order, searching for domains, making an account, writing without an account, opening a ticket, and
+  signing in together with asking for a new password.
+- **Who**: only visitors who are not signed in, or customers too. Staff, and programs with an API key, are never asked.
+
+For hCaptcha or Turnstile, enter the site key and the secret key that the service gives you for your address. Then the pages
+load the script of the service, and the [content security policy](#what-the-pages-allow) allows its addresses, and only
+those of the service that you chose. The service usually decides without a question; otherwise a window shows its puzzle.
+whm asks the service whether the answer is good. If the service cannot be reached, nobody gets through, so choose the puzzle
+of whm again while it is down. The service learns the addresses and browsers of the people who are asked; say so in your
+privacy policy.
 
 ## Secrets
 
@@ -247,7 +269,7 @@ in it. If you do not want that, take `{{password}}` out of its [text](mail.md#ch
 ## What the pages allow
 
 Pages are plain HTML from whm itself. The content security policy forbids scripts, styles, pictures, fonts and frames from
-anywhere else. No page can be shown within another one. What people write is always text and never becomes markup.
+anywhere else, except from hCaptcha or Turnstile if you [chose one](#people-and-programs). No page can be shown within another one. What people write is always text and never becomes markup.
 
 A request that changes something has to come from a page of whm itself, and is refused otherwise. Programs use
 [keys](api.md), which browsers do not send by themselves.

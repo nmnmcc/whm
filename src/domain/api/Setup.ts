@@ -3,6 +3,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { BlockInput, BlockView } from "../Blocks.ts";
+import { CaptchaInput, CaptchaView } from "../Captcha.ts";
 import { CurrencyEdit, CurrencyInput, CurrencyView } from "../Currencies.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { BlockId, ServerId, TaxRuleId } from "../Ids.ts";
@@ -64,6 +65,10 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.get("mailDomains", "/mail-domains", { success: Schema.Array(MailDomainView), error }),
     HttpApiEndpoint.post("addMailDomain", "/mail-domains", { payload: MailDomainInput, error }),
     HttpApiEndpoint.delete("removeMailDomain", "/mail-domains/:domain", { params: { domain: HostName }, error }),
+
+    HttpApiEndpoint.get("captcha", "/captcha", { success: CaptchaView, error }),
+    /** Makes sure that a service has its keys. */
+    HttpApiEndpoint.put("saveCaptcha", "/captcha", { payload: CaptchaInput, error }),
   )
   .annotate(NeedsOfStaff, "settings")
   .middleware(StaffAccess)

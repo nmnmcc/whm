@@ -50,6 +50,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   block: "ブロックしたネットワーク",
   mail_domain: "拒否するメールドメイン",
   identity_provider: "ログイン用サービス",
+  captcha: "ボット対策",
   cannedReply: "定型文",
   category: "カテゴリー",
   contact: "連絡先",

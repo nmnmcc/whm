@@ -22,6 +22,7 @@ import {
   String,
   Struct,
 } from "effect";
+import { Digest } from "effect/crypto";
 import { HttpClient } from "effect/http";
 import type { Browser, BrowserContext, Page } from "playwright-core";
 
@@ -34,6 +35,7 @@ import { Permission } from "#domain/Permission";
 import { AdminInput, RoleInput } from "#domain/Staff";
 import { StaffRoute } from "#staff/routes";
 
+import { proofFor } from "../support/proof.ts";
 import { Installation, path } from "./installation.ts";
 import { asked, browsers, listenTo, obstacles, opened, visitor, wide } from "./person.ts";
 
@@ -140,17 +142,26 @@ const walk = (context: BrowserContext, side: Side, from: ReadonlyArray<string>) 
     };
   });
 
-const signIn = (context: BrowserContext, url: string, realm: Realm, email: string) =>
-  Effect.filterOrFail(
+/** Signs in as the page does, which solves the puzzle that it is answered with first. */
+const signIn = (context: BrowserContext, url: string, realm: Realm, email: string) => {
+  const post = (headers: Readonly<Record<string, string>>) =>
     asked(() =>
       context.request.post(`${url}/api/sessions/${realm}`, {
-        headers: { "sec-fetch-site": "same-origin" },
+        headers: { "sec-fetch-site": "same-origin", ...headers },
         data: { email, password, code: null },
       }),
-    ),
+    );
+  return Effect.filterOrFail(
+    Effect.gen(function* () {
+      const first = yield* post({});
+      if (first.status() !== 428) return first;
+      const puzzle = new Response(yield* asked(() => first.text()), { status: 428 });
+      return yield* post(yield* proofFor(puzzle));
+    }),
     (response) => response.ok(),
     (response) => new Cause.IllegalArgumentError(`Nobody signed in: ${response.status()}`),
   );
+};
 
 const Affiliate = Schema.Struct({ code: Schema.String });
 
@@ -184,7 +195,7 @@ const fillCart = Effect.fn("fillCart")(function* (page: Page) {
   yield* send(page, { "domain.name": "flow.example" }, "**/cart");
 });
 
-layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp), {
+layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.provideMerge(Digest.layerWebCrypto)), {
   timeout: "2 minutes",
   excludeTestServices: true,
 })("The pages", (it) => {

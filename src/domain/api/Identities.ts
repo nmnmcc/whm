@@ -19,7 +19,16 @@ import {
 } from "../Identities.ts";
 import { IdentityProviderId } from "../Ids.ts";
 import { Slug } from "../Text.ts";
-import { NeedsOfCustomer, NeedsOfStaff, StaffAccess, StaffIdentity, UserAccess, VisitorAccess } from "./Access.ts";
+import {
+  HumanCheck,
+  NeedsOfCustomer,
+  NeedsOfStaff,
+  ProvenHuman,
+  StaffAccess,
+  StaffIdentity,
+  UserAccess,
+  VisitorAccess,
+} from "./Access.ts";
 
 const error = [Refused, NotFound];
 const service = { slug: Slug };
@@ -48,7 +57,9 @@ export class ElsewhereApi extends HttpApiGroup.make("elsewhere")
       payload: NewcomerRegistration,
       success: Schema.Struct({ next: Schema.String }),
       error,
-    }),
+    })
+      .middleware(HumanCheck)
+      .annotate(ProvenHuman, "registration"),
   )
   .middleware(VisitorAccess) {}
 

@@ -3,6 +3,7 @@ import { HttpApiBuilder } from "effect/http-api";
 import { Api } from "#domain/api/Api";
 
 import * as Blocks from "../Blocks.ts";
+import * as Captcha from "../Captcha.ts";
 import * as Currencies from "../Currencies.ts";
 import * as MailDomains from "../MailDomains.ts";
 import * as Modules from "../Modules.ts";
@@ -48,5 +49,7 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     mailDomains: () => inquiry(MailDomains.list),
     addMailDomain: ({ payload }) => operation(MailDomains.add(payload)),
     removeMailDomain: ({ params }) => operation(MailDomains.remove(params.domain)),
+    captcha: () => inquiry(Captcha.view),
+    saveCaptcha: ({ payload }) => operation(Captcha.save(payload)),
   }),
 );

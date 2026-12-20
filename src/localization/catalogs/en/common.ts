@@ -57,6 +57,8 @@ export const common = {
   saved: "Saved.",
   cancel: "Cancel",
   close: "Close",
+  /** Above the puzzle of a service that is not sure that a person sends a form. */
+  confirmPerson: "Confirm that you are a person",
   add: "Add",
   edit: "Edit",
   remove: "Remove",
@@ -140,6 +142,7 @@ export const common = {
     tooMany: "That was too much at once. Please wait a moment.",
     unreachable: "The server could not be reached. Please check your connection and try again.",
     broken: "Something went wrong on our side. Please try again later.",
+    unproven: "We could not make sure that a person sent this. Please try again.",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "Please fill this in.",

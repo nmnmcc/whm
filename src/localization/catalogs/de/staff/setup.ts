@@ -151,6 +151,22 @@ export const setup: StaffTexts["setup"] = {
     question: (name: string) => `${name} löschen?`,
     consequence: "Alle, die sich darüber angemeldet haben, melden sich danach anders an.",
   },
+  captcha: {
+    intro:
+      "Programme erstellen tausendfach Konten, probieren Passwörter aus und bestellen mit gestohlenen Karten. Wo Sie es wählen, verlangt whm von allen, die ein Formular abschicken, zuerst zu zeigen, dass sie ein Mensch sind.",
+    kind: "Art",
+    work: "Der Browser löst von selbst ein Rätsel, wofür er etwa eine Sekunde braucht. Niemand muss etwas anklicken, und nichts geht an andere Dienste.",
+    service:
+      "Die Seiten laden ein Skript des Dienstes, das um das Lösen eines Bilderrätsels bitten kann. Der Dienst sieht die Adresse und den Browser der Person.",
+    none: "Niemand wird gefragt. Nur die Grenzen für Versuche schützen die Formulare.",
+    places: "Wo",
+    who: "Wer",
+    visitors: "Nur wer nicht angemeldet ist",
+    everybody: "Alle, auch angemeldete Kundinnen und Kunden",
+    siteKey: "Websiteschlüssel",
+    secret: "Geheimer Schlüssel",
+    secretHint: "whm bewahrt ihn versiegelt auf und schickt ihn nur an den Dienst.",
+  },
   mailDomains: {
     intro:
       "Mit einer E-Mail-Adresse bei diesen Domains oder einer darunter kann niemand ein Konto anlegen. Das Team kann es weiterhin, und bestehende Konten sind nicht betroffen.",

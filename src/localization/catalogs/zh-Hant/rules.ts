@@ -79,6 +79,7 @@ export const rule: Messages["rule"] = {
   entry_links_off: "此帳戶已關閉直接登入連結。",
   elsewhere_expired: "耗時過長，或是在其他瀏覽器中開始的。請再試一次。",
   elsewhere_failed: "該服務未能確認您的身分。請稍後再試，或改用其他方式登入。",
+  captcha_incomplete: "hCaptcha 和 Turnstile 需要它們提供的網站金鑰和私密金鑰。",
   phone_pin_off: "此處未啟用電話 PIN 碼。",
   module_refused: "控制面板、註冊商或付款平台未接受此操作。",
   module_settings_incomplete: "請填寫所有設定，包括金鑰。",

@@ -134,6 +134,7 @@ export const pages = {
   Currencies: Component.lazy("Currencies", () => import("./pages/setup/Currencies.ts").then((file) => file.Currencies)),
   TaxRules: Component.lazy("TaxRules", () => import("./pages/setup/TaxRules.ts").then((file) => file.TaxRules)),
   Blocks: Component.lazy("Blocks", () => import("./pages/setup/Blocks.ts").then((file) => file.Blocks)),
+  Captcha: Component.lazy("Captcha", () => import("./pages/setup/Captcha.ts").then((file) => file.Captcha)),
   IdentityProviders: Component.lazy("IdentityProviders", () =>
     import("./pages/setup/IdentityProviders.ts").then((file) => file.IdentityProviders),
   ),
@@ -243,6 +244,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Blocks: (route) => pages.Blocks(h, of(route)),
     MailDomains: (route) => pages.MailDomains(h, of(route)),
     IdentityProviders: (route) => pages.IdentityProviders(h, of(route)),
+    Captcha: (route) => pages.Captcha(h, of(route)),
     MailTemplates: (route) => pages.MailTemplates(h, of(route)),
     MailTemplate: (route) => pages.MailTemplate(h, of(route)),
     WelcomeTemplates: (route) => pages.WelcomeTemplates(h, of(route)),

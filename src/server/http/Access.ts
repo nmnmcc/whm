@@ -3,6 +3,7 @@ import { Array, Context, Effect, Layer, Option, Predicate, Redacted } from "effe
 import type { Digest } from "effect/crypto";
 import { HttpServerRequest } from "effect/http";
 import { HttpApiBuilder, type HttpApiEndpoint, type HttpApiGroup } from "effect/http-api";
+import type { RateLimiter } from "effect/persistence";
 
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import { Actor, type ActorKind } from "#domain/Actor";
@@ -15,8 +16,10 @@ import {
   customerCookie,
   CustomerAccess,
   CustomerInPerson,
+  HumanCheck,
   needOfCustomer,
   needOfStaff,
+  ProvenHuman,
   SameOrigin,
   StaffAccess,
   StaffCaller,
@@ -25,10 +28,14 @@ import {
   UserAccess,
   VisitorAccess,
 } from "#domain/api/Access";
+import { proofHeader } from "#domain/Captcha";
 import { Forbidden, Unauthorized } from "#domain/Errors";
 import { grants } from "#domain/Permission";
 
+import * as Captcha from "../Captcha.ts";
 import type { Database } from "../database/Database.ts";
+import type { Http } from "../modules/Http.ts";
+import type { Vault } from "../security/Vault.ts";
 import * as Sessions from "../Sessions.ts";
 import { Site } from "../Site.ts";
 import * as Staff from "../Staff.ts";
@@ -216,6 +223,24 @@ const sameOrigin = Layer.effect(
   ),
 );
 
+/** Lets through where a person has to show that they are one, if they have. */
+const humanCheck = Layer.effect(
+  HumanCheck,
+  Effect.map(
+    Effect.context<Database | Digest.Digest | Vault | Http | RateLimiter.RateLimiter>(),
+    (services) => (httpEffect, called) =>
+      Effect.gen(function* () {
+        const place = Context.getOption(annotationsOf(called), ProvenHuman);
+        if (Option.isSome(place)) {
+          const { headers } = yield* HttpServerRequest.HttpServerRequest;
+          const actor = yield* Actor;
+          yield* Effect.provideContext(Captcha.check(place.value, actor, headers[proofHeader]), services);
+        }
+        return yield* httpEffect;
+      }),
+  ),
+);
+
 export const layer = Layer.mergeAll(
   staffIdentity,
   staffAccess,
@@ -225,4 +250,5 @@ export const layer = Layer.mergeAll(
   userAccess,
   visitorAccess,
   sameOrigin,
+  humanCheck,
 );

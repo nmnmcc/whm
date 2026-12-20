@@ -46,6 +46,7 @@ export const RecordKind = Schema.Literals([
   "block",
   "mail_domain",
   "identity_provider",
+  "captcha",
   "cannedReply",
   "category",
   "contact",

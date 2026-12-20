@@ -84,6 +84,8 @@ export const rule: Messages["rule"] = {
   elsewhere_expired: "Cela a pris trop de temps, ou a commencé dans un autre navigateur. Veuillez réessayer.",
   elsewhere_failed:
     "Le service n’a pas confirmé votre identité. Veuillez réessayer plus tard ou vous connecter autrement.",
+  captcha_incomplete:
+    "hCaptcha et Turnstile ont besoin de la clé de site et de la clé secrète qu’ils vous fournissent.",
   phone_pin_off: "Il n’y a pas de code téléphonique ici.",
   module_refused:
     "Le panneau, le bureau d’enregistrement ou le prestataire de paiement n’a pas accepté cette opération.",

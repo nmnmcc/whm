@@ -49,6 +49,20 @@ export const vocabulary: Messages["vocabulary"] = {
     github: "GitHub",
     oidc: "Another service (OpenID Connect)",
   },
+  captchaKind: {
+    work: "whm’s own puzzle",
+    hcaptcha: "hCaptcha",
+    turnstile: "Cloudflare Turnstile",
+    none: "None",
+  },
+  captchaPlace: {
+    checkout: "Placing an order",
+    domainSearch: "Searching for domains",
+    registration: "Making an account",
+    contact: "Writing without an account",
+    ticket: "Opening a ticket",
+    signIn: "Signing in, and asking for a new password",
+  },
   contactState: {
     member: "Signs in",
     invited: "Invited",

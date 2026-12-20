@@ -149,6 +149,22 @@ export const setup = {
     question: (name: string) => `Delete ${name}?`,
     consequence: "Everybody who signed in with it signs in otherwise from then on.",
   },
+  captcha: {
+    intro:
+      "Programs make accounts, try passwords and order with stolen cards by the thousand. Where you choose, whm asks whoever sends a form to show first that they are a person.",
+    kind: "Way",
+    work: "The browser solves a puzzle by itself, which takes it about a second. Nobody has to click anything, and nothing goes to other services.",
+    service:
+      "The pages load a script of the service, which may ask people to solve a picture puzzle. The service sees their address and their browser.",
+    none: "Nobody is asked. Only the limits on tries protect the forms.",
+    places: "Where",
+    who: "Who",
+    visitors: "Only whoever is not signed in",
+    everybody: "Everybody, also customers who are signed in",
+    siteKey: "Site key",
+    secret: "Secret key",
+    secretHint: "whm keeps it sealed and sends it only to the service.",
+  },
   mailDomains: {
     intro:
       "Nobody can make an account with an e-mail address at these domains, or at one below them. Staff still can, and existing customers are not affected.",

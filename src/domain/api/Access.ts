@@ -7,7 +7,8 @@ import { HttpApiMiddleware, HttpApiSecurity } from "effect/http-api";
 
 import type { CustomerNeed, CustomerSession, StaffSession, UserSession } from "../Access.ts";
 import type { Actor, ActorKind } from "../Actor.ts";
-import { Forbidden, Unauthorized } from "../Errors.ts";
+import type { CaptchaPlace } from "../Captcha.ts";
+import { Forbidden, Unauthorized, Unproven } from "../Errors.ts";
 import { type Need, neededTo, Permission } from "../Permission.ts";
 import type { Person } from "../Person.ts";
 import { ContactPermission } from "../Vocabulary.ts";
@@ -140,6 +141,14 @@ export class UserAccess extends HttpApiMiddleware.Service<
   UserAccess,
   { provides: Actor | CurrentPerson | CurrentUser }
 >()("whm/api/UserAccess", { error: Unauthorized, security: { customerSession: customerCookie } }) {}
+
+/** Where a person has to show that they are one, if the operator wants it there. */
+export class ProvenHuman extends Context.Service<ProvenHuman, CaptchaPlace>()("whm/api/ProvenHuman") {}
+
+/** Asks for the proof where an endpoint says so. Answers with a puzzle, which the browser solves and sends again. */
+export class HumanCheck extends HttpApiMiddleware.Service<HumanCheck, { requires: Actor }>()("whm/api/HumanCheck", {
+  error: Unproven,
+}) {}
 
 /** Refuses what the page of another site has a browser do with the cookies of this one. */
 export class SameOrigin extends HttpApiMiddleware.Service<SameOrigin>()("whm/api/SameOrigin", {

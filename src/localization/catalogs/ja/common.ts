@@ -52,6 +52,8 @@ export const common: Common = {
   saved: "保存しました。",
   cancel: "キャンセル",
   close: "閉じる",
+  /** Above the puzzle of a service that is not sure that a person sends a form. */
+  confirmPerson: "人であることを確認してください",
   add: "追加",
   edit: "編集",
   remove: "削除",
@@ -130,6 +132,7 @@ export const common: Common = {
     tooMany: "操作が多すぎます。しばらくお待ちください。",
     unreachable: "サーバーに接続できません。接続を確認して、もう一度お試しください。",
     broken: "こちらで問題が発生しました。しばらくしてからもう一度お試しください。",
+    unproven: "人による送信であることを確認できませんでした。もう一度お試しください。",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "入力してください。",

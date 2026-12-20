@@ -14,7 +14,7 @@ import {
   WantedDomain,
 } from "../Store.ts";
 import { Slug } from "../Text.ts";
-import { VisitorAccess } from "./Access.ts";
+import { HumanCheck, ProvenHuman, VisitorAccess } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const params = { slug: Slug };
@@ -30,7 +30,9 @@ export class StoreApi extends HttpApiGroup.make("store")
       query: { ...Look.fields, wanted: WantedDomain },
       success: FoundDomains,
       error,
-    }),
+    })
+      .middleware(HumanCheck)
+      .annotate(ProvenHuman, "domainSearch"),
     /** What a cart costs. Nothing is ordered. */
     HttpApiEndpoint.post("quote", "/quotes", { query: Look, payload: Cart, success: CartQuote, error }),
   )

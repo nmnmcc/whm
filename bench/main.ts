@@ -3,6 +3,7 @@
 import { NodeRuntime, NodeServices } from "@effect/platform-node";
 import { Array, Console, DateTime, Effect, FileSystem, Layer, Schema } from "effect";
 import { Command, Flag } from "effect/cli";
+import { Digest } from "effect/crypto";
 import { FetchHttpClient } from "effect/http";
 import { ChildProcess } from "effect/process";
 
@@ -87,6 +88,6 @@ Command.make(
 ).pipe(
   Command.withDescription("Measure whm against Paymenter and FOSSBilling"),
   Command.run({ version: "1" }),
-  Effect.provide(Layer.mergeAll(NodeServices.layer, FetchHttpClient.layer)),
+  Effect.provide(Layer.mergeAll(NodeServices.layer, FetchHttpClient.layer, Digest.layerWebCrypto)),
   NodeRuntime.runMain,
 );

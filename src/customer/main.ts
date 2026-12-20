@@ -21,13 +21,15 @@ const page = Effect.gen(function* () {
   // Some links lead to the other side.
   yield* Effect.sync(() => StaffRoute.setBase(base));
 
+  const catalog = yield* Effect.promise(load[visit.reading.language]);
   const taken = Effect.gen(function* () {
     const state = yield* embedded("state", Schema.Record(Schema.String, Schema.Unknown));
-    const catalog = yield* Effect.promise(load[visit.reading.language]);
     const props = Effect.map(Router.props(CustomerRoute), ({ route }) => ({ route, visit, ...catalog }));
     yield* replaceWhenOutdated(yield* HtmlHydrate.hydrateEffect(App, props, yield* container, state));
   });
-  const clients = Layer.mergeAll(CustomerClient.layer, SharedClient.layer).pipe(Layer.provide(http(base)));
+  const clients = Layer.mergeAll(CustomerClient.layer, SharedClient.layer).pipe(
+    Layer.provide(http(base, catalog.shared.common)),
+  );
   return Layer.effectDiscard(taken).pipe(
     Layer.provide([BrowserRouter.layer({ routes: CustomerRoute, base }), clients, storage]),
   );
