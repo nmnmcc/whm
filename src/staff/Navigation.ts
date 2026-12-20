@@ -36,6 +36,7 @@ const all: ReadonlyArray<Section> = [
     area: "sales",
     entries: [
       entry("Orders", StaffRoute.Orders),
+      entry("OrderLabels", StaffRoute.OrderLabels),
       entry("Services", StaffRoute.Services),
       entry("Domains", StaffRoute.Domains),
       entry("CancelRequests", StaffRoute.CancelRequests),

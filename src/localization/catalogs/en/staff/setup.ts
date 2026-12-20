@@ -13,6 +13,7 @@ export const setup = {
     rate: "Percentage",
     amount: "Amount",
     lateFeeAfter: "Days after the due date",
+    afterOrder: { order: "The order", invoice: "The invoice", payment: "The payment provider" },
     linkText: "Text",
     linkUrl: "Address",
     addLink: "Add a link",

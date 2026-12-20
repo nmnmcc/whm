@@ -1,0 +1,64 @@
+/** Work on several things of a list at once: the boxes by which they are chosen, and what was not done. */
+import { Array } from "effect";
+import type { Html } from "effect/ui/html";
+
+import { explain } from "#components/Failure";
+import type * as Fields from "#components/Fields";
+import type * as Form from "#components/Form";
+import type { Wording } from "#components/Words";
+import { Refused, type Rule } from "#domain/Errors";
+import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+
+/** The box by which one of a list is chosen. */
+export const Choice = <M, Whole extends object>(
+  h: Html.H<M>,
+  form: Fields.Parts<Whole>,
+  { path, set, value }: Form.Cell<ReadonlyArray<string>, Whole>,
+  { id, label }: { readonly id: string; readonly label: string },
+) =>
+  form.checked(h.input.attr("aria-label", label), {
+    path: `${path}.${id}`,
+    value: Array.contains(value, id),
+    set: (isChosen) => set(isChosen ? [...value, id] : Array.filter(value, (other) => other !== id)),
+  });
+
+/** The button that chooses all that are shown, or none of them once all are chosen. */
+export const ChooseAll = <M, Whole extends object>(
+  h: Html.H<M>,
+  { sales: { several } }: StaffTexts,
+  form: Fields.Parts<Whole>,
+  { set, value }: Form.Cell<ReadonlyArray<string>, Whole>,
+  shown: ReadonlyArray<string>,
+) => {
+  const isEach = Array.every(shown, (id) => Array.contains(value, id));
+  return h.div(
+    form
+      .changes(h.button.class("button button-plain"), set(isEach ? [] : shown))
+      .children(isEach ? several.none : several.all),
+  );
+};
+
+/** Says that nothing is chosen, if someone tries to do something with that. */
+export const NothingChosen = <M, Whole extends object>(
+  h: Html.H<M>,
+  { sales: { several } }: StaffTexts,
+  { problem }: Fields.Parts<Whole>,
+  { path }: Form.Cell<ReadonlyArray<string>, Whole>,
+) => problem(path) !== undefined && h.p.class("notice notice-bad").attr("role", "alert").children(several.nothing);
+
+/** What was refused, each with its name and the reason. */
+export const Refusals = <M>(
+  h: Html.H<M>,
+  words: Wording,
+  refused: ReadonlyArray<{ readonly id: string; readonly rule: Rule; readonly detail?: string }>,
+  shown: ReadonlyArray<{ readonly id: string; readonly name: string }>,
+) =>
+  Array.isReadonlyArrayNonEmpty(refused) &&
+  h.ul.children(
+    ...Array.flatMap(shown, ({ id, name }) =>
+      Array.map(
+        Array.filter(refused, (refusal) => refusal.id === id),
+        (refusal) => h.li.key(id).children(h.strong(name), " – ", explain(new Refused(refusal), words)),
+      ),
+    ),
+  );

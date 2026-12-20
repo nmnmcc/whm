@@ -28,6 +28,11 @@ class GetDomain extends UiHttpApi.QueryService<GetDomain>()("staff/GetDomain", {
   group: "staffDomains",
   endpoint: "get",
 }) {}
+class RemoveDomain extends UiHttpApi.CommandService<RemoveDomain>()("staff/RemoveDomain", {
+  ...commands,
+  group: "staffDomains",
+  endpoint: "remove",
+}) {}
 class SetAutoRenew extends UiHttpApi.CommandService<SetAutoRenew>()("staff/SetAutoRenew", {
   ...commands,
   group: "staffDomains",
@@ -39,9 +44,14 @@ const RenewalButton = Action.make("RenewalButton", Schema.Struct({ id: DomainId,
   args: ({ id, isAutomatic }) => ({ params: { id }, payload: { isAutomatic } }),
 });
 
-const Message = UiSchema.TaggedEnum({ Finished: {} });
+const RemoveButton = Action.make("RemoveButton", DomainId, {
+  command: RemoveDomain,
+  args: (id) => ({ params: { id } }),
+});
 
-const { Domain: address } = Router.navigable(StaffRoute);
+const Message = UiSchema.TaggedEnum({ Finished: {}, Removed: {} });
+
+const { Domain: address, Domains: list } = Router.navigable(StaffRoute);
 
 export const Domain = Html.component({
   name: "Domain",
@@ -53,7 +63,10 @@ export const Domain = Html.component({
 })
   .make({
     init: () => null,
-    update: { Finished: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)) },
+    update: {
+      Finished: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
+      Removed: ($) => $.run(list.replace().pipe(Command.asNoop)),
+    },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
@@ -111,12 +124,21 @@ export const Domain = Html.component({
               [own.idProtection, domain.idProtection ? common.yes : common.no],
               [sales.notes, domain.notes === "" ? null : h.span.class("written").children(domain.notes)],
             ]),
-            h.div
-              .class("row")
-              .children(
-                opening("edit", common.edit),
-                isLiveDomain(domain.status) && opening("handover", sales.handover.link),
-              ),
+            h.div.class("row").children(
+              opening("edit", common.edit),
+              isLiveDomain(domain.status) && opening("handover", sales.handover.link),
+              !isLiveDomain(domain.status) &&
+                domain.status !== "pending" &&
+                RemoveButton(h, {
+                  props: {
+                    subject: id,
+                    label: sales.record.remove,
+                    look: "bad",
+                    doubt: { question: sales.record.question(name), consequence: sales.record.consequence },
+                  },
+                  onEmit: { Done: () => Message.Removed() },
+                }),
+            ),
           ),
           Array.isReadonlyArrayNonEmpty(actions) && Registrar(h, { props: { id, name: domain.name, actions } }),
           h.section.class("stack").children(
@@ -154,4 +176,4 @@ export const Domain = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetDomain.layer, SetAutoRenew.layer]));
+  .pipe(Component.provide([GetDomain.layer, SetAutoRenew.layer, RemoveDomain.layer]));

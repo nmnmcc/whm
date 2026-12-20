@@ -17,6 +17,7 @@ export const titles = {
   CustomerGroups: "Customer groups",
   Mailings: "Mailing",
   Orders: "Orders",
+  OrderLabels: "Order statuses",
   Order: "Order",
   Services: "Services",
   Service: "Service",

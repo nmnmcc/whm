@@ -15,6 +15,7 @@ export const setup: StaffTexts["setup"] = {
     rate: "割合",
     amount: "金額",
     lateFeeAfter: "支払い期限からの日数",
+    afterOrder: { order: "注文", invoice: "請求書", payment: "決済サービス" },
     linkText: "表示する文字",
     linkUrl: "アドレス",
     addLink: "リンクを追加",

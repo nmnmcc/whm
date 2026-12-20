@@ -1,12 +1,14 @@
 /** What staff sell to a customer: what there is to choose from, what it costs, and the order for it. */
 import { Array, Effect, Option, pipe, Predicate, Struct } from "effect";
 
+import * as CalendarDate from "#domain/CalendarDate";
 import * as Cycle from "#domain/Cycle";
 import { isIn } from "#domain/Discount";
 import type { ProductId } from "#domain/Ids";
 import { PromotionCode } from "#domain/Promotions";
 import type { Assortment, Choosable, Reduction, Sale, SellableProduct, SoldCart } from "#domain/Selling";
 
+import * as Acceptance from "./Acceptance.ts";
 import { Database } from "./database/Database.ts";
 import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
@@ -133,7 +135,7 @@ const codeOf = Effect.fnUntraced(function* (reduction: Reduction | null) {
 /** Orders something for the customer, as staff have agreed it with them. */
 export const sell = Effect.fn("Selling.sell")(function* ({ cart, invoicing, isAccepted, isConfirmed, ...sale }: Sale) {
   const { customer } = yield* Account;
-  const { today } = yield* Office;
+  const { settings, today } = yield* Office;
   const { buyer } = yield* sellingTo;
   const { domains, products, reduction } = cart;
   const promotion = yield* codeOf(reduction);
@@ -147,7 +149,7 @@ export const sell = Effect.fn("Selling.sell")(function* ({ cart, invoicing, isAc
     ? null
     : yield* Invoices.raise({
         lines: booked.lines,
-        due: today,
+        due: CalendarDate.addDays(today, settings.firstInvoiceDays),
         orderId: id,
         gateway: sale.gateway ?? undefined,
         announce: invoicing === "sent",
@@ -155,8 +157,8 @@ export const sell = Effect.fn("Selling.sell")(function* ({ cart, invoicing, isAc
   if (isPaid) {
     yield* Effect.forEach(booked.services, (service) => Services.paid(service.id), { discard: true });
     yield* Effect.forEach(booked.domains, Domains.paid, { discard: true });
-    yield* Orders.paid(id);
+    yield* Acceptance.paid(id);
   }
-  if (isAccepted) yield* Orders.acceptOwn(id);
+  if (isAccepted) yield* Acceptance.acceptOwn(id);
   return { id, number, invoice: invoice && Struct.pick(invoice, ["id", "number", "status"]) };
 });

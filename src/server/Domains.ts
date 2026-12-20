@@ -22,6 +22,7 @@ import * as tables from "./database/schema/index.ts";
 import { after, given, matching } from "./database/Search.ts";
 import * as Invoices from "./Invoices.ts";
 import { registrar } from "./Jobs.ts";
+import * as Newcomers from "./Newcomers.ts";
 import { Account, asked, auditAccount, known, withAccount } from "./Operation.ts";
 import { addressLines } from "./Places.ts";
 import { ofOrder, ofPayer, payerFrom } from "./Reference.ts";
@@ -110,7 +111,7 @@ export const paid = Effect.fn("Domains.paid")(function* (id: DomainId) {
   const lines = yield* read.query.invoiceItems.findMany({ where: { domainId: id, invoice: Invoices.settled } });
   const days = Invoices.advance(domain, lines);
   yield* update(id, days);
-  if (domain.status === "pending") yield* registrar(id, domain.kind);
+  if (domain.status === "pending" && !(yield* Newcomers.awaitsStaff(domain.orderId))) yield* registrar(id, domain.kind);
   if (awaitsRenewal({ ...domain, ...days })) yield* registrar(id, "renew");
 });
 
@@ -138,6 +139,14 @@ export const ended = Effect.fn("Domains.ended")(function* (
 ) {
   yield* unbill(domain);
   yield* update(domain.id, { status });
+});
+
+/** Deletes the record of a domain that is not here any more. The database keeps what it needs for its books. */
+export const remove = Effect.fn("Domains.remove")(function* (id: DomainId) {
+  const writer = yield* Writer;
+  const { name } = yield* domainOf(id);
+  yield* writer.delete(tables.domains).where(eq(tables.domains.id, id));
+  yield* auditAccount({ _tag: "RecordDeleted", record: "domain", name });
 });
 
 /** Turns the renewal of a domain on or off. A renewal that is not paid yet is withdrawn. */

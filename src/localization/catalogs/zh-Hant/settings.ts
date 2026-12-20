@@ -66,6 +66,22 @@ export const settings: Messages["settings"] = {
       label: "自動接受已付款的訂單",
       help: "關閉後，每份訂單都由員工接受；設為「接受訂單時」開通的產品會等到那時。",
     },
+    checkNewCustomers: {
+      label: "審核新客戶的訂單",
+      help: "沒有執行中服務的客戶，其訂單即使已付款也要等員工接受，在此之前不會開通或註冊任何內容。",
+    },
+    afterOrder: {
+      label: "下單後顯示",
+      help: "客戶下單後首先看到的頁面。只有選擇了付款平台時才會前往該平台，否則顯示帳單。",
+    },
+    mailFirstInvoice: {
+      label: "透過郵件傳送首張帳單",
+      help: "是否同時透過郵件傳送訂單的帳單。關閉後，客戶可在帳單頁面和訂單確認郵件中找到它。",
+    },
+    firstInvoiceDays: {
+      label: "訂單付款期限（天）",
+      help: "下單後多少天帳單到期。",
+    },
     cancellation: {
       label: "客戶可以取消服務",
       help: "客戶可以自行申請終止服務，並選擇立即終止，或在已付款的週期結束時終止。",

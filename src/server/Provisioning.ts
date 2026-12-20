@@ -357,8 +357,8 @@ const allow = (isAllowed: boolean) => (isAllowed ? Effect.void : refuse("service
 
 const allowFor = (action: ServiceAction) => (service: Services.Service) => allow(Services.isPossible(action, service));
 
-/** Creates the account of a service that waits for it. */
-export const create = (subject: Subject) =>
+/** Creates the account of a service that waits for it, and tells the customer how to use it if that is wanted. */
+export const create = (subject: Subject, { isWelcomed }: { readonly isWelcomed: boolean }) =>
   perform(subject, {
     name: "create",
     leaves: "on",
@@ -380,7 +380,9 @@ export const create = (subject: Subject) =>
           // The days that it lasts are counted from when the customer can use it.
           endsOn: service.endsOn ?? (product?.termDays ? CalendarDate.addDays(today, product.termDays) : null),
         });
-        return yield* mailCustomer(service.customerId, { _tag: "ServiceWelcome", serviceId: service.id });
+        return isWelcomed
+          ? yield* mailCustomer(service.customerId, { _tag: "ServiceWelcome", serviceId: service.id })
+          : undefined;
       }),
   });
 
@@ -500,12 +502,21 @@ const isEndRequested = Effect.fnUntraced(function* ({ id, nextDue }: Services.Se
 const isOver = ({ endsOn }: Services.Service) =>
   Office.use(({ today }) => Effect.succeed(Predicate.isNotNull(endsOn) && endsOn <= today));
 
+/** Whether a service was withdrawn, by itself or with its order. */
+const isWithdrawn = Effect.fnUntraced(function* ({ orderId, status }: Services.Service) {
+  const { read } = yield* Database;
+  if (status === "cancelled" || status === "fraud") return true;
+  if (Predicate.isNull(orderId) || !isLiveService(status)) return false;
+  const order = yield* known(read.query.orders.findFirst({ where: { id: orderId }, columns: { status: true } }));
+  return order.status === "cancelled" || order.status === "fraud";
+});
+
 const mayEnd = Effect.fnUntraced(function* (service: Services.Service, why: End) {
   if (why === "overdue") return Services.isSuspendedOverdue(service) && (yield* isOwedFor(service));
   if (why === "withParent") return yield* isParent(service, (status) => !isOpenService(status));
   if (why === "onDay") return isLiveService(service.status) && (yield* isOver(service));
   if (why === "requested") return isLiveService(service.status) && (yield* isEndRequested(service));
-  if (why === "withdrawn") return service.status === "cancelled" || service.status === "fraud";
+  if (why === "withdrawn") return yield* isWithdrawn(service);
   return Services.isPossible("terminate", service);
 });
 

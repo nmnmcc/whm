@@ -6,6 +6,7 @@ import type { Wording } from "#components/Words";
 import type { DomainId } from "#domain/Ids";
 import type { CustomerName, GroupName, InvoiceName, OrderName, ServiceName } from "#domain/Reference";
 import type { HostName } from "#domain/Text";
+import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { counted } from "#localization/Counted";
 
 import { StaffRoute } from "./routes.ts";
@@ -64,6 +65,13 @@ export const ServiceLink = <M>(
     ),
     domain !== null && h.div.class("faint small").children(words.format.host(domain)),
   );
+
+/** The same as a text. */
+export const serviceTitle = (
+  { format, translate }: Wording,
+  { sales }: StaffTexts,
+  { domain, product }: Pick<typeof ServiceName.Type, "domain" | "product">,
+) => (domain === null ? translate(product) : sales.named(translate(product), format.host(domain)));
 
 export const DomainLink = <M>(
   h: Html.H<M>,

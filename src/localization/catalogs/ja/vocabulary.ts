@@ -156,6 +156,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   task: {
     create: "サービスの開設",
+    createSilently: "サービスの開設（開設のお知らせなし）",
     change: "サービスのプラン変更",
     suspendOverdue: "期限超過サービスの停止",
     unsuspendPaid: "支払い済みサービスの停止解除",

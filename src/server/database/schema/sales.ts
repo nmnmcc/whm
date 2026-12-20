@@ -33,6 +33,7 @@ import type {
   InvoiceId,
   InvoiceItemId,
   OrderId,
+  OrderLabelId,
   PayoutId,
   ProductId,
   PromotionId,
@@ -57,6 +58,7 @@ import {
   CancelKind,
   DomainKind,
   DomainStatus,
+  type Hue,
   InvoiceItemKind,
   InvoiceStatus,
   OrderStatus,
@@ -78,6 +80,19 @@ export const orderStatus = pgEnum("order_status", OrderStatus.literals);
 export const quoteStage = pgEnum("quote_stage", QuoteStage.literals);
 export const serviceStatus = pgEnum("service_status", ServiceStatus.literals);
 
+/** The statuses that the operator gives to orders. Each counts as one that whm knows. */
+export const orderLabels = snakeCase.table(
+  "order_labels",
+  {
+    id: id<OrderLabelId>(),
+    name: text().notNull(),
+    hue: text().$type<Hue>(),
+    status: orderStatus().notNull(),
+    position: integer().notNull(),
+  },
+  (t) => [unique("order_labels_name_taken").on(t.name), unique("order_labels_status").on(t.id, t.status)],
+);
+
 /** What a customer bought at once. */
 export const orders = snakeCase.table(
   "orders",
@@ -92,6 +107,7 @@ export const orders = snakeCase.table(
       .references(() => promotions.id),
     number: text().notNull(),
     status: orderStatus().notNull().default("pending"),
+    labelId: uuid().$type<OrderLabelId>(),
     total: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     placedOn: day().notNull(),
     ip: text().notNull().default(""),
@@ -102,8 +118,15 @@ export const orders = snakeCase.table(
   },
   (t) => [
     unique().on(t.number),
+    // The status of the operator is one for the status that the order has.
+    foreignKey({
+      name: "orders_label",
+      columns: [t.labelId, t.status],
+      foreignColumns: [orderLabels.id, orderLabels.status],
+    }),
     index().on(t.customerId),
     index().on(t.promotionId),
+    index().on(t.labelId),
     index("orders_pending")
       .on(t.id)
       .where(sql`${t.status} = 'pending'`),
@@ -132,7 +155,7 @@ export const invoices = snakeCase.table(
     /** The order it is the first payment of. */
     orderId: uuid()
       .$type<OrderId>()
-      .references(() => orders.id),
+      .references(() => orders.id, { onDelete: "set null" }),
     /** Given when the invoice is issued, without gaps. */
     number: text(),
     status: invoiceStatus().notNull(),
@@ -221,7 +244,7 @@ export const services = snakeCase.table(
     parentId: uuid().$type<ServiceId>(),
     orderId: uuid()
       .$type<OrderId>()
-      .references(() => orders.id),
+      .references(() => orders.id, { onDelete: "set null" }),
     productId: uuid()
       .$type<ProductId>()
       .references(() => products.id),
@@ -359,7 +382,7 @@ export const domains = snakeCase.table(
       .references(() => customers.id),
     orderId: uuid()
       .$type<OrderId>()
-      .references(() => orders.id),
+      .references(() => orders.id, { onDelete: "set null" }),
     name: text().$type<HostName>().notNull(),
     /** What follows the first label of the name. */
     extension: text()
@@ -416,15 +439,16 @@ export const invoiceItems = snakeCase.table(
       .notNull()
       .references(() => invoices.id, { onDelete: "cascade" }),
     kind: invoiceItemKind().notNull(),
+    /** These are forgotten with the records, which are only deleted if the invoice was cancelled. */
     serviceId: uuid()
       .$type<ServiceId>()
-      .references(() => services.id),
+      .references(() => services.id, { onDelete: "set null" }),
     domainId: uuid()
       .$type<DomainId>()
-      .references(() => domains.id),
+      .references(() => domains.id, { onDelete: "set null" }),
     upgradeId: uuid()
       .$type<UpgradeId>()
-      .references(() => upgrades.id),
+      .references(() => upgrades.id, { onDelete: "set null" }),
     description: text().notNull(),
     amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     taxable: boolean().notNull(),
@@ -436,12 +460,12 @@ export const invoiceItems = snakeCase.table(
     index().on(t.serviceId, t.periodStart),
     index().on(t.domainId, t.periodStart),
     index().on(t.upgradeId),
-    check("invoice_items_service", sql`(${t.serviceId} is not null) = (${t.kind} in ('service', 'setup', 'promo'))`),
+    check("invoice_items_service", sql`${t.serviceId} is null or ${t.kind} in ('service', 'setup', 'promo')`),
     check(
       "invoice_items_domain",
-      sql`(${t.domainId} is not null) = (${t.kind} in ('domain_register', 'domain_transfer', 'domain_renew'))`,
+      sql`${t.domainId} is null or ${t.kind} in ('domain_register', 'domain_transfer', 'domain_renew')`,
     ),
-    check("invoice_items_upgrade", sql`(${t.upgradeId} is not null) = (${t.kind} = 'upgrade')`),
+    check("invoice_items_upgrade", sql`${t.upgradeId} is null or ${t.kind} = 'upgrade'`),
     check("invoice_items_funds", sql`${t.kind} <> 'funds' or (not ${t.taxable} and ${t.amount} > 0)`),
     check(
       "invoice_items_period",

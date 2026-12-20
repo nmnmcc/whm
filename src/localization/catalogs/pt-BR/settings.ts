@@ -102,6 +102,22 @@ export const settings: Messages["settings"] = {
       label: "Aceitar pedidos pagos automaticamente",
       help: "Caso contrário, a equipe aceita cada pedido. Os produtos que são ativados depois da aceitação esperam por ela.",
     },
+    checkNewCustomers: {
+      label: "Verificar pedidos de novos clientes",
+      help: "Pedidos de clientes sem serviço ativo esperam até que a equipe os aceite, mesmo pagos. Antes disso, nada é instalado nem registrado.",
+    },
+    afterOrder: {
+      label: "Depois do pedido, mostrar",
+      help: "O que o cliente vê primeiro. Ele só é levado ao provedor de pagamento se tiver escolhido um; caso contrário, vê a fatura.",
+    },
+    mailFirstInvoice: {
+      label: "Enviar a primeira fatura por e-mail",
+      help: "Define se a fatura do pedido também é enviada por e-mail. Sem isso, ela fica na sua página e na confirmação do pedido.",
+    },
+    firstInvoiceDays: {
+      label: "Dias para pagar um pedido",
+      help: "Quantos dias depois do pedido vence a sua fatura.",
+    },
     cancellation: {
       label: "Cancelamento pelos clientes",
       help: "Os clientes podem solicitar o fim de um serviço, imediatamente ou ao fim do período pago.",

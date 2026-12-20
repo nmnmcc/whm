@@ -35,6 +35,21 @@ export const sales: StaffTexts["sales"] = {
   endedOn: "Encerrado em",
   username: "Nome de usuário",
   ip: "Endereço IP",
+  /** Work on several things at once. */
+  several: {
+    all: "Escolher todos",
+    none: "Não escolher nenhum",
+    nothing: "Escolha primeiro algo na lista.",
+    done: "Tudo foi feito.",
+    refused: "Estes ficaram como estavam, e todo o resto foi feito:",
+  },
+  /** Records of services and domains that have ended. */
+  record: {
+    remove: "Excluir o registro",
+    question: (name: string) => `Excluir o registro de ${name}?`,
+    consequence:
+      "Ele desaparece de todas as listas, com seus adicionais. O que foi feito permanece no histórico. Isso não pode ser desfeito.",
+  },
   notes: "Notas internas",
   notesHint: "Só a equipe vê.",
   reason: "Motivo",
@@ -92,6 +107,28 @@ export const sales: StaffTexts["sales"] = {
   },
   orders: {
     search: "Número do pedido",
+    choose: (number: string) => `Escolher o pedido ${number}`,
+    deed: "Com os pedidos escolhidos",
+    go: "Executar",
+    deeds: { accept: "Aceitar", cancelled: "Cancelar", fraud: "Marcar como fraude", remove: "Excluir" },
+    withdrawHint:
+      "O que ainda não foi instalado é cancelado com eles, assim como as faturas em aberto. O que já está ativo continua.",
+    removeHint: "Só são excluídos pedidos cancelados ou marcados como fraude, com o que nunca foi instalado.",
+  },
+  /** Statuses of the operator. */
+  labels: {
+    intro:
+      "Os seus próprios status dizem com mais precisão em que ponto está um pedido, como “Espera documentos”. Cada um conta como um dos habituais.",
+    add: "Novo status",
+    edit: "Editar status",
+    name: "Nome",
+    status: "Conta como",
+    statusHint: "Pode ser dado a pedidos que estão nesta situação.",
+    position: "Posição",
+    positionHint: "Os números menores vêm primeiro.",
+    orders: "Ver pedidos",
+    question: (name: string) => `Remover o status “${name}”?`,
+    consequence: "Os pedidos continuam e mantêm a situação habitual à qual ele corresponde.",
   },
   order: {
     renewals: "Serviços renovados",
@@ -99,13 +136,37 @@ export const sales: StaffTexts["sales"] = {
     title: (number: string) => `Pedido ${number}`,
     notes: "Mensagem do pedido",
     accept: "Aceitar pedido",
-    acceptHint: "Os produtos que esperam por isso são instalados em seguida.",
+    acceptHint: "O que está marcado é instalado agora. O resto espera pelo pagamento ou que você o instale.",
+    welcome: "Enviar o e-mail de boas-vindas",
+    anyServer: "O definido no produto",
+    madeUp: "Se ficar vazio, é gerado automaticamente.",
+    withdrawHint:
+      "O que ainda não foi instalado é cancelado, assim como a fatura em aberto do pedido. O que já foi pago nela vira crédito.",
+    endsRunning: "Excluir os serviços que já estão ativos",
+    endsRunningHint:
+      "As contas são excluídas dos servidores com todo o conteúdo. Caso contrário, eles continuam e são cobrados como antes. Os domínios registrados permanecem em qualquer caso.",
+    money: "O que já foi pago",
+    moneyHint:
+      "Vale para as partes do pedido que terminam agora. O que não veio por um provedor de pagamento só pode virar crédito.",
+    ways: {
+      keep: "Ficar com o valor",
+      credit: "Converter em crédito",
+      provider: "Devolver pelo provedor de pagamento",
+    },
+    reopen: "Voltar para pendente",
+    reopenQuestion: (number: string) => `Voltar o pedido ${number} para pendente?`,
+    reopenConsequence:
+      "O que terminou com o pedido volta a esperar pela instalação e é cobrado novamente, a menos que esteja pago. O que já está ativo continua.",
+    remove: "Excluir pedido",
+    removeQuestion: (number: string) => `Excluir o pedido ${number}?`,
+    removeConsequence:
+      "Ele desaparece com os serviços e domínios que nunca foram instalados. As faturas permanecem. Isso não pode ser desfeito.",
+    label: "Status próprio",
+    labelHint: "Só a equipe o vê. O pedido o perde quando é aceito, cancelado ou devolvido para pendente.",
+    affiliateHint:
+      "A pessoa escolhida recebe a comissão como se o cliente tivesse chegado pelo link dela, também pelo que já foi pago. Quem a tinha antes a perde.",
     cancel: "Cancelar pedido",
-    cancelQuestion: (number: string) => `Cancelar o pedido ${number}?`,
     fraud: "Marcar como fraude",
-    fraudQuestion: (number: string) => `Marcar o pedido ${number} como fraude?`,
-    consequence:
-      "Tudo o que ainda não foi instalado é cancelado, assim como a fatura em aberto. O que já foi pago nela vira crédito. Serviços e domínios já ativos continuam e precisam ser encerrados um a um. Isso não pode ser desfeito.",
     kind: "Tipo",
     years: (count: Count) =>
       plural(count, { one: `${count.text} ano`, many: `${count.text} de anos`, other: `${count.text} anos` }),

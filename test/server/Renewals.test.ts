@@ -10,10 +10,10 @@ import * as Domains from "#server/Domains";
 import * as Invoices from "#server/Invoices";
 import * as Ledger from "#server/Ledger";
 import { operation } from "#server/Operation";
-import * as Orders from "#server/Orders";
 import * as Provisioning from "#server/Provisioning";
 import * as Renewals from "#server/Renewals";
 import * as Services from "#server/Services";
+import * as Withdrawals from "#server/Withdrawals";
 
 import * as World from "../support/world.ts";
 
@@ -211,7 +211,7 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
       yield* World.work;
       yield* World.liveThrough("2025-01-17");
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "unpaid", total: 1000 });
-      yield* World.onAccount(id, Orders.withdraw(mixed.order.id, "cancelled"));
+      yield* World.onAccount(id, Withdrawals.withdraw(mixed.order.id, { as: "cancelled", endsRunning: false }));
       World.isWith(yield* World.invoiceNow(mixed.invoice.id), { status: "unpaid", total: 1000 });
 
       const ofOrder = Database.use(({ read }) => read.query.services.findFirst({ where: { orderId: order.id } }));

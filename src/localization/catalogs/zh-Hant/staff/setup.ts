@@ -15,6 +15,7 @@ export const setup: StaffTexts["setup"] = {
     rate: "百分比",
     amount: "金額",
     lateFeeAfter: "到期日之後的天數",
+    afterOrder: { order: "訂單", invoice: "帳單", payment: "付款平台" },
     linkText: "文字",
     linkUrl: "網址",
     addLink: "新增連結",

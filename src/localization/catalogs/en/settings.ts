@@ -96,6 +96,22 @@ export const settings: Messages["settings"] = {
       label: "Accept paid orders automatically",
       help: "Otherwise, staff accept every order. Products that are set up once their order is accepted wait for that.",
     },
+    checkNewCustomers: {
+      label: "Check orders of new customers",
+      help: "Orders of customers without a running service wait until staff accept them, even if they are paid. Nothing is set up or registered before.",
+    },
+    afterOrder: {
+      label: "After ordering, show",
+      help: "What customers see first. They are only led to the payment provider if they chose one; otherwise they see the invoice.",
+    },
+    mailFirstInvoice: {
+      label: "Mail the first invoice",
+      help: "Whether customers get the invoice of their order by mail as well. Without it, they find it on its page and in the confirmation of the order.",
+    },
+    firstInvoiceDays: {
+      label: "Days to pay for an order",
+      help: "How many days after the order its invoice is due.",
+    },
     cancellation: {
       label: "Customers can cancel services",
       help: "Customers can request the end of a service, either immediately or at the end of the paid period.",

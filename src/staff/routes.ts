@@ -25,6 +25,7 @@ import {
   NetworkIssueId,
   OptionGroupId,
   OrderId,
+  OrderLabelId,
   PayoutId,
   ProductGroupId,
   ProductId,
@@ -95,7 +96,11 @@ export const StaffRoute = Route.union({
 
   Orders: Route.make("/admin/orders", { search: StaffOrderFilter.fields }),
   NewOrder: Route.make("/admin/customers/:id/new-order", { params: { id: CustomerId } }),
-  Order: Route.make("/admin/orders/:id", { params: { id: OrderId } }),
+  Order: Route.make("/admin/orders/:id", {
+    params: { id: OrderId },
+    search: { form: Schema.optionalKey(Schema.Literals(["withdraw", "label", "affiliate"])) },
+  }),
+  OrderLabels: Route.make("/admin/order-statuses", { search: { edit: editing(OrderLabelId) } }),
   Services: Route.make("/admin/services", { search: StaffServiceFilter.fields }),
   /** One that the customer has already, below another one if that is named. */
   NewService: Route.make("/admin/customers/:id/new-service", {
@@ -234,6 +239,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   CustomerGroups: "customers",
   Mailings: "customers",
   Orders: "orders",
+  OrderLabels: "settings",
   NewOrder: "orders",
   Order: "orders",
   Services: "services",

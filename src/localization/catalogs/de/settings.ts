@@ -105,6 +105,22 @@ export const settings: Messages["settings"] = {
       label: "Bezahlte Bestellungen automatisch annehmen",
       help: "Andernfalls nimmt das Team jede Bestellung selbst an. Produkte, die nach der Annahme eingerichtet werden, warten darauf.",
     },
+    checkNewCustomers: {
+      label: "Bestellungen neuer Kundschaft prüfen",
+      help: "Bestellungen von Konten ohne laufenden Dienst warten, bis das Team sie annimmt, auch wenn sie bezahlt sind. Vorher wird nichts eingerichtet oder registriert.",
+    },
+    afterOrder: {
+      label: "Nach dem Bestellen anzeigen",
+      help: "Was nach dem Bestellen zuerst erscheint. Zum Zahlungsanbieter geht es nur, wenn einer gewählt wurde, sonst zur Rechnung.",
+    },
+    mailFirstInvoice: {
+      label: "Erste Rechnung per E-Mail senden",
+      help: "Ob die Rechnung einer Bestellung auch per E-Mail kommt. Sonst steht sie auf ihrer Seite und in der Bestellbestätigung.",
+    },
+    firstInvoiceDays: {
+      label: "Tage zum Bezahlen einer Bestellung",
+      help: "Wie viele Tage nach der Bestellung ihre Rechnung fällig ist.",
+    },
     cancellation: {
       label: "Kündigung im Kundenkonto",
       help: "Dienste lassen sich im Kundenkonto kündigen, sofort oder zum Ende des bezahlten Zeitraums.",

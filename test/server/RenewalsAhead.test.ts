@@ -16,6 +16,7 @@ import * as Renewals from "#server/Renewals";
 import * as Services from "#server/Services";
 import * as Store from "#server/Store";
 import * as Upgrades from "#server/Upgrades";
+import * as Withdrawals from "#server/Withdrawals";
 
 import * as World from "../support/world.ts";
 
@@ -142,7 +143,9 @@ layer(World.layer, { buildPerTest: true })("A renewal ahead of time", (test) => 
     Effect.gen(function* () {
       const { id, service } = yield* start();
       const { invoice, order } = yield* renew(id, service.id);
-      yield* operation(Orders.withOwnerOf(order.id)(Orders.withdraw(order.id, "cancelled")));
+      yield* operation(
+        Orders.withOwnerOf(order.id)(Withdrawals.withdraw(order.id, { as: "cancelled", endsRunning: false })),
+      );
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "cancelled" });
       World.isWith(yield* World.serviceNow(service.id), { status: "active", nextDue: "2025-02-15" });
       assert.deepStrictEqual(yield* namesOf(id), [service.id]);

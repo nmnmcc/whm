@@ -13,6 +13,7 @@ import * as Rate from "./Rate.ts";
 import { DaysAhead, earliest } from "./Renewals.ts";
 import { CountryCode, Email, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
+import { AfterOrder } from "./Vocabulary.ts";
 
 const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
   Schema.withDecodingDefaultKey<S>(Effect.succeed(value))(schema);
@@ -67,6 +68,13 @@ export const Settings = Schema.Struct({
   cancelOrdersAfter: setting(Schema.NullOr(Days), null),
   creditDowngrades: setting(Schema.Boolean, false),
   acceptPaidOrders: setting(Schema.Boolean, true),
+  /** Whether orders of customers without a running service wait until staff have looked at them. */
+  checkNewCustomers: setting(Schema.Boolean, false),
+  /** What customers see first when they have ordered: the order, its invoice, or the page of the payment provider. */
+  afterOrder: setting(AfterOrder, "invoice"),
+  mailFirstInvoice: setting(Schema.Boolean, true),
+  /** How many days customers have for the first invoice of an order. */
+  firstInvoiceDays: setting(Days, 0),
 
   taxes: setting(Schema.Boolean, false),
   taxInclusive: setting(Schema.Boolean, false),
@@ -156,6 +164,10 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   cancelOrdersAfter: "services",
   creditDowngrades: "services",
   acceptPaidOrders: "services",
+  checkNewCustomers: "services",
+  afterOrder: "services",
+  mailFirstInvoice: "services",
+  firstInvoiceDays: "services",
   cancellation: "services",
   taxes: "taxes",
   taxInclusive: "taxes",

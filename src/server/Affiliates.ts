@@ -1,5 +1,5 @@
 /** Customers who bring others and earn a share of what those pay. */
-import { eq, gt, lte, type SQL, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, lte, ne, type SQL, sql } from "drizzle-orm";
 import { Array, Effect, Predicate, Struct } from "effect";
 
 import type {
@@ -105,6 +105,63 @@ export const earn = Effect.fn("Affiliates.earn")(function* (
     amount,
     maturesOn: CalendarDate.addDays(today, settings.commissionMaturesAfter),
   });
+});
+
+/** Gives the affiliates who brought the services of a paid invoice their commissions. */
+export const earnFrom = Effect.fn("Affiliates.earnFrom")(function* (
+  { id, items }: Pick<Ledger.Invoice, "id" | "items">,
+  services: ReadonlyArray<ServiceId>,
+) {
+  yield* Effect.forEach(
+    services,
+    (service) => {
+      const own = Array.filter(items, ({ serviceId }) => serviceId === service);
+      return earn(id, service, Amount.sumAll(Array.map(own, Struct.get("amount"))));
+    },
+    { discard: true },
+  );
+});
+
+/** The affiliate that another customer is. */
+export const asAffiliate = Effect.fn("Affiliates.asAffiliate")(function* (customerId: CustomerId) {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const { settings } = yield* Office;
+  if (!settings.affiliates) return yield* Ledger.refuse("affiliates_disabled");
+  if (customerId === customer.id) return yield* Ledger.refuse("affiliate_is_customer");
+  const affiliate = yield* read.query.affiliates.findFirst({
+    where: { customerId },
+    columns: { id: true },
+    with: { customer: { columns: { name: true } } },
+  });
+  return affiliate === undefined
+    ? yield* Ledger.refuse("affiliate_unknown")
+    : { id: affiliate.id, name: affiliate.customer.name };
+});
+
+/**
+ * Says who has brought services: one affiliate, or nobody. Others lose what
+ * they have earned with them; if it was paid out already, their next
+ * commissions make up for it. Answers those that the affiliate did not have.
+ */
+export const attribute = Effect.fn("Affiliates.attribute")(function* (
+  ids: ReadonlyArray<ServiceId>,
+  affiliateId: AffiliateId | null,
+) {
+  const writer = yield* Writer;
+  const { referrals } = tables;
+  yield* writer
+    .delete(referrals)
+    .where(
+      and(inArray(referrals.serviceId, ids), affiliateId === null ? undefined : ne(referrals.affiliateId, affiliateId)),
+    );
+  if (affiliateId === null || !Array.isReadonlyArrayNonEmpty(ids)) return [];
+  const added = yield* writer
+    .insert(referrals)
+    .values(Array.map(ids, (serviceId) => ({ affiliateId, serviceId })))
+    .onConflictDoNothing()
+    .returning({ serviceId: referrals.serviceId });
+  return Array.map(added, Struct.get("serviceId"));
 });
 
 /** What affiliates have earned and got, as far as it was not taken back, for the queries that list them. */

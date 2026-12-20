@@ -36,6 +36,11 @@ class ShowPassword extends UiHttpApi.CommandService<ShowPassword>()("staff/ShowP
   group: "staffServices",
   endpoint: "showPassword",
 }) {}
+class RemoveService extends UiHttpApi.CommandService<RemoveService>()("staff/RemoveService", {
+  ...commands,
+  group: "staffServices",
+  endpoint: "remove",
+}) {}
 class DismissCancellation extends UiHttpApi.CommandService<DismissCancellation>()("staff/DismissCancellation", {
   ...commands,
   group: "staffServices",
@@ -52,9 +57,14 @@ const DismissButton = Action.make("DismissButton", ServiceId, {
   args: (id) => ({ params: { id } }),
 });
 
-const Message = UiSchema.TaggedEnum({ Finished: {} });
+const RemoveButton = Action.make("RemoveButton", ServiceId, {
+  command: RemoveService,
+  args: (id) => ({ params: { id } }),
+});
 
-const { Service: address } = Router.navigable(StaffRoute);
+const Message = UiSchema.TaggedEnum({ Finished: {}, Removed: {} });
+
+const { Service: address, Services: list } = Router.navigable(StaffRoute);
 
 export const Service = Html.component({
   name: "Service",
@@ -68,6 +78,7 @@ export const Service = Html.component({
     init: () => null,
     update: {
       Finished: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
+      Removed: ($) => $.run(list.replace().pipe(Command.asNoop)),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
@@ -136,6 +147,16 @@ export const Service = Html.component({
                   .children(sales.enter.addon),
               isLiveService(status) && parent === null && opening("handover", sales.handover.link),
               isLiveService(status) && cancellation === null && opening("cancel", own.cancel),
+              !isOpenService(status) &&
+                RemoveButton(h, {
+                  props: {
+                    subject: id,
+                    label: sales.record.remove,
+                    look: "bad",
+                    doubt: { question: sales.record.question(title), consequence: sales.record.consequence },
+                  },
+                  onEmit: { Done: () => Message.Removed() },
+                }),
             ),
           ),
           Array.isReadonlyArrayNonEmpty(service.actions) &&
@@ -215,4 +236,4 @@ export const Service = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetService.layer, ShowPassword.layer, DismissCancellation.layer]));
+  .pipe(Component.provide([GetService.layer, ShowPassword.layer, DismissCancellation.layer, RemoveService.layer]));

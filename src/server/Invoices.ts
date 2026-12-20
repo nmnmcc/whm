@@ -255,6 +255,10 @@ export const policyOf = (
   inclusive: invoice.taxInclusive,
 });
 
+/** What an invoice would come to if it had these lines alone, with the taxes that it has. */
+export const worthOf = (invoice: Ledger.Invoice, lines: ReadonlyArray<Pick<Item, "amount" | "taxable">>) =>
+  Tax.compute(policyOf(invoice), lines).total;
+
 /** Makes the totals those of the lines, which have changed, and settles the invoice. */
 const recompute = Effect.fn("Invoices.recompute")(function* (changed: Pick<Ledger.Invoice, "id">) {
   const writer = yield* Writer;
@@ -384,6 +388,19 @@ export const addLateFee = Effect.fn("Invoices.addLateFee")(function* (id: Invoic
 /** The invoices whose time the customer has: those that are paid, and those that were waived. */
 export const settled = { OR: [{ status: "paid" as const }, { waived: true }] };
 
+/** Something that lines name. */
+export type Named = { readonly serviceId: ServiceId } | { readonly domainId: DomainId };
+
+/** Whether an invoice is for something that is paid or still can be. */
+export const isBilled = Effect.fn("Invoices.isBilled")(function* (what: Named) {
+  const { read } = yield* Database;
+  const line = yield* read.query.invoiceItems.findFirst({
+    where: { ...what, invoice: { status: { in: ["draft", "unpaid", "paid"] } } },
+    columns: { id: true },
+  });
+  return line !== undefined;
+});
+
 type Paid = Pick<typeof tables.invoiceItems.$inferSelect, "periodEnd" | "periodStart">;
 
 /**
@@ -420,7 +437,7 @@ export const advance = ({ nextDue, nextInvoice }: Days, paid: ReadonlyArray<Paid
  * what was paid from then on does not count any more.
  */
 export const uninvoiced = Effect.fn("Invoices.uninvoiced")(function* (
-  what: { readonly serviceId: ServiceId } | { readonly domainId: DomainId },
+  what: Named,
   nextDue: CalendarDate.CalendarDate | null,
   periods: ReadonlyArray<Period>,
 ) {

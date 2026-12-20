@@ -54,7 +54,7 @@ const readOwner = <A, E, R>(id: ServiceId, effect: Effect.Effect<A, E, R>) =>
 
 const work = (subject: Provisioning.Subject) =>
   PanelWork.match({
-    Create: () => Provisioning.create(subject),
+    Create: () => Provisioning.create(subject, { isWelcomed: true }),
     Suspend: ({ note }) => Provisioning.suspend(subject, { _tag: "Staff", note }),
     Unsuspend: () => Provisioning.unsuspend(subject, "any"),
     Terminate: () => Provisioning.terminate(subject, "asked"),
@@ -67,6 +67,7 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
     get: ({ params }) => inquiry(Services.staffView(params.id)),
     edit: ({ params, payload }) => operation(Services.withOwnerOf(params.id)(Services.edit(params.id, payload))),
     handOver: ({ params, payload }) => operation(Holdings.giveService(params.id, payload.customerId)),
+    remove: ({ params }) => operation(Services.withOwnerOf(params.id)(Services.remove(params.id))),
     places: () => inquiry(Services.places),
 
     work: ({ params, payload }) => explained(Effect.flatMap(subjectOf(params.id), (subject) => work(subject)(payload))),

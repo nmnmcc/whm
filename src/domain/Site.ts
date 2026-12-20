@@ -7,6 +7,7 @@ import { Currency } from "./Money.ts";
 import { AttachmentLimits } from "./Support.ts";
 import { CountryCode, CurrencyCode } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
+import { AfterOrder } from "./Vocabulary.ts";
 
 /** How someone reads: the language, the conventions of a place, and the time that their clocks show. */
 export const Reading = Schema.Struct({
@@ -38,6 +39,8 @@ export const SiteView = Schema.Struct({
   registration: Schema.Boolean,
   affiliates: Schema.Boolean,
   cancellation: Schema.Boolean,
+  /** What customers see first when they have ordered. */
+  afterOrder: AfterOrder,
   /** Whether customers can renew services before they are invoiced. */
   renewAhead: Schema.Boolean,
   /** Whether customers have to show that their address is theirs before they can order. */

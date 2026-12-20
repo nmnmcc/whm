@@ -108,6 +108,22 @@ export const settings: Messages["settings"] = {
       label: "Accepter automatiquement les commandes payées",
       help: "Sinon, l’équipe accepte elle-même chaque commande. Les produits mis en service après l’acceptation attendent celle-ci.",
     },
+    checkNewCustomers: {
+      label: "Vérifier les commandes des nouveaux clients",
+      help: "Les commandes des clients sans service en cours attendent que l’équipe les accepte, même payées. Rien n’est mis en place ni enregistré avant.",
+    },
+    afterOrder: {
+      label: "Après la commande, afficher",
+      help: "Ce que les clients voient d’abord. Ils ne sont dirigés vers le prestataire de paiement que s’ils en ont choisi un ; sinon, ils voient la facture.",
+    },
+    mailFirstInvoice: {
+      label: "Envoyer la première facture par e-mail",
+      help: "Indique si la facture d’une commande est aussi envoyée par e-mail. Sinon, elle se trouve sur sa page et dans la confirmation de commande.",
+    },
+    firstInvoiceDays: {
+      label: "Délai de paiement d’une commande (jours)",
+      help: "Nombre de jours après la commande au bout desquels sa facture est due.",
+    },
     cancellation: {
       label: "Résiliation par les clients",
       help: "Les clients peuvent demander la fin d’un service, immédiatement ou à la fin de la période payée.",

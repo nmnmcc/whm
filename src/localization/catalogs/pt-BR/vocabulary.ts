@@ -156,6 +156,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   task: {
     create: "Criar um serviço",
+    createSilently: "Criar um serviço sem e-mail de boas-vindas",
     change: "Alterar o plano de um serviço",
     suspendOverdue: "Suspender um serviço em atraso",
     unsuspendPaid: "Reativar um serviço pago",

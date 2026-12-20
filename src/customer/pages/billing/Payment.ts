@@ -17,13 +17,8 @@ import { Checkout, WaysToPay } from "#domain/Payments";
 import { commands } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { CheckOut } from "./CheckOut.ts";
 
-class CheckOut extends UiHttpApi.CommandService<CheckOut>()("customer/CheckOut", {
-  ...commands,
-  group: "billing",
-  endpoint: "checkOut",
-  invalidates: () => [],
-}) {}
 class PayInvoice extends UiHttpApi.CommandService<PayInvoice>()("customer/PayInvoice", {
   ...commands,
   group: "billing",

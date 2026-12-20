@@ -41,6 +41,7 @@ export const StaffDomainsLive = HttpApiBuilder.group(Api, "staffDomains", (handl
     get: ({ params }) => inquiry(Domains.staffView(params.id)),
     edit: ({ params, payload }) => operation(Domains.withOwnerOf(params.id)(Domains.edit(params.id, payload))),
     handOver: ({ params, payload }) => operation(Holdings.giveDomain(params.id, payload.customerId)),
+    remove: ({ params }) => operation(Domains.withOwnerOf(params.id)(Domains.remove(params.id))),
     work: ({ params, payload }) => at(params.id, (subject) => Registration.run(subject, payload.work)),
     information: ({ params }) => at(params.id, Registration.information),
     setNameservers: ({ params, payload }) =>

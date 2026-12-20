@@ -15,6 +15,7 @@ export const setup: StaffTexts["setup"] = {
     rate: "Prozentsatz",
     amount: "Betrag",
     lateFeeAfter: "Tage nach der Fälligkeit",
+    afterOrder: { order: "Die Bestellung", invoice: "Die Rechnung", payment: "Den Zahlungsanbieter" },
     linkText: "Text",
     linkUrl: "Adresse",
     addLink: "Link hinzufügen",

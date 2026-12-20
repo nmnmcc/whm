@@ -30,6 +30,21 @@ export const sales: StaffTexts["sales"] = {
   endedOn: "終了日",
   username: "ユーザー名",
   ip: "IP アドレス",
+  /** Work on several things at once. */
+  several: {
+    all: "すべて選択",
+    none: "選択を解除",
+    nothing: "先に一覧から選択してください。",
+    done: "すべて完了しました。",
+    refused: "次のものは変更されませんでした。それ以外は完了しました。",
+  },
+  /** Records of services and domains that have ended. */
+  record: {
+    remove: "記録を削除する",
+    question: (name: string) => `${name} の記録を削除しますか？`,
+    consequence:
+      "追加オプションと一緒に、すべての一覧から消えます。操作の履歴はログに残ります。この操作は元に戻せません。",
+  },
   notes: "社内メモ",
   notesHint: "スタッフだけに表示されます。",
   reason: "理由",
@@ -86,6 +101,27 @@ export const sales: StaffTexts["sales"] = {
   },
   orders: {
     search: "注文番号",
+    choose: (number: string) => `注文 ${number} を選択`,
+    deed: "選択した注文への操作",
+    go: "実行",
+    deeds: { accept: "承認する", cancelled: "取り消す", fraud: "不正注文にする", remove: "削除する" },
+    withdrawHint: "まだ開設されていないものと未払いの請求書も一緒に取り消されます。稼働中のものはそのまま続きます。",
+    removeHint: "取り消した注文と不正注文だけが、一度も開設されていないものと一緒に削除されます。",
+  },
+  /** Statuses of the operator. */
+  labels: {
+    intro:
+      "「書類待ち」など、注文の進み具合を細かく示す独自のステータスです。それぞれ標準の状態のいずれかとして扱われます。",
+    add: "ステータスを追加する",
+    edit: "ステータスの編集",
+    name: "名前",
+    status: "対応する状態",
+    statusHint: "この状態の注文に設定できます。",
+    position: "表示順",
+    positionHint: "数字の小さいものから順に表示されます。",
+    orders: "注文を表示する",
+    question: (name: string) => `ステータス「${name}」を削除しますか？`,
+    consequence: "注文は残り、対応する標準の状態のままになります。",
   },
   order: {
     renewals: "更新したサービス",
@@ -93,13 +129,32 @@ export const sales: StaffTexts["sales"] = {
     title: (number: string) => `注文 ${number}`,
     notes: "ご注文時のメッセージ",
     accept: "注文を承認する",
-    acceptHint: "承認を待っている商品は、すぐに開設されます。",
+    acceptHint: "チェックした項目はすぐに開設されます。それ以外は、支払いが済むか、手動で開設するまで待ちます。",
+    welcome: "開設のお知らせメールを送る",
+    anyServer: "商品の設定に従う",
+    madeUp: "空欄の場合は自動で作成されます。",
+    withdrawHint:
+      "まだ開設されていないものと、注文の未払いの請求書は取り消されます。すでに支払われた分は残高に入ります。",
+    endsRunning: "すでに稼働中のサービスも削除する",
+    endsRunningHint:
+      "サーバー上のアカウントが、内容も含めてすべて削除されます。チェックしない場合は稼働を続け、これまでどおり請求されます。登録済みのドメインはいずれの場合も残ります。",
+    money: "支払い済みの金額",
+    moneyHint: "この操作で終了する項目の分が対象です。決済サービスを経由していない支払いは、残高にのみ入れられます。",
+    ways: { keep: "返さない", credit: "残高に入れる", provider: "決済サービスで返金する" },
+    reopen: "処理待ちに戻す",
+    reopenQuestion: (number: string) => `注文 ${number} を処理待ちに戻しますか？`,
+    reopenConsequence:
+      "注文と一緒に終了したものは再び開設待ちになり、支払い済みでなければ改めて請求されます。稼働中のものはそのまま続きます。",
+    remove: "注文を削除する",
+    removeQuestion: (number: string) => `注文 ${number} を削除しますか？`,
+    removeConsequence:
+      "一度も開設されていないサービスやドメインと一緒に消えます。請求書は残ります。この操作は元に戻せません。",
+    label: "独自ステータス",
+    labelHint: "スタッフにだけ表示されます。注文を承認・取消・差し戻しすると解除されます。",
+    affiliateHint:
+      "選んだ顧客は、そのリンクから注文があったものとして、支払い済みの分も含めて報酬を受け取ります。以前の紹介者の報酬は取り消されます。",
     cancel: "注文を取り消す",
-    cancelQuestion: (number: string) => `注文 ${number} を取り消しますか？`,
     fraud: "不正注文にする",
-    fraudQuestion: (number: string) => `注文 ${number} を不正注文にしますか？`,
-    consequence:
-      "まだ開設されていないものと未払いの請求書は取り消され、すでに支払われた分は残高に入ります。稼働中のサービスや有効なドメインはそのまま残るため、個別に終了してください。この操作は元に戻せません。",
     kind: "種類",
     years: (count: Count) => plural(count, { other: `${count.text} 年` }),
     time: "期間",

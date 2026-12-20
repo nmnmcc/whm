@@ -44,6 +44,9 @@ export const pages = {
   Orders: Component.lazy("Orders", () => import("./pages/sales/Orders.ts").then((file) => file.Orders)),
   NewOrder: Component.lazy("NewOrder", () => import("./pages/sales/NewOrder.ts").then((file) => file.NewOrder)),
   Order: Component.lazy("Order", () => import("./pages/sales/Order.ts").then((file) => file.Order)),
+  OrderLabels: Component.lazy("OrderLabels", () =>
+    import("./pages/sales/OrderLabels.ts").then((file) => file.OrderLabels),
+  ),
   Services: Component.lazy("Services", () => import("./pages/sales/Services.ts").then((file) => file.Services)),
   NewService: Component.lazy("NewService", () => import("./pages/sales/NewService.ts").then((file) => file.NewService)),
   Service: Component.lazy("Service", () => import("./pages/sales/Service.ts").then((file) => file.Service)),
@@ -186,6 +189,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     CustomerGroups: (route) => pages.CustomerGroups(h, of(route)),
     Mailings: (route) => pages.Mailings(h, of(route)),
     Orders: (route) => pages.Orders(h, of(route)),
+    OrderLabels: (route) => pages.OrderLabels(h, of(route)),
     NewOrder: (route) => pages.NewOrder(h, of(route)),
     Order: (route) => pages.Order(h, of(route)),
     Services: (route) => pages.Services(h, of(route)),

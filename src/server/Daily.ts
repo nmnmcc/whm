@@ -23,8 +23,8 @@ import * as Invoices from "./Invoices.ts";
 import { charge, mailCustomer, provision, registrar } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import { audit, inquiry, Office, operation, withAccount } from "./Operation.ts";
-import * as Orders from "./Orders.ts";
 import * as Renewals from "./Renewals.ts";
+import * as Withdrawals from "./Withdrawals.ts";
 
 /** How often something went wrong. */
 type Failures = number;
@@ -299,7 +299,7 @@ const unpaidOrders = part(
         }),
       ),
   ),
-  ({ customerId, id }) => onAccount(customerId, Orders.withdraw(id, "cancelled")),
+  ({ customerId, id }) => onAccount(customerId, Withdrawals.withdraw(id, { as: "cancelled", endsRunning: false })),
 );
 
 /** Domains whose time is over: some can still be renewed for a while. */

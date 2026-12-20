@@ -367,6 +367,28 @@ const refundable = Effect.fnUntraced(function* ({ id, amount }: Ledger.Transacti
   return Amount.sum(amount, Amount.sumAll(Array.map(refunds, Struct.get("amount"))));
 });
 
+/** The payments of an invoice through which an amount can go back to where it came from, and how much of it through each. */
+export const returnable = Effect.fn("Payments.returnable")(function* (invoice: Ledger.Invoice, amount: Amount.Amount) {
+  const { read } = yield* Database;
+  const payments = yield* read.query.transactions.findMany({
+    where: { invoiceId: invoice.id, refundOf: { isNull: true } },
+    orderBy: { id: "asc" },
+  });
+  const able = yield* Effect.filter(payments, ({ gateway }) =>
+    Schema.is(GatewayName)(gateway)
+      ? Effect.map(Modules.formerGateway(gateway), ({ refund }) => refund !== undefined)
+      : Effect.succeed(false),
+  );
+  const open = yield* Effect.forEach(able, (payment) =>
+    Effect.map(refundable(payment), (rest) => ({ payment: payment.id, rest })),
+  );
+  const [, parts] = Array.mapAccum(open, amount, (left, { payment, rest }) => {
+    const part = Amount.min(left, rest);
+    return [Amount.subtract(left, part), { payment, amount: part }];
+  });
+  return Array.filter(parts, (part) => part.amount > 0);
+});
+
 const refundThroughGateway = Effect.fnUntraced(function* (
   customerId: CustomerId,
   id: TransactionId,

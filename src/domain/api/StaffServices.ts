@@ -36,7 +36,11 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
     HttpApiEndpoint.put("edit", "/services/:id", { params, payload: ServiceEdit, error }),
     /** Gives it to another customer, with its add-ons and the time that is paid for. */
     HttpApiEndpoint.put("handOver", "/services/:id/customer", { params, payload: Handover, error }),
-    HttpApiEndpoint.get("places", "/service-places", { success: ServicePlaces, error }),
+    /** Deletes the record of one that has ended, if no invoice was paid for it or is to be. */
+    HttpApiEndpoint.delete("remove", "/services/:id", { params, error }),
+    HttpApiEndpoint.get("places", "/service-places", { success: ServicePlaces, error }).annotate(NeedsOfStaff, {
+      oneOf: ["orders", "services"],
+    }),
 
     HttpApiEndpoint.post("work", "/services/:id/work", { params, payload: PanelWork, error }),
     HttpApiEndpoint.get("abilities", "/services/:id/abilities", { params, success: PanelAbilities, error }),

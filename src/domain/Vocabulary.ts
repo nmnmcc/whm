@@ -108,6 +108,9 @@ export type CancelKind = typeof CancelKind.Type;
 export const DomainKind = Schema.Literals(["register", "transfer"]);
 export type DomainKind = typeof DomainKind.Type;
 
+/** What customers see first when they have ordered: the order, its invoice, or the page where they pay. */
+export const AfterOrder = Schema.Literals(["order", "invoice", "payment"]);
+
 /** In its `grace` period an expired domain can still be renewed. */
 export const DomainStatus = Schema.Literals([
   "pending",

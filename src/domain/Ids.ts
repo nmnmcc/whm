@@ -88,6 +88,9 @@ export type OptionValueId = typeof OptionValueId.Type;
 export const OrderId = id.pipe(Schema.brand("OrderId"));
 export type OrderId = typeof OrderId.Type;
 
+export const OrderLabelId = id.pipe(Schema.brand("OrderLabelId"));
+export type OrderLabelId = typeof OrderLabelId.Type;
+
 export const PayMethodId = id.pipe(Schema.brand("PayMethodId"));
 export type PayMethodId = typeof PayMethodId.Type;
 

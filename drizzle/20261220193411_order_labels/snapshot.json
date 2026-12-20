@@ -1,0 +1,557 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e173498c-5749-42e3-83e4-74444f213888",
+  "prevIds": [
+    "1abac72c-13ec-48a3-bf2a-01babec89fa7"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "order_labels"
+      ],
+      "writes": [
+        "s|tbl|public.order_labels",
+        "n|tbl|public.order_labels",
+        "e|tbl|public.order_labels",
+        "n|rel|public.order_labels",
+        "n|type|public.order_labels",
+        "n|rel|public.order_labels_pkey",
+        "n|rel|public.order_labels_name_taken",
+        "n|rel|public.order_labels_status"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.order_status"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "label_id"
+      ],
+      "writes": [
+        "s|col|public.orders.label_id",
+        "n|col|public.orders.label_id",
+        "e|col|public.orders.label_id"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "orders",
+        "orders_label_id_index"
+      ],
+      "writes": [
+        "s|idx|public.orders_label_id_index",
+        "n|idx|public.orders_label_id_index",
+        "e|idx|public.orders_label_id_index",
+        "n|rel|public.orders_label_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.label_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|fk|public.orders.orders_label",
+        "n|fk|public.orders.orders_label",
+        "e|fk|public.orders.orders_label",
+        "n|con|public.orders.orders_label"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|tbl|public.order_labels",
+        "n|sch|public",
+        "n|col|public.orders.label_id",
+        "n|col|public.orders.status",
+        "n|col|public.order_labels.id",
+        "n|col|public.order_labels.status",
+        "e|uniqueness|public.order_labels.id.status"
+      ]
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "domains"
+      ],
+      "writes": [
+        "s|fk|public.domains.domains_order_id_orders_id_fkey",
+        "n|fk|public.domains.domains_order_id_orders_id_fkey",
+        "e|fk|public.domains.domains_order_id_orders_id_fkey",
+        "n|con|public.domains.domains_order_id_orders_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.domains.order_id",
+        "n|col|public.orders.id",
+        "e|uniqueness|public.orders.id"
+      ],
+      "sqlHash": "f3d176c627bca9f3"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|fk|public.invoice_items.invoice_items_service_id_services_id_fkey",
+        "n|fk|public.invoice_items.invoice_items_service_id_services_id_fkey",
+        "e|fk|public.invoice_items.invoice_items_service_id_services_id_fkey",
+        "n|con|public.invoice_items.invoice_items_service_id_services_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.invoice_items.service_id",
+        "n|col|public.services.id",
+        "e|uniqueness|public.services.id"
+      ],
+      "sqlHash": "2bdd4ee3218b922b"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|fk|public.invoice_items.invoice_items_domain_id_domains_id_fkey",
+        "n|fk|public.invoice_items.invoice_items_domain_id_domains_id_fkey",
+        "e|fk|public.invoice_items.invoice_items_domain_id_domains_id_fkey",
+        "n|con|public.invoice_items.invoice_items_domain_id_domains_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|col|public.invoice_items.domain_id",
+        "n|col|public.domains.id",
+        "e|uniqueness|public.domains.id"
+      ],
+      "sqlHash": "0bc46ce3bc887d3c"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|fk|public.invoice_items.invoice_items_upgrade_id_upgrades_id_fkey",
+        "n|fk|public.invoice_items.invoice_items_upgrade_id_upgrades_id_fkey",
+        "e|fk|public.invoice_items.invoice_items_upgrade_id_upgrades_id_fkey",
+        "n|con|public.invoice_items.invoice_items_upgrade_id_upgrades_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|tbl|public.upgrades",
+        "n|sch|public",
+        "n|col|public.invoice_items.upgrade_id",
+        "n|col|public.upgrades.id",
+        "e|uniqueness|public.upgrades.id"
+      ],
+      "sqlHash": "961e9fb7ec9b79be"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoices"
+      ],
+      "writes": [
+        "s|fk|public.invoices.invoices_order_id_orders_id_fkey",
+        "n|fk|public.invoices.invoices_order_id_orders_id_fkey",
+        "e|fk|public.invoices.invoices_order_id_orders_id_fkey",
+        "n|con|public.invoices.invoices_order_id_orders_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.invoices.order_id",
+        "n|col|public.orders.id",
+        "e|uniqueness|public.orders.id"
+      ],
+      "sqlHash": "90c6f197add9c820"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "services"
+      ],
+      "writes": [
+        "s|fk|public.services.services_order_id_orders_id_fkey",
+        "n|fk|public.services.services_order_id_orders_id_fkey",
+        "e|fk|public.services.services_order_id_orders_id_fkey",
+        "n|con|public.services.services_order_id_orders_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.services.order_id",
+        "n|col|public.orders.id",
+        "e|uniqueness|public.orders.id"
+      ],
+      "sqlHash": "5621ce97e0c2ad73"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|ck|public.invoice_items.invoice_items_service"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|col|public.invoice_items.service_id",
+        "n|col|public.invoice_items.kind",
+        "e|col|public.invoice_items.service_id",
+        "e|col|public.invoice_items.kind"
+      ],
+      "sqlHash": "c25595a3afadc4ab"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|ck|public.invoice_items.invoice_items_domain"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|col|public.invoice_items.domain_id",
+        "n|col|public.invoice_items.kind",
+        "e|col|public.invoice_items.domain_id",
+        "e|col|public.invoice_items.kind"
+      ],
+      "sqlHash": "ec5dcb45bab36063"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|ck|public.invoice_items.invoice_items_upgrade"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|col|public.invoice_items.upgrade_id",
+        "n|col|public.invoice_items.kind",
+        "e|col|public.invoice_items.upgrade_id",
+        "e|col|public.invoice_items.kind"
+      ],
+      "sqlHash": "f87cc837776db905"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "order_labels",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_labels",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_labels",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_labels",
+        "name": "hue",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_labels",
+        "name": "status",
+        "type": "order_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_labels",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "label_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_label_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "label_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_label",
+        "nameExplicit": true,
+        "columns": [
+          "label_id",
+          "status"
+        ],
+        "schemaTo": "public",
+        "tableTo": "order_labels",
+        "columnsTo": [
+          "id",
+          "status"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_labels",
+        "name": "order_labels_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_labels",
+        "name": "order_labels_name_taken",
+        "nameExplicit": true,
+        "columns": [
+          "name"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_labels",
+        "name": "order_labels_status",
+        "nameExplicit": true,
+        "columns": [
+          "id",
+          "status"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"domains\",\"domains_order_id_orders_id_fkey\"]",
+      "set": {
+        "onDelete": "SET NULL"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"invoice_items\",\"invoice_items_service_id_services_id_fkey\"]",
+      "set": {
+        "onDelete": "SET NULL"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"invoice_items\",\"invoice_items_domain_id_domains_id_fkey\"]",
+      "set": {
+        "onDelete": "SET NULL"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"invoice_items\",\"invoice_items_upgrade_id_upgrades_id_fkey\"]",
+      "set": {
+        "onDelete": "SET NULL"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"invoices\",\"invoices_order_id_orders_id_fkey\"]",
+      "set": {
+        "onDelete": "SET NULL"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"services\",\"services_order_id_orders_id_fkey\"]",
+      "set": {
+        "onDelete": "SET NULL"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"invoice_items\",\"invoice_items_service\"]",
+      "set": {
+        "value": "\"service_id\" is null or \"kind\" in ('service', 'setup', 'promo')"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"invoice_items\",\"invoice_items_domain\"]",
+      "set": {
+        "value": "\"domain_id\" is null or \"kind\" in ('domain_register', 'domain_transfer', 'domain_renew')"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"invoice_items\",\"invoice_items_upgrade\"]",
+      "set": {
+        "value": "\"upgrade_id\" is null or \"kind\" = 'upgrade'"
+      }
+    }
+  ]
+}

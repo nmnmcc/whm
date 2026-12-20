@@ -17,11 +17,11 @@ import { isOpenService } from "#domain/Vocabulary";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
+import * as FirstPayments from "./FirstPayments.ts";
 import * as Invoices from "./Invoices.ts";
 import { refuse } from "./Ledger.ts";
-import { Account, accountWording, asked, auditAccount, first, known, Office } from "./Operation.ts";
+import { Account, asked, auditAccount, first, known, Office } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
-import { itemName } from "./Reference.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Services from "./Services.ts";
 
@@ -47,26 +47,25 @@ const parentOf = Effect.fnUntraced(function* (id: NewService["parentId"]) {
   return isOpenService(parent.status) ? parent : yield* refuse("service_not_active");
 });
 
-/** The product that is entered, with what is chosen for its options. */
-const productIn = Effect.fnUntraced(function* (item: Item, { billing, choices }: NewService) {
+/** What is chosen for the options of the product that is entered. */
+const choicesIn = Effect.fnUntraced(function* (item: Item, { billing, choices }: NewService) {
   const { customer } = yield* Account;
   if (item._tag === "Custom") {
-    return Array.isReadonlyArrayEmpty(choices) ? { product: null, choices } : yield* refuse("option_value_not_offered");
+    return Array.isReadonlyArrayEmpty(choices) ? choices : yield* refuse("option_value_not_offered");
   }
   const product = yield* asked(Pricing.findProduct(item.productId, customer.currency));
   const buyer = { ...(yield* Pricing.buyerOf(customer)), seesHidden: true };
   const chosen = yield* Pricing.chosenFor(product, buyer, { choices, cycle: billing.cycle });
-  return { product, choices: Array.map(chosen, Struct.get("choice")) };
+  return Array.map(chosen, Struct.get("choice"));
 });
 
 export const enterService = Effect.fn("Entering.enterService")(function* (entered: NewService) {
   const { billing, item, isInvoiced, password, registeredOn, ...values } = entered;
   const writer = yield* Writer;
   const vault = yield* Vault;
-  const wording = yield* accountWording;
   const { customer } = yield* Account;
   const parent = yield* parentOf(entered.parentId);
-  const { choices, product } = yield* productIn(item, entered);
+  const choices = yield* choicesIn(item, entered);
   const billed = Services.billingColumns(billing);
   const nextDue = isInvoiced && Predicate.isNotNull(billed.nextDue) ? registeredOn : billed.nextDue;
   const { id } = yield* known(
@@ -92,21 +91,7 @@ export const enterService = Effect.fn("Entering.enterService")(function* (entere
   yield* Services.reconcile({ id, status: "pending" }, null);
   const service = yield* Services.serviceFrom(id);
   yield* auditAccount({ _tag: "ServiceEntered", ...(yield* Services.reference(service)) });
-  if (isInvoiced) {
-    const period = billing._tag === "Once" ? undefined : { start: registeredOn, end: billing.nextDue };
-    const name = wording.translate(itemName({ custom: service.custom, product }));
-    yield* bill(
-      {
-        kind: "service",
-        serviceId: id,
-        description: Pricing.during(wording, Pricing.named(wording, name, service), period),
-        amount: entered.firstAmount,
-        taxable: product?.taxable ?? service.custom?.taxable ?? true,
-        period,
-      },
-      entered.gateway,
-    );
-  }
+  if (isInvoiced) yield* bill(yield* FirstPayments.forService(service), entered.gateway);
   return id;
 });
 
@@ -118,10 +103,8 @@ export const enterDomain = Effect.fn("Entering.enterDomain")(function* ({
 }: NewDomain) {
   const { read } = yield* Database;
   const writer = yield* Writer;
-  const { format, messages } = yield* accountWording;
   const { customer } = yield* Account;
-  const { settings } = yield* Office;
-  const { firstAmount, gateway, name, registeredOn, years } = values;
+  const { gateway, name, registeredOn } = values;
   const extension = extensionOf(name);
   const offered =
     extension._tag === "Some" && (yield* read.query.tlds.findFirst({ where: { tld: extension.value } })) !== undefined;
@@ -138,22 +121,10 @@ export const enterDomain = Effect.fn("Entering.enterDomain")(function* ({
           nextDue: isInvoiced ? registeredOn : nextDue,
           nextInvoice: nextDue,
         })
-        .returning({ id: tables.domains.id, name: tables.domains.name }),
+        .returning(),
     ),
   );
   yield* auditAccount({ _tag: "DomainEntered", ...Domains.reference(domain) });
-  if (isInvoiced) {
-    yield* bill(
-      {
-        kind: "domain_renew",
-        domainId: domain.id,
-        description: messages.invoice.renewal(format.host(name), format.count(years)),
-        amount: firstAmount,
-        taxable: settings.taxDomains,
-        period: { start: registeredOn, end: nextDue },
-      },
-      gateway,
-    );
-  }
+  if (isInvoiced) yield* bill(yield* FirstPayments.forDomain(domain, "domain_renew"), gateway);
   return domain.id;
 });

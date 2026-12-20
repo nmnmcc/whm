@@ -48,6 +48,8 @@ export const rule: Messages["rule"] = {
   action_in_progress: "Cette opération est en cours. Veuillez réessayer dans quelques minutes.",
   addon_not_offered: "Cette option supplémentaire n’est pas disponible pour ce service.",
   affiliates_disabled: "Le programme d’affiliation est fermé.",
+  affiliate_unknown: "Ce client ne participe pas au programme d’affiliation.",
+  affiliate_is_customer: "Personne ne touche de commission sur ses propres commandes.",
   amount_exceeds_balance: "Le montant dépasse ce qui reste.",
   amount_exceeds_credit: "Le montant dépasse le crédit du compte.",
   amount_not_positive: "Le montant doit être supérieur à zéro.",
@@ -87,6 +89,14 @@ export const rule: Messages["rule"] = {
   option_value_not_offered: "L’une des options choisies n’est pas disponible.",
   option_quantity_out_of_range: "L’une des quantités choisies est hors limites.",
   order_not_pending: "Cette commande a déjà été traitée.",
+  order_is_pending: "Cette commande est déjà en attente.",
+  order_not_paid: "Aucun paiement de cette commande ne peut être rendu.",
+  order_not_refunded:
+    "La commande est annulée, mais le prestataire de paiement n’a pas remboursé la somme. Veuillez la rembourser depuis la page de la facture.",
+  order_not_withdrawn: "Seule une commande annulée ou signalée comme frauduleuse peut être supprimée.",
+  order_labels_name_taken: "Un statut de commande porte déjà ce nom.",
+  record_needed:
+    "Cette fiche ne peut pas être supprimée : elle n’est pas encore terminée, ou une facture valable s’y rapporte.",
   password_wrong: "Le mot de passe est incorrect.",
   payment_currency_wrong: "Le paiement n’est pas dans la devise de la facture.",
   payment_declined: "Le paiement a été refusé.",

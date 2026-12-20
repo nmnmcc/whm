@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 import { AddressFields } from "#components/Address";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { registrantOf } from "#components/Registrant";
@@ -26,6 +27,7 @@ import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { CheckOut } from "../billing/CheckOut.ts";
 import { lookOf, QuoteCart } from "./Queries.ts";
 import { cartOf, Summary } from "./Quoted.ts";
 
@@ -65,7 +67,11 @@ const OrderForm = Form.about(
   },
 );
 
-const Message = UiSchema.TaggedEnum({ Ordered: { placed: Placed } });
+const Message = UiSchema.TaggedEnum({
+  Ordered: { placed: Placed, gateway: Placement.fields.gateway },
+  /** The way to a processor, unless there is none. */
+  Led: { placed: Placed, to: Schema.NullOr(Schema.String) },
+});
 
 const { Invoice, Order } = Router.navigable(CustomerRoute);
 
@@ -137,13 +143,29 @@ export const Checkout = Html.component({
   .make({
     init: () => ({ isOrdered: false }),
     update: {
-      Ordered: ($, { placed }) => {
-        const { session } = $.reads.visit;
-        const next =
-          session !== null && mayAccess(session, "billing")
-            ? Invoice.replace({ params: { id: placed.invoice.id } })
-            : Order.replace({ params: { id: placed.id } });
-        return $.set({ isOrdered: true }).send(Basket, changing(Change.Ordered())).run(next.pipe(Command.asNoop));
+      Ordered: ($, { gateway, placed }) => {
+        const { session, site } = $.reads.visit;
+        const { id, status } = placed.invoice;
+        const next = $.set({ isOrdered: true }).send(Basket, changing(Change.Ordered()));
+        if (site.afterOrder === "order" || session === null || !mayAccess(session, "billing")) {
+          return next.run(Order.replace({ params: { id: placed.id } }).pipe(Command.asNoop));
+        }
+        return site.afterOrder === "payment" && gateway !== null && status === "unpaid"
+          ? next.run(
+              CheckOut.make({ params: { id }, payload: { gateway } }).pipe(
+                Command.match({
+                  onSuccess: (checkout) =>
+                    Message.Led({ placed, to: checkout._tag === "Redirect" ? checkout.url.href : null }),
+                  onFailure: () => Message.Led({ placed, to: null }),
+                }),
+              ),
+            )
+          : next.run(Invoice.replace({ params: { id } }).pipe(Command.asNoop));
+      },
+      // Whoever comes back from the processor without having paid finds the invoice where the order was placed.
+      Led: ($, { placed, to }) => {
+        const shown = $.run(Invoice.replace({ params: { id: placed.invoice.id } }).pipe(Command.asNoop));
+        return to === null ? shown : shown.run(Leave.make({ to }).pipe(Command.asNoop));
       },
     },
     view: (h, { isOrdered }) => {
@@ -196,7 +218,7 @@ export const Checkout = Html.component({
               isAgreed: site.termsUrl === null,
             },
           },
-          onEmit: { Sent: ({ result }) => Message.Ordered({ placed: result }) },
+          onEmit: { Sent: ({ result, values }) => Message.Ordered({ placed: result, gateway: values.gateway }) },
           view: (parts) => {
             const fields = Fields.of(h, words, parts);
             const cell = fields.cell("registrant");
@@ -258,4 +280,4 @@ export const Checkout = Html.component({
       });
     },
   })
-  .pipe(Component.provide([QuoteCart.layer, GetBuyer.layer, ListGateways.layer, PlaceOrder.layer]));
+  .pipe(Component.provide([QuoteCart.layer, GetBuyer.layer, ListGateways.layer, PlaceOrder.layer, CheckOut.layer]));

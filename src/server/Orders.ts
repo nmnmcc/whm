@@ -1,23 +1,23 @@
 /** From a cart to services, domains and the invoice that pays for them. */
-import { and, eq, inArray } from "drizzle-orm";
-import { Array, Effect, Option, Predicate, Redacted, Struct } from "effect";
+import { Array, Effect, Option, pipe, Predicate, Redacted, Struct } from "effect";
 
+import * as CalendarDate from "#domain/CalendarDate";
 import type { CartDomain } from "#domain/Cart";
 import { after as daysAfter, isRecurring } from "#domain/Cycle";
 import type { CustomerId, OrderId, ServiceId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import type {
+  Attribution,
   OrderFilter,
   OrderView,
   Placement,
   StaffOrderEntry,
   StaffOrderFilter,
   StaffOrderView,
-  Withdrawal,
 } from "#domain/Orders";
 import { pageOf, size } from "#domain/Page";
 import type { Registrant } from "#domain/Registrant";
-import { isLiveService, type ServiceStatus } from "#domain/Vocabulary";
+import type { DomainStatus, InvoiceStatus, ServiceStatus, Setup } from "#domain/Vocabulary";
 
 import { Actor, columns } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
@@ -28,13 +28,13 @@ import * as Invoices from "./Invoices.ts";
 import { mailCustomer, mailStaff, provision } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
+import * as Newcomers from "./Newcomers.ts";
 import { Account, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
 import { ofCustomer, ofInvoice, ofService, serviceName } from "./Reference.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
-import * as Services from "./Services.ts";
 import * as Stock from "./Stock.ts";
 
 /** What everything in an order has from it. */
@@ -43,6 +43,25 @@ interface Ordered {
   /** Whether its first period counts as paid, as nothing is invoiced for it. */
   readonly isPaid: boolean;
 }
+
+/** An order for which no invoice was written counts as paid. */
+const isSettled = ({ invoice }: { readonly invoice: { readonly status: InvoiceStatus } | null }): boolean =>
+  invoice === null || invoice.status === "paid";
+
+type Invoiced = Parameters<typeof isSettled>[0];
+
+/** Whether a service is set up once its order is accepted, if nobody says otherwise. What waits for its payment goes on waiting. */
+export const isDue = (
+  order: Invoiced,
+  { product, status }: { readonly product: { readonly setup: Setup } | null; readonly status: ServiceStatus },
+): boolean => {
+  if (status !== "pending" || product === null) return false;
+  return product.setup === "payment" ? isSettled(order) : product.setup !== "never";
+};
+
+/** The same for a domain, which never waits for more than its payment. */
+export const isDomainDue = (order: Invoiced, { status }: { readonly status: DomainStatus }): boolean =>
+  status === "pending" && isSettled(order);
 
 /** Records a service that was ordered, and gives the lines that bill it. */
 const addService = Effect.fnUntraced(function* (
@@ -201,11 +220,13 @@ export const book = Effect.fn("Orders.book")(function* (
   const registered = yield* addDomains(ordered, domains, registrant);
   yield* Renewals.prepare(renewals);
   yield* auditAccount({ _tag: "OrderPlaced", orderId: order.id, order: order.number });
-  yield* Effect.forEach(
-    Array.filter(services, ({ product }) => product.setup === "order"),
-    ({ id }) => provision(id, "create"),
-    { discard: true },
-  );
+  if (!(yield* Newcomers.awaitsStaff(order.id))) {
+    yield* Effect.forEach(
+      Array.filter(services, ({ product }) => product.setup === "order"),
+      ({ id }) => provision(id, "create"),
+      { discard: true },
+    );
+  }
   return {
     order,
     services,
@@ -242,15 +263,16 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   yield* mailStaff({ _tag: "StaffNewOrder", orderId: order.id });
   const invoice = yield* Invoices.raise({
     lines,
-    due: today,
+    due: CalendarDate.addDays(today, settings.firstInvoiceDays),
     orderId: order.id,
     gateway: gateway ?? undefined,
-    announce: true,
+    announce: settings.mailFirstInvoice,
   });
   return { order, invoice };
 });
 
-const find = (id: OrderId) =>
+/** An order of the account, with what came of it. */
+export const find = (id: OrderId) =>
   Effect.gen(function* () {
     const { read } = yield* Database;
     const { customer } = yield* Account;
@@ -258,8 +280,14 @@ const find = (id: OrderId) =>
       where: { id, customerId: customer.id },
       with: {
         invoice: { columns: { id: true, status: true } },
-        services: { columns: { id: true, productId: true, status: true }, with: { product: true } },
-        domains: { columns: { id: true } },
+        services: {
+          columns: { id: true, parentId: true, status: true, terminatedOn: true },
+          with: {
+            product: { columns: { module: true, setup: true } },
+            parent: { columns: { id: true, status: true } },
+          },
+        },
+        domains: { columns: { id: true, kind: true, status: true } },
       },
     });
   });
@@ -276,87 +304,25 @@ export const withOwnerOf =
       return yield* withAccount(customerId)(effect);
     });
 
-const reference = ({ id, number }: { readonly id: OrderId; readonly number: string }) => ({
+export const reference = ({ id, number }: { readonly id: OrderId; readonly number: string }) => ({
   orderId: id,
   order: number,
 });
 
-type Found = NonNullable<Effect.Success<ReturnType<typeof find>>>;
+export type Found = NonNullable<Effect.Success<ReturnType<typeof find>>>;
 
-/** Sets up what waited for the order to be accepted. What waits for its payment goes on waiting. */
-const activate = Effect.fnUntraced(function* (order: Found) {
-  const writer = yield* Writer;
-  yield* writer.update(tables.orders).set({ status: "active" }).where(eq(tables.orders.id, order.id));
-  yield* Effect.forEach(
-    Array.filter(order.services, ({ status, product }) => status === "pending" && product?.setup === "accept"),
-    (service) => provision(service.id, "create"),
-    { discard: true },
-  );
-  yield* auditAccount({ _tag: "OrderAccepted", ...reference(order) });
-});
-
-/** Accepts an order that waits for staff. */
-export const accept = Effect.fn("Orders.accept")(function* (id: OrderId) {
-  const order = yield* asked(find(id));
-  return order.status === "pending" ? yield* activate(order) : yield* Ledger.refuse("order_not_pending");
-});
-
-/** Accepts an order that staff have placed themselves, unless that has happened already because it is paid. */
-export const acceptOwn = Effect.fn("Orders.acceptOwn")(function* (id: OrderId) {
-  const order = yield* known(find(id));
-  if (order.status === "pending") yield* activate(order);
-});
-
-/** An order that only renews what there is leaves nothing to look at. */
-const addsNothing = ({ domains, services }: Found): boolean =>
-  Array.isReadonlyArrayEmpty(services) && Array.isReadonlyArrayEmpty(domains);
-
-/** Accepts an order because it is paid, if the operator wants that. */
-export const paid = Effect.fn("Orders.paid")(function* (id: OrderId) {
-  const { settings } = yield* Office;
-  const order = yield* known(find(id));
-  if (order.status === "pending" && (settings.acceptPaidOrders || addsNothing(order))) yield* activate(order);
-});
-
-const isRunning = ({ status }: { readonly status: ServiceStatus }) => isLiveService(status);
-
-/** Withdraws an order: whatever was not set up yet, and what is unpaid for it. What runs already is owed for. */
-export const withdraw = Effect.fn("Orders.withdraw")(function* (id: OrderId, status: Withdrawal) {
-  const writer = yield* Writer;
-  const { orders, services, domains } = tables;
-  const order = yield* asked(find(id));
-  if (order.status === "cancelled" || order.status === "fraud") return yield* Ledger.refuse("order_not_pending");
-  yield* writer.update(orders).set({ status }).where(eq(orders.id, id));
-  const ended = yield* writer
-    .update(services)
-    .set({ status })
-    .where(and(eq(services.orderId, id), eq(services.status, "pending")))
-    .returning({ id: services.id, productId: services.productId, quantity: services.quantity });
-  yield* Effect.forEach(ended, Services.endAddons, { discard: true });
-  yield* writer
-    .update(domains)
-    .set({ status })
-    .where(and(eq(domains.orderId, id), inArray(domains.status, ["pending", "pending_transfer"])));
-  yield* Stock.giveBack(ended);
-  if (Predicate.isNotNullish(order.invoice) && order.invoice.status === "unpaid") {
-    const running = new Set(Array.map(Array.filter(order.services, isRunning), Struct.get("id")));
-    const { items } = yield* Ledger.invoiceOf(order.invoice.id);
-    yield* Invoices.unbill(Array.filter(items, ({ serviceId }) => serviceId === null || !running.has(serviceId)));
-  }
-  return yield* auditAccount({ _tag: status === "fraud" ? "OrderMarkedFraud" : "OrderCancelled", ...reference(order) });
-});
-
-const select = Effect.fnUntraced(function* ({ before, customerId, search, status }: StaffOrderFilter) {
+const select = Effect.fnUntraced(function* ({ before, customerId, labelId, search, status }: StaffOrderFilter) {
   const { read } = yield* Database;
   return yield* read.query.orders.findMany({
     where: {
       id: after(before),
       customerId: given(customerId),
       status: given(status),
+      labelId: given(labelId),
       RAW: ({ number }) => given(matching(search, [number])),
     },
     columns: { id: true, number: true, status: true, total: true, placedOn: true },
-    with: { customer: ofCustomer, invoice: ofInvoice },
+    with: { customer: ofCustomer, invoice: ofInvoice, label: true },
     orderBy: { id: "desc" },
     limit: size + 1,
   });
@@ -381,12 +347,12 @@ export const staffList = Effect.fn("Orders.staffList")(function* (filter: StaffO
 export const list = Effect.fn("Orders.list")(function* (filter: OrderFilter) {
   const { customer } = yield* Account;
   const found = yield* select({ ...filter, customerId: customer.id });
-  return pageOf(Array.map(found, (order) => Struct.omit(entryOf(order), ["customer"])));
+  return pageOf(Array.map(found, (order) => Struct.omit(entryOf(order), ["customer", "label"])));
 });
 
 const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerId) {
   const { read } = yield* Database;
-  const { ip, customer, invoice, promotion, services, total, ...order } = yield* asked(
+  const { ip, customer, invoice, label, promotion, services, total, domains, ...order } = yield* asked(
     read.query.orders.findFirst({
       where: { id, customerId: given(customerId) },
       columns: { id: true, number: true, status: true, total: true, placedOn: true, notes: true, ip: true },
@@ -403,14 +369,25 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
             },
           },
         },
+        label: true,
         promotion: { columns: { code: true } },
         services: {
-          columns: { ...ofService.columns, parentId: true, status: true, quantity: true },
-          with: ofService.with,
+          columns: {
+            ...ofService.columns,
+            parentId: true,
+            status: true,
+            quantity: true,
+            serverId: true,
+            username: true,
+          },
+          with: {
+            product: { columns: { name: true, module: true, setup: true } },
+            referral: { columns: {}, with: { affiliate: { columns: {}, with: { customer: ofCustomer } } } },
+          },
           orderBy: { id: "asc" },
         },
         domains: {
-          columns: { id: true, name: true, kind: true, years: true, status: true },
+          columns: { id: true, name: true, kind: true, years: true, status: true, registrar: true },
           orderBy: { id: "asc" },
         },
       },
@@ -433,8 +410,34 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
       ...serviceName(service),
       ...Struct.pick(service, ["parentId", "status", "quantity"]),
     })),
+    domains: Array.map(domains, Struct.omit(["registrar"])),
   };
-  return { own, customer: owner, ip };
+  const affiliate = pipe(
+    services,
+    Array.findFirst(({ referral }) => Predicate.isNotNullish(referral)),
+    Option.flatMapNullishOr(({ referral }) => referral?.affiliate.customer),
+    Option.map(Struct.omit(["money"])),
+    Option.getOrNull,
+  );
+  const waiting = {
+    services: Array.map(
+      Array.filter(services, ({ status }) => status === "pending"),
+      (service) => ({
+        ...serviceName(service),
+        ...Struct.pick(service, ["serverId", "username"]),
+        isDue: isDue({ invoice }, service),
+        panel: service.product?.module ?? null,
+      }),
+    ),
+    domains: Array.map(
+      Array.filter(domains, ({ status }) => status === "pending"),
+      (domain) => ({
+        ...Struct.pick(domain, ["id", "name", "kind", "registrar"]),
+        isDue: isDomainDue({ invoice }, domain),
+      }),
+    ),
+  };
+  return { own, staff: { affiliate, customer: owner, ip, label, waiting } };
 });
 
 /** An order of the account as its customer sees it. */
@@ -445,6 +448,26 @@ export const view = Effect.fn("Orders.view")(function* (id: OrderId) {
 
 /** An order as staff see it. */
 export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
-  const { own, ...others } = yield* details(id);
-  return { ...own, ...others } satisfies StaffOrderView;
+  const { own, staff } = yield* details(id);
+  return { ...own, ...staff } satisfies StaffOrderView;
+});
+
+/** Says which customer has brought an order as an affiliate, or that nobody has. */
+export const attribute = Effect.fn("Orders.attribute")(function* (
+  id: OrderId,
+  { customerId }: typeof Attribution.Type,
+) {
+  const order = yield* asked(find(id));
+  const affiliate = Predicate.isNull(customerId) ? null : yield* Affiliates.asAffiliate(customerId);
+  // An add-on earns nothing by itself.
+  const services = Array.filter(order.services, ({ parentId }) => parentId === null);
+  const gained = yield* Affiliates.attribute(Array.map(services, Struct.get("id")), affiliate?.id ?? null);
+  if (Predicate.isNotNullish(order.invoice) && order.invoice.status === "paid") {
+    yield* Affiliates.earnFrom(yield* Ledger.invoiceOf(order.invoice.id), gained);
+  }
+  yield* auditAccount(
+    affiliate === null
+      ? { _tag: "OrderNotReferred", ...reference(order) }
+      : { _tag: "OrderReferred", ...reference(order), affiliate: affiliate.name },
+  );
 });

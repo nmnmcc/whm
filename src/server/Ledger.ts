@@ -242,6 +242,17 @@ export const refundToCredit = Effect.fn("Ledger.refundToCredit")(function* (
   });
 });
 
+/** Turns what an invoice holds for an order into credit, as the order is withdrawn. */
+export const giveBack = Effect.fn("Ledger.giveBack")(function* (
+  invoice: Invoice,
+  amount: Amount.Amount,
+  order: string,
+) {
+  if (amount <= 0) return;
+  yield* markRefunded(yield* move(invoice, Amount.negate(amount), { _tag: "OrderWithdrawn", order }));
+  yield* auditAccount({ _tag: "OrderCredited", ...reference(invoice), order, amount: yield* accountMoney(amount) });
+});
+
 /**
  * Books money that was, or is about to be, paid back through a gateway. The
  * same refund counts once, so that one made here and the notification that

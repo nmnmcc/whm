@@ -1,9 +1,10 @@
 /** What customers have ordered. */
 import { Array, Schema, Struct } from "effect";
-import { Component, UiHttpApi } from "effect/ui";
+import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Filter, FilterChoice, FilterKept, FilterText } from "#components/Filter";
+import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Day, Pager } from "#components/Show";
@@ -16,8 +17,11 @@ import { queries } from "../../Client.ts";
 import { CustomerLink, InvoiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
+import { Choice, ChooseAll, Refusals } from "../../Several.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { LabelTag, ListLabels } from "./Labels.ts";
+import { AcceptOrders, Handling, ManyForm, manyLayer, nothingChosen } from "./ManyOrders.ts";
 
 class ListOrders extends UiHttpApi.QueryService<ListOrders>()("staff/ListOrders", {
   ...queries,
@@ -25,22 +29,28 @@ class ListOrders extends UiHttpApi.QueryService<ListOrders>()("staff/ListOrders"
   endpoint: "list",
 }) {}
 
+const Message = UiSchema.TaggedEnum({ Handled: { refused: AcceptOrders.success } });
+
 export const Orders = Html.component({
   name: "Orders",
   props: Schema.Struct({ route: StaffRoute.subset(["Orders"]) }),
-  model: Schema.Null,
-  message: Schema.Never,
+  model: Schema.Struct({ refused: AcceptOrders.success }),
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { orders: { query: ListOrders, args: ({ props: { route } }) => ({ query: route.search }) } },
+  queries: {
+    orders: { query: ListOrders, args: ({ props: { route } }) => ({ query: route.search }) },
+    labels: { query: ListLabels, args: () => ({}) },
+  },
 })
   .make({
-    init: () => null,
-    update: ($) => $.model,
-    view: (h) => {
+    init: () => ({ refused: [] }),
+    update: { Handled: ($, { refused }) => ({ ...$.model, refused }) },
+    view: (h, { refused }) => {
       const { texts, visit, words } = h.reads;
       const { document, vocabulary } = words.messages;
       const { sales: own, titles } = texts;
       const { search } = h.props.route;
+      const outcome = Array.isReadonlyArrayEmpty(refused) ? own.several.done : own.several.refused;
 
       return Page(h, {
         props: { title: titles.Orders },
@@ -58,29 +68,69 @@ export const Orders = Html.component({
                 value: search.status,
                 options: Array.map(OrderStatus.literals, (value) => ({ value, label: vocabulary.orderStatus[value] })),
               }),
+              Loaded(h, words, h.queries.labels, (labels) =>
+                FilterChoice(h, words, {
+                  label: own.order.label,
+                  name: "labelId",
+                  value: search.labelId,
+                  options: Array.map(labels, ({ id, name }) => ({ value: id, label: name })),
+                }),
+              ),
               FilterKept(h, "customerId", search.customerId),
             ),
             Selection(h, texts, [search.customerId], StaffRoute.Orders.href()),
             Loaded(h, words, h.queries.orders, (orders) =>
               h.div.class("stack").children(
-                Table(h, words, {
-                  rows: orders.entries,
-                  key: ({ id }) => id,
-                  columns: [
-                    {
-                      name: titles.Order,
-                      cell: ({ id, number }) =>
-                        h.a.attr("href", StaffRoute.Order.href({ params: { id } })).children(number),
-                    },
-                    { name: own.state, cell: ({ status }) => OrderBadge(h, words, status) },
-                    { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, visit, customer) },
-                    { name: own.orderedOn, cell: ({ placedOn }) => Day(h, words, placedOn) },
-                    {
-                      name: titles.Invoice,
-                      cell: ({ invoice }) => (invoice === null ? null : InvoiceLink(h, words, visit, invoice)),
-                    },
-                    { name: document.total, isNumber: true, cell: ({ total }) => words.format.money(total) },
-                  ],
+                ManyForm(h, {
+                  props: { subject: Array.map(orders.entries, ({ id }) => id), initial: nothingChosen },
+                  onEmit: { Sent: ({ result }) => Message.Handled({ refused: result }) },
+                  view: (form) =>
+                    form.root(h.form.class("stack")).children(
+                      orders.entries.length > 1 &&
+                        ChooseAll(
+                          h,
+                          texts,
+                          form,
+                          Form.at(form.whole, "orders"),
+                          Array.map(orders.entries, ({ id }) => id),
+                        ),
+                      Table(h, words, {
+                        rows: orders.entries,
+                        key: ({ id }) => id,
+                        columns: [
+                          {
+                            name: null,
+                            cell: ({ id, number }) =>
+                              Choice(h, form, Form.at(form.whole, "orders"), { id, label: own.orders.choose(number) }),
+                          },
+                          {
+                            name: titles.Order,
+                            cell: ({ id, number }) =>
+                              h.a.attr("href", StaffRoute.Order.href({ params: { id } })).children(number),
+                          },
+                          {
+                            name: own.state,
+                            cell: ({ label, status }) =>
+                              h.div.class("row").children(OrderBadge(h, words, status), LabelTag(h, label)),
+                          },
+                          { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, visit, customer) },
+                          { name: own.orderedOn, cell: ({ placedOn }) => Day(h, words, placedOn) },
+                          {
+                            name: titles.Invoice,
+                            cell: ({ invoice }) => (invoice === null ? null : InvoiceLink(h, words, visit, invoice)),
+                          },
+                          { name: document.total, isNumber: true, cell: ({ total }) => words.format.money(total) },
+                        ],
+                      }),
+                      Array.isReadonlyArrayNonEmpty(orders.entries) && Handling(h, words, texts, form, outcome),
+                      // What was refused was left as it was, so it is still in the list.
+                      Refusals(
+                        h,
+                        words,
+                        refused,
+                        Array.map(orders.entries, ({ id, number }) => ({ id, name: number })),
+                      ),
+                    ),
                 }),
                 Pager(h, words, search.before, nextOf(orders), (more) =>
                   StaffRoute.Orders.href({ search: { ...Struct.omit(search, ["before"]), ...more } }),
@@ -91,4 +141,4 @@ export const Orders = Html.component({
       });
     },
   })
-  .pipe(Component.provide(ListOrders.layer));
+  .pipe(Component.provide([ListOrders.layer, ListLabels.layer, manyLayer]));

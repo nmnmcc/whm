@@ -43,6 +43,7 @@ import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
 import { mailCustomer, provision } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
+import * as Newcomers from "./Newcomers.ts";
 import { Account, asked, auditAccount, first, known, Office, officeWording, withAccount } from "./Operation.ts";
 import { itemName, ofName, ofOrder, ofPayer, ofProduct, ofService, payerFrom, serviceName } from "./Reference.ts";
 import { Vault } from "./security/Vault.ts";
@@ -167,7 +168,13 @@ export const paid = Effect.fn("Services.paid")(function* (id: ServiceId) {
     }
   }
   const product = yield* productOf(service);
-  if (service.status === "pending" && product?.setup === "payment") yield* provision(id, "create");
+  if (
+    service.status === "pending" &&
+    product?.setup === "payment" &&
+    !(yield* Newcomers.awaitsStaff(service.orderId))
+  ) {
+    yield* provision(id, "create");
+  }
 });
 
 /** The unpaid lines about a service: its own, and those of upgrades that wait for payment. */
@@ -375,6 +382,14 @@ export const ended = Effect.fn("Services.ended")(function* (service: Service) {
   yield* release(service);
   if (service.status === "pending") yield* Stock.giveBack([service]);
   yield* endAddons(service);
+});
+
+/** Deletes the record of a service that has ended, with its add-ons. The database keeps what it needs for its books. */
+export const remove = Effect.fn("Services.remove")(function* (id: ServiceId) {
+  const writer = yield* Writer;
+  const { service } = yield* reference(yield* serviceOf(id));
+  yield* writer.delete(tables.services).where(eq(tables.services.id, id));
+  yield* auditAccount({ _tag: "RecordDeleted", record: "service", name: service });
 });
 
 /** The password of a service at its panel, for staff who help with it. The log keeps that it was shown. */

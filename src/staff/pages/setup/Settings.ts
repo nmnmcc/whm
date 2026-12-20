@@ -14,6 +14,7 @@ import type { Charge } from "#domain/Charge";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
 import { Section, sectionOf, Settings as Rules, SettingsForm } from "#domain/Settings";
+import { AfterOrder } from "#domain/Vocabulary";
 import { countries } from "#localization/Names";
 
 import { commands } from "../../Client.ts";
@@ -167,6 +168,13 @@ export const Settings = Html.component({
           ],
           services: () => [
             fields.checkbox(cell("acceptPaidOrders"), said("acceptPaidOrders")),
+            fields.checkbox(cell("checkNewCustomers"), said("checkNewCustomers")),
+            fields.select(cell("afterOrder"), {
+              ...said("afterOrder"),
+              options: Array.map(AfterOrder.literals, (value) => ({ value, label: own.afterOrder[value] })),
+            }),
+            fields.checkbox(cell("mailFirstInvoice"), said("mailFirstInvoice")),
+            fields.integer(cell("firstInvoiceDays"), said("firstInvoiceDays")),
             fields.optionalInteger(cell("cancelOrdersAfter"), { ...said("cancelOrdersAfter"), none: setup.never }),
             fields.optionalInteger(cell("suspendAfter"), { ...said("suspendAfter"), none: setup.never }),
             fields.checkbox(cell("unsuspendWhenPaid"), said("unsuspendWhenPaid")),

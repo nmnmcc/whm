@@ -35,6 +35,21 @@ export const sales: StaffTexts["sales"] = {
   endedOn: "Date de fin",
   username: "Nom d’utilisateur",
   ip: "Adresse IP",
+  /** Work on several things at once. */
+  several: {
+    all: "Tout choisir",
+    none: "Ne rien choisir",
+    nothing: "Choisissez d’abord quelque chose dans la liste.",
+    done: "Tout est fait.",
+    refused: "Ceux-ci sont restés tels quels, tout le reste est fait :",
+  },
+  /** Records of services and domains that have ended. */
+  record: {
+    remove: "Supprimer la fiche",
+    question: (name: string) => `Supprimer la fiche de ${name} ?`,
+    consequence:
+      "Elle disparaît de toutes les listes, avec ses options supplémentaires. Ce qui s’est passé reste dans le journal. Cette action est définitive.",
+  },
   notes: "Notes internes",
   notesHint: "Seule l’équipe les voit.",
   reason: "Motif",
@@ -93,6 +108,29 @@ export const sales: StaffTexts["sales"] = {
   },
   orders: {
     search: "Numéro de commande",
+    choose: (number: string) => `Choisir la commande ${number}`,
+    deed: "Avec les commandes choisies",
+    go: "Exécuter",
+    deeds: { accept: "Accepter", cancelled: "Annuler", fraud: "Signaler comme fraude", remove: "Supprimer" },
+    withdrawHint:
+      "Ce qui n’est pas encore en place est annulé avec elles, ainsi que leurs factures impayées. Ce qui est déjà en place continue.",
+    removeHint:
+      "Seules les commandes annulées ou signalées comme frauduleuses sont supprimées, avec ce qui n’a jamais été mis en place.",
+  },
+  /** Statuses of the operator. */
+  labels: {
+    intro:
+      "Vos propres statuts disent plus précisément où en est une commande, par exemple « Attend des documents ». Chacun compte comme l’un des statuts habituels.",
+    add: "Nouveau statut",
+    edit: "Modifier le statut",
+    name: "Nom",
+    status: "Compte comme",
+    statusHint: "Il peut être donné aux commandes qui ont ce statut.",
+    position: "Position",
+    positionHint: "Les plus petits nombres viennent en premier.",
+    orders: "Voir les commandes",
+    question: (name: string) => `Supprimer le statut « ${name} » ?`,
+    consequence: "Ses commandes restent et gardent le statut habituel auquel il correspond.",
   },
   order: {
     renewals: "Services renouvelés",
@@ -100,13 +138,38 @@ export const sales: StaffTexts["sales"] = {
     title: (number: string) => `Commande ${number}`,
     notes: "Message joint à la commande",
     accept: "Accepter la commande",
-    acceptHint: "Les produits qui attendent l’acceptation sont mis en place aussitôt.",
+    acceptHint:
+      "Ce qui est coché est mis en place maintenant. Le reste attend d’être payé, ou que vous le mettiez en place.",
+    welcome: "Envoyer l’e-mail de bienvenue",
+    anyServer: "Celui prévu pour le produit",
+    madeUp: "S’il est vide, il est généré automatiquement.",
+    withdrawHint:
+      "Ce qui n’est pas encore en place est annulé, ainsi que la facture impayée de la commande. Ce qui a déjà été versé pour elle devient du crédit.",
+    endsRunning: "Supprimer ses services déjà en place",
+    endsRunningHint:
+      "Leurs comptes sont supprimés des serveurs avec tout leur contenu. Sinon, ils continuent et sont facturés comme avant. Les domaines enregistrés restent dans tous les cas.",
+    money: "Ce qui a été payé",
+    moneyHint:
+      "Il s’agit des éléments de la commande qui prennent fin maintenant. Ce qui n’est pas passé par un prestataire de paiement ne peut devenir que du crédit.",
+    ways: {
+      keep: "Le garder",
+      credit: "Le convertir en crédit",
+      provider: "Le rembourser via le prestataire de paiement",
+    },
+    reopen: "Remettre en attente",
+    reopenQuestion: (number: string) => `Remettre la commande ${number} en attente ?`,
+    reopenConsequence:
+      "Ce qui a pris fin avec la commande attend de nouveau d’être mis en place et est facturé une nouvelle fois, sauf si c’est payé. Ce qui est déjà en place continue.",
+    remove: "Supprimer la commande",
+    removeQuestion: (number: string) => `Supprimer la commande ${number} ?`,
+    removeConsequence:
+      "Elle disparaît avec ceux de ses services et domaines qui n’ont jamais été mis en place. Les factures restent. Cette action est définitive.",
+    label: "Statut personnalisé",
+    labelHint: "Seule l’équipe le voit. La commande le perd quand elle est acceptée, annulée ou remise en attente.",
+    affiliateHint:
+      "La personne choisie touche la commission comme si le client était passé par son lien, y compris pour ce qui est déjà payé. Celle qui l’avait jusque-là la perd.",
     cancel: "Annuler la commande",
-    cancelQuestion: (number: string) => `Annuler la commande ${number} ?`,
     fraud: "Signaler comme fraude",
-    fraudQuestion: (number: string) => `Signaler la commande ${number} comme fraude ?`,
-    consequence:
-      "Tout ce qui n’est pas encore en place est annulé, ainsi que la facture impayée. Ce qui a déjà été versé devient du crédit. Les services et les domaines déjà actifs restent en place et doivent être résiliés un par un. Cette action est définitive.",
     kind: "Type",
     years: (count: Count) =>
       plural(count, { one: `${count.text} an`, many: `${count.text} d’ans`, other: `${count.text} ans` }),

@@ -16,6 +16,7 @@ import { StaffNotice } from "./Vocabulary.ts";
  */
 export const ServiceJob = Schema.Literals([
   "create",
+  "createSilently",
   "change",
   "suspendOverdue",
   "unsuspendPaid",

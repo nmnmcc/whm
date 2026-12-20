@@ -47,6 +47,8 @@ export const rule: Messages["rule"] = {
   action_in_progress: "Das wird gerade bearbeitet. Bitte versuchen Sie es in einigen Minuten erneut.",
   addon_not_offered: "Diese Zusatzleistung ist für den Dienst nicht verfügbar.",
   affiliates_disabled: "Das Partnerprogramm ist geschlossen.",
+  affiliate_unknown: "Dieses Konto nimmt nicht am Partnerprogramm teil.",
+  affiliate_is_customer: "Für eigene Bestellungen gibt es keine Provision.",
   amount_exceeds_balance: "Der Betrag ist höher als der Rest.",
   amount_exceeds_credit: "Der Betrag ist höher als das Guthaben des Kontos.",
   amount_not_positive: "Der Betrag muss größer als null sein.",
@@ -87,6 +89,14 @@ export const rule: Messages["rule"] = {
   option_value_not_offered: "Eine der gewählten Optionen ist nicht verfügbar.",
   option_quantity_out_of_range: "Eine der gewählten Mengen liegt außerhalb des zulässigen Bereichs.",
   order_not_pending: "Diese Bestellung wurde bereits bearbeitet.",
+  order_is_pending: "Diese Bestellung steht bereits aus.",
+  order_not_paid: "Für diese Bestellung wurde nichts gezahlt, was sich zurückgeben ließe.",
+  order_not_refunded:
+    "Die Bestellung ist zurückgezogen, aber der Zahlungsanbieter hat das Geld nicht erstattet. Bitte erstatten Sie es auf der Seite der Rechnung.",
+  order_not_withdrawn: "Nur stornierte oder als Betrug markierte Bestellungen lassen sich löschen.",
+  order_labels_name_taken: "Es gibt bereits einen Bestellstatus mit diesem Namen.",
+  record_needed:
+    "Dieser Eintrag lässt sich nicht löschen: Er ist noch nicht beendet, oder eine gültige Rechnung bezieht sich auf ihn.",
   password_wrong: "Das Passwort ist falsch.",
   payment_currency_wrong: "Die Zahlung ist nicht in der Währung der Rechnung.",
   payment_declined: "Die Zahlung wurde abgelehnt.",

@@ -20,6 +20,7 @@ const money = { amount: 123_450, currency: { code: "EUR", decimals: 2 } };
 /** What each field may hold. Fields with the same name mean the same. */
 const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   action: [...ServiceAction.literals, ...DomainAction.literals],
+  affiliate: ["Grace Hopper"],
   amount: [money],
   count: [1, 1200],
   customers: [1, 1200],
@@ -31,7 +32,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   gateway: ["Stripe"],
   invoice: ["INV-2041"],
   kind: CancelKind.literals,
-  label: ["Visa 4242"],
+  label: ["Visa 4242", null],
   name: ["Example"],
   note: ["Goodwill"],
   of: ["Services", "Domains"],

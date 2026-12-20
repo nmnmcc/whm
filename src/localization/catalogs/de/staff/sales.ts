@@ -31,6 +31,21 @@ export const sales: StaffTexts["sales"] = {
   endedOn: "Beendet am",
   username: "Benutzername",
   ip: "IP-Adresse",
+  /** Work on several things at once. */
+  several: {
+    all: "Alle auswählen",
+    none: "Keine auswählen",
+    nothing: "Bitte wählen Sie zuerst etwas aus der Liste aus.",
+    done: "Alles ist erledigt.",
+    refused: "Diese blieben unverändert, alles andere ist erledigt:",
+  },
+  /** Records of services and domains that have ended. */
+  record: {
+    remove: "Eintrag löschen",
+    question: (name: string) => `Eintrag „${name}“ löschen?`,
+    consequence:
+      "Er verschwindet mitsamt seinen Zusatzleistungen aus allen Listen. Was damit geschehen ist, bleibt im Protokoll. Das lässt sich nicht rückgängig machen.",
+  },
   notes: "Interne Notizen",
   notesHint: "Nur das Team sieht sie.",
   reason: "Grund",
@@ -88,6 +103,29 @@ export const sales: StaffTexts["sales"] = {
   },
   orders: {
     search: "Bestellnummer",
+    choose: (number: string) => `Bestellung ${number} auswählen`,
+    deed: "Mit den ausgewählten Bestellungen",
+    go: "Ausführen",
+    deeds: { accept: "Annehmen", cancelled: "Stornieren", fraud: "Als Betrug markieren", remove: "Löschen" },
+    withdrawHint:
+      "Was noch nicht eingerichtet ist, wird mit ihnen storniert, ebenso ihre offenen Rechnungen. Was bereits läuft, läuft weiter.",
+    removeHint:
+      "Nur stornierte oder als Betrug markierte Bestellungen werden gelöscht, samt allem, was nie eingerichtet wurde.",
+  },
+  /** Statuses of the operator. */
+  labels: {
+    intro:
+      "Eigene Status sagen genauer, wie weit eine Bestellung ist, etwa „Wartet auf Unterlagen“. Jeder zählt als einer der üblichen.",
+    add: "Neuer Status",
+    edit: "Status bearbeiten",
+    name: "Name",
+    status: "Zählt als",
+    statusHint: "Er lässt sich Bestellungen mit diesem Status geben.",
+    position: "Position",
+    positionHint: "Kleine Zahlen stehen zuerst.",
+    orders: "Bestellungen anzeigen",
+    question: (name: string) => `Status „${name}“ entfernen?`,
+    consequence: "Die Bestellungen bleiben bestehen und behalten den üblichen Status, als der er zählt.",
   },
   order: {
     renewals: "Verlängerte Dienste",
@@ -95,13 +133,35 @@ export const sales: StaffTexts["sales"] = {
     title: (number: string) => `Bestellung ${number}`,
     notes: "Nachricht zur Bestellung",
     accept: "Bestellung annehmen",
-    acceptHint: "Produkte, die darauf warten, werden sofort eingerichtet.",
+    acceptHint:
+      "Was angehakt ist, wird jetzt eingerichtet. Alles andere wartet, bis es bezahlt ist oder Sie es einrichten.",
+    welcome: "Begrüßungs-E-Mail senden",
+    anyServer: "Wie beim Produkt eingestellt",
+    madeUp: "Ist das Feld leer, wird ein Wert erzeugt.",
+    withdrawHint:
+      "Was noch nicht eingerichtet ist, wird storniert, ebenso die offene Rechnung der Bestellung. Was darauf schon gezahlt wurde, wird zu Guthaben.",
+    endsRunning: "Bereits laufende Dienste löschen",
+    endsRunningHint:
+      "Ihre Konten werden mit allen Inhalten von den Servern gelöscht. Andernfalls laufen sie weiter und werden wie bisher berechnet. Registrierte Domains bleiben in jedem Fall bestehen.",
+    money: "Was dafür gezahlt wurde",
+    moneyHint:
+      "Es geht um die Teile der Bestellung, die jetzt enden. Was nicht über einen Zahlungsanbieter kam, kann nur zu Guthaben werden.",
+    ways: { keep: "Behalten", credit: "In Guthaben umwandeln", provider: "Über den Zahlungsanbieter erstatten" },
+    reopen: "Auf „Ausstehend“ zurücksetzen",
+    reopenQuestion: (number: string) => `Bestellung ${number} auf „Ausstehend“ zurücksetzen?`,
+    reopenConsequence:
+      "Was mit der Bestellung endete, wartet wieder auf die Einrichtung und wird erneut berechnet, sofern es nicht bezahlt ist. Was bereits läuft, läuft weiter.",
+    remove: "Bestellung löschen",
+    removeQuestion: (number: string) => `Bestellung ${number} löschen?`,
+    removeConsequence:
+      "Sie verschwindet mitsamt den Diensten und Domains, die nie eingerichtet wurden. Rechnungen bleiben erhalten. Das lässt sich nicht rückgängig machen.",
+    label: "Eigener Status",
+    labelHint:
+      "Nur das Team sieht ihn. Er entfällt, wenn die Bestellung angenommen, storniert oder zurückgesetzt wird.",
+    affiliateHint:
+      "Das gewählte Partnerkonto erhält die Provision, als wäre die Bestellung über seinen Link gekommen, auch für bereits Bezahltes. Ein bisher eingetragenes verliert sie.",
     cancel: "Bestellung stornieren",
-    cancelQuestion: (number: string) => `Bestellung ${number} stornieren?`,
     fraud: "Als Betrug markieren",
-    fraudQuestion: (number: string) => `Bestellung ${number} als Betrug markieren?`,
-    consequence:
-      "Alles, was noch nicht eingerichtet ist, wird storniert, ebenso die offene Rechnung. Was darauf schon gezahlt wurde, wird zu Guthaben. Bereits aktive Dienste und Domains bleiben bestehen und müssen einzeln beendet werden. Das lässt sich nicht rückgängig machen.",
     kind: "Art",
     years: (count: Count) => plural(count, { one: `${count.text} Jahr`, other: `${count.text} Jahre` }),
     time: "Laufzeit",

@@ -66,6 +66,22 @@ export const settings: Messages["settings"] = {
       label: "自动接受已付款的订单",
       help: "关闭后，每个订单都由员工接受；设为“接受订单时”开通的产品会等到那时。",
     },
+    checkNewCustomers: {
+      label: "审核新客户的订单",
+      help: "没有运行中服务的客户，其订单即使已付款也要等员工接受，在此之前不会开通或注册任何内容。",
+    },
+    afterOrder: {
+      label: "下单后显示",
+      help: "客户下单后首先看到的页面。只有选择了支付平台时才会前往该平台，否则显示账单。",
+    },
+    mailFirstInvoice: {
+      label: "通过邮件发送首张账单",
+      help: "是否同时通过邮件发送订单的账单。关闭后，客户可在账单页面和订单确认邮件中找到它。",
+    },
+    firstInvoiceDays: {
+      label: "订单付款期限（天）",
+      help: "下单后多少天账单到期。",
+    },
     cancellation: {
       label: "客户可以取消服务",
       help: "客户可以自行申请终止服务，可选择立即终止或在已付费的周期结束时终止。",

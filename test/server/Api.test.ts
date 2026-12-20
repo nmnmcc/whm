@@ -321,6 +321,23 @@ layer(services, { buildPerTest: true })("The API", (test) => {
     }),
   );
 
+  test.effect("pays back for an order only if the administrator may do both, withdraw orders and pay back", () =>
+    Effect.gen(function* () {
+      const { id: customer } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { order } = yield* World.order(customer, { products: [World.cartProduct(plan)] });
+      const status = (name: string, permissions: ReadonlyArray<Permission>) =>
+        Effect.gen(function* () {
+          const headers = yield* staffSession(yield* makeAdmin(name, permissions));
+          const body = { as: "cancelled", endsRunning: false, way: "credit" };
+          return (yield* send(`/api/staff/orders/${order.id}/refund`, { method: "POST", headers, body })).status;
+        });
+      assert.strictEqual(yield* status("seller", ["orders"]), 403);
+      assert.strictEqual(yield* status("payer", ["billing", "billing.refunds"]), 403);
+      assert.strictEqual(yield* status("manager", ["orders", "billing.refunds"]), 409, "nothing was paid");
+    }),
+  );
+
   test.effect("does not let the pages of other sites act for someone", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();

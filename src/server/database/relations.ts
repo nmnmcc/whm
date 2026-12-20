@@ -106,6 +106,7 @@ export const relations = defineRelations(schema, (r) => ({
     customer: r.one.customers({ from: r.orders.customerId, to: r.customers.id, optional: false }),
     invoice: r.one.invoices(),
     promotion: r.one.promotions({ from: r.orders.promotionId, to: r.promotions.id }),
+    label: r.one.orderLabels({ from: r.orders.labelId, to: r.orderLabels.id }),
     services: r.many.services(),
     domains: r.many.domains(),
   },
@@ -118,6 +119,7 @@ export const relations = defineRelations(schema, (r) => ({
     server: r.one.servers({ from: r.services.serverId, to: r.servers.id }),
     promotion: r.one.promotions({ from: r.services.promotionId, to: r.promotions.id }),
     cancelRequests: r.many.cancelRequests(),
+    referral: r.one.referrals({ from: r.services.id, to: r.referrals.serviceId }),
     upgrades: r.many.upgrades(),
   },
   upgrades: {

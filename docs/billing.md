@@ -43,8 +43,8 @@ An invoice over nothing is paid as soon as it is issued. No invoice is due befor
 
 ## Orders
 
-The invoice of an order is issued with it and due on the same day. How the rest goes depends on the product, under **When it
-is set up**:
+The invoice of an order is issued with it and due on the same day, or **Days to pay for an order** later. How the rest goes
+depends on the product, under **When it is set up**:
 
 | Setting                        | The service is set up                                                            |
 | ------------------------------ | -------------------------------------------------------------------------------- |
@@ -58,12 +58,46 @@ first, payment accepts the order. Without it staff accept each order, which hold
 you want to look at every order before something happens, choose **When the order is accepted** for your products, switch
 this setting off, and bear in mind that domains do not wait.
 
+**Check orders of new customers** holds back more: as long as a customer has no service that runs, nothing of their orders is
+set up, registered or transferred until staff accept the order, whatever is paid. From their first running service on,
+everything goes by itself.
+
+After ordering, customers see the invoice. With **After ordering, show** it can be the order instead, or at once the page of
+the payment provider that they chose. **Mail the first invoice** says whether the invoice of an order also comes by mail.
+
+### What staff do with an order
+
+An order that is **Pending** shows everything in it that waits. For each service you choose whether it is set up now, with or
+without the welcome mail, on which server, and with which user name and password; for each domain whether it is ordered now,
+and from which registrar. At first everything is chosen whose time has come, so **Accept order** alone does the usual. What
+you leave out waits for its payment, or until you set it up on its own page.
+
+**Cancel order** also marks an order as fraud. Whatever was not set up yet goes, and what was unpaid for it:
+
+- What runs already stays, with its lines on the invoice. **Delete its services that run already** ends it as well, with
+  everything on the servers. Domains that are registered stay in any case.
+- If the invoice is paid, you choose what becomes of the money for the parts that go: you keep it, it becomes credit, or the
+  payment provider pays it back. What did not come through a provider becomes credit then. Whoever pays back needs the
+  permission for refunds.
+- If the provider refuses, the order is cancelled all the same, and you are told to pay back at the invoice.
+
+**Set back to pending** takes this back: what was cancelled waits to be set up again and is taken off the stock, and what is
+not paid is invoiced once more. Accounts that were deleted do not come back. An accepted order can be set back too, which
+changes nothing but the status.
+
+**Delete order** is for orders that are cancelled or fraud. The services and domains in it that never ran disappear with it.
+Invoices stay, and so does everything that a paid one names.
+
+Under **Order statuses** you can make statuses of your own, such as “Waits for documents”, with a colour and a place in the
+list. Each counts as one of those that whm has. Only staff see them, and an order loses its own status when the other one
+changes.
+
+In the list of orders, several can be accepted, cancelled or deleted at once. Those for which a rule forbids it stay as they
+are, and you read why.
+
 **Cancel unpaid orders (days)** cancels an order that is still unpaid so many days after its invoice was due. It is empty at
 first, so that unpaid orders stay. An order of which something runs already, because its product is set up **When ordered**,
 is not cancelled but reminded, suspended and ended like an unpaid renewal.
-
-When staff cancel an order or mark it as fraud, whatever was not set up yet goes, and what was unpaid for it. What runs
-already stays, with its lines on the invoice, and has to be ended by itself.
 
 ### Orders that staff place
 
@@ -346,6 +380,9 @@ form offers to stop that as well. Until the end comes, staff can press **Let it 
 
 When the time comes, the account is deleted at the panel with everything in it.
 
+The record of a service or domain that has ended stays, so that everybody can look up what it was. Staff can remove it with
+**Delete the record**, unless an invoice that is open or paid names it. The add-ons of a service go with it.
+
 ## Another customer takes over
 
 Staff can give a service or a domain to another customer with **Move to another customer**, for example when a company is
@@ -410,3 +447,7 @@ With **Affiliate program** on, customers can get a link of their own. When someo
 **Commission**: a share of the payment or a fixed amount, for the first payment of each service, or for renewals too if you
 allow it for that affiliate. It can be paid out after the **Waiting period (days)**. Staff pay it out, as credit or by
 themselves, and note it.
+
+If an order came without the link, staff can say on its page under **Affiliate** who has brought it. The affiliate then gets
+the commission as if the link had been used, also for what is paid already. An affiliate who is taken off an order loses the
+commissions for it. If one was paid out already, their next commissions make up for it.

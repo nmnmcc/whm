@@ -30,6 +30,21 @@ export const sales = {
   endedOn: "Ended on",
   username: "User name",
   ip: "IP address",
+  /** Work on several things at once. */
+  several: {
+    all: "Choose all",
+    none: "Choose none",
+    nothing: "Choose something from the list first.",
+    done: "Everything was done.",
+    refused: "These were left as they were, and everything else was done:",
+  },
+  /** Records of services and domains that have ended. */
+  record: {
+    remove: "Delete the record",
+    question: (name: string) => `Delete the record of ${name}?`,
+    consequence:
+      "It disappears from all lists, and so do its add-ons. What was done with it stays in the log. This cannot be taken back.",
+  },
   notes: "Internal notes",
   notesHint: "Only staff see them.",
   reason: "Reason",
@@ -86,6 +101,28 @@ export const sales = {
   },
   orders: {
     search: "Order number",
+    choose: (number: string) => `Choose order ${number}`,
+    deed: "With the chosen orders",
+    go: "Do it",
+    deeds: { accept: "Accept", cancelled: "Cancel", fraud: "Mark as fraud", remove: "Delete" },
+    withdrawHint:
+      "What is not set up yet is cancelled with them, and so are their unpaid invoices. What runs already goes on.",
+    removeHint: "Only orders that were cancelled or marked as fraud are deleted, with what was never set up.",
+  },
+  /** Statuses of the operator. */
+  labels: {
+    intro:
+      "Your own statuses say more exactly where an order stands, such as “Waits for documents”. Each counts as one of the usual ones.",
+    add: "New status",
+    edit: "Edit status",
+    name: "Name",
+    status: "Counts as",
+    statusHint: "It can be given to orders that have this status.",
+    position: "Position",
+    positionHint: "Those with small numbers come first.",
+    orders: "Show orders",
+    question: (name: string) => `Remove the status ${name}?`,
+    consequence: "Its orders stay and keep the usual status that it counts as.",
   },
   order: {
     renewals: "Renewed services",
@@ -93,13 +130,33 @@ export const sales = {
     title: (number: string) => `Order ${number}`,
     notes: "Message with the order",
     accept: "Accept order",
-    acceptHint: "Products that wait for this are set up right away.",
+    acceptHint: "What is ticked is set up now. Everything else waits until it is paid for or until you set it up.",
+    welcome: "Send the welcome mail",
+    anyServer: "The one that the product is set up for",
+    madeUp: "If it is empty, whm makes one up.",
+    withdrawHint:
+      "What is not set up yet is cancelled, and so is the unpaid invoice of the order. What was already paid towards that invoice becomes credit.",
+    endsRunning: "Delete its services that run already",
+    endsRunningHint:
+      "Their accounts are deleted from the servers with everything in them. Otherwise they go on and are billed as before. Registered domains stay in any case.",
+    money: "What was paid for it",
+    moneyHint:
+      "This is about the parts of the order that end now. What did not come through a payment provider can only become credit.",
+    ways: { keep: "Keep it", credit: "Turn it into credit", provider: "Pay it back through the payment provider" },
+    reopen: "Set back to pending",
+    reopenQuestion: (number: string) => `Set order ${number} back to pending?`,
+    reopenConsequence:
+      "What ended with the order waits to be set up again, and is invoiced once more unless it is paid. What runs already goes on.",
+    remove: "Delete order",
+    removeQuestion: (number: string) => `Delete order ${number}?`,
+    removeConsequence:
+      "It disappears with those of its services and domains that were never set up. Invoices stay. This cannot be taken back.",
+    label: "Own status",
+    labelHint: "Only staff see it. The order loses it when it is accepted, cancelled or set back.",
+    affiliateHint:
+      "Whoever is chosen gets the commission as if the customer had come through their link, also for what is paid already. Whoever had it before loses it.",
     cancel: "Cancel order",
-    cancelQuestion: (number: string) => `Cancel order ${number}?`,
     fraud: "Mark as fraud",
-    fraudQuestion: (number: string) => `Mark order ${number} as fraud?`,
-    consequence:
-      "Everything in it that is not set up yet is cancelled, and so is its unpaid invoice. What was already paid towards that becomes credit. Services and domains that are active already stay, and have to be ended one by one. This cannot be taken back.",
     kind: "Kind",
     years: (count: Count) => plural(count, { one: `${count.text} year`, other: `${count.text} years` }),
     time: "Term",
