@@ -230,6 +230,9 @@
     gap: var(--gap-m);
     align-content: start;
   }
+  .stack-s {
+    gap: var(--gap-s);
+  }
   .stack-l {
     gap: var(--gap-l);
   }
