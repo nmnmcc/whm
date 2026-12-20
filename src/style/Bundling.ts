@@ -11,32 +11,33 @@ import * as Sheets from "./Sheets.ts";
 /** The first versions that have all that the pages use. A build for older ones would undo `light-dark()`. */
 export const browsers = ["chrome123", "edge123", "firefox128", "safari17.5", "ios17.5"];
 
-/** The icons and the styles of the library that are in use, as files. */
-const kept = Effect.gen(function* () {
+/** The icons and the styles of the library that some folders use, as files. */
+const kept = Effect.fnUntraced(function* (folders: ReadonlyArray<string>) {
   const files = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const directory = yield* files.makeTempDirectory({ prefix: "wsctl-material-" });
   const font = path.join(directory, "icons.woff2");
   const sheet = path.join(directory, "material.css");
-  yield* files.writeFile(font, yield* Icons.subset);
-  yield* files.writeFileString(sheet, yield* Sheets.needed);
+  yield* files.writeFile(font, yield* Icons.subset(folders));
+  yield* files.writeFileString(sheet, yield* Sheets.needed(folders));
   return { font, sheet };
 });
 
 const everything = Effect.all({ font: Icons.whole, sheet: Sheets.whole });
 
 /**
- * Gives the styles what they need of the library: `#icons` and `#material`. While wsctl is developed, it is all of it.
+ * Gives the styles what the code in some folders needs of the library:
+ * `#icons` and `#material`. While wsctl is developed, it is all of it.
  */
-export const material: Plugin = {
+export const material = (...folders: ReadonlyArray<string>): Plugin => ({
   name: "wsctl:material",
   config: (_, { command }) =>
-    (command === "serve" ? everything : kept).pipe(
+    (command === "serve" ? everything : kept(folders)).pipe(
       Effect.map(({ font, sheet }) => ({ resolve: { alias: { "#icons": font, "#material": sheet } } })),
       Effect.provide(NodeServices.layer),
       Effect.runPromise,
     ),
-};
+});
 
 const brotli = (text: string) =>
   Effect.callback<Uint8Array, Error>((resume) => {

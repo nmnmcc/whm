@@ -1,4 +1,5 @@
 /** Something that a customer is to pay for: what it costs, when it is invoiced, and the invoices that it was on. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -135,10 +136,11 @@ export const Billable = Html.component({
               InvoiceButton(h, {
                 props: { subject: { id, customerId: customer.id }, label: own.invoiceNow, look: "primary" },
               }),
-            h.a
-              .class("button")
-              .attr("href", StaffRoute.Billable.href({ params, search: { form: "edit" } }))
-              .children(common.edit),
+            LinkButton(h, {
+              label: common.edit,
+              href: StaffRoute.Billable.href({ params, search: { form: "edit" } }),
+              color: "outlined",
+            }),
             Array.isReadonlyArrayEmpty(invoices) &&
               RemoveButton(h, {
                 props: {

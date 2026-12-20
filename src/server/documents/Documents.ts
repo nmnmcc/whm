@@ -1,4 +1,7 @@
-/** Invoices, what corrects them, and quotes as files: what is written on them, in the language and with the customs of their reader. */
+/**
+ * Invoices, what corrects them, and quotes as files: what is written on them, in the language and with the customs of
+ * their reader.
+ */
 import { Array, Effect, HashSet, Layer, Match, Predicate, String, Struct } from "effect";
 
 import type { Amount } from "#domain/Amount";

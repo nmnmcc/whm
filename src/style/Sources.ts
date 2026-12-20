@@ -28,11 +28,11 @@ export const library = Effect.gen(function* () {
   return path.dirname(yield* at("@nmnmcc/material"));
 });
 
-/** The texts of all pages of wsctl and their parts. */
-export const ownCode = Effect.gen(function* () {
+/** The texts in some folders of wsctl, such as `components`. */
+export const ownCode = Effect.fnUntraced(function* (folders: ReadonlyArray<string>) {
   const path = yield* Path.Path;
   const own = yield* Effect.orDie(path.fromFileUrl(new URL("..", import.meta.url)));
-  return yield* codeIn(own, ["components", "customer", "staff", "entrance"]);
+  return yield* codeIn(own, folders);
 });
 
 /** The texts of all components of the library. */

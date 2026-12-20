@@ -47,7 +47,9 @@ const giveBack = (taken: Effect.Success<ReturnType<typeof take>>) =>
     ),
   ).pipe(Effect.orDie);
 
-/** Runs an effect unless one for the same subject, or for one of several, is running. It must end before the lease does. */
+/**
+ * Runs an effect unless one for the same subject, or for one of several, is running. It must end before the lease does.
+ */
 export const exclusively =
   (...subjects: Subjects) =>
   <A, E, R>(effect: Effect.Effect<A, E, R>) =>

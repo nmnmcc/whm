@@ -3,6 +3,7 @@ import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Heading } from "#components/Editing";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -46,14 +47,12 @@ export const Billables = Html.component({
         props: { title: titles.Billables },
         view: (page) =>
           h.section.class("stack").children(
-            h.div.class("row-apart").children(
-              page.title(h.h1),
-              customerId !== undefined &&
-                h.a
-                  .class("button button-primary")
-                  .attr("href", StaffRoute.NewBillable.href({ params: { id: customerId } }))
-                  .children(titles.NewBillable),
-            ),
+            customerId === undefined
+              ? page.title(h.h1)
+              : Heading(h, page.title(h.h1), {
+                  label: titles.NewBillable,
+                  href: StaffRoute.NewBillable.href({ params: { id: customerId } }),
+                }),
             h.p(own.hint),
             Filter(
               h,

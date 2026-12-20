@@ -1,4 +1,5 @@
 /** What staff can do with an invoice now: issue it, get it paid, send it again, or end it. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -198,17 +199,17 @@ export const InvoiceActions = Html.component({
           resending(own.resend),
           ...holding(),
           hold === null &&
-            h.a
-              .key("merge")
-              .class("button")
-              .attr("href", StaffRoute.MergeInvoices.href({ params: { id: customer.id }, search: { chosen: id } }))
-              .children(own.merge),
+            LinkButton(h, {
+              label: own.merge,
+              href: StaffRoute.MergeInvoices.href({ params: { id: customer.id }, search: { chosen: id } }),
+              color: "outlined",
+            }).key("merge"),
           hold?._tag !== "Payment" &&
-            h.a
-              .key("gather")
-              .class("button")
-              .attr("href", StaffRoute.GatherInvoices.href({ params: { id: customer.id }, search: { chosen: id } }))
-              .children(own.gather),
+            LinkButton(h, {
+              label: own.gather,
+              href: StaffRoute.GatherInvoices.href({ params: { id: customer.id }, search: { chosen: id } }),
+              color: "outlined",
+            }).key("gather"),
           ...changing(),
         ),
       );

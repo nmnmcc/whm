@@ -1,4 +1,5 @@
 /** An invoice: what is open, what can be done about it, what it is for, and the money that came and went. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Option, pipe, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -298,17 +299,16 @@ export const Invoice = Html.component({
                 h.div.class("row").children(
                   status !== "draft" &&
                     visit.sees("Mailings") &&
-                    h.a
-                      .class("button")
-                      .attr("href", StaffRoute.Mailings.href({ search: { invoice: id } }))
-                      .children(texts.customers.customer.write),
-                  h.a
-                    .class("button")
-                    .attrs({
-                      href: addressIn(visit.site, addresses.staffDocuments.invoice({ params: { id } })),
-                      rel: "external",
-                    })
-                    .children(billing.pdf),
+                    LinkButton(h, {
+                      label: texts.customers.customer.write,
+                      href: StaffRoute.Mailings.href({ search: { invoice: id } }),
+                      color: "outlined",
+                    }),
+                  LinkButton(h, {
+                    label: billing.pdf,
+                    href: addressIn(visit.site, addresses.staffDocuments.invoice({ params: { id } })),
+                    color: "outlined",
+                  }).attr("rel", "external"),
                 ),
               ),
               ...(open === undefined

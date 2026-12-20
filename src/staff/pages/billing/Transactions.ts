@@ -3,6 +3,7 @@ import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Heading } from "#components/Editing";
 import { Filter, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -46,14 +47,12 @@ export const Transactions = Html.component({
         props: { title: titles.Transactions },
         view: (page) =>
           h.section.class("stack").children(
-            h.div.class("row-apart").children(
-              page.title(h.h1),
-              search.customerId !== undefined &&
-                h.a
-                  .class("button button-primary")
-                  .attr("href", StaffRoute.NewTransaction.href({ params: { id: search.customerId } }))
-                  .children(titles.NewTransaction),
-            ),
+            search.customerId === undefined
+              ? page.title(h.h1)
+              : Heading(h, page.title(h.h1), {
+                  label: titles.NewTransaction,
+                  href: StaffRoute.NewTransaction.href({ params: { id: search.customerId } }),
+                }),
             Filter(h, FilterText({ label: billing.transactions.search, name: "search", value: search.search })),
             Selection(h, texts, [search.customerId, search.invoiceId], StaffRoute.Transactions.href()),
             Loaded(h, words, h.queries.transactions, (transactions) =>

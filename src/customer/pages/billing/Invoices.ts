@@ -1,4 +1,5 @@
 /** The invoices of the account, with what is still to be paid. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -62,7 +63,13 @@ export const Invoices = Html.component({
               h.div.class("stack").children(
                 visit.site.jointPayments &&
                   Array.filter(invoices.entries, isPayable).length > 1 &&
-                  h.div(h.a.class("button").attr("href", CustomerRoute.GatherInvoices.href()).children(own.together)),
+                  h.div(
+                    LinkButton(h, {
+                      label: own.together,
+                      href: CustomerRoute.GatherInvoices.href(),
+                      color: "outlined",
+                    }),
+                  ),
                 Table(h, words, {
                   rows: invoices.entries,
                   key: ({ id }) => id,

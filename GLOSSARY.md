@@ -3,6 +3,11 @@
 The words that must be the same on every page, in every mail and in every document. `zh-Hant` is written for all its readers,
 whichever place they are from, so a word that only one of them uses is not in it. Add a word here before you use it in a second place.
 
+## The name
+
+Web System Control, in short `wsctl`: in small letters, also where a sentence begins. Neither is translated. A page or a document
+that introduces it says the whole name once, and everything else says `wsctl`.
+
 ## What customers have
 
 | en                                   | de                          | fr                       | pt-BR                  | ja             | zh-Hans    | zh-Hant    |

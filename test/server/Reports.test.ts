@@ -309,7 +309,8 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
       assert.deepStrictEqual(yield* tableOf("taxes", period), months);
       const january = { from: period.from, until: CalendarDate.make("2025-01-31") };
       assert.deepStrictEqual(yield* tableOf("taxes", january), months.slice(0, 1));
-      // What was taken back of the one that is unpaid is not owed any more: 36 less 1.20 dollars, and 1.20 of the other.
+      // What was taken back of the one that is unpaid is not owed any more: 36 less 1.20 dollars, and 1.20 of the
+      // other.
       const ages = yield* tableOf("aging");
       assert.deepStrictEqual(ages.slice(0, 1), ["Not due | USD | 1 | $1.20"]);
       assert.deepStrictEqual(ages.slice(2, 3), ["31–60 days | USD | 1 | $34.80"]);

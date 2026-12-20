@@ -39,7 +39,10 @@ const counterOf = (found: ReadonlyArray<Counter>, document: DocumentKind) =>
 /** Locks all counters, so that two operations that need several of them do not wait for each other. */
 const locked = Writer.use((writer) => writer.select().from(counters).orderBy(counters.document).for("update"));
 
-/** Takes the next number of a kind of document, for one of today. What has no numbers of its own counts with the invoices. */
+/**
+ * Takes the next number of a kind of document, for one of today. What has no numbers of its own counts with the
+ * invoices.
+ */
 export const take = Effect.fn("Numbers.take")(function* (document: DocumentKind) {
   const writer = yield* Writer;
   const { settings, today } = yield* Office;

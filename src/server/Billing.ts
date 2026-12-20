@@ -236,7 +236,9 @@ const coversTime = ({ kind, periodStart }: Pick<Invoices.Item, "kind" | "periodS
   Array.contains(["service", "addon", "domain_register", "domain_transfer", "domain_renew"], kind);
 const covering = Array.filter<Invoices.Item>(coversTime);
 
-/** What can be paid back of a payment: no more than the invoice has left of it, nor than it and the customer still hold. */
+/**
+ * What can be paid back of a payment: no more than the invoice has left of it, nor than it and the customer still hold.
+ */
 const refundableOf = (
   { customer, ...invoice }: Found,
   { invoiceId, transaction }: Pick<Found["allocations"][number], "invoiceId" | "transaction">,

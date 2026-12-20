@@ -1,4 +1,5 @@
 /** A quote: what became of it, what can be done about it, and what it offers. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -167,15 +168,17 @@ export const Quote = Html.component({
             }),
           stage !== "accepted" &&
             recipient._tag === "Customer" &&
-            h.a
-              .class("button")
-              .attr("href", StaffRoute.Quote.href({ params: { id }, search: { form: "accept" } }))
-              .children(own.accept),
+            LinkButton(h, {
+              label: own.accept,
+              href: StaffRoute.Quote.href({ params: { id }, search: { form: "accept" } }),
+              color: "outlined",
+            }),
           stage !== "accepted" &&
-            h.a
-              .class("button")
-              .attr("href", StaffRoute.Quote.href({ params: { id }, search: { form: "edit" } }))
-              .children(common.edit),
+            LinkButton(h, {
+              label: common.edit,
+              href: StaffRoute.Quote.href({ params: { id }, search: { form: "edit" } }),
+              color: "outlined",
+            }),
           DuplicateButton(h, {
             props: { subject: id, label: own.duplicate },
             onEmit: { Done: ({ result }) => Message.Duplicated({ id: result }) },
@@ -286,13 +289,11 @@ export const Quote = Html.component({
                       ? Badge(h, "quiet", billing.quotes.expired)
                       : QuoteBadge(h, words, stage),
                   ),
-                h.a
-                  .class("button")
-                  .attrs({
-                    href: addressIn(visit.site, addresses.staffDocuments.quote({ params: { id } })),
-                    rel: "external",
-                  })
-                  .children(billing.pdf),
+                LinkButton(h, {
+                  label: billing.pdf,
+                  href: addressIn(visit.site, addresses.staffDocuments.quote({ params: { id } })),
+                  color: "outlined",
+                }).attr("rel", "external"),
               ),
               ...(open === undefined || stage === "accepted"
                 ? details(quote)

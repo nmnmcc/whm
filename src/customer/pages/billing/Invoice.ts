@@ -1,4 +1,5 @@
 /** An invoice: first what is due and how to pay it, then what it is for. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
@@ -136,13 +137,11 @@ export const Invoice = Html.component({
                     page.title(h.h1),
                     hold === null ? InvoiceBadge(h, words, status) : HoldBadge(h, words, hold),
                   ),
-                h.a
-                  .class("button")
-                  .attrs({
-                    href: addressIn(visit.site, addresses.documents.invoice({ params: { id } })),
-                    rel: "external",
-                  })
-                  .children(own.pdf),
+                LinkButton(h, {
+                  label: own.pdf,
+                  href: addressIn(visit.site, addresses.documents.invoice({ params: { id } })),
+                  color: "outlined",
+                }).attr("rel", "external"),
               ),
               h.div.attr("role", "status").children(state(invoice)),
               Facts(h, [

@@ -1,4 +1,7 @@
-/** How something is paid, an invoice or several at once: from the credit, with a payment method that is kept, or at a processor. */
+/**
+ * How something is paid, an invoice or several at once: from the credit, with a payment method that is kept, or at a
+ * processor.
+ */
 import { Array, Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";

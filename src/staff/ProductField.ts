@@ -1,4 +1,6 @@
-/** The field with which staff take the words and the price of something that they write on an invoice from a product. */
+/**
+ * The field with which staff take the words and the price of something that they write on an invoice from a product.
+ */
 import { Array, Option, pipe, Schema } from "effect";
 import { UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";

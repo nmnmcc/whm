@@ -3,15 +3,18 @@ import type { Texts } from "../Texts.ts";
 export const texts: Texts = {
   labels: {
     skip: "跳到正文",
+    menu: "選單",
     manual: "文件（英文）",
     demo: "示範",
     source: "原始碼",
     languages: "語言",
     license: "自由軟體，以 AGPL 3.0 發布",
   },
-  title: "wsctl：主機服務商的計費、開通與客服系統",
-  description: "為主機服務商而寫的自由軟體：給客戶開帳單、開通伺服器、續費網域、處理工單。打開瀏覽器就能完整試用。",
+  title: "Web System Control（wsctl）：主機服務商的計費、開通與客服系統",
+  description:
+    "Web System Control（wsctl）是為主機服務商而寫的自由軟體：給客戶開帳單、開通伺服器、續費網域、處理工單。打開瀏覽器就能完整試用。",
   opening: {
+    kind: "主機服務商的計費、開通與客服系統",
     title: "主機公司的夜班，交給 wsctl",
     about: "開帳單、扣款、開通伺服器、續費網域，順便提醒忘了付款的人。早上醒來，帳目分毫不差。",
     tryIt: "在瀏覽器裡試用",
@@ -19,7 +22,8 @@ export const texts: Texts = {
     promise: "自由軟體。沒有授權碼，不按客戶數收費，也不會向任何人回傳資料。",
   },
   night: {
-    title: (day) => `${day}前的這一夜`,
+    title: "在您熟睡時",
+    about: "每天夜裡，wsctl 會檢查所有帳戶、網域和帳單，把該做的事做完。",
     invoices: "為即將續費的服務開立帳單",
     payments: "信用卡扣款，並寄出收據",
     reminders: "溫和地提醒忘了付款的客戶",
@@ -29,14 +33,6 @@ export const texts: Texts = {
     orders: "開通新訂單，並寄出密碼",
     tickets: "把客戶來信變成工單",
     byHand: "需要人工處理",
-    note: "這是一個範例。您的數字會不一樣，最後一行則是一樣的。",
-  },
-  demo: {
-    title: "不用約業務，直接打開",
-    about:
-      "示範不是影片，也不是別人的伺服器，而是完整的 wsctl 連同它的 PostgreSQL 資料庫，一起在您的瀏覽器裡執行。您可以當客戶，可以當員工，也可以翻看郵件。再按一下「30 天後」，幾秒鐘看完一個月的生意。",
-    open: "打開示範",
-    note: "無需註冊。您在裡面做的一切都留在自己的電腦上。",
   },
   parts: {
     title: "從下單到續費，全都在這裡",
@@ -45,18 +41,22 @@ export const texts: Texts = {
       about: "帳單、報價單、餘額、退款、逾期費用、按天折算，以及按國家和地區計稅，貨幣數量不限。",
     },
     store: { name: "商店", about: "產品帶可設定選項和附加服務，有優惠活動，有庫存。客戶自己就能升級、降級和取消。" },
+    taxes: {
+      name: "稅務",
+      about:
+        "歐盟各國的稅率自動保持最新。增值稅號向稅務機關核實。應由客戶繳稅時，帳單會用客戶的語言、依法律的措辭寫明。",
+    },
     servers: {
       name: "伺服器",
-      about: "按您的規則，在 cPanel & WHM、DirectAdmin、Plesk 和 Proxmox VE 上建立、暫停、恢復和刪除帳戶。",
+      about: "按您的規則，在控制面板上建立、暫停、恢復和刪除帳戶。",
     },
     domains: {
       name: "網域",
-      about: "透過 Namecheap、NameSilo 和 ResellerClub 查詢、註冊、轉移和續費，每個後綴單獨定價。",
+      about: "查詢、註冊、轉移和續費，每個後綴單獨定價。",
     },
-    payments: { name: "付款", about: "Stripe、PayPal 和銀行轉帳。帳單到期當天，已儲存的信用卡自動付款。" },
+    payments: { name: "付款", about: "帳單到期當天，已儲存的信用卡自動付款。", transfer: "銀行轉帳" },
     support: { name: "客服", about: "網頁和郵件工單、部門、預設回覆、知識庫，以及網路狀態公告。" },
     staff: { name: "員工", about: "角色權限、兩步驟驗證、報表，還有一份誰做了什麼的記錄。" },
-    api: { name: "API", about: "員工在頁面上能做的，您的程式也能做：頁面用的就是同一套 API。" },
   },
   books: {
     title: "錯帳，進不來",
@@ -71,19 +71,36 @@ export const texts: Texts = {
     end: "哪怕是有人凌晨三點手寫 SQL，也一樣。",
   },
   speed: {
-    title: "快到讓人懷疑是不是沒重新整理",
+    title: "快得讓人懷疑，是不是沒重新整理",
     about: (customers, invoices) =>
       `單個處理器核心每秒完成的頁面數。資料庫裡有 ${customers} 個客戶和 ${invoices} 張帳單。`,
     first: "一張還沒有人打開過的帳單",
     again: "同一張帳單，再次打開",
     day: "繁忙的一天：各種頁面，同時帳單不斷變化",
-    pages: ({ text }) => `每秒 ${text} 頁`,
-    how: "如何測量，以及它說明不了什麼",
+    how: "測量方法與限制",
+  },
+  api: {
+    title: "能點選的，程式都能呼叫",
+    about: "員工在頁面上能做的，您的程式也能做：頁面用的就是同一套 API。",
+    calls: ({ text }) => `${text} 個呼叫，一份契約`,
+    write: "寫一張帳單",
+    issue: "開立帳單",
+    print: "存為 PDF",
+    read: "查閱全部呼叫",
   },
   languages: {
     title: "七種語言，都是母語",
     about: "姓名、地址、日期、金額和單複數都跟隨讀者，無論在頁面、郵件還是 PDF 裡。沒有哪個地方是「預設」的。",
-    due: (sum, day) => `${sum}，${day}到期付款`,
+  },
+  demo: {
+    title: "不用約業務，直接打開",
+    about: "示範不是影片，也不是別人的伺服器，而是完整的 wsctl 連同它的 PostgreSQL 資料庫，一起在您的瀏覽器裡執行。",
+    shop: "下一張訂單並付款，用一張不存在的信用卡就行。",
+    office: "回覆工單，查看帳目，任何設定都可以改。",
+    mails: "閱讀 wsctl 寫的郵件，與收件人看到的一模一樣。",
+    time: "讓一個月過去，看看誰付了款。",
+    open: "打開示範",
+    note: "無需註冊。您在裡面做的一切都留在自己的電腦上。",
   },
   freedom: {
     title: "永遠屬於您",
@@ -96,6 +113,14 @@ export const texts: Texts = {
     young: "wsctl 還很年輕：功能齊全，也經過測試，但還沒有人在正式環境中執行它。您可以成為第一個。",
     install: "安裝方法",
     source: "閱讀原始碼",
+  },
+  pictures: {
+    invoices: "員工看到的帳單清單",
+    report: "員工在手機上看到的每月收入",
+    ticket: "員工眼中與客戶的對話",
+    store: "商店",
+    home: "手機上的客戶首頁",
+    invoice: "手機上的帳單",
   },
   missing: { title: "這裡什麼也沒有", about: "您要找的頁面不存在，或者已經不在了。" },
 };

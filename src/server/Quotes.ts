@@ -273,7 +273,10 @@ export const acceptFor = Effect.fn("Quotes.acceptFor")(function* (id: QuoteId, a
   );
 });
 
-/** Notes that a quote waits, was not wanted, or is not offered any more. What nobody has received is a draft, and stays one. */
+/**
+ * Notes that a quote waits, was not wanted, or is not offered any more. What nobody has received is a draft, and stays
+ * one.
+ */
 export const setBack = Effect.fn("Quotes.setBack")((id: QuoteId, setback: QuoteSetback) =>
   withQuote(id, (quote) =>
     quote.stage === "draft"

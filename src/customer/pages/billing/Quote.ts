@@ -1,4 +1,5 @@
 /** A quote, which the customer accepts or declines. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -129,13 +130,11 @@ export const Quote = Html.component({
             h.section.class("stack stack-l").children(
               h.div.class("row-apart").children(
                 h.div.class("row").children(page.title(h.h1), QuoteState(h, words, own, quote)),
-                h.a
-                  .class("button")
-                  .attrs({
-                    href: addressIn(visit.site, addresses.documents.quote({ params: { id } })),
-                    rel: "external",
-                  })
-                  .children(texts.billing.invoice.pdf),
+                LinkButton(h, {
+                  label: texts.billing.invoice.pdf,
+                  href: addressIn(visit.site, addresses.documents.quote({ params: { id } })),
+                  color: "outlined",
+                }).attr("rel", "external"),
               ),
               h.div.attr("role", "status").children(answer(quote)),
               Facts(h, [

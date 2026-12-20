@@ -1,4 +1,5 @@
 /** Money that moved: how, what became of it, and what staff can do about it. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -136,15 +137,17 @@ export const Transaction = Html.component({
             h.div.class("row").children(
               transaction.refundable > 0 &&
                 canMove &&
-                h.a
-                  .class("button")
-                  .attr("href", StaffRoute.Transaction.href({ params, search: { form: "refund" } }))
-                  .children(billing.refunding.title),
+                LinkButton(h, {
+                  label: billing.refunding.title,
+                  href: StaffRoute.Transaction.href({ params, search: { form: "refund" } }),
+                  color: "outlined",
+                }),
               !transaction.isStruck &&
-                h.a
-                  .class("button")
-                  .attr("href", StaffRoute.Transaction.href({ params, search: { form: "edit" } }))
-                  .children(common.edit),
+                LinkButton(h, {
+                  label: common.edit,
+                  href: StaffRoute.Transaction.href({ params, search: { form: "edit" } }),
+                  color: "outlined",
+                }),
               !transaction.isStruck &&
                 canMove &&
                 StrikeButton(h, {
@@ -157,16 +160,14 @@ export const Transaction = Html.component({
                 }),
               transaction.isStruck &&
                 admin !== null &&
-                h.a
-                  .class("button")
-                  .attr(
-                    "href",
-                    StaffRoute.NewTransaction.href({
-                      params: { id: customer.id },
-                      search: { from: id, ...(kind === "payout" ? { kind } : {}) },
-                    }),
-                  )
-                  .children(own.again),
+                LinkButton(h, {
+                  label: own.again,
+                  href: StaffRoute.NewTransaction.href({
+                    params: { id: customer.id },
+                    search: { from: id, ...(kind === "payout" ? { kind } : {}) },
+                  }),
+                  color: "outlined",
+                }),
             ),
           Array.isReadonlyArrayNonEmpty(invoices) &&
             h.section.class("stack").children(

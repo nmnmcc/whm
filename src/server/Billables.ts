@@ -75,7 +75,9 @@ const bill = Effect.fnUntraced(function* (billable: Billable, plans: ReadonlyArr
   return Array.map(plans, () => line);
 });
 
-/** Those of the account whose day has come. One that recurs has several lines if the daily work has not run for long. */
+/**
+ * Those of the account whose day has come. One that recurs has several lines if the daily work has not run for long.
+ */
 export const dueToday = Effect.gen(function* () {
   const { read } = yield* Database;
   const { customer } = yield* Account;
