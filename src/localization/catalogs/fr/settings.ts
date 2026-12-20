@@ -477,9 +477,13 @@ export const modules: Messages["modules"] = {
       "Nom du forfait dans WHM, avec le préfixe du revendeur s’il y en a un, par exemple reseller_basic.",
     "cpanel.reseller": "Les clients peuvent créer et gérer leurs propres comptes.",
     "directadmin.ip": "Laissez ce champ vide pour utiliser l’adresse IP du serveur.",
+    "hestiacp.ip": "Laissez ce champ vide pour que HestiaCP choisisse l’adresse.",
+    "hestiacp.package": "Nom d’un forfait dans HestiaCP. Il contient toutes les limites du compte.",
     "hmrc.clientId":
       "Dans le Developer Hub de HMRC, dans votre application, avec le secret. Elle a besoin de l’API « Check a UK VAT number », version 2.",
     "hmrc.sandbox": "Utilise test-api.service.hmrc.gov.uk, qui ne connaît que des numéros fictifs.",
+    "interworx.ip": "Laissez ce champ vide pour utiliser l’adresse IP du serveur.",
+    "interworx.package": "Nom d’un forfait SiteWorx dans NodeWorx. Ses limites sont copiées dans le compte.",
     "namecheap.account":
       "Le compte dans lequel les domaines sont enregistrés. Laissez ce champ vide s’il s’agit de celui de l’utilisateur de l’API.",
     "namecheap.apiKey": "Dans votre compte Namecheap, sous Profile > Tools > API Access.",

@@ -98,6 +98,14 @@ export const ServerInputs = <M>(
   const access = {
     cpanel: { username: { label: own.username }, secret: { label: own.token } },
     directadmin: { username: { label: own.username }, secret: { label: own.password, hint: own.passwordHint } },
+    hestiacp: {
+      username: { label: own.accessKey, hint: own.hestiaKeyHint },
+      secret: { label: own.secretKey },
+    },
+    interworx: {
+      username: { label: own.email, hint: own.apiKeyInstead },
+      secret: username === "" ? { label: own.apiKey, hint: own.interworxKeyHint } : { label: own.password },
+    },
     plesk: {
       username: { label: own.username, hint: own.keyInstead },
       secret: username === "" ? { label: own.secretKey, hint: own.secretKeyHint } : { label: own.password },

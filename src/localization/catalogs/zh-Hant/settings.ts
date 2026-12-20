@@ -370,9 +370,13 @@ export const modules: Messages["modules"] = {
     "cpanel.package": "WHM 中的套裝方案名稱，如有經銷商字首也請寫上，例如 reseller_basic。",
     "cpanel.reseller": "客戶可以建立並管理自己的帳戶。",
     "directadmin.ip": "留空則使用伺服器的 IP 位址。",
+    "hestiacp.ip": "留空則由 HestiaCP 選擇位址。",
+    "hestiacp.package": "HestiaCP 中套裝方案的名稱。帳戶的所有限制皆由套裝方案決定。",
     "hmrc.clientId":
       "位於 HMRC Developer Hub 中您的應用程式，與密鑰在一起。該應用程式需要「Check a UK VAT number」API 第 2 版。",
     "hmrc.sandbox": "使用 test-api.service.hmrc.gov.uk，其中只有虛構的稅號。",
+    "interworx.ip": "留空則使用伺服器的 IP 位址。",
+    "interworx.package": "NodeWorx 中 SiteWorx 套裝方案的名稱。其限制會複製到帳戶中。",
     "namecheap.account": "用於註冊網域的帳戶。如與 API 使用者的帳戶相同，請留空。",
     "namecheap.apiKey": "位於 Namecheap 帳戶的 Profile > Tools > API Access。",
     "namecheap.clientIp": "此伺服器的公開 IPv4 位址。請同時將其加入 API Access 中的白名單。",

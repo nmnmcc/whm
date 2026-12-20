@@ -1,0 +1,354 @@
+/**
+ * SiteWorx accounts of InterWorx, through the API of NodeWorx in XML-RPC.
+ * Every call names a controller, an action and what the action is given. The
+ * answer says in `status` whether it was done: 0 if so, else a code, and then
+ * the reason in `payload`.
+ *
+ * InterWorx knows an account by its domain. An account takes a copy of the
+ * limits of its package when it is made, and keeps them when the package
+ * changes. So wsctl reads the package and sends all its limits, with those of
+ * the options in their place, when it makes an account and when it changes one.
+ */
+import { Array, DateTime, Effect, Option, Record, Redacted, Schema, String, Struct } from "effect";
+import { HttpClientRequest } from "effect/http";
+
+import * as CalendarDate from "#domain/CalendarDate";
+import type { Language } from "#domain/Language";
+
+import { exchange, Http, isSuccess } from "../Http.ts";
+import { isRefusal, type ModuleError, refused, unreachable } from "../ModuleError.ts";
+import { type Account, define, type Listed, type PanelDriver, type Server } from "../Panel.ts";
+import * as XmlRpc from "../XmlRpc.ts";
+import { endpoint } from "./Endpoint.ts";
+import { type Limits, limitsOf } from "./Limits.ts";
+import { once } from "./Once.ts";
+import { emailIn, hostIn } from "./Reading.ts";
+
+const usualPort = 2443;
+
+const accounts = "/nodeworx/siteworx";
+
+/** Codes that say that InterWorx may do it later: it could not connect, is being maintained, or being activated. */
+const later = [10, 507, 508];
+
+/** What InterWorx writes for a limit that is none, as in the package that its documentation calls Unlimited. */
+const unlimited = 999_999_999;
+
+/** A whole number, which some answers write as a text. */
+const Whole = Schema.Union([Schema.Int, Schema.FiniteFromString.check(Schema.isInt())]);
+/** The same of a number with a fraction. */
+const Decimal = Schema.Union([Schema.Finite, Schema.FiniteFromString]);
+
+const Reply = Schema.Struct({ status: Whole, payload: Schema.optionalKey(Schema.Json) });
+
+const Version = Schema.Struct({ version: Schema.NonEmptyString });
+
+const WorkingUser = Schema.Struct({ userid: Whole });
+
+/** An account, as all of them are listed. */
+const Summary = Schema.Struct({
+  siteworx_id: Whole,
+  uniqname: Schema.String,
+  /** In seconds since 1970. */
+  date_created: Whole,
+  status: Schema.String,
+  /** The NodeWorx user that has it: the administrator or a reseller. */
+  nodeworx_id: Whole,
+  package_id: Whole,
+  nickname: Schema.NullOr(Schema.String),
+  email: Schema.String,
+  domain: Schema.String,
+});
+type Summary = typeof Summary.Type;
+
+const Packages = Schema.Array(Schema.Struct({ id: Whole, name: Schema.String }));
+
+const Resellers = Schema.Array(Schema.Struct({ reseller_id: Whole, email: Schema.String }));
+
+/** A package with its limits, which are numbers or switches. */
+const Details = Schema.Array(
+  Schema.StructWithRest(Schema.Struct({ name: Schema.String }), [Schema.Record(Schema.String, Schema.Unknown)]),
+);
+
+/** In megabytes. */
+const Used = Schema.Array(
+  Schema.Struct({
+    domain: Schema.String,
+    bandwidth_used: Decimal,
+    bandwidth: Decimal,
+    storage_used: Decimal,
+    storage: Decimal,
+  }),
+);
+
+/** What InterWorx calls the limits that options may set. */
+const features = {
+  disk: "OPT_STORAGE",
+  traffic: "OPT_BANDWIDTH",
+  domains: "OPT_SLAVE_DOMAINS",
+  subdomains: "OPT_SUBDOMAINS",
+  parkedDomains: "OPT_POINTER_DOMAINS",
+  mailboxes: "OPT_EMAIL_BOXES",
+  forwarders: "OPT_EMAIL_ALIASES",
+  autoresponders: "OPT_EMAIL_AUTORESPONDERS",
+  databases: "OPT_MYSQL_DBS",
+  ftpAccounts: "OPT_FTP_ACCOUNTS",
+  cgi: "OPT_CGI_ACCESS",
+  cron: "OPT_CRONTAB",
+  ssl: "OPT_SSL",
+  dnsControl: "OPT_DNS_RECORDS",
+} as const;
+
+/** All limits of a package that an account is made or changed with. */
+const packaged = [
+  ...Record.values(features),
+  "OPT_EMAIL_GROUPS",
+  "OPT_MYSQL_DB_USERS",
+  "OPT_BACKUP",
+  "OPT_BURSTABLE",
+  "OPT_SAVE_XFER_LOGS",
+] as const;
+
+const languages: Readonly<Partial<Record<Language, string>>> = {
+  en: "en-us",
+  de: "de",
+  fr: "fr",
+  "pt-BR": "pt",
+  "zh-Hans": "zh",
+};
+
+/** A limit as InterWorx takes it. Traffic is in gigabytes there, and switches are 1 or 0. */
+const said = (name: keyof typeof features, value: number | boolean | null): number => {
+  if (value === null) return unlimited;
+  if (typeof value === "boolean") return value ? 1 : 0;
+  return name === "traffic" ? value / 1024 : value;
+};
+
+/** A limit as a package tells it. */
+const Setting = Schema.Union([Schema.Finite, Schema.Boolean, Schema.FiniteFromString]);
+
+/**
+ * All limits that an account is to have: those of its package, and those of
+ * its options in their place. One that the package does not tell is left to
+ * InterWorx.
+ */
+const limitsFor = (details: Readonly<Record<string, unknown>>, limited: Limits): Readonly<Record<string, number>> => {
+  const read = Schema.decodeUnknownOption(Setting);
+  const fromPackage = Array.flatMap(packaged, (name) =>
+    Option.match(read(details[name]), {
+      onNone: () => [],
+      onSome: (value) => [[name, typeof value === "boolean" ? (value ? 1 : 0) : value] as const],
+    }),
+  );
+  const fromOptions = Array.flatMap(Struct.keys(features), (name) => {
+    const value = limited[name];
+    return value === undefined ? [] : [[features[name], said(name, value)] as const];
+  });
+  return Record.fromEntries([...fromPackage, ...fromOptions]);
+};
+
+/**
+ * An API key as NodeWorx shows it, in lines of 60 characters between its
+ * first and its last. A field of one line loses the breaks, so they are put
+ * back.
+ */
+const keyIn = (secret: string): string => {
+  const key = String.trim(secret);
+  const [, begin, body, end] = /^(-----BEGIN [^-]+-----)([^\s-]+)(-----END [^-]+-----)$/.exec(key) ?? [];
+  if (begin === undefined || body === undefined || end === undefined) return key;
+  const lines = Array.map(Array.chunksOf(Array.fromIterable(body), 60), Array.join(""));
+  return Array.join([begin, ...lines, end], "\n");
+};
+
+const nonsense = unreachable("The answer makes no sense.");
+
+const decoded =
+  <S extends Schema.Constraint>(schema: S) =>
+  (payload: unknown): Effect.Effect<S["Type"], ModuleError, S["DecodingServices"]> =>
+    Effect.catch(Schema.decodeUnknownEffect(schema)(payload), () => nonsense);
+
+const domainOf = ({ domain }: Account) =>
+  domain === null ? refused("An account of InterWorx needs a domain.") : Effect.succeed(domain);
+
+/** In megabytes. Traffic without a limit is 999999999 gigabytes, which are told in megabytes. */
+const limitOf = (megabytes: number): number | null => (megabytes >= unlimited ? null : megabytes);
+
+const connect = (http: Http["Service"], server: Server) => {
+  const { base, client } = endpoint(http, server, usualPort);
+  const secret = Redacted.value(server.secret);
+  const key: XmlRpc.Value = String.isEmpty(server.username)
+    ? keyIn(secret)
+    : { email: server.username, password: secret };
+
+  /** Has an action done, and tells what it answered. */
+  const route = Effect.fn("InterWorx.route")(function* (
+    controller: string,
+    action: string,
+    input: Readonly<Record<string, XmlRpc.Value>> = {},
+  ) {
+    const body = yield* XmlRpc.call("iworx.route", [key, controller, action, input]);
+    const answer = yield* exchange(
+      client,
+      HttpClientRequest.post(`${base}/xmlrpc`).pipe(HttpClientRequest.bodyText(body, "text/xml")),
+    );
+    if (!isSuccess(answer)) return yield* unreachable(`InterWorx answered with status ${answer.status}.`);
+    const { payload = null, status } = yield* Effect.flatMap(XmlRpc.valueIn(answer.text), decoded(Reply));
+    if (status === 0) return payload;
+    const reason = `${typeof payload === "string" && String.isNonEmpty(payload) ? payload : "InterWorx refused."} (status ${status})`;
+    return yield* Array.contains(later, status) ? unreachable(reason) : refused(reason);
+  });
+
+  const ask = <S extends Schema.Constraint>(controller: string, action: string, schema: S) =>
+    Effect.flatMap(route(controller, action), decoded(schema));
+
+  const all = ask(accounts, "listAccounts", Schema.Array(Summary));
+
+  /** The account of a domain, if InterWorx has it. */
+  const find = (domain: string) =>
+    Effect.map(
+      all,
+      Array.findFirst((summary) => summary.domain === domain),
+    );
+
+  return { all, ask, find, route };
+};
+
+const madeOn = (seconds: number) =>
+  CalendarDate.ofInstant(DateTime.makeZonedUnsafe(seconds * 1000, { timeZone: "UTC" }));
+
+const isActive = (summary: Summary): boolean => summary.status === "active";
+
+const accountsOf = Effect.fn("InterWorx.accounts")(function* (http: Http["Service"], server: Server) {
+  const { all, ask } = connect(http, server);
+  // A reseller may not see the others.
+  const others = Effect.catchIf(ask("/nodeworx/reseller", "listResellers", Resellers), isRefusal, () =>
+    Effect.succeed([]),
+  );
+  const [{ userid }, summaries, packages, resellers] = yield* Effect.all(
+    [
+      ask("/nodeworx/users", "listWorkingUser", WorkingUser),
+      all,
+      ask("/nodeworx/packages", "listPackages", Packages),
+      others,
+    ],
+    { concurrency: "unbounded" },
+  );
+  const packageOf = new Map(Array.map(packages, ({ id, name }) => [id, name] as const));
+  const resellerOf = new Map(Array.map(resellers, ({ email, reseller_id }) => [reseller_id, email] as const));
+  return Array.map(summaries, (summary): Listed => ({
+    id: `${summary.siteworx_id}`,
+    username: summary.uniqname,
+    domain: hostIn(summary.domain),
+    name: summary.nickname ?? "",
+    company: "",
+    email: emailIn(summary.email),
+    // An account whose package was changed for it alone has one that is not listed.
+    plan: packageOf.get(summary.package_id) ?? "",
+    ip: "",
+    suspended: !isActive(summary),
+    since: madeOn(summary.date_created),
+    reseller: summary.nodeworx_id === userid ? null : (resellerOf.get(summary.nodeworx_id) ?? `${summary.nodeworx_id}`),
+    data: {},
+  }));
+});
+
+export const interworx: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, (http) =>
+  define("interworx", {
+    // Its databases and their users are named after it.
+    usernameLength: 8,
+    test: (server) => Effect.asVoid(connect(http, server).ask("/nodeworx/overview", "listVersion", Version)),
+    accounts: (server) => accountsOf(http, server),
+    open: (server, settings) => {
+      const { ask, find, route } = connect(http, server);
+      const ip = settings.ip || server.ip;
+      const packageOf = ({ options }: Account): string => options["package"] || settings.package;
+
+      /** The package of an account with the limits of its options in their place. */
+      const packageFor = Effect.fn("InterWorx.packageFor")(function* (account: Account) {
+        const limited = yield* limitsOf(account.options);
+        const name = packageOf(account);
+        const details = yield* ask("/nodeworx/packages", "listDetails", Details);
+        const found = Array.findFirst(details, (one) => one.name === name);
+        if (Option.isNone(found)) return yield* refused(`InterWorx has no package ${name}.`);
+        return { packagetemplate: name, ...limitsFor(found.value, limited) };
+      });
+
+      /** Whether the account of a domain is there and as it should be. */
+      const isFound = (domain: string, wanted: (summary: Summary) => boolean) =>
+        Effect.map(find(domain), Option.exists(wanted));
+
+      return {
+        create: Effect.fn("InterWorx.create")(function* (account) {
+          const { owner, password, username } = account;
+          const domain = yield* domainOf(account);
+          if (ip === "") return yield* refused("Neither the product nor the server has an IP address.");
+          const limits = yield* packageFor(account);
+          const language = languages[owner.language];
+          const request = route(accounts, "add", {
+            master_domain: domain,
+            master_domain_ipv4: ip,
+            uniqname: username,
+            email: owner.email,
+            password: Redacted.value(password),
+            confirm_password: Redacted.value(password),
+            ...(String.isNonEmpty(owner.name) ? { nickname: owner.name } : {}),
+            ...(language === undefined ? {} : { language }),
+            ...limits,
+          });
+          // A domain is on one server once, but it may be someone else's.
+          yield* once(
+            request,
+            isFound(domain, (found) => found.uniqname === username && found.email === owner.email),
+          );
+          return { username, data: {} };
+        }),
+        suspend: Effect.fn("InterWorx.suspend")(function* (account, reason) {
+          const domain = yield* domainOf(account);
+          yield* once(
+            route(accounts, "suspend", { domain: [domain], ...(String.isNonEmpty(reason) ? { message: reason } : {}) }),
+            isFound(domain, (found) => !isActive(found)),
+          );
+        }),
+        unsuspend: Effect.fn("InterWorx.unsuspend")(function* (account) {
+          const domain = yield* domainOf(account);
+          yield* once(route(accounts, "unsuspend", { domain: [domain] }), isFound(domain, isActive));
+        }),
+        terminate: Effect.fn("InterWorx.terminate")(function* (account) {
+          const domain = yield* domainOf(account);
+          yield* once(
+            route(accounts, "delete", { domain: [domain], confirm_action: [1] }),
+            Effect.map(find(domain), Option.isNone),
+          );
+        }),
+        change: Effect.fn("InterWorx.change")(function* (account) {
+          const domain = yield* domainOf(account);
+          yield* route(accounts, "edit", { domain, ...(yield* packageFor(account)) });
+        }),
+        // The account's own FTP account keeps the same password.
+        setPassword: Effect.fn("InterWorx.setPassword")(function* (account) {
+          const domain = yield* domainOf(account);
+          const password = Redacted.value(account.password);
+          yield* route(accounts, "edit", {
+            domain,
+            password,
+            confirm_password: password,
+            reset_passwords: ["FTP"],
+          });
+        }),
+        usage: Effect.fn("InterWorx.usage")(function* (account) {
+          const domain = yield* domainOf(account);
+          const used = yield* ask(accounts, "listBandwidthAndStorageInMB", Used);
+          const found = Array.findFirst(used, (one) => one.domain === domain);
+          if (Option.isNone(found)) return yield* refused("InterWorx does not list the account.");
+          const { bandwidth, bandwidth_used, storage, storage_used } = found.value;
+          return {
+            diskMegabytes: storage_used,
+            diskLimit: limitOf(storage),
+            trafficMegabytes: bandwidth_used,
+            trafficLimit: limitOf(bandwidth),
+          };
+        }),
+      };
+    },
+  }),
+);

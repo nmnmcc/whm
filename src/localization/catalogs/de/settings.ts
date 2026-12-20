@@ -477,9 +477,13 @@ export const modules: Messages["modules"] = {
       "Name des Pakets in WHM, gegebenenfalls mit dem Präfix des Reseller-Kontos, zum Beispiel reseller_basic.",
     "cpanel.reseller": "Das Konto kann eigene Konten anlegen und verwalten.",
     "directadmin.ip": "Lassen Sie das Feld leer, um die IP-Adresse des Servers zu verwenden.",
+    "hestiacp.ip": "Lassen Sie das Feld leer, damit HestiaCP die Adresse wählt.",
+    "hestiacp.package": "Name eines Pakets in HestiaCP. Es enthält alle Limits des Kontos.",
     "hmrc.clientId":
       "Im Developer Hub von HMRC bei Ihrer Anwendung, zusammen mit dem Secret. Sie braucht die API „Check a UK VAT number“, Version 2.",
     "hmrc.sandbox": "Verwendet test-api.service.hmrc.gov.uk, das nur erfundene Nummern kennt.",
+    "interworx.ip": "Lassen Sie das Feld leer, um die IP-Adresse des Servers zu verwenden.",
+    "interworx.package": "Name eines SiteWorx-Pakets in NodeWorx. Seine Limits werden in das Konto übernommen.",
     "namecheap.account":
       "Das Konto, in dem Domains registriert werden. Lassen Sie das Feld leer, wenn es das des API-Benutzernamens ist.",
     "namecheap.apiKey": "In Ihrem Namecheap-Konto unter Profile > Tools > API Access.",
