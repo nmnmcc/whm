@@ -2,12 +2,14 @@
 import { Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
+import { Cycle } from "./Cycle.ts";
+import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
 import * as Rate from "./Rate.ts";
 import { Span } from "./Spans.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
-import { CancelKind } from "./Vocabulary.ts";
+import { CancelKind, CustomerStatus, DomainStatus, InvoiceStatus, ServiceStatus } from "./Vocabulary.ts";
 
 /** How long an invoice is overdue. */
 export const Age = Schema.Literals(["not_due", "up_to_30", "up_to_60", "up_to_90", "over_90"]);
@@ -32,18 +34,27 @@ export const Cell = Schema.TaggedUnion({
   Country: { value: CountryCode },
   /** The name by which wsctl knows a panel, a registrar or a processor. */
   Module: { value: Schema.String },
+  /** A module that takes payments, or something else that money came from. */
+  Gateway: { value: Schema.String },
+  Registrar: { value: Schema.String },
   Age: { value: Age },
   Cancellation: { value: CancelKind },
   Source: { value: Source },
   Answer: { value: Schema.Boolean },
+  CustomerStatus: { value: CustomerStatus },
+  ServiceStatus: { value: ServiceStatus },
+  DomainStatus: { value: DomainStatus },
+  InvoiceStatus: { value: InvoiceStatus },
+  Cycle: { value: Cycle },
+  Language: { value: Language },
   /** Nothing is known, or there is no such thing. */
   Nothing: {},
 });
 export type Cell = typeof Cell.Type;
-type Kind = Exclude<Cell["_tag"], "Nothing">;
+export type CellKind = Exclude<Cell["_tag"], "Nothing">;
 
 /** A report about a period, or else about the present. */
-const about = <Columns extends Readonly<Record<string, Kind>>>(isDated: boolean, columns: Columns) => ({
+const about = <Columns extends Readonly<Record<string, CellKind>>>(isDated: boolean, columns: Columns) => ({
   isDated,
   columns,
 });

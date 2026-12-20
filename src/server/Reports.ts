@@ -1,11 +1,20 @@
 /** Reports about the business as tables and as files, and the numbers that the staff see first. */
-import { and, eq, lt, sql, type SQLWrapper } from "drizzle-orm";
+import { and, eq, lt, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect, Record, Schema, Stream, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { convert, type Quoted } from "#domain/Money";
-import { Cell, type Income, mostRows, type Overview, type ReportName, reports, type ReportView } from "#domain/Reports";
+import {
+  Cell,
+  type CellKind,
+  type Income,
+  mostRows,
+  type Overview,
+  type ReportName,
+  reports,
+  type ReportView,
+} from "#domain/Reports";
 import { type SpanFilter, spanOf } from "#domain/Spans";
 
 import { encode } from "./Csv.ts";
@@ -33,14 +42,21 @@ const Row = Schema.Struct({ cells: Schema.Array(Schema.Json) });
 const decodeRow = Schema.decodeUnknownEffect(Row);
 const decodeCells = Schema.decodeUnknownEffect(Schema.toCodecJson(Schema.Array(Cell)));
 
-/** The rows of a report one after the other, each with its cells in the order of the columns. */
-const rowsOf = Effect.fnUntraced(function* (name: ReportName, question: Question) {
+/**
+ * Rows one after the other, each with its cells in the order of the columns.
+ * `kinds` has the names of the columns and what is in them, `values` how the
+ * database computes each by its name, and `from` where the rows come from.
+ */
+export const tableOf = Effect.fnUntraced(function* (
+  kinds: ReadonlyArray<readonly [string, CellKind]>,
+  values: Readonly<Record<string, SQLWrapper>>,
+  from: SQL,
+  given?: SQL,
+) {
   const { stream } = yield* Database;
-  const { columns, from, given } = queries[name](question);
-  const kinds = Record.toEntries<string, string>(reports[name].columns);
-  const values = Array.getSomes(Array.map(kinds, ([column]) => Record.get<string, SQLWrapper>(columns, column)));
+  const selected = Array.getSomes(Array.map(kinds, ([column]) => Record.get(values, column)));
   const prefix = given === undefined ? sql`` : sql`with ${given} `;
-  return stream(sql`${prefix}select jsonb_build_array(${sql.join(values, sql`, `)}) as cells ${from}`).pipe(
+  return stream(sql`${prefix}select jsonb_build_array(${sql.join(selected, sql`, `)}) as cells ${from}`).pipe(
     Stream.mapEffect((row) =>
       decodeRow(row).pipe(
         Effect.flatMap(({ cells }) =>
@@ -53,6 +69,12 @@ const rowsOf = Effect.fnUntraced(function* (name: ReportName, question: Question
     ),
   );
 });
+
+const rowsOf = (name: ReportName, question: Question) => {
+  const { columns, from, given } = queries[name](question);
+  const kinds: Readonly<Record<string, CellKind>> = reports[name].columns;
+  return tableOf(Record.toEntries(kinds), columns, from, given);
+};
 
 /** A report with as many rows as a page can show. */
 export const view = Effect.fn("Reports.view")(function* (name: ReportName, filter: SpanFilter) {

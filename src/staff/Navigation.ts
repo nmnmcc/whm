@@ -181,7 +181,7 @@ const all: ReadonlyArray<Section> = [
     icon: "monitoring",
     home: StaffRoute.Reports.href,
     // Whoever sees neither of them has no use for the page that leads there.
-    entries: [entry("Report", StaffRoute.Reports), ...logs],
+    entries: [entry("Report", StaffRoute.Reports), entry("Exports", StaffRoute.Exports), ...logs],
   },
 ];
 

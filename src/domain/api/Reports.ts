@@ -1,13 +1,18 @@
-/** Reports about the business, to look at and as files. */
+/** Reports about the business, to look at and as files, and the exports that staff put together. */
+import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
+import { ExportInput, ExportView } from "../Exports.ts";
+import { ExportId } from "../Ids.ts";
 import { ReportName, ReportView } from "../Reports.ts";
 import { SpanFilter } from "../Spans.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const params = { name: ReportName };
+const anExport = { id: ExportId };
+const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 
 export class ReportsApi extends HttpApiGroup.make("reports")
   .add(
@@ -16,9 +21,16 @@ export class ReportsApi extends HttpApiGroup.make("reports")
     HttpApiEndpoint.get("file", "/reports/:name/file", {
       params,
       query: SpanFilter,
-      success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
+      success: csv,
       error,
     }),
+    HttpApiEndpoint.get("exports", "/exports", { success: Schema.Array(ExportView), error }),
+    HttpApiEndpoint.get("export", "/exports/:id", { params: anExport, success: ExportView, error }),
+    HttpApiEndpoint.post("addExport", "/exports", { payload: ExportInput, success: ExportId, error }),
+    HttpApiEndpoint.put("editExport", "/exports/:id", { params: anExport, payload: ExportInput, error }),
+    HttpApiEndpoint.delete("removeExport", "/exports/:id", { params: anExport, error }),
+    /** All rows of an export, in the language of whoever asks. */
+    HttpApiEndpoint.get("exportFile", "/exports/:id/file", { params: anExport, success: csv, error }),
   )
   .annotate(NeedsOfStaff, "reports")
   .middleware(StaffAccess)

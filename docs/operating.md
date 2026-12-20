@@ -83,6 +83,21 @@ personal data.
 
 An alarm is worth having for three things: `/healthz`, jobs that were given up, and a day without the line of the daily work.
 
+## Exports
+
+**Reports → Exports** puts together tables of customers, domains, invoices, services, or payments and refunds, for a
+spreadsheet. An export has a name, the columns that you choose and up to five filters. It is kept, and its file has what is
+there on the day it is downloaded. The columns keep the order of the page. Each filter asks one column for a text that it
+contains, a value that it is, a number or an amount that it reaches or does not exceed, or a day on or after, or on or before,
+which it falls. An amount is compared in whole units of the currency of its row. A row is in the file when it passes all filters.
+
+The file is written for the spreadsheet of whoever downloads it: in their language, with their decimal sign, and with a
+semicolon between the fields where the decimal sign is a comma. Days are written as 2026-12-31, which every spreadsheet reads
+as a date, and amounts without their currency, which has a column of its own. The file is UTF-8 with the mark by which Excel
+knows it. A text that a spreadsheet would take for a formula begins with an apostrophe.
+
+Saving, changing and removing an export are in the **Activity log**. Downloading it is not.
+
 ## Backups
 
 Three things belong together:

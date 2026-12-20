@@ -9,6 +9,7 @@ import type { Activity } from "#domain/Activity";
 import type { CreditReason } from "#domain/Credit";
 import type { Cycle } from "#domain/Cycle";
 import type { Rule } from "#domain/Errors";
+import type { ExportColumn } from "#domain/Exports";
 import type { Task } from "#domain/Job";
 import type { Draft, MessageName } from "#domain/Message";
 import type { ExplainedSetting, SettingName } from "#domain/Modules";
@@ -212,7 +213,8 @@ export interface ModuleWords {
 /** The words of reports, which only staff read. */
 export interface ReportWords {
   readonly report: Readonly<Record<ReportName, { readonly title: string; readonly about: string }>>;
-  readonly column: Names<ColumnName>;
+  /** The titles of the columns of reports and exports. */
+  readonly column: Names<ColumnName | ExportColumn>;
   readonly age: Names<Age>;
   readonly source: Names<Source>;
   readonly answer: Names<"no" | "yes">;

@@ -53,6 +53,7 @@ export const RecordKind = Schema.Literals([
   "customer",
   "customerGroup",
   "department",
+  "export",
   "gateway",
   "mailAccount",
   "mailFilter",

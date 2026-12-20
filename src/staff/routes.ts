@@ -19,6 +19,7 @@ import {
   ContactId,
   CustomerGroupId,
   CustomerId,
+  ExportId,
   DepartmentId,
   DomainId,
   EmailLogId,
@@ -228,6 +229,9 @@ export const StaffRoute = Route.union({
 
   Reports: Route.make("/admin/reports"),
   Report: Route.make("/admin/reports/:name", { params: { name: ReportName }, search: SpanFilter.fields }),
+  Exports: Route.make("/admin/exports"),
+  NewExport: Route.make("/admin/exports/new"),
+  Export: Route.make("/admin/exports/:id", { params: { id: ExportId } }),
 
   Activities: Route.make("/admin/activities", { search: ActivityFilter.fields }),
   ModuleCalls: Route.make("/admin/module-calls", {
@@ -336,6 +340,9 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   ApiKeys: "admins",
   Reports: "any",
   Report: "reports",
+  Exports: "reports",
+  NewExport: "reports",
+  Export: "reports",
   Activities: "logs",
   ModuleCalls: "logs",
   Mails: "logs",

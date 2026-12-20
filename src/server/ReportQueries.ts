@@ -67,7 +67,8 @@ export const within = (moment: SQLWrapper, { from, until, zone }: Pick<Question,
   sql`(${moment} >= ${from}::date::timestamp at time zone ${zone}
     and ${moment} < (${until}::date + 1)::timestamp at time zone ${zone})`;
 
-const dayOf = (moment: SQLWrapper, { zone }: Question) => sql`(${moment} at time zone ${zone})::date`;
+export const dayOf = (moment: SQLWrapper, { zone }: Pick<Question, "zone">) =>
+  sql`(${moment} at time zone ${zone})::date`;
 const monthOf = (moment: SQLWrapper, { zone }: Question) =>
   sql`date_trunc('month', ${moment} at time zone ${zone})::date`;
 
@@ -80,7 +81,7 @@ const months = ({ from, until }: Question) =>
   )`;
 
 /** An amount in the currency of the row. Nothing at all is zero. */
-const money = (amount: SQL) =>
+export const money = (amount: SQL) =>
   sql`jsonb_build_object(
     'amount', coalesce(${amount}, 0)::bigint,
     'currency', jsonb_build_object('code', ${currencies.code}, 'decimals', ${currencies.decimals})

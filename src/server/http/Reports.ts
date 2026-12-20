@@ -6,7 +6,8 @@ import { CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 
 import { dispositionOf } from "../Attachments.ts";
-import { inquiry } from "../Operation.ts";
+import * as Exports from "../Exports.ts";
+import { inquiry, operation } from "../Operation.ts";
 import * as Reports from "../Reports.ts";
 
 const send = ({ content, name, type }: Effect.Success<ReturnType<typeof Reports.file>>) =>
@@ -26,5 +27,12 @@ export const ReportsLive = HttpApiBuilder.group(Api, "reports", (handlers) =>
       Effect.flatMap(CurrentStaff, ({ session }) =>
         Effect.map(inquiry(Reports.file(params.name, query, session)), send),
       ),
+    exports: () => inquiry(Exports.list),
+    export: ({ params }) => inquiry(Exports.get(params.id)),
+    addExport: ({ payload }) => operation(Exports.add(payload)),
+    editExport: ({ params, payload }) => operation(Exports.edit(params.id, payload)),
+    removeExport: ({ params }) => operation(Exports.remove(params.id)),
+    exportFile: ({ params }) =>
+      Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.file(params.id, session)), send)),
   }),
 );

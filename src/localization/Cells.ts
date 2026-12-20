@@ -1,6 +1,7 @@
 /** The values of reports as their readers see them. */
 import { Predicate, Schema } from "effect";
 
+import { endonyms } from "#domain/Language";
 import {
   authorities,
   AuthorityName,
@@ -48,9 +49,17 @@ export const cellText = (
     Domain: ({ value }) => format.host(value),
     Country: ({ value }) => format.country(value),
     Module: ({ value }) => moduleName(value, messages.modules),
+    Gateway: ({ value }) => moduleName(value, messages.modules),
+    Registrar: ({ value }) => moduleName(value, messages.modules),
     Age: ({ value }) => messages.report.age[value],
     Cancellation: ({ value }) => messages.vocabulary.cancelKind[value],
     Source: ({ value }) => messages.report.source[value],
     Answer: ({ value }) => messages.report.answer[value ? "yes" : "no"],
+    CustomerStatus: ({ value }) => messages.vocabulary.customerStatus[value],
+    ServiceStatus: ({ value }) => messages.vocabulary.serviceStatus[value],
+    DomainStatus: ({ value }) => messages.vocabulary.domainStatus[value],
+    InvoiceStatus: ({ value }) => messages.vocabulary.invoiceStatus[value],
+    Cycle: ({ value }) => messages.vocabulary.cycle[value],
+    Language: ({ value }) => endonyms[value],
     Nothing: () => "",
   });

@@ -75,16 +75,32 @@ export const Reports = Html.component({
                     };
                   }),
                 ),
-              })).concat({
-                title: own.areas.logs,
-                places: Array.map(logs, ({ href, icon, tag }) => ({
-                  title: titles[tag],
-                  about: own.logs[tag],
-                  icon,
-                  href: href(),
-                  contents: [],
-                })),
-              }),
+              })).concat(
+                {
+                  title: own.areas.files,
+                  places: visit.sees("Exports")
+                    ? [
+                        {
+                          title: titles.Exports,
+                          about: own.exports.about,
+                          icon: "table_view",
+                          href: StaffRoute.Exports.href(),
+                          contents: [],
+                        },
+                      ]
+                    : [],
+                },
+                {
+                  title: own.areas.logs,
+                  places: Array.map(logs, ({ href, icon, tag }) => ({
+                    title: titles[tag],
+                    about: own.logs[tag],
+                    icon,
+                    href: href(),
+                    contents: [],
+                  })),
+                },
+              ),
             },
           }),
         ),

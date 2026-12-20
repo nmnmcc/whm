@@ -14,7 +14,17 @@ import {
 } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
-import type { AdminId, ApiKeyId, FailureId, ModuleLogId, RoleId, TemplateFileId, TemplateId } from "#domain/Ids";
+import { ExportColumn, type ExportKind, Filter } from "#domain/Exports";
+import type {
+  AdminId,
+  ApiKeyId,
+  ExportId,
+  FailureId,
+  ModuleLogId,
+  RoleId,
+  TemplateFileId,
+  TemplateId,
+} from "#domain/Ids";
 import { Job, Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { Drafts, type Topic } from "#domain/Message";
@@ -183,6 +193,15 @@ export const failures = snakeCase.table("failures", {
   createdAt: instant()
     .notNull()
     .default(sql`now()`),
+});
+
+/** A table that staff put together for their spreadsheets, to be run again whenever they want it. */
+export const exports = snakeCase.table("exports", {
+  id: id<ExportId>(),
+  name: text().notNull(),
+  kind: text().$type<ExportKind>().notNull(),
+  columns: json(Schema.Array(ExportColumn)).notNull(),
+  filters: json(Schema.Array(Filter)).notNull(),
 });
 
 /** A call to a panel, registrar or gateway, without its secrets. */

@@ -60,6 +60,9 @@ export type DomainId = typeof DomainId.Type;
 export const EmailLogId = id.pipe(Schema.brand("EmailLogId"));
 export type EmailLogId = typeof EmailLogId.Type;
 
+export const ExportId = id.pipe(Schema.brand("ExportId"));
+export type ExportId = typeof ExportId.Type;
+
 export const FailureId = id.pipe(Schema.brand("FailureId"));
 export type FailureId = typeof FailureId.Type;
 
