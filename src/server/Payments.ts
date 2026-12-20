@@ -16,6 +16,7 @@ import { inDecimals, type Money } from "#domain/Money";
 import type { Checkout, PayMethodView, Refund } from "#domain/Payments";
 
 import { Actor } from "./Actor.ts";
+import { remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { given } from "./database/Search.ts";
@@ -434,9 +435,12 @@ export const refund = Effect.fn("Payments.refund")(
 );
 
 /** The processors that customers can pay with. */
-export const available = Effect.filter(GatewayName.literals, (name) =>
-  Effect.map(Modules.settingsOf(`gateway:${name}`), Option.exists(Struct.get("enabled"))),
-).pipe(Effect.withSpan("Payments.available"));
+export const available = remembering<ReadonlyArray<GatewayName>>()(
+  "available",
+  Effect.filter(GatewayName.literals, (name) =>
+    Effect.map(Modules.settingsOf(`gateway:${name}`), Option.exists(Struct.get("enabled"))),
+  ).pipe(Effect.withSpan("Payments.available")),
+);
 
 /** Makes a kept payment method the one that is charged. */
 export const prefer = Effect.fn("Payments.prefer")(function* (id: PayMethodId) {

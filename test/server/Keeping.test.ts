@@ -5,7 +5,7 @@ import type { RateLimiter } from "effect/persistence";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
-import { Changes } from "#server/database/Changes";
+import { Changes, remembering } from "#server/database/Changes";
 import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Keeping from "#server/http/Keeping";
@@ -83,7 +83,11 @@ class Server extends Context.Service<
   );
 }
 
-const services = Server.layer.pipe(Layer.provide([Made.layer, Changes.layer]), Layer.provideMerge(World.layer));
+const services = Server.layer.pipe(
+  Layer.provide(Made.layer),
+  Layer.provideMerge(Changes.layer),
+  Layer.provideMerge(World.layer),
+);
 
 const ask = (...given: Parameters<Server["Service"]["ask"]>) => Server.use((server) => server.ask(...given));
 
@@ -166,6 +170,28 @@ layer(services)("An answer", (test) => {
           assert.notStrictEqual(yield* ask(path), yield* ask(path), path);
         }),
       );
+    }),
+  );
+});
+
+layer(services)("What an answer remembers", (test) => {
+  test.effect("is read once for all who want it at the same time, and again after it has changed", () =>
+    Effect.gen(function* () {
+      const changes = yield* Changes;
+      const reads = yield* Ref.make(0);
+      const remembered = remembering<string>();
+      const read = remembered("groups", Effect.tap(Effect.orDie(groups), Ref.update(reads, Number.increment)));
+      const answer = Effect.flatMap(changes.now, (since) =>
+        changes.witnessed(since, Effect.all([read, read, read], { concurrency: "unbounded" })),
+      );
+      yield* answer;
+      const [, evidence] = yield* answer;
+      assert.strictEqual(yield* Ref.get(reads), 1);
+      assert.deepStrictEqual(Option.map(evidence, Struct.get("relations")), Option.some(["customer_groups"]));
+      yield* addGroup("Partners");
+      const [[found]] = yield* answer;
+      assert.include(found, "Partners");
+      assert.strictEqual(yield* Ref.get(reads), 2);
     }),
   );
 });

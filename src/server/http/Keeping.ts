@@ -133,10 +133,13 @@ const compressingOnce = ({ algorithms, compressResponse }: HttpPlatform.Compress
   };
 };
 
+/** In bytes. What fits into a few packets arrives no sooner if it is smaller. */
+const worthwhile = 4096;
+
 /** Compresses what browsers get. */
 export const compression = Effect.map(HttpPlatform.HttpPlatform, (platform) =>
   flow(
-    HttpMiddleware.compression(),
+    HttpMiddleware.compression({ minSize: worthwhile }),
     Effect.provideService(HttpPlatform.HttpPlatform, {
       ...platform,
       compression: compressingOnce(platform.compression),

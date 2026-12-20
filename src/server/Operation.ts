@@ -101,15 +101,22 @@ export const withAccount =
       return yield* Effect.provideService(effect, Account, { customer, currency });
     });
 
+const accounts = remembering<Account["Service"], Failure | NotFound>();
+
 /** Runs an effect that only reads on the account of a customer, without locking it. */
 export const ofAccount =
   (id: CustomerId) =>
   <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     Effect.gen(function* () {
       const { read } = yield* Database;
-      const found = yield* asked(read.query.customers.findFirst({ where: { id }, with: { money: true } }));
-      const { money, ...customer } = found;
-      return yield* Effect.provideService(effect, Account, { customer, currency: money });
+      const account = accounts(
+        id,
+        Effect.map(
+          asked(read.query.customers.findFirst({ where: { id }, with: { money: true } })),
+          ({ money, ...customer }) => ({ customer, currency: money }),
+        ),
+      );
+      return yield* Effect.provideServiceEffect(effect, Account, account);
     });
 
 /** Writes into the log what the operation does, and whom it concerns. */

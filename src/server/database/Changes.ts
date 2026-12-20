@@ -10,10 +10,12 @@
  */
 import {
   Array,
+  Clock,
   Context,
   Deferred,
   Duration,
   Effect,
+  Exit,
   Layer,
   Metric,
   MutableHashMap,
@@ -47,6 +49,10 @@ export const beyond: Effect.Effect<void> = Effect.map(Witness, (seen) => {
 /** Runs what changes the database, which sees its own changes before anyone else does. */
 export const changing = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
   Effect.andThen(beyond, Effect.provideService(effect, Witness, null));
+
+const note = (seen: Seen["relations"], relations: ReadonlyArray<string>) => {
+  Array.forEach(relations, (name) => MutableHashSet.add(seen, name));
+};
 
 const spoil = (seen: Seen) => {
   MutableRef.set(seen.isMore, true);
@@ -144,7 +150,7 @@ export class Changes extends Context.Service<
             return Effect.map(remembered(text), (read) => {
               Option.match(read, {
                 onNone: () => spoil(seen),
-                onSome: Array.forEach((name) => MutableHashSet.add(seen.relations, name)),
+                onSome: (names) => note(seen.relations, names),
               });
               return statement;
             });
@@ -227,43 +233,63 @@ export const longest = Duration.toMillis("1 minute");
 /** For each thing that is remembered. The oldest goes first. */
 const mostRemembered = 10_000;
 
+interface Remembered<A, E> {
+  /** What was read, or will be as soon as whoever reads it has done so. */
+  readonly result: Effect.Effect<readonly [A, Option.Option<Evidence>], E>;
+  readonly until: number;
+}
+
 /**
  * Remembers what was read under a name, for as long as it would be found the
- * same. Whoever changes the database reads it anew, as does what has no
- * part in an answer.
+ * same. All who want it at the same time read it once. Whoever changes the
+ * database reads it anew, as does what has no part in an answer.
  */
-export const remembering = <A>() => {
-  const everywhere = new WeakMap<
-    Changes["Service"],
-    MutableHashMap.MutableHashMap<string, { readonly value: A; readonly evidence: Evidence; readonly until: number }>
-  >();
-  return <E, R>(name: string, read: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
-    Effect.flatMap(Witness, (seen) => {
-      if (seen === null) return read;
+export const remembering = <A, E = never>() => {
+  const everywhere = new WeakMap<Changes["Service"], MutableHashMap.MutableHashMap<string, Remembered<A, E>>>();
+  return <R>(name: string, read: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
+    Effect.gen(function* () {
+      const seen = yield* Witness;
+      if (seen === null) return yield* read;
       const { changes, relations, since } = seen;
       const all = everywhere.get(changes) ?? MutableHashMap.empty();
       everywhere.set(changes, all);
-      return Effect.clockWith((clock) => {
-        const now = clock.currentTimeMillisUnsafe();
-        const before = MutableHashMap.get(all, name);
-        if (Option.isSome(before) && now < before.value.until && changes.holds(before.value.evidence)) {
-          Array.forEach(before.value.evidence.relations, (relation) => MutableHashSet.add(relations, relation));
-          return Effect.succeed(before.value.value);
-        }
-        return Effect.map(changes.witnessed(since, read), ([value, evidence]) => {
-          MutableHashMap.remove(all, name);
-          if (Option.isNone(evidence)) {
-            spoil(seen);
-            return value;
-          }
-          Array.forEach(evidence.value.relations, (relation) => MutableHashSet.add(relations, relation));
-          for (const [oldest] of all) {
-            if (MutableHashMap.size(all) < mostRemembered) break;
-            MutableHashMap.remove(all, oldest);
-          }
-          MutableHashMap.set(all, name, { value, evidence: evidence.value, until: now + longest });
+      const clock = yield* Clock.Clock;
+      const now = clock.currentTimeMillisUnsafe();
+
+      const before = MutableHashMap.get(all, name);
+      if (Option.isSome(before) && now < before.value.until) {
+        const found = yield* Effect.exit(before.value.result);
+        if (Exit.isSuccess(found) && Option.exists(found.value[1], changes.holds)) {
+          const [value, evidence] = found.value;
+          Option.map(evidence, (one) => note(relations, one.relations));
           return value;
-        });
+        }
+      }
+
+      const services = yield* Effect.context<R>();
+      const reading: Remembered<A, E> = {
+        result: yield* Effect.cached(Effect.provideContext(changes.witnessed(since, read), services)),
+        until: now + longest,
+      };
+      MutableHashMap.remove(all, name);
+      for (const [oldest] of all) {
+        if (MutableHashMap.size(all) < mostRemembered) break;
+        MutableHashMap.remove(all, oldest);
+      }
+      MutableHashMap.set(all, name, reading);
+      const [value, evidence] = yield* Effect.onExit(reading.result, (exit) =>
+        Effect.sync(() => {
+          if (Option.getOrUndefined(MutableHashMap.get(all, name)) !== reading) return;
+          // What was used to read it is let go.
+          if (Exit.isSuccess(exit) && Option.isSome(exit.value[1]))
+            MutableHashMap.set(all, name, { result: exit, until: reading.until });
+          else MutableHashMap.remove(all, name);
+        }),
+      );
+      Option.match(evidence, {
+        onNone: () => spoil(seen),
+        onSome: (one) => note(relations, one.relations),
       });
+      return value;
     });
 };
