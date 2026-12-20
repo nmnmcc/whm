@@ -143,7 +143,7 @@ layer(world, { buildPerTest: true })("The statement of an account", (test) => {
         id,
         Effect.flatMap(Ledger.invoiceOf(withdrawn.id), (invoice) => Invoices.withdraw(invoice, "withdrawn", "Mistake")),
       );
-      const funds = yield* World.onAccount(id, Invoices.sellCredit(Amount.Amount.make(2500)));
+      const funds = yield* World.onAccount(id, Invoices.sellCredit(Amount.Amount.make(2500), false));
       yield* World.pay(funds, "pi_1");
 
       const statement = yield* statementOf(id, "2025-01-01", ahead);

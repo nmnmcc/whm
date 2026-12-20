@@ -101,6 +101,8 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     strikePayment: ({ params }) => explained(Payments.strike(params.id)),
     credit: (request) => read(Billing.staffCreditList(request.query))(request),
     adjustCredit: (request) => change(Billing.adjustCredit(request.payload))(request),
+    invoiceCredit: (request) =>
+      change(Effect.map(Invoices.sellCredit(request.payload.amount, true), ({ id }) => id))(request),
     payMethods: read(Payments.methods),
   }),
 );

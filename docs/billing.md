@@ -280,7 +280,8 @@ staff decide for each invoice. Credit cannot buy credit.
 You decide how much credit customers can buy: the smallest and the largest amount at once, the balance up to which they can add,
 and whether only those with an active order can add any. Amounts are in your default currency and converted for the others. What
 a customer has ordered and not paid yet counts towards the balance. Credit that comes from refunds or overpayments is never
-refused.
+refused. **Invoice credit** on the credit page of a customer is for staff, whom these limits do not bind: it mails the
+customer an invoice for the amount, which becomes credit once it is paid.
 
 ### Stored cards
 

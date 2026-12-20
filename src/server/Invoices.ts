@@ -201,14 +201,15 @@ export const raise = Effect.fn("Invoices.raise")(function* (bill: Bill) {
   return yield* present(invoice, bill.announce === true);
 });
 
-/** Raises an invoice that becomes credit when it is paid. */
-export const sellCredit = Effect.fn("Invoices.sellCredit")(function* (amount: Amount.Amount) {
+/** Raises an invoice that becomes credit when it is paid. Customers who buy it pay at once, and need no mail about it. */
+export const sellCredit = Effect.fn("Invoices.sellCredit")(function* (amount: Amount.Amount, announce: boolean) {
   if (amount <= 0) return yield* Ledger.refuse("amount_not_positive");
   const { today } = yield* Office;
   const { messages } = yield* accountWording;
   return yield* raise({
     lines: [{ kind: "funds", description: messages.invoice.funds, amount, taxable: false }],
     due: today,
+    announce,
   });
 });
 

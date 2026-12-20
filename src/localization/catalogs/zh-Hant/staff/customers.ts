@@ -124,6 +124,9 @@ export const customers: StaffTexts["customers"] = {
     date: "日期",
     reason: "原因",
     by: "操作人員",
+    invoice: "開立餘額帳單",
+    invoiceAbout: "依該金額開立帳單，付款後轉為餘額，例如用於預付的客戶。帳單會透過郵件寄送給客戶。",
+    invoiceSubmit: "開立帳單",
   },
   statement: {
     download: "下載（PDF）",

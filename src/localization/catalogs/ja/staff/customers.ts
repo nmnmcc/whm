@@ -124,6 +124,10 @@ export const customers: StaffTexts["customers"] = {
     date: "日時",
     reason: "理由",
     by: "変更したスタッフ",
+    invoice: "残高を請求",
+    invoiceAbout:
+      "指定した金額の請求書を発行します。支払われると残高になります。前払いの顧客などに使います。請求書は顧客にメールで送られます。",
+    invoiceSubmit: "請求書を発行",
   },
   statement: {
     download: "ダウンロード（PDF）",

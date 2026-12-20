@@ -124,6 +124,10 @@ export const customers = {
     date: "Date",
     reason: "Reason",
     by: "Changed by",
+    invoice: "Invoice credit",
+    invoiceAbout:
+      "An invoice for the amount, which becomes credit once it is paid, such as for a customer who pays in advance. It is mailed to the customer.",
+    invoiceSubmit: "Issue the invoice",
   },
   statement: {
     download: "Download (PDF)",

@@ -400,6 +400,19 @@ layer(World.layer, { buildPerTest: true })("Customers pay", (test) => {
     }),
   );
 
+  test.effect("for credit that staff invoice, which the limits of customers do not bind, with a mail", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ creditMaximum: positive(1000), creditNeedsOrder: true });
+      const { id: customerId } = yield* World.addCustomer();
+      const invoice = yield* World.onAccount(customerId, Invoices.sellCredit(Amount.make(5000), true));
+      assert.strictEqual(invoice.status, "unpaid");
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("InvoiceCreated"), 1);
+      yield* note(invoice.id, 5000, "cheque-2");
+      assert.strictEqual(yield* World.creditOf(customerId), 5000);
+    }),
+  );
+
   test.effect("for as much credit as the operator allows, in the currency of the customer", () =>
     Effect.gen(function* () {
       yield* World.setRules({

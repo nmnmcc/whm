@@ -125,6 +125,10 @@ export const customers: StaffTexts["customers"] = {
     date: "Data",
     reason: "Motivo",
     by: "Alterado por",
+    invoice: "Faturar crédito",
+    invoiceAbout:
+      "Uma fatura do valor, que vira crédito quando for paga, por exemplo para um cliente que paga adiantado. Ela é enviada ao cliente por e-mail.",
+    invoiceSubmit: "Emitir a fatura",
   },
   statement: {
     download: "Baixar (PDF)",

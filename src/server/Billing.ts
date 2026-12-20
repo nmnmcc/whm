@@ -464,7 +464,7 @@ export const buyCredit = Effect.fn("Billing.buyCredit")(function* ({ amount }: C
   if (lacksOrder) return yield* Ledger.refuse("credit_needs_order");
   if (Predicate.isNotNull(minimum) && amount < minimum) return yield* Ledger.refuse("credit_below_minimum");
   if (Predicate.isNotNull(maximum) && amount > maximum) return yield* Ledger.refuse("credit_above_maximum");
-  const { id } = yield* Invoices.sellCredit(amount);
+  const { id } = yield* Invoices.sellCredit(amount, false);
   return id;
 });
 

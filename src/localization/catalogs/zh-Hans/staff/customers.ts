@@ -124,6 +124,9 @@ export const customers: StaffTexts["customers"] = {
     date: "日期",
     reason: "原因",
     by: "操作人员",
+    invoice: "开具余额账单",
+    invoiceAbout: "按该金额开具账单，付款后转为余额，例如用于预付的客户。账单会通过邮件发送给客户。",
+    invoiceSubmit: "开具账单",
   },
   statement: {
     download: "下载（PDF）",

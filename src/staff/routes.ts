@@ -103,7 +103,8 @@ export const StaffRoute = Route.union({
   }),
   CustomerCredit: Route.make("/admin/customers/:id/credit", {
     params: { id: CustomerId },
-    search: CreditFilter.fields,
+    /** `form` is the invoice for credit, while it is written. */
+    search: { ...CreditFilter.fields, form: Schema.optionalKey(New) },
   }),
   CustomerStatement: Route.make("/admin/customers/:id/statement", {
     params: { id: CustomerId },

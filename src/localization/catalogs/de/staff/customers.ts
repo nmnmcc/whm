@@ -126,6 +126,10 @@ export const customers: StaffTexts["customers"] = {
     date: "Datum",
     reason: "Grund",
     by: "Geändert von",
+    invoice: "Guthaben in Rechnung stellen",
+    invoiceAbout:
+      "Eine Rechnung über den Betrag, der nach der Zahlung zu Guthaben wird, etwa für einen Kunden, der im Voraus zahlt. Sie wird dem Kunden per E-Mail gesendet.",
+    invoiceSubmit: "Rechnung ausstellen",
   },
   statement: {
     download: "Herunterladen (PDF)",
