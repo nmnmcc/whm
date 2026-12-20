@@ -2,7 +2,7 @@
 import { Effect, Path } from "effect";
 import { build } from "vite";
 
-import { browsers, icons } from "#style/Bundling";
+import { browsers, material } from "#style/Bundling";
 
 export const style = Effect.fn("Style.style")(function* (directory: string) {
   const path = yield* Path.Path;
@@ -10,7 +10,7 @@ export const style = Effect.fn("Style.style")(function* (directory: string) {
   yield* Effect.promise(() =>
     build({
       configFile: false,
-      plugins: [icons],
+      plugins: [material],
       // Its files stand beside it, and the site may be below any path.
       base: "./",
       publicDir: false,

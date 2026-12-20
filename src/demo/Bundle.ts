@@ -2,7 +2,7 @@
 import { Effect, Path } from "effect";
 import { build, type InlineConfig } from "vite";
 
-import { browsers, icons } from "#style/Bundling";
+import { browsers, material } from "#style/Bundling";
 
 const made = (config: InlineConfig) =>
   Effect.promise(() => build({ configFile: false, publicDir: false, base: "./", logLevel: "error", ...config }));
@@ -13,7 +13,7 @@ export const bundle = Effect.fn("Bundle.bundle")(function* (directory: string) {
 
   yield* made({
     root,
-    plugins: [icons],
+    plugins: [material],
     // A browser has no files, from which the server reads what it knows of countries.
     resolve: { alias: [{ find: /^\.\/Countries\.ts$/, replacement: path.join(root, "Countries.ts") }] },
     worker: { format: "es" },
