@@ -3,20 +3,22 @@
  * out. What is gone, or is not so any more, is not found: nobody is reminded
  * of an invoice that is paid by now.
  */
-import { Array, Effect, pipe, Predicate, Redacted, String, Struct } from "effect";
+import { Array, Effect, Option, Predicate, Redacted, String, Struct } from "effect";
 
-import type * as Amount from "#domain/Amount";
+import * as Amount from "#domain/Amount";
 import { NotFound } from "#domain/Errors";
-import type { DomainId, InvoiceId, OrderId, ServiceId, TicketReplyId } from "#domain/Ids";
+import type { CustomerId, DomainId, InvoiceId, OrderId, ServiceId, TicketReplyId } from "#domain/Ids";
+import { IssuedStatus } from "#domain/Invoices";
 import { taskOf, Trouble } from "#domain/Job";
-import { type Draft, Message } from "#domain/Message";
+import { Matter, Message, type Purpose } from "#domain/Message";
 import type { Currency } from "#domain/Money";
 import { Suspension } from "#domain/Suspension";
 import * as Tax from "#domain/Tax";
-import type { TemplateName, VariableOf } from "#domain/Templates";
-import type { InEach } from "#domain/Translated";
-import { type InvoiceStatus, LiveServiceStatus, type ServiceStatus } from "#domain/Vocabulary";
+import { confirmed, read as readTaxId } from "#domain/TaxId";
+import { type VariableOf, usualDelivery } from "#domain/Templates";
+import { type InvoiceStatus, LiveDomainStatus, LiveServiceStatus, ServiceStatus } from "#domain/Vocabulary";
 
+import type { StoredFile } from "../Attachments.ts";
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
 import { policyOf } from "../Invoices.ts";
@@ -26,7 +28,7 @@ import * as Quotes from "../Quotes.ts";
 import { Vault } from "../security/Vault.ts";
 import * as Site from "../Site.ts";
 import type { Wording } from "../Wording.ts";
-import type { Fact } from "./Letter.ts";
+import type { Fact, Facts, FactsFor } from "./Letter.ts";
 import type { Reader } from "./Readers.ts";
 
 export interface Ticket {
@@ -39,13 +41,18 @@ export interface Ticket {
   readonly language: typeof tables.tickets.$inferSelect.language;
 }
 
-type About<Variable extends string> = {
-  readonly facts: (wording: Wording, reader: Reader) => Readonly<Record<Variable, Fact>>;
-  /** The words for this occasion, which replace the template. */
-  readonly drafts?: InEach<Draft> | undefined;
-  readonly ticket?: Ticket;
+/** What a mail is made of: its words, who sends it to whom besides, and what goes along. */
+export type Template = Pick<typeof tables.mailTemplates.$inferSelect, "delivery" | "drafts"> & {
+  readonly files: ReadonlyArray<StoredFile>;
 };
-export type Subject = About<string>;
+
+interface About<Told extends Facts> {
+  readonly facts: (wording: Wording, reader: Reader) => Told;
+  /** What is used for this occasion in place of the template of the message. */
+  readonly template?: Template | undefined;
+  readonly ticket?: Ticket;
+}
+export type Subject = About<Facts>;
 
 const money = (amount: Amount.Amount, { code, decimals }: Currency) => ({
   amount,
@@ -57,40 +64,52 @@ interface Line {
   readonly amount: Amount.Amount;
 }
 
-/** What something costs, line by line. Taxes are only among them if they come on top. */
-const itemsOf = (
+/** What something costs, line by line, and the same in one text. Taxes are only among them if they come on top. */
+const costOf = (
   lines: ReadonlyArray<Line>,
   taxes: ReadonlyArray<Tax.Charged>,
   isInclusive: boolean,
   currency: Currency,
   { format, messages }: Wording,
-): string =>
-  pipe(
-    [...lines, ...(isInclusive ? [] : Array.map(taxes, ({ amount, name }) => ({ description: name, amount })))],
-    Array.map(({ description, amount }) => messages.mail.item(description, format.money(money(amount, currency)))),
-    Array.join("\n"),
-  );
+) => {
+  const named = isInclusive ? [] : Array.map(taxes, ({ amount, name }) => ({ description: name, amount }));
+  const written = Array.map([...lines, ...named], ({ amount, description }) => ({
+    description,
+    amount: format.money(money(amount, currency)),
+  }));
+  return {
+    lines: written,
+    items: Array.join(
+      Array.map(written, ({ amount, description }) => messages.mail.item(description, amount)),
+      "\n",
+    ),
+  };
+};
 
-const itemsOfInvoice = (invoice: Invoice, currency: Currency, wording: Wording): string => {
+const costOfInvoice = (invoice: Invoice, currency: Currency, wording: Wording) => {
   const policy = policyOf(invoice);
-  return itemsOf(invoice.items, Tax.charges(policy, invoice.items), policy.inclusive, currency, wording);
+  const taxes = Tax.charges(policy, invoice.items, wording.translate);
+  return costOf(invoice.items, taxes, policy.inclusive, currency, wording);
 };
 
 const withItems = { items: { orderBy: { id: "asc" } } } as const;
 const withMoney = { customer: { with: { money: true } } } as const;
 
-const aboutInvoice = (status: InvoiceStatus) =>
+const aboutInvoice = (...statuses: ReadonlyArray<InvoiceStatus>) =>
   Effect.fnUntraced(function* ({ invoiceId: id }: { readonly invoiceId: InvoiceId }) {
     const { read } = yield* Database;
     const invoice = yield* asked(
-      read.query.invoices.findFirst({ where: { id, status }, with: { ...withItems, ...withMoney } }),
+      read.query.invoices.findFirst({
+        where: { id, status: { in: [...statuses] } },
+        with: { ...withItems, ...withMoney },
+      }),
     );
     const currency = invoice.customer.money;
     const link = yield* Site.invoicePage(id);
     return {
       facts: (wording: Wording) => ({
         invoice: invoice.number ?? "",
-        items: itemsOfInvoice(invoice, currency, wording),
+        ...costOfInvoice(invoice, currency, wording),
         total: wording.format.money(money(invoice.total, currency)),
         balance: wording.format.money(money(balanceOf(invoice), currency)),
         dueOn: wording.format.day(invoice.dueOn),
@@ -108,7 +127,7 @@ const findOrder = Effect.fnUntraced(function* (id: OrderId) {
   const factsOf = (wording: Wording) => ({
     order: order.number,
     customer: customer.name,
-    items: Predicate.isNull(invoice) ? "" : itemsOfInvoice(invoice, customer.money, wording),
+    ...(Predicate.isNull(invoice) ? { items: "", lines: [] } : costOfInvoice(invoice, customer.money, wording)),
     total: wording.format.money(money(order.total, customer.money)),
   });
   return { invoice, factsOf };
@@ -120,7 +139,7 @@ const aboutService = (...statuses: ReadonlyArray<ServiceStatus>) =>
     const service = yield* asked(
       read.query.services.findFirst({
         where: { id, status: { in: [...statuses] } },
-        with: { product: { with: { welcome: true } }, server: true },
+        with: { product: { with: { welcome: { with: { files: true } } } }, server: true },
       }),
     );
     const link = yield* Site.servicePage(id);
@@ -130,6 +149,26 @@ const aboutService = (...statuses: ReadonlyArray<ServiceStatus>) =>
       link: link.href,
     });
     return { service, factsOf };
+  });
+
+/** Everything with which someone gets to a service. */
+const aboutAccess = (...statuses: ReadonlyArray<ServiceStatus>) =>
+  Effect.fnUntraced(function* (id: ServiceId) {
+    const vault = yield* Vault;
+    const { service, factsOf } = yield* aboutService(...statuses)(id);
+    const password = service.password === null ? "" : yield* vault.open("service", service.password);
+    const { server } = service;
+    return {
+      template: service.product.welcome ?? undefined,
+      facts: (wording: Wording) => ({
+        ...factsOf(wording),
+        server: server?.hostname ?? "",
+        ip: service.ip === "" ? (server?.ip ?? "") : service.ip,
+        nameservers: Array.join(server?.nameservers ?? [], "\n"),
+        username: service.username,
+        password,
+      }),
+    };
   });
 
 const aboutDomain = Effect.fnUntraced(function* ({ domainId: id }: { readonly domainId: DomainId }) {
@@ -145,7 +184,7 @@ const aboutDomain = Effect.fnUntraced(function* ({ domainId: id }: { readonly do
   };
 });
 
-/** A message in a ticket. Notes among staff are not for anybody else. */
+/** A message in a ticket. Notes among staff are not for anybody else, and mails that they have not let in only for them. */
 const findReply = Effect.fnUntraced(function* (id: TicketReplyId) {
   const { read } = yield* Database;
   const { ticket, ...reply } = yield* asked(
@@ -207,7 +246,60 @@ const reasonOf = (trouble: Trouble, { messages }: Wording): string =>
     Fault: ({ detail }) => firstLine(detail),
   });
 
-const nothingMore = { facts: () => ({}) };
+/** What a customer has, and what they have to pay. */
+const aboutCustomer = Effect.fnUntraced(function* (id: CustomerId) {
+  const { read } = yield* Database;
+  const { money: currency } = yield* asked(read.query.customers.findFirst({ where: { id }, with: { money: true } }));
+  const having = { customerId: id } as const;
+  const invoices = yield* Effect.forEach(
+    yield* read.query.invoices.findMany({
+      where: { ...having, status: "unpaid" },
+      orderBy: { dueOn: "asc", id: "asc" },
+    }),
+    (invoice) => Effect.map(Site.invoicePage(invoice.id), ({ href }) => ({ ...invoice, link: href })),
+  );
+  const services = yield* Effect.forEach(
+    yield* read.query.services.findMany({
+      where: { ...having, status: { in: [...LiveServiceStatus.literals] } },
+      orderBy: { id: "asc" },
+      with: { product: { columns: { name: true } } },
+    }),
+    (service) => Effect.map(Site.servicePage(service.id), ({ href }) => ({ ...service, link: href })),
+  );
+  const domains = yield* Effect.forEach(
+    yield* read.query.domains.findMany({
+      where: { ...having, status: { in: [...LiveDomainStatus.literals] } },
+      orderBy: { name: "asc" },
+    }),
+    (domain) => Effect.map(Site.domainPage(domain.id), ({ href }) => ({ ...domain, link: href })),
+  );
+  const { href: link } = yield* Site.signInPage;
+  return {
+    facts: ({ format, translate }: Wording, { address }: Reader) => ({
+      email: address,
+      unpaid: format.money(money(Amount.sumAll(Array.map(invoices, balanceOf)), currency)),
+      invoices: Array.map(invoices, (invoice) => ({
+        invoice: invoice.number ?? "",
+        balance: format.money(money(balanceOf(invoice), currency)),
+        dueOn: format.day(invoice.dueOn),
+        link: invoice.link,
+      })),
+      services: Array.map(services, ({ domain, link: page, product }) => ({
+        product: translate(product.name),
+        domain: domain === null ? "" : format.host(domain),
+        link: page,
+      })),
+      domains: Array.map(domains, ({ expiresOn, link: page, name }) => ({
+        domain: format.host(name),
+        expiresOn: expiresOn === null ? "" : format.day(expiresOn),
+        link: page,
+      })),
+      link,
+    }),
+  };
+});
+
+type Uses<Name extends Purpose> = Effect.Effect<About<FactsFor<VariableOf<Name>>>, unknown, unknown>;
 
 const abouts = {
   Welcome: () =>
@@ -229,23 +321,7 @@ const abouts = {
   InvoiceOverdue: aboutInvoice("unpaid"),
   InvoicePaid: aboutInvoice("paid"),
   PaymentFailed: aboutInvoice("unpaid"),
-  ServiceWelcome: Effect.fnUntraced(function* ({ serviceId }) {
-    const vault = yield* Vault;
-    const { service, factsOf } = yield* aboutService(...LiveServiceStatus.literals)(serviceId);
-    const password = service.password === null ? "" : yield* vault.open("service", service.password);
-    const { server } = service;
-    return {
-      drafts: service.product.welcome?.drafts,
-      facts: (wording) => ({
-        ...factsOf(wording),
-        server: server?.hostname ?? "",
-        ip: service.ip === "" ? (server?.ip ?? "") : service.ip,
-        nameservers: Array.join(server?.nameservers ?? [], "\n"),
-        username: service.username,
-        password,
-      }),
-    };
-  }),
+  ServiceWelcome: ({ serviceId }) => aboutAccess(...LiveServiceStatus.literals)(serviceId),
   ServiceSuspended: Effect.fnUntraced(function* ({ serviceId }) {
     const { service, factsOf } = yield* aboutService("suspended")(serviceId);
     const { suspension } = service;
@@ -263,6 +339,8 @@ const abouts = {
   DomainRenewed: aboutDomain,
   TicketOpened: aboutTicket,
   TicketReplied: aboutTicket,
+  MailRefused: ({ reason, subject }) =>
+    Effect.succeed({ facts: ({ messages }) => ({ subject, reason: messages.mail.refusal[reason] }) }),
   QuoteDelivered: Effect.fnUntraced(function* ({ quoteId: id }) {
     const { own: quote } = yield* Quotes.find(id);
     if (quote.stage !== "delivered") return yield* new NotFound();
@@ -277,7 +355,7 @@ const abouts = {
         return {
           quote: quote.number,
           subject: quote.subject,
-          items: itemsOf(lines, quote.taxes, quote.taxInclusive, quote.currency, wording),
+          ...costOf(lines, quote.taxes, quote.taxInclusive, quote.currency, wording),
           total: format.money(money(quote.total, quote.currency)),
           validUntil: format.day(quote.validUntil),
           // Only who has an account can open the page.
@@ -287,17 +365,29 @@ const abouts = {
     };
   }),
   CommissionPaid: ({ amount }) => Effect.succeed({ facts: ({ format }) => ({ amount: format.money(amount) }) }),
+  TaxIdUnknown: Effect.fnUntraced(function* ({ checkId: id }) {
+    const { read } = yield* Database;
+    const { customer, number } = yield* asked(
+      read.query.taxIdChecks.findFirst({ where: { id }, with: { customer: true } }),
+    );
+    const isStill =
+      Option.isNone(confirmed(customer)) && Option.exists(readTaxId(customer.taxId), ({ text }) => text === number);
+    if (!isStill) return yield* new NotFound();
+    const { href: link } = yield* Site.profilePage;
+    return { facts: () => ({ taxId: customer.taxId, link }) };
+  }),
   StaffNewOrder: Effect.fnUntraced(function* ({ orderId }) {
     const { factsOf } = yield* findOrder(orderId);
     const { href: link } = yield* Site.staffOrderPage(orderId);
     return { facts: (wording) => ({ ...factsOf(wording), link }) };
   }),
   StaffTicket: ({ replyId }) => aboutTicketForStaff(replyId),
+  StaffHeldMail: ({ replyId }) => aboutTicketForStaff(replyId),
   StaffAssignment: Effect.fnUntraced(function* ({ ticketId }) {
     const { read } = yield* Database;
     const { id } = yield* asked(
       read.query.ticketReplies.findFirst({
-        where: { ticketId, internal: false, author: { ne: "staff" } },
+        where: { ticketId, internal: false, held: false, author: { ne: "staff" } },
         orderBy: { id: "desc" },
         columns: { id: true },
       }),
@@ -318,10 +408,32 @@ const abouts = {
     };
   }),
 } satisfies {
-  readonly [Name in TemplateName]: (
+  readonly [Name in Exclude<Message["_tag"], "Custom">]: (
     message: Extract<Message, { readonly _tag: Name }>,
-  ) => Effect.Effect<About<VariableOf<Name>>, unknown, unknown>;
+  ) => Uses<Name>;
 };
 
-export const subjectOf = (message: Message) =>
-  Message.match(message, { ...abouts, Custom: ({ draft }) => Effect.succeed({ ...nothingMore, drafts: draft }) });
+/** What staff write about. They can write of what is over as well, but not of an invoice that nobody has got yet. */
+const aboutMatter = {
+  Customer: ({ id }) => aboutCustomer(id),
+  Service: ({ id }) => aboutAccess(...ServiceStatus.literals)(id),
+  Domain: ({ id }) => aboutDomain({ domainId: id }),
+  Invoice: ({ id }) => aboutInvoice(...IssuedStatus.literals)({ invoiceId: id }),
+} satisfies { readonly [Name in Matter["_tag"]]: (matter: Extract<Matter, { readonly _tag: Name }>) => Uses<Name> };
+
+/** What staff have written. Who sends it and what goes along is in the template with which they began. */
+const written = Effect.fnUntraced(function* ({
+  about,
+  draft,
+  templateId,
+}: Extract<Message, { readonly _tag: "Custom" }>) {
+  const { read } = yield* Database;
+  const begun =
+    templateId === null
+      ? undefined
+      : yield* read.query.mailTemplates.findFirst({ where: { id: templateId }, with: { files: true } });
+  const { facts } = yield* Matter.match(about, aboutMatter);
+  return { facts, template: { delivery: usualDelivery, files: [], ...begun, drafts: draft } };
+});
+
+export const subjectOf = (message: Message) => Message.match(message, { ...abouts, Custom: written });

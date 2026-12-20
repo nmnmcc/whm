@@ -4,6 +4,7 @@ import { HttpApiBuilder } from "effect/http-api";
 import { CurrentVisitor } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 
+import * as Incoming from "../Incoming.ts";
 import { inquiry, operation, withAccount } from "../Operation.ts";
 import * as Support from "../Support.ts";
 import { changeOwn, readOwn } from "./Account.ts";
@@ -54,7 +55,9 @@ export const StaffTicketsLive = HttpApiBuilder.group(Api, "staffTickets", (handl
     get: ({ params }) => inquiry(Support.staffView(params.id)),
     edit: ({ params, payload }) => operation(Support.edit(params.id, payload)),
     answer: ({ params, payload }) =>
-      keeping(payload, (input, files) => operation(Support.answer(params.id, input, files))),
+      keeping(payload, (input, files) => operation(Effect.asVoid(Support.answer(params.id, input, files)))),
+    admit: ({ params, payload }) => operation(Support.admit(params.id, params.reply, payload)),
+    dismissMail: ({ params }) => operation(Support.dismissMail(params.id, params.reply)),
     download: ({ params }) => Effect.map(inquiry(Support.staffAttachment(params.id)), download),
   }),
 );
@@ -69,5 +72,8 @@ export const DeskLive = HttpApiBuilder.group(Api, "desk", (handlers) =>
     addCannedReply: ({ payload }) => operation(Support.addCannedReply(payload)),
     editCannedReply: ({ params, payload }) => operation(Support.editCannedReply(params.id, payload)),
     removeCannedReply: ({ params }) => operation(Support.removeCannedReply(params.id)),
+    mailFilters: () => inquiry(Incoming.filters),
+    addMailFilter: ({ payload }) => operation(Incoming.addFilter(payload)),
+    removeMailFilter: ({ params }) => operation(Incoming.removeFilter(params.id)),
   }),
 );

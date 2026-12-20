@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, HashSet, Option, Path, pipe, String } from "effect";
+import { Array, Effect, FileSystem, HashSet, Option, pipe, String } from "effect";
 /**
  * The font with the icons. The whole of it has some thousands of them and is
  * several megabytes large, so a build keeps those that the pages draw. An icon
@@ -7,43 +7,19 @@ import { Array, Effect, FileSystem, HashSet, Option, Path, pipe, String } from "
 import * as fontkit from "fontkit";
 import subsetFont from "subset-font";
 
-const at = (specifier: string) =>
-  Effect.flatMap(Path.Path, (path) => Effect.orDie(path.fromFileUrl(new URL(import.meta.resolve(specifier)))));
+import { at, libraryCode, ownCode } from "./Sources.ts";
 
 /** The whole font. */
 export const whole = at("material-symbols/material-symbols-outlined.woff2");
-
-/** Where pages and their parts come from: the folders of whm that a bundle draws, and those of the library. */
-const sources = Effect.fnUntraced(function* (folders: ReadonlyArray<string>) {
-  const path = yield* Path.Path;
-  const own = yield* Effect.orDie(path.fromFileUrl(new URL("..", import.meta.url)));
-  const library = path.dirname(yield* at("@nmnmcc/material"));
-  return [
-    ...Array.map(folders, (name) => path.join(own, name)),
-    ...Array.map(["components", "adaptive", "extended"], (name) => path.join(library, name)),
-  ];
-});
-
-const isCode = (file: string): boolean => /\.(ts|js)$/.test(file) && !String.endsWith(".d.ts")(file);
 
 /** Every text in a source that could be the name of an icon. */
 const namesIn = (code: string): ReadonlyArray<string> =>
   Array.map(Array.fromIterable(String.matchAll(/["'`]([a-z][a-z0-9_]*)["'`]/g)(code)), ([, name = ""]) => name);
 
-const used = Effect.fnUntraced(function* (folders: ReadonlyArray<string>) {
-  const files = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const names = yield* Effect.forEach(yield* sources(folders), (directory) =>
-    Effect.flatMap(files.readDirectory(directory, { recursive: true }), (found) =>
-      Effect.forEach(
-        Array.filter(found, isCode),
-        (file) => Effect.map(files.readFileString(path.join(directory, file)), namesIn),
-        { concurrency: 32 },
-      ),
-    ),
+const used = (folders: ReadonlyArray<string>) =>
+  Effect.map(Effect.all([ownCode(folders), libraryCode]), (code) =>
+    HashSet.fromIterable(Array.flatMap(Array.flatten(code), namesIn)),
   );
-  return HashSet.fromIterable(Array.flatten(Array.flatten(names)));
-});
 
 /** The font with the icons that some folders use. A name becomes an icon as a ligature of its letters, which stay. */
 export const subset = Effect.fnUntraced(function* (folders: ReadonlyArray<string>) {

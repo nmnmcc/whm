@@ -1,4 +1,5 @@
 /** What the frames of both sides have in common. */
+import { Badge } from "@nmnmcc/material/Badge";
 import { Icon } from "@nmnmcc/material/Icon";
 import { Ripple } from "@nmnmcc/material/Ripple";
 import { SnackbarProviderProps, Snackbars } from "@nmnmcc/material/Snackbar";
@@ -13,6 +14,9 @@ export interface TabLink {
   readonly href: string;
   readonly label: string;
   readonly current: "page" | "true" | undefined;
+  /** A number at the link, and what it means. */
+  readonly badge?: string;
+  readonly badgeLabel?: string;
 }
 
 /** Pages that belong together, above each of them. They are links, as each has an address of its own. */
@@ -26,7 +30,12 @@ export const Tabs = <M>(h: Html.H<M>, label: string, tabs: ReadonlyArray<TabLink
           .key(tab.href)
           .class("tab md-interactive")
           .attrs({ href: tab.href, "aria-current": tab.current })
-          .children(Ripple(h), h.span(tab.label)),
+          .children(
+            Ripple(h),
+            h.span
+              .class("tab-label")
+              .children(tab.label, tab.badge !== undefined && Badge(h, { value: tab.badge, label: tab.badgeLabel })),
+          ),
       ),
     );
 

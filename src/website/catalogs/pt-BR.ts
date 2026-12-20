@@ -47,6 +47,11 @@ export const texts: Texts = {
       about:
         "Produtos com opções configuráveis e adicionais, promoções, estoque. O cliente muda de plano e cancela sem escrever para você.",
     },
+    taxes: {
+      name: "Impostos",
+      about:
+        "As alíquotas da União Europeia se atualizam sozinhas. Os números de IVA são verificados com a autoridade fiscal. E, quando é o cliente quem deve o imposto, a fatura diz isso, com as palavras da lei e no idioma dele.",
+    },
     servers: {
       name: "Servidores",
       about: "As contas nos seus painéis são criadas, suspensas, reativadas e excluídas pelas suas regras.",

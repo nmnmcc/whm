@@ -111,6 +111,8 @@ export const store: CustomerTexts["store"] = {
     gateway: "お支払い方法",
     gatewayLater: "後で選ぶ",
     notes: "ご注文に関するご要望",
+    awaitsTaxId: "VAT 番号はまだ確認されていません。確認されるまでは税金を請求いたします。",
+    toProfile: "確認状況を見る",
     agree: "利用規約に同意します。",
     order: "注文を確定する",
     orderFree: "注文を確定する",

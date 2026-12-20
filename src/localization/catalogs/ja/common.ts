@@ -7,6 +7,7 @@ import type { Common } from "../en/common.ts";
 
 const shape: Readonly<Record<Shape, string>> = {
   area_with_country: "この地域の国を選択してください。",
+  whole_member_state: "税率が公表されるのは、EU 加盟国の国単位のものだけです。",
   cart_filled: "注文するものがまだありません。",
   cart_small: "一度に注文できる数を超えています。分けてご注文ください。",
   country: "国・地域を選択してください。",
@@ -20,6 +21,8 @@ const shape: Readonly<Record<Shape, string>> = {
   file_type: "この形式のファイルは添付できません。",
   host: "example.com のような名前を入力してください。",
   ip_address: "203.0.113.10 のような IP アドレスを入力してください。",
+  mail_read: "このアカウントではメールを読み込めません。先に受信サーバーを入力してください。",
+  mail_sent: "このアカウントからは送信できません。先に送信サーバーを入力してください。",
   maximum_after_minimum: "最大値は最小値以上にしてください。",
   network: "IP アドレス、または 203.0.113.0/24 のようなネットワークを入力してください。",
   not_zero: "0 以外の金額を入力してください。",
@@ -127,8 +130,8 @@ export const common: Common = {
   files: {
     add: "ファイルを添付",
     remove: (name) => `${name}を削除`,
-    hint: (most, size, types) =>
-      `${types}形式のファイルを最大${most}件、1件あたり${size}まで添付できます。ここにドラッグ＆ドロップしたり、画像を本文に貼り付けたりすることもできます。`,
+    hint: (most, size, types) => `${types}形式のファイルを最大${most}件、1件あたり${size}まで添付できます。`,
+    drop: "ここにドラッグ＆ドロップしたり、画像を本文に貼り付けたりすることもできます。",
   },
   failure: {
     title: "エラーが発生しました",

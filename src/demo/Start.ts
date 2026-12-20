@@ -3,9 +3,9 @@
  * will be, and how far it is. Whoever chooses a place meanwhile goes there as
  * soon as it is open.
  */
+import { Card, CardAction } from "@nmnmcc/material/Card";
 import { Icon } from "@nmnmcc/material/Icon";
 import { LinearProgress } from "@nmnmcc/material/Progress";
-import { Ripple } from "@nmnmcc/material/Ripple";
 import type { Html } from "effect/ui/html";
 
 import { type Progress, Step } from "./Stage.ts";
@@ -26,17 +26,18 @@ export const Start = <M>(
 ) => {
   const step = progress._tag === "Open" ? null : progress.step;
   const door = (place: Place) =>
-    h.button
+    Card(h, { variant: "filled" })
       .key(place)
-      .class("door md-interactive")
-      .attrs({ type: "button", "aria-pressed": chosen === place ? "true" : "false" })
-      .on("click", onChose(place))
+      .class("door")
       .children(
-        Ripple(h),
+        CardAction(h, { label: words[place], onPress: onChose(place) }).attr(
+          "aria-pressed",
+          chosen === place ? "true" : "false",
+        ),
         Icon(h, places[place], { filled: true }),
         chosen === place && Icon(h, "check_circle", { filled: true }).class("door-chosen"),
-        h.span.class("door-name").children(words[place]),
-        h.span(opening.places[place]),
+        h.h2(words[place]),
+        h.p(opening.places[place]),
       );
   return h.main.class("start").children(
     h.p.class("start-brand").children("whm"),

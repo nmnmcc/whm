@@ -47,6 +47,11 @@ export const texts: Texts = {
       about:
         "Products with options and add-ons, promotions, stock. Customers upgrade, downgrade and cancel without writing to you.",
     },
+    taxes: {
+      name: "Taxes",
+      about:
+        "The rates of the European Union keep themselves up to date. VAT numbers are checked with the tax authority. And where the customer owes the tax, the invoice says so, in the words of the law and the language of the customer.",
+    },
     servers: {
       name: "Servers",
       about: "Accounts at your panels are created, suspended, reactivated and deleted by your rules.",

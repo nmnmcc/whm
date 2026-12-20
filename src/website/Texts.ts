@@ -49,6 +49,7 @@ export interface Texts {
     readonly title: string;
     readonly billing: Named;
     readonly store: Named;
+    readonly taxes: Named;
     readonly servers: Named;
     readonly domains: Named;
     /** A bank transfer is the one way to pay that is called differently in each language. */

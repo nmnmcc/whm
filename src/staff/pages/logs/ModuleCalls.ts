@@ -9,7 +9,8 @@ import { Page } from "#components/Page";
 import { Badge, Moment, Pager } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
-import { gateways, panels, registrars } from "#domain/Modules";
+import * as EuropeanUnion from "#domain/EuropeanUnion";
+import { authorities, gateways, panels, registrars } from "#domain/Modules";
 import { moduleName } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
@@ -22,7 +23,13 @@ class ListCalls extends UiHttpApi.QueryService<ListCalls>()("staff/ListModuleCal
   endpoint: "calls",
 }) {}
 
-const modules: ReadonlyArray<string> = [...Struct.keys(panels), ...Struct.keys(registrars), ...Struct.keys(gateways)];
+const modules: ReadonlyArray<string> = [
+  ...Struct.keys(panels),
+  ...Struct.keys(registrars),
+  ...Struct.keys(gateways),
+  ...Struct.keys(authorities),
+  EuropeanUnion.database,
+];
 
 export const ModuleCalls = Html.component({
   name: "ModuleCalls",

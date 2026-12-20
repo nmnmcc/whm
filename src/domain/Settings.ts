@@ -11,7 +11,7 @@ import { Language } from "./Language.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
 import { CountryCode, Email, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
-import { TranslatedLine } from "./Translated.ts";
+import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
 
 const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
   Schema.withDecodingDefaultKey<S>(Effect.succeed(value))(schema);
@@ -65,8 +65,12 @@ export const Settings = Schema.Struct({
   taxes: setting(Schema.Boolean, false),
   taxInclusive: setting(Schema.Boolean, false),
   taxCompound: setting(Schema.Boolean, false),
+  /** Some countries want each tax rounded for each line, and others once for the whole invoice. */
+  taxPerLine: setting(Schema.Boolean, false),
   taxDomains: setting(Schema.Boolean, false),
   taxLateFees: setting(Schema.Boolean, false),
+  /** Whether a line that staff write by hand is taxed, until they say otherwise at the line. */
+  taxWrittenLines: setting(Schema.Boolean, true),
 
   registration: setting(Schema.Boolean, true),
   verifyEmail: setting(Schema.Boolean, false),
@@ -78,6 +82,10 @@ export const Settings = Schema.Struct({
   minimumPayout: setting(Amount.Price, Amount.Amount.make(2500)),
 
   closeTicketsAfter: setting(Schema.NullOr(Hours), 72),
+  /** Otherwise a mail to a closed ticket is refused. */
+  reopenByMail: setting(Schema.Boolean, true),
+  /** Whether those who are named in a mail besides get copies of the ticket from then on. */
+  copiesByMail: setting(Schema.Boolean, false),
   attachmentTypes: setting(Schema.Array(FileExtension), [
     ".jpg",
     ".jpeg",
@@ -90,6 +98,19 @@ export const Settings = Schema.Struct({
   ]),
   attachmentMegabytes: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 })), 8),
 
+  /** Otherwise all mails are only written down. */
+  sendMails: setting(Schema.Boolean, true),
+  /** Gets a copy of every mail, which its readers do not see. */
+  copyOfAll: setting(Schema.NullOr(Email), null),
+  /** Who sends what goes to the staff. Without a name it is the company. */
+  staffSender: setting(OptionalLine, ""),
+  /** Stands above every mail to customers. */
+  mailHeader: setting(TranslatedNotes, {}),
+  /** What `{{signature}}` becomes. Without a text it is that of whm. */
+  mailSignature: setting(TranslatedNotes, {}),
+  /** Stands below every mail to customers, after the name and the address of the company. */
+  mailFooter: setting(TranslatedNotes, {}),
+
   /** The hour of the day at which the daily work begins. */
   dailyHour: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 23 })), 3),
   syncDomainsEvery: setting(Hours, 24),
@@ -97,6 +118,8 @@ export const Settings = Schema.Struct({
   nameservers: setting(Nameservers, []),
   /** How many days the calls to panels, registrars and gateways stay in their log. */
   keepModuleLogs: setting(Days, 90),
+  /** The same for the mails that came in. What became a ticket stays there. */
+  keepIncomingMails: setting(Days, 90),
 }).check(suspendsFirst);
 export type Settings = typeof Settings.Type;
 
@@ -119,6 +142,7 @@ export const Section = Schema.Literals([
   "accounts",
   "affiliates",
   "support",
+  "mails",
   "automation",
 ]);
 export type Section = typeof Section.Type;
@@ -151,8 +175,10 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   taxes: "taxes",
   taxInclusive: "taxes",
   taxCompound: "taxes",
+  taxPerLine: "taxes",
   taxDomains: "taxes",
   taxLateFees: "taxes",
+  taxWrittenLines: "taxes",
   registration: "accounts",
   verifyEmail: "accounts",
   affiliates: "affiliates",
@@ -160,10 +186,19 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   commissionMaturesAfter: "affiliates",
   minimumPayout: "affiliates",
   closeTicketsAfter: "support",
+  reopenByMail: "support",
+  copiesByMail: "support",
   attachmentTypes: "support",
   attachmentMegabytes: "support",
+  sendMails: "mails",
+  copyOfAll: "mails",
+  staffSender: "mails",
+  mailHeader: "mails",
+  mailSignature: "mails",
+  mailFooter: "mails",
   dailyHour: "automation",
   syncDomainsEvery: "automation",
   nameservers: "automation",
   keepModuleLogs: "automation",
+  keepIncomingMails: "automation",
 };

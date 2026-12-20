@@ -232,29 +232,17 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
       );
   };
 
-  /** What someone writes, with files. Those can also be dropped on it, and a picture can be pasted into the text. */
-  const message = (
-    cell: Form.Cell<string, Whole>,
-    enclosures: Form.Cell<Enclosures, Whole>,
-    {
-      control,
-      ...options
-    }: Labelled & {
-      readonly rows?: number;
-      /** The element to write in, for a page that has to know where the cursor is. */
-      readonly control?: Html.H<M>["textarea"];
-    },
-  ) => {
-    const { files, limits } = enclosures.value;
+  /** Files to send, and what else can be done with them here. */
+  const files = (enclosures: Form.Cell<Enclosures, Whole>, also?: string) => {
+    const { files: added, limits } = enclosures.value;
     const chosen = Form.at(enclosures, "files");
     const idOf = (name: string) => form.id(`${chosen.path}-${name}`);
-    const tooMany = said(problemOfAll(files));
-    const problems = Array.map(files, (file) => said(problemOf(file, limits)));
+    const tooMany = said(problemOfAll(added));
+    const problems = Array.map(added, (file) => said(problemOf(file, limits)));
     const isWrong = tooMany !== undefined || Array.some(problems, Predicate.isNotUndefined);
-    return form.receives(h.div.class("stack"), chosen).children(
-      control === undefined ? area(cell, options) : writing(cell, options, control),
+    return h.div.class("stack").children(
       h.ul.class("files").children(
-        ...Array.map(files, (file, index) =>
+        ...Array.map(added, (file, index) =>
           h.li
             .key(`${index}`)
             .attr("data-wrong", problems[index] === undefined ? undefined : "")
@@ -290,10 +278,31 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
               format.fileSize(limits.megabytes * 2 ** 20),
               format.list(limits.types),
             ),
+            also !== undefined && ` ${also}`,
           ),
       ),
     );
   };
+
+  /** What someone writes, with files. Those can also be dropped on it, and a picture can be pasted into the text. */
+  const message = (
+    cell: Form.Cell<string, Whole>,
+    enclosures: Form.Cell<Enclosures, Whole>,
+    {
+      control,
+      ...options
+    }: Labelled & {
+      readonly rows?: number;
+      /** The element to write in, for a page that has to know where the cursor is. */
+      readonly control?: Html.H<M>["textarea"];
+    },
+  ) =>
+    form
+      .receives(h.div.class("stack"), Form.at(enclosures, "files"))
+      .children(
+        control === undefined ? area(cell, options) : writing(cell, options, control),
+        files(enclosures, common.files.drop),
+      );
 
   /** Each line is an entry of its own. */
   const lines = (cell: Form.Cell<ReadonlyArray<string>, Whole>, options: Texted & { readonly rows?: number }) =>
@@ -604,6 +613,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     text,
     optionalText,
     area,
+    files: (enclosures: Form.Cell<Enclosures, Whole>) => files(enclosures),
     message,
     lines,
     translated,

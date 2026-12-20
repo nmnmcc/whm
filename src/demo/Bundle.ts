@@ -4,7 +4,7 @@ import { gzipSync } from "node:zlib";
 import { Effect, Path, Record, String } from "effect";
 import { build, type InlineConfig, type Plugin } from "vite";
 
-import { browsers, icons } from "#style/Bundling";
+import { browsers, material } from "#style/Bundling";
 
 const made = (config: InlineConfig) =>
   Effect.promise(() => build({ configFile: false, publicDir: false, base: "./", logLevel: "error", ...config }));
@@ -25,7 +25,7 @@ export const bundle = Effect.fn("Bundle.bundle")(function* (directory: string) {
 
   yield* made({
     root,
-    plugins: [icons("components", "demo")],
+    plugins: [material("demo")],
     // A browser has no files, from which the server reads what it knows of countries.
     resolve: { alias: [{ find: /^\.\/Countries\.ts$/, replacement: path.join(root, "Countries.ts") }] },
     // The server renders every page. Their parts would be asked for one after the other, each over the network.

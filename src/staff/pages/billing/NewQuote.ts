@@ -61,7 +61,7 @@ export const NewQuote = Html.component({
                   subject: "",
                   validUntil: CalendarDate.addDays(words.today, usualDays),
                   notes: "",
-                  lines: [blankLine],
+                  lines: [blankLine(visit.taxWrittenLines)],
                 },
               },
               onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },

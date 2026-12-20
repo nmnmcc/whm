@@ -10,6 +10,7 @@ const plural = pluralOf("pt-BR");
 
 const shape: Readonly<Record<Shape, string>> = {
   area_with_country: "Escolha um país para este estado ou província.",
+  whole_member_state: "Só são publicadas as alíquotas de Estados-membros inteiros da União Europeia.",
   cart_filled: "Ainda não há nada para pedir.",
   cart_small: "Isto é mais do que cabe em um pedido. Divida-o, por favor.",
   country: "Escolha um país ou uma região.",
@@ -23,6 +24,8 @@ const shape: Readonly<Record<Shape, string>> = {
   file_type: "Este tipo de arquivo não é aceito.",
   host: "Digite um nome como example.com.",
   ip_address: "Informe um endereço IP, como 203.0.113.10.",
+  mail_read: "Não há nada para ler ali. Informe antes um servidor de leitura.",
+  mail_sent: "Não é possível enviar dali. Informe antes um servidor de envio.",
   maximum_after_minimum: "O máximo não pode ser menor que o mínimo.",
   network: "Informe um endereço IP ou uma rede, como 203.0.113.0/24.",
   not_zero: "Digite um valor diferente de zero.",
@@ -130,8 +133,8 @@ export const common: Common = {
   files: {
     add: "Adicionar arquivos",
     remove: (name) => `Remover ${name}`,
-    hint: (most, size, types) =>
-      `Até ${most} arquivos de no máximo ${size} cada: ${types}. Você também pode arrastá-los para cá ou colar uma imagem no texto.`,
+    hint: (most, size, types) => `Até ${most} arquivos de no máximo ${size} cada: ${types}.`,
+    drop: "Você também pode arrastá-los para cá ou colar uma imagem no texto.",
   },
   failure: {
     title: "Algo deu errado",

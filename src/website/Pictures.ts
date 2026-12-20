@@ -25,7 +25,8 @@ const phone = { size: { width: 390, height: 760 }, widths: [390, 780] } as const
 const places = {
   invoices: { ...desk, path: StaffRoute.Invoices.href(), isFirstOf: false },
   report: { ...phone, path: StaffRoute.Report.href({ params: { name: "income" } }), isFirstOf: false },
-  ticket: { ...desk, path: StaffRoute.Tickets.href(), isFirstOf: true },
+  // One in which somebody has answered, so that there is a conversation to see.
+  ticket: { ...desk, path: StaffRoute.Tickets.href({ search: { status: "customer_reply" } }), isFirstOf: true },
   store: { ...desk, path: CustomerRoute.Store.href(), isFirstOf: false },
   home: { ...phone, path: CustomerRoute.Home.href(), isFirstOf: false },
   invoice: { ...phone, path: CustomerRoute.Invoices.href(), isFirstOf: true },
@@ -102,6 +103,8 @@ export const take = Effect.fn("Pictures.take")(function* (directory: string) {
     );
     const world = yield* asked(() => context.newPage());
     yield* asked(() => world.goto(`${url}/${demo(language)}`));
+    // The pages are there once a place is chosen, whichever it is.
+    yield* asked(() => world.getByRole("button").first().click());
     const address = yield* asked(() => world.locator("iframe").first().getAttribute("src"));
     const root = yield* Effect.orDie(Effect.fromNullishOr(address));
     yield* Effect.forEach(

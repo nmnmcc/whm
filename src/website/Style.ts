@@ -2,7 +2,7 @@
 import { Array, Effect, HashSet, Path, pipe, String } from "effect";
 import { build, type CSSOptions } from "vite";
 
-import { browsers, icons } from "#style/Bundling";
+import { browsers, material } from "#style/Bundling";
 
 type Visitor = NonNullable<NonNullable<CSSOptions["lightningcss"]>["visitor"]>;
 
@@ -39,7 +39,7 @@ export const style = Effect.fn("Style.style")(function* (directory: string, clas
   yield* Effect.promise(() =>
     build({
       configFile: false,
-      plugins: [icons("website")],
+      plugins: [material("website")],
       // Its files stand beside it, and the site may be below any path.
       base: "./",
       publicDir: false,

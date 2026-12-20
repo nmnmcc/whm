@@ -47,6 +47,11 @@ export const texts: Texts = {
       about:
         "Produkte mit Optionen und Zusatzleistungen, Aktionen, Lagerbestand. Wechseln und kündigen kann Ihre Kundschaft selbst.",
     },
+    taxes: {
+      name: "Steuern",
+      about:
+        "Die Sätze der Europäischen Union halten sich selbst aktuell. Jede USt-IdNr. wird bei der Steuerbehörde geprüft. Und wo die Steuerschuld übergeht, steht es auf der Rechnung, in den Worten des Gesetzes und in der Sprache, die dort gelesen wird.",
+    },
     servers: {
       name: "Server",
       about: "Konten bei Ihren Panels werden nach Ihren Regeln angelegt, gesperrt, entsperrt und gelöscht.",

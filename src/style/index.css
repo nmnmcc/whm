@@ -11,7 +11,7 @@
 @layer base, material, parts, pages;
 
 @import "@fontsource-variable/roboto/wght.css";
-@import "@nmnmcc/material/styles.css" layer(material);
+@import "#material" layer(material);
 
 @font-face {
   font-family: "Material Symbols Outlined";
@@ -1163,6 +1163,11 @@
   .tabs > a[aria-current] {
     color: var(--md-sys-color-primary);
   }
+  .tab-label {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-xs);
+  }
   .tabs > a[aria-current]::after {
     content: "";
     position: absolute;
@@ -1240,6 +1245,72 @@
   }
   .unfold .columns {
     padding-block-end: var(--gap-m);
+  }
+
+  /* Places to go to, in columns that the groups fill one after the other. */
+  .directory {
+    columns: 24rem auto;
+    column-gap: var(--gap-l);
+    margin-block-end: calc(-1 * var(--gap-l));
+  }
+  .directory > section {
+    break-inside: avoid;
+    padding-block-end: var(--gap-l);
+  }
+  .directory .md-list {
+    margin-inline: 0;
+  }
+  .up > a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--gap-s);
+    min-block-size: 2rem;
+    color: var(--faint);
+    font: var(--label-large);
+    text-decoration: none;
+  }
+  .up > a:hover {
+    color: var(--md-sys-color-on-surface);
+  }
+  .up .md-icon {
+    font-size: 1.25rem;
+  }
+  .up .md-icon:dir(rtl) {
+    scale: -1 1;
+  }
+
+  /* Buttons of pages that do not have those of the library yet. */
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--gap-s);
+    min-block-size: 2.5rem;
+    padding: 0 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--md-sys-shape-corner-full);
+    background: none;
+    color: var(--md-sys-color-on-surface-variant);
+    font: var(--label-large);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .button:hover,
+  .button[aria-pressed="true"] {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+  .button-primary {
+    border-color: transparent;
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+  }
+  .button-plain {
+    border-color: transparent;
+    color: var(--md-sys-color-primary);
+  }
+  .button-bad {
+    color: var(--md-sys-color-error);
   }
 
   /* Numbers that stand for themselves. */

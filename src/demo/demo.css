@@ -80,32 +80,26 @@
     }
   }
   .door {
-    position: relative;
-    display: grid;
     gap: var(--gap-s);
-    align-content: start;
     padding: var(--gap-l);
-    border: 0;
     border-radius: var(--md-sys-shape-corner-extra-large);
     background: var(--md-sys-color-on-tertiary-container);
     color: var(--md-sys-color-tertiary-container);
     font: var(--body-large);
-    text-align: start;
-    cursor: pointer;
     transition: border-radius var(--md-motion-fast-spatial);
+  }
+  .door:has([aria-pressed="true"]) {
+    border-radius: var(--md-sys-shape-corner-extra-extra-large);
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+  }
+  .door > h2 {
+    font: var(--title-large);
   }
   .door-chosen {
     position: absolute;
     inset-block-start: var(--gap-l);
     inset-inline-end: var(--gap-l);
-  }
-  .door-name {
-    font: var(--title-large);
-  }
-  .door[aria-pressed="true"] {
-    border-radius: var(--md-sys-shape-corner-extra-extra-large);
-    background: var(--md-sys-color-primary);
-    color: var(--md-sys-color-on-primary);
   }
   .start-time {
     display: flex;
@@ -264,32 +258,6 @@
     overflow-y: auto;
     padding: var(--gap-s);
     background: var(--md-sys-color-surface-container-low);
-    list-style: none;
-  }
-  .mails-list button {
-    display: grid;
-    gap: 0.125rem;
-    inline-size: 100%;
-    min-block-size: 3.5rem;
-    padding: var(--gap-s) var(--gap-m);
-    border: 0;
-    border-radius: var(--md-sys-shape-corner-large);
-    background: none;
-    font: var(--body-large);
-    text-align: start;
-    overflow-wrap: anywhere;
-    cursor: pointer;
-  }
-  .mails-list button:hover {
-    background: var(--md-sys-color-surface-container-high);
-  }
-  .mails-list button[aria-pressed="true"] {
-    background: var(--md-sys-color-secondary-container);
-    color: var(--md-sys-color-on-secondary-container);
-  }
-  .mails-reader {
-    font: var(--body-medium);
-    opacity: 0.8;
   }
   .mail {
     display: flex;

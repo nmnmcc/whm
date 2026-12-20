@@ -48,6 +48,11 @@ export const texts: Texts = {
       about:
         "Produits avec options configurables et supplémentaires, promotions, stock. Vos clients changent d’offre et résilient sans vous écrire.",
     },
+    taxes: {
+      name: "Taxes",
+      about:
+        "Les taux de l’Union européenne se tiennent à jour tout seuls. Les numéros de TVA sont vérifiés auprès de l’administration fiscale. Et quand c’est au client de payer la taxe, la facture le dit, avec les mots de la loi et dans sa langue.",
+    },
     servers: {
       name: "Serveurs",
       about: "Les comptes de vos panneaux sont créés, suspendus, réactivés et supprimés selon vos règles.",

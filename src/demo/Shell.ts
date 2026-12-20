@@ -5,6 +5,7 @@
 import { Button, LinkButton } from "@nmnmcc/material/Button";
 import { Icon } from "@nmnmcc/material/Icon";
 import { IconButton } from "@nmnmcc/material/IconButton";
+import { List, ListItemButton } from "@nmnmcc/material/List";
 import { LinearProgress } from "@nmnmcc/material/Progress";
 import { show, SnackbarProviderProps, Snackbars } from "@nmnmcc/material/Snackbar";
 import { Tabs } from "@nmnmcc/material/Tabs";
@@ -317,16 +318,21 @@ const Shell = Html.component({
               ...Option.match(open, {
                 onNone: () => [h.p.class("mails-none").children(Icon(h, "mail"), words.noMails)],
                 onSome: (letter) => [
-                  h.ul.class("mails-list").children(
-                    ...Array.map(letters, ({ id, recipient, subject }) =>
-                      h.li.key(id).children(
-                        h.button
-                          .attrs({ type: "button", "aria-pressed": id === letter.id ? "true" : "false" })
-                          .on("click", Message.ChoseLetter({ id }))
-                          .children(h.span(subject), h.span.class("mails-reader").children(recipient)),
-                      ),
+                  List(h, { label: words.mails })
+                    .class("mails-list")
+                    .children(
+                      ...Array.map(letters, ({ id, recipient, subject }) => {
+                        const selected = id === letter.id;
+                        return ListItemButton(h, {
+                          headline: subject,
+                          supportingText: recipient,
+                          selected,
+                          onPress: Message.ChoseLetter({ id }),
+                        })
+                          .attr("aria-current", selected ? "true" : undefined)
+                          .key(id);
+                      }),
                     ),
-                  ),
                   Mail(h, url, letter),
                 ],
               }),

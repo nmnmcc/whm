@@ -1,0 +1,740 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c229c737-f7dc-42c4-83f6-cdc545b3743e",
+  "prevIds": [
+    "e7875aa9-75ef-4a7c-bdf9-3e474997f0e0"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "mail_filter_kind"
+      ],
+      "writes": [
+        "s|enum|public.mail_filter_kind",
+        "n|enum|public.mail_filter_kind",
+        "e|enum|public.mail_filter_kind",
+        "n|type|public.mail_filter_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "mail_outcome"
+      ],
+      "writes": [
+        "s|enum|public.mail_outcome",
+        "n|enum|public.mail_outcome",
+        "e|enum|public.mail_outcome",
+        "n|type|public.mail_outcome"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "incoming_mails"
+      ],
+      "writes": [
+        "s|tbl|public.incoming_mails",
+        "n|tbl|public.incoming_mails",
+        "e|tbl|public.incoming_mails",
+        "n|rel|public.incoming_mails",
+        "n|type|public.incoming_mails",
+        "n|rel|public.incoming_mails_pkey",
+        "n|rel|public.incoming_mails_reply_id_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.mail_outcome"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "mail_filters"
+      ],
+      "writes": [
+        "s|tbl|public.mail_filters",
+        "n|tbl|public.mail_filters",
+        "e|tbl|public.mail_filters",
+        "n|rel|public.mail_filters",
+        "n|type|public.mail_filters",
+        "n|rel|public.mail_filters_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.mail_filter_kind"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_replies",
+        "held"
+      ],
+      "writes": [
+        "s|col|public.ticket_replies.held",
+        "n|col|public.ticket_replies.held",
+        "e|col|public.ticket_replies.held"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_replies",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "incoming_mails",
+        "incoming_mails_sender_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.incoming_mails_sender_created_at_index",
+        "n|idx|public.incoming_mails_sender_created_at_index",
+        "e|idx|public.incoming_mails_sender_created_at_index",
+        "n|rel|public.incoming_mails_sender_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.incoming_mails",
+        "n|sch|public",
+        "n|col|public.incoming_mails.sender",
+        "n|col|public.incoming_mails.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "incoming_mails",
+        "incoming_mails_ticket_id_index"
+      ],
+      "writes": [
+        "s|idx|public.incoming_mails_ticket_id_index",
+        "n|idx|public.incoming_mails_ticket_id_index",
+        "e|idx|public.incoming_mails_ticket_id_index",
+        "n|rel|public.incoming_mails_ticket_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.incoming_mails",
+        "n|sch|public",
+        "n|col|public.incoming_mails.ticket_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "mail_filters",
+        "mail_filters_taken"
+      ],
+      "writes": [
+        "s|idx|public.mail_filters_taken",
+        "n|idx|public.mail_filters_taken",
+        "e|idx|public.mail_filters_taken",
+        "n|rel|public.mail_filters_taken"
+      ],
+      "reads": [
+        "n|tbl|public.mail_filters",
+        "n|sch|public",
+        "n|col|public.mail_filters.kind"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "incoming_mails"
+      ],
+      "writes": [
+        "s|fk|public.incoming_mails.incoming_mails_ticket_id_tickets_id_fkey",
+        "n|fk|public.incoming_mails.incoming_mails_ticket_id_tickets_id_fkey",
+        "e|fk|public.incoming_mails.incoming_mails_ticket_id_tickets_id_fkey",
+        "n|con|public.incoming_mails.incoming_mails_ticket_id_tickets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.incoming_mails",
+        "n|sch|public",
+        "n|tbl|public.tickets",
+        "n|sch|public",
+        "n|col|public.incoming_mails.ticket_id",
+        "n|col|public.tickets.id",
+        "e|uniqueness|public.tickets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "incoming_mails"
+      ],
+      "writes": [
+        "s|fk|public.incoming_mails.incoming_mails_reply_id_ticket_replies_id_fkey",
+        "n|fk|public.incoming_mails.incoming_mails_reply_id_ticket_replies_id_fkey",
+        "e|fk|public.incoming_mails.incoming_mails_reply_id_ticket_replies_id_fkey",
+        "n|con|public.incoming_mails.incoming_mails_reply_id_ticket_replies_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.incoming_mails",
+        "n|sch|public",
+        "n|tbl|public.ticket_replies",
+        "n|sch|public",
+        "n|col|public.incoming_mails.reply_id",
+        "n|col|public.ticket_replies.id",
+        "e|uniqueness|public.ticket_replies.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_replies"
+      ],
+      "writes": [
+        "s|ck|public.ticket_replies.ticket_replies_held",
+        "n|ck|public.ticket_replies.ticket_replies_held",
+        "e|ck|public.ticket_replies.ticket_replies_held",
+        "n|con|public.ticket_replies.ticket_replies_held"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_replies",
+        "n|sch|public",
+        "n|col|public.ticket_replies.held",
+        "n|col|public.ticket_replies.author",
+        "n|col|public.ticket_replies.sender"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "incoming_mails",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "mail_filters",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "mail_filter_kind",
+        "values": [
+          "sender",
+          "subject_start",
+          "subject",
+          "text"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "mail_outcome",
+        "values": [
+          "opened",
+          "answered",
+          "held",
+          "ignored",
+          "refused"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "sender",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "sender_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "recipient",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "subject",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "message",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "outcome",
+        "type": "mail_outcome",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "filter",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "ticket_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "reply_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "created_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_filters",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_filters",
+        "name": "kind",
+        "type": "mail_filter_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_filters",
+        "name": "value",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_replies",
+        "name": "held",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "incoming_mails_sender_created_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "sender",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "incoming_mails_ticket_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "ticket_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_filters",
+        "name": "mail_filters_taken",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "kind",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lower(\"value\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "incoming_mails_ticket_id_tickets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ticket_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tickets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "incoming_mails_reply_id_ticket_replies_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "reply_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ticket_replies",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "incoming_mails_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_filters",
+        "name": "mail_filters_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "incoming_mails_reply_id_unique",
+        "nameExplicit": false,
+        "columns": [
+          "reply_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "incoming_mails_reason",
+        "value": "(\"reason\" is null) = (\"outcome\" not in ('ignored', 'refused'))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "incoming_mails_ticket",
+        "value": "\"ticket_id\" is not null or \"outcome\" in ('ignored', 'refused')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "incoming_mails_filter",
+        "value": "\"filter\" is null or \"reason\" = 'filtered'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_replies",
+        "name": "ticket_replies_held",
+        "value": "not \"held\" or (\"author\" = 'guest' and \"sender\" is not null)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

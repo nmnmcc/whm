@@ -9,6 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "Contas",
     affiliates: "Afiliados",
     support: "Suporte",
+    mails: "E-mails",
     automation: "Automação",
   },
   setting: {
@@ -98,11 +99,15 @@ export const settings: Messages["settings"] = {
     taxes: { label: "Cobrar impostos", help: "São calculados de acordo com as regras de impostos." },
     taxInclusive: {
       label: "Preços com impostos incluídos",
-      help: "Caso contrário, os impostos são acrescentados aos preços.",
+      help: "Quem não paga impostos paga o preço sem o imposto do seu país. Caso contrário, os impostos são acrescentados aos preços.",
     },
     taxCompound: {
       label: "Aplicar o segundo imposto sobre o primeiro",
       help: "O segundo imposto é calculado sobre o valor que já inclui o primeiro.",
+    },
+    taxPerLine: {
+      label: "Arredondar os impostos por item",
+      help: "Cada imposto é arredondado em cada item e depois somado. Caso contrário, é arredondado uma única vez para a fatura inteira.",
     },
     taxDomains: {
       label: "Tributar domínios",
@@ -111,6 +116,10 @@ export const settings: Messages["settings"] = {
     taxLateFees: {
       label: "Tributar multas por atraso",
       help: "Se isso é necessário depende da legislação que se aplica a você.",
+    },
+    taxWrittenLines: {
+      label: "Tributar itens escritos à mão",
+      help: "Define se um item que você escreve em uma fatura ou um orçamento vem marcado como “Com imposto”. Você pode mudar isso em cada item.",
     },
 
     registration: {
@@ -143,6 +152,14 @@ export const settings: Messages["settings"] = {
       label: "Fechar chamados respondidos (horas)",
       help: "Quantas horas após a sua resposta um chamado é fechado se o cliente não responder. Deixe em branco para manter os chamados abertos.",
     },
+    reopenByMail: {
+      label: "Um e-mail reabre um chamado encerrado",
+      help: "Caso contrário, o e-mail é recusado e o remetente é orientado a escrever um novo.",
+    },
+    copiesByMail: {
+      label: "Cópias para quem o e-mail menciona em Cc",
+      help: "Essas pessoas passam a receber todas as respostas do chamado e podem escrever nele. Ative isto apenas se o seu servidor de e-mail verifica quem enviou cada mensagem.",
+    },
     attachmentTypes: {
       label: "Tipos de arquivo permitidos",
       help: "Extensões dos arquivos que podem ser anexados a chamados, por exemplo .pdf.",
@@ -152,6 +169,30 @@ export const settings: Messages["settings"] = {
       help: "Vale para cada arquivo anexado a um chamado.",
     },
 
+    sendMails: {
+      label: "Enviar e-mails",
+      help: "Caso contrário, o whm apenas os anota no registro, por exemplo enquanto você traz seus clientes para cá.",
+    },
+    copyOfAll: {
+      label: "Cópia de todos os e-mails",
+      help: "Todo e-mail também vai para este endereço, sem que os destinatários vejam. Senhas e links que dão acesso a uma conta ficam de fora.",
+    },
+    staffSender: {
+      label: "Remetente dos e-mails para a equipe",
+      help: "Caso contrário, aparece o nome da sua empresa.",
+    },
+    mailHeader: {
+      label: "No início de cada e-mail",
+      help: "Fica acima do texto de cada e-mail para clientes. Endereços de páginas viram links.",
+    },
+    mailSignature: {
+      label: "Assinatura",
+      help: "Substitui {{signature}} em todos os e-mails. Sem texto, é uma despedida curta com o nome da sua empresa.",
+    },
+    mailFooter: {
+      label: "No fim de cada e-mail",
+      help: "Fica abaixo de cada e-mail para clientes, depois do nome e do endereço da sua empresa, por exemplo com os dados que a lei exige em comunicações comerciais.",
+    },
     dailyHour: {
       label: "Hora das tarefas diárias",
       help: "Renovações, lembretes, suspensões e outras tarefas são executados uma vez por dia a partir desta hora, no seu fuso horário.",
@@ -168,6 +209,10 @@ export const settings: Messages["settings"] = {
       label: "Manter o registro dos módulos (dias)",
       help: "Por quanto tempo as chamadas a painéis, registradores e serviços de pagamento ficam registradas.",
     },
+    keepIncomingMails: {
+      label: "Manter os e-mails recebidos (dias)",
+      help: "Por quanto tempo os e-mails enviados aos departamentos ficam registrados. O que está em um chamado continua lá.",
+    },
   },
 };
 
@@ -179,6 +224,7 @@ export const modules: Messages["modules"] = {
     apiUser: "Usuário da API",
     bridge: "Ponte de rede",
     clientId: "ID do cliente da API",
+    clientSecret: "Segredo do cliente da API",
     clientIp: "Endereço IP deste servidor",
     clone: "Máquina virtual a ser clonada",
     cloudInit: "Usar cloud-init",
@@ -212,6 +258,9 @@ export const modules: Messages["modules"] = {
     "cpanel.package": "Nome do pacote no WHM, com o prefixo da revenda, se houver, por exemplo reseller_basic.",
     "cpanel.reseller": "Os clientes podem criar e administrar as próprias contas.",
     "directadmin.ip": "Deixe em branco para usar o endereço IP do servidor.",
+    "hmrc.clientId":
+      "No Developer Hub do HMRC, no seu aplicativo, junto com o segredo. Ele precisa da API “Check a UK VAT number”, versão 2.",
+    "hmrc.sandbox": "Usa test-api.service.hmrc.gov.uk, que só conhece números fictícios.",
     "namecheap.account": "A conta em que os domínios são registrados. Deixe em branco se for a do usuário da API.",
     "namecheap.apiKey": "Na sua conta da Namecheap, em Profile > Tools > API Access.",
     "namecheap.clientIp":

@@ -9,6 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "账户",
     affiliates: "推广计划",
     support: "支持",
+    mails: "邮件",
     automation: "自动化",
   },
   setting: {
@@ -60,10 +61,15 @@ export const settings: Messages["settings"] = {
     },
 
     taxes: { label: "收取税费", help: "按照税务规则计算。" },
-    taxInclusive: { label: "价格含税", help: "关闭后，税费会另外加到价格上。" },
+    taxInclusive: { label: "价格含税", help: "不缴税的客户按扣除贵国税费后的价格付款。关闭后，税费会另外加到价格上。" },
     taxCompound: { label: "第二种税按含第一种税的金额计算", help: "计算第二种税时，金额中包含第一种税。" },
+    taxPerLine: { label: "按明细逐行舍入税额", help: "每种税先按明细逐行舍入，再相加。关闭后，每张账单只舍入一次。" },
     taxDomains: { label: "对域名征税", help: "对域名的注册、转入和续费征税。" },
     taxLateFees: { label: "对逾期费用征税", help: "是否需要征税取决于适用于您的法律。" },
+    taxWrittenLines: {
+      label: "对手动填写的明细征税",
+      help: "您在账单或报价单上填写的明细是否默认计税。每条明细都可以单独更改。",
+    },
 
     registration: { label: "开放注册", help: "关闭后，只有员工可以创建客户账户。" },
     verifyEmail: { label: "要求验证邮箱", help: "客户打开发送到其邮箱的链接后才能下单。" },
@@ -80,9 +86,38 @@ export const settings: Messages["settings"] = {
       label: "关闭已回复的工单（小时）",
       help: "您回复后，客户多少小时未回应则关闭工单。留空则不自动关闭。",
     },
+    reopenByMail: {
+      label: "收到邮件时重新打开已关闭的工单",
+      help: "关闭此项后，邮件会被拒收，并提示发件人另写一封新邮件。",
+    },
+    copiesByMail: {
+      label: "向邮件抄送栏中的人发送副本",
+      help: "此后他们会收到该工单的所有回复，并可在其中发言。仅当您的邮件服务器会核实发件人时才应启用。",
+    },
     attachmentTypes: { label: "允许的文件类型", help: "可以附加到工单的文件扩展名，例如 .pdf。" },
     attachmentMegabytes: { label: "文件大小上限（MB）", help: "适用于附加到工单的每个文件。" },
 
+    sendMails: { label: "发送邮件", help: "关闭后，whm 只把邮件写入日志而不发送，例如在您迁移客户期间。" },
+    copyOfAll: {
+      label: "所有邮件的副本",
+      help: "每封邮件也会发送到此邮箱，收件人看不到。密码以及可进入账户的链接不会包含在内。",
+    },
+    staffSender: {
+      label: "发给员工的邮件的发件人名称",
+      help: "留空则使用贵公司的名称。",
+    },
+    mailHeader: {
+      label: "每封邮件的开头",
+      help: "显示在发给客户的每封邮件正文上方。网址会变成链接。",
+    },
+    mailSignature: {
+      label: "签名",
+      help: "在所有邮件中替换 {{signature}}。留空则使用带有贵公司名称的简短结束语。",
+    },
+    mailFooter: {
+      label: "每封邮件的结尾",
+      help: "显示在发给客户的每封邮件末尾，位于贵公司名称和地址之后，例如法律要求在商务信函中注明的信息。",
+    },
     dailyHour: {
       label: "每日任务的时间（时）",
       help: "续费、提醒、暂停等任务每天执行一次，从您所在时区的这个钟点开始。",
@@ -93,6 +128,10 @@ export const settings: Messages["settings"] = {
       help: "客户未填写时用于新域名。如果留空，则使用注册商的域名服务器。",
     },
     keepModuleLogs: { label: "保留模块日志（天）", help: "对控制面板、注册商和支付平台的调用记录保留多久。" },
+    keepIncomingMails: {
+      label: "保留收到的邮件（天）",
+      help: "发给各部门的邮件在日志中保留多久。工单中的内容不受影响。",
+    },
   },
 };
 
@@ -104,6 +143,7 @@ export const modules: Messages["modules"] = {
     apiUser: "API 用户",
     bridge: "网桥",
     clientId: "客户端 ID",
+    clientSecret: "客户端密钥",
     clientIp: "本服务器的 IP 地址",
     clone: "要克隆的虚拟机",
     cloudInit: "使用 cloud-init",
@@ -136,6 +176,8 @@ export const modules: Messages["modules"] = {
     "cpanel.package": "WHM 中的套餐名称，如有代理商前缀也请写上，例如 reseller_basic。",
     "cpanel.reseller": "客户可以创建并管理自己的账户。",
     "directadmin.ip": "留空则使用服务器的 IP 地址。",
+    "hmrc.clientId": "位于 HMRC Developer Hub 中您的应用，与密钥在一起。该应用需要“Check a UK VAT number”API 第 2 版。",
+    "hmrc.sandbox": "使用 test-api.service.hmrc.gov.uk，其中只有虚构的税号。",
     "namecheap.account": "用于注册域名的账户。如果与 API 用户的账户相同，请留空。",
     "namecheap.apiKey": "位于 Namecheap 账户的 Profile > Tools > API Access。",
     "namecheap.clientIp": "本服务器的公网 IPv4 地址。请同时将其加入 API Access 中的白名单。",
