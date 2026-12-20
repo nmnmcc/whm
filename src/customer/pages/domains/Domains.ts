@@ -1,4 +1,5 @@
 /** The domains of the customer, of which some are ticked to do the same with each. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Checkbox } from "@nmnmcc/material/Checkbox";
 import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
@@ -86,18 +87,24 @@ export const Domains = Html.component({
         props: { title: texts.titles.Domains },
         view: (page) =>
           h.section.class("stack").children(
-            h.div
-              .class("row-apart")
-              .children(
-                page.title(h.h1),
-                mayOrder &&
-                  h.div
-                    .class("row")
-                    .children(
-                      h.a.class("button").attr("href", CustomerRoute.Renewals.href()).children(texts.titles.Renewals),
-                      h.a.class("button").attr("href", CustomerRoute.DomainSearch.href()).children(own.find),
-                    ),
-              ),
+            h.div.class("row-apart").children(
+              page.title(h.h1),
+              mayOrder &&
+                h.div.class("row").children(
+                  LinkButton(h, {
+                    label: texts.titles.Renewals,
+                    icon: "autorenew",
+                    color: "outlined",
+                    href: CustomerRoute.Renewals.href(),
+                  }),
+                  LinkButton(h, {
+                    label: own.find,
+                    icon: "search",
+                    color: "tonal",
+                    href: CustomerRoute.DomainSearch.href(),
+                  }),
+                ),
+            ),
             Filter(
               h,
               FilterText({ label: common.search, name: "search", value: search.search }),

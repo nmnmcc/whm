@@ -1,4 +1,5 @@
 /** What registrars ask for each extension, beside what it costs customers. Prices can be made from it. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Order, pipe, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -211,14 +212,13 @@ export const ExtensionCosts = Html.component({
                 : h.div.class("stack").children(
                     h.div.class("row").children(
                       ...Array.map(telling, (name) =>
-                        h.a
+                        LinkButton(h, {
+                          label: registrars[name].label,
+                          color: name === registrar ? "tonal" : "outlined",
+                          href: StaffRoute.ExtensionCosts.href({ search: { registrar: name } }),
+                        })
                           .key(name)
-                          .class("button")
-                          .attrs({
-                            href: StaffRoute.ExtensionCosts.href({ search: { registrar: name } }),
-                            "aria-current": name === registrar ? "page" : undefined,
-                          })
-                          .children(registrars[name].label),
+                          .attr("aria-current", name === registrar ? "page" : undefined),
                       ),
                     ),
                     registrar !== undefined &&

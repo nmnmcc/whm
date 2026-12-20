@@ -1,4 +1,5 @@
 /** One domain: how long it is registered, for whom, and what its customer can do with it. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -175,10 +176,11 @@ export const Domain = Html.component({
                 h.div.children(h.div(registrant.email), h.div(format.phone(registrant.phone))),
                 Array.contains(actions, "contacts")
                   ? h.p(
-                      h.a
-                        .class("button")
-                        .attr("href", CustomerRoute.DomainPart.href({ params: { id, part: "contacts" } }))
-                        .children(words.messages.registry.part.contacts),
+                      LinkButton(h, {
+                        label: words.messages.registry.part.contacts,
+                        color: "outlined",
+                        href: CustomerRoute.DomainPart.href({ params: { id, part: "contacts" } }),
+                      }),
                     )
                   : h.p.class("faint small").children(ownRegistrant.hint),
               ),

@@ -1,3 +1,4 @@
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -51,16 +52,23 @@ export const Extensions = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), { label: titles.NewExtension, href: StaffRoute.NewExtension.href() }),
-            h.div
-              .class("row")
-              .children(
-                h.a.class("button").attr("href", StaffRoute.ExtensionCosts.href()).children(titles.ExtensionCosts),
-                h.a.class("button").attr("href", StaffRoute.ChangeExtensions.href()).children(titles.ChangeExtensions),
-                h.a
-                  .class("button")
-                  .attr("href", StaffRoute.ExtensionCategories.href())
-                  .children(titles.ExtensionCategories),
-              ),
+            h.div.class("row").children(
+              LinkButton(h, {
+                label: titles.ExtensionCosts,
+                color: "outlined",
+                href: StaffRoute.ExtensionCosts.href(),
+              }),
+              LinkButton(h, {
+                label: titles.ChangeExtensions,
+                color: "outlined",
+                href: StaffRoute.ChangeExtensions.href(),
+              }),
+              LinkButton(h, {
+                label: titles.ExtensionCategories,
+                color: "outlined",
+                href: StaffRoute.ExtensionCategories.href(),
+              }),
+            ),
             Loaded(h, words, h.queries.extensions, (extensions) => {
               const all = Array.map(extensions, ({ extension }) => extension);
               return h.div.class("stack").children(

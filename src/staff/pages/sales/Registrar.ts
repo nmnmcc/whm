@@ -1,4 +1,5 @@
 /** What is done with a domain at its registrar, and what that knows of it. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -120,19 +121,20 @@ export const Registrar = Html.component({
               props: { subject: { id, work: "sync" }, label: own.sync, success: own.synced },
             }),
           may.has("nameservers") &&
-            h.a
-              .class("button")
-              .attr("href", StaffRoute.Domain.href({ params: { id }, search: { form: "nameservers" } }))
-              .children(own.nameservers),
+            LinkButton(h, {
+              label: own.nameservers,
+              color: "outlined",
+              href: StaffRoute.Domain.href({ params: { id }, search: { form: "nameservers" } }),
+            }),
           ...Array.map(
             DomainPart.literals,
             (part) =>
               may.has(part) &&
-              h.a
-                .key(part)
-                .class("button")
-                .attr("href", StaffRoute.DomainPart.href({ params: { id, part } }))
-                .children(words.messages.registry.part[part]),
+              LinkButton(h, {
+                label: words.messages.registry.part[part],
+                color: "outlined",
+                href: StaffRoute.DomainPart.href({ params: { id, part } }),
+              }).key(part),
           ),
         ),
         may.has("sync") && h.p.class("faint small").children(own.syncHint),
