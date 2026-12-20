@@ -58,7 +58,19 @@ const plan = (values: Partial<ProductInput> = {}) =>
       slug: Slug.make("large"),
       description: { en: "Much *space*" },
       kind: "hosting",
-      plan: { name: "cpanel", settings: { package: "large", dedicatedIp: false, reseller: false, keepDns: false } },
+      plan: {
+        name: "cpanel",
+        settings: {
+          package: "large",
+          dedicatedIp: false,
+          reseller: false,
+          resellerAccounts: null,
+          resellerDiskGigabytes: null,
+          resellerTrafficGigabytes: null,
+          oversell: false,
+          keepDns: false,
+        },
+      },
       serverGroup: "",
       payment: {
         _tag: "Recurring",

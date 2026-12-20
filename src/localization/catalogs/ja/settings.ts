@@ -460,6 +460,10 @@ export const modules: Messages["modules"] = {
     serverType: "サーバータイプ",
     projectId: "プロジェクト ID",
     reseller: "リセラーアカウント",
+    resellerAccounts: "リセラーのアカウント数",
+    resellerDiskGigabytes: "リセラーのディスク容量（GB）",
+    resellerTrafficGigabytes: "リセラーの転送量（GB）",
+    oversell: "オーバーセル",
     resellerId: "リセラー ID",
     sandbox: "テスト環境",
     saveCards: "更新用にカードを保存する",
@@ -478,6 +482,8 @@ export const modules: Messages["modules"] = {
     "cpanel.dedicatedIp": "アカウントごとに、サーバーの空いている IP アドレスを割り当てます。",
     "cpanel.keepDns":
       "アカウントを削除しても、そのドメインはサーバーの DNS に残ります。メールを別の場所で運用する場合などに使います。",
+    "cpanel.oversell":
+      "リセラーは、自身の割り当てを超えるディスク容量と転送量をお客様に提供できます。両方に上限がある場合のみ有効です。",
     "cpanel.package": "WHM でのパッケージ名です。リセラーの接頭辞がある場合は、それも含めます（例：reseller_basic）。",
     "cpanel.reseller": "顧客が自分でアカウントを作成し、管理できるようになります。",
     "directadmin.ip": "空欄の場合は、サーバーの IP アドレスを使います。",

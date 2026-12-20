@@ -487,6 +487,10 @@ export const modules: Messages["modules"] = {
     serverType: "Tipo de servidor",
     projectId: "ID do projeto",
     reseller: "Conta de revenda",
+    resellerAccounts: "Contas da revenda",
+    resellerDiskGigabytes: "Disco da revenda em GB",
+    resellerTrafficGigabytes: "Tráfego da revenda em GB",
+    oversell: "Venda acima da capacidade",
     resellerId: "ID de revenda",
     sandbox: "Ambiente de testes",
     saveCards: "Salvar cartões para renovações",
@@ -505,6 +509,7 @@ export const modules: Messages["modules"] = {
     "cpanel.dedicatedIp": "Cada conta recebe um endereço IP livre do servidor.",
     "cpanel.keepDns":
       "Quando a conta é excluída, o domínio continua no DNS do servidor, por exemplo para e-mails hospedados em outro lugar.",
+    "cpanel.oversell": "A revenda pode dar aos clientes mais disco e tráfego do que tem. Só com limites para ambos.",
     "cpanel.package": "Nome do pacote no WHM, com o prefixo da revenda, se houver, por exemplo reseller_basic.",
     "cpanel.reseller": "Os clientes podem criar e administrar as próprias contas.",
     "directadmin.ip": "Deixe em branco para usar o endereço IP do servidor.",

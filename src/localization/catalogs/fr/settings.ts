@@ -490,6 +490,10 @@ export const modules: Messages["modules"] = {
     serverType: "Type de serveur",
     projectId: "Identifiant du projet",
     reseller: "Compte revendeur",
+    resellerAccounts: "Comptes du revendeur",
+    resellerDiskGigabytes: "Espace disque du revendeur en Go",
+    resellerTrafficGigabytes: "Trafic du revendeur en Go",
+    oversell: "Survente",
     resellerId: "Numéro de revendeur",
     sandbox: "Environnement de test",
     saveCards: "Enregistrer les cartes pour les renouvellements",
@@ -508,6 +512,8 @@ export const modules: Messages["modules"] = {
     "cpanel.dedicatedIp": "Chaque compte reçoit une adresse IP libre du serveur.",
     "cpanel.keepDns":
       "À la suppression du compte, son domaine reste dans le DNS du serveur, par exemple pour des e-mails hébergés ailleurs.",
+    "cpanel.oversell":
+      "Le revendeur peut attribuer à ses clients plus d’espace disque et de trafic qu’il n’en dispose. Uniquement avec des limites pour les deux.",
     "cpanel.package":
       "Nom du forfait dans WHM, avec le préfixe du revendeur s’il y en a un, par exemple reseller_basic.",
     "cpanel.reseller": "Les clients peuvent créer et gérer leurs propres comptes.",

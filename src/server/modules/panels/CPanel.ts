@@ -91,6 +91,8 @@ const Summary = Schema.Struct({
   }),
 });
 
+const megabytesOf = (gigabytes: number | null) => (gigabytes === null ? undefined : gigabytes * 1024);
+
 /** The applications of cPanel that a session can lead to directly. */
 const applications: Readonly<Record<Exclude<Shortcut, "webmail">, string>> = {
   mail: "Email_Accounts",
@@ -208,6 +210,22 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
     open: (server, settings) => {
       const { ask, find, limit, run } = connect(http, server);
       const packageOf = ({ options }: Account): string => options["package"] || settings.package;
+      const oversold = settings.oversell ? 1 : 0;
+      // What a reseller may have in all, set again at every change as the product may have new limits.
+      const limitReseller = (user: string) =>
+        settings.reseller
+          ? run("setresellerlimits", {
+              user,
+              enable_account_limit: settings.resellerAccounts === null ? 0 : 1,
+              account_limit: settings.resellerAccounts ?? undefined,
+              enable_resource_limits: settings.resellerDiskGigabytes === null ? 0 : 1,
+              diskspace_limit: megabytesOf(settings.resellerDiskGigabytes),
+              bandwidth_limit: megabytesOf(settings.resellerTrafficGigabytes),
+              enable_overselling: oversold,
+              enable_overselling_diskspace: oversold,
+              enable_overselling_bandwidth: oversold,
+            })
+          : Effect.void;
       return {
         create: Effect.fn("CPanel.create")(function* (account) {
           const { domain, owner, password, username } = account;
@@ -230,6 +248,7 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
           );
           yield* once(request, isCreated);
           yield* limit(username, limited);
+          yield* limitReseller(username);
           return { username, data: {} };
         }),
         suspend: ({ username }, reason) =>
@@ -258,6 +277,7 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
           const limited = yield* limitsOf(account.options);
           yield* run("changepackage", { user: account.username, pkg: packageOf(account) });
           yield* limit(account.username, limited);
+          yield* limitReseller(account.username);
         }),
         setPassword: ({ password, username }) => Effect.asVoid(run("passwd", { user: username, password })),
         usage: ({ username }) =>

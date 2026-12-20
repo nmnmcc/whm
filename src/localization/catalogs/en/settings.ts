@@ -460,6 +460,10 @@ export const modules: Messages["modules"] = {
     serverType: "Server type",
     projectId: "Project ID",
     reseller: "Reseller account",
+    resellerAccounts: "Accounts of the reseller",
+    resellerDiskGigabytes: "Disk of the reseller in GB",
+    resellerTrafficGigabytes: "Traffic of the reseller in GB",
+    oversell: "Overselling",
     resellerId: "Reseller ID",
     sandbox: "Test environment",
     saveCards: "Save cards for renewals",
@@ -478,6 +482,8 @@ export const modules: Messages["modules"] = {
     "cpanel.dedicatedIp": "Every account gets a free IP address of the server.",
     "cpanel.keepDns":
       "When the account is deleted, its domain stays in the DNS of the server, for instance for mail elsewhere.",
+    "cpanel.oversell":
+      "The reseller may give its customers more disk and traffic than it has. Only with limits of both.",
     "cpanel.package":
       "Name of the package in WHM, including the prefix of the reseller if there is one, such as reseller_basic.",
     "cpanel.reseller": "Customers can create and manage accounts of their own.",

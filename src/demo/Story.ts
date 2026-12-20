@@ -222,7 +222,16 @@ const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Brow
       const before = yield* catalog.product({ params });
       const plan = {
         name: "cpanel",
-        settings: { package: slug, dedicatedIp: false, reseller: false, keepDns: false },
+        settings: {
+          package: slug,
+          dedicatedIp: false,
+          reseller: false,
+          resellerAccounts: null,
+          resellerDiskGigabytes: null,
+          resellerTrafficGigabytes: null,
+          oversell: false,
+          keepDns: false,
+        },
       } as const;
       yield* catalog.editProduct({ params, payload: { ...before, plan, serverGroup: "shared" } });
     }),

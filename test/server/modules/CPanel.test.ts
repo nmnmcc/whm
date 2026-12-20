@@ -1,8 +1,8 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Effect, type Schema } from "effect";
+import { Effect, Result, Schema } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
-import type { Shortcut } from "#domain/Modules";
+import { PanelPlan, type Shortcut } from "#domain/Modules";
 import { Email, HostName } from "#domain/Text";
 import type { Account } from "#server/modules/Panel";
 import { cpanel } from "#server/modules/panels/CPanel";
@@ -28,7 +28,16 @@ const lookup = [
   { searchtype: "user", searchmethod: "exact", search: "joshop", want: "user,domain,email,suspended" },
 ] as const;
 
-const product = { package: "reseller_basic", dedicatedIp: false, reseller: false, keepDns: false };
+const product = {
+  package: "reseller_basic",
+  dedicatedIp: false,
+  reseller: false,
+  resellerAccounts: null,
+  resellerDiskGigabytes: null,
+  resellerTrafficGigabytes: null,
+  oversell: false,
+  keepDns: false,
+};
 
 const open = (answers: Readonly<Record<string, Reply>>, settings: Schema.Json = product) =>
   Effect.gen(function* () {
@@ -95,19 +104,58 @@ describe("cPanel", () => {
   it.effect("gives an account what the product has, and first what was chosen", () =>
     Effect.gen(function* () {
       const { calls, panel } = yield* open(
-        { createacct: accepted(), changepackage: accepted() },
-        { package: "reseller_basic", dedicatedIp: true, reseller: true, keepDns: false },
+        { createacct: accepted(), changepackage: accepted(), setresellerlimits: accepted() },
+        { ...product, dedicatedIp: true, reseller: true, resellerAccounts: 50 },
       );
       const chosen: Account = { ...account, options: { package: "reseller_pro" } };
       yield* panel.create(chosen);
       yield* panel.change(chosen);
       yield* panel.change(account);
-      const [[, created] = [], ...changed] = yield* calls;
+      const [[, created] = [], ...rest] = yield* calls;
       assert.deepInclude(created, { plan: "reseller_pro", ip: "y", reseller: "1" });
-      assert.deepStrictEqual(changed, [
+      const limited = [
+        "setresellerlimits",
+        {
+          user: "joshop",
+          enable_account_limit: "1",
+          account_limit: "50",
+          enable_resource_limits: "0",
+          enable_overselling: "0",
+          enable_overselling_diskspace: "0",
+          enable_overselling_bandwidth: "0",
+        },
+      ] as const;
+      assert.deepStrictEqual(rest, [
+        limited,
         ["changepackage", { user: "joshop", pkg: "reseller_pro" }],
+        limited,
         ["changepackage", { user: "joshop", pkg: "reseller_basic" }],
+        limited,
       ]);
+    }),
+  );
+
+  it.effect("lets a reseller have disk and traffic in all, and sell more of it if the product says so", () =>
+    Effect.gen(function* () {
+      const settings = { ...product, reseller: true, resellerDiskGigabytes: 100, resellerTrafficGigabytes: 1000 };
+      const { calls, panel } = yield* open(
+        { createacct: accepted(), setresellerlimits: accepted() },
+        { ...settings, oversell: true },
+      );
+      yield* panel.create(account);
+      const [, [, limited] = []] = yield* calls;
+      assert.deepStrictEqual(limited, {
+        user: "joshop",
+        enable_account_limit: "0",
+        enable_resource_limits: "1",
+        diskspace_limit: "102400",
+        bandwidth_limit: "1024000",
+        enable_overselling: "1",
+        enable_overselling_diskspace: "1",
+        enable_overselling_bandwidth: "1",
+      });
+      const plan = { name: "cpanel", settings: { ...settings, resellerTrafficGigabytes: null } };
+      assert.isTrue(Result.isFailure(Schema.decodeUnknownResult(PanelPlan)(plan)));
     }),
   );
 

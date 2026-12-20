@@ -487,6 +487,10 @@ export const modules: Messages["modules"] = {
     serverType: "Servertyp",
     projectId: "Projekt-ID",
     reseller: "Reseller-Konto",
+    resellerAccounts: "Konten des Resellers",
+    resellerDiskGigabytes: "Speicherplatz des Resellers in GB",
+    resellerTrafficGigabytes: "Datenverkehr des Resellers in GB",
+    oversell: "Überverkauf",
     resellerId: "Reseller-ID",
     sandbox: "Testumgebung",
     saveCards: "Karten für Verlängerungen speichern",
@@ -504,6 +508,8 @@ export const modules: Messages["modules"] = {
       "Bank, Name des Kontos, IBAN oder Kontonummer und was sonst für die Überweisung nötig ist.",
     "cpanel.dedicatedIp": "Jedes Konto erhält eine freie IP-Adresse des Servers.",
     "cpanel.keepDns": "Wenn das Konto gelöscht wird, bleibt seine Domain im DNS des Servers, etwa für E-Mail anderswo.",
+    "cpanel.oversell":
+      "Der Reseller darf seinen Kunden mehr Speicherplatz und Datenverkehr geben, als er selbst hat. Nur mit Grenzen für beides.",
     "cpanel.package":
       "Name des Pakets in WHM, gegebenenfalls mit dem Präfix des Reseller-Kontos, zum Beispiel reseller_basic.",
     "cpanel.reseller": "Das Konto kann eigene Konten anlegen und verwalten.",

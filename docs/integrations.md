@@ -89,6 +89,10 @@ create user sessions. **Package** is the name of the package in WHM, with the pr
 With **Keep the DNS zone**, the domain of a deleted account stays in the DNS of the server, for instance if its mail is
 elsewhere.
 
+A **Reseller account** may have a number of accounts in all, and disk and traffic in all, which WHM limits only together.
+With **Overselling**, it may give its customers more of these than it has. wsctl sets these limits again at every change,
+so changes made in WHM last only until then. The name servers of a reseller are those of the server, as WHM gives them.
+
 Customers go from the page of their service to cPanel, or directly to its mailboxes, files, databases, backups or
 domains, or to webmail, without a password.
 
