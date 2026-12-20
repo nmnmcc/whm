@@ -110,6 +110,16 @@ export const setup: StaffTexts["setup"] = {
       logs: "Registros",
       signUp: "Cadastro",
       payout: "Pagamento",
+      colors: "Cores e cantos",
+      sheet: "Além de cores e cantos",
+      top: "No topo",
+      frameTexts: "Acima e abaixo de cada página",
+      meanwhile: "O que aparece enquanto isso",
+      found: "Mecanismos de busca",
+      others: "Estatísticas e scripts de outros fornecedores",
+      websites: "Seus próprios sites",
+      paper: "Papel e logotipo",
+      documentTexts: "O que os documentos dizem",
     },
     units: {
       beforeDue: (count: Count) =>

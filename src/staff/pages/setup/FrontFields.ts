@@ -31,13 +31,17 @@ export const frontFields = <M>(
   fields: Fields.Fields<M, Values>,
   said: (name: keyof Values) => Fields.Labelled,
 ) => {
-  const { front } = texts.setup;
+  const { front, settings } = texts.setup;
   const { cell } = fields;
   const parts = cell("startParts");
   const missing = Array.findFirst(StartPart.literals, (part) => !Array.contains(parts.value, part));
   return [
-    fields.translated(cell("startHeadline"), said("startHeadline")),
-    fields.translated(cell("startText"), { ...said("startText"), rows: 3 }),
+    fields.group(
+      "top",
+      { label: settings.groups.top },
+      fields.translated(cell("startHeadline"), said("startHeadline")),
+      fields.translated(cell("startText"), { ...said("startText"), rows: 3 }),
+    ),
     fields.entries(parts, {
       ...said("startParts"),
       add: front.addPart,
@@ -128,7 +132,11 @@ export const frameFields = <M>(
           fields.text(Form.at(account, "url"), { label: settings.linkUrl, type: "url" }),
         ),
     }),
-    fields.translated(cell("pageHeader"), { ...said("pageHeader"), rows: 3 }),
-    fields.translated(cell("pageFooter"), { ...said("pageFooter"), rows: 3 }),
+    fields.group(
+      "frameTexts",
+      { label: settings.groups.frameTexts },
+      fields.translated(cell("pageHeader"), { ...said("pageHeader"), rows: 3 }),
+      fields.translated(cell("pageFooter"), { ...said("pageFooter"), rows: 3 }),
+    ),
   ];
 };

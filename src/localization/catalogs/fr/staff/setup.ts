@@ -111,6 +111,16 @@ export const setup: StaffTexts["setup"] = {
       logs: "Journaux",
       signUp: "Inscription",
       payout: "Versement",
+      colors: "Couleurs et angles",
+      sheet: "Au-delà des couleurs et des angles",
+      top: "En haut",
+      frameTexts: "Au-dessus et au-dessous de chaque page",
+      meanwhile: "Ce qui s’affiche entre-temps",
+      found: "Moteurs de recherche",
+      others: "Statistiques et scripts d’autres éditeurs",
+      websites: "Vos propres sites web",
+      paper: "Papier et logo",
+      documentTexts: "Ce que disent les documents",
     },
     units: {
       beforeDue: (count: Count) =>

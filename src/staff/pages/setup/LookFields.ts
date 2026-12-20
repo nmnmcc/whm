@@ -62,7 +62,7 @@ export const lookFields = <M>(
   form: Fields.Parts<Values>,
   said: (name: keyof Values) => Fields.Labelled,
 ) => {
-  const { look } = texts.setup;
+  const { look, settings } = texts.setup;
   const { path, set, value } = fields.cell("brandColor");
   const color: Form.Cell<string, Values> = {
     path,
@@ -71,24 +71,32 @@ export const lookFields = <M>(
     set: (typed) => set(`#${String.replace(/^#/, "")(typed)}`),
   };
   return [
-    h.div
-      .class("look-color")
-      .children(
-        form.written(
-          h.input.class("look-color-chooser").attrs({ type: "color", "aria-label": said("brandColor").label }),
-          { ...color, path: "brandColorChooser", value: Option.getOrElse(colorIn(value), () => "#000000") },
+    fields.group(
+      "colors",
+      { label: settings.groups.colors },
+      h.div
+        .class("look-color")
+        .children(
+          form.written(
+            h.input.class("look-color-chooser").attrs({ type: "color", "aria-label": said("brandColor").label }),
+            { ...color, path: "brandColorChooser", value: Option.getOrElse(colorIn(value), () => "#000000") },
+          ),
+          fields.text(color, said("brandColor")),
         ),
-        fields.text(color, said("brandColor")),
-      ),
-    fields.select(fields.cell("brandPalette"), {
-      ...said("brandPalette"),
-      options: Array.map(Palette.literals, (palette) => ({ value: palette, label: look.palette[palette] })),
-    }),
-    fields.select(fields.cell("brandCorners"), {
-      ...said("brandCorners"),
-      options: Array.map(Corners.literals, (corners) => ({ value: corners, label: look.corners[corners] })),
-    }),
-    Sample(h, texts, form.whole.value.companyName, form.whole.value),
-    h.div.class("code").children(fields.area(fields.cell("ownStyles"), { ...said("ownStyles"), rows: 8 })),
+      fields.select(fields.cell("brandPalette"), {
+        ...said("brandPalette"),
+        options: Array.map(Palette.literals, (palette) => ({ value: palette, label: look.palette[palette] })),
+      }),
+      fields.select(fields.cell("brandCorners"), {
+        ...said("brandCorners"),
+        options: Array.map(Corners.literals, (corners) => ({ value: corners, label: look.corners[corners] })),
+      }),
+      Sample(h, texts, form.whole.value.companyName, form.whole.value),
+    ),
+    fields.group(
+      "sheet",
+      { label: settings.groups.sheet },
+      h.div.class("code").children(fields.area(fields.cell("ownStyles"), { ...said("ownStyles"), rows: 8 })),
+    ),
   ];
 };

@@ -160,8 +160,11 @@ export const Settings = Html.component({
           frame: () => frameFields(h, texts, fields, said),
           maintenance: () => [
             fields.checkbox(cell("maintenance"), said("maintenance")),
-            fields.translated(cell("maintenanceText"), { ...said("maintenanceText"), rows: 3 }),
-            fields.optionalText(cell("maintenanceUrl"), { ...said("maintenanceUrl"), type: "url" }),
+            group(
+              "meanwhile",
+              fields.translated(cell("maintenanceText"), { ...said("maintenanceText"), rows: 3 }),
+              fields.optionalText(cell("maintenanceUrl"), { ...said("maintenanceUrl"), type: "url" }),
+            ),
           ],
           web: () => webFields(texts, fields, said),
           documents: () => documentFields(texts, fields, said),

@@ -20,18 +20,31 @@ export const documentFields = <M>(
   said: (name: keyof Values) => Fields.Labelled,
 ) => {
   const { paper } = texts.setup.documents;
+  const { groups } = texts.setup.settings;
   const { cell } = fields;
   return [
-    fields.select(cell("documentPaper"), {
-      ...said("documentPaper"),
-      options: Array.map(PaperChoice.literals, (value) => ({ value, label: paper[value] })),
-    }),
-    fields.integer(cell("documentLogoWidth"), said("documentLogoWidth")),
-    fields.translated(cell("documentHeader"), { ...said("documentHeader"), rows: 2 }),
-    fields.translated(cell("documentFooter"), { ...said("documentFooter"), rows: 3 }),
-    fields.translated(cell("payTo"), { ...said("payTo"), rows: 3 }),
-    fields.text(cell("documentFileName"), said("documentFileName")),
-    fields.checkbox(cell("mailsCarryDocuments"), said("mailsCarryDocuments")),
+    fields.group(
+      "paper",
+      { label: groups.paper },
+      fields.select(cell("documentPaper"), {
+        ...said("documentPaper"),
+        options: Array.map(PaperChoice.literals, (value) => ({ value, label: paper[value] })),
+      }),
+      fields.integer(cell("documentLogoWidth"), said("documentLogoWidth")),
+    ),
+    fields.group(
+      "documentTexts",
+      { label: groups.documentTexts },
+      fields.translated(cell("documentHeader"), { ...said("documentHeader"), rows: 2 }),
+      fields.translated(cell("documentFooter"), { ...said("documentFooter"), rows: 3 }),
+      fields.translated(cell("payTo"), { ...said("payTo"), rows: 3 }),
+    ),
+    fields.group(
+      "files",
+      { label: groups.files },
+      fields.text(cell("documentFileName"), said("documentFileName")),
+      fields.checkbox(cell("mailsCarryDocuments"), said("mailsCarryDocuments")),
+    ),
   ];
 };
 

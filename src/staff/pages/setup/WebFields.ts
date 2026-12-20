@@ -53,37 +53,45 @@ export const webFields = <M>(
   fields: Fields.Fields<M, Values>,
   said: (name: keyof Values) => Fields.Labelled,
 ) => {
-  const own = texts.setup.settings.others;
+  const { groups, others: own } = texts.setup.settings;
   const { cell } = fields;
   const statistics = cell("statistics");
   const script = cell("ownScript");
   return [
-    fields.checkbox(cell("indexed"), said("indexed")),
-    fields.select(
-      {
-        path: "statistics._tag",
-        value: statistics.value?._tag ?? "none",
-        set: (kind) => statistics.set(kind === "none" ? null : blank[kind]),
-      },
-      {
-        ...said("statistics"),
-        options: [
-          { value: "none", label: own.none },
-          ...Array.map(StatisticsService.literals, (value) => ({ value, label: nameOfStatistics[value] })),
-        ],
-      },
+    fields.group("found", { label: groups.found }, fields.checkbox(cell("indexed"), said("indexed"))),
+    fields.group(
+      "others",
+      { label: groups.others },
+      fields.select(
+        {
+          path: "statistics._tag",
+          value: statistics.value?._tag ?? "none",
+          set: (kind) => statistics.set(kind === "none" ? null : blank[kind]),
+        },
+        {
+          ...said("statistics"),
+          options: [
+            { value: "none", label: own.none },
+            ...Array.map(StatisticsService.literals, (value) => ({ value, label: nameOfStatistics[value] })),
+          ],
+        },
+      ),
+      ...(statistics.value === null
+        ? []
+        : [
+            ...statisticsFields(fields, own, { ...statistics, value: statistics.value }),
+            fields.checkbox(cell("statisticsAsks"), said("statisticsAsks")),
+          ]),
+      fields.checkbox(
+        { path: "ownScript", value: script.value !== null, set: (isOn) => script.set(isOn ? blankScript : null) },
+        said("ownScript"),
+      ),
+      ...(script.value === null ? [] : scriptFields(fields, own, { ...script, value: script.value })),
     ),
-    ...(statistics.value === null
-      ? []
-      : [
-          ...statisticsFields(fields, own, { ...statistics, value: statistics.value }),
-          fields.checkbox(cell("statisticsAsks"), said("statisticsAsks")),
-        ]),
-    fields.checkbox(
-      { path: "ownScript", value: script.value !== null, set: (isOn) => script.set(isOn ? blankScript : null) },
-      said("ownScript"),
+    fields.group(
+      "websites",
+      { label: groups.websites },
+      fields.lines(cell("websites"), { ...said("websites"), rows: 2 }),
     ),
-    ...(script.value === null ? [] : scriptFields(fields, own, { ...script, value: script.value })),
-    fields.lines(cell("websites"), { ...said("websites"), rows: 2 }),
   ];
 };
