@@ -403,6 +403,12 @@ It is written from the same entries as the invoices, the payments and the credit
 
 Days are those of your time zone.
 
+**Totals** on the page of a customer count their invoices by standing, with the sums that they were issued for: paid,
+unpaid and not due yet, overdue, drafts, cancelled and refunded. Below them are the money received, paid back and kept by
+payment providers as fees, and what is left as net income; a payment that was taken out of the books is in none of them.
+They also say how many services and domains are active, how many quotes and tickets are open, and for how many months
+the customer has been one.
+
 ## Correcting an invoice
 
 A draft or a pro forma invoice can be edited. An invoice cannot, as your customer may have it in their books already. Two

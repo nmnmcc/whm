@@ -10,6 +10,7 @@ import * as Credentials from "../Credentials.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
 import * as TaxIds from "../TaxIds.ts";
+import * as Totals from "../Totals.ts";
 import { explained } from "./Elsewhere.ts";
 import { keep } from "./Entrance.ts";
 
@@ -36,6 +37,7 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     list: ({ query }) => inquiry(Accounts.list(query)),
     add: ({ payload }) => operation(Accounts.create(payload)),
     get: read(Accounts.staffView),
+    totals: read(Totals.ofCustomer),
     edit: (request) => change(Accounts.edit(request.payload))(request),
     mark: (request) => change(Accounts.mark(request.payload.status))(request),
     close: change(Accounts.close()),

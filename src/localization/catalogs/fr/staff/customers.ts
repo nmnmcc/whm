@@ -139,6 +139,31 @@ export const customers: StaffTexts["customers"] = {
     download: "Télécharger (JSON)",
     nothing: "Choisissez au moins une partie.",
   },
+  totals: {
+    title: "Totaux",
+    standing: {
+      paid: "Payées",
+      open: "Impayées, pas encore échues",
+      overdue: "En retard",
+      draft: "Brouillons",
+      cancelled: "Annulées",
+      refunded: "Remboursées",
+    },
+    count: "Nombre",
+    sum: "Montant",
+    received: "Encaissé",
+    refunded: "Remboursé",
+    fees: "Frais des prestataires de paiement",
+    net: "Revenu net",
+    months: "Mois en tant que client",
+    live: (going: Count, all: Count) =>
+      plural(going, {
+        one: `${going.text} actif, ${all.text} au total`,
+        many: `${going.text} actifs, ${all.text} au total`,
+        other: `${going.text} actifs, ${all.text} au total`,
+      }),
+    open: (going: Count, all: Count) => `${going.text} en cours, ${all.text} au total`,
+  },
   groups: {
     intro: "Ce qui vaut pour des clients qui vont ensemble, par exemple une remise sur tout ce qu’ils commandent.",
     add: "Nouveau groupe",
