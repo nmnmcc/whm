@@ -90,7 +90,5 @@ export const titles: StaffTexts["titles"] = {
   ModuleCalls: "モジュール呼び出し",
   Mails: "送信メール",
   IncomingMails: "受信メール",
-  IncomingMail: "受信メール",
-  Mail: "メール",
   Failures: "失敗した処理",
 };

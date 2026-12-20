@@ -89,7 +89,5 @@ export const titles = {
   ModuleCalls: "Module calls",
   Mails: "Sent mails",
   IncomingMails: "Received mails",
-  IncomingMail: "Received mail",
-  Mail: "Mail",
   Failures: "Failed work",
 };

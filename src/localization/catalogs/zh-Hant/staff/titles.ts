@@ -90,7 +90,5 @@ export const titles: StaffTexts["titles"] = {
   ModuleCalls: "模組呼叫",
   Mails: "已寄郵件",
   IncomingMails: "收到的郵件",
-  IncomingMail: "收到的郵件",
-  Mail: "郵件",
   Failures: "失敗的工作",
 };

@@ -90,7 +90,5 @@ export const titles: StaffTexts["titles"] = {
   ModuleCalls: "Chamadas de módulos",
   Mails: "E-mails enviados",
   IncomingMails: "E-mails recebidos",
-  IncomingMail: "E-mail recebido",
-  Mail: "E-mail",
   Failures: "Tarefas com falha",
 };
