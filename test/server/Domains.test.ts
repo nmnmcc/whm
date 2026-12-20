@@ -2,11 +2,13 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, pipe, Ref, Struct } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
-import { Email, HostName } from "#domain/Text";
+import { Email, Extension, HostName } from "#domain/Text";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Domains from "#server/Domains";
+import * as Extensions from "#server/Extensions";
 import { inquiry, operation } from "#server/Operation";
+import * as Orders from "#server/Orders";
 import * as Registration from "#server/Registration";
 import * as Reports from "#server/Reports";
 import * as Templates from "#server/Templates";
@@ -167,6 +169,43 @@ layer(World.layer, { buildPerTest: true })("The transfer of a domain", (test) =>
         Array.filter(yield* Ref.get(calls), (call) => call === "transfer example.com"),
         2,
       );
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("A domain that waits for staff", (test) => {
+  const told = World.Outside.use(({ calls }) => Ref.get(calls));
+  /** An order of a domain that waits and of one that does not. */
+  const ordered = Effect.gen(function* () {
+    yield* operation(Extensions.change({ extensions: [Extension.make(".com")], acceptanceRequired: true }));
+    yield* operation(World.addExtension(".org", { registrar: "namesilo" }));
+    const { id } = yield* World.addCustomer();
+    const domains = [World.cartDomain("example.com"), World.cartDomain("example.org")];
+    const { invoice, order } = yield* World.order(id, { domains });
+    return { accept: World.onAccount(id, Orders.accept(order.id)), invoice };
+  });
+
+  test.effect("is registered once its order is accepted after the payment, unlike others", () =>
+    Effect.gen(function* () {
+      const { accept, invoice } = yield* ordered;
+      yield* World.pay(invoice, "first");
+      yield* World.work;
+      assert.deepStrictEqual(yield* told, ["register example.org"]);
+      yield* accept;
+      yield* World.work;
+      assert.deepStrictEqual(yield* told, ["register example.org", "register example.com"]);
+    }),
+  );
+
+  test.effect("is registered once it is paid for after its order was accepted", () =>
+    Effect.gen(function* () {
+      const { accept, invoice } = yield* ordered;
+      yield* accept;
+      yield* World.work;
+      assert.deepStrictEqual(yield* told, []);
+      yield* World.pay(invoice, "first");
+      yield* World.work;
+      assert.sameMembers([...(yield* told)], ["register example.org", "register example.com"]);
     }),
   );
 });

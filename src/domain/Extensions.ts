@@ -87,6 +87,8 @@ export const ExtensionEdit = Schema.Struct({
   registrar: Schema.NullOr(RegistrarName),
   /** Whether a transfer needs a code from the registrar before. */
   authCodeRequired: Schema.Boolean,
+  /** Whether a domain is ordered at its registrar only once its order is accepted, beside being paid for. */
+  acceptanceRequired: Schema.Boolean,
   label: Schema.NullOr(ExtensionLabel),
   categories: Categories,
   /** How long an expired domain can still be renewed, and after that be bought back. Empty ones are as usual. */
@@ -127,6 +129,7 @@ export const ExtensionsChange = Schema.Struct({
   extensions: SomeExtensions,
   registrar: Schema.optionalKey(ExtensionEdit.fields.registrar),
   authCodeRequired: Schema.optionalKey(Schema.Boolean),
+  acceptanceRequired: Schema.optionalKey(Schema.Boolean),
   label: Schema.optionalKey(ExtensionEdit.fields.label),
   /** The categories that they come into, and those that they leave. */
   join: Schema.optionalKey(Categories),

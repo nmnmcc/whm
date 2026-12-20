@@ -167,6 +167,9 @@ export const catalog = {
     perYear: "For one year, in your default currency",
     authCodeRequired: "Transfers need a code",
     authCodeHint: "Customers get it from the registrar where the domain is now.",
+    acceptanceRequired: "Wait until the order is accepted",
+    acceptanceHint:
+      "Orders with this extension then always wait for staff, also if paid orders are accepted automatically. Otherwise, domains are registered as soon as they are paid for.",
     fees: "Extras and late renewals",
     feesHint:
       "What is left empty is not offered: the extra cannot be ordered, and a domain in redemption cannot be renewed. The grace period then costs nothing more. With 0 an extra is free.",
@@ -199,6 +202,9 @@ export const catalog = {
       asIs: "Leave as it is",
       withCode: "Transfers need a code",
       withoutCode: "Transfers need no code",
+      registers: "Domains are registered",
+      whenPaid: "Once they are paid for",
+      whenAccepted: "Once they are paid for and the order is accepted",
       join: "Add to these categories",
       leave: "Take out of these categories",
       years: "Offer for up to so many years",

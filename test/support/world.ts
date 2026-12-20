@@ -314,6 +314,7 @@ export const setRules = (rules: Partial<typeof Settings.Encoded>) =>
 export const anExtension = (values: Partial<ExtensionEdit> = {}): ExtensionEdit => ({
   registrar: null,
   authCodeRequired: true,
+  acceptanceRequired: false,
   label: null,
   categories: [],
   graceDays: null,

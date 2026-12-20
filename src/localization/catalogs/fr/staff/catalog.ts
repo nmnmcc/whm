@@ -171,6 +171,9 @@ export const catalog: StaffTexts["catalog"] = {
     perYear: "Pour un an, dans votre devise par défaut",
     authCodeRequired: "Les transferts exigent un code",
     authCodeHint: "Les clients l’obtiennent auprès du bureau d’enregistrement actuel du domaine.",
+    acceptanceRequired: "Attendre que la commande soit acceptée",
+    acceptanceHint:
+      "Les commandes avec cette extension attendent alors toujours l’équipe, même si les commandes payées sont acceptées automatiquement. Sinon, les domaines sont enregistrés dès qu’ils sont payés.",
     fees: "Options supplémentaires et renouvellements tardifs",
     feesHint:
       "Ce qui reste vide n’est pas proposé : l’option ne peut pas être commandée et un domaine en période de rédemption ne peut pas être renouvelé. Le délai de grâce ne coûte alors rien de plus. Avec 0, une option est gratuite.",
@@ -203,6 +206,9 @@ export const catalog: StaffTexts["catalog"] = {
       asIs: "Laisser tel quel",
       withCode: "Les transferts exigent un code",
       withoutCode: "Les transferts n’exigent pas de code",
+      registers: "Les domaines sont enregistrés",
+      whenPaid: "Dès qu’ils sont payés",
+      whenAccepted: "Dès qu’ils sont payés et que la commande est acceptée",
       join: "Ajouter à ces catégories",
       leave: "Retirer de ces catégories",
       years: "Proposer jusqu’à tant d’années",

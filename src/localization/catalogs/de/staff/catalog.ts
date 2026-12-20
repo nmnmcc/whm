@@ -167,6 +167,9 @@ export const catalog: StaffTexts["catalog"] = {
     perYear: "Für ein Jahr, in Ihrer Standardwährung",
     authCodeRequired: "Übertragungen brauchen einen Code",
     authCodeHint: "Man erhält ihn beim bisherigen Registrar der Domain.",
+    acceptanceRequired: "Warten, bis die Bestellung angenommen ist",
+    acceptanceHint:
+      "Bestellungen mit dieser Endung warten dann immer auf das Team, auch wenn bezahlte Bestellungen automatisch angenommen werden. Sonst werden Domains registriert, sobald sie bezahlt sind.",
     fees: "Zusatzleistungen und verspätete Verlängerung",
     feesHint:
       "Was leer bleibt, wird nicht angeboten: Die Zusatzleistung kann nicht bestellt und eine Domain in der Wiederherstellungsfrist nicht verlängert werden. In der Nachfrist fällt dann nichts zusätzlich an. Mit 0 ist eine Zusatzleistung kostenlos.",
@@ -199,6 +202,9 @@ export const catalog: StaffTexts["catalog"] = {
       asIs: "So lassen, wie es ist",
       withCode: "Übertragungen brauchen einen Code",
       withoutCode: "Übertragungen brauchen keinen Code",
+      registers: "Domains werden registriert",
+      whenPaid: "Sobald sie bezahlt sind",
+      whenAccepted: "Sobald sie bezahlt sind und die Bestellung angenommen ist",
       join: "In diese Kategorien aufnehmen",
       leave: "Aus diesen Kategorien entfernen",
       years: "Für höchstens so viele Jahre anbieten",

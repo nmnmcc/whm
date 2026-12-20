@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f34bf625-2bde-4695-84b9-1bd329018df5",
+  "prevIds": [
+    "494f5a27-7670-4e7c-b862-eb1691ae4b53"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tlds",
+        "acceptance_required"
+      ],
+      "writes": [
+        "s|col|public.tlds.acceptance_required",
+        "n|col|public.tlds.acceptance_required",
+        "e|col|public.tlds.acceptance_required"
+      ],
+      "reads": [
+        "n|tbl|public.tlds",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tlds",
+        "name": "acceptance_required",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

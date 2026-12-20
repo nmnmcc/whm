@@ -168,6 +168,9 @@ export const catalog: StaffTexts["catalog"] = {
     perYear: "Por um ano, na sua moeda padrão",
     authCodeRequired: "Transferências exigem um código",
     authCodeHint: "Os clientes o obtêm no registrador atual do domínio.",
+    acceptanceRequired: "Esperar até que o pedido seja aceito",
+    acceptanceHint:
+      "Pedidos com esta extensão passam a esperar sempre pela equipe, mesmo que pedidos pagos sejam aceitos automaticamente. Caso contrário, os domínios são registrados assim que são pagos.",
     fees: "Adicionais e renovações atrasadas",
     feesHint:
       "O que fica vazio não é oferecido: o adicional não pode ser pedido, e um domínio em período de resgate não pode ser renovado. O período de carência, nesse caso, não custa nada a mais. Com 0, o adicional é gratuito.",
@@ -200,6 +203,9 @@ export const catalog: StaffTexts["catalog"] = {
       asIs: "Deixar como está",
       withCode: "Transferências exigem um código",
       withoutCode: "Transferências não exigem código",
+      registers: "Os domínios são registrados",
+      whenPaid: "Assim que são pagos",
+      whenAccepted: "Quando estão pagos e o pedido foi aceito",
       join: "Adicionar a estas categorias",
       leave: "Retirar destas categorias",
       years: "Oferecer por até tantos anos",

@@ -46,6 +46,7 @@ export const blank = (registrar: Values["registrar"]): typeof ExtensionInput.Enc
   extension: "",
   registrar,
   authCodeRequired: true,
+  acceptanceRequired: false,
   label: null,
   categories: [],
   graceDays: null,
@@ -82,8 +83,18 @@ export const ExtensionInputs = <M, Whole extends Values>(
 ) => {
   const own = texts.catalog.extensions;
   const { whole } = form;
-  const { authCodeRequired, categories, fees, graceDays, label, prices, redemptionDays, registrar, renewDaysBefore } =
-    whole.value;
+  const {
+    acceptanceRequired,
+    authCodeRequired,
+    categories,
+    fees,
+    graceDays,
+    label,
+    prices,
+    redemptionDays,
+    registrar,
+    renewDaysBefore,
+  } = whole.value;
   const priced: Form.Cell<Values["prices"], Whole> = {
     path: "prices",
     value: prices,
@@ -195,6 +206,15 @@ export const ExtensionInputs = <M, Whole extends Values>(
           },
           { label: own.authCodeRequired, hint: own.authCodeHint },
         ),
+        registrar !== null &&
+          fields.checkbox(
+            {
+              path: "acceptanceRequired",
+              value: acceptanceRequired,
+              set: (is) => ({ ...whole.value, acceptanceRequired: is }),
+            },
+            { label: own.acceptanceRequired, hint: own.acceptanceHint },
+          ),
       ),
     h.div.key("submit").children(fields.submit(words.messages.common.save)),
   ] as const;

@@ -53,10 +53,13 @@ is set up**:
 | **When the order is accepted** | when the order is accepted                                                       |
 | **By staff**                   | when staff press **Set up now**                                                  |
 
-Domains are registered and transferred as soon as they are paid. With **Accept paid orders automatically**, which is on at
-first, payment accepts the order. Without it staff accept each order, which holds back only products that wait for that. If
-you want to look at every order before something happens, choose **When the order is accepted** for your products, switch
-this setting off, and bear in mind that domains do not wait.
+Domains are registered and transferred as soon as they are paid, and never before. With **Accept paid orders automatically**,
+which is on at first, payment accepts the order. Without it staff accept each order, which holds back only what waits for that.
+
+Some extensions need a look first, such as those whose registry asks for papers. Switch **Wait until the order is accepted** on for
+them: an order with such a domain is then not accepted by its payment but always waits for staff, and the domain with it. If you
+want to look at every order before something happens, do this for all extensions with **Change several extensions**, choose **When
+the order is accepted** for your products, and switch the automatic acceptance off.
 
 **Cancel unpaid orders (days)** cancels an order that is still unpaid so many days after its invoice was due. It is empty at
 first, so that unpaid orders stay. An order of which something runs already, because its product is set up **When ordered**,
@@ -205,7 +208,7 @@ whm does this only when you ask for it. Look in again when your registrar tells 
 ### Several extensions at once
 
 **Change several extensions** sets the same for many of them: their registrar, label and categories, whether a transfer needs a
-code, for how many years they are offered, and what [extras](#extras-of-domains) cost. Whatever you leave as it is stays as it is
+code and a registration an accepted order, for how many years they are offered, and what [extras](#extras-of-domains) cost. Whatever you leave as it is stays as it is
 at each of them. Narrow the list down by registrar or category first, or enter the extensions by hand.
 
 ### Names that cost more

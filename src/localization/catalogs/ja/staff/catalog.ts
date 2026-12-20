@@ -166,6 +166,9 @@ export const catalog: StaffTexts["catalog"] = {
     perYear: "1 年分、既定の通貨での料金です",
     authCodeRequired: "移管にコードが必要",
     authCodeHint: "顧客が現在のレジストラから取得します。",
+    acceptanceRequired: "注文を承認するまで登録しない",
+    acceptanceHint:
+      "オンにすると、支払い済みの注文を自動で承認する設定でも、この拡張子を含む注文は必ずスタッフの承認を待ちます。オフの場合は、支払いが済みしだい登録します。",
     fees: "追加オプションと期限後の更新",
     feesHint:
       "空欄のものは提供されません。追加追加オプションは注文できず、請戻期間中のドメインは更新できません。猶予期間中の追加料金はなくなります。0 にすると追加オプションは無料です。",
@@ -198,6 +201,9 @@ export const catalog: StaffTexts["catalog"] = {
       asIs: "変更しない",
       withCode: "移管にコードが必要",
       withoutCode: "移管にコードは不要",
+      registers: "ドメインを登録するタイミング",
+      whenPaid: "支払い後すぐ",
+      whenAccepted: "支払い後、注文が承認されたとき",
       join: "追加するカテゴリ",
       leave: "外すカテゴリ",
       years: "提供する最長年数",

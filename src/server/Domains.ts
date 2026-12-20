@@ -13,7 +13,7 @@ import type {
   StaffDomainView,
 } from "#domain/Domains";
 import type { LateTerm } from "#domain/Extensions";
-import type { CustomerId, DomainId } from "#domain/Ids";
+import type { CustomerId, DomainId, OrderId } from "#domain/Ids";
 import type { ExpiryMessage } from "#domain/Message";
 import { Ability, isAble, type RegistrarName } from "#domain/Modules";
 import { pageOf, size } from "#domain/Page";
@@ -156,6 +156,32 @@ export const expiring = (
     ? { expiresOn, nextDue: expiresOn, nextInvoice: expiresOn }
     : { expiresOn };
 
+/** The domains of an order that are paid for, and are ordered at their registrars only now that staff accept it. */
+export const accepted = Effect.fn("Domains.accepted")(function* (orderId: OrderId) {
+  const { read } = yield* Database;
+  const waiting = yield* read.query.domains.findMany({
+    columns: { id: true, kind: true },
+    where: {
+      orderId,
+      status: "pending",
+      tld: { acceptanceRequired: true },
+      lines: { invoice: Invoices.settled },
+    },
+    orderBy: { id: "asc" },
+  });
+  yield* Effect.forEach(waiting, ({ id, kind }) => registrar(id, kind), { discard: true });
+});
+
+/** Whether a new domain has to wait for staff to accept its order. */
+const awaitsStaff = Effect.fnUntraced(function* (id: DomainId) {
+  const { read } = yield* Database;
+  const waiting = yield* read.query.domains.findFirst({
+    columns: { id: true },
+    where: { id, tld: { acceptanceRequired: true }, order: { status: "pending" } },
+  });
+  return Predicate.isNotUndefined(waiting);
+});
+
 /** Gives a domain the time that is paid for, and has its registrar do the same. */
 export const paid = Effect.fn("Domains.paid")(function* (id: DomainId) {
   const { read } = yield* Database;
@@ -163,7 +189,7 @@ export const paid = Effect.fn("Domains.paid")(function* (id: DomainId) {
   const lines = yield* read.query.invoiceItems.findMany({ where: { domainId: id, invoice: Invoices.settled } });
   const days = Invoices.advance(domain, lines);
   yield* update(id, days);
-  if (domain.status === "pending") yield* registrar(id, domain.kind);
+  if (domain.status === "pending" && !(yield* awaitsStaff(id))) yield* registrar(id, domain.kind);
   if (awaitsRenewal({ ...domain, ...days })) yield* registrar(id, "renew");
 });
 

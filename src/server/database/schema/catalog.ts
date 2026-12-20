@@ -334,6 +334,8 @@ export const tlds = snakeCase.table(
     /** The module that registers its domains; staff do if there is none. */
     registrar: text().$type<RegistrarName>(),
     authCodeRequired: boolean().notNull().default(true),
+    /** Whether a domain waits until its order is accepted, beside its payment. */
+    acceptanceRequired: boolean().notNull().default(false),
     /** How long an expired domain can still be renewed, and after that be bought back. Without a number it is as usual. */
     graceDays: integer(),
     redemptionDays: integer(),

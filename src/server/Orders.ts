@@ -252,6 +252,7 @@ const find = (id: OrderId) =>
       with: {
         invoice: { columns: { id: true, status: true } },
         services: { columns: { id: true, productId: true, status: true }, with: { product: true } },
+        domains: { columns: { id: true }, where: { status: "pending", tld: { acceptanceRequired: true } } },
       },
     });
   });
@@ -284,6 +285,7 @@ const activate = Effect.fnUntraced(function* (order: Found) {
     (service) => provision(service.id, "create"),
     { discard: true },
   );
+  yield* Domains.accepted(order.id);
   yield* auditAccount({ _tag: "OrderAccepted", ...reference(order) });
 });
 
@@ -292,11 +294,11 @@ export const accept = Effect.fn("Orders.accept")(function* (id: OrderId) {
   return order.status === "pending" ? yield* activate(order) : yield* Ledger.refuse("order_not_pending");
 });
 
-/** Accepts an order because it is paid, if the operator wants that. */
+/** Accepts an order because it is paid, if the operator wants that and none of its domains has to wait for staff. */
 export const paid = Effect.fn("Orders.paid")(function* (id: OrderId) {
   const { settings } = yield* Office;
   const order = yield* known(find(id));
-  if (settings.acceptPaidOrders && order.status === "pending") yield* activate(order);
+  if (settings.acceptPaidOrders && order.status === "pending" && order.domains.length === 0) yield* activate(order);
 });
 
 const isRunning = ({ status }: { readonly status: ServiceStatus }) => isLiveService(status);

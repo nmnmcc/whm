@@ -73,7 +73,7 @@ export const ChangeExtensions = Html.component({
         choices: CatalogChoices,
         own: Currency,
       ) => {
-        const { authCodeRequired, extras = {}, join = [], leave = [], years = null } = value;
+        const { acceptanceRequired, authCodeRequired, extras = {}, join = [], leave = [], years = null } = value;
         const categories = categoriesOf(words, choices);
         const offered = { asIs: undefined, none: null, price: noNumber };
         return fields.form(
@@ -108,6 +108,20 @@ export const ChangeExtensions = Html.component({
             {
               label: extensionTexts.authCodeRequired,
               options: [kept, { value: "yes", label: ask.withCode }, { value: "no", label: ask.withoutCode }],
+            },
+          ),
+          fields.select(
+            {
+              path: "acceptanceRequired",
+              value: acceptanceRequired === undefined ? "asIs" : acceptanceRequired ? "yes" : "no",
+              set: (next) =>
+                next === "asIs"
+                  ? Struct.omit(value, ["acceptanceRequired"])
+                  : { ...value, acceptanceRequired: next === "yes" },
+            },
+            {
+              label: ask.registers,
+              options: [kept, { value: "no", label: ask.whenPaid }, { value: "yes", label: ask.whenAccepted }],
             },
           ),
           fields.select(

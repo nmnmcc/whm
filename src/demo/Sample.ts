@@ -354,6 +354,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         extension,
         registrar: null,
         authCodeRequired: true,
+        acceptanceRequired: false,
         label: labels[extension] ?? null,
         categories: [extension.length === 2 ? countries : everywhere],
         graceDays: null,
