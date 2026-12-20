@@ -59,7 +59,7 @@ const staffIdentity = Layer.effect(
   StaffIdentity,
   Effect.map(withServices, (supplied) =>
     StaffIdentity.of({
-      session: (httpEffect, { credential: token }) =>
+      staffSession: (httpEffect, { credential: token }) =>
         Effect.gen(function* () {
           const found = yield* supplied(given(token, Sessions.staffOf(token)));
           if (Option.isNone(found)) return yield* new Unauthorized();
@@ -107,7 +107,7 @@ const customerAccess = Layer.effect(
   CustomerAccess,
   Effect.map(withServices, (supplied) =>
     CustomerAccess.of({
-      session: (httpEffect, { credential: token, ...called }) =>
+      customerSession: (httpEffect, { credential: token, ...called }) =>
         Effect.gen(function* () {
           const found = yield* supplied(given(token, Sessions.customerOf(token)));
           if (Option.isNone(found)) return yield* new Unauthorized();

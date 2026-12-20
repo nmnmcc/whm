@@ -9,6 +9,7 @@ import {
   Option,
   pipe,
   Predicate,
+  Record,
   Redacted,
   Schema,
   String,
@@ -21,6 +22,7 @@ import { HttpApi } from "effect/http-api";
 import type { Realm } from "#domain/Access";
 import { customerCookie, NeedsOfCustomer, NeedsOfStaff, staffCookie } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
+import { openapiPath } from "#domain/api/StaffSide";
 import type { AdminId } from "#domain/Ids";
 import type { Person } from "#domain/Person";
 import { Email } from "#domain/Text";
@@ -199,6 +201,19 @@ const services = Layer.effectDiscard(makeAdmin("everything", ["all"])).pipe(
 const isLetIn = (status: number) => status !== 401 && status !== 403;
 
 layer(services, { buildPerTest: true })("The API", (test) => {
+  test.effect("describes itself to programs", () =>
+    Effect.gen(function* () {
+      const response = yield* send(openapiPath, { isProgram: true });
+      assert.strictEqual(response.status, 200);
+      const { paths } = yield* Effect.flatMap(
+        Effect.promise(() => response.text()),
+        Schema.decodeEffect(Schema.fromJsonString(Schema.Struct({ paths: Schema.Record(Schema.String, Schema.Json) }))),
+      );
+      const described = Array.map(Record.keys(paths), String.replaceAll(/\{(\w+)\}/g, ":$1"));
+      assert.sameMembers(described, Array.dedupe(Array.map(all, ({ path }) => path)));
+    }),
+  );
+
   test.effect("asks strangers to sign in", () =>
     Effect.forEach([...forStaff, ...forCustomers], (called) =>
       Effect.map(call(called, {}), (status) => assert.strictEqual(status, 401, called.name)),

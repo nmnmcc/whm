@@ -70,7 +70,7 @@ export class CurrentPerson extends Context.Service<
  */
 export class StaffIdentity extends HttpApiMiddleware.Service<StaffIdentity, { provides: StaffCaller }>()(
   "whm/api/StaffIdentity",
-  { error: Unauthorized, security: { session: staffCookie, key: HttpApiSecurity.bearer } },
+  { error: Unauthorized, security: { staffSession: staffCookie, key: HttpApiSecurity.bearer } },
 ) {}
 
 /** Lets administrators call what their role grants. */
@@ -82,7 +82,7 @@ export class StaffAccess extends HttpApiMiddleware.Service<
 /** Lets in who is signed in to an account, and may do it there. */
 export class CustomerAccess extends HttpApiMiddleware.Service<CustomerAccess, { provides: Actor | CurrentCustomer }>()(
   "whm/api/CustomerAccess",
-  { error: [Unauthorized, Forbidden], security: { session: customerCookie } },
+  { error: [Unauthorized, Forbidden], security: { customerSession: customerCookie } },
 ) {}
 
 /** Lets in everyone. */
