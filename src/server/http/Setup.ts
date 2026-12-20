@@ -4,6 +4,7 @@ import { Api } from "#domain/api/Api";
 
 import * as Blocks from "../Blocks.ts";
 import * as Currencies from "../Currencies.ts";
+import * as MailDomains from "../MailDomains.ts";
 import * as Modules from "../Modules.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Provisioning from "../Provisioning.ts";
@@ -44,5 +45,8 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     addBlock: ({ payload }) => operation(Blocks.add(payload)),
     editBlock: ({ params, payload }) => operation(Blocks.edit(params.id, payload)),
     removeBlock: ({ params }) => operation(Blocks.remove(params.id)),
+    mailDomains: () => inquiry(MailDomains.list),
+    addMailDomain: ({ payload }) => operation(MailDomains.add(payload)),
+    removeMailDomain: ({ params }) => operation(MailDomains.remove(params.domain)),
   }),
 );

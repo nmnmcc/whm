@@ -20,6 +20,7 @@ import { after, containing } from "./database/Search.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import * as Logins from "./Logins.ts";
+import * as MailDomains from "./MailDomains.ts";
 import * as NewPasswords from "./NewPasswords.ts";
 import { asked, audit, auditPerson, first, inquiry, known, Office, operation, withAccount } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
@@ -122,6 +123,8 @@ export const answer = Effect.fn("Users.answer")(function* ({ password, token, ..
   yield* Limits.allow(["invitation", Limits.visitorOf(ip)], answers);
   // Strangers do not make whm hash passwords without a link.
   const { contact } = yield* inquiry(validInvitation(token));
+  // Whoever was invited there is welcome with that address.
+  if (contact.email !== profile.email) yield* MailDomains.admit(profile.email);
   const passwordHash = yield* NewPasswords.hash(password, Option.none());
   return yield* operation(
     Effect.gen(function* () {

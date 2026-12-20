@@ -4,6 +4,7 @@ export const entrance: CustomerTexts["entrance"] = {
   register: {
     intro: "ご注文とサービスの管理にはアカウントが必要です。",
     closed: "現在、こちらでは新しいアカウントを作成できません。",
+    withOrder: "アカウントは最初のご注文の際に作成します。ストアで商品を選ぶと、ご注文の手続き中にこの画面に戻ります。",
     known: "アカウントをお持ちの方はこちらからログイン",
     currency: "通貨",
     currencyHint: "料金と請求書はこの通貨で表示されます。後から変更することはできません。",

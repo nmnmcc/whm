@@ -95,6 +95,11 @@ export const setup: StaffTexts["setup"] = {
     second: "第二税",
     levelHint: "若某地需缴两种税（例如国家税和省税），请为每种税设置各自的级别。",
   },
+  registration: {
+    open: "所有人",
+    order: "下单的人",
+    closed: "仅限员工",
+  },
   blocks: {
     intro: "来自这些网络的访问者看不到任何页面，也得不到 API 的任何响应。支付服务商从这些网络发来的通知同样无法送达。",
     add: "屏蔽网络",
@@ -108,6 +113,15 @@ export const setup: StaffTexts["setup"] = {
     always: "解除时",
     automatic: "登录失败次数过多。仅禁止登录员工后台。",
     remove: "解除屏蔽",
+  },
+  mailDomains: {
+    intro: "任何人都不能使用这些域名及其子域名的电子邮箱创建账户。员工仍可创建，现有客户不受影响。",
+    domain: "域名",
+    hint: "@ 后面的部分，例如 example.com。",
+    add: "拒绝此域名",
+    attempts: "尝试次数",
+    last: "最近一次尝试",
+    remove: "重新允许",
   },
   mails: {
     about: "类别",

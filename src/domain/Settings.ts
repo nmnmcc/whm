@@ -14,6 +14,7 @@ import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
 import { CountryCode, Email, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
+import { RegistrationMode } from "./Vocabulary.ts";
 
 const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
   Schema.withDecodingDefaultKey<S>(Effect.succeed(value))(schema);
@@ -70,7 +71,8 @@ export const Settings = Schema.Struct({
   taxDomains: setting(Schema.Boolean, false),
   taxLateFees: setting(Schema.Boolean, false),
 
-  registration: setting(Schema.Boolean, true),
+  /** Who can make an account: everyone, whoever orders something, or nobody but staff for them. */
+  registration: setting(RegistrationMode, "open"),
   verifyEmail: setting(Schema.Boolean, false),
   cancellation: setting(Schema.Boolean, true),
 

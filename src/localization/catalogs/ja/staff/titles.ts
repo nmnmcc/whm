@@ -72,6 +72,7 @@ export const titles: StaffTexts["titles"] = {
   Currencies: "通貨",
   TaxRules: "税率ルール",
   Blocks: "ブロックしたネットワーク",
+  MailDomains: "拒否するメールドメイン",
   MailTemplates: "メールテンプレート",
   MailTemplate: "メールテンプレート",
   WelcomeTemplates: "開通メール",

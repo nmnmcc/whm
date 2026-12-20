@@ -14,6 +14,7 @@ import type {
   Registration,
 } from "#domain/Accounts";
 import * as Amount from "#domain/Amount";
+import type { Cart } from "#domain/Cart";
 import type { ContactId, CustomerGroupId, UserId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import type { CurrencyCode, Email } from "#domain/Text";
@@ -29,11 +30,13 @@ import { mail, mailCustomer } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { isTwoStep } from "./Logins.ts";
+import * as MailDomains from "./MailDomains.ts";
 import * as NewPasswords from "./NewPasswords.ts";
 import { Account, accountMoney, asked, audit, auditAccount, first, known, Office, operation } from "./Operation.ts";
 import { addressLines } from "./Places.ts";
 import { ofCustomer } from "./Reference.ts";
 import * as Sessions from "./Sessions.ts";
+import * as Store from "./Store.ts";
 import * as Support from "./Support.ts";
 import * as Users from "./Users.ts";
 
@@ -55,15 +58,26 @@ const insert = Effect.fnUntraced(function* (values: typeof customers.$inferInser
 
 const registrations: Limits.Limit = { limit: 10, window: "1 hour" };
 
+/** Refuses someone who wants an account and nothing else, or only what they could not order. */
+const expectOrder = Effect.fnUntraced(function* (
+  cart: Cart | undefined,
+  { currency, language }: Pick<Registration, "currency" | "language">,
+) {
+  if (cart === undefined) return yield* refuse("registration_with_order");
+  return yield* Store.quote(cart, { currency, customerId: null, language });
+});
+
 /** Makes an account for a visitor and signs them in. Answers the token of the session. */
-export const register = Effect.fn("Accounts.register")(function* ({ password, ...values }: Registration) {
+export const register = Effect.fn("Accounts.register")(function* ({ cart, password, ...values }: Registration) {
   const { ip } = columns(yield* Actor);
   yield* Limits.allow(["register", Limits.visitorOf(ip)], registrations);
+  yield* MailDomains.admit(values.email);
   const passwordHash = yield* NewPasswords.hash(password, Option.none());
   return yield* operation(
     Effect.gen(function* () {
       const { settings } = yield* Office;
-      if (!settings.registration) return yield* refuse("registration_closed");
+      if (settings.registration === "closed") return yield* refuse("registration_closed");
+      if (settings.registration === "order") yield* expectOrder(cart, values);
       const person = yield* Users.add({ ...Struct.pick(values, ["email", "language", "name"]), passwordHash });
       const id = yield* insert({ ...values, ownerId: person.id });
       yield* mailCustomer(id, { _tag: "Welcome" });
@@ -77,7 +91,7 @@ export const register = Effect.fn("Accounts.register")(function* ({ password, ..
 export const open = Effect.fn("Accounts.open")(function* (ownerId: UserId, values: AccountOpening) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
-  if (!settings.registration) return yield* refuse("registration_closed");
+  if (settings.registration === "closed") return yield* refuse("registration_closed");
   yield* Limits.allow(["register", ownerId], registrations);
   const { email } = yield* asked(read.query.users.findFirst({ where: { id: ownerId }, columns: { email: true } }));
   const id = yield* insert({ ...values, email, ownerId });

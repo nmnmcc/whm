@@ -95,6 +95,11 @@ export const setup: StaffTexts["setup"] = {
     second: "第二稅",
     levelHint: "若某地需繳兩種稅（例如國家稅和省稅），請為每種稅設定各自的級別。",
   },
+  registration: {
+    open: "所有人",
+    order: "下單的人",
+    closed: "僅限員工",
+  },
   blocks: {
     intro: "來自這些網路的訪客看不到任何頁面，也得不到 API 的任何回應。支付服務商從這些網路發來的通知同樣無法送達。",
     add: "封鎖網路",
@@ -108,6 +113,15 @@ export const setup: StaffTexts["setup"] = {
     always: "解除時",
     automatic: "登入失敗次數過多。僅禁止登入員工後台。",
     remove: "解除封鎖",
+  },
+  mailDomains: {
+    intro: "任何人都不能使用這些網域及其子網域的電子郵件地址建立帳戶。員工仍可建立，現有客戶不受影響。",
+    domain: "網域",
+    hint: "@ 後面的部分，例如 example.com。",
+    add: "拒絕此網域",
+    attempts: "嘗試次數",
+    last: "最近一次嘗試",
+    remove: "重新允許",
   },
   mails: {
     about: "類別",

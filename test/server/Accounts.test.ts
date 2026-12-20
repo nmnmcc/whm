@@ -11,7 +11,7 @@ import type { AdminId } from "#domain/Ids";
 import type { Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import type { AdminInput } from "#domain/Staff";
-import { Email } from "#domain/Text";
+import { Email, HostName } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
 import { Actor, type ActorKind } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
@@ -19,6 +19,7 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Installations from "#server/Installations";
 import * as Logs from "#server/Logs";
+import * as MailDomains from "#server/MailDomains";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import { Passwords } from "#server/security/Passwords";
 import * as Sessions from "#server/Sessions";
@@ -84,6 +85,9 @@ const offered = (search: string) =>
 
 const owner = Effect.map(customer, ({ ownerId: id }): Person => ({ _tag: "User", id }));
 
+/** An address of Ada at another provider. */
+const at = (domain: string) => Email.make(`ada@${domain}`);
+
 layer(World.layer, { buildPerTest: true })("Customers", (test) => {
   test.effect("register, sign out and sign in again", () =>
     Effect.gen(function* () {
@@ -105,8 +109,33 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
 
   test.effect("cannot register where that is closed", () =>
     Effect.gen(function* () {
-      yield* World.setRules({ registration: false });
+      yield* World.setRules({ registration: "closed" });
       assert.strictEqual(yield* answer(register()), "registration_closed");
+    }),
+  );
+
+  test.effect("register only with something that they can order, where the operator wants that", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ registration: "order" });
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const cart = { products: [World.cartProduct(product)], domains: [], promotion: null };
+      assert.strictEqual(yield* answer(register()), "registration_with_order");
+      const gone = { ...World.cartProduct(product), cycle: "annually" } as const;
+      assert.strictEqual(yield* answer(register({ cart: { ...cart, products: [gone] } })), "cycle_not_offered");
+      assert.strictEqual(yield* answer(register({ cart })), "done");
+    }),
+  );
+
+  test.effect("cannot register with an address at a domain that the operator refuses, nor move there", () =>
+    Effect.gen(function* () {
+      yield* operation(MailDomains.add({ domain: HostName.make("throwaway.example") }));
+      assert.strictEqual(yield* answer(register({ email: at("throwaway.example") })), "email_domain_refused");
+      assert.strictEqual(yield* answer(register({ email: at("mail.throwaway.example") })), "email_domain_refused");
+      assert.strictEqual(yield* answer(register({ email: at("not-throwaway.example") })), "done");
+      const { ownerId: id } = yield* customer;
+      const move = Credentials.changeEmail(id, { email: at("throwaway.example"), password });
+      assert.strictEqual(yield* answer(move), "email_domain_refused");
+      World.isWith((yield* inquiry(MailDomains.list))[0], { domain: "throwaway.example", attempts: 3 });
     }),
   );
 

@@ -48,6 +48,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   apiKey: "API キー",
   article: "記事",
   block: "ブロックしたネットワーク",
+  mail_domain: "拒否するメールドメイン",
   cannedReply: "定型文",
   category: "カテゴリー",
   contact: "連絡先",

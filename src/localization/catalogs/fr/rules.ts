@@ -9,6 +9,7 @@ export const rule: Messages["rule"] = {
     "La devise ne peut plus être changée, car des commandes ou des factures existent dans cette devise.",
   customer_groups_name_taken: "Un groupe de clients porte déjà ce nom.",
   passkeys_credential_taken: "Cette clé d’accès est déjà utilisée.",
+  mail_domains_pkey: "Ce domaine figure déjà dans la liste.",
   admins_email_taken: "Un compte d’administration utilise déjà cette adresse e-mail.",
   admins_full_access: "Au moins un compte d’administration actif doit conserver tous les droits.",
   roles_name_taken: "Un rôle porte déjà ce nom.",
@@ -112,7 +113,10 @@ export const rule: Messages["rule"] = {
   quote_not_open: "Ce devis n’est plus ouvert.",
   quote_without_account: "Ce devis s’adresse à une personne sans compte. Attribuez-le d’abord à un client.",
   registrant_required: "Veuillez indiquer pour qui les domaines doivent être enregistrés.",
+  email_domain_refused:
+    "Les adresses de ce fournisseur ne permettent pas de créer un compte. Veuillez utiliser une autre adresse e-mail.",
   registration_closed: "La création de comptes est actuellement fermée.",
+  registration_with_order: "Ici, un compte se crée avec une commande. Veuillez d’abord choisir un produit.",
   second_step_demanded: "Une deuxième étape est obligatoire ici. Configurez-en une autre avant de retirer celle-ci.",
   second_step_missing: "La connexion en deux étapes n’est pas configurée.",
   service_not_active: "Le service n’est pas actif.",

@@ -14,6 +14,7 @@ import type { Charge } from "#domain/Charge";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
 import { Section, sectionOf, Settings as Rules, SettingsForm } from "#domain/Settings";
+import { RegistrationMode } from "#domain/Vocabulary";
 import { countries } from "#localization/Names";
 
 import { commands } from "../../Client.ts";
@@ -192,8 +193,12 @@ export const Settings = Html.component({
             h.p(h.a.attr("href", StaffRoute.Blocks.href()).children(titles.Blocks)),
           ],
           accounts: () => [
-            fields.checkbox(cell("registration"), said("registration")),
+            fields.select(cell("registration"), {
+              ...said("registration"),
+              options: Array.map(RegistrationMode.literals, (value) => ({ value, label: setup.registration[value] })),
+            }),
             fields.checkbox(cell("verifyEmail"), said("verifyEmail")),
+            h.p(h.a.attr("href", StaffRoute.MailDomains.href()).children(titles.MailDomains)),
           ],
           affiliates: () => [
             fields.checkbox(cell("affiliates"), said("affiliates")),

@@ -23,9 +23,10 @@ export const SignIn = Html.component({
         realm: "customer",
         next: within(next, CustomerRoute.Home.href()),
         forgotten: CustomerRoute.ForgotPassword.href(),
-        register: h.reads.visit.site.registration
-          ? CustomerRoute.Register.href({ search: next === undefined ? {} : { next } })
-          : null,
+        register:
+          h.reads.visit.site.registration === "closed"
+            ? null
+            : CustomerRoute.Register.href({ search: next === undefined ? {} : { next } }),
       },
     });
   },

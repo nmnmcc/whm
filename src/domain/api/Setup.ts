@@ -6,11 +6,12 @@ import { BlockInput, BlockView } from "../Blocks.ts";
 import { CurrencyEdit, CurrencyInput, CurrencyView } from "../Currencies.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { BlockId, ServerId, TaxRuleId } from "../Ids.ts";
+import { MailDomainInput, MailDomainView } from "../MailDomains.ts";
 import { GatewayInput, GatewayView, RegistrarInput, RegistrarView } from "../Modules.ts";
 import { ServerEdit, ServerInput, ServerView } from "../Servers.ts";
 import { Settings } from "../Settings.ts";
 import { TaxRuleInput, TaxRuleView } from "../TaxRules.ts";
-import { CurrencyCode } from "../Text.ts";
+import { CurrencyCode, HostName } from "../Text.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -59,6 +60,10 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.post("addBlock", "/blocks", { payload: BlockInput, success: BlockId, error }),
     HttpApiEndpoint.put("editBlock", "/blocks/:id", { params: block, payload: BlockInput, error }),
     HttpApiEndpoint.delete("removeBlock", "/blocks/:id", { params: block, error }),
+
+    HttpApiEndpoint.get("mailDomains", "/mail-domains", { success: Schema.Array(MailDomainView), error }),
+    HttpApiEndpoint.post("addMailDomain", "/mail-domains", { payload: MailDomainInput, error }),
+    HttpApiEndpoint.delete("removeMailDomain", "/mail-domains/:domain", { params: { domain: HostName }, error }),
   )
   .annotate(NeedsOfStaff, "settings")
   .middleware(StaffAccess)

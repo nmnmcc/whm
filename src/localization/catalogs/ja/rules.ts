@@ -8,6 +8,7 @@ export const rule: Messages["rule"] = {
   customers_currency_final: "この通貨での注文または請求書があるため、通貨は変更できません。",
   customer_groups_name_taken: "同じ名前の顧客グループがすでにあります。",
   passkeys_credential_taken: "このパスキーはすでに使用されています。",
+  mail_domains_pkey: "このドメインはすでに登録されています。",
   admins_email_taken: "このメールアドレスの管理者がすでにいます。",
   admins_full_access: "すべての権限を持つ有効な管理者が少なくとも 1 人必要です。",
   roles_name_taken: "同じ名前の役割がすでにあります。",
@@ -108,7 +109,10 @@ export const rule: Messages["rule"] = {
   quote_not_open: "この見積書の受付は終了しています。",
   quote_without_account: "この見積書の宛先にはアカウントがありません。先に顧客を選択してください。",
   registrant_required: "ドメインの登録者情報を入力してください。",
+  email_domain_refused:
+    "このプロバイダーのメールアドレスではアカウントを作成できません。別のメールアドレスをご利用ください。",
   registration_closed: "現在、新規アカウントは作成できません。",
+  registration_with_order: "アカウントはご注文と同時に作成します。先に商品をお選びください。",
   second_step_demanded: "ここでは 2 段階認証が必須です。解除する前に、別の手段を設定してください。",
   second_step_missing: "2 段階認証が設定されていません。",
   service_not_active: "このサービスは有効ではありません。",

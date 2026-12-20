@@ -48,6 +48,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   apiKey: "API 密钥",
   article: "文章",
   block: "屏蔽的网络",
+  mail_domain: "拒绝的邮箱域名",
   cannedReply: "预设回复",
   category: "分类",
   contact: "联系人",

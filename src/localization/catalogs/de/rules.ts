@@ -9,6 +9,7 @@ export const rule: Messages["rule"] = {
     "Die Währung kann nicht mehr geändert werden, weil es Bestellungen oder Rechnungen in ihr gibt.",
   customer_groups_name_taken: "Es gibt bereits eine Kundengruppe mit diesem Namen.",
   passkeys_credential_taken: "Dieser Passkey wird bereits verwendet.",
+  mail_domains_pkey: "Diese Domain steht bereits in der Liste.",
   admins_email_taken: "Es gibt bereits ein Administrationskonto mit dieser E-Mail-Adresse.",
   admins_full_access: "Mindestens ein aktives Administrationskonto muss alle Rechte behalten.",
   roles_name_taken: "Es gibt bereits eine Rolle mit diesem Namen.",
@@ -112,7 +113,10 @@ export const rule: Messages["rule"] = {
   quote_not_open: "Dieses Angebot ist nicht mehr offen.",
   quote_without_account: "Dieses Angebot ist für jemanden ohne Konto. Ordnen Sie es zuerst einem Kundenkonto zu.",
   registrant_required: "Bitte geben Sie an, für wen die Domains registriert werden sollen.",
+  email_domain_refused:
+    "Mit Adressen dieses Anbieters lassen sich keine Konten anlegen. Bitte verwenden Sie eine andere E-Mail-Adresse.",
   registration_closed: "Zurzeit können keine neuen Konten angelegt werden.",
+  registration_with_order: "Ein Konto entsteht hier zusammen mit einer Bestellung. Bitte wählen Sie zuerst etwas aus.",
   second_step_demanded:
     "Hier ist ein zweiter Schritt vorgeschrieben. Richten Sie einen anderen ein, bevor Sie diesen entfernen.",
   second_step_missing: "Die Anmeldung in zwei Schritten ist nicht eingerichtet.",

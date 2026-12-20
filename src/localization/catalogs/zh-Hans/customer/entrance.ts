@@ -4,6 +4,7 @@ export const entrance: CustomerTexts["entrance"] = {
   register: {
     intro: "您需要账户才能订购和管理服务。",
     closed: "目前无法在此创建新账户。",
+    withOrder: "账户将在首次下单时创建。请先在商店中选择商品，下单时会回到此页面。",
     known: "已有账户？请登录",
     currency: "货币",
     currencyHint: "您的价格和账单将使用此货币，之后无法更改。",

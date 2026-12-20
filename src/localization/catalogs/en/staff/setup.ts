@@ -95,6 +95,12 @@ export const setup = {
     levelHint:
       "Where two taxes are due, such as one of the country and one of the province, each has a level of its own.",
   },
+  /** Who can make an account. */
+  registration: {
+    open: "Everybody",
+    order: "Whoever orders something",
+    closed: "Only staff",
+  },
   blocks: {
     intro:
       "Nobody in these networks gets to see a page or an answer of the API. What comes from a payment provider is not let in either.",
@@ -109,6 +115,16 @@ export const setup = {
     always: "When it is removed",
     automatic: "Too many failed sign-ins. Only signing in as staff is blocked.",
     remove: "Unblock",
+  },
+  mailDomains: {
+    intro:
+      "Nobody can make an account with an e-mail address at these domains, or at one below them. Staff still can, and existing customers are not affected.",
+    domain: "Domain",
+    hint: "What stands behind the @, such as example.com.",
+    add: "Refuse this domain",
+    attempts: "Attempts",
+    last: "Last attempt",
+    remove: "Allow again",
   },
   mails: {
     about: "About",

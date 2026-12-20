@@ -98,6 +98,11 @@ export const setup: StaffTexts["setup"] = {
     second: "Deuxième taxe",
     levelHint: "Là où deux taxes sont dues, par exemple une du pays et une de la province, chacune a son niveau.",
   },
+  registration: {
+    open: "Tout le monde",
+    order: "Toute personne qui passe une commande",
+    closed: "L’équipe seulement",
+  },
   blocks: {
     intro:
       "Depuis ces réseaux, personne ne voit aucune page ni aucune réponse de l’API. Les notifications d’un prestataire de paiement n’en arrivent pas non plus.",
@@ -112,6 +117,16 @@ export const setup: StaffTexts["setup"] = {
     always: "À la levée du blocage",
     automatic: "Trop de connexions échouées. Seule la connexion à l’espace de l’équipe est bloquée.",
     remove: "Débloquer",
+  },
+  mailDomains: {
+    intro:
+      "Personne ne peut créer de compte avec une adresse e-mail de ces domaines ou de leurs sous-domaines. L’équipe le peut toujours, et les clients existants ne sont pas concernés.",
+    domain: "Domaine",
+    hint: "Ce qui suit le @, par exemple example.com.",
+    add: "Refuser ce domaine",
+    attempts: "Tentatives",
+    last: "Dernière tentative",
+    remove: "Autoriser à nouveau",
   },
   mails: {
     about: "Sujet",

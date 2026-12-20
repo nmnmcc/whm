@@ -96,6 +96,11 @@ export const setup: StaffTexts["setup"] = {
     second: "第 2 の税",
     levelHint: "国と州など、2 つの税がかかる場所では、それぞれに段階を割り当てます。",
   },
+  registration: {
+    open: "誰でも",
+    order: "注文する人",
+    closed: "スタッフのみ",
+  },
   blocks: {
     intro:
       "これらのネットワークからは、ページも API の応答も一切表示されません。決済サービスからの通知も届かなくなります。",
@@ -110,6 +115,16 @@ export const setup: StaffTexts["setup"] = {
     always: "解除するまで",
     automatic: "ログイン失敗の多発によるものです。スタッフとしてのログインだけが停止されています。",
     remove: "解除",
+  },
+  mailDomains: {
+    intro:
+      "これらのドメインとそのサブドメインのメールアドレスでは、アカウントを作成できません。スタッフは引き続き作成でき、既存の顧客には影響しません。",
+    domain: "ドメイン",
+    hint: "@ の後の部分です（例: example.com）。",
+    add: "このドメインを拒否",
+    attempts: "試行回数",
+    last: "最後の試行",
+    remove: "再び許可",
   },
   mails: {
     about: "分類",

@@ -94,8 +94,8 @@ export const settings: Messages["settings"] = {
     taxLateFees: { label: "延滞料に課税する", help: "課税が必要かどうかは、適用される法律によって異なります。" },
 
     registration: {
-      label: "新規登録を受け付ける",
-      help: "オフにすると、顧客のアカウントはスタッフだけが作成できます。",
+      label: "アカウントを作成できる人",
+      help: "スタッフはいつでも顧客のアカウントを作成できます。",
     },
     verifyEmail: {
       label: "メールアドレスの確認を必須にする",

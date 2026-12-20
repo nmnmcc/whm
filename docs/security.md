@@ -42,6 +42,16 @@ did, and which accounts they get into. There they also send links for a new pass
 has lost what it asks for. Somebody who is in no account can be deleted there or delete themselves, and is forgotten anyway
 after 90 days.
 
+### Who can make an account
+
+**Setup → Settings → Accounts** has three answers: **Everybody**, **Whoever orders something**, or **Only staff**. With the
+second one, somebody needs something in the cart that they can order, and makes the account on the way to ordering it. Whoever
+is signed in already can open further accounts with the first two.
+
+In **Setup → Refused e-mail domains** you turn away addresses of providers that only give out throwaway mailboxes, with
+everything below those domains. It counts how often somebody has tried. It holds for new accounts, for another address to sign in
+with, and for those who are invited and want to use another address than the one that was invited. Staff are not bound by it.
+
 ## Passwords
 
 whm keeps only a hash of a password, made with argon2id. What makes one good is its length, so there are no rules about which

@@ -98,6 +98,11 @@ export const setup: StaffTexts["setup"] = {
     second: "Segundo imposto",
     levelHint: "Onde há dois impostos, como um do país e um da província, cada um tem o seu nível.",
   },
+  registration: {
+    open: "Qualquer pessoa",
+    order: "Quem faz um pedido",
+    closed: "Somente a equipe",
+  },
   blocks: {
     intro:
       "Ninguém nestas redes vê uma página ou uma resposta da API. Os avisos de um provedor de pagamento também não chegam a partir delas.",
@@ -112,6 +117,16 @@ export const setup: StaffTexts["setup"] = {
     always: "Quando for removido",
     automatic: "Tentativas de acesso demais sem sucesso. Só o acesso da equipe está bloqueado.",
     remove: "Desbloquear",
+  },
+  mailDomains: {
+    intro:
+      "Ninguém pode criar uma conta com um endereço de e-mail nestes domínios ou em subdomínios deles. A equipe ainda pode, e os clientes existentes não são afetados.",
+    domain: "Domínio",
+    hint: "O que vem depois do @, como example.com.",
+    add: "Recusar este domínio",
+    attempts: "Tentativas",
+    last: "Última tentativa",
+    remove: "Permitir de novo",
   },
   mails: {
     about: "Sobre",

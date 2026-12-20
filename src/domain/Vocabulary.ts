@@ -131,6 +131,10 @@ export type MailKind = typeof MailKind.Type;
 export const ContactMailKind = MailKind.pick(["general", "invoice", "product", "domain", "support"]);
 export type ContactMailKind = typeof ContactMailKind.Type;
 
+/** Who can make an account. */
+export const RegistrationMode = Schema.Literals(["open", "order", "closed"]);
+export type RegistrationMode = typeof RegistrationMode.Type;
+
 /** What administrators can have mails about. */
 export const StaffNotice = Schema.Literals(["tickets", "orders", "failures", "security"]);
 export type StaffNotice = typeof StaffNotice.Type;

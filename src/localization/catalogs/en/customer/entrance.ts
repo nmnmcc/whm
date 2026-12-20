@@ -2,6 +2,8 @@ export const entrance = {
   register: {
     intro: "You need an account to order and to look after your services.",
     closed: "New accounts cannot be made here at the moment.",
+    withOrder:
+      "You make your account together with your first order. Choose something in the store, and come back here when you order it.",
     known: "Do you have an account already? Sign in",
     currency: "Currency",
     currencyHint: "Your prices and invoices are in this currency. It cannot be changed later.",

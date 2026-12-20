@@ -52,6 +52,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   apiKey: "API-Schlüssel",
   article: "Artikel",
   block: "gesperrtes Netz",
+  mail_domain: "abgelehnte E-Mail-Domain",
   cannedReply: "Textbaustein",
   category: "Kategorie",
   contact: "Kontakt",

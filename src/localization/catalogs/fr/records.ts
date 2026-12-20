@@ -52,6 +52,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   apiKey: "clé d’API",
   article: "article",
   block: "réseau bloqué",
+  mail_domain: "domaine e-mail refusé",
   cannedReply: "réponse type",
   category: "catégorie",
   contact: "contact",

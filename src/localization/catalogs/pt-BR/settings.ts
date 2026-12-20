@@ -115,8 +115,8 @@ export const settings: Messages["settings"] = {
     },
 
     registration: {
-      label: "Cadastro aberto",
-      help: "Caso contrário, somente a equipe pode criar contas de clientes.",
+      label: "Quem pode criar uma conta",
+      help: "A equipe sempre pode criar contas para clientes.",
     },
     verifyEmail: {
       label: "Exigir e-mail confirmado",

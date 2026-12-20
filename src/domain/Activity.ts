@@ -44,6 +44,7 @@ export const RecordKind = Schema.Literals([
   "apiKey",
   "article",
   "block",
+  "mail_domain",
   "cannedReply",
   "category",
   "contact",

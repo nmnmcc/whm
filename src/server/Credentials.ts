@@ -22,6 +22,7 @@ import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import type { Login } from "./Logins.ts";
 import * as Logins from "./Logins.ts";
+import * as MailDomains from "./MailDomains.ts";
 import * as NewPasswords from "./NewPasswords.ts";
 import { audit, auditPerson, first, inquiry, Office, office, operation } from "./Operation.ts";
 import * as SecondSteps from "./SecondSteps.ts";
@@ -374,6 +375,7 @@ export const changeEmail = Effect.fn("Credentials.changeEmail")(function* (
   { email, password }: EmailChange,
 ) {
   yield* Logins.confirm({ _tag: "User", id }, password);
+  yield* MailDomains.admit(email);
   yield* operation(moveUser(id, email));
 });
 

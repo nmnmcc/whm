@@ -173,11 +173,11 @@ export const Checkout = Html.component({
         return h.div
           .class("stack")
           .children(
-            h.p(site.registration ? own.strangers : own.strangersOnly),
+            h.p(site.registration === "closed" ? own.strangersOnly : own.strangers),
             h.div
               .class("row")
               .children(
-                site.registration &&
+                site.registration !== "closed" &&
                   h.a
                     .class("button button-primary")
                     .attr("href", CustomerRoute.Register.href({ search }))

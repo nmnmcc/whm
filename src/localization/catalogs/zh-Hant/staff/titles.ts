@@ -72,6 +72,7 @@ export const titles: StaffTexts["titles"] = {
   Currencies: "貨幣",
   TaxRules: "稅務規則",
   Blocks: "封鎖的網路",
+  MailDomains: "拒絕的電子郵件網域",
   MailTemplates: "郵件範本",
   MailTemplate: "郵件範本",
   WelcomeTemplates: "歡迎郵件",

@@ -72,6 +72,7 @@ export const titles: StaffTexts["titles"] = {
   Currencies: "Devises",
   TaxRules: "Règles de taxation",
   Blocks: "Réseaux bloqués",
+  MailDomains: "Domaines e-mail refusés",
   MailTemplates: "Modèles d’e-mails",
   MailTemplate: "Modèle d’e-mail",
   WelcomeTemplates: "E-mails de bienvenue",

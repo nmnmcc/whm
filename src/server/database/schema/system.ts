@@ -1,6 +1,17 @@
 /** The installation itself: its settings, its staff and its records of outside calls. */
 import { sql } from "drizzle-orm";
-import { bigint, boolean, check, customType, primaryKey, snakeCase, text, unique, uuid } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  boolean,
+  check,
+  customType,
+  integer,
+  primaryKey,
+  snakeCase,
+  text,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
 import type { AdminId, ApiKeyId, BlockId, FailureId, ModuleLogId, RoleId, WelcomeTemplateId } from "#domain/Ids";
@@ -8,7 +19,7 @@ import { Job, Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { Drafts, type MessageName, TranslatedDraft } from "#domain/Message";
 import { Permission } from "#domain/Permission";
-import type { Email } from "#domain/Text";
+import type { Email, HostName } from "#domain/Text";
 import { StaffNotice } from "#domain/Vocabulary";
 
 import { bytes, id, instant, json, network } from "../columns.ts";
@@ -115,6 +126,13 @@ export const apiKeys = snakeCase.table(
   },
   (t) => [unique("api_keys_digest_taken").on(t.digest)],
 );
+
+/** Nobody makes an account with an address at such a domain or below it. */
+export const mailDomains = snakeCase.table("mail_domains", {
+  domain: text().$type<HostName>().primaryKey(),
+  attempts: integer().notNull().default(0),
+  lastAttemptAt: instant(),
+});
 
 /** Networks that are kept out, or only from signing in as staff if whm found out by itself that it should. */
 export const blocks = snakeCase.table(

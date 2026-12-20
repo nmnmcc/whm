@@ -174,6 +174,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   apiKey: "API key",
   article: "article",
   block: "blocked network",
+  mail_domain: "refused e-mail domain",
   cannedReply: "canned reply",
   category: "category",
   contact: "contact",

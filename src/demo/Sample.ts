@@ -12,6 +12,7 @@ import { AnnouncementInput, ArticleInput, CategoryInput, NetworkIssueInput } fro
 import { CurrencyInput } from "#domain/Currencies";
 import { ExtensionInput } from "#domain/Extensions";
 import { InvoiceInput } from "#domain/Invoices";
+import { MailDomainInput } from "#domain/MailDomains";
 import { GatewayInput } from "#domain/Modules";
 import { OptionGroupInput } from "#domain/Options";
 import { Placement } from "#domain/Orders";
@@ -154,6 +155,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       until: null,
     }),
   });
+  yield* setup.addMailDomain({ payload: yield* given(MailDomainInput, { domain: "throwaway.example" }) });
   yield* setup.saveGateway({
     payload: yield* given(GatewayInput, {
       name: "banktransfer",

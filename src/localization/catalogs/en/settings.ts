@@ -99,7 +99,10 @@ export const settings: Messages["settings"] = {
     taxDomains: { label: "Tax domains", help: "Registrations, transfers and renewals of domains are taxed." },
     taxLateFees: { label: "Tax late fees", help: "Whether this is required depends on the law that applies to you." },
 
-    registration: { label: "Open registration", help: "Otherwise, only staff can create customer accounts." },
+    registration: {
+      label: "Who can make an account",
+      help: "Staff can always make accounts for customers.",
+    },
     verifyEmail: {
       label: "Require a confirmed e-mail address",
       help: "Customers can order only after opening the link that was sent to their address.",

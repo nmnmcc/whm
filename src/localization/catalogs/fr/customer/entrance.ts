@@ -4,6 +4,8 @@ export const entrance: CustomerTexts["entrance"] = {
   register: {
     intro: "Un compte vous permet de commander et de gérer vos services.",
     closed: "Il n’est pas possible de créer un compte ici pour le moment.",
+    withOrder:
+      "Votre compte se crée avec votre première commande. Choisissez un produit dans la boutique : vous reviendrez ici au moment de commander.",
     known: "Vous avez déjà un compte ? Se connecter",
     currency: "Devise",
     currencyHint: "Vos prix et vos factures sont dans cette devise. Elle ne peut plus être changée ensuite.",

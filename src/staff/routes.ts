@@ -191,6 +191,7 @@ export const StaffRoute = Route.union({
   }),
   TaxRules: Route.make("/admin/tax-rules", { search: { edit: editing(TaxRuleId) } }),
   Blocks: Route.make("/admin/blocked-networks", { search: { edit: editing(BlockId) } }),
+  MailDomains: Route.make("/admin/refused-mail-domains"),
   MailTemplates: Route.make("/admin/mail-templates"),
   MailTemplate: Route.make("/admin/mail-templates/:message", {
     params: { message: TemplateName },
@@ -288,6 +289,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Currencies: "settings",
   TaxRules: "settings",
   Blocks: "settings",
+  MailDomains: "settings",
   MailTemplates: "settings",
   MailTemplate: "settings",
   WelcomeTemplates: "settings",

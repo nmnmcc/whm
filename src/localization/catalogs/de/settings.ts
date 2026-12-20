@@ -115,8 +115,8 @@ export const settings: Messages["settings"] = {
     },
 
     registration: {
-      label: "Freie Registrierung",
-      help: "Andernfalls kann nur das Team Kundenkonten anlegen.",
+      label: "Wer ein Konto anlegen kann",
+      help: "Das Team kann immer Konten für die Kundschaft anlegen.",
     },
     verifyEmail: {
       label: "Bestätigte E-Mail-Adresse verlangen",

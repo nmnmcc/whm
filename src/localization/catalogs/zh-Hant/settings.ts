@@ -66,7 +66,10 @@ export const settings: Messages["settings"] = {
     taxDomains: { label: "對網域徵稅", help: "對網域的註冊、轉入及續約徵稅。" },
     taxLateFees: { label: "對逾期費用徵稅", help: "是否需要徵稅，視乎適用於您的法律。" },
 
-    registration: { label: "開放註冊", help: "關閉後，只有員工可以建立客戶帳戶。" },
+    registration: {
+      label: "誰可以建立帳戶",
+      help: "員工隨時可以為客戶建立帳戶。",
+    },
     verifyEmail: { label: "要求驗證電子郵件地址", help: "客戶開啟寄至其電子郵件地址的連結後，才能下單。" },
     staffSecondStep: {
       label: "要求員工使用兩步驟驗證",

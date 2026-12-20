@@ -7,6 +7,7 @@ import { Currency } from "./Money.ts";
 import { AttachmentLimits } from "./Support.ts";
 import { CountryCode, CurrencyCode } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
+import { RegistrationMode } from "./Vocabulary.ts";
 
 /** How someone reads: the language, the conventions of a place, and the time that their clocks show. */
 export const Reading = Schema.Struct({
@@ -34,8 +35,8 @@ export const SiteView = Schema.Struct({
   /** Where everyone can get the source of the program that they use here, as its license promises them. */
   sourceUrl: Schema.String,
   footerLinks: Schema.Array(Schema.Struct({ label: TranslatedLine, url: Schema.String })),
-  /** Whether visitors can make an account, take part in the affiliate programme, and cancel services. */
-  registration: Schema.Boolean,
+  registration: RegistrationMode,
+  /** Whether customers can take part in the affiliate programme, and cancel services. */
   affiliates: Schema.Boolean,
   cancellation: Schema.Boolean,
   /** Whether customers have to show that their address is theirs before they can order. */

@@ -3,6 +3,7 @@ import { Schema } from "effect";
 
 import { Address } from "./Address.ts";
 import { Amount } from "./Amount.ts";
+import { Cart } from "./Cart.ts";
 import { ContactId, CustomerGroupId, CustomerId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Currency, Money } from "./Money.ts";
@@ -38,6 +39,8 @@ export const Registration = Schema.Struct({
   email: Email,
   password: NewPassword,
   currency: CurrencyCode,
+  /** What they are about to order, which has to be something where an account comes with an order. */
+  cart: Schema.optionalKey(Cart),
 });
 export type Registration = typeof Registration.Type;
 

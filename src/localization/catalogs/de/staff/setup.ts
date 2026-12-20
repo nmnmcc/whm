@@ -98,6 +98,11 @@ export const setup: StaffTexts["setup"] = {
     second: "Zweite Steuer",
     levelHint: "Wo zwei Steuern anfallen, etwa eine des Landes und eine der Provinz, hat jede ihre eigene Stufe.",
   },
+  registration: {
+    open: "Alle",
+    order: "Wer etwas bestellt",
+    closed: "Nur das Team",
+  },
   blocks: {
     intro:
       "Aus diesen Netzen bekommt niemand eine Seite oder eine Antwort der API zu sehen. Auch Meldungen eines Zahlungsanbieters kommen von dort nicht an.",
@@ -112,6 +117,16 @@ export const setup: StaffTexts["setup"] = {
     always: "Wenn sie aufgehoben wird",
     automatic: "Zu viele fehlgeschlagene Anmeldungen. Gesperrt ist nur die Anmeldung beim Team.",
     remove: "Sperre aufheben",
+  },
+  mailDomains: {
+    intro:
+      "Mit einer E-Mail-Adresse bei diesen Domains oder einer darunter kann niemand ein Konto anlegen. Das Team kann es weiterhin, und bestehende Konten sind nicht betroffen.",
+    domain: "Domain",
+    hint: "Was hinter dem @ steht, etwa example.com.",
+    add: "Diese Domain ablehnen",
+    attempts: "Versuche",
+    last: "Letzter Versuch",
+    remove: "Wieder zulassen",
   },
   mails: {
     about: "Thema",
