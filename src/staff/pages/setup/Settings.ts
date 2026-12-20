@@ -1,6 +1,7 @@
 /** The business rules of the operator, one section at a time. */
 import { List, ListIcon, ListItemLink } from "@nmnmcc/material/List";
 import { Array, Match, Option, pipe, Schema, String, Struct } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -23,6 +24,7 @@ import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ListDepartments } from "../support/Desk.ts";
 import { DueDates, Letterhead, TaxExample } from "./Consequences.ts";
 import { GetSettings } from "./Parts.ts";
 
@@ -63,7 +65,10 @@ export const Settings = Html.component({
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { settings: { query: GetSettings, args: () => ({}) } },
+  queries: {
+    settings: { query: GetSettings, args: () => ({}) },
+    departments: { query: ListDepartments, args: () => ({}) },
+  },
 })
   .make({
     init: () => null,
@@ -73,6 +78,7 @@ export const Settings = Html.component({
       const { settings: labels, setup, titles } = texts;
       const own = setup.settings;
       const { section } = h.props.route.params;
+      const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
 
       /** The rules of the section, those that belong together in a group. */
       const groupsOf = (form: Fields.Parts<Values>, currency: Currency) => {
@@ -201,6 +207,10 @@ export const Settings = Html.component({
               "orders",
               fields.checkbox(cell("acceptPaidOrders"), said("acceptPaidOrders")),
               possibly("cancelOrdersAfter", 14, "afterDue"),
+              fields.optionalSelect(cell("handWork"), {
+                ...said("handWork"),
+                options: Array.map(departments, ({ id, name }) => ({ value: id, label: words.translate(name) })),
+              }),
             ),
             group(
               "unpaid",
@@ -397,4 +407,4 @@ export const Settings = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetSettings.layer, SaveSettings.layer]));
+  .pipe(Component.provide([GetSettings.layer, SaveSettings.layer, ListDepartments.layer]));

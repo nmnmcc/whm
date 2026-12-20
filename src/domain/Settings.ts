@@ -7,6 +7,7 @@ import { Effect, Predicate, Schema, Struct } from "effect";
 import * as Amount from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
+import { DepartmentId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { MachineAction } from "./Modules.ts";
 import { expects, fitting } from "./Problem.ts";
@@ -63,6 +64,8 @@ export const Settings = Schema.Struct({
   creditDowngrades: setting(Schema.Boolean, false),
   /** What customers may do to their machines themselves, where the panel can. */
   customerActions: setting(Schema.UniqueArray(MachineAction), []),
+  /** The department that gets a ticket when something is to be done by hand for a service without a panel. */
+  handWork: setting(Schema.NullOr(DepartmentId), null),
   acceptPaidOrders: setting(Schema.Boolean, true),
 
   taxes: setting(Schema.Boolean, false),
@@ -174,6 +177,7 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   cancelOrdersAfter: "services",
   creditDowngrades: "services",
   customerActions: "services",
+  handWork: "services",
   acceptPaidOrders: "services",
   cancellation: "services",
   taxes: "taxes",

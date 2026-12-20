@@ -188,3 +188,15 @@ export const installation: Messages["installation"] = {
   support: "技术支持",
   billing: "账单与付款",
 };
+
+export const handWork: Messages["handWork"] = {
+  subject: (action, service) =>
+    ({
+      create: `待开通：${service}`,
+      suspend: `待暂停：${service}`,
+      unsuspend: `待恢复：${service}`,
+      terminate: `待删除：${service}`,
+      change: `待变更：${service}`,
+    })[action],
+  note: "此服务没有控制面板，因此 wsctl 未在任何服务器上执行此操作。请按服务页面所示手动完成，然后回复客户或关闭工单。",
+};

@@ -208,3 +208,15 @@ export const installation: Messages["installation"] = {
   support: "Support",
   billing: "Billing",
 };
+
+export const handWork: Messages["handWork"] = {
+  subject: (action, service) =>
+    ({
+      create: `To be set up: ${service}`,
+      suspend: `To be suspended: ${service}`,
+      unsuspend: `To be reactivated: ${service}`,
+      terminate: `To be deleted: ${service}`,
+      change: `To be changed: ${service}`,
+    })[action],
+  note: "This service has no panel, so wsctl did not do this on a server. Do it by hand as its page says, then answer the customer or close the ticket.",
+};

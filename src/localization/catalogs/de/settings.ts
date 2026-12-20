@@ -85,6 +85,10 @@ export const settings: Messages["settings"] = {
       label: "Was Kunden mit ihren Maschinen tun dürfen",
       help: "Nur, wo das Panel der Maschine es kann. Eine Neuinstallation löscht alles darauf.",
     },
+    handWork: {
+      label: "Abteilung für Handarbeit",
+      help: "Bei einem Produkt ohne Panel eröffnet wsctl dort ein Ticket, wenn ein Dienst einzurichten, zu sperren, wieder freizugeben, zu löschen oder zu ändern ist, sofern das Personal es nicht selbst getan hat. Keine: Niemand wird benachrichtigt.",
+    },
     acceptPaidOrders: {
       label: "Bezahlte Bestellungen automatisch annehmen",
       help: "Andernfalls nimmt das Team jede Bestellung selbst an. Produkte, die nach der Annahme eingerichtet werden, warten darauf.",

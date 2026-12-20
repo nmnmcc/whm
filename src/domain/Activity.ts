@@ -25,6 +25,10 @@ export const ServiceAction = Schema.Literals([
 ]);
 export type ServiceAction = typeof ServiceAction.Type;
 
+/** What staff do by hand for a service whose product has no panel. */
+export const HandAction = ServiceAction.pick(["create", "suspend", "unsuspend", "terminate", "change"]);
+export type HandAction = typeof HandAction.Type;
+
 /** What is done to a domain at its registrar. */
 export const DomainAction = Schema.Literals([
   "register",

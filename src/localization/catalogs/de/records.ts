@@ -203,3 +203,15 @@ export const installation: Messages["installation"] = {
   support: "Support",
   billing: "Buchhaltung",
 };
+
+export const handWork: Messages["handWork"] = {
+  subject: (action, service) =>
+    ({
+      create: `Einzurichten: ${service}`,
+      suspend: `Zu sperren: ${service}`,
+      unsuspend: `Wieder freizugeben: ${service}`,
+      terminate: `Zu löschen: ${service}`,
+      change: `Zu ändern: ${service}`,
+    })[action],
+  note: "Dieser Dienst hat kein Panel, daher hat wsctl dies auf keinem Server erledigt. Erledigen Sie es von Hand, wie auf seiner Seite angegeben, und antworten Sie dann dem Kunden oder schließen Sie das Ticket.",
+};

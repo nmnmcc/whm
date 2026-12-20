@@ -88,6 +88,10 @@ export const settings: Messages["settings"] = {
       label: "O que os clientes podem fazer com as suas máquinas",
       help: "Somente onde o painel da máquina permite. Reinstalar apaga tudo o que há nela.",
     },
+    handWork: {
+      label: "Departamento para trabalho manual",
+      help: "Para um produto sem painel, o wsctl abre um ticket nele quando um serviço precisa ser configurado, suspenso, reativado, excluído ou alterado, a menos que a equipe já o tenha feito. Nenhum: ninguém é avisado.",
+    },
     acceptPaidOrders: {
       label: "Aceitar pedidos pagos automaticamente",
       help: "Caso contrário, a equipe aceita cada pedido. Os produtos que são ativados depois da aceitação esperam por ela.",

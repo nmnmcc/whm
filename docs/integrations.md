@@ -61,7 +61,10 @@ If a server has a certificate that it made itself, switch off **Check its certif
 wsctl and the server can then read what wsctl sends, so give it a real certificate if you can.
 
 **A product without a panel** is set up by staff. What they do on its page changes the status and tells the customer, and the
-rest is done by hand.
+rest is done by hand. When wsctl itself sets up, suspends, reactivates, deletes or changes such a service, after a payment,
+a debt or a wish of the customer, it opens a ticket in the **Department for work by hand** of **Setup → Orders and
+services**, if one is chosen. The ticket belongs to the customer and names the service. Its message is a note for staff,
+so the customer hears of it only when staff answer.
 
 ### cPanel & WHM
 

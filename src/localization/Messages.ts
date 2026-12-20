@@ -5,7 +5,7 @@
  * Whoever calls a message formats its numbers, amounts and dates beforehand.
  * A number that decides the form of a word is passed as a `Count`.
  */
-import type { Activity } from "#domain/Activity";
+import type { Activity, HandAction } from "#domain/Activity";
 import type { CreditReason } from "#domain/Credit";
 import type { Cycle } from "#domain/Cycle";
 import type { Rule } from "#domain/Errors";
@@ -229,6 +229,13 @@ export interface Messages {
   readonly activity: (format: Format) => Cases<Activity>;
   /** Why a service is suspended. */
   readonly suspension: Cases<Suspension>;
+  /** The ticket that tells staff what to do by hand for a service without a panel. */
+  readonly handWork: {
+    /** In the language of the customer, who sees the ticket. */
+    readonly subject: (action: HandAction, service: string) => string;
+    /** A note that only staff see. */
+    readonly note: string;
+  };
   /** Why something was not done. */
   readonly rule: Readonly<Record<Rule, string>>;
 }

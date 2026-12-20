@@ -189,3 +189,15 @@ export const installation: Messages["installation"] = {
   support: "サポート",
   billing: "お支払い",
 };
+
+export const handWork: Messages["handWork"] = {
+  subject: (action, service) =>
+    ({
+      create: `要セットアップ：${service}`,
+      suspend: `要停止：${service}`,
+      unsuspend: `要再開：${service}`,
+      terminate: `要削除：${service}`,
+      change: `要変更：${service}`,
+    })[action],
+  note: "このサービスにはコントロールパネルがないため、wsctl はサーバー上でこの作業を行っていません。サービスのページの内容に従って手作業で行い、その後お客様に返信するか、チケットをクローズしてください。",
+};

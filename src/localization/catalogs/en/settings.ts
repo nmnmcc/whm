@@ -73,6 +73,10 @@ export const settings: Messages["settings"] = {
       label: "What customers may do to their machines",
       help: "Only where the panel of the machine can. Reinstalling deletes everything on it.",
     },
+    handWork: {
+      label: "Department for work by hand",
+      help: "For a product without a panel, wsctl opens a ticket there when a service is to be set up, suspended, reactivated, deleted or changed, unless staff did it themselves. None: nobody is told.",
+    },
     acceptPaidOrders: {
       label: "Accept paid orders automatically",
       help: "Otherwise, staff accept every order. Products that are set up once their order is accepted wait for that.",

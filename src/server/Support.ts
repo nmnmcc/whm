@@ -70,7 +70,8 @@ type Files = ReadonlyArray<StoredFile>;
 
 /** Who writes a message. */
 export type Author =
-  | { readonly author: "staff"; readonly adminId: AdminId }
+  /** Without an administrator, it is wsctl itself. */
+  | { readonly author: "staff"; readonly adminId: AdminId | null }
   | { readonly author: "customer"; readonly contactId: ContactId | null }
   /** The sender is known if it is someone else than who asked, such as a colleague who gets copies. */
   | { readonly author: "guest"; readonly sender: Email | null };
@@ -164,19 +165,16 @@ const withCopies = (copies: ReadonlyArray<Email>, others: ReadonlyArray<Email>) 
 type Question = Pick<TicketInput, "departmentId" | "message" | "priority" | "subject"> &
   Partial<Pick<TicketInput, "serviceId">>;
 
-/** Opens a ticket with its first message. */
-export const begin = Effect.fn("Support.begin")(function* (
+/** Puts down a ticket without its first message. */
+const insert = Effect.fnUntraced(function* (
   owner: Owner,
-  author: Author,
-  { message, ...values }: Question,
-  files: Files,
-  /** Who gets copies of the answers. */
-  copies: ReadonlyArray<Email> = [],
+  values: Omit<Question, "message">,
+  status: "answered" | "open",
+  copies: ReadonlyArray<Email>,
 ) {
   const writer = yield* Writer;
   const { now } = yield* Office;
-  const isOurs = author.author === "staff";
-  const ticket = yield* known(
+  return yield* known(
     first(
       writer
         .insert(tickets)
@@ -186,13 +184,26 @@ export const begin = Effect.fn("Support.begin")(function* (
           number: TicketNumber.make(yield* Tokens.text(numberLength, numberAlphabet)),
           accessKey: "customerId" in owner ? null : yield* Tokens.text(32, numberAlphabet),
           copies: withCopies([], copies),
-          status: isOurs ? "answered" : "open",
+          status,
           createdAt: now,
           lastReplyAt: now,
         })
         .returning(),
     ),
   );
+});
+
+/** Opens a ticket with its first message. */
+export const begin = Effect.fn("Support.begin")(function* (
+  owner: Owner,
+  author: Author,
+  { message, ...values }: Question,
+  files: Files,
+  /** Who gets copies of the answers. */
+  copies: ReadonlyArray<Email> = [],
+) {
+  const isOurs = author.author === "staff";
+  const ticket = yield* insert(owner, values, isOurs ? "answered" : "open", copies);
   const replyId = yield* add(ticket.id, author, { message }, files);
   if (isOurs) yield* tellRequester(ticket, { _tag: "TicketReplied", replyId });
   else {
@@ -520,6 +531,17 @@ const asStaff = Effect.fnUntraced(function* <A, E, R>(
   const ticket = yield* asked(read.query.tickets.findFirst({ where: { id, ...seenBy(who) } }));
   const changed = change(ticket, who.adminId);
   return yield* Predicate.isNull(ticket.customerId) ? changed : withAccount(ticket.customerId)(changed);
+});
+
+/**
+ * Opens a ticket of the account in which wsctl tells staff what to do. Its
+ * message is a note, so the customer hears of the ticket once staff answer.
+ */
+export const openWork = Effect.fn("Support.openWork")(function* ({ message, ...values }: Question) {
+  const ticket = yield* insert(yield* ownerOf(null), values, "open", []);
+  const replyId = yield* add(ticket.id, { author: "staff", adminId: null }, { message, internal: true }, []);
+  yield* mailStaff({ _tag: "StaffTicket", replyId });
+  yield* audit({ _tag: "TicketOpened", ...referenceOf(ticket) }, ticket.customerId);
 });
 
 /** Opens a ticket to ask something of the customer. */

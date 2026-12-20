@@ -8,9 +8,22 @@
  * the panel did not do, and an action that broke off can be done again.
  */
 import { and, asc, count, eq, inArray } from "drizzle-orm";
-import { Array, Effect, Option, Order, pipe, Predicate, Record, Redacted, Result, String, Struct } from "effect";
+import {
+  Array,
+  Effect,
+  Option,
+  Order,
+  pipe,
+  Predicate,
+  Record,
+  Redacted,
+  Result,
+  Schema,
+  String,
+  Struct,
+} from "effect";
 
-import type { ServiceAction } from "#domain/Activity";
+import { HandAction, type ServiceAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Choices } from "#domain/Choice";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
@@ -23,6 +36,7 @@ import { isLiveService, OpenServiceStatus } from "#domain/Vocabulary";
 import { Actor } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as HandWork from "./HandWork.ts";
 import { mailCustomer, provision } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import { refuse } from "./Ledger.ts";
@@ -117,7 +131,7 @@ const situationOf = Effect.fnUntraced(function* (service: Services.Service) {
     server === undefined || Predicate.isNull(module)
       ? undefined
       : { module, panel: yield* drivers[module].open(yield* serverOf(server), moduleSettings) };
-  return { service, account, place };
+  return { service, account, place, byHand: Predicate.isNull(module) };
 });
 
 interface Action<A, E1, R1, E2, R2> {
@@ -131,12 +145,14 @@ interface Action<A, E1, R1, E2, R2> {
   readonly record: (service: Services.Service, answer: A) => Effect.Effect<unknown, E2, R2>;
 }
 
+const isHandAction = Schema.is(HandAction);
+
 const perform = <A, E1, R1, E2, R2>(
   { customerId, id }: Subject,
   { name, begin, ask, otherwise, record }: Action<A, E1, R1, E2, R2>,
 ) =>
   Effect.gen(function* () {
-    const { account, place } = yield* operation(
+    const { account, byHand, place } = yield* operation(
       withAccount(customerId)(
         Effect.gen(function* () {
           yield* begin(yield* Services.serviceOf(id));
@@ -155,6 +171,7 @@ const perform = <A, E1, R1, E2, R2>(
         Effect.gen(function* () {
           const service = yield* Services.serviceFrom(id);
           yield* record(service, answer);
+          if (byHand && isHandAction(name)) yield* HandWork.ask(service, name);
           yield* auditAccount({ _tag: "ServiceActed", ...(yield* Services.reference(service)), action: name });
         }),
       ),
