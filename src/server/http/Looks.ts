@@ -12,7 +12,7 @@ export const LookLive = HttpApiBuilder.group(Api, "look", (handlers) =>
     files: () => inquiry(Look.files),
     saveFile: ({ params, payload }) =>
       Effect.flatMap(FileSystem.FileSystem, ({ stream }) =>
-        Look.save(params.kind, Stream.orDie(stream(payload.file.path))),
+        Look.save(params.kind, Stream.orDie(stream(payload.file[0].path))),
       ),
     texts: ({ query }) => inquiry(OwnWords.list(query)),
     saveText: ({ payload }) => operation(OwnWords.save(payload)),

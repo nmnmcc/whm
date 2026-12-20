@@ -6,15 +6,16 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import { NotFound, Refused } from "../Errors.ts";
 import { forEachFile, LookFileKind, Shown } from "../Look.ts";
 import { OwnTextInput, TextSearch, UsualText } from "../OwnWords.ts";
+import { expects } from "../Problem.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const file = { kind: LookFileKind };
 
 /** A little more than is accepted arrives, so that people are told that it is too large. */
-const oneFile = Schema.Struct({ file: Multipart.SingleFileSchema }).pipe(
-  HttpApiSchema.asMultipart({ maxParts: 2, maxTotalSize: "4 MiB" }),
-);
+const oneFile = Schema.Struct({
+  file: Schema.NonEmptyArray(Multipart.PersistedFileSchema).check(Schema.isMaxLength(1, expects("one_file"))),
+}).pipe(HttpApiSchema.asMultipart({ maxParts: 2, maxTotalSize: "4 MiB" }));
 
 export class LookApi extends HttpApiGroup.make("look")
   .add(

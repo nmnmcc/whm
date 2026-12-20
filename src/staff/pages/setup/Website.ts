@@ -49,15 +49,15 @@ export const Website = Html.component({
       const { texts, visit, words } = h.reads;
       const own = texts.setup.website;
       const { site } = visit;
-      const at = (path: string) => escaped(new URL(path, site.url).href);
+      // From the paths of the routes, so that the address is the same on the server and in the browser.
+      const at = (path: string) => escaped(addressIn(site, path));
       const block = (title: string, hint: string | null, code: string) =>
-        h.section
-          .class("stack")
-          .children(
-            h.h2(title),
-            hint !== null && h.p.class("faint").children(hint),
-            Copyable(h, { props: { text: code } }),
-          );
+        h.section.class("stack").children(
+          h.h2(title),
+          hint !== null && h.p.class("faint").children(hint),
+          // Their title tells the blocks apart, as they are all in the same page.
+          Copyable(h, { key: title, props: { text: code } }),
+        );
       return Page(h, {
         props: { title: texts.titles.Website },
         view: (page) =>
@@ -89,7 +89,7 @@ export const Website = Html.component({
                         .children(
                           h.span(resolve(name, [words.house])),
                           " ",
-                          Copyable(h, { props: { text: `<span data-wsctl-price="${slug}"></span>` } }),
+                          Copyable(h, { key: id, props: { text: `<span data-wsctl-price="${slug}"></span>` } }),
                         ),
                   ),
                 ),
@@ -103,12 +103,12 @@ export const Website = Html.component({
             block(
               own.search,
               null,
-              `<form action="${at(CustomerRoute.DomainSearch.href())}" method="get"><input type="search" name="name" aria-label="${escaped(own.domain)}" required> <button>${escaped(own.find)}</button></form>`,
+              `<form action="${at(CustomerRoute.routes.DomainSearch.path)}" method="get"><input type="search" name="name" aria-label="${escaped(own.domain)}" required> <button>${escaped(own.find)}</button></form>`,
             ),
             block(
               own.links,
               null,
-              `<a href="${at(CustomerRoute.SignIn.href())}">${escaped(own.signIn)}</a> <a href="${at(CustomerRoute.Register.href())}">${escaped(own.signUp)}</a>`,
+              `<a href="${at(CustomerRoute.routes.SignIn.path)}">${escaped(own.signIn)}</a> <a href="${at(CustomerRoute.routes.Register.path)}">${escaped(own.signUp)}</a>`,
             ),
           ),
       });

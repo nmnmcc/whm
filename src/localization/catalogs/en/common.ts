@@ -46,6 +46,7 @@ const shape: Readonly<Record<Shape, string>> = {
   totp_secret: "This key does not work any more. Please start again.",
   unique: "Nothing may appear twice.",
   web_address: "Enter a web address, such as https://example.com.",
+  one_file: "Choose exactly one file.",
   measurement_id: "Enter a measurement ID, such as G-ABC123DEF4.",
   script: "Enter only the code, without <script> and </script>.",
   zone: "Choose a time zone.",

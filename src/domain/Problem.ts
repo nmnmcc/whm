@@ -29,6 +29,7 @@ const shapes = {
   maximum_after_minimum: "a maximum that is not less than the minimum",
   network: "an IP address or a network such as 203.0.113.0/24",
   not_zero: "an amount other than zero",
+  one_file: "a single file",
   phone: "a telephone number that begins with + and the country calling code",
   promotion_code: "letters, digits, hyphens and underscores",
   readable: "well-formed text",
