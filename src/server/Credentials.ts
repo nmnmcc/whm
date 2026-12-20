@@ -385,7 +385,7 @@ export const resetPassword = Effect.fn("Credentials.resetPassword")(function* ({
   const { read } = yield* Database;
   const { ip } = columns(yield* Actor);
   const digest = yield* Tokens.digestOf(token);
-  // Strangers do not make whm hash passwords without a link.
+  // Strangers do not make wsctl hash passwords without a link.
   const isKnown = yield* inquiry(Office.use(({ now }) => read.$count(tokens, isValid(digest, "reset", now))));
   if (isKnown === 0) return yield* refuse("link_expired");
   const passwordHash = yield* passwords.hash(password);
@@ -478,7 +478,7 @@ export const disableTotp = Effect.fn("Credentials.disableTotp")(function* (
 
 /**
  * Lets an administrator back in who can reach neither the mailbox nor the
- * authenticator. Only whoever runs whm can do that. Answers a link with which
+ * authenticator. Only whoever runs wsctl can do that. Answers a link with which
  * they choose a password.
  */
 export const recover = Effect.fn("Credentials.recover")(function* (email: Email) {

@@ -10,7 +10,7 @@ export const logs: StaffTexts["logs"] = {
   },
   calls: {
     intro:
-      "Was whm Panels, Registrare und Zahlungsanbieter gefragt hat, und was sie geantwortet haben. Passwörter und Schlüssel sind nicht enthalten.",
+      "Was wsctl Panels, Registrare und Zahlungsanbieter gefragt hat, und was sie geantwortet haben. Passwörter und Schlüssel sind nicht enthalten.",
     module: "Modul",
     result: "Ergebnis",
     failed: "Fehlgeschlagen",
@@ -38,7 +38,7 @@ export const logs: StaffTexts["logs"] = {
     none: "Wählen Sie eine E-Mail, um sie zu lesen.",
     advice: {
       failed:
-        "Der Mailserver hat sie nicht angenommen. Hat whm aufgegeben, lässt sich der Versand unter den fehlgeschlagenen Aufgaben wiederholen.",
+        "Der Mailserver hat sie nicht angenommen. Hat wsctl aufgegeben, lässt sich der Versand unter den fehlgeschlagenen Aufgaben wiederholen.",
       withheld: "Der Versand war angehalten, als sie anstand. Sie wird nicht nachträglich gesendet.",
     },
     rules: "Regeln für E-Mails",
@@ -76,9 +76,9 @@ export const logs: StaffTexts["logs"] = {
   },
   failures: {
     intro:
-      "Aufgaben, die whm nach mehreren Versuchen aufgegeben hat. Ist die Ursache behoben, lassen Sie sie wiederholen.",
+      "Aufgaben, die wsctl nach mehreren Versuchen aufgegeben hat. Ist die Ursache behoben, lassen Sie sie wiederholen.",
     none: "Keine Aufgabe ist fehlgeschlagen.",
-    fault: "Ein Fehler in whm:",
+    fault: "Ein Fehler in wsctl:",
     dismiss: "Verwerfen",
     question: "Diese Aufgabe verwerfen?",
     consequence: "Sie wird nicht wiederholt. Was noch nötig ist, muss von Hand erledigt werden.",
@@ -88,20 +88,21 @@ export const logs: StaffTexts["logs"] = {
     advice: {
       rule: "Ändern Sie, was dagegensteht, und versuchen Sie es dann erneut.",
       fault:
-        "In whm ist etwas schiefgegangen. Versuchen Sie es erneut. Tritt es wieder auf, melden Sie es mit dem folgenden Text.",
+        "In wsctl ist etwas schiefgegangen. Versuchen Sie es erneut. Tritt es wieder auf, melden Sie es mit dem folgenden Text.",
       panel:
-        "Das ist die Antwort des Servers. Prüfen Sie, ob er läuft, ob whm Zugang hat und ob das Konto dort vorhanden ist.",
-      registrar: "Das ist die Antwort des Registrars. Prüfen Sie Ihr Guthaben dort und ob whm Ihr Konto nutzen darf.",
+        "Das ist die Antwort des Servers. Prüfen Sie, ob er läuft, ob wsctl Zugang hat und ob das Konto dort vorhanden ist.",
+      registrar: "Das ist die Antwort des Registrars. Prüfen Sie Ihr Guthaben dort und ob wsctl Ihr Konto nutzen darf.",
       processor:
         "Das ist die Antwort des Zahlungsanbieters. Prüfen Sie den Zugang. Die Rechnung kann weiterhin auf anderem Weg bezahlt werden.",
       authority:
         "Das ist die Antwort der Steuerbehörde. Solange sie die Nummer nicht bestätigt, wird die Steuer wie ohne Nummer berechnet.",
       rates:
         "Die Datenbank der Europäischen Union hat nicht geantwortet. Die Sätze bleiben, wie sie sind. Morgen wird erneut angefragt.",
-      mail: "Das ist die Antwort des Mailservers. Prüfen Sie die Adresse und das Konto, über das whm sendet.",
+      mail: "Das ist die Antwort des Mailservers. Prüfen Sie die Adresse und das Konto, über das wsctl sendet.",
       mailbox:
-        "Das ist die Antwort des Mailservers. Die E-Mails warten dort, bis whm sie lesen kann. Prüfen Sie das Konto.",
-      whm: "Ein Teil der täglichen Aufgaben ist fehlgeschlagen. Das Protokoll des Programms nennt die Einzelheiten. Erledigtes wird nicht doppelt ausgeführt.",
+        "Das ist die Antwort des Mailservers. Die E-Mails warten dort, bis wsctl sie lesen kann. Prüfen Sie das Konto.",
+      wsctl:
+        "Ein Teil der täglichen Aufgaben ist fehlgeschlagen. Das Protokoll des Programms nennt die Einzelheiten. Erledigtes wird nicht doppelt ausgeführt.",
     },
   },
   daily: {

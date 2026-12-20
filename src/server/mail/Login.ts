@@ -1,4 +1,4 @@
-/** How whm gets into a mail server, be it to read mails or to send them. */
+/** How wsctl gets into a mail server, be it to read mails or to send them. */
 import { Option, Redacted, Schema } from "effect";
 
 import type { Encryption } from "#domain/MailAccounts";
@@ -26,7 +26,9 @@ export const authOf = ({ as }: Login) => {
     : { auth: { type: "OAuth2" as const, user: as.user, accessToken: secret } };
 };
 
-/** How long whm waits for a connection, for the first word of the server, and for each further one, in milliseconds. */
+/**
+ * How long wsctl waits for a connection, for the first word of the server, and for each further one, in milliseconds.
+ */
 export const patience = { connectionTimeout: 30_000, greetingTimeout: 30_000, socketTimeout: 60_000 };
 
 /** What has failed, as the schema of a library says it. */

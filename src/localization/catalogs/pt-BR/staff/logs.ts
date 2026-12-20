@@ -10,7 +10,7 @@ export const logs: StaffTexts["logs"] = {
   },
   calls: {
     intro:
-      "O que o whm pediu a painéis, registradores e provedores de pagamento, e o que eles responderam. Senhas e chaves são omitidas.",
+      "O que o wsctl pediu a painéis, registradores e provedores de pagamento, e o que eles responderam. Senhas e chaves são omitidas.",
     module: "Módulo",
     result: "Resultado",
     failed: "Falhou",
@@ -37,7 +37,7 @@ export const logs: StaffTexts["logs"] = {
     search: "Assunto ou endereço",
     none: "Escolha um e-mail para lê-lo.",
     advice: {
-      failed: "O servidor de e-mail não o aceitou. Se o whm desistiu, dá para tentar de novo em Tarefas com falha.",
+      failed: "O servidor de e-mail não o aceitou. Se o wsctl desistiu, dá para tentar de novo em Tarefas com falha.",
       withheld: "O envio estava parado na hora. Ele não será enviado depois.",
     },
     rules: "Regras dos e-mails",
@@ -75,9 +75,9 @@ export const logs: StaffTexts["logs"] = {
   },
   failures: {
     intro:
-      "Tarefas de que o whm desistiu após várias tentativas. Quando a causa estiver resolvida, mande tentar de novo.",
+      "Tarefas de que o wsctl desistiu após várias tentativas. Quando a causa estiver resolvida, mande tentar de novo.",
     none: "Nenhuma tarefa falhou.",
-    fault: "Um erro no whm:",
+    fault: "Um erro no wsctl:",
     dismiss: "Descartar",
     question: "Descartar esta tarefa?",
     consequence: "Ela não será tentada de novo. O que ainda for necessário terá de ser feito à mão.",
@@ -86,19 +86,19 @@ export const logs: StaffTexts["logs"] = {
     about: (task: string, subject: string) => `${task}: ${subject}`,
     advice: {
       rule: "Mude o que impede e tente de novo.",
-      fault: "Algo deu errado no whm. Tente de novo. Se acontecer outra vez, relate com o texto abaixo.",
-      panel: "É a resposta do servidor. Verifique se ele está no ar, se o whm consegue entrar e se a conta existe.",
-      registrar: "É a resposta do registrador. Verifique seu saldo e se o whm pode usar sua conta.",
+      fault: "Algo deu errado no wsctl. Tente de novo. Se acontecer outra vez, relate com o texto abaixo.",
+      panel: "É a resposta do servidor. Verifique se ele está no ar, se o wsctl consegue entrar e se a conta existe.",
+      registrar: "É a resposta do registrador. Verifique seu saldo e se o wsctl pode usar sua conta.",
       processor:
         "É a resposta do provedor de pagamento. Verifique o acesso. A fatura ainda pode ser paga de outra forma.",
       authority:
         "É a resposta da autoridade fiscal. Até ela confirmar o número, o imposto é cobrado como se não houvesse número.",
       rates:
         "O banco de dados da União Europeia não respondeu. As alíquotas ficam como estão. Ele será consultado de novo amanhã.",
-      mail: "É a resposta do servidor de e-mail. Verifique o endereço e a conta pela qual o whm envia.",
+      mail: "É a resposta do servidor de e-mail. Verifique o endereço e a conta pela qual o wsctl envia.",
       mailbox:
-        "É a resposta do servidor de e-mail. Os e-mails esperam lá até o whm conseguir lê-los. Verifique a conta.",
-      whm: "Parte do trabalho diário falhou. O log do programa traz os detalhes. Nada é feito duas vezes.",
+        "É a resposta do servidor de e-mail. Os e-mails esperam lá até o wsctl conseguir lê-los. Verifique a conta.",
+      wsctl: "Parte do trabalho diário falhou. O log do programa traz os detalhes. Nada é feito duas vezes.",
     },
   },
   daily: {

@@ -50,7 +50,7 @@ const night: ReadonlyArray<readonly [Exclude<keyof Texts["night"], "note" | "tit
 ];
 const morning = CalendarDate.make("2026-12-01");
 
-/** A page of the paper on which computers once printed ledgers. whm has its colours from it. */
+/** A page of the paper on which computers once printed ledgers. wsctl has its colours from it. */
 const Printout = (h: Markup, language: Language) => {
   const { count, day, money } = formatOf(language);
   const words = texts[language].night;
@@ -86,11 +86,11 @@ const listed = (h: Markup, { title, ...parts }: Texts["parts"]) => [
 ];
 
 const commands = `git clone ${repository}
-cd whm
+cd wsctl
 pnpm install --frozen-lockfile
 pnpm build
-pnpm whm install
-pnpm whm serve`;
+pnpm wsctl install
+pnpm wsctl serve`;
 
 const content = (h: Markup, to: To, language: Language, results: Results) => {
   const words = texts[language];
@@ -220,7 +220,7 @@ export const landings = (results: Results): ReadonlyArray<Sheet> =>
 export const missingPage: Sheet = {
   path: missing,
   language: "en",
-  title: `${texts.en.missing.title} · whm`,
+  title: `${texts.en.missing.title} · wsctl`,
   description: texts.en.missing.about,
   view: (h, to) =>
     framed(
@@ -236,7 +236,7 @@ export const missingPage: Sheet = {
           Array.map(Language.literals, (language) =>
             h.p
               .attr("lang", language)
-              .children(texts[language].missing.about, " ", h.a.attr("href", to(homeIn(language))).children("whm")),
+              .children(texts[language].missing.about, " ", h.a.attr("href", to(homeIn(language))).children("wsctl")),
           ),
         ),
     ),

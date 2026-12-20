@@ -197,7 +197,7 @@ layer(Post.layer, { buildPerTest: true })("Postman", (test) => {
       const { id } = yield* World.addCustomer("Ada", { language: "de" });
       yield* World.setRules({
         companyName: "Hosting <One>",
-        staffSender: "whm of Hosting One",
+        staffSender: "wsctl of Hosting One",
         mailHeader: { en: "Hosting One · https://one.example/status" },
         mailSignature: { de: "Ihr Team", en: "Your team" },
         mailFooter: { en: "Court of Pune, 12345" },
@@ -218,7 +218,7 @@ layer(Post.layer, { buildPerTest: true })("Postman", (test) => {
       const { order } = yield* World.order(id, { products: [World.cartProduct(productId)] });
       yield* Post.deliver({ _tag: "Staff", notice: "orders" }, { _tag: "StaffNewOrder", orderId: order.id });
       const notice = yield* Post.letterTo("grace@example.com");
-      assert.strictEqual(notice.from.name, "whm of Hosting One");
+      assert.strictEqual(notice.from.name, "wsctl of Hosting One");
       assert.notInclude(notice.text, "Pune");
     }),
   );

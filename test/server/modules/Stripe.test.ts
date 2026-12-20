@@ -46,7 +46,7 @@ const intent = (changes: Readonly<Record<string, string>> = {}): string =>
       amount_received: "12345",
       currency: '"usd"',
       customer: "null",
-      metadata: `{"whm":"${invoiceId}","invoice":"2026-0042"}`,
+      metadata: `{"wsctl":"${invoiceId}","invoice":"2026-0042"}`,
       latest_charge: charged("usd", 388),
       payment_method: visa,
       payment_method_options: '{"card":{"request_three_d_secure":"automatic"}}',
@@ -62,7 +62,7 @@ const foreign = { metadata: "{}" };
 const keeping = { customer: '"cus_1"', payment_method_options: '{"card":{"setup_future_usage":"off_session"}}' };
 
 const refund = (id: string, status: string, key = "", amount = 1000): string =>
-  `{"id":"${id}","status":"${status}","amount":${amount},"currency":"usd","payment_intent":"pi_1","metadata":{"whm":"${key}"}}`;
+  `{"id":"${id}","status":"${status}","amount":${amount},"currency":"usd","payment_intent":"pi_1","metadata":{"wsctl":"${key}"}}`;
 
 const paid: Event = {
   _tag: "Paid",
@@ -153,7 +153,7 @@ describe("Stripe", () => {
             "line_items[0][price_data][product_data][name]": "Invoice 2026-0042",
             "payment_intent_data[capture_method]": "automatic",
             "payment_intent_data[description]": "Invoice 2026-0042",
-            "payment_intent_data[metadata][whm]": invoiceId,
+            "payment_intent_data[metadata][wsctl]": invoiceId,
             "payment_intent_data[metadata][invoice]": "2026-0042",
           },
         ],
@@ -213,8 +213,8 @@ describe("Stripe", () => {
     Effect.gen(function* () {
       const { calls, gateway } = yield* play(stripe, savingCards, {
         "GET /v1/customers": listOf(
-          '{"id":"cus_other","metadata":{"whm":"019b3a5e-0000-7000-8000-000000000008"}}',
-          `{"id":"cus_mine","metadata":{"whm":"${payable.customer.id}"}}`,
+          '{"id":"cus_other","metadata":{"wsctl":"019b3a5e-0000-7000-8000-000000000008"}}',
+          `{"id":"cus_mine","metadata":{"wsctl":"${payable.customer.id}"}}`,
         ),
         "POST /v1/checkout/sessions": session(),
       });
@@ -242,7 +242,7 @@ describe("Stripe", () => {
       assert.deepStrictEqual(created, {
         email: "ada@example.com",
         name: "Ada",
-        "metadata[whm]": payable.customer.id,
+        "metadata[wsctl]": payable.customer.id,
       });
       assert.deepInclude(parameters, { customer: "cus_new" });
     }),
@@ -506,7 +506,7 @@ describe("Coming back from Stripe", () => {
 
 describe("Charging a card that Stripe keeps", () => {
   const declined = { status: '"requires_payment_method"', amount_received: "0", latest_charge: "null" };
-  const automatic = { metadata: `{"whm":"${invoiceId}","charged":"automatically"}` };
+  const automatic = { metadata: `{"wsctl":"${invoiceId}","charged":"automatically"}` };
 
   it.effect("takes the amount without the customer", () =>
     Effect.gen(function* () {
@@ -530,7 +530,7 @@ describe("Charging a card that Stripe keeps", () => {
             amount: "12345",
             currency: "usd",
             description: "Invoice 2026-0042",
-            "metadata[whm]": invoiceId,
+            "metadata[wsctl]": invoiceId,
             "metadata[invoice]": "2026-0042",
             "metadata[charged]": "automatically",
           },
@@ -560,7 +560,7 @@ describe("Charging a card that Stripe keeps", () => {
     Effect.gen(function* () {
       const { calls, gateway } = yield* play(stripe, settings, {
         "GET /v1/payment_intents": listOf(
-          intent({ metadata: `{"whm":"${otherInvoiceId}"}` }),
+          intent({ metadata: `{"wsctl":"${otherInvoiceId}"}` }),
           intent({ amount: "12344" }),
           intent({ currency: '"eur"' }),
           intent(foreign),
@@ -647,7 +647,7 @@ describe("Refunds through Stripe", () => {
       assert.deepStrictEqual(yield* gateway.refund("pi_1", amount, "key"), [refunded]);
       const [, , [command, parameters] = []] = yield* calls;
       assert.strictEqual(command, "POST /v1/refunds");
-      assert.deepStrictEqual(parameters, { payment_intent: "pi_1", amount: "1000", "metadata[whm]": "key" });
+      assert.deepStrictEqual(parameters, { payment_intent: "pi_1", amount: "1000", "metadata[wsctl]": "key" });
       const [, , request] = yield* received;
       assert.strictEqual(request?.headers["idempotency-key"], "refund/key/1000/0");
     }),

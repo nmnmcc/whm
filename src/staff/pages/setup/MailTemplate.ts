@@ -70,7 +70,7 @@ const Message = UiSchema.TaggedEnum({ Chosen: { language: Language }, Done: { na
 export const MailTemplate = Html.component({
   name: "MailTemplate",
   props: Schema.Struct({ route: StaffRoute.subset(["MailTemplate"]) }),
-  /** How often someone went back to the words of whm. Each time the form begins anew. */
+  /** How often someone went back to the words of wsctl. Each time the form begins anew. */
   model: Schema.Struct({ resets: Schema.Int }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },

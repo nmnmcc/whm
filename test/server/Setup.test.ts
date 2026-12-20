@@ -79,7 +79,7 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
     }),
   );
 
-  test.effect("say whether whm gets in, and if not, whether it was refused or nobody answered", () =>
+  test.effect("say whether wsctl gets in, and if not, whether it was refused or nobody answered", () =>
     Effect.gen(function* () {
       const { trouble } = yield* World.Outside;
       const id = yield* operation(Servers.add(server));

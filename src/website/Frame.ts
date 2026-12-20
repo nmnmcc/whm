@@ -64,9 +64,9 @@ export const framed = (
       h.a
         .class("brand")
         .attr("href", to(homeIn(language)))
-        .children("whm"),
+        .children("wsctl"),
       h.nav
-        .attr("aria-label", "whm")
+        .attr("aria-label", "wsctl")
         .children(
           h.a.attrs({ href: to("docs/"), "aria-current": isManual ? "true" : undefined }).children(labels.manual),
           h.a.attr("href", to(demo(language))).children(labels.demo),

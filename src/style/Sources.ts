@@ -28,7 +28,7 @@ export const library = Effect.gen(function* () {
   return path.dirname(yield* at("@nmnmcc/material"));
 });
 
-/** The texts of all pages of whm and their parts. */
+/** The texts of all pages of wsctl and their parts. */
 export const ownCode = Effect.gen(function* () {
   const path = yield* Path.Path;
   const own = yield* Effect.orDie(path.fromFileUrl(new URL("..", import.meta.url)));

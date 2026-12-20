@@ -1,5 +1,5 @@
 /**
- * The templates of the mails. Those of whm have words that operators replace
+ * The templates of the mails. Those of wsctl have words that operators replace
  * in any language, and they can have others of their own.
  */
 import { and, eq, notInArray, sql } from "drizzle-orm";
@@ -96,7 +96,7 @@ export const save = Effect.fn("Templates.save")(function* (message: TemplateName
   yield* auditTemplate(yield* titleOf(message));
 });
 
-/** Goes back to the words of whm. */
+/** Goes back to the words of wsctl. */
 export const reset = Effect.fn("Templates.reset")(function* (message: TemplateName, language: Language) {
   const writer = yield* Writer;
   yield* writer

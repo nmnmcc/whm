@@ -8,7 +8,7 @@ export const logs = {
   },
   calls: {
     intro:
-      "What whm asked panels, registrars and payment providers, and what they answered. Passwords and keys are left out.",
+      "What wsctl asked panels, registrars and payment providers, and what they answered. Passwords and keys are left out.",
     module: "Module",
     result: "Result",
     failed: "Failed",
@@ -35,7 +35,7 @@ export const logs = {
     search: "Subject or address",
     none: "Choose a mail to read it.",
     advice: {
-      failed: "The mail server did not take it. If whm has given up, it can be tried again under failed work.",
+      failed: "The mail server did not take it. If wsctl has given up, it can be tried again under failed work.",
       withheld: "Mails were stopped when it was due. It is not sent later.",
     },
     rules: "Rules for mails",
@@ -72,9 +72,9 @@ export const logs = {
     },
   },
   failures: {
-    intro: "Work that whm gave up after trying several times. Once the cause is gone, have it tried again.",
+    intro: "Work that wsctl gave up after trying several times. Once the cause is gone, have it tried again.",
     none: "No work has failed.",
-    fault: "An error in whm:",
+    fault: "An error in wsctl:",
     dismiss: "Dismiss",
     question: "Dismiss this work?",
     consequence: "It will not be tried again. What is still needed has to be done by hand.",
@@ -83,19 +83,21 @@ export const logs = {
     about: (task: string, subject: string) => `${task}: ${subject}`,
     advice: {
       rule: "Change what stands against it, then try again.",
-      fault: "Something in whm went wrong. Try again. If it comes back, report it with the text below.",
+      fault: "Something in wsctl went wrong. Try again. If it comes back, report it with the text below.",
       panel:
-        "That is the answer of the server. Check whether it runs, whether whm gets in, and whether the account is there.",
-      registrar: "That is the answer of the registrar. Check your balance there, and whether whm may use your account.",
+        "That is the answer of the server. Check whether it runs, whether wsctl gets in, and whether the account is there.",
+      registrar:
+        "That is the answer of the registrar. Check your balance there, and whether wsctl may use your account.",
       processor:
         "That is the answer of the payment provider. Check the access to it. The customer can still pay the invoice in another way.",
       authority:
         "That is the answer of the tax authority. Until it confirms the number, tax is charged as without one.",
       rates:
         "The database of the European Union did not answer. The rates stay as they are. It is asked again tomorrow.",
-      mail: "That is the answer of the mail server. Check the address, and the account from which whm sends.",
-      mailbox: "That is the answer of the mail server. Mails wait there until whm can read them. Check the account.",
-      whm: "Some of the daily work could not be done. The log of the program says what. What was done is not done twice.",
+      mail: "That is the answer of the mail server. Check the address, and the account from which wsctl sends.",
+      mailbox: "That is the answer of the mail server. Mails wait there until wsctl can read them. Check the account.",
+      wsctl:
+        "Some of the daily work could not be done. The log of the program says what. What was done is not done twice.",
     },
   },
   daily: {

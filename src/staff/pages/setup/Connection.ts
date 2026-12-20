@@ -1,4 +1,4 @@
-/** Whether whm gets into the panel of a server, found out while one looks, and what to look after if it does not. */
+/** Whether wsctl gets into the panel of a server, found out while one looks, and what to look after if it does not. */
 import { Icon } from "@nmnmcc/material/Icon";
 import { Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";

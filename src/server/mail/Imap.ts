@@ -35,7 +35,7 @@ const clientOf = (login: Login) => {
     ...(login.encryption === "implicit" ? {} : { doSTARTTLS: login.encryption === "starttls" }),
     ...authOf(login),
     ...patience,
-    clientInfo: { name: "whm" },
+    clientInfo: { name: "wsctl" },
     logger: false,
     disableAutoIdle: true,
     maxLiteralSize: largest,

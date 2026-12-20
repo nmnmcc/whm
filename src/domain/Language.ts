@@ -1,5 +1,5 @@
 /**
- * The languages whm speaks. They are named by language and script. A region is
+ * The languages wsctl speaks. They are named by language and script. A region is
  * part of a name only where the written language itself differs by region.
  */
 import { Schema } from "effect";

@@ -1,5 +1,5 @@
 /**
- * Pictures of whm as it is now, in the language of the reader. A browser opens
+ * Pictures of wsctl as it is now, in the language of the reader. A browser opens
  * the demo for them whenever the site is made, so that they never grow old.
  */
 import { Array, Effect, Path } from "effect";
@@ -31,7 +31,7 @@ export const Pictures = (h: Markup, to: To, language: Language) => {
       h.source.attrs({ srcset: to(fileOf(language, place, "dark")), media: "(prefers-color-scheme: dark)" }),
       h.img.attrs({
         src: to(fileOf(language, place, "light")),
-        alt: `whm: ${texts[language][place]}`,
+        alt: `wsctl: ${texts[language][place]}`,
         width: `${places[place].size.width}`,
         height: `${places[place].size.height}`,
         loading: "lazy",

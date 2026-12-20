@@ -50,7 +50,7 @@ export const withoutSecrets = <Name extends string>(values: Values<Name>): Value
   settings: Record.filter(values.settings, Predicate.not(Redacted.isRedacted)),
 });
 
-/** All that whm knows, whether or not they are in use, and the form for the one that the address names. */
+/** All that wsctl knows, whether or not they are in use, and the form for the one that the address names. */
 export const Accounts = <M, Name extends string, Form extends View.Content<M, any>>(
   h: Html.H<M>,
   { setup }: StaffTexts,

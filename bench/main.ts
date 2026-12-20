@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Measures whm against Paymenter and FOSSBilling: `pnpm bench`. The README beside it says under which conditions. */
+/** Measures wsctl against Paymenter and FOSSBilling: `pnpm bench`. The README beside it says under which conditions. */
 import { NodeRuntime, NodeServices } from "@effect/platform-node";
 import { Array, Console, DateTime, Effect, FileSystem, Layer, Schema } from "effect";
 import { Command, Flag } from "effect/cli";
@@ -17,9 +17,9 @@ import { Cores, Results, SideName, table } from "./Results.ts";
 import { amounts, type Side } from "./Side.ts";
 import { Spoiled } from "./Spoiled.ts";
 import * as Tests from "./Tests.ts";
-import { whm } from "./whm/Whm.ts";
+import { wsctl } from "./wsctl/Wsctl.ts";
 
-const sides: Readonly<Record<SideName, Side>> = { whm, paymenter, fossbilling };
+const sides: Readonly<Record<SideName, Side>> = { wsctl, paymenter, fossbilling };
 const directory = `${import.meta.dirname}/results`;
 
 /** Nothing given means everything. */
@@ -85,7 +85,7 @@ Command.make(
     yield* Console.log(`\n${table(results)}\n\nWritten to ${file}`);
   }),
 ).pipe(
-  Command.withDescription("Measure whm against Paymenter and FOSSBilling"),
+  Command.withDescription("Measure wsctl against Paymenter and FOSSBilling"),
   Command.run({ version: "1" }),
   Effect.provide(Layer.mergeAll(NodeServices.layer, FetchHttpClient.layer)),
   NodeRuntime.runMain,

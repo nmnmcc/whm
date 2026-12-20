@@ -46,7 +46,7 @@ const inputs: Readonly<Record<GatewayName, Inputs>> = {
   stripe: fieldsOf(gateways.stripe.settings),
 };
 
-/** Nobody notifies whm of a bank transfer. */
+/** Nobody notifies wsctl of a bank transfer. */
 const events: Readonly<Record<GatewayName, ReadonlyArray<string>>> = { banktransfer: [], ...notifications };
 
 const { Gateways: address } = Router.navigable(StaffRoute);

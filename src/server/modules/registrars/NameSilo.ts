@@ -95,7 +95,7 @@ const ordered = ({ idProtection, name, nameservers, registrant }: Registration):
   return {
     domain: name,
     private: oneOrZero(idProtection),
-    // Renewals are ordered by whm.
+    // Renewals are ordered by wsctl.
     auto_renew: 0,
     ...numbered(nameservers),
     ...Record.filter(fields, String.isNonEmpty),

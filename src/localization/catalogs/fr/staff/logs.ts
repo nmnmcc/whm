@@ -10,7 +10,7 @@ export const logs: StaffTexts["logs"] = {
   },
   calls: {
     intro:
-      "Ce que whm a demandé aux panneaux, aux bureaux d’enregistrement et aux prestataires de paiement, et leurs réponses. Les mots de passe et les clés n’y figurent pas.",
+      "Ce que wsctl a demandé aux panneaux, aux bureaux d’enregistrement et aux prestataires de paiement, et leurs réponses. Les mots de passe et les clés n’y figurent pas.",
     module: "Module",
     result: "Résultat",
     failed: "Échec",
@@ -39,7 +39,7 @@ export const logs: StaffTexts["logs"] = {
     none: "Choisissez un e-mail pour le lire.",
     advice: {
       failed:
-        "Le serveur de messagerie ne l’a pas accepté. Si whm a abandonné, l’envoi peut être relancé parmi les tâches en échec.",
+        "Le serveur de messagerie ne l’a pas accepté. Si wsctl a abandonné, l’envoi peut être relancé parmi les tâches en échec.",
       withheld: "L’envoi était arrêté à ce moment-là. Il ne sera pas envoyé plus tard.",
     },
     rules: "Règles des e-mails",
@@ -76,9 +76,10 @@ export const logs: StaffTexts["logs"] = {
     },
   },
   failures: {
-    intro: "Des tâches que whm a abandonnées après plusieurs essais. Une fois la cause corrigée, faites-les reprendre.",
+    intro:
+      "Des tâches que wsctl a abandonnées après plusieurs essais. Une fois la cause corrigée, faites-les reprendre.",
     none: "Aucune tâche n’a échoué.",
-    fault: "Une erreur dans whm :",
+    fault: "Une erreur dans wsctl :",
     dismiss: "Abandonner",
     question: "Abandonner cette tâche ?",
     consequence: "Elle ne sera plus tentée. Ce qui reste nécessaire devra être fait à la main.",
@@ -87,20 +88,21 @@ export const logs: StaffTexts["logs"] = {
     about: (task: string, subject: string) => `${task} : ${subject}`,
     advice: {
       rule: "Modifiez ce qui s’y oppose, puis réessayez.",
-      fault: "Une erreur s’est produite dans whm. Réessayez. Si elle revient, signalez-la avec le texte ci-dessous.",
-      panel: "C’est la réponse du serveur. Vérifiez qu’il fonctionne, que whm y a accès et que le compte existe.",
+      fault: "Une erreur s’est produite dans wsctl. Réessayez. Si elle revient, signalez-la avec le texte ci-dessous.",
+      panel: "C’est la réponse du serveur. Vérifiez qu’il fonctionne, que wsctl y a accès et que le compte existe.",
       registrar:
-        "C’est la réponse du bureau d’enregistrement. Vérifiez votre solde et que whm peut utiliser votre compte.",
+        "C’est la réponse du bureau d’enregistrement. Vérifiez votre solde et que wsctl peut utiliser votre compte.",
       processor:
         "C’est la réponse du prestataire de paiement. Vérifiez l’accès. La facture peut toujours être payée autrement.",
       authority:
         "C’est la réponse de l’administration fiscale. Tant qu’elle n’a pas confirmé le numéro, la taxe est facturée comme sans numéro.",
       rates:
         "La base de données de l’Union européenne n’a pas répondu. Les taux restent tels quels. Elle sera interrogée de nouveau demain.",
-      mail: "C’est la réponse du serveur de messagerie. Vérifiez l’adresse et le compte depuis lequel whm envoie.",
+      mail: "C’est la réponse du serveur de messagerie. Vérifiez l’adresse et le compte depuis lequel wsctl envoie.",
       mailbox:
-        "C’est la réponse du serveur de messagerie. Les e-mails y attendent que whm puisse les lire. Vérifiez le compte.",
-      whm: "Une partie du travail quotidien a échoué. Le journal du programme donne les détails. Rien n’est fait deux fois.",
+        "C’est la réponse du serveur de messagerie. Les e-mails y attendent que wsctl puisse les lire. Vérifiez le compte.",
+      wsctl:
+        "Une partie du travail quotidien a échoué. Le journal du programme donne les détails. Rien n’est fait deux fois.",
     },
   },
   daily: {

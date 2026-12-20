@@ -1,4 +1,7 @@
-/** Makes the scripts of the demo: its page with the thread for the world, the service worker, and the pages of whm in it. */
+/**
+ * Makes the scripts of the demo: its page with the thread for the world, the service worker, and the pages of wsctl in
+ * it.
+ */
 import { Effect, Path } from "effect";
 import { build, type InlineConfig } from "vite";
 

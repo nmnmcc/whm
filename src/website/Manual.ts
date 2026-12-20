@@ -139,7 +139,7 @@ export const manual = (
       script: "pagefind/pagefind-component-ui.js",
       styles: ["pagefind/pagefind-component-ui.css"],
       language: "en",
-      title: `${page.title} · whm`,
+      title: `${page.title} · wsctl`,
       description: page.description,
       view: (h, to) =>
         framed(

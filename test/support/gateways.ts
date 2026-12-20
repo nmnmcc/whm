@@ -83,7 +83,7 @@ export const play = Effect.fnUntraced(function* <R>(
   const { open } = yield* Effect.provide(driver, context);
   return {
     gateway: complete(yield* open(settings)),
-    /** Opens the same driver once more, as whm does each time that it needs it. */
+    /** Opens the same driver once more, as wsctl does each time that it needs it. */
     open: (others: Schema.Json) => Effect.map(open(others), complete),
     received,
     calls: Effect.flatMap(

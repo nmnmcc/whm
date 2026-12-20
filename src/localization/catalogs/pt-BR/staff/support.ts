@@ -43,7 +43,7 @@ export const support: StaffTexts["support"] = {
     write: "Escrever",
     answer: "Resposta",
     note: "Nota interna",
-    answerHint: (name, language) => `Vai por e-mail para ${name}, que lê o whm neste idioma: ${language}.`,
+    answerHint: (name, language) => `Vai por e-mail para ${name}, que lê o wsctl neste idioma: ${language}.`,
     noteHint: "Só a equipe vê. Ninguém recebe e-mail.",
     send: "Enviar resposta",
     sent: "Adicionado à conversa.",

@@ -141,7 +141,7 @@ export const settings: Messages["settings"] = {
 
     sendMails: {
       label: "メールを送信する",
-      help: "オフにすると、whm はメールを記録するだけで送信しません。顧客データの移行中などに便利です。",
+      help: "オフにすると、wsctl はメールを記録するだけで送信しません。顧客データの移行中などに便利です。",
     },
     copyOfAll: {
       label: "すべてのメールのコピー",

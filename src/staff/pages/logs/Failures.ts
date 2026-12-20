@@ -1,4 +1,4 @@
-/** Work that whm gave up, and the daily work, which staff can order at any time. */
+/** Work that wsctl gave up, and the daily work, which staff can order at any time. */
 import { Icon } from "@nmnmcc/material/Icon";
 import { Array, Option, Record, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -60,7 +60,7 @@ const DismissButton = Action.make("DismissButton", FailureId, {
 });
 const DailyButton = Action.make("DailyButton", Schema.Null, { command: OrderDaily, args: () => ({}) });
 
-type Outside = "authority" | "mail" | "mailbox" | "panel" | "processor" | "rates" | "registrar" | "whm";
+type Outside = "authority" | "mail" | "mailbox" | "panel" | "processor" | "rates" | "registrar" | "wsctl";
 
 /** Which other system has a part in a work, and so may be what stands against it. */
 const outside: Readonly<Record<Task, Outside>> = {
@@ -81,7 +81,7 @@ const outside: Readonly<Record<Task, Outside>> = {
   taxIds: "authority",
   taxRates: "rates",
   mailbox: "mailbox",
-  daily: "whm",
+  daily: "wsctl",
 };
 
 interface Place {
@@ -98,7 +98,7 @@ const places: Readonly<Record<Outside, Place | null>> = {
   mail: { tag: "MailAccounts", href: StaffRoute.MailAccounts.href() },
   mailbox: null,
   rates: null,
-  whm: null,
+  wsctl: null,
 };
 
 /** The page of what the work was about. */

@@ -1,5 +1,5 @@
 /**
- * What whm does, without what it runs on. Whoever starts it adds a database, a
+ * What wsctl does, without what it runs on. Whoever starts it adds a database, a
  * place for files, and the ways to mail servers, panels and printers.
  */
 import { Layer } from "effect";

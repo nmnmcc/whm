@@ -35,7 +35,7 @@ export const setup: StaffTexts["setup"] = {
       MailTemplates: "Der Wortlaut jeder E-Mail in jeder Sprache.",
       OwnTemplates:
         "Eigene E-Mails: was verschickt wird, sobald ein Dienst eingerichtet ist, und Anfänge für selbst geschriebene.",
-      MailAccounts: "Postfächer, die whm liest, und Konten, über die es sendet.",
+      MailAccounts: "Postfächer, die wsctl liest, und Konten, über die es sendet.",
       MailFilters: "Welche eingehenden E-Mails ignoriert werden.",
     },
   },
@@ -146,31 +146,31 @@ export const setup: StaffTexts["setup"] = {
     closed: "Nichts Neues",
     full: "Voll",
     ofAll: (used: string, most: string) => `${used} von ${most}`,
-    about: "whm richtet Konten über das Panel eines Servers ein. Halten Sie seine Adresse und ein API-Token bereit.",
-    access: "Wie whm hineinkommt",
-    accessHint: "Nach dem Speichern probiert whm, ob es hineinkommt.",
+    about: "wsctl richtet Konten über das Panel eines Servers ein. Halten Sie seine Adresse und ein API-Token bereit.",
+    access: "Wie wsctl hineinkommt",
+    accessHint: "Nach dem Speichern probiert wsctl, ob es hineinkommt.",
     nameHint: "Für Ihr Team. Die Kundschaft sieht ihn nicht.",
     limited: "Begrenzen, wie viele Dienste darauf passen",
     used: (count: Count) => plural(count, { one: `${count.text} Dienst`, other: `${count.text} Dienste` }),
     usedOf: (used: string, most: Count) =>
       plural(most, { one: `${used} von ${most.text} Dienst`, other: `${used} von ${most.text} Diensten` }),
     connection: {
-      waits: "whm fragt beim Panel an, ob es hineinkommt …",
-      works: "Das Panel antwortet und lässt whm herein.",
+      waits: "wsctl fragt beim Panel an, ob es hineinkommt …",
+      works: "Das Panel antwortet und lässt wsctl herein.",
       silent: (hostname: string) => `${hostname} antwortet nicht.`,
-      refused: "Das Panel lässt whm nicht herein.",
+      refused: "Das Panel lässt wsctl nicht herein.",
       checkAddress:
         "Prüfen Sie Hostnamen und Port, ob der Server läuft und ob seine Firewall diese Maschine durchlässt.",
       checkUser:
         "Prüfen Sie unten Benutzernamen und Geheimnis und ob sie von dieser Maschine aus verwendet werden dürfen.",
-      again: "Solange diese Seite offen ist, versucht whm es alle 30 Sekunden erneut.",
+      again: "Solange diese Seite offen ist, versucht wsctl es alle 30 Sekunden erneut.",
     },
   },
   mailAccounts: {
     empty:
-      "Es gibt noch kein Mailkonto. Mit einem macht whm aus den E-Mails eines Postfachs Anfragen oder sendet seine eigenen E-Mails von dort.",
+      "Es gibt noch kein Mailkonto. Mit einem macht wsctl aus den E-Mails eines Postfachs Anfragen oder sendet seine eigenen E-Mails von dort.",
     address: "E-Mail-Adresse",
-    addressHint: "Was whm von hier sendet, kommt von dieser Adresse.",
+    addressHint: "Was wsctl von hier sendet, kommt von dieser Adresse.",
     service: "Anbieter",
     password: "Passwort",
     byPassword: "Ein Mailserver mit Passwort",
@@ -178,7 +178,7 @@ export const setup: StaffTexts["setup"] = {
     department: "E-Mails annehmen für",
     departmentHint: "Was im Postfach ankommt, wird zu einer Anfrage oder einer Antwort und dort gelöscht.",
     unread: "Keine Abteilung",
-    sends: "Die E-Mails von whm von hier senden",
+    sends: "Die E-Mails von wsctl von hier senden",
     sendsHint: "Das tut nur ein Konto. Das bisherige hört damit auf.",
     usernameHint: "Lassen Sie ihn leer, wenn es die Adresse ist.",
     tenant: "Mandant",
@@ -191,16 +191,16 @@ export const setup: StaffTexts["setup"] = {
     scopeHint: "So, wie der Anbieter sie nennt, mit Leerzeichen dazwischen.",
     key: "API-Schlüssel",
     region: "Region",
-    register: "Melden Sie whm beim Anbieter als Webanwendung an. Von dort kommen alle an diese Adresse zurück:",
+    register: "Melden Sie wsctl beim Anbieter als Webanwendung an. Von dort kommen alle an diese Adresse zurück:",
     consent: "Beim Anbieter anmelden",
     consentWaits:
-      "Dieses Postfach muss für whm noch freigegeben werden. Melden Sie sich dafür beim Anbieter mit dieser Adresse an.",
+      "Dieses Postfach muss für wsctl noch freigegeben werden. Melden Sie sich dafür beim Anbieter mit dieser Adresse an.",
     waits: "Wartet auf Zustimmung",
     failing: "Funktioniert nicht",
     working: "In Gebrauch",
     unused: "Nicht in Gebrauch",
     readAt: "Zuletzt gelesen",
-    works: "Es funktioniert. Falls whm von hier sendet, ist eine E-Mail an Sie unterwegs.",
+    works: "Es funktioniert. Falls wsctl von hier sendet, ist eine E-Mail an Sie unterwegs.",
     encryption: {
       implicit: "Von Anfang an (TLS)",
       starttls: "Nach der Begrüßung (STARTTLS)",
@@ -212,8 +212,8 @@ export const setup: StaffTexts["setup"] = {
     },
     test: "Verbindung testen",
     account: "Das Konto",
-    tried: "whm meldet sich beim Speichern an und speichert das Konto nur, wenn das gelingt.",
-    purpose: "Was whm damit macht",
+    tried: "wsctl meldet sich beim Speichern an und speichert das Konto nur, wenn das gelingt.",
+    purpose: "Was wsctl damit macht",
     uses: {
       imap: "Das Postfach lesen (IMAP)",
       smtp: "Darüber senden (SMTP)",
@@ -225,16 +225,16 @@ export const setup: StaffTexts["setup"] = {
     encrypted: "Verschlüsselung",
     consentAgain: "Erneut anmelden",
     failingHint:
-      "Ändern Sie unten, was nicht stimmt, und speichern Sie, oder testen Sie die Verbindung erneut. whm versucht es auch von selbst weiter.",
-    sendsNowhere: "Keines davon sendet die E-Mails von whm. Sie gehen über den Mailserver aus der Konfiguration.",
+      "Ändern Sie unten, was nicht stimmt, und speichern Sie, oder testen Sie die Verbindung erneut. wsctl versucht es auch von selbst weiter.",
+    sendsNowhere: "Keines davon sendet die E-Mails von wsctl. Sie gehen über den Mailserver aus der Konfiguration.",
     does: "Aufgabe",
-    sendsAll: "Sendet die E-Mails von whm",
+    sendsAll: "Sendet die E-Mails von wsctl",
     readsFor: (department: string) => `Nimmt E-Mails an für: ${department}`,
     doesNothing: "Noch nichts",
   },
   modules: {
     about: {
-      banktransfer: "Die Überweisung geschieht ohne whm. Ihr Team trägt ein, was angekommen ist.",
+      banktransfer: "Die Überweisung geschieht ohne wsctl. Ihr Team trägt ein, was angekommen ist.",
       paypal: "Bezahlt wird auf einer Seite von PayPal.",
       stripe:
         "Bezahlt wird auf einer Seite von Stripe, mit Karte oder allem, was Sie dort einschalten. Verlängerungen können von einer hinterlegten Karte abgebucht werden.",
@@ -245,14 +245,14 @@ export const setup: StaffTexts["setup"] = {
     unset: "Noch nicht eingerichtet",
     inUse: "In Gebrauch",
     noWay: "Bezahlen ist noch nicht möglich. Richten Sie mindestens einen Zahlungsanbieter ein.",
-    tried: "whm probiert dieses Konto beim Speichern aus und speichert es nur, wenn es funktioniert.",
-    calls: "Was whm dort gefragt hat und was zurückkam",
+    tried: "wsctl probiert dieses Konto beim Speichern aus und speichert es nur, wenn es funktioniert.",
+    calls: "Was wsctl dort gefragt hat und was zurückkam",
     offer: "Der Kundschaft anbieten",
     use: "Für Domains verwenden",
     useHint: "Domains gehen an den Registrar, den ihre Endung nennt. Wählen Sie ihn unter",
     notifications: "Benachrichtigungen",
     address: (name: string) =>
-      `So erfährt whm, dass eine Zahlung eingegangen ist. Tragen Sie diese Adresse bei ${name} ein:`,
+      `So erfährt wsctl, dass eine Zahlung eingegangen ist. Tragen Sie diese Adresse bei ${name} ein:`,
     events: "Und schalten Sie diese Ereignisse ein:",
   },
   currencies: {
@@ -289,7 +289,7 @@ export const setup: StaffTexts["setup"] = {
     levelHint: "Wo zwei Steuern anfallen, etwa eine des Landes und eine der Provinz, hat jede ihre eigene Stufe.",
     follows: "Veröffentlichtem Satz folgen",
     followsHint:
-      "Die Europäische Kommission veröffentlicht den Normalsatz jedes Mitgliedstaats. whm fragt jeden Tag danach, bevor es Rechnungen ausstellt, und ändert den Satz dieser Regel an dem Tag, an dem der Staat seinen ändert.",
+      "Die Europäische Kommission veröffentlicht den Normalsatz jedes Mitgliedstaats. wsctl fragt jeden Tag danach, bevor es Rechnungen ausstellt, und ändert den Satz dieser Regel an dem Tag, an dem der Staat seinen ändert.",
     isFollowing: "Folgt dem veröffentlichten Satz",
     union: "Regeln der Europäischen Union anlegen",
     unionIntro:
@@ -299,7 +299,7 @@ export const setup: StaffTexts["setup"] = {
     unionMissing: (countries: string) => `Noch keine Regel gibt es für ${countries}.`,
     unionAdd: "Diese Regeln anlegen",
     unionComplete: "Es gibt für jeden Mitgliedstaat eine Regel.",
-    empty: "Es gibt noch keine Steuerregel. whm berechnet nirgends Steuern.",
+    empty: "Es gibt noch keine Steuerregel. wsctl berechnet nirgends Steuern.",
   },
   authorities: {
     intro:
@@ -323,7 +323,7 @@ export const setup: StaffTexts["setup"] = {
     previewHint: "Mit erfundenen Namen und Zahlen",
     test: "Test an mich senden",
     tested: "Der Test ist unterwegs zu Ihnen.",
-    reset: "Zurück zum Text von whm",
+    reset: "Zurück zum Text von wsctl",
     resetQuestion: "Ihren eigenen Text aufgeben?",
     insert: "Einfügen",
     insertHint:

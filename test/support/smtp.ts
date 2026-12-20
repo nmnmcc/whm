@@ -67,10 +67,10 @@ const serve = Effect.fnUntraced(function* (changes: Answers) {
 export const start = Effect.fnUntraced(function* (changes: Answers = {}) {
   const server = yield* serve(changes);
   const env = {
-    WHM_SMTP_HOST: "127.0.0.1",
-    WHM_SMTP_PORT: `${server.port}`,
-    WHM_SMTP_TLS: "none",
-    WHM_MAIL_FROM: "whm@example.com",
+    WSCTL_SMTP_HOST: "127.0.0.1",
+    WSCTL_SMTP_PORT: `${server.port}`,
+    WSCTL_SMTP_TLS: "none",
+    WSCTL_MAIL_FROM: "wsctl@example.com",
   };
   const config = ConfigProvider.layer(ConfigProvider.fromEnv({ env }));
   const services = yield* Layer.build(Smtp.layer.pipe(Layer.provide(config)));

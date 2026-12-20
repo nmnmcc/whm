@@ -226,7 +226,7 @@ export const mail: Messages["mail"] = {
     ticket_closed: "このお問い合わせは終了しています。件名に番号を入れず、新しいメールでお送りください。",
   },
   trial: {
-    subject: "whm からのテストメール",
+    subject: "wsctl からのテストメール",
     body: letter("このメールは、メールアカウント {{account}} から送信されました。正しく動作しています。"),
   },
   item: (description, amount) => `${description}：${amount}`,

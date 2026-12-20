@@ -19,7 +19,7 @@ const server = {
   port: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 65_535 }))),
   /** Whether its certificate must be valid. */
   verified: Schema.Boolean,
-  /** Empty if the secret is a key that lets whm in by itself. */
+  /** Empty if the secret is a key that lets wsctl in by itself. */
   username: OptionalLine,
   nameservers: Nameservers,
   /** How many services it takes; no limit without a number. */
@@ -62,12 +62,12 @@ export const ServerView = Schema.Struct({
 });
 export type ServerView = typeof ServerView.Type;
 
-/** Whether whm gets into the panel of a server at the moment. */
+/** Whether wsctl gets into the panel of a server at the moment. */
 export const ServerConnection = Schema.Struct({
   /** Why not, in the words of the panel. */
   trouble: Schema.NullOr(
     Schema.Struct({
-      /** Whether nobody answered, or somebody did who does not let whm in. */
+      /** Whether nobody answered, or somebody did who does not let wsctl in. */
       reason: Schema.Literals(["Unreachable", "Refused"]),
       detail: Schema.String,
     }),

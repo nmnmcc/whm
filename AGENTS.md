@@ -1,28 +1,28 @@
-# Working on whm
+# Working on wsctl
 
-whm is billing, provisioning and support for web hosting providers, written in TypeScript with
+wsctl is billing, provisioning and support for web hosting providers, written in TypeScript with
 [Effect 4](https://effect.website), unstable modules included. Effect is the language here, not a library among others: if it
 has something for a purpose, that is what we use. Read the source of the installed version before you call something you do not
 know, `node_modules/effect/src` and the examples in `node_modules/effect/ai-docs`. Version 4 differs from what you may remember.
 
 ## Where things are
 
-| Directory                   | What is in it                                                                                    |
-| --------------------------- | ------------------------------------------------------------------------------------------------ |
-| `src/domain`                | Schemas of everything that goes in or out, and the rules that need nothing else. Runs everywhere |
-| `src/domain/api`            | The contract of the HTTP API. One half is for customers and visitors, the other for staff        |
-| `src/localization`          | Languages, formats, and all texts in `catalogs/<language>`                                       |
-| `src/server`                | What whm does: one module per topic, the database, mails, documents, drivers for other systems   |
-| `src/server/http`           | The handlers of the API, the rendering of pages, and what protects both                          |
-| `src/components`            | Parts of pages that both sides share: forms, tables, lists, addresses                            |
-| `src/customer`, `src/staff` | The pages of each side. `routes.ts` has every address, `pages/<area>/<Route>.ts` one page each   |
-| `src/entrance`              | Signing in, passwords and two-step sign-in, for both sides                                       |
-| `src/demo`                  | A whole whm in a browser: the sample, some months that it lives through, and the page around it  |
-| `src/website`               | The website: the first page, the manual, and the reference made from the API and the comments    |
-| `docs`                      | The guides of the manual. They say what is true in the same commit                               |
-| `bench`                     | The comparison with other systems: `pnpm bench`. It is no test, and runs only when asked to      |
-| `drizzle`                   | Migrations. The one named `ledger` holds the rules that drizzle cannot express                   |
-| `test`                      | Tests, with the same folders. `test/support/world.ts` makes a small company to play with         |
+| Directory                   | What is in it                                                                                     |
+| --------------------------- | ------------------------------------------------------------------------------------------------- |
+| `src/domain`                | Schemas of everything that goes in or out, and the rules that need nothing else. Runs everywhere  |
+| `src/domain/api`            | The contract of the HTTP API. One half is for customers and visitors, the other for staff         |
+| `src/localization`          | Languages, formats, and all texts in `catalogs/<language>`                                        |
+| `src/server`                | What wsctl does: one module per topic, the database, mails, documents, drivers for other systems  |
+| `src/server/http`           | The handlers of the API, the rendering of pages, and what protects both                           |
+| `src/components`            | Parts of pages that both sides share: forms, tables, lists, addresses                             |
+| `src/customer`, `src/staff` | The pages of each side. `routes.ts` has every address, `pages/<area>/<Route>.ts` one page each    |
+| `src/entrance`              | Signing in, passwords and two-step sign-in, for both sides                                        |
+| `src/demo`                  | A whole wsctl in a browser: the sample, some months that it lives through, and the page around it |
+| `src/website`               | The website: the first page, the manual, and the reference made from the API and the comments     |
+| `docs`                      | The guides of the manual. They say what is true in the same commit                                |
+| `bench`                     | The comparison with other systems: `pnpm bench`. It is no test, and runs only when asked to       |
+| `drizzle`                   | Migrations. The one named `ledger` holds the rules that drizzle cannot express                    |
+| `test`                      | Tests, with the same folders. `test/support/world.ts` makes a small company to play with          |
 
 Import from the same top-level folder with a relative path, from elsewhere with `#`, such as `#domain/Amount`.
 

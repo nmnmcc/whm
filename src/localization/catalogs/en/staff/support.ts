@@ -42,7 +42,7 @@ export const support = {
     answer: "Answer",
     note: "Internal note",
     answerHint: (name: string, language: string): string =>
-      `It goes to ${name} by mail. They read whm in this language: ${language}.`,
+      `It goes to ${name} by mail. They read wsctl in this language: ${language}.`,
     noteHint: "Only staff see it. Nobody gets a mail.",
     send: "Send answer",
     sent: "Added to the conversation.",

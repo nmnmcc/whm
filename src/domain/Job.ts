@@ -1,4 +1,4 @@
-/** What whm does by itself, later and outside of transactions, and how it fails. */
+/** What wsctl does by itself, later and outside of transactions, and how it fails. */
 import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
@@ -89,11 +89,11 @@ export const taskOf = Job.match({
 
 /** Why a job was given up. */
 export const Trouble = Schema.TaggedUnion({
-  /** A rule of whm stands against it. */
+  /** A rule of wsctl stands against it. */
   Rule: { rule: Rule, detail: Schema.NullOr(Schema.String) },
   /** Another system did not do it, in its own words. */
   Elsewhere: { detail: Schema.String },
-  /** Something in whm is broken. */
+  /** Something in wsctl is broken. */
   Fault: { detail: Schema.String },
 });
 export type Trouble = typeof Trouble.Type;
