@@ -34,6 +34,7 @@
     "typecheck": "effect-tsgo tsc",
     "check": "pnpm fmt:check && pnpm lint && pnpm typecheck",
     "test": "vitest run",
+    "bench": "node bench/main.ts",
     "migration": "drizzle-kit generate"
   },
   "dependencies": {

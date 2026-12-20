@@ -4,5 +4,5 @@
   "semi": true,
   "sortImports": {},
   "sortPackageJson": true,
-  "ignorePatterns": ["**/dist", "drizzle", "pnpm-lock.yaml", ".devenv", ".direnv"]
+  "ignorePatterns": ["**/dist", "drizzle", "bench/results", "pnpm-lock.yaml", ".devenv", ".direnv"]
 }
