@@ -1,5 +1,5 @@
 /** A mail to one customer or to many. Who gets it is counted before it is sent. */
-import { Array, Equal, Option, pipe, Schema, Struct } from "effect";
+import { Array, Equal, Option, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
 
@@ -10,7 +10,6 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { idle, Outcome, Submit } from "#components/Submission";
 import { Words } from "#components/Words";
-import { endonyms, Language } from "#domain/Language";
 import { type Audience, Mailing } from "#domain/Mailings";
 import { Attempt, Rendition } from "#domain/Templates";
 
@@ -20,6 +19,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListGroups } from "./Groups.ts";
+import { blankDraft, Writing, writingLayers } from "./Writing.ts";
 
 const group = "mailings";
 
@@ -40,11 +40,6 @@ class PreviewMailing extends UiHttpApi.CommandService<PreviewMailing>()("staff/P
   group,
   endpoint: "preview",
   invalidates: () => [],
-}) {}
-class TestMailing extends UiHttpApi.CommandService<TestMailing>()("staff/TestMailing", {
-  ...commands,
-  group,
-  endpoint: "sendTest",
 }) {}
 /** The products and servers whose customers can be written to. */
 class ListPlaces extends UiHttpApi.QueryService<ListPlaces>()("staff/ListMailingPlaces", {
@@ -67,22 +62,14 @@ const PreviewButton = Action.make("PreviewButton", Attempt, {
   command: PreviewMailing,
   args: (payload) => ({ payload }),
 });
-const TestButton = Action.make("TestButton", Attempt, {
-  command: TestMailing,
-  args: (payload) => ({ payload }),
-});
 const SendButton = Action.make("SendButton", Mailing, {
   command: SendMailing,
   args: (payload) => ({ payload }),
 });
 
-const greeting = "{{greeting}}";
-const signature = "{{signature}}";
-const blankDraft = { subject: "", body: `${greeting}\n\n\n\n${signature}` };
 const blankAudience = (kind: Kind): TypedAudience => (kind === "Everyone" ? { _tag: kind } : { _tag: kind, id: "" });
 
 const read = Schema.decodeOption(Mailing);
-const readAttempt = Schema.decodeOption(Attempt);
 
 const Values = Schema.toEncoded(Mailing);
 
@@ -141,8 +128,6 @@ export const Mailings = Html.component({
         draft: { [words.house]: blankDraft },
         isMarketing: false,
       };
-      /** In the order in which they stand in for one that is missing. */
-      const languages = Array.dedupe([words.house, ...Language.literals]);
 
       const writing = MailingForm(h, {
         props: { subject: null, initial },
@@ -183,64 +168,6 @@ export const Mailings = Html.component({
               ),
           };
 
-          const inLanguage = (language: Language) => {
-            const typed = draft.value[language];
-            if (typed === undefined) return undefined;
-            const cell: Form.Cell<typeof typed, Typed> = {
-              path: `${draft.path}.${language}`,
-              value: typed,
-              set: (next) => draft.set({ ...draft.value, [language]: next }),
-            };
-            const shown =
-              previewed !== null &&
-              previewed.attempt.language === language &&
-              Equal.equals(Option.some(previewed.attempt), readAttempt({ language, draft: typed }));
-            return h.fieldset
-              .key(language)
-              .class("card stack")
-              .children(
-                h.legend.class("hidden").children(endonyms[language]),
-                h.div
-                  .class("row-apart")
-                  .children(
-                    h.strong(endonyms[language]),
-                    Struct.keys(draft.value).length > 1 &&
-                      form
-                        .changes(h.button.class("button button-plain"), draft.set(Struct.omit(draft.value, [language])))
-                        .children(own.removeLanguage),
-                  ),
-                fields.text(Form.at(cell, "subject"), { label: own.subject }),
-                fields.area(Form.at(cell, "body"), {
-                  label: own.body,
-                  rows: 10,
-                  hint: own.bodyHint(greeting, signature),
-                }),
-                Option.match(readAttempt({ language, draft: typed }), {
-                  onNone: () => null,
-                  onSome: (attempt) =>
-                    h.div.class("row").children(
-                      PreviewButton(h, {
-                        key: language,
-                        props: { subject: attempt, label: own.preview },
-                        onEmit: { Done: ({ result }) => Message.Previewed({ attempt, rendition: result }) },
-                      }),
-                      TestButton(h, {
-                        key: language,
-                        props: { subject: attempt, label: own.test, success: own.tested },
-                      }),
-                    ),
-                }),
-                shown &&
-                  h.div
-                    .class("notice stack")
-                    .children(
-                      h.p.class("faint small").children(own.previewNote),
-                      h.p(h.strong.attr("lang", language).children(previewed.rendition.subject)),
-                      h.div.class("written").attr("lang", language).children(previewed.rendition.text),
-                    ),
-              );
-          };
-
           const isCounted = counted !== null && Equal.equals(counted.values, form.whole.value);
           return h.div.class("stack-l stack").children(
             fields.form(
@@ -254,22 +181,27 @@ export const Mailings = Html.component({
               ),
               choiceOf[kind](),
               fields.checkbox(fields.cell("isMarketing"), { label: own.marketing, hint: own.marketingHint }),
-              ...pipe(
-                Array.map(languages, inLanguage),
-                Array.filter((each) => each !== undefined),
-              ),
-              h.div.class("row").children(
-                h.span(own.addLanguage),
-                ...Array.map(
-                  Array.filter(languages, (language) => draft.value[language] === undefined),
-                  (language) =>
-                    form
-                      .changes(
-                        h.button.class("button button-plain").key(language),
-                        draft.set({ ...draft.value, [language]: blankDraft }),
-                      )
-                      .attr("lang", language)
-                      .children(endonyms[language]),
+              ...Writing(h, texts, words, form, fields, draft, (language, attempt) =>
+                h.div.class("stack").children(
+                  PreviewButton(h, {
+                    key: language,
+                    props: { subject: attempt, label: own.preview },
+                    onEmit: { Done: ({ result }) => Message.Previewed({ attempt, rendition: result }) },
+                  }),
+                  Option.match(
+                    Option.filter(Option.fromNullOr(previewed), (shown) => Equal.equals(shown.attempt, attempt)),
+                    {
+                      onNone: () => null,
+                      onSome: ({ rendition }) =>
+                        h.div
+                          .class("notice stack")
+                          .children(
+                            h.p.class("faint small").children(own.previewNote),
+                            h.p(h.strong.attr("lang", language).children(rendition.subject)),
+                            h.div.class("written").attr("lang", language).children(rendition.text),
+                          ),
+                    },
+                  ),
                 ),
               ),
               h.div.class("stack").children(
@@ -341,6 +273,6 @@ export const Mailings = Html.component({
       CountMailing.layer,
       SendMailing.layer,
       PreviewMailing.layer,
-      TestMailing.layer,
+      ...writingLayers,
     ]),
   );

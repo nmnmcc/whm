@@ -2,6 +2,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { Array, DateTime, HashSet, Option, pipe, Predicate, Record, Schema, String, Struct } from "effect";
 
 import { Activity, DomainAction, RecordKind, ServiceAction } from "#domain/Activity";
+import { CampaignStatus } from "#domain/Campaigns";
 import { CreditReason } from "#domain/Credit";
 import { Rule } from "#domain/Errors";
 import { Task } from "#domain/Job";
@@ -45,6 +46,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   reference: ["ch_9"],
   refund: ["re_5"],
   service: ["example.org"],
+  status: CampaignStatus.literals,
   subject: ["Maintenance"],
   task: Task.literals,
   ticket: ["TCK-8"],
@@ -76,7 +78,7 @@ const entries = <S extends Schema.Top & { readonly DecodingServices: never }>(
   );
 
 /** Fields that a text says in words of its own, or that only refer to a record. */
-const inWords = HashSet.make("_tag", "action", "day", "kind", "record", "task");
+const inWords = HashSet.make("_tag", "action", "day", "kind", "record", "status", "task");
 
 /** What a reader must find of an entry in its text. */
 const factsOf = (entry: object, format: Format.Format): ReadonlyArray<string> =>

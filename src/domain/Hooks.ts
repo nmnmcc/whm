@@ -103,6 +103,7 @@ export const needsOfEvent = {
   EmailChanged: "customers",
   EmailVerified: "customers",
   MessageSent: "customers",
+  CampaignMoved: "customers",
 
   SignedIn: "logs",
   SignInFailed: "logs",

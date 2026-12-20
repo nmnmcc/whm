@@ -48,6 +48,7 @@ export const rule: Messages["rule"] = {
   attachment_refused: "无法附加该文件，请检查文件类型和大小。",
   attachments_too_many: "每条消息最多可附加十个文件。",
   auth_code_required: "转入该域名需要提供转移码。",
+  campaign_not_in_state: "活动当前的状态不允许此操作。",
   cancellation_not_offered: "此处无法取消服务，请与我们联系。",
   credentials_wrong: "电子邮箱或密码错误。",
   currency_not_offered: "不提供该货币。",

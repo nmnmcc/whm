@@ -120,6 +120,7 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDelivered: ({ quote }) => `Sent quote ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `Accepted quote ${quote}, invoiced as ${number}`,
   QuoteDeclined: ({ quote }) => `Declined quote ${quote}`,
+  CampaignMoved: ({ name, status }) => `Campaign “${name}”: ${vocabulary.campaignStatus[status]}`,
   MessageSent: ({ subject, customers }) =>
     `Sent the message “${subject}” to ${plural(format.count(customers), {
       one: `${format.number(customers)} customer`,
@@ -168,6 +169,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   article: "article",
   boardNote: "note on the board",
   calendarEvent: "event",
+  campaign: "campaign",
   cannedReply: "canned reply",
   category: "category",
   contact: "contact",
@@ -175,6 +177,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "customer",
   customerGroup: "customer group",
   department: "department",
+  followUp: "follow-up",
   gateway: "payment provider",
   hook: "notification",
   networkIssue: "network issue",

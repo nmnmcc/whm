@@ -1,3 +1,4 @@
+import type { Activity } from "#domain/Activity";
 /**
  * The texts of whm in one language. Those that name a fact of the domain are
  * keyed by it, so that a language which lacks one of them does not compile.
@@ -5,7 +6,7 @@
  * Whoever calls a message formats its numbers, amounts and dates beforehand.
  * A number that decides the form of a word is passed as a `Count`.
  */
-import type { Activity } from "#domain/Activity";
+import type { CampaignStatus } from "#domain/Campaigns";
 import type { CreditReason } from "#domain/Credit";
 import type { Cycle } from "#domain/Cycle";
 import type { DailyTask } from "#domain/DailyWork";
@@ -135,6 +136,7 @@ export interface Vocabulary {
   readonly serviceStatus: Names<ServiceStatus>;
   readonly cancelKind: Names<CancelKind>;
   readonly domainKind: Names<DomainKind>;
+  readonly campaignStatus: Names<CampaignStatus>;
   readonly domainStatus: Names<DomainStatus>;
   readonly ticketStatus: Names<TicketStatus>;
   readonly priority: Names<Priority>;

@@ -10,6 +10,7 @@ import type { DomainId, InvoiceId, ServiceId } from "#domain/Ids";
 import { Job, type ServiceJob, type Trouble } from "#domain/Job";
 
 import { Actor, system } from "./Actor.ts";
+import * as Campaigns from "./Campaigns.ts";
 import * as Daily from "./Daily.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -181,8 +182,8 @@ export const layer = Layer.effectDiscard(
       (lane) => Effect.forkScoped(work(lane)),
       { discard: true },
     );
-    yield* orderDaily.pipe(
-      Effect.catchCause((cause) => Effect.logError("The daily work was not ordered", cause)),
+    yield* Effect.all([orderDaily, Campaigns.advance], { discard: true }).pipe(
+      Effect.catchCause((cause) => Effect.logError("What is due was not ordered", cause)),
       Effect.repeat(Schedule.spaced(Duration.minutes(1))),
       Effect.forkScoped,
     );

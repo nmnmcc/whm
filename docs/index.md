@@ -23,6 +23,7 @@ database. What you do there reaches nobody.
 | Payments                          | Stripe, PayPal and bank transfer, with stored cards through Stripe                                                                     |
 | Panels                            | cPanel & WHM, DirectAdmin, Plesk, Proxmox VE                                                                                           |
 | Registrars                        | Namecheap, NameSilo, ResellerClub                                                                                                      |
+| [Mail](mail.md)                   | Mails by hand, campaigns to customers chosen by conditions, and mails some days before or after something                              |
 | Support                           | Tickets on the web and by mail, departments, canned replies, help articles, news, network status                                       |
 | People                            | Customers and their contacts, groups with terms of their own, affiliates, staff with roles, a log of who did what                      |
 | Languages                         | English, German, French, Brazilian Portuguese, Japanese, Chinese in simplified and in traditional characters                           |

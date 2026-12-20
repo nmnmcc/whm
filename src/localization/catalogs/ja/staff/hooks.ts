@@ -150,6 +150,7 @@ export const hooks: StaffTexts["hooks"] = {
     ProfileChanged: "アカウント情報の変更",
     EmailChanged: "メールアドレスの変更",
     EmailVerified: "メールアドレスの確認",
+    CampaignMoved: "キャンペーンの開始・一時停止・終了",
     MessageSent: "顧客へのメッセージの送信",
     SignedIn: "ログイン",
     SignInFailed: "ログインの失敗",

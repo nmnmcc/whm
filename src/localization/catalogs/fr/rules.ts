@@ -51,6 +51,7 @@ export const rule: Messages["rule"] = {
   attachment_refused: "Ce fichier ne peut pas être joint. Vérifiez son type et sa taille.",
   attachments_too_many: "Un message ne peut pas comporter plus de dix pièces jointes.",
   auth_code_required: "Le transfert de ce domaine nécessite son code de transfert.",
+  campaign_not_in_state: "L’état de la campagne ne permet pas cette opération.",
   cancellation_not_offered: "Les services ne peuvent pas être résiliés ici. Veuillez nous écrire.",
   credentials_wrong: "L’adresse ou le mot de passe est incorrect.",
   currency_not_offered: "Cette devise n’est pas disponible.",

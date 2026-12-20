@@ -4,6 +4,7 @@ import { report } from "../report.ts";
 import { modules, settings } from "../settings.ts";
 import { templates } from "../templates.ts";
 import { billing } from "./billing.ts";
+import { campaigns } from "./campaigns.ts";
 import { catalog } from "./catalog.ts";
 import { content } from "./content.ts";
 import { customers } from "./customers.ts";
@@ -47,6 +48,7 @@ export const texts = {
   hooks,
   planning,
   health,
+  campaigns,
   search,
 };
 export type StaffTexts = typeof texts;

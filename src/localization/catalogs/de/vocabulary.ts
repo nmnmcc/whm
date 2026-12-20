@@ -97,6 +97,14 @@ export const vocabulary: Messages["vocabulary"] = {
     register: "Registrierung",
     transfer: "Transfer",
   },
+  campaignStatus: {
+    draft: "Entwurf",
+    scheduled: "Geplant",
+    sending: "Wird gesendet",
+    paused: "Angehalten",
+    sent: "Gesendet",
+    cancelled: "Abgebrochen",
+  },
   domainStatus: {
     pending: "Ausstehend",
     pending_transfer: "Transfer läuft",
@@ -161,6 +169,7 @@ export const vocabulary: Messages["vocabulary"] = {
     renew: "Bezahlte Domainverlängerungen erneut beauftragt",
     compare: "Domains mit den Registraren abgeglichen",
     close: "Vor längerer Zeit beantwortete Anfragen geschlossen",
+    follow_up: "Folgemails verschickt",
     delete: "Alte Einträge gelöscht",
   },
   profileField: {

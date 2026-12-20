@@ -33,6 +33,9 @@ export type BoardNoteId = typeof BoardNoteId.Type;
 export const CalendarEventId = id.pipe(Schema.brand("CalendarEventId"));
 export type CalendarEventId = typeof CalendarEventId.Type;
 
+export const CampaignId = id.pipe(Schema.brand("CampaignId"));
+export type CampaignId = typeof CampaignId.Type;
+
 export const CancelRequestId = id.pipe(Schema.brand("CancelRequestId"));
 export type CancelRequestId = typeof CancelRequestId.Type;
 
@@ -74,6 +77,9 @@ export type EmailLogId = typeof EmailLogId.Type;
 
 export const FailureId = id.pipe(Schema.brand("FailureId"));
 export type FailureId = typeof FailureId.Type;
+
+export const FollowUpId = id.pipe(Schema.brand("FollowUpId"));
+export type FollowUpId = typeof FollowUpId.Type;
 
 export const HookId = id.pipe(Schema.brand("HookId"));
 export type HookId = typeof HookId.Type;

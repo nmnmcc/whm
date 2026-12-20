@@ -2,6 +2,7 @@
 import { HttpApi, HttpApiMiddleware } from "effect/http-api";
 
 import { SameOrigin } from "./Access.ts";
+import { CampaignsApi, FollowUpsApi } from "./Campaigns.ts";
 import { CatalogApi } from "./Catalog.ts";
 import { CustomersApi } from "./Customers.ts";
 import { StaffDocumentsApi } from "./Documents.ts";
@@ -39,6 +40,8 @@ export class StaffSide extends HttpApi.make("staff")
     CustomersApi,
     MailTemplatesApi,
     MailingsApi,
+    CampaignsApi,
+    FollowUpsApi,
     MailLogApi,
     StaffTicketsApi,
     DeskApi,

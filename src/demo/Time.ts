@@ -2,6 +2,7 @@
 import { Clock, Duration, Effect, MutableRef, Schedule, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 
+import * as Campaigns from "#server/Campaigns";
 import * as Worker from "#server/Worker";
 
 /* oxlint-disable effecttsgo/global-date, effecttsgo/global-date-in-effect -- This is the clock that the others read. */
@@ -35,5 +36,6 @@ export const settled = Effect.gen(function* () {
 export const passDay = Effect.gen(function* () {
   yield* set((yield* Clock.currentTimeMillis) + Duration.toMillis("1 day"));
   yield* Worker.orderDaily;
+  yield* Campaigns.advance;
   yield* settled;
 });

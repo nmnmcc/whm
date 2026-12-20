@@ -51,6 +51,7 @@ export const rule: Messages["rule"] = {
   attachment_refused: "Diese Datei kann nicht angehängt werden. Prüfen Sie Dateityp und Größe.",
   attachments_too_many: "An eine Nachricht können höchstens zehn Dateien angehängt werden.",
   auth_code_required: "Für den Transfer dieser Domain wird ihr Transfercode benötigt.",
+  campaign_not_in_state: "Der Status der Kampagne lässt das nicht zu.",
   cancellation_not_offered: "Dienste können hier nicht gekündigt werden. Bitte schreiben Sie uns.",
   credentials_wrong: "Die Adresse oder das Passwort ist falsch.",
   currency_not_offered: "Diese Währung ist nicht verfügbar.",

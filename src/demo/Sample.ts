@@ -8,10 +8,14 @@ import { CustomerEdit, GroupInput, Registration } from "#domain/Accounts";
 import { AddonInput } from "#domain/Addons";
 import { CalendarEventInput } from "#domain/Calendar";
 import * as CalendarDate from "#domain/CalendarDate";
+import { CampaignInput } from "#domain/Campaigns";
+import { anyCustomer, anyService } from "#domain/Conditions";
 import { AnnouncementInput, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
 import { CurrencyInput } from "#domain/Currencies";
 import { ExtensionInput } from "#domain/Extensions";
+import { FollowUpInput } from "#domain/FollowUps";
 import { NewHook, unconditional } from "#domain/Hooks";
+import type { ProductId } from "#domain/Ids";
 import { InvoiceInput } from "#domain/Invoices";
 import { GatewayInput } from "#domain/Modules";
 import { BoardNoteInput } from "#domain/Notes";
@@ -474,11 +478,66 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
   });
 });
 
+/** A campaign that is ready to go, and mails that go out by themselves. */
+const mailings = Effect.fn("Sample.mailings")(function* ({ staff }: Browser, starter: ProductId) {
+  yield* staff.followUps.add({
+    payload: yield* given(FollowUpInput, {
+      name: "Tips after the first week",
+      enabled: true,
+      conditions: { moment: { _tag: "Registered", days: 7 }, customers: anyCustomer },
+      draft: {
+        en: {
+          subject: "Your first week with us",
+          body: "{{greeting}}\n\nThree things that our customers find useful: daily backups, the status page and the help articles.\n\n{{signature}}",
+        },
+        de: {
+          subject: "Ihre erste Woche bei uns",
+          body: "{{greeting}}\n\nDrei Dinge, die unsere Kundschaft nützlich findet: tägliche Sicherungen, die Statusseite und die Hilfeartikel.\n\n{{signature}}",
+        },
+      },
+      isMarketing: false,
+    }),
+  });
+  yield* staff.followUps.add({
+    payload: yield* given(FollowUpInput, {
+      name: "Starter is renewed soon",
+      enabled: true,
+      conditions: {
+        moment: { _tag: "Renewal", days: 14, of: { ...anyService, products: [starter] } },
+        customers: anyCustomer,
+      },
+      draft: {
+        en: {
+          subject: "Starter is renewed in two weeks",
+          body: "{{greeting}}\n\nIf it has become too small, Business has five times the storage.\n\n{{signature}}",
+        },
+      },
+      isMarketing: true,
+    }),
+  });
+  yield* staff.campaigns.add({
+    payload: yield* given(CampaignInput, {
+      name: "New data centre",
+      conditions: { ...anyCustomer, services: [{ ...anyService, statuses: ["active"], atLeast: 1, atMost: null }] },
+      draft: {
+        en: {
+          subject: "Your site moves to a faster data centre",
+          body: "{{greeting}}\n\nOn the first Sunday of next month, between two and four in the morning, your site moves. You need not do anything.\n\n{{signature}}",
+        },
+      },
+      isMarketing: false,
+      portion: 50,
+      minutes: 5,
+    }),
+  });
+});
+
 export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   const office = yield* open(baseUrl);
   yield* signIn(office, "staff", staffEmail);
   const { machine, starter } = yield* catalogue(office);
   const departmentId = yield* publications(office);
+  yield* mailings(office, starter);
 
   const visitors = yield* Effect.forEach(people, (person) =>
     Effect.gen(function* () {

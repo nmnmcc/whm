@@ -55,6 +55,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   article: "artigo",
   boardNote: "nota do mural",
   calendarEvent: "evento",
+  campaign: "campanha",
   cannedReply: "resposta pronta",
   category: "categoria",
   contact: "contato",
@@ -62,6 +63,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "cliente",
   customerGroup: "grupo de clientes",
   department: "departamento",
+  followUp: "mensagem de acompanhamento",
   gateway: "forma de pagamento",
   hook: "notificação",
   networkIssue: "incidente de rede",
@@ -151,6 +153,7 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDelivered: ({ quote }) => `Orçamento ${quote} enviado`,
   QuoteAccepted: ({ quote, invoice: number }) => `Orçamento ${quote} aceito, fatura ${number}`,
   QuoteDeclined: ({ quote }) => `Orçamento ${quote} recusado`,
+  CampaignMoved: ({ name, status }) => `Campanha “${name}”: ${vocabulary.campaignStatus[status]}`,
   MessageSent: ({ subject, customers }) =>
     `Mensagem “${subject}” enviada a ${plural(format.count(customers), {
       one: `${format.number(customers)} cliente`,

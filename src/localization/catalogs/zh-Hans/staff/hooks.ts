@@ -145,6 +145,7 @@ export const hooks: StaffTexts["hooks"] = {
     ProfileChanged: "已修改账户资料",
     EmailChanged: "已更改电子邮箱",
     EmailVerified: "已验证电子邮箱",
+    CampaignMoved: "邮件活动开始、暂停或结束",
     MessageSent: "已向客户发送消息",
     SignedIn: "有人登录",
     SignInFailed: "登录失败",

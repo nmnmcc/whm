@@ -152,6 +152,9 @@ export const mail: {
 } = (recipient: Recipient, message: Message) => Jobs.use((jobs) => jobs.mail(recipient, message));
 
 export const mailCustomer = (id: CustomerId, message: OpenMessage) => mail({ _tag: "Customer", id }, message);
+/** Sends a message under an ID that is kept elsewhere. Whoever has got the mail with it does not get it again. */
+export const mailKept = (id: MailId, customerId: CustomerId, message: OpenMessage) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Mail", id, recipient: { _tag: "Customer", id: customerId }, message }));
 export const mailStaff = (message: StaffMessage) => mail({ _tag: "Staff", notice: noticeOf[message._tag] }, message);
 export const mailAdmin = (id: AdminId, message: OpenMessage) =>
   mail({ _tag: "Person", person: { _tag: "Admin", id } }, message);

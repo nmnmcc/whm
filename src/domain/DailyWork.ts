@@ -23,6 +23,7 @@ export const DailyTask = Schema.Literals([
   "renew",
   "compare",
   "close",
+  "follow_up",
   "delete",
 ]);
 export type DailyTask = typeof DailyTask.Type;

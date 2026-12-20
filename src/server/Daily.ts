@@ -21,6 +21,7 @@ import * as Attachments from "./Attachments.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
+import * as FollowUps from "./FollowUps.ts";
 import * as Invoices from "./Invoices.ts";
 import { charge, mailCustomer, mailStaff, provision, registrar } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
@@ -456,6 +457,12 @@ const deleted = Effect.fnUntraced(function* (table: PgTable, condition: SQL) {
   return (yield* known(first(counted))).rows;
 });
 
+const followUps = part("follow_up", {
+  find: FollowUps.due,
+  about: ({ customerId }) => ({ customerId }),
+  act: FollowUps.send,
+});
+
 /** Deletes what has no use any more. Only what somebody could miss is counted. */
 const leftovers = countedPart(
   "delete",
@@ -541,6 +548,7 @@ export const run = Effect.gen(function* () {
       missedRenewals,
       domainSyncs,
       staleTickets,
+      followUps,
       leftovers,
       attempt("delete", null, Attachments.sweep),
     ]),

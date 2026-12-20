@@ -7,6 +7,7 @@ import { AffiliateFilter } from "#domain/Affiliates";
 import { Step } from "#domain/Arrangement";
 import { EntryKind } from "#domain/Calendar";
 import { CalendarDate } from "#domain/CalendarDate";
+import { ReceiptState } from "#domain/Campaigns";
 import { ArticleFilter } from "#domain/Content";
 import { CreditFilter } from "#domain/Credit";
 import { DailyEntryFilter, DailyFilter } from "#domain/DailyWork";
@@ -20,6 +21,7 @@ import {
   ArticleId,
   BoardNoteId,
   CalendarEventId,
+  CampaignId,
   CannedReplyId,
   CategoryId,
   CommissionId,
@@ -30,6 +32,7 @@ import {
   DepartmentId,
   DomainId,
   EmailLogId,
+  FollowUpId,
   HookId,
   InvoiceId,
   NetworkIssueId,
@@ -117,6 +120,16 @@ export const StaffRoute = Route.union({
   CustomerGroups: Route.make("/admin/customer-groups", { search: { edit: editing(CustomerGroupId) } }),
   /** To one customer, or to those that are chosen there. */
   Mailings: Route.make("/admin/mailing", { search: { customer: Schema.optionalKey(CustomerId) } }),
+  Campaigns: Route.make("/admin/campaigns", { search: { before: Schema.optionalKey(CampaignId) } }),
+  NewCampaign: Route.make("/admin/campaigns/new"),
+  Campaign: Route.make("/admin/campaigns/:id", {
+    params: { id: CampaignId },
+    search: { state: Schema.optionalKey(ReceiptState), before: Schema.optionalKey(CustomerId) },
+  }),
+  EditCampaign: Route.make("/admin/campaigns/:id/edit", { params: { id: CampaignId } }),
+  FollowUps: Route.make("/admin/follow-ups"),
+  NewFollowUp: Route.make("/admin/follow-ups/new"),
+  FollowUp: Route.make("/admin/follow-ups/:id", { params: { id: FollowUpId } }),
 
   Orders: Route.make("/admin/orders", { search: StaffOrderFilter.fields }),
   Order: Route.make("/admin/orders/:id", { params: { id: OrderId } }),
@@ -274,6 +287,13 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   CustomerMail: "customers",
   CustomerGroups: "customers",
   Mailings: "customers",
+  Campaigns: "customers",
+  NewCampaign: "customers",
+  Campaign: "customers",
+  EditCampaign: "customers",
+  FollowUps: "customers",
+  NewFollowUp: "customers",
+  FollowUp: "customers",
   Orders: "orders",
   Order: "orders",
   Services: "services",

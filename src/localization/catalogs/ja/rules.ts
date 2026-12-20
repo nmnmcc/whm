@@ -49,6 +49,7 @@ export const rule: Messages["rule"] = {
   attachment_refused: "このファイルは添付できません。形式とサイズをご確認ください。",
   attachments_too_many: "1 件のメッセージに添付できるファイルは 10 個までです。",
   auth_code_required: "このドメインの移管には認証コードが必要です。",
+  campaign_not_in_state: "キャンペーンの現在の状態では、この操作はできません。",
   cancellation_not_offered: "こちらではサービスを解約できません。お問い合わせください。",
   credentials_wrong: "メールアドレスまたはパスワードが正しくありません。",
   currency_not_offered: "この通貨は利用できません。",

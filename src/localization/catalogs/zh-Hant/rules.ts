@@ -48,6 +48,7 @@ export const rule: Messages["rule"] = {
   attachment_refused: "無法附加此檔案，請檢查檔案類型與大小。",
   attachments_too_many: "每則訊息最多可附加十個檔案。",
   auth_code_required: "轉入此網域需要提供轉移碼。",
+  campaign_not_in_state: "活動目前的狀態不允許此操作。",
   cancellation_not_offered: "此處無法取消服務，請與我們聯絡。",
   credentials_wrong: "電子郵件地址或密碼錯誤。",
   currency_not_offered: "不提供此貨幣。",

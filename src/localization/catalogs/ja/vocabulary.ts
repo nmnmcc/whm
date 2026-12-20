@@ -97,6 +97,14 @@ export const vocabulary: Messages["vocabulary"] = {
     register: "新規登録",
     transfer: "移管",
   },
+  campaignStatus: {
+    draft: "下書き",
+    scheduled: "予約済み",
+    sending: "送信中",
+    paused: "一時停止",
+    sent: "送信済み",
+    cancelled: "中止",
+  },
   domainStatus: {
     pending: "登録待ち",
     pending_transfer: "移管手続き中",
@@ -161,6 +169,7 @@ export const vocabulary: Messages["vocabulary"] = {
     renew: "支払い済みドメイン更新の再依頼",
     compare: "レジストラとのドメイン情報の照合",
     close: "回答から時間が経過したチケットの終了",
+    follow_up: "フォローアップメールの送信",
     delete: "古い記録の削除",
   },
   profileField: {

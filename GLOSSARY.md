@@ -27,24 +27,26 @@ whichever place they are from, so a word that only one of them uses is not in it
 
 ## What providers have
 
-| en                  | de                         | fr                      | pt-BR                  | ja                          | zh-Hans                 | zh-Hant                 |
-| ------------------- | -------------------------- | ----------------------- | ---------------------- | --------------------------- | ----------------------- | ----------------------- |
-| customer            | Kundenkonto, Kundschaft    | client                  | cliente                | 顧客 (to customers: お客様) | 客户                    | 客戶                    |
-| staff               | Team                       | équipe                  | equipe                 | スタッフ                    | 员工                    | 員工                    |
-| administrator       | Administrationskonto       | compte d’administration | conta de administrador | 管理者                      | 管理员                  | 管理員                  |
-| product             | Produkt                    | produit                 | produto                | 商品                        | 产品                    | 產品                    |
-| add-on              | Zusatzleistung             | option supplémentaire   | adicional              | 追加オプション              | 附加服务                | 附加服務                |
-| configurable option | konfigurierbare Option     | option configurable     | opção configurável     | 構成オプション              | 可配置选项              | 可設定選項              |
-| setup fee           | Einrichtungsgebühr         | frais d’installation    | taxa de instalação     | 初期費用                    | 开通费                  | 開通費                  |
-| promotion           | Aktion (code: Aktionscode) | promotion               | promoção               | プロモーション              | 优惠活动 (code: 优惠码) | 優惠活動 (code: 優惠碼) |
-| domain extension    | Domainendung               | extension de domaine    | extensão de domínio    | ドメイン拡張子              | 域名后缀                | 網域後綴                |
-| registrar           | Registrar                  | bureau d’enregistrement | registrador            | レジストラ                  | 注册商                  | 註冊商                  |
-| server              | Server                     | serveur                 | servidor               | サーバー                    | 服务器                  | 伺服器                  |
-| payment provider    | Zahlungsanbieter           | prestataire de paiement | provedor de pagamento  | 決済サービス                | 支付平台                | 付款平台                |
-| tax rule            | Steuerregel                | règle de taxation       | regra de impostos      | 税率ルール                  | 税务规则                | 稅務規則                |
-| canned reply        | Textbaustein               | réponse type            | resposta pronta        | 定型文                      | 预设回复                | 預設回覆                |
-| department          | Abteilung                  | service d’assistance    | departamento           | 部署                        | 部门                    | 部門                    |
-| settings            | Einstellungen              | paramètres              | configurações          | 設定                        | 设置                    | 設定                    |
+| en                  | de                         | fr                      | pt-BR                      | ja                          | zh-Hans                 | zh-Hant                 |
+| ------------------- | -------------------------- | ----------------------- | -------------------------- | --------------------------- | ----------------------- | ----------------------- |
+| customer            | Kundenkonto, Kundschaft    | client                  | cliente                    | 顧客 (to customers: お客様) | 客户                    | 客戶                    |
+| staff               | Team                       | équipe                  | equipe                     | スタッフ                    | 员工                    | 員工                    |
+| administrator       | Administrationskonto       | compte d’administration | conta de administrador     | 管理者                      | 管理员                  | 管理員                  |
+| product             | Produkt                    | produit                 | produto                    | 商品                        | 产品                    | 產品                    |
+| add-on              | Zusatzleistung             | option supplémentaire   | adicional                  | 追加オプション              | 附加服务                | 附加服務                |
+| configurable option | konfigurierbare Option     | option configurable     | opção configurável         | 構成オプション              | 可配置选项              | 可設定選項              |
+| setup fee           | Einrichtungsgebühr         | frais d’installation    | taxa de instalação         | 初期費用                    | 开通费                  | 開通費                  |
+| promotion           | Aktion (code: Aktionscode) | promotion               | promoção                   | プロモーション              | 优惠活动 (code: 优惠码) | 優惠活動 (code: 優惠碼) |
+| domain extension    | Domainendung               | extension de domaine    | extensão de domínio        | ドメイン拡張子              | 域名后缀                | 網域後綴                |
+| registrar           | Registrar                  | bureau d’enregistrement | registrador                | レジストラ                  | 注册商                  | 註冊商                  |
+| server              | Server                     | serveur                 | servidor                   | サーバー                    | 服务器                  | 伺服器                  |
+| payment provider    | Zahlungsanbieter           | prestataire de paiement | provedor de pagamento      | 決済サービス                | 支付平台                | 付款平台                |
+| tax rule            | Steuerregel                | règle de taxation       | regra de impostos          | 税率ルール                  | 税务规则                | 稅務規則                |
+| canned reply        | Textbaustein               | réponse type            | resposta pronta            | 定型文                      | 预设回复                | 預設回覆                |
+| department          | Abteilung                  | service d’assistance    | departamento               | 部署                        | 部门                    | 部門                    |
+| settings            | Einstellungen              | paramètres              | configurações              | 設定                        | 设置                    | 設定                    |
+| campaign            | Kampagne                   | campagne                | campanha                   | キャンペーン                | 邮件活动                | 郵件活動                |
+| follow-up (a mail)  | Folgemail                  | message de suivi        | mensagem de acompanhamento | フォローアップメール        | 跟进邮件                | 後續郵件                |
 
 ## What happens to a service
 

@@ -39,6 +39,8 @@ const all: ReadonlyArray<Section> = [
       entry("Customers", StaffRoute.Customers),
       entry("CustomerGroups", StaffRoute.CustomerGroups),
       entry("Mailings", StaffRoute.Mailings),
+      entry("Campaigns", StaffRoute.Campaigns),
+      entry("FollowUps", StaffRoute.FollowUps),
     ],
   },
   {

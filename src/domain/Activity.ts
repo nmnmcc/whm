@@ -5,6 +5,7 @@
 import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
+import { CampaignStatus } from "./Campaigns.ts";
 import { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "./Ids.ts";
 import { Task } from "./Job.ts";
 import { Money } from "./Money.ts";
@@ -46,6 +47,7 @@ export const RecordKind = Schema.Literals([
   "article",
   "boardNote",
   "calendarEvent",
+  "campaign",
   "cannedReply",
   "category",
   "contact",
@@ -53,6 +55,7 @@ export const RecordKind = Schema.Literals([
   "customer",
   "customerGroup",
   "department",
+  "followUp",
   "gateway",
   "hook",
   "networkIssue",
@@ -141,6 +144,8 @@ export const Activity = Schema.TaggedUnion({
 
   /** What staff wrote to one customer or to several. */
   MessageSent: { subject: Text, customers: Schema.Int },
+  /** A campaign begins, rests, goes on or ends. */
+  CampaignMoved: { name: Text, status: CampaignStatus },
 
   AccountCreated: {},
   AccountClosed: {},

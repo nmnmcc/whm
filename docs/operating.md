@@ -20,7 +20,8 @@ Once a day, from the **Hour of the daily tasks** on, whm does this, in this orde
 10. orders renewals of domains again that were paid and did not happen,
 11. compares domains with their registrars,
 12. closes tickets that were answered long ago,
-13. deletes old entries of the log of calls, old deliveries of notifications, old sessions, and files that belong to nothing.
+13. sends the [follow-ups](mail.md#follow-ups) that are due,
+14. deletes old entries of the log of calls, old deliveries of notifications, old sessions, and files that belong to nothing.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done only
 once. If whm was not running at that hour, it begins as soon as it runs again on that day. After several days without it, the

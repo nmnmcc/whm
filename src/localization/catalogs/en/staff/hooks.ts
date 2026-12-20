@@ -149,6 +149,7 @@ export const hooks = {
     ProfileChanged: "Account details changed",
     EmailChanged: "E-mail address changed",
     EmailVerified: "E-mail address confirmed",
+    CampaignMoved: "Campaign begun, paused or ended",
     MessageSent: "Message sent to customers",
     SignedIn: "Someone signed in",
     SignInFailed: "Failed attempt to sign in",

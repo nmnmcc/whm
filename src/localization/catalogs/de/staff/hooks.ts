@@ -153,6 +153,7 @@ export const hooks: StaffTexts["hooks"] = {
     ProfileChanged: "Kontodaten geändert",
     EmailChanged: "E-Mail-Adresse geändert",
     EmailVerified: "E-Mail-Adresse bestätigt",
+    CampaignMoved: "Kampagne begonnen, angehalten oder beendet",
     MessageSent: "Nachricht an die Kundschaft gesendet",
     SignedIn: "Anmeldung",
     SignInFailed: "Fehlgeschlagene Anmeldung",

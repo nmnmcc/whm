@@ -9,6 +9,7 @@ import * as Access from "./Access.ts";
 import { AccountLive, CustomerSignInLive } from "./Account.ts";
 import { AffiliateLinksLive, AffiliateLive, StaffAffiliatesLive } from "./Affiliates.ts";
 import { BillingLive, GatewaysLive, StaffBillingLive } from "./Billing.ts";
+import { CampaignsLive, FollowUpsLive } from "./Campaigns.ts";
 import { CatalogLive } from "./Catalog.ts";
 import { ContentLive, StaffContentLive } from "./Content.ts";
 import { CustomersLive } from "./Customers.ts";
@@ -47,6 +48,8 @@ export const layer = HttpApiBuilder.layer(Api, { openapiPath }).pipe(
     CustomersLive,
     MailTemplatesLive,
     MailingsLive,
+    CampaignsLive,
+    FollowUpsLive,
     MailLogLive,
     OwnMailsLive,
     NewsLive,

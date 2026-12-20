@@ -97,6 +97,14 @@ export const vocabulary: Messages["vocabulary"] = {
     register: "註冊",
     transfer: "轉入",
   },
+  campaignStatus: {
+    draft: "草稿",
+    scheduled: "已排定",
+    sending: "傳送中",
+    paused: "已暫停",
+    sent: "已傳送",
+    cancelled: "已取消",
+  },
   domainStatus: {
     pending: "待註冊",
     pending_transfer: "轉入中",
@@ -161,6 +169,7 @@ export const vocabulary: Messages["vocabulary"] = {
     renew: "重新提交已付款的網域續約",
     compare: "與註冊商核對網域",
     close: "關閉早已回覆的工單",
+    follow_up: "傳送後續郵件",
     delete: "刪除舊紀錄",
   },
   profileField: {
