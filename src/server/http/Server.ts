@@ -72,7 +72,7 @@ const guarded = HttpRouter.middleware(
 ).layer;
 
 /** Nothing that people write is longer. Files have a limit of their own. */
-const largestBody = ByteSize.mebibytes(2);
+const largestBody = Layer.succeed(HttpIncomingMessage.MaxBodySize, ByteSize.mebibytes(2));
 
 const here = NodeHttpServer.layerConfig(createServer, {
   host: Config.String("WHM_HOST").pipe(Config.withDefault("127.0.0.1")),
@@ -90,13 +90,10 @@ const proxies = Config.Array(Schema.IpNetworkFromString, "WHM_TRUSTED_PROXIES").
 /** The API is one effect, which also answers the pages while they are rendered. */
 const api = HttpRouter.use((router) => Effect.flatMap(Backend, ({ answer }) => router.add("*", "/api/*", answer)));
 
-/** Compresses what browsers get, and reads no more of a request than anyone writes. */
-const frugal = HttpRouter.middleware(
-  Effect.map(Keeping.compression, (compress) =>
-    flow(compress, Effect.provideService(HttpIncomingMessage.MaxBodySize, largestBody)),
-  ),
-  { global: true },
-);
+/** In bytes. What fits into a few packets arrives no sooner if it is smaller. */
+const worthCompressing = 4096;
+
+const compressed = HttpRouter.middleware(HttpMiddleware.compression({ minSize: worthCompressing }), { global: true });
 
 /** Measures how long everyone waits for an answer. */
 const timed = HttpMiddleware.make((httpEffect) =>
@@ -114,13 +111,14 @@ const timed = HttpMiddleware.make((httpEffect) =>
 const answers = Layer.merge(api, Pages.layer).pipe(Layer.provide(guarded), Layer.provide(Keeping.layer));
 const others = Layer.mergeAll(health, Assets.files, Icon.layer).pipe(Layer.provide(guarded));
 
-const routes = Layer.merge(answers, others).pipe(Layer.provide(frugal));
+const routes = Layer.merge(answers, others).pipe(Layer.provide(compressed));
 
 export const layer = Layer.unwrap(
   Effect.map(proxies, (trustedProxies) =>
     HttpRouter.serve(routes, { middleware: flow(HttpMiddleware.xForwardedHeaders({ trustedProxies }), timed) }),
   ),
 ).pipe(
+  Layer.provide([Keeping.platform, largestBody]),
   Layer.provide([here, Assets.Assets.layer, Backend.layer, Changes.layer]),
   Layer.provide(NodeHttpServer.layerHttpServices),
 );

@@ -156,11 +156,13 @@ export class Changes extends Context.Service<
             });
           });
 
+      // The bounds are queries of their own, so that PostgreSQL plans this once and not each time for other bounds.
       const newsSince = (snapshot: string) =>
         sql`
           SELECT pg_current_snapshot()::text AS snapshot, ARRAY(
             SELECT DISTINCT relation FROM changes
-            WHERE transaction >= pg_snapshot_xmin(${snapshot}::pg_snapshot)
+            WHERE transaction >= (SELECT pg_snapshot_xmin(${snapshot}::pg_snapshot))
+              AND transaction < (SELECT pg_snapshot_xmax(pg_current_snapshot()))
               AND NOT pg_visible_in_snapshot(transaction, ${snapshot}::pg_snapshot)
           ) AS relations
         `.pipe(Effect.flatMap(Schema.decodeUnknownEffect(News)), Effect.map(Array.headNonEmpty));

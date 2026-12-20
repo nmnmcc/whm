@@ -4,7 +4,7 @@
  * tables it was made from, and an answer is made only from those parts of the
  * request that it is kept under.
  */
-import { Array, Clock, Effect, flow, Metric, MutableHashMap, MutableRef, Option, pipe, String, Struct } from "effect";
+import { Array, Clock, Effect, Layer, Metric, MutableHashMap, MutableRef, Option, pipe, String, Struct } from "effect";
 import {
   Cookies,
   Headers,
@@ -133,16 +133,10 @@ const compressingOnce = ({ algorithms, compressResponse }: HttpPlatform.Compress
   };
 };
 
-/** In bytes. What fits into a few packets arrives no sooner if it is smaller. */
-const worthwhile = 4096;
-
-/** Compresses what browsers get. */
-export const compression = Effect.map(HttpPlatform.HttpPlatform, (platform) =>
-  flow(
-    HttpMiddleware.compression({ minSize: worthwhile }),
-    Effect.provideService(HttpPlatform.HttpPlatform, {
-      ...platform,
-      compression: compressingOnce(platform.compression),
-    }),
+/** The platform, which compresses an answer that is kept only once. */
+export const platform = Layer.effect(
+  HttpPlatform.HttpPlatform,
+  Effect.map(HttpPlatform.HttpPlatform, (given) =>
+    HttpPlatform.HttpPlatform.of({ ...given, compression: compressingOnce(given.compression) }),
   ),
 );
