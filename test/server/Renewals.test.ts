@@ -265,7 +265,7 @@ layer(World.layer, { buildPerTest: true })("A group of customers", (test) => {
       id,
       product,
       {
-        products: [{ ...World.cartProduct(product, "annually"), addons: [addon] }],
+        products: [{ ...World.cartProduct(product, "annually"), addons: [{ productId: addon, quantity: 1 }] }],
         domains: [World.cartDomain("example.com")],
       },
       "annually",
@@ -282,7 +282,7 @@ layer(World.layer, { buildPerTest: true })("A group of customers", (test) => {
       assert.lengthOf(more, 0);
       assert.deepStrictEqual<unknown>(Array.map(renewal.items, Struct.pick(["kind", "amount"])), [
         { kind: "service", amount: 9000 },
-        { kind: "addon", amount: 900 },
+        { kind: "service", amount: 900 },
         { kind: "domain_renew", amount: 1080 },
       ]);
       yield* World.pay(renewal, "renewal");
@@ -302,7 +302,7 @@ layer(World.layer, { buildPerTest: true })("A group of customers", (test) => {
       const invoices = yield* World.unpaid(id);
       assert.sameDeepMembers(
         Array.map(invoices, ({ items }) => Array.map(items, Struct.get("kind"))),
-        [["service", "addon"], ["domain_renew"]],
+        [["service", "service"], ["domain_renew"]],
       );
       yield* World.liveThrough("2026-01-06");
       assert.lengthOf(yield* World.unpaid(id), 2);

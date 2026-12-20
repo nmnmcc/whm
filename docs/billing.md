@@ -221,8 +221,34 @@ If the new plan is cheaper, it depends on **Credit for downgrades**. With it, th
 never more than was really paid for the time that is left. Without it, which is how it is at first, the plan changes and
 nothing is paid back. A change of cycle that would leave something over is refused then.
 
-An add-on that is ordered later costs its share until the next renewal, and its setup fee. From then on it is on the same
-invoice as the service.
+The quantity of a service can be changed too, if its product has several in one service. It is priced like any other change.
+
+## Quantities
+
+A product says in **Quantity** what it means to order several:
+
+- **One**: nobody can. That is how a product begins.
+- **Several, each a service of its own**: each has its own account, its own user name and its own end. They are on one
+  invoice, with a line for each. One order can have up to 50.
+- **Several in one service**: there is one service with a quantity, such as seats or gigabytes. Its price, its options and
+  its setup fee are multiplied by the quantity, and the panel is [told the number](integrations.md#quantities).
+
+Each unit is taken off the **Stock**. What is ordered and never delivered is put back.
+
+## Add-ons
+
+An add-on is a product that is sold with others instead of standing in the store by itself. So it has all that a product
+has: prices, a panel, a moment when it is set up, a welcome mail, options, quantity and stock. For the customer it is a
+service below a service.
+
+- What is set up for an add-on is an account of its own, or [a change of the
+  account](integrations.md#add-ons-that-change-an-account) of the service, or nothing that whm does.
+- It is billed in the cycle of its service and on the same day, on the same invoice. One that is ordered later costs its
+  share until the next renewal, and its setup fee. If there is no price for the cycle of the service, it is not offered.
+- It is suspended with its service and runs again with it, and it ends when its service ends.
+- An add-on that is not paid is suspended alone. With **Its service does not run without it**, the service is suspended as
+  well.
+- If the service goes to another cycle, the add-on stays in its own until it is changed to that of the service.
 
 ## The end of a service
 
@@ -237,9 +263,9 @@ When the time comes, the account is deleted at the panel with everything in it.
 - **Customer groups** give a percentage off everything that their customers order and renew: products with their options,
   setup fees, add-ons and domains. It is taken off when something is invoiced. Whoever joins a group pays less from the next
   invoice on, and whoever leaves it pays the full price again.
-- **Promotions** are codes for an order. They lower the price of products by a percentage or an amount, replace it by a lower
-  one, or waive the setup fee. They do not lower add-ons and domains. They can be limited to some days, to a number of
-  orders, to one for each customer, to first orders, to products and to cycles.
+- **Promotions** are codes for an order. They lower the price of products by a percentage or an amount, replace it by a
+  lower one, or waive the setup fee. They do not lower domains, and add-ons only if they name them. They can be limited to
+  some days, to a number of orders, to one for each customer, to first orders, to products and to cycles.
 - With **Also for renewals**, the lower price stays for as many renewals as you say, or for all. After that, the regular
   price of that day is agreed.
 

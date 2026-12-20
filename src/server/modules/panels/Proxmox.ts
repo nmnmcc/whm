@@ -72,11 +72,17 @@ type Settings = PanelSettings<"proxmox">;
 
 const Choices = Schema.toCodecStringTree(panels.proxmox.settings.mapFields(Struct.map(Schema.optionalKey)));
 
-/** What the customer chose, and what the product says about the rest. */
-const settingsFor = ({ options }: Account, settings: Settings): Effect.Effect<Settings, ModuleError> =>
+/** What the customer chose, and what the product says about the rest. A guest that is several of one has their resources. */
+const settingsFor = ({ options, quantity }: Account, settings: Settings): Effect.Effect<Settings, ModuleError> =>
   Schema.decodeEffect(Choices)(Record.filter(options, String.isNonEmpty)).pipe(
     Effect.catchTag("SchemaError", (error) => refused(`The options of the service do not fit: ${error.message}`)),
     Effect.map((choices) => ({ ...settings, ...choices })),
+    Effect.map(({ cores, diskGigabytes, memoryMegabytes, ...others }) => ({
+      ...others,
+      cores: cores * quantity,
+      memoryMegabytes: memoryMegabytes * quantity,
+      diskGigabytes: diskGigabytes === null ? null : diskGigabytes * quantity,
+    })),
   );
 
 const tagOf = (service: ServiceId): string => `whm-${service}`;

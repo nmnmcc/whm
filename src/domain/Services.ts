@@ -3,17 +3,26 @@ import { Schema } from "effect";
 
 import { ServiceAction } from "./Activity.ts";
 import { CalendarDate } from "./CalendarDate.ts";
+import { Quantity } from "./Cart.ts";
 import { Choices } from "./Choice.ts";
 import { Cycle, Recurring } from "./Cycle.ts";
 import { Agreed } from "./Discount.ts";
-import { CancelRequestId, CustomerId, OrderId, ProductId, ServerId, ServiceAddonId, ServiceId } from "./Ids.ts";
+import { CancelRequestId, CustomerId, OrderId, ProductId, ServerId, ServiceId } from "./Ids.ts";
 import { PanelName, Secret } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { CustomerName, OrderName, ProductName, ServiceName } from "./Reference.ts";
 import { Suspension } from "./Suspension.ts";
 import { HostName, Notes, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
-import { CancelKind, OptionKind, ServiceStatus } from "./Vocabulary.ts";
+import { CancelKind, OptionKind, Quantities, ServiceStatus } from "./Vocabulary.ts";
+
+/** Something that a customer has and that is none of the products, in the words of the staff. */
+export const CustomItem = Schema.Struct({ name: TranslatedLine, taxable: Schema.Boolean });
+export type CustomItem = typeof CustomItem.Type;
+
+/** What a service is. */
+export const Item = Schema.TaggedUnion({ Product: { productId: ProductId }, Custom: { custom: CustomItem } });
+export type Item = typeof Item.Type;
 
 /** Asks for the end of a service. */
 export const Cancellation = Schema.Struct({ kind: CancelKind, reason: Notes });
@@ -29,7 +38,8 @@ export type Billing = typeof Billing.Type;
 
 /** What staff change in the records of a service. */
 export const ServiceEdit = Schema.Struct({
-  productId: ProductId,
+  item: Item,
+  quantity: Quantity,
   serverId: Schema.NullOr(ServerId),
   status: ServiceStatus,
   domain: Schema.NullOr(HostName),
@@ -81,7 +91,10 @@ export type Usage = typeof Usage.Type;
 /** A line in the list of a customer's services. */
 export const ServiceEntry = Schema.Struct({
   ...ServiceName.fields,
+  /** The service that it is an add-on for. */
+  parentId: Schema.NullOr(ServiceId),
   status: ServiceStatus,
+  quantity: Schema.Int,
   cycle: Cycle,
   /** What each period costs. */
   recurring: Money,
@@ -98,19 +111,11 @@ export const ChosenOption = Schema.Struct({
   quantity: Schema.Int,
 });
 
-export const ServiceAddonView = Schema.Struct({
-  id: ServiceAddonId,
-  name: TranslatedLine,
-  status: ServiceStatus,
-  cycle: Cycle,
-  recurring: Money,
-  nextDue: Schema.NullOr(CalendarDate),
-});
-
 /** A service as its customer sees it. */
 export const ServiceView = Schema.Struct({
   ...ServiceEntry.fields,
-  productId: ProductId,
+  /** Nothing if it is none of the products. */
+  productId: Schema.NullOr(ProductId),
   order: Schema.NullOr(OrderName),
   registeredOn: CalendarDate,
   username: Schema.String,
@@ -119,7 +124,10 @@ export const ServiceView = Schema.Struct({
   suspension: Schema.NullOr(Suspension),
   choices: Choices,
   options: Schema.Array(ChosenOption),
-  addons: Schema.Array(ServiceAddonView),
+  /** The service that it is an add-on for. */
+  parent: Schema.NullOr(ServiceName),
+  quantities: Quantities,
+  addons: Schema.Array(ServiceEntry),
   /** How the customer wants it to end, if that was asked for. */
   cancellation: Schema.NullOr(CancelKind),
 });
@@ -138,6 +146,7 @@ export const StaffServiceView = Schema.Struct({
   ...ServiceView.fields,
   customer: CustomerName,
   serverId: Schema.NullOr(ServerId),
+  item: Item,
   /** What the first period cost. */
   first: Money,
   /** What each period costs before the discount of the customer's group. */

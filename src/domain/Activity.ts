@@ -37,7 +37,6 @@ export type DomainAction = typeof DomainAction.Type;
 
 /** What staff keep in lists and edit there. */
 export const RecordKind = Schema.Literals([
-  "addon",
   "admin",
   "affiliate",
   "announcement",
@@ -110,7 +109,7 @@ export const Activity = Schema.TaggedUnion({
   CancellationRequested: { ...Service, kind: CancelKind },
   CancellationDismissed: Service,
   UpgradeApplied: Service,
-  AddonOrdered: { ...Service, addon: Text },
+  ServiceEntered: Service,
 
   DomainEdited: Domain,
   DomainActed: { ...Domain, action: DomainAction },

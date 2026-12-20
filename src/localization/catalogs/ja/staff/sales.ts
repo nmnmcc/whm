@@ -101,6 +101,8 @@ export const sales: StaffTexts["sales"] = {
     dismiss: "申請を取り下げる",
     dismissQuestion: (name: string) => `${name} の解約申請を取り下げますか？`,
     dismissConsequence: "サービスはそのまま継続し、請求も再開されます。",
+    parent: "追加先のサービス",
+    noProduct: "その他（商品以外）",
   },
   cancelRequests: {
     requestedOn: "申請日",

@@ -7,7 +7,7 @@ import { pipe, Schema, SchemaTransformation, String } from "effect";
 import { Amount, Price } from "./Amount.ts";
 import { Cycle, Period } from "./Cycle.ts";
 import { DomainPrices } from "./Extensions.ts";
-import { AddonId, OptionId, OptionValueId, ProductGroupId, ProductId } from "./Ids.ts";
+import { OptionId, OptionValueId, ProductGroupId, ProductId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Currency } from "./Money.ts";
 import { expects } from "./Problem.ts";
@@ -15,7 +15,7 @@ import { PromotionCode } from "./Promotions.ts";
 import { Charged } from "./Tax.ts";
 import { CurrencyCode, Extension, HostName, Slug, toAscii } from "./Text.ts";
 import { FoundText } from "./Translated.ts";
-import { DomainKind, OptionKind, PayType } from "./Vocabulary.ts";
+import { DomainKind, OptionKind, PayType, Quantities } from "./Vocabulary.ts";
 
 /** How someone looks at the store. Customers see it in the currency of their account. */
 export const Look = Schema.Struct({
@@ -37,6 +37,7 @@ const product = {
   payType: PayType,
   /** The cycles in which it can be ordered, the shortest first. */
   offers: Schema.NonEmptyArray(Offer),
+  quantities: Quantities,
   isSoldOut: Schema.Boolean,
 };
 
@@ -70,9 +71,10 @@ const StoreOption = Schema.Struct({
 });
 
 const StoreAddon = Schema.Struct({
-  id: AddonId,
+  id: ProductId,
   name: FoundText,
   description: FoundText,
+  quantities: Quantities,
   /** For each cycle of the product in which it can be had, in which cycle it is billed and what it costs. */
   offers: Schema.NonEmptyArray(Schema.Struct({ with: Cycle, ...Offer.fields })),
 });

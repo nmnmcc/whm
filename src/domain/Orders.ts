@@ -4,13 +4,12 @@ import { Schema } from "effect";
 import { Amount } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cart } from "./Cart.ts";
-import { CustomerId, DomainId, OrderId, ServiceAddonId, ServiceId } from "./Ids.ts";
+import { CustomerId, DomainId, OrderId, ServiceId } from "./Ids.ts";
 import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
 import { HostName, Line, Notes, OptionalLine } from "./Text.ts";
-import { TranslatedLine } from "./Translated.ts";
 import { DomainKind, DomainStatus, OrderStatus, ServiceStatus } from "./Vocabulary.ts";
 
 export const Placement = Schema.Struct({
@@ -52,9 +51,14 @@ export const OrderView = Schema.Struct({
   /** The code that was used. */
   promotion: Schema.NullOr(Schema.String),
   notes: Schema.String,
-  services: Schema.Array(Schema.Struct({ ...ServiceName.fields, status: ServiceStatus })),
-  addons: Schema.Array(
-    Schema.Struct({ id: ServiceAddonId, serviceId: ServiceId, name: TranslatedLine, status: ServiceStatus }),
+  services: Schema.Array(
+    Schema.Struct({
+      ...ServiceName.fields,
+      status: ServiceStatus,
+      quantity: Schema.Int,
+      /** The service that it is an add-on for. */
+      parentId: Schema.NullOr(ServiceId),
+    }),
   ),
   domains: Schema.Array(
     Schema.Struct({ id: DomainId, name: HostName, kind: DomainKind, years: Schema.Int, status: DomainStatus }),

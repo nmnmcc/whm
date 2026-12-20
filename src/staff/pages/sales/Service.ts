@@ -14,9 +14,10 @@ import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
 import { Suspension } from "#domain/Suspension";
 import { isLiveService } from "#domain/Vocabulary";
+import { counted } from "#localization/Counted";
 
 import { commands, queries } from "../../Client.ts";
-import { CustomerLink, OrderLink } from "../../Links.ts";
+import { CustomerLink, OrderLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -75,8 +76,9 @@ export const Service = Html.component({
       const { form } = h.props.route.search;
 
       return LoadedPage(h, words, h.queries.service, (service) => {
-        const { addons, cancellation, customer, domain, id, nextDue, options, order, status, suspension } = service;
-        const product = translate(service.product);
+        const { addons, cancellation, customer, domain, id, nextDue, options, order, parent, status } = service;
+        const { suspension } = service;
+        const product = counted(words, translate(service.product), service.quantity);
         const title = domain === null ? product : sales.named(product, format.host(domain));
         const opening = (which: "cancel" | "edit", label: string) =>
           h.a
@@ -88,6 +90,7 @@ export const Service = Html.component({
           h.section.class("stack").children(
             Facts(h, [
               [titles.Customer, CustomerLink(h, visit, customer)],
+              [own.parent, parent === null ? null : ServiceLink(h, words, visit, parent)],
               [sales.price, format.money(service.recurring)],
               [own.cycle, vocabulary.cycle[service.cycle]],
               [sales.nextDue, nextDue === null ? null : Day(h, words, nextDue)],
@@ -136,7 +139,10 @@ export const Service = Html.component({
                 rows: addons,
                 key: (addon) => addon.id,
                 columns: [
-                  { name: titles.Addon, cell: ({ name }) => translate(name) },
+                  {
+                    name: titles.Service,
+                    cell: (addon) => ServiceLink(h, words, visit, { ...addon, domain: null }),
+                  },
                   { name: sales.state, cell: (addon) => ServiceBadge(h, words, addon.status) },
                   { name: own.cycle, cell: ({ cycle }) => vocabulary.cycle[cycle] },
                   {

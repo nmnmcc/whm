@@ -3,7 +3,7 @@
  * the body, so that no password is part of an address. An answer tells in
  * `metadata` whether WHM did what it was asked to, and if not, why.
  */
-import { Array, Effect, Option, Predicate, Redacted, Schema, SchemaTransformation } from "effect";
+import { Array, Effect, Option, Predicate, Record, Redacted, Schema, SchemaTransformation, String } from "effect";
 import { HttpClientRequest, type UrlParams } from "effect/http";
 
 import { exchange, Http, json } from "../Http.ts";
@@ -63,6 +63,21 @@ const Session = Schema.Struct({
   }),
 });
 
+/** Which of the features of cPanel are switched on or off for one account, whatever its package says. */
+const Features = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Literals([0, 1])));
+
+const featureKey = "feature.";
+
+/** The options that are about a feature: one that is empty or zero was not chosen. */
+const featuresIn = ({ options }: Account) =>
+  Record.fromEntries(
+    Array.flatMap(Record.toEntries(options), ([key, value]) =>
+      String.startsWith(featureKey)(key)
+        ? [[String.slice(featureKey.length)(key), value === "" || value === "0" ? 0 : 1] as const]
+        : [],
+    ),
+  );
+
 const connect = (http: Http["Service"], server: Server) => {
   const { base, client } = endpoint(http, server, usualPort);
 
@@ -107,6 +122,14 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
     open: (server, settings) => {
       const { ask, find, run } = connect(http, server);
       const packageOf = ({ options }: Account): string => options["package"] || settings.package;
+      const setFeatures = Effect.fn("CPanel.setFeatures")(function* (account: Account) {
+        const features = featuresIn(account);
+        if (Record.isEmptyRecord(features)) return;
+        yield* run("add_override_features_for_user", {
+          user: account.username,
+          features: yield* Effect.orDie(Schema.encodeEffect(Features)(features)),
+        });
+      });
       return {
         create: Effect.fn("CPanel.create")(function* (account) {
           const { domain, owner, password, username } = account;
@@ -127,6 +150,7 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
             Option.exists((found) => found.domain === domain && found.email === owner.email),
           );
           yield* once(request, isCreated);
+          yield* setFeatures(account);
           return { username, data: {} };
         }),
         suspend: ({ username }, reason) =>
@@ -146,7 +170,11 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
             ),
           ),
         terminate: ({ username }) => once(run("removeacct", { username }), Effect.map(find(username), Option.isNone)),
-        change: (account) => Effect.asVoid(run("changepackage", { user: account.username, pkg: packageOf(account) })),
+        change: (account) =>
+          Effect.andThen(
+            run("changepackage", { user: account.username, pkg: packageOf(account) }),
+            setFeatures(account),
+          ),
         setPassword: ({ password, username }) => Effect.asVoid(run("passwd", { user: username, password })),
         usage: ({ username }) =>
           Effect.map(ask("accountsummary", { user: username }, Summary), ({ data }) => {

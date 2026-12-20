@@ -48,6 +48,9 @@ export const catalog: StaffTexts["catalog"] = {
     kind: "Art",
     payment: "Bezahlung",
     payType: "Zahlungsweise",
+    quantities: "Menge",
+    quantitiesHint:
+      "Wie viele eine Bestellung umfassen kann. Mehrere in einem Dienst kosten entsprechend mehr, und das Panel erfährt die Menge.",
     billingDay: "Abrechnungstag",
     billingDayHint: "Der Tag im Monat, an dem alle bezahlen. Der erste Zeitraum wird anteilig berechnet.",
     dayOfOrder: "Tag der Bestellung",
@@ -58,6 +61,13 @@ export const catalog: StaffTexts["catalog"] = {
     panel: "Panel",
     panelHint: "Richtet den Dienst automatisch ein.",
     noPanel: "Keines, das Team macht es",
+    feature: "Sie ändert das Konto ihres Dienstes",
+    featureKey: "Einstellung im Panel",
+    featureKeyHint: "Etwa cores, oder feature.backup für eine Funktion von cPanel.",
+    featureValue: "Wird gesetzt auf",
+    featureValueHint: "Bleibt es leer, gilt die Menge.",
+    suspendsParent: "Ohne sie läuft der Dienst nicht",
+    suspendsParentHint: "Ist die Zusatzleistung überfällig, wird auch ihr Dienst gesperrt.",
     serverGroup: "Servergruppe",
     anyServer: "Beliebiger Server",
     when: "Zeitpunkt der Einrichtung",
@@ -68,6 +78,8 @@ export const catalog: StaffTexts["catalog"] = {
     extras: "Was dazugehört",
     upgrades: "Kann gewechselt werden zu",
     upgradesHint: "Wer es hat, kann selbst zu diesen wechseln.",
+    addons: "Kann dazu bestellt werden",
+    addonsHint: "Die Kundschaft findet sie im Bestellformular und bei ihrem Dienst.",
     sale: "Verkauf",
     stock: "Vorrat",
     stockHint: "Wird mit jeder Bestellung kleiner.",
@@ -78,7 +90,8 @@ export const catalog: StaffTexts["catalog"] = {
   },
   addons: {
     pricesHint:
-      "Sie wird im Zyklus ihres Dienstes bezahlt. Hat sie nur einen einmaligen Preis, wird sie einmal bezahlt. Mit 0 ist sie kostenlos.",
+      "Sie wird zusammen mit ihrem Dienst bezahlt und braucht daher einen Preis für jeden seiner Zyklen. Mit 0 ist sie kostenlos.",
+    hiddenHint: "Die Kundschaft sieht sie nicht. Das Team kann sie trotzdem vergeben.",
   },
   options: {
     nameHint: "Auf den Seiten für Kundinnen und Kunden erscheint er nicht.",

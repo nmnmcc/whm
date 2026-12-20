@@ -6,6 +6,7 @@ import type { Wording } from "#components/Words";
 import type { DomainId } from "#domain/Ids";
 import type { CustomerName, GroupName, InvoiceName, OrderName, ServiceName } from "#domain/Reference";
 import type { HostName } from "#domain/Text";
+import { counted } from "#localization/Counted";
 
 import { StaffRoute } from "./routes.ts";
 
@@ -47,16 +48,21 @@ export const InvoiceLink = <M>(
       InvoiceBadge(h, words, status),
     );
 
-/** A service by its product, with its domain below. */
+/** A service by its product and how many there are of it, with its domain below. */
 export const ServiceLink = <M>(
   h: Html.H<M>,
-  { format, translate }: Wording,
+  words: Wording,
   { sees }: Reader,
-  { domain, id, product }: typeof ServiceName.Type,
+  { domain, id, product, quantity = 1 }: typeof ServiceName.Type & { readonly quantity?: number },
 ) =>
   h.div(
-    link(h, sees("Service"), StaffRoute.Service.href({ params: { id } }), translate(product)),
-    domain !== null && h.div.class("faint small").children(format.host(domain)),
+    link(
+      h,
+      sees("Service"),
+      StaffRoute.Service.href({ params: { id } }),
+      counted(words, words.translate(product), quantity),
+    ),
+    domain !== null && h.div.class("faint small").children(words.format.host(domain)),
   );
 
 export const DomainLink = <M>(

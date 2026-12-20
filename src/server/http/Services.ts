@@ -31,7 +31,6 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
     change: ({ params, payload }) =>
       Effect.map(changeOwn(Upgrades.order(params.id, payload)), (invoice) => invoice ?? null),
     addons: ({ params }) => readOwn(Upgrades.addonOffers(params.id)),
-    orderAddon: ({ params, payload }) => changeOwn(Upgrades.orderAddon(params.id, payload.addonId)),
   }),
 );
 

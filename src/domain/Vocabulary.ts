@@ -37,6 +37,13 @@ export type PayType = typeof PayType.Type;
 export const Setup = Schema.Literals(["order", "payment", "accept", "never"]);
 export type Setup = typeof Setup.Type;
 
+/**
+ * How many of a product can be ordered at once: `one`, `several`, which become
+ * a service each, or a service that has the quantity itself, which is `scaling`.
+ */
+export const Quantities = Schema.Literals(["one", "several", "scaling"]);
+export type Quantities = typeof Quantities.Type;
+
 /** A choice among values, a feature switched on, or a quantity. The last two have one value, which carries the price. */
 export const OptionKind = Schema.Literals(["select", "toggle", "quantity"]);
 export type OptionKind = typeof OptionKind.Type;
@@ -48,7 +55,6 @@ export const InvoiceItemKind = Schema.Literals([
   "service",
   "setup",
   "promo",
-  "addon",
   "domain_register",
   "domain_transfer",
   "domain_renew",
@@ -75,6 +81,7 @@ export const isLiveService = Schema.is(LiveServiceStatus);
 
 /** A service that has not ended: it is live, or still to be set up. */
 export const OpenServiceStatus = ServiceStatus.pick(["pending", ...LiveServiceStatus.literals]);
+export const isOpenService = Schema.is(OpenServiceStatus);
 
 export const CancelKind = Schema.Literals(["immediate", "end_of_period"]);
 export type CancelKind = typeof CancelKind.Type;

@@ -18,7 +18,7 @@ import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import * as Order from "./Order.ts";
-import { followedName, ListProductGroups } from "./Parts.ts";
+import { followingSlug, ListProductGroups } from "./Parts.ts";
 
 class AddGroup extends UiHttpApi.CommandService<AddGroup>()("staff/AddProductGroup", {
   ...commands,
@@ -82,10 +82,21 @@ export const ProductGroups = Html.component({
 
       const inputs = (form: Fields.Parts<Values>, isNew: boolean) => {
         const fields = Fields.of(h, words, form);
+        const name = fields.cell("name");
         return fields.form(
-          fields.translated(isNew ? followedName(fields.cell("name"), form.whole.value, words) : fields.cell("name"), {
-            label: common.name,
-          }),
+          fields.translated(
+            isNew
+              ? {
+                  ...name,
+                  set: (next) => ({
+                    ...form.whole.value,
+                    name: next,
+                    slug: followingSlug(form.whole.value.slug, { from: name.value, to: next }, words),
+                  }),
+                }
+              : name,
+            { label: common.name },
+          ),
           fields.translated(fields.cell("headline"), { label: own.headline, hint: own.headlineHint, rows: 3 }),
           fields.text(fields.cell("slug"), { label: common.address, hint: common.addressHint }),
           fields.checkbox(fields.cell("hidden"), { label: common.hidden, hint: own.hiddenHint }),

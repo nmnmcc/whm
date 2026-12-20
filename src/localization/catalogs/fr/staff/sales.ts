@@ -106,6 +106,8 @@ export const sales: StaffTexts["sales"] = {
     dismiss: "Annuler la résiliation",
     dismissQuestion: (name: string) => `Annuler la résiliation de ${name} ?`,
     dismissConsequence: "Le service reste tel quel et est de nouveau facturé.",
+    parent: "Option supplémentaire de",
+    noProduct: "Autre chose",
   },
   cancelRequests: {
     requestedOn: "Demandée le",

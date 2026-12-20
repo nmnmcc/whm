@@ -30,7 +30,6 @@ const {
   promotions,
   referrals,
   servers,
-  serviceAddons,
   services,
   ticketReplies,
   tickets,
@@ -117,6 +116,9 @@ const monthly = ({ cycle, recurringAmount }: Readonly<Record<"cycle" | "recurrin
     sql` `,
   )} end`;
 
+/** What a service is called: after its product, or as staff have written it. */
+const itemName = sql`coalesce(${products.name}, ${services.custom} -> 'name')`;
+
 const isRecurring = ({ cycle, status }: Readonly<Record<"cycle" | "status", AnyColumn>>) =>
   and(eq(status, "active"), inArray(cycle, Recurring.literals));
 
@@ -141,28 +143,29 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
   }),
   products: (question) => ({
     given: sql`sold as (
-        select ${services.productId} as product_id, ${customers.currency} as currency, count(*) as sold,
-          count(*) filter (where ${services.status} = 'active') as active, sum(${services.firstAmount}) as amount
+        select ${services.productId}::text as product_id, ${itemName} as name, ${customers.currency} as currency,
+          count(*) as sold, count(*) filter (where ${services.status} = 'active') as active,
+          sum(${services.firstAmount}) as amount
         from ${services}
         join ${customers} on ${customers.id} = ${services.customerId}
+        left join ${products} on ${products.id} = ${services.productId}
         where ${services.status} <> 'fraud' and ${within(services.createdAt, question)}
-        group by 1, 2
+        group by 1, 2, 3
       ),
       invoiced as (
-        select ${services.productId} as product_id, ${customers.currency} as currency,
+        select ${services.productId}::text as product_id, ${itemName} as name, ${customers.currency} as currency,
           sum(${invoiceItems.amount}) as amount
         from ${invoices}
         join ${customers} on ${customers.id} = ${invoices.customerId}
         join ${invoiceItems} on ${invoiceItems.invoiceId} = ${invoices.id}
-        left join ${serviceAddons} on ${serviceAddons.id} = ${invoiceItems.serviceAddonId}
         left join ${upgrades} on ${upgrades.id} = ${invoiceItems.upgradeId}
-        join ${services} on ${services.id}
-          = coalesce(${invoiceItems.serviceId}, ${serviceAddons.serviceId}, ${upgrades.serviceId})
+        join ${services} on ${services.id} = coalesce(${invoiceItems.serviceId}, ${upgrades.serviceId})
+        left join ${products} on ${products.id} = ${services.productId}
         where ${invoices.status} = 'paid' and ${within(invoices.paidAt, question)}
-        group by 1, 2
+        group by 1, 2, 3
       )`,
     columns: {
-      product: products.name,
+      product: sql`name`,
       currency,
       sold: sql`coalesce(sold.sold, 0)`,
       stillActive: sql`coalesce(sold.active, 0)`,
@@ -170,27 +173,19 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       invoiced: money(sql`invoiced.amount`),
     },
     from: sql`from sold
-      full join invoiced using (product_id, currency)
-      join ${products} on ${products.id} = product_id
+      full join invoiced using (product_id, name, currency)
       join ${currencies} on ${currencies.code} = currency
-      order by ${currencies.code}, coalesce(invoiced.amount, 0) desc, ${products.id}`,
+      order by ${currencies.code}, coalesce(invoiced.amount, 0) desc, product_id, name`,
   }),
   recurring: () => ({
     given: sql`lines as (
-      select 'product' as source, ${products.name} as name, ${customers.currency} as currency,
-        ${monthly(services)} as amount
+      select case when ${services.parentId} is null then 'product' else 'addon' end as source, ${itemName} as name,
+        ${customers.currency} as currency, ${monthly(services)} as amount
       from ${services}
-      join ${products} on ${products.id} = ${services.productId}
+      left join ${products} on ${products.id} = ${services.productId}
       join ${customers} on ${customers.id} = ${services.customerId}
       ${theirGroup}
       where ${isRecurring(services)}
-      union all
-      select 'addon', ${serviceAddons.name}, ${customers.currency}, ${monthly(serviceAddons)}
-      from ${serviceAddons}
-      join ${services} on ${services.id} = ${serviceAddons.serviceId}
-      join ${customers} on ${customers.id} = ${services.customerId}
-      ${theirGroup}
-      where ${isRecurring(serviceAddons)}
       union all
       select 'domain', to_jsonb(${domains.extension}), ${customers.currency},
         ${due(domains.recurringAmount)} / (12 * ${domains.years})
@@ -362,7 +357,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
     columns: {
       requestedOn: dayOf(cancelRequests.createdAt, question),
       customer: customers.name,
-      product: products.name,
+      product: itemName,
       domain: services.domain,
       ending: cancelRequests.kind,
       reason: cancelRequests.reason,
@@ -370,7 +365,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
     from: sql`from ${cancelRequests}
       join ${services} on ${services.id} = ${cancelRequests.serviceId}
       join ${customers} on ${customers.id} = ${services.customerId}
-      join ${products} on ${products.id} = ${services.productId}
+      left join ${products} on ${products.id} = ${services.productId}
       where ${within(cancelRequests.createdAt, question)}
       order by ${cancelRequests.id}`,
   }),

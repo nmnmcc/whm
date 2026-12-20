@@ -20,13 +20,13 @@ export const invoice: Messages["invoice"] = {
   change: (from, to) => `Mudança de ${from} para ${to}`,
   changedOptions: (name) => `Alteração das opções de ${name}`,
   quote: (number, subject) => `Orçamento ${number}: ${subject}`,
-  times: (count, what) => `${count} × ${what}`,
   lateFee: "Taxa por atraso no pagamento",
   funds: "Crédito na conta",
 };
 
 export const suspension: Messages["suspension"] = {
   Overdue: () => "Pagamento em atraso",
+  WithParent: () => "Suspenso junto com o serviço a que pertence",
   Staff: ({ note }) => note,
 };
 
@@ -45,7 +45,6 @@ export const credit: Messages["credit"] = () => ({
 });
 
 const records: Readonly<Record<RecordKind, string>> = {
-  addon: "adicional",
   admin: "conta de administrador",
   affiliate: "conta de afiliado",
   announcement: "aviso",
@@ -121,7 +120,7 @@ export const activity: Messages["activity"] = (format) => ({
     })[kind],
   CancellationDismissed: ({ service }) => `Cancelamento do serviço ${service} descartado`,
   UpgradeApplied: ({ service }) => `Plano do serviço ${service} alterado`,
-  AddonOrdered: ({ service, addon }) => `Adicional ${addon} contratado para o serviço ${service}`,
+  ServiceEntered: ({ service }) => `Serviço ${service} cadastrado manualmente`,
   DomainEdited: ({ domain }) => `Domínio ${format.host(domain)} editado`,
   DomainActed: ({ domain, action }) =>
     ({

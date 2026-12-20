@@ -1,10 +1,10 @@
 /** How a product is ordered: the form for it, and what becomes of it in the cart. */
 import { Array, Option, pipe, Record, Schema } from "effect";
 
-import { type Cart, CartDomain, CartProduct } from "#domain/Cart";
+import { type Cart, CartDomain, CartProduct, Quantity } from "#domain/Cart";
 import type { Choices } from "#domain/Choice";
 import { Cycle } from "#domain/Cycle";
-import { OptionId, OptionValueId } from "#domain/Ids";
+import { OptionId, OptionValueId, ProductId } from "#domain/Ids";
 import { Look, type StoreProduct } from "#domain/Store";
 import { HostName } from "#domain/Text";
 
@@ -31,10 +31,14 @@ export const Settings = Schema.Record(OptionId, Setting);
 export const choicesOf = (settings: typeof Settings.Type): Choices =>
   Array.filter(Record.values(settings), ({ quantity }) => quantity > 0);
 
+/** How many of each add-on. None of it means that it is not wanted. */
+const Extras = Schema.Record(ProductId, Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1000 })));
+
 export const Configuration = Schema.Struct({
+  quantity: Quantity,
   cycle: Cycle,
   options: Settings,
-  addons: CartProduct.fields.addons,
+  addons: Extras,
   /** Nothing if the product has no domain. */
   domain: Schema.NullOr(Domain),
 });
@@ -44,15 +48,15 @@ export type Written = typeof Configuration.Encoded;
 /** What the configuration is about. */
 export const Subject = Schema.Struct({
   productId: CartProduct.fields.productId,
-  group: Item.fields.group,
-  slug: Item.fields.slug,
+  shelf: Item.fields.shelf,
   name: Item.fields.name,
   look: Look,
 });
 export type Subject = typeof Subject.Type;
 
 /** The product as it is offered at first: in its shortest cycle, with as little as possible. */
-export const usual = ({ offers, options, requireDomain }: StoreProduct): Written => ({
+export const usual = ({ addons, offers, options, requireDomain }: StoreProduct): Written => ({
+  quantity: 1,
   cycle: offers[0].cycle,
   options: Record.fromEntries(
     Array.map(options, ({ id, kind, minimum, values }) => [
@@ -60,20 +64,24 @@ export const usual = ({ offers, options, requireDomain }: StoreProduct): Written
       { value: values[0].id, quantity: { select: 1, toggle: 0, quantity: minimum }[kind] },
     ]),
   ),
-  addons: [],
+  addons: Record.fromEntries(Array.map(addons, ({ id }) => [id, 0])),
   domain: requireDomain ? { source: "register", name: "", years: 1, authCode: null, idProtection: false } : null,
 });
 
 const productOf = (
-  { addons, cycle, options }: Pick<Configuration, "addons" | "cycle" | "options">,
+  { addons, cycle, options, quantity }: Pick<Configuration, "addons" | "cycle" | "options" | "quantity">,
   productId: CartProduct["productId"],
   domain: HostName | null,
 ): CartProduct => ({
   productId,
+  parentId: null,
+  quantity,
   cycle,
   domain,
   choices: choicesOf(options),
-  addons,
+  addons: Array.flatMap(Record.toEntries(addons), ([id, count]) =>
+    count === 0 ? [] : [{ productId: ProductId.make(id), quantity: count }],
+  ),
 });
 
 const domainsOf = (domain: Configuration["domain"]): ReadonlyArray<CartDomain> => {
@@ -82,12 +90,11 @@ const domainsOf = (domain: Configuration["domain"]): ReadonlyArray<CartDomain> =
   return [{ ...terms, kind, nameservers: [] }];
 };
 
-export const wantedOf = (configuration: Configuration, { group, name: called, productId, slug }: Subject): Wanted => ({
+export const wantedOf = (configuration: Configuration, { name: called, productId, shelf }: Subject): Wanted => ({
   items: [
     {
       product: productOf(configuration, productId, configuration.domain?.name ?? null),
-      group,
-      slug,
+      shelf,
       name: called,
     },
   ],

@@ -18,7 +18,11 @@ export const rule: Messages["rule"] = {
     "Le nombre de décimales ne peut plus être changé, car des prix ou des clients utilisent cette devise.",
   product_groups_slug_taken: "Un autre groupe de produits utilise déjà cette adresse de page.",
   products_slug_taken: "Un autre produit utilise déjà cette adresse de page.",
+  products_feature:
+    "Seule une option supplémentaire sans module propre peut modifier le service auquel elle se rattache.",
+  services_depth: "Une option supplémentaire ne peut pas avoir ses propres options supplémentaires.",
   products_in_stock: "Ce produit est épuisé.",
+  quantity_not_offered: "Ce produit n’est pas proposé dans cette quantité.",
   options_quantities: "La quantité maximale ne doit pas être inférieure à la quantité minimale.",
   promotions_code_taken: "Une promotion utilise déjà ce code.",
   promotions_dates: "La promotion ne doit pas se terminer avant d’avoir commencé.",
@@ -42,7 +46,7 @@ export const rule: Messages["rule"] = {
   account_in_use:
     "Ce compte a encore des services, des domaines ou des factures impayées. Veuillez d’abord y mettre fin.",
   action_in_progress: "Cette opération est en cours. Veuillez réessayer dans quelques minutes.",
-  addon_not_offered: "Ce service complémentaire n’est pas disponible pour ce service.",
+  addon_not_offered: "Cette option supplémentaire n’est pas disponible pour ce service.",
   affiliates_disabled: "Le programme d’affiliation est fermé.",
   amount_exceeds_balance: "Le montant dépasse ce qui reste.",
   amount_exceeds_credit: "Le montant dépasse le crédit du compte.",

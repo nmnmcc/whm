@@ -1,30 +1,18 @@
 import { Array, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi } from "effect/ui";
+import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Heading } from "#components/Editing";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { ProductId } from "#domain/Ids";
-import { panels } from "#domain/Modules";
 
-import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import * as Order from "./Order.ts";
-import { ListProductGroups, ListProducts, ProductState } from "./Parts.ts";
-
-class ArrangeProducts extends UiHttpApi.CommandService<ArrangeProducts>()("staff/ArrangeProducts", {
-  ...commands,
-  group: "catalog",
-  endpoint: "arrangeProducts",
-}) {}
-
-const ProductOrder = Order.make("ProductOrder", ProductId, ArrangeProducts);
+import { ListProductGroups, ListProducts } from "./Parts.ts";
+import { ArrangeProducts, ProductTable } from "./ProductTable.ts";
 
 export const Products = Html.component({
   name: "Products",
@@ -44,8 +32,6 @@ export const Products = Html.component({
       const { texts, visit, words } = h.reads;
       const { catalog: common, titles } = texts;
       const own = common.products;
-      const { payType } = words.messages.vocabulary;
-      const { number } = words.format;
       return Page(h, {
         props: { title: titles.Products },
         view: (page) =>
@@ -59,8 +45,7 @@ export const Products = Html.component({
                 Array.isReadonlyArrayNonEmpty(groups)
                   ? h.div.class("stack stack-l").children(
                       ...Array.map(groups, (group) => {
-                        const rows = Array.filter(products, ({ groupId }) => groupId === group.id);
-                        const all = Array.map(rows, ({ id }) => id);
+                        const rows = Array.filter(products, ({ place }) => place?.groupId === group.id);
                         return h.section
                           .key(group.id)
                           .class("stack")
@@ -70,48 +55,9 @@ export const Products = Html.component({
                                 .attr("href", StaffRoute.ProductGroups.href({ search: { edit: group.id } }))
                                 .children(words.translate(group.name)),
                             ),
-                            Table(h, words, {
-                              rows,
-                              key: ({ id }) => id,
+                            ProductTable(h, words, texts, rows, {
+                              seesServices: visit.sees("Services"),
                               empty: own.empty,
-                              columns: [
-                                {
-                                  name: common.name,
-                                  cell: ({ id, name }) =>
-                                    h.a
-                                      .attr("href", StaffRoute.Product.href({ params: { id } }))
-                                      .children(words.translate(name)),
-                                },
-                                {
-                                  name: common.state,
-                                  cell: (product) => ProductState(h, texts, product),
-                                },
-                                { name: own.payment, cell: (product) => payType[product.payType] },
-                                {
-                                  name: own.panel,
-                                  cell: ({ module }) => (module === null ? "" : panels[module].label),
-                                },
-                                {
-                                  name: own.stock,
-                                  isNumber: true,
-                                  cell: ({ stock }) => (stock === null ? own.unlimited : number(stock)),
-                                },
-                                {
-                                  name: titles.Services,
-                                  isNumber: true,
-                                  cell: ({ id, services }) =>
-                                    services > 0 && visit.sees("Services")
-                                      ? h.a
-                                          .attr("href", StaffRoute.Services.href({ search: { productId: id } }))
-                                          .children(number(services))
-                                      : number(services),
-                                },
-                                {
-                                  name: common.order.name,
-                                  cell: ({ id, name }) =>
-                                    ProductOrder(h, { key: id, props: { id, all, label: words.translate(name) } }),
-                                },
-                              ],
                             }),
                           );
                       }),

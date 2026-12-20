@@ -99,6 +99,8 @@ export const sales: StaffTexts["sales"] = {
     dismiss: "撤銷取消申請",
     dismissQuestion: (name: string) => `要撤銷 ${name} 的取消申請嗎？`,
     dismissConsequence: "服務將照常繼續，並恢復計費。",
+    parent: "所屬服務",
+    noProduct: "其他內容",
   },
   cancelRequests: {
     requestedOn: "申請日期",

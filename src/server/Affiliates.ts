@@ -40,7 +40,7 @@ import {
   operation,
   withAccount,
 } from "./Operation.ts";
-import { ofCustomer, ofInvoice, ofName, ofProduct } from "./Reference.ts";
+import { ofCustomer, ofInvoice, ofName, ofService, serviceName } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { affiliateLink } from "./Site.ts";
 
@@ -199,7 +199,7 @@ const selectCommissions = Effect.fnUntraced(function* (
       invoice: { ...ofInvoice, with: { customer: ofName } },
       referral: {
         columns: {},
-        with: { service: { columns: { id: true, domain: true }, with: { product: ofProduct } } },
+        with: { service: ofService },
       },
     },
     orderBy: { id: "desc" },
@@ -208,12 +208,12 @@ const selectCommissions = Effect.fnUntraced(function* (
   return Array.map(found, ({ affiliate: { customer }, amount, invoice, referral: { service }, ...commission }) => {
     const entry: CommissionEntry = {
       ...Struct.pick(commission, ["id", "maturesOn", "reversed", "createdAt"]),
-      product: service.product.name,
+      product: serviceName(service).product,
       amount: { amount, currency: customer.money },
     };
     const details: StaffCommissionEntry = {
       ...entry,
-      service: { id: service.id, product: service.product.name, domain: service.domain },
+      service: serviceName(service),
       invoice: Struct.omit(invoice, ["customer"]),
       customer: invoice.customer,
     };

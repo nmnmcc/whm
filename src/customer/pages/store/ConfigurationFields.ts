@@ -1,5 +1,5 @@
 /** What there is to choose for a product, in fields that say what each choice costs. */
-import { Array, Option, pipe, Schema } from "effect";
+import { Array, Option, pipe, Record, Schema } from "effect";
 import type { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
@@ -42,6 +42,16 @@ const addedBy = (
     ],
   });
 
+/** How many of something. What can be had once is ticked. */
+const CountField = <M>(
+  fields: Fields.Fields<M, Written>,
+  count: Form.Cell<number, Written>,
+  { isSingle, ...labelled }: Fields.Labelled & { readonly isSingle: boolean },
+) =>
+  isSingle
+    ? fields.checkbox({ path: count.path, value: count.value > 0, set: (isOn) => count.set(isOn ? 1 : 0) }, labelled)
+    : fields.integer(count, labelled);
+
 type OptionOf = StoreProduct["options"][number];
 
 const OptionField = <M>(
@@ -70,18 +80,16 @@ const OptionField = <M>(
   const quantity = Form.at(setting, "quantity");
   // Its only value has no name of its own.
   const label = labelled({ name, offers: values[0].offers });
-  return kind === "toggle"
-    ? fields.checkbox(
-        { path: quantity.path, value: quantity.value > 0, set: (isOn) => quantity.set(isOn ? 1 : 0) },
-        { label },
-      )
-    : fields.integer(quantity, {
-        label,
-        hint:
-          maximum === null
-            ? texts.atLeast(format.number(minimum))
-            : texts.between(format.number(minimum), format.number(maximum)),
-      });
+  return CountField(fields, quantity, {
+    label,
+    isSingle: kind === "toggle",
+    hint:
+      kind === "toggle"
+        ? undefined
+        : maximum === null
+          ? texts.atLeast(format.number(minimum))
+          : texts.between(format.number(minimum), format.number(maximum)),
+  });
 };
 
 /** Whether it can be looked for already, which the first letters of a name cannot always. */
@@ -148,29 +156,26 @@ export const ConfigurationFields = <M>(h: Html.H<M>, context: Context, form: Fie
   const { look, product, texts, words } = context;
   const { addons, currency, offers, options } = product;
   const { format } = words;
+  const { document } = words.messages;
   const fields = Fields.of(h, words, form);
   const { value: written, set } = form.whole;
   const { cycle } = written;
 
   const addonsIn = (wanted: Cycle) =>
-    Array.flatMap(addons, ({ id, name, offers: all }) =>
+    Array.flatMap(addons, (addon) =>
       pipe(
-        Array.findFirst(all, (offer) => offer.with === wanted),
-        Option.match({
-          onNone: () => [],
-          onSome: (offer) => {
-            const added = addedBy(words, texts, currency, Option.some(offer));
-            return [
-              {
-                value: id,
-                label: Array.isReadonlyArrayEmpty(added) ? name.text : texts.plus(name.text, format.list(added)),
-              },
-            ];
-          },
-        }),
+        Array.findFirst(addon.offers, (offer) => offer.with === wanted),
+        Option.match({ onNone: () => [], onSome: (offer) => [{ addon, offer }] }),
       ),
     );
   const extras = addonsIn(cycle);
+  const extra = ({ addon: { id, name, quantities }, offer }: (typeof extras)[number]) => {
+    const added = addedBy(words, texts, currency, Option.some(offer));
+    return CountField(fields, Form.at(fields.cell("addons"), id), {
+      label: Array.isReadonlyArrayEmpty(added) ? name.text : texts.plus(name.text, format.list(added)),
+      isSingle: quantities === "one",
+    });
+  };
   const domain = fields.cell("domain");
 
   return fields.form(
@@ -182,8 +187,8 @@ export const ConfigurationFields = <M>(h: Html.H<M>, context: Context, form: Fie
           set({
             ...written,
             cycle: next,
-            addons: Array.filter(written.addons, (chosen) =>
-              Array.some(addonsIn(next), ({ value }) => value === chosen),
+            addons: Record.map(written.addons, (count, id) =>
+              Array.some(addonsIn(next), ({ addon }) => addon.id === id) ? count : 0,
             ),
           }),
       },
@@ -199,9 +204,12 @@ export const ConfigurationFields = <M>(h: Html.H<M>, context: Context, form: Fie
         }),
       },
     ),
+    product.quantities !== "one" && fields.integer(fields.cell("quantity"), { label: document.quantity }),
     ...Array.map(options, (option) => h.div.key(option.id).children(OptionField(context, fields, cycle, option))),
     Array.isReadonlyArrayNonEmpty(extras) &&
-      fields.checks(fields.cell("addons"), { label: texts.addons, options: extras }),
+      h.fieldset
+        .class("stack")
+        .children(h.legend(texts.addons), ...Array.map(extras, (one) => h.div.key(one.addon.id).children(extra(one)))),
     domain.value !== null && DomainFields(h, context, form, fields, { ...domain, value: domain.value }),
     Option.match(pricedOf(written, product.id), {
       onNone: () => null,

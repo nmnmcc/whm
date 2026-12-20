@@ -99,7 +99,6 @@ export const pages = {
   ),
   Addons: Component.lazy("Addons", () => import("./pages/catalog/Addons.ts").then((file) => file.Addons)),
   NewAddon: Component.lazy("NewAddon", () => import("./pages/catalog/NewAddon.ts").then((file) => file.NewAddon)),
-  Addon: Component.lazy("Addon", () => import("./pages/catalog/Addon.ts").then((file) => file.Addon)),
   OptionGroups: Component.lazy("OptionGroups", () =>
     import("./pages/catalog/OptionGroups.ts").then((file) => file.OptionGroups),
   ),
@@ -211,7 +210,6 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     ProductGroups: (route) => pages.ProductGroups(h, of(route)),
     Addons: (route) => pages.Addons(h, of(route)),
     NewAddon: (route) => pages.NewAddon(h, of(route)),
-    Addon: (route) => pages.Addon(h, of(route)),
     OptionGroups: (route) => pages.OptionGroups(h, of(route)),
     NewOptionGroup: (route) => pages.NewOptionGroup(h, of(route)),
     OptionGroup: (route) => pages.OptionGroup(h, of(route)),

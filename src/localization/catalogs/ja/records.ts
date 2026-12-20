@@ -16,13 +16,13 @@ export const invoice: Messages["invoice"] = {
   change: (from, to) => `${from} から ${to} への変更`,
   changedOptions: (name) => `${name} のオプション変更`,
   quote: (number, subject) => `見積書 ${number}：${subject}`,
-  times: (count, what) => `${what} × ${count}`,
   lateFee: "支払遅延手数料",
   funds: "アカウント残高のチャージ",
 };
 
 export const suspension: Messages["suspension"] = {
   Overdue: () => "お支払い期限を過ぎているため",
+  WithParent: () => "対象のサービスとともに停止",
   Staff: ({ note }) => note,
 };
 
@@ -41,7 +41,6 @@ export const credit: Messages["credit"] = () => ({
 });
 
 const records: Readonly<Record<RecordKind, string>> = {
-  addon: "追加オプション",
   admin: "管理者",
   affiliate: "アフィリエイト",
   announcement: "お知らせ",
@@ -117,7 +116,7 @@ export const activity: Messages["activity"] = (format) => ({
     })[kind],
   CancellationDismissed: ({ service }) => `サービス ${service} の解約申請を取下げ`,
   UpgradeApplied: ({ service }) => `サービス ${service} のプランを変更`,
-  AddonOrdered: ({ service, addon }) => `サービス ${service} に追加オプション ${addon} を注文`,
+  ServiceEntered: ({ service }) => `サービス ${service} を手動で登録`,
   DomainEdited: ({ domain }) => `ドメイン ${format.host(domain)} を編集`,
   DomainActed: ({ domain, action }) =>
     ({

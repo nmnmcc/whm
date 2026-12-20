@@ -8,7 +8,6 @@ import { ArticleFilter } from "#domain/Content";
 import { CreditFilter } from "#domain/Credit";
 import { StaffDomainFilter } from "#domain/Domains";
 import {
-  AddonId,
   AdminId,
   AffiliateId,
   AnnouncementId,
@@ -163,7 +162,6 @@ export const StaffRoute = Route.union({
   ProductGroups: Route.make("/admin/product-groups", { search: { edit: editing(ProductGroupId) } }),
   Addons: Route.make("/admin/addons"),
   NewAddon: Route.make("/admin/addons/new"),
-  Addon: Route.make("/admin/addons/:id", { params: { id: AddonId } }),
   OptionGroups: Route.make("/admin/option-groups"),
   NewOptionGroup: Route.make("/admin/option-groups/new"),
   OptionGroup: Route.make("/admin/option-groups/:id", { params: { id: OptionGroupId } }),
@@ -260,7 +258,6 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   ProductGroups: "catalog",
   Addons: "catalog",
   NewAddon: "catalog",
-  Addon: "catalog",
   OptionGroups: "catalog",
   NewOptionGroup: "catalog",
   OptionGroup: "catalog",

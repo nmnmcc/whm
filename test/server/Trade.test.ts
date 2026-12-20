@@ -129,7 +129,7 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
       const { addon, server } = yield* inquiry(
         Database.use(({ read: { query } }) =>
           Effect.all({
-            addon: known(query.addons.findFirst()),
+            addon: known(query.products.findFirst({ where: { groupId: { isNull: true } } })),
             server: known(query.servers.findFirst()),
           }),
         ),
@@ -150,8 +150,7 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
         "/product-groups",
         "/products",
         `/products/${plan}`,
-        "/addons",
-        `/addons/${addon.id}`,
+        `/products/${addon.id}`,
         "/option-groups",
         "/promotions",
         "/extensions",
@@ -175,7 +174,7 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
         Effect.map(statusOf(`/staff${path}`, admin), (status) => assert.strictEqual(status, 200, path)),
       );
       // What staff have read they can save as it is.
-      const editable = [`/products/${plan}`, `/addons/${addon.id}`, "/extensions/.com", "/settings"];
+      const editable = [`/products/${plan}`, `/products/${addon.id}`, "/extensions/.com", "/settings"];
       yield* Effect.forEach(editable, (path) =>
         Effect.gen(function* () {
           const { body } = yield* answerOf(`/staff${path}`, admin);

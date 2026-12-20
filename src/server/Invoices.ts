@@ -6,7 +6,7 @@ import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Period } from "#domain/Cycle";
-import type { DomainId, InvoiceId, InvoiceItemId, OrderId, ServiceAddonId, ServiceId, UpgradeId } from "#domain/Ids";
+import type { DomainId, InvoiceId, InvoiceItemId, OrderId, ServiceId, UpgradeId } from "#domain/Ids";
 import type { Party } from "#domain/Party";
 import type { Prospect } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
@@ -25,7 +25,6 @@ import type { Wording } from "./Wording.ts";
 /** What a line is for. Its kind says what it names. */
 type Subject =
   | { readonly kind: "service" | "setup" | "promo"; readonly serviceId: ServiceId }
-  | { readonly kind: "addon"; readonly serviceAddonId: ServiceAddonId }
   | { readonly kind: "domain_register" | "domain_transfer" | "domain_renew"; readonly domainId: DomainId }
   | { readonly kind: "upgrade"; readonly upgradeId: UpgradeId }
   | { readonly kind: "late_fee" | "funds" | "manual" };
@@ -421,10 +420,7 @@ export const advance = ({ nextDue, nextInvoice }: Days, paid: ReadonlyArray<Paid
  * what was paid from then on does not count any more.
  */
 export const uninvoiced = Effect.fn("Invoices.uninvoiced")(function* (
-  what:
-    | { readonly serviceId: ServiceId }
-    | { readonly serviceAddonId: ServiceAddonId }
-    | { readonly domainId: DomainId },
+  what: { readonly serviceId: ServiceId } | { readonly domainId: DomainId },
   nextDue: CalendarDate.CalendarDate | null,
   periods: ReadonlyArray<Period>,
 ) {

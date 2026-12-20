@@ -58,7 +58,7 @@ import { mail, mailAdmin, mailCustomer, mailStaff } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { Account, asked, audit, first, known, Office, officeWording, operation, withAccount } from "./Operation.ts";
-import { ofName } from "./Reference.ts";
+import { ofName, ofService, serviceName } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { serviceOf } from "./Services.ts";
 
@@ -397,7 +397,7 @@ const load = Effect.fnUntraced(function* (id: TicketId, notes: "with notes" | "w
         customer: { ...person, with: ofName.with },
         contact: person,
         assignee: { columns: { id: true, name: true } },
-        service: { columns: { id: true, domain: true }, with: { product: named } },
+        service: ofService,
         replies: {
           where: notes === "with notes" ? {} : { internal: false },
           orderBy: { id: "asc" },
@@ -413,8 +413,7 @@ const load = Effect.fnUntraced(function* (id: TicketId, notes: "with notes" | "w
 });
 type Loaded = Effect.Success<ReturnType<typeof load>>;
 
-const serviceIn = ({ service }: Loaded) =>
-  Predicate.isNull(service) ? null : { ...service, product: service.product.name };
+const serviceIn = ({ service }: Loaded) => (Predicate.isNull(service) ? null : serviceName(service));
 
 /** A message with the name of its author. */
 const replyOf =

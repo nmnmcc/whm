@@ -16,7 +16,9 @@ export const services: CustomerTexts["services"] = {
     toOrder: "ご注文を見る",
     overdue: "お支払い期限を過ぎているため、このサービスは停止中です。未払いの請求書をお支払いください。",
     suspended: "このサービスは停止中です。",
+    suspendedWith: "この追加オプションは、対象のサービスとともに停止されています。",
     toInvoices: "未払いの請求書を見る",
+    parent: "追加先のサービス",
     endsOn: (day: string) =>
       `このサービスは${day}に終了し、すべてのデータとともに削除されます。必要なものは事前に保存してください。`,
     endsNow: "このサービスはすべてのデータとともに削除中です。",
@@ -51,9 +53,6 @@ export const services: CustomerTexts["services"] = {
     addon: "追加オプション",
     available: "このサービスに追加できるもの",
     dueNow: "今回のお支払い",
-    question: (name: string) => `「${name}」を追加しますか？`,
-    consequence: (amount: string) =>
-      `${amount} の請求書が発行されます。お支払い後に追加オプションをご利用いただけます。`,
   },
   cancel: {
     title: "このサービスを解約する",

@@ -3,7 +3,7 @@ import { Array, Effect, Redacted, Schema, Struct } from "effect";
 
 import { Amount, zero } from "#domain/Amount";
 import type { ExtensionEdit } from "#domain/Extensions";
-import type { AddonId, OptionGroupId } from "#domain/Ids";
+import type { OptionGroupId } from "#domain/Ids";
 import { ProductId } from "#domain/Ids";
 import type { OptionGroupInput, OptionInput } from "#domain/Options";
 import type { PaidCycle } from "#domain/Prices";
@@ -11,7 +11,6 @@ import { type ProductInput, ProductView } from "#domain/Products";
 import { PromotionCode, type PromotionInput } from "#domain/Promotions";
 import { Rate } from "#domain/Rate";
 import { CountryCode, CurrencyCode, Extension, HostName, Line, Slug } from "#domain/Text";
-import * as Addons from "#server/Addons";
 import * as Catalog from "#server/Catalog";
 import * as Currencies from "#server/Currencies";
 import { Database, Writer } from "#server/database/Database";
@@ -53,13 +52,17 @@ const plan = (values: Partial<ProductInput> = {}) =>
     const { read } = yield* Database;
     const group = yield* known(read.query.productGroups.findFirst());
     return {
-      groupId: group.id,
+      place: { groupId: group.id, slug: Slug.make("large") },
       name: { en: "Large", de: "Groß" },
-      slug: Slug.make("large"),
       description: { en: "Much *space*" },
       kind: "hosting",
-      plan: { name: "cpanel", settings: { package: "large", dedicatedIp: false, reseller: false } },
-      serverGroup: "",
+      delivery: {
+        _tag: "Account",
+        plan: { name: "cpanel", settings: { package: "large", dedicatedIp: false, reseller: false } },
+        serverGroup: "",
+      },
+      suspendsParent: false,
+      quantities: "one",
       payment: {
         _tag: "Recurring",
         prices: [priceOf("monthly", 1000), priceOf("annually", 10_000)],
@@ -75,6 +78,7 @@ const plan = (values: Partial<ProductInput> = {}) =>
       welcomeTemplateId: null,
       upgrades: [],
       addons: [],
+      parents: [],
       optionGroups: [],
       ...values,
     } satisfies ProductInput;
@@ -147,11 +151,12 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
       const { id } = yield* World.addCustomer();
       const used = yield* World.addProduct({ prices: { monthly: 1000 } });
       yield* World.running(id, used);
-      const { groupId } = yield* inquiry(Products.view(used));
+      const { place } = yield* inquiry(Products.view(used));
+      assert(place !== null);
 
       assert.strictEqual(yield* refusalOf(Products.remove(used)), "in_use");
-      assert.strictEqual(yield* refusalOf(ProductGroups.remove(groupId)), "in_use");
-      const copy = yield* plan({ slug: Slug.make("plan-1") });
+      assert.strictEqual(yield* refusalOf(ProductGroups.remove(place.groupId)), "in_use");
+      const copy = yield* plan({ place: { ...place, slug: Slug.make("plan-1") } });
       assert.strictEqual(yield* refusalOf(Products.add(copy)), "products_slug_taken");
       assert.strictEqual(yield* refusalOf(Products.remove(ProductId.make(id))), "NotFound");
 
@@ -168,19 +173,25 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
   test.effect("shows a product as it was saved, with what belongs to it", () =>
     Effect.gen(function* () {
       const other = yield* World.addProduct({ prices: { monthly: 1000 } });
-      const addon: AddonId = yield* World.addAddon(other, 300, 0);
+      const addon = yield* World.addAddon(other, 300, 0);
       const { id: group } = yield* addExtras();
       const input = yield* plan({ upgrades: [other], addons: [addon], optionGroups: [group] });
       const id = yield* operation(Products.add(input));
       const shown = yield* inquiry(Products.view(id));
       yield* Schema.decodeEffect(Schema.toType(ProductView), { onExcessProperty: "error" })(shown);
-      World.isWith(shown, { name: input.name, plan: input.plan, stock: 3, upgrades: [other], addons: [addon] });
+      World.isWith(shown, { name: input.name, delivery: input.delivery, stock: 3, upgrades: [other], addons: [addon] });
       World.isWith(shown.payment, { _tag: "Recurring", billingDay: 1, chargeNextDays: 5 });
 
       const { stock: _, ...rest } = yield* plan();
-      yield* operation(Products.edit(id, { ...rest, payment: { _tag: "Free" }, plan: null }));
+      yield* operation(Products.edit(id, { ...rest, payment: { _tag: "Free" }, delivery: { _tag: "Staff" } }));
       const edited = yield* inquiry(Products.view(id));
-      World.isWith(edited, { payment: { _tag: "Free" }, plan: null, upgrades: [], addons: [], optionGroups: [] });
+      World.isWith(edited, {
+        payment: { _tag: "Free" },
+        delivery: { _tag: "Staff" },
+        upgrades: [],
+        addons: [],
+        optionGroups: [],
+      });
       assert.strictEqual(edited.stock, 3, "a stock that was left out stays");
       assert.strictEqual(yield* Database.use(({ read }) => read.$count(tables.prices)), 5, "prices of the others");
     }),
@@ -192,9 +203,10 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
       const second = yield* operation(Products.duplicate(first));
       const third = yield* operation(Products.duplicate(second));
       const copy = yield* inquiry(Products.view(second));
-      World.isWith(copy, { slug: "large-2", hidden: true, name: { en: "Large", de: "Groß" } });
+      World.isWith(copy, { hidden: true, name: { en: "Large", de: "Groß" } });
+      assert.strictEqual(copy.place?.slug, "large-2");
       assert.deepStrictEqual(copy.payment, (yield* inquiry(Products.view(first))).payment);
-      assert.strictEqual((yield* inquiry(Products.view(third))).slug, "large-2-2");
+      assert.strictEqual((yield* inquiry(Products.view(third))).place?.slug, "large-2-2");
 
       yield* operation(Products.arrange([third, first, second]));
       assert.deepStrictEqual(Array.map(yield* inquiry(Products.list), Struct.get("id")), [third, first, second]);
@@ -342,17 +354,38 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
     }),
   );
 
-  test.effect("has add-ons that go with a product, and keeps those that a service has", () =>
+  test.effect("has add-ons that go with products, named from either side", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
-      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
-      const input = { name: { en: "Priority" }, description: {}, taxable: true, retired: false };
-      const addon = yield* operation(Addons.add({ ...input, products: [product], prices: [priceOf("monthly", 300)] }));
-      yield* World.running(id, product, { products: [{ ...World.cartProduct(product), addons: [addon] }] });
-      assert.deepStrictEqual(yield* inquiry(Addons.list), [
-        { id: addon, name: input.name, retired: false, products: 1, services: 1 },
-      ]);
-      assert.strictEqual(yield* refusalOf(Addons.remove(addon)), "in_use");
+      const one = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const other = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const feature = { _tag: "Feature", feature: { key: "feature.backup", value: "1" } } as const;
+      const payment = {
+        _tag: "Recurring",
+        prices: [priceOf("monthly", 300)],
+        billingDay: null,
+        chargeNextDays: 0,
+      } as const;
+      const input = yield* plan({ place: null, name: { en: "Backups" }, delivery: feature, payment, parents: [one] });
+      const addon = yield* operation(Products.add(input));
+      World.isWith(yield* inquiry(Products.view(addon)), { place: null, delivery: feature, parents: [one] });
+      assert.deepStrictEqual((yield* inquiry(Products.view(one))).addons, [addon]);
+
+      const { stock: _, ...rest } = yield* inquiry(Products.view(other));
+      yield* operation(Products.edit(other, { ...rest, addons: [addon] }));
+      assert.sameMembers([...(yield* inquiry(Products.view(addon))).parents], [one, other]);
+
+      yield* World.running(id, one, {
+        products: [{ ...World.cartProduct(one), addons: [{ productId: addon, quantity: 1 }] }],
+      });
+      assert.strictEqual(yield* refusalOf(Products.remove(addon)), "in_use");
+    }),
+  );
+
+  test.effect("lets only an add-on change the account of a service", () =>
+    Effect.gen(function* () {
+      const feature = { _tag: "Feature", feature: { key: "feature.backup", value: "1" } } as const;
+      assert.strictEqual(yield* refusalOf(Products.add(yield* plan({ delivery: feature }))), "products_feature");
     }),
   );
 });

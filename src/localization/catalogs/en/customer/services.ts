@@ -15,7 +15,9 @@ export const services = {
     toOrder: "Go to the order",
     overdue: "This service is suspended because a payment is overdue. Please pay the open invoice.",
     suspended: "This service is suspended.",
+    suspendedWith: "This add-on is suspended together with the service that it is for.",
     toInvoices: "Show unpaid invoices",
+    parent: "Add-on for",
     endsOn: (day: string) =>
       `This service ends on ${day} and is then deleted with all its data. Save what you still need before.`,
     endsNow: "This service is being deleted with all its data.",
@@ -50,8 +52,6 @@ export const services = {
     addon: "Add-on",
     available: "Available for this service",
     dueNow: "Due now",
-    question: (name: string) => `Add “${name}”?`,
-    consequence: (amount: string) => `You get an invoice for ${amount}. The add-on is set up once it is paid.`,
   },
   cancel: {
     title: "Cancel this service",

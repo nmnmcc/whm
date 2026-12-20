@@ -36,9 +36,9 @@ const args = (id: ProductId) => ({ params: { id } });
 const DuplicateButton = Action.make("DuplicateButton", ProductId, { command: DuplicateProduct, args });
 const RemoveButton = Action.make("RemoveButton", ProductId, { command: RemoveProduct, args });
 
-const { Product: address, Products: list } = Router.navigable(StaffRoute);
+const { Addons: addons, Product: address, Products: list } = Router.navigable(StaffRoute);
 
-const Message = UiSchema.TaggedEnum({ Duplicated: { id: ProductId }, Removed: {} });
+const Message = UiSchema.TaggedEnum({ Duplicated: { id: ProductId }, Removed: { isAddon: Schema.Boolean } });
 
 export const Product = Html.component({
   name: "Product",
@@ -56,7 +56,7 @@ export const Product = Html.component({
     update: {
       Duplicated: ($, { id }) =>
         $.run(address.push({ params: { id }, search: { copied: "yes" } }).pipe(Command.asNoop)),
-      Removed: ($) => $.run(list.push().pipe(Command.asNoop)),
+      Removed: ($, { isAddon }) => $.run((isAddon ? addons : list).push().pipe(Command.asNoop)),
     },
     view: (h) => {
       const { texts, words } = h.reads;
@@ -70,8 +70,12 @@ export const Product = Html.component({
           const name = words.translate(product.name);
           const inStore = pipe(
             data.groups,
-            Array.findFirst(({ id }) => id === product.groupId),
-            Option.map(({ slug }) => CustomerRoute.Product.href({ params: { group: slug, product: product.slug } })),
+            Array.findFirst(({ id }) => id === product.place?.groupId),
+            Option.flatMap(({ slug: group }) =>
+              product.place === null
+                ? Option.none()
+                : Option.some(CustomerRoute.Product.href({ params: { group, product: product.place.slug } })),
+            ),
           );
           return Page(h, {
             props: { title: name },
@@ -97,7 +101,7 @@ export const Product = Html.component({
                         look: "bad",
                         doubt: { question: common.question(name), consequence: common.consequence },
                       },
-                      onEmit: { Done: () => Message.Removed() },
+                      onEmit: { Done: () => Message.Removed({ isAddon: product.place === null }) },
                     }),
                   ),
                   product.hidden &&

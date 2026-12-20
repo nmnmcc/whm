@@ -51,6 +51,11 @@ export const vocabulary: Messages["vocabulary"] = {
     onetime: "One-time",
     recurring: "Recurring",
   },
+  quantities: {
+    one: "One",
+    several: "Several, each a service of its own",
+    scaling: "Several in one service",
+  },
   setup: {
     order: "When ordered",
     payment: "When paid",
@@ -156,6 +161,9 @@ export const vocabulary: Messages["vocabulary"] = {
     terminateOverdue: "Delete an overdue service",
     terminateRequested: "Delete a cancelled service",
     terminateWithdrawn: "Delete the service of a withdrawn order",
+    suspendWithParent: "Suspend an add-on with its service",
+    unsuspendWithParent: "Lift the suspension of an add-on with its service",
+    terminateWithParent: "Delete an add-on with its service",
     register: "Register a domain",
     transfer: "Transfer a domain",
     renew: "Renew a domain",

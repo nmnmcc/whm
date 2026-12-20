@@ -50,7 +50,6 @@ export const titles = {
   ProductGroups: "Product groups",
   Addons: "Add-ons",
   NewAddon: "New add-on",
-  Addon: "Add-on",
   OptionGroups: "Configurable options",
   NewOptionGroup: "New options",
   OptionGroup: "Configurable options",

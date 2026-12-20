@@ -51,7 +51,6 @@ export const titles: StaffTexts["titles"] = {
   ProductGroups: "產品群組",
   Addons: "附加服務",
   NewAddon: "新增附加服務",
-  Addon: "附加服務",
   OptionGroups: "可設定選項",
   NewOptionGroup: "新增可設定選項",
   OptionGroup: "可設定選項",

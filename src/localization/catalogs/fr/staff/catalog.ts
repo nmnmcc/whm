@@ -50,6 +50,9 @@ export const catalog: StaffTexts["catalog"] = {
     kind: "Type",
     payment: "Paiement",
     payType: "Mode de paiement",
+    quantities: "Quantité",
+    quantitiesHint:
+      "Combien on peut en commander. Plusieurs en un seul service coûtent autant de fois le prix, et le panneau reçoit la quantité.",
     billingDay: "Jour de facturation",
     billingDayHint: "Le jour du mois où tout le monde paie. La première période est facturée au prorata.",
     dayOfOrder: "Jour de la commande",
@@ -60,6 +63,13 @@ export const catalog: StaffTexts["catalog"] = {
     panel: "Panneau",
     panelHint: "Met le service en place automatiquement.",
     noPanel: "Aucun, l’équipe s’en charge",
+    feature: "Il modifie le compte de son service",
+    featureKey: "Réglage dans le panneau",
+    featureKeyHint: "Par exemple cores, ou feature.backup pour une fonction de cPanel.",
+    featureValue: "Valeur",
+    featureValueHint: "Laissez vide pour y mettre la quantité.",
+    suspendsParent: "Son service ne fonctionne pas sans lui",
+    suspendsParentHint: "Si l’option supplémentaire est en retard de paiement, son service est suspendu aussi.",
     serverGroup: "Groupe de serveurs",
     anyServer: "N’importe quel serveur",
     when: "Moment de la mise en service",
@@ -70,6 +80,8 @@ export const catalog: StaffTexts["catalog"] = {
     extras: "Ce qui va avec",
     upgrades: "Peut être remplacé par",
     upgradesHint: "Les clients qui l’ont peuvent passer à ceux-ci eux-mêmes.",
+    addons: "Peut être commandé avec lui",
+    addonsHint: "Les clients les trouvent dans son formulaire de commande et auprès de leur service.",
     sale: "Vente",
     stock: "Stock",
     stockHint: "Diminue à chaque commande.",
@@ -80,7 +92,8 @@ export const catalog: StaffTexts["catalog"] = {
   },
   addons: {
     pricesHint:
-      "Elle est payée au rythme de son service, ou une seule fois si elle n’a qu’un prix unique. Avec 0, elle est gratuite.",
+      "Il est payé avec son service : il lui faut donc un prix pour chacun des cycles de celui-ci. Avec 0, il est gratuit.",
+    hiddenHint: "Les clients ne le voient pas. L’équipe peut tout de même le leur donner.",
   },
   options: {
     nameHint: "Les clients ne le voient pas.",

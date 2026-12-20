@@ -81,7 +81,7 @@ export const Cart = Html.component({
           );
 
       const item = (one: Item, index: number) => {
-        const { group, name, product, slug } = one;
+        const { name, product, shelf } = one;
         const host = product.domain === null ? null : format.host(product.domain);
         return h.li
           .key(`item ${index}`)
@@ -91,7 +91,12 @@ export const Cart = Html.component({
               h.h2(
                 h.a
                   .attrs({
-                    href: CustomerRoute.Product.href({ params: { group, product: slug } }),
+                    href:
+                      shelf !== null
+                        ? CustomerRoute.Product.href({ params: shelf })
+                        : product.parentId !== null
+                          ? CustomerRoute.Service.href({ params: { id: product.parentId } })
+                          : CustomerRoute.Store.href(),
                     lang: foreign(words, name),
                   })
                   .children(name.text),

@@ -23,17 +23,17 @@ class QuoteChange extends UiHttpApi.QueryService<QuoteChange>()("customer/QuoteC
   endpoint: "quoteChange",
 }) {}
 
-const Subject = Schema.Struct({ id: ServiceId, ...Struct.omit(ServiceChange.fields, ["choices"]) });
+const Subject = Schema.Struct({ id: ServiceId, ...Struct.omit(ServiceChange.fields, ["choices", "quantity"]) });
 
-const Input = Schema.Struct({ settings: Settings });
+const Input = Schema.Struct({ quantity: ServiceChange.fields.quantity, settings: Settings });
 type Written = typeof Input.Encoded;
 
 const ChoiceForm = Form.about("ChoiceForm", Subject, {
   input: Input,
   command: ChangeService,
-  args: ({ settings }, { cycle, id, productId }) => ({
+  args: ({ quantity, settings }, { cycle, id, productId }) => ({
     params: { id },
-    payload: { productId, cycle, choices: choicesOf(settings) },
+    payload: { productId, cycle, quantity, choices: choicesOf(settings) },
   }),
 });
 
@@ -125,6 +125,9 @@ export const OptionsForm = Html.component({
   name: "OptionsForm",
   props: Schema.Struct({
     subject: Subject,
+    quantity: ServiceChange.fields.quantity,
+    /** Whether the quantity can be another one. */
+    isScaling: Schema.Boolean,
     choices: ServiceChange.fields.choices,
     options: Schema.Array(ServiceOption),
   }),
@@ -139,23 +142,26 @@ export const OptionsForm = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { services } = texts;
-      const { choices, options, subject } = h.props;
+      const { choices, isScaling, options, quantity, subject } = h.props;
       const { id, ...current } = subject;
-      const initial = { settings: settingsOf(options, choices) };
+      const initial = { quantity, settings: settingsOf(options, choices) };
       return ChoiceForm(h, {
         props: { subject, initial },
         onEmit: { Sent: ({ result }) => Events.Ordered({ invoice: result }) },
         view: (form) => {
           const fields = Fields.of(h, words, form);
           return fields.form(
+            isScaling && fields.integer(fields.cell("quantity"), { label: words.messages.document.quantity }),
             ...Array.map(options, (option) =>
               h.div.key(option.id).children(OptionField(words, services, fields, option)),
             ),
             Option.match(Schema.decodeOption(Input)(form.whole.value), {
               onNone: () => null,
-              onSome: ({ settings }) =>
+              onSome: ({ quantity: wanted, settings }) =>
                 !Equal.equals(form.whole.value, initial) &&
-                ChangePrice(h, { props: { id, change: { ...current, choices: choicesOf(settings) } } }),
+                ChangePrice(h, {
+                  props: { id, change: { ...current, quantity: wanted, choices: choicesOf(settings) } },
+                }),
             }),
             fields.submit(services.upgrade.apply),
           );

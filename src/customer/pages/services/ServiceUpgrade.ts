@@ -13,6 +13,7 @@ import { mayAccess } from "#domain/Access";
 import { ServiceId } from "#domain/Ids";
 import { InvoiceName } from "#domain/Reference";
 import { ServiceChange } from "#domain/Upgrades";
+import { counted } from "#localization/Counted";
 
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -78,7 +79,7 @@ export const ServiceUpgrade = Html.component({
         h,
         words,
         h.queries.service,
-        ({ choices, cycle, domain, id, product, productId, recurring }) => {
+        ({ choices, cycle, domain, id, product, productId, quantities, quantity, recurring }) => {
           const plan = words.translate(product);
           return Page(h, {
             props: { title: texts.titles.ServiceUpgrade, isPrivate: true },
@@ -91,7 +92,7 @@ export const ServiceUpgrade = Html.component({
                       .attr("href", CustomerRoute.Service.href({ params: { id } }))
                       .children(domain === null ? plan : services.title(plan, format.host(domain))),
                     page.title(h.h1),
-                    h.p(own.now(plan, cycles[cycle], format.money(recurring))),
+                    h.p(own.now(counted(words, plan, quantity), cycles[cycle], format.money(recurring))),
                   ),
                 h.section.class("stack").children(
                   h.h2(own.plans),
@@ -125,6 +126,7 @@ export const ServiceUpgrade = Html.component({
                                   id,
                                   productId: change.product.id,
                                   cycle: change.cycle,
+                                  quantity: change.quantity,
                                   choices: change.choices,
                                 },
                                 label: own.choose,
@@ -141,14 +143,21 @@ export const ServiceUpgrade = Html.component({
                   ),
                 ),
                 // As long as nothing can be changed, the reason is said above.
-                Option.isSome(AsyncResult.value(h.queries.changes)) &&
+                productId !== null &&
+                  Option.isSome(AsyncResult.value(h.queries.changes)) &&
                   Offered(h, words, h.queries.options, (options) =>
-                    Array.isReadonlyArrayEmpty(options)
+                    Array.isReadonlyArrayEmpty(options) && quantities !== "scaling"
                       ? h.div
                       : h.section.class("stack").children(
                           h.h2(own.options),
                           OptionsForm(h, {
-                            props: { subject: { id, productId, cycle }, choices, options },
+                            props: {
+                              subject: { id, productId, cycle },
+                              quantity,
+                              isScaling: quantities === "scaling",
+                              choices,
+                              options,
+                            },
                             onEmit: { Ordered: ({ invoice }) => Message.Ordered({ invoice }) },
                           }),
                         ),

@@ -102,6 +102,8 @@ export const sales = {
     dismiss: "Let it go on",
     dismissQuestion: (name: string) => `Let ${name} go on?`,
     dismissConsequence: "The service stays as it is and is billed again.",
+    parent: "Add-on for",
+    noProduct: "Something else",
   },
   cancelRequests: {
     requestedOn: "Requested on",

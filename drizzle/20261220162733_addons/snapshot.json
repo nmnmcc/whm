@@ -1,0 +1,1309 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b6e4e14d-55eb-4256-8942-4c85dcbc9287",
+  "prevIds": [
+    "e7875aa9-75ef-4a7c-bdf9-3e474997f0e0"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "quantities"
+      ],
+      "writes": [
+        "s|enum|public.quantities",
+        "n|enum|public.quantities",
+        "e|enum|public.quantities",
+        "n|type|public.quantities"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_addons"
+      ],
+      "writes": [
+        "s|tbl|public.product_addons",
+        "n|tbl|public.product_addons",
+        "e|tbl|public.product_addons",
+        "n|rel|public.product_addons",
+        "n|type|public.product_addons",
+        "n|rel|public.product_addons_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "addon_products"
+      ],
+      "writes": [
+        "s|fk|public.addon_products.addon_products_addon_id_addons_id_fkey",
+        "n|fk|public.addon_products.addon_products_addon_id_addons_id_fkey",
+        "e|fk|public.addon_products.addon_products_addon_id_addons_id_fkey",
+        "n|con|public.addon_products.addon_products_addon_id_addons_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.addon_products",
+        "n|sch|public",
+        "e|col|public.addon_products.addon_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "prices"
+      ],
+      "writes": [
+        "s|fk|public.prices.prices_addon_id_addons_id_fkey",
+        "n|fk|public.prices.prices_addon_id_addons_id_fkey",
+        "e|fk|public.prices.prices_addon_id_addons_id_fkey",
+        "n|con|public.prices.prices_addon_id_addons_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.prices",
+        "n|sch|public",
+        "e|col|public.prices.addon_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|fk|public.invoice_items.invoice_items_service_addon_id_service_addons_id_fkey",
+        "n|fk|public.invoice_items.invoice_items_service_addon_id_service_addons_id_fkey",
+        "e|fk|public.invoice_items.invoice_items_service_addon_id_service_addons_id_fkey",
+        "n|con|public.invoice_items.invoice_items_service_addon_id_service_addons_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "e|col|public.invoice_items.service_addon_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "service_addons"
+      ],
+      "writes": [
+        "s|fk|public.service_addons.service_addons_addon_id_addons_id_fkey",
+        "n|fk|public.service_addons.service_addons_addon_id_addons_id_fkey",
+        "e|fk|public.service_addons.service_addons_addon_id_addons_id_fkey",
+        "n|con|public.service_addons.service_addons_addon_id_addons_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.service_addons",
+        "n|sch|public",
+        "e|col|public.service_addons.addon_id"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "addon_products"
+      ],
+      "writes": [
+        "s|tbl|public.addon_products",
+        "n|tbl|public.addon_products",
+        "e|tbl|public.addon_products",
+        "n|rel|public.addon_products",
+        "n|type|public.addon_products"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "addons"
+      ],
+      "writes": [
+        "s|tbl|public.addons",
+        "n|tbl|public.addons",
+        "e|tbl|public.addons",
+        "n|rel|public.addons",
+        "n|type|public.addons"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "service_addons"
+      ],
+      "writes": [
+        "s|tbl|public.service_addons",
+        "n|tbl|public.service_addons",
+        "e|tbl|public.service_addons",
+        "n|rel|public.service_addons",
+        "n|type|public.service_addons"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "prices"
+      ],
+      "writes": [
+        "s|uq|public.prices.prices_addon_id_currency_cycle_unique",
+        "n|uq|public.prices.prices_addon_id_currency_cycle_unique",
+        "e|uq|public.prices.prices_addon_id_currency_cycle_unique",
+        "n|con|public.prices.prices_addon_id_currency_cycle_unique",
+        "n|rel|public.prices_addon_id_currency_cycle_unique"
+      ],
+      "reads": [
+        "n|tbl|public.prices",
+        "n|sch|public",
+        "e|col|public.prices.addon_id",
+        "e|col|public.prices.currency",
+        "e|col|public.prices.cycle"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.prices.addon_id.currency.cycle"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|ck|public.invoice_items.invoice_items_addon",
+        "n|ck|public.invoice_items.invoice_items_addon",
+        "e|ck|public.invoice_items.invoice_items_addon",
+        "n|con|public.invoice_items.invoice_items_addon"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "e|col|public.invoice_items.service_addon_id",
+        "e|col|public.invoice_items.kind"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "invoice_items",
+        "invoice_items_service_addon_id_period_start_index"
+      ],
+      "writes": [
+        "s|idx|public.invoice_items_service_addon_id_period_start_index",
+        "n|idx|public.invoice_items_service_addon_id_period_start_index",
+        "e|idx|public.invoice_items_service_addon_id_period_start_index",
+        "n|rel|public.invoice_items_service_addon_id_period_start_index"
+      ],
+      "reads": [
+        "e|tbl|public.invoice_items",
+        "n|sch|public",
+        "e|col|public.invoice_items.service_addon_id",
+        "e|col|public.invoice_items.period_start"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "feature"
+      ],
+      "writes": [
+        "s|col|public.products.feature",
+        "n|col|public.products.feature",
+        "e|col|public.products.feature"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "suspends_parent"
+      ],
+      "writes": [
+        "s|col|public.products.suspends_parent",
+        "n|col|public.products.suspends_parent",
+        "e|col|public.products.suspends_parent"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "quantities"
+      ],
+      "writes": [
+        "s|col|public.products.quantities",
+        "n|col|public.products.quantities",
+        "e|col|public.products.quantities"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|enum|public.quantities"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "parent_id"
+      ],
+      "writes": [
+        "s|col|public.services.parent_id",
+        "n|col|public.services.parent_id",
+        "e|col|public.services.parent_id"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "custom"
+      ],
+      "writes": [
+        "s|col|public.services.custom",
+        "n|col|public.services.custom",
+        "e|col|public.services.custom"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "quantity"
+      ],
+      "writes": [
+        "s|col|public.services.quantity",
+        "n|col|public.services.quantity",
+        "e|col|public.services.quantity"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "upgrades",
+        "quantity"
+      ],
+      "writes": [
+        "s|col|public.upgrades.quantity",
+        "n|col|public.upgrades.quantity",
+        "e|col|public.upgrades.quantity"
+      ],
+      "reads": [
+        "n|tbl|public.upgrades",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "invoice_item_kind"
+      ],
+      "writes": [
+        "s|enum|public.invoice_item_kind",
+        "n|enum|public.invoice_item_kind",
+        "e|enum|public.invoice_item_kind",
+        "n|type|public.invoice_item_kind",
+        "s|colprop|public.invoice_items.kind.type",
+        "s|colprop|public.invoice_items.kind.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|col|public.invoice_items.kind"
+      ],
+      "sqlHash": "aced67e763e406c6"
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "prices",
+        "addon_id"
+      ],
+      "writes": [
+        "s|col|public.prices.addon_id",
+        "n|col|public.prices.addon_id",
+        "e|col|public.prices.addon_id"
+      ],
+      "reads": [
+        "n|tbl|public.prices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoice_items",
+        "service_addon_id"
+      ],
+      "writes": [
+        "s|col|public.invoice_items.service_addon_id",
+        "n|col|public.invoice_items.service_addon_id",
+        "e|col|public.invoice_items.service_addon_id"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "group_id"
+      ],
+      "writes": [
+        "s|colprop|public.products.group_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.products.group_id"
+      ],
+      "sqlHash": "2c1986bf5f0e7c37"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "slug"
+      ],
+      "writes": [
+        "s|colprop|public.products.slug.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.products.slug"
+      ],
+      "sqlHash": "c678602263259263"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "product_id"
+      ],
+      "writes": [
+        "s|colprop|public.services.product_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.services.product_id"
+      ],
+      "sqlHash": "f1e77175de036b7f"
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "services"
+      ],
+      "writes": [
+        "s|uq|public.services.services_owner",
+        "n|uq|public.services.services_owner",
+        "e|uq|public.services.services_owner",
+        "n|con|public.services.services_owner",
+        "n|rel|public.services_owner"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.services.id",
+        "n|col|public.services.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "product_addons",
+        "product_addons_addon_id_index"
+      ],
+      "writes": [
+        "s|idx|public.product_addons_addon_id_index",
+        "n|idx|public.product_addons_addon_id_index",
+        "e|idx|public.product_addons_addon_id_index",
+        "n|rel|public.product_addons_addon_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.product_addons",
+        "n|sch|public",
+        "n|col|public.product_addons.addon_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "services",
+        "services_parent_id_index"
+      ],
+      "writes": [
+        "s|idx|public.services_parent_id_index",
+        "n|idx|public.services_parent_id_index",
+        "e|idx|public.services_parent_id_index",
+        "n|rel|public.services_parent_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.services.parent_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_addons"
+      ],
+      "writes": [
+        "s|fk|public.product_addons.product_addons_product_id_products_id_fkey",
+        "n|fk|public.product_addons.product_addons_product_id_products_id_fkey",
+        "e|fk|public.product_addons.product_addons_product_id_products_id_fkey",
+        "n|con|public.product_addons.product_addons_product_id_products_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.product_addons",
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.product_addons.product_id",
+        "n|col|public.products.id",
+        "e|uniqueness|public.products.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_addons"
+      ],
+      "writes": [
+        "s|fk|public.product_addons.product_addons_addon_id_products_id_fkey",
+        "n|fk|public.product_addons.product_addons_addon_id_products_id_fkey",
+        "e|fk|public.product_addons.product_addons_addon_id_products_id_fkey",
+        "n|con|public.product_addons.product_addons_addon_id_products_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.product_addons",
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.product_addons.addon_id",
+        "n|col|public.products.id",
+        "e|uniqueness|public.products.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "services"
+      ],
+      "writes": [
+        "s|fk|public.services.services_parent",
+        "n|fk|public.services.services_parent",
+        "e|fk|public.services.services_parent",
+        "n|con|public.services.services_parent"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.services.parent_id",
+        "n|col|public.services.customer_id",
+        "n|col|public.services.id",
+        "n|col|public.services.customer_id",
+        "e|uniqueness|public.services.customer_id.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|ck|public.products.products_place",
+        "n|ck|public.products.products_place",
+        "e|ck|public.products.products_place",
+        "n|con|public.products.products_place"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.products.group_id",
+        "n|col|public.products.slug"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|ck|public.products.products_feature",
+        "n|ck|public.products.products_feature",
+        "e|ck|public.products.products_feature",
+        "n|con|public.products.products_feature"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.products.feature",
+        "n|col|public.products.module",
+        "n|col|public.products.group_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "services"
+      ],
+      "writes": [
+        "s|ck|public.services.services_item",
+        "n|ck|public.services.services_item",
+        "e|ck|public.services.services_item",
+        "n|con|public.services.services_item"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.services.product_id",
+        "n|col|public.services.custom"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "services"
+      ],
+      "writes": [
+        "s|ck|public.services.services_quantity",
+        "n|ck|public.services.services_quantity",
+        "e|ck|public.services.services_quantity",
+        "n|con|public.services.services_quantity"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.services.quantity"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "prices"
+      ],
+      "writes": [
+        "s|ck|public.prices.prices_owner",
+        "n|ck|public.prices.prices_owner",
+        "e|ck|public.prices.prices_owner",
+        "n|con|public.prices.prices_owner"
+      ],
+      "reads": [
+        "n|tbl|public.prices",
+        "n|sch|public",
+        "n|col|public.prices.product_id",
+        "n|col|public.prices.value_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "product_addons",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "quantities",
+        "values": [
+          "one",
+          "several",
+          "scaling"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addons",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addons",
+        "name": "addon_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "feature",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "suspends_parent",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "quantities",
+        "type": "quantities",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'one'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "parent_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "custom",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "quantity",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "upgrades",
+        "name": "quantity",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addons",
+        "name": "product_addons_addon_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "addon_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "services_parent_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "parent_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addons",
+        "name": "product_addons_product_id_products_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "product_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addons",
+        "name": "product_addons_addon_id_products_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "addon_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "services_parent",
+        "nameExplicit": true,
+        "columns": [
+          "parent_id",
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "services",
+        "columnsTo": [
+          "id",
+          "customer_id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addons",
+        "name": "product_addons_pkey",
+        "columns": [
+          "product_id",
+          "addon_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "services_owner",
+        "nameExplicit": true,
+        "columns": [
+          "id",
+          "customer_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addons",
+        "name": "product_addons_other",
+        "value": "\"product_id\" <> \"addon_id\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "products_place",
+        "value": "num_nonnulls(\"group_id\", \"slug\") <> 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "products_feature",
+        "value": "\"feature\" is null or (\"module\" is null and \"group_id\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "services_item",
+        "value": "num_nonnulls(\"product_id\", \"custom\") = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "services_quantity",
+        "value": "\"quantity\" >= 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"addon_products\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"addons\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"service_addons\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"addon_products\",\"addon_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"addon_products\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"addons\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"addons\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"addons\",\"description\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"addons\",\"taxable\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"addons\",\"retired\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"prices\",\"addon_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"invoice_items\",\"service_addon_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"service_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"addon_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"order_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"cycle\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"first_amount\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"recurring_amount\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"taxable\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"anchor_day\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"registered_on\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"next_due\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"next_invoice\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"addon_products_product_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"invoice_items_service_addon_id_period_start_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"service_addons_service_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"service_addons_addon_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"service_addons_order_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"service_addons_next_invoice\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"addon_products\",\"addon_products_addon_id_addons_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"addon_products\",\"addon_products_product_id_products_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"prices\",\"prices_addon_id_addons_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"invoice_items\",\"invoice_items_service_addon_id_service_addons_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"service_addons\",\"service_addons_service_id_services_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"service_addons\",\"service_addons_addon_id_addons_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"service_addons\",\"service_addons_order_id_orders_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"addon_products\",\"addon_products_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"addons\",\"addons_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"service_addons\",\"service_addons_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"prices\",\"prices_addon_id_currency_cycle_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"invoice_items\",\"invoice_items_addon\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"service_addons\",\"service_addons_amounts\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"service_addons\",\"service_addons_anchor_day\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"service_addons\",\"service_addons_due\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"invoice_item_kind\"]",
+      "set": {
+        "values": [
+          "service",
+          "setup",
+          "promo",
+          "domain_register",
+          "domain_transfer",
+          "domain_renew",
+          "upgrade",
+          "late_fee",
+          "funds",
+          "manual"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"products\",\"group_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"products\",\"slug\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"services\",\"product_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"prices\",\"prices_owner\"]",
+      "set": {
+        "value": "num_nonnulls(\"product_id\", \"value_id\") = 1"
+      }
+    }
+  ]
+}

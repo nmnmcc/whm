@@ -27,6 +27,7 @@ import {
 import type { CustomerName } from "#domain/Reference";
 import * as Tax from "#domain/Tax";
 import { QuoteStage } from "#domain/Vocabulary";
+import { counted } from "#localization/Counted";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -177,17 +178,17 @@ export const send = Effect.fn("Quotes.send")((id: QuoteId) =>
 const fulfil = Effect.fnUntraced(function* (quote: Quote) {
   const writer = yield* Writer;
   const { today } = yield* Office;
-  const { format, messages } = yield* accountWording;
+  const wording = yield* accountWording;
   const lines = yield* writer.query.quoteItems.findMany({ where: { quoteId: quote.id }, orderBy: { id: "asc" } });
   const invoice = yield* Invoices.raise({
     lines: Array.map(lines, ({ description, quantity, taxable, ...price }) => ({
       kind: "manual" as const,
-      description: quantity === 1 ? description : messages.invoice.times(format.number(quantity), description),
+      description: counted(wording, description, quantity),
       amount: amountOf({ ...price, quantity }),
       taxable,
     })),
     due: today,
-    notes: messages.invoice.quote(quote.number, quote.subject),
+    notes: wording.messages.invoice.quote(quote.number, quote.subject),
     announce: true,
   });
   yield* writer.update(quotes).set({ stage: "accepted", invoiceId: invoice.id }).where(eq(quotes.id, quote.id));

@@ -12,6 +12,7 @@ import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
 import { isLiveService, ServiceStatus } from "#domain/Vocabulary";
+import { counted } from "#localization/Counted";
 
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -80,11 +81,11 @@ export const Services = Html.component({
                   columns: [
                     {
                       name: own.service,
-                      cell: ({ domain, id, product }) =>
+                      cell: ({ domain, id, product, quantity }) =>
                         h.div(
                           h.a
                             .attr("href", CustomerRoute.Service.href({ params: { id } }))
-                            .children(words.translate(product)),
+                            .children(counted(words, words.translate(product), quantity)),
                           domain !== null && h.div.class("small faint").children(format.host(domain)),
                         ),
                     },

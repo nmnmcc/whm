@@ -3,7 +3,7 @@ import { Array, Schema, Struct } from "effect";
 
 import { Choices } from "./Choice.ts";
 import { Cycle } from "./Cycle.ts";
-import { AddonId, ProductId } from "./Ids.ts";
+import { ProductId, ServiceId } from "./Ids.ts";
 import { expects } from "./Problem.ts";
 import { PromotionCode } from "./Promotions.ts";
 import { HostName, Line } from "./Text.ts";
@@ -16,12 +16,24 @@ export const Nameservers = Schema.Array(HostName).check(
   Schema.makeFilter(isUnique, expects("unique")),
 );
 
+export const Quantity = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1000 }));
+
+/** An add-on that is ordered together with the product that it is for. */
+export const CartAddon = Schema.Struct({ productId: ProductId, quantity: Quantity });
+export type CartAddon = typeof CartAddon.Type;
+
 export const CartProduct = Schema.Struct({
   productId: ProductId,
+  /** The service that it is for, if it is an add-on for one that there is already. It decides on the cycle and the domain. */
+  parentId: Schema.NullOr(ServiceId),
+  quantity: Quantity,
   cycle: Cycle,
   domain: Schema.NullOr(HostName),
   choices: Choices,
-  addons: Schema.Array(AddonId).check(Schema.isMaxLength(50), Schema.makeFilter(isUnique, expects("unique"))),
+  addons: Schema.Array(CartAddon).check(
+    Schema.isMaxLength(50),
+    Schema.makeFilter((addons) => isUnique(Array.map(addons, Struct.get("productId"))), expects("unique")),
+  ),
 });
 export type CartProduct = typeof CartProduct.Type;
 

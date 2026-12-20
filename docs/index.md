@@ -18,7 +18,7 @@ database. What you do there reaches nobody.
 
 | Area          | What there is                                                                                                                          |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Store         | Products with options and add-ons, domains to register and transfer, promotions, prices in several currencies                          |
+| Store         | Products with options, add-ons and quantities, domains to register and transfer, promotions, prices in several currencies              |
 | Billing       | Invoices without gaps in their numbers, renewals, proration, taxes, credit, late fees, refunds, quotes, changes of plan, PDF documents |
 | Payments      | Stripe, PayPal and bank transfer, with stored cards through Stripe                                                                     |
 | Panels        | cPanel & WHM, DirectAdmin, Plesk, Proxmox VE                                                                                           |

@@ -47,6 +47,9 @@ export const catalog = {
     kind: "Kind",
     payment: "Payment",
     payType: "How it is paid",
+    quantities: "Quantity",
+    quantitiesHint:
+      "How many a customer can have. Several in one service cost that many times the price, and the panel is told how many.",
     billingDay: "Billing day",
     billingDayHint: "The day of the month on which everyone pays. The first period is charged in part.",
     dayOfOrder: "Day of the order",
@@ -57,6 +60,13 @@ export const catalog = {
     panel: "Panel",
     panelHint: "Sets up the service by itself.",
     noPanel: "None, staff do it",
+    feature: "It changes the account of its service",
+    featureKey: "Setting at the panel",
+    featureKeyHint: "Such as cores, or feature.backup for a feature of cPanel.",
+    featureValue: "Set to",
+    featureValueHint: "Leave it empty to set it to the quantity.",
+    suspendsParent: "Its service does not run without it",
+    suspendsParentHint: "If the add-on is overdue, its service is suspended as well.",
     serverGroup: "Server group",
     anyServer: "Any server",
     when: "When it is set up",
@@ -67,6 +77,8 @@ export const catalog = {
     extras: "What goes with it",
     upgrades: "Can be changed to",
     upgradesHint: "Customers who have it can switch to these by themselves.",
+    addons: "Can be ordered with it",
+    addonsHint: "Customers find these in its order form and at their service.",
     sale: "Sale",
     stock: "In stock",
     stockHint: "Counts down with every order.",
@@ -76,8 +88,8 @@ export const catalog = {
     duplicate: "Duplicate",
   },
   addons: {
-    pricesHint:
-      "It is paid in the cycle of its service. If it has only a one-time price, it is paid once. With 0 it is free.",
+    pricesHint: "It is paid together with its service, so it needs a price for each cycle of that. With 0 it is free.",
+    hiddenHint: "Customers do not see it. Staff can still give it to them.",
   },
   options: {
     nameHint: "Customers do not see it.",

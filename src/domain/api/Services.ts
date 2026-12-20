@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
-import { AddonId, ServiceId } from "../Ids.ts";
+import { ServiceId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { NewPassword } from "../Password.ts";
 import { InvoiceName } from "../Reference.ts";
@@ -57,16 +57,10 @@ export class ServicesApi extends HttpApiGroup.make("services")
       success: Schema.NullOr(InvoiceName),
       error,
     }).annotate(NeedsOfCustomer, "orders"),
-    /** The add-ons that it can still get. */
+    /** The add-ons that it can still get. They are ordered in a cart that names it. */
     HttpApiEndpoint.get("addons", "/services/:id/addons", {
       params,
       success: Schema.Array(AddonOffer),
-      error,
-    }).annotate(NeedsOfCustomer, "orders"),
-    HttpApiEndpoint.post("orderAddon", "/services/:id/addons", {
-      params,
-      payload: Schema.Struct({ addonId: AddonId }),
-      success: InvoiceName,
       error,
     }).annotate(NeedsOfCustomer, "orders"),
   )

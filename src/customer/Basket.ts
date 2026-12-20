@@ -13,8 +13,11 @@ import { PromotionCode } from "#domain/Promotions";
 import { HostName, Line, Slug } from "#domain/Text";
 import { FoundText } from "#domain/Translated";
 
-/** A configured product. Where it is in the store leads back to it, and its name says what it was if it is sold no more. */
-export const Item = Schema.Struct({ product: CartProduct, group: Slug, slug: Slug, name: FoundText });
+/** Where a product is in the store, which leads back to it. */
+export const Shelf = Schema.Struct({ group: Slug, product: Slug });
+
+/** A configured product, or an add-on for a service, which has no shelf. Its name says what it was if it is sold no more. */
+export const Item = Schema.Struct({ product: CartProduct, shelf: Schema.NullOr(Shelf), name: FoundText });
 export type Item = typeof Item.Type;
 
 /** Who brought the customer. After a while it does not count any more. */

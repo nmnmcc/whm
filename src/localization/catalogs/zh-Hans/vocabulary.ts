@@ -51,6 +51,11 @@ export const vocabulary: Messages["vocabulary"] = {
     onetime: "一次性",
     recurring: "周期性",
   },
+  quantities: {
+    one: "仅一个",
+    several: "多个，各为独立的服务",
+    scaling: "多个，合为一项服务",
+  },
   setup: {
     order: "下单时",
     payment: "付款时",
@@ -156,6 +161,9 @@ export const vocabulary: Messages["vocabulary"] = {
     terminateOverdue: "删除逾期的服务",
     terminateRequested: "删除已取消的服务",
     terminateWithdrawn: "删除已撤销订单的服务",
+    suspendWithParent: "随服务暂停附加服务",
+    unsuspendWithParent: "随服务恢复附加服务",
+    terminateWithParent: "随服务删除附加服务",
     register: "注册域名",
     transfer: "转入域名",
     renew: "续费域名",

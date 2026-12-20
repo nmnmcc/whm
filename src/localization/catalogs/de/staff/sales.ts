@@ -104,6 +104,8 @@ export const sales: StaffTexts["sales"] = {
     dismiss: "Kündigung zurücknehmen",
     dismissQuestion: (name: string) => `Kündigung von ${name} zurücknehmen?`,
     dismissConsequence: "Der Dienst bleibt, wie er ist, und wird wieder berechnet.",
+    parent: "Zusatzleistung für",
+    noProduct: "Etwas anderes",
   },
   cancelRequests: {
     requestedOn: "Eingegangen am",

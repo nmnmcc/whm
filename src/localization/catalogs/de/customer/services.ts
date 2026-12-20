@@ -17,7 +17,9 @@ export const services: CustomerTexts["services"] = {
     toOrder: "Zur Bestellung",
     overdue: "Dieser Dienst ist gesperrt, weil eine Zahlung überfällig ist. Bitte bezahlen Sie die offene Rechnung.",
     suspended: "Dieser Dienst ist gesperrt.",
+    suspendedWith: "Diese Zusatzleistung ist zusammen mit dem Dienst gesperrt, für den sie ist.",
     toInvoices: "Offene Rechnungen anzeigen",
+    parent: "Zusatzleistung für",
     endsOn: (day: string) =>
       `Dieser Dienst endet am ${day} und wird dann mit allen Daten gelöscht. Sichern Sie vorher, was Sie noch brauchen.`,
     endsNow: "Dieser Dienst wird gerade mit allen Daten gelöscht.",
@@ -52,9 +54,6 @@ export const services: CustomerTexts["services"] = {
     addon: "Zusatzleistung",
     available: "Für diesen Dienst erhältlich",
     dueNow: "Jetzt zu zahlen",
-    question: (name: string) => `„${name}“ hinzufügen?`,
-    consequence: (amount: string) =>
-      `Sie erhalten eine Rechnung über ${amount}. Sobald sie bezahlt ist, wird die Zusatzleistung eingerichtet.`,
   },
   cancel: {
     title: "Diesen Dienst kündigen",

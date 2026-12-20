@@ -17,7 +17,9 @@ export const services: CustomerTexts["services"] = {
     toOrder: "Voir la commande",
     overdue: "Ce service est suspendu, car un paiement est en retard. Veuillez régler la facture impayée.",
     suspended: "Ce service est suspendu.",
+    suspendedWith: "Cette option supplémentaire est suspendue avec le service auquel elle se rattache.",
     toInvoices: "Voir les factures impayées",
+    parent: "Option supplémentaire de",
     endsOn: (day: string) =>
       `Ce service prend fin le ${day}, puis il est supprimé avec toutes ses données. Sauvegardez avant ce dont vous avez encore besoin.`,
     endsNow: "Ce service est en cours de suppression avec toutes ses données.",
@@ -52,9 +54,6 @@ export const services: CustomerTexts["services"] = {
     addon: "Option supplémentaire",
     available: "Disponibles pour ce service",
     dueNow: "À payer maintenant",
-    question: (name: string) => `Ajouter « ${name} » ?`,
-    consequence: (amount: string) =>
-      `Vous recevrez une facture de ${amount}. L’option supplémentaire sera mise en place une fois qu’elle sera payée.`,
   },
   cancel: {
     title: "Résilier ce service",

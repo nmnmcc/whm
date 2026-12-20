@@ -81,7 +81,7 @@ export const Product = Html.component({
                   : ConfigurationForm(h, {
                       key: id,
                       props: {
-                        subject: { productId: id, group: group.slug, slug, name, look },
+                        subject: { productId: id, shelf: { group: group.slug, product: slug }, name, look },
                         initial: usual(product),
                       },
                       onEmit: { Sent: ({ result }) => Message.Configured({ wanted: result }) },

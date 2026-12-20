@@ -8,15 +8,33 @@
  * the panel did not do, and an action that broke off can be done again.
  */
 import { and, asc, count, eq, inArray } from "drizzle-orm";
-import { Array, Effect, Option, Order, pipe, Predicate, Record, Redacted, Result, String, Struct } from "effect";
+import {
+  Array,
+  Effect,
+  Number,
+  Option,
+  Order,
+  pipe,
+  Predicate,
+  Record,
+  Redacted,
+  Result,
+  String,
+  Struct,
+} from "effect";
 
 import type { ServiceAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
-import type { Choices } from "#domain/Choice";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
 import type { PanelName } from "#domain/Modules";
 import { Suspension } from "#domain/Suspension";
-import { isLiveService, OpenServiceStatus } from "#domain/Vocabulary";
+import {
+  isLiveService,
+  isOpenService,
+  LiveServiceStatus,
+  OpenServiceStatus,
+  type ServiceStatus,
+} from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -61,7 +79,7 @@ const serverOf = Effect.fnUntraced(function* ({ secret, ...server }: Server) {
 });
 
 /** What was chosen, by the names under which the operator gives it to the module. */
-const optionsOf = Effect.fnUntraced(function* (choices: Choices) {
+const chosenOf = Effect.fnUntraced(function* ({ choices }: Services.Service) {
   const { read } = yield* Database;
   const chosen = yield* read.query.optionValues.findMany({
     where: { id: { in: Array.map(choices, Struct.get("value")) } },
@@ -81,20 +99,66 @@ const optionsOf = Effect.fnUntraced(function* (choices: Choices) {
   );
 });
 
+/** An add-on that is about to be switched on or off at the account of its service. */
+interface Switched {
+  readonly id: ServiceId;
+  readonly isOn: boolean;
+}
+
+/** What the running add-ons of a service set at its account. Of several for one setting, their numbers are added up. */
+const featuresOf = Effect.fnUntraced(function* (service: Services.Service, switched: Switched | undefined) {
+  const { read } = yield* Database;
+  const addons = yield* read.query.services.findMany({
+    columns: { id: true, quantity: true, status: true },
+    where: { parentId: service.id },
+    with: { product: { columns: { feature: true } } },
+    orderBy: { id: "asc" },
+  });
+  const running = Array.flatMap(addons, ({ id, product, quantity, status }) =>
+    (id === switched?.id ? switched.isOn : status === "active") && Predicate.isNotNullish(product?.feature)
+      ? [{ ...product.feature, quantity }]
+      : [],
+  );
+  return Record.map(
+    Array.groupBy(running, ({ key }) => key),
+    (same) => Array.lastNonEmpty(same).value || `${Number.sumAll(Array.map(same, Struct.get("quantity")))}`,
+  );
+});
+
+/** Every setting that something could change that can be had with a product, as it is if the customer has nothing of it. */
+const unchosenOf = Effect.fnUntraced(function* ({ productId }: Services.Service) {
+  const { read } = yield* Database;
+  if (Predicate.isNull(productId)) return {};
+  const { addons, optionGroups } = yield* known(
+    read.query.products.findFirst({
+      columns: {},
+      where: { id: productId },
+      with: {
+        addons: { columns: { feature: true } },
+        optionGroups: { columns: {}, with: { options: { columns: { moduleKey: true }, where: { kind: "toggle" } } } },
+      },
+    }),
+  );
+  const keys = [
+    ...Array.map(Array.flatMap(optionGroups, Struct.get("options")), Struct.get("moduleKey")),
+    ...Array.map(addons, ({ feature }) => feature?.key ?? ""),
+  ];
+  return Record.fromEntries(Array.map(Array.filter(keys, String.isNonEmpty), (key) => [key, ""] as const));
+});
+
 /**
  * A service as its panel has to know it. A service without a module or a
  * server is at no panel: there is nothing to do for it, or staff do it.
  */
-const situationOf = Effect.fnUntraced(function* (service: Services.Service) {
+const placeOf = Effect.fnUntraced(function* (service: Services.Service, switched?: Switched) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const vault = yield* Vault;
   const drivers = yield* Panel.Panels;
-  const product = yield* known(read.query.products.findFirst({ where: { id: service.productId } }));
+  const { module, moduleSettings } = (yield* Services.productOf(service)) ?? { module: null, moduleSettings: {} };
   const server = Predicate.isNull(service.serverId)
     ? undefined
     : yield* read.query.servers.findFirst({ where: { id: service.serverId } });
-  const { module, moduleSettings } = product;
   if (server !== undefined && Predicate.isNotNull(module) && server.module !== module) {
     return yield* refuse("module_unavailable");
   }
@@ -107,7 +171,12 @@ const situationOf = Effect.fnUntraced(function* (service: Services.Service) {
     domain: service.domain,
     username: service.username,
     password: Predicate.isNull(service.password) ? Redacted.make("") : yield* vault.open("service", service.password),
-    options: yield* optionsOf(service.choices),
+    quantity: service.quantity,
+    options: {
+      ...(yield* unchosenOf(service)),
+      ...(yield* chosenOf(service)),
+      ...(yield* featuresOf(service, switched)),
+    },
     data: service.moduleData,
   };
   const place =
@@ -117,8 +186,17 @@ const situationOf = Effect.fnUntraced(function* (service: Services.Service) {
   return { service, account, place };
 });
 
+/** The service whose account an add-on changes, if that is how the add-on is set up. */
+const holderOf = Effect.fnUntraced(function* (service: Services.Service) {
+  if (Predicate.isNull(service.parentId)) return undefined;
+  const product = yield* Services.productOf(service);
+  return Predicate.isNotNullish(product?.feature) ? yield* Services.serviceFrom(service.parentId) : undefined;
+});
+
 interface Action<A, E1, R1, E2, R2> {
   readonly name: ServiceAction;
+  /** Whether the customer has what the service is for afterwards. Without it, that does not change. */
+  readonly leaves?: "off" | "on";
   /** Refuses what the state of the service does not allow, and prepares the rest. */
   readonly begin: (service: Services.Service) => Effect.Effect<unknown, E1, R1>;
   readonly ask: (panel: Panel.Panel, account: Panel.Account) => Effect.Effect<A, ModuleError>;
@@ -128,25 +206,51 @@ interface Action<A, E1, R1, E2, R2> {
   readonly record: (service: Services.Service, answer: A) => Effect.Effect<unknown, E2, R2>;
 }
 
-const perform = <A, E1, R1, E2, R2>(
-  { customerId, id }: Subject,
-  { name, begin, ask, otherwise, record }: Action<A, E1, R1, E2, R2>,
-) =>
+/** What the panel is asked for a service: about its own account, or to change the one that it adds something to. */
+const errandOf = Effect.fnUntraced(function* <A>(
+  id: ServiceId,
+  {
+    name,
+    leaves,
+    ask,
+    otherwise,
+  }: Pick<Action<A, never, never, never, never>, "ask" | "leaves" | "name" | "otherwise">,
+) {
+  const service = yield* Services.serviceFrom(id);
+  const holder = yield* holderOf(service);
+  if (holder === undefined) {
+    const { account, place } = yield* placeOf(service);
+    return { account, place, action: name, ask };
+  }
+  const isOn = leaves === undefined ? service.status === "active" : leaves === "on";
+  const { account, place } = yield* placeOf(holder, { id, isOn });
+  return {
+    account,
+    // An account that is not there yet is created with what its running add-ons set.
+    place: isLiveService(holder.status) ? place : undefined,
+    action: "change" as const,
+    ask: (panel: Panel.Panel) => Effect.as(panel.change(account), otherwise),
+  };
+});
+
+const act = <A, E1, R1, E2, R2>({ customerId, id }: Subject, action: Action<A, E1, R1, E2, R2>) =>
   Effect.gen(function* () {
-    const { account, place } = yield* operation(
+    const { begin, name, otherwise, record } = action;
+    const errand = yield* operation(
       withAccount(customerId)(
         Effect.gen(function* () {
           yield* begin(yield* Services.serviceOf(id));
-          return yield* situationOf(yield* Services.serviceFrom(id));
+          return yield* errandOf(id, action);
         }),
       ),
     );
+    const { account, place } = errand;
     const answer =
       place === undefined
         ? otherwise
-        : yield* ask(place.panel, account).pipe(
-            logged(place.module, name, `${account.username} (${account.domain ?? id})`),
-          );
+        : yield* errand
+            .ask(place.panel, account)
+            .pipe(logged(place.module, errand.action, `${account.username} (${account.domain ?? id})`));
     yield* operation(
       withAccount(customerId)(
         Effect.gen(function* () {
@@ -156,7 +260,17 @@ const perform = <A, E1, R1, E2, R2>(
         }),
       ),
     );
-  }).pipe(exclusively(`service:${id}`), Effect.withSpan(`Provisioning.${name}`));
+  });
+
+/** Does something to a service while nothing else is done to the account that it is about. */
+const perform = <A, E1, R1, E2, R2>(subject: Subject, action: Action<A, E1, R1, E2, R2>) =>
+  Effect.gen(function* () {
+    const holder = yield* inquiry(
+      ofAccount(subject.customerId)(Effect.flatMap(Services.serviceOf(subject.id), holderOf)),
+    );
+    const acting = act(subject, action);
+    return yield* holder === undefined ? acting : exclusively(`service:${holder.id}`)(acting);
+  }).pipe(exclusively(`service:${subject.id}`), Effect.withSpan(`Provisioning.${action.name}`));
 
 /**
  * A name for an account: what can be recognized of the domain, and a few
@@ -176,8 +290,8 @@ const usernameFor = Effect.fnUntraced(function* (module: PanelName, domain: stri
   return String.slice(0, driver.usernameLength - suffix.length)(isReserved ? `u${plain}` : plain) + suffix;
 });
 
-/** The server of the product's group that has the fewest accounts, if one has room. */
-const chooseServer = Effect.fnUntraced(function* (module: PanelName, group: string) {
+/** The preferred server if it has room, or else the one of the product's group that has the fewest accounts. */
+const chooseServer = Effect.fnUntraced(function* (module: PanelName, group: string, preferred: ServerId | null) {
   const writer = yield* Writer;
   const { servers, services } = tables;
   const candidates = yield* writer
@@ -213,19 +327,25 @@ const chooseServer = Effect.fnUntraced(function* (module: PanelName, group: stri
   });
   const [best] = Array.sort(
     roomy,
-    Order.mapInput(Order.Number, ({ accounts }: (typeof roomy)[number]) => accounts),
+    Order.combine(
+      Order.mapInput(Order.Boolean, ({ id }: (typeof roomy)[number]) => id !== preferred),
+      Order.mapInput(Order.Number, ({ accounts }) => accounts),
+    ),
   );
   return best === undefined ? yield* refuse("server_full") : best.id;
 });
 
 /** Decides where the account will be and how it is signed in to. A repeated attempt finds the same. */
 const assign = Effect.fnUntraced(function* (service: Services.Service) {
-  const { read } = yield* Database;
   const vault = yield* Vault;
-  const product = yield* known(read.query.products.findFirst({ where: { id: service.productId } }));
-  if (Predicate.isNull(product.module)) return;
+  const product = yield* Services.productOf(service);
+  if (product === undefined || Predicate.isNull(product.module)) return;
+  // An add-on is best at the server of the service that it is for.
+  const preferred = Predicate.isNull(service.parentId)
+    ? null
+    : (yield* Services.serviceFrom(service.parentId)).serverId;
   yield* Services.update(service.id, {
-    serverId: service.serverId ?? (yield* chooseServer(product.module, product.serverGroup)),
+    serverId: service.serverId ?? (yield* chooseServer(product.module, product.serverGroup, preferred)),
     username: service.username === "" ? yield* usernameFor(product.module, service.domain) : service.username,
     password: service.password ?? (yield* vault.seal("service", yield* Tokens.panelPassword)),
   });
@@ -239,6 +359,7 @@ const allowFor = (action: ServiceAction) => (service: Services.Service) => allow
 export const create = (subject: Subject) =>
   perform(subject, {
     name: "create",
+    leaves: "on",
     begin: (service) => Effect.andThen(allowFor("create")(service), assign(service)),
     ask: (panel, account) => panel.create(account),
     otherwise: undefined,
@@ -256,7 +377,7 @@ export const create = (subject: Subject) =>
   });
 
 /** Whether the customer was billed for the time that the service runs in, has not paid, and is not to be spared. */
-const isOverdue = Effect.fnUntraced(function* ({ id, nextDue, overdueExempt }: Services.Service) {
+const isOwedFor = Effect.fnUntraced(function* ({ id, nextDue, overdueExempt }: Services.Service) {
   const { today } = yield* Office;
   const { customer } = yield* Account;
   const isLate = Predicate.isNotNull(nextDue) && CalendarDate.isBefore(nextDue, today);
@@ -264,15 +385,50 @@ const isOverdue = Effect.fnUntraced(function* ({ id, nextDue, overdueExempt }: S
   return Array.some(yield* Services.unpaidLines(id), ({ kind }) => kind === "service");
 });
 
+/** Whether a service is to be suspended: for itself, or for an add-on that it does not run without. */
+const isOverdue = Effect.fnUntraced(function* (service: Services.Service) {
+  const { read } = yield* Database;
+  const needed = yield* read.query.services.findMany({
+    where: { parentId: service.id, status: { in: [...LiveServiceStatus.literals] }, product: { suspendsParent: true } },
+  });
+  return Array.some(yield* Effect.forEach([service, ...needed], isOwedFor), Boolean);
+});
+
+/** What becomes of the add-ons of a service when something is done to it. */
+const withAddons = Effect.fnUntraced(function* (
+  { id }: Services.Service,
+  work: "suspendWithParent" | "unsuspendWithParent",
+) {
+  yield* Effect.forEach(yield* Services.addonsOf(id), (addon) => provision(addon.id, work), { discard: true });
+});
+
+/** Whether the service that an add-on is for is in a state. */
+const isParent = Effect.fnUntraced(function* (
+  { parentId }: Services.Service,
+  fits: (status: ServiceStatus) => boolean,
+) {
+  return Predicate.isNotNull(parentId) && fits((yield* Services.serviceFrom(parentId)).status);
+});
+
+const maySuspend = Effect.fnUntraced(function* (service: Services.Service, { _tag: why }: Suspension) {
+  if (why === "Overdue") return service.status === "active" && (yield* isOverdue(service));
+  if (why === "Staff") return Services.isPossible("suspend", service);
+  // What changes the account of its service stops with that. What is owed for is suspended for that.
+  return (
+    service.status === "active" &&
+    (yield* isParent(service, (status) => status === "suspended")) &&
+    (yield* holderOf(service)) === undefined &&
+    !(yield* isOwedFor(service))
+  );
+});
+
 export const suspend = (subject: Subject, suspension: Suspension) =>
   Effect.gen(function* () {
     const { messages } = yield* inquiry(officeWording);
     yield* perform(subject, {
       name: "suspend",
-      begin: (service) =>
-        suspension._tag === "Overdue"
-          ? Effect.flatMap(isOverdue(service), (owes) => allow(owes && service.status === "active"))
-          : allowFor("suspend")(service),
+      leaves: "off",
+      begin: (service) => Effect.flatMap(maySuspend(service, suspension), allow),
       ask: (panel, account) => panel.suspend(account, Suspension.match(suspension, messages.suspension)),
       otherwise: undefined,
       record: (service) =>
@@ -282,30 +438,43 @@ export const suspend = (subject: Subject, suspension: Suspension) =>
           if (suspension._tag === "Overdue" && !(yield* isOverdue(service))) {
             return yield* provision(service.id, "unsuspendPaid");
           }
+          if (suspension._tag === "WithParent") {
+            // So may its service run again.
+            return (yield* isParent(service, (status) => status === "active"))
+              ? yield* provision(service.id, "unsuspendWithParent")
+              : undefined;
+          }
+          yield* withAddons(service, "suspendWithParent");
           return yield* mailCustomer(service.customerId, { _tag: "ServiceSuspended", serviceId: service.id });
         }),
     });
   });
 
-/** Lifts a suspension: whatever it was for, or only one for a debt that is paid. */
-export const unsuspend = (subject: Subject, which: "any" | "paid") =>
+const mayUnsuspend = Effect.fnUntraced(function* (service: Services.Service, which: "any" | "paid" | "withParent") {
+  if (which === "any") return Services.isPossible("unsuspend", service);
+  if (which === "paid") return Services.isSuspendedOverdue(service) && !(yield* isOverdue(service));
+  return service.suspension?._tag === "WithParent" && (yield* isParent(service, (status) => status === "active"));
+});
+
+/** Lifts a suspension: whatever it was for, only one for a debt that is paid, or only one that came with another. */
+export const unsuspend = (subject: Subject, which: "any" | "paid" | "withParent") =>
   perform(subject, {
     name: "unsuspend",
-    begin: (service) =>
-      which === "any"
-        ? allowFor("unsuspend")(service)
-        : Effect.flatMap(isOverdue(service), (owes) => allow(!owes && Services.isSuspendedOverdue(service))),
+    leaves: "on",
+    begin: (service) => Effect.flatMap(mayUnsuspend(service, which), allow),
     ask: (panel, account) => panel.unsuspend(account),
     otherwise: undefined,
     record: (service) =>
       Effect.gen(function* () {
         yield* Services.update(service.id, { status: "active", suspension: null });
+        if (which === "withParent") return;
+        yield* withAddons(service, "unsuspendWithParent");
         yield* mailCustomer(service.customerId, { _tag: "ServiceUnsuspended", serviceId: service.id });
       }),
   });
 
 /** Why the account of a service is deleted. */
-type End = "asked" | "overdue" | "requested" | "withdrawn";
+type End = "asked" | "overdue" | "requested" | "withParent" | "withdrawn";
 
 /** Whether the customer has asked for the end of the service and that time has come. */
 const isEndRequested = Effect.fnUntraced(function* ({ id, nextDue }: Services.Service) {
@@ -319,7 +488,8 @@ const isEndRequested = Effect.fnUntraced(function* ({ id, nextDue }: Services.Se
 });
 
 const mayEnd = Effect.fnUntraced(function* (service: Services.Service, why: End) {
-  if (why === "overdue") return Services.isSuspendedOverdue(service) && (yield* isOverdue(service));
+  if (why === "overdue") return Services.isSuspendedOverdue(service) && (yield* isOwedFor(service));
+  if (why === "withParent") return yield* isParent(service, (status) => !isOpenService(status));
   if (why === "requested") return isLiveService(service.status) && (yield* isEndRequested(service));
   if (why === "withdrawn") return service.status === "cancelled" || service.status === "fraud";
   return Services.isPossible("terminate", service);
@@ -329,6 +499,7 @@ const mayEnd = Effect.fnUntraced(function* (service: Services.Service, why: End)
 export const terminate = (subject: Subject, why: End) =>
   perform(subject, {
     name: "terminate",
+    leaves: "off",
     begin: (service) => Effect.flatMap(mayEnd(service, why), allow),
     ask: (panel, account) => panel.terminate(account),
     otherwise: undefined,
@@ -349,7 +520,7 @@ export const change = (subject: Subject) =>
 /** The panel of a running service, for what only makes sense at one. */
 const running = Effect.fnUntraced(function* ({ customerId, id }: Subject) {
   const { account, place, service } = yield* inquiry(
-    ofAccount(customerId)(Effect.flatMap(Services.serviceOf(id), situationOf)),
+    ofAccount(customerId)(Effect.flatMap(Services.serviceOf(id), (found) => placeOf(found))),
   );
   if (service.status !== "active") return yield* refuse("service_not_active");
   return place === undefined ? yield* refuse("module_unavailable") : { account, service, ...place };

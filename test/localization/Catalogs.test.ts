@@ -20,7 +20,6 @@ const money = { amount: 123_450, currency: { code: "EUR", decimals: 2 } };
 /** What each field may hold. Fields with the same name mean the same. */
 const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   action: [...ServiceAction.literals, ...DomainAction.literals],
-  addon: ["Backups"],
   amount: [money],
   customers: [1, 1200],
   domain: ["xn--bcher-kva.example"],

@@ -19,6 +19,7 @@ import { CancelKind, ServiceStatus } from "#domain/Vocabulary";
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { ItemFields } from "./ItemFields.ts";
 import { WorkAtPanel } from "./Panel.ts";
 
 class ListPlaces extends UiHttpApi.QueryService<ListPlaces>()("staff/ListPlaces", {
@@ -103,7 +104,7 @@ export const ServiceForms = Html.component({
     update: { Finished: ($) => $.emit(Events.Finished()) },
     view: (h) => {
       const { texts, words } = h.reads;
-      const { common, vocabulary } = words.messages;
+      const { common, document, vocabulary } = words.messages;
       const { sales, titles } = texts;
       const own = sales.service;
       const { form: open, service } = h.props;
@@ -159,9 +160,9 @@ export const ServiceForms = Html.component({
           onEmit,
           view: (form) => {
             const fields = Fields.of(h, words, form);
-            const product = fields.cell("productId");
+            const item = fields.cell("item");
             const panel = pipe(
-              Array.findFirst(products, (each) => each.id === product.value),
+              Array.findFirst(products, (each) => item.value._tag === "Product" && each.id === item.value.productId),
               Option.match({ onNone: () => null, onSome: ({ module }) => module }),
             );
             return fields.form(
@@ -173,10 +174,8 @@ export const ServiceForms = Html.component({
                   label: vocabulary.serviceStatus[value],
                 })),
               }),
-              fields.select(product, {
-                label: titles.Product,
-                options: Array.map(products, ({ id: value, name }) => ({ value, label: words.translate(name) })),
-              }),
+              ...ItemFields(words, texts, fields, item, products),
+              fields.integer(fields.cell("quantity"), { label: document.quantity }),
               // An account can only be at a server with the panel that its product is for.
               fields.optionalSelect(fields.cell("serverId"), {
                 label: titles.Server,

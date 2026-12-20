@@ -71,41 +71,36 @@ const renewals = part(
   Effect.gen(function* () {
     const { read } = yield* Database;
     const { settings, today } = yield* Office;
-    const { customers, domains, serviceAddons, services } = tables;
+    const { customers, domains, services } = tables;
     const last = CalendarDate.addDays(today, settings.invoiceDaysBefore);
     const having = (query: Parameters<typeof exists>[0]) =>
       read.select({ id: customers.id }).from(customers).where(exists(query));
-    const isRunning = sql`${services.status} in ('active', 'suspended')`;
     return yield* having(
       read
         .select({ one: sql`1` })
         .from(services)
-        .where(and(eq(services.customerId, customers.id), isRunning, lte(services.nextInvoice, last))),
-    )
-      .union(
-        having(
-          read
-            .select({ one: sql`1` })
-            .from(serviceAddons)
-            .innerJoin(services, eq(services.id, serviceAddons.serviceId))
-            .where(and(eq(services.customerId, customers.id), isRunning, lte(serviceAddons.nextInvoice, last))),
+        .where(
+          and(
+            eq(services.customerId, customers.id),
+            sql`${services.status} in ('active', 'suspended')`,
+            lte(services.nextInvoice, last),
+          ),
         ),
-      )
-      .union(
-        having(
-          read
-            .select({ one: sql`1` })
-            .from(domains)
-            .where(
-              and(
-                eq(domains.customerId, customers.id),
-                eq(domains.autoRenew, true),
-                sql`${domains.status} in ('active', 'grace')`,
-                lte(domains.nextInvoice, last),
-              ),
+    ).union(
+      having(
+        read
+          .select({ one: sql`1` })
+          .from(domains)
+          .where(
+            and(
+              eq(domains.customerId, customers.id),
+              eq(domains.autoRenew, true),
+              sql`${domains.status} in ('active', 'grace')`,
+              lte(domains.nextInvoice, last),
             ),
-        ),
-      );
+          ),
+      ),
+    );
   }),
   ({ id }) => onAccount(id, Renewals.invoice),
 );
@@ -227,21 +222,35 @@ const suspensions = part(
   "suspensions",
   onlyIf(
     ({ settings }) => settings.suspendAfter,
-    (after, { today }) =>
-      Database.use(({ read }) =>
+    (after, { today }) => {
+      const isLate = {
+        nextDue: { lt: today, lte: CalendarDate.addDays(today, -after) },
+        overdueExempt: false,
+      } as const;
+      return Database.use(({ read }) =>
         read.query.services.findMany({
           columns: { id: true },
           where: {
             status: "active",
-            nextDue: { lt: today, lte: CalendarDate.addDays(today, -after) },
-            overdueExempt: false,
+            OR: [
+              isLate,
+              // It does not run without these add-ons.
+              {
+                addons: {
+                  ...isLate,
+                  status: { in: [...LiveServiceStatus.literals] },
+                  product: { suspendsParent: true },
+                },
+              },
+            ],
             customer: {
               overdueExempt: false,
               OR: [{ groupId: { isNull: true } }, { group: { overdueExempt: false } }],
             },
           },
         }),
-      ),
+      );
+    },
   ),
   ({ id }) => operation(provision(id, "suspendOverdue")),
 );

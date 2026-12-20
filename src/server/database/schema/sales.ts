@@ -5,6 +5,7 @@ import {
   bigint,
   boolean,
   check,
+  foreignKey,
   index,
   integer,
   pgEnum,
@@ -22,7 +23,6 @@ import { Choices } from "#domain/Choice";
 import { CreditReason } from "#domain/Credit";
 import type { Agreed } from "#domain/Discount";
 import type {
-  AddonId,
   AdminId,
   AffiliateId,
   CancelRequestId,
@@ -40,7 +40,6 @@ import type {
   QuoteItemId,
   ReferralId,
   ServerId,
-  ServiceAddonId,
   ServiceId,
   TransactionId,
   UpgradeId,
@@ -51,9 +50,9 @@ import { Party } from "#domain/Party";
 import { Prospect } from "#domain/Quotes";
 import type { Rate } from "#domain/Rate";
 import { Registrant } from "#domain/Registrant";
+import { CustomItem } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
 import { type CurrencyCode, type Extension, HostName } from "#domain/Text";
-import { TranslatedLine } from "#domain/Translated";
 import {
   CancelKind,
   DomainKind,
@@ -66,7 +65,7 @@ import {
 } from "#domain/Vocabulary";
 
 import { bytes, day, id, instant, json } from "../columns.ts";
-import { addons, currencies, cycle, products, promotions, servers, tlds } from "./catalog.ts";
+import { currencies, cycle, products, promotions, servers, tlds } from "./catalog.ts";
 import { customers } from "./customers.ts";
 import { admins } from "./system.ts";
 
@@ -206,7 +205,11 @@ const billed = (
   ];
 };
 
-/** A product a customer has. */
+/**
+ * A product a customer has. An add-on is a service below another one, which
+ * has the same customer. A trigger sees to it that there is nothing below an
+ * add-on.
+ */
 export const services = snakeCase.table(
   "services",
   {
@@ -215,13 +218,16 @@ export const services = snakeCase.table(
       .$type<CustomerId>()
       .notNull()
       .references(() => customers.id),
+    parentId: uuid().$type<ServiceId>(),
     orderId: uuid()
       .$type<OrderId>()
       .references(() => orders.id),
     productId: uuid()
       .$type<ProductId>()
-      .notNull()
       .references(() => products.id),
+    /** What it is, if it is none of the products. */
+    custom: json(CustomItem),
+    quantity: integer().notNull().default(1),
     serverId: uuid()
       .$type<ServerId>()
       .references(() => servers.id),
@@ -257,6 +263,12 @@ export const services = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [
+    unique("services_owner").on(t.id, t.customerId),
+    // So an add-on moves to another customer together with its service.
+    foreignKey({ name: "services_parent", columns: [t.parentId, t.customerId], foreignColumns: [t.id, t.customerId] })
+      .onUpdate("cascade")
+      .onDelete("cascade"),
+    index().on(t.parentId),
     index().on(t.customerId),
     index().on(t.orderId),
     index().on(t.productId),
@@ -268,48 +280,9 @@ export const services = snakeCase.table(
     index("services_next_due")
       .on(t.nextDue)
       .where(sql`${t.status} in ('active', 'suspended')`),
+    check("services_item", sql`num_nonnulls(${t.productId}, ${t.custom}) = 1`),
+    check("services_quantity", sql`${t.quantity} >= 1`),
     ...billed("services", t),
-  ],
-);
-
-/** An add-on a service has. */
-export const serviceAddons = snakeCase.table(
-  "service_addons",
-  {
-    id: id<ServiceAddonId>(),
-    serviceId: uuid()
-      .$type<ServiceId>()
-      .notNull()
-      .references(() => services.id, { onDelete: "cascade" }),
-    addonId: uuid()
-      .$type<AddonId>()
-      .notNull()
-      .references(() => addons.id),
-    orderId: uuid()
-      .$type<OrderId>()
-      .references(() => orders.id),
-    name: json(TranslatedLine).notNull(),
-    status: serviceStatus().notNull().default("pending"),
-    cycle: cycle().notNull(),
-    firstAmount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
-    recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
-    taxable: boolean().notNull(),
-    anchorDay: integer().notNull(),
-    registeredOn: day().notNull(),
-    nextDue: day(),
-    nextInvoice: day(),
-    createdAt: instant()
-      .notNull()
-      .default(sql`now()`),
-  },
-  (t) => [
-    index().on(t.serviceId),
-    index().on(t.addonId),
-    index().on(t.orderId),
-    index("service_addons_next_invoice")
-      .on(t.nextInvoice)
-      .where(sql`${t.status} in ('active', 'suspended')`),
-    ...billed("service_addons", t),
   ],
 );
 
@@ -327,6 +300,7 @@ export const upgrades = snakeCase.table(
       .notNull()
       .references(() => products.id),
     cycle: cycle().notNull(),
+    quantity: integer().notNull().default(1),
     choices: json(Choices).notNull(),
     recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
     /** The day of the month on which the service is billed then. */
@@ -431,9 +405,6 @@ export const invoiceItems = snakeCase.table(
     serviceId: uuid()
       .$type<ServiceId>()
       .references(() => services.id),
-    serviceAddonId: uuid()
-      .$type<ServiceAddonId>()
-      .references(() => serviceAddons.id),
     domainId: uuid()
       .$type<DomainId>()
       .references(() => domains.id),
@@ -449,11 +420,9 @@ export const invoiceItems = snakeCase.table(
   (t) => [
     index().on(t.invoiceId),
     index().on(t.serviceId, t.periodStart),
-    index().on(t.serviceAddonId, t.periodStart),
     index().on(t.domainId, t.periodStart),
     index().on(t.upgradeId),
     check("invoice_items_service", sql`(${t.serviceId} is not null) = (${t.kind} in ('service', 'setup', 'promo'))`),
-    check("invoice_items_addon", sql`(${t.serviceAddonId} is not null) = (${t.kind} = 'addon')`),
     check(
       "invoice_items_domain",
       sql`(${t.domainId} is not null) = (${t.kind} in ('domain_register', 'domain_transfer', 'domain_renew'))`,

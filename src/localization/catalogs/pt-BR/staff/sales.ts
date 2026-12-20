@@ -106,6 +106,8 @@ export const sales: StaffTexts["sales"] = {
     dismiss: "Manter o serviço",
     dismissQuestion: (name: string) => `Manter ${name}?`,
     dismissConsequence: "O serviço continua como está e volta a ser cobrado.",
+    parent: "Adicional de",
+    noProduct: "Outra coisa",
   },
   cancelRequests: {
     requestedOn: "Solicitado em",

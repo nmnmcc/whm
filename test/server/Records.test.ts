@@ -177,7 +177,7 @@ layer(World.layer, { buildPerTest: true })("Services, domains and orders", (test
       yield* World.makeExchangeable(plan, big);
       const invoice = yield* World.onAccount(
         id,
-        Upgrades.order(service.id, { productId: big, cycle: "monthly", choices: [] }),
+        Upgrades.order(service.id, { productId: big, cycle: "monthly", quantity: 1, choices: [] }),
       );
       const { entries } = yield* reading(id, Upgrades.list({}));
       World.isWith(entries[0], { applied: false, recurring: World.dollars(3000) });

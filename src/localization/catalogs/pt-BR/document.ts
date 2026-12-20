@@ -25,6 +25,7 @@ export const document: Messages["document"] = {
   tax: (name, rate, base) => `${name} (${rate} sobre ${base})`,
   gross: "Total",
   taxIncluded: (name, rate, base) => `Inclui ${name} (${rate} sobre ${base})`,
+  times: (count, what) => `${count} × ${what}`,
   total: "Total",
   fromCredit: "Pago com crédito",
   toCredit: "Adicionado ao crédito",

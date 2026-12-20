@@ -11,6 +11,7 @@ import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
 import type { ServiceView } from "#domain/Services";
 import { isLiveService } from "#domain/Vocabulary";
+import { counted } from "#localization/Counted";
 
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -47,6 +48,11 @@ export const Service = Html.component({
       /** Staff who act for the customer can end a service also where customers cannot. */
       const mayCancel = site.cancellation || session?.as._tag === "Staff";
 
+      const nameOf = ({ domain, product }: Pick<ServiceView, "domain" | "product">) => {
+        const name = words.translate(product);
+        return domain === null ? name : texts.services.title(name, format.host(domain));
+      };
+
       /** What its customer should know first. */
       const state = ({ cancellation, nextDue, order, status, suspension }: ServiceView) => [
         status === "pending" &&
@@ -67,8 +73,8 @@ export const Service = Html.component({
               suspension?._tag === "Overdue"
                 ? h.p(own.overdue)
                 : h.div.children(
-                    h.p(own.suspended),
-                    suspension !== null && h.p.class("written").children(suspension.note),
+                    h.p(suspension?._tag === "WithParent" ? own.suspendedWith : own.suspended),
+                    suspension?._tag === "Staff" && h.p.class("written").children(suspension.note),
                   ),
               suspension?._tag === "Overdue" &&
                 may("billing") &&
@@ -90,9 +96,9 @@ export const Service = Html.component({
       ];
 
       return LoadedPage(h, words, h.queries.service, (service) => {
-        const { addons, cancellation, cycle, domain, id, ip, nextDue, options, order, product, recurring } = service;
-        const { registeredOn, server, status, username } = service;
-        const name = words.translate(product);
+        const { addons, cancellation, cycle, domain, id, ip, nextDue, options, order, parent, product } = service;
+        const { productId, quantity, recurring, registeredOn, server, status, username } = service;
+        const name = counted(words, words.translate(product), quantity);
         const isActive = status === "active";
         const canChange = isActive && cancellation === null && may("orders");
         return Page(h, {
@@ -103,6 +109,14 @@ export const Service = Html.component({
               ...state(service),
               h.section.class("stack").children(
                 Facts(h, [
+                  [
+                    own.parent,
+                    parent === null
+                      ? null
+                      : h.a
+                          .attr("href", CustomerRoute.Service.href({ params: { id: parent.id } }))
+                          .children(nameOf(parent)),
+                  ],
                   [
                     list.nextPayment,
                     nextDue !== null && isLiveService(status) && cancellation === null ? Day(h, words, nextDue) : null,
@@ -125,9 +139,8 @@ export const Service = Html.component({
                         : order.number,
                   ],
                 ]),
-                isActive &&
-                  cancellation === null &&
-                  may("orders") &&
+                canChange &&
+                  productId !== null &&
                   h.a
                     .class("button")
                     .attr("href", CustomerRoute.ServiceUpgrade.href({ params: { id } }))
@@ -152,7 +165,7 @@ export const Service = Html.component({
                     ],
                   ]),
                 ),
-              Addons(h, { props: { id, addons, canAdd: canChange } }),
+              parent === null && Addons(h, { props: { id, addons, canAdd: canChange && productId !== null } }),
               isLiveService(status) &&
                 cancellation === null &&
                 mayCancel &&

@@ -205,7 +205,13 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
         }),
       );
       const cart: Cart = {
-        products: [{ ...World.cartProduct(product), addons: [addon], domain: HostName.make("ada.com") }],
+        products: [
+          {
+            ...World.cartProduct(product),
+            addons: [{ productId: addon, quantity: 1 }],
+            domain: HostName.make("ada.com"),
+          },
+        ],
         domains: [World.cartDomain("ada.com")],
         promotion: code,
       };
@@ -216,15 +222,16 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
 
       const lines = Array.flatMap([...quoted.products, ...quoted.domains], Struct.get("lines"));
       const items = Array.map(billed.items, ({ description, amount }) => ({ description, amount }));
-      assert.strictEqual(items.length, 4);
+      assert.strictEqual(items.length, 5);
       assert.sameDeepMembers([...lines], items);
       assert.deepStrictEqual(
         { subtotal: quoted.subtotal, total: quoted.total, tax: quoted.taxes[0]?.amount },
         { subtotal: billed.subtotal, total: billed.total, tax: billed.tax1 },
       );
       assert.strictEqual(order.total, quoted.total);
-      const [service] = yield* operation(Writer.use((writer) => writer.select().from(tables.services)));
-      const [extra] = yield* operation(Writer.use((writer) => writer.select().from(tables.serviceAddons)));
+      const [service, extra] = yield* operation(
+        Writer.use((writer) => writer.select().from(tables.services).orderBy(tables.services.createdAt)),
+      );
       assert(service !== undefined && extra !== undefined);
       assert.strictEqual(
         quoted.products[0]?.renewal,

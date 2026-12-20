@@ -3,7 +3,7 @@ import { Array, Effect, Ref } from "effect";
 
 import * as Amount from "#domain/Amount";
 import type { Choices } from "#domain/Choice";
-import type { CustomerId, ServiceId } from "#domain/Ids";
+import type { CustomerId, ProductId, ServiceId } from "#domain/Ids";
 import { PromotionCode } from "#domain/Promotions";
 import * as Rate from "#domain/Rate";
 import type { ServiceChange } from "#domain/Upgrades";
@@ -24,8 +24,17 @@ const plans = Effect.gen(function* () {
   return { small, big };
 });
 
-const changeOf = (id: ServiceId, values: Partial<ServiceChange>) =>
-  Effect.map(World.serviceNow(id), ({ productId, cycle, choices }) => ({ productId, cycle, choices, ...values }));
+const changeOf = Effect.fnUntraced(function* (id: ServiceId, values: Partial<ServiceChange>) {
+  const { productId, cycle, quantity, choices } = yield* World.serviceNow(id);
+  assert(productId !== null);
+  return { productId, cycle, quantity, choices, ...values };
+});
+
+/** Orders an add-on for a running service, as the basket of its customer does. */
+const orderAddon = (customerId: CustomerId, parentId: ServiceId, productId: ProductId, quantity = 1) =>
+  World.order(customerId, {
+    products: [{ ...World.cartProduct(productId), parentId, quantity, domain: null }],
+  }).pipe(Effect.map(({ invoice }) => invoice));
 
 const upgrade = (customerId: CustomerId, id: ServiceId, values: Partial<ServiceChange>) =>
   Effect.flatMap(changeOf(id, values), (change) => World.onAccount(customerId, Upgrades.order(id, change)));
@@ -245,10 +254,11 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
 
       yield* World.setRules({ invoiceDaysBefore: 5 });
       yield* World.setDay("2025-02-05");
-      const added = yield* World.onAccount(id, Upgrades.orderAddon(service.id, backups));
+      const added = yield* orderAddon(id, service.id, backups);
       World.isWith(added, { total: 90 + 45 });
-      yield* refusal(World.onAccount(id, Upgrades.orderAddon(service.id, backups)), "addon_not_offered");
+      yield* refusal(orderAddon(id, service.id, backups), "addon_not_offered");
       yield* World.pay(added, "backups");
+      yield* World.work;
       yield* World.setDay("2025-02-10");
       const billed = Effect.gen(function* () {
         yield* World.onAccount(id, Renewals.invoice);

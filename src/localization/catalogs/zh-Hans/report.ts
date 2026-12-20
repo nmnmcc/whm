@@ -8,7 +8,7 @@ export const report: Messages["report"] = {
       title: "按产品统计的销售",
       about: "期间内订购的服务，以及为该产品的服务（含附加服务和升级）支付的金额。不含在价格之外加收的税。",
     },
-    recurring: { title: "每月经常性收入", about: "使用中的服务、附加项目和域名折合每月带来的收入，与计费周期无关。" },
+    recurring: { title: "每月经常性收入", about: "使用中的服务、附加服务和域名折合每月带来的收入，与计费周期无关。" },
     taxes: { title: "税款", about: "已付账单上的税款，按付款日期统计。" },
     aging: { title: "未付账单", about: "尚未付清的金额，按逾期时间统计。" },
     customers: { title: "新客户与订单", about: "新注册的客户数、其中目前有使用中服务的客户数，以及订单数。" },

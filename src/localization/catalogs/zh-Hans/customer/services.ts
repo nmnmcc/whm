@@ -16,7 +16,9 @@ export const services: CustomerTexts["services"] = {
     toOrder: "查看订单",
     overdue: "由于账单逾期未付，此服务已暂停。请支付未付的账单。",
     suspended: "此服务已暂停。",
+    suspendedWith: "此附加服务已随所属服务一同暂停。",
     toInvoices: "查看未付账单",
+    parent: "所属服务",
     endsOn: (day: string) => `此服务将于 ${day}结束，届时所有数据将一并删除。请提前保存您需要的内容。`,
     endsNow: "此服务及其所有数据正在删除。",
     keep: "如果您想保留它，请与我们联系。",
@@ -49,8 +51,6 @@ export const services: CustomerTexts["services"] = {
     addon: "附加服务",
     available: "可为此服务添加",
     dueNow: "现在应付",
-    question: (name: string) => `要添加“${name}”吗？`,
-    consequence: (amount: string) => `您将收到金额为 ${amount} 的账单，付清后即开通该附加服务。`,
   },
   cancel: {
     title: "取消此服务",

@@ -33,6 +33,7 @@ import type {
   Permission,
   Priority,
   ProductKind,
+  Quantities,
   QuoteStage,
   ServiceStatus,
   Setup,
@@ -66,8 +67,6 @@ export interface InvoiceWords {
   readonly change: (from: string, to: string) => string;
   readonly changedOptions: (name: string) => string;
   readonly quote: (number: string, subject: string) => string;
-  /** Several of the same. */
-  readonly times: (count: string, what: string) => string;
   readonly lateFee: string;
   readonly funds: string;
 }
@@ -99,6 +98,8 @@ export interface DocumentWords {
   readonly gross: string;
   /** A tax that the prices contain. */
   readonly taxIncluded: (name: string, rate: string, base: string) => string;
+  /** Several of the same. */
+  readonly times: (count: string, what: string) => string;
   /** The sum where there is no tax. */
   readonly total: string;
   /** What the credit of the account paid, and what was paid in excess and is credit now. */
@@ -125,6 +126,7 @@ export interface Vocabulary {
   readonly permission: Names<Permission>;
   readonly productKind: Names<ProductKind>;
   readonly payType: Names<PayType>;
+  readonly quantities: Names<Quantities>;
   readonly setup: Names<Setup>;
   readonly optionKind: Names<OptionKind>;
   readonly invoiceStatus: Names<InvoiceStatus>;

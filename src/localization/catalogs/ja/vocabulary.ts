@@ -51,6 +51,11 @@ export const vocabulary: Messages["vocabulary"] = {
     onetime: "一回払い",
     recurring: "継続",
   },
+  quantities: {
+    one: "1 つのみ",
+    several: "複数（それぞれが独立したサービス）",
+    scaling: "複数（1 つのサービスにまとめる）",
+  },
   setup: {
     order: "注文時",
     payment: "支払い時",
@@ -156,6 +161,9 @@ export const vocabulary: Messages["vocabulary"] = {
     terminateOverdue: "期限超過サービスの削除",
     terminateRequested: "解約されたサービスの削除",
     terminateWithdrawn: "取り消された注文のサービスの削除",
+    suspendWithParent: "サービスに伴う追加オプションの停止",
+    unsuspendWithParent: "サービスに伴う追加オプションの停止解除",
+    terminateWithParent: "サービスに伴う追加オプションの削除",
     register: "ドメインの登録",
     transfer: "ドメインの移管",
     renew: "ドメインの更新",

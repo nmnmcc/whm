@@ -1,10 +1,10 @@
 /** From a cart to services, domains and the invoice that pays for them. */
-import { and, eq, inArray, sql } from "drizzle-orm";
-import { Array, Effect, Order, Predicate, Record, Redacted, Struct } from "effect";
+import { and, eq, inArray } from "drizzle-orm";
+import { Array, Effect, Predicate, Redacted, Struct } from "effect";
 
 import type { CartDomain } from "#domain/Cart";
 import { isRecurring } from "#domain/Cycle";
-import type { CustomerId, OrderId, ProductId } from "#domain/Ids";
+import type { CustomerId, OrderId, ServiceId } from "#domain/Ids";
 import type {
   OrderFilter,
   OrderView,
@@ -29,96 +29,71 @@ import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { Account, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
-import { ofCustomer, ofInvoice, ofProduct } from "./Reference.ts";
+import { ofCustomer, ofInvoice, ofService, serviceName } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
+import * as Services from "./Services.ts";
+import * as Stock from "./Stock.ts";
 
-/** Takes products off the stock. The database refuses to take more than there is. */
-const takeStock = Effect.fnUntraced(function* (ids: ReadonlyArray<ProductId>, sign: 1 | -1) {
-  const writer = yield* Writer;
-  const { products } = tables;
-  const counts = Array.sort(
-    Record.toEntries(
-      Record.map(
-        Array.groupBy(ids, (id) => id),
-        (same) => same.length,
-      ),
-    ),
-    Order.mapInput(Order.String, ([id]: readonly [string, number]) => id),
-  );
-  yield* Effect.forEach(
-    counts,
-    ([id, count]) =>
-      writer
-        .update(products)
-        .set({ stock: sql`${products.stock} - ${sign * count}` })
-        .where(and(sql`${products.id} = ${id}`, sql`${products.stock} is not null`)),
-    { discard: true },
-  );
-});
-
-/** Records what was ordered of a product, and gives the lines that bill it. */
-const addService = Effect.fnUntraced(function* (orderId: OrderId, priced: Pricing.PricedProduct) {
+/** Records a service that was ordered, and gives the lines that bill it. */
+const addService = Effect.fnUntraced(function* (
+  orderId: OrderId,
+  priced: Pricing.PricedService,
+  parentId: ServiceId | null,
+) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { today } = yield* Office;
-  const days = (cycle: Pricing.PricedProduct["cycle"], period: Pricing.PricedProduct["period"]) =>
-    isRecurring(cycle) && period !== undefined
-      ? { nextDue: today, nextInvoice: period.end }
-      : { nextDue: null, nextInvoice: null };
-  const { product, cycle, domain, choices, anchorDay, firstAmount, recurringAmount, promotionId, period } = priced;
+  const { lines, period, product } = priced;
   const { id } = yield* known(
     first(
       writer
         .insert(tables.services)
         .values({
+          ...Struct.pick(priced, [
+            "anchorDay",
+            "choices",
+            "cycle",
+            "domain",
+            "firstAmount",
+            "promotionId",
+            "quantity",
+            "recurringAmount",
+          ]),
           customerId: customer.id,
           orderId,
+          parentId,
           productId: product.id,
-          promotionId,
-          domain,
-          cycle,
-          firstAmount,
-          recurringAmount,
-          anchorDay,
           registeredOn: today,
-          choices,
-          ...days(cycle, period),
+          // An add-on for a service that is due today begins with the next invoice of that.
+          ...(isRecurring(priced.cycle) ? { nextDue: today, nextInvoice: period?.end ?? today } : {}),
         })
         .returning({ id: tables.services.id }),
     ),
   );
-  const addons = yield* Effect.forEach(priced.addons, ({ addon, line, ...billed }) =>
+  return { id, parentId, product, lines: Array.map(lines, (line): Invoices.Line => ({ ...line, serviceId: id })) };
+});
+
+/** Records the services that an entry of a cart comes to, each with its add-ons. */
+const addItem = Effect.fnUntraced(function* (orderId: OrderId, item: Pricing.PricedItem) {
+  const services = yield* Effect.forEach(Array.replicate(item, item.services), () =>
     Effect.gen(function* () {
-      const { id: serviceAddonId } = yield* known(
-        first(
-          writer
-            .insert(tables.serviceAddons)
-            .values({
-              serviceId: id,
-              addonId: addon.id,
-              orderId,
-              name: addon.name,
-              cycle: billed.cycle,
-              firstAmount: billed.firstAmount,
-              recurringAmount: billed.recurringAmount,
-              taxable: addon.taxable,
-              anchorDay,
-              registeredOn: today,
-              ...days(billed.cycle, billed.period),
-            })
-            .returning({ id: tables.serviceAddons.id }),
-        ),
-      );
-      return { ...line, serviceAddonId } satisfies Invoices.Line;
+      const service = yield* addService(orderId, item, item.parentId);
+      const addons = yield* Effect.forEach(item.addons, (addon) => addService(orderId, addon, service.id));
+      return [service, ...addons];
     }),
   );
-  const lines: ReadonlyArray<Invoices.Line> = [
-    ...Array.map(priced.lines, (line) => ({ ...line, serviceId: id })),
-    ...addons,
-  ];
-  return { id, product, lines };
+  return Array.flatten(services);
 });
+
+/** What an order takes off the stock. */
+const countedIn = (items: ReadonlyArray<Pricing.PricedItem>): ReadonlyArray<Stock.Counted> =>
+  Array.flatMap(items, (item) =>
+    Array.map([item, ...item.addons], ({ product, quantity }) => ({
+      productId: product.id,
+      quantity: quantity * item.services,
+    })),
+  );
 
 const sealed = (domain: CartDomain) =>
   Predicate.isNull(domain.authCode)
@@ -185,10 +160,7 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   const priced = yield* Pricing.cart(cart, yield* Pricing.buyerOf(customer));
   const { total } = priced.totals;
   if (placement.total !== undefined && placement.total !== total) return yield* Ledger.refuse("price_changed");
-  yield* takeStock(
-    Array.map(priced.products, ({ product }) => product.id),
-    1,
-  );
+  yield* Stock.take(countedIn(priced.products));
   const order = yield* known(
     first(
       writer
@@ -205,10 +177,14 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
         .returning(),
     ),
   );
-  const services = yield* Effect.forEach(priced.products, (product) => addService(order.id, product));
+  const services = Array.flatten(yield* Effect.forEach(priced.products, (item) => addItem(order.id, item)));
   const domains = yield* addDomains(order.id, priced.domains, registrant);
   const affiliate = yield* Affiliates.referrerOf(referrer);
-  if (affiliate !== undefined) yield* Affiliates.refer(affiliate.id, Array.map(services, Struct.get("id")));
+  if (affiliate !== undefined) {
+    // An add-on earns nothing by itself.
+    const referred = Array.filter(services, ({ parentId }) => parentId === null);
+    yield* Affiliates.refer(affiliate.id, Array.map(referred, Struct.get("id")));
+  }
 
   yield* auditAccount({ _tag: "OrderPlaced", orderId: order.id, order: order.number });
   yield* mailCustomer(customer.id, { _tag: "OrderConfirmation", orderId: order.id });
@@ -265,7 +241,7 @@ const activate = Effect.fnUntraced(function* (order: Found) {
   const writer = yield* Writer;
   yield* writer.update(tables.orders).set({ status: "active" }).where(eq(tables.orders.id, order.id));
   yield* Effect.forEach(
-    Array.filter(order.services, ({ status, product }) => status === "pending" && product.setup === "accept"),
+    Array.filter(order.services, ({ status, product }) => status === "pending" && product?.setup === "accept"),
     (service) => provision(service.id, "create"),
     { discard: true },
   );
@@ -289,7 +265,7 @@ const isRunning = ({ status }: { readonly status: ServiceStatus }) => isLiveServ
 /** Withdraws an order: whatever was not set up yet, and what is unpaid for it. What runs already is owed for. */
 export const withdraw = Effect.fn("Orders.withdraw")(function* (id: OrderId, status: Withdrawal) {
   const writer = yield* Writer;
-  const { orders, services, serviceAddons, domains } = tables;
+  const { orders, services, domains } = tables;
   const order = yield* asked(find(id));
   if (order.status === "cancelled" || order.status === "fraud") return yield* Ledger.refuse("order_not_pending");
   yield* writer.update(orders).set({ status }).where(eq(orders.id, id));
@@ -297,16 +273,13 @@ export const withdraw = Effect.fn("Orders.withdraw")(function* (id: OrderId, sta
     .update(services)
     .set({ status })
     .where(and(eq(services.orderId, id), eq(services.status, "pending")))
-    .returning({ productId: services.productId });
-  yield* writer
-    .update(serviceAddons)
-    .set({ status })
-    .where(and(eq(serviceAddons.orderId, id), eq(serviceAddons.status, "pending")));
+    .returning({ id: services.id, productId: services.productId, quantity: services.quantity });
+  yield* Effect.forEach(ended, Services.endAddons, { discard: true });
   yield* writer
     .update(domains)
     .set({ status })
     .where(and(eq(domains.orderId, id), inArray(domains.status, ["pending", "pending_transfer"])));
-  yield* takeStock(Array.map(ended, Struct.get("productId")), -1);
+  yield* Stock.giveBack(ended);
   if (Predicate.isNotNullish(order.invoice) && order.invoice.status === "unpaid") {
     const running = new Set(Array.map(Array.filter(order.services, isRunning), Struct.get("id")));
     const { items } = yield* Ledger.invoiceOf(order.invoice.id);
@@ -364,11 +337,10 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
         invoice: ofInvoice,
         promotion: { columns: { code: true } },
         services: {
-          columns: { id: true, domain: true, status: true },
-          with: { product: ofProduct },
+          columns: { ...ofService.columns, parentId: true, status: true, quantity: true },
+          with: ofService.with,
           orderBy: { id: "asc" },
         },
-        addons: { columns: { id: true, serviceId: true, name: true, status: true }, orderBy: { id: "asc" } },
         domains: {
           columns: { id: true, name: true, kind: true, years: true, status: true },
           orderBy: { id: "asc" },
@@ -381,7 +353,10 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
     ...order,
     total: { amount: total, currency },
     promotion: promotion?.code ?? null,
-    services: Array.map(services, ({ product, ...service }) => ({ ...service, product: product.name })),
+    services: Array.map(services, (service) => ({
+      ...serviceName(service),
+      ...Struct.pick(service, ["parentId", "status", "quantity"]),
+    })),
   };
   return { own, customer: owner, ip };
 });

@@ -16,6 +16,7 @@ import * as Tax from "#domain/Tax";
 import type { TemplateName, VariableOf } from "#domain/Templates";
 import type { InEach } from "#domain/Translated";
 import { type InvoiceStatus, LiveServiceStatus, type ServiceStatus } from "#domain/Vocabulary";
+import { counted } from "#localization/Counted";
 
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
@@ -23,6 +24,7 @@ import { policyOf } from "../Invoices.ts";
 import { balanceOf, type Invoice } from "../Ledger.ts";
 import { asked } from "../Operation.ts";
 import * as Quotes from "../Quotes.ts";
+import { itemName } from "../Reference.ts";
 import { Vault } from "../security/Vault.ts";
 import * as Site from "../Site.ts";
 import type { Wording } from "../Wording.ts";
@@ -125,7 +127,7 @@ const aboutService = (...statuses: ReadonlyArray<ServiceStatus>) =>
     );
     const link = yield* Site.servicePage(id);
     const factsOf = ({ format, translate }: Wording) => ({
-      product: translate(service.product.name),
+      product: translate(itemName(service)),
       domain: service.domain === null ? "" : format.host(service.domain),
       link: link.href,
     });
@@ -235,7 +237,7 @@ const abouts = {
     const password = service.password === null ? "" : yield* vault.open("service", service.password);
     const { server } = service;
     return {
-      drafts: service.product.welcome?.drafts,
+      drafts: service.product?.welcome?.drafts,
       facts: (wording) => ({
         ...factsOf(wording),
         server: server?.hostname ?? "",
@@ -269,9 +271,9 @@ const abouts = {
     const { href } = yield* Site.quotePage(id);
     return {
       facts: (wording, { customerId }) => {
-        const { format, messages } = wording;
+        const { format } = wording;
         const lines = Array.map(quote.lines, ({ amount, description, quantity }) => ({
-          description: quantity === 1 ? description : messages.invoice.times(format.number(quantity), description),
+          description: counted(wording, description, quantity),
           amount,
         }));
         return {

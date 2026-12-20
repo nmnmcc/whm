@@ -14,7 +14,7 @@ import * as Services from "./Services.ts";
 import * as Upgrades from "./Upgrades.ts";
 
 /** The records of one kind that lines name, each once. */
-const named = <K extends "domainId" | "serviceAddonId" | "serviceId">(items: ReadonlyArray<Item>, key: K) =>
+const named = <K extends "domainId" | "serviceId">(items: ReadonlyArray<Item>, key: K) =>
   HashSet.fromIterable(Array.filterMap(items, (item) => Result.fromNullishOr(item[key], () => undefined)));
 
 const deliver = Effect.fn("Fulfilment.deliver")(function* (invoice: Ledger.Invoice) {
@@ -32,7 +32,6 @@ const deliver = Effect.fn("Fulfilment.deliver")(function* (invoice: Ledger.Invoi
     }),
     { discard: true },
   );
-  yield* Effect.forEach(named(items, "serviceAddonId"), Services.addonPaid, { discard: true });
   yield* Effect.forEach(named(items, "domainId"), Domains.paid, { discard: true });
   yield* Effect.forEach(
     items,

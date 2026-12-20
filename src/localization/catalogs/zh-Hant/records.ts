@@ -16,13 +16,13 @@ export const invoice: Messages["invoice"] = {
   change: (from, to) => `由 ${from} 變更為 ${to}`,
   changedOptions: (name) => `變更 ${name} 的選項`,
   quote: (number, subject) => `報價單 ${number}：${subject}`,
-  times: (count, what) => `${what} × ${count}`,
   lateFee: "逾期付款費用",
   funds: "帳戶餘額儲值",
 };
 
 export const suspension: Messages["suspension"] = {
   Overdue: () => "逾期未付款",
+  WithParent: () => "隨所屬服務一同暫停",
   Staff: ({ note }) => note,
 };
 
@@ -41,7 +41,6 @@ export const credit: Messages["credit"] = () => ({
 });
 
 const records: Readonly<Record<RecordKind, string>> = {
-  addon: "附加項目",
   admin: "管理員",
   affiliate: "推廣帳戶",
   announcement: "公告",
@@ -116,7 +115,7 @@ export const activity: Messages["activity"] = (format) => ({
     })[kind],
   CancellationDismissed: ({ service }) => `撤銷服務 ${service} 的取消申請`,
   UpgradeApplied: ({ service }) => `變更服務 ${service} 的方案`,
-  AddonOrdered: ({ service, addon }) => `為服務 ${service} 訂購附加項目 ${addon}`,
+  ServiceEntered: ({ service }) => `手動登錄服務 ${service}`,
   DomainEdited: ({ domain }) => `修改網域 ${format.host(domain)}`,
   DomainActed: ({ domain, action }) =>
     ({

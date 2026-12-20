@@ -21,13 +21,13 @@ export const invoice: Messages["invoice"] = {
   change: (from, to) => `Change from ${from} to ${to}`,
   changedOptions: (name) => `Changed options of ${name}`,
   quote: (number, subject) => `Quote ${number}: ${subject}`,
-  times: (count, what) => `${count} × ${what}`,
   lateFee: "Fee for late payment",
   funds: "Account credit",
 };
 
 export const suspension: Messages["suspension"] = {
   Overdue: () => "Overdue on payment",
+  WithParent: () => "Suspended with the service that it is for",
   Staff: ({ note }) => note,
 };
 
@@ -92,7 +92,7 @@ export const activity: Messages["activity"] = (format) => ({
     })[kind],
   CancellationDismissed: ({ service }) => `Dismissed the cancellation of service ${service}`,
   UpgradeApplied: ({ service }) => `Changed the plan of service ${service}`,
-  AddonOrdered: ({ service, addon }) => `Ordered the add-on ${addon} for service ${service}`,
+  ServiceEntered: ({ service }) => `Entered service ${service} by hand`,
   DomainEdited: ({ domain }) => `Edited domain ${format.host(domain)}`,
   DomainActed: ({ domain, action }) =>
     ({
@@ -156,7 +156,6 @@ export const activity: Messages["activity"] = (format) => ({
 });
 
 const records: Readonly<Record<RecordKind, string>> = {
-  addon: "add-on",
   admin: "administrator",
   affiliate: "affiliate",
   announcement: "announcement",
