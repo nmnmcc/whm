@@ -11,6 +11,7 @@ import { InvoiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { StaffInvoiceView } from "#domain/Invoices";
+import { addressIn } from "#domain/Site";
 import { moduleName } from "#localization/Cells";
 import { settlementOf, sumsOf } from "#localization/Sums";
 
@@ -185,7 +186,10 @@ export const Invoice = Html.component({
                   ),
                 h.a
                   .class("button")
-                  .attrs({ href: addresses.staffDocuments.invoice({ params: { id } }), rel: "external" })
+                  .attrs({
+                    href: addressIn(visit.site, addresses.staffDocuments.invoice({ params: { id } })),
+                    rel: "external",
+                  })
                   .children(billing.pdf),
               ),
               ...(open === undefined

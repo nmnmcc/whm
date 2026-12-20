@@ -15,6 +15,7 @@ import { OwnTicketBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
 import type { AttachmentId } from "#domain/Ids";
+import { addressIn } from "#domain/Site";
 import { ReplyInput, type ReplyView, TicketNumber } from "#domain/Support";
 
 import { addresses, commands, queries } from "../../Client.ts";
@@ -82,7 +83,7 @@ const CloseButton = Action.make("CloseButton", Reference, {
   args: ({ key, number }) => ({ key, args: { params: { number } } }),
 });
 
-const addressOf = ({ key, number }: Reference, id: AttachmentId): string => {
+const pathOf = ({ key, number }: Reference, id: AttachmentId): string => {
   const params = { number, id };
   return key === undefined
     ? addresses.tickets.download({ params })
@@ -135,7 +136,7 @@ export const Ticket = Html.component({
                 h.div.class("stack").children(
                   Conversation(h, words, replies, {
                     voice: voiceOf,
-                    href: (id) => addressOf(reference, id),
+                    href: (id) => addressIn(visit.site, pathOf(reference, id)),
                     // What begins a conversation is no answer.
                     below: ({ author, id, rating }) =>
                       author === "staff" &&

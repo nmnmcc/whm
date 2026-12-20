@@ -19,7 +19,7 @@ export const Reading = Schema.Struct({
 export type Reading = typeof Reading.Type;
 
 export const SiteView = Schema.Struct({
-  /** The address of the installation, for what is entered at other systems. */
+  /** The address of the installation. It ends with a slash, for it may have a path, such as `https://example.com/billing/`. */
   url: Schema.String,
   companyName: Schema.String,
   companyCountry: Schema.NullOr(CountryCode),
@@ -42,6 +42,9 @@ export const SiteView = Schema.Struct({
   verification: Schema.Boolean,
 });
 export type SiteView = typeof SiteView.Type;
+
+/** The whole address of something that the installation has at a path, wherever the installation itself is. */
+export const addressIn = ({ url }: Pick<SiteView, "url">, path: string): string => new URL(`.${path}`, url).href;
 
 const visit = {
   site: SiteView,

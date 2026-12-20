@@ -1,7 +1,9 @@
 /** Takes over a page that the server has made, in the browser. */
 import { Effect, Layer, Schema } from "effect";
-import { FetchHttpClient, HttpClient } from "effect/http";
+import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { KeyValueStore } from "effect/persistence";
+
+import type { SiteView } from "#domain/Site";
 
 /** What the server has put into the page under a name. It is as whole as the page is. */
 export const embedded = <A, I>(id: string, schema: Schema.Codec<A, I>) =>
@@ -14,17 +16,24 @@ export const embedded = <A, I>(id: string, schema: Schema.Codec<A, I>) =>
 /** The element whose content is taken over. */
 export const container = Effect.orDie(Effect.fromNullishOr(document.querySelector("#app")));
 
+/** The path below which the installation has everything. */
+export const baseOf = ({ url }: SiteView): string => new URL(url).pathname;
+
 /**
- * Only the end of a session makes the API answer 401. The server then knows
- * best where to go on, so that the page is asked for again.
+ * Calls the API of the installation, which is below `base`. Only the end of a
+ * session makes it answer 401. The server then knows best where to go on, so
+ * that the page is asked for again.
  */
-export const http = Layer.effect(
-  HttpClient.HttpClient,
-  Effect.map(
+export const http = (base: string) =>
+  Layer.effect(
     HttpClient.HttpClient,
-    HttpClient.tap(({ status }) => (status === 401 ? Effect.sync(() => window.location.reload()) : Effect.void)),
-  ),
-).pipe(Layer.provide(FetchHttpClient.layer));
+    Effect.map(HttpClient.HttpClient, (client) =>
+      client.pipe(
+        HttpClient.mapRequest(HttpClientRequest.prependUrl(base)),
+        HttpClient.tap(({ status }) => (status === 401 ? Effect.sync(() => window.location.reload()) : Effect.void)),
+      ),
+    ),
+  ).pipe(Layer.provide(FetchHttpClient.layer));
 
 /** What the browser keeps for this site. If it must not keep anything, that lasts as long as the page is open. */
 export const storage = KeyValueStore.layerStorage(() => window.localStorage).pipe(

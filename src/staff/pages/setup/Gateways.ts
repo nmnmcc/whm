@@ -8,6 +8,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Words } from "#components/Words";
 import { fieldsOf, GatewayInput, GatewayName, gateways, notifications, notificationsPath } from "#domain/Modules";
+import { addressIn } from "#domain/Site";
 
 import { commands, queries } from "../../Client.ts";
 import { type Inputs, ModuleSettings } from "../../ModuleFields.ts";
@@ -73,7 +74,7 @@ export const Gateways = Html.component({
               .children(
                 h.h3(own.notifications),
                 h.p(own.address(labelOf(name))),
-                h.p(Copyable(h, { props: { text: new URL(notificationsPath(name), visit.site.url).href } })),
+                h.p(Copyable(h, { props: { text: addressIn(visit.site, notificationsPath(name)) } })),
                 h.p(own.events),
                 h.ul(...Array.map(events[name], (event) => h.li.key(event).children(h.code(event)))),
               )

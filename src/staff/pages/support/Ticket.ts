@@ -10,6 +10,7 @@ import { Badge, Facts, Moment } from "#components/Show";
 import { TicketBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { endonyms } from "#domain/Language";
+import { addressIn } from "#domain/Site";
 import type { StaffReplyView, StaffTicketView } from "#domain/Support";
 
 import { addresses, queries } from "../../Client.ts";
@@ -87,7 +88,7 @@ export const Ticket = Html.component({
                 h.div.class("stack").children(
                   Conversation(h, words, ticket.replies, {
                     voice: voiceOf,
-                    href: (file) => addresses.staffTickets.download({ params: { id: file } }),
+                    href: (file) => addressIn(visit.site, addresses.staffTickets.download({ params: { id: file } })),
                     below: ({ rating }) =>
                       rating !== null &&
                       h.p

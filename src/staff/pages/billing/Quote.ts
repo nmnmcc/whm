@@ -15,6 +15,7 @@ import { Words } from "#components/Words";
 import { InvoiceId, QuoteId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
 import { QuoteInput, type StaffQuoteView } from "#domain/Quotes";
+import { addressIn } from "#domain/Site";
 
 import { addresses, commands, queries } from "../../Client.ts";
 import { customerQueries } from "../../CustomerField.ts";
@@ -242,7 +243,10 @@ export const Quote = Html.component({
                   ),
                 h.a
                   .class("button")
-                  .attrs({ href: addresses.staffDocuments.quote({ params: { id } }), rel: "external" })
+                  .attrs({
+                    href: addressIn(visit.site, addresses.staffDocuments.quote({ params: { id } })),
+                    rel: "external",
+                  })
                   .children(billing.pdf),
               ),
               ...(open !== undefined && stage !== "accepted" ? [editing(quote)] : details(quote)),

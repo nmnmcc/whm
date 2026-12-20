@@ -21,6 +21,9 @@ const freePort = Effect.scoped(
   }),
 );
 
+/** It is below a path of its host, so that whatever forgets about that is found. */
+export const path = "/billing";
+
 export class Installation extends Context.Service<Installation, { readonly url: string }>()("whm/test/Installation") {
   static readonly layer = Layer.effect(
     this,
@@ -36,7 +39,7 @@ export class Installation extends Context.Service<Installation, { readonly url: 
       const database = new URL(yield* Config.String("WHM_TEST_DATABASE_URL"));
       database.pathname = name;
       const port = yield* freePort;
-      const url = `http://localhost:${port}`;
+      const url = `http://localhost:${port}${path}`;
       const env = {
         WHM_DATABASE_URL: database.href,
         WHM_URL: url,

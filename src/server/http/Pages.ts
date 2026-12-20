@@ -133,7 +133,6 @@ const documentOf = ({ rendered, visit }: Page, head: string): string =>
     [
       `<!doctype html><html ${rendered.htmlAttributes}><head><meta charset="utf-8">`,
       `<meta name="viewport" content="width=device-width, initial-scale=1">`,
-      Icon.tag,
       rendered.head,
       head,
       `</head><body ${rendered.bodyAttributes}><div id="app">${rendered.html}</div>`,
@@ -150,6 +149,10 @@ const elsewhere = (to: string, status: 302 | 303) =>
 
 const notFound = HttpServerResponse.text("Not found", { status: 404 });
 
+/** What was asked for, with the path that the installation has on its host. The router has taken that off. */
+const whole = ({ pathname }: URL, request: HttpServerRequest.HttpServerRequest) =>
+  `${pathname}${String.slice(1)(request.url)}`;
+
 /** What one page has for itself. It reads what the browser keeps only when it has arrived there. */
 const own = (routes: Route.AnyUnion, url: string) =>
   Layer.merge(Router.static({ routes, url }), KeyValueStore.layerMemory);
@@ -160,19 +163,21 @@ const answerOf = <Session extends Preferences, Clients, R>(
 ) =>
   Effect.gen(function* () {
     const request = yield* HttpServerRequest.HttpServerRequest;
-    const sight = side.look(request.url);
+    const { url } = yield* Site;
+    const here = whole(url, request);
+    const sight = side.look(here);
     if (Option.isNone(sight)) return notFound;
     const { isEntrance, isKnown, isOpen, moved, page } = sight.value;
     if (moved !== null) return yield* remembering(request, elsewhere(moved, 302));
 
     const session = Option.getOrNull(yield* side.session);
-    if (session === null && !isOpen) return elsewhere(side.signIn(request.url), 303);
+    if (session === null && !isOpen) return elsewhere(side.signIn(here), 303);
     if (session !== null && isEntrance) return elsewhere(side.home, 303);
 
     const { settings } = yield* office;
     const reading = readingOf(request, settings, session);
     const visit = { site: yield* siteOf(settings), reading, openedAt: yield* DateTime.now, session };
-    const services = Context.merge(clients, yield* Layer.build(own(side.routes, request.url)));
+    const services = Context.merge(clients, yield* Layer.build(own(side.routes, here)));
     const { made: shown, status } = yield* Backend.inTheNameOf(
       request,
       Effect.provideContext(side.render(visit), services),
@@ -182,11 +187,11 @@ const answerOf = <Session extends Preferences, Clients, R>(
       discard: true,
     });
     const { tags } = yield* Assets;
-    const { url } = yield* Site;
     const wanted = [`/${page}.ts`, `/${reading.language}/${side.folder}/index.ts`];
     const head = [
       tags(`${side.folder}/main.ts`, (source) => Array.some(wanted, (end) => String.endsWith(end)(source))),
-      isOpen && isKnown ? alternates(new URL(request.url, url)) : "",
+      isOpen && isKnown ? alternates(new URL(here, url)) : "",
+      Icon.tag(url),
     ];
     const response = HttpServerResponse.text(documentOf(shown, Array.join(head, "")), {
       status: model === undefined ? 500 : isKnown ? status : 404,
@@ -282,6 +287,7 @@ export const layer = HttpRouter.use((router) =>
     yield* router.add("GET", "/admin", forStaff);
     yield* router.add("GET", "/admin/*", forStaff);
     // A form was sent before the script of the page ran. Its page comes again.
-    yield* router.add("POST", "/*", ({ url }) => Effect.succeed(elsewhere(within(url, "/"), 303)));
+    const { url } = yield* Site;
+    yield* router.add("POST", "/*", (request) => Effect.succeed(elsewhere(within(whole(url, request), "/"), 303)));
   }),
 );

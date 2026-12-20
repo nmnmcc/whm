@@ -12,12 +12,14 @@ import { InvoiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { InvoiceView } from "#domain/Invoices";
+import { addressIn } from "#domain/Site";
 import { moduleName } from "#localization/Cells";
 import { settlementOf, sumsOf } from "#localization/Sums";
 
 import { addresses, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { Payment } from "./Payment.ts";
 
 class GetInvoice extends UiHttpApi.QueryService<GetInvoice>()("customer/GetInvoice", {
@@ -39,7 +41,7 @@ export const Invoice = Html.component({
   props: Schema.Struct({ route: CustomerRoute.subset(["Invoice"]) }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     invoice: {
       query: GetInvoice,
@@ -55,7 +57,7 @@ export const Invoice = Html.component({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { format } = words;
       const { document } = words.messages;
       const { invoice: own } = texts.billing;
@@ -88,7 +90,10 @@ export const Invoice = Html.component({
                 h.div.class("row").children(page.title(h.h1), InvoiceBadge(h, words, status)),
                 h.a
                   .class("button")
-                  .attrs({ href: addresses.documents.invoice({ params: { id } }), rel: "external" })
+                  .attrs({
+                    href: addressIn(visit.site, addresses.documents.invoice({ params: { id } })),
+                    rel: "external",
+                  })
                   .children(own.pdf),
               ),
               h.div.attr("role", "status").children(state(invoice)),

@@ -12,12 +12,14 @@ import { Page } from "#components/Page";
 import { Words } from "#components/Words";
 import { openapiPath } from "#domain/api/StaffSide";
 import { ApiKeyId } from "#domain/Ids";
+import { addressIn } from "#domain/Site";
 import { ApiKeyInput, ApiKeySecret } from "#domain/Staff";
 
 import { commands, queries } from "../../Client.ts";
 import { KeyTable } from "../../Keys.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 
 const group = "staffSignIn";
 
@@ -53,7 +55,7 @@ export const OwnKeys = Html.component({
   /** The new key is a secret, which keeps the whole model out of what the browser remembers. */
   model: Schema.Struct({ fresh: Schema.NullOr(ApiKeySecret) }),
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: { keys: { query: ListKeys, args: () => ({}) } },
 })
   .make({
@@ -63,7 +65,7 @@ export const OwnKeys = Html.component({
       Kept: () => ({ fresh: null }),
     },
     view: (h, { fresh }) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { keys: own } = texts.profile;
 
       const told = ({ key }: typeof ApiKeySecret.Type) =>
@@ -87,7 +89,7 @@ export const OwnKeys = Html.component({
               .children(
                 page.title(h.h1),
                 h.p(own.intro),
-                h.p(h.a.attrs({ href: openapiPath, rel: "external" }).children(own.manual)),
+                h.p(h.a.attrs({ href: addressIn(visit.site, openapiPath), rel: "external" }).children(own.manual)),
               ),
             h.div
               .class("outcome")

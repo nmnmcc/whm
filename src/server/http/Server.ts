@@ -111,7 +111,13 @@ const timed = HttpMiddleware.make((httpEffect) =>
 const answers = Layer.merge(api, Pages.layer).pipe(Layer.provide(guarded), Layer.provide(Keeping.layer));
 const others = Layer.mergeAll(health, Assets.files, Icon.layer).pipe(Layer.provide(guarded));
 
-const routes = Layer.merge(answers, others).pipe(Layer.provide(compressed));
+/** Everything is below the path of the installation. */
+const below = Layer.effect(
+  HttpRouter.HttpRouter,
+  Effect.map(Effect.all([HttpRouter.HttpRouter, Site]), ([router, { url }]) => router.prefixed(url.pathname)),
+);
+
+const routes = Layer.merge(answers, others).pipe(Layer.provide(compressed), Layer.provide(below));
 
 export const layer = Layer.unwrap(
   Effect.map(proxies, (trustedProxies) =>

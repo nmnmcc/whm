@@ -7,6 +7,8 @@
 import { Array, Config, Context, Effect, FileSystem, HashSet, Layer, Option, Path, pipe, Record, Schema } from "effect";
 import { HttpStaticServer } from "effect/http";
 
+import { Site } from "../Site.ts";
+
 const Chunk = Schema.Struct({
   file: Schema.String,
   css: Schema.optionalKey(Schema.Array(Schema.String)),
@@ -37,7 +39,7 @@ const closure = (manifest: Manifest, names: ReadonlyArray<string>): HashSet.Hash
   return Array.reduce(names, HashSet.empty<string>(), visit);
 };
 
-const fromBuild = (manifest: Manifest) => {
+const fromBuild = (manifest: Manifest, { pathname }: URL) => {
   const sources = Record.keys(manifest);
   return (entry: string, isWanted: (source: string) => boolean): string => {
     const first = `src/${entry}`;
@@ -51,9 +53,9 @@ const fromBuild = (manifest: Manifest) => {
     const styles = Array.dedupe(Array.flatMap([...main, ...chunks], ({ css = [] }) => css));
     return Array.join(
       [
-        ...Array.map(styles, (file) => tag.style(`/${file}`)),
-        ...Array.map(main, ({ file }) => tag.module(`/${file}`)),
-        ...Array.map(chunks, ({ file }) => tag.preload(`/${file}`)),
+        ...Array.map(styles, (file) => tag.style(`${pathname}${file}`)),
+        ...Array.map(main, ({ file }) => tag.module(`${pathname}${file}`)),
+        ...Array.map(chunks, ({ file }) => tag.preload(`${pathname}${file}`)),
       ],
       "",
     );
@@ -84,7 +86,8 @@ export class Assets extends Context.Service<
       const files = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const text = yield* files.readFileString(path.join(yield* directory, ".vite", "manifest.json"));
-      return Assets.of({ vite: null, tags: fromBuild(yield* Schema.decodeEffect(Manifest)(text)) });
+      const { url } = yield* Site;
+      return Assets.of({ vite: null, tags: fromBuild(yield* Schema.decodeEffect(Manifest)(text), url) });
     }),
   );
 }

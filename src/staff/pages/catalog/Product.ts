@@ -7,12 +7,12 @@ import * as Action from "#components/Action";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Words } from "#components/Words";
+import { CustomerRoute } from "#customer/routes";
 import { ProductId } from "#domain/Ids";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { Visit } from "../../Visit.ts";
 import { ProductState } from "./Parts.ts";
 import { choiceLayers, choices, choicesIn, EditForm, EditProduct, filledWith, ProductInputs } from "./ProductForm.ts";
 
@@ -45,7 +45,7 @@ export const Product = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["Product"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts, visit: Visit },
+  reads: { words: Words, texts: Texts },
   queries: {
     product: { query: GetProduct, args: ({ props: { route } }) => ({ params: route.params }) },
     ...choices,
@@ -59,7 +59,7 @@ export const Product = Html.component({
       Removed: ($) => $.run(list.push().pipe(Command.asNoop)),
     },
     view: (h) => {
-      const { texts, visit, words } = h.reads;
+      const { texts, words } = h.reads;
       const { catalog: common } = texts;
       const own = common.products;
       return LoadedPage(
@@ -71,7 +71,7 @@ export const Product = Html.component({
           const inStore = pipe(
             data.groups,
             Array.findFirst(({ id }) => id === product.groupId),
-            Option.map((group) => new URL(`/store/${group.slug}/${product.slug}`, visit.site.url).href),
+            Option.map(({ slug }) => CustomerRoute.Product.href({ params: { group: slug, product: product.slug } })),
           );
           return Page(h, {
             props: { title: name },

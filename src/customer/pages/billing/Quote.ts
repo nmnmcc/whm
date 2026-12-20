@@ -11,10 +11,12 @@ import { Day, Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import { InvoiceId, QuoteId } from "#domain/Ids";
 import type { QuoteView } from "#domain/Quotes";
+import { addressIn } from "#domain/Site";
 
 import { addresses, commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { QuoteState } from "./QuoteState.ts";
 
 class GetQuote extends UiHttpApi.QueryService<GetQuote>()("customer/GetQuote", {
@@ -51,7 +53,7 @@ export const Quote = Html.component({
   props: Schema.Struct({ route: CustomerRoute.subset(["Quote"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: { quote: { query: GetQuote, args: ({ props }) => ({ params: props.route.params }) } },
 })
   .make({
@@ -60,7 +62,7 @@ export const Quote = Html.component({
       Accepted: ($, { invoice }) => $.run(address.push({ params: { id: invoice } }).pipe(Command.asNoop)),
     },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { format } = words;
       const { document } = words.messages;
       const { quotes: own } = texts.billing;
@@ -115,7 +117,10 @@ export const Quote = Html.component({
                 h.div.class("row").children(page.title(h.h1), QuoteState(h, words, own, quote)),
                 h.a
                   .class("button")
-                  .attrs({ href: addresses.documents.quote({ params: { id } }), rel: "external" })
+                  .attrs({
+                    href: addressIn(visit.site, addresses.documents.quote({ params: { id } })),
+                    rel: "external",
+                  })
                   .children(texts.billing.invoice.pdf),
               ),
               h.div.attr("role", "status").children(answer(quote)),

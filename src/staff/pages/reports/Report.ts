@@ -11,11 +11,13 @@ import { type Column, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import * as CalendarDate from "#domain/CalendarDate";
 import { Cell, type ColumnName, mostRows, reports } from "#domain/Reports";
+import { addressIn } from "#domain/Site";
 import { cellText } from "#localization/Cells";
 
 import { addresses, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { isWorthDrawing, MonthChart, type MonthValue, type Picture } from "./MonthChart.ts";
 
 class GetReport extends UiHttpApi.QueryService<GetReport>()("staff/GetReport", {
@@ -48,7 +50,7 @@ export const Report = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["Report"]) }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     report: {
       query: GetReport,
@@ -60,7 +62,7 @@ export const Report = Html.component({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { format } = words;
       const { report, reports: own } = texts;
       const { params, search } = h.props.route;
@@ -149,7 +151,10 @@ export const Report = Html.component({
                   ),
                   h.a
                     .class("button")
-                    .attrs({ href: addresses.reports.file({ params, query: search }), rel: "external" })
+                    .attrs({
+                      href: addressIn(visit.site, addresses.reports.file({ params, query: search })),
+                      rel: "external",
+                    })
                     .children(own.download),
                 ),
                 Array.isReadonlyArrayNonEmpty(pictures) &&

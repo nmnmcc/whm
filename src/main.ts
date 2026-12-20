@@ -10,6 +10,7 @@ import { PersistedQueue, RateLimiter } from "effect/persistence";
 import { Installation } from "#domain/Installation";
 import { endonyms, Language } from "#domain/Language";
 import { NewPassword } from "#domain/Password";
+import { addressIn } from "#domain/Site";
 import { CountryCode, CurrencyCode, Email, Line, ZoneName } from "#domain/Text";
 import { Actor, system } from "#server/Actor";
 import { Storage } from "#server/Attachments";
@@ -149,7 +150,9 @@ const install = Command.make(
         Installation.make({ ...company, companyCountry: Option.getOrNull(companyCountry), admin }),
       );
       const { url } = yield* Site;
-      yield* Console.log(isNew ? `Done. Sign in at ${url.origin}/admin` : "There is an administrator already.");
+      yield* Console.log(
+        isNew ? `Done. Sign in at ${addressIn({ url: url.href }, "/admin")}` : "There is an administrator already.",
+      );
     }),
 ).pipe(Command.withDescription("Set up a new installation, with its first administrator"), Command.provide(core));
 

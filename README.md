@@ -79,7 +79,7 @@ except on the same machine, as passwords and sessions would cross the network in
 | ------------------------------------ | --------------------------------------------------------------------------------------------- |
 | `WHM_DATABASE_URL`                   | The database. Required                                                                        |
 | `WHM_SECRET_KEY`                     | Seals credentials. Required. Several, separated by commas, replace a key: the first one seals |
-| `WHM_URL`                            | The public address without a path. Required                                                   |
+| `WHM_URL`                            | The public address, such as `https://example.com/billing`. Required                           |
 | `WHM_DATA_DIR`                       | Where attachments are stored. Required                                                        |
 | `WHM_HOST`, `WHM_PORT`               | Where to listen. `127.0.0.1` and `8080` without them                                          |
 | `WHM_TRUSTED_PROXIES`                | Networks of the proxies in front, such as `10.0.0.0/8`. Only they say for whom they ask       |

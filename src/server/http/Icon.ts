@@ -2,6 +2,8 @@
 import { Array, Effect, Option, String } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 
+import { addressIn } from "#domain/Site";
+
 import { escaped } from "../Markup.ts";
 import { office } from "../Operation.ts";
 
@@ -22,7 +24,8 @@ const drawn = (name: string): string => {
   );
 };
 
-export const tag = `<link rel="icon" type="image/svg+xml" href="${path}">`;
+export const tag = ({ href }: URL): string =>
+  `<link rel="icon" type="image/svg+xml" href="${addressIn({ url: href }, path)}">`;
 
 export const layer = HttpRouter.add(
   "GET",
