@@ -9,7 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "Comptes",
     affiliates: "Affiliation",
     support: "Assistance",
-    content: "Aide et actualités",
+    content: "Aide, actualités et réseau",
     automation: "Automatisation",
   },
   setting: {
@@ -168,6 +168,10 @@ export const settings: Messages["settings"] = {
       help: "S’applique à chaque fichier joint à un ticket.",
     },
 
+    networkReaders: {
+      label: "Qui voit l’état du réseau",
+      help: "Dans tous les cas, les clients apprennent dans leur compte ce qui touche un serveur où se trouve l’un de leurs services.",
+    },
     shareOn: {
       label: "Partager les actualités sur",
       help: "Sous chaque actualité se trouve un lien vers ces réseaux. Ils n’apprennent rien des lecteurs tant que personne ne le suit.",

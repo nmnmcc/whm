@@ -77,7 +77,7 @@ export const content = {
     kind: "Kind",
     server: "Server",
     noServer: "None in particular",
-    serverHint: "Only staff see it.",
+    serverHint: "Customers with a service there see the entry in their account.",
     priority: "Priority",
     status: "Status",
     startsAt: "Begin",

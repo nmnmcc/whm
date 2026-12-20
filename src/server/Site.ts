@@ -115,10 +115,13 @@ export const pictureAddresses = Effect.map(
       new URL(PictureRoute.Picture.href({ params: { id } }), url).href,
 );
 
-/** The pages and the addresses of what feed readers get of the news. */
+/** The pages and the addresses of what feed readers get. */
 export const newsPage = link(() => CustomerRoute.News.href());
 export const announcementPage = (id: AnnouncementId) => link(() => CustomerRoute.Announcement.href({ params: { id } }));
 export const newsFeed = (language: Language) => call(addresses.content.newsFeed({ query: { language } }));
+
+export const networkPage = link(() => CustomerRoute.Status.href());
+export const networkFeed = (language: Language) => call(addresses.content.networkFeed({ query: { language } }));
 
 export const staffOrderPage = (id: OrderId) => link(() => StaffRoute.Order.href({ params: { id } }));
 export const staffTicketPage = (id: TicketId) => link(() => StaffRoute.Ticket.href({ params: { id } }));

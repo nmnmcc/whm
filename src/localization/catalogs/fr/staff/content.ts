@@ -83,7 +83,7 @@ export const content: StaffTexts["content"] = {
     kind: "Type",
     server: "Serveur",
     noServer: "Aucun en particulier",
-    serverHint: "Seule l’équipe le voit.",
+    serverHint: "Les clients qui y ont un service voient l’entrée dans leur compte.",
     priority: "Priorité",
     status: "État",
     startsAt: "Début",

@@ -1,7 +1,7 @@
 /**
- * What the operator publishes: announcements, the knowledge base, and the
- * state of the network. Staff edit the texts in every language; a reader gets
- * each in their own, or else in another one that there is.
+ * What the operator publishes: announcements and the knowledge base. Staff
+ * edit the texts in every language; a reader gets each in their own, or else
+ * in another one that there is.
  */
 import { and, asc, count, desc, eq, inArray, lte, ne, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Order, pipe, Struct } from "effect";
@@ -17,10 +17,9 @@ import type {
   CategoryInput,
   Findings,
   HelpFilter,
-  NetworkIssueInput,
   Section,
 } from "#domain/Content";
-import type { AnnouncementId, ArticleId, CategoryId, NetworkIssueId } from "#domain/Ids";
+import type { AnnouncementId, ArticleId, CategoryId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { pageOf, size } from "#domain/Page";
 import type { Tag } from "#domain/Text";
@@ -37,7 +36,7 @@ import { asked, audit, first, known, Office, officeWording, operation } from "./
 import { admitted, audiences, type Reader, reading, shownSections } from "./Readers.ts";
 import { wordingFor } from "./Wording.ts";
 
-const { announcements, articles, categories, networkIssues } = tables;
+const { announcements, articles, categories } = tables;
 
 type Change = Extract<Activity, { readonly record: RecordKind }>["_tag"];
 
@@ -61,8 +60,15 @@ export const editAnnouncement = Effect.fn("Content.editAnnouncement")(function* 
   input: AnnouncementInput,
 ) {
   const writer = yield* Writer;
+  const { now } = yield* Office;
   yield* asked(
-    first(writer.update(announcements).set(input).where(eq(announcements.id, id)).returning({ id: announcements.id })),
+    first(
+      writer
+        .update(announcements)
+        .set({ ...input, updatedAt: now })
+        .where(eq(announcements.id, id))
+        .returning({ id: announcements.id }),
+    ),
   );
   yield* log("RecordSaved", "announcement", input.title);
 });
@@ -102,9 +108,10 @@ const announced = Effect.map(Office, ({ now }) => ({ published: true, publishedA
 
 const announcementView = Effect.fnUntraced(function* (language: Language) {
   const read = yield* reading(language);
-  return ({ body, id, publishedAt, title }: typeof announcements.$inferSelect) => ({
+  return ({ body, id, publishedAt, title, updatedAt }: typeof announcements.$inferSelect) => ({
     id,
     publishedAt,
+    updatedAt,
     title: read(title),
     body: read(body),
   });
@@ -449,68 +456,4 @@ export const setCounts = Effect.fn("Content.setCounts")(function* (id: ArticleId
     first(writer.update(articles).set(counts).where(eq(articles.id, id)).returning({ title: articles.title })),
   );
   yield* log("RecordSaved", "article", title);
-});
-
-export const addNetworkIssue = Effect.fn("Content.addNetworkIssue")(function* (input: NetworkIssueInput) {
-  const writer = yield* Writer;
-  const { id } = yield* known(first(writer.insert(networkIssues).values(input).returning({ id: networkIssues.id })));
-  yield* log("RecordSaved", "networkIssue", input.title);
-  return id;
-});
-
-export const editNetworkIssue = Effect.fn("Content.editNetworkIssue")(function* (
-  id: NetworkIssueId,
-  input: NetworkIssueInput,
-) {
-  const writer = yield* Writer;
-  yield* asked(
-    first(writer.update(networkIssues).set(input).where(eq(networkIssues.id, id)).returning({ id: networkIssues.id })),
-  );
-  yield* log("RecordSaved", "networkIssue", input.title);
-});
-
-export const removeNetworkIssue = Effect.fn("Content.removeNetworkIssue")(function* (id: NetworkIssueId) {
-  const writer = yield* Writer;
-  const { title } = yield* asked(
-    first(writer.delete(networkIssues).where(eq(networkIssues.id, id)).returning({ title: networkIssues.title })),
-  );
-  yield* log("RecordDeleted", "networkIssue", title);
-});
-
-/** The troubles of the network and the work on it, for staff. What begins last comes first. */
-export const networkIssueRecords = Effect.fn("Content.networkIssueRecords")(function* (before?: NetworkIssueId) {
-  const { read } = yield* Database;
-  const found = yield* read.query.networkIssues.findMany({
-    ...newest,
-    where:
-      before === undefined
-        ? {}
-        : {
-            RAW: ({ id, startsAt }) =>
-              isAfter(
-                { id, at: startsAt },
-                { table: networkIssues, id: networkIssues.id, at: networkIssues.startsAt },
-                before,
-              ),
-          },
-    orderBy: { startsAt: "desc", id: "desc" },
-  });
-  return pageOf(found);
-});
-
-/** The same for everybody, also what is resolved by now. */
-export const networkIssueList = Effect.fn("Content.networkIssueList")(function* (
-  language: Language,
-  before?: NetworkIssueId,
-) {
-  const inLanguage = yield* reading(language);
-  const { entries, isLast } = yield* networkIssueRecords(before);
-  return {
-    isLast,
-    entries: Array.map(entries, (issue) => ({
-      ...Struct.omit(issue, ["serverId"]),
-      title: inLanguage(issue.title),
-      body: inLanguage(issue.body),
-    })),
-  };
 });

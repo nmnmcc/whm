@@ -11,6 +11,7 @@ import { withFiles } from "../Attachments.ts";
 import * as Content from "../Content.ts";
 import * as Downloads from "../Downloads.ts";
 import * as Feeds from "../Feeds.ts";
+import * as Network from "../Network.ts";
 import { inquiry, office, operation } from "../Operation.ts";
 import * as Pictures from "../Pictures.ts";
 import { categoryRecords, type Reader } from "../Readers.ts";
@@ -54,7 +55,10 @@ export const ContentLive = HttpApiBuilder.group(Api, "content", (handlers) =>
         }),
       ),
     picture: ({ params }) => Effect.map(inquiry(Pictures.sending(params.id)), picture),
-    networkIssues: ({ query }) => inquiry(Content.networkIssueList(query.language, query.before)),
+    networkIssues: ({ query }) =>
+      forReader(query.language, (reader) => inquiry(Network.issueList(reader, query.before))),
+    networkServers: () => forAnyone((reader) => inquiry(Network.serverList(reader))),
+    networkFeed: ({ query }) => forReader(query.language, (reader) => inquiry(Feeds.network(reader))),
   }),
 );
 
@@ -87,9 +91,9 @@ export const StaffContentLive = HttpApiBuilder.group(Api, "staffContent", (handl
         withFiles(uploads, (files) => operation(Effect.forEach(files, Pictures.add)), "pictures"),
       ),
     removePicture: ({ params }) => operation(Pictures.remove(params.id)),
-    networkIssues: ({ query }) => inquiry(Content.networkIssueRecords(query.before)),
-    addNetworkIssue: ({ payload }) => operation(Content.addNetworkIssue(payload)),
-    editNetworkIssue: ({ params, payload }) => operation(Content.editNetworkIssue(params.id, payload)),
-    removeNetworkIssue: ({ params }) => operation(Content.removeNetworkIssue(params.id)),
+    networkIssues: ({ query }) => inquiry(Network.issueRecords(query.before)),
+    addNetworkIssue: ({ payload }) => operation(Network.addIssue(payload)),
+    editNetworkIssue: ({ params, payload }) => operation(Network.editIssue(params.id, payload)),
+    removeNetworkIssue: ({ params }) => operation(Network.removeIssue(params.id)),
   }),
 );

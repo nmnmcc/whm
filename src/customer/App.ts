@@ -70,6 +70,7 @@ const Frame = Html.component({
     const { common } = words.messages;
     const { frame, titles } = texts;
     const places = session === null ? [] : Navigation.placesFor(session, site, route);
+    const open = Navigation.openFor(session, site);
     const here = Option.getOrNull(Array.findFirst(places, ({ isCurrent }) => isCurrent));
 
     return h.div.class("app").children(
@@ -84,7 +85,7 @@ const Frame = Html.component({
                 .attrs({ href, "aria-current": isCurrent ? "true" : undefined })
                 .children(frame.areas[area]),
             ),
-            ...Array.map(session === null ? Navigation.open : Array.take(Navigation.open, 1), ({ href, tag }) =>
+            ...Array.map(session === null ? open : Array.take(open, 1), ({ href, tag }) =>
               h.a
                 .key(tag)
                 .attrs({ href: href(), "aria-current": route._tag === tag ? "page" : undefined })
@@ -155,7 +156,7 @@ const Frame = Html.component({
               .class("row")
               .children(
                 session !== null &&
-                  Array.map(Array.drop(Navigation.open, 2), ({ href, tag }) =>
+                  Array.map(Array.drop(open, 2), ({ href, tag }) =>
                     h.a.key(tag).attr("href", href()).children(titles[tag]),
                   ),
                 site.termsUrl !== null && h.a.attr("href", site.termsUrl).children(frame.terms),

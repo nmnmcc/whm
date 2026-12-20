@@ -5,7 +5,7 @@ import { NotFound, Unauthorized } from "#domain/Errors";
 import type { CategoryId, CustomerId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { find, type Found, type Translated } from "#domain/Translated";
-import { Readers } from "#domain/Vocabulary";
+import { mayRead, Readers } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
 import type { categories } from "./database/schema/index.ts";
@@ -28,11 +28,9 @@ export const reading = (language: Language) =>
 
 /** Whether a reader sees something. Signing in helps those who would see it then. */
 export const admission = (readers: Readers, { customer }: Reader): Result.Result<void, NotFound | Unauthorized> =>
-  readers === "nobody"
-    ? Result.fail(new NotFound())
-    : readers === "customers" && Predicate.isNull(customer)
-      ? Result.fail(new Unauthorized())
-      : Result.void;
+  mayRead(readers, Predicate.isNotNull(customer))
+    ? Result.void
+    : Result.fail(mayRead(readers, true) ? new Unauthorized() : new NotFound());
 
 /** For whom something has to be that a reader sees. */
 export const audiences = (reader: Reader): ReadonlyArray<Readers> =>

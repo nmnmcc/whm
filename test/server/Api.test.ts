@@ -97,6 +97,8 @@ describe("The contract", () => {
       "content.download",
       "content.picture",
       "content.networkIssues",
+      "content.networkServers",
+      "content.networkFeed",
       "gateways.list",
       "affiliateLinks.visit",
       "store.front",

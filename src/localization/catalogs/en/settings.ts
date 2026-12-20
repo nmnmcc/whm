@@ -9,7 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "Accounts",
     affiliates: "Affiliates",
     support: "Support",
-    content: "Help and news",
+    content: "Help, news and network",
     automation: "Automation",
   },
   setting: {
@@ -144,6 +144,10 @@ export const settings: Messages["settings"] = {
     },
     attachmentMegabytes: { label: "Maximum file size (MB)", help: "Applies to each file attached to a ticket." },
 
+    networkReaders: {
+      label: "Who sees the network status",
+      help: "Customers are told in their account in any case what is wrong with a server that has a service of theirs.",
+    },
     shareOn: {
       label: "Share news on",
       help: "Below each piece of news there is a link to these networks. They learn of readers only when somebody follows it.",

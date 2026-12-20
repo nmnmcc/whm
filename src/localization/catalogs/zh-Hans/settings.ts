@@ -9,7 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "账户",
     affiliates: "推广计划",
     support: "支持",
-    content: "帮助与新闻",
+    content: "帮助、新闻与网络",
     automation: "自动化",
   },
   setting: {
@@ -96,6 +96,10 @@ export const settings: Messages["settings"] = {
     attachmentTypes: { label: "允许的文件类型", help: "可以附加到工单的文件扩展名，例如 .pdf。" },
     attachmentMegabytes: { label: "文件大小上限（MB）", help: "适用于附加到工单的每个文件。" },
 
+    networkReaders: {
+      label: "谁可以查看网络状态",
+      help: "无论如何设置，客户都会在账户中得知其服务所在服务器的问题。",
+    },
     shareOn: {
       label: "新闻分享到",
       help: "每条新闻下方会显示这些网络的链接。只有读者点击后，对方才会得知。",

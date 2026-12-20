@@ -157,6 +157,14 @@ export type ReplyAuthor = typeof ReplyAuthor.Type;
 export const Readers = Schema.Literals(["everyone", "customers", "nobody"]);
 export type Readers = typeof Readers.Type;
 
+/** Whether somebody is among the readers. */
+export const mayRead = (readers: Readers, isSignedIn: boolean): boolean =>
+  readers === "everyone" || (readers === "customers" && isSignedIn);
+
+/** What customers use a server for, and what can fail there by itself. */
+export const ServerCheck = Schema.Literals(["web", "mail", "ftp"]);
+export type ServerCheck = typeof ServerCheck.Type;
+
 export const IssueKind = Schema.Literals(["outage", "maintenance", "other"]);
 export type IssueKind = typeof IssueKind.Type;
 

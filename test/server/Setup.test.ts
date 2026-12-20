@@ -29,6 +29,9 @@ const server: ServerInput = {
   maxAccounts: 10,
   disabled: false,
   groupName: "",
+  publicName: "",
+  checks: [],
+  statusUrl: null,
   module: "cpanel",
   secret: Redacted.make("first"),
 };
@@ -64,6 +67,8 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
         ...shown,
         id,
         accounts: 0,
+        answers: [],
+        vitals: null,
       });
 
       const { module: _module, ...edit } = shown;

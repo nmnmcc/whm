@@ -8,8 +8,6 @@ import {
   ArticleView,
   type CategoryInput,
   type HelpFilter,
-  type NetworkIssueInput,
-  NetworkIssueView,
   Section,
 } from "#domain/Content";
 import type { ArticleId, CategoryId, CustomerId } from "#domain/Ids";
@@ -333,39 +331,6 @@ layer(World.layer, { buildPerTest: true })("Content", (test) => {
       yield* vote(false, "192.0.2.1");
       yield* vote(false, "192.0.2.2");
       assert.deepStrictEqual(yield* counted(id), { views: 2, useful: 1, useless: 1 });
-    }),
-  );
-
-  test.effect("tells visitors of trouble, but not which server has it", () =>
-    Effect.gen(function* () {
-      const now = yield* DateTime.now;
-      const server = yield* Database.use(({ read }) => known(read.query.servers.findFirst()));
-      const issue: NetworkIssueInput = {
-        title: { en: "Outage" },
-        body: { en: "We work on it." },
-        kind: "outage",
-        serverId: server.id,
-        priority: "high",
-        status: "investigating",
-        startsAt: now,
-        endsAt: null,
-      };
-      const id = yield* operation(Content.addNetworkIssue(issue));
-      const later = { title: { en: "Maintenance" }, startsAt: DateTime.add(now, { days: 3 }) };
-      yield* operation(Content.addNetworkIssue({ ...issue, ...later }));
-      yield* operation(Content.editNetworkIssue(id, { ...issue, status: "resolved", endsAt: now }));
-      const { entries } = yield* inquiry(Content.networkIssueList("en"));
-      assert.deepStrictEqual(
-        Array.map(entries, ({ status, title }) => [title.text, status]),
-        [
-          ["Maintenance", "investigating"],
-          ["Outage", "resolved"],
-        ],
-      );
-      yield* Effect.forEach(entries, (entry) => {
-        assert.notProperty(entry, "serverId");
-        return Schema.encodeEffect(NetworkIssueView)(entry);
-      });
     }),
   );
 });

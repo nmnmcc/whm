@@ -79,7 +79,7 @@ export const content: StaffTexts["content"] = {
     kind: "種類",
     server: "サーバー",
     noServer: "特になし",
-    serverHint: "スタッフだけに表示されます。",
+    serverHint: "このサーバーのサービスを利用している顧客のアカウントに表示されます。",
     priority: "優先度",
     status: "状況",
     startsAt: "開始",

@@ -10,6 +10,7 @@ import type { Wording } from "#components/Words";
 import { ServerId } from "#domain/Ids";
 import { PanelName, panels } from "#domain/Modules";
 import { hasUser, ServerEdit, ServerInput, type ServerView } from "#domain/Servers";
+import { ServerCheck } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
@@ -43,7 +44,8 @@ export const EditForm = Form.about("EditForm", ServerId, {
   forget: (values) => Struct.omit(values, ["secret"]),
 });
 const encoded = Form.filled(ServerValues);
-export const filled = (server: ServerView): Values => encoded(Struct.omit(server, ["id", "accounts"]));
+export const filled = (server: ServerView): Values =>
+  encoded(Struct.omit(server, ["id", "accounts", "answers", "vitals"]));
 
 export const blank: Values = {
   module: "cpanel",
@@ -57,6 +59,9 @@ export const blank: Values = {
   maxAccounts: null,
   disabled: false,
   groupName: "",
+  publicName: "",
+  checks: [],
+  statusUrl: null,
 };
 
 /** Whether anything new is set up on a server. */
@@ -70,6 +75,13 @@ export const ServerState = <M>(
     : maxAccounts !== null && accounts >= maxAccounts
       ? Badge(h, "warn", own.full)
       : Badge(h, "good", own.open);
+
+/** Whether what is asked of a server works. */
+export const AnswerBadge = <M>(
+  h: Html.H<M>,
+  { setup: { servers: own } }: StaffTexts,
+  { isAnswering }: ServerView["answers"][number],
+) => (isAnswering ? Badge(h, "good", own.answers) : Badge(h, "bad", own.silent));
 
 export const ServerInputs = <M>(
   h: Html.H<M>,
@@ -130,6 +142,19 @@ export const ServerInputs = <M>(
         fields.text(fields.cell("ip"), { label: own.ip, hint: own.ipHint }),
         fields.lines(fields.cell("nameservers"), { label: own.nameservers, hint: own.nameserversHint, rows: 3 }),
       ),
+    h.section.class("form").children(
+      h.h2(own.network),
+      fields.text(fields.cell("publicName"), { label: own.publicName, hint: own.publicNameHint }),
+      fields.checks(fields.cell("checks"), {
+        label: own.checks,
+        hint: own.checksHint,
+        options: Array.map(ServerCheck.literals, (value) => ({
+          value,
+          label: words.messages.vocabulary.serverCheck[value],
+        })),
+      }),
+      fields.optionalText(fields.cell("statusUrl"), { label: own.statusUrl, hint: own.statusUrlHint, type: "url" }),
+    ),
     fields.submit(words.messages.common.save),
   );
 };

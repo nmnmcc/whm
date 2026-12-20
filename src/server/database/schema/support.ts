@@ -62,7 +62,7 @@ import {
   TicketMeaning,
 } from "#domain/Vocabulary";
 
-import { id, instant, json } from "../columns.ts";
+import { address, id, instant, json } from "../columns.ts";
 import { addons, products, servers } from "./catalog.ts";
 import { contacts, customers } from "./customers.ts";
 import { services } from "./sales.ts";
@@ -489,6 +489,10 @@ export const announcements = snakeCase.table("announcements", {
   publishedAt: instant()
     .notNull()
     .default(sql`now()`),
+  /** Feed readers learn by it what has become another text. */
+  updatedAt: instant()
+    .notNull()
+    .default(sql`now()`),
 });
 
 /** A section of the knowledge base. */
@@ -547,7 +551,7 @@ export const downloads = snakeCase.table(
     /** For `Owners` the two tables below say of what. */
     access: text().$type<DownloadAccess["_tag"]>().notNull(),
     position: integer().notNull().default(0),
-    url: text(),
+    url: address(),
     name: text(),
     size: bigint({ mode: "number" }),
     storedAs: text(),
@@ -625,4 +629,7 @@ export const networkIssues = snakeCase.table("network_issues", {
   status: issueStatus().notNull(),
   startsAt: instant().notNull(),
   endsAt: instant(),
+  updatedAt: instant()
+    .notNull()
+    .default(sql`now()`),
 });

@@ -155,7 +155,7 @@ layer(World.layer, { buildPerTest: true })("Downloads", (test) => {
       const read = Effect.gen(function* () {
         const found = yield* inquiry(Downloads.find(id, stranger));
         return found._tag === "Elsewhere"
-          ? found.url
+          ? found.url.href
           : `${found.file.name}: ${yield* Stream.mkString(Stream.decodeText(found.file.content))}`;
       });
       yield* operation(Downloads.edit(id, { ...here, title: { en: "Better tool" } }));

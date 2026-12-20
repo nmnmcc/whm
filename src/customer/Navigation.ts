@@ -3,7 +3,7 @@ import { Array, Option } from "effect";
 
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import type { SiteView } from "#domain/Site";
-import type { ContactPermission } from "#domain/Vocabulary";
+import { type ContactPermission, mayRead } from "#domain/Vocabulary";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
 import { CustomerRoute } from "./routes.ts";
@@ -40,14 +40,17 @@ const tabs: Readonly<Record<Area, ReadonlyArray<Entry>>> = {
   ],
 };
 
-/** The pages that everyone may see. */
-export const open: ReadonlyArray<Entry> = [
+/** The pages for which nobody needs to sign in, unless the operator wants it. */
+const open: ReadonlyArray<Entry> = [
   { tag: "Store", href: CustomerRoute.Store.href, needs: "any" },
   { tag: "DomainSearch", href: CustomerRoute.DomainSearch.href, needs: "any" },
   { tag: "Help", href: CustomerRoute.Help.href, needs: "any" },
   { tag: "News", href: CustomerRoute.News.href, needs: "any" },
   { tag: "Status", href: CustomerRoute.Status.href, needs: "any" },
 ];
+
+export const openFor = (session: CustomerSession | null, site: SiteView): ReadonlyArray<Entry> =>
+  Array.filter(open, ({ tag }) => tag !== "Status" || mayRead(site.networkReaders, session !== null));
 
 /** The area of each page that is in one. */
 const areaOf: Partial<Record<Tag, Area>> = {

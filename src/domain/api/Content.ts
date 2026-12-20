@@ -11,6 +11,7 @@ import {
   Findings,
   HelpFilter,
   NetworkIssueView,
+  NetworkServer,
   Section,
   SectionView,
 } from "../Content.ts";
@@ -79,7 +80,14 @@ export class ContentApi extends HttpApiGroup.make("content")
     HttpApiEndpoint.get("networkIssues", "/network-issues", {
       query: { ...query, before: Schema.optionalKey(NetworkIssueId) },
       success: Page(NetworkIssueView),
-      error,
+      error: guarded,
     }),
+    /** The servers that have a public name, and how they are. */
+    HttpApiEndpoint.get("networkServers", "/network-servers", {
+      success: Schema.Array(NetworkServer),
+      error: guarded,
+    }),
+    /** The latest outages and maintenance for feed readers, as Atom. */
+    HttpApiEndpoint.get("networkFeed", "/feeds/network", { query, success: Feed, error: guarded }),
   )
   .middleware(VisitorAccess) {}

@@ -41,18 +41,16 @@ const recordOf = ({
   access,
   addons,
   products,
-  url,
   ...row
 }: Omit<Row, "searchable" | "storedAs"> & {
   readonly products: ReadonlyArray<Pick<typeof tables.products.$inferSelect, "id">>;
   readonly addons: ReadonlyArray<Pick<typeof tables.addons.$inferSelect, "id">>;
 }): DownloadRecord => ({
-  ...Struct.pick(row, ["id", "categoryId", "title", "body", "position", "downloads", "updatedAt"]),
+  ...Struct.pick(row, ["id", "categoryId", "title", "body", "position", "url", "downloads", "updatedAt"]),
   access:
     access === "Owners"
       ? { _tag: access, products: Array.map(products, Struct.get("id")), addons: Array.map(addons, Struct.get("id")) }
       : { _tag: access },
-  url: Predicate.isNull(url) ? null : new URL(url),
   file: fileOf(row),
 });
 
@@ -87,7 +85,7 @@ const placeOf = ({ url }: DownloadInput, file: StoredFile | undefined): Option.O
   file !== undefined
     ? Option.some({ ...file, url: null })
     : Predicate.isNotNull(url)
-      ? Option.some({ name: null, size: null, storedAs: null, url: url.href })
+      ? Option.some({ name: null, size: null, storedAs: null, url })
       : Option.none();
 
 export const add = Effect.fn("Downloads.add")(function* (input: DownloadInput, file?: StoredFile) {

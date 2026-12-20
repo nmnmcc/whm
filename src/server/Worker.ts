@@ -17,13 +17,14 @@ import * as tables from "./database/schema/index.ts";
 import { Jobs, type Lane, mailStaff, maxAttempts } from "./Jobs.ts";
 import { measured, tries } from "./Measures.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
-import { asked, first, inquiry, known, ofAccount, office, operation } from "./Operation.ts";
+import { asked, first, inquiry, known, ofAccount, office, onItsOwn, operation } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import { Postman } from "./Postman.ts";
 import * as Provisioning from "./Provisioning.ts";
 import * as Registration from "./Registration.ts";
 import * as Services from "./Services.ts";
 import { troubleOf } from "./Trouble.ts";
+import * as Watching from "./Watching.ts";
 
 /** Parts of the daily work failed. The whole may run again. */
 class Unfinished extends Schema.TaggedError<Unfinished, { readonly brand: unique symbol }>()("Unfinished", {
@@ -165,6 +166,9 @@ export const orderDaily = Effect.gen(function* () {
   yield* jobs.offer({ _tag: "Daily", day }, { id: `daily:${day}`, once: true });
 });
 
+const everyMinute = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  effect.pipe(Effect.repeat(Schedule.spaced(Duration.minutes(1))), Effect.forkScoped);
+
 /** Does jobs as long as the program runs. */
 export const layer = Layer.effectDiscard(
   Effect.gen(function* () {
@@ -173,13 +177,8 @@ export const layer = Layer.effectDiscard(
       (lane) => Effect.forkScoped(work(lane)),
       { discard: true },
     );
-    yield* Effect.forEach(
-      [
-        orderDaily.pipe(Effect.catchCause((cause) => Effect.logError("The daily work was not ordered", cause))),
-        Automation.run,
-      ],
-      (minutely) => minutely.pipe(Effect.repeat(Schedule.spaced(Duration.minutes(1))), Effect.forkScoped),
-      { discard: true },
-    );
+    yield* everyMinute(onItsOwn(orderDaily, "The daily work was not ordered"));
+    yield* everyMinute(Automation.run);
+    yield* everyMinute(Watching.run);
   }),
 );

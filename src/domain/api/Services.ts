@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
+import { ServiceIssue } from "../Content.ts";
 import { DownloadEntry } from "../Downloads.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { AddonId, ServiceId } from "../Ids.ts";
@@ -20,6 +21,12 @@ export class ServicesApi extends HttpApiGroup.make("services")
   .add(
     HttpApiEndpoint.get("list", "/services", { query: ServiceFilter, success: Page(ServiceEntry), error }),
     HttpApiEndpoint.get("get", "/services/:id", { params, success: ServiceView, error }),
+    /** What is wrong with the servers of services, or soon will be. */
+    HttpApiEndpoint.get("issues", "/service-issues", {
+      query: { language: Language },
+      success: Schema.Array(ServiceIssue),
+      error,
+    }),
     /** The files that come with it as long as it is active. */
     HttpApiEndpoint.get("downloads", "/services/:id/downloads", {
       params,

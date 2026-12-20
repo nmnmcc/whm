@@ -8,8 +8,10 @@ import { catalogs } from "#localization/Catalogs";
 
 import * as Content from "./Content.ts";
 import { drawn } from "./mail/Passage.ts";
+import * as Network from "./Network.ts";
 import { Office } from "./Operation.ts";
-import { announcementPage, newsFeed, newsPage } from "./Site.ts";
+import type { Reader } from "./Readers.ts";
+import { announcementPage, networkFeed, networkPage, newsFeed, newsPage } from "./Site.ts";
 
 interface Entry {
   readonly id: string;
@@ -17,7 +19,7 @@ interface Entry {
   /** As HTML. */
   readonly body: Found;
   readonly page: URL;
-  readonly publishedAt: DateTime.Utc;
+  readonly publishedAt: DateTime.Utc | null;
   readonly updatedAt: DateTime.Utc;
 }
 
@@ -81,7 +83,7 @@ const write = ({
           element("id", {}, `urn:uuid:${entry.id}`),
           worded("title", entry.title, "text"),
           element("link", { rel: "alternate", type: "text/html", href: entry.page.href }),
-          moment("published", entry.publishedAt),
+          ...(entry.publishedAt === null ? [] : [moment("published", entry.publishedAt)]),
           moment("updated", entry.updatedAt),
           worded("content", entry.body, "html"),
         ),
@@ -105,7 +107,7 @@ export const news = Effect.fn("Feeds.news")(function* (language: Language) {
     language,
     page: yield* newsPage,
     self: yield* newsFeed(language),
-    entries: yield* Effect.forEach(entries, ({ body, id, publishedAt, title }) =>
+    entries: yield* Effect.forEach(entries, ({ body, id, publishedAt, title, updatedAt }) =>
       Effect.gen(function* () {
         return {
           id,
@@ -113,7 +115,35 @@ export const news = Effect.fn("Feeds.news")(function* (language: Language) {
           body: { ...body, text: (yield* drawn(body.text, { isOwn: true })).html },
           page: yield* announcementPage(id),
           publishedAt,
-          updatedAt: publishedAt,
+          // What was written before its day is new on that day.
+          updatedAt: DateTime.max(publishedAt, updatedAt),
+        };
+      }),
+    ),
+  });
+});
+
+/** What is wrong with the network or planned for it. An entry is new again whenever its state has changed. */
+export const network = Effect.fn("Feeds.network")(function* (reader: Reader) {
+  const { language } = reader;
+  const { settings } = yield* Office;
+  const { feed, vocabulary } = catalogs[language];
+  const { entries } = yield* Network.issueList(reader);
+  const page = yield* networkPage;
+  return yield* write({
+    title: feed.network(settings.companyName),
+    language,
+    page,
+    self: yield* networkFeed(language),
+    entries: yield* Effect.forEach(entries, ({ body, id, status, title, updatedAt }) =>
+      Effect.gen(function* () {
+        return {
+          id,
+          title: { ...title, text: feed.issue(title.text, vocabulary.issueStatus[status]) },
+          body: { ...body, text: (yield* drawn(body.text, { isOwn: true })).html },
+          page,
+          publishedAt: null,
+          updatedAt,
         };
       }),
     ),

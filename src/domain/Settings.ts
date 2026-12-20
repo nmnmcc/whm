@@ -14,6 +14,7 @@ import { ShareNetwork } from "./Sharing.ts";
 import { NumberPattern } from "./Support.ts";
 import { CountryCode, Email, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
+import { Readers } from "./Vocabulary.ts";
 
 const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
   Schema.withDecodingDefaultKey<S>(Effect.succeed(value))(schema);
@@ -98,6 +99,8 @@ export const Settings = Schema.Struct({
   ]),
   attachmentMegabytes: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 })), 8),
 
+  /** Who sees the state of the network. Customers learn in their account what their own services suffer from in any case. */
+  networkReaders: setting(Readers, "everyone"),
   /** The networks on which readers can tell others about the news. */
   shareOn: setting(Schema.UniqueArray(ShareNetwork), []),
 
@@ -180,6 +183,7 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   latestMessageFirst: "support",
   attachmentTypes: "support",
   attachmentMegabytes: "support",
+  networkReaders: "content",
   shareOn: "content",
   downloadMegabytes: "content",
   dailyHour: "automation",

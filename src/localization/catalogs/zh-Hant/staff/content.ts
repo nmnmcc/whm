@@ -79,7 +79,7 @@ export const content: StaffTexts["content"] = {
     kind: "類型",
     server: "伺服器",
     noServer: "無特定伺服器",
-    serverHint: "僅員工可見。",
+    serverHint: "在該伺服器上有服務的客戶會在其帳戶中看到此項目。",
     priority: "優先順序",
     status: "狀態",
     startsAt: "開始",

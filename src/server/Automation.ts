@@ -14,7 +14,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { changing, tellAssignee } from "./Filing.ts";
 import { mail, mailAdmin } from "./Jobs.ts";
-import { asked, audit, first, known, Office, office, operation } from "./Operation.ts";
+import { asked, audit, first, known, Office, office, onItsOwn, operation } from "./Operation.ts";
 import {
   actionOf,
   asStaff,
@@ -183,16 +183,8 @@ const follow = (rule: Rule, id: TicketId) =>
     }),
   );
 
-/** Lets one of many fail alone. What went wrong is in the log of the program, and it is tried again in a minute. */
-const alone = <A, E, R>(effect: Effect.Effect<A, E, R>, name: string): Effect.Effect<void, never, R> =>
-  effect.pipe(
-    Effect.asVoid,
-    Effect.catchCause((cause) =>
-      Cause.hasInterruptsOnly(cause)
-        ? Effect.interrupt
-        : Effect.logError(`This did not work for tickets: ${name}`, cause),
-    ),
-  );
+const alone = <A, E, R>(effect: Effect.Effect<A, E, R>, name: string) =>
+  onItsOwn(effect, `This did not work for tickets: ${name}`);
 
 const followRules = Effect.gen(function* () {
   const { read } = yield* Database;

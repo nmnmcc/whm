@@ -1,10 +1,11 @@
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Heading } from "#components/Editing";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Badge } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { panels } from "#domain/Modules";
@@ -12,7 +13,7 @@ import { panels } from "#domain/Modules";
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { ServerState } from "./ServerForm.ts";
+import { AnswerBadge, ServerState } from "./ServerForm.ts";
 
 class ListServers extends UiHttpApi.QueryService<ListServers>()("staff/ListServers", {
   ...queries,
@@ -54,6 +55,25 @@ export const Servers = Html.component({
                   { name: own.panel, cell: ({ module }) => panels[module].label },
                   { name: own.group, cell: ({ groupName }) => groupName },
                   { name: setup.state, cell: (server) => ServerState(h, texts, server) },
+                  {
+                    name: own.network,
+                    cell: ({ answers }) => {
+                      const silent = Array.filter(answers, ({ isAnswering }) => !isAnswering);
+                      return Array.isReadonlyArrayNonEmpty(silent)
+                        ? h.div
+                            .class("row")
+                            .children(
+                              ...Array.map(silent, ({ check }) =>
+                                h.span
+                                  .key(check)
+                                  .children(Badge(h, "bad", words.messages.vocabulary.serverCheck[check])),
+                              ),
+                            )
+                        : h.div.children(
+                            ...Array.map(Array.take(answers, 1), (answer) => AnswerBadge(h, texts, answer)),
+                          );
+                    },
+                  },
                   {
                     name: titles.Services,
                     isNumber: true,

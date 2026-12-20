@@ -2,9 +2,10 @@
 import { DateTime, Predicate, Schema, Struct } from "effect";
 
 import { DownloadEntry } from "./Downloads.ts";
-import { AnnouncementId, ArticleId, CategoryId, NetworkIssueId, ServerId } from "./Ids.ts";
+import { AnnouncementId, ArticleId, CategoryId, NetworkIssueId, ServerId, ServiceId } from "./Ids.ts";
 import { fitting } from "./Problem.ts";
-import { OptionalLine, Tag, Tags } from "./Text.ts";
+import { ServerHealth } from "./Servers.ts";
+import { Line, OptionalLine, Tag, Tags } from "./Text.ts";
 import { FoundText, TranslatedBody, TranslatedLine } from "./Translated.ts";
 import { IssueKind, IssueStatus, Priority, Readers } from "./Vocabulary.ts";
 
@@ -161,13 +162,22 @@ export type NetworkIssueInput = typeof NetworkIssueInput.Type;
 
 export const NetworkIssueRecord = Schema.Struct({ ...NetworkIssueInput.fields, id: NetworkIssueId });
 
-/** The names of servers are no business of visitors. */
 export const NetworkIssueView = Schema.Struct({
   ...foundText,
   id: NetworkIssueId,
   kind: IssueKind,
+  /** The public name of the server that it is about, if it has one. */
+  server: Schema.NullOr(Line),
   priority: Priority,
   status: IssueStatus,
   startsAt: Schema.DateTimeUtc,
   endsAt: Schema.NullOr(Schema.DateTimeUtc),
 });
+
+/** What is wrong, or soon will be, with the server of some services of a customer. */
+export const ServiceIssue = Schema.Struct({ ...NetworkIssueView.fields, services: Schema.Array(ServiceId) });
+export type ServiceIssue = typeof ServiceIssue.Type;
+
+/** A server as the page with the state of the network shows it. */
+export const NetworkServer = Schema.Struct({ id: ServerId, name: Line, ...ServerHealth.fields });
+export type NetworkServer = typeof NetworkServer.Type;

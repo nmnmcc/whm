@@ -9,7 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "Konten",
     affiliates: "Partnerprogramm",
     support: "Support",
-    content: "Hilfe und Neuigkeiten",
+    content: "Hilfe, Neuigkeiten und Netzwerk",
     automation: "Automatisierung",
   },
   setting: {
@@ -165,6 +165,10 @@ export const settings: Messages["settings"] = {
       help: "Gilt für jede Datei, die an eine Anfrage angehängt wird.",
     },
 
+    networkReaders: {
+      label: "Wer den Netzwerkstatus sieht",
+      help: "Was einen Server mit eigenen Diensten betrifft, erfährt die Kundschaft in jedem Fall in ihrem Konto.",
+    },
     shareOn: {
       label: "Neuigkeiten teilen auf",
       help: "Unter jeder Neuigkeit steht ein Link zu diesen Netzwerken. Sie erfahren von Lesenden erst, wenn jemand ihm folgt.",

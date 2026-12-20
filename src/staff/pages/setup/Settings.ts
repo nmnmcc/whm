@@ -21,6 +21,7 @@ import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { readersIn } from "../content/ArticleFields.ts";
 import { GetSettings } from "./Parts.ts";
 
 class SaveSettings extends UiHttpApi.CommandService<SaveSettings>()("staff/SaveSettings", {
@@ -219,6 +220,7 @@ export const Settings = Html.component({
             fields.integer(cell("attachmentMegabytes"), said("attachmentMegabytes")),
           ],
           content: () => [
+            fields.select(cell("networkReaders"), { ...said("networkReaders"), options: readersIn(words) }),
             fields.checks(cell("shareOn"), {
               ...said("shareOn"),
               options: Array.map(ShareNetwork.literals, (value) => ({ value, label: networkName(value) })),

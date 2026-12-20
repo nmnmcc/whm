@@ -6,7 +6,8 @@ import { Nameservers } from "./Cart.ts";
 import { ServerId } from "./Ids.ts";
 import { hasSecretKeys, PanelName, Secret } from "./Modules.ts";
 import { expects } from "./Problem.ts";
-import { HostName, Line, OptionalLine } from "./Text.ts";
+import { HostName, Line, OptionalLine, WebAddress } from "./Text.ts";
+import { ServerCheck } from "./Vocabulary.ts";
 
 const server = {
   name: Line,
@@ -28,7 +29,35 @@ const server = {
   disabled: Schema.Boolean,
   /** Products choose among the servers of a group by its name. */
   groupName: OptionalLine,
+  /** By which customers know it on the page with the state of the network. Without one it is not there. */
+  publicName: OptionalLine,
+  /** What is asked every minute whether it answers. */
+  checks: Schema.UniqueArray(ServerCheck),
+  /** Where the server tells how it is. */
+  statusUrl: Schema.NullOr(WebAddress),
 };
+
+/** What a server tells about itself. */
+export const Vitals = Schema.Struct({
+  /** The average over the last minute of how many programs wanted to work at once. */
+  load: Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)),
+  startedAt: Schema.DateTimeUtc,
+});
+export type Vitals = typeof Vitals.Type;
+
+/** How a server is, as far as that is known. */
+export const ServerHealth = Schema.Struct({
+  answers: Schema.Array(
+    Schema.Struct({
+      check: ServerCheck,
+      isAnswering: Schema.Boolean,
+      /** When that began. */
+      since: Schema.DateTimeUtc,
+    }),
+  ),
+  vitals: Schema.NullOr(Vitals),
+});
+export type ServerHealth = typeof ServerHealth.Type;
 
 /** Wherever there are no such keys, a secret has to have a user. */
 export const hasUser = Schema.makeFilter(
@@ -59,5 +88,6 @@ export const ServerView = Schema.Struct({
   module: PanelName,
   /** How many services it has, with those that are still to be set up. */
   accounts: Schema.Int,
+  ...ServerHealth.fields,
 });
 export type ServerView = typeof ServerView.Type;

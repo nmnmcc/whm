@@ -155,6 +155,11 @@ export const vocabulary: Messages["vocabulary"] = {
     customers: "Les personnes connectées",
     nobody: "L’équipe seulement",
   },
+  serverCheck: {
+    web: "Web",
+    mail: "E-mail",
+    ftp: "FTP",
+  },
   issueKind: {
     outage: "Panne",
     maintenance: "Maintenance",

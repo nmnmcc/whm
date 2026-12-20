@@ -9,7 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "帳戶",
     affiliates: "推廣計畫",
     support: "支援",
-    content: "說明與最新消息",
+    content: "說明、最新消息與網路",
     automation: "自動化",
   },
   setting: {
@@ -96,6 +96,10 @@ export const settings: Messages["settings"] = {
     attachmentTypes: { label: "允許的檔案類型", help: "可以附加到工單的檔案副檔名，例如 .pdf。" },
     attachmentMegabytes: { label: "檔案大小上限（MB）", help: "適用於附加到工單的每個檔案。" },
 
+    networkReaders: {
+      label: "誰可以查看網路狀態",
+      help: "無論如何設定，客戶都會在帳戶中得知其服務所在伺服器的問題。",
+    },
     shareOn: {
       label: "最新消息分享到",
       help: "每則消息下方會顯示這些網路的連結。只有讀者點選後，對方才會得知。",

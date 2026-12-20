@@ -55,6 +55,20 @@ export const setup: StaffTexts["setup"] = {
     ofAll: (used: string, most: string) => `${used} sur ${most}`,
     test: "Tester la connexion",
     works: "Le panneau répond et accepte whm.",
+    network: "État du réseau",
+    publicName: "Nom pour les clients",
+    publicNameHint: "L’état du réseau indique sous ce nom comment va le serveur. Sans nom, il n’y figure pas.",
+    checks: "Vérifier chaque minute",
+    checksHint:
+      "Depuis sa propre machine, whm se connecte au nom d’hôte : sur le port 443 pour le web, 993 pour l’e-mail et 21 pour le FTP.",
+    statusUrl: "Adresse d’état",
+    statusUrlHint:
+      "Une adresse sur le serveur qui renvoie sa charge et sa durée de fonctionnement. Le manuel explique comment la créer.",
+    answers: "Disponible",
+    silent: "Indisponible",
+    since: (moment: string) => `depuis le ${moment}`,
+    load: "Charge",
+    running: "En service depuis",
   },
   modules: {
     unset: "Pas encore configuré",

@@ -16,6 +16,7 @@ import * as Gateway from "#server/modules/Gateway";
 import { banktransfer } from "#server/modules/gateways/BankTransfer";
 import { type ModuleError, refused } from "#server/modules/ModuleError";
 import * as Panel from "#server/modules/Panel";
+import { Probe } from "#server/modules/Probe";
 import * as Registrar from "#server/modules/Registrar";
 import { Site } from "#server/Site";
 
@@ -218,9 +219,23 @@ const gateways = Effect.map(Effect.all([Elsewhere, Site, banktransfer]), ([{ bil
   });
 });
 
+/** The servers of the demo always work, and have a little more to do at some hours than at others. */
+const probe = Probe.of({
+  isAnswering: () => Effect.succeed(true),
+  vitals: ({ hostname }) =>
+    Effect.map(DateTime.now, (now) => {
+      const hour = Math.floor(DateTime.toEpochMillis(now) / 3_600_000);
+      return {
+        load: (Math.abs(Hash.string(`${hostname}${hour}`)) % 250) / 100,
+        startedAt: DateTime.startOf(DateTime.subtract(now, { days: 1 }), "month"),
+      };
+    }),
+});
+
 /** Every system that whm knows how to speak to. */
 export const layer = Layer.mergeAll(
   Layer.effect(Panel.Panels, panels),
   Layer.effect(Registrar.Registrars, registrars),
   Layer.effect(Gateway.Gateways, gateways),
+  Layer.succeed(Probe, probe),
 ).pipe(Layer.provideMerge(Elsewhere.layer));

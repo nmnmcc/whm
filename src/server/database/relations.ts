@@ -13,6 +13,12 @@ export const relations = defineRelations(schema, (r) => ({
   },
   apiKeys: { admin: r.one.admins({ from: r.apiKeys.adminId, to: r.admins.id, optional: false }) },
   productGroups: { products: r.many.products() },
+  servers: {
+    answers: r.many.serverChecks({ from: r.servers.id, to: r.serverChecks.serverId }),
+    vitals: r.one.serverVitals({ from: r.servers.id, to: r.serverVitals.serverId }),
+    services: r.many.services({ from: r.servers.id, to: r.services.serverId }),
+  },
+  networkIssues: { server: r.one.servers({ from: r.networkIssues.serverId, to: r.servers.id }) },
   products: {
     group: r.one.productGroups({ from: r.products.groupId, to: r.productGroups.id, optional: false }),
     welcome: r.one.welcomeTemplates({ from: r.products.welcomeTemplateId, to: r.welcomeTemplates.id }),

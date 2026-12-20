@@ -38,6 +38,7 @@ import type {
   ProductKind,
   QuoteStage,
   Readers,
+  ServerCheck,
   ServiceStatus,
   Setup,
   TicketField,
@@ -151,6 +152,7 @@ export interface Vocabulary {
   readonly priority: Names<Priority>;
   /** Who sees something that the operator publishes. */
   readonly readers: Names<Readers>;
+  readonly serverCheck: Names<ServerCheck>;
   readonly issueKind: Names<IssueKind>;
   readonly issueStatus: Names<IssueStatus>;
   readonly mailKind: Names<MailKind>;
@@ -196,6 +198,9 @@ export interface ModuleWords {
 /** The names by which people know what they follow in a feed reader. */
 interface FeedWords {
   readonly news: (company: string) => string;
+  readonly network: (company: string) => string;
+  /** An entry about the network, with how far it is. */
+  readonly issue: (title: string, status: string) => string;
 }
 
 /** The words of reports, which only staff read. */

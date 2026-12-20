@@ -9,7 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "アカウント",
     affiliates: "アフィリエイト",
     support: "サポート",
-    content: "ヘルプとお知らせ",
+    content: "ヘルプ・お知らせ・ネットワーク",
     automation: "自動処理",
   },
   setting: {
@@ -141,6 +141,10 @@ export const settings: Messages["settings"] = {
     },
     attachmentMegabytes: { label: "ファイルの最大サイズ（MB）", help: "チケットに添付するファイルごとの上限です。" },
 
+    networkReaders: {
+      label: "ネットワーク状況の公開範囲",
+      help: "顧客が利用中のサーバーに関する情報は、この設定にかかわらず顧客のアカウントに表示されます。",
+    },
     shareOn: {
       label: "お知らせの共有先",
       help: "お知らせの下に、選んだサービスへのリンクが表示されます。リンクが開かれるまで、閲覧者の情報が渡ることはありません。",

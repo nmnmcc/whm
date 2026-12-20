@@ -9,7 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "Contas",
     affiliates: "Afiliados",
     support: "Suporte",
-    content: "Ajuda e novidades",
+    content: "Ajuda, novidades e rede",
     automation: "Automação",
   },
   setting: {
@@ -165,6 +165,10 @@ export const settings: Messages["settings"] = {
       help: "Vale para cada arquivo anexado a um chamado.",
     },
 
+    networkReaders: {
+      label: "Quem vê o status da rede",
+      help: "Em todo caso, os clientes ficam sabendo na conta o que afeta um servidor com um serviço deles.",
+    },
     shareOn: {
       label: "Compartilhar novidades em",
       help: "Abaixo de cada novidade há um link para estas redes. Elas só ficam sabendo dos leitores quando alguém segue o link.",

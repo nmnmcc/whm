@@ -6,6 +6,7 @@ import type { ServiceId } from "#domain/Ids";
 import { PanelWork } from "#domain/Services";
 
 import * as Downloads from "../Downloads.ts";
+import * as Network from "../Network.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Services from "../Services.ts";
@@ -17,6 +18,7 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => readOwn(Services.list(query)),
     get: ({ params }) => readOwn(Services.view(params.id)),
+    issues: ({ query }) => readOwn(Network.issuesOfServices(query.language)),
     downloads: ({ params, query }) =>
       own((id) =>
         inquiry(Downloads.ofService(params.id, { language: query.language, customer: { id, seesServices: true } })),

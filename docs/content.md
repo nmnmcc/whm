@@ -1,6 +1,6 @@
 ---
-title: Help and news
-description: How help articles, files to download, pictures and news are written and ordered, and who sees them.
+title: Help, news and network status
+description: How help articles, files to download, pictures, news and the state of your network reach readers, and who sees them.
 order: 9
 ---
 
@@ -54,7 +54,7 @@ page of the service. Others do not learn that it exists. Contacts need access to
 
 whm counts how often each file was downloaded, once a day for each visitor.
 
-Files can have up to 100 MB, unless you change that under **Setup → Settings → Help and news**. The web server in front of whm must
+Files can have up to 100 MB, unless you change that under **Setup → Settings → Help, news and network**. The web server in front of whm must
 [let uploads of that size through](installation.md#put-a-web-server-in-front). To replace a file, choose another one. Its address
 stays the same.
 
@@ -66,5 +66,40 @@ readers can look at each of them, as the clocks of your company show it.
 Programs can follow the news too. Each language has a **feed** in the Atom format, which every feed reader knows. Browsers and
 readers find it by themselves on the page with the news, where there is also a link to it.
 
-Under **Setup → Settings → Help and news** you choose the networks on which readers can **share** news. Below each piece of news there
+Under **Setup → Settings → Help, news and network** you choose the networks on which readers can **share** news. Below each piece of news there
 is a plain link to them then. No script of these networks is in your pages, and they learn nothing of who reads them.
+
+## Network status
+
+Under **Network issues** you tell what does not work and what you plan. Each entry says how far it is, when it began and when it will
+be over. As long as it is not resolved, it also stands on the first page. There is a feed for it as well, in which an entry is
+new again whenever its state has changed.
+
+If an entry is about one **server**, the customers with an active or suspended service there see it in their account too: on the
+first page and on the page of the service.
+
+Who sees the network status is a setting under **Setup → Settings → Help, news and network**: everyone, only whoever is signed in, or only
+staff. Programs that read feeds cannot sign in, so there is a feed only if everyone may see it. Customers hear in any
+case of trouble with a server that they use.
+
+### How the servers are
+
+whm can look every minute whether a server works. Enter at the server, under **Setup → Servers**:
+
+- **Name for customers**: by it the network status lists the server. Without it nobody but staff sees how it is.
+- **Check every minute**: whm tries to connect to the host name of the server, from the machine on which it runs itself. Web means
+  port 443, mail port 993, FTP port 21. What does not take a connection three times in a row counts as not available.
+- **Status address**: an address on the server that answers with its load and with the seconds since it was started.
+
+```json
+{ "load": 0.42, "uptime": 1234567.8 }
+```
+
+On Linux, a line in `/etc/cron.d/whm-status` is enough to write such a file where your web server finds it:
+
+```bash
+* * * * * root (read l _ < /proc/loadavg; read u _ < /proc/uptime; echo "{\"load\": $l, \"uptime\": $u}") > /var/www/html/status.json
+```
+
+Visitors get what whm has found out, and never ask your servers themselves. If a server no longer answers at its status address, its
+load disappears until it does.

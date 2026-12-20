@@ -155,6 +155,11 @@ export const vocabulary: Messages["vocabulary"] = {
     customers: "已登录的人",
     nobody: "仅员工",
   },
+  serverCheck: {
+    web: "网站",
+    mail: "邮件",
+    ftp: "FTP",
+  },
   issueKind: {
     outage: "故障",
     maintenance: "维护",

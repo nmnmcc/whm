@@ -52,6 +52,20 @@ export const setup = {
     ofAll: (used: string, most: string) => `${used} of ${most}`,
     test: "Test the connection",
     works: "The panel answers, and lets whm in.",
+    network: "Network status",
+    publicName: "Name for customers",
+    publicNameHint: "The network status shows by this name how the server is. Without a name it is not there.",
+    checks: "Check every minute",
+    checksHint:
+      "whm connects to the host name from where it runs: to port 443 for the web, 993 for mail and 21 for FTP.",
+    statusUrl: "Status address",
+    statusUrlHint:
+      "An address on the server that answers with its load and its uptime. The manual shows how to make one.",
+    answers: "Available",
+    silent: "Not available",
+    since: (moment: string) => `since ${moment}`,
+    load: "Load",
+    running: "Running since",
   },
   modules: {
     unset: "Not set up yet",

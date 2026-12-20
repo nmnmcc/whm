@@ -1,11 +1,11 @@
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Facts } from "#components/Show";
+import { Facts, Moment } from "#components/Show";
 import { Words } from "#components/Words";
 import { ServerId } from "#domain/Ids";
 import { panels } from "#domain/Modules";
@@ -14,7 +14,7 @@ import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { EditForm, EditServer, filled, ServerInputs, ServerState } from "./ServerForm.ts";
+import { AnswerBadge, EditForm, EditServer, filled, ServerInputs, ServerState } from "./ServerForm.ts";
 
 class GetServer extends UiHttpApi.QueryService<GetServer>()("staff/GetServer", {
   ...queries,
@@ -56,9 +56,10 @@ export const Server = Html.component({
       const { texts, visit, words } = h.reads;
       const { catalog, setup, titles } = texts;
       const own = setup.servers;
-      const { number } = words.format;
+      const { instant, number } = words.format;
+      const { vocabulary } = words.messages;
       return LoadedPage(h, words, h.queries.server, (server) => {
-        const { accounts, id, maxAccounts, module, name } = server;
+        const { accounts, answers, id, maxAccounts, module, name, vitals } = server;
         const used = maxAccounts === null ? number(accounts) : own.ofAll(number(accounts), number(maxAccounts));
         return Page(h, {
           props: { title: name },
@@ -73,6 +74,19 @@ export const Server = Html.component({
                     ? h.a.attr("href", StaffRoute.Services.href({ search: { serverId: id } })).children(used)
                     : used,
                 ],
+                ...Array.map(
+                  answers,
+                  (answer) =>
+                    [
+                      vocabulary.serverCheck[answer.check],
+                      h.div(
+                        AnswerBadge(h, texts, answer),
+                        h.span.class("faint small").children(` ${own.since(instant(answer.since))}`),
+                      ),
+                    ] as const,
+                ),
+                [own.load, vitals === null ? null : number(vitals.load)],
+                [own.running, vitals === null ? null : Moment(h, words, vitals.startedAt)],
               ]),
               h.div.class("row").children(
                 TestButton(h, { props: { subject: id, label: own.test, success: own.works } }),
