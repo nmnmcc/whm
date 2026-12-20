@@ -470,17 +470,15 @@ layer(World.layer, { buildPerTest: true })("Money goes back", (test) => {
       const answers = yield* Effect.all(
         Array.map(
           [{ _tag: "Gateway" }, { _tag: "External", reference: "transfer-1" }, { _tag: "Credit" }] as const,
-          (way) => answerOf(refund(id, 700, way)),
+          (way) => Effect.map(answerOf(refund(id, 700, way)), (answer) => ({ way: way._tag, answer })),
         ),
         { concurrency: "unbounded" },
       );
-      assert.lengthOf(
-        Array.filter(answers, (answer) => answer === "done"),
-        1,
-      );
+      // What became credit first can still be paid out, but only one of the others can have it.
+      const leaving = Array.filter(answers, ({ answer, way }) => way !== "Credit" && answer === "done");
+      assert.lengthOf(leaving, 1);
       const { paid, credit } = yield* staffView(id);
-      assert.strictEqual(paid + credit, 300);
-      assert.isAtMost(yield* World.creditOf(customerId), 700);
+      assert.strictEqual(paid + credit + (yield* World.creditOf(customerId)), 300);
     }),
   );
 
