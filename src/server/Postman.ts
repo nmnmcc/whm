@@ -105,6 +105,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (
           customerId,
           isOwn: customerId !== null && reader.customerId === customerId,
           mailId: id,
+          replyId: ticket?.replyId ?? null,
           message: message._tag,
           recipient: reader.address,
         })

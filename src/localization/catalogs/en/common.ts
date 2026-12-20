@@ -122,6 +122,20 @@ export const common = {
     earlier: (count: string): string => `Earlier messages (${count})`,
     stale: "New messages cannot be loaded at the moment. We keep trying.",
     stars: (count: string): string => `${count} of 5 stars`,
+    edited: "Edited",
+    formerNumbers: "Former numbers",
+  },
+  /** The field for a text with Markdown. */
+  writing: {
+    marks: "Formatting",
+    bold: "Bold",
+    italic: "Italic",
+    code: "Code",
+    link: "Link",
+    list: "List",
+    quote: "Quote",
+    preview: "Preview",
+    quoteFrom: "Quote a message",
   },
   /** Files that come with a message. There can always be several. */
   files: {

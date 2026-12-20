@@ -203,6 +203,7 @@ export const Settings = Html.component({
           ],
           support: () => [
             fields.optionalInteger(cell("closeTicketsAfter"), { ...said("closeTicketsAfter"), none: setup.never }),
+            fields.checkbox(cell("latestMessageFirst"), said("latestMessageFirst")),
             fields.series(
               cell("attachmentTypes"),
               // Some write the extension without its dot.

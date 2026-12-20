@@ -96,6 +96,9 @@ export const rule: Messages["rule"] = {
   template_unreadable:
     "テンプレートを解釈できません。閉じられていないタグ、または対応する開始タグのない終了タグがあります。",
   template_variable_unknown: "このメールでは使用できない変数がテンプレートに含まれています。",
+  ticket_changed:
+    "このお問い合わせは、その間にほかのスタッフまたは顧客によって更新されました。新しい内容を確認してから、もう一度送信してください。",
+  ticket_without_message: "お問い合わせには、問い合わせ元に表示されるメッセージが少なくとも 1 件必要です。",
   server_full: "このサービスを収容できるサーバーがありません。",
   too_many_attempts: "試行回数が多すぎます。数分後にもう一度お試しください。",
   totp_already_on: "2 段階認証はすでに有効です。",

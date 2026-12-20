@@ -1,4 +1,6 @@
-import type { RecordKind } from "#domain/Activity";
+import { Array } from "effect";
+
+import type { RecordKind, TicketChange } from "#domain/Activity";
 
 import type { Messages } from "../../Messages.ts";
 import { pluralOf } from "../../Plural.ts";
@@ -126,7 +128,12 @@ export const activity: Messages["activity"] = (format) => ({
   TicketOpened: ({ ticket }) => `Opened ticket ${ticket}`,
   TicketReplied: ({ ticket }) => `Replied to ticket ${ticket}`,
   TicketNoted: ({ ticket }) => `Added an internal note to ticket ${ticket}`,
-  TicketEdited: ({ ticket }) => `Edited ticket ${ticket}`,
+  TicketEdited: ({ ticket, changes }) => `Edited ticket ${ticket}: ${Array.join(Array.map(changes, changed), "; ")}`,
+  TicketDeleted: ({ ticket }) => `Deleted ticket ${ticket}`,
+  TicketsMerged: ({ ticket, merged }) => `Merged ${format.list(merged)} into ticket ${ticket}`,
+  TicketSplit: ({ ticket, into }) => `Moved messages of ticket ${ticket} to the new ticket ${into}`,
+  TicketMessageEdited: ({ ticket }) => `Edited a message in ticket ${ticket}`,
+  TicketMessageDeleted: ({ ticket }) => `Deleted a message in ticket ${ticket}`,
   TicketClosed: ({ ticket }) => `Closed ticket ${ticket}`,
   AccountCreated: () => "Created the account",
   AccountClosed: () => "Closed the account",
@@ -154,6 +161,10 @@ export const activity: Messages["activity"] = (format) => ({
           other: `${format.number(failures)} failures`,
         })}`,
 });
+
+/** What was there before is named if there was something. */
+const changed = ({ field, from, to }: TicketChange): string =>
+  `${vocabulary.ticketField[field]}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "add-on",

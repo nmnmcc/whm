@@ -36,6 +36,7 @@ export const titles: StaffTexts["titles"] = {
   Affiliate: "Afiliado",
   Tickets: "Chamados",
   NewTicket: "Novo chamado",
+  SplitTicket: "Dividir um chamado",
   Ticket: "Chamado",
   CannedReplies: "Respostas prontas",
   Departments: "Departamentos",

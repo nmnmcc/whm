@@ -11,6 +11,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { serviceChoices } from "#components/ServiceChoices";
 import { Words } from "#components/Words";
+import { Writing } from "#components/Writing";
 import { mayAccess } from "#domain/Access";
 import { GuestTicketInput, OpenedTicket, TicketInput } from "#domain/Support";
 import { Priority } from "#domain/Vocabulary";
@@ -183,9 +184,14 @@ export const NewTicket = Html.component({
                                 options: services,
                               }),
                             fields.text(fields.cell("subject"), { label: own.subject }),
-                            fields.message(fields.cell("message"), fields.cell("enclosures"), {
-                              label: own.message,
-                              rows: 8,
+                            Writing(h, words, form, fields.cell("message"), {
+                              isOwn: false,
+                              field: (control) =>
+                                fields.message(fields.cell("message"), fields.cell("enclosures"), {
+                                  label: own.message,
+                                  rows: 8,
+                                  control,
+                                }),
                             }),
                             fields.select(fields.cell("priority"), {
                               label: own.priority,

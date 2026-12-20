@@ -143,6 +143,10 @@ export const settings: Messages["settings"] = {
       label: "Fechar chamados respondidos (horas)",
       help: "Quantas horas após a sua resposta um chamado é fechado se o cliente não responder. Deixe em branco para manter os chamados abertos.",
     },
+    latestMessageFirst: {
+      label: "Mensagem mais recente primeiro",
+      help: "As mensagens de um chamado aparecem da mais recente para a mais antiga, para a equipe e para os clientes. Caso contrário, seguem a ordem em que foram escritas.",
+    },
     attachmentTypes: {
       label: "Tipos de arquivo permitidos",
       help: "Extensões dos arquivos que podem ser anexados a chamados, por exemplo .pdf.",

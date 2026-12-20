@@ -1,4 +1,6 @@
-import type { RecordKind } from "#domain/Activity";
+import { Array } from "effect";
+
+import type { RecordKind, TicketChange } from "#domain/Activity";
 
 import type { Messages } from "../../Messages.ts";
 import { vocabulary } from "./vocabulary.ts";
@@ -39,6 +41,10 @@ export const credit: Messages["credit"] = () => ({
   Commission: () => "アフィリエイト報酬",
   Adjusted: ({ note }) => note,
 });
+
+/** What was there before is named if there was something. */
+const changed = ({ field, from, to }: TicketChange): string =>
+  `${vocabulary.ticketField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "追加オプション",
@@ -143,7 +149,13 @@ export const activity: Messages["activity"] = (format) => ({
   TicketOpened: ({ ticket }) => `お問い合わせ ${ticket} を作成`,
   TicketReplied: ({ ticket }) => `お問い合わせ ${ticket} に返信`,
   TicketNoted: ({ ticket }) => `お問い合わせ ${ticket} に内部メモを追加`,
-  TicketEdited: ({ ticket }) => `お問い合わせ ${ticket} を編集`,
+  TicketEdited: ({ ticket, changes }) =>
+    `お問い合わせ ${ticket} を編集：${Array.join(Array.map(changes, changed), "、")}`,
+  TicketDeleted: ({ ticket }) => `お問い合わせ ${ticket} を削除`,
+  TicketsMerged: ({ ticket, merged }) => `${format.list(merged)} をお問い合わせ ${ticket} に統合`,
+  TicketSplit: ({ ticket, into }) => `お問い合わせ ${ticket} のメッセージを新しいお問い合わせ ${into} に分割`,
+  TicketMessageEdited: ({ ticket }) => `お問い合わせ ${ticket} のメッセージを編集`,
+  TicketMessageDeleted: ({ ticket }) => `お問い合わせ ${ticket} のメッセージを削除`,
   TicketClosed: ({ ticket }) => `お問い合わせ ${ticket} を終了`,
   AccountCreated: () => "アカウントを作成",
   AccountClosed: () => "アカウントを閉鎖",

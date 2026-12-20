@@ -36,6 +36,7 @@ import {
   ServiceId,
   TaxRuleId,
   TicketId,
+  TicketReplyId,
   TransactionId,
   WelcomeTemplateId,
 } from "#domain/Ids";
@@ -138,7 +139,15 @@ export const StaffRoute = Route.union({
 
   Tickets: Route.make("/admin/tickets", { search: TicketFilter.fields }),
   NewTicket: Route.make("/admin/tickets/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
-  Ticket: Route.make("/admin/tickets/:id", { params: { id: TicketId } }),
+  Ticket: Route.make("/admin/tickets/:id", {
+    params: { id: TicketId },
+    search: {
+      form: Schema.optionalKey(Schema.Literal("requester")),
+      /** The message that is edited. */
+      reply: Schema.optionalKey(TicketReplyId),
+    },
+  }),
+  SplitTicket: Route.make("/admin/tickets/:id/split", { params: { id: TicketId } }),
   CannedReplies: Route.make("/admin/canned-replies", { search: { edit: editing(CannedReplyId) } }),
   Departments: Route.make("/admin/departments", { search: { edit: editing(DepartmentId) } }),
 
@@ -246,6 +255,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Tickets: "support",
   NewTicket: "support",
   Ticket: "support",
+  SplitTicket: "support",
   CannedReplies: "support",
   Departments: "settings",
   Announcements: "content",

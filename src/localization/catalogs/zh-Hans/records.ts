@@ -1,4 +1,6 @@
-import type { RecordKind } from "#domain/Activity";
+import { Array } from "effect";
+
+import type { RecordKind, TicketChange } from "#domain/Activity";
 
 import type { Messages } from "../../Messages.ts";
 import { vocabulary } from "./vocabulary.ts";
@@ -39,6 +41,10 @@ export const credit: Messages["credit"] = () => ({
   Commission: () => "推广佣金",
   Adjusted: ({ note }) => note,
 });
+
+/** What was there before is named if there was something. */
+const changed = ({ field, from, to }: TicketChange): string =>
+  `${vocabulary.ticketField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "附加项目",
@@ -142,7 +148,12 @@ export const activity: Messages["activity"] = (format) => ({
   TicketOpened: ({ ticket }) => `提交工单 ${ticket}`,
   TicketReplied: ({ ticket }) => `回复工单 ${ticket}`,
   TicketNoted: ({ ticket }) => `为工单 ${ticket} 添加内部备注`,
-  TicketEdited: ({ ticket }) => `修改工单 ${ticket}`,
+  TicketEdited: ({ ticket, changes }) => `修改工单 ${ticket}：${Array.join(Array.map(changes, changed), "；")}`,
+  TicketDeleted: ({ ticket }) => `删除工单 ${ticket}`,
+  TicketsMerged: ({ ticket, merged }) => `将工单 ${format.list(merged)} 合并到工单 ${ticket}`,
+  TicketSplit: ({ ticket, into }) => `将工单 ${ticket} 的部分消息拆分为新工单 ${into}`,
+  TicketMessageEdited: ({ ticket }) => `修改工单 ${ticket} 中的一条消息`,
+  TicketMessageDeleted: ({ ticket }) => `删除工单 ${ticket} 中的一条消息`,
   TicketClosed: ({ ticket }) => `关闭工单 ${ticket}`,
   AccountCreated: () => "创建账户",
   AccountClosed: () => "关闭账户",

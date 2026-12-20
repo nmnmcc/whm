@@ -99,6 +99,9 @@ export const rule: Messages["rule"] = {
   template_unreadable:
     "Die Vorlage ist nicht lesbar: Eine Markierung wird nicht geschlossen oder schließt etwas, das nicht geöffnet wurde.",
   template_variable_unknown: "Die Vorlage verwendet eine Variable, die es in dieser Nachricht nicht gibt.",
+  ticket_changed:
+    "Jemand hat diese Anfrage inzwischen geändert oder beantwortet. Bitte sehen Sie sich an, was neu ist, und senden Sie dann noch einmal.",
+  ticket_without_message: "Eine Anfrage braucht mindestens eine Nachricht, die auch außerhalb des Teams sichtbar ist.",
   server_full: "Kein Server hat Platz für diesen Dienst.",
   too_many_attempts: "Zu viele Versuche. Bitte warten Sie einige Minuten.",
   totp_already_on: "Die Anmeldung in zwei Schritten ist bereits eingeschaltet.",

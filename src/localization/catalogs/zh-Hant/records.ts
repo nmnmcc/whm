@@ -1,4 +1,6 @@
-import type { RecordKind } from "#domain/Activity";
+import { Array } from "effect";
+
+import type { RecordKind, TicketChange } from "#domain/Activity";
 
 import type { Messages } from "../../Messages.ts";
 import { vocabulary } from "./vocabulary.ts";
@@ -39,6 +41,10 @@ export const credit: Messages["credit"] = () => ({
   Commission: () => "推廣佣金",
   Adjusted: ({ note }) => note,
 });
+
+/** What was there before is named if there was something. */
+const changed = ({ field, from, to }: TicketChange): string =>
+  `${vocabulary.ticketField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "附加項目",
@@ -139,11 +145,16 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteAccepted: ({ quote, invoice: number }) => `接受報價單 ${quote}，產生帳單 ${number}`,
   QuoteDeclined: ({ quote }) => `拒絕報價單 ${quote}`,
   MessageSent: ({ subject, customers }) => `向 ${format.number(customers)} 位客戶傳送訊息「${subject}」`,
-  TicketOpened: ({ ticket }) => `建立支援單 ${ticket}`,
-  TicketReplied: ({ ticket }) => `回覆支援單 ${ticket}`,
-  TicketNoted: ({ ticket }) => `為支援單 ${ticket} 新增內部備註`,
-  TicketEdited: ({ ticket }) => `修改支援單 ${ticket}`,
-  TicketClosed: ({ ticket }) => `關閉支援單 ${ticket}`,
+  TicketOpened: ({ ticket }) => `建立工單 ${ticket}`,
+  TicketReplied: ({ ticket }) => `回覆工單 ${ticket}`,
+  TicketNoted: ({ ticket }) => `為工單 ${ticket} 新增內部備註`,
+  TicketEdited: ({ ticket, changes }) => `修改工單 ${ticket}：${Array.join(Array.map(changes, changed), "；")}`,
+  TicketDeleted: ({ ticket }) => `刪除工單 ${ticket}`,
+  TicketsMerged: ({ ticket, merged }) => `將工單 ${format.list(merged)} 合併到工單 ${ticket}`,
+  TicketSplit: ({ ticket, into }) => `將工單 ${ticket} 的部分訊息拆分為新工單 ${into}`,
+  TicketMessageEdited: ({ ticket }) => `修改工單 ${ticket} 中的一則訊息`,
+  TicketMessageDeleted: ({ ticket }) => `刪除工單 ${ticket} 中的一則訊息`,
+  TicketClosed: ({ ticket }) => `關閉工單 ${ticket}`,
   AccountCreated: () => "建立帳戶",
   AccountClosed: () => "關閉帳戶",
   ProfileChanged: () => "修改帳戶資料",

@@ -4,6 +4,7 @@ import { HttpApiBuilder } from "effect/http-api";
 import { CurrentVisitor } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 
+import * as Filing from "../Filing.ts";
 import { inquiry, operation, withAccount } from "../Operation.ts";
 import * as Support from "../Support.ts";
 import { changeOwn, readOwn } from "./Account.ts";
@@ -52,7 +53,14 @@ export const StaffTicketsLive = HttpApiBuilder.group(Api, "staffTickets", (handl
       keeping(payload, (input, files) => operation(withAccount(params.id)(Support.openFor(input, files)))),
     openForGuest: ({ payload }) => keeping(payload, (input, files) => operation(Support.openForGuest(input, files))),
     get: ({ params }) => inquiry(Support.staffView(params.id)),
-    edit: ({ params, payload }) => operation(Support.edit(params.id, payload)),
+    edit: ({ params, payload }) => operation(Filing.edit(params.id, payload)),
+    move: ({ params, payload }) => operation(Filing.move(params.id, payload)),
+    remove: ({ params }) => operation(Filing.remove(params.id)),
+    merge: ({ payload }) => operation(Filing.merge(payload)),
+    nextWaiting: () => inquiry(Support.nextWaiting),
+    split: ({ params, payload }) => operation(Filing.split(params.id, payload)),
+    editReply: ({ params, payload }) => operation(Filing.editReply(params.id, params.replyId, payload.message)),
+    removeReply: ({ params }) => operation(Filing.removeReply(params.id, params.replyId)),
     answer: ({ params, payload }) =>
       keeping(payload, (input, files) => operation(Support.answer(params.id, input, files))),
     download: ({ params }) => Effect.map(inquiry(Support.staffAttachment(params.id)), download),

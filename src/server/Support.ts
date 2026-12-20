@@ -6,12 +6,13 @@
  * Administrators find the tickets of their departments, or every ticket if
  * they belong to no department.
  */
-import { and, count, eq, gt, inArray, ne, or, sql } from "drizzle-orm";
-import { Array, Context, DateTime, Duration, Effect, Option, Predicate, Redacted, Struct } from "effect";
+import { and, count, eq, gt, inArray, ne, or, sql, type SQLWrapper } from "drizzle-orm";
+import { Array, Context, DateTime, Duration, Effect, Option, Predicate, Redacted, String, Struct } from "effect";
 import { Mac } from "effect/crypto";
 
 import { NotFound } from "#domain/Errors";
 import type {
+  ActivityId,
   AdminId,
   AttachmentId,
   CannedReplyId,
@@ -25,10 +26,12 @@ import type {
 import type { Language } from "#domain/Language";
 import type { OpenMessage } from "#domain/Message";
 import { pageOf, size } from "#domain/Page";
+import { filled } from "#domain/Placeholders";
 import {
   type CannedReplyInput,
   type DepartmentInput,
   type GuestTicketInput,
+  mostEvents,
   numberAlphabet,
   numberLength,
   type OpenedTicket,
@@ -37,8 +40,8 @@ import {
   type StaffReplyInput,
   type StaffTicketEntry,
   type StaffTicketView,
-  type TicketEdit,
   type TicketEntry,
+  type TicketEvent,
   type TicketFilter,
   type TicketInput,
   TicketNumber,
@@ -54,13 +57,15 @@ import { Database, type Failure, Writer } from "./database/Database.ts";
 import { isAfter } from "./database/Paging.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing } from "./database/Search.ts";
-import { mail, mailAdmin, mailCustomer, mailStaff } from "./Jobs.ts";
+import { mail, mailCustomer, mailStaff } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
+import { nameOf, whoActed } from "./Logs.ts";
 import { Account, asked, audit, first, known, Office, officeWording, operation, withAccount } from "./Operation.ts";
 import { ofName } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { serviceOf } from "./Services.ts";
+import { wordingFor } from "./Wording.ts";
 
 const { attachments, cannedReplies, departments, ticketReplies, tickets } = tables;
 
@@ -69,7 +74,8 @@ type Files = ReadonlyArray<StoredFile>;
 
 /** Who writes a message. */
 export type Author =
-  | { readonly author: "staff"; readonly adminId: AdminId }
+  /** Nobody is named if whm writes by a rule of the operator. */
+  | { readonly author: "staff"; readonly adminId: AdminId | null }
   | { readonly author: "customer"; readonly contactId: ContactId | null }
   /** The sender is known if it is someone else than who asked, such as a colleague who gets copies. */
   | { readonly author: "guest"; readonly sender: Email | null };
@@ -79,21 +85,64 @@ export type Owner =
   | { readonly customerId: CustomerId; readonly contactId: ContactId | null; readonly language: Language }
   | { readonly guestName: string; readonly guestEmail: Email; readonly language: Language };
 
-const referenceOf = ({ id, number }: Pick<Ticket, "id" | "number">) => ({ ticketId: id, ticket: number });
+/** What the log calls a ticket. */
+export const referenceOf = ({ id, number }: Pick<Ticket, "id" | "number">) => ({ ticketId: id, ticket: number });
 
-/** Adds a message to a ticket. */
+/** What staff say to the side that asked: the words for the placeholders are put in, and whoever writes signs it. */
+const signed = Effect.fnUntraced(function* (id: TicketId, adminId: AdminId | null, message: string) {
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  const named = { columns: { name: true } } as const;
+  const { contact, customer, department, guestName, language, number, service, subject } = yield* known(
+    read.query.tickets.findFirst({
+      where: { id },
+      with: {
+        contact: named,
+        customer: named,
+        department: named,
+        service: { columns: { domain: true }, with: { product: named } },
+      },
+    }),
+  );
+  const admin = Predicate.isNull(adminId)
+    ? undefined
+    : yield* read.query.admins.findFirst({ where: { id: adminId }, columns: { name: true, signature: true } });
+  const { format, translate } = wordingFor({ language, region: null, timeZone: null }, settings);
+  const domain = service?.domain ?? null;
+  return filled(Array.join(Array.filter([message, admin?.signature ?? ""], String.isNonEmpty), "\n\n"), {
+    name: contact?.name ?? customer?.name ?? guestName ?? "",
+    ticket: number,
+    subject,
+    department: translate(department.name),
+    product: Predicate.isNull(service) ? "" : translate(service.product.name),
+    domain: Predicate.isNull(domain) ? "" : format.host(domain),
+    staff: admin?.name ?? settings.companyName,
+    company: settings.companyName,
+  });
+});
+
+/** Adds a message to a ticket. In a mail the marks of Markdown mean nothing. */
 const add = Effect.fnUntraced(function* (
   ticketId: TicketId,
   author: Author,
-  values: { readonly message: string; readonly internal?: boolean },
+  { internal = false, message }: { readonly message: string; readonly internal?: boolean },
   files: Files,
 ) {
   const writer = yield* Writer;
+  const { _tag: actor } = yield* Actor;
+  const notation = actor === "Mail" ? "plain" : "markdown";
+  const isAnswer = author.author === "staff" && !internal && notation === "markdown";
   const { id: replyId } = yield* known(
     first(
       writer
         .insert(ticketReplies)
-        .values({ ...values, ...author, ticketId })
+        .values({
+          ...author,
+          ticketId,
+          internal,
+          notation,
+          message: isAnswer ? yield* signed(ticketId, author.adminId, message) : message,
+        })
         .returning({ id: ticketReplies.id }),
     ),
   );
@@ -103,11 +152,20 @@ const add = Effect.fnUntraced(function* (
   return replyId;
 });
 
-const update = (id: TicketId, values: Partial<typeof tickets.$inferInsert>) =>
+export const update = (id: TicketId, values: Partial<typeof tickets.$inferInsert>) =>
   Writer.use((writer) => writer.update(tickets).set(values).where(eq(tickets.id, id)));
 
+type Name = { readonly number: TicketNumber } | { readonly id: TicketId };
+
+/** What finds a ticket by its own name, or by that of one that has become a part of it. */
+const namedBy = (name: Name) => ({ OR: [name, { aliases: name }] });
+
+/** The ticket that has a name, or that took in the one that had it. */
+export const findNamed = (name: Name) =>
+  Database.use(({ read }) => read.query.tickets.findFirst({ where: namedBy(name) }));
+
 /** Writes to the side that asked: the customer or guest, whoever opened the ticket for them, and those who get copies. */
-const tellRequester = Effect.fnUntraced(function* (ticket: Ticket, message: OpenMessage) {
+export const tellRequester = Effect.fnUntraced(function* (ticket: Ticket, message: OpenMessage) {
   const { contactId, copies, customerId, guestEmail } = ticket;
   const { read } = yield* Database;
   if (Predicate.isNull(customerId)) {
@@ -159,6 +217,33 @@ const opensMany = Effect.fnUntraced(function* ({ customerId, guestEmail }: Ticke
 type Question = Pick<TicketInput, "departmentId" | "message" | "priority" | "subject"> &
   Partial<Pick<TicketInput, "serviceId">>;
 
+/** Makes a ticket that has no messages yet. */
+export const create = Effect.fnUntraced(function* (
+  values: Omit<typeof tickets.$inferInsert, "accessKey" | "id" | "number">,
+) {
+  const writer = yield* Writer;
+  const isOfGuest = values.customerId === undefined || Predicate.isNull(values.customerId);
+  return yield* known(
+    first(
+      writer
+        .insert(tickets)
+        .values({
+          ...values,
+          number: TicketNumber.make(yield* Tokens.text(numberLength, numberAlphabet)),
+          accessKey: isOfGuest ? yield* Tokens.text(32, numberAlphabet) : null,
+        })
+        .returning(),
+    ),
+  );
+});
+
+/** Where a new ticket is found. */
+export const openedOf = ({ accessKey, id, number }: Ticket): OpenedTicket => ({
+  id,
+  number,
+  key: Predicate.isNull(accessKey) ? null : Redacted.make(accessKey),
+});
+
 /** Opens a ticket with its first message. */
 export const begin = Effect.fn("Support.begin")(function* (
   owner: Owner,
@@ -166,26 +251,16 @@ export const begin = Effect.fn("Support.begin")(function* (
   { message, ...values }: Question,
   files: Files,
 ) {
-  const writer = yield* Writer;
   const { now } = yield* Office;
   const isOurs = author.author === "staff";
-  const ticket = yield* known(
-    first(
-      writer
-        .insert(tickets)
-        .values({
-          ...values,
-          ...owner,
-          number: TicketNumber.make(yield* Tokens.text(numberLength, numberAlphabet)),
-          accessKey: "customerId" in owner ? null : yield* Tokens.text(32, numberAlphabet),
-          copies: [],
-          status: isOurs ? "answered" : "open",
-          createdAt: now,
-          lastReplyAt: now,
-        })
-        .returning(),
-    ),
-  );
+  const ticket = yield* create({
+    ...values,
+    ...owner,
+    copies: [],
+    status: isOurs ? "answered" : "open",
+    createdAt: now,
+    lastReplyAt: now,
+  });
   const replyId = yield* add(ticket.id, author, { message }, files);
   if (isOurs) yield* tellRequester(ticket, { _tag: "TicketReplied", replyId });
   else {
@@ -193,8 +268,7 @@ export const begin = Effect.fn("Support.begin")(function* (
     yield* mailStaff({ _tag: "StaffTicket", replyId });
   }
   yield* audit({ _tag: "TicketOpened", ...referenceOf(ticket) }, ticket.customerId);
-  const { accessKey: key, id, number } = ticket;
-  return { id, number, key: Predicate.isNull(key) ? null : Redacted.make(key) } satisfies OpenedTicket;
+  return openedOf(ticket);
 });
 
 /** Adds what the side that asked writes. A closed ticket is open again. */
@@ -226,10 +300,11 @@ const checkDepartment = Effect.fnUntraced(function* (id: DepartmentId, visitor: 
   return found === undefined ? yield* refuse("department_closed") : undefined;
 });
 
-const checkService = (id: ServiceId | null) => (Predicate.isNull(id) ? Effect.void : Effect.asVoid(serviceOf(id)));
+export const checkService = (id: ServiceId | null) =>
+  Predicate.isNull(id) ? Effect.void : Effect.asVoid(serviceOf(id));
 
 /** The account as the one whose ticket it is, with the language of the contact who asks. */
-const ownerOf = Effect.fnUntraced(function* (contactId: ContactId | null) {
+export const ownerOf = Effect.fnUntraced(function* (contactId: ContactId | null) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const contact = Predicate.isNull(contactId)
@@ -290,7 +365,8 @@ export const asCustomer = Effect.provideServiceEffect(
     const contactId = contactOf(yield* Actor);
     return Requester.of({
       author: { author: "customer", contactId },
-      find: (number) => asked(read.query.tickets.findFirst({ where: { number, customerId: customer.id } })),
+      find: (number) =>
+        asked(read.query.tickets.findFirst({ where: { ...namedBy({ number }), customerId: customer.id } })),
     });
   }),
 );
@@ -307,10 +383,19 @@ export const asGuest = (key: Redacted.Redacted) =>
       return Requester.of({
         author: { author: "guest", sender: null },
         find: (number) =>
-          asked(read.query.tickets.findFirst({ where: { number, customerId: { isNull: true } } })).pipe(
+          asked(
+            read.query.tickets.findFirst({
+              where: { ...namedBy({ number }), customerId: { isNull: true } },
+              with: { aliases: { columns: { accessKey: true } } },
+            }),
+          ).pipe(
             Effect.filterOrFail(
-              ({ accessKey }) =>
-                Predicate.isNotNull(accessKey) && Mac.timingSafeEqual(encoder.encode(accessKey), given),
+              // A link to a ticket that has become a part of this one has the key of that one.
+              ({ accessKey, aliases }) =>
+                Array.some(
+                  Array.filter([accessKey, ...Array.map(aliases, Struct.get("accessKey"))], Predicate.isNotNull),
+                  (each) => Mac.timingSafeEqual(encoder.encode(each), given),
+                ),
               () => new NotFound(),
             ),
           ),
@@ -387,6 +472,7 @@ export const list = Effect.fn("Support.list")(function* (before?: TicketId) {
 /** A ticket with its messages. Notes are left out unless they are asked for. */
 const load = Effect.fnUntraced(function* (id: TicketId, notes: "with notes" | "without notes") {
   const { read } = yield* Database;
+  const { settings } = yield* Office;
   const named = { columns: { name: true } } as const;
   const person = { columns: { id: true, name: true, email: true } } as const;
   return yield* known(
@@ -397,10 +483,11 @@ const load = Effect.fnUntraced(function* (id: TicketId, notes: "with notes" | "w
         customer: { ...person, with: ofName.with },
         contact: person,
         assignee: { columns: { id: true, name: true } },
+        aliases: { columns: { id: true, number: true }, orderBy: { id: "asc" } },
         service: { columns: { id: true, domain: true }, with: { product: named } },
         replies: {
           where: notes === "with notes" ? {} : { internal: false },
-          orderBy: { id: "asc" },
+          orderBy: { id: settings.latestMessageFirst ? "desc" : "asc" },
           with: {
             admin: named,
             contact: named,
@@ -412,6 +499,8 @@ const load = Effect.fnUntraced(function* (id: TicketId, notes: "with notes" | "w
   );
 });
 type Loaded = Effect.Success<ReturnType<typeof load>>;
+
+const formerNumbers = ({ aliases }: Loaded) => Array.map(aliases, Struct.get("number"));
 
 const serviceIn = ({ service }: Loaded) =>
   Predicate.isNull(service) ? null : { ...service, product: service.product.name };
@@ -425,13 +514,25 @@ const replyOf =
     author,
     contact,
     createdAt,
+    editedAt,
     id,
     message,
+    notation,
     rating,
     sender,
   }: Loaded["replies"][number]) => {
     const names = { staff: admin?.name, customer: contact?.name ?? customer?.name, guest: sender ?? guestName };
-    return { id, author, name: names[author] ?? null, message, rating, createdAt, attachments: files };
+    return {
+      id,
+      author,
+      name: names[author] ?? null,
+      message,
+      notation,
+      rating,
+      createdAt,
+      editedAt,
+      attachments: files,
+    };
   };
 
 /** One's own ticket with its messages. */
@@ -442,6 +543,7 @@ export const view = Effect.fn("Support.view")(function* (number: TicketNumber) {
   return {
     ...entryOf(ticket),
     service: serviceIn(ticket),
+    formerNumbers: formerNumbers(ticket),
     replies: Array.map(ticket.replies, replyOf(ticket)),
   } satisfies TicketView;
 });
@@ -457,7 +559,7 @@ export const attachment = Effect.fn("Support.attachment")(function* (number: Tic
 });
 
 /** The administrator who acts, and the departments they belong to. */
-const colleague = Effect.gen(function* () {
+export const colleague = Effect.gen(function* () {
   const { read } = yield* Database;
   const actor = yield* Actor;
   if (actor._tag !== "Admin") return yield* new NotFound();
@@ -474,21 +576,48 @@ const colleague = Effect.gen(function* () {
 type Colleague = Effect.Success<typeof colleague>;
 
 /** Whoever works for some departments only sees their tickets, and those that someone has given to them. */
-const seenBy = ({ adminId, departmentIds }: Colleague) =>
+export const seenBy = ({ adminId, departmentIds }: Colleague) =>
   Array.isReadonlyArrayEmpty(departmentIds)
     ? {}
     : { OR: [{ departmentId: { in: departmentIds } }, { assigneeId: adminId }] };
 
-/** Changes a ticket that the administrator sees, under the lock of its customer. */
-const asStaff = Effect.fnUntraced(function* <A, E, R>(
+/** Whether an entry of the log is about one of these tickets. */
+const about = (activity: SQLWrapper, ids: ReadonlyArray<TicketId>) =>
+  sql`${activity} ? 'ticketId' and ${activity}->>'ticketId' in ${ids}`;
+
+/** The last thing that happened to a ticket, by which one can tell whether something has happened since. */
+export const latestEvent = Effect.fnUntraced(function* (id: TicketId) {
+  const { read } = yield* Database;
+  const found = yield* read.query.activities.findFirst({
+    where: { RAW: ({ activity }) => about(activity, [id]) },
+    orderBy: { id: "desc" },
+    columns: { id: true },
+  });
+  return found?.id ?? null;
+});
+
+/**
+ * Changes a ticket that the administrator sees, under the lock of its customer
+ * and its own. If the administrator says what had happened to it last, nothing
+ * else may have happened meanwhile.
+ */
+export const asStaff = Effect.fnUntraced(function* <A, E, R>(
   id: TicketId,
   change: (ticket: Ticket, adminId: AdminId) => Effect.Effect<A, E, R>,
+  seen?: ActivityId | null,
 ) {
   const { read } = yield* Database;
+  const writer = yield* Writer;
   const who = yield* colleague;
-  const ticket = yield* asked(read.query.tickets.findFirst({ where: { id, ...seenBy(who) } }));
-  const changed = change(ticket, who.adminId);
-  return yield* Predicate.isNull(ticket.customerId) ? changed : withAccount(ticket.customerId)(changed);
+  const { customerId } = yield* asked(
+    read.query.tickets.findFirst({ where: { id, ...seenBy(who) }, columns: { customerId: true } }),
+  );
+  const changed = Effect.gen(function* () {
+    const ticket = yield* asked(first(writer.select().from(tickets).where(eq(tickets.id, id)).for("update")));
+    if (seen !== undefined && seen !== (yield* latestEvent(id))) return yield* refuse("ticket_changed");
+    return yield* change(ticket, who.adminId);
+  });
+  return yield* Predicate.isNull(customerId) ? changed : withAccount(customerId)(changed);
 });
 
 /** Opens a ticket to ask something of the customer. */
@@ -508,48 +637,31 @@ export const openForGuest = Effect.fn("Support.openForGuest")(function* (
   return yield* begin(owner, { author: "staff", adminId }, question, files);
 });
 
-/** Adds an answer, which is sent to the side that asked, or a note, which only staff see. */
+/**
+ * Adds an answer, which is sent to the side that asked, or a note, which only
+ * staff see. Answers what has happened to the ticket last now.
+ */
 export const answer = Effect.fn("Support.answer")(function* (
   id: TicketId,
-  { internal = false, message, status }: StaffReplyInput,
+  { internal = false, message, seen, status }: StaffReplyInput,
   files: Files,
 ) {
   const { now } = yield* Office;
-  yield* asStaff(
+  return yield* asStaff(
     id,
     Effect.fnUntraced(function* (ticket, adminId) {
       const replyId = yield* add(id, { author: "staff", adminId }, { message, internal }, files);
       if (internal) {
         if (status !== undefined) yield* update(id, { status });
-        return yield* audit({ _tag: "TicketNoted", ...referenceOf(ticket) });
+        yield* audit({ _tag: "TicketNoted", ...referenceOf(ticket) });
+      } else {
+        yield* update(id, { status: status ?? "answered", lastReplyAt: now });
+        yield* tellRequester(ticket, { _tag: "TicketReplied", replyId });
+        yield* audit({ _tag: "TicketReplied", ...referenceOf(ticket) }, ticket.customerId);
       }
-      yield* update(id, { status: status ?? "answered", lastReplyAt: now });
-      yield* tellRequester(ticket, { _tag: "TicketReplied", replyId });
-      return yield* audit({ _tag: "TicketReplied", ...referenceOf(ticket) }, ticket.customerId);
+      return yield* latestEvent(id);
     }),
-  );
-});
-
-/** Tells an administrator that a colleague has given them a ticket, if they want such mails. */
-const tellAssignee = Effect.fnUntraced(function* (ticketId: TicketId, assigneeId: AdminId) {
-  const { read } = yield* Database;
-  const { notices } = yield* asked(
-    read.query.admins.findFirst({ where: { id: assigneeId }, columns: { notices: true } }),
-  );
-  if (Array.contains(notices, "tickets")) yield* mailAdmin(assigneeId, { _tag: "StaffAssignment", ticketId });
-});
-
-export const edit = Effect.fn("Support.edit")(function* (id: TicketId, values: TicketEdit) {
-  const { assigneeId } = values;
-  yield* asStaff(
-    id,
-    Effect.fnUntraced(function* (ticket, adminId) {
-      yield* update(id, values);
-      if (Predicate.isNotNull(assigneeId) && assigneeId !== ticket.assigneeId && assigneeId !== adminId) {
-        yield* tellAssignee(id, assigneeId);
-      }
-      yield* audit({ _tag: "TicketEdited", ...referenceOf(ticket) });
-    }),
+    seen,
   );
 });
 
@@ -573,6 +685,7 @@ const searched = (text: string) => {
   return {
     OR: [
       { number: like },
+      { aliases: { number: like } },
       { subject: like },
       { guestName: like },
       { guestEmail: like },
@@ -627,6 +740,24 @@ export const staffList = Effect.fn("Support.staffList")(function* ({
   return pageOf(entries);
 });
 
+/** The ticket that waits longest of those that an administrator works on, unless a colleague takes care of it. */
+export const nextWaiting = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const who = yield* colleague;
+  const found = yield* read.query.tickets.findFirst({
+    where: {
+      AND: [
+        seenBy(who),
+        { status: having("waiting") },
+        { OR: [{ assigneeId: { isNull: true } }, { assigneeId: who.adminId }] },
+      ],
+    },
+    orderBy: { lastReplyAt: "asc", id: "asc" },
+    columns: { id: true },
+  });
+  return found?.id ?? null;
+}).pipe(Effect.withSpan("Support.nextWaiting"));
+
 /** How many tickets wait for an administrator in each status. */
 export const counts = Effect.gen(function* () {
   const { read } = yield* Database;
@@ -646,12 +777,21 @@ export const counts = Effect.gen(function* () {
 }).pipe(Effect.withSpan("Support.counts"));
 
 /** A ticket with its messages and notes. */
-export const staffView = Effect.fn("Support.staffView")(function* (id: TicketId) {
+export const staffView = Effect.fn("Support.staffView")(function* (name: TicketId) {
   const { read } = yield* Database;
   const who = yield* colleague;
-  yield* asked(read.query.tickets.findFirst({ where: { id, ...seenBy(who) }, columns: { id: true } }));
+  const { id } = yield* asked(
+    read.query.tickets.findFirst({ where: { AND: [namedBy({ id: name }), seenBy(who)] }, columns: { id: true } }),
+  );
   const ticket = yield* load(id, "with notes");
   const { assignee, copies, createdAt, departmentId, flagged, replies } = ticket;
+  const events = yield* read.query.activities.findMany({
+    where: { RAW: ({ activity }) => about(activity, [id, ...Array.map(ticket.aliases, (former) => former.id)]) },
+    columns: { id: true, actor: true, activity: true, createdAt: true },
+    with: whoActed,
+    orderBy: { id: "desc" },
+    limit: mostEvents,
+  });
   return {
     ...entryOf(ticket),
     requester: yield* requesterOf(ticket),
@@ -661,8 +801,13 @@ export const staffView = Effect.fn("Support.staffView")(function* (id: TicketId)
     createdAt,
     departmentId,
     flagged,
+    formerNumbers: formerNumbers(ticket),
     language: ticket.language,
     replies: Array.map(replies, (message) => ({ ...replyOf(ticket)(message), internal: message.internal })),
+    events: Array.map(events, (event): TicketEvent => ({
+      ...Struct.omit(event, ["admin", "contact", "owner"]),
+      name: nameOf(event),
+    })),
   } satisfies StaffTicketView;
 });
 

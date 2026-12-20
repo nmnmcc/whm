@@ -125,6 +125,10 @@ export const settings: Messages["settings"] = {
       label: "Close answered tickets (hours)",
       help: "How many hours after your answer a ticket is closed if the customer does not reply. Leave it empty to keep tickets open.",
     },
+    latestMessageFirst: {
+      label: "Latest message first",
+      help: "The messages of a ticket stand with the latest at the top, for staff and customers. Otherwise they stand as they were written.",
+    },
     attachmentTypes: {
       label: "Allowed file types",
       help: "Extensions of files that can be attached to tickets, such as .pdf.",

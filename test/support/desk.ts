@@ -1,16 +1,16 @@
 /** The support desk of a test: staff, departments, and who was told what. */
-import { Array, DateTime, Effect, Predicate, Ref, Schema, Stream, String } from "effect";
+import { Array, DateTime, Effect, Predicate, type Redacted, Ref, Schema, Stream, String, Struct } from "effect";
 
 import { Refused } from "#domain/Errors";
-import type { AdminId, CustomerId, DepartmentId } from "#domain/Ids";
+import type { AdminId, CustomerId, DepartmentId, ServiceId, TicketId } from "#domain/Ids";
 import type { Recipient } from "#domain/Job";
-import type { DepartmentInput } from "#domain/Support";
+import type { DepartmentInput, GuestTicketInput, StaffReplyInput, TicketNumber } from "#domain/Support";
 import { Email } from "#domain/Text";
 import { Actor, type ActorKind } from "#server/Actor";
 import { Storage, type Upload } from "#server/Attachments";
-import { Writer } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
-import { first, known, operation } from "#server/Operation";
+import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Support from "#server/Support";
 
 import * as World from "./world.ts";
@@ -125,3 +125,49 @@ export const upload = (name: string, text = "content"): Upload => ({
 
 /** The names of all files in the directory. */
 export const stored = Storage.use(({ untouchedSince }) => untouchedSince(DateTime.makeUnsafe("9999-01-01T00:00:00Z")));
+
+/** What a customer asks. */
+export const question = {
+  subject: "No mail",
+  message: "Nothing arrives.",
+  priority: "medium",
+  serviceId: null,
+} as const;
+
+export const open = (id: CustomerId, departmentId: DepartmentId, serviceId: ServiceId | null = null) =>
+  World.onAccount(id, Support.open({ ...question, departmentId, serviceId }, []));
+
+export const openAsGuest = (departmentId: DepartmentId, values: Partial<GuestTicketInput> = {}) =>
+  Support.openAsGuest(
+    {
+      departmentId,
+      subject: "Hosting",
+      message: "How much is it?",
+      priority: "low",
+      name: "Grace Hopper",
+      email: Email.make("grace@example.org"),
+      language: "de",
+      ...values,
+    },
+    [],
+  );
+
+export const reply = (id: CustomerId, ticket: TicketNumber, message = "Still nothing.") =>
+  World.onAccount(id, Support.asCustomer(Support.reply(ticket, { message }, [])));
+
+export const answer = (admin: AdminId, ticket: TicketId, values: Partial<StaffReplyInput> = {}) =>
+  operation(Support.answer(ticket, { message: "It works now.", ...values }, [])).pipe(asAdmin(admin));
+
+export const view = (id: CustomerId, ticket: TicketNumber) =>
+  inquiry(ofAccount(id)(Support.asCustomer(Support.view(ticket))));
+
+export const staffView = (admin: AdminId, ticket: TicketId) => inquiry(Support.staffView(ticket)).pipe(asAdmin(admin));
+
+export const look = (ticket: TicketNumber, key: Redacted.Redacted) =>
+  answerOf(inquiry(Support.asGuest(key)(Support.view(ticket))));
+
+export const status = (id: TicketId) =>
+  Effect.map(
+    Database.use(({ read }) => known(read.query.tickets.findFirst({ where: { id } }))),
+    Struct.get("status"),
+  );

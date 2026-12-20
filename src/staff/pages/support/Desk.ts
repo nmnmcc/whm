@@ -2,9 +2,12 @@
 import { Array, pipe } from "effect";
 import { UiHttpApi } from "effect/ui";
 
+import type { Ready } from "#components/Writing";
 import type { StaffSession } from "#domain/Access";
 import type { AdminId } from "#domain/Ids";
-import type { DepartmentView } from "#domain/Support";
+import { Placeholder } from "#domain/Placeholders";
+import type { CannedReplyView, DepartmentView } from "#domain/Support";
+import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
 
@@ -50,3 +53,19 @@ export const colleaguesIn = (
     Array.dedupeWith((one, other) => one.id === other.id),
     Array.map(({ id, name }) => ({ value: id, label: name })),
   );
+
+/** The texts that staff have ready. */
+export const cannedIn = ({ support }: StaffTexts, replies: ReadonlyArray<typeof CannedReplyView.Type>): Ready => ({
+  title: support.ticket.canned,
+  texts: Array.map(replies, ({ id, message, name }) => ({ id, name, glimpse: message, text: message })),
+});
+
+/** The words that stand for something in what staff write. */
+export const placeholdersIn = ({ support }: StaffTexts): Ready => ({
+  title: support.placeholders,
+  texts: Array.map(Placeholder.literals, (name) => ({
+    id: name,
+    name: support.placeholder[name],
+    text: `{{${name}}}`,
+  })),
+});

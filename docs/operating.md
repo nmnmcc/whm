@@ -1,7 +1,7 @@
 ---
 title: Operating whm
 description: What whm does each day, how to watch, update, back up and restore it, and what to do when something has failed.
-order: 9
+order: 10
 ---
 
 ## The daily work

@@ -35,6 +35,7 @@ export const titles = {
   Affiliate: "Affiliate",
   Tickets: "Tickets",
   NewTicket: "New ticket",
+  SplitTicket: "Split a ticket",
   Ticket: "Ticket",
   CannedReplies: "Canned replies",
   Departments: "Departments",

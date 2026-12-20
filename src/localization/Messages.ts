@@ -36,6 +36,7 @@ import type {
   QuoteStage,
   ServiceStatus,
   Setup,
+  TicketField,
   TicketStatus,
 } from "#domain/Vocabulary";
 
@@ -135,6 +136,8 @@ export interface Vocabulary {
   readonly domainKind: Names<DomainKind>;
   readonly domainStatus: Names<DomainStatus>;
   readonly ticketStatus: Names<TicketStatus>;
+  /** What staff can change about a ticket. */
+  readonly ticketField: Names<TicketField>;
   readonly priority: Names<Priority>;
   readonly issueKind: Names<IssueKind>;
   readonly issueStatus: Names<IssueStatus>;

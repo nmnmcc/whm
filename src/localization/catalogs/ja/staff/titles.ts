@@ -36,6 +36,7 @@ export const titles: StaffTexts["titles"] = {
   Affiliate: "アフィリエイト",
   Tickets: "お問い合わせ",
   NewTicket: "お問い合わせの作成",
+  SplitTicket: "お問い合わせの分割",
   Ticket: "お問い合わせ",
   CannedReplies: "定型文",
   Departments: "部署",

@@ -1,4 +1,6 @@
-import type { RecordKind } from "#domain/Activity";
+import { Array } from "effect";
+
+import type { RecordKind, TicketChange } from "#domain/Activity";
 
 import type { Messages } from "../../Messages.ts";
 import { type Count, pluralOf } from "../../Plural.ts";
@@ -43,6 +45,10 @@ export const credit: Messages["credit"] = () => ({
   Commission: () => "Commission d’affiliation",
   Adjusted: ({ note }) => note,
 });
+
+/** What was there before is named if there was something. */
+const changed = ({ field, from, to }: TicketChange): string =>
+  `${vocabulary.ticketField[field]} : ${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "service complémentaire",
@@ -154,7 +160,13 @@ export const activity: Messages["activity"] = (format) => ({
   TicketOpened: ({ ticket }) => `Ouverture de la demande ${ticket}`,
   TicketReplied: ({ ticket }) => `Réponse à la demande ${ticket}`,
   TicketNoted: ({ ticket }) => `Ajout d’une note interne à la demande ${ticket}`,
-  TicketEdited: ({ ticket }) => `Modification de la demande ${ticket}`,
+  TicketEdited: ({ ticket, changes }) =>
+    `Modification de la demande ${ticket} : ${Array.join(Array.map(changes, changed), " ; ")}`,
+  TicketDeleted: ({ ticket }) => `Suppression de la demande ${ticket}`,
+  TicketsMerged: ({ ticket, merged }) => `Fusion de ${format.list(merged)} avec la demande ${ticket}`,
+  TicketSplit: ({ ticket, into }) => `Déplacement de messages de la demande ${ticket} vers la nouvelle demande ${into}`,
+  TicketMessageEdited: ({ ticket }) => `Modification d’un message de la demande ${ticket}`,
+  TicketMessageDeleted: ({ ticket }) => `Suppression d’un message de la demande ${ticket}`,
   TicketClosed: ({ ticket }) => `Fermeture de la demande ${ticket}`,
   AccountCreated: () => "Création du compte",
   AccountClosed: () => "Fermeture du compte",

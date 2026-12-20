@@ -80,6 +80,10 @@ export const settings: Messages["settings"] = {
       label: "关闭已回复的工单（小时）",
       help: "您回复后，客户多少小时未回应则关闭工单。留空则不自动关闭。",
     },
+    latestMessageFirst: {
+      label: "最新消息在前",
+      help: "工单消息按从新到旧排列，员工和客户看到的顺序相同。否则按书写顺序排列。",
+    },
     attachmentTypes: { label: "允许的文件类型", help: "可以附加到工单的文件扩展名，例如 .pdf。" },
     attachmentMegabytes: { label: "文件大小上限（MB）", help: "适用于附加到工单的每个文件。" },
 

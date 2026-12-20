@@ -11,6 +11,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { serviceChoices } from "#components/ServiceChoices";
 import { Words } from "#components/Words";
+import { Writing } from "#components/Writing";
 import { CustomerId } from "#domain/Ids";
 import { endonyms, Language } from "#domain/Language";
 import { GuestTicketInput, OpenedTicket, TicketInput } from "#domain/Support";
@@ -22,7 +23,8 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListCustomerServices } from "../customers/Records.ts";
-import { ListDepartments } from "./Desk.ts";
+import { cannedIn, ListCannedReplies, ListDepartments, placeholdersIn } from "./Desk.ts";
+import { ServicesOf } from "./ServicesOf.ts";
 
 const packForCustomer = packing(TicketInput);
 const packForGuest = packing(GuestTicketInput);
@@ -67,35 +69,6 @@ const Open: Form.Sender<typeof Opening.Type, OpenedTicket, OpenTicketFor | OpenT
 
 const OpeningForm = Form.make("OpeningForm", { input: Opening, command: Open, args: Function.identity });
 
-const decode = Schema.decodeOption(CustomerId);
-
-/** The services that the question can be about. Not everyone who answers tickets sees them. */
-const ServicesOf = Html.component({
-  name: "ServicesOf",
-  props: Schema.Struct({ chosen: Schema.String }),
-  model: Schema.Null,
-  message: Schema.Never,
-  reads: { visit: Visit },
-  queries: {
-    services: {
-      query: ListCustomerServices,
-      args: ({ props: { chosen }, reads: { visit } }) =>
-        visit.may("services")
-          ? Option.getOrUndefined(Option.map(decode(chosen), (customerId) => ({ query: { customerId } })))
-          : undefined,
-    },
-  },
-}).make({
-  init: () => null,
-  update: ($) => $.model,
-  parts: (p) => ({
-    services: Option.match(AsyncResult.value(p.queries.services), {
-      onNone: () => [],
-      onSome: ({ entries }) => entries,
-    }),
-  }),
-});
-
 type To = (typeof Opening.Encoded)["to"];
 const toCustomer = (id: string): To => ({ _tag: "Customer", id, serviceId: null });
 const toGuest = (read: Language): To => ({ _tag: "Guest", name: "", email: "", language: read });
@@ -110,7 +83,10 @@ export const NewTicket = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { departments: { query: ListDepartments, args: () => ({}) } },
+  queries: {
+    departments: { query: ListDepartments, args: () => ({}) },
+    canned: { query: ListCannedReplies, args: () => ({}) },
+  },
 })
   .make({
     init: () => null,
@@ -119,6 +95,7 @@ export const NewTicket = Html.component({
       const { texts, visit, words } = h.reads;
       const { vocabulary } = words.messages;
       const { newTicket: own, ticket, tickets } = texts.support;
+      const canned = Option.getOrElse(AsyncResult.value(h.queries.canned), Array.empty);
       return Page(h, {
         props: { title: texts.titles.NewTicket },
         view: (page) =>
@@ -189,9 +166,15 @@ export const NewTicket = Html.component({
                       })),
                     }),
                     fields.text(fields.cell("subject"), { label: tickets.subject }),
-                    fields.message(fields.cell("message"), fields.cell("enclosures"), {
-                      label: own.message,
-                      rows: 8,
+                    Writing(h, words, form, fields.cell("message"), {
+                      isOwn: true,
+                      ready: [cannedIn(texts, canned), placeholdersIn(texts)],
+                      field: (control) =>
+                        fields.message(fields.cell("message"), fields.cell("enclosures"), {
+                          label: own.message,
+                          rows: 8,
+                          control,
+                        }),
                     }),
                     fields.select(fields.cell("priority"), {
                       label: own.priority,
@@ -209,6 +192,7 @@ export const NewTicket = Html.component({
   .pipe(
     Component.provide([
       ListDepartments.layer,
+      ListCannedReplies.layer,
       ListCustomerServices.layer,
       customerQueries,
       OpenTicketFor.layer,

@@ -4,7 +4,7 @@ import { Array, Schema } from "effect";
 import { AdminId, ContactId, CustomerId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { CountryCode, CurrencyCode, Email } from "./Text.ts";
-import { ContactPermission, Permission, StaffNotice } from "./Vocabulary.ts";
+import { AfterAnswer, ContactPermission, Permission, StaffNotice } from "./Vocabulary.ts";
 
 /** The two sides of whm, each with its own accounts and its own form to sign in. */
 export const Realm = Schema.Literals(["customer", "staff"]);
@@ -20,6 +20,8 @@ export const StaffSession = Schema.Struct({
   permissions: Schema.Array(Permission),
   /** What they want mails about. */
   notices: Schema.Array(StaffNotice),
+  signature: Schema.String,
+  afterAnswer: AfterAnswer,
 });
 export type StaffSession = typeof StaffSession.Type;
 

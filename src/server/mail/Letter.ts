@@ -1,5 +1,5 @@
 /** Makes a mail of a template: a plain text, and simple HTML that says the same. */
-import { Array, Function, Option, Order, pipe, Record, Redacted, String } from "effect";
+import { Array, Function, Option, Order, pipe, Predicate, Record, Redacted, String } from "effect";
 
 import { addressesIn } from "#domain/Links";
 import { type Draft, kinds, type MessageName } from "#domain/Message";
@@ -9,14 +9,19 @@ import type { Rendition } from "#domain/Templates";
 
 import { escaped } from "../Markup.ts";
 import type { Wording } from "../Wording.ts";
+import { Passage } from "./Passage.ts";
 import { fill, type Texts } from "./Template.ts";
 
 /** What is said for a variable. The log does not repeat what is `Redacted`. */
-export type Fact = string | Redacted.Redacted;
+export type Fact = string | Redacted.Redacted | Passage;
 export type Facts = Readonly<Record<string, Fact>>;
 
-const reveal = (fact: Fact): string => (Redacted.isRedacted(fact) ? Redacted.value(fact) : fact);
-const conceal = (fact: Fact): string => (Redacted.isRedacted(fact) ? "••••••••" : fact);
+const written = (fact: Exclude<Fact, Redacted.Redacted>): string => (Predicate.isString(fact) ? fact : fact.text);
+const reveal = (fact: Fact): string => (Redacted.isRedacted(fact) ? Redacted.value(fact) : written(fact));
+const conceal = (fact: Fact): string => (Redacted.isRedacted(fact) ? "••••••••" : written(fact));
+
+/** What stands for a passage until its HTML is put there. No text has this character, as PostgreSQL does not take it. */
+const placeOf = (name: string): string => `\u0000${name}\u0000`;
 
 const write = ({ subject, body }: Draft, texts: Texts) => ({
   subject: pipe(fill(subject, texts), String.replaceAll(/\s+/g, " "), String.trim),
@@ -27,9 +32,14 @@ const write = ({ subject, body }: Draft, texts: Texts) => ({
 /**
  * Makes paragraphs of a text in which nothing is markup. Only the given
  * addresses become links, so that nobody gets one of their own into a mail by
- * the name of an account.
+ * the name of an account. A passage that is a paragraph of its own is shown as
+ * it is drawn, and within another one as it was written.
  */
-const toHtml = (text: string, addresses: ReadonlyArray<string>): string => {
+const toHtml = (
+  text: string,
+  addresses: ReadonlyArray<string>,
+  passages: Readonly<Record<string, Passage>> = {},
+): string => {
   const longestFirst = Array.sort(
     Array.map(addresses, escaped),
     Order.mapInput(Order.flip(Order.Number), (address: string) => address.length),
@@ -46,9 +56,22 @@ const toHtml = (text: string, addresses: ReadonlyArray<string>): string => {
         '<a href="$&">$&</a>',
       )
     : Function.identity<string>;
+  const all = Record.toEntries(passages);
+  const inWords = (paragraph: string): string =>
+    Array.reduce(all, paragraph, (rest, [name, passage]) =>
+      Array.join(String.split(rest, placeOf(name)), passage.text),
+    );
   return pipe(
-    String.split(escaped(text), "\n\n"),
-    Array.map((paragraph) => `<p>${String.replaceAll("\n", "<br>")(linked(paragraph))}</p>`),
+    String.split(text, "\n\n"),
+    Array.map((paragraph) =>
+      Option.match(
+        Array.findFirst(all, ([name]) => paragraph === placeOf(name)),
+        {
+          onNone: () => `<p>${String.replaceAll("\n", "<br>")(linked(escaped(inWords(paragraph))))}</p>`,
+          onSome: ([, { html }]) => html,
+        },
+      ),
+    ),
     Array.join("\n"),
   );
 };
@@ -103,9 +126,10 @@ export const compose = (
     signature: messages.mail.signature(settings.companyName),
   };
   const texts = Record.map(all, reveal);
-  const written = write(draft, texts);
+  const passages = Record.filter(all, (fact) => fact instanceof Passage);
+  const revealed = write(draft, texts);
   const concealed = write(draft, Record.map(all, conceal));
-  const subject = withTag(written.subject, ticket);
+  const subject = withTag(revealed.subject, ticket);
   const footer = kinds[message] === "staff" ? "" : footerOf(settings, wording, unsubscribe);
   const link = texts["link"] ?? "";
   const links = [...addressesIn(draft.body), ...(link === "" ? [] : [link])];
@@ -118,13 +142,13 @@ export const compose = (
     rendition: {
       subject,
       // Programs know by this line where the mail itself ends.
-      text: footer === "" ? `${written.body}\n` : `${written.body}\n\n-- \n${footer}\n`,
+      text: footer === "" ? `${revealed.body}\n` : `${revealed.body}\n\n-- \n${footer}\n`,
       html: `<!doctype html>
 <html lang="${language}">
 <head><meta charset="utf-8"><title>${escaped(subject)}</title></head>
 <body style="font-family: sans-serif; line-height: 1.5">
 <div style="max-width: 40em">
-${toHtml(written.body, links)}
+${toHtml(write(draft, { ...texts, ...Record.map(passages, (_, name) => placeOf(name)) }).body, links, passages)}
 ${below}</div>
 </body>
 </html>

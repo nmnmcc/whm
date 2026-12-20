@@ -1,5 +1,5 @@
 /** What an administrator says about themselves. */
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -10,11 +10,15 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { languages, ZoneField } from "#components/Profile";
 import { Words } from "#components/Words";
-import { StaffProfile } from "#domain/Staff";
+import { Writing } from "#components/Writing";
+import { OwnProfile } from "#domain/Staff";
+import { AfterAnswer } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
+import { placeholdersIn } from "../support/Desk.ts";
 import { noticesIn } from "./Notices.ts";
 
 class GetSelf extends UiHttpApi.QueryService<GetSelf>()("staff/GetSelf", {
@@ -29,11 +33,11 @@ class EditSelf extends UiHttpApi.CommandService<EditSelf>()("staff/EditSelf", {
 }) {}
 
 const ProfileForm = Form.make("ProfileForm", {
-  input: StaffProfile,
+  input: OwnProfile,
   command: EditSelf,
   args: (payload) => ({ payload }),
 });
-const filled = Form.filled(StaffProfile);
+const filled = Form.filled(OwnProfile);
 
 const Message = UiSchema.TaggedEnum({ Saved: {} });
 
@@ -42,7 +46,7 @@ export const Profile = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["Profile"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: { self: { query: GetSelf, args: () => ({}) } },
 })
   .make({
@@ -52,7 +56,7 @@ export const Profile = Html.component({
       Saved: ($) => $.run(Leave.make({ to: StaffRoute.Profile.href() }).pipe(Command.asNoop)),
     },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { own } = texts.profile;
       return Page(h, {
         props: { title: texts.titles.Profile },
@@ -65,6 +69,7 @@ export const Profile = Html.component({
                 onEmit: { Sent: () => Message.Saved() },
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
+                  const signature = fields.cell("signature");
                   return fields.form(
                     fields.text(fields.cell("name"), {
                       label: own.name,
@@ -81,6 +86,21 @@ export const Profile = Html.component({
                       none: own.timeZoneNone,
                     }),
                     fields.checks(fields.cell("notices"), noticesIn(texts)),
+                    visit.may("support") &&
+                      Writing(h, words, form, signature, {
+                        isOwn: true,
+                        ready: [placeholdersIn(texts)],
+                        field: (control) =>
+                          fields.area(signature, { label: own.signature, hint: own.signatureHint, rows: 3, control }),
+                      }),
+                    visit.may("support") &&
+                      fields.select(fields.cell("afterAnswer"), {
+                        label: own.afterAnswer,
+                        options: Array.map(AfterAnswer.literals, (value) => ({
+                          value,
+                          label: own.afterAnswers[value],
+                        })),
+                      }),
                     fields.submit(words.messages.common.save),
                   );
                 },

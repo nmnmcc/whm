@@ -2,22 +2,22 @@
 import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
-import { Html, HtmlCommand } from "effect/ui/html";
+import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import { Enclosures, Files, packing } from "#components/Files";
 import * as Form from "#components/Form";
 import { Words } from "#components/Words";
-import { TicketId } from "#domain/Ids";
+import { quotesIn, Writing } from "#components/Writing";
+import { ActivityId, TicketId } from "#domain/Ids";
 import { endonyms, Language } from "#domain/Language";
-import { ReplyInput, StaffReplyInput } from "#domain/Support";
+import { ReplyInput, StaffReplyInput, StaffReplyView } from "#domain/Support";
 import { TicketStatus } from "#domain/Vocabulary";
 
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ListCannedReplies } from "./Desk.ts";
-import { inserted } from "./Insertion.ts";
+import { cannedIn, ListCannedReplies, placeholdersIn } from "./Desk.ts";
 
 const pack = packing(StaffReplyInput);
 
@@ -29,7 +29,9 @@ class AnswerTicket extends UiHttpApi.CommandService<AnswerTicket>()("staff/Answe
   request: ({ files, input, params }) => ({ params, payload: pack(input, files) }),
 }) {}
 
-const AnswerForm = Form.about("AnswerForm", TicketId, {
+const Latest = Schema.NullOr(ActivityId);
+
+const AnswerForm = Form.about("AnswerForm", Schema.Struct({ id: TicketId, seen: Latest }), {
   input: Schema.Struct({
     ...ReplyInput.fields,
     internal: Schema.Boolean,
@@ -38,9 +40,9 @@ const AnswerForm = Form.about("AnswerForm", TicketId, {
     enclosures: Enclosures,
   }),
   command: AnswerTicket,
-  args: ({ enclosures, internal, message, status }, id) => ({
+  args: ({ enclosures, internal, message, status }, { id, seen }) => ({
     params: { id },
-    input: { message, internal, ...(status === null ? {} : { status }) },
+    input: { message, internal, seen, ...(status === null ? {} : { status }) },
     files: enclosures.files,
   }),
   // After a note the next message is a note again, so that nothing goes to the other side that was not meant for it.
@@ -50,15 +52,8 @@ const AnswerForm = Form.about("AnswerForm", TicketId, {
 /** What a message can do besides what it does anyway. */
 const outcomes = TicketStatus.pick(["in_progress", "on_hold", "closed"]).literals;
 
-const Message = UiSchema.TaggedEnum({
-  Looked: {},
-  Selected: { start: Schema.Int, end: Schema.Int },
-  Inserted: { end: Schema.Int },
-  Placed: {},
-  Sent: {},
-});
-
-const Text = Html.ref("Text", "textarea");
+const Message = UiSchema.TaggedEnum({ Sent: { latest: Latest, isNote: Schema.Boolean } });
+const Events = UiSchema.TaggedEnum({ Written: { latest: Latest, isNote: Schema.Boolean } });
 
 export const Composer = Html.component({
   name: "Composer",
@@ -67,40 +62,30 @@ export const Composer = Html.component({
     /** Who gets the answer, and in which language. */
     requester: Schema.String,
     language: Language,
+    /** The last thing of the ticket that the reader knows of. */
+    seen: Latest,
+    /** What was said so far, to be quoted. */
+    replies: Schema.Array(StaffReplyView),
   }),
-  model: Schema.Struct({
-    /** Whether the texts are shown that can be inserted. */
-    isLooking: Schema.Boolean,
-    selection: Schema.NullOr(Schema.Struct({ start: Schema.Int, end: Schema.Int })),
-  }),
+  model: Schema.Null,
   message: Message,
+  events: Events,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { replies: { query: ListCannedReplies, args: () => ({}) } },
+  queries: { canned: { query: ListCannedReplies, args: () => ({}) } },
 })
   .make({
-    init: () => ({ isLooking: false, selection: null }),
-    update: {
-      Looked: ($) => ({ ...$.model, isLooking: !$.model.isLooking }),
-      Selected: ($, { end, start }) => ({ ...$.model, selection: { start, end } }),
-      // One goes on writing behind what was inserted.
-      Inserted: ($, { end }) =>
-        $.set({ isLooking: false, selection: { start: end, end } }).run(
-          HtmlCommand.focus(Text, () => Message.Placed()),
-          HtmlCommand.select(Text, () => Message.Placed(), { start: end, end }),
-        ),
-      Placed: ($) => $.model,
-      Sent: ($) => ({ ...$.model, selection: null }),
-    },
-    view: (h, { isLooking, selection }) => {
+    init: () => null,
+    update: { Sent: ($, { isNote, latest }) => $.emit(Events.Written({ latest, isNote })) },
+    view: (h) => {
       const { texts, visit, words } = h.reads;
       const { vocabulary } = words.messages;
       const { ticket: own } = texts.support;
-      const { language, requester, ticketId } = h.props;
-      const replies = Option.getOrElse(AsyncResult.value(h.queries.replies), Array.empty);
+      const { language, replies, requester, seen, ticketId } = h.props;
+      const canned = Option.getOrElse(AsyncResult.value(h.queries.canned), Array.empty);
 
       return AnswerForm(h, {
         props: {
-          subject: ticketId,
+          subject: { id: ticketId, seen },
           initial: {
             message: "",
             internal: false,
@@ -108,7 +93,7 @@ export const Composer = Html.component({
             enclosures: { files: [], limits: visit.site.attachments },
           },
         },
-        onEmit: { Sent: () => Message.Sent() },
+        onEmit: { Sent: ({ result, values }) => Message.Sent({ latest: result, isNote: values.internal }) },
         view: (form) => {
           const fields = Fields.of(h, words, form);
           const message = fields.cell("message");
@@ -131,42 +116,26 @@ export const Composer = Html.component({
                 .class("small")
                 .attr("role", "status")
                 .children(isNote ? own.noteHint : own.answerHint(requester, endonyms[language])),
-              Array.isReadonlyArrayNonEmpty(replies) &&
-                h.div.class("stack").children(
-                  h.div(
-                    h.button
-                      .class("button button-plain")
-                      .attrs({ type: "button", "aria-expanded": isLooking ? "true" : "false" })
-                      .on("click", Message.Looked())
-                      .children(own.canned),
+              Writing(h, words, form, message, {
+                isOwn: true,
+                lang: isNote ? undefined : language,
+                ready: [
+                  cannedIn(texts, canned),
+                  quotesIn(
+                    words,
+                    replies,
+                    ({ author, name }) =>
+                      name ?? { staff: own.staff, customer: own.customer, guest: own.guest }[author],
                   ),
-                  isLooking &&
-                    h.ul.class("card stack choices").children(
-                      ...Array.map(replies, (reply) => {
-                        const { end, text } = inserted(message.value, reply.message, selection);
-                        return h.li
-                          .key(reply.id)
-                          .children(
-                            form
-                              .changes(h.button.class("button button-plain"), message.set(text))
-                              .on("click", Message.Inserted({ end }))
-                              .children(reply.name),
-                            h.div.class("glimpse faint small").children(reply.message),
-                          );
-                      }),
-                    ),
-                ),
-              fields.message(message, fields.cell("enclosures"), {
-                label: isNote ? own.note : own.answer,
-                rows: 8,
-                control: h.textarea
-                  .ref(Text)
-                  .attr("lang", isNote ? undefined : language)
-                  .on("selectionchange", ({ selectionEnd, selectionStart }) =>
-                    selectionStart === null || selectionEnd === null
-                      ? undefined
-                      : Message.Selected({ start: selectionStart, end: selectionEnd }),
-                  ),
+                  ...(isNote ? [] : [placeholdersIn(texts)]),
+                ],
+                field: (control) =>
+                  fields.message(message, fields.cell("enclosures"), {
+                    label: isNote ? own.note : own.answer,
+                    hint: isNote || visit.session === null || visit.session.signature === "" ? undefined : own.signed,
+                    rows: 8,
+                    control,
+                  }),
               }),
               fields.optionalSelect(fields.cell("status"), {
                 label: own.after,

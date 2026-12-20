@@ -143,6 +143,10 @@ export const settings: Messages["settings"] = {
       label: "Beantwortete Anfragen schließen (Stunden)",
       help: "Wie viele Stunden nach Ihrer Antwort eine Anfrage geschlossen wird, wenn keine Rückmeldung kommt. Lassen Sie das Feld leer, um Anfragen offen zu lassen.",
     },
+    latestMessageFirst: {
+      label: "Neueste Nachricht zuerst",
+      help: "Die neueste Nachricht einer Anfrage steht ganz oben, für das Team und für die Kundschaft. Sonst stehen die Nachrichten in der Reihenfolge, in der sie geschrieben wurden.",
+    },
     attachmentTypes: {
       label: "Erlaubte Dateitypen",
       help: "Endungen der Dateien, die an Anfragen angehängt werden können, zum Beispiel .pdf.",

@@ -1,4 +1,6 @@
-import type { RecordKind } from "#domain/Activity";
+import { Array } from "effect";
+
+import type { RecordKind, TicketChange } from "#domain/Activity";
 
 import type { Messages } from "../../Messages.ts";
 import { type Count, pluralOf } from "../../Plural.ts";
@@ -43,6 +45,10 @@ export const credit: Messages["credit"] = () => ({
   Commission: () => "Comissão de afiliado",
   Adjusted: ({ note }) => note,
 });
+
+/** What was there before is named if there was something. */
+const changed = ({ field, from, to }: TicketChange): string =>
+  `${vocabulary.ticketField[field]}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "adicional",
@@ -154,7 +160,12 @@ export const activity: Messages["activity"] = (format) => ({
   TicketOpened: ({ ticket }) => `Chamado ${ticket} aberto`,
   TicketReplied: ({ ticket }) => `Chamado ${ticket} respondido`,
   TicketNoted: ({ ticket }) => `Nota interna adicionada ao chamado ${ticket}`,
-  TicketEdited: ({ ticket }) => `Chamado ${ticket} editado`,
+  TicketEdited: ({ ticket, changes }) => `Chamado ${ticket} editado: ${Array.join(Array.map(changes, changed), "; ")}`,
+  TicketDeleted: ({ ticket }) => `Chamado ${ticket} excluído`,
+  TicketsMerged: ({ ticket, merged }) => `${format.list(merged)} unidos ao chamado ${ticket}`,
+  TicketSplit: ({ ticket, into }) => `Mensagens do chamado ${ticket} movidas para o novo chamado ${into}`,
+  TicketMessageEdited: ({ ticket }) => `Mensagem do chamado ${ticket} editada`,
+  TicketMessageDeleted: ({ ticket }) => `Mensagem do chamado ${ticket} excluída`,
   TicketClosed: ({ ticket }) => `Chamado ${ticket} encerrado`,
   AccountCreated: () => "Conta criada",
   AccountClosed: () => "Conta encerrada",

@@ -37,7 +37,7 @@ import type { Language } from "#domain/Language";
 import type { TicketNumber } from "#domain/Support";
 import { Email } from "#domain/Text";
 import { TranslatedBody, TranslatedLine, TranslatedNotes } from "#domain/Translated";
-import { IssueKind, IssueStatus, Priority, ReplyAuthor, TicketStatus } from "#domain/Vocabulary";
+import { IssueKind, IssueStatus, type Notation, Priority, ReplyAuthor, TicketStatus } from "#domain/Vocabulary";
 
 import { id, instant, json } from "../columns.ts";
 import { servers } from "./catalog.ts";
@@ -139,6 +139,23 @@ export const tickets = snakeCase.table(
   ],
 );
 
+/** A ticket that has become a part of another one. Its number and its key lead there. */
+export const ticketAliases = snakeCase.table(
+  "ticket_aliases",
+  {
+    /** The ID that the ticket had. */
+    id: uuid().$type<TicketId>().primaryKey(),
+    number: text().$type<TicketNumber>().notNull(),
+    /** Only of the guest who has the other ticket now. */
+    accessKey: text(),
+    ticketId: uuid()
+      .$type<TicketId>()
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+  },
+  (t) => [unique().on(t.number), index().on(t.ticketId)],
+);
+
 /** One message of a ticket. Who wrote it is the administrator or contact it names, or else the requester. */
 export const ticketReplies = snakeCase.table(
   "ticket_replies",
@@ -158,12 +175,15 @@ export const ticketReplies = snakeCase.table(
     /** The address of someone who wrote by mail because they get copies, if it was not the requester. */
     sender: text().$type<Email>(),
     message: text().notNull(),
+    notation: text().$type<Notation>().notNull().default("markdown"),
     /** A note among staff. */
     internal: boolean().notNull().default(false),
     rating: integer(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
+    /** When staff changed what it says. */
+    editedAt: instant(),
   },
   (t) => [
     index().on(t.ticketId, t.id),

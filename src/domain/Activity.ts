@@ -8,7 +8,7 @@ import { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "./Id
 import { Task } from "./Job.ts";
 import { Money } from "./Money.ts";
 import { HostName } from "./Text.ts";
-import { CancelKind } from "./Vocabulary.ts";
+import { CancelKind, TicketField } from "./Vocabulary.ts";
 
 /** What is done to the account of a service at its panel. */
 export const ServiceAction = Schema.Literals([
@@ -74,6 +74,14 @@ const Service = { serviceId: ServiceId, service: Text };
 const Domain = { domainId: DomainId, domain: HostName };
 const Ticket = { ticketId: TicketId, ticket: Text };
 
+/** What a part of a ticket said before and says now, in the language of the operator. Nothing means that there was none. */
+export const TicketChange = Schema.Struct({
+  field: TicketField,
+  from: Schema.NullOr(Text),
+  to: Schema.NullOr(Text),
+});
+export type TicketChange = typeof TicketChange.Type;
+
 export const Activity = Schema.TaggedUnion({
   /** A draft has no number yet. */
   DraftCreated: { invoiceId: InvoiceId, total: Money },
@@ -131,8 +139,15 @@ export const Activity = Schema.TaggedUnion({
   TicketReplied: Ticket,
   /** Staff wrote something that only staff see. */
   TicketNoted: Ticket,
-  TicketEdited: Ticket,
+  TicketEdited: { ...Ticket, changes: Schema.Array(TicketChange) },
   TicketClosed: Ticket,
+  TicketDeleted: Ticket,
+  /** Other tickets became a part of this one. */
+  TicketsMerged: { ...Ticket, merged: Schema.Array(Text) },
+  /** Some of its messages became a ticket of their own. */
+  TicketSplit: { ...Ticket, into: Text },
+  TicketMessageEdited: Ticket,
+  TicketMessageDeleted: Ticket,
 
   /** What staff wrote to one customer or to several. */
   MessageSent: { subject: Text, customers: Schema.Int },

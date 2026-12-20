@@ -94,6 +94,9 @@ export const rule: Messages["rule"] = {
   service_not_in_state: "The state of the service does not allow this.",
   template_unreadable: "The template cannot be read: one of its tags is not closed, or closes what was not opened.",
   template_variable_unknown: "The template uses a variable that this message does not have.",
+  ticket_changed:
+    "Somebody has changed or answered this ticket in the meantime. Please look at what is new, and then send again.",
+  ticket_without_message: "A ticket needs at least one message that the requester can see.",
   server_full: "No server has room for this service.",
   too_many_attempts: "Too many attempts. Please wait a few minutes.",
   totp_already_on: "Two-step sign-in is already on.",

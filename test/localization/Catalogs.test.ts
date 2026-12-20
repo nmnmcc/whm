@@ -22,15 +22,18 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   action: [...ServiceAction.literals, ...DomainAction.literals],
   addon: ["Backups"],
   amount: [money],
+  changes: [[{ field: "department", from: "Desk", to: "Sales" }]],
   customers: [1, 1200],
   domain: ["xn--bcher-kva.example"],
   email: ["ada@example.org"],
   failures: [0, 1, 7],
   fee: [money],
   gateway: ["Stripe"],
+  into: ["TCK-9"],
   invoice: ["INV-2041"],
   kind: CancelKind.literals,
   label: ["Visa 4242"],
+  merged: [["TCK-1", "TCK-2"]],
   name: ["Example"],
   note: ["Goodwill"],
   on: [true, false],
@@ -87,7 +90,9 @@ const factsOf = (entry: object, format: Format.Format): ReadonlyArray<string> =>
           ? [format.host(value)]
           : Predicate.isString(value)
             ? [value]
-            : [],
+            : Schema.is(Schema.Array(Schema.String))(value)
+              ? value
+              : [],
     ),
   );
 

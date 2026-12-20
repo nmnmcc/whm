@@ -1,18 +1,21 @@
-/** The messages of a ticket, as both sides read them: the oldest first, and what is long past folded up. */
+/** The messages of a ticket, as both sides read them, in the order that they come in. What is long past is folded up. */
 import { Array, Option } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import type { AttachmentId } from "#domain/Ids";
-import type { ReplyView } from "#domain/Support";
+import { isLatestFirst, type ReplyView } from "#domain/Support";
 
-import { Prose } from "./Prose.ts";
+import { Prose, Unlinked } from "./Prose.ts";
 import { Moment } from "./Show.ts";
 import type { Wording } from "./Words.ts";
 
 /** A conversation that is longer than this shows only its last messages at first. */
 const long = 8;
 const recent = 5;
+
+/** Whether a file is a picture that every browser shows. */
+const isPicture = (name: string): boolean => /\.(?:png|jpe?g|gif|webp)$/i.test(name);
 
 export interface Voice {
   readonly name: string;
@@ -58,8 +61,11 @@ export const Conversation = <M, A extends ReplyView, C extends View.Children<M>[
               ),
             h.span.class("faint small").children(Moment(h, words, reply.createdAt)),
           ),
-        // The operator's links can be followed. Nobody else gets one in here that looks as if it came from them.
-        reply.author === "staff" ? Prose(h, reply.message) : h.p.class("written").children(reply.message),
+        reply.notation === "plain"
+          ? h.p.class("written").children(reply.message)
+          : reply.author === "staff"
+            ? Prose(h, reply.message)
+            : Unlinked(h, reply.message),
         Array.isReadonlyArrayNonEmpty(reply.attachments) &&
           h.ul
             .class("files")
@@ -68,7 +74,12 @@ export const Conversation = <M, A extends ReplyView, C extends View.Children<M>[
                 h.li
                   .key(id)
                   .children(
-                    h.a.attrs({ href: href(id), rel: "external" }).children(file),
+                    h.a
+                      .attrs({ href: href(id), rel: "external" })
+                      .children(
+                        isPicture(file) && h.img.attrs({ src: href(id), alt: "", height: "120", loading: "lazy" }),
+                        file,
+                      ),
                     h.span.class("faint small").children(format.fileSize(size)),
                   ),
               ),
@@ -77,8 +88,15 @@ export const Conversation = <M, A extends ReplyView, C extends View.Children<M>[
       );
   };
 
-  const [earlier, latest] = Array.splitAt(replies, replies.length > long ? replies.length - recent : 0);
+  const isReversed = isLatestFirst(replies);
+  const isLong = replies.length > long;
+  const latest = !isLong ? replies : isReversed ? Array.take(replies, recent) : Array.takeRight(replies, recent);
+  const earlier = !isLong ? [] : isReversed ? Array.drop(replies, recent) : Array.dropRight(replies, recent);
+  const inView = h.div
+    .attrs({ role: "log", "aria-label": own.label })
+    .children(h.ol.class("conversation").children(...Array.map(latest, entry)));
   return h.div.class("stack").children(
+    isReversed && inView,
     Option.match(Array.head(earlier), {
       onNone: () => null,
       onSome: () =>
@@ -87,8 +105,6 @@ export const Conversation = <M, A extends ReplyView, C extends View.Children<M>[
           h.ol.class("conversation").children(...Array.map(earlier, entry)),
         ),
     }),
-    h.div
-      .attrs({ role: "log", "aria-label": own.label })
-      .children(h.ol.class("conversation").children(...Array.map(latest, entry))),
+    !isReversed && inView,
   );
 };

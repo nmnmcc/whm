@@ -98,6 +98,9 @@ export const rule: Messages["rule"] = {
   service_not_in_state: "L’état du service ne permet pas cette opération.",
   template_unreadable: "Le modèle est illisible : une balise n’est pas fermée, ou ferme ce qui n’a pas été ouvert.",
   template_variable_unknown: "Le modèle utilise une variable qui n’existe pas dans ce message.",
+  ticket_changed:
+    "Quelqu’un a modifié cette demande ou y a répondu entre-temps. Regardez ce qui est nouveau, puis envoyez à nouveau.",
+  ticket_without_message: "Une demande doit contenir au moins un message visible par la personne qui l’a ouverte.",
   server_full: "Aucun serveur n’a de place pour ce service.",
   too_many_attempts: "Trop de tentatives. Veuillez patienter quelques minutes.",
   totp_already_on: "La connexion en deux étapes est déjà activée.",

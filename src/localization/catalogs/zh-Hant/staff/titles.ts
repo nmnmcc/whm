@@ -36,6 +36,7 @@ export const titles: StaffTexts["titles"] = {
   Affiliate: "推廣夥伴",
   Tickets: "工單",
   NewTicket: "新增工單",
+  SplitTicket: "拆分工單",
   Ticket: "工單",
   CannedReplies: "預設回覆",
   Departments: "部門",

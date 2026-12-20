@@ -146,6 +146,10 @@ export const settings: Messages["settings"] = {
       label: "Fermer les tickets traités (heures)",
       help: "Nombre d’heures après votre réponse où un ticket est fermé si le client ne réagit pas. Laissez ce champ vide pour garder les tickets ouverts.",
     },
+    latestMessageFirst: {
+      label: "Message le plus récent en premier",
+      help: "Les messages d’une demande s’affichent du plus récent au plus ancien, pour l’équipe comme pour les clients. Sinon, ils suivent l’ordre dans lequel ils ont été écrits.",
+    },
     attachmentTypes: {
       label: "Types de fichiers autorisés",
       help: "Extensions des fichiers qui peuvent être joints aux tickets, par exemple .pdf.",

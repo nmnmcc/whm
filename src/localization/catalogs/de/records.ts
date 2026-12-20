@@ -1,4 +1,6 @@
-import type { RecordKind } from "#domain/Activity";
+import { Array } from "effect";
+
+import type { RecordKind, TicketChange } from "#domain/Activity";
 
 import type { Messages } from "../../Messages.ts";
 import { type Count, pluralOf } from "../../Plural.ts";
@@ -43,6 +45,10 @@ export const credit: Messages["credit"] = () => ({
   Commission: () => "Partnerprovision",
   Adjusted: ({ note }) => note,
 });
+
+/** What was there before is named if there was something. */
+const changed = ({ field, from, to }: TicketChange): string =>
+  `${vocabulary.ticketField[field]}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "Zusatzleistung",
@@ -154,7 +160,13 @@ export const activity: Messages["activity"] = (format) => ({
   TicketOpened: ({ ticket }) => `Anfrage ${ticket} eröffnet`,
   TicketReplied: ({ ticket }) => `Anfrage ${ticket} beantwortet`,
   TicketNoted: ({ ticket }) => `Interne Notiz zu Anfrage ${ticket} hinzugefügt`,
-  TicketEdited: ({ ticket }) => `Anfrage ${ticket} bearbeitet`,
+  TicketEdited: ({ ticket, changes }) =>
+    `Anfrage ${ticket} bearbeitet: ${Array.join(Array.map(changes, changed), "; ")}`,
+  TicketDeleted: ({ ticket }) => `Anfrage ${ticket} gelöscht`,
+  TicketsMerged: ({ ticket, merged }) => `${format.list(merged)} mit Anfrage ${ticket} zusammengeführt`,
+  TicketSplit: ({ ticket, into }) => `Nachrichten aus Anfrage ${ticket} in die neue Anfrage ${into} verschoben`,
+  TicketMessageEdited: ({ ticket }) => `Nachricht in Anfrage ${ticket} bearbeitet`,
+  TicketMessageDeleted: ({ ticket }) => `Nachricht in Anfrage ${ticket} gelöscht`,
   TicketClosed: ({ ticket }) => `Anfrage ${ticket} geschlossen`,
   AccountCreated: () => "Konto angelegt",
   AccountClosed: () => "Konto geschlossen",

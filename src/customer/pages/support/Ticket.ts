@@ -10,13 +10,14 @@ import { Enclosures, Files, packing } from "#components/Files";
 import * as Form from "#components/Form";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Facts } from "#components/Show";
+import { Facts, Moment } from "#components/Show";
 import { OwnTicketBadge } from "#components/Status";
 import { Words } from "#components/Words";
+import { quotesIn, Writing } from "#components/Writing";
 import { mayAccess } from "#domain/Access";
 import type { AttachmentId } from "#domain/Ids";
 import { addressIn } from "#domain/Site";
-import { ReplyInput, type ReplyView, TicketNumber } from "#domain/Support";
+import { isLatestFirst, ReplyInput, type ReplyView, TicketNumber } from "#domain/Support";
 
 import { addresses, commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -126,77 +127,96 @@ export const Ticket = Html.component({
           ? { side: "other", name: name ?? companyName, role: name === null ? null : companyName }
           : { side: "own", name: name ?? own.you, role: null };
 
-      return LoadedPage(h, words, result, ({ department, number, priority, replies, service, status, subject }) =>
-        Page(h, {
-          props: { title: subject, isPrivate: true },
-          view: (page) =>
-            h.section.class("stack").children(
-              h.div.class("row-apart").children(page.title(h.h1), OwnTicketBadge(h, words, status)),
-              h.div.class("beside").children(
-                h.div.class("stack").children(
-                  Conversation(h, words, replies, {
-                    voice: voiceOf,
-                    href: (id) => addressIn(visit.site, pathOf(reference, id)),
-                    // What begins a conversation is no answer.
-                    below: ({ author, id, rating }) =>
-                      author === "staff" &&
-                      id !== replies[0]?.id &&
-                      Stars(h, { props: { ticket: reference, replyId: id, rating } }),
-                  }),
-                  result._tag === "Failure"
-                    ? h.p.class("notice notice-warn").attr("role", "status").children(common.conversation.stale)
-                    : h.p.class("faint small").children(own.live),
-                  h.section.class("card stack").children(
-                    h.h2(own.reply),
-                    status === "closed" && h.p.children(own.closed),
-                    ReplyForm(h, {
-                      props: {
-                        subject: reference,
-                        initial: { message: "", enclosures: { files: [], limits: visit.site.attachments } },
-                      },
-                      view: (form) => {
-                        const fields = Fields.of(h, words, form);
-                        return fields.form(
-                          fields.message(fields.cell("message"), fields.cell("enclosures"), {
-                            label: question.message,
-                            rows: 6,
-                          }),
-                          fields.submit(question.send, own.sent),
-                        );
-                      },
+      return LoadedPage(
+        h,
+        words,
+        result,
+        ({ department, formerNumbers, number, priority, replies, service, status, subject }) => {
+          const first = isLatestFirst(replies) ? replies.at(-1) : replies[0];
+          return Page(h, {
+            props: { title: subject, isPrivate: true },
+            view: (page) =>
+              h.section.class("stack").children(
+                h.div.class("row-apart").children(page.title(h.h1), OwnTicketBadge(h, words, status)),
+                h.div.class("beside").children(
+                  h.div.class("stack").children(
+                    Conversation(h, words, replies, {
+                      voice: voiceOf,
+                      href: (id) => addressIn(visit.site, pathOf(reference, id)),
+                      // What begins a conversation is no answer.
+                      below: ({ author, editedAt, id, rating }) =>
+                        h.div.children(
+                          editedAt !== null &&
+                            h.p
+                              .class("faint small")
+                              .children(common.conversation.edited, " ", Moment(h, words, editedAt)),
+                          author === "staff" &&
+                            id !== first?.id &&
+                            Stars(h, { props: { ticket: reference, replyId: id, rating } }),
+                        ),
                     }),
+                    result._tag === "Failure"
+                      ? h.p.class("notice notice-warn").attr("role", "status").children(common.conversation.stale)
+                      : h.p.class("faint small").children(own.live),
+                    h.section.class("card stack").children(
+                      h.h2(own.reply),
+                      status === "closed" && h.p.children(own.closed),
+                      ReplyForm(h, {
+                        props: {
+                          subject: reference,
+                          initial: { message: "", enclosures: { files: [], limits: visit.site.attachments } },
+                        },
+                        view: (form) => {
+                          const fields = Fields.of(h, words, form);
+                          return fields.form(
+                            Writing(h, words, form, fields.cell("message"), {
+                              isOwn: false,
+                              ready: [quotesIn(words, replies, (reply) => voiceOf(reply).name)],
+                              field: (control) =>
+                                fields.message(fields.cell("message"), fields.cell("enclosures"), {
+                                  label: question.message,
+                                  rows: 6,
+                                  control,
+                                }),
+                            }),
+                            fields.submit(question.send, own.sent),
+                          );
+                        },
+                      }),
+                    ),
                   ),
-                ),
-                h.aside.class("stack").children(
-                  h.div.class("card").children(
-                    Facts(h, [
-                      [own.number, number],
-                      [tickets.department, words.translate(department)],
-                      [question.priority, vocabulary.priority[priority]],
-                      [
-                        question.service,
-                        Predicate.isNull(service)
-                          ? null
-                          : visit.session !== null && mayAccess(visit.session, "services")
-                            ? h.a
-                                .attr("href", CustomerRoute.Service.href({ params: { id: service.id } }))
-                                .children(words.translate(service.product))
-                            : words.translate(service.product),
-                      ],
-                    ]),
+                  h.aside.class("stack").children(
+                    h.div.class("card").children(
+                      Facts(h, [
+                        [own.number, number],
+                        [common.conversation.formerNumbers, words.format.list(formerNumbers)],
+                        [tickets.department, words.translate(department)],
+                        [question.priority, vocabulary.priority[priority]],
+                        [
+                          question.service,
+                          Predicate.isNull(service)
+                            ? null
+                            : visit.session !== null && mayAccess(visit.session, "services")
+                              ? h.a
+                                  .attr("href", CustomerRoute.Service.href({ params: { id: service.id } }))
+                                  .children(words.translate(service.product))
+                              : words.translate(service.product),
+                        ],
+                      ]),
+                    ),
+                    isGuest && h.p.class("notice small").children(own.guest),
+                    status !== "closed" &&
+                      h.div
+                        .class("stack")
+                        .children(
+                          h.p.class("small").children(own.solved),
+                          CloseButton(h, { props: { subject: reference, label: own.close } }),
+                        ),
                   ),
-                  isGuest && h.p.class("notice small").children(own.guest),
-                  status !== "closed" &&
-                    h.div
-                      .class("stack")
-                      .children(
-                        h.p.class("small").children(own.solved),
-                        CloseButton(h, { props: { subject: reference, label: own.close } }),
-                      ),
                 ),
               ),
-            ),
-        }),
+          });
+        },
       );
     },
   })

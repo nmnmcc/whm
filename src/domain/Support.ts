@@ -1,7 +1,9 @@
 /** Conversations with customers and guests, and the departments that hold them. */
 import { Array, Option, pipe, Schema, String } from "effect";
 
+import { Activity } from "./Activity.ts";
 import {
+  ActivityId,
   AdminId,
   AttachmentId,
   CannedReplyId,
@@ -17,7 +19,7 @@ import { expects } from "./Problem.ts";
 import { GroupName, ServiceName } from "./Reference.ts";
 import { Body, Email, Line, OptionalLine } from "./Text.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
-import { Priority, ReplyAuthor, TicketStatus } from "./Vocabulary.ts";
+import { ActorKind, Notation, Priority, ReplyAuthor, TicketStatus } from "./Vocabulary.ts";
 
 /** Characters that nobody takes for one another. */
 export const numberAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -96,9 +98,17 @@ export type OpenedTicket = typeof OpenedTicket.Type;
 export const ReplyInput = Schema.Struct({ message: Body });
 export type ReplyInput = typeof ReplyInput.Type;
 
+/**
+ * The last thing that had happened to the ticket when someone began to write.
+ * If it is told, and somebody else has done something since, nothing happens
+ * but a refusal.
+ */
+const seen = Schema.optionalKey(Schema.NullOr(ActivityId));
+
 /** What staff write. */
 export const StaffReplyInput = Schema.Struct({
   ...ReplyInput.fields,
+  seen,
   /** A note that only staff see. */
   internal: Schema.optionalKey(Schema.Boolean),
   /** What becomes of the ticket. Left out, an answer makes it answered and a note changes nothing. */
@@ -108,6 +118,9 @@ export type StaffReplyInput = typeof StaffReplyInput.Type;
 
 /** How staff file a ticket. */
 export const TicketEdit = Schema.Struct({
+  subject: Line,
+  /** The service of the customer that it is about. */
+  serviceId: Schema.NullOr(ServiceId),
   departmentId: DepartmentId,
   status: TicketStatus,
   priority: Priority,
@@ -120,6 +133,37 @@ export const TicketEdit = Schema.Struct({
   ),
 });
 export type TicketEdit = typeof TicketEdit.Type;
+
+export const TicketEditInput = Schema.Struct({ ...TicketEdit.fields, seen });
+export type TicketEditInput = typeof TicketEditInput.Type;
+
+/** The customer to whom a ticket is given, and the contact who asks for them. */
+export const TicketOwner = Schema.Struct({ customerId: CustomerId, contactId: Schema.NullOr(ContactId) });
+export type TicketOwner = typeof TicketOwner.Type;
+
+/** How many tickets can become one at a time. */
+const mostMerged = 50;
+
+/** Tickets that are about the same. The oldest takes in the others. */
+export const TicketMerger = Schema.Struct({
+  tickets: Schema.Array(TicketId).check(
+    Schema.isMinLength(2),
+    Schema.isMaxLength(mostMerged),
+    Schema.makeFilter((tickets) => new Set(tickets).size === tickets.length, expects("unique")),
+  ),
+});
+export type TicketMerger = typeof TicketMerger.Type;
+
+/** Messages of a ticket that are about something else, and the ticket that they become. */
+export const TicketSplit = Schema.Struct({
+  replies: Schema.Array(TicketReplyId).check(Schema.isMinLength(1)),
+  departmentId: DepartmentId,
+  subject: Line,
+  priority: Priority,
+  /** Whether a mail with the new number goes to the side that asked. */
+  tells: Schema.Boolean,
+});
+export type TicketSplit = typeof TicketSplit.Type;
 
 /** How good an answer was, from one to five stars. */
 export const Rating = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 5 }));
@@ -145,16 +189,25 @@ export const ReplyView = Schema.Struct({
   /** Is not known if the account of the author does not exist any more. */
   name: Schema.NullOr(Schema.String),
   message: Schema.String,
+  notation: Notation,
   rating: Schema.NullOr(Schema.Int),
   createdAt: Schema.DateTimeUtc,
+  /** When staff changed what it says. */
+  editedAt: Schema.NullOr(Schema.DateTimeUtc),
   attachments: Schema.Array(AttachmentView),
 });
 export type ReplyView = typeof ReplyView.Type;
+
+/** Whether messages stand with the latest one first, as an operator can have it. */
+export const isLatestFirst = (replies: ReadonlyArray<Pick<ReplyView, "id">>): boolean =>
+  Option.exists(Option.all([Array.head(replies), Array.last(replies)]), ([first, last]) => first.id > last.id);
 
 /** A ticket with its messages, for whoever opened it. */
 export const TicketView = Schema.Struct({
   ...TicketEntry.fields,
   service: Schema.NullOr(ServiceName),
+  /** The numbers of the tickets that have become a part of this one. They lead to it. */
+  formerNumbers: Schema.Array(TicketNumber),
   replies: Schema.Array(ReplyView),
 });
 export type TicketView = typeof TicketView.Type;
@@ -187,6 +240,20 @@ export type StaffTicketEntry = typeof StaffTicketEntry.Type;
 export const StaffReplyView = Schema.Struct({ ...ReplyView.fields, internal: Schema.Boolean });
 export type StaffReplyView = typeof StaffReplyView.Type;
 
+/** Something that happened to a ticket. */
+export const TicketEvent = Schema.Struct({
+  id: ActivityId,
+  actor: ActorKind,
+  /** The administrator, the customer or the contact who acted. */
+  name: Schema.NullOr(Schema.String),
+  activity: Activity,
+  createdAt: Schema.DateTimeUtc,
+});
+export type TicketEvent = typeof TicketEvent.Type;
+
+/** How many of the last events a ticket is shown with. */
+export const mostEvents = 50;
+
 export const StaffTicketView = Schema.Struct({
   ...StaffTicketEntry.fields,
   departmentId: DepartmentId,
@@ -195,7 +262,10 @@ export const StaffTicketView = Schema.Struct({
   language: Language,
   createdAt: Schema.DateTimeUtc,
   service: Schema.NullOr(ServiceName),
+  formerNumbers: Schema.Array(TicketNumber),
   replies: Schema.Array(StaffReplyView),
+  /** What happened to it, the latest first. */
+  events: Schema.Array(TicketEvent),
 });
 export type StaffTicketView = typeof StaffTicketView.Type;
 

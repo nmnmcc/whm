@@ -11,13 +11,14 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
+import { Writing } from "#components/Writing";
 import { CannedReplyId } from "#domain/Ids";
 import { CannedReplyInput } from "#domain/Support";
 
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { ListCannedReplies } from "./Desk.ts";
+import { ListCannedReplies, placeholdersIn } from "./Desk.ts";
 
 class AddCannedReply extends UiHttpApi.CommandService<AddCannedReply>()("staff/AddCannedReply", {
   ...commands,
@@ -72,12 +73,19 @@ export const CannedReplies = Html.component({
       const { common } = words.messages;
       const { cannedReplies: own } = texts.support;
 
-      const inputs = (fields: Fields.Fields<typeof Message.Type, typeof CannedReplyInput.Encoded>) =>
-        fields.form(
+      const inputs = (form: Fields.Parts<typeof CannedReplyInput.Encoded>) => {
+        const fields = Fields.of(h, words, form);
+        const message = fields.cell("message");
+        return fields.form(
           fields.text(fields.cell("name"), { label: own.name, hint: own.nameHint }),
-          fields.area(fields.cell("message"), { label: own.message, rows: 8 }),
+          Writing(h, words, form, message, {
+            isOwn: true,
+            ready: [placeholdersIn(texts)],
+            field: (control) => fields.area(message, { label: own.message, rows: 8, control }),
+          }),
           fields.finish(common.save, StaffRoute.CannedReplies.href()),
         );
+      };
 
       return Page(h, {
         props: { title: texts.titles.CannedReplies },
@@ -96,7 +104,7 @@ export const CannedReplies = Html.component({
                       AddForm(h, {
                         props: { subject: null, initial: { name: "", message: "" } },
                         onEmit: { Sent: () => Message.Saved() },
-                        view: (form) => inputs(Fields.of(h, words, form)),
+                        view: inputs,
                       }),
                   },
                   changing: {
@@ -105,7 +113,7 @@ export const CannedReplies = Html.component({
                       EditForm(h, {
                         props: { subject: reply.id, initial: filled(reply) },
                         onEmit: { Sent: () => Message.Saved() },
-                        view: (form) => inputs(Fields.of(h, words, form)),
+                        view: inputs,
                       }),
                   },
                 }),

@@ -3,7 +3,9 @@ import { Array, Effect, FileSystem, Option, Order, Path, pipe, Schema, String } 
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import type { Markdown } from "effect/ui/html";
 
-import { beginningOf, type Page, textOf } from "./Page.ts";
+import { textOf } from "#domain/Markdown";
+
+import { beginningOf, type Page } from "./Page.ts";
 import { fileAt } from "./Project.ts";
 import { read } from "./Reading.ts";
 

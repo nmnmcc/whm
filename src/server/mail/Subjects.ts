@@ -27,11 +27,14 @@ import { Vault } from "../security/Vault.ts";
 import * as Site from "../Site.ts";
 import type { Wording } from "../Wording.ts";
 import type { Fact } from "./Letter.ts";
+import { passageOf } from "./Passage.ts";
 import type { Reader } from "./Readers.ts";
 
 export interface Ticket {
   readonly id: typeof tables.tickets.$inferSelect.id;
   readonly number: string;
+  /** The message of it that the mail repeats. */
+  readonly replyId: TicketReplyId;
   readonly department: Pick<typeof tables.departments.$inferSelect, "email" | "id">;
   readonly assigneeId: typeof tables.tickets.$inferSelect.assigneeId;
   /** Whoever opened it without an account. */
@@ -156,13 +159,14 @@ const findReply = Effect.fnUntraced(function* (id: TicketReplyId) {
   );
   const { accessKey, guestEmail, guestName } = ticket;
   const guest = guestEmail === null || guestName === null ? null : { name: guestName, email: guestEmail };
-  const subject: Ticket = { ...ticket, guest };
+  const subject: Ticket = { ...ticket, guest, replyId: id };
   return { reply, ticket, subject, accessKey };
 });
 
 /** A ticket for whoever opened it, and for those who get copies. Only those who can open its page are sent there. */
 const aboutTicket = Effect.fnUntraced(function* ({ replyId }: { readonly replyId: TicketReplyId }) {
   const { reply, ticket, subject, accessKey } = yield* findReply(replyId);
+  const message = yield* passageOf(reply);
   const page = yield* Site.ticketPage(ticket.number, null);
   const guestPage = yield* Site.ticketPage(ticket.number, accessKey);
   const linkFor = ({ address, customerId }: Reader): Fact => {
@@ -174,7 +178,7 @@ const aboutTicket = Effect.fnUntraced(function* ({ replyId }: { readonly replyId
     facts: (_: Wording, reader: Reader) => ({
       ticket: ticket.number,
       subject: ticket.subject,
-      message: reply.message,
+      message,
       link: linkFor(reader),
     }),
   };
@@ -183,6 +187,7 @@ const aboutTicket = Effect.fnUntraced(function* ({ replyId }: { readonly replyId
 /** What staff are told about a message in a ticket. */
 const aboutTicketForStaff = Effect.fnUntraced(function* (id: TicketReplyId) {
   const { reply, ticket, subject } = yield* findReply(id);
+  const message = yield* passageOf(reply);
   const { href: link } = yield* Site.staffTicketPage(ticket.id);
   const author = reply.sender ?? reply.contact?.name ?? ticket.customer?.name ?? ticket.guestName ?? "";
   return {
@@ -191,7 +196,7 @@ const aboutTicketForStaff = Effect.fnUntraced(function* (id: TicketReplyId) {
       ticket: ticket.number,
       customer: author,
       subject: ticket.subject,
-      message: reply.message,
+      message,
       link,
     }),
   };

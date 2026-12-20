@@ -18,6 +18,7 @@ export const Permission = Schema.Literals([
   "billing.refunds",
   "services",
   "support",
+  "support.delete",
   "catalog",
   "content",
   "reports",
@@ -108,6 +109,28 @@ export const isWaitingTicket = Schema.is(WaitingTicketStatus);
 
 export const Priority = Schema.Literals(["low", "medium", "high"]);
 export type Priority = typeof Priority.Type;
+
+/** What staff can change about a ticket, as its log names it. */
+export const TicketField = Schema.Literals([
+  "requester",
+  "subject",
+  "department",
+  "status",
+  "priority",
+  "assignee",
+  "service",
+  "copies",
+  "flagged",
+]);
+export type TicketField = typeof TicketField.Type;
+
+/** How a message was written: with the marks of Markdown, or in a mail, where they mean nothing. */
+export const Notation = Schema.Literals(["markdown", "plain"]);
+export type Notation = typeof Notation.Type;
+
+/** Where someone wants to be once they have answered a ticket. */
+export const AfterAnswer = Schema.Literals(["stay", "list", "next"]);
+export type AfterAnswer = typeof AfterAnswer.Type;
 
 export const ReplyAuthor = Schema.Literals(["staff", "customer", "guest"]);
 export type ReplyAuthor = typeof ReplyAuthor.Type;
