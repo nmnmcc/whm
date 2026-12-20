@@ -48,6 +48,10 @@ export const settings: Messages["settings"] = {
       label: "Rechnung im Voraus (Tage)",
       help: "Wie viele Tage vor der Fälligkeit eine Verlängerung in Rechnung gestellt wird.",
     },
+    billOnRegistrationDay: {
+      label: "Am Tag der Registrierung abrechnen",
+      help: "Alle bezahlen ihre Dienste an dem Tag des Monats, an dem sie sich registriert haben. Das geht dem Abrechnungstag eines Produkts vor und gilt nicht für Domains und Zusatzleistungen.",
+    },
     remindDaysBefore: {
       label: "Zahlungserinnerung (Tage)",
       help: "Wie viele Tage vor der Fälligkeit an eine offene Rechnung erinnert wird. Lassen Sie das Feld leer, um keine Erinnerung zu senden.",

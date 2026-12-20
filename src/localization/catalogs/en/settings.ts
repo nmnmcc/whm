@@ -39,6 +39,10 @@ export const settings: Messages["settings"] = {
       label: "Invoice in advance (days)",
       help: "How many days before the due date a renewal is invoiced.",
     },
+    billOnRegistrationDay: {
+      label: "Bill on the day of registration",
+      help: "Each customer pays for everything on the day of the month on which they have registered. This goes before the billing day of a product, and does not apply to domains and add-ons.",
+    },
     remindDaysBefore: {
       label: "Payment reminder (days)",
       help: "How many days before the due date a reminder is sent for an unpaid invoice. Leave it empty to send none.",

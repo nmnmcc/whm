@@ -268,7 +268,7 @@ export const staffView = Effect.fn("Domains.staffView")(function* (id: DomainId)
   const { own, domain, customer, first } = yield* details(id, DomainAction.literals);
   return {
     ...own,
-    ...Struct.pick(domain, ["registrar", "syncedAt", "notes"]),
+    ...Struct.pick(domain, ["registrar", "syncedAt", "gateway", "notes"]),
     customer,
     first,
     agreed: domain.recurringAmount,

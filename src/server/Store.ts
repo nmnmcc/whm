@@ -55,7 +55,7 @@ interface Shopper {
 /** A visitor pays in the currency that they have chosen, if it is on offer, and a customer in that of the account. */
 const shopperOf = Effect.fn("Store.shopperOf")(function* ({ customerId, language, currency: wanted }: Visitor) {
   const { read } = yield* Database;
-  const { settings } = yield* Office;
+  const { settings, today } = yield* Office;
   if (Predicate.isNotNull(customerId)) {
     const { money, ...customer } = yield* asked(
       read.query.customers.findFirst({ where: { id: customerId }, with: { money: true } }),
@@ -81,6 +81,8 @@ const shopperOf = Effect.fn("Store.shopperOf")(function* ({ customerId, language
       discount: Rate.zero,
       address: null,
       taxExempt: false,
+      // Who orders registers on the same day.
+      billingDay: Pricing.billingDayOf(settings, today),
     },
     currency,
   } satisfies Shopper;
@@ -107,7 +109,7 @@ const offersOf = (product: Pick<Pricing.Product, "payType" | "prices">, buyer: P
 const entryOf = (
   product: Pick<
     Pricing.Product,
-    "description" | "id" | "name" | "payType" | "prices" | "quantities" | "slug" | "stock"
+    "description" | "id" | "name" | "payType" | "periods" | "prices" | "quantities" | "slug" | "stock" | "termDays"
   >,
   buyer: Pricing.Buyer,
 ) => {
@@ -116,7 +118,7 @@ const entryOf = (
   const { slug } = product;
   return Array.isReadonlyArrayNonEmpty(offers) && Predicate.isNotNull(slug)
     ? Option.some({
-        ...Struct.pick(product, ["id", "payType", "quantities"]),
+        ...Struct.pick(product, ["id", "payType", "quantities", "periods", "termDays"]),
         slug,
         name: textOf(product.name),
         description: textOf(product.description),
@@ -124,6 +126,16 @@ const entryOf = (
         isSoldOut: Predicate.isNotNull(product.stock) && product.stock <= 0,
       })
     : Option.none();
+};
+
+/** What the second payment for something comes to with its add-ons; nothing if there is none. */
+const renewalOf = (item: Pricing.PricedItem, buyer: Pricing.Buyer) => {
+  const renewed = Array.filter([item, ...item.addons], ({ product }) => product.periods !== 1);
+  if (!Cycle.isRecurring(item.cycle) || Array.isArrayEmpty(renewed)) return null;
+  return times(
+    sumAll(Array.map(renewed, ({ recurringAmount }) => due(recurringAmount, buyer.discount))),
+    item.services,
+  );
 };
 
 /** Sections with the products that are for sale there in the currency of the buyer. */
@@ -147,6 +159,8 @@ const sections = Effect.fnUntraced(function* (
           payType: true,
           quantities: true,
           stock: true,
+          periods: true,
+          termDays: true,
         },
         where: { hidden: false, retired: false },
         orderBy: { position: "asc", id: "asc" },
@@ -334,12 +348,7 @@ export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Vi
       cycle: item.cycle,
       lines: Array.map(Pricing.linesOf(item), shownLine),
       period: item.period ?? null,
-      renewal: Cycle.isRecurring(item.cycle)
-        ? times(
-            sumAll(Array.map([item, ...item.addons], ({ recurringAmount }) => due(recurringAmount, buyer.discount))),
-            item.services,
-          )
-        : null,
+      renewal: renewalOf(item, buyer),
     })),
     domains: Array.map(domains, ({ item, line, recurringAmount }) => ({
       name: item.name,

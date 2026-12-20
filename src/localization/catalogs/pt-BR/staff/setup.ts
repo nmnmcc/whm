@@ -117,10 +117,11 @@ export const setup: StaffTexts["setup"] = {
     resetQuestion: "Descartar o seu texto?",
   },
   welcomes: {
-    add: "Novo e-mail de boas-vindas",
-    edit: "Editar e-mail de boas-vindas",
-    intro: "Para produtos que precisam de outra mensagem em vez da usual, como um servidor. Você a escolhe no produto.",
-    usual: "Editar o de costume",
+    add: "Novo e-mail para produtos",
+    edit: "Editar e-mail para produtos",
+    intro:
+      "Para produtos que precisam de outra mensagem em vez da usual na ativação ou no encerramento, como um servidor. Você a escolhe no produto.",
+    usual: "Editar as boas-vindas de costume",
     nameHint: "Só a equipe vê.",
     languages: "Nestes idiomas",
     blankHint: "Um idioma sem texto recebe o do idioma padrão.",

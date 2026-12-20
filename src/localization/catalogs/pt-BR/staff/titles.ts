@@ -70,7 +70,7 @@ export const titles: StaffTexts["titles"] = {
   TaxRules: "Regras de impostos",
   MailTemplates: "Modelos de e-mail",
   MailTemplate: "Modelo de e-mail",
-  WelcomeTemplates: "E-mails de boas-vindas",
+  WelcomeTemplates: "E-mails para produtos",
   Admins: "Contas de administrador",
   Roles: "Funções",
   ApiKeys: "Chaves de API",

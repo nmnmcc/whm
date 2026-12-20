@@ -162,6 +162,14 @@ export const products = snakeCase.table(
     welcomeTemplateId: uuid()
       .$type<WelcomeTemplateId>()
       .references(() => welcomeTemplates.id),
+    /** After how many periods it is paid for in full; never without a number. */
+    periods: integer(),
+    /** After how many days it ends by itself; never without a number. */
+    termDays: integer(),
+    /** What the customer reads when it has ended, if not the usual message. */
+    farewellTemplateId: uuid()
+      .$type<WelcomeTemplateId>()
+      .references(() => welcomeTemplates.id),
     position: integer().notNull().default(0),
     createdAt: instant()
       .notNull()
@@ -175,6 +183,8 @@ export const products = snakeCase.table(
     check("products_in_stock", sql`${t.stock} >= 0`),
     check("products_billing_day", sql`${t.billingDay} between 1 and 31`),
     check("products_charge_next_days", sql`${t.chargeNextDays} >= 0`),
+    check("products_periods", sql`${t.periods} is null or (${t.periods} >= 1 and ${t.payType} = 'recurring')`),
+    check("products_term_days", sql`${t.termDays} >= 1`),
   ],
 );
 

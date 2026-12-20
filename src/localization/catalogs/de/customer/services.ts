@@ -25,6 +25,8 @@ export const services: CustomerTexts["services"] = {
     endsNow: "Dieser Dienst wird gerade mit allen Daten gelöscht.",
     keep: "Schreiben Sie uns, wenn Sie ihn behalten möchten.",
     cycle: "Abrechnung",
+    completesOn: "Vollständig bezahlt ab",
+    lastDay: "Endet am",
     since: "Seit",
     order: "Bestellung",
     serverTitle: "Zugangsdaten",

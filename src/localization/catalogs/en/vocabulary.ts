@@ -89,6 +89,7 @@ export const vocabulary: Messages["vocabulary"] = {
   serviceStatus: {
     pending: "Pending",
     active: "Active",
+    completed: "Paid in full",
     suspended: "Suspended",
     terminated: "Deleted",
     cancelled: "Cancelled",
@@ -161,6 +162,7 @@ export const vocabulary: Messages["vocabulary"] = {
     terminateOverdue: "Delete an overdue service",
     terminateRequested: "Delete a cancelled service",
     terminateWithdrawn: "Delete the service of a withdrawn order",
+    terminateOnDay: "Delete a service whose last day has come",
     suspendWithParent: "Suspend an add-on with its service",
     unsuspendWithParent: "Lift the suspension of an add-on with its service",
     terminateWithParent: "Delete an add-on with its service",

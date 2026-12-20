@@ -24,6 +24,8 @@ export const services: CustomerTexts["services"] = {
     endsNow: "このサービスはすべてのデータとともに削除中です。",
     keep: "継続をご希望の場合はお問い合わせください。",
     cycle: "お支払い周期",
+    completesOn: "支払い完了日",
+    lastDay: "終了日",
     since: "ご利用開始日",
     order: "ご注文",
     serverTitle: "接続情報",

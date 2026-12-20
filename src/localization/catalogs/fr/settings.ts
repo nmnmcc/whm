@@ -51,6 +51,10 @@ export const settings: Messages["settings"] = {
       label: "Facturation à l’avance (jours)",
       help: "Nombre de jours avant l’échéance où un renouvellement est facturé.",
     },
+    billOnRegistrationDay: {
+      label: "Facturer au jour de l’inscription",
+      help: "Chaque client paie ses services le jour du mois où il s’est inscrit. Ce réglage prime sur le jour de facturation d’un produit et ne concerne ni les domaines ni les options supplémentaires.",
+    },
     remindDaysBefore: {
       label: "Rappel de paiement (jours)",
       help: "Nombre de jours avant l’échéance où un rappel est envoyé pour une facture impayée. Laissez ce champ vide pour n’en envoyer aucun.",

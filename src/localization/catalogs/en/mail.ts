@@ -115,6 +115,13 @@ export const mail: Messages["mail"] = {
       subject: `Service active again: ${service}`,
       body: letter(`Your service ${service} is active again.`, "You can manage it here:\n{{link}}"),
     },
+    ServiceEnded: {
+      subject: `Service ended: ${service}`,
+      body: letter(
+        `Your service ${service} has ended. Nothing more is billed for it.`,
+        "If you need it again or have a question, write to us.",
+      ),
+    },
     DomainRegistered: {
       subject: "{{domain}} is registered",
       body: letter(

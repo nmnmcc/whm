@@ -13,7 +13,7 @@ import { Array, Cause, DateTime, Duration, Effect, HashMap, Number, Option, pipe
 import * as CalendarDate from "#domain/CalendarDate";
 import type { CustomerId } from "#domain/Ids";
 import { extensionOf } from "#domain/Text";
-import { LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
+import { BilledServiceStatus, LiveDomainStatus, LiveServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
 import * as Attachments from "./Attachments.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
@@ -218,30 +218,39 @@ const cancellations = part(
   ({ serviceId }) => operation(provision(serviceId, "terminateRequested")),
 );
 
+const endings = part(
+  "services that end",
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { today } = yield* Office;
+    return yield* read.query.services.findMany({
+      columns: { id: true },
+      where: { status: { in: [...LiveServiceStatus.literals] }, endsOn: { lte: today } },
+    });
+  }),
+  ({ id }) => operation(provision(id, "terminateOnDay")),
+);
+
 const suspensions = part(
   "suspensions",
   onlyIf(
     ({ settings }) => settings.suspendAfter,
     (after, { today }) => {
       const isLate = {
+        status: { in: [...BilledServiceStatus.literals] },
         nextDue: { lt: today, lte: CalendarDate.addDays(today, -after) },
         overdueExempt: false,
-      } as const;
+        OR: [{ spareUntil: { isNull: true } } as const, { spareUntil: { lt: today } } as const],
+      };
       return Database.use(({ read }) =>
         read.query.services.findMany({
           columns: { id: true },
           where: {
-            status: "active",
+            status: { in: [...RunningServiceStatus.literals] },
             OR: [
               isLate,
               // It does not run without these add-ons.
-              {
-                addons: {
-                  ...isLate,
-                  status: { in: [...LiveServiceStatus.literals] },
-                  product: { suspendsParent: true },
-                },
-              },
+              { addons: { ...isLate, product: { suspendsParent: true } } },
             ],
             customer: {
               overdueExempt: false,
@@ -409,6 +418,7 @@ export const run = Effect.gen(function* () {
     reminders,
     lateFees,
     cancellations,
+    endings,
     suspensions,
     terminations,
     unpaidOrders,

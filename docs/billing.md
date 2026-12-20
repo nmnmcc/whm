@@ -80,13 +80,44 @@ full period that ends then:
 
 If the first period would have fewer days than **Charge the next period as well**, the period after it is charged with it.
 
+With **Bill on the day of registration**, every customer pays for everything on the day of the month on which they have
+registered. This goes before the billing day of a product. Add-ons follow their service as always, and domains the day of
+their registration.
+
 The regular price of a service is agreed when it is ordered. Raising the price of a product later does not touch the services
 that run. To change what one customer pays, edit the service.
+
+### A price for some payments only
+
+A product can have a **Number of payments**. After so many periods, of which the first counts even if it was shorter, the
+service is **Paid in full**: it goes on running and is not invoiced any more. Staff see the day at the service as **Paid in
+full from** and can move or remove it. If they set the status to **Paid in full**, that day is the next due date.
+
+Nothing is left of such a service that could be priced, so its customer cannot change the plan.
+
+### A last day
+
+A product that **ends after** some days is deleted by the daily work when they are over, whatever was paid. They are counted
+from the day on which it is set up. Nothing is billed for the time from that day on. The first period costs what the store
+says, and a later one that would go beyond the last day costs its share by days. The customer gets a mail, with the text that
+you choose at the product under **Mail when it ends**.
+
+That makes a trial:
+
+- For a trial of a product that costs nothing, make a free product that ends after 14 days. With **Can be changed to** your
+  customers can go on with one that costs something. Then the last day is gone.
+- For a first period without charge, give a [promotion](#discounts) of 100 %. The order asks for a payment method then,
+  because the next period has its price.
+
+Staff can give every service a last day, under **Ends by itself on**, and take it away. What is already invoiced for the time
+after it, and not paid, is taken off the invoices.
 
 ## Renewals
 
 Every day whm looks for what begins within **Invoice in advance (days)**: services, their add-ons, and domains with automatic
 renewal. All of one customer comes on one invoice, which is due on the first day that one of them begins.
+
+The payment method that the customer chose when ordering is the first that the invoice offers, if everything on it agrees.
 
 Nothing is invoiced for a service whose end was asked for, and nothing for an account that is closed.
 
@@ -165,7 +196,7 @@ A service is suspended when
 - its **Next due date** was at least so many days ago as **Suspend services (days)** says,
 - the customer was invoiced for that time and has not paid, and
 - neither the customer nor the group is marked as **Never suspended for not paying**, nor the service as **Never suspend it
-  for not paying**.
+  for not paying**, or with a day until which it is not suspended.
 
 All of this is looked at once more at the moment when the panel is asked, in case the payment came in between. As soon as
 everything due for the service is paid, it runs again, if **Reactivate after payment** is on. A suspension by staff is only

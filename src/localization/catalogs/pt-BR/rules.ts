@@ -28,7 +28,7 @@ export const rule: Messages["rule"] = {
   tax_rules_region_taken: "Já existe uma regra de imposto para esta região neste nível.",
   servers_username: "Este painel precisa de um nome de usuário.",
   tlds_pkey: "Esta extensão de domínio já está disponível.",
-  welcome_templates_name_taken: "Já existe uma mensagem de boas-vindas com este nome.",
+  welcome_templates_name_taken: "Já existe um e-mail para produtos com este nome.",
   categories_tree: "Uma categoria não pode ficar dentro dela mesma.",
   departments_email_taken: "Outro departamento já recebe e-mails neste endereço.",
   domains_name_taken: "Este domínio já está em nosso sistema.",

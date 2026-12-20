@@ -25,6 +25,8 @@ export const services: CustomerTexts["services"] = {
     endsNow: "Ce service est en cours de suppression avec toutes ses données.",
     keep: "Écrivez-nous si vous souhaitez le garder.",
     cycle: "Facturation",
+    completesOn: "Entièrement payé à partir du",
+    lastDay: "Prend fin le",
     since: "Depuis le",
     order: "Commande",
     serverTitle: "Données d’accès",

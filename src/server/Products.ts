@@ -78,10 +78,13 @@ const deliveryOf = Effect.fnUntraced(function* ({
   return Delivery.make({ _tag: "Account", plan, serverGroup });
 });
 
+const neverAgain = { billingDay: null, chargeNextDays: 0, periods: null };
+
 const paymentColumns = Payment.match({
-  Free: () => ({ payType: "free", billingDay: null, chargeNextDays: 0 }) as const,
-  Onetime: () => ({ payType: "onetime", billingDay: null, chargeNextDays: 0 }) as const,
-  Recurring: ({ billingDay, chargeNextDays }) => ({ payType: "recurring", billingDay, chargeNextDays }) as const,
+  Free: () => ({ payType: "free", ...neverAgain }) as const,
+  Onetime: () => ({ payType: "onetime", ...neverAgain }) as const,
+  Recurring: ({ billingDay, chargeNextDays, periods }) =>
+    ({ payType: "recurring", billingDay, chargeNextDays, periods }) as const,
 });
 
 const pricesIn = Payment.match({
@@ -183,11 +186,11 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
     }),
   );
   const prices = Array.map(product.prices, shownPrice);
-  const { billingDay, chargeNextDays } = product;
+  const rules = Struct.pick(product, ["billingDay", "chargeNextDays", "periods"]);
   const payments = {
     free: { _tag: "Free" },
     onetime: { _tag: "Onetime", prices },
-    recurring: { _tag: "Recurring", prices, billingDay, chargeNextDays },
+    recurring: { _tag: "Recurring", prices, ...rules },
   } as const;
   return {
     ...Struct.pick(product, [
@@ -204,6 +207,8 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
       "hidden",
       "retired",
       "welcomeTemplateId",
+      "termDays",
+      "farewellTemplateId",
     ]),
     place: placeOf(product),
     delivery: yield* deliveryOf(product),

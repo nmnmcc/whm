@@ -45,7 +45,7 @@ import type {
   UpgradeId,
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import type { RegistrarName } from "#domain/Modules";
+import type { GatewayName, RegistrarName } from "#domain/Modules";
 import { Party } from "#domain/Party";
 import { Prospect } from "#domain/Quotes";
 import type { Rate } from "#domain/Rate";
@@ -249,10 +249,20 @@ export const services = snakeCase.table(
     nextDue: day(),
     /** The first day that is not invoiced. */
     nextInvoice: day(),
+    /** No period is billed that begins on this day or later. */
+    completesOn: day(),
+    /** The day on which it ends by itself, whatever was paid. */
+    endsOn: day(),
     terminatedOn: day(),
     /** Why it is suspended, if it is. */
     suspension: json(Suspension),
     overdueExempt: boolean().notNull().default(false),
+    /** The last day on which it is not suspended for not paying. */
+    spareUntil: day(),
+    /** The number of a subscription at a payment provider, by which staff find it there. */
+    subscription: text().notNull().default(""),
+    /** How its customer likes to pay for it. Each invoice still leaves the choice. */
+    gateway: text().$type<GatewayName>(),
     /** What was chosen for the options of the product. A trigger keeps the values it names from being deleted. */
     choices: json(Choices).notNull(),
     /** What the module keeps. */
@@ -280,8 +290,10 @@ export const services = snakeCase.table(
     index("services_next_due")
       .on(t.nextDue)
       .where(sql`${t.status} in ('active', 'suspended')`),
+    index("services_ends_on").on(t.endsOn),
     check("services_item", sql`num_nonnulls(${t.productId}, ${t.custom}) = 1`),
     check("services_quantity", sql`${t.quantity} >= 1`),
+    check("services_completes_on", sql`${t.completesOn} is null or ${t.nextDue} is not null`),
     ...billed("services", t),
   ],
 );
@@ -367,6 +379,8 @@ export const domains = snakeCase.table(
     /** The first day that is not invoiced. */
     nextInvoice: day().notNull(),
     autoRenew: boolean().notNull().default(true),
+    /** How its customer likes to pay for it. Each invoice still leaves the choice. */
+    gateway: text().$type<GatewayName>(),
     idProtection: boolean().notNull().default(false),
     authCode: bytes(),
     registrant: json(Registrant).notNull(),

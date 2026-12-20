@@ -19,7 +19,6 @@ import { ServiceEntry } from "#domain/Services";
 import { Look } from "#domain/Store";
 import { FoundText } from "#domain/Translated";
 import type { AddonOffer } from "#domain/Upgrades";
-import { isLiveService } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
 
 import { Basket, Change, changing } from "../../Basket.ts";
@@ -169,8 +168,7 @@ export const Addons = Html.component({
               {
                 name: list.nextPayment,
                 needsName: true,
-                cell: ({ nextDue, status }) =>
-                  nextDue !== null && isLiveService(status) ? Day(h, words, nextDue) : null,
+                cell: ({ nextDue }) => (nextDue === null ? null : Day(h, words, nextDue)),
               },
               { name: list.price, cell: price, isNumber: true },
             ],

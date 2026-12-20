@@ -29,7 +29,7 @@ export const rule: Messages["rule"] = {
   tax_rules_region_taken: "Für dieses Gebiet gibt es auf dieser Ebene bereits eine Steuerregel.",
   servers_username: "Dieses Panel braucht einen Benutzernamen.",
   tlds_pkey: "Diese Domainendung wird bereits angeboten.",
-  welcome_templates_name_taken: "Eine Willkommensnachricht mit diesem Namen gibt es bereits.",
+  welcome_templates_name_taken: "Eine Mail für Produkte mit diesem Namen gibt es bereits.",
   categories_tree: "Eine Kategorie kann nicht in sich selbst liegen.",
   departments_email_taken: "Eine andere Abteilung empfängt bereits E-Mails an dieser Adresse.",
   domains_name_taken: "Diese Domain ist bereits in unserem System.",

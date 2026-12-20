@@ -18,6 +18,7 @@ import { moduleName } from "#localization/Cells";
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { WayField } from "./WayField.ts";
 
 class EditDomain extends UiHttpApi.CommandService<EditDomain>()("staff/EditDomain", {
   ...commands,
@@ -119,6 +120,7 @@ export const DomainForms = Html.component({
                 label: sales.price,
                 hint: sales.agreedHint,
               }),
+              WayField(words, texts, fields, fields.cell("gateway")),
               fields.checkbox(fields.cell("idProtection"), { label: own.idProtection }),
               fields.area(fields.cell("notes"), { label: sales.notes, hint: sales.notesHint }),
               registrantFields(fields, fields.cell("registrant"), h),

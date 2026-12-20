@@ -39,6 +39,10 @@ const product = {
   offers: Schema.NonEmptyArray(Offer),
   quantities: Quantities,
   isSoldOut: Schema.Boolean,
+  /** After how many periods it is paid for in full, unless it never is. */
+  periods: Schema.NullOr(Schema.Int),
+  /** After how many days it ends by itself, unless it goes on. */
+  termDays: Schema.NullOr(Schema.Int),
 };
 
 /** A section of the store with what is sold there. */

@@ -15,7 +15,16 @@ export const relations = defineRelations(schema, (r) => ({
   productGroups: { products: r.many.products() },
   products: {
     group: r.one.productGroups({ from: r.products.groupId, to: r.productGroups.id }),
-    welcome: r.one.welcomeTemplates({ from: r.products.welcomeTemplateId, to: r.welcomeTemplates.id }),
+    welcome: r.one.welcomeTemplates({
+      from: r.products.welcomeTemplateId,
+      to: r.welcomeTemplates.id,
+      alias: "welcome",
+    }),
+    farewell: r.one.welcomeTemplates({
+      from: r.products.farewellTemplateId,
+      to: r.welcomeTemplates.id,
+      alias: "farewell",
+    }),
     prices: r.many.prices(),
     upgrades: r.many.products({
       from: r.products.id.through(r.productUpgrades.productId),

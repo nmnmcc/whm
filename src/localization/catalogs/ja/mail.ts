@@ -114,6 +114,13 @@ export const mail: Messages["mail"] = {
       subject: `サービスを再開しました：${service}`,
       body: letter(`${service} を再開しました。`, "サービスの管理はこちらから行えます。\n{{link}}"),
     },
+    ServiceEnded: {
+      subject: `サービスが終了しました：${service}`,
+      body: letter(
+        `${service} は終了しました。今後のご請求はありません。`,
+        "再度ご利用になりたい場合やご不明な点がある場合は、お問い合わせください。",
+      ),
+    },
     DomainRegistered: {
       subject: "ドメイン {{domain}} の登録が完了しました",
       body: letter(

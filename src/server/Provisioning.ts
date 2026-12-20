@@ -31,6 +31,7 @@ import { Suspension } from "#domain/Suspension";
 import {
   isLiveService,
   isOpenService,
+  isRunningService,
   LiveServiceStatus,
   OpenServiceStatus,
   type ServiceStatus,
@@ -115,7 +116,7 @@ const featuresOf = Effect.fnUntraced(function* (service: Services.Service, switc
     orderBy: { id: "asc" },
   });
   const running = Array.flatMap(addons, ({ id, product, quantity, status }) =>
-    (id === switched?.id ? switched.isOn : status === "active") && Predicate.isNotNullish(product?.feature)
+    (id === switched?.id ? switched.isOn : isRunningService(status)) && Predicate.isNotNullish(product?.feature)
       ? [{ ...product.feature, quantity }]
       : [],
   );
@@ -222,7 +223,7 @@ const errandOf = Effect.fnUntraced(function* <A>(
     const { account, place } = yield* placeOf(service);
     return { account, place, action: name, ask };
   }
-  const isOn = leaves === undefined ? service.status === "active" : leaves === "on";
+  const isOn = leaves === undefined ? isRunningService(service.status) : leaves === "on";
   const { account, place } = yield* placeOf(holder, { id, isOn });
   return {
     account,
@@ -365,23 +366,30 @@ export const create = (subject: Subject) =>
     otherwise: undefined,
     record: (service, created) =>
       Effect.gen(function* () {
+        const { today } = yield* Office;
         if (created !== undefined) {
           const { username, data } = created;
           yield* Services.update(service.id, { username, moduleData: { ...service.moduleData, ...data } });
         }
         // The order may have been withdrawn while the panel was at work.
         if (service.status !== "pending") return yield* provision(service.id, "terminateWithdrawn");
-        yield* Services.update(service.id, { status: "active" });
+        const product = yield* Services.productOf(service);
+        yield* Services.update(service.id, {
+          status: Services.runningStatus(service),
+          // The days that it lasts are counted from when the customer can use it.
+          endsOn: service.endsOn ?? (product?.termDays ? CalendarDate.addDays(today, product.termDays) : null),
+        });
         return yield* mailCustomer(service.customerId, { _tag: "ServiceWelcome", serviceId: service.id });
       }),
   });
 
 /** Whether the customer was billed for the time that the service runs in, has not paid, and is not to be spared. */
-const isOwedFor = Effect.fnUntraced(function* ({ id, nextDue, overdueExempt }: Services.Service) {
+const isOwedFor = Effect.fnUntraced(function* ({ id, nextDue, overdueExempt, spareUntil }: Services.Service) {
   const { today } = yield* Office;
   const { customer } = yield* Account;
   const isLate = Predicate.isNotNull(nextDue) && CalendarDate.isBefore(nextDue, today);
-  if (!isLate || overdueExempt || (yield* termsOf(customer)).overdueExempt) return false;
+  const isSpared = overdueExempt || (Predicate.isNotNull(spareUntil) && today <= spareUntil);
+  if (!isLate || isSpared || (yield* termsOf(customer)).overdueExempt) return false;
   return Array.some(yield* Services.unpaidLines(id), ({ kind }) => kind === "service");
 });
 
@@ -411,11 +419,11 @@ const isParent = Effect.fnUntraced(function* (
 });
 
 const maySuspend = Effect.fnUntraced(function* (service: Services.Service, { _tag: why }: Suspension) {
-  if (why === "Overdue") return service.status === "active" && (yield* isOverdue(service));
+  if (why === "Overdue") return isRunningService(service.status) && (yield* isOverdue(service));
   if (why === "Staff") return Services.isPossible("suspend", service);
   // What changes the account of its service stops with that. What is owed for is suspended for that.
   return (
-    service.status === "active" &&
+    isRunningService(service.status) &&
     (yield* isParent(service, (status) => status === "suspended")) &&
     (yield* holderOf(service)) === undefined &&
     !(yield* isOwedFor(service))
@@ -440,7 +448,7 @@ export const suspend = (subject: Subject, suspension: Suspension) =>
           }
           if (suspension._tag === "WithParent") {
             // So may its service run again.
-            return (yield* isParent(service, (status) => status === "active"))
+            return (yield* isParent(service, isRunningService))
               ? yield* provision(service.id, "unsuspendWithParent")
               : undefined;
           }
@@ -453,7 +461,7 @@ export const suspend = (subject: Subject, suspension: Suspension) =>
 const mayUnsuspend = Effect.fnUntraced(function* (service: Services.Service, which: "any" | "paid" | "withParent") {
   if (which === "any") return Services.isPossible("unsuspend", service);
   if (which === "paid") return Services.isSuspendedOverdue(service) && !(yield* isOverdue(service));
-  return service.suspension?._tag === "WithParent" && (yield* isParent(service, (status) => status === "active"));
+  return service.suspension?._tag === "WithParent" && (yield* isParent(service, isRunningService));
 });
 
 /** Lifts a suspension: whatever it was for, only one for a debt that is paid, or only one that came with another. */
@@ -466,7 +474,7 @@ export const unsuspend = (subject: Subject, which: "any" | "paid" | "withParent"
     otherwise: undefined,
     record: (service) =>
       Effect.gen(function* () {
-        yield* Services.update(service.id, { status: "active", suspension: null });
+        yield* Services.update(service.id, { status: Services.runningStatus(service), suspension: null });
         if (which === "withParent") return;
         yield* withAddons(service, "unsuspendWithParent");
         yield* mailCustomer(service.customerId, { _tag: "ServiceUnsuspended", serviceId: service.id });
@@ -474,7 +482,7 @@ export const unsuspend = (subject: Subject, which: "any" | "paid" | "withParent"
   });
 
 /** Why the account of a service is deleted. */
-type End = "asked" | "overdue" | "requested" | "withParent" | "withdrawn";
+type End = "asked" | "onDay" | "overdue" | "requested" | "withParent" | "withdrawn";
 
 /** Whether the customer has asked for the end of the service and that time has come. */
 const isEndRequested = Effect.fnUntraced(function* ({ id, nextDue }: Services.Service) {
@@ -487,9 +495,14 @@ const isEndRequested = Effect.fnUntraced(function* ({ id, nextDue }: Services.Se
   );
 });
 
+/** Whether the day has come on which a service ends by itself. */
+const isOver = ({ endsOn }: Services.Service) =>
+  Office.use(({ today }) => Effect.succeed(Predicate.isNotNull(endsOn) && endsOn <= today));
+
 const mayEnd = Effect.fnUntraced(function* (service: Services.Service, why: End) {
   if (why === "overdue") return Services.isSuspendedOverdue(service) && (yield* isOwedFor(service));
   if (why === "withParent") return yield* isParent(service, (status) => !isOpenService(status));
+  if (why === "onDay") return isLiveService(service.status) && (yield* isOver(service));
   if (why === "requested") return isLiveService(service.status) && (yield* isEndRequested(service));
   if (why === "withdrawn") return service.status === "cancelled" || service.status === "fraud";
   return Services.isPossible("terminate", service);
@@ -504,7 +517,14 @@ export const terminate = (subject: Subject, why: End) =>
     ask: (panel, account) => panel.terminate(account),
     otherwise: undefined,
     record: (service) =>
-      isLiveService(service.status) || service.status === "pending" ? Services.ended(service) : Effect.void,
+      Effect.gen(function* () {
+        if (!isOpenService(service.status)) return;
+        yield* Services.ended(service);
+        // An add-on that ends with its service has nothing to say of its own.
+        if (isLiveService(service.status) && why !== "withParent") {
+          yield* mailCustomer(service.customerId, { _tag: "ServiceEnded", serviceId: service.id });
+        }
+      }),
   });
 
 /** Gives the account the limits of the plan and the options that the service has now. */
@@ -522,7 +542,7 @@ const running = Effect.fnUntraced(function* ({ customerId, id }: Subject) {
   const { account, place, service } = yield* inquiry(
     ofAccount(customerId)(Effect.flatMap(Services.serviceOf(id), (found) => placeOf(found))),
   );
-  if (service.status !== "active") return yield* refuse("service_not_active");
+  if (!isRunningService(service.status)) return yield* refuse("service_not_active");
   return place === undefined ? yield* refuse("module_unavailable") : { account, service, ...place };
 });
 

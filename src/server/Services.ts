@@ -5,6 +5,7 @@ import { Array, Effect, Option, Predicate, Struct, Schema } from "effect";
 import { ServiceAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Choices } from "#domain/Choice";
+import { isRecurring } from "#domain/Cycle";
 import type { CustomerId, ServiceId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import {
@@ -23,7 +24,15 @@ import {
   type StaffServiceView,
 } from "#domain/Services";
 import { toAscii } from "#domain/Text";
-import { isLiveService, OpenServiceStatus, type ServiceStatus } from "#domain/Vocabulary";
+import {
+  isBilledService,
+  isLiveService,
+  isRunningService,
+  LiveServiceStatus,
+  OpenServiceStatus,
+  RunningServiceStatus,
+  type ServiceStatus,
+} from "#domain/Vocabulary";
 
 import { Actor } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -91,18 +100,25 @@ export const addonsOf = Effect.fn("Services.addonsOf")(function* (id: ServiceId)
   });
 });
 
+/** The day on which a service ends by itself, if there is one. An add-on does not outlive its service. */
+export const lastDayOf = Effect.fnUntraced(function* ({ endsOn, parentId }: Pick<Service, "endsOn" | "parentId">) {
+  const parent = Predicate.isNull(parentId) ? null : yield* serviceFrom(parentId);
+  const days = Array.filter([endsOn, parent?.endsOn ?? null], Predicate.isNotNull);
+  return Array.isReadonlyArrayNonEmpty(days) ? Array.reduce(days, days[0], CalendarDate.min) : null;
+});
+
 /** Whether a service is suspended for a debt, and not for what staff decided. */
 export const isSuspendedOverdue = ({ status, suspension }: Pick<Service, "status" | "suspension">): boolean =>
   status === "suspended" && suspension?._tag === "Overdue";
 
 const states: Readonly<Record<ServiceAction, ReadonlyArray<ServiceStatus>>> = {
   create: ["pending"],
-  suspend: ["active", "suspended"],
+  suspend: LiveServiceStatus.literals,
   unsuspend: ["suspended"],
-  terminate: ["pending", "active", "suspended", "cancelled", "fraud"],
-  change: ["active", "suspended"],
-  password: ["active"],
-  login: ["active"],
+  terminate: [...OpenServiceStatus.literals, "cancelled", "fraud"],
+  change: LiveServiceStatus.literals,
+  password: RunningServiceStatus.literals,
+  login: RunningServiceStatus.literals,
 };
 
 /** Whether an action makes sense for a service as it is now. */
@@ -114,6 +130,16 @@ const isOfState = Schema.is(ServiceAction.pick(["create", "suspend", "unsuspend"
 export const update = (id: ServiceId, values: Partial<typeof tables.services.$inferInsert>) =>
   Writer.use((writer) => writer.update(tables.services).set(values).where(eq(tables.services.id, id)));
 
+type Dates = Pick<Service, "completesOn" | "endsOn" | "nextDue">;
+
+/** Whether nothing more is to be paid for a service, which goes on running. */
+const isPaidInFull = ({ completesOn, nextDue }: Pick<Dates, "completesOn" | "nextDue">): boolean =>
+  Predicate.isNotNull(completesOn) && Predicate.isNotNull(nextDue) && nextDue >= completesOn;
+
+/** The state of a service that runs. */
+export const runningStatus = (service: Pick<Dates, "completesOn" | "nextDue">) =>
+  isPaidInFull(service) ? ("completed" as const) : ("active" as const);
+
 /** Lifts the suspension of the service that an add-on is for, if nothing is owed any more. */
 const release = Effect.fnUntraced(function* ({ parentId }: Pick<Service, "parentId">) {
   if (Predicate.isNull(parentId)) return;
@@ -124,14 +150,15 @@ const release = Effect.fnUntraced(function* ({ parentId }: Pick<Service, "parent
 export const paid = Effect.fn("Services.paid")(function* (id: ServiceId) {
   const { read } = yield* Database;
   const { settings, today } = yield* Office;
-  const { nextDue, nextInvoice, ...service } = yield* serviceFrom(id);
+  const { completesOn, nextDue, nextInvoice, ...service } = yield* serviceFrom(id);
   if (Predicate.isNotNull(nextDue) && Predicate.isNotNull(nextInvoice)) {
     const lines = yield* read.query.invoiceItems.findMany({
       where: { serviceId: id, kind: "service", invoice: Invoices.settled },
     });
     const days = Invoices.advance({ nextDue, nextInvoice }, lines);
-    yield* update(id, days);
-    const isCurrent = !CalendarDate.isBefore(days.nextDue, today);
+    const isCompleted = isPaidInFull({ completesOn, nextDue: days.nextDue });
+    yield* update(id, { ...days, ...(isCompleted && service.status === "active" ? { status: "completed" } : {}) });
+    const isCurrent = isCompleted || !CalendarDate.isBefore(days.nextDue, today);
     if (isCurrent && settings.unsuspendWhenPaid) {
       if (isSuspendedOverdue(service)) yield* provision(id, "unsuspendPaid");
       yield* release(service);
@@ -177,7 +204,7 @@ export const unbill = Effect.fn("Services.unbill")(function* (service: Service) 
 /** Refuses a change of a service that is not running, about to end or not paid for. */
 export const requireChangeable = Effect.fn("Services.requireChangeable")(function* (service: Service) {
   const { read } = yield* Database;
-  if (service.status !== "active") return yield* refuse("service_not_active");
+  if (!isRunningService(service.status)) return yield* refuse("service_not_active");
   const ids = [service.id, ...(Predicate.isNull(service.parentId) ? [] : [service.parentId])];
   const request = yield* read.query.cancelRequests.findFirst({ where: { serviceId: { in: ids }, done: false } });
   if (request !== undefined) return yield* refuse("cancel_requests_one_open");
@@ -220,14 +247,58 @@ const itemColumns = Item.match({
 });
 
 const billingColumns = Billing.match({
-  Once: ({ cycle }) => ({ cycle, nextDue: null, nextInvoice: null }),
-  Recurring: ({ cycle, amount, nextDue }) => ({
+  Once: ({ cycle }) => ({ cycle, nextDue: null, nextInvoice: null, completesOn: null }),
+  Recurring: ({ cycle, amount, nextDue, completesOn }) => ({
     cycle,
     recurringAmount: amount,
     nextDue,
+    completesOn,
     nextInvoice: nextDue,
     anchorDay: CalendarDate.dayOfMonth(nextDue),
   }),
+});
+
+/**
+ * Takes off what is billed and not paid for the time after a service has ended
+ * or is paid in full. A period that ends in between is billed again up to
+ * there. What was ordered costs what it did when it was ordered.
+ */
+const withdrawSurplus = Effect.fnUntraced(function* (service: Service) {
+  const { completesOn, registeredOn } = service;
+  const endsOn = yield* lastDayOf(service);
+  const surplus = Array.filter(
+    yield* unpaidLines(service.id),
+    ({ kind, periodEnd, periodStart }) =>
+      kind === "service" &&
+      Predicate.isNotNull(periodStart) &&
+      Predicate.isNotNull(periodEnd) &&
+      periodStart > registeredOn &&
+      ((Predicate.isNotNull(endsOn) && periodEnd > endsOn) ||
+        (Predicate.isNotNull(completesOn) && periodStart >= completesOn)),
+  );
+  yield* Invoices.unbill(surplus);
+  yield* rebill(service, surplus);
+});
+
+/** Makes the dates of a service that staff have edited agree with each other and with its state. */
+const reconcile = Effect.fnUntraced(function* (old: Service, oldLastDay: CalendarDate.CalendarDate | null) {
+  const { id } = old;
+  const service = yield* serviceFrom(id);
+  const { anchorDay, nextDue, nextInvoice } = service;
+  const isDeclared = service.status === "completed" && old.status !== "completed";
+  const completesOn = isDeclared && !isPaidInFull(service) ? nextDue : service.completesOn;
+  // Where a period was cut short, the periods begin anew from that day if the service goes on.
+  const isCut =
+    Predicate.isNotNull(nextInvoice) &&
+    nextInvoice === oldLastDay &&
+    nextInvoice !== (yield* lastDayOf(service)) &&
+    CalendarDate.addMonths(nextInvoice, 0, anchorDay) !== nextInvoice;
+  yield* update(id, {
+    completesOn,
+    ...(isRunningService(service.status) ? { status: runningStatus({ completesOn, nextDue }) } : {}),
+    ...(isCut ? { anchorDay: CalendarDate.dayOfMonth(nextInvoice) } : {}),
+  });
+  yield* withdrawSurplus(yield* serviceFrom(id));
 });
 
 /** Changes the record of a service, and nothing at its panel. */
@@ -237,6 +308,9 @@ export const edit = Effect.fn("Services.edit")(function* (
 ) {
   const vault = yield* Vault;
   const service = yield* serviceOf(id);
+  const dated = yield* Effect.forEach([service, ...(yield* addonsOf(id))], (each) =>
+    Effect.map(lastDayOf(each), (lastDay) => [each, lastDay] as const),
+  );
   yield* update(id, {
     ...values,
     ...itemColumns(item),
@@ -247,6 +321,7 @@ export const edit = Effect.fn("Services.edit")(function* (
   yield* Writer.use((writer) =>
     writer.update(tables.services).set({ domain: values.domain }).where(eq(tables.services.parentId, id)),
   );
+  yield* Effect.forEach(dated, ([each, lastDay]) => reconcile(each, lastDay), { discard: true });
   yield* auditAccount({ _tag: "ServiceEdited", ...(yield* reference(service)) });
 });
 
@@ -292,19 +367,26 @@ const ofEntry = {
     cycle: true,
     recurringAmount: true,
     nextDue: true,
+    completesOn: true,
+    endsOn: true,
   },
   with: ofService.with,
 } as const;
 
 type Listed = Pick<Service, keyof typeof ofEntry.columns> & Parameters<typeof serviceName>[0];
 
-const entryOf = (
-  { recurringAmount, custom: _custom, product: _product, ...service }: Listed,
-  { due }: Pick<ReturnType<typeof payerFrom>, "due">,
-): ServiceEntry => ({
-  ...service,
-  ...serviceName({ ...service, custom: _custom, product: _product }),
-  recurring: due(recurringAmount),
+/** The first day that is not paid for, if it will ever be due. */
+const nextPayment = (service: Dates & Pick<Service, "status">) => {
+  const { endsOn, nextDue, status } = service;
+  const isOver = Predicate.isNotNull(nextDue) && Predicate.isNotNull(endsOn) && nextDue >= endsOn;
+  return isBilledService(status) && !isPaidInFull(service) && !isOver ? nextDue : null;
+};
+
+const entryOf = (service: Listed, { due }: Pick<ReturnType<typeof payerFrom>, "due">): ServiceEntry => ({
+  ...Struct.pick(service, ["parentId", "status", "quantity", "cycle"]),
+  ...serviceName(service),
+  recurring: due(service.recurringAmount),
+  nextDue: nextPayment(service),
 });
 
 const select = Effect.fnUntraced(function* (
@@ -379,6 +461,18 @@ const itemIn = ({ custom, productId }: Pick<Service, "custom" | "productId">): I
       ? { _tag: "Custom", custom }
       : undefined;
 
+const billingIn = ({
+  completesOn,
+  cycle,
+  nextDue,
+  recurringAmount,
+}: Pick<Service, "completesOn" | "cycle" | "nextDue" | "recurringAmount">): Billing | undefined =>
+  !isRecurring(cycle)
+    ? { _tag: "Once", cycle }
+    : Predicate.isNotNull(nextDue)
+      ? { _tag: "Recurring", cycle, amount: recurringAmount, nextDue, completesOn }
+      : undefined;
+
 const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: CustomerId) {
   const { read } = yield* Database;
   const service = yield* asked(
@@ -400,8 +494,19 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
   const { customer: payer, firstAmount, addons, cancelRequests, parent, ...rest } = service;
   const { customer, money, ...paying } = payerFrom(payer);
   const own: ServiceView = {
-    ...entryOf(Struct.pick(rest, [...Struct.keys(ofEntry.columns), "product"]), paying),
-    ...Struct.pick(rest, ["productId", "order", "registeredOn", "username", "ip", "server", "suspension", "choices"]),
+    ...entryOf(rest, paying),
+    ...Struct.pick(rest, [
+      "productId",
+      "order",
+      "registeredOn",
+      "completesOn",
+      "endsOn",
+      "username",
+      "ip",
+      "server",
+      "suspension",
+      "choices",
+    ]),
     options: yield* chosen(rest.choices),
     parent: Predicate.isNull(parent) ? null : serviceName(parent),
     quantities: rest.product?.quantities ?? "one",
@@ -422,11 +527,19 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
   const { own, rest, customer, first, panel } = yield* details(id);
   return {
     ...own,
-    ...Struct.pick(rest, ["serverId", "terminatedOn", "overdueExempt", "notes"]),
+    ...Struct.pick(rest, [
+      "serverId",
+      "terminatedOn",
+      "overdueExempt",
+      "spareUntil",
+      "subscription",
+      "gateway",
+      "notes",
+    ]),
     customer,
     item: yield* known(Effect.succeed(itemIn(rest))),
     first,
-    agreed: rest.recurringAmount,
+    billing: yield* known(Effect.succeed(billingIn(rest))),
     promotion: rest.promotion?.code ?? null,
     hasPassword: Predicate.isNotNull(rest.password),
     panel,

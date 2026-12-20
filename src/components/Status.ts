@@ -56,6 +56,7 @@ export const OrderBadge = badge<OrderStatus>((names) => names.orderStatus, {
 export const ServiceBadge = badge<ServiceStatus>((names) => names.serviceStatus, {
   pending: "warn",
   active: "good",
+  completed: "good",
   suspended: "bad",
   terminated: "quiet",
   cancelled: "quiet",

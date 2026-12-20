@@ -11,9 +11,11 @@ import { Day, Facts } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
+import type { CalendarDate } from "#domain/CalendarDate";
 import { ServiceId } from "#domain/Ids";
 import { Suspension } from "#domain/Suspension";
 import { isLiveService } from "#domain/Vocabulary";
+import { moduleName } from "#localization/Cells";
 import { counted } from "#localization/Counted";
 
 import { commands, queries } from "../../Client.ts";
@@ -86,6 +88,8 @@ export const Service = Html.component({
             .attr("href", StaffRoute.Service.href({ params: { id }, search: { form: which } }))
             .children(label);
 
+        const dayOf = (day: CalendarDate | null) => (day === null ? null : Day(h, words, day));
+
         const details = () => [
           h.section.class("stack").children(
             Facts(h, [
@@ -93,11 +97,15 @@ export const Service = Html.component({
               [own.parent, parent === null ? null : ServiceLink(h, words, visit, parent)],
               [sales.price, format.money(service.recurring)],
               [own.cycle, vocabulary.cycle[service.cycle]],
-              [sales.nextDue, nextDue === null ? null : Day(h, words, nextDue)],
+              [sales.nextDue, dayOf(nextDue)],
+              [own.completesOn, dayOf(service.completesOn)],
+              [own.lastDay, dayOf(service.endsOn)],
               [sales.first, format.money(service.first)],
+              [sales.way, service.gateway === null ? null : moduleName(service.gateway, words.messages)],
+              [own.subscription, service.subscription],
               [titles.Promotion, service.promotion],
               [own.since, Day(h, words, service.registeredOn)],
-              [sales.endedOn, service.terminatedOn === null ? null : Day(h, words, service.terminatedOn)],
+              [sales.endedOn, dayOf(service.terminatedOn)],
               [titles.Order, order === null ? null : OrderLink(h, visit, order)],
               [titles.Server, service.server === null ? null : format.host(service.server.hostname)],
               [sales.ip, service.ip],
@@ -109,6 +117,7 @@ export const Service = Html.component({
                   : null,
               ],
               [own.overdueExempt, service.overdueExempt ? common.yes : null],
+              [own.spareUntil, dayOf(service.spareUntil)],
               [sales.notes, service.notes === "" ? null : h.span.class("written").children(service.notes)],
             ]),
             h.div

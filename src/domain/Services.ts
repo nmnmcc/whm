@@ -2,13 +2,14 @@
 import { Schema } from "effect";
 
 import { ServiceAction } from "./Activity.ts";
+import { Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Quantity } from "./Cart.ts";
 import { Choices } from "./Choice.ts";
 import { Cycle, Recurring } from "./Cycle.ts";
 import { Agreed } from "./Discount.ts";
 import { CancelRequestId, CustomerId, OrderId, ProductId, ServerId, ServiceId } from "./Ids.ts";
-import { PanelName, Secret } from "./Modules.ts";
+import { GatewayName, PanelName, Secret } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { CustomerName, OrderName, ProductName, ServiceName } from "./Reference.ts";
 import { Suspension } from "./Suspension.ts";
@@ -32,7 +33,13 @@ export type Cancellation = typeof Cancellation.Type;
 export const Billing = Schema.TaggedUnion({
   Once: { cycle: Schema.Literals(["free", "onetime"]) },
   /** The amount is the one before the discount of the customer's group. */
-  Recurring: { cycle: Recurring, amount: Agreed, nextDue: CalendarDate },
+  Recurring: {
+    cycle: Recurring,
+    amount: Agreed,
+    nextDue: CalendarDate,
+    /** No period is billed that begins on this day or later. */
+    completesOn: Schema.NullOr(CalendarDate),
+  },
 });
 export type Billing = typeof Billing.Type;
 
@@ -49,7 +56,17 @@ export const ServiceEdit = Schema.Struct({
   ip: OptionalLine,
   /** Left out if it shall stay. */
   billing: Schema.optionalKey(Billing),
+  /** What the first period cost. It changes no invoice. */
+  firstAmount: Price,
+  /** The day on which it ends by itself, whatever was paid. Nothing is billed from then on. */
+  endsOn: Schema.NullOr(CalendarDate),
   overdueExempt: Schema.Boolean,
+  /** The last day on which it is not suspended for not paying. */
+  spareUntil: Schema.NullOr(CalendarDate),
+  /** The number of a subscription at a payment provider, by which staff find it there. */
+  subscription: OptionalLine,
+  /** How its customer likes to pay for it. Each invoice still leaves the choice. */
+  gateway: Schema.NullOr(GatewayName),
   notes: Notes,
 });
 export type ServiceEdit = typeof ServiceEdit.Type;
@@ -98,7 +115,7 @@ export const ServiceEntry = Schema.Struct({
   cycle: Cycle,
   /** What each period costs. */
   recurring: Money,
-  /** The first day that is not paid for. */
+  /** The first day that is not paid for, if there is more to pay. */
   nextDue: Schema.NullOr(CalendarDate),
 });
 export type ServiceEntry = typeof ServiceEntry.Type;
@@ -118,6 +135,10 @@ export const ServiceView = Schema.Struct({
   productId: Schema.NullOr(ProductId),
   order: Schema.NullOr(OrderName),
   registeredOn: CalendarDate,
+  /** The day from which on it is paid for in full. */
+  completesOn: Schema.NullOr(CalendarDate),
+  /** The day on which it ends by itself. */
+  endsOn: Schema.NullOr(CalendarDate),
   username: Schema.String,
   ip: Schema.String,
   server: Schema.NullOr(Schema.Struct({ hostname: HostName, nameservers: Schema.Array(HostName) })),
@@ -149,13 +170,16 @@ export const StaffServiceView = Schema.Struct({
   item: Item,
   /** What the first period cost. */
   first: Money,
-  /** What each period costs before the discount of the customer's group. */
-  agreed: Agreed,
+  /** How it is billed, before the discount of the customer's group. */
+  billing: Billing,
   /** The code of the promotion that lowers what each period costs. */
   promotion: Schema.NullOr(Schema.String),
   terminatedOn: Schema.NullOr(CalendarDate),
   hasPassword: Schema.Boolean,
   overdueExempt: Schema.Boolean,
+  spareUntil: Schema.NullOr(CalendarDate),
+  subscription: Schema.String,
+  gateway: Schema.NullOr(GatewayName),
   notes: Schema.String,
   /** The panel that its product is for. Staff do the work themselves if there is none. */
   panel: Schema.NullOr(PanelName),

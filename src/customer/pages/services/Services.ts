@@ -11,7 +11,7 @@ import { ServiceBadge } from "#components/Status";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
-import { isLiveService, ServiceStatus } from "#domain/Vocabulary";
+import { ServiceStatus } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
 
 import { queries } from "../../Client.ts";
@@ -93,8 +93,7 @@ export const Services = Html.component({
                     {
                       name: own.nextPayment,
                       needsName: true,
-                      cell: ({ nextDue, status }) =>
-                        nextDue !== null && isLiveService(status) ? Day(h, words, nextDue) : null,
+                      cell: ({ nextDue }) => (nextDue === null ? null : Day(h, words, nextDue)),
                     },
                     {
                       name: own.price,

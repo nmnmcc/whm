@@ -120,6 +120,13 @@ export const mail: Messages["mail"] = {
       subject: `Dienst wieder aktiv: ${service}`,
       body: letter(`Ihr Dienst ${service} ist wieder aktiv.`, "Hier können Sie ihn verwalten:\n{{link}}"),
     },
+    ServiceEnded: {
+      subject: `Dienst beendet: ${service}`,
+      body: letter(
+        `Ihr Dienst ${service} ist beendet. Dafür wird nichts mehr berechnet.`,
+        "Wenn Sie ihn wieder brauchen oder Fragen haben, schreiben Sie uns.",
+      ),
+    },
     DomainRegistered: {
       subject: "Domain {{domain}} registriert",
       body: letter(

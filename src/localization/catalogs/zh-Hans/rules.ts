@@ -27,7 +27,7 @@ export const rule: Messages["rule"] = {
   tax_rules_region_taken: "该地区在此级别已有税务规则。",
   servers_username: "此面板需要用户名。",
   tlds_pkey: "该域名后缀已存在。",
-  welcome_templates_name_taken: "已存在同名的开通通知。",
+  welcome_templates_name_taken: "已存在同名的产品邮件。",
   categories_tree: "分类不能位于其自身之内。",
   departments_email_taken: "其他部门已使用该地址接收邮件。",
   domains_name_taken: "该域名已在我们的系统中。",

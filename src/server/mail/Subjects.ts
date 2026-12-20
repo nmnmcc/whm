@@ -15,7 +15,7 @@ import { Suspension } from "#domain/Suspension";
 import * as Tax from "#domain/Tax";
 import type { TemplateName, VariableOf } from "#domain/Templates";
 import type { InEach } from "#domain/Translated";
-import { type InvoiceStatus, LiveServiceStatus, type ServiceStatus } from "#domain/Vocabulary";
+import { type InvoiceStatus, LiveServiceStatus, RunningServiceStatus, type ServiceStatus } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
 
 import { Database } from "../database/Database.ts";
@@ -122,7 +122,7 @@ const aboutService = (...statuses: ReadonlyArray<ServiceStatus>) =>
     const service = yield* asked(
       read.query.services.findFirst({
         where: { id, status: { in: [...statuses] } },
-        with: { product: { with: { welcome: true } }, server: true },
+        with: { product: { with: { farewell: true, welcome: true } }, server: true },
       }),
     );
     const link = yield* Site.servicePage(id);
@@ -132,6 +132,24 @@ const aboutService = (...statuses: ReadonlyArray<ServiceStatus>) =>
       link: link.href,
     });
     return { service, factsOf };
+  });
+
+/** A service with its account at a panel. */
+const aboutAccount = (...statuses: ReadonlyArray<ServiceStatus>) =>
+  Effect.fnUntraced(function* (id: ServiceId) {
+    const vault = yield* Vault;
+    const { service, factsOf } = yield* aboutService(...statuses)(id);
+    const password = service.password === null ? "" : yield* vault.open("service", service.password);
+    const { server } = service;
+    const facts = (wording: Wording) => ({
+      ...factsOf(wording),
+      server: server?.hostname ?? "",
+      ip: service.ip === "" ? (server?.ip ?? "") : service.ip,
+      nameservers: Array.join(server?.nameservers ?? [], "\n"),
+      username: service.username,
+      password,
+    });
+    return { service, facts };
   });
 
 const aboutDomain = Effect.fnUntraced(function* ({ domainId: id }: { readonly domainId: DomainId }) {
@@ -232,21 +250,8 @@ const abouts = {
   InvoicePaid: aboutInvoice("paid"),
   PaymentFailed: aboutInvoice("unpaid"),
   ServiceWelcome: Effect.fnUntraced(function* ({ serviceId }) {
-    const vault = yield* Vault;
-    const { service, factsOf } = yield* aboutService(...LiveServiceStatus.literals)(serviceId);
-    const password = service.password === null ? "" : yield* vault.open("service", service.password);
-    const { server } = service;
-    return {
-      drafts: service.product?.welcome?.drafts,
-      facts: (wording) => ({
-        ...factsOf(wording),
-        server: server?.hostname ?? "",
-        ip: service.ip === "" ? (server?.ip ?? "") : service.ip,
-        nameservers: Array.join(server?.nameservers ?? [], "\n"),
-        username: service.username,
-        password,
-      }),
-    };
+    const { service, facts } = yield* aboutAccount(...LiveServiceStatus.literals)(serviceId);
+    return { drafts: service.product?.welcome?.drafts, facts };
   }),
   ServiceSuspended: Effect.fnUntraced(function* ({ serviceId }) {
     const { service, factsOf } = yield* aboutService("suspended")(serviceId);
@@ -259,7 +264,12 @@ const abouts = {
     };
   }),
   ServiceUnsuspended: ({ serviceId }) =>
-    Effect.map(aboutService("active")(serviceId), ({ factsOf }) => ({ facts: factsOf })),
+    Effect.map(aboutService(...RunningServiceStatus.literals)(serviceId), ({ factsOf }) => ({ facts: factsOf })),
+  // A product can have a farewell of its own, which is written with the same words as its welcome.
+  ServiceEnded: Effect.fnUntraced(function* ({ serviceId }) {
+    const { service, facts } = yield* aboutAccount("terminated", "cancelled")(serviceId);
+    return { drafts: service.product?.farewell?.drafts, facts };
+  }),
   DomainRegistered: aboutDomain,
   DomainTransferred: aboutDomain,
   DomainRenewed: aboutDomain,

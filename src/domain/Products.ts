@@ -18,6 +18,8 @@ export const Payment = Schema.TaggedUnion({
     billingDay: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 31 }))),
     /** If the first period has fewer days than this, the next one is charged with it. */
     chargeNextDays: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 31 })),
+    /** After how many periods it is paid for in full; without a number never. */
+    periods: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1200 }))),
   },
 });
 export type Payment = typeof Payment.Type;
@@ -70,6 +72,10 @@ export const ProductInput = Schema.Struct({
   retired: Schema.Boolean,
   /** What welcomes the customer to it, if not the usual message. */
   welcomeTemplateId: Schema.NullOr(WelcomeTemplateId),
+  /** After how many days it ends by itself; without a number never. */
+  termDays: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 3650 }))),
+  /** What the customer reads when it has ended, if not the usual message. */
+  farewellTemplateId: Schema.NullOr(WelcomeTemplateId),
   /** The products that a service can be changed to. */
   upgrades: Schema.UniqueArray(ProductId),
   /** The products that can be had with it, and those with which it can be had. */

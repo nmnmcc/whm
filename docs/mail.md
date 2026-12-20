@@ -22,7 +22,7 @@ for. whm does not sign mails itself.
 | New invoice                                                               | An invoice was issued on which something is left to pay          |
 | Payment reminder, Overdue notice                                          | [By your rules](billing.md#a-renewal-from-invoice-to-suspension) |
 | Payment received, Automatic payment failed                                | An invoice was paid, or a stored card was declined               |
-| Service ready, Service suspended, Service active again                    | The panel has done it                                            |
+| Service ready, Service suspended, Service active again, Service ended     | The panel has done it                                            |
 | Domain registered, Domain transferred, Domain renewed                     | The registrar has done it                                        |
 | Request received, Reply to a ticket                                       | A ticket was opened, staff answered                              |
 | Quote                                                                     | Staff sent it                                                    |
@@ -70,7 +70,8 @@ Your service {{product}}{{#domain}} for {{domain}}{{/domain}} is ready.
 
 A text with a word that the mail does not know is refused, so a typing error never reaches a customer.
 
-A product can have a welcome of its own: write it in **Setup → Welcome mails** and choose it at the product.
+A product can have a welcome and a farewell of its own: write them in **Setup → Mails for products** and choose them at the
+product.
 
 ## Write to customers
 

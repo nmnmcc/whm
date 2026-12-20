@@ -89,6 +89,7 @@ export const vocabulary: Messages["vocabulary"] = {
   serviceStatus: {
     pending: "待開通",
     active: "正常",
+    completed: "已付清",
     suspended: "已暫停",
     terminated: "已刪除",
     cancelled: "已取消",
@@ -161,6 +162,7 @@ export const vocabulary: Messages["vocabulary"] = {
     terminateOverdue: "刪除逾期的服務",
     terminateRequested: "刪除已取消的服務",
     terminateWithdrawn: "刪除已撤銷訂單的服務",
+    terminateOnDay: "刪除已到終止日的服務",
     suspendWithParent: "隨服務暫停附加服務",
     unsuspendWithParent: "隨服務恢復附加服務",
     terminateWithParent: "隨服務刪除附加服務",

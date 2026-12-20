@@ -50,6 +50,8 @@ export const Settings = Schema.Struct({
 
   invoicePrefix: setting(OptionalLine, "INV-"),
   invoiceDaysBefore: setting(Days, 14),
+  /** Whether every customer pays for everything on the day of the month on which they have registered. */
+  billOnRegistrationDay: setting(Schema.Boolean, false),
   remindDaysBefore: setting(Schema.NullOr(Days), 7),
   overdueNoticeDays: setting(Schema.Array(Days).check(Schema.isMaxLength(20)), [1, 3, 7]),
   applyCredit: setting(Schema.Boolean, true),
@@ -136,6 +138,7 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   termsUrl: "company",
   invoicePrefix: "invoices",
   invoiceDaysBefore: "invoices",
+  billOnRegistrationDay: "invoices",
   remindDaysBefore: "invoices",
   overdueNoticeDays: "invoices",
   applyCredit: "invoices",

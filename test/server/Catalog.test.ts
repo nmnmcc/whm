@@ -68,6 +68,7 @@ const plan = (values: Partial<ProductInput> = {}) =>
         prices: [priceOf("monthly", 1000), priceOf("annually", 10_000)],
         billingDay: 1,
         chargeNextDays: 5,
+        periods: null,
       },
       setup: "payment",
       requireDomain: true,
@@ -76,6 +77,8 @@ const plan = (values: Partial<ProductInput> = {}) =>
       hidden: false,
       retired: false,
       welcomeTemplateId: null,
+      termDays: null,
+      farewellTemplateId: null,
       upgrades: [],
       addons: [],
       parents: [],
@@ -365,6 +368,7 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
         prices: [priceOf("monthly", 300)],
         billingDay: null,
         chargeNextDays: 0,
+        periods: null,
       } as const;
       const input = yield* plan({ place: null, name: { en: "Backups" }, delivery: feature, payment, parents: [one] });
       const addon = yield* operation(Products.add(input));

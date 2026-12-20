@@ -23,6 +23,8 @@ export const services: CustomerTexts["services"] = {
     endsNow: "此服务及其所有数据正在删除。",
     keep: "如果您想保留它，请与我们联系。",
     cycle: "付款周期",
+    completesOn: "付清日期",
+    lastDay: "终止日期",
     since: "开通日期",
     order: "订单",
     serverTitle: "访问信息",

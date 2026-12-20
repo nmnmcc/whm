@@ -126,6 +126,7 @@ export const Settings = Html.component({
           invoices: () => [
             fields.text(cell("invoicePrefix"), said("invoicePrefix")),
             fields.integer(cell("invoiceDaysBefore"), said("invoiceDaysBefore")),
+            fields.checkbox(cell("billOnRegistrationDay"), said("billOnRegistrationDay")),
             fields.optionalInteger(cell("remindDaysBefore"), { ...said("remindDaysBefore"), none: setup.never }),
             fields.integers(cell("overdueNoticeDays"), { ...said("overdueNoticeDays"), none: setup.never }),
             fields.checkbox(cell("applyCredit"), said("applyCredit")),

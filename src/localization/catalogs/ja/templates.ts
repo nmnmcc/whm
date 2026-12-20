@@ -17,6 +17,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     ServiceWelcome: "サービス開設のお知らせ",
     ServiceSuspended: "サービスの停止",
     ServiceUnsuspended: "サービスの再開",
+    ServiceEnded: "サービスの終了",
     DomainRegistered: "ドメイン登録の完了",
     DomainTransferred: "ドメイン移管の完了",
     DomainRenewed: "ドメイン更新の完了",

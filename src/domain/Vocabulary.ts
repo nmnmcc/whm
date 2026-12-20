@@ -71,12 +71,31 @@ export type QuoteStage = typeof QuoteStage.Type;
 export const OrderStatus = Schema.Literals(["pending", "active", "cancelled", "fraud"]);
 export type OrderStatus = typeof OrderStatus.Type;
 
-/** `terminated` was removed from its server; `cancelled` ended on request or never began. */
-export const ServiceStatus = Schema.Literals(["pending", "active", "suspended", "terminated", "cancelled", "fraud"]);
+/**
+ * `completed` is paid for in full and goes on running. `terminated` was
+ * removed from its server; `cancelled` ended on request or never began.
+ */
+export const ServiceStatus = Schema.Literals([
+  "pending",
+  "active",
+  "completed",
+  "suspended",
+  "terminated",
+  "cancelled",
+  "fraud",
+]);
 export type ServiceStatus = typeof ServiceStatus.Type;
 
-/** A service that exists for its customer and is therefore billed. */
-export const LiveServiceStatus = ServiceStatus.pick(["active", "suspended"]);
+/** A service that its customer can use. */
+export const RunningServiceStatus = ServiceStatus.pick(["active", "completed"]);
+export const isRunningService = Schema.is(RunningServiceStatus);
+
+/** A service for which more may be due. */
+export const BilledServiceStatus = ServiceStatus.pick(["active", "suspended"]);
+export const isBilledService = Schema.is(BilledServiceStatus);
+
+/** A service that exists for its customer. */
+export const LiveServiceStatus = ServiceStatus.pick([...RunningServiceStatus.literals, "suspended"]);
 export const isLiveService = Schema.is(LiveServiceStatus);
 
 /** A service that has not ended: it is live, or still to be set up. */

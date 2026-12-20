@@ -24,6 +24,10 @@ export const settings: Messages["settings"] = {
 
     invoicePrefix: { label: "帳單編號字首", help: "其後是連續的編號。" },
     invoiceDaysBefore: { label: "提前開立帳單（天）", help: "在到期日前多少天為續約開立帳單。" },
+    billOnRegistrationDay: {
+      label: "依註冊日計費",
+      help: "每位客戶在其註冊日對應的每月日期為服務付款。此設定優先於產品的計費日，不適用於網域和附加服務。",
+    },
     remindDaysBefore: { label: "付款提醒（天）", help: "在到期日前多少天提醒客戶支付未付帳單。留空則不提醒。" },
     overdueNoticeDays: {
       label: "逾期通知（天）",

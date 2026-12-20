@@ -1,0 +1,523 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a4ad2797-c958-4c97-ac37-86aac4cc6dee",
+  "prevIds": [
+    "9811618b-0dd2-420a-ba77-b5b708b2047d"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "service_status"
+      ],
+      "writes": [
+        "s|enum|public.service_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "periods"
+      ],
+      "writes": [
+        "s|col|public.products.periods",
+        "n|col|public.products.periods",
+        "e|col|public.products.periods"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "term_days"
+      ],
+      "writes": [
+        "s|col|public.products.term_days",
+        "n|col|public.products.term_days",
+        "e|col|public.products.term_days"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "farewell_template_id"
+      ],
+      "writes": [
+        "s|col|public.products.farewell_template_id",
+        "n|col|public.products.farewell_template_id",
+        "e|col|public.products.farewell_template_id"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domains",
+        "gateway"
+      ],
+      "writes": [
+        "s|col|public.domains.gateway",
+        "n|col|public.domains.gateway",
+        "e|col|public.domains.gateway"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "completes_on"
+      ],
+      "writes": [
+        "s|col|public.services.completes_on",
+        "n|col|public.services.completes_on",
+        "e|col|public.services.completes_on"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "ends_on"
+      ],
+      "writes": [
+        "s|col|public.services.ends_on",
+        "n|col|public.services.ends_on",
+        "e|col|public.services.ends_on"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "spare_until"
+      ],
+      "writes": [
+        "s|col|public.services.spare_until",
+        "n|col|public.services.spare_until",
+        "e|col|public.services.spare_until"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "subscription"
+      ],
+      "writes": [
+        "s|col|public.services.subscription",
+        "n|col|public.services.subscription",
+        "e|col|public.services.subscription"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "gateway"
+      ],
+      "writes": [
+        "s|col|public.services.gateway",
+        "n|col|public.services.gateway",
+        "e|col|public.services.gateway"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "services",
+        "services_ends_on"
+      ],
+      "writes": [
+        "s|idx|public.services_ends_on",
+        "n|idx|public.services_ends_on",
+        "e|idx|public.services_ends_on",
+        "n|rel|public.services_ends_on"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.services.ends_on"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|fk|public.products.products_farewell_template_id_welcome_templates_id_fkey",
+        "n|fk|public.products.products_farewell_template_id_welcome_templates_id_fkey",
+        "e|fk|public.products.products_farewell_template_id_welcome_templates_id_fkey",
+        "n|con|public.products.products_farewell_template_id_welcome_templates_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|tbl|public.welcome_templates",
+        "n|sch|public",
+        "n|col|public.products.farewell_template_id",
+        "n|col|public.welcome_templates.id",
+        "e|uniqueness|public.welcome_templates.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|ck|public.products.products_periods",
+        "n|ck|public.products.products_periods",
+        "e|ck|public.products.products_periods",
+        "n|con|public.products.products_periods"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.products.periods",
+        "n|col|public.products.pay_type"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|ck|public.products.products_term_days",
+        "n|ck|public.products.products_term_days",
+        "e|ck|public.products.products_term_days",
+        "n|con|public.products.products_term_days"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.products.term_days"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "services"
+      ],
+      "writes": [
+        "s|ck|public.services.services_completes_on",
+        "n|ck|public.services.services_completes_on",
+        "e|ck|public.services.services_completes_on",
+        "n|con|public.services.services_completes_on"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.services.completes_on",
+        "n|col|public.services.next_due"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "periods",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "term_days",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "farewell_template_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domains",
+        "name": "gateway",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "completes_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "ends_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "spare_until",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "subscription",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "gateway",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "services_ends_on",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ends_on",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "products_farewell_template_id_welcome_templates_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "farewell_template_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "welcome_templates",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "products_periods",
+        "value": "\"periods\" is null or (\"periods\" >= 1 and \"pay_type\" = 'recurring')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "products_term_days",
+        "value": "\"term_days\" >= 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "services_completes_on",
+        "value": "\"completes_on\" is null or \"next_due\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"service_status\"]",
+      "set": {
+        "values": [
+          "pending",
+          "active",
+          "completed",
+          "suspended",
+          "terminated",
+          "cancelled",
+          "fraud"
+        ]
+      }
+    }
+  ]
+}

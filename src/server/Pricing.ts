@@ -4,7 +4,7 @@
  * the same functions.
  */
 import { and, eq } from "drizzle-orm";
-import { Array, Effect, HashSet, Number, Option, pipe, Predicate, Record, Struct } from "effect";
+import { Array, DateTime, Effect, HashSet, Number, Option, pipe, Predicate, Record, Struct } from "effect";
 
 import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
@@ -19,9 +19,10 @@ import type { CustomerGroupId, CustomerId, OptionValueId, ProductId, ServiceId }
 import type { PromotionCode } from "#domain/Promotions";
 import * as Proration from "#domain/Proration";
 import type * as Rate from "#domain/Rate";
+import type { Settings } from "#domain/Settings";
 import * as Tax from "#domain/Tax";
 import { type CurrencyCode, type Extension, extensionOf, type Slug } from "#domain/Text";
-import { OpenServiceStatus } from "#domain/Vocabulary";
+import { isBilledService, OpenServiceStatus } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
 
 import { Database, type Failure, Writer } from "./database/Database.ts";
@@ -45,7 +46,13 @@ export interface Buyer {
   /** Where the buyer is, as far as it is known. */
   readonly address: Pick<Address, "area" | "country"> | null;
   readonly taxExempt: boolean;
+  /** The day of the month on which the buyer pays for everything, if the operator bills by customer. */
+  readonly billingDay: number | null;
 }
+
+/** The day of the month on which someone pays who has registered on a day. */
+export const billingDayOf = ({ billOnRegistrationDay }: Settings, registeredOn: CalendarDate.CalendarDate) =>
+  billOnRegistrationDay ? CalendarDate.dayOfMonth(registeredOn) : null;
 
 export const buyerOf = Effect.fn("Pricing.buyerOf")(function* (customer: typeof tables.customers.$inferSelect) {
   const { settings } = yield* Office;
@@ -58,6 +65,7 @@ export const buyerOf = Effect.fn("Pricing.buyerOf")(function* (customer: typeof 
     discount,
     address: customer.address,
     taxExempt: customer.taxExempt,
+    billingDay: billingDayOf(settings, CalendarDate.ofInstant(DateTime.setZone(customer.createdAt, settings.timeZone))),
   } satisfies Buyer;
 });
 
@@ -326,13 +334,17 @@ interface Beginning {
   };
 }
 
-/** Bills what begins today by the rules of a product: its own, or those of the product that it is an add-on for. */
+/**
+ * Bills what begins today on the day of the buyer, or else by the rules of a
+ * product: its own, or those of the product that it is an add-on for.
+ */
 export const begin = (
   { billingDay, chargeNextDays }: Pick<Product, "billingDay" | "chargeNextDays">,
+  buyer: Pick<Buyer, "billingDay">,
   cycle: Cycle.Cycle,
   today: CalendarDate.CalendarDate,
 ): Beginning => {
-  const anchorDay = billingDay ?? CalendarDate.dayOfMonth(today);
+  const anchorDay = buyer.billingDay ?? billingDay ?? CalendarDate.dayOfMonth(today);
   return {
     anchorDay,
     first: (amount) =>
@@ -591,7 +603,11 @@ const pricedItem = Effect.fn("Pricing.item")(function* (
     const service = yield* priced(
       product,
       { choices: item.choices, cycle, domain, quantity },
-      (billed) => join(parent.service, billed, today),
+      // What is paid for in full has no day on which more is due.
+      (billed) =>
+        isBilledService(parent.service.status)
+          ? join(parent.service, billed, today)
+          : begin(parent.product, buyer, billed, today),
       buyer,
       promotion,
     );
@@ -603,7 +619,7 @@ const pricedItem = Effect.fn("Pricing.item")(function* (
   const service = yield* priced(
     product,
     { ...item, quantity },
-    (cycle) => begin(product, cycle, today),
+    (cycle) => begin(product, buyer, cycle, today),
     buyer,
     promotion,
   );
@@ -618,7 +634,7 @@ const pricedItem = Effect.fn("Pricing.item")(function* (
       const one = yield* priced(
         addon,
         { choices: [], cycle: service.cycle, domain: item.domain, quantity: share.quantity },
-        (cycle) => begin(product, cycle, today),
+        (cycle) => begin(product, buyer, cycle, today),
         buyer,
         promotion,
       );

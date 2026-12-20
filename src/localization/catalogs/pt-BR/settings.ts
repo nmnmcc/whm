@@ -45,6 +45,10 @@ export const settings: Messages["settings"] = {
       label: "Faturar com antecedência (dias)",
       help: "Quantos dias antes do vencimento uma renovação é faturada.",
     },
+    billOnRegistrationDay: {
+      label: "Cobrar no dia do cadastro",
+      help: "Cada cliente paga os serviços no dia do mês em que se cadastrou. Isso prevalece sobre o dia de cobrança de um produto e não vale para domínios e adicionais.",
+    },
     remindDaysBefore: {
       label: "Lembrete de pagamento (dias)",
       help: "Quantos dias antes do vencimento é enviado um lembrete de uma fatura não paga. Deixe em branco para não enviar nenhum.",

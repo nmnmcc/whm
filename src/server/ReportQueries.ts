@@ -144,7 +144,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
   products: (question) => ({
     given: sql`sold as (
         select ${services.productId}::text as product_id, ${itemName} as name, ${customers.currency} as currency,
-          count(*) as sold, count(*) filter (where ${services.status} = 'active') as active,
+          count(*) as sold, count(*) filter (where ${services.status} in ('active', 'completed')) as active,
           sum(${services.firstAmount}) as amount
         from ${services}
         join ${customers} on ${customers.id} = ${services.customerId}
@@ -273,7 +273,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       joined as (
         select ${monthOf(customers.createdAt, question)} as month, count(*) as customers,
           count(*) filter (where exists (
-            select from ${services} where ${services.customerId} = ${customers.id} and ${services.status} = 'active'
+            select from ${services} where ${services.customerId} = ${customers.id} and ${services.status} in ('active', 'completed')
           )) as served
         from ${customers}
         where ${within(customers.createdAt, question)}
@@ -389,7 +389,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
     columns: {
       server: servers.name,
       module: servers.module,
-      active: sql`count(*) filter (where ${services.status} = 'active')`,
+      active: sql`count(*) filter (where ${services.status} in ('active', 'completed'))`,
       suspended: sql`count(*) filter (where ${services.status} = 'suspended')`,
       pending: sql`count(*) filter (where ${services.status} = 'pending')`,
       limit: servers.maxAccounts,

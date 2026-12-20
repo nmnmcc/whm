@@ -25,6 +25,8 @@ export const services: CustomerTexts["services"] = {
     endsNow: "Este serviço está sendo excluído com todos os dados.",
     keep: "Escreva para nós se quiser mantê-lo.",
     cycle: "Cobrança",
+    completesOn: "Quitado a partir de",
+    lastDay: "Termina em",
     since: "Desde",
     order: "Pedido",
     serverTitle: "Dados de acesso",

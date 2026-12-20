@@ -64,6 +64,7 @@ export const facts = {
   ServiceWelcome: ["product", "domain", "server", "ip", "nameservers", "username", "password", "link"],
   ServiceSuspended: ["product", "domain", "reason", "link"],
   ServiceUnsuspended: ["product", "domain", "link"],
+  ServiceEnded: ["product", "domain"],
   DomainRegistered: ["domain", "expiresOn", "link"],
   DomainTransferred: ["domain", "expiresOn", "link"],
   DomainRenewed: ["domain", "expiresOn", "link"],

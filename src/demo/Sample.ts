@@ -200,13 +200,15 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     hidden: false,
     retired: false,
     welcomeTemplateId: null,
+    termDays: null,
+    farewellTemplateId: null,
     upgrades: [],
     addons: [],
     parents: [],
     optionGroups: [],
     stock: null,
   } as const;
-  const recurring = { _tag: "Recurring", billingDay: null, chargeNextDays: 0 } as const;
+  const recurring = { _tag: "Recurring", billingDay: null, chargeNextDays: 0, periods: null } as const;
   const business = yield* catalog.addProduct({
     payload: yield* given(ProductInput, {
       ...product,
@@ -235,6 +237,22 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       requireDomain: true,
       payment: { ...recurring, prices: inEuros(500, 900) },
       upgrades: [business],
+    }),
+  });
+  yield* catalog.addProduct({
+    payload: yield* given(ProductInput, {
+      ...product,
+      place: { groupId: hosting, slug: "trial" },
+      name: { en: "Trial", de: "Testphase", ja: "お試し" },
+      description: {
+        en: "Starter for 14 days, without charge",
+        de: "Starter für 14 Tage, kostenlos",
+        ja: "スターターを 14 日間無料で",
+      },
+      kind: "hosting",
+      payment: { _tag: "Free" },
+      termDays: 14,
+      upgrades: [starter],
     }),
   });
   yield* catalog.addProduct({

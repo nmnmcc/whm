@@ -114,10 +114,11 @@ export const setup = {
     resetQuestion: "Give up your own text?",
   },
   welcomes: {
-    add: "New welcome mail",
-    edit: "Edit welcome mail",
-    intro: "For products that need another welcome than the usual one, such as a server. Choose it at the product.",
-    usual: "Edit the usual one",
+    add: "New mail for products",
+    edit: "Edit mail for products",
+    intro:
+      "For products that need another mail than the usual one when they are set up or end, such as a server. Choose it at the product.",
+    usual: "Edit the usual welcome",
     nameHint: "Only staff see it.",
     languages: "In these languages",
     blankHint: "A language without a text gets the one in the default language.",

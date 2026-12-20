@@ -11,6 +11,10 @@ export const since = (price: Amount.Amount, period: Cycle.Period, from: Calendar
   return left <= 0 ? Amount.zero : Amount.scale(price, left, Cycle.daysOf(period));
 };
 
+/** The share of `price` that pays for the days of `period` before `to`. */
+export const until = (price: Amount.Amount, period: Cycle.Period, to: CalendarDate.CalendarDate): Amount.Amount =>
+  Amount.subtract(price, since(price, period, to));
+
 /**
  * What the time from `today` to `due` costs at `price` for each cycle. It is
  * several cycles long if renewals were paid in advance.

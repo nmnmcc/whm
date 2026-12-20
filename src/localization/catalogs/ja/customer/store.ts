@@ -24,6 +24,8 @@ export const store: CustomerTexts["store"] = {
   plus: (name: string, added: string): string => `${name}（+ ${added}）`,
   billed: "お支払いの周期",
   atLeast: (least: string): string => `${least} 以上`,
+  payments: (n: Count): string => `${n.text} 回のお支払いで完了します`,
+  endsAfter: (n: Count): string => `${n.text} 日後に自動的に終了します`,
   between: (least: string, most: string): string => `${least}～${most}`,
   addons: "追加オプション",
   put: "カートに入れる",

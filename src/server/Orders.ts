@@ -3,8 +3,9 @@ import { and, eq, inArray } from "drizzle-orm";
 import { Array, Effect, Predicate, Redacted, Struct } from "effect";
 
 import type { CartDomain } from "#domain/Cart";
-import { isRecurring } from "#domain/Cycle";
+import { after as daysAfter, isRecurring } from "#domain/Cycle";
 import type { CustomerId, OrderId, ServiceId } from "#domain/Ids";
+import type { GatewayName } from "#domain/Modules";
 import type {
   OrderFilter,
   OrderView,
@@ -35,16 +36,33 @@ import { Vault } from "./security/Vault.ts";
 import * as Services from "./Services.ts";
 import * as Stock from "./Stock.ts";
 
+/** What everything in an order has from it. */
+interface Ordered {
+  readonly orderId: OrderId;
+  readonly gateway: GatewayName | null;
+}
+
 /** Records a service that was ordered, and gives the lines that bill it. */
 const addService = Effect.fnUntraced(function* (
-  orderId: OrderId,
+  ordered: Ordered,
   priced: Pricing.PricedService,
   parentId: ServiceId | null,
 ) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { today } = yield* Office;
-  const { lines, period, product } = priced;
+  const { anchorDay, cycle, lines, period, product } = priced;
+  // An add-on for a service that is due today begins with the next invoice of that.
+  const billedFrom = period?.end ?? today;
+  const billed = isRecurring(cycle)
+    ? {
+        nextDue: today,
+        nextInvoice: billedFrom,
+        completesOn: Predicate.isNull(product.periods)
+          ? null
+          : daysAfter(cycle, billedFrom, product.periods - (period === undefined ? 0 : 1), anchorDay),
+      }
+    : {};
   const { id } = yield* known(
     first(
       writer
@@ -61,12 +79,11 @@ const addService = Effect.fnUntraced(function* (
             "recurringAmount",
           ]),
           customerId: customer.id,
-          orderId,
+          ...ordered,
           parentId,
           productId: product.id,
           registeredOn: today,
-          // An add-on for a service that is due today begins with the next invoice of that.
-          ...(isRecurring(priced.cycle) ? { nextDue: today, nextInvoice: period?.end ?? today } : {}),
+          ...billed,
         })
         .returning({ id: tables.services.id }),
     ),
@@ -75,11 +92,11 @@ const addService = Effect.fnUntraced(function* (
 });
 
 /** Records the services that an entry of a cart comes to, each with its add-ons. */
-const addItem = Effect.fnUntraced(function* (orderId: OrderId, item: Pricing.PricedItem) {
+const addItem = Effect.fnUntraced(function* (ordered: Ordered, item: Pricing.PricedItem) {
   const services = yield* Effect.forEach(Array.replicate(item, item.services), () =>
     Effect.gen(function* () {
-      const service = yield* addService(orderId, item, item.parentId);
-      const addons = yield* Effect.forEach(item.addons, (addon) => addService(orderId, addon, service.id));
+      const service = yield* addService(ordered, item, item.parentId);
+      const addons = yield* Effect.forEach(item.addons, (addon) => addService(ordered, addon, service.id));
       return [service, ...addons];
     }),
   );
@@ -100,7 +117,7 @@ const sealed = (domain: CartDomain) =>
     ? Effect.succeed(null)
     : Vault.use((vault) => vault.seal("authCode", Redacted.make(domain.authCode ?? "")));
 
-const addDomain = Effect.fnUntraced(function* (orderId: OrderId, priced: Pricing.PricedDomain, registrant: Registrant) {
+const addDomain = Effect.fnUntraced(function* (ordered: Ordered, priced: Pricing.PricedDomain, registrant: Registrant) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { item, tld, firstAmount, recurringAmount, period, line } = priced;
@@ -109,8 +126,8 @@ const addDomain = Effect.fnUntraced(function* (orderId: OrderId, priced: Pricing
       writer
         .insert(tables.domains)
         .values({
+          ...ordered,
           customerId: customer.id,
-          orderId,
           name: item.name,
           registrar: tld.registrar,
           kind: item.kind,
@@ -132,13 +149,13 @@ const addDomain = Effect.fnUntraced(function* (orderId: OrderId, priced: Pricing
 });
 
 const addDomains = Effect.fnUntraced(function* (
-  orderId: OrderId,
+  ordered: Ordered,
   domains: ReadonlyArray<Pricing.PricedDomain>,
   registrant: Registrant | null,
 ) {
   if (domains.length === 0) return [];
   if (Predicate.isNull(registrant)) return yield* Ledger.refuse("registrant_required");
-  return yield* Effect.forEach(domains, (domain) => addDomain(orderId, domain, registrant));
+  return yield* Effect.forEach(domains, (domain) => addDomain(ordered, domain, registrant));
 });
 
 /**
@@ -177,8 +194,9 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
         .returning(),
     ),
   );
-  const services = Array.flatten(yield* Effect.forEach(priced.products, (item) => addItem(order.id, item)));
-  const domains = yield* addDomains(order.id, priced.domains, registrant);
+  const ordered = { orderId: order.id, gateway };
+  const services = Array.flatten(yield* Effect.forEach(priced.products, (item) => addItem(ordered, item)));
+  const domains = yield* addDomains(ordered, priced.domains, registrant);
   const affiliate = yield* Affiliates.referrerOf(referrer);
   if (affiliate !== undefined) {
     // An add-on earns nothing by itself.

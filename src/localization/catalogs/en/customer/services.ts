@@ -23,6 +23,8 @@ export const services = {
     endsNow: "This service is being deleted with all its data.",
     keep: "Write to us if you want to keep it.",
     cycle: "Billed",
+    completesOn: "Paid in full from",
+    lastDay: "Ends on",
     since: "Since",
     order: "Order",
     serverTitle: "Access data",

@@ -22,6 +22,7 @@ export const ServiceJob = Schema.Literals([
   "terminateOverdue",
   "terminateRequested",
   "terminateWithdrawn",
+  "terminateOnDay",
   "suspendWithParent",
   "unsuspendWithParent",
   "terminateWithParent",

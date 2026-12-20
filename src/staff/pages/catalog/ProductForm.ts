@@ -118,6 +118,8 @@ export const blank = (groupId: string | null): Values => ({
   hidden: false,
   retired: false,
   welcomeTemplateId: null,
+  termDays: null,
+  farewellTemplateId: null,
   upgrades: [],
   addons: [],
   parents: [],
@@ -127,7 +129,7 @@ export const blank = (groupId: string | null): Values => ({
 const blankPayments = {
   Free: { _tag: "Free" },
   Onetime: { _tag: "Onetime", prices: [] },
-  Recurring: { _tag: "Recurring", prices: [], billingDay: null, chargeNextDays: 0 },
+  Recurring: { _tag: "Recurring", prices: [], billingDay: null, chargeNextDays: 0, periods: null },
 } as const satisfies { readonly [Tag in Payment["_tag"]]: typeof Payment.Encoded & { readonly _tag: Tag } };
 
 const inputs: Readonly<Record<PanelName, Inputs>> = {
@@ -251,6 +253,8 @@ export const ProductInputs = <M>(
     ];
   };
 
+  const mails = Array.map(others.welcomeTemplates, ({ id, name }) => ({ value: id, label: name }));
+
   const deliveries = {
     Staff: { _tag: "Staff" },
     Feature: { _tag: "Feature", feature: { key: "", value: "" } },
@@ -327,17 +331,26 @@ export const ProductInputs = <M>(
       ),
       prices,
       payment._tag === "Recurring" &&
-        place !== null &&
         h.div.class("form").children(
           fields.optionalInteger(
             {
-              path: "payment.billingDay",
-              value: payment.billingDay,
-              set: (billingDay) => ({ ...whole.value, payment: { ...payment, billingDay } }),
+              path: "payment.periods",
+              value: payment.periods,
+              set: (periods) => ({ ...whole.value, payment: { ...payment, periods } }),
             },
-            { label: own.billingDay, hint: own.billingDayHint, none: own.dayOfOrder },
+            { label: own.periods, hint: own.periodsHint, none: own.endless },
           ),
-          payment.billingDay !== null &&
+          place !== null &&
+            fields.optionalInteger(
+              {
+                path: "payment.billingDay",
+                value: payment.billingDay,
+                set: (billingDay) => ({ ...whole.value, payment: { ...payment, billingDay } }),
+              },
+              { label: own.billingDay, hint: own.billingDayHint, none: own.dayOfOrder },
+            ),
+          place !== null &&
+            payment.billingDay !== null &&
             fields.integer(
               {
                 path: "payment.chargeNextDays",
@@ -382,12 +395,25 @@ export const ProductInputs = <M>(
       place === null
         ? fields.checkbox(fields.cell("suspendsParent"), { label: own.suspendsParent, hint: own.suspendsParentHint })
         : fields.checkbox(fields.cell("requireDomain"), { label: own.requireDomain, hint: own.requireDomainHint }),
-      others.welcomeTemplates.length > 0 &&
-        fields.optionalSelect(fields.cell("welcomeTemplateId"), {
-          label: own.welcome,
-          none: own.usualWelcome,
-          options: Array.map(others.welcomeTemplates, ({ id, name }) => ({ value: id, label: name })),
-        }),
+      fields.optionalInteger(fields.cell("termDays"), {
+        label: own.termDays,
+        hint: own.termDaysHint,
+        none: own.noTerm,
+      }),
+      ...(mails.length > 0
+        ? [
+            fields.optionalSelect(fields.cell("welcomeTemplateId"), {
+              label: own.welcome,
+              none: own.usualWelcome,
+              options: mails,
+            }),
+            fields.optionalSelect(fields.cell("farewellTemplateId"), {
+              label: own.farewell,
+              none: own.usualWelcome,
+              options: mails,
+            }),
+          ]
+        : []),
     ),
     (exchanges.length > 0 || (place !== null && rest.length > 0) || optionGroups.length > 0) &&
       h.section.class("stack").children(

@@ -43,6 +43,7 @@ const onService = {
   terminateOverdue: (subject) => Provisioning.terminate(subject, "overdue"),
   terminateRequested: (subject) => Provisioning.terminate(subject, "requested"),
   terminateWithdrawn: (subject) => Provisioning.terminate(subject, "withdrawn"),
+  terminateOnDay: (subject) => Provisioning.terminate(subject, "onDay"),
   suspendWithParent: (subject) => Provisioning.suspend(subject, { _tag: "WithParent" }),
   unsuspendWithParent: (subject) => Provisioning.unsuspend(subject, "withParent"),
   terminateWithParent: (subject) => Provisioning.terminate(subject, "withParent"),

@@ -11,7 +11,7 @@ import { and, eq, gt, inArray } from "drizzle-orm";
 import { Array, Effect, Equal, HashSet, Option, pipe, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
-import type * as CalendarDate from "#domain/CalendarDate";
+import * as CalendarDate from "#domain/CalendarDate";
 import type { Choices } from "#domain/Choice";
 import * as Cycle from "#domain/Cycle";
 import { agree, charged, due } from "#domain/Discount";
@@ -141,6 +141,8 @@ const price = Effect.fn("Upgrades.price")(function* (
 ) {
   const { settings, today } = yield* Office;
   const isSame = product.id === old.id;
+  // There is no price left that could change.
+  if (service.status === "completed") return yield* Ledger.refuse("upgrade_not_offered");
   if (!isSame && product.retired) return yield* Ledger.refuse("product_not_available");
   const more = moreOf(service, { productId: product.id, quantity: wanted.quantity });
   if (Predicate.isNotNull(product.stock) && product.stock < more) return yield* Ledger.refuse("products_in_stock");
@@ -166,7 +168,7 @@ const price = Effect.fn("Upgrades.price")(function* (
     Cycle.isRecurring(service.cycle) && Predicate.isNotNull(service.nextDue)
       ? Proration.remaining(amount, service.cycle, service.nextDue, service.anchorDay, today)
       : Amount.zero;
-  const begun = parent === undefined ? Pricing.begin(product, cycle, today) : Pricing.join(parent, cycle, today);
+  const begun = parent === undefined ? Pricing.begin(product, buyer, cycle, today) : Pricing.join(parent, cycle, today);
   const { credit, charge, period } =
     cycle !== service.cycle
       ? { credit: remaining(before), ...settled(begun.first(recurring)) }
@@ -301,6 +303,32 @@ export const withdraw = Effect.fn("Upgrades.withdraw")(function* (id: ServiceId)
   yield* Invoices.unbill(Array.filter(lines, ({ kind }) => kind === "upgrade"));
 });
 
+/**
+ * When a service is paid for in full and when it ends after a change. With
+ * another product or cycle the number of periods is counted anew, from the one
+ * that runs. The days that another product lasts begin today.
+ */
+const limits = Effect.fnUntraced(function* (
+  service: Services.Service,
+  { anchorDay, cycle, productId }: Pick<typeof tables.upgrades.$inferSelect, "anchorDay" | "cycle" | "productId">,
+  paidUntil: CalendarDate.CalendarDate | null,
+) {
+  const { today } = yield* Office;
+  const isSame = productId === service.productId;
+  if (isSame && cycle === service.cycle) return {};
+  const old = yield* Services.productOf(service);
+  const { periods, termDays } = (yield* Services.productOf({ productId })) ?? { periods: null, termDays: null };
+  const completesOn =
+    Cycle.isRecurring(cycle) && Predicate.isNotNull(paidUntil) && Predicate.isNotNull(periods)
+      ? Cycle.after(cycle, paidUntil, periods - 1, anchorDay)
+      : null;
+  if (isSame) return { completesOn };
+  // A day that staff have chosen stays.
+  const isFree = Predicate.isNotNullish(old?.termDays) || Predicate.isNull(service.endsOn);
+  const endsOn = Predicate.isNull(termDays) ? null : CalendarDate.addDays(today, termDays);
+  return { completesOn, ...(isFree ? { endsOn } : {}) };
+});
+
 /** Makes a change, once. */
 export const apply = Effect.fn("Upgrades.apply")(function* (id: UpgradeId, period: Cycle.Period | undefined) {
   const writer = yield* Writer;
@@ -325,6 +353,7 @@ export const apply = Effect.fn("Upgrades.apply")(function* (id: UpgradeId, perio
     recurringAmount,
     anchorDay,
     ...(cycle === service.cycle ? {} : { nextDue: end, nextInvoice: end }),
+    ...(yield* limits(service, upgrade, cycle === service.cycle ? service.nextDue : end)),
   });
   yield* changePlan(serviceId, id);
   yield* auditAccount({ _tag: "UpgradeApplied", ...(yield* Services.reference(service)) });
@@ -377,6 +406,7 @@ export const order = Effect.fn("Upgrades.order")(function* (serviceId: ServiceId
   return yield* Invoices.raise({
     lines: [{ kind: "upgrade", upgradeId: id, description, amount: owed, taxable: product.taxable, period }],
     due: today,
+    gateway: service.gateway ?? undefined,
     announce: true,
   });
 });

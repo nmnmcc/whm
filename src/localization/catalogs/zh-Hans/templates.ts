@@ -17,6 +17,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     ServiceWelcome: "服务已开通",
     ServiceSuspended: "服务已暂停",
     ServiceUnsuspended: "服务已恢复",
+    ServiceEnded: "服务已终止",
     DomainRegistered: "域名已注册",
     DomainTransferred: "域名已转入",
     DomainRenewed: "域名已续费",

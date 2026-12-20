@@ -9,8 +9,9 @@ import { Day, Facts } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
+import type { CalendarDate } from "#domain/CalendarDate";
 import type { ServiceView } from "#domain/Services";
-import { isLiveService } from "#domain/Vocabulary";
+import { isLiveService, isRunningService } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
 
 import { queries } from "../../Client.ts";
@@ -96,11 +97,13 @@ export const Service = Html.component({
       ];
 
       return LoadedPage(h, words, h.queries.service, (service) => {
-        const { addons, cancellation, cycle, domain, id, ip, nextDue, options, order, parent, product } = service;
-        const { productId, quantity, recurring, registeredOn, server, status, username } = service;
+        const { addons, cancellation, completesOn, cycle, domain, endsOn, id, ip, nextDue, options, order } = service;
+        const { parent, product, productId, quantity, recurring, registeredOn, server, status, username } = service;
         const name = counted(words, words.translate(product), quantity);
-        const isActive = status === "active";
-        const canChange = isActive && cancellation === null && may("orders");
+        const isRunning = isRunningService(status);
+        const canAdd = isRunning && cancellation === null && may("orders") && productId !== null;
+        const dayOf = (day: CalendarDate | null) => (day === null ? null : Day(h, words, day));
+        const canChange = canAdd && status === "active";
         return Page(h, {
           props: { title: domain === null ? name : texts.services.title(name, format.host(domain)), isPrivate: true },
           view: (page) =>
@@ -117,12 +120,11 @@ export const Service = Html.component({
                           .attr("href", CustomerRoute.Service.href({ params: { id: parent.id } }))
                           .children(nameOf(parent)),
                   ],
-                  [
-                    list.nextPayment,
-                    nextDue !== null && isLiveService(status) && cancellation === null ? Day(h, words, nextDue) : null,
-                  ],
+                  [list.nextPayment, cancellation === null ? dayOf(nextDue) : null],
                   [list.price, recurring.amount > 0 ? format.money(recurring) : null],
                   [own.cycle, vocabulary.cycle[cycle]],
+                  [own.completesOn, dayOf(completesOn)],
+                  [own.lastDay, dayOf(endsOn)],
                   ...Array.map(options, (option): [string, string] => [
                     words.translate(option.name),
                     option.kind === "quantity" ? format.number(option.quantity) : words.translate(option.value),
@@ -140,13 +142,12 @@ export const Service = Html.component({
                   ],
                 ]),
                 canChange &&
-                  productId !== null &&
                   h.a
                     .class("button")
                     .attr("href", CustomerRoute.ServiceUpgrade.href({ params: { id } }))
                     .children(upgrade.link),
               ),
-              isActive && server !== null && Panel(h, { props: { id } }),
+              isRunning && server !== null && Panel(h, { props: { id } }),
               isLiveService(status) &&
                 (server !== null || ip !== "" || username !== "") &&
                 h.section.class("stack").children(
@@ -165,7 +166,7 @@ export const Service = Html.component({
                     ],
                   ]),
                 ),
-              parent === null && Addons(h, { props: { id, addons, canAdd: canChange && productId !== null } }),
+              parent === null && Addons(h, { props: { id, addons, canAdd } }),
               isLiveService(status) &&
                 cancellation === null &&
                 mayCancel &&

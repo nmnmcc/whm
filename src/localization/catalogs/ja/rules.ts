@@ -27,7 +27,7 @@ export const rule: Messages["rule"] = {
   tax_rules_region_taken: "この地域の同じ階層の税規則はすでにあります。",
   servers_username: "このパネルにはユーザー名が必要です。",
   tlds_pkey: "このドメイン拡張子はすでに登録されています。",
-  welcome_templates_name_taken: "同じ名前の開設案内メールがすでにあります。",
+  welcome_templates_name_taken: "同じ名前の商品用メールがすでにあります。",
   categories_tree: "カテゴリーをそれ自身の中に置くことはできません。",
   departments_email_taken: "このアドレスは別の部署の受信に使用されています。",
   domains_name_taken: "このドメインはすでに当システムに登録されています。",

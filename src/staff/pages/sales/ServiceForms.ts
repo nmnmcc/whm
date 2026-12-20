@@ -21,6 +21,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { ItemFields } from "./ItemFields.ts";
 import { WorkAtPanel } from "./Panel.ts";
+import { WayField } from "./WayField.ts";
 
 class ListPlaces extends UiHttpApi.QueryService<ListPlaces>()("staff/ListPlaces", {
   ...queries,
@@ -43,15 +44,7 @@ class CancelService extends UiHttpApi.CommandService<CancelService>()("staff/Can
   endpoint: "cancel",
 }) {}
 
-/** How a service is billed until someone changes it. */
-const billingOf = ({ agreed, cycle, nextDue }: StaffServiceView): Billing | undefined =>
-  isRecurring(cycle)
-    ? nextDue === null
-      ? undefined
-      : { _tag: "Recurring", cycle, amount: agreed, nextDue }
-    : { _tag: "Once", cycle };
-
-const EditForm = Form.about("EditForm", Schema.Struct({ id: ServiceId, billing: Schema.UndefinedOr(Billing) }), {
+const EditForm = Form.about("EditForm", Schema.Struct({ id: ServiceId, billing: Billing }), {
   input: ServiceEdit,
   command: EditService,
   // Billing begins anew from the day that is sent, so it is left out if nobody has touched it.
@@ -119,7 +112,11 @@ export const ServiceForms = Html.component({
         currency: Currency,
       ) => {
         const { value } = cell;
-        const known = value?._tag === "Recurring" ? value : { amount: noNumber, nextDue: "" };
+        const {
+          _tag,
+          cycle: _cycle,
+          ...known
+        } = value?._tag === "Recurring" ? value : { ...value, amount: noNumber, nextDue: "", completesOn: null };
         const cycle: Form.Cell<string, Edited> = {
           path: `${cell.path}.cycle`,
           value: value?.cycle ?? "",
@@ -131,7 +128,7 @@ export const ServiceForms = Html.component({
                 onSome: (chosen) =>
                   cell.set(
                     isRecurring(chosen)
-                      ? { _tag: "Recurring", cycle: chosen, amount: known.amount, nextDue: known.nextDue }
+                      ? { _tag: "Recurring", cycle: chosen, ...known }
                       : { _tag: "Once", cycle: chosen },
                   ),
               }),
@@ -147,16 +144,18 @@ export const ServiceForms = Html.component({
             fields.amount(Form.at(recurring, "amount"), currency, { label: sales.price, hint: sales.agreedHint }),
           recurring !== null &&
             fields.day(Form.at(recurring, "nextDue"), { label: sales.nextDue, hint: sales.nextDueHint }),
+          recurring !== null &&
+            fields.optionalDay(Form.at(recurring, "completesOn"), {
+              label: own.completesOn,
+              hint: own.completesOnHint,
+            }),
         ];
       };
 
       const editing = ({ products, servers }: ServicePlaces) => {
-        const billing = billingOf(service);
+        const { billing, first } = service;
         return EditForm(h, {
-          props: {
-            subject: { id, billing },
-            initial: filled({ ...service, ...(billing === undefined ? {} : { billing }) }),
-          },
+          props: { subject: { id, billing }, initial: filled({ ...service, firstAmount: first.amount }) },
           onEmit,
           view: (form) => {
             const fields = Fields.of(h, words, form);
@@ -169,10 +168,14 @@ export const ServiceForms = Html.component({
               h.p(own.editHint),
               fields.select(fields.cell("status"), {
                 label: sales.state,
-                options: Array.map(ServiceStatus.literals, (value) => ({
-                  value,
-                  label: vocabulary.serviceStatus[value],
-                })),
+                options: Array.map(
+                  // Only what is paid again and again can be paid in full one day.
+                  Array.filter(
+                    ServiceStatus.literals,
+                    (value) => value !== "completed" || fields.cell("billing").value?._tag === "Recurring",
+                  ),
+                  (value) => ({ value, label: vocabulary.serviceStatus[value] }),
+                ),
               }),
               ...ItemFields(words, texts, fields, item, products),
               fields.integer(fields.cell("quantity"), { label: document.quantity }),
@@ -191,8 +194,13 @@ export const ServiceForms = Html.component({
                 isStored: service.hasPassword,
               }),
               fields.text(fields.cell("ip"), { label: sales.ip }),
-              ...billingFields(fields, fields.cell("billing"), service.recurring.currency),
+              fields.amount(fields.cell("firstAmount"), first.currency, { label: sales.first, hint: own.firstHint }),
+              ...billingFields(fields, fields.cell("billing"), first.currency),
+              WayField(words, texts, fields, fields.cell("gateway")),
+              fields.text(fields.cell("subscription"), { label: own.subscription, hint: own.subscriptionHint }),
+              fields.optionalDay(fields.cell("endsOn"), { label: own.lastDay, hint: own.lastDayHint }),
               fields.checkbox(fields.cell("overdueExempt"), { label: own.overdueExempt }),
+              fields.optionalDay(fields.cell("spareUntil"), { label: own.spareUntil, hint: own.spareUntilHint }),
               fields.area(fields.cell("notes"), { label: sales.notes, hint: sales.notesHint }),
               fields.finish(common.save, back),
             );

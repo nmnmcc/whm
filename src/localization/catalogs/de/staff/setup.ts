@@ -117,11 +117,11 @@ export const setup: StaffTexts["setup"] = {
     resetQuestion: "Ihren eigenen Text aufgeben?",
   },
   welcomes: {
-    add: "Neue Willkommensmail",
-    edit: "Willkommensmail bearbeiten",
+    add: "Neue Mail für Produkte",
+    edit: "Mail für Produkte bearbeiten",
     intro:
-      "Für Produkte, die eine andere Begrüßung brauchen als die übliche, etwa einen Server. Sie wählen sie beim Produkt aus.",
-    usual: "Die übliche bearbeiten",
+      "Für Produkte, die bei der Einrichtung oder am Ende eine andere Mail brauchen als die übliche, etwa einen Server. Sie wählen sie beim Produkt aus.",
+    usual: "Die übliche Begrüßung bearbeiten",
     nameHint: "Nur das Team sieht ihn.",
     languages: "In diesen Sprachen",
     blankHint: "Wo in einer Sprache nichts steht, gilt der Text in der Standardsprache.",

@@ -192,13 +192,16 @@ export const Checkout = Html.component({
         quote: CartQuote,
         gateways: ReadonlyArray<GatewayName>,
         forWhom: typeof Registrant.Encoded | null,
-      ) =>
-        OrderForm(h, {
+      ) => {
+        // What costs nothing today can still cost something later, such as after a trial.
+        const isPaidFor =
+          quote.total > 0 || Array.some([...quote.products, ...quote.domains], ({ renewal }) => (renewal ?? 0) > 0);
+        return OrderForm(h, {
           props: {
             subject: { cart, total: quote.total, referrer: contents.referral?.code ?? null },
             initial: {
               registrant: forWhom,
-              gateway: Option.getOrNull(Array.head(gateways)),
+              gateway: isPaidFor ? Option.getOrNull(Array.head(gateways)) : null,
               notes: "",
               isAgreed: site.termsUrl === null,
             },
@@ -209,7 +212,8 @@ export const Checkout = Html.component({
             const cell = fields.cell("registrant");
             return fields.form(
               cell.value !== null && RegistrantFields(h, words, texts, fields, { ...cell, value: cell.value }),
-              gateways.length > 1 &&
+              isPaidFor &&
+                gateways.length > 1 &&
                 fields.optionalSelect(fields.cell("gateway"), {
                   label: own.gateway,
                   none: own.gatewayLater,
@@ -229,6 +233,7 @@ export const Checkout = Html.component({
             );
           },
         });
+      };
 
       const order = (reader: CustomerSession) => {
         const country = reading.region ?? site.companyCountry;

@@ -89,6 +89,7 @@ export const vocabulary: Messages["vocabulary"] = {
   serviceStatus: {
     pending: "開設待ち",
     active: "稼働中",
+    completed: "支払い完了",
     suspended: "停止中",
     terminated: "削除済み",
     cancelled: "解約済み",
@@ -161,6 +162,7 @@ export const vocabulary: Messages["vocabulary"] = {
     terminateOverdue: "期限超過サービスの削除",
     terminateRequested: "解約されたサービスの削除",
     terminateWithdrawn: "取り消された注文のサービスの削除",
+    terminateOnDay: "終了日を迎えたサービスの削除",
     suspendWithParent: "サービスに伴う追加オプションの停止",
     unsuspendWithParent: "サービスに伴う追加オプションの停止解除",
     terminateWithParent: "サービスに伴う追加オプションの削除",

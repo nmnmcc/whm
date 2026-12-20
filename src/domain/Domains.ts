@@ -6,7 +6,7 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { Nameservers, Years } from "./Cart.ts";
 import { Agreed } from "./Discount.ts";
 import { CustomerId, DomainId, OrderId } from "./Ids.ts";
-import { RegistrarName } from "./Modules.ts";
+import { GatewayName, RegistrarName } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { CustomerName, OrderName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
@@ -30,6 +30,8 @@ export const DomainEdit = Schema.Struct({
   nextDue: Schema.optionalKey(CalendarDate),
   registrant: Registrant,
   idProtection: Schema.Boolean,
+  /** How its customer likes to pay for it. Each invoice still leaves the choice. */
+  gateway: Schema.NullOr(GatewayName),
   notes: Notes,
 });
 export type DomainEdit = typeof DomainEdit.Type;
@@ -94,6 +96,7 @@ export const StaffDomainView = Schema.Struct({
   agreed: Agreed,
   /** When its records were last brought up to date with the registrar. */
   syncedAt: Schema.NullOr(Schema.DateTimeUtc),
+  gateway: Schema.NullOr(GatewayName),
   notes: Schema.String,
 });
 export type StaffDomainView = typeof StaffDomainView.Type;
