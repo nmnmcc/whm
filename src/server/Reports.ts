@@ -34,7 +34,7 @@ const questionOf = Effect.fnUntraced(function* (name: ReportName, filter: SpanFi
     zone: DateTime.zoneToString(settings.timeZone),
     language: settings.language,
     areDomainsTaxed: settings.taxDomains,
-    relieved: name === "recurring" ? yield* Taxes.relieved : Taxes.nobody,
+    relieved: name === "recurring" || name === "forecast" ? yield* Taxes.relieved : Taxes.nobody,
   } satisfies Question;
 });
 

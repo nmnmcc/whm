@@ -2,6 +2,29 @@ import type { Messages } from "../../Messages.ts";
 
 export const report: Messages["report"] = {
   report: {
+    forecast: {
+      title: "更新の見込み",
+      about:
+        "更新される有効なサービス、追加オプション、ドメインが今後 12 か月にもたらす金額を、期日の月ごとに示します。金額は契約どおりで、顧客グループの割引を差し引いています。顧客が解約を申し込んだサービスは含みません。",
+    },
+    year_on_year: {
+      title: "前年との比較",
+      about:
+        "各月の差引収入、新規顧客、注文数を、前年の同じ月と並べて示します。顧客とその注文は、顧客の通貨で数えます。",
+    },
+    countries: {
+      title: "国別の顧客",
+      about: "解約されていないアカウントを住所の国ごとに示し、そのうち有効なサービスのある数も示します。",
+    },
+    lifetimes: {
+      title: "サービスの継続期間",
+      about:
+        "サービスとドメインのうち継続中の数と終了した数、および登録から終了まで（継続中なら今日まで）の平均月数です。追加オプションは終了日が保存されないため含みません。",
+    },
+    daily: {
+      title: "日ごとの業務",
+      about: "各日の注文（受付・承認）、請求書（発行・入金）、お問い合わせ（受付・回答）、解約申込の件数です。",
+    },
     income: { title: "月別収入", about: "入金、返金、決済サービスの手数料です。" },
     gateways: { title: "支払い方法別収入", about: "支払い方法ごとの入金、返金、手数料です。" },
     products: {
@@ -52,6 +75,22 @@ export const report: Messages["report"] = {
     opinions: { title: "お問い合わせの評価", about: "お問い合わせの終了後に顧客から寄せられた評価とコメントです。" },
   },
   column: {
+    renewals: "更新数",
+    expected: "見込み額",
+    netYearBefore: "前年の差引額",
+    newCustomersYearBefore: "前年の新規顧客",
+    ordersYearBefore: "前年の注文数",
+    customers: "顧客数",
+    live: "継続中",
+    ended: "終了",
+    months: "平均月数",
+    newOrders: "受付した注文",
+    acceptedOrders: "承認した注文",
+    invoicesIssued: "発行した請求書",
+    invoicesPaid: "入金済みの請求書",
+    ticketsOpened: "受け付けたお問い合わせ",
+    ticketsAnswered: "回答したお問い合わせ",
+    cancellations: "解約申込",
     administrator: "スタッフ",
     opinions: "評価数",
     givenOn: "評価日",

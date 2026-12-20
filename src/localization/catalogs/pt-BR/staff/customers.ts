@@ -133,7 +133,7 @@ export const customers: StaffTexts["customers"] = {
   },
   data: {
     about:
-      "Tudo o que é guardado sobre o cliente, em um único arquivo JSON, por exemplo para um cliente que pergunta o que você sabe sobre ele. Senhas, segredos e os arquivos dos tickets não estão nele. Cada download fica no registro de atividades do cliente.",
+      "Tudo o que é guardado sobre o cliente, em um único arquivo JSON, por exemplo para um cliente que pergunta o que você sabe sobre ele. Senhas, segredos e os arquivos dos chamados não estão nele. Cada download fica no registro de atividades do cliente.",
     parts: "O que contém",
     download: "Baixar (JSON)",
     nothing: "Escolha pelo menos uma parte.",

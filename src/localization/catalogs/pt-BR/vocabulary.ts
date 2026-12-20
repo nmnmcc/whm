@@ -7,7 +7,7 @@ export const vocabulary: Messages["vocabulary"] = {
     services: "Serviços",
     domains: "Domínios",
     billing: "Faturas, orçamentos e pagamentos",
-    support: "Tickets",
+    support: "Chamados",
     mails: "E-mails",
     activity: "Registro de atividades",
   },

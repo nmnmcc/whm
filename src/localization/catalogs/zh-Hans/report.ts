@@ -2,6 +2,28 @@ import type { Messages } from "../../Messages.ts";
 
 export const report: Messages["report"] = {
   report: {
+    forecast: {
+      title: "预计续费",
+      about:
+        "会续费的有效服务、附加服务和域名在未来 12 个月内带来的金额，按到期月份统计，按约定金额计算并扣除客户组折扣。客户已申请取消的服务不计入。",
+    },
+    year_on_year: {
+      title: "与上一年比较",
+      about: "每月的净收入、新客户和订单数，与上一年同月并列。客户及其订单按客户的币种统计。",
+    },
+    countries: {
+      title: "按国家统计的客户",
+      about: "未关闭的账户按地址所在国家统计，以及其中有使用中服务的数量。",
+    },
+    lifetimes: {
+      title: "服务的使用时长",
+      about:
+        "服务和域名中仍在使用和已结束的数量，以及平均使用的月数：从注册到结束，仍在使用的则到今天。附加服务不计入，因为不保存其结束日期。",
+    },
+    daily: {
+      title: "每日工作",
+      about: "每天下的订单和接受的订单、开具和已付的账单、新建和已答复的工单，以及取消申请。",
+    },
     income: { title: "按月收入", about: "收到的付款、退款以及支付平台收取的手续费。" },
     gateways: { title: "按付款方式统计的收入", about: "每种付款方式的收款、退款和手续费。" },
     products: {
@@ -35,6 +57,22 @@ export const report: Messages["report"] = {
     opinions: { title: "对工单的评价", about: "工单关闭后客户留下的评价。" },
   },
   column: {
+    renewals: "续费次数",
+    expected: "预计金额",
+    netYearBefore: "上一年净额",
+    newCustomersYearBefore: "上一年新客户",
+    ordersYearBefore: "上一年订单数",
+    customers: "客户数",
+    live: "仍在使用",
+    ended: "已结束",
+    months: "平均月数",
+    newOrders: "新订单",
+    acceptedOrders: "已接受的订单",
+    invoicesIssued: "已开具的账单",
+    invoicesPaid: "已付的账单",
+    ticketsOpened: "新建的工单",
+    ticketsAnswered: "已答复的工单",
+    cancellations: "取消申请",
     administrator: "员工",
     opinions: "评价数",
     givenOn: "评价日期",

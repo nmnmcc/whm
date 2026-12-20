@@ -2,6 +2,31 @@ import type { Messages } from "../../Messages.ts";
 
 export const report: Messages["report"] = {
   report: {
+    forecast: {
+      title: "Erwartete Verlängerungen",
+      about:
+        "Was aktive Dienste, Zusatzleistungen und Domains, die sich verlängern, in den nächsten zwölf Monaten einbringen, nach dem Monat ihrer Fälligkeit, wie vereinbart und abzüglich der Rabatte von Kundengruppen. Dienste, deren Kündigung beantragt ist, sind nicht enthalten.",
+    },
+    year_on_year: {
+      title: "Vergleich mit dem Vorjahr",
+      about:
+        "Nettoeinnahmen, neue Kundenkonten und Bestellungen jedes Monats neben demselben Monat ein Jahr zuvor. Kundenkonten und ihre Bestellungen zählen in der Währung des Kunden.",
+    },
+    countries: {
+      title: "Kundenkonten nach Land",
+      about:
+        "Nicht geschlossene Kundenkonten nach dem Land ihrer Adresse, und wie viele davon einen aktiven Dienst haben.",
+    },
+    lifetimes: {
+      title: "Laufzeit von Diensten",
+      about:
+        "Wie viele Dienste und Domains noch laufen und wie viele beendet sind, und wie viele Monate sie im Durchschnitt liefen: von ihrer Registrierung bis zu ihrem Ende oder bis heute. Zusatzleistungen sind nicht enthalten, da der Tag, an dem eine endet, nicht gespeichert wird.",
+    },
+    daily: {
+      title: "Arbeit nach Tagen",
+      about:
+        "Aufgegebene und angenommene Bestellungen, ausgestellte und bezahlte Rechnungen, eröffnete und beantwortete Anfragen sowie Kündigungsanträge an jedem Tag.",
+    },
     income: {
       title: "Einnahmen nach Monat",
       about: "Eingegangene Zahlungen, Erstattungen und Gebühren der Zahlungsanbieter.",
@@ -73,6 +98,22 @@ export const report: Messages["report"] = {
     opinions: { title: "Meinungen zu Anfragen", about: "Was die Kundschaft zu geschlossenen Anfragen gesagt hat." },
   },
   column: {
+    renewals: "Verlängerungen",
+    expected: "Erwartet",
+    netYearBefore: "Netto im Vorjahr",
+    newCustomersYearBefore: "Neue Kundenkonten im Vorjahr",
+    ordersYearBefore: "Bestellungen im Vorjahr",
+    customers: "Kundenkonten",
+    live: "Laufen noch",
+    ended: "Beendet",
+    months: "Monate im Durchschnitt",
+    newOrders: "Aufgegebene Bestellungen",
+    acceptedOrders: "Angenommene Bestellungen",
+    invoicesIssued: "Ausgestellte Rechnungen",
+    invoicesPaid: "Bezahlte Rechnungen",
+    ticketsOpened: "Eröffnete Anfragen",
+    ticketsAnswered: "Beantwortete Anfragen",
+    cancellations: "Kündigungsanträge",
     administrator: "Teammitglied",
     opinions: "Meinungen",
     givenOn: "Abgegeben am",

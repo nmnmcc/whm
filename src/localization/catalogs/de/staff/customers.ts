@@ -134,7 +134,7 @@ export const customers: StaffTexts["customers"] = {
   },
   data: {
     about:
-      "Alles, was über den Kunden gespeichert ist, als eine JSON-Datei, etwa für einen Kunden, der wissen möchte, was Sie über ihn wissen. Passwörter, Geheimnisse und die Dateien von Tickets sind nicht enthalten. Jeder Download steht im Aktivitätsprotokoll des Kunden.",
+      "Alles, was über den Kunden gespeichert ist, als eine JSON-Datei, etwa für einen Kunden, der wissen möchte, was Sie über ihn wissen. Passwörter, Geheimnisse und die Dateien von Anfragen sind nicht enthalten. Jeder Download steht im Aktivitätsprotokoll des Kunden.",
     parts: "Was sie enthält",
     download: "Herunterladen (JSON)",
     nothing: "Wählen Sie mindestens einen Teil.",

@@ -95,6 +95,19 @@ export const reports = {
     active: "Count",
     monthly: "Money",
   }),
+  /** The next twelve months, this one included, by the days on which what renews is due. What is to end is not in it. */
+  forecast: about(false, { month: "Month", currency: "Text", renewals: "Count", expected: "Money" }),
+  /** Each month beside the same month a year before. Customers and their orders count in the currency of the customer. */
+  year_on_year: about(true, {
+    month: "Month",
+    currency: "Text",
+    net: "Money",
+    netYearBefore: "Money",
+    newCustomers: "Count",
+    newCustomersYearBefore: "Count",
+    orders: "Count",
+    ordersYearBefore: "Count",
+  }),
   taxes: about(true, {
     month: "Month",
     tax: "Text",
@@ -125,6 +138,21 @@ export const reports = {
   aging: about(false, { age: "Age", currency: "Text", invoices: "Count", outstanding: "Money" }),
   /** Months in which nobody came are in it too. */
   customers: about(true, { month: "Month", newCustomers: "Count", withService: "Count", orders: "Count" }),
+  /** Accounts that are not closed, by the country of their address. */
+  countries: about(false, { country: "Country", customers: "Count", withService: "Count" }),
+  /**
+   * How long services and domains live, from their registration until they
+   * end, or until today if they still live. Add-ons are not in it, as the day
+   * on which one ends is not kept.
+   */
+  lifetimes: about(false, {
+    source: "Source",
+    product: "Text",
+    cycle: "Cycle",
+    live: "Count",
+    ended: "Count",
+    months: "Decimal",
+  }),
   top_customers: about(true, {
     customer: "Text",
     email: "Text",
@@ -157,6 +185,17 @@ export const reports = {
     registrar: "Module",
     expiresOn: "Day",
     autoRenew: "Answer",
+  }),
+  /** What happened on each day. */
+  daily: about(true, {
+    day: "Day",
+    newOrders: "Count",
+    acceptedOrders: "Count",
+    invoicesIssued: "Count",
+    invoicesPaid: "Count",
+    ticketsOpened: "Count",
+    ticketsAnswered: "Count",
+    cancellations: "Count",
   }),
   servers: about(false, {
     server: "Text",

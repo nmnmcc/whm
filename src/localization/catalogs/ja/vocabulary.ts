@@ -7,7 +7,7 @@ export const vocabulary: Messages["vocabulary"] = {
     services: "サービス",
     domains: "ドメイン",
     billing: "請求書、見積書、お支払い",
-    support: "チケット",
+    support: "お問い合わせ",
     mails: "メール",
     activity: "操作ログ",
   },

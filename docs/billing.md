@@ -531,6 +531,20 @@ Taxes and the sales of products count when they are paid, and in the period of t
 counts on its own day, and only if its invoice was paid. So the numbers of a month that is over stay as they were reported,
 and a refund lowers those of the month in which it was given.
 
+Some reports look ahead or compare:
+
+- **Expected renewals** counts what renews in the next twelve months by the month in which it is due: active services,
+  add-ons and domains that renew by themselves, at the price agreed less the discount of the group. A service that its
+  customer asked to end is not in it, nor is what was due before this month, as that is among the unpaid invoices.
+- **Compared with the year before** puts the net income, the new customers and the orders of each month beside those of
+  the same month a year earlier.
+- **Work by day** counts orders placed and accepted, invoices issued and paid, tickets opened and answered, and
+  cancellation requests on each day.
+- **Customers by country** counts the accounts that are not closed by the country of their address.
+- **How long services last** gives, by product and billing cycle, how many services still live, how many have ended, and
+  for how many months they lived on average; domains by their ending. Add-ons are not in it, as the day on which an add-on
+  ends is not kept. Where customers found you is in no report, as wsctl asks nobody about it.
+
 ## Quotes
 
 Staff write a quote for a customer or for somebody without an account, and send it with a day until which it can be accepted.
