@@ -17,6 +17,7 @@ export const setup: StaffTexts["setup"] = {
       Roles: "每個人可以看到和執行什麼。",
       ApiKeys: "程式的存取權限及其可以執行的操作。",
       look: "您的顏色、標誌和頁面圖示。",
+      documents: "帳單與報價單列印出來的樣子，以及郵件是否附上它們。",
       invoices: "編號、到期日、催款提醒和逾期費用。",
       taxes: "價格是否含稅，以及稅額如何取整。",
       TaxRules: "在哪裡徵收哪種稅，稅率是多少。",
@@ -74,6 +75,15 @@ export const setup: StaffTexts["setup"] = {
     sampleLink: "連結",
     sampleButton: "訂購",
     sampleOther: "更多",
+  },
+  documents: {
+    paper: {
+      reader: "依閱讀者所在地的習慣",
+      A4: "A4",
+      Letter: "Letter",
+    },
+    sample: "查看樣張",
+    sampleHint: "顯示最近一次儲存的內容。",
   },
   servers: {
     empty: "沒有伺服器時，所有服務都由員工自行開通。",

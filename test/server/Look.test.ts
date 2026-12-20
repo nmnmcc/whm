@@ -1,3 +1,5 @@
+import { deflateSync } from "node:zlib";
+
 import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect, Option, Stream, String } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
@@ -18,13 +20,25 @@ const save = (kind: LookFileKind, bytes: Uint8Array) => Look.save(kind, Stream.m
 const drawing = (content: string, root = 'viewBox="0 0 240 60"') =>
   encoder.encode(`<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" ${root}>${content}</svg>`);
 
-/** The beginning of a PNG, which says how large it is. */
-const png = (width: number, height: number): Uint8Array => {
-  const bytes = new Uint8Array(40);
-  bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-  new DataView(bytes.buffer).setUint32(16, width);
-  new DataView(bytes.buffer).setUint32(20, height);
+/** A part of a PNG. Nobody looks at the sum at its end. */
+const chunk = (name: string, content: Uint8Array) => {
+  const bytes = new Uint8Array(12 + content.length);
+  new DataView(bytes.buffer).setUint32(0, content.length);
+  bytes.set(encoder.encode(name), 4);
+  bytes.set(content, 8);
   return bytes;
+};
+
+/** A PNG in which every pixel is black, or only as many of its rows as there are. */
+const png = (width: number, height: number, rows = height): Uint8Array => {
+  const pixels = deflateSync(new Uint8Array(rows * (1 + width)));
+  const size = new Uint8Array(13);
+  new DataView(size.buffer).setUint32(0, width);
+  new DataView(size.buffer).setUint32(4, height);
+  size.set([8, 0, 0, 0, 0], 8);
+  const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  const parts = [chunk("IHDR", size), chunk("IDAT", pixels), chunk("IEND", new Uint8Array())];
+  return Uint8Array.from([...signature, ...Array.flatMap(parts, Array.fromIterable)]);
 };
 
 /** A JPEG with a table before the segment that says how large it is. */
@@ -73,6 +87,9 @@ layer(World.layer, { buildPerTest: true })("The look", (test) => {
       assert.strictEqual(yield* answerOf(save("paperLogo", drawing(""))), "picture_unreadable");
       assert.strictEqual(yield* answerOf(save("typeface", png(1, 1))), "picture_unreadable");
       assert.strictEqual(yield* answerOf(save("logo", encoder.encode("<html></html>"))), "picture_unreadable");
+      // Whoever prints it would wait for the rest, or for the memory.
+      assert.strictEqual(yield* answerOf(save("logo", png(20, 20, 19))), "picture_unreadable");
+      assert.strictEqual(yield* answerOf(save("logo", png(50_000, 50_000, 1))), "picture_unreadable");
       assert.strictEqual(yield* answerOf(save("logo", new Uint8Array(1024 * 1024 + 1))), "picture_too_large");
     }),
   );

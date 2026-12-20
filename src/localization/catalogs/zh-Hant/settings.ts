@@ -4,6 +4,7 @@ export const settings: Messages["settings"] = {
   section: {
     company: "公司",
     look: "外觀",
+    documents: "單據",
     invoices: "帳單",
     services: "訂單與服務",
     taxes: "稅項",
@@ -34,6 +35,34 @@ export const settings: Messages["settings"] = {
     brandCorners: {
       label: "邊角",
       help: "按鈕、卡片和輸入欄的邊角。",
+    },
+    documentPaper: {
+      label: "紙張",
+      help: "PDF 帳單與報價單的紙張大小。",
+    },
+    documentLogoWidth: {
+      label: "標誌寬度",
+      help: "單位為公釐，10 到 120。高度會超過 30 的標誌會相應變窄。",
+    },
+    documentHeader: {
+      label: "頁首文字",
+      help: "位於首頁的標誌旁邊。",
+    },
+    documentFooter: {
+      label: "頁尾文字",
+      help: "每一頁都有，最多八行。例如法律要求公司信函註明的內容。",
+    },
+    payTo: {
+      label: "收款資訊",
+      help: "例如您的銀行帳戶。顯示在尚未付款的帳單上。",
+    },
+    documentFileName: {
+      label: "檔案名稱",
+      help: "必須包含 {{number}}，還可以使用 {{title}}、{{date}} 和 {{company}}。",
+    },
+    mailsCarryDocuments: {
+      label: "郵件附上 PDF",
+      help: "否則郵件只包含通往帳單或報價單頁面的連結。",
     },
 
     invoicePrefix: { label: "帳單編號字首", help: "其後是連續的編號。" },

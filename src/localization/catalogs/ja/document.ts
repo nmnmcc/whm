@@ -2,6 +2,7 @@ import type { Messages } from "../../Messages.ts";
 
 export const document: Messages["document"] = {
   invoice: "請求書",
+  invoices: "請求書",
   quote: "見積書",
   billTo: "ご請求先",
   quoteFor: "お見積先",
@@ -38,5 +39,6 @@ export const document: Messages["document"] = {
   method: "お支払い方法",
   reference: "取引番号",
   notes: "備考",
+  payTo: "お支払い先",
   page: (page, pages) => `${page} / ${pages} ページ`,
 };

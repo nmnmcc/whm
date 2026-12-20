@@ -4,6 +4,7 @@ export const settings: Messages["settings"] = {
   section: {
     company: "Unternehmen",
     look: "Aussehen",
+    documents: "Dokumente",
     invoices: "Rechnungen",
     services: "Bestellungen und Dienste",
     taxes: "Steuern",
@@ -55,6 +56,34 @@ export const settings: Messages["settings"] = {
     brandCorners: {
       label: "Ecken",
       help: "Von Knöpfen, Karten und Feldern.",
+    },
+    documentPaper: {
+      label: "Papier",
+      help: "Für Rechnungen und Angebote als PDF.",
+    },
+    documentLogoWidth: {
+      label: "Breite des Logos",
+      help: "In Millimetern, von 10 bis 120. Ein Logo, das höher als 30 würde, wird schmaler.",
+    },
+    documentHeader: {
+      label: "Text oben",
+      help: "Neben dem Logo, auf der ersten Seite.",
+    },
+    documentFooter: {
+      label: "Text unten",
+      help: "Auf jeder Seite, höchstens acht Zeilen. Etwa die gesetzlichen Angaben auf Geschäftsbriefen.",
+    },
+    payTo: {
+      label: "Zahlbar an",
+      help: "Zum Beispiel Ihre Bankverbindung. Steht auf Rechnungen, die noch nicht bezahlt sind.",
+    },
+    documentFileName: {
+      label: "Name der Datei",
+      help: "{{number}} muss vorkommen. Möglich sind auch {{title}}, {{date}} und {{company}}.",
+    },
+    mailsCarryDocuments: {
+      label: "E-Mails enthalten das PDF",
+      help: "Sonst führen sie nur zur Seite mit der Rechnung oder dem Angebot.",
     },
 
     invoicePrefix: { label: "Präfix der Rechnungsnummern", help: "Darauf folgt eine fortlaufende Nummer ohne Lücken." },

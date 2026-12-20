@@ -2,6 +2,7 @@ import type { Messages } from "../../Messages.ts";
 
 export const document: Messages["document"] = {
   invoice: "Rechnung",
+  invoices: "Rechnungen",
   quote: "Angebot",
   billTo: "Rechnungsempfänger",
   quoteFor: "Angebot für",
@@ -38,5 +39,6 @@ export const document: Messages["document"] = {
   method: "Zahlungsart",
   reference: "Referenz",
   notes: "Anmerkungen",
+  payTo: "Zahlbar an",
   page: (page, pages) => `Seite ${page} von ${pages}`,
 };

@@ -4,6 +4,7 @@ export const settings: Messages["settings"] = {
   section: {
     company: "Company",
     look: "Look",
+    documents: "Documents",
     invoices: "Invoices",
     services: "Orders and services",
     taxes: "Taxes",
@@ -46,6 +47,34 @@ export const settings: Messages["settings"] = {
     brandCorners: {
       label: "Corners",
       help: "Of buttons, cards and fields.",
+    },
+    documentPaper: {
+      label: "Paper",
+      help: "Of invoices and quotes as PDF.",
+    },
+    documentLogoWidth: {
+      label: "Width of the logo",
+      help: "In millimetres, from 10 to 120. A logo that would be higher than 30 becomes narrower.",
+    },
+    documentHeader: {
+      label: "Text at the top",
+      help: "Beside the logo, on the first page.",
+    },
+    documentFooter: {
+      label: "Text at the foot",
+      help: "On every page, at most eight lines. Such as what the law wants on letters of your company.",
+    },
+    payTo: {
+      label: "Pay to",
+      help: "Your bank account, for example. Stands on invoices that are not paid yet.",
+    },
+    documentFileName: {
+      label: "Name of the file",
+      help: "{{number}} must be in it. It can also have {{title}}, {{date}} and {{company}}.",
+    },
+    mailsCarryDocuments: {
+      label: "Mails carry the PDF",
+      help: "Otherwise they only lead to the page with the invoice or the quote.",
     },
 
     invoicePrefix: { label: "Invoice number prefix", help: "Followed by a number that counts up without gaps." },

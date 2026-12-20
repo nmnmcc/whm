@@ -14,6 +14,7 @@ const shapes = {
   country: "a country",
   currency: "a currency code of three capitals",
   date: "a date written YYYY-MM-DD",
+  document_name: "a name with {{number}}, and otherwise only {{title}}, {{date}} and {{company}}",
   email: "an e-mail address",
   end_after_start: "an end after the beginning",
   extension: "a domain extension such as .com",

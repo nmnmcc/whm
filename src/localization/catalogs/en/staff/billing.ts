@@ -1,6 +1,7 @@
 export const billing = {
   overdue: "Overdue",
   pdf: "Open as PDF",
+  manyAsPdf: "Many as one PDF",
   refund: "Refund",
   fee: "Fee",
   internalNote: "Internal note",

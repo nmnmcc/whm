@@ -4,6 +4,7 @@ export const settings: Messages["settings"] = {
   section: {
     company: "公司",
     look: "外观",
+    documents: "单据",
     invoices: "账单",
     services: "订单与服务",
     taxes: "税费",
@@ -34,6 +35,34 @@ export const settings: Messages["settings"] = {
     brandCorners: {
       label: "边角",
       help: "按钮、卡片和输入框的边角。",
+    },
+    documentPaper: {
+      label: "纸张",
+      help: "PDF 账单和报价单的纸张大小。",
+    },
+    documentLogoWidth: {
+      label: "徽标宽度",
+      help: "单位为毫米，10 到 120。高度会超过 30 的徽标会相应变窄。",
+    },
+    documentHeader: {
+      label: "页首文字",
+      help: "位于首页的徽标旁边。",
+    },
+    documentFooter: {
+      label: "页脚文字",
+      help: "每一页都有，最多八行。例如法律要求公司信函注明的内容。",
+    },
+    payTo: {
+      label: "收款信息",
+      help: "例如您的银行账户。显示在尚未付款的账单上。",
+    },
+    documentFileName: {
+      label: "文件名",
+      help: "必须包含 {{number}}，还可以使用 {{title}}、{{date}} 和 {{company}}。",
+    },
+    mailsCarryDocuments: {
+      label: "邮件附上 PDF",
+      help: "否则邮件只包含通往账单或报价单页面的链接。",
     },
 
     invoicePrefix: { label: "账单编号前缀", help: "其后是连续的编号。" },

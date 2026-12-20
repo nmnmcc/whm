@@ -7,7 +7,15 @@ import { HttpApiBuilder } from "effect/http-api";
 import { Api } from "#domain/api/Api";
 
 import { dispositionOf } from "../Attachments.ts";
-import { invoicePdf, ownInvoicePdf, ownQuotePdf, quotePdf } from "../documents/Documents.ts";
+import {
+  invoicePdf,
+  invoicesInFile,
+  invoicesPdf,
+  ownInvoicePdf,
+  ownQuotePdf,
+  quotePdf,
+  samplePdf,
+} from "../documents/Documents.ts";
 import type { Enclosure } from "../mail/Enclosures.ts";
 import { inquiry } from "../Operation.ts";
 import { readOwn } from "./Account.ts";
@@ -40,5 +48,8 @@ export const StaffDocumentsLive = HttpApiBuilder.group(Api, "staffDocuments", (h
   handlers.handleAll({
     invoice: ({ params }) => Effect.flatMap(inquiry(invoicePdf(params.id)), send),
     quote: ({ params }) => Effect.flatMap(inquiry(quotePdf(params.id)), send),
+    invoices: ({ query }) => Effect.flatMap(inquiry(invoicesPdf(query)), send),
+    invoicesInFile: ({ query }) => inquiry(invoicesInFile(query)),
+    sample: ({ query }) => Effect.flatMap(inquiry(samplePdf(query.language)), send),
   }),
 );

@@ -1,4 +1,5 @@
 /** The invoices of all customers. Those that are overdue are one step away. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -59,7 +60,15 @@ export const Invoices = Html.component({
         props: { title: titles.Invoices },
         view: (page) =>
           h.section.class("stack").children(
-            page.title(h.h1),
+            h.div.class("heading").children(
+              page.title(h.h1),
+              LinkButton(h, {
+                label: billing.manyAsPdf,
+                icon: "picture_as_pdf",
+                color: "outlined",
+                href: StaffRoute.InvoicesFile.href({ search: Struct.pick(search, ["status"]) }),
+              }),
+            ),
             h.nav
               .class("tabs")
               .attr("aria-label", titles.Invoices)

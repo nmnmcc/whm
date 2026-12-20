@@ -61,6 +61,18 @@ export const forEachFile = <S extends Schema.Constraint>(schema: S) =>
     S
   >);
 
+export const isPicture = (file: LookFile | null): file is LookFile => file !== null && file.type !== "svg";
+
+/** No mail program and no document shows a drawing. The logo of the pages stands there if it is a picture. */
+export const paperLogoOf = ({
+  logo,
+  paperLogo,
+}: Readonly<Record<"logo" | "paperLogo", LookFile | null>>): {
+  readonly kind: LookFileKind;
+  readonly file: LookFile;
+} | null =>
+  paperLogo !== null ? { kind: "paperLogo", file: paperLogo } : isPicture(logo) ? { kind: "logo", file: logo } : null;
+
 /** A file of the look together with its address. */
 export const Shown = Schema.Struct({
   type: LookFileType,

@@ -15,6 +15,7 @@ export const setup = {
       Roles: "What each of them may see and do.",
       ApiKeys: "Access for programs, and what they may do.",
       look: "Your colour, your logo, and the icon of the pages.",
+      documents: "How invoices and quotes look on paper, and whether mails carry them.",
       invoices: "Numbers, due dates, reminders and late fees.",
       taxes: "Whether prices contain taxes, and how they are rounded.",
       TaxRules: "Which tax is charged where, at which rate.",
@@ -73,6 +74,15 @@ export const setup = {
     sampleLink: "A link",
     sampleButton: "Order",
     sampleOther: "More",
+  },
+  documents: {
+    paper: {
+      reader: "As usual where the reader is",
+      A4: "A4",
+      Letter: "Letter",
+    },
+    sample: "See a sample",
+    sampleHint: "Shows what was saved last.",
   },
   servers: {
     empty: "Without a server, staff set up every service themselves.",

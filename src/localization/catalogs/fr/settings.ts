@@ -4,6 +4,7 @@ export const settings: Messages["settings"] = {
   section: {
     company: "Entreprise",
     look: "Apparence",
+    documents: "Documents",
     invoices: "Factures",
     services: "Commandes et services",
     taxes: "Taxes",
@@ -55,6 +56,34 @@ export const settings: Messages["settings"] = {
     brandCorners: {
       label: "Angles",
       help: "Des boutons, des cartes et des champs.",
+    },
+    documentPaper: {
+      label: "Papier",
+      help: "Pour les factures et les devis en PDF.",
+    },
+    documentLogoWidth: {
+      label: "Largeur du logo",
+      help: "En millimètres, de 10 à 120. Un logo qui dépasserait 30 de haut est réduit.",
+    },
+    documentHeader: {
+      label: "Texte en haut",
+      help: "À côté du logo, sur la première page.",
+    },
+    documentFooter: {
+      label: "Texte en bas",
+      help: "Sur chaque page, huit lignes au plus. Par exemple les mentions légales de votre entreprise.",
+    },
+    payTo: {
+      label: "À régler à",
+      help: "Votre compte bancaire, par exemple. Figure sur les factures qui ne sont pas encore payées.",
+    },
+    documentFileName: {
+      label: "Nom du fichier",
+      help: "{{number}} doit y figurer. {{title}}, {{date}} et {{company}} sont aussi possibles.",
+    },
+    mailsCarryDocuments: {
+      label: "Les e-mails contiennent le PDF",
+      help: "Sinon, ils mènent seulement à la page de la facture ou du devis.",
     },
 
     invoicePrefix: {

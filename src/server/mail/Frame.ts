@@ -9,7 +9,7 @@ import { scheme } from "@nmnmcc/material/Theme";
 import { Array, pipe, String } from "effect";
 
 import type { Language } from "#domain/Language";
-import type { LookFile, LookFileKind, Shown } from "#domain/Look";
+import { isPicture, paperLogoOf, type Shown } from "#domain/Look";
 import type { Settings } from "#domain/Settings";
 import { sourceOf } from "#style/Colors";
 
@@ -26,26 +26,15 @@ interface Look {
   readonly dark: ColorScheme;
 }
 
-/** Mail programs show no drawings. */
-const isShownInMails = (file: LookFile | null): file is LookFile => file !== null && file.type !== "svg";
-
-/** The logo for where no drawing can be shown: the one that is meant for it, or else that of the pages. */
-export const paperLogo = ({ lookFiles }: Settings): { readonly kind: LookFileKind; readonly file: LookFile } | null =>
-  lookFiles.paperLogo !== null
-    ? { kind: "paperLogo", file: lookFiles.paperLogo }
-    : isShownInMails(lookFiles.logo)
-      ? { kind: "logo", file: lookFiles.logo }
-      : null;
-
 export const lookOf = (settings: Settings, url: URL): Look => {
   const { brandColor, brandPalette, companyName, lookFiles } = settings;
   const source = sourceOf(brandColor, brandPalette);
-  const logo = paperLogo(settings);
+  const logo = paperLogoOf(lookFiles);
   return {
     company: companyName,
     home: url.href,
     logo: logo === null ? null : shown(url, logo.kind, logo.file),
-    darkLogo: logo !== null && isShownInMails(lookFiles.darkLogo) ? shown(url, "darkLogo", lookFiles.darkLogo) : null,
+    darkLogo: logo !== null && isPicture(lookFiles.darkLogo) ? shown(url, "darkLogo", lookFiles.darkLogo) : null,
     light: scheme(source, false),
     dark: scheme(source, true),
   };

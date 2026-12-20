@@ -77,6 +77,8 @@ export interface InvoiceWords {
 /** The words that are printed on invoices and quotes around what they are about. */
 export interface DocumentWords {
   readonly invoice: string;
+  /** Several of them, as the name of their file. */
+  readonly invoices: string;
   readonly quote: string;
   /** Stands above who gets it. */
   readonly billTo: string;
@@ -118,6 +120,8 @@ export interface DocumentWords {
   readonly method: string;
   readonly reference: string;
   readonly notes: string;
+  /** Stands above the account to which the money goes. */
+  readonly payTo: string;
   readonly page: (page: number, pages: number) => string;
 }
 

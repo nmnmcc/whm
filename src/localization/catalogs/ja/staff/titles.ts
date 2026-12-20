@@ -27,6 +27,7 @@ export const titles: StaffTexts["titles"] = {
   Domains: "ドメイン",
   Domain: "ドメイン",
   Invoices: "請求書",
+  InvoicesFile: "請求書をまとめた PDF",
   NewInvoice: "請求書の作成",
   Invoice: "請求書",
   Transactions: "入出金",

@@ -7,6 +7,7 @@ import { Effect, Predicate, Schema, Struct } from "effect";
 import * as Amount from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
+import { FileNamePattern, PaperChoice } from "./Documents.ts";
 import { Language } from "./Language.ts";
 import { Color, Corners, forEachFile, LookFile, Palette, usualColor } from "./Look.ts";
 import { expects, fitting } from "./Problem.ts";
@@ -55,6 +56,17 @@ const rules = {
   brandColor: setting(Color, usualColor),
   brandPalette: setting(Palette, "tonalSpot"),
   brandCorners: setting(Corners, "round"),
+
+  documentPaper: setting(PaperChoice, "reader"),
+  /** In millimetres. */
+  documentLogoWidth: setting(Schema.Int.check(Schema.isBetween({ minimum: 10, maximum: 120 })), 45),
+  /** Stand at the top of the first page and at the foot of each. */
+  documentHeader: setting(TranslatedNotes, {}),
+  documentFooter: setting(TranslatedNotes, {}),
+  /** Where the money goes, on documents that wait for some. */
+  payTo: setting(TranslatedNotes, {}),
+  documentFileName: setting(FileNamePattern, "{{title}}-{{number}}"),
+  mailsCarryDocuments: setting(Schema.Boolean, true),
 
   invoicePrefix: setting(OptionalLine, "INV-"),
   invoiceDaysBefore: setting(Days, 14),
@@ -162,6 +174,7 @@ export type SettingsChange = typeof SettingsChange.Type;
 export const Section = Schema.Literals([
   "company",
   "look",
+  "documents",
   "invoices",
   "services",
   "taxes",
@@ -187,6 +200,13 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   brandColor: "look",
   brandPalette: "look",
   brandCorners: "look",
+  documentPaper: "documents",
+  documentLogoWidth: "documents",
+  documentHeader: "documents",
+  documentFooter: "documents",
+  payTo: "documents",
+  documentFileName: "documents",
+  mailsCarryDocuments: "documents",
   invoicePrefix: "invoices",
   invoiceDaysBefore: "invoices",
   remindDaysBefore: "invoices",

@@ -5,7 +5,7 @@ import { HttpClient } from "effect/http";
 import { type Font, type Han, traitsOf } from "#server/documents/Fonts";
 import { print } from "#server/documents/Layout";
 import { Printer } from "#server/documents/Printer";
-import { Sheet } from "#server/documents/Sheet";
+import { Printable } from "#server/documents/Sheet";
 
 /** The files of the fonts. The one with the letters of most languages is always needed, and the others seldom. */
 export const fontFiles = {
@@ -30,11 +30,13 @@ export const layer = (files: URL) =>
           ),
       });
       return Printer.of({
-        print: Effect.fn("Printer.print")(function* (sheet) {
-          const text = yield* Schema.encodeEffect(Schema.fromJsonString(Sheet))(sheet);
+        print: Effect.fn("Printer.print")(function* (printable) {
+          const text = yield* Schema.encodeEffect(Schema.fromJsonString(Printable))(printable);
           const base = yield* Cache.get(fonts, fontFiles.base);
           const isEnough = Array.every(Array.fromIterable(text), base.has);
-          const drawn = isEnough ? [] : Array.dedupe([sheet.han, sheet.seller.han, sheet.buyer.han]);
+          const drawn = isEnough
+            ? []
+            : Array.dedupe(Array.flatMap(printable.sheets, ({ buyer, han, seller }) => [han, seller.han, buyer.han]));
           const found = Record.fromEntries(
             yield* Effect.forEach(drawn, (han) =>
               Effect.map(Cache.get(fonts, fontFiles.eastAsian(han)), (font) => [han, font] as const),
@@ -46,7 +48,7 @@ export const layer = (files: URL) =>
             others: [],
           };
           return yield* Stream.orDie(
-            Stream.fromAsyncIterable(print(sheet, library), (cause) => new Cause.UnknownError(cause)),
+            Stream.fromAsyncIterable(print(printable, library), (cause) => new Cause.UnknownError(cause)),
           ).pipe(Stream.filter(Predicate.isUint8Array), Stream.mkUint8Array);
         }, Effect.orDie),
       });

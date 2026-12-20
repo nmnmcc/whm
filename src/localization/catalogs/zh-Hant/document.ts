@@ -3,6 +3,7 @@ import type { Messages } from "../../Messages.ts";
 export const document: Messages["document"] = {
   // “發票” is in some places only what the tax authority has numbered.
   invoice: "帳單",
+  invoices: "帳單",
   quote: "報價單",
   billTo: "付款方",
   quoteFor: "報價對象",
@@ -40,5 +41,6 @@ export const document: Messages["document"] = {
   method: "付款方式",
   reference: "交易編號",
   notes: "備註",
+  payTo: "收款資訊",
   page: (page, pages) => `第 ${page} 頁，共 ${pages} 頁`,
 };

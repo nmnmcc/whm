@@ -153,7 +153,7 @@ layer(Post.layer, { buildPerTest: true })("Postman", (test) => {
       const link = "https://my.example/reset/secret-token";
       yield* Post.deliver({ _tag: "Person", person: { _tag: "Customer", id } }, { _tag: "ResetPassword", link });
       assert.deepStrictEqual([...(yield* Post.addressesWritten)], [address, "all@example.org"]);
-      assert.include((yield* Post.letterTo(address)).html, `<a href="${link}">`);
+      assert.include((yield* Post.letterTo(address)).html, `<a href="${link}"`);
       const copy = yield* Post.letterTo("all@example.org");
       assert.notInclude(copy.text + copy.html, "secret-token");
     }),
@@ -206,7 +206,7 @@ layer(Post.layer, { buildPerTest: true })("Postman", (test) => {
         letter.text,
         "Hosting One · https://one.example/status\n\nHello\n\nYour team\n\n-- \nHosting <One>\n\nCourt of Pune, 12345\n",
       );
-      assert.include(letter.html, '<a href="https://one.example/status">');
+      assert.include(letter.html, '<a href="https://one.example/status"');
       assert.notInclude(letter.html, "<One>");
       assert.strictEqual(letter.from.name, "Hosting <One>");
 

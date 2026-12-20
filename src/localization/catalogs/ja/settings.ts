@@ -4,6 +4,7 @@ export const settings: Messages["settings"] = {
   section: {
     company: "会社",
     look: "外観",
+    documents: "書類",
     invoices: "請求書",
     services: "注文とサービス",
     taxes: "税金",
@@ -40,6 +41,34 @@ export const settings: Messages["settings"] = {
     brandCorners: {
       label: "角",
       help: "ボタン、カード、入力欄の角の形。",
+    },
+    documentPaper: {
+      label: "用紙",
+      help: "PDF の請求書と見積書の用紙サイズです。",
+    },
+    documentLogoWidth: {
+      label: "ロゴの幅",
+      help: "10～120 ミリメートル。高さが 30 を超えるロゴは、幅が狭くなります。",
+    },
+    documentHeader: {
+      label: "上部のテキスト",
+      help: "1 ページ目のロゴの横に表示されます。",
+    },
+    documentFooter: {
+      label: "下部のテキスト",
+      help: "各ページに最大 8 行。法令で必要な会社情報などを書けます。",
+    },
+    payTo: {
+      label: "お支払い先",
+      help: "銀行口座など。まだ支払われていない請求書に表示されます。",
+    },
+    documentFileName: {
+      label: "ファイル名",
+      help: "{{number}} は必須です。{{title}}、{{date}}、{{company}} も使えます。",
+    },
+    mailsCarryDocuments: {
+      label: "メールに PDF を添付する",
+      help: "オフの場合は、請求書や見積書のページへのリンクだけを送ります。",
     },
 
     invoicePrefix: { label: "請求書番号の接頭辞", help: "この後に、欠番のない通し番号が続きます。" },

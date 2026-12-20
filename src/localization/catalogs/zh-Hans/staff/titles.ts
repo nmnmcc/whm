@@ -27,6 +27,7 @@ export const titles: StaffTexts["titles"] = {
   Domains: "域名",
   Domain: "域名",
   Invoices: "账单",
+  InvoicesFile: "合并账单文件",
   NewInvoice: "新建账单",
   Invoice: "账单",
   Transactions: "交易记录",

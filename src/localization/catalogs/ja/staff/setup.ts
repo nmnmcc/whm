@@ -17,6 +17,7 @@ export const setup: StaffTexts["setup"] = {
       Roles: "誰が何を見て、何をできるか。",
       ApiKeys: "プログラムからのアクセスと、許可する操作。",
       look: "会社の色、ロゴ、ページのアイコン。",
+      documents: "請求書と見積書の印刷時の見た目と、メールに添付するかどうか。",
       invoices: "番号、支払期限、督促、延滞料。",
       taxes: "価格に税金を含めるかどうかと、端数の扱い。",
       TaxRules: "どこで、どの税金を、何パーセント請求するか。",
@@ -74,6 +75,15 @@ export const setup: StaffTexts["setup"] = {
     sampleLink: "リンク",
     sampleButton: "注文する",
     sampleOther: "詳しく",
+  },
+  documents: {
+    paper: {
+      reader: "受取人の国に合わせる",
+      A4: "A4",
+      Letter: "レター",
+    },
+    sample: "見本を見る",
+    sampleHint: "最後に保存した内容を表示します。",
   },
   servers: {
     empty: "サーバーがない場合、すべてのサービスをスタッフが設定します。",

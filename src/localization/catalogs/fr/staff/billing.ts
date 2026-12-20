@@ -3,6 +3,7 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const billing: StaffTexts["billing"] = {
   overdue: "En retard",
   pdf: "Ouvrir en PDF",
+  manyAsPdf: "Plusieurs en un PDF",
   refund: "Remboursement",
   fee: "Frais",
   internalNote: "Note interne",

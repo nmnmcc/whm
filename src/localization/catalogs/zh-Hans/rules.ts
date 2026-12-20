@@ -47,6 +47,7 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "金额必须大于零。",
   attachment_refused: "无法附加该文件，请检查文件类型和大小。",
   attachments_too_many: "每条消息最多可附加十个文件。",
+  documents_too_many: "一个文件最多包含 500 张账单。请选择更短的时间段。",
   picture_too_large: "文件太大。上限为 1 MB，因为每个打开页面的人都要等待它加载。",
   picture_unreadable: "此处不能使用该类型的文件，或文件已损坏。",
   picture_unsafe: "该图形包含形状和文字以外的内容，例如脚本或来自其他地址的内容。请另存为普通 SVG 或 PNG。",

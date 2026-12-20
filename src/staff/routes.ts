@@ -6,6 +6,7 @@ import { CustomerFilter } from "#domain/Accounts";
 import { AffiliateFilter } from "#domain/Affiliates";
 import { ArticleFilter } from "#domain/Content";
 import { CreditFilter } from "#domain/Credit";
+import { InvoicesInFile } from "#domain/Documents";
 import { StaffDomainFilter } from "#domain/Domains";
 import {
   AddonId,
@@ -126,6 +127,7 @@ export const StaffRoute = Route.union({
   }),
 
   Invoices: Route.make("/admin/invoices", { search: StaffInvoiceFilter.fields }),
+  InvoicesFile: Route.make("/admin/invoices/file", { search: InvoicesInFile.fields }),
   NewInvoice: Route.make("/admin/customers/:id/new-invoice", { params: { id: CustomerId } }),
   Invoice: Route.make("/admin/invoices/:id", {
     params: { id: InvoiceId },
@@ -261,6 +263,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Domains: "services",
   Domain: "services",
   Invoices: "billing",
+  InvoicesFile: "billing",
   NewInvoice: "billing",
   Invoice: "billing",
   Transactions: "billing",

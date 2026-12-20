@@ -11,6 +11,7 @@ const shape: Readonly<Record<Shape, string>> = {
   cart_filled: "還沒有要訂購的內容。",
   cart_small: "超過了一張訂單的上限，請分開下單。",
   color: "請輸入顏色，例如 #0a6549。",
+  document_name: "名稱中必須有 {{number}}，此外只能使用 {{title}}、{{date}} 和 {{company}}。",
   country: "請選擇國家或地區。",
   currency: "請輸入三個字母的貨幣代碼，例如 EUR 或 JPY。",
   date: "請輸入日期。",

@@ -59,6 +59,7 @@ export const ProgramRule = Schema.Literals([
   "amount_not_positive",
   "attachment_refused",
   "attachments_too_many",
+  "documents_too_many",
   "auth_code_required",
   "cancellation_not_offered",
   "credentials_wrong",

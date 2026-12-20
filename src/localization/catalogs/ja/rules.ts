@@ -48,6 +48,7 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "0 より大きい金額を入力してください。",
   attachment_refused: "このファイルは添付できません。形式とサイズをご確認ください。",
   attachments_too_many: "1 件のメッセージに添付できるファイルは 10 個までです。",
+  documents_too_many: "1 つのファイルに入れられる請求書は 500 件までです。期間を短くしてください。",
   picture_too_large: "ファイルが大きすぎます。ページを開くたびに読み込まれるため、1 MB までです。",
   picture_unreadable: "この形式のファイルはここでは使えないか、ファイルが壊れています。",
   picture_unsafe:

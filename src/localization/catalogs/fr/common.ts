@@ -14,6 +14,7 @@ const shape: Readonly<Record<Shape, string>> = {
   cart_filled: "Il n’y a encore rien à commander.",
   cart_small: "Cela dépasse ce qu’une commande peut contenir. Veuillez la diviser.",
   color: "Saisissez une couleur, par exemple #0a6549.",
+  document_name: "Le nom doit contenir {{number}} et sinon seulement {{title}}, {{date}} et {{company}}.",
   country: "Choisissez un pays ou une région.",
   currency: "Saisissez les trois lettres d’une devise, par exemple EUR ou JPY.",
   date: "Saisissez une date.",

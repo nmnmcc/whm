@@ -48,7 +48,7 @@ them in their own language, and only hears of what their [role](first-steps.md#9
 - The address of the department is told of each message too, for teams that share a mailbox.
 - What nobody among the staff would get goes to the **Company e-mail address**, so that nothing is missed.
 
-The mails about invoices and quotes have the document with them, as PDF. Every mail ends with the name and the address of
+The mails about invoices and quotes have the document with them, as PDF, unless you [switch that off](customizing.md#invoices-and-quotes-as-pdf). Every mail ends with the name and the address of
 your company and the links of your pages. Your [logo](customizing.md#mails) is the only picture in them, and whm does not track who
 opens them.
 

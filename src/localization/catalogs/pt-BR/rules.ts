@@ -48,6 +48,7 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "O valor deve ser maior que zero.",
   attachment_refused: "Este arquivo não pode ser anexado. Verifique o tipo e o tamanho.",
   attachments_too_many: "Uma mensagem pode ter no máximo dez anexos.",
+  documents_too_many: "Um arquivo pode ter no máximo 500 faturas. Escolha um período mais curto.",
   picture_too_large: "O arquivo é grande demais. O limite é de um megabyte, pois quem abre uma página espera por ele.",
   picture_unreadable: "Este tipo de arquivo não pode ser usado aqui, ou o arquivo está danificado.",
   picture_unsafe:

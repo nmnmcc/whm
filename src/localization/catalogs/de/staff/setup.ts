@@ -17,6 +17,7 @@ export const setup: StaffTexts["setup"] = {
       Roles: "Was wer sehen und tun darf.",
       ApiKeys: "Zugang für Programme und was sie dürfen.",
       look: "Ihre Farbe, Ihr Logo und das Symbol der Seiten.",
+      documents: "Wie Rechnungen und Angebote auf Papier aussehen und ob E-Mails sie enthalten.",
       invoices: "Nummern, Fälligkeit, Erinnerungen und Mahngebühren.",
       taxes: "Ob Preise Steuern enthalten und wie gerundet wird.",
       TaxRules: "Welche Steuer wo zu welchem Satz anfällt.",
@@ -75,6 +76,15 @@ export const setup: StaffTexts["setup"] = {
     sampleLink: "Ein Link",
     sampleButton: "Bestellen",
     sampleOther: "Mehr",
+  },
+  documents: {
+    paper: {
+      reader: "Wie am Ort der lesenden Person üblich",
+      A4: "A4",
+      Letter: "Letter (US)",
+    },
+    sample: "Muster ansehen",
+    sampleHint: "Zeigt, was zuletzt gespeichert wurde.",
   },
   servers: {
     empty: "Ohne Server richtet Ihr Team jeden Dienst selbst ein.",

@@ -4,6 +4,7 @@ export const settings: Messages["settings"] = {
   section: {
     company: "Empresa",
     look: "Aparência",
+    documents: "Documentos",
     invoices: "Faturas",
     services: "Pedidos e serviços",
     taxes: "Impostos",
@@ -49,6 +50,34 @@ export const settings: Messages["settings"] = {
     brandCorners: {
       label: "Cantos",
       help: "De botões, cartões e campos.",
+    },
+    documentPaper: {
+      label: "Papel",
+      help: "Das faturas e dos orçamentos em PDF.",
+    },
+    documentLogoWidth: {
+      label: "Largura do logotipo",
+      help: "Em milímetros, de 10 a 120. Um logotipo que passaria de 30 de altura fica mais estreito.",
+    },
+    documentHeader: {
+      label: "Texto no topo",
+      help: "Ao lado do logotipo, na primeira página.",
+    },
+    documentFooter: {
+      label: "Texto no rodapé",
+      help: "Em todas as páginas, no máximo oito linhas. Por exemplo, os dados legais da sua empresa.",
+    },
+    payTo: {
+      label: "Pagar a",
+      help: "Por exemplo, sua conta bancária. Aparece nas faturas que ainda não foram pagas.",
+    },
+    documentFileName: {
+      label: "Nome do arquivo",
+      help: "Precisa conter {{number}}. Também pode ter {{title}}, {{date}} e {{company}}.",
+    },
+    mailsCarryDocuments: {
+      label: "Os e-mails levam o PDF",
+      help: "Caso contrário, levam apenas à página da fatura ou do orçamento.",
     },
 
     invoicePrefix: {

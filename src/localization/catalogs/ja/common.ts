@@ -11,6 +11,7 @@ const shape: Readonly<Record<Shape, string>> = {
   cart_filled: "注文するものがまだありません。",
   cart_small: "一度に注文できる数を超えています。分けてご注文ください。",
   color: "#0a6549 のような色を入力してください。",
+  document_name: "{{number}} を含めてください。ほかに使えるのは {{title}}、{{date}}、{{company}} だけです。",
   country: "国・地域を選択してください。",
   currency: "通貨をアルファベット3文字で入力してください（例：EUR、JPY）。",
   date: "日付を入力してください。",

@@ -21,6 +21,7 @@ import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { documentFields, SampleDocument } from "./DocumentFields.ts";
 import { lookFields } from "./LookFields.ts";
 import { LookFiles } from "./LookFiles.ts";
 import { GetSettings } from "./Parts.ts";
@@ -130,6 +131,7 @@ export const Settings = Html.component({
             }),
           ],
           look: () => lookFields(h, texts, fields, form, said),
+          documents: () => documentFields(texts, fields, said),
           invoices: () => [
             fields.text(cell("invoicePrefix"), said("invoicePrefix")),
             fields.integer(cell("invoiceDaysBefore"), said("invoiceDaysBefore")),
@@ -278,6 +280,7 @@ export const Settings = Html.component({
                     }),
                 }),
                 section === "look" && LookFiles(h, {}),
+                section === "documents" && SampleDocument(h, texts, visit.site, words.language),
               ),
             ),
           ),
