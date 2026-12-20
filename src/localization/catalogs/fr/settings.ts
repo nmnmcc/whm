@@ -15,6 +15,7 @@ export const settings: Messages["settings"] = {
     accounts: "Comptes",
     affiliates: "Affiliation",
     support: "Assistance",
+    content: "Aide, actualités et réseau",
     mails: "E-mails",
     automation: "Automatisation",
   },
@@ -263,7 +264,22 @@ export const settings: Messages["settings"] = {
       help: "Solde, dans la devise par défaut, à partir duquel les clients peuvent se faire verser leurs commissions.",
     },
 
-    closeTicketsAfter: { label: "Fermer les demandes traitées", help: "Lorsque le client ne répond pas." },
+    closeTicketsAfter: {
+      label: "Fermer les demandes sans réponse",
+      help: "Lorsque le client ne répond pas à une demande dont le statut indique qu’elle l’attend. Il en est averti par e-mail.",
+    },
+    ticketNumbers: {
+      label: "Numéros des demandes",
+      help: "{{code}} est un code impossible à deviner et {{number}} augmente à chaque demande. Vous pouvez ajouter {{year}}, {{month}}, {{day}}, des majuscules, des chiffres et des traits d’union, par exemple AIDE-{{year}}-{{number}}. Les demandes existantes gardent leur numéro.",
+    },
+    keepPlaceInQueue: {
+      label: "Garder sa place dans la file",
+      help: "Les demandes en attente sont triées selon le premier message resté sans réponse. Écrire à nouveau ne fait pas reculer dans la file. Sinon, c’est le dernier message qui compte.",
+    },
+    latestMessageFirst: {
+      label: "Message le plus récent en premier",
+      help: "Les messages d’une demande s’affichent du plus récent au plus ancien, pour l’équipe comme pour les clients. Sinon, ils suivent l’ordre dans lequel ils ont été écrits.",
+    },
     reopenByMail: {
       label: "Un e-mail rouvre une demande fermée",
       help: "Sinon, l’e-mail est refusé et son expéditeur est invité à en écrire un nouveau.",
@@ -281,6 +297,18 @@ export const settings: Messages["settings"] = {
       help: "S’applique à chaque fichier joint à une demande.",
     },
 
+    networkReaders: {
+      label: "Qui voit l’état du réseau",
+      help: "Dans tous les cas, les clients apprennent dans leur compte ce qui touche un serveur où se trouve l’un de leurs services.",
+    },
+    shareOn: {
+      label: "Partager les actualités sur",
+      help: "Sous chaque actualité se trouve un lien vers ces réseaux. Ils n’apprennent rien des lecteurs tant que personne ne le suit.",
+    },
+    downloadMegabytes: {
+      label: "Taille maximale des fichiers à télécharger",
+      help: "Pour les fichiers que l’équipe met à la disposition des clients. Le serveur web placé devant wsctl doit laisser passer des requêtes de cette taille.",
+    },
     sendMails: {
       label: "Envoyer les e-mails",
       help: "Sinon, wsctl les note seulement dans le journal, par exemple pendant que vous transférez vos clients ici.",

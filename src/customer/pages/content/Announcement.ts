@@ -1,5 +1,5 @@
 /** One piece of news. */
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -8,6 +8,8 @@ import { Page } from "#components/Page";
 import { beginningOf, foreign, Prose } from "#components/Prose";
 import { Moment } from "#components/Show";
 import { Words } from "#components/Words";
+import { nameOfNetwork } from "#domain/Networks";
+import { shareAddress } from "#domain/Sharing";
 
 import * as About from "../../About.ts";
 import { queries } from "../../Client.ts";
@@ -39,6 +41,9 @@ export const Announcement = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
+      const { news: own } = texts.content;
+      const { shareOn, url } = visit.site;
+      const here = new URL(CustomerRoute.Announcement.href({ params: h.props.route.params }), url).href;
       return LoadedPage(h, words, h.queries.announcement, ({ body, publishedAt, title }) =>
         Page(h, {
           props: {
@@ -47,16 +52,28 @@ export const Announcement = Html.component({
             about: About.reading("NewsArticle", visit.site, { title, body, at: publishedAt }),
           },
           view: (page) =>
-            h.article
-              .class("stack")
-              .children(
-                h.header.children(
-                  page.title(h.h1.attr("lang", foreign(words, title))),
-                  h.div.class("faint small").children(Moment(h, words, publishedAt)),
-                ),
-                h.div.attr("lang", foreign(words, body)).children(Prose(h, body.text)),
-                h.p.children(h.a.attr("href", CustomerRoute.News.href()).children(texts.content.news.all)),
+            h.article.class("stack").children(
+              h.header.children(
+                page.title(h.h1.attr("lang", foreign(words, title))),
+                h.div.class("faint small").children(Moment(h, words, publishedAt)),
               ),
+              h.div.attr("lang", foreign(words, body)).children(Prose(h, body.text)),
+              Array.isReadonlyArrayNonEmpty(shareOn) &&
+                h.div.class("row").children(
+                  h.span(own.share),
+                  ...Array.map(shareOn, (network) =>
+                    h.a
+                      .key(network)
+                      .attrs({
+                        href: shareAddress(network, { title: title.text, url: here }),
+                        rel: "external nofollow noopener",
+                        target: "_blank",
+                      })
+                      .children(nameOfNetwork(network)),
+                  ),
+                ),
+              h.p.children(h.a.attr("href", CustomerRoute.News.href()).children(own.all)),
+            ),
         }),
       );
     },

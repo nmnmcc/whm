@@ -4,9 +4,12 @@ import { HttpApiBuilder } from "effect/http-api";
 import { CurrentVisitor } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 
+import * as Automation from "../Automation.ts";
+import * as Filing from "../Filing.ts";
 import * as Incoming from "../Incoming.ts";
 import { inquiry, operation, withAccount } from "../Operation.ts";
 import * as Support from "../Support.ts";
+import * as TicketStatuses from "../TicketStatuses.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { download, keeping, uploadsOf } from "./Files.ts";
 
@@ -20,6 +23,7 @@ export const TicketsLive = HttpApiBuilder.group(Api, "tickets", (handlers) =>
     rate: ({ params, payload }) =>
       changeOwn(Support.asCustomer(Support.rate(params.number, params.replyId, payload.rating))),
     close: ({ params }) => changeOwn(Support.asCustomer(Support.close(params.number))),
+    judge: ({ params, payload }) => changeOwn(Support.asCustomer(Support.judge(params.number, payload))),
     download: ({ params }) =>
       Effect.map(readOwn(Support.asCustomer(Support.attachment(params.number, params.id))), download),
   }),
@@ -40,6 +44,7 @@ export const GuestTicketsLive = HttpApiBuilder.group(Api, "guestTickets", (handl
     rate: ({ params, payload, query }) =>
       operation(Support.asGuest(query.key)(Support.rate(params.number, params.replyId, payload.rating))),
     close: ({ params, query }) => operation(Support.asGuest(query.key)(Support.close(params.number))),
+    judge: ({ params, payload, query }) => operation(Support.asGuest(query.key)(Support.judge(params.number, payload))),
     download: ({ params, query }) =>
       Effect.map(inquiry(Support.asGuest(query.key)(Support.attachment(params.number, params.id))), download),
   }),
@@ -53,11 +58,24 @@ export const StaffTicketsLive = HttpApiBuilder.group(Api, "staffTickets", (handl
       keeping(payload, (input, files) => operation(withAccount(params.id)(Support.openFor(input, files)))),
     openForGuest: ({ payload }) => keeping(payload, (input, files) => operation(Support.openForGuest(input, files))),
     get: ({ params }) => inquiry(Support.staffView(params.id)),
-    edit: ({ params, payload }) => operation(Support.edit(params.id, payload)),
+    edit: ({ params, payload }) => operation(Filing.edit(params.id, payload)),
+    move: ({ params, payload }) => operation(Filing.move(params.id, payload)),
+    remove: ({ params }) => operation(Filing.remove(params.id)),
+    merge: ({ payload }) => operation(Filing.merge(payload)),
+    handle: ({ payload }) => Filing.handle(payload),
+    removeSome: ({ payload }) => Filing.removeSome(payload),
+    watch: ({ params, payload }) => operation(Support.watch(params.id, payload.watches)),
+    tags: () => inquiry(Support.tagList),
+    nextWaiting: () => inquiry(Support.nextWaiting),
+    split: ({ params, payload }) => operation(Filing.split(params.id, payload)),
+    editReply: ({ params, payload }) => operation(Filing.editReply(params.id, params.replyId, payload.message)),
+    removeReply: ({ params }) => operation(Filing.removeReply(params.id, params.replyId)),
     answer: ({ params, payload }) =>
-      keeping(payload, (input, files) => operation(Effect.asVoid(Support.answer(params.id, input, files)))),
+      keeping(payload, (input, files) => operation(Support.answer(params.id, input, files))),
     admit: ({ params, payload }) => operation(Support.admit(params.id, params.reply, payload)),
     dismissMail: ({ params }) => operation(Support.dismissMail(params.id, params.reply)),
+    plan: ({ params, payload }) => operation(Automation.plan(params.id, payload)),
+    dropPlan: ({ params }) => operation(Automation.drop(params.id, params.planId)),
     download: ({ params }) => Effect.map(inquiry(Support.staffAttachment(params.id)), download),
   }),
 );
@@ -67,7 +85,16 @@ export const DeskLive = HttpApiBuilder.group(Api, "desk", (handlers) =>
     departments: () => inquiry(Support.departmentList),
     addDepartment: ({ payload }) => operation(Support.addDepartment(payload)),
     editDepartment: ({ params, payload }) => operation(Support.editDepartment(params.id, payload)),
-    removeDepartment: ({ params }) => operation(Support.removeDepartment(params.id)),
+    removeDepartment: ({ params, query }) => operation(Support.removeDepartment(params.id, query)),
+    colleagues: () => inquiry(Support.colleagueList),
+    statuses: () => inquiry(TicketStatuses.list),
+    addStatus: ({ payload }) => operation(TicketStatuses.add(payload)),
+    editStatus: ({ params, payload }) => operation(TicketStatuses.edit(params.id, payload)),
+    removeStatus: ({ params, query }) => operation(TicketStatuses.remove(params.id, query)),
+    rules: () => inquiry(Automation.ruleList),
+    addRule: ({ payload }) => operation(Automation.addRule(payload)),
+    editRule: ({ params, payload }) => operation(Automation.editRule(params.id, payload)),
+    removeRule: ({ params }) => operation(Automation.removeRule(params.id)),
     cannedReplies: () => inquiry(Support.cannedReplyList),
     addCannedReply: ({ payload }) => operation(Support.addCannedReply(payload)),
     editCannedReply: ({ params, payload }) => operation(Support.editCannedReply(params.id, payload)),

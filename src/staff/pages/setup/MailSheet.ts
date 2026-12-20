@@ -7,11 +7,10 @@ import { Array, Option, pipe, Record, Schema, String } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html, HtmlCommand, HtmlKeyboard } from "effect/ui/html";
 
+import { inserted, type Selection } from "#components/Insertion";
 import { Language } from "#domain/Language";
 import { Draft } from "#domain/Message";
 import { lists, Variable } from "#domain/Templates";
-
-import { inserted, type Selection } from "../support/Insertion.ts";
 
 const Part = Schema.Literals(["subject", "body"]);
 type Part = typeof Part.Type;

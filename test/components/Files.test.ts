@@ -2,9 +2,8 @@ import { assert, describe, it } from "@effect/vitest";
 import { Array, Effect, Schema } from "effect";
 
 import { Enclosures, Files, packing, problemOf, problemOfAll } from "#components/Files";
-import { maxAttachments } from "#domain/Support";
 
-const limits = { types: [".txt", ".png"], megabytes: 1 };
+const limits = { types: [".txt", ".png"], megabytes: 1, most: 3 };
 const file = (name: string, size = 3) => new File([new Uint8Array(size)], name);
 
 describe("Files", () => {
@@ -15,15 +14,16 @@ describe("Files", () => {
       _tag: "Misshapen",
       shape: "file_size",
     });
+    assert.isUndefined(problemOf(file("run.exe"), { ...limits, types: null }));
     for (const name of ["run.exe", "txt", "log.txt.exe", "png"]) {
       assert.deepStrictEqual(problemOf(file(name), limits), { _tag: "Misshapen", shape: "file_type" });
     }
   });
 
   it("takes only as many as a message can have", () => {
-    const most = Array.makeBy(maxAttachments, (index) => file(`${index}.txt`));
-    assert.isUndefined(problemOfAll(most));
-    assert.isDefined(problemOfAll([...most, file("more.txt")]));
+    const most = Array.makeBy(limits.most, (index) => file(`${index}.txt`));
+    assert.isUndefined(problemOfAll(most, limits));
+    assert.isDefined(problemOfAll([...most, file("more.txt")], limits));
     const isAccepted = Schema.is(Enclosures);
     assert.isTrue(isAccepted({ files: most, limits }));
     assert.isFalse(isAccepted({ files: [...most, file("more.txt")], limits }));

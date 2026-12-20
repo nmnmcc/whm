@@ -29,6 +29,7 @@ const shapes = {
   maximum_after_minimum: "a maximum that is not less than the minimum",
   network: "an IP address or a network such as 203.0.113.0/24",
   not_zero: "an amount other than zero",
+  number_pattern: "letters, digits and hyphens with {{number}} or {{code}}",
   one_file: "a single file",
   phone: "a telephone number that begins with + and the country calling code",
   promotion_code: "letters, digits, hyphens and underscores",
@@ -37,7 +38,9 @@ const shapes = {
   share: "a share of at most all",
   single_line: "a single line",
   slug: "letters, digits and hyphens",
+  some_action: "at least one thing to do",
   some_language: "a text in at least one language",
+  some_product: "at least one product or add-on",
   some_text: "some text",
   termination_after_suspension: "a termination that follows a suspension",
   terms_accepted: "that the terms are accepted",
@@ -46,6 +49,7 @@ const shapes = {
   unique: "each only once",
   whole_member_state: "a member state of the European Union, without an area",
   web_address: "a web address such as https://example.com",
+  word: "a single word",
   zone: "the name of a time zone",
 } as const;
 export type Shape = keyof typeof shapes;

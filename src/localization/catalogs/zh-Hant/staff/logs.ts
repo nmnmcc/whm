@@ -68,6 +68,7 @@ export const logs: StaffTexts["logs"] = {
       empty: "除引用內容外沒有其他文字。",
       no_department: "沒有部門使用該收件地址。",
       customers_only: "該部門只接收客戶的郵件。",
+      replies_only: "該部門只在網站上接收新工單。",
       ticket_closed: "工單已關閉，郵件不會將其重新開啟。",
     },
   },

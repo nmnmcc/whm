@@ -20,7 +20,7 @@ import type { Language } from "#domain/Language";
 import { Drafts, type Topic } from "#domain/Message";
 import { Delivery, type TemplateName, usualDelivery } from "#domain/Templates";
 import type { Email } from "#domain/Text";
-import { Permission, StaffNotice } from "#domain/Vocabulary";
+import { type AfterAnswer, Permission, StaffNotice } from "#domain/Vocabulary";
 
 import { bytes, id, instant, json } from "../columns.ts";
 
@@ -96,6 +96,9 @@ export const admins = snakeCase.table(
     timeZone: text(),
     /** What the administrator wants mails about. */
     notices: json(Schema.Array(StaffNotice)).notNull(),
+    /** What stands below each of their answers. */
+    signature: text().notNull().default(""),
+    afterAnswer: text().$type<AfterAnswer>().notNull().default("stay"),
     disabled: boolean().notNull().default(false),
     createdAt: instant()
       .notNull()

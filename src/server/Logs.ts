@@ -22,6 +22,26 @@ import { Jobs } from "./Jobs.ts";
 import { asked, audit, first, Office } from "./Operation.ts";
 import { ofName } from "./Reference.ts";
 
+/** Finds the one who did something, whichever of these it was. */
+export const whoActed = {
+  admin: { columns: { name: true } },
+  owner: { columns: { name: true } },
+  contact: { columns: { name: true } },
+} as const;
+
+type Named = { readonly name: string } | null;
+
+/** The name of the administrator, the customer or the contact who acted. */
+export const nameOf = ({
+  admin,
+  contact,
+  owner,
+}: {
+  readonly admin: Named;
+  readonly contact: Named;
+  readonly owner: Named;
+}): string | null => (admin ?? contact ?? owner)?.name ?? null;
+
 /** What was done, the latest first. */
 export const activities = Effect.fn("Logs.activities")(function* ({
   actor,
@@ -38,20 +58,15 @@ export const activities = Effect.fn("Logs.activities")(function* ({
       ...(adminId === undefined ? {} : { actorId: adminId }),
     },
     columns: { id: true, actor: true, activity: true, ip: true, createdAt: true },
-    with: {
-      admin: { columns: { name: true } },
-      owner: { columns: { name: true } },
-      contact: { columns: { name: true } },
-      customer: ofName,
-    },
+    with: { ...whoActed, customer: ofName },
     orderBy: { id: "desc" },
     limit: size + 1,
   });
   return pageOf(
-    Array.map(found, ({ admin, contact, owner, ...entry }): ActivityEntry => {
-      const who = admin ?? contact ?? owner;
-      return { ...entry, name: who?.name ?? null };
-    }),
+    Array.map(found, ({ admin, contact, owner, ...entry }): ActivityEntry => ({
+      ...entry,
+      name: nameOf({ admin, contact, owner }),
+    })),
   );
 });
 

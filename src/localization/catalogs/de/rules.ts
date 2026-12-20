@@ -28,6 +28,8 @@ export const rule: Messages["rule"] = {
   tlds_pkey: "Diese Domainendung wird bereits angeboten.",
   categories_tree: "Eine Kategorie kann nicht in sich selbst liegen.",
   departments_email_taken: "Eine andere Abteilung empfängt bereits E-Mails an dieser Adresse.",
+  ticket_statuses_name: "Ein Status braucht einen Namen.",
+  ticket_statuses_meaning: "Diesen Status vergibt wsctl von selbst, deshalb muss seine Bedeutung bleiben.",
   mail_accounts_read_once: "Dieses Postfach liest bereits ein anderes Konto.",
   mail_filters_taken: "Einen solchen Filter gibt es bereits.",
   domains_name_taken: "Diese Domain ist bereits in unserem System.",
@@ -48,8 +50,8 @@ export const rule: Messages["rule"] = {
   amount_exceeds_balance: "Der Betrag ist höher als der Rest.",
   amount_exceeds_credit: "Der Betrag ist höher als das Guthaben des Kontos.",
   amount_not_positive: "Der Betrag muss größer als null sein.",
-  attachment_refused: "Diese Datei kann nicht angehängt werden. Prüfen Sie Dateityp und Größe.",
-  attachments_too_many: "An eine Nachricht können höchstens zehn Dateien angehängt werden.",
+  attachment_refused: "Diese Datei wird nicht angenommen. Prüfen Sie Dateityp und Größe.",
+  attachments_too_many: "Das sind zu viele Dateien auf einmal.",
   documents_too_many: "Eine Datei kann höchstens 500 Rechnungen enthalten. Wählen Sie einen kürzeren Zeitraum.",
   text_places_wrong:
     "Ihr Text braucht dieselben Platzhalter wie der von wsctl, jeden in doppelten geschweiften Klammern, und keine anderen.",
@@ -69,6 +71,7 @@ export const rule: Messages["rule"] = {
   domain_not_in_state: "Der Status der Domain lässt das nicht zu.",
   domain_not_offered: "Wir bieten diese Domain für diese Laufzeit nicht an.",
   domain_required: "Dieses Produkt braucht einen Domainnamen.",
+  download_empty: "Wählen Sie eine Datei aus, oder geben Sie die Adresse an, unter der sie liegt.",
   email_not_verified: "Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse.",
   gateway_disabled: "Diese Zahlungsart ist nicht verfügbar.",
   in_use: "Dieser Eintrag wird noch verwendet und kann nicht gelöscht werden.",
@@ -109,6 +112,10 @@ export const rule: Messages["rule"] = {
     "Die Vorlage ist nicht lesbar: Eine Markierung wird nicht geschlossen oder schließt etwas, das nicht geöffnet wurde.",
   mail_templates_name_taken: "Eine Vorlage mit diesem Namen gibt es bereits.",
   template_variable_unknown: "Die Vorlage verwendet eine Variable, die es in dieser Nachricht nicht gibt.",
+  ticket_changed:
+    "Jemand hat diese Anfrage inzwischen geändert oder beantwortet. Bitte sehen Sie sich an, was neu ist, und senden Sie dann noch einmal.",
+  ticket_closed_by_staff: "Nur unser Team kann diese Anfrage schließen.",
+  ticket_without_message: "Eine Anfrage braucht mindestens eine Nachricht, die auch außerhalb des Teams sichtbar ist.",
   template_list_alone:
     "Die Vorlage verwendet eine Liste wie einen einzelnen Text. Setzen Sie, was zu jedem Eintrag gesagt werden soll, zwischen zwei Markierungen, etwa {{#lines}} und {{/lines}}.",
   termination_before_suspension: "Dienste können erst gelöscht werden, nachdem sie gesperrt wurden.",

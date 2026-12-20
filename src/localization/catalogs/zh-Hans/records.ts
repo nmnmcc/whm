@@ -1,4 +1,6 @@
-import type { RecordKind } from "#domain/Activity";
+import { Array } from "effect";
+
+import type { RecordKind, TicketChange } from "#domain/Activity";
 import { endonyms } from "#domain/Language";
 
 import type { Messages } from "../../Messages.ts";
@@ -41,6 +43,10 @@ export const credit: Messages["credit"] = () => ({
   Adjusted: ({ note }) => note,
 });
 
+/** What was there before is named if there was something. */
+const changed = ({ field, from, to }: TicketChange): string =>
+  `${vocabulary.ticketField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
+
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "附加项目",
   admin: "管理员",
@@ -56,11 +62,13 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "客户",
   customerGroup: "客户组",
   department: "部门",
+  download: "下载文件",
   gateway: "付款方式",
   mailAccount: "邮件账户",
   mailFilter: "邮件过滤条件",
   networkIssue: "网络事件",
   optionGroup: "选项组",
+  picture: "图片",
   product: "产品",
   productGroup: "产品组",
   promotion: "优惠",
@@ -71,6 +79,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   settings: "设置",
   taxRule: "税务规则",
   template: "邮件模板",
+  ticketRule: "工单规则",
+  ticketStatus: "工单状态",
   tld: "域名后缀",
 };
 
@@ -148,7 +158,21 @@ export const activity: Messages["activity"] = (format) => ({
   TicketNoted: ({ ticket }) => `为工单 ${ticket} 添加内部备注`,
   TicketMailAdmitted: ({ sender, ticket }) => `将 ${sender} 的邮件加入工单 ${ticket}`,
   TicketMailDismissed: ({ sender, ticket }) => `舍弃工单 ${ticket} 中来自 ${sender} 的邮件`,
-  TicketEdited: ({ ticket }) => `修改工单 ${ticket}`,
+  TicketEdited: ({ ticket, changes }) => `修改工单 ${ticket}：${Array.join(Array.map(changes, changed), "；")}`,
+  TicketDeleted: ({ ticket }) => `删除工单 ${ticket}`,
+  TicketsMerged: ({ ticket, merged }) => `将工单 ${format.list(merged)} 合并到工单 ${ticket}`,
+  TicketSplit: ({ ticket, into }) => `将工单 ${ticket} 的部分消息拆分为新工单 ${into}`,
+  TicketMessageEdited: ({ ticket }) => `修改工单 ${ticket} 中的一条消息`,
+  TicketMessageDeleted: ({ ticket }) => `删除工单 ${ticket} 中的一条消息`,
+  TicketRuled: ({ rule, ticket }) => `对工单 ${ticket} 执行了规则“${rule}”`,
+  TicketPlanned: ({ ticket }) => `为工单 ${ticket} 安排了计划操作`,
+  TicketPlanSettled: ({ state, ticket }) =>
+    ({
+      done: `执行了工单 ${ticket} 的计划操作`,
+      dropped: `取消了工单 ${ticket} 的计划操作`,
+      failed: `工单 ${ticket} 的计划操作失败`,
+    })[state],
+  TicketJudged: ({ ticket }) => `评价了工单 ${ticket} 的帮助`,
   TicketClosed: ({ ticket }) => `关闭工单 ${ticket}`,
   AccountCreated: () => "创建账户",
   AccountClosed: () => "关闭账户",
@@ -182,4 +206,6 @@ export const installation: Messages["installation"] = {
   full: "完全访问权限",
   support: "技术支持",
   billing: "账单与付款",
+  onHold: "搁置",
+  inProgress: "处理中",
 };

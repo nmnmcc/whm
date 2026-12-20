@@ -39,7 +39,11 @@ export const setup: StaffTexts["setup"] = {
       Servers: "Où sont créés les comptes d’hébergement.",
       Registrars: "Où sont enregistrés les domaines.",
       automation: "L’heure des tâches quotidiennes et les serveurs de noms habituels.",
-      support: "Quand les demandes se ferment d’elles-mêmes et quels fichiers sont acceptés.",
+      support:
+        "Quand les demandes se ferment d’elles-mêmes, comment elles sont numérotées et quels fichiers sont acceptés.",
+      content: "Ce qui est visible de l’aide, des actualités et du réseau, et pour qui.",
+      TicketStatuses: "Ce qu’une demande peut attendre, avec vos propres mots.",
+      TicketRules: "Ce qui se fait tout seul quand une demande répond à des critères ou attend trop longtemps.",
       Departments: "Qui répond à quelles questions, et où arrivent leurs e-mails.",
       mails: "Si les e-mails partent, qui les envoie et ce qui entoure chacun d’eux.",
       MailTemplates: "Le texte de chaque e-mail, dans chaque langue.",
@@ -121,6 +125,8 @@ export const setup: StaffTexts["setup"] = {
       websites: "Vos propres sites web",
       paper: "Papier et logo",
       documentTexts: "Ce que disent les documents",
+      published: "Ce qui est publié",
+      downloads: "Téléchargements",
     },
     units: {
       beforeDue: (count: Count) =>
@@ -137,11 +143,11 @@ export const setup: StaffTexts["setup"] = {
         }),
       days: (count: Count) => plural(count, { one: `jour`, many: `de jours`, other: `jours` }),
       hours: (count: Count) => plural(count, { one: `heure`, many: `d’heures`, other: `heures` }),
-      afterAnswer: (count: Count) =>
+      afterLast: (count: Count) =>
         plural(count, {
-          one: `heure après votre réponse`,
-          many: `d’heures après votre réponse`,
-          other: `heures après votre réponse`,
+          one: `heure après le dernier message`,
+          many: `d’heures après le dernier message`,
+          other: `heures après le dernier message`,
         }),
     },
     megabytes: "Mo",
@@ -332,6 +338,20 @@ export const setup: StaffTexts["setup"] = {
         "Vérifiez ci-dessous le nom d’utilisateur et le secret, et qu’ils peuvent être utilisés depuis cette machine.",
       again: "Tant que cette page est ouverte, wsctl réessaie toutes les 30 secondes.",
     },
+    network: "État du réseau",
+    publicName: "Nom pour les clients",
+    publicNameHint: "L’état du réseau indique sous ce nom comment va le serveur. Sans nom, il n’y figure pas.",
+    checks: "Vérifier chaque minute",
+    checksHint:
+      "Depuis sa propre machine, wsctl se connecte au nom d’hôte : sur le port 443 pour le web, 993 pour l’e-mail et 21 pour le FTP.",
+    statusUrl: "Adresse d’état",
+    statusUrlHint:
+      "Une adresse sur le serveur qui renvoie sa charge et sa durée de fonctionnement. Le manuel explique comment la créer.",
+    answers: "Disponible",
+    silent: "Indisponible",
+    since: (moment: string) => `depuis le ${moment}`,
+    load: "Charge",
+    running: "En service depuis",
   },
   mailAccounts: {
     empty:
@@ -497,6 +517,7 @@ export const setup: StaffTexts["setup"] = {
     insertHint:
       "Saisissez { pour choisir un élément à insérer. Ce qui est entre doubles accolades est remplacé dans chaque e-mail.",
     short: {
+      actor: "Auteur",
       amount: "Montant",
       balance: "Reste à payer",
       company: "Votre entreprise",
@@ -506,6 +527,7 @@ export const setup: StaffTexts["setup"] = {
       domains: "Domaines",
       dueOn: "Échéance",
       email: "Adresse de connexion",
+      event: "Ce qui s’est passé",
       expiresOn: "Date d’expiration",
       greeting: "Formule d’appel",
       invoice: "Numéro de facture",
@@ -517,11 +539,13 @@ export const setup: StaffTexts["setup"] = {
       message: "Message",
       name: "Nom du destinataire",
       nameservers: "Serveurs de noms",
+      opinion: "Question sur l’aide",
       order: "Numéro de commande",
       password: "Mot de passe",
       product: "Produit",
       quote: "Numéro de devis",
       reason: "Motif",
+      rule: "Règle",
       server: "Serveur",
       services: "Services",
       signature: "Formule de politesse",

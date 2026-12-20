@@ -15,6 +15,7 @@ export const settings: Messages["settings"] = {
     accounts: "Konten",
     affiliates: "Partnerprogramm",
     support: "Support",
+    content: "Hilfe, Neuigkeiten und Netzwerk",
     mails: "E-Mails",
     automation: "Automatisierung",
   },
@@ -260,7 +261,22 @@ export const settings: Messages["settings"] = {
       help: "Ab welchem Stand in der Standardwährung Provisionen ausgezahlt werden können.",
     },
 
-    closeTicketsAfter: { label: "Beantwortete Anfragen schließen", help: "Wenn keine Rückmeldung kommt." },
+    closeTicketsAfter: {
+      label: "Anfragen ohne Rückmeldung schließen",
+      help: "Wenn auf eine Anfrage, deren Status auf die Kundschaft wartet, keine Rückmeldung kommt. Darüber geht eine E-Mail an die Kundschaft.",
+    },
+    ticketNumbers: {
+      label: "Nummern der Anfragen",
+      help: "{{code}} ist ein Code, den niemand erraten kann, und {{number}} zählt hoch. Dazu können {{year}}, {{month}}, {{day}}, Großbuchstaben, Ziffern und Bindestriche kommen, zum Beispiel HILFE-{{year}}-{{number}}. Bestehende Anfragen behalten ihre Nummer.",
+    },
+    keepPlaceInQueue: {
+      label: "Platz in der Warteschlange behalten",
+      help: "Wartende Anfragen stehen in der Reihenfolge der ersten unbeantworteten Nachricht. Wer noch einmal schreibt, rutscht nicht ans Ende. Sonst zählt die letzte Nachricht.",
+    },
+    latestMessageFirst: {
+      label: "Neueste Nachricht zuerst",
+      help: "Die neueste Nachricht einer Anfrage steht ganz oben, für das Team und für die Kundschaft. Sonst stehen die Nachrichten in der Reihenfolge, in der sie geschrieben wurden.",
+    },
     reopenByMail: {
       label: "Eine E-Mail öffnet eine geschlossene Anfrage wieder",
       help: "Sonst wird die E-Mail abgewiesen, mit der Bitte, eine neue zu schreiben.",
@@ -278,6 +294,18 @@ export const settings: Messages["settings"] = {
       help: "Gilt für jede Datei, die an eine Anfrage angehängt wird.",
     },
 
+    networkReaders: {
+      label: "Wer den Netzwerkstatus sieht",
+      help: "Was einen Server mit eigenen Diensten betrifft, erfährt die Kundschaft in jedem Fall in ihrem Konto.",
+    },
+    shareOn: {
+      label: "Neuigkeiten teilen auf",
+      help: "Unter jeder Neuigkeit steht ein Link zu diesen Netzwerken. Sie erfahren von Lesenden erst, wenn jemand ihm folgt.",
+    },
+    downloadMegabytes: {
+      label: "Höchstgröße von Dateien zum Herunterladen",
+      help: "Für Dateien, die das Team für Kunden bereitstellt. Der Webserver vor wsctl muss Anfragen dieser Größe durchlassen.",
+    },
     sendMails: {
       label: "E-Mails senden",
       help: "Andernfalls schreibt wsctl sie nur ins Protokoll, zum Beispiel während Sie Ihre Kundschaft hierher umziehen.",

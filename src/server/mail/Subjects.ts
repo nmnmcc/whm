@@ -5,9 +5,10 @@
  */
 import { Array, Effect, Option, Predicate, Redacted, String, Struct } from "effect";
 
+import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
 import { NotFound } from "#domain/Errors";
-import type { CustomerId, DomainId, InvoiceId, OrderId, ServiceId, TicketReplyId } from "#domain/Ids";
+import type { CustomerId, DomainId, InvoiceId, OrderId, ServiceId, TicketId, TicketReplyId } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
 import { taskOf, Trouble } from "#domain/Job";
 import { Matter, Message, type Purpose } from "#domain/Message";
@@ -16,24 +17,35 @@ import { Suspension } from "#domain/Suspension";
 import * as Tax from "#domain/Tax";
 import { confirmed, read as readTaxId } from "#domain/TaxId";
 import { type VariableOf, usualDelivery } from "#domain/Templates";
-import { type InvoiceStatus, LiveDomainStatus, LiveServiceStatus, ServiceStatus } from "#domain/Vocabulary";
+import {
+  type InvoiceStatus,
+  LiveDomainStatus,
+  LiveServiceStatus,
+  type ReplyAuthor,
+  ServiceStatus,
+} from "#domain/Vocabulary";
 
 import type { StoredFile } from "../Attachments.ts";
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
 import { policyOf } from "../Invoices.ts";
 import { balanceOf, type Invoice } from "../Ledger.ts";
-import { asked } from "../Operation.ts";
+import { nameOf, whoActed } from "../Logs.ts";
+import { asked, Office } from "../Operation.ts";
 import * as Quotes from "../Quotes.ts";
 import { Vault } from "../security/Vault.ts";
 import * as Site from "../Site.ts";
+import { shared } from "../Support.ts";
 import type { Wording } from "../Wording.ts";
 import type { Fact, Facts, FactsFor } from "./Letter.ts";
+import { passageOf } from "./Passage.ts";
 import type { Reader } from "./Readers.ts";
 
 export interface Ticket {
   readonly id: typeof tables.tickets.$inferSelect.id;
   readonly number: string;
+  /** The message of it that the mail repeats, if it does. */
+  readonly replyId: TicketReplyId | null;
   readonly department: Pick<typeof tables.departments.$inferSelect, "email" | "id">;
   readonly assigneeId: typeof tables.tickets.$inferSelect.assigneeId;
   /** Whoever opened it without an account. */
@@ -184,53 +196,97 @@ const aboutDomain = Effect.fnUntraced(function* ({ domainId: id }: { readonly do
   };
 });
 
-/** A message in a ticket. Notes among staff are not for anybody else, and mails that they have not let in only for them. */
-const findReply = Effect.fnUntraced(function* (id: TicketReplyId) {
+type Conversation = typeof tables.tickets.$inferSelect & Pick<Ticket, "department">;
+
+/** What a mail has to know of the ticket that it is about, and of the message that it repeats, if it does. */
+const subjectFrom = (ticket: Conversation, replyId: TicketReplyId | null): Ticket => {
+  const { guestEmail, guestName } = ticket;
+  const guest = guestEmail === null || guestName === null ? null : { name: guestName, email: guestEmail };
+  return { ...ticket, guest, replyId };
+};
+
+/** A message in a ticket. Some are only for staff. */
+const findReply = Effect.fnUntraced(function* (id: TicketReplyId, side: "for staff" | "for the requester") {
   const { read } = yield* Database;
   const { ticket, ...reply } = yield* asked(
     read.query.ticketReplies.findFirst({
-      where: { id, internal: false },
-      with: { contact: true, ticket: { with: { customer: true, department: true } } },
+      where: { id, ...(side === "for staff" ? {} : shared) },
+      with: { admin: true, contact: true, ticket: { with: { customer: true, department: true } } },
     }),
   );
-  const { accessKey, guestEmail, guestName } = ticket;
-  const guest = guestEmail === null || guestName === null ? null : { name: guestName, email: guestEmail };
-  const subject: Ticket = { ...ticket, guest };
-  return { reply, ticket, subject, accessKey };
+  return { reply, ticket, subject: subjectFrom(ticket, id) };
 });
 
-/** A ticket for whoever opened it, and for those who get copies. Only those who can open its page are sent there. */
-const aboutTicket = Effect.fnUntraced(function* ({ replyId }: { readonly replyId: TicketReplyId }) {
-  const { reply, ticket, subject, accessKey } = yield* findReply(replyId);
-  const page = yield* Site.ticketPage(ticket.number, null);
-  const guestPage = yield* Site.ticketPage(ticket.number, accessKey);
-  const linkFor = ({ address, customerId }: Reader): Fact => {
-    if (customerId !== null && customerId === ticket.customerId) return page.href;
-    return address === ticket.guestEmail ? Redacted.make(guestPage.href) : "";
+/** Where each of those who get a mail about a ticket finds it. Only those who can open its page are sent there. */
+const linksTo = Effect.fnUntraced(function* ({ accessKey, customerId, guestEmail, number }: Conversation) {
+  const page = yield* Site.ticketPage(number, null);
+  const guestPage = yield* Site.ticketPage(number, accessKey);
+  return (reader: Reader): Fact => {
+    if (reader.customerId !== null && reader.customerId === customerId) return page.href;
+    return reader.address === guestEmail ? Redacted.make(guestPage.href) : "";
   };
+});
+
+/** A ticket that is done. Whoever has written in the meantime is not told that it is. */
+const aboutClosed = Effect.fnUntraced(function* (id: TicketId) {
+  const { read } = yield* Database;
+  const { state, ...ticket } = yield* asked(
+    read.query.tickets.findFirst({ where: { id }, with: { department: true, state: true } }),
+  );
+  if (state.meaning !== "done") return yield* new NotFound();
+  const linkFor = yield* linksTo(ticket);
+  return {
+    ticket: subjectFrom(ticket, null),
+    factsOf: (reader: Reader) => ({ ticket: ticket.number, subject: ticket.subject, link: linkFor(reader) }),
+  };
+});
+
+/** A ticket for whoever opened it, and for those who get copies. */
+const aboutTicket = Effect.fnUntraced(function* ({ replyId }: { readonly replyId: TicketReplyId }) {
+  const { reply, ticket, subject } = yield* findReply(replyId, "for the requester");
+  const message = yield* passageOf(reply);
+  const linkFor = yield* linksTo(ticket);
   return {
     ticket: subject,
     facts: (_: Wording, reader: Reader) => ({
       ticket: ticket.number,
       subject: ticket.subject,
-      message: reply.message,
+      message,
       link: linkFor(reader),
     }),
   };
 });
 
+/** The last message of the side that asked, or what staff have asked it if it has not written yet. */
+const lastReplyOf = Effect.fnUntraced(function* (ticketId: TicketId) {
+  const { read } = yield* Database;
+  const last = (author: ReplyAuthor | { readonly ne: ReplyAuthor }) =>
+    read.query.ticketReplies.findFirst({
+      where: { ticketId, author, ...shared },
+      orderBy: { id: "desc" },
+      columns: { id: true },
+    });
+  const { id } = (yield* last({ ne: "staff" })) ?? (yield* asked(last("staff")));
+  return id;
+});
+
 /** What staff are told about a message in a ticket. */
 const aboutTicketForStaff = Effect.fnUntraced(function* (id: TicketReplyId) {
-  const { reply, ticket, subject } = yield* findReply(id);
+  const { reply, ticket, subject } = yield* findReply(id, "for staff");
+  const message = yield* passageOf(reply);
   const { href: link } = yield* Site.staffTicketPage(ticket.id);
-  const author = reply.sender ?? reply.contact?.name ?? ticket.customer?.name ?? ticket.guestName ?? "";
+  const { settings } = yield* Office;
+  const author =
+    reply.author === "staff"
+      ? (reply.admin?.name ?? settings.companyName)
+      : (reply.sender ?? reply.contact?.name ?? ticket.customer?.name ?? ticket.guestName ?? "");
   return {
     ticket: subject,
     facts: () => ({
       ticket: ticket.number,
       customer: author,
       subject: ticket.subject,
-      message: reply.message,
+      message,
       link,
     }),
   };
@@ -339,6 +395,16 @@ const abouts = {
   DomainRenewed: aboutDomain,
   TicketOpened: aboutTicket,
   TicketReplied: aboutTicket,
+  TicketClosed: ({ asksOpinion, ticketId }) =>
+    Effect.map(aboutClosed(ticketId), ({ factsOf, ticket }) => ({
+      ticket,
+      facts: (_, reader) => {
+        const facts = factsOf(reader);
+        return { ...facts, opinion: asksOpinion ? facts.link : "" };
+      },
+    })),
+  TicketOpinion: ({ ticketId }) =>
+    Effect.map(aboutClosed(ticketId), ({ factsOf, ticket }) => ({ ticket, facts: (_, reader) => factsOf(reader) })),
   MailRefused: ({ reason, subject }) =>
     Effect.succeed({ facts: ({ messages }) => ({ subject, reason: messages.mail.refusal[reason] }) }),
   QuoteDelivered: Effect.fnUntraced(function* ({ quoteId: id }) {
@@ -383,16 +449,39 @@ const abouts = {
   }),
   StaffTicket: ({ replyId }) => aboutTicketForStaff(replyId),
   StaffHeldMail: ({ replyId }) => aboutTicketForStaff(replyId),
-  StaffAssignment: Effect.fnUntraced(function* ({ ticketId }) {
+  StaffAssignment: ({ ticketId }) => Effect.flatMap(lastReplyOf(ticketId), aboutTicketForStaff),
+  StaffTicketRule: Effect.fnUntraced(function* ({ rule, ticketId }) {
+    const { facts, ticket } = yield* aboutTicketForStaff(yield* lastReplyOf(ticketId));
+    // The whole department is told, whoever takes care of the ticket.
+    return { ticket: { ...ticket, assigneeId: null }, facts: () => ({ ...facts(), rule }) };
+  }),
+  StaffTicketNews: Effect.fnUntraced(function* ({ activityId: id, replyId, ticketId }) {
     const { read } = yield* Database;
-    const { id } = yield* asked(
-      read.query.ticketReplies.findFirst({
-        where: { ticketId, internal: false, held: false, author: { ne: "staff" } },
-        orderBy: { id: "desc" },
-        columns: { id: true },
-      }),
+    const { department, number, subject, ...ticket } = yield* asked(
+      read.query.tickets.findFirst({ where: { id: ticketId }, with: { department: true } }),
     );
-    return yield* aboutTicketForStaff(id);
+    const event = yield* asked(read.query.activities.findFirst({ where: { id }, with: whoActed }));
+    const { href: link } = yield* Site.staffTicketPage(ticketId);
+    const message = Predicate.isNull(replyId) ? "" : yield* passageOf((yield* findReply(replyId, "for staff")).reply);
+    return {
+      ticket: subjectFrom({ ...ticket, department, number, subject }, replyId),
+      facts: ({ format, messages }) => ({
+        actor: nameOf(event) ?? messages.vocabulary.actorKind[event.actor],
+        event: Activity.match(event.activity, messages.activity(format)),
+        ticket: number,
+        subject,
+        message,
+        link,
+      }),
+    };
+  }),
+  StaffMention: Effect.fnUntraced(function* ({ replyId }) {
+    const { reply, subject: about, ticket } = yield* findReply(replyId, "for staff");
+    const message = yield* passageOf(reply);
+    const { href: link } = yield* Site.staffTicketPage(ticket.id);
+    const { settings } = yield* Office;
+    const actor = reply.admin?.name ?? settings.companyName;
+    return { ticket: about, facts: () => ({ actor, ticket: ticket.number, subject: ticket.subject, message, link }) };
   }),
   StaffFailure: Effect.fnUntraced(function* ({ failureId: id }) {
     const { read } = yield* Database;

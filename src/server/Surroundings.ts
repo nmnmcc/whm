@@ -2,6 +2,7 @@
 import { Array, Effect } from "effect";
 
 import type { StaffSession } from "#domain/Access";
+import { limitsOf } from "#domain/Files";
 import type { Settings } from "#domain/Settings";
 import type { SiteView, Surroundings } from "#domain/Site";
 
@@ -30,7 +31,9 @@ export const siteView = (settings: Settings) =>
     currencies: Array.map(currencies, ({ code, decimals }) => ({ code, decimals })),
     isClosed: settings.maintenance,
     termsUrl: settings.termsUrl?.href ?? null,
-    attachments: { types: settings.attachmentTypes, megabytes: settings.attachmentMegabytes },
+    files: limitsOf(settings),
+    networkReaders: settings.networkReaders,
+    shareOn: settings.shareOn,
     sourceUrl: source.href,
     registration: settings.registration,
     affiliates: settings.affiliates,

@@ -18,6 +18,7 @@ export const Permission = Schema.Literals([
   "billing.refunds",
   "services",
   "support",
+  "support.delete",
   "catalog",
   "content",
   "reports",
@@ -99,18 +100,70 @@ export type DomainStatus = typeof DomainStatus.Type;
 export const LiveDomainStatus = DomainStatus.pick(["active", "grace"]);
 export const isLiveDomain = Schema.is(LiveDomainStatus);
 
-export const TicketStatus = Schema.Literals(["open", "answered", "customer_reply", "on_hold", "in_progress", "closed"]);
-export type TicketStatus = typeof TicketStatus.Type;
+/** The statuses that wsctl gives to tickets by itself. An operator can have more. */
+export const UsualTicketStatus = Schema.Literals(["open", "customer_reply", "answered", "closed"]);
+export type UsualTicketStatus = typeof UsualTicketStatus.Type;
 
-/** A ticket in which the next word is with the staff. */
-export const WaitingTicketStatus = TicketStatus.pick(["open", "customer_reply"]);
-export const isWaitingTicket = Schema.is(WaitingTicketStatus);
+/**
+ * What a status says about a ticket: the next word is with the staff, nobody
+ * has to do anything for now, the next word is with the side that asked and
+ * the ticket closes if it never comes, or the matter is done.
+ */
+export const TicketMeaning = Schema.Literals(["waiting", "held", "resting", "done"]);
+export type TicketMeaning = typeof TicketMeaning.Type;
+
+/** Until when something planned for a ticket shall happen: in any case, or only if nobody writes or does anything before. */
+export const PlanLimit = Schema.Literals(["always", "until_reply", "until_change"]);
+export type PlanLimit = typeof PlanLimit.Type;
+
+export const PlanState = Schema.Literals(["planned", "done", "dropped", "failed"]);
+export type PlanState = typeof PlanState.Type;
 
 export const Priority = Schema.Literals(["low", "medium", "high"]);
 export type Priority = typeof Priority.Type;
 
+/** What staff can change about a ticket, as its log names it. */
+export const TicketField = Schema.Literals([
+  "requester",
+  "subject",
+  "department",
+  "status",
+  "priority",
+  "assignee",
+  "service",
+  "copies",
+  "pinned",
+  "tags",
+  "closedBy",
+]);
+export type TicketField = typeof TicketField.Type;
+
+/** Who may close a ticket. Staff always may. */
+export const Closers = Schema.Literals(["requester", "staff"]);
+export type Closers = typeof Closers.Type;
+
+/** How a message was written: with the marks of Markdown, or in a mail, where they mean nothing. */
+export const Notation = Schema.Literals(["markdown", "plain"]);
+export type Notation = typeof Notation.Type;
+
+/** Where someone wants to be once they have answered a ticket. */
+export const AfterAnswer = Schema.Literals(["stay", "list", "next"]);
+export type AfterAnswer = typeof AfterAnswer.Type;
+
 export const ReplyAuthor = Schema.Literals(["staff", "customer", "guest"]);
 export type ReplyAuthor = typeof ReplyAuthor.Type;
+
+/** Who sees something that the operator publishes: everyone, whoever is signed in, or only staff. */
+export const Readers = Schema.Literals(["everyone", "customers", "nobody"]);
+export type Readers = typeof Readers.Type;
+
+/** Whether somebody is among the readers. */
+export const mayRead = (readers: Readers, isSignedIn: boolean): boolean =>
+  readers === "everyone" || (readers === "customers" && isSignedIn);
+
+/** What customers use a server for, and what can fail there by itself. */
+export const ServerCheck = Schema.Literals(["web", "mail", "ftp"]);
+export type ServerCheck = typeof ServerCheck.Type;
 
 export const IssueKind = Schema.Literals(["outage", "maintenance", "other"]);
 export type IssueKind = typeof IssueKind.Type;
@@ -149,6 +202,7 @@ export const RefusedMail = Schema.Literals([
   "empty",
   "no_department",
   "customers_only",
+  "replies_only",
   "ticket_closed",
 ]);
 export type RefusedMail = typeof RefusedMail.Type;

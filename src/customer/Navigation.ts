@@ -4,7 +4,7 @@ import { Array, Option } from "effect";
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import type { MenuPage } from "#domain/Front";
 import type { SiteView } from "#domain/Site";
-import type { ContactPermission } from "#domain/Vocabulary";
+import { type ContactPermission, mayRead } from "#domain/Vocabulary";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
 import { CustomerRoute } from "./routes.ts";
@@ -42,7 +42,7 @@ const tabs: Readonly<Record<Area, ReadonlyArray<Entry>>> = {
   ],
 };
 
-/** The pages that everyone may see, to which the menu of the operator leads. */
+/** The pages that everyone may see, unless the operator wants it otherwise. The menu of the operator leads to them. */
 export const open: Readonly<Record<MenuPage, { readonly icon: string; readonly href: () => string }>> = {
   Store: { icon: "storefront", href: CustomerRoute.Store.href },
   DomainSearch: { icon: "travel_explore", href: CustomerRoute.DomainSearch.href },
@@ -50,6 +50,10 @@ export const open: Readonly<Record<MenuPage, { readonly icon: string; readonly h
   News: { icon: "campaign", href: CustomerRoute.News.href },
   Status: { icon: "network_check", href: CustomerRoute.Status.href },
 };
+
+/** Whether a page is there for whoever visits. */
+export const isOpenTo = (page: MenuPage, session: CustomerSession | null, site: SiteView): boolean =>
+  page !== "Status" || mayRead(site.networkReaders, session !== null);
 
 /** The area of each page that is in one. */
 const areaOf: Partial<Record<Tag, Area>> = {

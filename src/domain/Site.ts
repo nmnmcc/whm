@@ -2,15 +2,17 @@
 import { Schema } from "effect";
 
 import { CustomerSession, StaffSession } from "./Access.ts";
+import { FileLimits } from "./Files.ts";
 import { FrameView } from "./Front.ts";
 import { Language } from "./Language.ts";
 import { Corners, Shown } from "./Look.ts";
 import { Currency } from "./Money.ts";
 import { OthersView } from "./Others.ts";
 import { OwnWords } from "./OwnWords.ts";
-import { AttachmentLimits } from "./Support.ts";
+import { ShareNetwork } from "./Sharing.ts";
 import { CountryCode, CurrencyCode } from "./Text.ts";
 import { FoundText } from "./Translated.ts";
+import { Readers } from "./Vocabulary.ts";
 
 /** Whether the pages are light or dark, or as the device of the reader is. */
 export const Mode = Schema.Literals(["system", "light", "dark"]);
@@ -43,8 +45,12 @@ export const SiteView = Schema.Struct({
   termsUrl: Schema.NullOr(Schema.String),
   /** Whether only staff see the pages for customers at the moment. */
   isClosed: Schema.Boolean,
-  /** Which files can come with a message. */
-  attachments: AttachmentLimits,
+  /** Which files are accepted, by what they are for. */
+  files: Schema.Struct({ messages: FileLimits, downloads: FileLimits, pictures: FileLimits }),
+  /** Who sees the state of the network. */
+  networkReaders: Readers,
+  /** The networks on which readers can tell others about the news. */
+  shareOn: Schema.Array(ShareNetwork),
   /** Where everyone can get the source of the program that they use here, as its license promises them. */
   sourceUrl: Schema.String,
   /** Whether visitors can make an account, take part in the affiliate programme, and cancel services. */

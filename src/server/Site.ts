@@ -1,8 +1,22 @@
 /** Where people reach this installation, and the addresses that go out in mails and to payment processors. */
 import { Array, Config, Context, Effect, Layer, Redacted, Schema, SchemaTransformation, String } from "effect";
+import { HttpApiClient } from "effect/http-api";
 
+import { PictureRoute } from "#components/Pictures";
 import { CustomerRoute } from "#customer/routes";
-import type { DomainId, InvoiceId, MailAccountId, OrderId, QuoteId, ServiceId, TicketId } from "#domain/Ids";
+import { CustomerSide } from "#domain/api/CustomerSide";
+import type {
+  AnnouncementId,
+  DomainId,
+  InvoiceId,
+  MailAccountId,
+  OrderId,
+  PictureId,
+  QuoteId,
+  ServiceId,
+  TicketId,
+} from "#domain/Ids";
+import type { Language } from "#domain/Language";
 import { consentPath } from "#domain/MailAccounts";
 import type { GatewayName } from "#domain/Modules";
 import { addressIn } from "#domain/Site";
@@ -13,6 +27,9 @@ import packageJson from "../../package.json" with { type: "json" };
 
 /** Where the source of an unchanged wsctl is. */
 const source = new URL(String.replace(/^git\+(.*)\.git$/, "$1")(packageJson.repository.url));
+
+/** The addresses of the API below that of the installation. */
+const addresses = HttpApiClient.urlBuilder(CustomerSide);
 
 const ownMachine = ["localhost", "127.0.0.1", "[::1]"];
 
@@ -43,6 +60,7 @@ const lead = ({ pathname }: URL) =>
   Effect.sync(() => {
     CustomerRoute.setBase(pathname);
     StaffRoute.setBase(pathname);
+    PictureRoute.setBase(pathname);
   });
 
 export class Site extends Context.Service<Site, { readonly url: URL; readonly source: URL }>()("wsctl/server/Site") {
@@ -98,6 +116,21 @@ export const unsubscribeCall = (token: string) => call(`/api/unsubscribe/${token
 export const consentReturn = call(consentPath);
 export const mailAccountPage = (id: MailAccountId) => link(() => StaffRoute.MailAccount.href({ params: { id } }));
 export const mailAccountsPage = link(() => StaffRoute.MailAccounts.href());
+/** Where the pictures of texts are, for where those are read outside of any page. */
+export const pictureAddresses = Effect.map(
+  Site,
+  ({ url }) =>
+    (id: PictureId): string =>
+      new URL(PictureRoute.Picture.href({ params: { id } }), url).href,
+);
+
+/** The pages and the addresses of what feed readers get. */
+export const newsPage = link(() => CustomerRoute.News.href());
+export const announcementPage = (id: AnnouncementId) => link(() => CustomerRoute.Announcement.href({ params: { id } }));
+export const newsFeed = (language: Language) => call(addresses.content.newsFeed({ query: { language } }));
+
+export const networkPage = link(() => CustomerRoute.Status.href());
+export const networkFeed = (language: Language) => call(addresses.content.networkFeed({ query: { language } }));
 
 export const staffOrderPage = (id: OrderId) => link(() => StaffRoute.Order.href({ params: { id } }));
 export const staffTicketPage = (id: TicketId) => link(() => StaffRoute.Ticket.href({ params: { id } }));

@@ -150,6 +150,21 @@ export const mail: Messages["mail"] = {
         given("link", "ご返信はこちらからお願いします。\n{{link}}"),
       ),
     },
+    TicketClosed: {
+      subject: "{{subject}}",
+      body: letter(
+        "しばらくご返信がなかったため、お問い合わせ {{ticket}} を終了しました。まだ解決していないことがございましたら、このメールにご返信ください。お問い合わせを再開いたします。",
+        given("link", "これまでのやり取りはこちらでご覧いただけます。\n{{link}}"),
+        given("opinion", "サポートはいかがでしたか？こちらからお聞かせください。\n{{opinion}}"),
+      ),
+    },
+    TicketOpinion: {
+      subject: "サポートはいかがでしたか？{{subject}}",
+      body: letter(
+        "お問い合わせ {{ticket}} を終了しました。サポートはいかがでしたか？",
+        given("link", "1 分ほどでお答えいただけます。\n{{link}}"),
+      ),
+    },
     MailRefused: {
       subject: "メールは受け付けられませんでした",
       body: letter(
@@ -204,6 +219,31 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffTicketRule: {
+      subject: "未対応のお問い合わせ：{{subject}}（{{rule}}）",
+      body: paragraphs(
+        "お問い合わせ {{ticket}} が対応されないまま残っています（ルール「{{rule}}」）。{{customer}} 様からの最新のメッセージは次のとおりです。",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffTicketNews: {
+      subject: "更新：{{subject}}",
+      body: paragraphs(
+        "ウォッチ中のお問い合わせ {{ticket}} に {{actor}} による更新がありました。",
+        "{{event}}",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffMention: {
+      subject: "{{actor}} からの指名：{{subject}}",
+      body: paragraphs(
+        "お問い合わせ {{ticket}} のメモで {{actor}} があなたを指名しました。",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}}（{{subject}}）{{/subject}}",
       body: paragraphs(
@@ -223,6 +263,8 @@ export const mail: Messages["mail"] = {
     empty: "メールの内容がありません。",
     no_department: "このメールアドレスは使われていません。",
     customers_only: "このメールアドレスは、ご契約中のお客様専用です。",
+    replies_only:
+      "このアドレスでは、既存のお問い合わせへの返信のみを受け付けています。お手数ですが、ウェブサイトからお問い合わせください。",
     ticket_closed: "このお問い合わせは終了しています。件名に番号を入れず、新しいメールでお送りください。",
   },
   trial: {
@@ -238,6 +280,8 @@ export const mail: Messages["mail"] = {
     name: "佐藤 薫",
     product: "ウェブホスティング M",
     reason: "お支払い期限を過ぎているため",
+    event: "優先度：中 → 高",
+    rule: "1日以上返信がない",
     subject: "ウェブサイトについての質問",
   },
 };

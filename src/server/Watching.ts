@@ -1,0 +1,99 @@
+/** Looks every minute how the servers are, so that whoever opens the page about the network asks none of them. */
+import { and, eq } from "drizzle-orm";
+import { Array, DateTime, Duration, Effect, Predicate } from "effect";
+
+import type { Vitals } from "#domain/Servers";
+import type { ServerCheck } from "#domain/Vocabulary";
+
+import { Actor, system } from "./Actor.ts";
+import { Database, Writer } from "./database/Database.ts";
+import { serverChecks, servers, serverVitals } from "./database/schema/index.ts";
+import { Probe } from "./modules/Probe.ts";
+import { first, inquiry, Office, onItsOwn, operation } from "./Operation.ts";
+
+/** Where each can be asked. Mail is there where programs fetch it, as a server takes mail for others at any time. */
+const ports = { web: 443, mail: 993, ftp: 21 } as const satisfies Record<ServerCheck, number>;
+
+const watched = Effect.flatMap(Database, ({ read }) =>
+  read.query.servers.findMany({
+    columns: { id: true, hostname: true, statusUrl: true, verified: true },
+    with: { answers: true, vitals: true },
+  }),
+);
+type Watched = Effect.Success<typeof watched>[number];
+
+/** The uptime of a server is rounded, so that its begin moves by a moment each time. */
+const isSame = (before: Vitals | null, now: Vitals | null): boolean =>
+  Predicate.isNull(before) || Predicate.isNull(now)
+    ? before === now
+    : before.load === now.load &&
+      Duration.isLessThan(Duration.abs(DateTime.distance(before.startedAt, now.startedAt)), Duration.minutes(1));
+
+const noteVitals = Effect.fnUntraced(function* ({ id: serverId, statusUrl }: Watched, vitals: Vitals | null) {
+  const writer = yield* Writer;
+  if (Predicate.isNull(vitals)) {
+    yield* writer.delete(serverVitals).where(eq(serverVitals.serverId, serverId));
+    return;
+  }
+  // Somebody may have changed the server while it was asked.
+  const server = yield* first(
+    writer.select({ statusUrl: servers.statusUrl }).from(servers).where(eq(servers.id, serverId)).for("key share"),
+  );
+  if (server?.statusUrl?.href !== statusUrl?.href) return;
+  yield* writer
+    .insert(serverVitals)
+    .values({ serverId, ...vitals })
+    .onConflictDoUpdate({ target: serverVitals.serverId, set: vitals });
+});
+
+const look = Effect.fnUntraced(function* (server: Watched) {
+  const probe = yield* Probe;
+  const { answers, hostname, id, statusUrl, verified } = server;
+  const [found, vitals] = yield* Effect.all(
+    [
+      Effect.forEach(
+        answers,
+        ({ check, isAnswering: before }) =>
+          Effect.map(probe.isAnswering(hostname, ports[check]), (isAnswering) => ({ before, check, isAnswering })),
+        { concurrency: "unbounded" },
+      ),
+      Predicate.isNull(statusUrl)
+        ? Effect.succeed(null)
+        : Effect.orElseSucceed(probe.vitals(statusUrl, { isVerified: verified }), () => null),
+    ],
+    { concurrency: "unbounded" },
+  );
+  const changed = Array.filter(found, ({ before, isAnswering }) => before !== isAnswering);
+  const isSameVitals = isSame(server.vitals, vitals);
+  // Nothing is written as long as nothing has changed, so that the pages that were made from it can be given again.
+  if (Array.isReadonlyArrayEmpty(changed) && isSameVitals) return;
+  yield* operation(
+    Effect.gen(function* () {
+      const writer = yield* Writer;
+      const { now } = yield* Office;
+      yield* Effect.forEach(
+        changed,
+        Effect.fnUntraced(function* ({ check, isAnswering }) {
+          yield* writer
+            .update(serverChecks)
+            .set({ isAnswering, since: now })
+            .where(and(eq(serverChecks.serverId, id), eq(serverChecks.check, check)));
+        }),
+      );
+      if (!isSameVitals) yield* noteVitals(server, vitals);
+    }),
+  );
+});
+
+/** Asks all servers once. One that cannot be asked keeps no other from it. */
+export const run = Effect.flatMap(
+  inquiry(watched),
+  Effect.forEach((server) => onItsOwn(look(server), "The state of a server was not written down"), {
+    concurrency: 16,
+    discard: true,
+  }),
+).pipe(
+  (looking) => onItsOwn(looking, "The servers were not looked at"),
+  Effect.provideService(Actor, system),
+  Effect.withSpan("Watching.run"),
+);

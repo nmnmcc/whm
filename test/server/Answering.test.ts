@@ -15,7 +15,7 @@ import { answerIn, isForward } from "#server/mail/Quoted";
 import { known, operation } from "#server/Operation";
 import * as Support from "#server/Support";
 
-import { addAdmin, addDepartment, telling } from "../support/desk.ts";
+import { addAdmin, addDepartment, asAdmin, telling } from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
 import * as World from "../support/world.ts";
 
@@ -55,7 +55,11 @@ const answering = ({ id, references }: Letter) => [
 
 const repliesOf = (ticketId: TicketId) =>
   Database.use(({ read }) =>
-    read.query.ticketReplies.findMany({ where: { ticketId, held: false }, orderBy: { id: "asc" }, offset: 1 }),
+    read.query.ticketReplies.findMany({
+      where: { ticketId, held: false, internal: false },
+      orderBy: { id: "asc" },
+      offset: 1,
+    }),
   );
 
 /** What was added to a ticket that both sides see, and by whom. */
@@ -160,6 +164,30 @@ layer(Post.layer, { buildPerTest: true })("Answers by mail", (test) => {
       );
       yield* receive({ from: ada, subject, headers: answering(notice) });
       assert.deepStrictEqual(yield* added(id), []);
+    }),
+  );
+
+  test.effect("to a note wait in the ticket, as the customer knows nothing of the note", () =>
+    Effect.gen(function* () {
+      const { adaId, charlesId, departmentId } = yield* staffed;
+      const { id, subject } = yield* ask(departmentId);
+      yield* operation(Support.answer(id, { message: "@Ada, is it down?", internal: true }, [])).pipe(
+        asAdmin(charlesId),
+      );
+      const { id: replyId } = yield* known(
+        Database.use(({ read }) => read.query.ticketReplies.findFirst({ where: { ticketId: id, internal: true } })),
+      );
+      yield* Post.clear;
+      const mention = { _tag: "StaffMention", replyId } as const;
+      yield* Post.deliver({ _tag: "Person", person: { _tag: "Admin", id: adaId } }, mention, yield* nextMail);
+      const notice = yield* Post.letterTo(ada);
+      assert.notInclude(notice.text, "above this line");
+      yield* receive({ from: ada, subject, body: "Yes, since noon.", headers: answering(notice) });
+      assert.deepStrictEqual(yield* added(id), []);
+      const held = yield* Database.use(({ read }) =>
+        read.query.ticketReplies.findFirst({ where: { ticketId: id, held: true } }),
+      );
+      World.isWith(held, { message: "Yes, since noon.", sender: ada });
     }),
   );
 

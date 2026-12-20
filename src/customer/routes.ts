@@ -2,6 +2,7 @@
 import { Array, Schema } from "effect";
 import { Route } from "effect/ui";
 
+import { AnnouncementFilter } from "#domain/Content";
 import { CreditFilter } from "#domain/Credit";
 import { DomainFilter } from "#domain/Domains";
 import {
@@ -26,7 +27,7 @@ import { Unpaid } from "#domain/Payments";
 import { QuoteFilter } from "#domain/Quotes";
 import { ServiceFilter } from "#domain/Services";
 import { TicketNumber } from "#domain/Support";
-import { HostName, Line, Slug } from "#domain/Text";
+import { HostName, Line, Slug, Tag } from "#domain/Text";
 
 const text = Schema.optional(Schema.String);
 const New = Schema.Literal("new");
@@ -83,20 +84,20 @@ export const CustomerRoute = Route.union({
   NewTicket: Route.make("/tickets/new"),
   /** Guests have the key of their ticket in the link. */
   Ticket: Route.make("/tickets/:number", { params: { number: TicketNumber }, search: { key: text } }),
-  Help: Route.make("/help", { search: { search: text } }),
+  Help: Route.make("/help", { search: { search: text, tag: Schema.optionalKey(Tag) } }),
   HelpCategory: Route.make("/help/categories/:id", { params: { id: CategoryId } }),
   Article: Route.make("/help/:id", { params: { id: ArticleId } }),
-  News: Route.make("/news", { search: { before: Schema.optionalKey(AnnouncementId) } }),
+  News: Route.make("/news", { search: AnnouncementFilter.fields }),
   Announcement: Route.make("/news/:id", { params: { id: AnnouncementId } }),
   Status: Route.make("/status", { search: { before: Schema.optionalKey(NetworkIssueId) } }),
 
   NotFound: Route.make("/*"),
 });
 export type CustomerRoute = typeof CustomerRoute.Type;
-type Tag = CustomerRoute["_tag"];
+type Name = CustomerRoute["_tag"];
 
 /** The pages that strangers see. All others send them to sign in. */
-const open: ReadonlyArray<Tag> = [
+const open: ReadonlyArray<Name> = [
   "Home",
   "Store",
   "ProductGroup",
@@ -125,5 +126,5 @@ export const isOpen = (route: CustomerRoute): boolean =>
   route._tag === "Ticket" ? route.search.key !== undefined : Array.contains(open, route._tag);
 
 /** The pages that make no sense to someone who is signed in. */
-const entrances: ReadonlyArray<Tag> = ["SignIn", "Register", "ForgotPassword"];
+const entrances: ReadonlyArray<Name> = ["SignIn", "Register", "ForgotPassword"];
 export const isEntrance = ({ _tag }: CustomerRoute): boolean => Array.contains(entrances, _tag);

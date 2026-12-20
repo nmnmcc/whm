@@ -16,12 +16,12 @@ import { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
 import type { StaffNotice } from "#domain/Vocabulary";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Filing from "#server/Filing";
 import * as MailAccounts from "#server/MailAccounts";
 import * as Mails from "#server/Mails";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Quotes from "#server/Quotes";
 import { Vault } from "#server/security/Vault";
-import * as Support from "#server/Support";
 
 import * as Desk from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
@@ -337,6 +337,26 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     }),
   );
 
+  test.effect("show an answer as its page does, and what was written in a mail as it stands", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const message = "Use **port 465**.\n\n[Help](https://a.example/help) <b>";
+      const { replyId } = yield* converse({ customerId: id }, { author: "staff", message });
+      const shown = Effect.gen(function* () {
+        yield* Post.clear;
+        yield* Post.deliver(toCustomer(id), { _tag: "TicketReplied", replyId });
+        return yield* Post.onlyLetter;
+      });
+      const { html, text } = yield* shown;
+      assert.include(html, "Use <strong>port 465</strong>.");
+      assert.include(html, '<a href="https://a.example/help">Help</a> &lt;b&gt;');
+      assert.include(text, message);
+      yield* operation(Writer.use((writer) => writer.update(tables.ticketReplies).set({ notation: "plain" })));
+      const plain = yield* shown;
+      assert.include(plain.html, "<p>Use **port 465**.</p>\n<p>[Help](https://a.example/help) &lt;b&gt;</p>");
+    }),
+  );
+
   test.effect("do not make markup, links or header lines of what people write", () =>
     Effect.gen(function* () {
       yield* World.setRules({ companyName: "Ben & Co", companyEmail: "office@example.com" });
@@ -546,9 +566,19 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.deepStrictEqual([...(yield* written)], ["everywhere@staff.example", "support@staff.example"]);
       yield* operation(Writer.use((writer) => writer.delete(tables.mailAccounts)));
 
-      const filing = { departmentId, priority: "medium", status: "open", flagged: false, copies: [] } as const;
+      const filing = {
+        subject: "Help",
+        serviceId: null,
+        departmentId,
+        priority: "medium",
+        status: "open",
+        pinned: false,
+        tags: [],
+        closedBy: null,
+        copies: [],
+      } as const;
       const give = (assigneeId: AdminId, by: AdminId) =>
-        Desk.telling(operation(Support.edit(ticketId, { ...filing, assigneeId })).pipe(Desk.asAdmin(by)));
+        Desk.telling(operation(Filing.edit(ticketId, { ...filing, assigneeId })).pipe(Desk.asAdmin(by)));
       assert.deepStrictEqual(yield* give(seller, own), ["StaffAssignment to Person"]);
       assert.deepStrictEqual([...(yield* written)], ["sales@staff.example", "help@example.com"]);
       // Whoever has the ticket can look at it, although it is of another department.

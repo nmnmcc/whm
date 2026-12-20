@@ -137,6 +137,21 @@ export const mail: Messages["mail"] = {
       subject: "{{subject}}",
       body: letter("您的請求 {{ticket}} 有新回覆：", "{{message}}", given("link", "您可以在此回覆：\n{{link}}")),
     },
+    TicketClosed: {
+      subject: "{{subject}}",
+      body: letter(
+        "由於一段時間未收到您的回覆，我們已關閉您的請求 {{ticket}}。如果問題尚未解決，直接回覆此郵件即可重新開啟。",
+        given("link", "您可以在此檢視全部訊息：\n{{link}}"),
+        given("opinion", "您對我們的協助滿意嗎？歡迎在此告訴我們：\n{{opinion}}"),
+      ),
+    },
+    TicketOpinion: {
+      subject: "您對我們的協助滿意嗎？{{subject}}",
+      body: letter(
+        "我們已關閉您的請求 {{ticket}}。您對我們的協助滿意嗎？",
+        given("link", "只需一分鐘即可告訴我們：\n{{link}}"),
+      ),
+    },
     MailRefused: {
       subject: "您的郵件未被接收",
       body: letter("您的郵件{{#subject}}「{{subject}}」{{/subject}}未被接收，沒有人看到它。", "{{reason}}"),
@@ -182,6 +197,22 @@ export const mail: Messages["mail"] = {
       subject: "{{subject}}",
       body: paragraphs("工單 {{ticket}} 已分配給您。{{customer}} 的最新訊息：", "{{message}}", "{{link}}"),
     },
+    StaffTicketRule: {
+      subject: "工單等待處理：{{subject}}（{{rule}}）",
+      body: paragraphs(
+        "工單 {{ticket}} 等待過久（規則「{{rule}}」）。{{customer}} 的最新訊息：",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffTicketNews: {
+      subject: "動態：{{subject}}",
+      body: paragraphs("{{actor}} 更新了您關注的工單 {{ticket}}：", "{{event}}", "{{message}}", "{{link}}"),
+    },
+    StaffMention: {
+      subject: "{{actor}} 提到了您：{{subject}}",
+      body: paragraphs("{{actor}} 在工單 {{ticket}} 的備註中提到了您：", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -201,6 +232,7 @@ export const mail: Messages["mail"] = {
     empty: "這封郵件沒有內容。",
     no_department: "這裡沒有這個電子郵件地址。",
     customers_only: "此地址只接收客戶的郵件。",
+    replies_only: "此地址只接收對現有工單的回覆。請透過我們的網站與我們聯絡。",
     ticket_closed: "此工單已關閉。請另寫一封新郵件，主旨中不要帶有它的編號。",
   },
   trial: { subject: "來自 wsctl 的郵件", body: letter("這封郵件是透過郵件帳戶 {{account}} 寄送的。一切正常。") },
@@ -212,6 +244,8 @@ export const mail: Messages["mail"] = {
     name: "陳曉",
     product: "網站代管 M",
     reason: "逾期未付款",
+    event: "優先順序：中 → 高",
+    rule: "一天無人回覆",
     subject: "關於我的網站的問題",
   },
 };

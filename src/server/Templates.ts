@@ -8,7 +8,7 @@ import { Array, Effect, Option, Record, Schema } from "effect";
 import { NotFound } from "#domain/Errors";
 import type { TemplateId } from "#domain/Ids";
 import { Language } from "#domain/Language";
-import { type Draft, kinds, type Topic } from "#domain/Message";
+import { type Draft, isAnswerable, kinds, type Topic } from "#domain/Message";
 import { maxAttachments } from "#domain/Support";
 import {
   type Attempt,
@@ -179,7 +179,7 @@ const attempt = Effect.fnUntraced(function* (
       facts: yield* Samples.facts(wording),
       reader: reader.name,
       ticket: Array.contains(variables, "ticket") ? Samples.ticketNumber : undefined,
-      isAnswerable: Array.contains(variables, "ticket"),
+      isAnswerable: Array.contains(variables, "ticket") && isAnswerable(purpose),
       unsubscribe: null,
     },
     wording,

@@ -1,5 +1,5 @@
 /** Raising invoices, changing them while they are unpaid, and withdrawing them. */
-import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
+import { and, eq, inArray, notInArray } from "drizzle-orm";
 import { Array, Effect, Function, Order, pipe, Predicate, Result, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -15,6 +15,7 @@ import type { Settings } from "#domain/Settings";
 import * as Tax from "#domain/Tax";
 
 import * as Currencies from "./Currencies.ts";
+import { nextOf } from "./database/Counting.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { mailCustomer } from "./Jobs.ts";
@@ -70,20 +71,9 @@ const addLines = Effect.fn("Invoices.addLines")(function* (invoiceId: InvoiceId,
   );
 });
 
-/** Takes the next invoice number. The counter stays locked until the transaction ends, so that there are no gaps. */
 const nextNumber = Effect.gen(function* () {
-  const writer = yield* Writer;
   const { settings } = yield* Office;
-  const { last } = yield* known(
-    first(
-      writer
-        .insert(tables.counters)
-        .values({ name: "invoice", last: 1 })
-        .onConflictDoUpdate({ target: tables.counters.name, set: { last: sql`${tables.counters.last} + 1` } })
-        .returning({ last: tables.counters.last }),
-    ),
-  );
-  return `${settings.invoicePrefix}${last}`;
+  return `${settings.invoicePrefix}${yield* nextOf("invoice")}`;
 });
 
 /** Pays an invoice that was just issued from the customer's credit, and tells the customer what is left. */

@@ -2,9 +2,10 @@
  * The messages wsctl sends. Each names the records it is about, and its
  * template gets those and nothing else.
  */
-import { Schema, Struct } from "effect";
+import { Array, Schema, Struct } from "effect";
 
 import {
+  ActivityId,
   CustomerId,
   DomainId,
   FailureId,
@@ -71,6 +72,10 @@ export const Message = Schema.TaggedUnion({
   DomainRenewed: { domainId: DomainId },
   TicketOpened: { replyId: TicketReplyId },
   TicketReplied: { replyId: TicketReplyId },
+  /** wsctl has closed a ticket because nobody answered any more. */
+  TicketClosed: { ticketId: TicketId, asksOpinion: Schema.Boolean },
+  /** Asks whoever opened a ticket how good the help was. */
+  TicketOpinion: { ticketId: TicketId },
   /** Nobody has got what someone wrote to a department. */
   MailRefused: { subject: Schema.String, reason: RefusedMail },
   QuoteDelivered: { quoteId: QuoteId },
@@ -92,6 +97,12 @@ export const Message = Schema.TaggedUnion({
   StaffHeldMail: { replyId: TicketReplyId },
   /** Goes to the one to whom a colleague has given a ticket. */
   StaffAssignment: { ticketId: TicketId },
+  /** A rule of the operator has found a ticket that is left waiting. */
+  StaffTicketRule: { ticketId: TicketId, rule: Schema.String },
+  /** Something has happened to a ticket that the reader watches. The message is named if one was written. */
+  StaffTicketNews: { activityId: ActivityId, ticketId: TicketId, replyId: Schema.NullOr(TicketReplyId) },
+  /** A colleague has named the reader in a note. */
+  StaffMention: { replyId: TicketReplyId },
   /** Something that wsctl was to do by itself has failed for good. */
   StaffFailure: { failureId: FailureId },
 });
@@ -138,6 +149,8 @@ export const kinds: Record<Purpose, MailKind> = {
   DomainRenewed: "domain",
   TicketOpened: "support",
   TicketReplied: "support",
+  TicketClosed: "support",
+  TicketOpinion: "support",
   MailRefused: "support",
   QuoteDelivered: "invoice",
   CommissionPaid: "affiliate",
@@ -150,5 +163,17 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffTicket: "staff",
   StaffHeldMail: "staff",
   StaffAssignment: "staff",
+  StaffTicketRule: "staff",
+  StaffTicketNews: "staff",
+  StaffMention: "staff",
   StaffFailure: "staff",
 };
+
+/**
+ * Mails about what colleagues did and about strangers. Whoever answers one by
+ * mail would write to the requester, who knows nothing of it.
+ */
+const asides: ReadonlyArray<Purpose> = ["StaffHeldMail", "StaffTicketNews", "StaffMention"];
+
+/** Whether an answer by mail to words about a ticket goes into the ticket. */
+export const isAnswerable = (purpose: Purpose): boolean => !Array.contains(asides, purpose);

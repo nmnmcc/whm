@@ -14,13 +14,15 @@ import { Words } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { StartView } from "#domain/Front";
-import type { ContactPermission } from "#domain/Vocabulary";
+import type { NetworkIssueId } from "#domain/Ids";
+import { type ContactPermission, mayRead } from "#domain/Vocabulary";
 
 import * as About from "../../About.ts";
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ListServiceIssues } from "../services/ServiceIssues.ts";
 import { ListExtensions, lookOf, ShowFront } from "../store/Queries.ts";
 import { SearchForm } from "../store/SearchForm.ts";
 
@@ -104,7 +106,18 @@ export const Home = Html.component({
       args: ({ reads: { visit } }) => permitted(visit.session, "support", { query: {} }),
     },
     news: { query: ListNews, args: ({ reads }) => ({ query: { language: reads.visit.reading.language } }) },
-    issues: { query: ListIssues, args: ({ reads }) => ({ query: { language: reads.visit.reading.language } }) },
+    issues: {
+      query: ListIssues,
+      args: ({ reads: { visit } }) =>
+        mayRead(visit.site.networkReaders, visit.session !== null)
+          ? { query: { language: visit.reading.language } }
+          : undefined,
+    },
+    ownIssues: {
+      query: ListServiceIssues,
+      args: ({ reads: { visit } }) =>
+        permitted(visit.session, "services", { query: { language: visit.reading.language } }),
+    },
     start: {
       query: ShowStart,
       args: ({ reads: { visit } }) =>
@@ -129,14 +142,17 @@ export const Home = Html.component({
       const { format } = words;
       const { session, site } = visit;
       const written = Option.getOrNull(AsyncResult.value(h.queries.start));
-      const { domains, extensions, front, issues, news, quotes, services, tickets, unpaid } = h.queries;
+      const { domains, extensions, front, issues, news, ownIssues, quotes, services, tickets, unpaid } = h.queries;
       const may = (needed: ContactPermission): boolean => session !== null && mayAccess(session, needed);
       // Visitors may write as well, but not everyone whom a customer lets in.
       const mayWrite = session === null || may("support");
 
       /** What is wrong now or will be soon, for whoever wonders why something does not work. */
+      const affecting = Option.getOrElse(AsyncResult.value(ownIssues), Array.empty);
+      const isOwn = (id: NetworkIssueId) => Array.some(affecting, (issue) => issue.id === id);
+      const published = Option.match(AsyncResult.value(issues), { onNone: () => [], onSome: ({ entries }) => entries });
       const trouble = Array.filter(
-        Option.match(AsyncResult.value(issues), { onNone: () => [], onSome: ({ entries }) => entries }),
+        [...affecting, ...Array.filter(published, ({ id }) => !isOwn(id))],
         ({ startsAt, status }) =>
           status !== "resolved" && DateTime.isLessThan(startsAt, DateTime.add(visit.openedAt, { days: daysAhead })),
       );
@@ -327,11 +343,14 @@ export const Home = Html.component({
             Array.isReadonlyArrayNonEmpty(trouble) &&
               Brief(h, words, AsyncResult.success({ entries: trouble }), {
                 title: own.issues,
-                all: { label: titles.Status, href: CustomerRoute.Status.href() },
-                what: ({ startsAt, title }) =>
+                all: mayRead(site.networkReaders, session !== null)
+                  ? { label: titles.Status, href: CustomerRoute.Status.href() }
+                  : { label: titles.Services, href: CustomerRoute.Services.href() },
+                what: ({ id, startsAt, title }) =>
                   h.div(
                     h.span.attr("lang", foreign(words, title)).children(title.text),
                     h.div.class("small faint").children(Moment(h, words, startsAt)),
+                    isOwn(id) && h.div.class("small").children(texts.content.status.own),
                   ),
                 state: ({ status }) => IssueBadge(h, words, status),
               }),
@@ -352,6 +371,7 @@ export const Home = Html.component({
       ShowStart.layer,
       ListNews.layer,
       ListIssues.layer,
+      ListServiceIssues.layer,
       ShowFront.layer,
       ListExtensions.layer,
     ]),

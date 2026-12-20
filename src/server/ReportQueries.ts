@@ -16,6 +16,7 @@ import * as tables from "./database/schema/index.ts";
 import type { Relieved } from "./Taxes.ts";
 
 const {
+  admins,
   affiliates,
   cancelRequests,
   commissions,
@@ -34,7 +35,10 @@ const {
   servers,
   serviceAddons,
   services,
+  ticketOpinions,
   ticketReplies,
+  ticketScores,
+  ticketStatuses,
   tickets,
   transactions,
   upgrades,
@@ -169,6 +173,9 @@ const monthly = (
 
 const isRecurring = ({ cycle, status }: Readonly<Record<"cycle" | "status", AnyColumn>>) =>
   and(eq(status, "active"), inArray(cycle, Recurring.literals));
+
+/** How many of the tickets are not done. */
+const stillOpen = sql`count(*) filter (where ${ticketStatuses.meaning} <> 'done')`;
 
 export const queries: { readonly [Name in ReportName]: (question: Question) => Query<Name> } = {
   income: (question) => ({
@@ -462,7 +469,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
     columns: {
       department: departments.name,
       tickets: sql`count(*)`,
-      stillOpen: sql`count(*) filter (where ${tickets.status} <> 'closed')`,
+      stillOpen,
       // Half of the first replies came sooner.
       firstReplyHours: sql`round((percentile_cont(0.5) within group (
         order by extract(epoch from answers.first_at - ${tickets.createdAt})
@@ -471,6 +478,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
     },
     from: sql`from ${tickets}
       join ${departments} on ${departments.id} = ${tickets.departmentId}
+      join ${ticketStatuses} on ${ticketStatuses.id} = ${tickets.status}
       cross join lateral (
         select min(${ticketReplies.createdAt}) as first_at, avg(${ticketReplies.rating}) as rating
         from ${ticketReplies}
@@ -480,5 +488,42 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       where ${within(tickets.createdAt, question)}
       group by ${departments.id}
       order by ${departments.position}, ${departments.id}`,
+  }),
+  tags: (question) => ({
+    columns: { tag: sql`tag`, tickets: sql`count(*)`, stillOpen },
+    from: sql`from ${tickets}
+      join ${ticketStatuses} on ${ticketStatuses.id} = ${tickets.status}
+      cross join lateral jsonb_array_elements_text(${tickets.tags}) as tag
+      where ${within(tickets.createdAt, question)}
+      group by tag
+      order by count(*) desc, tag`,
+  }),
+  scores: (question) => ({
+    columns: {
+      administrator: admins.name,
+      opinions: sql`count(*)`,
+      rating: sql`round(avg(${ticketScores.score}), 1)`,
+    },
+    from: sql`from ${ticketScores}
+      join ${ticketOpinions} on ${ticketOpinions.ticketId} = ${ticketScores.ticketId}
+      join ${admins} on ${admins.id} = ${ticketScores.adminId}
+      where ${within(ticketOpinions.createdAt, question)}
+      group by ${admins.id}
+      order by avg(${ticketScores.score}) desc, count(*) desc, ${admins.id}`,
+  }),
+  opinions: (question) => ({
+    columns: {
+      givenOn: dayOf(ticketOpinions.createdAt, question),
+      ticket: tickets.number,
+      customer: sql`coalesce(${customers.name}, ${tickets.guestName})`,
+      rating: sql`(select round(avg(${ticketScores.score}), 1) from ${ticketScores}
+        where ${ticketScores.ticketId} = ${tickets.id})`,
+      comment: ticketOpinions.comment,
+    },
+    from: sql`from ${ticketOpinions}
+      join ${tickets} on ${tickets.id} = ${ticketOpinions.ticketId}
+      left join ${customers} on ${customers.id} = ${tickets.customerId}
+      where ${within(ticketOpinions.createdAt, question)}
+      order by ${ticketOpinions.createdAt} desc, ${tickets.id}`,
   }),
 };

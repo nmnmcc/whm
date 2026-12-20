@@ -74,6 +74,9 @@ export const pages = {
   Affiliate: Component.lazy("Affiliate", () => import("./pages/billing/Affiliate.ts").then((file) => file.Affiliate)),
   Tickets: Component.lazy("Tickets", () => import("./pages/support/Tickets.ts").then((file) => file.Tickets)),
   NewTicket: Component.lazy("NewTicket", () => import("./pages/support/NewTicket.ts").then((file) => file.NewTicket)),
+  SplitTicket: Component.lazy("SplitTicket", () =>
+    import("./pages/support/SplitTicket.ts").then((file) => file.SplitTicket),
+  ),
   Ticket: Component.lazy("Ticket", () => import("./pages/support/Ticket.ts").then((file) => file.Ticket)),
   CannedReplies: Component.lazy("CannedReplies", () =>
     import("./pages/support/CannedReplies.ts").then((file) => file.CannedReplies),
@@ -86,6 +89,12 @@ export const pages = {
   Departments: Component.lazy("Departments", () =>
     import("./pages/support/Departments.ts").then((file) => file.Departments),
   ),
+  TicketStatuses: Component.lazy("TicketStatuses", () =>
+    import("./pages/support/TicketStatuses.ts").then((file) => file.TicketStatuses),
+  ),
+  TicketRules: Component.lazy("TicketRules", () =>
+    import("./pages/support/TicketRules.ts").then((file) => file.TicketRules),
+  ),
   Announcements: Component.lazy("Announcements", () =>
     import("./pages/content/Announcements.ts").then((file) => file.Announcements),
   ),
@@ -97,6 +106,12 @@ export const pages = {
   Categories: Component.lazy("Categories", () =>
     import("./pages/content/Categories.ts").then((file) => file.Categories),
   ),
+  Downloads: Component.lazy("Downloads", () => import("./pages/content/Downloads.ts").then((file) => file.Downloads)),
+  NewDownload: Component.lazy("NewDownload", () =>
+    import("./pages/content/NewDownload.ts").then((file) => file.NewDownload),
+  ),
+  Download: Component.lazy("Download", () => import("./pages/content/Download.ts").then((file) => file.Download)),
+  Pictures: Component.lazy("Pictures", () => import("./pages/content/Pictures.ts").then((file) => file.Pictures)),
   NetworkIssues: Component.lazy("NetworkIssues", () =>
     import("./pages/content/NetworkIssues.ts").then((file) => file.NetworkIssues),
   ),
@@ -234,16 +249,23 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Tickets: (route) => pages.Tickets(h, of(route)),
     NewTicket: (route) => pages.NewTicket(h, of(route)),
     Ticket: (route) => pages.Ticket(h, of(route)),
+    SplitTicket: (route) => pages.SplitTicket(h, of(route)),
     CannedReplies: (route) => pages.CannedReplies(h, of(route)),
     OwnWords: (route) => pages.OwnWords(h, of(route)),
     Website: (route) => pages.Website(h, of(route)),
     MailFilters: (route) => pages.MailFilters(h, of(route)),
     Departments: (route) => pages.Departments(h, of(route)),
+    TicketStatuses: (route) => pages.TicketStatuses(h, of(route)),
+    TicketRules: (route) => pages.TicketRules(h, of(route)),
     Announcements: (route) => pages.Announcements(h, of(route)),
     Articles: (route) => pages.Articles(h, of(route)),
     NewArticle: (route) => pages.NewArticle(h, of(route)),
     Article: (route) => pages.Article(h, of(route)),
     Categories: (route) => pages.Categories(h, of(route)),
+    Downloads: (route) => pages.Downloads(h, of(route)),
+    NewDownload: (route) => pages.NewDownload(h, of(route)),
+    Download: (route) => pages.Download(h, of(route)),
+    Pictures: (route) => pages.Pictures(h, of(route)),
     NetworkIssues: (route) => pages.NetworkIssues(h, of(route)),
     Products: (route) => pages.Products(h, of(route)),
     NewProduct: (route) => pages.NewProduct(h, of(route)),

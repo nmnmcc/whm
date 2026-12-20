@@ -18,24 +18,29 @@ sent later. The links to reset a password are held back as well.
 
 ## What is sent, and to whom
 
-| Mail                                                                      | When                                                             |
-| ------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Welcome to a new customer                                                 | Somebody has registered                                          |
-| Invitation to an account                                                  | Staff made an account, or somebody lets a contact sign in        |
-| Confirm the e-mail address, Reset the password, E-mail address changed    | As the names say                                                 |
-| Order confirmation                                                        | An order was placed                                              |
-| New invoice                                                               | An invoice was issued on which something is left to pay          |
-| Payment reminder, Overdue notice                                          | [By your rules](billing.md#a-renewal-from-invoice-to-suspension) |
-| Payment received, Automatic payment failed                                | An invoice was paid, or a stored card was declined               |
-| Service ready, Service suspended, Service active again                    | The panel has done it                                            |
-| Domain registered, Domain transferred, Domain renewed                     | The registrar has done it                                        |
-| Request received, Reply to a ticket                                       | A ticket was opened, staff answered                              |
-| Message that was not accepted                                             | A mail [from a mailbox](#from-a-mailbox) was refused             |
-| Quote                                                                     | Staff sent it                                                    |
-| Commission paid out                                                       | A commission became credit                                       |
-| To staff: new order, To staff: message in a ticket, To staff: failed task | Somebody should look                                             |
-| To staff: ticket given to someone                                         | A colleague has chosen who looks after a ticket                  |
-| To staff: mail to a ticket from someone who has no part in it             | It [waits for the staff](#mails-from-others)                     |
+| Mail                                                                      | When                                                                               |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Welcome to a new customer                                                 | Somebody has registered                                                            |
+| Invitation to an account                                                  | Staff made an account, or somebody lets a contact sign in                          |
+| Confirm the e-mail address, Reset the password, E-mail address changed    | As the names say                                                                   |
+| Order confirmation                                                        | An order was placed                                                                |
+| New invoice                                                               | An invoice was issued on which something is left to pay                            |
+| Payment reminder, Overdue notice                                          | [By your rules](billing.md#a-renewal-from-invoice-to-suspension)                   |
+| Payment received, Automatic payment failed                                | An invoice was paid, or a stored card was declined                                 |
+| Service ready, Service suspended, Service active again                    | The panel has done it                                                              |
+| Domain registered, Domain transferred, Domain renewed                     | The registrar has done it                                                          |
+| Request received, Reply to a ticket                                       | A ticket was opened, staff answered                                                |
+| Ticket closed without an answer                                           | [Nobody has answered staff](support.md#silent-tickets)                             |
+| Question how good the help was                                            | A ticket was closed, if [its department asks](support.md#opinions)                 |
+| Message that was not accepted                                             | A mail [from a mailbox](#from-a-mailbox) was refused                               |
+| Quote                                                                     | Staff sent it                                                                      |
+| Commission paid out                                                       | A commission became credit                                                         |
+| To staff: new order, To staff: message in a ticket, To staff: failed task | Somebody should look                                                               |
+| To staff: ticket given to someone                                         | A colleague has chosen who looks after a ticket                                    |
+| To staff: ticket left waiting                                             | [A rule](support.md#tickets-left-waiting) says so                                  |
+| To staff: news in a watched ticket                                        | Something has happened to a [ticket that they watch](support.md#watching-a-ticket) |
+| To staff: named in a note                                                 | A colleague has named them with an `@`                                             |
+| To staff: mail to a ticket from someone who has no part in it             | It [waits for the staff](#mails-from-others)                                       |
 
 **Customers** get mails in their language. **Contacts** get copies of the kinds that are chosen for them: general, invoices,
 services, domains and support. Mails with a link to a password go to the person alone.
@@ -194,8 +199,8 @@ mailbox.
 
 - If wsctl was interrupted, a message is neither lost nor in wsctl twice.
 - A message that wsctl does not accept is in **Reports → Received mails** all the same. If it is too large or empty, if
-  the department is **Only for customers**, or if the ticket is closed, its sender gets a mail that says so, at most
-  three within a day.
+  the department is **Only for customers** or takes no **New tickets by mail**, or if the ticket is closed, its sender
+  gets a mail that says so, at most three within a day.
 - If the mailbox cannot be read, wsctl asks again less and less often, at least once an hour. After five times the staff
   get a mail, and the account shows what the server said.
 - wsctl does not write to the mailbox when there is something new in a ticket, as it would only read that itself. The
@@ -247,6 +252,7 @@ The exit code tells the mail server what became of the message:
 | 67   | No department has this address                                                                                           |
 | 75   | Try again later, for example because the database is not there                                                           |
 | 77   | The department is **Only for customers**, and the sender is none, or the ticket is closed and mails do not open it again |
+| 77   | The department takes no **New tickets by mail**, and the message answers no ticket                                       |
 
 ### How wsctl reads a message
 
@@ -255,6 +261,8 @@ The exit code tells the mail server what became of the message:
   [waits for the staff](#mails-from-others).
 - It opens a closed ticket again. Switch off **A mail opens a closed ticket again** in **Setup → Support** to have
   it refused instead. Its sender is told to write a new message.
+- A message that answers no ticket opens a new one, unless the department takes no **New tickets by mail**. Then its
+  sender is told to write on your website.
 - A message from the address of a customer, or of a contact who may use support, belongs to their account.
 - Mails about tickets begin with the line "Please write your answer above this line", in the language of the reader. What
   stands below it is left out, with the words by which a mail program introduces what it quotes. If somebody answers below
@@ -301,8 +309,13 @@ blocked can still use the pages.
 
 ### Staff answer by mail
 
-Whoever gets a mail about a ticket can simply answer it. The answer goes to the customer under the name of the administrator,
-as if it was written on the page, and the ticket is **Answered**.
+Whoever gets a mail about a message in a ticket can simply answer it. The answer goes to the customer under the name of the
+administrator, as if it was written on the page, and the ticket is **Answered**. It stands there as it was written, without
+the signature, as the mail has one of its own.
+
+Mails about a note in which you are named, about what colleagues did in a ticket that you watch, and about a mail that waits
+cannot be answered in this way: the customer knows nothing of them. An answer to one of these waits in the ticket like a mail
+from a stranger.
 
 Such a mail has a mark in its headers that only wsctl can make, and that the answer repeats. It is good for one
 administrator and one ticket, for 30 days. So an answer only counts as one of the staff if

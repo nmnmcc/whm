@@ -1,4 +1,4 @@
-/** Where a company has accounts beside its own pages, in many places of the world. */
+/** Networks, in many places of the world, where a company has accounts and where readers tell others about its pages. */
 import { Schema, Struct } from "effect";
 
 const networks = {
@@ -8,6 +8,7 @@ const networks = {
   facebook: "Facebook",
   github: "GitHub",
   gitlab: "GitLab",
+  hatena: "Hatena Bookmark",
   instagram: "Instagram",
   kakaotalk: "KakaoTalk",
   line: "LINE",

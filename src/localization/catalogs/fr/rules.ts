@@ -28,6 +28,8 @@ export const rule: Messages["rule"] = {
   tlds_pkey: "Cette extension de domaine est déjà proposée.",
   categories_tree: "Une catégorie ne peut pas se trouver à l’intérieur d’elle-même.",
   departments_email_taken: "Un autre service reçoit déjà les e-mails à cette adresse.",
+  ticket_statuses_name: "Un statut doit avoir un nom.",
+  ticket_statuses_meaning: "wsctl attribue lui-même ce statut : sa signification ne peut donc pas changer.",
   mail_accounts_read_once: "Un autre compte relève déjà cette boîte aux lettres.",
   mail_filters_taken: "Ce filtre existe déjà.",
   domains_name_taken: "Ce domaine figure déjà dans notre système.",
@@ -48,8 +50,8 @@ export const rule: Messages["rule"] = {
   amount_exceeds_balance: "Le montant dépasse ce qui reste.",
   amount_exceeds_credit: "Le montant dépasse le crédit du compte.",
   amount_not_positive: "Le montant doit être supérieur à zéro.",
-  attachment_refused: "Ce fichier ne peut pas être joint. Vérifiez son type et sa taille.",
-  attachments_too_many: "Un message ne peut pas comporter plus de dix pièces jointes.",
+  attachment_refused: "Ce fichier n’est pas accepté. Vérifiez son type et sa taille.",
+  attachments_too_many: "Il y a trop de fichiers à la fois.",
   documents_too_many: "Un fichier peut contenir 500 factures au plus. Choisissez une période plus courte.",
   text_places_wrong:
     "Votre texte doit avoir les mêmes emplacements que celui de wsctl, chacun entre doubles accolades, et aucun autre.",
@@ -69,6 +71,7 @@ export const rule: Messages["rule"] = {
   domain_not_in_state: "L’état du domaine ne permet pas cette opération.",
   domain_not_offered: "Nous ne proposons pas ce domaine pour cette durée.",
   domain_required: "Ce produit nécessite un nom de domaine.",
+  download_empty: "Choisissez un fichier ou indiquez l’adresse où il se trouve.",
   email_not_verified: "Veuillez d’abord confirmer votre adresse e-mail.",
   gateway_disabled: "Ce moyen de paiement n’est pas disponible.",
   in_use: "Cet élément est encore utilisé et ne peut pas être supprimé.",
@@ -109,6 +112,10 @@ export const rule: Messages["rule"] = {
   template_unreadable: "Le modèle est illisible : une balise n’est pas fermée, ou ferme ce qui n’a pas été ouvert.",
   mail_templates_name_taken: "Un modèle porte déjà ce nom.",
   template_variable_unknown: "Le modèle utilise une variable qui n’existe pas dans ce message.",
+  ticket_changed:
+    "Quelqu’un a modifié cette demande ou y a répondu entre-temps. Regardez ce qui est nouveau, puis envoyez à nouveau.",
+  ticket_closed_by_staff: "Seule notre équipe peut fermer cette demande.",
+  ticket_without_message: "Une demande doit contenir au moins un message visible par la personne qui l’a ouverte.",
   template_list_alone:
     "Le modèle utilise une liste comme un simple texte. Placez ce qui doit être dit de chaque élément entre deux balises, par exemple {{#lines}} et {{/lines}}.",
   termination_before_suspension: "Les services ne peuvent être supprimés qu’après leur suspension.",

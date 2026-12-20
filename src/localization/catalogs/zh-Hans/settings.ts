@@ -15,6 +15,7 @@ export const settings: Messages["settings"] = {
     accounts: "账户",
     affiliates: "推广计划",
     support: "支持",
+    content: "帮助、新闻与网络",
     mails: "邮件",
     automation: "自动化",
   },
@@ -191,7 +192,22 @@ export const settings: Messages["settings"] = {
     commissionMaturesAfter: { label: "等待期", help: "付款有时会被退款，因此佣金在等待期之后才能提取。" },
     minimumPayout: { label: "最低提取金额", help: "佣金达到该金额后，客户才能提取。以默认货币计。" },
 
-    closeTicketsAfter: { label: "关闭已回复的工单", help: "在客户没有回复时关闭。" },
+    closeTicketsAfter: {
+      label: "关闭无回应的工单",
+      help: "状态表示等待客户的工单，在客户没有回应时关闭，并邮件通知客户。",
+    },
+    ticketNumbers: {
+      label: "工单编号",
+      help: "{{code}} 是无法猜测的代码，{{number}} 依次递增。还可以加入 {{year}}、{{month}}、{{day}}、大写字母、数字和连字符，例如 HELP-{{year}}-{{number}}。现有工单的编号不变。",
+    },
+    keepPlaceInQueue: {
+      label: "保留排队位置",
+      help: "等待处理的工单按最早一条未回复的消息排序，客户再次留言不会排到末尾。否则按最后一条消息排序。",
+    },
+    latestMessageFirst: {
+      label: "最新消息在前",
+      help: "工单消息按从新到旧排列，员工和客户看到的顺序相同。否则按书写顺序排列。",
+    },
     reopenByMail: {
       label: "收到邮件时重新打开已关闭的工单",
       help: "关闭此项后，邮件会被拒收，并提示发件人另写一封新邮件。",
@@ -203,6 +219,18 @@ export const settings: Messages["settings"] = {
     attachmentTypes: { label: "允许的文件类型", help: "可以附加到工单的文件扩展名，例如 .pdf。" },
     attachmentMegabytes: { label: "文件大小上限", help: "适用于附加到工单的每个文件。" },
 
+    networkReaders: {
+      label: "谁可以查看网络状态",
+      help: "无论如何设置，客户都会在账户中得知其服务所在服务器的问题。",
+    },
+    shareOn: {
+      label: "新闻分享到",
+      help: "每条新闻下方会显示这些网络的链接。只有读者点击后，对方才会得知。",
+    },
+    downloadMegabytes: {
+      label: "下载文件的大小上限",
+      help: "适用于员工提供给客户的文件。wsctl 前面的 Web 服务器也必须允许这么大的请求通过。",
+    },
     sendMails: { label: "发送邮件", help: "关闭后，wsctl 只把邮件写入日志而不发送，例如在您迁移客户期间。" },
     copyOfAll: {
       label: "所有邮件的副本",

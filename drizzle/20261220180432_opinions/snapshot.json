@@ -1,0 +1,532 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "569e988f-b3b8-4891-891b-57d33baa0b63",
+  "prevIds": [
+    "0d32ad0b-3211-45a8-9443-52e19a959929"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "closers"
+      ],
+      "writes": [
+        "s|enum|public.closers",
+        "n|enum|public.closers",
+        "e|enum|public.closers",
+        "n|type|public.closers"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_opinions"
+      ],
+      "writes": [
+        "s|tbl|public.ticket_opinions",
+        "n|tbl|public.ticket_opinions",
+        "e|tbl|public.ticket_opinions",
+        "n|rel|public.ticket_opinions",
+        "n|type|public.ticket_opinions",
+        "n|rel|public.ticket_opinions_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_scores"
+      ],
+      "writes": [
+        "s|tbl|public.ticket_scores",
+        "n|tbl|public.ticket_scores",
+        "e|tbl|public.ticket_scores",
+        "n|rel|public.ticket_scores",
+        "n|type|public.ticket_scores",
+        "n|rel|public.ticket_scores_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "departments",
+        "confirms"
+      ],
+      "writes": [
+        "s|col|public.departments.confirms",
+        "n|col|public.departments.confirms",
+        "e|col|public.departments.confirms"
+      ],
+      "reads": [
+        "n|tbl|public.departments",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "departments",
+        "closed_by"
+      ],
+      "writes": [
+        "s|col|public.departments.closed_by",
+        "n|col|public.departments.closed_by",
+        "e|col|public.departments.closed_by"
+      ],
+      "reads": [
+        "n|tbl|public.departments",
+        "n|sch|public",
+        "n|enum|public.closers"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "departments",
+        "asks_opinion"
+      ],
+      "writes": [
+        "s|col|public.departments.asks_opinion",
+        "n|col|public.departments.asks_opinion",
+        "e|col|public.departments.asks_opinion"
+      ],
+      "reads": [
+        "n|tbl|public.departments",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tickets",
+        "closed_by"
+      ],
+      "writes": [
+        "s|col|public.tickets.closed_by",
+        "n|col|public.tickets.closed_by",
+        "e|col|public.tickets.closed_by"
+      ],
+      "reads": [
+        "n|tbl|public.tickets",
+        "n|sch|public",
+        "n|enum|public.closers"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tickets",
+        "asked_opinion"
+      ],
+      "writes": [
+        "s|col|public.tickets.asked_opinion",
+        "n|col|public.tickets.asked_opinion",
+        "e|col|public.tickets.asked_opinion"
+      ],
+      "reads": [
+        "n|tbl|public.tickets",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_opinions"
+      ],
+      "writes": [
+        "s|fk|public.ticket_opinions.ticket_opinions_ticket_id_tickets_id_fkey",
+        "n|fk|public.ticket_opinions.ticket_opinions_ticket_id_tickets_id_fkey",
+        "e|fk|public.ticket_opinions.ticket_opinions_ticket_id_tickets_id_fkey",
+        "n|con|public.ticket_opinions.ticket_opinions_ticket_id_tickets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_opinions",
+        "n|sch|public",
+        "n|tbl|public.tickets",
+        "n|sch|public",
+        "n|col|public.ticket_opinions.ticket_id",
+        "n|col|public.tickets.id",
+        "e|uniqueness|public.tickets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_scores"
+      ],
+      "writes": [
+        "s|fk|public.ticket_scores.ticket_scores_ticket_id_ticket_opinions_ticket_id_fkey",
+        "n|fk|public.ticket_scores.ticket_scores_ticket_id_ticket_opinions_ticket_id_fkey",
+        "e|fk|public.ticket_scores.ticket_scores_ticket_id_ticket_opinions_ticket_id_fkey",
+        "n|con|public.ticket_scores.ticket_scores_ticket_id_ticket_opinions_ticket_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_scores",
+        "n|sch|public",
+        "n|tbl|public.ticket_opinions",
+        "n|sch|public",
+        "n|col|public.ticket_scores.ticket_id",
+        "n|col|public.ticket_opinions.ticket_id",
+        "e|uniqueness|public.ticket_opinions.ticket_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_scores"
+      ],
+      "writes": [
+        "s|fk|public.ticket_scores.ticket_scores_admin_id_admins_id_fkey",
+        "n|fk|public.ticket_scores.ticket_scores_admin_id_admins_id_fkey",
+        "e|fk|public.ticket_scores.ticket_scores_admin_id_admins_id_fkey",
+        "n|con|public.ticket_scores.ticket_scores_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_scores",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.ticket_scores.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ticket_opinions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ticket_scores",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "closers",
+        "values": [
+          "requester",
+          "staff"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "departments",
+        "name": "confirms",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "departments",
+        "name": "closed_by",
+        "type": "closers",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'requester'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "departments",
+        "name": "asks_opinion",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_opinions",
+        "name": "ticket_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_opinions",
+        "name": "comment",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_opinions",
+        "name": "created_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_scores",
+        "name": "ticket_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_scores",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_scores",
+        "name": "score",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tickets",
+        "name": "closed_by",
+        "type": "closers",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tickets",
+        "name": "asked_opinion",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_opinions",
+        "name": "ticket_opinions_ticket_id_tickets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ticket_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tickets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_scores",
+        "name": "ticket_scores_ticket_id_ticket_opinions_ticket_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ticket_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ticket_opinions",
+        "columnsTo": [
+          "ticket_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_scores",
+        "name": "ticket_scores_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_scores",
+        "name": "ticket_scores_pkey",
+        "columns": [
+          "ticket_id",
+          "admin_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_opinions",
+        "name": "ticket_opinions_pkey",
+        "columns": [
+          "ticket_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_scores",
+        "name": "ticket_scores_score",
+        "value": "\"score\" between 1 and 5",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

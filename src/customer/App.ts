@@ -5,7 +5,7 @@ import { IconButton } from "@nmnmcc/material/IconButton";
 import { NavigationBar } from "@nmnmcc/material/NavigationBar";
 import { NavigationRail } from "@nmnmcc/material/NavigationRail";
 import { Ripple } from "@nmnmcc/material/Ripple";
-import { Array, Option, Schema } from "effect";
+import { Array, Option, pipe, Schema } from "effect";
 import { Command, Component, Head, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
 
@@ -99,22 +99,26 @@ const Frame = Html.component({
     const { common } = words.messages;
     const { frame, titles } = texts;
 
-    const open = Array.map(own.menu, (entry) =>
-      entry._tag === "Page"
-        ? {
-            value: entry.page,
-            label: titles[entry.page],
-            lang: undefined,
-            icon: Navigation.open[entry.page].icon,
-            href: Navigation.open[entry.page].href(),
-          }
-        : {
-            value: entry.url,
-            label: entry.label.text,
-            lang: foreign(words, entry.label),
-            icon: "link",
-            href: entry.url,
-          },
+    const open = pipe(
+      own.menu,
+      Array.filter((entry) => entry._tag === "Link" || Navigation.isOpenTo(entry.page, session, site)),
+      Array.map((entry) =>
+        entry._tag === "Page"
+          ? {
+              value: entry.page,
+              label: titles[entry.page],
+              lang: undefined,
+              icon: Navigation.open[entry.page].icon,
+              href: Navigation.open[entry.page].href(),
+            }
+          : {
+              value: entry.url,
+              label: entry.label.text,
+              lang: foreign(words, entry.label),
+              icon: "link",
+              href: entry.url,
+            },
+      ),
     );
     const skip = h.a.class("skip").attr("href", "#content").children(common.skip);
     const brand = Brand(h, site, CustomerRoute.Home.href());

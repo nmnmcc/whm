@@ -15,6 +15,7 @@ export const settings: Messages["settings"] = {
     accounts: "Accounts",
     affiliates: "Affiliates",
     support: "Support",
+    content: "Help, news and network",
     mails: "Mails",
     automation: "Automation",
   },
@@ -239,7 +240,22 @@ export const settings: Messages["settings"] = {
       help: "The balance, in the default currency, from which customers can have their commissions paid out.",
     },
 
-    closeTicketsAfter: { label: "Close answered tickets", help: "When the customer does not reply." },
+    closeTicketsAfter: {
+      label: "Close silent tickets",
+      help: "When the customer does not reply to a ticket whose status waits for them. They get a mail about it.",
+    },
+    ticketNumbers: {
+      label: "Numbers of tickets",
+      help: "{{code}} is a code that nobody can guess, and {{number}} counts up. You can add {{year}}, {{month}}, {{day}}, capital letters, digits and hyphens, for example HELP-{{year}}-{{number}}. Tickets that exist keep their numbers.",
+    },
+    keepPlaceInQueue: {
+      label: "Keep the place in the queue",
+      help: "Tickets that wait are sorted by the first message that nobody has answered. Whoever writes again does not go to the end. Otherwise the last message counts.",
+    },
+    latestMessageFirst: {
+      label: "Latest message first",
+      help: "The messages of a ticket stand with the latest at the top, for staff and customers. Otherwise they stand as they were written.",
+    },
     reopenByMail: {
       label: "A mail opens a closed ticket again",
       help: "Otherwise the mail is refused, and its sender is asked to write a new one.",
@@ -254,6 +270,18 @@ export const settings: Messages["settings"] = {
     },
     attachmentMegabytes: { label: "Maximum file size", help: "Applies to each file attached to a ticket." },
 
+    networkReaders: {
+      label: "Who sees the network status",
+      help: "Customers are told in their account in any case what is wrong with a server that has a service of theirs.",
+    },
+    shareOn: {
+      label: "Share news on",
+      help: "Below each piece of news there is a link to these networks. They learn of readers only when somebody follows it.",
+    },
+    downloadMegabytes: {
+      label: "Maximum size of files to download",
+      help: "For files that staff offer to customers. The web server in front of wsctl must let requests of this size through.",
+    },
     sendMails: {
       label: "Send mails",
       help: "Otherwise wsctl only writes them down in the log, for example while you are moving your customers here.",

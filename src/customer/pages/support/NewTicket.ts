@@ -19,6 +19,7 @@ import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { Suggestions } from "./Suggestions.ts";
 
 class ListDepartments extends UiHttpApi.QueryService<ListDepartments>()("customer/ListDepartments", {
   ...queries,
@@ -140,7 +141,7 @@ export const NewTicket = Html.component({
                             message: "",
                             priority: "medium",
                             serviceId: null,
-                            enclosures: { files: [], limits: site.attachments },
+                            enclosures: { files: [], limits: site.files.messages },
                             guest: session === null ? { name: "", email: "", language: words.language } : null,
                           },
                         },
@@ -184,9 +185,12 @@ export const NewTicket = Html.component({
                                 options: services,
                               }),
                             fields.text(fields.cell("subject"), { label: own.subject }),
-                            fields.message(fields.cell("message"), fields.cell("enclosures"), {
+                            Suggestions(h, { props: { subject: fields.cell("subject").value } }),
+                            fields.writing(fields.cell("message"), {
                               label: own.message,
                               rows: 8,
+                              isOwn: false,
+                              enclosures: fields.cell("enclosures"),
                             }),
                             fields.select(fields.cell("priority"), {
                               label: own.priority,

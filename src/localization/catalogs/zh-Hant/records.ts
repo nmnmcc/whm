@@ -1,4 +1,6 @@
-import type { RecordKind } from "#domain/Activity";
+import { Array } from "effect";
+
+import type { RecordKind, TicketChange } from "#domain/Activity";
 import { endonyms } from "#domain/Language";
 
 import type { Messages } from "../../Messages.ts";
@@ -41,6 +43,10 @@ export const credit: Messages["credit"] = () => ({
   Adjusted: ({ note }) => note,
 });
 
+/** What was there before is named if there was something. */
+const changed = ({ field, from, to }: TicketChange): string =>
+  `${vocabulary.ticketField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
+
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "附加項目",
   admin: "管理員",
@@ -56,11 +62,13 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "客戶",
   customerGroup: "客戶群組",
   department: "部門",
+  download: "下載檔案",
   gateway: "付款方式",
   mailAccount: "郵件帳戶",
   mailFilter: "郵件篩選條件",
   networkIssue: "網路事件",
   optionGroup: "選項群組",
+  picture: "圖片",
   product: "產品",
   productGroup: "產品群組",
   promotion: "優惠",
@@ -71,6 +79,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   settings: "設定",
   taxRule: "稅務規則",
   template: "郵件範本",
+  ticketRule: "工單規則",
+  ticketStatus: "工單狀態",
   tld: "網域後綴",
 };
 
@@ -143,13 +153,27 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteAccepted: ({ quote, invoice: number }) => `接受報價單 ${quote}，產生帳單 ${number}`,
   QuoteDeclined: ({ quote }) => `拒絕報價單 ${quote}`,
   MessageSent: ({ subject, customers }) => `向 ${format.number(customers)} 位客戶傳送訊息「${subject}」`,
-  TicketOpened: ({ ticket }) => `建立支援單 ${ticket}`,
-  TicketReplied: ({ ticket }) => `回覆支援單 ${ticket}`,
-  TicketNoted: ({ ticket }) => `為支援單 ${ticket} 新增內部備註`,
+  TicketOpened: ({ ticket }) => `建立工單 ${ticket}`,
+  TicketReplied: ({ ticket }) => `回覆工單 ${ticket}`,
+  TicketNoted: ({ ticket }) => `為工單 ${ticket} 新增內部備註`,
   TicketMailAdmitted: ({ sender, ticket }) => `將 ${sender} 的郵件加入工單 ${ticket}`,
   TicketMailDismissed: ({ sender, ticket }) => `捨棄工單 ${ticket} 中來自 ${sender} 的郵件`,
-  TicketEdited: ({ ticket }) => `修改支援單 ${ticket}`,
-  TicketClosed: ({ ticket }) => `關閉支援單 ${ticket}`,
+  TicketEdited: ({ ticket, changes }) => `修改工單 ${ticket}：${Array.join(Array.map(changes, changed), "；")}`,
+  TicketDeleted: ({ ticket }) => `刪除工單 ${ticket}`,
+  TicketsMerged: ({ ticket, merged }) => `將工單 ${format.list(merged)} 合併到工單 ${ticket}`,
+  TicketSplit: ({ ticket, into }) => `將工單 ${ticket} 的部分訊息拆分為新工單 ${into}`,
+  TicketMessageEdited: ({ ticket }) => `修改工單 ${ticket} 中的一則訊息`,
+  TicketMessageDeleted: ({ ticket }) => `刪除工單 ${ticket} 中的一則訊息`,
+  TicketRuled: ({ rule, ticket }) => `對工單 ${ticket} 執行了規則「${rule}」`,
+  TicketPlanned: ({ ticket }) => `為工單 ${ticket} 安排了預定操作`,
+  TicketPlanSettled: ({ state, ticket }) =>
+    ({
+      done: `執行了工單 ${ticket} 的預定操作`,
+      dropped: `取消了工單 ${ticket} 的預定操作`,
+      failed: `工單 ${ticket} 的預定操作失敗`,
+    })[state],
+  TicketJudged: ({ ticket }) => `評價了工單 ${ticket} 的協助`,
+  TicketClosed: ({ ticket }) => `關閉工單 ${ticket}`,
   AccountCreated: () => "建立帳戶",
   AccountClosed: () => "關閉帳戶",
   ProfileChanged: () => "修改帳戶資料",
@@ -182,4 +206,6 @@ export const installation: Messages["installation"] = {
   full: "完整存取權限",
   support: "技術支援",
   billing: "帳單與付款",
+  onHold: "擱置",
+  inProgress: "處理中",
 };

@@ -59,6 +59,14 @@ export const Email = Schema.String.pipe(Schema.decode(folded))
   .pipe(Schema.brand("Email"));
 export type Email = typeof Email.Type;
 
+/** A word by which people find things again, in any script. */
+export const Tag = Schema.String.pipe(Schema.decode(folded))
+  .check(Schema.isMaxLength(40), Schema.isPattern(/^[^\s,;、]+$/, expects("word")))
+  .pipe(Schema.brand("Tag"));
+export type Tag = typeof Tag.Type;
+
+export const Tags = Schema.Array(Tag).check(Schema.isMaxLength(20), Schema.isUnique());
+
 /** The last part of a page's address, in any script. */
 export const Slug = Schema.String.pipe(Schema.decode(folded))
   .check(Schema.isMaxLength(100), Schema.isPattern(/^[\p{L}\p{M}\p{N}]+(-[\p{L}\p{M}\p{N}]+)*$/u, expects("slug")))

@@ -10,6 +10,7 @@ import { MailKind } from "./Vocabulary.ts";
 
 /** The names by which a template refers to facts. A name means the same in every message that has it. */
 export const Variable = Schema.Literals([
+  "actor",
   "amount",
   "balance",
   "company",
@@ -19,6 +20,7 @@ export const Variable = Schema.Literals([
   "domains",
   "dueOn",
   "email",
+  "event",
   "expiresOn",
   "greeting",
   "invoice",
@@ -30,11 +32,13 @@ export const Variable = Schema.Literals([
   "message",
   "name",
   "nameservers",
+  "opinion",
   "order",
   "password",
   "product",
   "quote",
   "reason",
+  "rule",
   "server",
   "services",
   "signature",
@@ -92,6 +96,8 @@ const ofMessages = {
   DomainRenewed: ofDomain,
   TicketOpened: ["ticket", "subject", "link"],
   TicketReplied: ["ticket", "subject", "message", "link"],
+  TicketClosed: ["ticket", "subject", "link", "opinion"],
+  TicketOpinion: ["ticket", "subject", "link"],
   MailRefused: ["subject", "reason"],
   QuoteDelivered: ["quote", "subject", "items", "lines", "total", "validUntil", "link"],
   CommissionPaid: ["amount"],
@@ -100,6 +106,9 @@ const ofMessages = {
   StaffTicket: ["ticket", "customer", "subject", "message", "link"],
   StaffHeldMail: ["ticket", "customer", "subject", "message", "link"],
   StaffAssignment: ["ticket", "customer", "subject", "message", "link"],
+  StaffTicketRule: ["rule", "ticket", "customer", "subject", "message", "link"],
+  StaffTicketNews: ["actor", "event", "ticket", "subject", "message", "link"],
+  StaffMention: ["actor", "ticket", "subject", "message", "link"],
   StaffFailure: ["task", "subject", "reason", "link"],
 } as const satisfies Record<Exclude<MessageName, "Custom">, ReadonlyArray<Variable>>;
 

@@ -9,7 +9,7 @@ import { Language } from "#domain/Language";
 import { Money } from "#domain/Money";
 import { Suspension } from "#domain/Suspension";
 import { CountryCode, HostName } from "#domain/Text";
-import { CancelKind } from "#domain/Vocabulary";
+import { CancelKind, PlanState } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 import * as Format from "#localization/Format";
 import { categories } from "#localization/Plural";
@@ -23,6 +23,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   addon: ["Backups"],
   amount: [money],
   before: [24_000],
+  changes: [[{ field: "department", from: "Desk", to: "Sales" }]],
   country: ["FI"],
   customers: [1, 1200],
   domain: ["xn--bcher-kva.example"],
@@ -30,10 +31,12 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   failures: [0, 1, 7],
   fee: [money],
   gateway: ["Stripe"],
+  into: ["TCK-9"],
   invoice: ["INV-2041"],
   kind: CancelKind.literals,
   label: ["Visa 4242"],
   language: Language.literals,
+  merged: [["TCK-1", "TCK-2"]],
   name: ["Example"],
   note: ["Goodwill"],
   on: [true, false],
@@ -45,9 +48,11 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   record: RecordKind.literals,
   reference: ["ch_9"],
   refund: ["re_5"],
+  rule: ["Left alone"],
   rules: [1, 31],
   sender: ["bo@example.net"],
   service: ["example.org"],
+  state: PlanState.literals,
   subject: ["Maintenance"],
   task: Task.literals,
   text: ["Store"],
@@ -80,7 +85,7 @@ const entries = <S extends Schema.Top & { readonly DecodingServices: never }>(
   );
 
 /** Fields that a text says in words of its own, or that only refer to a record. */
-const inWords = HashSet.make("_tag", "action", "kind", "language", "record", "task");
+const inWords = HashSet.make("_tag", "action", "kind", "language", "record", "state", "task");
 
 /** What a reader must find of an entry in its text. */
 const factsOf = (entry: object, format: Format.Format): ReadonlyArray<string> =>
@@ -96,7 +101,9 @@ const factsOf = (entry: object, format: Format.Format): ReadonlyArray<string> =>
             ? [format.country(value)]
             : Predicate.isString(value)
               ? [value]
-              : [],
+              : Schema.is(Schema.Array(Schema.String))(value)
+                ? value
+                : [],
     ),
   );
 

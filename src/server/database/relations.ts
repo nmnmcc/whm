@@ -13,6 +13,12 @@ export const relations = defineRelations(schema, (r) => ({
   },
   apiKeys: { admin: r.one.admins({ from: r.apiKeys.adminId, to: r.admins.id, optional: false }) },
   productGroups: { products: r.many.products() },
+  servers: {
+    answers: r.many.serverChecks({ from: r.servers.id, to: r.serverChecks.serverId }),
+    vitals: r.one.serverVitals({ from: r.servers.id, to: r.serverVitals.serverId }),
+    services: r.many.services({ from: r.servers.id, to: r.services.serverId }),
+  },
+  networkIssues: { server: r.one.servers({ from: r.networkIssues.serverId, to: r.servers.id }) },
   products: {
     group: r.one.productGroups({ from: r.products.groupId, to: r.productGroups.id, optional: false }),
     welcome: r.one.mailTemplates({ from: r.products.welcomeTemplateId, to: r.mailTemplates.id }),
@@ -57,6 +63,16 @@ export const relations = defineRelations(schema, (r) => ({
     products: r.many.products({
       from: r.promotions.id.through(r.promotionProducts.promotionId),
       to: r.products.id.through(r.promotionProducts.productId),
+    }),
+  },
+  downloads: {
+    products: r.many.products({
+      from: r.downloads.id.through(r.downloadProducts.downloadId),
+      to: r.products.id.through(r.downloadProducts.productId),
+    }),
+    addons: r.many.addons({
+      from: r.downloads.id.through(r.downloadAddons.downloadId),
+      to: r.addons.id.through(r.downloadAddons.addonId),
     }),
   },
   mailTemplates: { files: r.many.templateFiles() },
@@ -166,7 +182,43 @@ export const relations = defineRelations(schema, (r) => ({
     contact: r.one.contacts({ from: r.tickets.contactId, to: r.contacts.id }),
     service: r.one.services({ from: r.tickets.serviceId, to: r.services.id }),
     assignee: r.one.admins({ from: r.tickets.assigneeId, to: r.admins.id }),
+    opinion: r.one.ticketOpinions({ from: r.tickets.id, to: r.ticketOpinions.ticketId }),
+    watchers: r.many.admins({
+      from: r.tickets.id.through(r.ticketWatchers.ticketId),
+      to: r.admins.id.through(r.ticketWatchers.adminId),
+    }),
     replies: r.many.ticketReplies(),
+    aliases: r.many.ticketAliases(),
+    state: r.one.ticketStatuses({ from: r.tickets.status, to: r.ticketStatuses.id, optional: false }),
+    plans: r.many.ticketPlans(),
+    runs: r.many.ticketRuleRuns(),
+  },
+  ticketRules: {
+    departments: r.many.ticketRuleDepartments(),
+    statuses: r.many.ticketRuleStatuses(),
+    readers: r.many.ticketRuleReaders(),
+  },
+  ticketRuleDepartments: {
+    rule: r.one.ticketRules({ from: r.ticketRuleDepartments.ruleId, to: r.ticketRules.id, optional: false }),
+  },
+  ticketRuleStatuses: {
+    rule: r.one.ticketRules({ from: r.ticketRuleStatuses.ruleId, to: r.ticketRules.id, optional: false }),
+  },
+  ticketRuleReaders: {
+    rule: r.one.ticketRules({ from: r.ticketRuleReaders.ruleId, to: r.ticketRules.id, optional: false }),
+  },
+  ticketRuleRuns: {
+    ticket: r.one.tickets({ from: r.ticketRuleRuns.ticketId, to: r.tickets.id, optional: false }),
+  },
+  ticketPlans: {
+    ticket: r.one.tickets({ from: r.ticketPlans.ticketId, to: r.tickets.id, optional: false }),
+    planner: r.one.admins({ from: r.ticketPlans.plannerId, to: r.admins.id }),
+  },
+  ticketAliases: {
+    ticket: r.one.tickets({ from: r.ticketAliases.ticketId, to: r.tickets.id, optional: false }),
+  },
+  ticketOpinions: {
+    scores: r.many.ticketScores({ from: r.ticketOpinions.ticketId, to: r.ticketScores.ticketId }),
   },
   ticketReplies: {
     ticket: r.one.tickets({ from: r.ticketReplies.ticketId, to: r.tickets.id, optional: false }),

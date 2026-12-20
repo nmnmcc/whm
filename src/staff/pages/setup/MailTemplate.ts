@@ -162,7 +162,7 @@ export const MailTemplate = Html.component({
                   template: message,
                   delivery,
                   files,
-                  limits: visit.site.attachments,
+                  limits: visit.site.files.messages,
                   isOpen: isDelivered,
                 }),
               ),

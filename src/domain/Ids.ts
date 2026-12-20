@@ -57,6 +57,9 @@ export type DepartmentId = typeof DepartmentId.Type;
 export const DomainId = id.pipe(Schema.brand("DomainId"));
 export type DomainId = typeof DomainId.Type;
 
+export const DownloadId = id.pipe(Schema.brand("DownloadId"));
+export type DownloadId = typeof DownloadId.Type;
+
 export const EmailLogId = id.pipe(Schema.brand("EmailLogId"));
 export type EmailLogId = typeof EmailLogId.Type;
 
@@ -100,11 +103,17 @@ export type OptionValueId = typeof OptionValueId.Type;
 export const OrderId = id.pipe(Schema.brand("OrderId"));
 export type OrderId = typeof OrderId.Type;
 
+export const OwnTicketStatusId = id.pipe(Schema.brand("OwnTicketStatusId"));
+export type OwnTicketStatusId = typeof OwnTicketStatusId.Type;
+
 export const PayMethodId = id.pipe(Schema.brand("PayMethodId"));
 export type PayMethodId = typeof PayMethodId.Type;
 
 export const PayoutId = id.pipe(Schema.brand("PayoutId"));
 export type PayoutId = typeof PayoutId.Type;
+
+export const PictureId = id.pipe(Schema.brand("PictureId"));
+export type PictureId = typeof PictureId.Type;
 
 export const PriceId = id.pipe(Schema.brand("PriceId"));
 export type PriceId = typeof PriceId.Type;
@@ -148,8 +157,14 @@ export type TaxRuleId = typeof TaxRuleId.Type;
 export const TicketId = id.pipe(Schema.brand("TicketId"));
 export type TicketId = typeof TicketId.Type;
 
+export const TicketPlanId = id.pipe(Schema.brand("TicketPlanId"));
+export type TicketPlanId = typeof TicketPlanId.Type;
+
 export const TicketReplyId = id.pipe(Schema.brand("TicketReplyId"));
 export type TicketReplyId = typeof TicketReplyId.Type;
+
+export const TicketRuleId = id.pipe(Schema.brand("TicketRuleId"));
+export type TicketRuleId = typeof TicketRuleId.Type;
 
 export const TldPriceId = id.pipe(Schema.brand("TldPriceId"));
 export type TldPriceId = typeof TldPriceId.Type;

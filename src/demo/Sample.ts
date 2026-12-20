@@ -6,9 +6,11 @@ import { Array, DateTime, Effect, Redacted, Schema, Struct } from "effect";
 
 import { CustomerEdit, GroupInput, Registration } from "#domain/Accounts";
 import { AddonInput } from "#domain/Addons";
+import { noAction, TicketPlanInput, TicketRuleInput } from "#domain/Automation";
 import * as CalendarDate from "#domain/CalendarDate";
-import { AnnouncementInput, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
+import { AnnouncementInput, ArticleCounts, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
 import { CurrencyInput } from "#domain/Currencies";
+import { DownloadInput } from "#domain/Downloads";
 import { ExtensionInput } from "#domain/Extensions";
 import { InvoiceInput } from "#domain/Invoices";
 import { MailAccountInput } from "#domain/MailAccounts";
@@ -29,6 +31,7 @@ import {
   MailFilterInput,
   ReplyInput,
   StaffReplyInput,
+  TicketEdit,
   TicketInput,
   type TicketNumber,
   ticketTag,
@@ -151,6 +154,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   yield* setup.addCurrency({ payload: yield* given(CurrencyInput, { code: "JPY", decimals: 0, rate: 160 }) });
   yield* setup.saveSettings({
     payload: yield* given(SettingsChange, {
+      shareOn: ["facebook", "linkedin", "line"],
       companyEmail: "hello@example.com",
       companyAddress: "千代田区丸の内1-1-1",
       affiliates: true,
@@ -193,6 +197,9 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       maxAccounts: 200,
       disabled: false,
       groupName: "shared",
+      publicName: "Tokyo 1",
+      checks: ["web", "mail", "ftp"],
+      statusUrl: "https://tokyo1.example.net/status.json",
       module: "cpanel",
       secret: Redacted.make("not a token"),
     }),
@@ -437,18 +444,54 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
     payload: yield* given(CategoryInput, {
       parentId: null,
       name: { en: "First steps", de: "Erste Schritte" },
-      hidden: false,
+      readers: "everyone",
       position: 1,
     }),
   });
   yield* staffContent.addArticle({
     payload: yield* given(ArticleInput, {
       categoryId: basics,
-      hidden: false,
+      readers: "everyone",
+      position: 0,
+      tags: ["domains", "mail"],
       title: { en: "How to point a domain to us", de: "So leiten Sie eine Domain zu uns" },
       body: {
         en: "Enter our two name servers at your registrar.\n\nIt can take a day until everyone sees the change.",
       },
+    }),
+  });
+  const mail = yield* staffContent.addCategory({
+    payload: yield* given(CategoryInput, {
+      parentId: null,
+      name: { en: "Mail", de: "E-Mail", ja: "メール" },
+      readers: "everyone",
+      position: 2,
+    }),
+  });
+  const reading = yield* staffContent.addArticle({
+    payload: yield* given(ArticleInput, {
+      categoryId: mail,
+      readers: "everyone",
+      position: 0,
+      tags: ["mail", "computer"],
+      title: { en: "How to read your mail on a computer", de: "So lesen Sie Ihre E-Mails am Computer" },
+      body: {
+        en: "Enter these two servers in your mail program:\n\n- **IMAP**: port 993\n- **SMTP**: port 465\n\nBoth are named like your domain, such as `mail.example.com`.",
+      },
+    }),
+  });
+  yield* staffContent.setArticleCounts({
+    params: { id: reading },
+    payload: yield* given(ArticleCounts, { views: 214, useful: 38, useless: 4 }),
+  });
+  yield* staffContent.addDownload({
+    payload: yield* written(DownloadInput, {
+      categoryId: mail,
+      title: { en: "A free mail program", de: "Ein kostenloses E-Mail-Programm" },
+      body: { en: "Thunderbird runs on Windows, macOS and Linux." },
+      access: { _tag: "Everyone" },
+      position: 0,
+      url: "https://www.thunderbird.net/",
     }),
   });
   yield* staffContent.addNetworkIssue({
@@ -466,6 +509,7 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
   yield* desk.addMailFilter({ payload: yield* given(MailFilterInput, { kind: "subject_start", value: "[SPAM]" }) });
   yield* desk.addCannedReply({
     payload: yield* given(CannedReplyInput, {
+      category: "Websites",
       name: "Ask for the address",
       message: "Could you tell us the address of the page that does not work?",
     }),
@@ -476,7 +520,11 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
       email: helpAddress,
       description: { en: "Everything about your servers and sites." },
       customersOnly: false,
+      opensByMail: true,
       hidden: false,
+      confirms: true,
+      closedBy: "requester",
+      asksOpinion: true,
       position: 1,
     }),
   });
@@ -571,6 +619,14 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   });
   yield* visitor.customer.affiliate.join();
 
+  yield* office.staff.desk.addRule({
+    payload: yield* given(TicketRuleInput, {
+      name: "Nobody has answered for four hours",
+      when: { departmentIds: [], statuses: ["open", "customer_reply"], priorities: [], silentMinutes: 240 },
+      does: { ...noAction, priority: "high", note: "This one has waited **too long**." },
+      tells: { adminIds: [], department: true },
+    }),
+  });
   const ticket = yield* visitor.customer.tickets.open({
     payload: yield* written(TicketInput, {
       departmentId,
@@ -582,7 +638,10 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   });
   yield* office.staff.staffTickets.answer({
     params: { id: ticket.id },
-    payload: yield* written(StaffReplyInput, { message: "Ja, gern. Suchen Sie einfach danach im Shop." }),
+    payload: yield* written(StaffReplyInput, {
+      message:
+        "Ja, gern. Suchen Sie einfach im Shop danach:\n\n- `töchter.de` ist noch frei,\n- `toechter.de` ist **vergeben**.",
+    }),
   });
   yield* office.staff.staffTickets.answer({
     params: { id: ticket.id },
@@ -592,7 +651,19 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     params: { number: ticket.number },
     payload: yield* written(ReplyInput, { message: "Vielen Dank!" }),
   });
-  yield* office.staff.staffTickets.openForGuest({
+  const filed = yield* office.staff.staffTickets.get({ params: { id: ticket.id } });
+  yield* office.staff.staffTickets.edit({
+    params: { id: ticket.id },
+    payload: yield* given(TicketEdit, {
+      ...Struct.pick(filed, ["subject", "departmentId", "priority", "pinned", "closedBy", "copies"]),
+      status: filed.status.id,
+      assigneeId: null,
+      serviceId: null,
+      tags: ["umlaut", "registrar"],
+    }),
+  });
+  yield* office.staff.staffTickets.watch({ params: { id: ticket.id }, payload: { watches: true } });
+  const asked = yield* office.staff.staffTickets.openForGuest({
     payload: yield* written(GuestTicketInput, {
       departmentId,
       subject: "Can I pay by invoice?",
@@ -601,6 +672,23 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       name: "Amélie Laurent",
       email: "amelie@example.com",
       language: "fr",
+    }),
+  });
+  yield* office.staff.staffTickets.answer({
+    params: { id: asked.id },
+    payload: yield* written(StaffReplyInput, {
+      message: "Oui, bien sûr. Choisissez « Virement bancaire » lors de la commande : la facture arrive par e-mail.",
+    }),
+  });
+  yield* office.staff.staffTickets.plan({
+    params: { id: asked.id },
+    payload: yield* given(TicketPlanInput, {
+      due: { _tag: "After", hours: 48 },
+      limit: "until_reply",
+      does: {
+        ...noAction,
+        answer: "Avez-vous pu passer commande ? Si quelque chose vous manque encore, répondez simplement à ce message.",
+      },
     }),
   });
 

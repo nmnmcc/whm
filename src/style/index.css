@@ -812,6 +812,15 @@
     outline: 3px solid var(--md-sys-color-primary);
     outline-offset: -2px;
   }
+  .writing-label {
+    color: var(--faint);
+    font: var(--label-large);
+  }
+  .marks {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
   .writing[data-wrong] textarea {
     border-color: var(--md-sys-color-error);
   }
@@ -1693,6 +1702,28 @@
     max-inline-size: var(--measure);
     font: var(--body-large);
   }
+  .prose :is(ul, ol) {
+    display: grid;
+    gap: 0.25em;
+    padding-inline-start: 1.5em;
+  }
+  .prose blockquote {
+    margin: 0;
+    padding-inline-start: var(--gap-m);
+    border-inline-start: 3px solid var(--line);
+    color: var(--faint);
+  }
+  .prose pre {
+    margin: 0;
+    padding: var(--gap-s) var(--gap-m);
+    overflow-x: auto;
+    border-radius: var(--md-sys-shape-corner-small);
+    background: var(--md-sys-color-surface-container-highest);
+  }
+  .prose img {
+    max-inline-size: 100%;
+    block-size: auto;
+  }
 
   /* Sections with what is in them, and the way that leads to one. */
   .tree {
@@ -1749,15 +1780,6 @@
 
   .stars {
     display: inline-flex;
-  }
-  .stars button {
-    padding: 0 0.125rem;
-    border: 0;
-    background: none;
-    color: var(--color-warn);
-    font-size: 1.25rem;
-    line-height: 1.5;
-    cursor: pointer;
   }
 
   .order {

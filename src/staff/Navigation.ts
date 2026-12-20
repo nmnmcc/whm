@@ -107,11 +107,14 @@ const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly place
     places: [
       rules("support", "support_agent"),
       place("Departments", StaffRoute.Departments, "groups"),
+      place("TicketStatuses", StaffRoute.TicketStatuses, "label"),
+      place("TicketRules", StaffRoute.TicketRules, "bolt"),
       rules("mails", "send"),
       place("MailTemplates", StaffRoute.MailTemplates, "mail"),
       place("OwnTemplates", StaffRoute.OwnTemplates, "draft"),
       place("MailAccounts", StaffRoute.MailAccounts, "alternate_email"),
       place("MailFilters", StaffRoute.MailFilters, "filter_alt"),
+      rules("content", "campaign"),
     ],
   },
 ];
@@ -168,6 +171,8 @@ const all: ReadonlyArray<Section> = [
       entry("Announcements", StaffRoute.Announcements),
       entry("Articles", StaffRoute.Articles),
       entry("Categories", StaffRoute.Categories),
+      entry("Downloads", StaffRoute.Downloads),
+      entry("Pictures", StaffRoute.Pictures),
       entry("NetworkIssues", StaffRoute.NetworkIssues),
     ],
   },

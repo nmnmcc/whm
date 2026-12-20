@@ -15,6 +15,7 @@ export const settings: Messages["settings"] = {
     accounts: "アカウント",
     affiliates: "アフィリエイト",
     support: "サポート",
+    content: "ヘルプ・お知らせ・ネットワーク",
     mails: "メール",
     automation: "自動処理",
   },
@@ -240,8 +241,20 @@ export const settings: Messages["settings"] = {
     },
 
     closeTicketsAfter: {
-      label: "回答済みのお問い合わせを自動で終了する",
-      help: "顧客から返信がない場合に終了します。",
+      label: "返信のないお問い合わせを自動で終了する",
+      help: "顧客の返信待ちを表すステータスのお問い合わせに返信がない場合、終了します。終了すると顧客にメールが届きます。",
+    },
+    ticketNumbers: {
+      label: "お問い合わせ番号",
+      help: "{{code}} は推測できないコード、{{number}} は連番です。{{year}}、{{month}}、{{day}} のほか、英大文字、数字、ハイフンを組み合わせられます（例：HELP-{{year}}-{{number}}）。既存のお問い合わせの番号は変わりません。",
+    },
+    keepPlaceInQueue: {
+      label: "順番を保持する",
+      help: "対応待ちのお問い合わせを、まだ返信していない最初のメッセージの順に並べます。続けて書いても順番は後ろになりません。オフの場合は最後のメッセージの順になります。",
+    },
+    latestMessageFirst: {
+      label: "新しいメッセージを上に表示",
+      help: "お問い合わせのメッセージを、スタッフと顧客の両方で新しい順に表示します。オフの場合は書かれた順に表示します。",
     },
     reopenByMail: {
       label: "メールが届いたら終了したお問い合わせを再開する",
@@ -253,10 +266,22 @@ export const settings: Messages["settings"] = {
     },
     attachmentTypes: {
       label: "添付できるファイルの種類",
-      help: "チケットに添付できるファイルの拡張子です（例：.pdf）。",
+      help: "お問い合わせに添付できるファイルの拡張子です（例：.pdf）。",
     },
     attachmentMegabytes: { label: "ファイルの最大サイズ", help: "お問い合わせに添付するファイルごとの上限です。" },
 
+    networkReaders: {
+      label: "ネットワーク状況の公開範囲",
+      help: "顧客が利用中のサーバーに関する情報は、この設定にかかわらず顧客のアカウントに表示されます。",
+    },
+    shareOn: {
+      label: "お知らせの共有先",
+      help: "お知らせの下に、選んだサービスへのリンクが表示されます。リンクが開かれるまで、閲覧者の情報が渡ることはありません。",
+    },
+    downloadMegabytes: {
+      label: "ダウンロード用ファイルの最大サイズ",
+      help: "スタッフがお客様向けに用意するファイルの上限です。wsctlの前段にあるウェブサーバーも、このサイズのリクエストを通すように設定してください。",
+    },
     sendMails: {
       label: "メールを送信する",
       help: "オフにすると、wsctl はメールを記録するだけで送信しません。顧客データの移行中などに便利です。",

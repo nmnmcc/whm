@@ -10,7 +10,7 @@ import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
 import { Rate } from "./Rate.ts";
 import { CountryCode, HostName } from "./Text.ts";
-import { CancelKind } from "./Vocabulary.ts";
+import { CancelKind, PlanState, TicketField } from "./Vocabulary.ts";
 
 /** What is done to the account of a service at its panel. */
 export const ServiceAction = Schema.Literals([
@@ -53,11 +53,13 @@ export const RecordKind = Schema.Literals([
   "customer",
   "customerGroup",
   "department",
+  "download",
   "gateway",
   "mailAccount",
   "mailFilter",
   "networkIssue",
   "optionGroup",
+  "picture",
   "product",
   "productGroup",
   "promotion",
@@ -68,6 +70,8 @@ export const RecordKind = Schema.Literals([
   "settings",
   "taxRule",
   "template",
+  "ticketRule",
+  "ticketStatus",
   "tld",
 ]);
 export type RecordKind = typeof RecordKind.Type;
@@ -78,6 +82,14 @@ const Order = { orderId: OrderId, order: Text };
 const Service = { serviceId: ServiceId, service: Text };
 const Domain = { domainId: DomainId, domain: HostName };
 const Ticket = { ticketId: TicketId, ticket: Text };
+
+/** What a part of a ticket said before and says now, in the language of the operator. Nothing means that there was none. */
+export const TicketChange = Schema.Struct({
+  field: TicketField,
+  from: Schema.NullOr(Text),
+  to: Schema.NullOr(Text),
+});
+export type TicketChange = typeof TicketChange.Type;
 
 export const Activity = Schema.TaggedUnion({
   /** A draft has no number yet. */
@@ -139,8 +151,22 @@ export const Activity = Schema.TaggedUnion({
   /** Staff let a mail in whose sender had no part in the ticket, or did without it. */
   TicketMailAdmitted: { ...Ticket, sender: Text },
   TicketMailDismissed: { ...Ticket, sender: Text },
-  TicketEdited: Ticket,
+  TicketEdited: { ...Ticket, changes: Schema.Array(TicketChange) },
   TicketClosed: Ticket,
+  /** Whoever asked has said how good the help was. */
+  TicketJudged: Ticket,
+  TicketDeleted: Ticket,
+  /** Other tickets became a part of this one. */
+  TicketsMerged: { ...Ticket, merged: Schema.Array(Text) },
+  /** Some of its messages became a ticket of their own. */
+  TicketSplit: { ...Ticket, into: Text },
+  TicketMessageEdited: Ticket,
+  TicketMessageDeleted: Ticket,
+  /** A rule of the operator has done something with it. */
+  TicketRuled: { ...Ticket, rule: Text },
+  TicketPlanned: Ticket,
+  /** Something planned was done, or will not be any more. */
+  TicketPlanSettled: { ...Ticket, state: PlanState.pick(["done", "dropped", "failed"]) },
 
   /** What staff wrote to one customer or to several. */
   MessageSent: { subject: Text, customers: Schema.Int },
