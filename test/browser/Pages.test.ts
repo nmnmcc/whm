@@ -4,6 +4,8 @@
  * people cannot use who do not see or have no mouse, and what does not fit on
  * a small screen. Whoever adds a page has it tested here once something links to it.
  */
+import * as zlib from "node:zlib";
+
 import { NodeHttpClient } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { Array, Cause, Effect, HashMap, HashSet, Layer, Option, pipe, Record, Ref, Schema, String } from "effect";
@@ -331,6 +333,36 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp), {
         );
       assert.deepStrictEqual(yield* sent("/login?next=/services"), [303, at("/login?next=/services")]);
       assert.deepStrictEqual(yield* sent("//evil.example/"), [303, at("//evil.example/")]);
+    }),
+  );
+
+  it.effect("come with scripts and styles that the build has compressed, for whoever can read them", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const client = yield* HttpClient.HttpClient;
+      const page = yield* Effect.flatMap(client.get(`${url}/login`), ({ text }) => text);
+      const files = Array.map(
+        Array.fromIterable(String.matchAll(/(?:src|href)="[^"]*(\/assets\/[^"]*\.(?:js|css))"/g)(page)),
+        ([, file = ""]) => file,
+      );
+      assert.isAbove(files.length, 1);
+      const asking = (file: string, coding: string) =>
+        Effect.gen(function* () {
+          const answer = yield* client.get(`${url}${file}`, { headers: { "accept-encoding": coding } });
+          return { answer, body: Buffer.from(yield* answer.arrayBuffer) };
+        });
+      yield* Effect.forEach(files, (file) =>
+        Effect.gen(function* () {
+          const plain = yield* asking(file, "identity");
+          const small = yield* asking(file, "gzip, br");
+          assert.strictEqual(small.answer.headers["content-encoding"], "br", file);
+          assert.strictEqual(small.answer.headers["vary"], "Accept-Encoding", file);
+          assert.strictEqual(small.answer.headers["content-type"], plain.answer.headers["content-type"], file);
+          assert.deepStrictEqual(zlib.brotliDecompressSync(small.body), plain.body, file);
+          const refusing = yield* asking(file, "br;q=0");
+          assert.isUndefined(refusing.answer.headers["content-encoding"], file);
+        }),
+      );
     }),
   );
 

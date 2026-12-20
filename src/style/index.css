@@ -11,7 +11,7 @@
 @layer base, material, parts, pages;
 
 @import "@fontsource-variable/roboto/wght.css";
-@import "@nmnmcc/material/styles.css" layer(material);
+@import "#material" layer(material);
 @import "@nmnmcc/material/extended/styles.css" layer(material);
 
 @font-face {
