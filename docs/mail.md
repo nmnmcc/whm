@@ -136,10 +136,28 @@ The exit code tells the mail server what became of the message:
 - An answer is known by the number of the ticket in its subject, such as `[#TK2NJGA4]`. It is only added if the sender has a
   part in that ticket. From anyone else it becomes a ticket of its own.
 - A message from the address of a customer, or of a contact who may use support, belongs to their account.
+- Mails about tickets begin with the line "Please write your answer above this line", in the language of the reader. What
+  stands below it is left out, with the words by which a mail program introduces what it quotes. If somebody answers below
+  the quotation, or passes a mail on, nothing is lost: the text is taken as it is.
 - Automatic answers, mailing lists and reports about mails that did not arrive are ignored, so that two programs do not write
   to each other without end.
 - Attachments of a type or size that you do not allow are left out. The text is taken all the same.
 - A confirmation goes to the sender, for at most five tickets within an hour.
+
+### Staff answer by mail
+
+Whoever gets a mail about a ticket can simply answer it. The answer goes to the customer under the name of the administrator,
+as if it was written on the page, and the ticket is **Answered**.
+
+Such a mail has a mark in its headers that only whm can make, and that the answer repeats. It is good for one administrator
+and one ticket, for 30 days. So an answer only counts as one of the staff if
+
+- it answers the mail that whm sent to this administrator, from the same address,
+- the administrator can still sign in, and may see the ticket,
+- it goes to the department that the ticket is in, and is not a mail that was passed on.
+
+Anything else from that address is treated like a message from a stranger. The department needs an **E-mail address** for
+this, as answers go there.
 
 **whm believes that a message is from whom it says.** Your mail server has to check that, with SPF, DKIM and DMARC, and to
 turn away what fails. Otherwise anyone could write into the tickets of a customer whose number they know.

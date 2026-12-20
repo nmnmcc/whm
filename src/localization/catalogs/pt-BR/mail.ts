@@ -193,6 +193,7 @@ export const mail: Messages["mail"] = {
   },
   greeting: (name) => (name === null ? "Olá!" : `Olá, ${name}!`),
   signature: (company) => `Atenciosamente,\n${company}`,
+  border: "Escreva sua resposta acima desta linha",
   item: (description, amount) => `${description}: ${amount}`,
   unsubscribe: "Você recebe esta mensagem porque pediu novidades e ofertas. Você pode cancelar a inscrição aqui:",
   sample: {

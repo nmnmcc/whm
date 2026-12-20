@@ -3,14 +3,16 @@
  * message on, and it becomes an answer in a ticket or a ticket of its own.
  *
  * Whoever sends it is believed to be who the message says. That is for the
- * mail server to check, before it passes a message on.
+ * mail server to check, before it passes a message on. For an administrator
+ * that is not enough, whose answer goes to the customer: see `Notices`.
  */
 import { Array, Cause, Effect, Option, pipe, Predicate, Runtime, Schema, Stream, String, Struct } from "effect";
 import { CliError } from "effect/cli";
 import { Base64 } from "effect/encoding";
 import PostalMime, { addressParser, type Email as Mail } from "postal-mime";
 
-import type { ContactId, CustomerId, DepartmentId } from "#domain/Ids";
+import { grants } from "#domain/Access";
+import type { ContactId, CustomerId, DepartmentId, TicketId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { Settings } from "#domain/Settings";
 import { maxAttachments, taggedNumber, type TicketNumber, withoutTags } from "#domain/Support";
@@ -20,6 +22,8 @@ import { accepted, languageFor } from "#localization/Negotiation";
 import { Actor } from "./Actor.ts";
 import { cleanName, isAccepted, largest, type StoredFile, type Upload, withFiles } from "./Attachments.ts";
 import { Database } from "./database/Database.ts";
+import * as Notices from "./mail/Notices.ts";
+import { answerIn, isForward } from "./mail/Quoted.ts";
 import { Office, office, operation, withAccount } from "./Operation.ts";
 import * as Support from "./Support.ts";
 
@@ -49,6 +53,11 @@ export class Postponed extends Schema.TaggedError<Postponed, { readonly brand: u
   override readonly [CliError.userMessage] = "This message could not be taken in for now.";
 }
 
+/** The message is of no use here, and nobody waits for an answer to it. */
+class Ignored extends Schema.TaggedError<Ignored, { readonly brand: unique symbol }>()("Ignored", {
+  reason: Schema.String,
+}) {}
+
 const largestMessage = "32 MiB";
 
 const refuse = (reason: Undeliverable["reason"]) => new Undeliverable({ reason });
@@ -57,11 +66,15 @@ const parse = (bytes: Uint8Array | string) =>
   Effect.tryPromise({ try: () => PostalMime.parse(bytes), catch: () => refuse("unreadable") });
 
 /** What each header with a name says. */
-const headersOf = ({ headers }: Mail, name: string): ReadonlyArray<string> =>
+const writtenIn = ({ headers }: Mail, name: string): ReadonlyArray<string> =>
   Array.map(
     Array.filter(headers, ({ key }) => key === name),
-    ({ value }) => pipe(value, String.trim, String.toLowerCase),
+    Struct.get("value"),
   );
+
+/** The same for those in which it does not matter whether letters are large. */
+const headersOf = (mail: Mail, name: string): ReadonlyArray<string> =>
+  Array.map(writtenIn(mail, name), (value) => pipe(value, String.trim, String.toLowerCase));
 
 const isEmail = Schema.decodeOption(Email);
 
@@ -159,15 +172,26 @@ interface Letter {
   /** Where it was delivered to first, and then to whom it was written. */
   readonly to: ReadonlyArray<Email>;
   readonly number: Option.Option<TicketNumber>;
+  /** The ticket that its headers name. They stay when someone writes another subject. */
+  readonly thread: Option.Option<TicketId>;
+  /** What shows that its sender got a notice for staff. */
+  readonly marks: ReadonlyArray<Notices.Mark>;
   readonly subject: string;
   readonly message: string;
+  /** What its sender has written or enclosed, if it is more than a quotation. */
+  readonly answer: Option.Option<string>;
   /** The languages that its sender reads or writes. */
   readonly languages: ReadonlyArray<string>;
 }
 
 const firstWithText = (texts: ReadonlyArray<string>) => Array.findFirst(texts, String.isNonEmpty);
 
-const letterOf = Effect.fnUntraced(function* (mail: Mail, files: ReadonlyArray<Upload>) {
+const letterOf = Effect.fnUntraced(function* (
+  mail: Mail,
+  files: ReadonlyArray<Upload>,
+  /** The names and addresses under which people know whm. */
+  own: ReadonlyArray<string>,
+) {
   const from = Option.flatMap(Option.fromNullishOr(mail.from?.address), isEmail);
   if (Option.isNone(from)) return yield* refuse("noSender");
   const plain = inLines(mail.text ?? "");
@@ -180,10 +204,13 @@ const letterOf = Effect.fnUntraced(function* (mail: Mail, files: ReadonlyArray<U
   );
   const given = inOneLine(mail.subject ?? "");
   const asked = withoutTags(given);
+  const isPassedOn = isForward(given);
+  const answer = firstWithText([isPassedOn ? text : Option.getOrElse(answerIn(text, own), () => ""), names]);
+  const relatives = Array.flatMap(["in-reply-to", "references"], (name) => writtenIn(mail, name));
   // What is missing is taken from the rest, which speaks the language of the sender.
   const texts = Option.all({
     subject: firstWithText([asked, inOneLine(String.replace(/\n[^]*$/u, "")(text)), names]),
-    message: firstWithText([text, names, asked]),
+    message: firstWithText([Option.getOrElse(answer, () => ""), text, asked]),
   });
   if (Option.isNone(texts)) return yield* refuse("empty");
   return {
@@ -191,7 +218,11 @@ const letterOf = Effect.fnUntraced(function* (mail: Mail, files: ReadonlyArray<U
     name: Option.getOrElse(firstWithText([inOneLine(mail.from?.name ?? "")]), () => from.value),
     to: Array.flatMap(["delivered-to", "x-original-to", "envelope-to", "to", "cc"], (name) => addressesIn(mail, name)),
     number: taggedNumber(given),
+    thread: Notices.threadIn(relatives),
+    // Whoever passes a notice on does not write to the customer.
+    marks: isPassedOn ? [] : Notices.marksIn(relatives),
     ...texts.value,
+    answer,
     languages: Array.flatMap(["accept-language", "content-language"], (name) =>
       Array.flatMap(headersOf(mail, name), accepted),
     ),
@@ -227,10 +258,14 @@ const senderOf = Effect.fnUntraced(function* (email: Email) {
  * The ticket that a message answers, and who its sender is in it. Whoever has
  * no part in the ticket cannot add to it, even if they know its number.
  */
-const answered = Effect.fnUntraced(function* ({ from, number }: Letter, sender: Option.Option<Sender>) {
-  if (Option.isNone(number)) return Option.none();
+const answered = Effect.fnUntraced(function* ({ from, number, thread }: Letter, sender: Option.Option<Sender>) {
+  const named = Option.orElse(
+    Option.map(number, (value) => ({ number: value })),
+    () => Option.map(thread, (id) => ({ id })),
+  );
+  if (Option.isNone(named)) return Option.none();
   const { read } = yield* Database;
-  const ticket = yield* read.query.tickets.findFirst({ where: { number: number.value } });
+  const ticket = yield* read.query.tickets.findFirst({ where: named.value });
   if (ticket === undefined) return Option.none();
   const authorIn = (author: Support.Author) => Option.some({ ticket, author });
   if (Option.isSome(sender) && sender.value.customerId === ticket.customerId) {
@@ -245,14 +280,62 @@ type Department = { readonly id: DepartmentId; readonly email: Email | null; rea
 const departmentOf = ({ to }: Letter, departments: ReadonlyArray<Department>) =>
   Array.findFirst(to, (address) => Array.findFirst(departments, ({ email }) => email === address));
 
+/**
+ * The administrator who answers a notice, and the ticket that it was about. It
+ * is an answer if it goes to where the ticket belongs. One notice can quote
+ * another, so a number in the subject decides between them.
+ */
+const colleagueOf = Effect.fnUntraced(function* (
+  { from, marks, number }: Letter,
+  department: Option.Option<Department>,
+) {
+  const { now } = yield* Office;
+  const { read } = yield* Database;
+  const genuine = yield* Effect.filter(marks, (mark) => Notices.isGenuine(mark, from, now));
+  if (Array.isReadonlyArrayEmpty(genuine) || Option.isNone(department)) return Option.none();
+  const admin = yield* read.query.admins.findFirst({ where: { email: from, disabled: false }, with: { role: true } });
+  if (admin === undefined || !grants(admin.role.permissions, "support")) return Option.none();
+  const tickets = yield* read.query.tickets.findMany({
+    columns: { id: true, number: true },
+    where: { id: { in: Array.map(genuine, Struct.get("ticketId")) }, departmentId: department.value.id },
+  });
+  return pipe(
+    genuine,
+    Array.findFirst(({ ticketId }) =>
+      Array.findFirst(
+        tickets,
+        (ticket) => ticket.id === ticketId && Option.getOrElse(number, () => ticket.number) === ticket.number,
+      ),
+    ),
+    Option.map(({ id: ticketId }) => ({ adminId: admin.id, ticketId })),
+  );
+});
+
 /** Puts a letter into the ticket that it answers, or into a new one. */
 const file = Effect.fnUntraced(function* (
   letter: Letter,
   departments: ReadonlyArray<Department>,
+  /** The addresses from which whm and the departments write. */
+  own: ReadonlyArray<Email | null>,
   files: ReadonlyArray<StoredFile>,
 ) {
   const { settings } = yield* Office;
   const { from, languages, message, name, subject } = letter;
+  const department = departmentOf(letter, departments);
+  const colleague = yield* colleagueOf(letter, department);
+  if (Option.isSome(colleague)) {
+    const { adminId: id, ticketId } = colleague.value;
+    // Nothing but the notice would go to the customer.
+    if (Option.isNone(letter.answer)) return yield* refuse("empty");
+    const isFiled = yield* Support.answer(ticketId, { message: letter.answer.value }, files).pipe(
+      Effect.provideService(Actor, { _tag: "Admin", id, ip: "" }),
+      Effect.as(true),
+      // It is given to somebody else by now, whose work they do not see.
+      Effect.catchTag("NotFound", () => Effect.succeed(false)),
+    );
+    if (isFiled) return undefined;
+  }
+  if (Array.contains(own, from)) return yield* new Ignored({ reason: "It comes from here." });
   const sender = yield* senderOf(from);
   const answer = yield* answered(letter, sender);
   if (Option.isSome(answer)) {
@@ -260,7 +343,6 @@ const file = Effect.fnUntraced(function* (
     const adding = Support.receive(ticket, author, { message }, files);
     return yield* Predicate.isNull(ticket.customerId) ? adding : withAccount(ticket.customerId)(adding);
   }
-  const department = departmentOf(letter, departments);
   if (Option.isNone(department)) return yield* refuse("noDepartment");
   const question = { departmentId: department.value.id, priority: "medium", subject, message } as const;
   if (Option.isSome(sender)) {
@@ -274,24 +356,21 @@ const file = Effect.fnUntraced(function* (
   return yield* Support.begin(guest, { author: "guest", sender: null }, question, files);
 });
 
-const ignored = (reason: string) => Effect.logInfo("A mail was ignored.", { reason });
-
 /** Reads a message and files it, unless a program wrote it. */
 const read = Effect.fnUntraced(function* (bytes: Uint8Array) {
   const mail = yield* parse(bytes);
-  if (isAutomatic(mail)) return yield* ignored("A program wrote it.");
+  if (isAutomatic(mail)) return yield* new Ignored({ reason: "A program wrote it." });
   const { settings } = yield* office;
   const database = yield* Database;
   const uploads = uploadsOf(mail, settings);
-  const letter = yield* letterOf(mail, uploads);
   const departments = yield* database.read.query.departments.findMany({
     where: { email: { isNotNull: true } },
     columns: { id: true, email: true, customersOnly: true },
   });
   // What whm sends to a department comes back if the department has no other mailbox.
   const own = [settings.companyEmail, ...Array.map(departments, ({ email }) => email)];
-  if (Array.contains(own, letter.from)) return yield* ignored("It comes from here.");
-  return yield* Effect.asVoid(withFiles(uploads, (files) => operation(file(letter, departments, files))));
+  const letter = yield* letterOf(mail, uploads, [settings.companyName, ...Array.filter(own, Predicate.isNotNull)]);
+  return yield* Effect.asVoid(withFiles(uploads, (files) => operation(file(letter, departments, own, files))));
 });
 
 /** Takes in a message of RFC 5322 for the departments. */
@@ -300,6 +379,7 @@ export const receive = Effect.fn("Inbound.receive")(<E, R>(content: Stream.Strea
     (stream) => Stream.limitBytes<E | Undeliverable, R>(stream, largestMessage, () => Stream.fail(refuse("tooLarge"))),
     Stream.mkUint8Array,
     Effect.flatMap(read),
+    Effect.catchIf(Schema.is(Ignored), ({ reason }) => Effect.logInfo("A mail was ignored.", { reason })),
     Effect.provideService(Actor, { _tag: "Mail" }),
   ),
 );

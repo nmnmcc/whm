@@ -9,6 +9,7 @@ import type { Rendition } from "#domain/Templates";
 
 import { escaped } from "../Markup.ts";
 import type { Wording } from "../Wording.ts";
+import { borderOf } from "./Quoted.ts";
 import { fill, type Texts } from "./Template.ts";
 
 /** What is said for a variable. The log does not repeat what is `Redacted`. */
@@ -84,13 +85,15 @@ export interface Words {
   readonly reader: string | null;
   /** The number of the ticket that it is about. */
   readonly ticket: string | undefined;
+  /** Whether an answer by mail gets into the ticket. */
+  readonly isAnswerable: boolean;
   /** Where the reader says that they want no more of these. */
   readonly unsubscribe: string | null;
 }
 
 /** Writes a mail: as its reader gets it, and as the log keeps it. */
 export const compose = (
-  { message, draft, facts, reader, ticket, unsubscribe }: Words,
+  { message, draft, facts, isAnswerable, reader, ticket, unsubscribe }: Words,
   wording: Wording,
   settings: Settings,
 ): { readonly rendition: Rendition; readonly record: Pick<Rendition, "subject" | "text"> } => {
@@ -109,6 +112,9 @@ export const compose = (
   const footer = kinds[message] === "staff" ? "" : footerOf(settings, wording, unsubscribe);
   const link = texts["link"] ?? "";
   const links = [...addressesIn(draft.body), ...(link === "" ? [] : [link])];
+  const border = isAnswerable ? borderOf(messages.mail.border) : "";
+  const text = border === "" ? written.body : `${border}\n\n${written.body}`;
+  const above = border === "" ? "" : `<p style="color: #666; font-size: 0.85em">${escaped(border)}</p>\n`;
   const below =
     footer === ""
       ? ""
@@ -118,13 +124,13 @@ export const compose = (
     rendition: {
       subject,
       // Programs know by this line where the mail itself ends.
-      text: footer === "" ? `${written.body}\n` : `${written.body}\n\n-- \n${footer}\n`,
+      text: footer === "" ? `${text}\n` : `${text}\n\n-- \n${footer}\n`,
       html: `<!doctype html>
 <html lang="${language}">
 <head><meta charset="utf-8"><title>${escaped(subject)}</title></head>
 <body style="font-family: sans-serif; line-height: 1.5">
 <div style="max-width: 40em">
-${toHtml(written.body, links)}
+${above}${toHtml(written.body, links)}
 ${below}</div>
 </body>
 </html>

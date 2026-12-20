@@ -192,6 +192,7 @@ export const mail: Messages["mail"] = {
   },
   greeting: (name) => (name === null ? "お客様" : `${name} 様`),
   signature: (company) => `今後ともよろしくお願いいたします。\n${company}`,
+  border: "返信はこの行より上にご記入ください",
   item: (description, amount) => `${description}：${amount}`,
   unsubscribe:
     "このメールは、お知らせとご案内の受け取りを希望された方にお送りしています。配信の停止はこちらから行えます。",

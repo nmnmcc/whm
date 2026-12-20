@@ -77,9 +77,13 @@ const overSmtp = Effect.gen(function* () {
         try: () =>
           transport.sendMail({
             messageId: nameOf(letter.id),
-            ...(letter.thread === null
-              ? {}
-              : { inReplyTo: nameOf(letter.thread), references: [nameOf(letter.thread)] }),
+            ...Option.match(Array.head(letter.references), {
+              onNone: () => ({}),
+              onSome: (thread) => ({
+                inReplyTo: nameOf(thread),
+                references: Array.map(letter.references, nameOf),
+              }),
+            }),
             from: { name: letter.sender, address: from },
             to: { name: letter.to.name ?? "", address: letter.to.address },
             ...(letter.replyTo === null ? {} : { replyTo: letter.replyTo }),

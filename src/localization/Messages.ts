@@ -154,6 +154,8 @@ export interface MailWords {
   /** Without a name if it is not known. */
   readonly greeting: (name: string | null) => string;
   readonly signature: (company: string) => string;
+  /** Begins mails about tickets. Nobody sees what people write below it, so it is short and says what to do. */
+  readonly border: string;
   /** Something that costs an amount, such as a line of an invoice. */
   readonly item: (description: string, amount: string) => string;
   /** Says why someone gets news and offers. The link that stops them follows. */

@@ -173,6 +173,7 @@ export const mail: Messages["mail"] = {
   },
   greeting: (name) => (name === null ? "您好！" : `${name}，您好！`),
   signature: (company) => `此致\n${company}`,
+  border: "请在此行上方填写您的回复",
   item: (description, amount) => `${description}：${amount}`,
   unsubscribe: "您收到此邮件，是因为您选择了接收新闻和优惠信息。您可以在此退订：",
   sample: {

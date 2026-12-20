@@ -322,9 +322,10 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         subject: "[#ABCD2345] Website",
         language: "fr",
         replyTo: "help@example.com",
-        thread: `ticket.${ticketId}`,
+        references: [`ticket.${ticketId}`],
       });
-      assert.include(own.text, "Bonjour Bo,");
+      assert.match(own.text, /^----- Veuillez écrire votre réponse au-dessus de cette ligne -----\n\nBonjour Bo,/);
+      assert.include(own.html, "au-dessus de cette ligne");
       assert.include(own.text, "https://my.example/tickets/ABCD2345?key=the+key");
       const copy = yield* Post.letterTo(copied);
       assert.include(copy.text, "It works again.");

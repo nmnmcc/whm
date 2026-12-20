@@ -101,7 +101,9 @@ who writes SQL by hand:
   key at Stripe.
 - Give each colleague an account and a role of their own.
 - Make [backups](operating.md#backups), and try to restore one.
-- If you take in [tickets by mail](mail.md#tickets-by-mail), let the mail server check who a message is from.
+- If you take in [tickets by mail](mail.md#tickets-by-mail), let the mail server check who a message is from. Administrators
+  can [answer by mail](mail.md#staff-answer-by-mail), which takes their address and what stands in the mail that whm sent to
+  them. Ask your colleagues not to forward such mails to others.
 
 If you find a hole in whm, please tell the maintainers before you tell everyone.
 

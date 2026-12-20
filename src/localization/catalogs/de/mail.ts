@@ -198,6 +198,7 @@ export const mail: Messages["mail"] = {
   },
   greeting: (name) => (name === null ? "Guten Tag," : `Guten Tag ${name},`),
   signature: (company) => `Mit freundlichen Grüßen\n${company}`,
+  border: "Bitte antworten Sie oberhalb dieser Zeile",
   item: (description, amount) => `${description}: ${amount}`,
   unsubscribe:
     "Sie erhalten diese Nachricht, weil Sie Neuigkeiten und Angebote wünschen. Hier können Sie sie abbestellen:",

@@ -10,7 +10,7 @@ import * as World from "../support/world.ts";
 
 const letter: Letter = {
   id: "one",
-  thread: null,
+  references: [],
   sender: "Müller & Söhne",
   to: { address: Email.make("ada@example.net"), name: "Ada, Countess <x@example.org>" },
   replyTo: null,
@@ -73,14 +73,14 @@ describe("Mailer", () => {
       const { mailer, taken } = yield* Smtp.start();
       yield* mailer.send({
         ...letter,
-        thread: "ticket.7",
+        references: ["ticket.7", "answer.8"],
         replyTo: Email.make("help@example.com"),
         unsubscribe: new URL("https://my.example/api/unsubscribe/token"),
         enclosures: [{ name: "Rechnung 1.pdf", type: "application/pdf", content: new TextEncoder().encode("%PDF") }],
       });
       const { header, mail } = yield* read(taken);
       assert.strictEqual(header("in-reply-to"), "<ticket.7@example.com>");
-      assert.strictEqual(header("references"), "<ticket.7@example.com>");
+      assert.strictEqual(header("references"), "<ticket.7@example.com> <answer.8@example.com>");
       assert.strictEqual(header("reply-to"), "help@example.com");
       assert.strictEqual(header("list-unsubscribe"), "<https://my.example/api/unsubscribe/token>");
       assert.strictEqual(header("list-unsubscribe-post"), "List-Unsubscribe=One-Click");

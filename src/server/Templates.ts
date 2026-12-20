@@ -116,6 +116,7 @@ const attempt = Effect.fnUntraced(function* (
       facts: yield* Samples.facts(wording),
       reader: reader.name,
       ticket: Array.contains(variables, "ticket") ? Samples.ticketNumber : undefined,
+      isAnswerable: Array.contains(variables, "ticket"),
       unsubscribe: null,
     },
     wording,
@@ -141,7 +142,7 @@ export const sendTest = Effect.fn("Templates.sendTest")(function* (message: Mess
   yield* mailer.send({
     ...(yield* attempt(message, words, admin)),
     id: yield* random.uuidV4(),
-    thread: null,
+    references: [],
     sender: settings.companyName,
     to: { address: admin.email, name: admin.name },
     replyTo: null,

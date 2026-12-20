@@ -96,6 +96,8 @@ it.
 - the secrets of authenticators for two-step sign-in,
 - the customer in the links to unsubscribe, at the end of mails with news.
 
+It also makes the marks by which whm knows that an administrator [answers a mail](mail.md#staff-answer-by-mail) it has sent.
+
 The passwords of people are not among them. Of those whm only keeps a hash, for which it needs no key.
 
 A key is 32 random bytes in Base64. Make one with:

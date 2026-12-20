@@ -11,8 +11,8 @@ import type { Enclosure } from "./Enclosures.ts";
 export interface Letter extends Rendition {
   /** Stays the same when the letter is sent again, so that programs can tell that they have it. */
   readonly id: string;
-  /** Letters of one conversation have the same. */
-  readonly thread: string | null;
+  /** Programs show letters together that have one of these in common, and repeat them when someone answers. */
+  readonly references: ReadonlyArray<string>;
   readonly sender: string;
   readonly to: { readonly address: Email; readonly name: string | null };
   readonly replyTo: Email | null;

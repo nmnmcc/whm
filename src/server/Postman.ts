@@ -9,7 +9,7 @@ import { Base64Url } from "effect/encoding";
 
 import type { Refused } from "#domain/Errors";
 import type { Job } from "#domain/Job";
-import type { Drafts, Message } from "#domain/Message";
+import { type Drafts, kinds, type Message } from "#domain/Message";
 import { find, type Found } from "#domain/Translated";
 
 import { Database, Writer } from "./database/Database.ts";
@@ -18,6 +18,7 @@ import { exclusively } from "./Lease.ts";
 import { Enclosures } from "./mail/Enclosures.ts";
 import { compose } from "./mail/Letter.ts";
 import { Mailer } from "./mail/Mailer.ts";
+import * as Notices from "./mail/Notices.ts";
 import { type Reader, readersOf } from "./mail/Readers.ts";
 import { type Subject, subjectOf } from "./mail/Subjects.ts";
 import { inUse } from "./mail/Template.ts";
@@ -51,17 +52,27 @@ const draftFor = Effect.fnUntraced(function* (message: Message, { drafts }: Subj
     : ({ language, text: inUse(message._tag, own, language) } satisfies Found<unknown>);
 });
 
+/**
+ * The ID of a mail, and the conversation that it belongs to. An answer of
+ * staff is known by the ID, which is among the references as well: some mail
+ * servers give a mail an ID of their own.
+ */
+const namesOf = Effect.fnUntraced(function* ({ id, message }: Mail, { ticket }: Subject, { address }: Reader) {
+  const usual = `${id}.${Base64Url.encode(address)}`;
+  if (ticket === undefined) return { id: usual, references: [] };
+  const thread = Notices.threadOf(ticket.id);
+  if (kinds[message._tag] !== "staff") return { id: usual, references: [thread] };
+  const own = yield* Notices.idOf(ticket.id, id, address);
+  return { id: own, references: [thread, `answer.${own}`] };
+});
+
 /** Writes the mail of one reader and sends it. The log has it before anything else can happen. */
-const sendTo = Effect.fn("Postman.sendTo")(function* (
-  { id, message, recipient }: Mail,
-  subject: Subject,
-  own: Drafts,
-  reader: Reader,
-) {
+const sendTo = Effect.fn("Postman.sendTo")(function* (mail: Mail, subject: Subject, own: Drafts, reader: Reader) {
   const { transaction } = yield* Database;
   const { settings } = yield* Office;
   const mailer = yield* Mailer;
   const enclosuresOf = yield* Enclosures;
+  const { id, message, recipient } = mail;
   const { ticket } = subject;
   const { language, text: draft } = yield* draftFor(message, subject, own, reader);
   const wording = wordingFor({ ...reader.reads, language }, settings);
@@ -73,6 +84,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (
       facts: subject.facts(wording, reader),
       reader: reader.name,
       ticket: ticket?.number,
+      isAnswerable: ticket !== undefined && ticket.department.email !== null,
       unsubscribe: unsubscribe.page?.href ?? null,
     },
     wording,
@@ -81,8 +93,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (
   const result = yield* Effect.result(
     mailer.send({
       ...rendition,
-      id: `${id}.${Base64Url.encode(reader.address)}`,
-      thread: ticket === undefined ? null : `ticket.${ticket.id}`,
+      ...(yield* namesOf(mail, subject, reader)),
       sender: settings.companyName,
       to: reader,
       replyTo: ticket?.department.email ?? settings.companyEmail,
