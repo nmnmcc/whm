@@ -96,6 +96,22 @@ export const settings: Messages["settings"] = {
       label: "保留外部系统日志（天）",
       help: "对控制面板、注册商和支付平台的调用、失败的任务以及已发送的通知保留多久。",
     },
+    deleteActivitiesAfter: {
+      label: "活动日志删除期限（天）",
+      help: "至少 30 天。此前客户和员工的操作将无法再查询。",
+    },
+    deleteMailsAfter: {
+      label: "已发邮件删除期限（天）",
+      help: "至少 30 天。员工的日志和客户的账户中都不再显示。",
+    },
+    deleteAttachmentsAfter: {
+      label: "附件删除期限（天）",
+      help: "至少 30 天，从已关闭工单的最后一条消息算起。消息会保留。",
+    },
+    deleteTicketsAfter: {
+      label: "已关闭工单删除期限（天）",
+      help: "至少 30 天，从最后一条消息算起。消息、备注和附件会一并删除。",
+    },
   },
 };
 

@@ -96,6 +96,22 @@ export const settings: Messages["settings"] = {
       label: "保留外部系統紀錄（天）",
       help: "對控制面板、註冊商及付款平台的呼叫、失敗的工作以及已傳送的通知保留多久。",
     },
+    deleteActivitiesAfter: {
+      label: "活動紀錄刪除期限（天）",
+      help: "至少 30 天。此前客戶和員工的操作將無法再查詢。",
+    },
+    deleteMailsAfter: {
+      label: "已寄郵件刪除期限（天）",
+      help: "至少 30 天。員工的記錄和客戶的帳戶中都不再顯示。",
+    },
+    deleteAttachmentsAfter: {
+      label: "附件刪除期限（天）",
+      help: "至少 30 天，從已關閉工單的最後一則訊息算起。訊息會保留。",
+    },
+    deleteTicketsAfter: {
+      label: "已關閉工單刪除期限（天）",
+      help: "至少 30 天，從最後一則訊息算起。訊息、備註和附件會一併刪除。",
+    },
   },
 };
 

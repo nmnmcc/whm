@@ -130,6 +130,9 @@ If a customer asks for their data or for its deletion, you have to know this:
 - **There is no deletion of a customer.** **Close the account** ends the sign-in and keeps the records. In most countries
   invoices have to be kept for years anyway. What you have to remove before that can be overwritten in the account by hand.
   The invoices keep what they were issued with.
-- The activity log and the sent mails are kept without an end. Calls to other systems are deleted after **Keep the log of other systems (days)**.
+- The activity log, the sent mails, the tickets and their attachments are kept until you say otherwise: **Setup → Settings →
+  Automation** has an age for each, at which the daily work deletes it. Tickets and attachments go only when the ticket is
+  closed. Nothing is deleted before 30 days, so that a slip costs no log in the next night. Calls to other systems are deleted
+  after **Keep the log of other systems (days)**.
 
 Which law applies to you, and what your privacy notice has to say, whm does not know.

@@ -168,6 +168,22 @@ export const settings: Messages["settings"] = {
       label: "Protokoll anderer Systeme aufbewahren (Tage)",
       help: "Wie lange Aufrufe von Panels, Registraren und Zahlungsanbietern, fehlgeschlagene Aufgaben und gesendete Benachrichtigungen im Protokoll bleiben.",
     },
+    deleteActivitiesAfter: {
+      label: "Aktivitätsprotokoll löschen nach (Tagen)",
+      help: "Mindestens 30. Was Kundschaft und Team davor getan haben, lässt sich nicht mehr nachsehen.",
+    },
+    deleteMailsAfter: {
+      label: "Gesendete E-Mails löschen nach (Tagen)",
+      help: "Mindestens 30. Sie verschwinden aus dem Protokoll und aus dem Kundenkonto.",
+    },
+    deleteAttachmentsAfter: {
+      label: "Anhänge löschen nach (Tagen)",
+      help: "Mindestens 30, gezählt ab der letzten Nachricht einer geschlossenen Anfrage. Die Nachrichten bleiben.",
+    },
+    deleteTicketsAfter: {
+      label: "Geschlossene Anfragen löschen nach (Tagen)",
+      help: "Mindestens 30, gezählt ab der letzten Nachricht. Nachrichten, Notizen und Anhänge werden mit gelöscht.",
+    },
   },
 };
 

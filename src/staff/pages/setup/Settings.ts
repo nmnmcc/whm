@@ -232,6 +232,16 @@ export const Settings = Html.component({
             fields.integer(cell("syncDomainsEvery"), said("syncDomainsEvery")),
             fields.lines(cell("nameservers"), { ...said("nameservers"), rows: 3 }),
             fields.integer(cell("keepModuleLogs"), said("keepModuleLogs")),
+            fields.optionalInteger(cell("deleteActivitiesAfter"), {
+              ...said("deleteActivitiesAfter"),
+              none: setup.never,
+            }),
+            fields.optionalInteger(cell("deleteMailsAfter"), { ...said("deleteMailsAfter"), none: setup.never }),
+            fields.optionalInteger(cell("deleteAttachmentsAfter"), {
+              ...said("deleteAttachmentsAfter"),
+              none: setup.never,
+            }),
+            fields.optionalInteger(cell("deleteTicketsAfter"), { ...said("deleteTicketsAfter"), none: setup.never }),
           ],
         }[section]();
       };

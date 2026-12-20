@@ -17,6 +17,8 @@ const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
   Schema.withDecodingDefaultKey<S>(Effect.succeed(value))(schema);
 
 const Days = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }));
+/** For how long something is kept. A slip must not empty a log in the next night. */
+const Age = Schema.Int.check(Schema.isBetween({ minimum: 30, maximum: 36_500 }));
 const Hours = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 8760 }));
 
 const FileExtension = Schema.String.check(Schema.isPattern(/^\.[a-z0-9]{1,10}$/, expects("file_extension")));
@@ -97,6 +99,11 @@ export const Settings = Schema.Struct({
   nameservers: setting(Nameservers, []),
   /** How many days the calls to panels, registrars and gateways stay in their log. */
   keepModuleLogs: setting(Days, 90),
+  /** After how many days something is deleted, if it is at all. */
+  deleteActivitiesAfter: setting(Schema.NullOr(Age), null),
+  deleteMailsAfter: setting(Schema.NullOr(Age), null),
+  deleteAttachmentsAfter: setting(Schema.NullOr(Age), null),
+  deleteTicketsAfter: setting(Schema.NullOr(Age), null),
 }).check(suspendsFirst);
 export type Settings = typeof Settings.Type;
 
@@ -166,4 +173,8 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   syncDomainsEvery: "automation",
   nameservers: "automation",
   keepModuleLogs: "automation",
+  deleteActivitiesAfter: "automation",
+  deleteMailsAfter: "automation",
+  deleteAttachmentsAfter: "automation",
+  deleteTicketsAfter: "automation",
 };

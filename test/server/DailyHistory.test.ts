@@ -126,4 +126,52 @@ layer(World.layer, { buildPerTest: true })("The history of the daily work", (tes
       assert.deepStrictEqual(yield* lastMail, { _tag: "StaffCancellation", serviceId: service.id });
     }),
   );
+
+  test.effect("has how much was deleted because it was old, once the operator says when that is", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      const { id } = yield* World.addCustomer();
+      const departmentId = yield* Desk.addDepartment("Help");
+      const open = (subject: string) =>
+        World.onAccount(
+          id,
+          Support.open({ departmentId, subject, priority: "low", message: "Hello.", serviceId: null }, [
+            { name: "notes.txt", size: 7, storedAs: subject },
+          ]),
+        );
+      yield* open("Closed long ago");
+      yield* open("Closed a while ago");
+      yield* open("Open");
+      yield* World.work;
+      yield* sql`update tickets set status = 'closed' where subject <> 'Open'`;
+      yield* sql`update tickets set last_reply_at = '2023-01-01' where subject <> 'Closed a while ago'`;
+      yield* sql`update tickets set last_reply_at = '2024-10-01' where subject = 'Closed a while ago'`;
+      yield* sql`update email_logs set created_at = '2024-01-01'`;
+      yield* sql`update activities set created_at = '2024-01-01'`;
+      const left = Effect.map(
+        sql`select (select count(*) from activities where created_at < '2024-06-01')::int as activities,
+          (select count(*) from email_logs)::int as mails, (select count(*) from tickets)::int as tickets,
+          (select count(*) from attachments)::int as files`,
+        Array.head,
+      );
+      const before = yield* left;
+
+      yield* World.liveThrough("2025-01-20");
+      assert.deepStrictEqual(yield* left, before);
+
+      yield* World.setRules({ deleteAttachmentsAfter: 60, deleteTicketsAfter: 365 });
+      yield* World.liveThrough("2025-01-21");
+      // The ticket that is open keeps its file, no matter how old it is.
+      assert.deepStrictEqual(
+        yield* left,
+        Option.map(before, (counts) => ({ ...counts, tickets: 2, files: 1 })),
+      );
+
+      yield* World.setRules({ deleteActivitiesAfter: 30, deleteMailsAfter: 30 });
+      yield* World.liveThrough("2025-01-22");
+      assert.deepStrictEqual(yield* left, Option.some({ activities: 0, mails: 0, tickets: 2, files: 1 }));
+      const { summary } = yield* dayOf("2025-01-22");
+      assert(Array.some(summary.counts, ({ done, task }) => task === "delete" && done > 1));
+    }),
+  );
 });

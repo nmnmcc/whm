@@ -168,6 +168,22 @@ export const settings: Messages["settings"] = {
       label: "Manter o registro de outros sistemas (dias)",
       help: "Por quanto tempo ficam registradas as chamadas a painéis, registradores e serviços de pagamento, as tarefas com falha e as notificações enviadas.",
     },
+    deleteActivitiesAfter: {
+      label: "Excluir entradas do registro de atividades após (dias)",
+      help: "No mínimo 30. O que clientes e equipe fizeram antes disso não pode mais ser consultado.",
+    },
+    deleteMailsAfter: {
+      label: "Excluir e-mails enviados após (dias)",
+      help: "No mínimo 30. Eles somem do registro da equipe e da conta do cliente.",
+    },
+    deleteAttachmentsAfter: {
+      label: "Excluir anexos após (dias)",
+      help: "No mínimo 30, contados a partir da última mensagem de um chamado fechado. As mensagens ficam.",
+    },
+    deleteTicketsAfter: {
+      label: "Excluir chamados fechados após (dias)",
+      help: "No mínimo 30, contados a partir da última mensagem. Mensagens, notas e anexos são excluídos junto.",
+    },
   },
 };
 

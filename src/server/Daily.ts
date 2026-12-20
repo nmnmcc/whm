@@ -7,7 +7,7 @@
  * left. Its parts do not depend on each other, and a customer whose records
  * cause trouble does not stop the others.
  */
-import { and, count, eq, exists, isNotNull, lt, lte, type SQL, sql } from "drizzle-orm";
+import { and, count, eq, exists, inArray, isNotNull, lt, lte, type SQL, sql } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { Array, Cause, Context, DateTime, Duration, Effect, HashMap, Number, Option, pipe, Predicate } from "effect";
 
@@ -463,8 +463,17 @@ const leftovers = countedPart(
   Effect.gen(function* () {
     const writer = yield* Writer;
     const { now, settings, today } = yield* Office;
+    const { activities, attachments, emailLogs, ticketReplies, tickets } = tables;
     const { changes, dailyDays, deliveries, failures, leases, moduleLogs, sessions, tokens } = tables;
-    const old = DateTime.subtractDuration(now, Duration.days(settings.keepModuleLogs));
+    const ago = (days: number) => DateTime.subtractDuration(now, Duration.days(days));
+    const old = ago(settings.keepModuleLogs);
+    const ifOld = (days: number | null, table: PgTable, isOld: (than: DateTime.Utc) => SQL) =>
+      Predicate.isNull(days) ? Effect.succeed(0) : deleted(table, isOld(ago(days)));
+    const quietTickets = (than: DateTime.Utc) =>
+      writer
+        .select({ id: tickets.id })
+        .from(tickets)
+        .where(and(eq(tickets.status, "closed"), lt(tickets.lastReplyAt, than)));
     yield* writer.delete(changes).where(lt(changes.at, sql`now() - interval '1 day'`));
     yield* writer.delete(tokens).where(lt(tokens.expiresAt, now));
     yield* writer.delete(sessions).where(lt(sessions.expiresAt, now));
@@ -474,6 +483,19 @@ const leftovers = countedPart(
       deleted(deliveries, lt(deliveries.createdAt, old)),
       deleted(failures, lt(failures.createdAt, old)),
       deleted(dailyDays, lt(dailyDays.day, CalendarDate.addDays(today, -settings.keepModuleLogs))),
+      ifOld(settings.deleteActivitiesAfter, activities, (than) => lt(activities.createdAt, than)),
+      ifOld(settings.deleteMailsAfter, emailLogs, (than) => lt(emailLogs.createdAt, than)),
+      // What is in the directory of attachments without being in the database is removed from there.
+      ifOld(settings.deleteAttachmentsAfter, attachments, (than) =>
+        inArray(
+          attachments.replyId,
+          writer
+            .select({ id: ticketReplies.id })
+            .from(ticketReplies)
+            .where(inArray(ticketReplies.ticketId, quietTickets(than))),
+        ),
+      ),
+      ifOld(settings.deleteTicketsAfter, tickets, (than) => inArray(tickets.id, quietTickets(than))),
     ]);
     return Number.sumAll(gone);
   }),

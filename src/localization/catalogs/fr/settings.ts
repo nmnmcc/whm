@@ -171,6 +171,22 @@ export const settings: Messages["settings"] = {
       label: "Conserver le journal des autres systèmes (jours)",
       help: "Durée de conservation des appels aux panneaux, aux bureaux d’enregistrement et aux prestataires de paiement, des tâches en échec et des notifications envoyées.",
     },
+    deleteActivitiesAfter: {
+      label: "Supprimer les entrées du journal d’activité après (jours)",
+      help: "30 au minimum. Ce que les clients et l’équipe ont fait avant ne peut plus être consulté.",
+    },
+    deleteMailsAfter: {
+      label: "Supprimer les e-mails envoyés après (jours)",
+      help: "30 au minimum. Ils disparaissent du journal et de l’espace du client.",
+    },
+    deleteAttachmentsAfter: {
+      label: "Supprimer les pièces jointes après (jours)",
+      help: "30 au minimum, à partir du dernier message d’une demande fermée. Les messages restent.",
+    },
+    deleteTicketsAfter: {
+      label: "Supprimer les demandes fermées après (jours)",
+      help: "30 au minimum, à partir du dernier message. Les messages, les notes et les pièces jointes sont supprimés avec elles.",
+    },
   },
 };
 

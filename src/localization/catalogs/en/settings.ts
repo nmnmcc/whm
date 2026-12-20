@@ -147,6 +147,22 @@ export const settings: Messages["settings"] = {
       label: "Keep the log of other systems (days)",
       help: "How long calls to panels, registrars and payment providers, failed work and what notifications sent stay in the log.",
     },
+    deleteActivitiesAfter: {
+      label: "Delete entries of the activity log after (days)",
+      help: "At least 30. What customers and staff did before that can no longer be looked up.",
+    },
+    deleteMailsAfter: {
+      label: "Delete sent mails after (days)",
+      help: "At least 30. They go from the log of the staff and from the account of the customer.",
+    },
+    deleteAttachmentsAfter: {
+      label: "Delete attachments after (days)",
+      help: "At least 30, counted from the last message of a closed ticket. The messages stay.",
+    },
+    deleteTicketsAfter: {
+      label: "Delete closed tickets after (days)",
+      help: "At least 30, counted from the last message. Messages, notes and attachments go with them.",
+    },
   },
 };
 
