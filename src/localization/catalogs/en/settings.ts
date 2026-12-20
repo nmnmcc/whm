@@ -104,6 +104,10 @@ export const settings: Messages["settings"] = {
     },
     taxDomains: { label: "Tax domains", help: "Registrations, transfers and renewals of domains are taxed." },
     taxLateFees: { label: "Tax late fees", help: "Whether this is required depends on the law that applies to you." },
+    taxWrittenLines: {
+      label: "Tax lines written by hand",
+      help: "Whether a line that you write on an invoice or a quote is taxed at first. You can change it at each line.",
+    },
 
     registration: { label: "Open registration", help: "Otherwise, only staff can create customer accounts." },
     verifyEmail: {

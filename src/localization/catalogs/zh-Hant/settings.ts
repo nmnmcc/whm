@@ -65,6 +65,10 @@ export const settings: Messages["settings"] = {
     taxPerLine: { label: "按明細逐行捨入稅額", help: "每種稅先按明細逐行捨入，再相加。關閉後，每張帳單只捨入一次。" },
     taxDomains: { label: "對網域徵稅", help: "對網域的註冊、轉入及續約徵稅。" },
     taxLateFees: { label: "對逾期費用徵稅", help: "是否需要徵稅，視乎適用於您的法律。" },
+    taxWrittenLines: {
+      label: "對手動填寫的明細徵稅",
+      help: "您在帳單或報價單上填寫的明細是否預設計稅。每條明細都可以單獨更改。",
+    },
 
     registration: { label: "開放註冊", help: "關閉後，只有員工可以建立客戶帳戶。" },
     verifyEmail: { label: "要求驗證電子郵件地址", help: "客戶開啟寄至其電子郵件地址的連結後，才能下單。" },

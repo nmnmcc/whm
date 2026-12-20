@@ -65,6 +65,10 @@ export const settings: Messages["settings"] = {
     taxPerLine: { label: "按明细逐行舍入税额", help: "每种税先按明细逐行舍入，再相加。关闭后，每张账单只舍入一次。" },
     taxDomains: { label: "对域名征税", help: "对域名的注册、转入和续费征税。" },
     taxLateFees: { label: "对逾期费用征税", help: "是否需要征税取决于适用于您的法律。" },
+    taxWrittenLines: {
+      label: "对手动填写的明细征税",
+      help: "您在账单或报价单上填写的明细是否默认计税。每条明细都可以单独更改。",
+    },
 
     registration: { label: "开放注册", help: "关闭后，只有员工可以创建客户账户。" },
     verifyEmail: { label: "要求验证邮箱", help: "客户打开发送到其邮箱的链接后才能下单。" },

@@ -116,6 +116,10 @@ export const settings: Messages["settings"] = {
       label: "Tributar multas por atraso",
       help: "Se isso é necessário depende da legislação que se aplica a você.",
     },
+    taxWrittenLines: {
+      label: "Tributar itens escritos à mão",
+      help: "Define se um item que você escreve em uma fatura ou um orçamento vem marcado como “Com imposto”. Você pode mudar isso em cada item.",
+    },
 
     registration: {
       label: "Cadastro aberto",

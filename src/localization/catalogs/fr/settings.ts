@@ -122,6 +122,10 @@ export const settings: Messages["settings"] = {
       label: "Taxer les frais de retard",
       help: "Cette obligation dépend du droit qui s’applique à votre entreprise.",
     },
+    taxWrittenLines: {
+      label: "Taxer les lignes saisies à la main",
+      help: "Indique si une ligne que vous saisissez dans une facture ou un devis est d’abord soumise à la taxe. Vous pouvez le changer pour chaque ligne.",
+    },
 
     registration: {
       label: "Inscription ouverte",

@@ -102,7 +102,7 @@ export const setup = {
     unionIntro:
       "A company in the European Union that sells to consumers in other member states charges the tax of each of them, once it sells enough there. This adds one rule for each state that has none yet, with the rate that it publishes today. From then on each rule follows that rate.",
     unionAreas:
-      "Spain gets rules of 0 % for the Canary Islands, Ceuta and Melilla, which are outside of the common tax area.",
+      "Spain gets rules of 0% for the Canary Islands, Ceuta and Melilla, which are outside of the common tax area.",
     unionMissing: (countries: string) => `There is no rule yet for ${countries}.`,
     unionAdd: "Add these rules",
     unionComplete: "There is a rule for every member state.",

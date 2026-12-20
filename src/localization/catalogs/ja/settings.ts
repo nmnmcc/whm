@@ -98,6 +98,10 @@ export const settings: Messages["settings"] = {
     },
     taxDomains: { label: "ドメインに課税する", help: "ドメインの登録、移管、更新に課税します。" },
     taxLateFees: { label: "延滞料に課税する", help: "課税が必要かどうかは、適用される法律によって異なります。" },
+    taxWrittenLines: {
+      label: "手入力の明細に課税する",
+      help: "請求書や見積書に手入力する明細を、最初から課税対象にするかどうかを決めます。明細ごとに変更できます。",
+    },
 
     registration: {
       label: "新規登録を受け付ける",

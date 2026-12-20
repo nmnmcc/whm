@@ -109,6 +109,8 @@ your own country.
 - A rule with a rate of 0 % stands on the invoice with its name. That is a place for the reason why no tax is due.
 - Products and add-ons are taxed if they are marked as **Taxed**. Domains and late fees have settings of their own, **Tax
   domains** and **Tax late fees**, which are off at first.
+- A line that staff write on an invoice or a quote has a box **Taxed** too. **Tax lines written by hand** says whether it is
+  ticked at first.
 - Buying credit is never taxed. The invoice that is paid from it is.
 
 The rates and the names are fixed when the invoice is written, for a draft on the day of the draft. A change of a rule

@@ -119,6 +119,10 @@ export const settings: Messages["settings"] = {
       label: "Mahngebühren besteuern",
       help: "Ob das nötig ist, hängt von dem Recht ab, das für Sie gilt.",
     },
+    taxWrittenLines: {
+      label: "Selbst geschriebene Positionen besteuern",
+      help: "Ob eine Position, die Sie in eine Rechnung oder ein Angebot schreiben, zunächst als steuerpflichtig gilt. Sie können das bei jeder Position ändern.",
+    },
 
     registration: {
       label: "Freie Registrierung",

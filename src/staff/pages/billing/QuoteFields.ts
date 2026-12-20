@@ -12,7 +12,7 @@ import * as Amount from "#domain/Amount";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
 import { amountOf, type QuoteInput, QuoteLine } from "#domain/Quotes";
-import type { SiteView } from "#domain/Site";
+import type { StaffVisit } from "#domain/Site";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { ChosenCustomer, CustomerField } from "../../CustomerField.ts";
@@ -20,20 +20,20 @@ import { ChosenCustomer, CustomerField } from "../../CustomerField.ts";
 interface Reads {
   readonly texts: StaffTexts;
   readonly words: Wording;
-  readonly visit: { readonly site: SiteView };
+  readonly visit: Pick<StaffVisit, "site" | "taxWrittenLines">;
 }
 
 type Written = typeof QuoteInput.Encoded;
 type Recipient = Written["recipient"];
 type Prospect = Extract<Recipient, { readonly _tag: "Prospect" }>;
 
-export const blankLine: Written["lines"][number] = {
+export const blankLine = (taxable: boolean): Written["lines"][number] => ({
   description: "",
   quantity: 1,
   unitPrice: noNumber,
   discount: 0,
-  taxable: true,
-};
+  taxable,
+});
 
 /** What a line costs as soon as its numbers are there. */
 const costOf = (line: Written["lines"][number]) =>
@@ -106,7 +106,7 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
       fields.entries(lines, {
         label: ownLines.title,
         add: ownLines.add,
-        blank: blankLine,
+        blank: blankLine(visit.taxWrittenLines),
         entry: (line) =>
           h.div.class("stack").children(
             fields.text(Form.at(line, "description"), { label: document.description }),
