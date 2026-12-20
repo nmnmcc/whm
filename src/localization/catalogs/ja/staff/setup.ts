@@ -129,8 +129,7 @@ export const setup: StaffTexts["setup"] = {
     nameHint: "お問い合わせへの返信に表示されます。",
     role: "役割",
     departments: "部署",
-    departmentsHint:
-      "選択した部署のお問い合わせだけが表示され、メールで通知されます。選択しない場合は、すべて表示されます。",
+    departmentsHint: "選択した部署のお問い合わせだけが表示されます。選択しない場合は、すべて表示されます。",
     disabled: "ログインできないようにする",
     disabledHint: "記録に名前が残るため、アカウントは削除されません。",
     active: "有効",

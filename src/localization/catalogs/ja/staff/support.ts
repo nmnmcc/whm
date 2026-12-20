@@ -80,7 +80,7 @@ export const support: StaffTexts["support"] = {
     name: "名前",
     email: "メールアドレス",
     emailHint:
-      "届いたメールはお問い合わせとして登録され、新しいメッセージの通知もここに届きます。未設定の場合は、スタッフ全員に通知します。",
+      "届いたメールはお問い合わせとして登録され、新しいメッセージの通知もここに届きます。未設定の場合は、会社のメールアドレスに通知します。",
     description: "説明",
     descriptionHint: "問い合わせ先を選ぶときの参考になります。",
     customersOnly: "顧客専用",

@@ -88,7 +88,7 @@ export const settings: Messages["settings"] = {
     },
     acceptPaidOrders: {
       label: "Aceitar pedidos pagos automaticamente",
-      help: "Caso contrário, a equipe analisa cada pedido antes de aceitá-lo.",
+      help: "Caso contrário, a equipe aceita cada pedido. Os produtos que são ativados depois da aceitação esperam por ela.",
     },
     cancellation: {
       label: "Cancelamento pelos clientes",

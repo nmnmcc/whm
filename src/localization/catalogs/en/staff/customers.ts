@@ -111,7 +111,7 @@ export const customers = {
     by: "Changed by",
   },
   groups: {
-    intro: "A group gives its customers a discount on everything that they order.",
+    intro: "A group gives its customers a discount on products. Add-ons and domains cost them what they cost everyone.",
     add: "New group",
     edit: "Edit group",
     name: "Name",

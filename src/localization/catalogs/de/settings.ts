@@ -91,7 +91,7 @@ export const settings: Messages["settings"] = {
     },
     acceptPaidOrders: {
       label: "Bezahlte Bestellungen automatisch annehmen",
-      help: "Andernfalls prüft das Team jede Bestellung, bevor sie angenommen wird.",
+      help: "Andernfalls nimmt das Team jede Bestellung selbst an. Produkte, die nach der Annahme eingerichtet werden, warten darauf.",
     },
     cancellation: {
       label: "Kündigung im Kundenkonto",

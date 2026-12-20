@@ -50,7 +50,10 @@ export const settings: Messages["settings"] = {
       label: "降級時退回餘額",
       help: "客戶改用較便宜的方案時，已付款的剩餘時間的差額會退回至其餘額。",
     },
-    acceptPaidOrders: { label: "自動接受已付款的訂單", help: "關閉後，每份訂單都由員工審核後才接受。" },
+    acceptPaidOrders: {
+      label: "自動接受已付款的訂單",
+      help: "關閉後，每份訂單都由員工接受；設為「接受訂單時」開通的產品會等到那時。",
+    },
     cancellation: {
       label: "客戶可以取消服務",
       help: "客戶可以自行申請終止服務，並選擇立即終止，或在已付款的週期結束時終止。",

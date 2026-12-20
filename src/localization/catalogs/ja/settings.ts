@@ -73,7 +73,7 @@ export const settings: Messages["settings"] = {
     },
     acceptPaidOrders: {
       label: "支払い済みの注文を自動で承認する",
-      help: "オフにすると、スタッフが注文を一件ずつ確認して承認します。",
+      help: "オフにすると、スタッフが注文を一件ずつ承認します。承認後に開設する商品は、承認されるまで開設されません。",
     },
     cancellation: {
       label: "顧客による解約",

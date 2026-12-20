@@ -47,7 +47,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   announcement: "お知らせ",
   apiKey: "API キー",
   article: "記事",
-  cannedReply: "定型返信",
+  cannedReply: "定型文",
   category: "カテゴリー",
   contact: "連絡先",
   currency: "通貨",

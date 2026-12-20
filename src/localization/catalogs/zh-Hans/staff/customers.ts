@@ -111,7 +111,7 @@ export const customers: StaffTexts["customers"] = {
     by: "操作人员",
   },
   groups: {
-    intro: "客户组可以让组内客户的所有订单享受折扣。",
+    intro: "组内客户购买产品时享受折扣，附加服务和域名仍按原价。",
     add: "新建客户组",
     edit: "编辑客户组",
     name: "名称",

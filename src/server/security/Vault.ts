@@ -22,6 +22,10 @@ const sameBytes = Array.makeEquivalence(Equivalence.strictEqual<number>());
 const isName = (name: Uint8Array, sealed: Uint8Array): boolean =>
   sameBytes(Array.fromIterable(name), Array.fromIterable(sealed.subarray(0, nameLength)));
 
+class KeyMissing extends Schema.TaggedError<KeyMissing, { readonly brand: unique symbol }>()("KeyMissing", {}) {
+  override readonly message = "A secret was sealed with a key that WHM_SECRET_KEY does not have any more.";
+}
+
 export class Vault extends Context.Service<
   Vault,
   {
@@ -50,7 +54,10 @@ export class Vault extends Context.Service<
       const current = yield* Effect.fromOption(Array.head(keys));
 
       const open = Effect.fn("Vault.open")(function* (purpose: Purpose, sealed: Uint8Array) {
-        const { key } = yield* Effect.fromOption(Array.findFirst(keys, ({ name }) => isName(name, sealed)));
+        const { key } = yield* Effect.mapError(
+          Effect.fromOption(Array.findFirst(keys, ({ name }) => isName(name, sealed))),
+          () => new KeyMissing(),
+        );
         const nonce = sealed.slice(nameLength, nameLength + nonceLength);
         const secret = sealed.slice(nameLength + nonceLength);
         const plain = yield* aead.decrypt(key, secret, { nonce, aad: encoder.encode(purpose) });

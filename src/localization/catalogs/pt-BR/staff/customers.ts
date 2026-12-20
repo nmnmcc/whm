@@ -112,7 +112,7 @@ export const customers: StaffTexts["customers"] = {
     by: "Alterado por",
   },
   groups: {
-    intro: "Um grupo dá aos seus clientes um desconto em tudo o que pedirem.",
+    intro: "Um grupo dá aos seus clientes um desconto nos produtos. Adicionais e domínios têm o preço normal.",
     add: "Novo grupo",
     edit: "Editar grupo",
     name: "Nome",

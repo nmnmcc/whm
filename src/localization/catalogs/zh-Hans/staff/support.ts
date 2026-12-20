@@ -79,7 +79,7 @@ export const support: StaffTexts["support"] = {
     edit: "编辑部门",
     name: "名称",
     email: "电子邮箱",
-    emailHint: "发送到此邮箱的邮件会成为工单，新消息也会通知到此处。如不填写，则通知所有员工。",
+    emailHint: "发送到此邮箱的邮件会成为工单，新消息也会通知到此处。如不填写，则通知公司的邮箱。",
     description: "说明",
     descriptionHint: "帮助人们选择联系对象。",
     customersOnly: "仅限客户",

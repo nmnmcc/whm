@@ -131,7 +131,7 @@ const ofProspect = Effect.fnUntraced(function* (id: QuoteId) {
   ] satisfies ReadonlyArray<Reader>;
 });
 
-/** The staff of a department, or else everyone on the staff. */
+/** The address of a department, or else that of the company. */
 const ofStaff = (ticket: Ticket | undefined) =>
   Effect.map(Office, ({ settings }) => {
     const address = ticket?.department.email ?? settings.companyEmail;

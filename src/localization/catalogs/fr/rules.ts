@@ -99,7 +99,7 @@ export const rule: Messages["rule"] = {
   template_variable_unknown: "Le modèle utilise une variable qui n’existe pas dans ce message.",
   server_full: "Aucun serveur n’a de place pour ce service.",
   too_many_attempts: "Trop de tentatives. Veuillez patienter quelques minutes.",
-  totp_already_on: "La double authentification est déjà activée.",
+  totp_already_on: "La connexion en deux étapes est déjà activée.",
   totp_required: "Saisissez le code de votre application d’authentification.",
   totp_wrong: "Le code est incorrect ou a déjà été utilisé.",
   upgrade_not_offered: "Le service ne peut pas être modifié de cette façon.",

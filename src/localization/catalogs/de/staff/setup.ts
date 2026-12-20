@@ -132,8 +132,7 @@ export const setup: StaffTexts["setup"] = {
     nameHint: "Er steht bei den Antworten auf Anfragen.",
     role: "Rolle",
     departments: "Abteilungen",
-    departmentsHint:
-      "Zu sehen sind dann die Anfragen dieser Abteilungen, und E-Mails melden neue. Ohne Auswahl sind alle zu sehen.",
+    departmentsHint: "Zu sehen sind dann nur die Anfragen dieser Abteilungen. Ohne Auswahl sind alle zu sehen.",
     disabled: "Kann sich nicht anmelden",
     disabledHint: "Konten bleiben bestehen, weil das Protokoll sie nennt.",
     active: "Aktiv",

@@ -82,7 +82,7 @@ export const settings: Messages["settings"] = {
     },
     acceptPaidOrders: {
       label: "Accept paid orders automatically",
-      help: "Otherwise, staff review every order before it is accepted.",
+      help: "Otherwise, staff accept every order. Products that are set up once their order is accepted wait for that.",
     },
     cancellation: {
       label: "Customers can cancel services",
@@ -105,7 +105,7 @@ export const settings: Messages["settings"] = {
     },
 
     affiliates: {
-      label: "Affiliate program",
+      label: "Affiliate programme",
       help: "Customers earn a commission when someone orders through their link.",
     },
     commission: {

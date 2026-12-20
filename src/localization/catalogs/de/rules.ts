@@ -100,7 +100,7 @@ export const rule: Messages["rule"] = {
   template_variable_unknown: "Die Vorlage verwendet eine Variable, die es in dieser Nachricht nicht gibt.",
   server_full: "Kein Server hat Platz für diesen Dienst.",
   too_many_attempts: "Zu viele Versuche. Bitte warten Sie einige Minuten.",
-  totp_already_on: "Die Zwei-Faktor-Authentifizierung ist bereits eingeschaltet.",
+  totp_already_on: "Die Anmeldung in zwei Schritten ist bereits eingeschaltet.",
   totp_required: "Bitte geben Sie den Code Ihrer Authentifizierungs-App ein.",
   totp_wrong: "Der Code ist falsch oder wurde bereits verwendet.",
   upgrade_not_offered: "Der Dienst kann so nicht geändert werden.",

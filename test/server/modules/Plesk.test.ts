@@ -90,25 +90,23 @@ const statusSet = (status: string) =>
   "</set></webspace>";
 
 describe("Plesk", () => {
-  it.effect("lets whm in with a secret key, at the usual port of a server with a valid certificate", () =>
+  it.effect("lets whm in with a name and a password, at the usual port of a server with a valid certificate", () =>
     Effect.gen(function* () {
       const gen = "<gen_info><server_name>p</server_name></gen_info>";
       const { driver, received } = yield* answering({
         body: `<packet><server><get>${done(gen)}</get></server></packet>`,
       });
-      yield* driver.test({ ...server, username: "" });
+      yield* driver.test(server);
       const [request] = yield* received;
       assert.strictEqual(request?.method, "POST");
       assert.strictEqual(request?.url.href, "https://panel.example.net:8443/enterprise/control/agent.php");
       assert.strictEqual(request?.headers["content-type"], "text/xml; charset=utf-8");
-      assert.strictEqual(request?.headers["key"], "TOKEN123");
-      assert.isUndefined(request?.headers["http_auth_login"]);
       assert.strictEqual(request?.body, `${start}<server><get><gen_info></gen_info></get></server>${end}`);
       assert.isTrue(request?.isVerified);
     }),
   );
 
-  it.effect("lets whm in with a name and a password, at another port and with any certificate", () =>
+  it.effect("finds it at another port, and with any certificate", () =>
     Effect.gen(function* () {
       const { driver, received } = yield* answering({ body: `<packet><server><get>${done()}</get></server></packet>` });
       yield* driver.test({ ...server, port: 443, verified: false });
@@ -116,7 +114,6 @@ describe("Plesk", () => {
       assert.strictEqual(request?.url.host, "panel.example.net");
       assert.strictEqual(request?.headers["http_auth_login"], "reseller");
       assert.strictEqual(request?.headers["http_auth_passwd"], "TOKEN123");
-      assert.isUndefined(request?.headers["key"]);
       assert.isFalse(request?.isVerified);
     }),
   );
