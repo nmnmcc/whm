@@ -23,17 +23,19 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       const { url } = yield* Host;
       const page = yield* opened(yield* visitor(yield* browsers, { locale: "en", viewport: wide }));
       const problems = listenTo(page);
-      const places = page.locator("header nav button");
+      const places = page.getByRole("tab");
       const shop = page.frameLocator("iframe[title=Customer]");
       const office = page.frameLocator("iframe[title=Staff]");
 
       yield* asked(() => page.goto(`${url}/`));
+      // Chosen while the world opens, which is there as soon as it can be.
+      yield* asked(() => page.getByRole("button", { name: /^Customer/u }).click());
       yield* asked(() => shop.getByRole("link", { name: /^INV-/u }).first().click());
       yield* asked(() => shop.getByRole("button", { name: "Pay by card" }).click());
       yield* asked(() => shop.getByRole("button", { name: /^Pay €/u }).click());
       yield* asked(() => shop.getByText("This invoice is paid.").waitFor());
 
-      yield* asked(() => places.getByText("Mails").click());
+      yield* asked(() => places.filter({ hasText: "Mails" }).click());
       yield* asked(() => page.getByRole("heading", { name: "Payment received" }).waitFor());
       const [file] = yield* asked(() =>
         Promise.all([
@@ -49,7 +51,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       assert.match(printed, /^%PDF-/u);
 
       yield* asked(() => page.getByRole("button", { name: "30 days later" }).click());
-      yield* asked(() => page.getByRole("button", { name: "30 days later", disabled: false }).waitFor());
+      yield* asked(() => page.getByText(/^Meanwhile – invoices: [1-9]/u).waitFor());
       // Somebody who reads Japanese opens the bill that a mail is about.
       yield* asked(() =>
         page
@@ -60,7 +62,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => page.frameLocator("article iframe").getByRole("link").first().click());
       yield* asked(() => shop.getByRole("heading", { level: 1, name: /請求書/u }).waitFor());
 
-      yield* asked(() => places.getByText("Staff").click());
+      yield* asked(() => places.filter({ hasText: "Staff" }).click());
       yield* asked(() => office.getByRole("heading", { level: 1, name: "Overview" }).waitFor());
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
     }).pipe(Effect.scoped),

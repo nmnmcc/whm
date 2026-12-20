@@ -1,11 +1,11 @@
 /** Opens the demo: the service worker that passes requests on, the thread with the world, and the page around it. */
 import { BrowserRuntime } from "@effect/platform-browser";
-import { Array, Effect, Layer, Schema } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import { BrowserHost } from "effect/ui/html";
 
 import { regionFor } from "#localization/Negotiation";
 
-import { Shell } from "./Shell.ts";
+import { Demo } from "./Shell.ts";
 import { languageOf, texts } from "./Texts.ts";
 import { serving, Theatre } from "./Theatre.ts";
 
@@ -40,34 +40,29 @@ const known = Effect.gen(function* () {
 
 const container = Effect.orDie(Effect.fromNullishOr(document.querySelector("#demo")));
 
-/** Says something before there is anything to show, or instead of it. */
-const say = (...paragraphs: ReadonlyArray<string>) =>
-  Effect.map(container, (element) =>
-    element.replaceChildren(
-      ...Array.map(paragraphs, (text) => {
-        const paragraph = document.createElement("p");
-        paragraph.textContent = text;
-        return paragraph;
-      }),
-    ),
-  );
+/** Says that there will be nothing to see. The name of whm stands there already. */
+const say = (text: string) =>
+  Effect.map(container, (element) => {
+    const paragraph = document.createElement("p");
+    paragraph.textContent = text;
+    element.querySelector("main")?.append(paragraph);
+  });
 
 const opened = Effect.gen(function* () {
   yield* Effect.sync(() => {
     document.documentElement.lang = language;
     document.title = words.title;
   });
-  yield* say(words.opening, words.about);
 
   const url = new URL(`at/${yield* known}/`, files);
   const { timeZone } = new Intl.DateTimeFormat().resolvedOptions();
-  const page = Effect.gen(function* () {
-    const { Today } = yield* Theatre;
-    const today = yield* Today();
-    const element = yield* container;
-    yield* Effect.sync(() => element.replaceChildren());
-    const region = regionFor(navigator.languages, language);
-    return BrowserHost.mount(Shell, { url: url.href, language, region, today }, element);
+  const page = Effect.map(container, (element) => {
+    element.replaceChildren();
+    return BrowserHost.mount(
+      Demo,
+      { url: url.href, language, region: regionFor(navigator.languages, language) },
+      element,
+    );
   });
   return Layer.merge(Layer.unwrap(page), Layer.effectDiscard(Effect.forkScoped(serving))).pipe(
     Layer.provide(Theatre.layer({ url, files, language, timeZone })),

@@ -30,6 +30,7 @@ export class Theatre extends Context.Service<
 
 const asked = { group: Stage, client: Theatre } as const;
 
+export class Opened extends UiRpc.StreamService<Opened>()("demo/Opened", { ...asked, tag: "Progress" }) {}
 export class Letters extends UiRpc.StreamService<Letters>()("demo/Letters", { ...asked, tag: "Letters" }) {}
 export class PassDay extends UiRpc.CommandService<PassDay>()("demo/PassDay", { ...asked, tag: "PassDay" }) {}
 

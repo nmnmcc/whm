@@ -1,4 +1,7 @@
-/* The page around the demo. Everything else looks as it does in whm. */
+/*
+ * The page around the demo. It is dark by day and by night, so that nobody
+ * takes it for a part of whm, which is in the bright window in its middle.
+ */
 @import "../style/index.css";
 
 @layer pages {
@@ -6,134 +9,323 @@
   html {
     scrollbar-gutter: auto;
   }
-
-  #demo:has(> p) {
-    display: grid;
-    align-content: center;
-    gap: var(--gap-m);
-    max-inline-size: var(--measure);
-    min-block-size: 100dvb;
-    margin-inline: auto;
-    padding: var(--gap-l);
-  }
-  #demo > p:first-child {
-    font-size: 1.1875rem;
-    font-weight: 650;
-  }
-
+  #demo,
   .demo {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
-    grid-template-columns: minmax(0, 1fr);
     block-size: 100dvb;
+  }
+  /* Above the buttons for the time. */
+  .demo {
+    --md-snackbar-bottom: 4.75rem;
+  }
+  @media (width >= 1000px) {
+    .demo {
+      --md-snackbar-bottom: 2rem;
+    }
+  }
 
-    > header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--gap-xs) var(--gap-l);
-      padding: var(--gap-s) var(--gap-m);
-      border-block-end: 1px solid var(--md-sys-color-outline-variant);
-      background: var(--md-sys-color-surface-container-low);
+  .start,
+  .stage {
+    color-scheme: dark;
+    background: var(--md-sys-color-tertiary-container);
+    color: var(--md-sys-color-on-tertiary-container);
+  }
+
+  /* While the world opens. */
+  .start {
+    display: grid;
+    grid-template-columns: minmax(0, 60rem);
+    align-content: safe center;
+    justify-content: center;
+    gap: var(--gap-l);
+    min-block-size: 100%;
+    padding: var(--gap-l) clamp(1rem, 4vw, 3rem);
+  }
+  .start-brand {
+    font: 900 1.75rem / 1 var(--md-ref-typeface-brand);
+  }
+  .start > h1 {
+    font: 800 clamp(2rem, 1.2rem + 3.6vw, 4rem) / 1.05 var(--md-ref-typeface-brand);
+    letter-spacing: -0.02em;
+  }
+  .start > h1:is(:lang(ja), :lang(zh)) {
+    line-height: 1.25;
+    letter-spacing: 0;
+  }
+  /* No browser knows the words of Chinese, so that a line ends only where the sentence pauses. */
+  .start > h1:lang(zh) {
+    word-break: keep-all;
+  }
+  .start-about {
+    max-inline-size: 40rem;
+    font: 400 1.25rem / 1.5 var(--md-ref-typeface-plain);
+  }
+  .start-progress {
+    display: grid;
+    gap: var(--gap-m);
+    padding-block: var(--gap-m);
+  }
+  .start-progress {
+    --md-sys-color-secondary-container: var(--md-sys-color-on-tertiary);
+  }
+  .start-progress > p {
+    font: var(--title-large);
+  }
+  .doors {
+    display: grid;
+    gap: var(--gap-m);
+  }
+  @media (width >= 600px) {
+    .doors {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
-    h1 {
-      font-size: 1.125rem;
+  }
+  .door {
+    position: relative;
+    display: grid;
+    gap: var(--gap-s);
+    align-content: start;
+    padding: var(--gap-l);
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-extra-large);
+    background: var(--md-sys-color-on-tertiary-container);
+    color: var(--md-sys-color-tertiary-container);
+    font: var(--body-large);
+    text-align: start;
+    cursor: pointer;
+    transition: border-radius var(--md-motion-fast-spatial);
+  }
+  .door-chosen {
+    position: absolute;
+    inset-block-start: var(--gap-l);
+    inset-inline-end: var(--gap-l);
+  }
+  .door-name {
+    font: var(--title-large);
+  }
+  .door[aria-pressed="true"] {
+    border-radius: var(--md-sys-shape-corner-extra-extra-large);
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+  }
+  .start-time {
+    display: flex;
+    gap: var(--gap-m);
+    font: var(--body-large);
+  }
+  .start-time > .md-icon {
+    flex: none;
+  }
+
+  /* The window, the places that can be in it, and the time. On a phone the time is below, where the thumb is. */
+  .stage {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    grid-template-areas: "places" "window" "time";
+    block-size: 100%;
+    padding-inline: var(--gap-xs);
+  }
+  .stage-places {
+    grid-area: places;
+    display: flex;
+    align-items: center;
+  }
+  .stage-places > .md-tabs {
+    flex: 1;
+  }
+  .stage-places > h1 {
+    display: none;
+    font: 900 1.5rem / 1 var(--md-ref-typeface-brand);
+  }
+  .stage-window {
+    grid-area: window;
+    position: relative;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    overflow: hidden;
+    border-radius: var(--md-sys-shape-corner-large);
+    color-scheme: light dark;
+    background: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+  }
+  /* Lies on the edge, so that nothing moves when it comes and goes. */
+  .stage-window > .md-progress {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+  }
+  .stage-window > iframe {
+    inline-size: 100%;
+    block-size: 100%;
+    border: 0;
+  }
+  .stage-time {
+    --md-sys-color-outline-variant: currentcolor;
+    grid-area: time;
+    display: flex;
+    align-items: center;
+    justify-content: end;
+    gap: var(--gap-s);
+    min-block-size: 4rem;
+    padding-inline: var(--gap-s);
+  }
+  .stage-time > p {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-s);
+    margin-inline-end: auto;
+    font: var(--title-small);
+    font-variant-numeric: tabular-nums;
+  }
+  @media (width < 600px) {
+    .stage-places {
+      --md-sys-typescale-title-small-size: var(--md-sys-typescale-label-medium-size);
     }
-    nav {
-      display: flex;
-      gap: var(--gap-m);
+    .stage-time {
+      gap: var(--gap-xs);
+      padding-inline: var(--gap-xs);
     }
-    nav button {
-      padding: var(--gap-xs) 0;
-      border: 0;
-      border-block-end: 2px solid transparent;
-      background: none;
-      cursor: pointer;
-    }
-    nav button[aria-pressed="true"] {
-      border-color: var(--md-sys-color-primary);
-      font-weight: 600;
-    }
-    .time {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--gap-xs) var(--gap-s);
-      margin-inline-start: auto;
-    }
-    .time p {
-      font-variant-numeric: tabular-nums;
-    }
-    > main {
-      display: grid;
-      min-block-size: 0;
-    }
-    iframe {
-      inline-size: 100%;
-      block-size: 100%;
-      border: 0;
-    }
-    #about {
-      max-inline-size: 32rem;
-      color: inherit;
-    }
-    /* A popover is not there at all until it is opened. */
-    #about:not(:popover-open) {
+    .stage-time > p > .md-icon,
+    .stage-time > .md-button .md-icon {
       display: none;
     }
-
-    .mails {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: minmax(0, 1fr) minmax(0, 2fr);
-      min-block-size: 0;
+  }
+  @media (width >= 1000px) {
+    .stage {
+      grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto;
+      grid-template-areas: "places time" "window window";
+      padding: 0 var(--gap-s) var(--gap-s);
     }
-    .mails > p {
-      place-self: center;
-      grid-row: 1 / -1;
-      padding: var(--gap-l);
+    .stage-places {
+      gap: var(--gap-l);
+      padding-inline-start: var(--gap-m);
     }
-    .mails ul {
-      overflow-y: auto;
-      border-inline-end: 1px solid var(--md-sys-color-outline-variant);
-      border-block-end: 1px solid var(--md-sys-color-outline-variant);
-      list-style: none;
+    .stage-places > h1 {
+      display: block;
     }
-    .mails li button {
-      display: grid;
-      inline-size: 100%;
-      padding: var(--gap-s) var(--gap-m);
-      border: 0;
-      border-block-end: 1px solid var(--md-sys-color-outline-variant);
-      background: var(--md-sys-color-surface);
-      text-align: start;
-      cursor: pointer;
-      overflow-wrap: anywhere;
-    }
-    .mails li button[aria-pressed="true"] {
-      background: var(--md-sys-color-surface-container-low);
-      font-weight: 550;
-    }
-    .mails article {
-      display: flex;
-      flex-direction: column;
-      gap: var(--gap-s);
-      padding: var(--gap-m);
-      min-block-size: 0;
-      overflow: auto;
-    }
-    .mails article iframe {
-      flex: 1;
-      min-block-size: 20rem;
-      border: 1px solid var(--md-sys-color-outline-variant);
-      background: #fff;
+    .stage-places > .md-tabs {
+      max-inline-size: 30rem;
     }
   }
+  .stage .md-tabs {
+    --md-sys-color-surface: transparent;
+    --md-sys-color-surface-variant: transparent;
+  }
 
-  @media (width >= 52rem) {
-    .demo .mails {
-      grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
-      grid-template-rows: minmax(0, 1fr);
+  .about {
+    inset: calc(4rem + var(--gap-s)) var(--gap-m) auto auto;
+    max-inline-size: min(32rem, 100vw - 2rem);
+    margin: 0;
+    padding: var(--gap-l);
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-extra-large);
+    background: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+    box-shadow: var(--md-sys-elevation-level3);
+  }
+  /* Below its button, where a browser can do that. */
+  @supports (position-area: block-end) {
+    .about {
+      inset: auto;
+      margin: var(--gap-s);
+      position-area: block-end span-inline-end;
+      position-try-fallbacks: flip-inline;
+    }
+  }
+  .about:popover-open {
+    display: grid;
+    gap: var(--gap-m);
+  }
+  .about-ways {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: end;
+    gap: var(--gap-s);
+  }
+
+  /* The mails. */
+  .mails {
+    display: grid;
+    grid-template: minmax(0, 1fr) minmax(0, 2fr) / minmax(0, 1fr);
+    min-block-size: 0;
+  }
+  .mails-none {
+    grid-area: 1 / 1 / -1 / -1;
+    place-self: center;
+    display: grid;
+    justify-items: center;
+    gap: var(--gap-m);
+    max-inline-size: 26rem;
+    padding: var(--gap-l);
+    color: var(--faint);
+    font: var(--body-large);
+    text-align: center;
+  }
+  .mails-list {
+    overflow-y: auto;
+    padding: var(--gap-s);
+    background: var(--md-sys-color-surface-container-low);
+    list-style: none;
+  }
+  .mails-list button {
+    display: grid;
+    gap: 0.125rem;
+    inline-size: 100%;
+    min-block-size: 3.5rem;
+    padding: var(--gap-s) var(--gap-m);
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-large);
+    background: none;
+    font: var(--body-large);
+    text-align: start;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .mails-list button:hover {
+    background: var(--md-sys-color-surface-container-high);
+  }
+  .mails-list button[aria-pressed="true"] {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+  .mails-reader {
+    font: var(--body-medium);
+    opacity: 0.8;
+  }
+  .mail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-s);
+    min-block-size: 0;
+    padding: var(--gap-m);
+    overflow: auto;
+  }
+  .mail > h2 {
+    font: var(--title-large);
+  }
+  .mail-ends {
+    color: var(--faint);
+  }
+  .mail-files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gap-s);
+  }
+  /* Mails are written for white paper. */
+  .mail > iframe {
+    flex: 1;
+    inline-size: 100%;
+    min-block-size: 20rem;
+    border: 1px solid var(--line);
+    border-radius: var(--md-sys-shape-corner-medium);
+    color-scheme: light;
+    background: var(--md-sys-color-surface-container-lowest);
+  }
+  @media (width >= 840px) {
+    .mails {
+      grid-template: minmax(0, 1fr) / minmax(16rem, 24rem) minmax(0, 1fr);
+    }
+    .mail {
+      padding: var(--gap-l);
     }
   }
 }

@@ -34,11 +34,32 @@ export const Letter = Schema.Struct({
 });
 export type Letter = typeof Letter.Type;
 
+/** What is done before the world is open, one after the other. */
+export const Step = Schema.Literals(["files", "database", "server", "guests"]);
+export type Step = typeof Step.Type;
+
+/** How far the world is. */
+export const Progress = Schema.TaggedUnion({
+  Underway: { step: Step },
+  Open: { today: CalendarDate },
+});
+export type Progress = typeof Progress.Type;
+
+/** What whm has done in a day, which is then over. */
+export const Day = Schema.Struct({
+  today: CalendarDate,
+  invoices: Schema.Int,
+  payments: Schema.Int,
+  mails: Schema.Int,
+});
+export type Day = typeof Day.Type;
+
 export const Stage = RpcGroup.make(
+  /** Until it is open. Everything else that is asked before is answered then. */
+  Rpc.make("Progress", { success: Progress, stream: true }),
   Rpc.make("Answer", { payload: Request, success: Answer }),
-  Rpc.make("Today", { success: CalendarDate }),
-  /** Lets a day pass, and answers which one it is then. */
-  Rpc.make("PassDay", { success: CalendarDate }),
+  /** Lets a day pass. */
+  Rpc.make("PassDay", { success: Day }),
   /** Lets another customer sit down at the window for customers. Nobody else does, as only they get in there. */
   Rpc.make("Welcome", { payload: { email: Schema.String } }),
   /** The mails since the world was opened, the latest first. */
