@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Effect, Record, type Schema, String, Struct } from "effect";
 
-import { CurrencyCode, Extension, HostName } from "#domain/Text";
+import { CurrencyCode, Extension, HostName, type NameLanguage } from "#domain/Text";
 import { Forward, Host, Ipv4, Ipv6, ZoneRecord } from "#domain/Zone";
 import { namecheap } from "#server/modules/registrars/Namecheap";
 
@@ -346,20 +346,19 @@ describe("Namecheap", () => {
     }),
   );
 
-  it.effect("tells the language of a name if Namecheap knows it", () =>
+  it.effect("tells the language of a name", () =>
     Effect.gen(function* () {
       const { lastCall, registrar } = yield* open({ ...nothing, create: registered });
-      const codeOf = Effect.fnUntraced(function* (language: string) {
+      const codeOf = Effect.fnUntraced(function* (language: NameLanguage | null) {
         yield* registrar.register({ ...registration, name: HostName.make("xn--bcher-kva.com"), language });
         const [, parameters] = yield* lastCall;
         assert.strictEqual(parameters["DomainName"], "xn--bcher-kva.com");
         return parameters["IdnCode"];
       });
-      assert.deepStrictEqual(yield* Effect.forEach(["de", "hr", "ast", "eo", "constructor"], codeOf), [
+      assert.deepStrictEqual(yield* Effect.forEach(["de", "hr", "ast", null] as const, codeOf), [
         "ger",
         "scr",
         "ast",
-        undefined,
         undefined,
       ]);
     }),

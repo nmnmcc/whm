@@ -12,7 +12,7 @@ import { Money } from "./Money.ts";
 import { expects } from "./Problem.ts";
 import { CustomerName, DomainName, OrderName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
-import { CurrencyCode, HostName, Notes, OptionalLine } from "./Text.ts";
+import { CurrencyCode, HostName, NameLanguage, Notes, OptionalLine } from "./Text.ts";
 import { DomainExtra, DomainKind, DomainStatus, ExtraStatus } from "./Vocabulary.ts";
 
 /** The name servers that a domain is led to. Registries want at least two. */
@@ -73,6 +73,8 @@ export const DomainEdit = Schema.Struct({
   /** Left out if it shall stay. */
   nextDue: Schema.optionalKey(CalendarDate),
   registrant: Registrant,
+  /** The language of a name in other letters than a to z, as its registry is told. Other names have none. */
+  language: Schema.NullOr(NameLanguage),
   /** The extras that it shall have from now on, with what a year of each costs before that discount. */
   agreedExtras: Schema.Array(Schema.Struct({ extra: DomainExtra, agreed: Agreed })).check(
     Schema.makeFilter(
@@ -222,6 +224,7 @@ export const StaffDomainView = Schema.Struct({
   /** What each renewal costs before the discount of the customer's group, and what a year of each extra does. */
   agreed: Agreed,
   agreedExtras: DomainEdit.fields.agreedExtras,
+  language: DomainEdit.fields.language,
   /** What the registrar asks for a renewal, if the registry wants more for this name than for others. */
   premium: Schema.NullOr(Schema.Struct({ renewal: Schema.Finite, currency: CurrencyCode })),
   /** When its records were last brought up to date with the registrar. */

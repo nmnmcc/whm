@@ -158,10 +158,10 @@ layer(World.layer, { buildPerTest: true })("Names for which the registry wants m
       yield* sell;
       yield* search("premium.com");
       const { customer, domain } = yield* World.holding({ name: "premium.com" });
-      const { agreed, agreedExtras, expiresOn, notes, registrant, registrar, status } = yield* inquiry(
+      const { agreed, agreedExtras, expiresOn, language, notes, registrant, registrar, status } = yield* inquiry(
         Domains.staffView(domain.id),
       );
-      const values = { agreed, agreedExtras, expiresOn, notes, registrant, registrar, status };
+      const values = { agreed, agreedExtras, expiresOn, language, notes, registrant, registrar, status };
       const edit = (changes: { readonly years: number; readonly premiumRenewal?: number }) =>
         World.onAccount(customer.id, Domains.edit(domain.id, { ...values, ...changes }));
       assert.deepStrictEqual(yield* refusalOf(edit({ years: 2 })), ["premium_yearly", undefined]);

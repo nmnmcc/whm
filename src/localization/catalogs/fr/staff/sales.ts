@@ -195,6 +195,9 @@ export const sales: StaffTexts["sales"] = {
     editHint:
       "Cela ne modifie que les données d’ici. Chez le bureau d’enregistrement, seules les options supplémentaires changent.",
     byHand: "Aucun, gestion manuelle",
+    language: "Langue du nom",
+    languageHint: "Elle est indiquée au registre lors de l’enregistrement. Certains la demandent.",
+    noLanguage: "Non indiquée",
     years: "Années par renouvellement",
   },
 };

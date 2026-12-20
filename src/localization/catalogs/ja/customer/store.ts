@@ -52,6 +52,7 @@ export const store: CustomerTexts["store"] = {
       unknown: "確認が必要",
       not_offered: "取り扱いなし",
       misfit: "長さが対象外",
+      ascii_only: "a～z の文字のみ",
     },
     lengths: (extension: string, shortest: number, longest: number): string =>
       `${extension} の名前は、拡張子の前が ${shortest}～${longest} 文字です。`,
@@ -85,6 +86,9 @@ export const store: CustomerTexts["store"] = {
     },
     authCode: "認証コード（AuthCode）",
     authCodeHint: "現在の管理会社から取得してください。オースコードや EPP コードとも呼ばれます。",
+    language: "名前の言語",
+    languageHint: "一部のレジストリが必要とします。選択しない場合は、文字から推測します。",
+    noLanguage: "指定しない",
     years: "期間",
     extraHints: {
       idProtection: "お名前やご住所が公開の登録情報（Whois）に表示されません。",

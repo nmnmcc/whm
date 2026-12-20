@@ -140,6 +140,7 @@ export const DomainSearch = Html.component({
                         years: fields.cell("years"),
                         authCode: fields.cell("authCode"),
                         extras: fields.cell("extras"),
+                        language: fields.cell("language"),
                       }),
                       fields.submit(store.put, store.cart.added),
                     );

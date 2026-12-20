@@ -54,6 +54,7 @@ export const store: CustomerTexts["store"] = {
       unknown: "A verificar",
       not_offered: "Não oferecido",
       misfit: "Tamanho não permitido",
+      ascii_only: "Só letras de a a z",
     },
     lengths: (extension: string, shortest: number, longest: number): string =>
       `Nomes com ${extension} têm de ${shortest} a ${longest} caracteres antes da extensão.`,
@@ -91,6 +92,9 @@ export const store: CustomerTexts["store"] = {
     },
     authCode: "Código de transferência",
     authCodeHint: "Seu provedor atual o fornece. Também é chamado de código de autorização ou código EPP.",
+    language: "Idioma do nome",
+    languageHint: "Alguns registros pedem essa informação. Se você não escolher, ele é deduzido pelas letras.",
+    noLanguage: "Não informado",
     years: "Por quanto tempo",
     extraHints: {
       idProtection: "Seu nome e endereço ficam fora do diretório público.",

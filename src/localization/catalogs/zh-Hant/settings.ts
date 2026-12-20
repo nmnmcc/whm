@@ -109,6 +109,10 @@ export const settings: Messages["settings"] = {
       label: "採用註冊商的資料",
       help: "如果註冊商記錄的過期日期、狀態或名稱伺服器不同，此處的記錄會隨之更新。否則差異會列出，由員工逐一決定。",
     },
+    internationalNames: {
+      label: "銷售其他文字的名稱",
+      help: "例如 bücher.example 或 例え.example。僅限網域後綴的註冊商支援註冊的情況；由於部分註冊局需要，客戶須註明名稱的語言。",
+    },
     nameservers: {
       label: "預設名稱伺服器",
       help: "客戶沒有填寫時用於新的網域。如留空，則使用註冊商的名稱伺服器。",

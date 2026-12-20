@@ -17,6 +17,7 @@ const shape: Readonly<Record<Shape, string>> = {
   file_extension: "請輸入副檔名，例如 .pdf。",
   file_size: "此檔案過大。",
   file_type: "不支援此類檔案。",
+  idn_language: "只有包含 a 至 z 以外字母的新名稱才有語言。",
   host: "請輸入類似 example.com 的名稱。",
   ip_address: "請輸入 IP 位址，例如 203.0.113.10。",
   alias_alone: "已有 CNAME 記錄的名稱不能再有其他記錄。",

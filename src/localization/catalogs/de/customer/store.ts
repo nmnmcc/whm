@@ -55,6 +55,7 @@ export const store: CustomerTexts["store"] = {
       unknown: "Wird geprüft",
       not_offered: "Nicht im Angebot",
       misfit: "Unpassende Länge",
+      ascii_only: "Nur Buchstaben a bis z",
     },
     lengths: (extension: string, shortest: number, longest: number): string =>
       `Namen mit ${extension} haben davor ${shortest} bis ${longest} Zeichen.`,
@@ -89,6 +90,10 @@ export const store: CustomerTexts["store"] = {
     },
     authCode: "Transfercode",
     authCodeHint: "Sie bekommen ihn bei Ihrem jetzigen Anbieter. Er heißt auch Auth-Code oder AuthInfo.",
+    language: "Sprache des Namens",
+    languageHint:
+      "Manche Registrierungsstellen wollen sie wissen. Wenn Sie keine wählen, wird sie aus den Buchstaben erraten.",
+    noLanguage: "Keine Angabe",
     years: "Laufzeit",
     extraHints: {
       idProtection: "Ihr Name und Ihre Adresse stehen dann nicht im öffentlichen Verzeichnis.",

@@ -6,7 +6,8 @@
  * mailbox or a postcode, may be typed with full-width characters, as keyboards
  * of East Asia do, and means the same.
  */
-import { DateTime, Option, pipe, Schema, SchemaTransformation, String } from "effect";
+import { Array, DateTime, Option, pipe, Schema, SchemaTransformation, String } from "effect";
+import punycode from "punycode/punycode.js";
 
 import { expects } from "./Problem.ts";
 
@@ -114,6 +115,157 @@ export const HostName = Schema.String.pipe(
   .check(Schema.isMaxLength(253), Schema.isPattern(new RegExp(`^${label}(\\.${label})+$`), expects("host")))
   .pipe(Schema.brand("HostName"));
 export type HostName = typeof HostName.Type;
+
+/** Whether a name has letters other than a to z, digits and hyphens, as it is written in ASCII then. */
+export const isInternational = (name: HostName): boolean =>
+  Array.some(String.split(name, "."), String.startsWith("xn--"));
+
+/**
+ * The languages that registries know for names in other letters than a to z,
+ * by the two letters of ISO 639-1, or by three of ISO 639-2 where there are no two.
+ */
+export const NameLanguage = Schema.Literals([
+  "ae",
+  "af",
+  "an",
+  "ar",
+  "as",
+  "az",
+  "ba",
+  "be",
+  "bg",
+  "bn",
+  "bo",
+  "bs",
+  "ca",
+  "ce",
+  "co",
+  "cs",
+  "cv",
+  "cy",
+  "da",
+  "de",
+  "dv",
+  "el",
+  "en",
+  "es",
+  "et",
+  "eu",
+  "fa",
+  "fi",
+  "fj",
+  "fo",
+  "fr",
+  "fy",
+  "ga",
+  "gd",
+  "gu",
+  "he",
+  "hi",
+  "hr",
+  "hu",
+  "hy",
+  "id",
+  "is",
+  "it",
+  "ja",
+  "jv",
+  "ka",
+  "kk",
+  "km",
+  "ko",
+  "ks",
+  "ku",
+  "ky",
+  "lb",
+  "lo",
+  "lt",
+  "lv",
+  "mi",
+  "mk",
+  "ml",
+  "mn",
+  "ms",
+  "mt",
+  "my",
+  "ne",
+  "nl",
+  "no",
+  "or",
+  "os",
+  "pa",
+  "pl",
+  "ps",
+  "pt",
+  "ro",
+  "ru",
+  "sa",
+  "sc",
+  "sd",
+  "si",
+  "sk",
+  "sl",
+  "sm",
+  "so",
+  "sq",
+  "sr",
+  "sv",
+  "sw",
+  "ta",
+  "te",
+  "tg",
+  "th",
+  "tr",
+  "uk",
+  "ur",
+  "uz",
+  "vi",
+  "yi",
+  "zh",
+  "ast",
+  "awa",
+  "bal",
+  "ban",
+  "bas",
+  "bho",
+  "car",
+  "cop",
+  "doi",
+  "gon",
+  "inh",
+  "raj",
+  "syr",
+]);
+export type NameLanguage = typeof NameLanguage.Type;
+
+/** Scripts that mostly one language is written in, and letters that only some languages have. */
+const scripts: ReadonlyArray<readonly [RegExp, NameLanguage]> = [
+  [/[\p{Script=Hiragana}\p{Script=Katakana}]/u, "ja"],
+  [/\p{Script=Han}/u, "zh"],
+  [/\p{Script=Hangul}/u, "ko"],
+  [/\p{Script=Cyrillic}/u, "ru"],
+  [/\p{Script=Greek}/u, "el"],
+  [/\p{Script=Arabic}/u, "ar"],
+  [/\p{Script=Hebrew}/u, "he"],
+  [/\p{Script=Thai}/u, "th"],
+  [/\p{Script=Devanagari}/u, "hi"],
+  [/[äöüß]/u, "de"],
+  [/ñ/u, "es"],
+  [/[ãõ]/u, "pt"],
+  [/[çéèêëàâîïôûœ]/u, "fr"],
+];
+
+/** The language that a name is most likely in, for people to correct. Nothing for one in letters a to z, or if nothing tells. */
+export const likelyLanguage = (name: HostName): NameLanguage | null => {
+  const written = punycode.toUnicode(name);
+  return isInternational(name)
+    ? pipe(
+        Array.findFirst(scripts, ([letters]) => letters.test(written)),
+        Option.map(([, language]) => language),
+        Option.getOrNull,
+      )
+    : null;
+};
 
 /** A domain extension with its dot, such as `.co.uk`, in ASCII form. It may be typed without the dot. */
 export const Extension = Schema.String.pipe(

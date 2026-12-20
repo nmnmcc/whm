@@ -181,6 +181,10 @@ export const settings: Messages["settings"] = {
       label: "Angaben der Registrare übernehmen",
       help: "Kennt ein Registrar ein anderes Ablaufdatum, einen anderen Zustand oder andere Nameserver, gilt das auch hier. Andernfalls stehen die Abweichungen in einer Liste, und das Team entscheidet über jede.",
     },
+    internationalNames: {
+      label: "Namen in anderen Schriften verkaufen",
+      help: "Zum Beispiel bücher.example oder 例え.example. Nur, wo der Registrar der Domainendung sie registriert; Kunden geben die Sprache des Namens an, da manche Registrierungsstellen sie wissen wollen.",
+    },
     nameservers: {
       label: "Standard-Nameserver",
       help: "Für neue Domains, wenn bei der Bestellung keine angegeben werden. Ist das Feld leer, verwendet der Registrar seine eigenen.",

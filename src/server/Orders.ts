@@ -151,6 +151,7 @@ const addDomain = Effect.fnUntraced(function* (orderId: OrderId, priced: Pricing
           premium,
           registrant,
           nameservers: item.nameservers,
+          language: item.language,
         })
         .returning({ id: tables.domains.id }),
     ),

@@ -3,6 +3,7 @@ import { Array, Number, Option, pipe, Schema } from "effect";
 import type { View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { nameLanguages } from "#components/domain/NameLanguages";
 import type { Fields } from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
@@ -10,7 +11,7 @@ import { Badge, type Mood } from "#components/Show";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import type { Amount } from "#domain/Amount";
-import { CartDomain } from "#domain/Cart";
+import { CartDomain, languageFor } from "#domain/Cart";
 import type { DomainPrices } from "#domain/Extensions";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
@@ -22,7 +23,7 @@ import {
   type StoreExtension,
   type StoreExtensions,
 } from "#domain/Store";
-import { extensionOf, HostName } from "#domain/Text";
+import { extensionOf, HostName, isInternational, type NameLanguage } from "#domain/Text";
 import { DomainExtra, type DomainKind, type ExtensionLabel } from "#domain/Vocabulary";
 
 import { ListExtensions } from "./Queries.ts";
@@ -126,13 +127,17 @@ const moods: Readonly<Record<DomainState, Mood>> = {
   unknown: "quiet",
   not_offered: "quiet",
   misfit: "quiet",
+  ascii_only: "quiet",
 };
+
+/** States of names that nobody can have here, whatever their registry says. */
+const isHindered = (state: DomainState): boolean => state === "misfit" || state === "ascii_only";
 
 /** Whether a name that was found can be put into the cart as a new domain. */
 export const canOrder = ({ extension, premium, state }: FoundDomain): boolean =>
   extension !== null &&
   state !== "taken" &&
-  state !== "misfit" &&
+  !isHindered(state) &&
   (state !== "premium" || premium !== null) &&
   Array.some(extension.prices, ({ register }) => register !== null);
 
@@ -166,12 +171,13 @@ export const Finds = <M, C extends View.Children<M>[number]>(
                 .children(
                   texts.domain.lengths(words.format.host(extension.extension), extension.shortest, extension.longest),
                 ),
+            state === "ascii_only" && h.div.class("faint small").children(words.messages.rule.domain_ascii_only),
           ),
       },
       {
         name: texts.domain.price,
         cell: ({ extension, premium, state }) =>
-          extension === null || state === "premium" || state === "taken" || state === "misfit"
+          extension === null || state === "premium" || state === "taken" || isHindered(state)
             ? premium !== null &&
               texts.domain.premiumTerm(
                 words.format.money({ amount: premium.register, currency }),
@@ -204,6 +210,8 @@ interface Chosen<Whole> {
   readonly years: Form.Cell<number, Whole>;
   readonly authCode: Form.Cell<string | null, Whole>;
   readonly extras: Form.Cell<ReadonlyArray<DomainExtra>, Whole>;
+  /** Nothing where the language is guessed from the letters of the name. */
+  readonly language: Form.Cell<NameLanguage | null, Whole>;
 }
 
 const inText: Form.Notation<number> = {
@@ -218,10 +226,12 @@ export const TermFields = <M, Whole extends object>(
   texts: StoreTexts,
   fields: Fields<M, Whole>,
   look: Look,
-  { authCode, extras, isPremium = false, kind, name, years }: Chosen<Whole>,
+  { authCode, extras, isPremium = false, kind, language, name, years }: Chosen<Whole>,
 ) => {
   const { domain } = texts;
-  const wanted = Option.flatMap(Schema.decodeOption(HostName)(name), extensionOf);
+  const host = Schema.decodeOption(HostName)(name);
+  const wanted = Option.flatMap(host, extensionOf);
+  const isInternationalName = kind === "register" && Option.exists(host, isInternational);
   return Option.isNone(wanted)
     ? null
     : Extensions(h, {
@@ -232,10 +242,13 @@ export const TermFields = <M, Whole extends object>(
               Array.findFirst(extensions, ({ extension }) => extension === wanted.value),
               Option.match({
                 onNone: () => h.p.class("notice notice-warn").children(domain.noExtension),
-                onSome: ({ authCodeRequired, extras: offered, prices }) => {
+                onSome: ({ authCodeRequired, extras: offered, international, prices }) => {
                   const terms = termsOf(prices, kind);
                   if (Array.isReadonlyArrayEmpty(terms)) {
                     return h.p.class("notice notice-warn").children(domain.noKind[kind]);
+                  }
+                  if (isInternationalName && !international) {
+                    return h.p.class("notice notice-warn").children(words.messages.rule.domain_ascii_only);
                   }
                   const priceOf = (extra: DomainExtra) => Array.findFirst(offered, (one) => one.extra === extra);
                   // What was chosen for another extension stays in sight, so that it can be taken back.
@@ -251,6 +264,17 @@ export const TermFields = <M, Whole extends object>(
                         hint: domain.authCodeHint,
                         isExpected: true,
                       }),
+                    isInternationalName &&
+                      Option.isSome(host) &&
+                      fields.optionalSelect(
+                        { ...language, value: languageFor(kind, host.value, language.value) },
+                        {
+                          label: domain.language,
+                          hint: domain.languageHint,
+                          none: domain.noLanguage,
+                          options: nameLanguages(words),
+                        },
+                      ),
                     isPremium
                       ? h.p.class("faint small").children(domain.premiumHint)
                       : fields.select(Form.inNotation(years, inText), {
@@ -304,4 +328,5 @@ export const usualDomain = (name: HostName, kind: DomainKind): CartDomain => ({
   authCode: null,
   extras: [],
   nameservers: [],
+  language: languageFor(kind, name, null),
 });

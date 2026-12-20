@@ -160,6 +160,10 @@ export const settings: Messages["settings"] = {
       label: "Take over what registrars say",
       help: "If a registrar knows another expiry date, state or other name servers, the record follows. Otherwise staff find the differences in a list and decide about each.",
     },
+    internationalNames: {
+      label: "Sell names in other scripts",
+      help: "Such as bücher.example or 例え.example. Only where the registrar of the extension registers them; customers say the language of the name, as some registries want to know it.",
+    },
     nameservers: {
       label: "Default name servers",
       help: "For new domains if the customer enters none. If this is empty, the registrar uses its own.",

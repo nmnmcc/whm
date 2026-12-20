@@ -184,6 +184,10 @@ export const settings: Messages["settings"] = {
       label: "Reprendre les données des bureaux d’enregistrement",
       help: "Si un bureau d’enregistrement connaît une autre date d’expiration, un autre état ou d’autres serveurs de noms, la fiche est mise à jour. Sinon, les écarts figurent dans une liste et l’équipe décide de chacun.",
     },
+    internationalNames: {
+      label: "Vendre des noms dans d’autres écritures",
+      help: "Par exemple bücher.example ou 例え.example. Seulement là où le bureau d’enregistrement de l’extension de domaine les enregistre ; les clients indiquent la langue du nom, que certains registres demandent.",
+    },
     nameservers: {
       label: "Serveurs de noms par défaut",
       help: "Pour les nouveaux domaines si le client n’en indique pas. Si ce champ est vide, le bureau d’enregistrement utilise les siens.",

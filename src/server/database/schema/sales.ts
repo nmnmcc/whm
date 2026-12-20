@@ -59,7 +59,7 @@ import { Prospect } from "#domain/Quotes";
 import type { Rate } from "#domain/Rate";
 import { Registrant } from "#domain/Registrant";
 import { Suspension } from "#domain/Suspension";
-import { type CurrencyCode, type Extension, HostName } from "#domain/Text";
+import { type CurrencyCode, type Extension, HostName, type NameLanguage } from "#domain/Text";
 import { TranslatedLine } from "#domain/Translated";
 import {
   CancelKind,
@@ -410,6 +410,8 @@ export const domains = snakeCase.table(
     premium: json(PremiumCosts),
     registrant: json(Registrant).notNull(),
     nameservers: json(Schema.Array(HostName)).notNull(),
+    /** The language of a name in other letters than a to z, as its registry is told. */
+    language: text().$type<NameLanguage>(),
     notes: text().notNull().default(""),
     /** When the registrar told of it last, and when it was asked last. */
     syncedAt: instant(),
@@ -431,6 +433,7 @@ export const domains = snakeCase.table(
     check("domains_years", sql`${t.years} between 1 and 10`),
     check("domains_amounts", sql`${t.firstAmount} >= 0 and ${t.recurringAmount} >= 0`),
     check("domains_premium_yearly", sql`${t.premium} is null or ${t.years} = 1`),
+    check("domains_language", sql`${t.language} is null or ${t.name} ~ '(^|[.])xn--'`),
   ],
 );
 

@@ -191,6 +191,9 @@ export const sales = {
     edit: "Edit the domain",
     editHint: "This changes only what is noted here. At the registrar, it changes nothing but the extras.",
     byHand: "None, staff manage it",
+    language: "Language of the name",
+    languageHint: "Its registry is told it when it is registered. Some want to know it.",
+    noLanguage: "Not given",
     years: "Years for each renewal",
   },
 };

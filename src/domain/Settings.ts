@@ -103,6 +103,8 @@ export const Settings = Schema.Struct({
   syncComingEvery: setting(Hours, 4),
   /** Whether the record of a domain follows its registrar. Otherwise staff decide about each difference. */
   followRegistrars: setting(Schema.Boolean, true),
+  /** Whether names in other letters than a to z are sold, where the registrar registers them. */
+  internationalNames: setting(Schema.Boolean, true),
   /** How many days before its expiry the renewal of a domain is due. */
   domainsDueBefore: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 60 })), 0),
   /** Where a new domain leads if its customer does not say. Without any the registrar decides. */
@@ -198,6 +200,7 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   syncDomainsEvery: "domains",
   syncComingEvery: "domains",
   followRegistrars: "domains",
+  internationalNames: "domains",
   domainsDueBefore: "domains",
   nameservers: "domains",
   domainContact: "domains",

@@ -6,6 +6,7 @@ import type { Cart } from "#domain/Cart";
 import type { Cycle } from "#domain/Cycle";
 import { due } from "#domain/Discount";
 import type { CustomerId } from "#domain/Ids";
+import type { RegistrarName } from "#domain/Modules";
 import { PromotionCode } from "#domain/Promotions";
 import { Rate } from "#domain/Rate";
 import { CartQuote, FoundDomains, type Offer, Storefront, StoreProduct, WantedDomain } from "#domain/Store";
@@ -256,7 +257,7 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
   );
 });
 
-const sell = (extension: string, registrar: "namecheap" | "namesilo" | null) =>
+const sell = (extension: string, registrar: RegistrarName | null) =>
   operation(
     Extensions.add({
       extension: Extension.make(extension),
@@ -292,7 +293,9 @@ layer(World.layer, { buildPerTest: true })("The list of extensions", (test) => {
 layer(World.layer, { buildPerTest: true })("The search for a domain", (test) => {
   test.effect("begins with the name that was typed and goes on with the other extensions", () =>
     Effect.gen(function* () {
-      yield* sell(".co.uk", "namesilo");
+      // Both registrars register names in other letters than a to z.
+      yield* sell(".co.uk", "resellerclub");
+      yield* operation(Writer.use((writer) => writer.update(tables.tlds).set({ registrar: "resellerclub" })));
       const { domains } = yield* World.Outside;
       yield* Ref.update(domains, (all) => HashMap.set(all, HostName.make("ada.com"), World.registered()));
 

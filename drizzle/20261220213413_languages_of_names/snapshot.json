@@ -1,0 +1,77 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3f29456b-74fd-4a46-979c-79a3deda5761",
+  "prevIds": [
+    "5bcbb0d5-1dc3-4791-9ac8-ad336a6ddbf6"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domains",
+        "language"
+      ],
+      "writes": [
+        "s|col|public.domains.language",
+        "n|col|public.domains.language",
+        "e|col|public.domains.language"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "domains"
+      ],
+      "writes": [
+        "s|ck|public.domains.domains_language",
+        "n|ck|public.domains.domains_language",
+        "e|ck|public.domains.domains_language",
+        "n|con|public.domains.domains_language"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|col|public.domains.language",
+        "n|col|public.domains.name"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domains",
+        "name": "language",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domains",
+        "name": "domains_language",
+        "value": "\"language\" is null or \"name\" ~ '(^|[.])xn--'",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -16,12 +16,20 @@ import * as Discount from "#domain/Discount";
 import { Refused } from "#domain/Errors";
 import { type DomainFees, type DomainPrices, fits, type LateTerm, usualPeriods } from "#domain/Extensions";
 import type { AddonId, CustomerGroupId, CustomerId, OptionValueId, ProductId } from "#domain/Ids";
-import { canHave, type RegistrarName } from "#domain/Modules";
+import { canHave, isAble, type RegistrarName } from "#domain/Modules";
 import type { PromotionCode } from "#domain/Promotions";
 import * as Proration from "#domain/Proration";
 import type * as Rate from "#domain/Rate";
+import type { Settings } from "#domain/Settings";
 import * as Tax from "#domain/Tax";
-import { type CurrencyCode, type Extension, extensionOf, type HostName, type Slug } from "#domain/Text";
+import {
+  type CurrencyCode,
+  type Extension,
+  extensionOf,
+  type HostName,
+  isInternational,
+  type Slug,
+} from "#domain/Text";
 import { DomainExtra } from "#domain/Vocabulary";
 
 import { Database, type Failure, Writer } from "./database/Database.ts";
@@ -499,6 +507,12 @@ export type OfferedExtension = Effect.Success<ReturnType<typeof findExtensions>>
 export const findExtension = (buyer: Pick<Buyer, "currency" | "groupId">, extension: Extension) =>
   known(first(findExtensions(buyer, [extension])));
 
+/** Whether names in other letters than a to z are sold with an extension at a registrar. Staff register them by hand where there is none. */
+export const isInternationalAt = (
+  { internationalNames }: Pick<Settings, "internationalNames">,
+  registrar: RegistrarName | null,
+): boolean => internationalNames && (registrar === null || isAble(registrar, "idn"));
+
 /** What the domains of an extension can have beside their name at a registrar, with what a year of it costs before any discount. */
 export const extrasAt = (
   registrar: RegistrarName | null,
@@ -561,8 +575,11 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
   );
   if (Option.isNone(offer)) return yield* refuse("domain_not_offered");
   const { tld, price: listed } = offer.value;
-  // A transfer brings a name that its registry has already.
+  // A transfer brings a name that its registry has already, of any length and whichever registrar has it.
   if (item.kind === "register" && !fits(item.name, tld)) return yield* refuse("domain_misfit");
+  const takesInternational =
+    item.kind === "register" ? isInternationalAt(settings, tld.registrar) : settings.internationalNames;
+  if (isInternational(item.name) && !takesInternational) return yield* refuse("domain_ascii_only");
   const premium = Option.getOrNull(HashMap.get(premiums, item.name));
   if (Predicate.isNotNull(premium) && item.years > 1) return yield* refuse("premium_yearly");
   const price = { ...listed, ...premium };

@@ -6,7 +6,7 @@ import type { Cost } from "#domain/Costs";
 import type { Information, Verification } from "#domain/Domains";
 import { type abilities, type RegistrarName, registrars, type RegistrarSettings } from "#domain/Modules";
 import type { Contacts, RecordedContacts } from "#domain/Registrant";
-import type { Extension, HostName } from "#domain/Text";
+import type { Extension, HostName, NameLanguage } from "#domain/Text";
 import type { Forward, Forwarding, Host, Zone, ZoneRecord } from "#domain/Zone";
 
 import type { ModuleError } from "./ModuleError.ts";
@@ -22,8 +22,8 @@ export interface Registration {
   readonly idProtection: boolean;
   /** What the operator accepts to pay for a name that the registry wants more for. Nothing for any other name. */
   readonly premium: Cost | null;
-  /** The language of a name in Unicode as ISO 639 has it, which some registries ask for. */
-  readonly language: string | null;
+  /** The language of a name in other letters than a to z, which some registries ask for. */
+  readonly language: NameLanguage | null;
 }
 
 export interface Transfer extends Omit<Registration, "language" | "premium"> {

@@ -193,6 +193,16 @@ names that their registry has already, of any length.
 A **label** (popular, new, on sale) draws attention to an extension in the store. **Categories**, such as countries, let
 customers narrow the list down. You name them in every language in **Extension categories**, and an extension can be in several.
 
+### Names in other scripts
+
+Names such as `bücher.example` or `例え.example` are sold with **Sell names in other scripts** in **Setup → Settings →
+Domains**, where the registrar of the extension registers them, and by hand where there is none. Elsewhere the search marks them
+as **Letters a to z only**. Transfers of such names need only the setting.
+
+Some registries want to know the language of a new name. Customers see the language that its letters suggest, such as German
+for `bücher`, and can change it or leave it out. Staff correct it at the domain until it is registered; the registrar is told
+it with the registration.
+
 ### Prices from a registrar
 
 **Prices from registrars** asks a registrar what it charges you at this moment, for everything that it sells, and shows it beside

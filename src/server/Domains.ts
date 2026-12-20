@@ -18,7 +18,7 @@ import type { ExpiryMessage } from "#domain/Message";
 import { Ability, isAble, type RegistrarName } from "#domain/Modules";
 import { pageOf, size } from "#domain/Page";
 import type { Settings } from "#domain/Settings";
-import { toAscii } from "#domain/Text";
+import { isInternational, toAscii } from "#domain/Text";
 import { type DomainExtra, isComingDomain, isLiveDomain } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
@@ -312,6 +312,7 @@ export const edit = Effect.fn("Domains.edit")(function* (id: DomainId, input: Do
   const domain = yield* domainOf(id);
   const { premium } = domain;
   yield* Predicate.isNotNull(premium) && input.years > 1 ? refuse("premium_yearly") : Effect.void;
+  yield* Predicate.isNotNull(input.language) && !isInternational(domain.name) ? refuse("domain_language") : Effect.void;
   yield* update(id, {
     ...values,
     recurringAmount: agreed,
@@ -458,7 +459,7 @@ export const staffView = Effect.fn("Domains.staffView")(function* (id: DomainId)
   const { own, domain, customer, first: begun } = yield* details(id, DomainAction.literals);
   return {
     ...own,
-    ...Struct.pick(domain, ["registrar", "syncedAt", "notes", "notices"]),
+    ...Struct.pick(domain, ["registrar", "syncedAt", "notes", "notices", "language"]),
     customer,
     first: begun,
     agreed: domain.recurringAmount,

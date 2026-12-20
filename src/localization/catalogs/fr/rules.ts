@@ -65,6 +65,9 @@ export const rule: Messages["rule"] = {
     "Ce domaine ne peut pas être renouvelé pour l’instant : il est trop tôt ou trop tard, ou il appartient à un autre compte.",
   premium_yearly:
     "Les noms pour lesquels le registre demande davantage se commandent et se renouvellent un an à la fois.",
+  domain_ascii_only:
+    "Avec cette extension de domaine, nous n’enregistrons que des noms composés des lettres a à z, de chiffres et de traits d’union.",
+  domain_language: "Seul un nom écrit avec d’autres lettres que a à z a une langue.",
   domain_misfit: "Nous n’enregistrons pas de noms de cette longueur avec cette extension de domaine.",
   domain_not_offered: "Nous ne proposons pas ce domaine pour cette durée.",
   domain_required: "Ce produit nécessite un nom de domaine.",

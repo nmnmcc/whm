@@ -28,7 +28,7 @@ import type { Cost } from "#domain/Costs";
 import type { Information } from "#domain/Domains";
 import type { RegistrarSettings } from "#domain/Modules";
 import type { Contacts, RecordedContacts, Registrant, Role } from "#domain/Registrant";
-import { CurrencyCode, Extension, HostName } from "#domain/Text";
+import { CurrencyCode, Extension, HostName, type NameLanguage } from "#domain/Text";
 import { Forward, Ipv4, type RecordKind, ZoneRecord } from "#domain/Zone";
 
 import { type Answer, exchange, Http } from "../Http.ts";
@@ -281,10 +281,9 @@ const priceOf = (premium: Cost | null) =>
 
 /**
  * What Namecheap calls the languages of names, which is the three letters of
- * ISO 639-2 in their bibliographic form, and for some an older code. It knows
- * no others.
+ * ISO 639-2 in their bibliographic form, and for some an older code.
  */
-const languageCodes: Readonly<Record<string, string>> = {
+const languageCodes: Readonly<Record<NameLanguage, string>> = {
   ae: "ave",
   af: "afr",
   an: "arg",
@@ -736,7 +735,7 @@ export const namecheap: Effect.Effect<RegistrarDriver, never, Http> = Effect.map
                 Nameservers: Array.isReadonlyArrayEmpty(nameservers) ? undefined : Array.join(nameservers, ","),
                 AddFreeWhoisguard: yesOrNo(idProtection),
                 WGEnabled: yesOrNo(idProtection),
-                IdnCode: Option.getOrUndefined(Record.get(languageCodes, language ?? "")),
+                IdnCode: language === null ? undefined : languageCodes[language],
                 ...price,
                 ...contactsIn(contacts),
               },

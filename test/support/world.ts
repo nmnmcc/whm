@@ -588,6 +588,7 @@ export const cartDomain = (name: string, values: Partial<CartDomain> = {}): Cart
   authCode: null,
   extras: [],
   nameservers: [],
+  language: null,
   ...values,
 });
 

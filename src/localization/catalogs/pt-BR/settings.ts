@@ -181,6 +181,10 @@ export const settings: Messages["settings"] = {
       label: "Adotar os dados dos registradores",
       help: "Se o registrador tiver outra data de expiração, outra situação ou outros servidores de nomes, o cadastro é atualizado. Caso contrário, as diferenças ficam em uma lista e a equipe decide sobre cada uma.",
     },
+    internationalNames: {
+      label: "Vender nomes em outras escritas",
+      help: "Por exemplo bücher.example ou 例え.example. Só onde o registrador da extensão de domínio os registra; os clientes informam o idioma do nome, que alguns registros pedem.",
+    },
     nameservers: {
       label: "Servidores de nomes padrão",
       help: "Para novos domínios, se o cliente não informar nenhum. Se estiver em branco, o registrador usa os próprios.",

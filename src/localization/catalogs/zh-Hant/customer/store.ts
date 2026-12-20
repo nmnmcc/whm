@@ -52,6 +52,7 @@ export const store: CustomerTexts["store"] = {
       unknown: "待確認",
       not_offered: "不提供",
       misfit: "長度不符",
+      ascii_only: "僅限字母 a 至 z",
     },
     lengths: (extension: string, shortest: number, longest: number): string =>
       `${extension} 的名稱在後綴前須有 ${shortest} 至 ${longest} 個字元。`,
@@ -84,6 +85,9 @@ export const store: CustomerTexts["store"] = {
     },
     authCode: "轉移碼",
     authCodeHint: "由您目前的服務商提供，也稱為授權碼或 EPP 代碼。",
+    language: "名稱的語言",
+    languageHint: "部分註冊局需要此資訊。如果您不選擇，將根據字母推測。",
+    noLanguage: "不指定",
     years: "年限",
     extraHints: {
       idProtection: "您的姓名和地址不會出現在公開的查詢目錄中。",

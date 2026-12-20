@@ -154,6 +154,7 @@ export const Cart = Html.component({
                       years: fields.cell("years"),
                       authCode: fields.cell("authCode"),
                       extras: fields.cell("extras"),
+                      language: fields.cell("language"),
                     }),
                     fields.lines(fields.cell("nameservers"), {
                       label: store.domain.nameservers,

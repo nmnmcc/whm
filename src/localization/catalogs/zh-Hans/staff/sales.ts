@@ -183,6 +183,9 @@ export const sales: StaffTexts["sales"] = {
     edit: "编辑域名",
     editHint: "这里只更改登记的信息。在注册商处，只有附加服务会随之更改。",
     byHand: "无，由员工手动管理",
+    language: "名称的语言",
+    languageHint: "注册时会告知注册局。部分注册局需要此信息。",
+    noLanguage: "不指定",
     years: "每次续费年数",
   },
 };

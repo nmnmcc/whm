@@ -59,6 +59,8 @@ export const rule: Messages["rule"] = {
   domain_not_in_state: "網域目前的狀態不允許此操作。",
   domain_not_renewable: "此網域目前無法續費：尚未到可續費的時間、已經太晚，或它屬於其他帳戶。",
   premium_yearly: "溢價網域每次只能訂購或續約一年。",
+  domain_ascii_only: "此網域後綴僅可註冊由字母 a 至 z、數字和連字號組成的名稱。",
+  domain_language: "只有包含 a 至 z 以外字母的名稱才有語言。",
   domain_misfit: "此網域後綴不註冊這個長度的名稱。",
   domain_not_offered: "我們不提供此網域或所選年限。",
   domain_required: "此產品需要填寫網域。",

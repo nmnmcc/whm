@@ -44,7 +44,7 @@ const orderOf = Effect.fnUntraced(function* (domain: Domains.Domain) {
     idProtection: Domains.has(domain, "idProtection"),
     contacts: inRoles(onlyRegistrant(domain.registrant), settings.domainContact),
     premium: domain.premium?.register ?? null,
-    language: null,
+    language: domain.language,
     nameservers: domain.nameservers.length > 0 ? domain.nameservers : settings.nameservers,
     /** When the domain will expire, as long as the registrar does not say so. */
     expiresOn: CalendarDate.addYears(today, domain.years),

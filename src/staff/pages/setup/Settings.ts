@@ -217,6 +217,7 @@ export const Settings = Html.component({
             fields.integer(cell("syncDomainsEvery"), said("syncDomainsEvery")),
             fields.integer(cell("syncComingEvery"), said("syncComingEvery")),
             fields.checkbox(cell("followRegistrars"), said("followRegistrars")),
+            fields.checkbox(cell("internationalNames"), said("internationalNames")),
             fields.lines(cell("nameservers"), { ...said("nameservers"), rows: 3 }),
             fields.checkbox(
               {

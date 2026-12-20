@@ -1,7 +1,7 @@
 /** How a product is ordered: the form for it, and what becomes of it in the cart. */
 import { Array, Option, pipe, Record, Schema } from "effect";
 
-import { type Cart, CartDomain, CartProduct } from "#domain/Cart";
+import { type Cart, CartDomain, CartProduct, languageFor } from "#domain/Cart";
 import type { Choices } from "#domain/Choice";
 import { Cycle } from "#domain/Cycle";
 import { OptionId, OptionValueId } from "#domain/Ids";
@@ -15,9 +15,9 @@ import type { Wanted } from "./Trial.ts";
 export const Source = Schema.Literals(["register", "transfer", "own"]);
 export type Source = typeof Source.Type;
 
-const { authCode, extras, name, years } = CartDomain.fields;
+const { authCode, extras, language, name, years } = CartDomain.fields;
 
-const Domain = Schema.Struct({ source: Source, name, years, authCode, extras });
+const Domain = Schema.Struct({ source: Source, name, years, authCode, extras, language });
 
 /** What was chosen for an option. None of it means that the option is switched off. */
 const Setting = Schema.Struct({
@@ -61,7 +61,7 @@ export const usual = ({ offers, options, requireDomain }: StoreProduct): Written
     ]),
   ),
   addons: [],
-  domain: requireDomain ? { source: "register", name: "", years: 1, authCode: null, extras: [] } : null,
+  domain: requireDomain ? { source: "register", name: "", years: 1, authCode: null, extras: [], language: null } : null,
 });
 
 const productOf = (
@@ -79,7 +79,7 @@ const productOf = (
 const domainsOf = (domain: Configuration["domain"]): ReadonlyArray<CartDomain> => {
   if (domain === null || domain.source === "own") return [];
   const { source: kind, ...terms } = domain;
-  return [{ ...terms, kind, nameservers: [] }];
+  return [{ ...terms, kind, nameservers: [], language: languageFor(kind, terms.name, terms.language) }];
 };
 
 export const wantedOf = (configuration: Configuration, { group, name: called, productId, slug }: Subject): Wanted => ({

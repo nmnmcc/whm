@@ -194,6 +194,9 @@ export const sales: StaffTexts["sales"] = {
     edit: "Domain bearbeiten",
     editHint: "Das ändert nur die Angaben hier. Beim Registrar ändert es nichts außer den Zusatzleistungen.",
     byHand: "Keiner, Verwaltung von Hand",
+    language: "Sprache des Namens",
+    languageHint: "Die Registrierungsstelle erfährt sie bei der Registrierung. Manche wollen sie wissen.",
+    noLanguage: "Keine Angabe",
     years: "Jahre je Verlängerung",
   },
 };

@@ -54,6 +54,7 @@ export const store = {
       unknown: "We check it",
       not_offered: "Not offered",
       misfit: "Wrong length",
+      ascii_only: "Letters a to z only",
     },
     lengths: (extension: string, shortest: number, longest: number): string =>
       `Names with ${extension} have ${shortest} to ${longest} characters before it.`,
@@ -87,6 +88,9 @@ export const store = {
     },
     authCode: "Transfer code",
     authCodeHint: "Your current provider gives it to you. It is also called auth code or EPP code.",
+    language: "Language of the name",
+    languageHint: "Some registries want to know it. Unless you choose one, it is guessed from the letters.",
+    noLanguage: "Not given",
     years: "For how long",
     extraHints: {
       idProtection: "Keeps your name and address out of the public directory.",

@@ -59,6 +59,8 @@ export const rule: Messages["rule"] = {
   domain_not_in_state: "域名当前的状态不允许此操作。",
   domain_not_renewable: "该域名目前无法续费：尚未到可续费的时间、已经太晚，或它属于其他账户。",
   premium_yearly: "溢价域名每次只能订购或续费一年。",
+  domain_ascii_only: "该域名后缀仅可注册由字母 a 至 z、数字和连字符组成的名称。",
+  domain_language: "只有包含 a 至 z 以外字母的名称才有语言。",
   domain_misfit: "该域名后缀不注册这一长度的名称。",
   domain_not_offered: "我们不提供该域名或所选年限。",
   domain_required: "该产品需要填写域名。",

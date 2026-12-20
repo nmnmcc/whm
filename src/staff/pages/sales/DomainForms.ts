@@ -3,6 +3,7 @@ import { Array, Option, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { nameLanguages } from "#components/domain/NameLanguages";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { RegistrantFields } from "#components/Registrant";
@@ -12,6 +13,7 @@ import { Delegation, DomainEdit, StaffDomainView } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
 import { canHave, RegistrarName } from "#domain/Modules";
 import { noNumber } from "#domain/Problem";
+import { isInternational } from "#domain/Text";
 import { DomainExtra, DomainStatus } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
 
@@ -101,6 +103,13 @@ export const DomainForms = Html.component({
                   label: moduleName(value, words.messages),
                 })),
               }),
+              isInternational(domain.name) &&
+                fields.optionalSelect(fields.cell("language"), {
+                  label: own.language,
+                  hint: own.languageHint,
+                  none: own.noLanguage,
+                  options: nameLanguages(words),
+                }),
               fields.optionalDay(fields.cell("expiresOn"), { label: domains.expiresOn }),
               fields.day(fields.cell("nextDue"), { label: sales.nextDue, hint: sales.nextDueHint }),
               domain.premium === null && fields.integer(fields.cell("years"), { label: own.years }),

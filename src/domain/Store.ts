@@ -96,6 +96,8 @@ export const StoreExtension = Schema.Struct({
   /** How many characters a name has before the extension, to be registered. */
   shortest: NameLength,
   longest: NameLength,
+  /** Whether names in other letters than a to z can be had. */
+  international: Schema.Boolean,
   label: Schema.NullOr(ExtensionLabel),
   categories: Schema.Array(ExtensionCategoryId),
   prices: Schema.Array(DomainPrices),
@@ -140,8 +142,19 @@ export const WantedDomain = Schema.String.check(Schema.isMaxLength(500))
  * `unknown` ones are checked by staff, and those `not_offered` have an
  * extension that is not on sale.
  */
-/** `misfit` names are shorter or longer than names of their extension may be. */
-export const DomainState = Schema.Literals(["available", "premium", "taken", "unknown", "not_offered", "misfit"]);
+/**
+ * `misfit` names are shorter or longer than names of their extension may be,
+ * and `ascii_only` ones have other letters than a to z where nobody sells such.
+ */
+export const DomainState = Schema.Literals([
+  "available",
+  "premium",
+  "taken",
+  "unknown",
+  "not_offered",
+  "misfit",
+  "ascii_only",
+]);
 export type DomainState = typeof DomainState.Type;
 
 export const FoundDomain = Schema.Struct({

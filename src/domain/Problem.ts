@@ -21,6 +21,7 @@ const shapes = {
   file_size: "a file that is not larger than what is accepted",
   file_type: "a file of a type that is accepted",
   host: "a name such as example.com",
+  idn_language: "a language only for a new name in other letters than a to z",
   ip_address: "an IP address such as 203.0.113.10",
   ipv4_address: "an IPv4 address such as 203.0.113.10",
   ipv6_address: "an IPv6 address such as 2001:db8::10",

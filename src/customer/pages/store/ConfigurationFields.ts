@@ -140,6 +140,7 @@ const DomainFields = <M>(
         years: Form.at(cell, "years"),
         authCode: Form.at(cell, "authCode"),
         extras: Form.at(cell, "extras"),
+        language: Form.at(cell, "language"),
       }),
   );
 };

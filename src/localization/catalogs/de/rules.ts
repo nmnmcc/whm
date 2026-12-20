@@ -65,6 +65,9 @@ export const rule: Messages["rule"] = {
     "Diese Domain lässt sich zurzeit nicht verlängern: Es ist noch zu früh oder schon zu spät dafür, oder sie gehört zu einem anderen Konto.",
   premium_yearly:
     "Namen, für die die Registrierungsstelle mehr verlangt, lassen sich nur für jeweils ein Jahr bestellen und verlängern.",
+  domain_ascii_only:
+    "Mit dieser Domainendung registrieren wir nur Namen aus den Buchstaben a bis z, Ziffern und Bindestrichen.",
+  domain_language: "Nur ein Name mit anderen Buchstaben als a bis z hat eine Sprache.",
   domain_misfit: "Namen dieser Länge registrieren wir mit dieser Domainendung nicht.",
   domain_not_offered: "Wir bieten diese Domain für diese Laufzeit nicht an.",
   domain_required: "Dieses Produkt braucht einen Domainnamen.",

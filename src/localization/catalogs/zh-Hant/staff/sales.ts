@@ -183,6 +183,9 @@ export const sales: StaffTexts["sales"] = {
     edit: "編輯網域",
     editHint: "這裡只變更登記的資料。在註冊商處，只有附加服務會隨之變更。",
     byHand: "無，由員工手動管理",
+    language: "名稱的語言",
+    languageHint: "註冊時會告知註冊局。部分註冊局需要此資訊。",
+    noLanguage: "不指定",
     years: "每次續費年數",
   },
 };

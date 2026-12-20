@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Effect, Formatter, Record, Redacted, type Schema, String, Struct } from "effect";
 
-import { CountryCode, Extension, HostName } from "#domain/Text";
+import { CountryCode, Extension, HostName, type NameLanguage } from "#domain/Text";
 import { Ipv4, Ipv6, type ZoneRecord } from "#domain/Zone";
 import { resellerclub } from "#server/modules/registrars/ResellerClub";
 
@@ -402,7 +402,7 @@ describe("ResellerClub", () => {
   it.effect("tells the language of a name as its registry calls it", () =>
     Effect.gen(function* () {
       const { lastCall, registrar } = yield* open({ ...nothing, "domains/register": done });
-      const languageOf = Effect.fnUntraced(function* (domain: string, language: string) {
+      const languageOf = Effect.fnUntraced(function* (domain: string, language: NameLanguage) {
         yield* registrar.register({ ...registration, name: HostName.make(domain), language });
         const [, { "attr-name1": attribute, "attr-value1": value }] = yield* lastCall;
         assert.strictEqual(attribute, "idnLanguageCode");

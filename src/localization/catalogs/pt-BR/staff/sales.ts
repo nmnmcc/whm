@@ -199,6 +199,9 @@ export const sales: StaffTexts["sales"] = {
     edit: "Editar o domínio",
     editHint: "Isso muda só os dados daqui. No registrador, só os adicionais mudam.",
     byHand: "Nenhum, gestão manual",
+    language: "Idioma do nome",
+    languageHint: "É informado ao registro no momento do registro. Alguns registros o pedem.",
+    noLanguage: "Não informado",
     years: "Anos por renovação",
   },
 };

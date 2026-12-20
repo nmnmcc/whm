@@ -109,6 +109,10 @@ export const settings: Messages["settings"] = {
       label: "采用注册商的信息",
       help: "如果注册商记录的过期日期、状态或域名服务器不同，此处的记录会随之更新。否则差异会列出，由员工逐一决定。",
     },
+    internationalNames: {
+      label: "销售其他文字的名称",
+      help: "例如 bücher.example 或 例え.example。仅限域名后缀的注册商支持注册的情况；由于部分注册局需要，客户须注明名称的语言。",
+    },
     nameservers: {
       label: "默认域名服务器",
       help: "客户未填写时用于新域名。如果留空，则使用注册商的域名服务器。",

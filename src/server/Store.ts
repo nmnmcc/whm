@@ -22,6 +22,7 @@ import type { Currency } from "#domain/Money";
 import * as Rate from "#domain/Rate";
 import type {
   CartQuote,
+  DomainState,
   FoundDomain,
   FoundDomains,
   Look,
@@ -33,7 +34,7 @@ import type {
   StoreProduct,
   StoreSection,
 } from "#domain/Store";
-import { type Extension, extensionOf, HostName, type Slug } from "#domain/Text";
+import { type Extension, extensionOf, HostName, isInternational, type Slug } from "#domain/Text";
 import type { Translated } from "#domain/Translated";
 
 import { Actor, columns } from "./Actor.ts";
@@ -245,14 +246,20 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
   } satisfies StoreProduct;
 });
 
+/** Why a name of an extension on sale could not be registered here, even if it is free. */
+const hindrance = (name: HostName, extension: StoreExtension): DomainState | null =>
+  !fits(name, extension) ? "misfit" : isInternational(name) && !extension.international ? "ascii_only" : null;
+
 const extensionsFor = Effect.fnUntraced(function* (buyer: Pricing.Buyer) {
   const found = yield* Pricing.findExtensions(buyer);
+  const { settings } = yield* Office;
   const shown = (price: Amount | null) => (Predicate.isNull(price) ? null : charged(price, buyer.discount));
   return pipe(
     found,
     Array.map(({ late, prices, ...extension }): StoreExtension => ({
       extension: extension.tld,
       ...Struct.pick(extension, ["authCodeRequired", "label", "shortest", "longest"]),
+      international: Pricing.isInternationalAt(settings, extension.registrar),
       categories: Array.map(extension.categories, Struct.get("id")),
       extras: Array.map(Pricing.extrasAt(extension.registrar, extension), ({ extra, price }) => ({
         extra,
@@ -338,16 +345,15 @@ const counterFor = (visitor: Visitor) =>
       };
       const extensionFor = (name: HostName) =>
         Option.getOrNull(Array.findFirst(offered, (one) => Option.contains(extensionOf(name), one.extension)));
-      /** Whether a name is shorter or longer than names of its extension may be here. */
       const misfits = (name: HostName) => {
         const extension = extensionFor(name);
-        return Predicate.isNotNull(extension) && !fits(name, extension);
+        return Predicate.isNotNull(extension) && Predicate.isNotNull(hindrance(name, extension));
       };
       const domainOf = (name: HostName, { costs, status }: Pick<Registration.Availability, "costs" | "status">) => {
         const extension = extensionFor(name);
         return {
           name,
-          state: Predicate.isNull(extension) ? "not_offered" : fits(name, extension) ? status : "misfit",
+          state: Predicate.isNull(extension) ? "not_offered" : (hindrance(name, extension) ?? status),
           extension,
           premium: premiumOf(costs),
         } satisfies FoundDomain;

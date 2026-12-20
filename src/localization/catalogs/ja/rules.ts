@@ -60,6 +60,8 @@ export const rule: Messages["rule"] = {
   domain_not_in_state: "ドメインの現在の状態では、この操作はできません。",
   domain_not_renewable: "このドメインは現在更新できません。更新できる期間ではないか、別のアカウントのドメインです。",
   premium_yearly: "プレミアムドメインのご注文と更新は、1 年ずつとなります。",
+  domain_ascii_only: "このドメイン拡張子では、a～z の文字、数字、ハイフンからなる名前のみ登録できます。",
+  domain_language: "言語があるのは、a～z 以外の文字を含む名前だけです。",
   domain_misfit: "このドメイン拡張子では、この長さの名前は登録していません。",
   domain_not_offered: "このドメインまたは年数は取り扱っていません。",
   domain_required: "この商品にはドメイン名が必要です。",

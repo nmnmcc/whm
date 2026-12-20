@@ -532,6 +532,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
           authCode: null,
           extras: [],
           nameservers: [],
+          language: null,
         })),
         renewals: [],
         promotion: "WELCOME",

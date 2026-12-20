@@ -189,6 +189,9 @@ export const sales: StaffTexts["sales"] = {
     edit: "ドメインの編集",
     editHint: "ここで変わるのは登録内容だけです。レジストラ側で変わるのは追加オプションだけです。",
     byHand: "なし（手動で管理）",
+    language: "名前の言語",
+    languageHint: "登録時にレジストリへ伝えられます。一部のレジストリが必要とします。",
+    noLanguage: "指定しない",
     years: "更新 1 回あたりの年数",
   },
 };

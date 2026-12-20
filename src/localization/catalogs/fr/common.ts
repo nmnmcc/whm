@@ -20,6 +20,7 @@ const shape: Readonly<Record<Shape, string>> = {
   file_extension: "Saisissez une extension de fichier, par exemple .pdf.",
   file_size: "Ce fichier est trop volumineux.",
   file_type: "Ce type de fichier n’est pas accepté.",
+  idn_language: "Seul un nouveau nom écrit avec d’autres lettres que a à z a une langue.",
   host: "Saisissez un nom comme example.com.",
   ip_address: "Saisissez une adresse IP, par exemple 203.0.113.10.",
   alias_alone: "Un nom qui a un enregistrement CNAME ne peut en avoir aucun autre.",

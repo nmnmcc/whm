@@ -127,10 +127,10 @@ export const play = ({ get, heard, isTaken, journey, put }: Play) => {
       );
     }),
     register: Effect.fnUntraced(function* (registration: Registrar.Registration) {
-      const { name } = registration;
+      const { language, name } = registration;
       const what = yield* charged(name, "register", registration.premium);
       const status = isSlow(name) ? "pending_registration" : "active";
-      yield* begin(`register ${what}`, registration, status);
+      yield* begin(`register ${what}${language === null ? "" : ` in ${language}`}`, registration, status);
       return status;
     }),
     transfer: (transfer: Registrar.Transfer) => begin(`transfer ${transfer.name}`, transfer, "pending_transfer"),
