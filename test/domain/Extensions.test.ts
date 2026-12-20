@@ -25,6 +25,10 @@ describe("The periods after the expiry of a domain", () => {
   it("are those of the country, and otherwise those of generic extensions", () => {
     assert.deepStrictEqual(usualPeriods(".com"), { graceDays: 30, redemptionDays: 30 });
     assert.deepStrictEqual(usualPeriods(".de"), { graceDays: 0, redemptionDays: 30 });
-    assert.deepStrictEqual(usualPeriods(".co.uk"), { graceDays: 90, redemptionDays: 0 });
+    assert.deepStrictEqual(usualPeriods(".co.uk"), {
+      graceDays: 90,
+      redemptionDays: 0,
+      renewDaysBefore: 180,
+    });
   });
 });

@@ -478,6 +478,7 @@ export const findExtensions = Effect.fn("Pricing.findExtensions")(function* (
     with: {
       prices: { where, orderBy: { years: "asc", groupId: "asc" } },
       fees: { where, orderBy: { groupId: "asc" } },
+      categories: { columns: { id: true } },
     },
     orderBy: { position: "asc", tld: "asc" },
   });

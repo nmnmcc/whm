@@ -22,6 +22,7 @@ import {
   DepartmentId,
   DomainId,
   EmailLogId,
+  ExtensionCategoryId,
   InvoiceId,
   NetworkIssueId,
   OptionGroupId,
@@ -59,6 +60,9 @@ import type { Permission } from "#domain/Vocabulary";
 const text = Schema.optional(Schema.String);
 
 const New = Schema.Literal("new");
+
+/** Which of the extensions of a registrar are shown. */
+export const CostsShown = Schema.Literals(["losses", "fresh", "onSale"]);
 
 /** Short lists have the form for one of their entries, or for a new one, on the same page. */
 const editing = <Id extends Schema.Codec<string, string>>(id: Id) => Schema.optionalKey(Schema.Union([New, id]));
@@ -173,6 +177,14 @@ export const StaffRoute = Route.union({
   Promotion: Route.make("/admin/promotions/:id", { params: { id: PromotionId } }),
   Extensions: Route.make("/admin/extensions"),
   NewExtension: Route.make("/admin/extensions/new"),
+  /** What registrars ask for, to take prices over from them. */
+  ExtensionCosts: Route.make("/admin/extensions/costs", {
+    search: { registrar: Schema.optionalKey(RegistrarName), show: Schema.optionalKey(CostsShown) },
+  }),
+  ChangeExtensions: Route.make("/admin/extensions/several", {
+    search: { registrar: Schema.optionalKey(RegistrarName), category: Schema.optionalKey(ExtensionCategoryId) },
+  }),
+  ExtensionCategories: Route.make("/admin/extension-categories", { search: { edit: editing(ExtensionCategoryId) } }),
   Extension: Route.make("/admin/extensions/:extension", { params: { extension: Extension } }),
 
   Settings: Route.make("/admin/settings", { search: { section: Schema.optionalKey(Section) } }),
@@ -271,6 +283,9 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Promotion: "catalog",
   Extensions: "catalog",
   NewExtension: "catalog",
+  ExtensionCosts: "catalog",
+  ChangeExtensions: "catalog",
+  ExtensionCategories: "catalog",
   Extension: "catalog",
   Settings: "settings",
   Servers: "settings",

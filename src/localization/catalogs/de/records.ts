@@ -62,6 +62,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "Kundenkonto",
   customerGroup: "Kundengruppe",
   department: "Abteilung",
+  extensionCategory: "Kategorie von Endungen",
   gateway: "Zahlungsart",
   networkIssue: "Netzwerkmeldung",
   optionGroup: "Optionsgruppe",
@@ -187,6 +188,10 @@ export const activity: Messages["activity"] = (format) => ({
   RecordSaved: ({ record, name }) => `${records[record]} „${name}“ gespeichert`,
   RecordDeleted: ({ record, name }) => `${records[record]} „${name}“ gelöscht`,
   RecordsArranged: ({ record }) => `Reihenfolge geändert: ${records[record]}`,
+  PricesAdopted: ({ registrar, extensions }) =>
+    `Preise von ${plural(format.count(extensions), { one: `${format.number(extensions)} Endung`, other: `${format.number(extensions)} Endungen` })} von ${registrar} übernommen`,
+  ExtensionsChanged: ({ extensions }) =>
+    `${plural(format.count(extensions), { one: `${format.number(extensions)} Domainendung`, other: `${format.number(extensions)} Domainendungen` })} auf einmal geändert`,
   JobRetried: ({ task, subject }) => `Fehlgeschlagene Aufgabe erneut gestartet: ${vocabulary.task[task]} (${subject})`,
   JobDismissed: ({ task, subject }) => `Fehlgeschlagene Aufgabe verworfen: ${vocabulary.task[task]} (${subject})`,
   DailyWorkOrdered: () => "Tägliche Arbeiten von Hand gestartet",

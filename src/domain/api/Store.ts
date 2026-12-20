@@ -1,8 +1,10 @@
 /** The store: what is on sale and what it costs, for everyone. Orders need an account. */
+import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { Cart } from "../Cart.ts";
 import { NotFound, Refused } from "../Errors.ts";
+import { ExtensionCategoryId } from "../Ids.ts";
 import {
   CartQuote,
   FoundDomains,
@@ -27,7 +29,12 @@ export class StoreApi extends HttpApiGroup.make("store")
     HttpApiEndpoint.get("product", "/products/:slug", { params, query: Look, success: StoreProduct, error }),
     HttpApiEndpoint.get("extensions", "/extensions", { query: Look, success: StoreExtensions, error }),
     HttpApiEndpoint.get("findDomains", "/domains", {
-      query: { ...Look.fields, wanted: WantedDomain },
+      query: {
+        ...Look.fields,
+        wanted: WantedDomain,
+        /** Looks only at the extensions in it. */
+        category: Schema.optionalKey(ExtensionCategoryId),
+      },
       success: FoundDomains,
       error,
     }),

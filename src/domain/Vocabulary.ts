@@ -110,6 +110,10 @@ export const isLiveDomain = Schema.is(LiveDomainStatus);
 export const DomainExtra = Schema.Literals(["idProtection", "records", "forwards"]);
 export type DomainExtra = typeof DomainExtra.Type;
 
+/** What draws attention to an extension in the store. */
+export const ExtensionLabel = Schema.Literals(["hot", "new", "sale"]);
+export type ExtensionLabel = typeof ExtensionLabel.Type;
+
 /** A `pending` one waits for its payment. */
 export const ExtraStatus = Schema.Literals(["pending", "active", "ended"]);
 export type ExtraStatus = typeof ExtraStatus.Type;

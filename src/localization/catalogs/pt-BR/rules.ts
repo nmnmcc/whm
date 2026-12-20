@@ -51,6 +51,7 @@ export const rule: Messages["rule"] = {
   cancellation_not_offered: "Os serviços não podem ser cancelados aqui. Escreva para nós.",
   credentials_wrong: "O endereço ou a senha está incorreto.",
   currency_not_offered: "Esta moeda não está disponível.",
+  currency_without_rate: "O registrador cobra em uma moeda sem taxa de câmbio aqui. Adicione-a primeiro em “Moedas”.",
   cycle_not_offered: "Este ciclo de cobrança não está disponível.",
   department_closed: "Este departamento não atende à sua solicitação.",
   domain_extra_missing: "O domínio não tem este adicional.",

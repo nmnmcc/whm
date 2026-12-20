@@ -7,7 +7,7 @@ import { pipe, Schema, SchemaTransformation, String } from "effect";
 import { Amount, Price } from "./Amount.ts";
 import { Cycle, Period } from "./Cycle.ts";
 import { DomainPrices, LateTerm } from "./Extensions.ts";
-import { AddonId, DomainId, OptionId, OptionValueId, ProductGroupId, ProductId } from "./Ids.ts";
+import { AddonId, DomainId, ExtensionCategoryId, OptionId, OptionValueId, ProductGroupId, ProductId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Currency } from "./Money.ts";
 import { expects } from "./Problem.ts";
@@ -15,7 +15,7 @@ import { PromotionCode } from "./Promotions.ts";
 import { Charged } from "./Tax.ts";
 import { CurrencyCode, Extension, HostName, Slug, toAscii } from "./Text.ts";
 import { FoundText } from "./Translated.ts";
-import { DomainExtra, DomainKind, OptionKind, PayType } from "./Vocabulary.ts";
+import { DomainExtra, DomainKind, ExtensionLabel, OptionKind, PayType } from "./Vocabulary.ts";
 
 /** How someone looks at the store. Customers see it in the currency of their account. */
 export const Look = Schema.Struct({
@@ -93,6 +93,8 @@ export const StoreExtension = Schema.Struct({
   extension: Extension,
   /** Whether a transfer needs a code from the registrar before. */
   authCodeRequired: Schema.Boolean,
+  label: Schema.NullOr(ExtensionLabel),
+  categories: Schema.Array(ExtensionCategoryId),
   prices: Schema.Array(DomainPrices),
   /** What domains can have beside their name, and what a year of it costs. */
   extras: Schema.Array(Schema.Struct({ extra: DomainExtra, price: Amount })),
@@ -101,7 +103,12 @@ export const StoreExtension = Schema.Struct({
 });
 export type StoreExtension = typeof StoreExtension.Type;
 
-export const StoreExtensions = Schema.Struct({ currency: Currency, extensions: Schema.Array(StoreExtension) });
+export const StoreExtensions = Schema.Struct({
+  currency: Currency,
+  extensions: Schema.Array(StoreExtension),
+  /** What the extensions can be looked for by. */
+  categories: Schema.Array(Schema.Struct({ id: ExtensionCategoryId, name: FoundText })),
+});
 export type StoreExtensions = typeof StoreExtensions.Type;
 
 const label = "[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?";

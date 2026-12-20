@@ -158,6 +158,10 @@ export const activity: Messages["activity"] = (format) => ({
   RecordSaved: ({ record, name }) => `Saved ${records[record]} ${name}`,
   RecordDeleted: ({ record, name }) => `Deleted ${records[record]} ${name}`,
   RecordsArranged: ({ record }) => `Changed the order: ${records[record]}`,
+  PricesAdopted: ({ registrar, extensions }) =>
+    `Took the prices of ${plural(format.count(extensions), { one: `${format.number(extensions)} extension`, other: `${format.number(extensions)} extensions` })} over from ${registrar}`,
+  ExtensionsChanged: ({ extensions }) =>
+    `Changed ${plural(format.count(extensions), { one: `${format.number(extensions)} domain extension`, other: `${format.number(extensions)} domain extensions` })} at once`,
   JobRetried: ({ task, subject }) => `Had a failed task done again: ${vocabulary.task[task]} (${subject})`,
   JobDismissed: ({ task, subject }) => `Dismissed a failed task: ${vocabulary.task[task]} (${subject})`,
   DailyWorkOrdered: () => "Started the daily work by hand",
@@ -184,6 +188,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "customer",
   customerGroup: "customer group",
   department: "department",
+  extensionCategory: "extension category",
   gateway: "payment provider",
   networkIssue: "network issue",
   optionGroup: "option group",

@@ -30,7 +30,7 @@ import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
 import type { Recurring } from "#domain/Cycle";
-import type { DomainFees } from "#domain/Extensions";
+import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
 import { type AddonId, type CustomerId, type DomainId, InvoiceId, type ProductId, type ServiceId } from "#domain/Ids";
 import { type Job, taskOf } from "#domain/Job";
 import type { Message } from "#domain/Message";
@@ -309,6 +309,20 @@ export const setRules = (rules: Partial<typeof Settings.Encoded>) =>
         .onConflictDoUpdate({ target: tables.settings.key, set: { value: rules } }),
     ),
   );
+
+/** An extension as a form has it, with what is said of it. */
+export const anExtension = (values: Partial<ExtensionEdit> = {}): ExtensionEdit => ({
+  registrar: null,
+  authCodeRequired: true,
+  label: null,
+  categories: [],
+  graceDays: null,
+  redemptionDays: null,
+  renewDaysBefore: null,
+  prices: [],
+  fees: [],
+  ...values,
+});
 
 /** An extension whose domains cost 12.00 a year. */
 export const addExtension = Effect.fnUntraced(function* (

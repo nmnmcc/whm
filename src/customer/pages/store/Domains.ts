@@ -23,7 +23,7 @@ import {
   type StoreExtensions,
 } from "#domain/Store";
 import { extensionOf, HostName } from "#domain/Text";
-import { DomainExtra, type DomainKind } from "#domain/Vocabulary";
+import { DomainExtra, type DomainKind, type ExtensionLabel } from "#domain/Vocabulary";
 
 import { ListExtensions } from "./Queries.ts";
 import type { StoreTexts } from "./Shelf.ts";
@@ -58,12 +58,18 @@ const extraText = (
   return price === 0 ? name : texts.plus(name, texts.price.annually(format.money({ amount: price, currency })));
 };
 
+const labelMoods: Readonly<Record<ExtensionLabel, Mood>> = { hot: "warn", new: "good", sale: "good" };
+
+/** What draws attention to an extension. */
+const LabelBadge = <M>(h: Html.H<M>, { messages: { vocabulary } }: Wording, label: ExtensionLabel | null) =>
+  label !== null && Badge(h, labelMoods[label], vocabulary.extensionLabel[label]);
+
 /** What each extension costs for a year, or for the shortest time that it can be had. */
 export const PriceList = <M>(
   h: Html.H<M>,
   words: Wording,
   texts: StoreTexts,
-  { currency, extensions }: StoreExtensions,
+  { currency, extensions }: Pick<StoreExtensions, "currency" | "extensions">,
 ) => {
   const { domain } = texts;
   const column = (name: string, kind: DomainKind | "renew") => ({
@@ -83,7 +89,11 @@ export const PriceList = <M>(
     key: ({ extension }) => extension,
     isFixed: true,
     columns: [
-      { name: domain.extension, cell: ({ extension }) => words.format.host(extension) },
+      {
+        name: domain.extension,
+        cell: ({ extension, label }) =>
+          h.span.class("row").children(h.span(words.format.host(extension)), LabelBadge(h, words, label)),
+      },
       column(domain.register, "register"),
       column(domain.transfer, "transfer"),
       column(domain.renew, "renew"),
@@ -131,8 +141,16 @@ export const Finds = <M, C extends View.Children<M>[number]>(
     columns: [
       {
         name: texts.domain.name,
-        cell: ({ name, state }) =>
-          h.div(h.div(words.format.host(name)), Badge(h, moods[state], texts.domain.states[state])),
+        cell: ({ extension, name, state }) =>
+          h.div(
+            h.div(words.format.host(name)),
+            h.span
+              .class("row")
+              .children(
+                Badge(h, moods[state], texts.domain.states[state]),
+                state === "available" && extension !== null && LabelBadge(h, words, extension.label),
+              ),
+          ),
       },
       {
         name: texts.domain.price,

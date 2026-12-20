@@ -95,6 +95,7 @@ export const store: CustomerTexts["store"] = {
       "Primeiro, desbloqueie o domínio no seu provedor atual e peça o código de transferência. Seu site e seus e-mails continuam funcionando.",
     nameservers: "Servidores de nomes",
     nameserversHint: "Um por linha, pelo menos dois. Deixe vazio para usar os nossos.",
+    category: "Categoria",
   },
   cart: {
     holding: (n: Count): string =>

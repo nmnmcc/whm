@@ -25,6 +25,7 @@ import type {
   DomainExtra,
   DomainKind,
   DomainStatus,
+  ExtensionLabel,
   ExtraStatus,
   InvoiceStatus,
   IssueKind,
@@ -141,6 +142,7 @@ export interface Vocabulary {
   readonly domainKind: Names<DomainKind>;
   readonly domainStatus: Names<DomainStatus>;
   readonly domainExtra: Names<DomainExtra>;
+  readonly extensionLabel: Names<ExtensionLabel>;
   readonly extraStatus: Names<ExtraStatus>;
   readonly ticketStatus: Names<TicketStatus>;
   readonly priority: Names<Priority>;

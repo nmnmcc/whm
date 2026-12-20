@@ -92,6 +92,7 @@ export const store: CustomerTexts["store"] = {
       "Entsperren Sie die Domain zuerst bei Ihrem jetzigen Anbieter und lassen Sie sich den Transfercode geben. Website und E-Mail funktionieren weiter.",
     nameservers: "Nameserver",
     nameserversHint: "Einer pro Zeile, mindestens zwei. Lassen Sie das Feld leer, um unsere zu nutzen.",
+    category: "Kategorie",
   },
   cart: {
     holding: (n: Count): string =>

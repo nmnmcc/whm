@@ -50,6 +50,7 @@ export const rule: Messages["rule"] = {
   cancellation_not_offered: "此处无法取消服务，请与我们联系。",
   credentials_wrong: "电子邮箱或密码错误。",
   currency_not_offered: "不提供该货币。",
+  currency_without_rate: "注册商使用的货币在此没有汇率。请先在“货币”中添加。",
   cycle_not_offered: "不提供该计费周期。",
   department_closed: "该部门不受理您的请求。",
   domain_extra_missing: "该域名没有开通此附加服务。",

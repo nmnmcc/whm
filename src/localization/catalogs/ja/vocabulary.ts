@@ -108,6 +108,11 @@ export const vocabulary: Messages["vocabulary"] = {
     transferred_away: "他社へ移管済み",
     fraud: "不正",
   },
+  extensionLabel: {
+    hot: "人気",
+    new: "新着",
+    sale: "セール",
+  },
   domainExtra: {
     idProtection: "登録者情報の非公開",
     records: "DNS レコード",

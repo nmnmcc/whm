@@ -29,6 +29,7 @@ import {
 import { HttpClientRequest, type UrlParams } from "effect/http";
 
 import * as CalendarDate from "#domain/CalendarDate";
+import type { Cost } from "#domain/Costs";
 import type { Information } from "#domain/Domains";
 import type { RegistrarSettings } from "#domain/Modules";
 import * as Phone from "#domain/Phone";
@@ -38,14 +39,7 @@ import { type Host, Ipv4, Ipv6, ZoneRecord } from "#domain/Zone";
 
 import { exchange, Http, json } from "../Http.ts";
 import { isRefusal, type ModuleError, refused, unreachable, unsupported } from "../ModuleError.ts";
-import {
-  type Cost,
-  define,
-  type ExtensionCosts,
-  type Premium,
-  type RegistrarDriver,
-  type Transfer,
-} from "../Registrar.ts";
+import { define, type ExtensionCosts, type Premium, type RegistrarDriver, type Transfer } from "../Registrar.ts";
 import {
   contactOf,
   excludes,

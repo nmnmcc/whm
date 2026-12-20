@@ -88,6 +88,7 @@ export const store: CustomerTexts["store"] = {
       "先に現在の管理会社でドメインのロックを解除し、認証コードを取得してください。ウェブサイトとメールは引き続きご利用いただけます。",
     nameservers: "ネームサーバー",
     nameserversHint: "1 行に 1 つ、2 つ以上ご入力ください。空欄の場合は当社のものを使用します。",
+    category: "カテゴリ",
   },
   cart: {
     holding: (n: Count): string => `カート、${n.text} 点`,

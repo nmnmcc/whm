@@ -108,6 +108,11 @@ export const vocabulary: Messages["vocabulary"] = {
     transferred_away: "Transféré ailleurs",
     fraud: "Fraude",
   },
+  extensionLabel: {
+    hot: "Populaire",
+    new: "Nouveau",
+    sale: "En promotion",
+  },
   domainExtra: {
     idProtection: "Protection des données du titulaire",
     records: "Enregistrements DNS",

@@ -114,21 +114,22 @@ and by its domain at Plesk. Guests of Proxmox VE that whm did not make cannot be
 
 A registrar is entered in **Setup → Registrars**, and chosen for each extension in **Catalog → Domain extensions**.
 
-| What whm does there                                              | Namecheap                                     | NameSilo                            | ResellerClub                        |
-| ---------------------------------------------------------------- | --------------------------------------------- | ----------------------------------- | ----------------------------------- |
-| Look up, register, transfer, renew                               | yes                                           | yes                                 | yes                                 |
-| Name servers, transfer lock                                      | yes                                           | yes                                 | yes                                 |
-| Contacts                                                         | yes                                           | yes                                 | yes                                 |
-| Confirmation of the registrant’s address                         | no                                            | yes                                 | yes                                 |
-| Hiding the registrant ([an extra](billing.md#extras-of-domains)) | yes                                           | yes                                 | yes                                 |
-| Getting a domain back from redemption                            | yes                                           | yes, but not names that are premium | yes, but not names that are premium |
-| DNS records ([an extra](billing.md#extras-of-domains))           | A, AAAA, CNAME, MX, TXT, redirects and frames | A, AAAA, CNAME, MX, TXT             | A, AAAA, CNAME, MX, TXT, SRV        |
-| E-mail forwarding ([an extra](billing.md#extras-of-domains))     | yes                                           | up to 5 targets per address         | no                                  |
-| Name servers of its own below a domain                           | one IPv4 address each                         | yes                                 | yes                                 |
-| Handing over domains of the UK                                   | no                                            | no                                  | yes                                 |
-| Deleting a domain                                                | no                                            | no                                  | yes                                 |
-| Transfer code                                                    | only on its own website                       | mailed to the registrant            | shown in whm                        |
-| Test environment                                                 | an account of its own                         | a key of its own                    | a demo account                      |
+| What whm does there                                                            | Namecheap                                     | NameSilo                            | ResellerClub                                      |
+| ------------------------------------------------------------------------------ | --------------------------------------------- | ----------------------------------- | ------------------------------------------------- |
+| Look up, register, transfer, renew                                             | yes                                           | yes                                 | yes                                               |
+| Name servers, transfer lock                                                    | yes                                           | yes                                 | yes                                               |
+| Contacts                                                                       | yes                                           | yes                                 | yes                                               |
+| Confirmation of the registrant’s address                                       | no                                            | yes                                 | yes                                               |
+| Hiding the registrant ([an extra](billing.md#extras-of-domains))               | yes                                           | yes                                 | yes                                               |
+| Getting a domain back from redemption                                          | yes                                           | yes, but not names that are premium | yes, but not names that are premium               |
+| DNS records ([an extra](billing.md#extras-of-domains))                         | A, AAAA, CNAME, MX, TXT, redirects and frames | A, AAAA, CNAME, MX, TXT             | A, AAAA, CNAME, MX, TXT, SRV                      |
+| E-mail forwarding ([an extra](billing.md#extras-of-domains))                   | yes                                           | up to 5 targets per address         | no                                                |
+| Name servers of its own below a domain                                         | one IPv4 address each                         | yes                                 | yes                                               |
+| Handing over domains of the UK                                                 | no                                            | no                                  | yes                                               |
+| Deleting a domain                                                              | no                                            | no                                  | yes                                               |
+| What it charges you, to [make prices from](billing.md#prices-from-a-registrar) | yes                                           | yes, as US dollars                  | yes, for the extensions that its price list names |
+| Transfer code                                                                  | only on its own website                       | mailed to the registrant            | shown in whm                                      |
+| Test environment                                                               | an account of its own                         | a key of its own                    | a demo account                                    |
 
 Pages and [the API](api.md) offer nothing at a domain that its registrar cannot do.
 

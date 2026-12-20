@@ -8,13 +8,13 @@
  * saved, and when the stock of a product runs out or fills up again. Customers
  * see the prices of their group, and quotes are never kept.
  */
-import { Array, Effect, HashMap, Option, pipe, Predicate, Schema, String, Struct } from "effect";
+import { Array, Effect, HashMap, HashSet, Option, pipe, Predicate, Schema, String, Struct } from "effect";
 
 import { type Amount, sumAll, times } from "#domain/Amount";
 import type { Cart } from "#domain/Cart";
 import * as Cycle from "#domain/Cycle";
 import { charged, due, type Fees } from "#domain/Discount";
-import type { CustomerId } from "#domain/Ids";
+import type { CustomerId, ExtensionCategoryId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import * as Rate from "#domain/Rate";
 import type {
@@ -247,7 +247,8 @@ const extensionsFor = Effect.fnUntraced(function* (buyer: Pricing.Buyer) {
     found,
     Array.map(({ late, prices, ...extension }): StoreExtension => ({
       extension: extension.tld,
-      authCodeRequired: extension.authCodeRequired,
+      ...Struct.pick(extension, ["authCodeRequired", "label"]),
+      categories: Array.map(extension.categories, Struct.get("id")),
       extras: Array.map(Pricing.extrasAt(extension.registrar, extension), ({ extra, price }) => ({
         extra,
         price: charged(price, buyer.discount),
@@ -266,8 +267,21 @@ const extensionsFor = Effect.fnUntraced(function* (buyer: Pricing.Buyer) {
 
 /** The domain extensions on sale in the currency of the visitor, in the order of the operator. */
 export const extensions = Effect.fn("Store.extensions")(function* (visitor: Visitor) {
+  const { read } = yield* Database;
   const { buyer, currency } = yield* shopperOf(visitor);
-  return { currency, extensions: yield* extensionsFor(buyer) } satisfies StoreExtensions;
+  const textOf = textsFor(buyer);
+  const offered = yield* extensionsFor(buyer);
+  const used = HashSet.fromIterable(Array.flatMap(offered, Struct.get("categories")));
+  const categories = yield* read.query.extensionCategories.findMany({ orderBy: { position: "asc", id: "asc" } });
+  return {
+    currency,
+    extensions: offered,
+    categories: pipe(
+      categories,
+      Array.filter(({ id }) => HashSet.has(used, id)),
+      Array.map(({ id, name }) => ({ id, name: textOf(name) })),
+    ),
+  } satisfies StoreExtensions;
 });
 
 const mostNames = 12;
@@ -286,12 +300,25 @@ const candidates = (wanted: string, offered: ReadonlyArray<Extension>): Readonly
 
 const searches: Limits.Limit = { limit: 30, window: "1 minute" };
 
+interface Search {
+  readonly wanted: string;
+  /** Looks only at extensions in this category, beside the wanted name itself. */
+  readonly category?: ExtensionCategoryId;
+}
+
 /** Looks whether a domain can be had, and the same name with other extensions. This asks the registrars. */
-export const findDomains = Effect.fn("Store.findDomains")(function* (wanted: string, visitor: Visitor) {
+export const findDomains = Effect.fn("Store.findDomains")(function* ({ category, wanted }: Search, visitor: Visitor) {
   const { ip } = columns(yield* Actor);
   yield* Limits.allow(["domains", Limits.visitorOf(ip)], searches);
   const { currency, extensions: offered } = yield* inquiry(extensions(visitor));
-  const names = candidates(wanted, Array.map(offered, Struct.get("extension")));
+  const names = candidates(
+    wanted,
+    pipe(
+      offered,
+      Array.filter(({ categories }) => category === undefined || Array.contains(categories, category)),
+      Array.map(Struct.get("extension")),
+    ),
+  );
   const answers = yield* Registration.check(names);
   const states = HashMap.fromIterable(Array.map(answers, ({ name, status }) => [name, status] as const));
   return {

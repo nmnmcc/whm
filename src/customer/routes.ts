@@ -12,6 +12,7 @@ import {
   ContactId,
   DomainId,
   EmailLogId,
+  ExtensionCategoryId,
   InvoiceId,
   NetworkIssueId,
   OrderId,
@@ -38,7 +39,13 @@ export const CustomerRoute = Route.union({
   ProductGroup: Route.make("/store/:group", { params: { group: Slug } }),
   Product: Route.make("/store/:group/:product", { params: { group: Slug, product: Slug } }),
   /** Whoever has a domain elsewhere can bring it here. */
-  DomainSearch: Route.make("/domain-search", { search: { name: text, transfer: Schema.optional(HostName) } }),
+  DomainSearch: Route.make("/domain-search", {
+    search: {
+      name: text,
+      transfer: Schema.optional(HostName),
+      category: Schema.optionalKey(ExtensionCategoryId),
+    },
+  }),
   Cart: Route.make("/cart"),
   /** Where the links of affiliates lead. */
   Referral: Route.make("/a/:code", { params: { code: Line } }),

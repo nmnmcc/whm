@@ -51,7 +51,14 @@ export const relations = defineRelations(schema, (r) => ({
     addon: r.one.addons({ from: r.prices.addonId, to: r.addons.id }),
     value: r.one.optionValues({ from: r.prices.valueId, to: r.optionValues.id }),
   },
-  tlds: { prices: r.many.tldPrices(), fees: r.many.tldFees() },
+  tlds: {
+    prices: r.many.tldPrices(),
+    fees: r.many.tldFees(),
+    categories: r.many.extensionCategories({
+      from: r.tlds.tld.through(r.tldCategories.tld),
+      to: r.extensionCategories.id.through(r.tldCategories.categoryId),
+    }),
+  },
   tldPrices: { extension: r.one.tlds({ from: r.tldPrices.tld, to: r.tlds.tld, optional: false }) },
   tldFees: { extension: r.one.tlds({ from: r.tldFees.tld, to: r.tlds.tld, optional: false }) },
   promotions: {

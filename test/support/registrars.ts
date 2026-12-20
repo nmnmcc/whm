@@ -4,11 +4,12 @@ import { Array, BigDecimal, Effect, Layer, Record, Redacted, type Schema, Struct
 import { UrlParams } from "effect/http";
 
 import { CalendarDate } from "#domain/CalendarDate";
+import type { Cost } from "#domain/Costs";
 import { Phone } from "#domain/Phone";
 import { inRoles, onlyRegistrant, type Registrant } from "#domain/Registrant";
 import { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
 import type { Http } from "#server/modules/Http";
-import type { Cost, RegistrarDriver, Registration, Transfer } from "#server/modules/Registrar";
+import type { RegistrarDriver, Registration, Transfer } from "#server/modules/Registrar";
 
 import { type Received, type Reply, simulate } from "./http.ts";
 

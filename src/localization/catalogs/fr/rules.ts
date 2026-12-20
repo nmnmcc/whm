@@ -53,6 +53,8 @@ export const rule: Messages["rule"] = {
   cancellation_not_offered: "Les services ne peuvent pas être résiliés ici. Veuillez nous écrire.",
   credentials_wrong: "L’adresse ou le mot de passe est incorrect.",
   currency_not_offered: "Cette devise n’est pas disponible.",
+  currency_without_rate:
+    "Le bureau d’enregistrement facture dans une devise sans taux de change ici. Ajoutez-la d’abord sous « Devises ».",
   cycle_not_offered: "Cette périodicité de facturation n’est pas disponible.",
   department_closed: "Ce service ne prend pas en charge votre demande.",
   domain_extra_missing: "Le domaine ne dispose pas de cette option.",

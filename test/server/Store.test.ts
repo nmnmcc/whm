@@ -49,7 +49,7 @@ const addReseller = Effect.gen(function* () {
 const search = (text: string, visitor = guest) =>
   Effect.gen(function* () {
     const wanted = yield* Schema.decodeEffect(WantedDomain)(text);
-    const found = yield* Store.findDomains(wanted, visitor);
+    const found = yield* Store.findDomains({ wanted }, visitor);
     yield* Schema.decodeEffect(Schema.toType(FoundDomains), exact)(found);
     return Array.map(found.domains, ({ name, state }) => [name, state]);
   });
@@ -95,12 +95,7 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
       yield* operation(
         Extensions.add({
           extension: Extension.make(".net"),
-          registrar: null,
-          authCodeRequired: false,
-          graceDays: 0,
-          redemptionDays: null,
-          renewDaysBefore: null,
-          fees: [],
+          ...World.anExtension(),
           prices: [
             { ...price, groupId, years: 2, renew: Amount.make(1500) },
             { ...price, groupId: null, transfer: Amount.make(900), renew: Amount.make(1100) },
@@ -265,17 +260,34 @@ const sell = (extension: string, registrar: "namecheap" | "namesilo" | null) =>
   operation(
     Extensions.add({
       extension: Extension.make(extension),
-      registrar,
-      authCodeRequired: true,
-      graceDays: 0,
-      redemptionDays: null,
-      renewDaysBefore: null,
-      fees: [],
+      ...World.anExtension({ registrar }),
       prices: [
         { currency: World.usd, groupId: null, years: 1, register: Amount.make(900), transfer: null, renew: null },
       ],
     }),
   );
+
+layer(World.layer, { buildPerTest: true })("The list of extensions", (test) => {
+  test.effect("tells the categories that have something in them, and is searched by them", () =>
+    Effect.gen(function* () {
+      yield* sell(".co.uk", "namesilo");
+      const country = yield* operation(
+        Extensions.addCategory({ name: { en: "Countries", de: "Länder" }, position: 1 }),
+      );
+      yield* operation(Extensions.addCategory({ name: { en: "Nothing" }, position: 0 }));
+      yield* operation(Extensions.change({ extensions: [Extension.make(".co.uk")], join: [country], label: "hot" }));
+      const german: Store.Visitor = { ...guest, language: "de" };
+      const { categories, extensions } = yield* inquiry(Store.extensions(german));
+      assert.deepStrictEqual<unknown>(categories, [{ id: country, name: { text: "Länder", language: "de" } }]);
+      assert.deepStrictEqual<unknown>(Array.map(extensions, Struct.pick(["extension", "label", "categories"])), [
+        { extension: ".com", label: null, categories: [] },
+        { extension: ".co.uk", label: "hot", categories: [country] },
+      ]);
+      const found = yield* Store.findDomains({ wanted: "ada", category: country }, guest);
+      assert.deepStrictEqual<unknown>(Array.map(found.domains, Struct.get("name")), ["ada.co.uk"]);
+    }),
+  );
+});
 
 layer(World.layer, { buildPerTest: true })("The search for a domain", (test) => {
   test.effect("begins with the name that was typed and goes on with the other extensions", () =>

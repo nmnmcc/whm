@@ -96,6 +96,7 @@ export const store: CustomerTexts["store"] = {
       "Déverrouillez d’abord le nom de domaine chez votre prestataire actuel et demandez-lui le code de transfert. Votre site et vos e-mails continuent de fonctionner.",
     nameservers: "Serveurs de noms",
     nameserversHint: "Un par ligne, au moins deux. Laissez vide pour utiliser les nôtres.",
+    category: "Catégorie",
   },
   cart: {
     holding: (n: Count): string =>

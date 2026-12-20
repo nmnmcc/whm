@@ -87,6 +87,7 @@ export const store: CustomerTexts["store"] = {
     transferHint: "請先在目前的服務商處解鎖網域並索取轉移碼。您的網站和郵件不受影響。",
     nameservers: "名稱伺服器",
     nameserversHint: "每行一個，至少兩個。留空則使用我們的伺服器。",
+    category: "分類",
   },
   cart: {
     holding: (n: Count): string => `購物車，${n.text} 件`,

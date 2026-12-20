@@ -27,6 +27,7 @@ import { Base64, Xml } from "effect/encoding";
 import { HttpClientRequest, type UrlParams } from "effect/http";
 
 import { CalendarDate } from "#domain/CalendarDate";
+import type { Cost } from "#domain/Costs";
 import type { Information } from "#domain/Domains";
 import type { RegistrarSettings } from "#domain/Modules";
 import type { Contacts, Registrant, Role } from "#domain/Registrant";
@@ -35,7 +36,7 @@ import { Forward, type Host, Ipv4, Ipv6, ZoneRecord } from "#domain/Zone";
 
 import { type Answer, exchange, Http } from "../Http.ts";
 import { isRefusal, type ModuleError, refused, unreachable } from "../ModuleError.ts";
-import { type Cost, define, type RegistrarDriver, type Transfer } from "../Registrar.ts";
+import { define, type RegistrarDriver, type Transfer } from "../Registrar.ts";
 import {
   contactOf,
   didNotCome,

@@ -5,23 +5,20 @@ import { Html } from "effect/ui/html";
 import { Heading } from "#components/Editing";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Badge } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { Amount } from "#domain/Amount";
 import { registrars } from "#domain/Modules";
 import { Extension } from "#domain/Text";
 
-import { commands, queries } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import * as Order from "./Order.ts";
+import { ListExtensions } from "./Parts.ts";
 
-class ListExtensions extends UiHttpApi.QueryService<ListExtensions>()("staff/ListExtensions", {
-  ...queries,
-  group: "catalog",
-  endpoint: "extensions",
-}) {}
 class ArrangeExtensions extends UiHttpApi.CommandService<ArrangeExtensions>()("staff/ArrangeExtensions", {
   ...commands,
   group: "catalog",
@@ -54,6 +51,16 @@ export const Extensions = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), { label: titles.NewExtension, href: StaffRoute.NewExtension.href() }),
+            h.div
+              .class("row")
+              .children(
+                h.a.class("button").attr("href", StaffRoute.ExtensionCosts.href()).children(titles.ExtensionCosts),
+                h.a.class("button").attr("href", StaffRoute.ChangeExtensions.href()).children(titles.ChangeExtensions),
+                h.a
+                  .class("button")
+                  .attr("href", StaffRoute.ExtensionCategories.href())
+                  .children(titles.ExtensionCategories),
+              ),
             Loaded(h, words, h.queries.extensions, (extensions) => {
               const all = Array.map(extensions, ({ extension }) => extension);
               return h.div.class("stack").children(
@@ -63,10 +70,15 @@ export const Extensions = Html.component({
                   columns: [
                     {
                       name: own.extension,
-                      cell: ({ extension }) =>
-                        h.a
-                          .attr("href", StaffRoute.Extension.href({ params: { extension } }))
-                          .children(words.format.host(extension)),
+                      cell: ({ extension, label }) =>
+                        h.span
+                          .class("row")
+                          .children(
+                            h.a
+                              .attr("href", StaffRoute.Extension.href({ params: { extension } }))
+                              .children(words.format.host(extension)),
+                            label !== null && Badge(h, "warn", words.messages.vocabulary.extensionLabel[label]),
+                          ),
                     },
                     {
                       name: own.registrar,

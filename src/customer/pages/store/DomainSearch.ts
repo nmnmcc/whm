@@ -9,6 +9,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Words } from "#components/Words";
 import { CartDomain } from "#domain/Cart";
+import type { ExtensionCategoryId } from "#domain/Ids";
 import * as Problem from "#domain/Problem";
 import { type FoundDomain, WantedDomain } from "#domain/Store";
 
@@ -23,6 +24,10 @@ import { SearchForm } from "./SearchForm.ts";
 import { Trial } from "./Trial.ts";
 
 const Message = UiSchema.TaggedEnum({ Took: { domains: Schema.Array(CartDomain) } });
+
+/** The category that someone narrowed the extensions down to. */
+const within = ({ category }: { readonly category?: ExtensionCategoryId | undefined }) =>
+  category === undefined ? {} : { category };
 
 const decode = Schema.decodeUnknownResult(WantedDomain, { reportInput: true });
 const filled = Form.filled(CartDomain);
@@ -39,7 +44,9 @@ export const DomainSearch = Html.component({
       args: ({ props, reads }) =>
         pipe(
           Result.getSuccess(decode(props.route.search.name)),
-          Option.map((wanted) => ({ query: { ...lookOf(reads.visit.reading), wanted } })),
+          Option.map((wanted) => ({
+            query: { ...lookOf(reads.visit.reading), wanted, ...within(props.route.search) },
+          })),
           Option.getOrUndefined,
         ),
     },
@@ -55,7 +62,7 @@ export const DomainSearch = Html.component({
       const { domain } = store;
       const { common } = words.messages;
       const look = lookOf(visit.reading);
-      const { name, transfer } = h.props.route.search;
+      const { category, name, transfer } = h.props.route.search;
 
       const wanted = decode(name);
       /** What is wrong with what was typed, if it cannot be a name. */
@@ -88,7 +95,10 @@ export const DomainSearch = Html.component({
           (state === "taken" || (state === "unknown" && Result.getOrNull(wanted) === host)) &&
             offers("transfer") &&
             h.a
-              .attr("href", CustomerRoute.DomainSearch.href({ search: { name, transfer: host } }))
+              .attr(
+                "href",
+                CustomerRoute.DomainSearch.href({ search: { ...within({ category }), name, transfer: host } }),
+              )
               .children(domain.bring),
         );
       };
@@ -100,7 +110,7 @@ export const DomainSearch = Html.component({
             h.div
               .class("row-apart")
               .children(page.title(h.h1), Currencies(h, words, store, visit, CustomerRoute.print(h.props.route))),
-            SearchForm(h, words, store, { name, problem }),
+            SearchForm(h, words, store, { name, category, problem }),
             transfer !== undefined &&
               h.section.class("card stack").children(
                 h.h2(domain.transferTo(words.format.host(transfer), visit.site.companyName)),
@@ -144,7 +154,39 @@ export const DomainSearch = Html.component({
                 ),
             h.section.class("stack").children(
               h.h2(domain.prices),
-              Loaded(h, words, h.queries.extensions, (extensions) => PriceList(h, words, store, extensions)),
+              Loaded(h, words, h.queries.extensions, ({ categories, currency, extensions }) =>
+                h.div.class("stack").children(
+                  categories.length > 0 &&
+                    h.nav
+                      .class("tabs")
+                      .attr("aria-label", domain.category)
+                      .children(
+                        ...Array.map(
+                          [
+                            { id: undefined, text: common.any },
+                            ...Array.map(categories, (one) => ({ id: one.id, text: one.name.text })),
+                          ],
+                          ({ id, text }) =>
+                            h.a
+                              .key(text)
+                              .attrs({
+                                href: CustomerRoute.DomainSearch.href({
+                                  search: { name, ...within({ category: id }) },
+                                }),
+                                "aria-current": id === category ? "page" : undefined,
+                              })
+                              .children(text),
+                        ),
+                      ),
+                  PriceList(h, words, store, {
+                    currency,
+                    extensions: Array.filter(
+                      extensions,
+                      (extension) => category === undefined || Array.contains(extension.categories, category),
+                    ),
+                  }),
+                ),
+              ),
             ),
           ),
       });

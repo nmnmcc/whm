@@ -23,6 +23,7 @@ import { Discount } from "#domain/Discount";
 import type {
   AddonId,
   CustomerGroupId,
+  ExtensionCategoryId,
   OptionGroupId,
   OptionId,
   OptionValueId,
@@ -43,7 +44,7 @@ import type { Rate } from "#domain/Rate";
 import type { TaxLevel } from "#domain/TaxRules";
 import { type CountryCode, type CurrencyCode, type Extension, HostName, type Slug } from "#domain/Text";
 import { TranslatedLine, TranslatedNotes } from "#domain/Translated";
-import { type Hue, OptionKind, PayType, ProductKind, Setup } from "#domain/Vocabulary";
+import { ExtensionLabel, type Hue, OptionKind, PayType, ProductKind, Setup } from "#domain/Vocabulary";
 
 import { bytes, day, id, instant, json } from "../columns.ts";
 import { welcomeTemplates } from "./system.ts";
@@ -53,6 +54,7 @@ export const optionKind = pgEnum("option_kind", OptionKind.literals);
 export const payType = pgEnum("pay_type", PayType.literals);
 export const productKind = pgEnum("product_kind", ProductKind.literals);
 export const setup = pgEnum("setup", Setup.literals);
+export const extensionLabel = pgEnum("extension_label", ExtensionLabel.literals);
 
 /**
  * A currency on offer. Its rate is what one unit of the default currency is
@@ -337,9 +339,32 @@ export const tlds = snakeCase.table(
     redemptionDays: integer(),
     /** From how many days before its expiry a domain can be renewed by its customer. Without a number it is as usual. */
     renewDaysBefore: integer(),
+    label: extensionLabel(),
     position: integer().notNull().default(0),
   },
   (t) => [check("tlds_days", sql`least(${t.graceDays}, ${t.redemptionDays}, ${t.renewDaysBefore}) >= 0`)],
+);
+
+/** What extensions have in common, such as a country. Customers look for extensions by it. */
+export const extensionCategories = snakeCase.table("extension_categories", {
+  id: id<ExtensionCategoryId>(),
+  name: json(TranslatedLine).notNull(),
+  position: integer().notNull().default(0),
+});
+
+export const tldCategories = snakeCase.table(
+  "tld_categories",
+  {
+    tld: text()
+      .$type<Extension>()
+      .notNull()
+      .references(() => tlds.tld, { onDelete: "cascade" }),
+    categoryId: uuid()
+      .$type<ExtensionCategoryId>()
+      .notNull()
+      .references(() => extensionCategories.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.tld, t.categoryId] }), index().on(t.categoryId)],
 );
 
 /** What a domain costs for a number of years. Without a price it is not offered. */

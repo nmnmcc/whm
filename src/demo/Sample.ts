@@ -9,7 +9,7 @@ import { AddonInput } from "#domain/Addons";
 import * as CalendarDate from "#domain/CalendarDate";
 import { AnnouncementInput, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
 import { CurrencyInput } from "#domain/Currencies";
-import { ExtensionInput } from "#domain/Extensions";
+import { ExtensionCategoryInput, ExtensionInput } from "#domain/Extensions";
 import { InvoiceInput } from "#domain/Invoices";
 import { GatewayInput } from "#domain/Modules";
 import { OptionGroupInput } from "#domain/Options";
@@ -30,6 +30,7 @@ import {
   TicketInput,
 } from "#domain/Support";
 import { TaxRuleInput } from "#domain/TaxRules";
+import type { ExtensionLabel } from "#domain/Vocabulary";
 
 import { type Browser, given, open, password, signIn } from "./Browser.ts";
 
@@ -318,12 +319,43 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       prices: inEuros(300),
     }),
   });
+  const everywhere = yield* catalog.addExtensionCategory({
+    payload: yield* given(ExtensionCategoryInput, {
+      name: {
+        en: "For everyone",
+        de: "Für alle",
+        fr: "Pour tous",
+        ja: "誰でも使える",
+        "pt-BR": "Para todos",
+        "zh-Hans": "通用",
+        "zh-Hant": "通用",
+      },
+      position: 1,
+    }),
+  });
+  const countries = yield* catalog.addExtensionCategory({
+    payload: yield* given(ExtensionCategoryInput, {
+      name: {
+        en: "Countries",
+        de: "Länder",
+        fr: "Pays",
+        ja: "国",
+        "pt-BR": "Países",
+        "zh-Hans": "国家和地区",
+        "zh-Hant": "國家和地區",
+      },
+      position: 2,
+    }),
+  });
+  const labels: Readonly<Record<string, ExtensionLabel>> = { com: "hot", org: "sale" };
   yield* Effect.forEach(["com", "de", "jp", "org"], (extension, index) =>
     Effect.flatMap(
       given(ExtensionInput, {
         extension,
         registrar: null,
         authCodeRequired: true,
+        label: labels[extension] ?? null,
+        categories: [extension.length === 2 ? countries : everywhere],
         graceDays: null,
         redemptionDays: null,
         renewDaysBefore: null,

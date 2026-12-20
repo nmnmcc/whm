@@ -177,6 +177,37 @@ suspension.
 
 Domains are not suspended. [What becomes of one that is not renewed](#domains-that-expire) depends on its extension.
 
+## Prices of domains
+
+**Catalog → Domain extensions** has what you sell. Each extension has prices to register, transfer and renew a domain, for one to
+ten years and in each of your currencies. What has no price is not offered. **Work out further years** fills in the years after
+the first: a new domain costs a registration and then renewals.
+
+A **label** (popular, new, on sale) draws attention to an extension in the store. **Categories**, such as countries, let
+customers narrow the list down. You name them in every language in **Extension categories**, and an extension can be in several.
+
+### Prices from a registrar
+
+**Prices from registrars** asks a registrar what it charges you at this moment, for everything that it sells, and shows it beside
+your own prices. What you sell for less than it costs is marked as a **Loss**. Choose some extensions, or all that are shown, and
+take the prices over:
+
+- The **Margin** is a percentage of the cost, or an amount for each year.
+- Prices can be raised to the next one with an ending, such as 95 for 12.95. A currency without cents is raised to whole units.
+- All your currencies get a price, by their [exchange rates](#several-currencies). whm needs the currency of the registrar for that: add
+  it if you are told that it is missing.
+- Extensions that you do not sell yet come to the end of the store. New domains are registered at that registrar from then on,
+  also those of extensions that were elsewhere before.
+- The prices of [customer groups](#customer-groups) stay as they are. Renewals that were agreed cost what was agreed.
+
+whm does this only when you ask for it. Look in again when your registrar tells you about new prices.
+
+### Several extensions at once
+
+**Change several extensions** sets the same for many of them: their registrar, label and categories, whether a transfer needs a
+code, for how many years they are offered, and what [extras](#extras-of-domains) cost. Whatever you leave as it is stays as it is
+at each of them. Narrow the list down by registrar or category first, or enter the extensions by hand.
+
 ## Extras of domains
 
 A domain can have more than its name: its registrant can be hidden (**ID protection**), and where your registrar offers it,

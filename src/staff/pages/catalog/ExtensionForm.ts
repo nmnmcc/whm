@@ -11,7 +11,7 @@ import type { CurrencyView } from "#domain/Currencies";
 import { ExtensionEdit, ExtensionInput, usualPeriods } from "#domain/Extensions";
 import { canHave, registrars } from "#domain/Modules";
 import { Extension } from "#domain/Text";
-import { DomainExtra } from "#domain/Vocabulary";
+import { DomainExtra, ExtensionLabel } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
@@ -46,12 +46,21 @@ export const blank = (registrar: Values["registrar"]): typeof ExtensionInput.Enc
   extension: "",
   registrar,
   authCodeRequired: true,
+  label: null,
+  categories: [],
   graceDays: null,
   redemptionDays: null,
   renewDaysBefore: null,
   prices: [],
   fees: [],
 });
+
+/** What draws attention to an extension in the store, to choose from. */
+export const labelsOf = ({ messages: { vocabulary } }: Wording) =>
+  Array.map(ExtensionLabel.literals, (value) => ({ value, label: vocabulary.extensionLabel[value] }));
+
+export const categoriesOf = ({ translate }: Wording, { extensionCategories }: CatalogChoices) =>
+  Array.map(extensionCategories, ({ id, name }) => ({ value: id, label: translate(name) }));
 
 /** The fields that a new extension and one that is there already have in common. */
 export const ExtensionInputs = <M, Whole extends Values>(
@@ -73,7 +82,8 @@ export const ExtensionInputs = <M, Whole extends Values>(
 ) => {
   const own = texts.catalog.extensions;
   const { whole } = form;
-  const { authCodeRequired, fees, graceDays, prices, redemptionDays, registrar, renewDaysBefore } = whole.value;
+  const { authCodeRequired, categories, fees, graceDays, label, prices, redemptionDays, registrar, renewDaysBefore } =
+    whole.value;
   const priced: Form.Cell<Values["prices"], Whole> = {
     path: "prices",
     value: prices,
@@ -104,6 +114,15 @@ export const ExtensionInputs = <M, Whole extends Values>(
               },
             )
           : h.p.class("notice").children(own.noRegistrars),
+        fields.optionalSelect(
+          { path: "label", value: label, set: (next) => ({ ...whole.value, label: next }) },
+          { label: own.label, hint: own.labelHint, none: own.noLabel, options: labelsOf(words) },
+        ),
+        Array.isReadonlyArrayNonEmpty(others.extensionCategories) &&
+          fields.checks(
+            { path: "categories", value: categories, set: (next) => ({ ...whole.value, categories: next }) },
+            { label: own.categories, hint: own.categoriesHint, options: categoriesOf(words, others) },
+          ),
       ),
     h.div
       .key("prices")

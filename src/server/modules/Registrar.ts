@@ -1,21 +1,16 @@
 /** What whm asks of a company that registers domains. */
-import { type BigDecimal, Context, Effect, type Redacted, Schema } from "effect";
+import { Context, Effect, type Redacted, Schema } from "effect";
 
 import type { CalendarDate } from "#domain/CalendarDate";
+import type { Cost } from "#domain/Costs";
 import type { Information, Verification } from "#domain/Domains";
 import { type abilities, type RegistrarName, registrars, type RegistrarSettings } from "#domain/Modules";
 import type { Contacts, RecordedContacts } from "#domain/Registrant";
-import type { CurrencyCode, Extension, HostName } from "#domain/Text";
+import type { Extension, HostName } from "#domain/Text";
 import type { Forward, Forwarding, Host, Zone, ZoneRecord } from "#domain/Zone";
 
 import type { ModuleError } from "./ModuleError.ts";
 import { refused } from "./ModuleError.ts";
-
-/** What the operator pays, in whichever currency the registrar charges. */
-export interface Cost {
-  readonly amount: BigDecimal.BigDecimal;
-  readonly currency: CurrencyCode;
-}
 
 export interface Registration {
   readonly name: HostName;

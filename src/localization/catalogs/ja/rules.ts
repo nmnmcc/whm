@@ -51,6 +51,7 @@ export const rule: Messages["rule"] = {
   cancellation_not_offered: "こちらではサービスを解約できません。お問い合わせください。",
   credentials_wrong: "メールアドレスまたはパスワードが正しくありません。",
   currency_not_offered: "この通貨は利用できません。",
+  currency_without_rate: "レジストラの請求通貨に為替レートが設定されていません。先に「通貨」で追加してください。",
   cycle_not_offered: "この請求周期は利用できません。",
   department_closed: "この部署ではお問い合わせを受け付けていません。",
   domain_extra_missing: "このドメインにはこの追加オプションが付いていません。",

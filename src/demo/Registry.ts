@@ -5,6 +5,7 @@
 import { Array, BigDecimal, DateTime, Effect, Option, pipe, Redacted, Schema, String, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
+import type { Cost } from "#domain/Costs";
 import { Information } from "#domain/Domains";
 import { Contacts } from "#domain/Registrant";
 import { CurrencyCode, Extension, HostName } from "#domain/Text";
@@ -47,7 +48,7 @@ interface Play {
 export const ownNameservers = [HostName.make("ns1.registrar.example"), HostName.make("ns2.registrar.example")];
 
 const dollar = CurrencyCode.make("USD");
-const costs = (amount: string): Registrar.Cost => ({ amount: BigDecimal.fromStringUnsafe(amount), currency: dollar });
+const costs = (amount: string): Cost => ({ amount: BigDecimal.fromStringUnsafe(amount), currency: dollar });
 
 /** What each extension costs the operator: to register, to transfer, to renew, and to get back from redemption. */
 const priceList = [

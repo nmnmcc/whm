@@ -62,6 +62,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "cliente",
   customerGroup: "grupo de clientes",
   department: "departamento",
+  extensionCategory: "categoria de extensões",
   gateway: "forma de pagamento",
   networkIssue: "incidente de rede",
   optionGroup: "grupo de opções",
@@ -187,6 +188,10 @@ export const activity: Messages["activity"] = (format) => ({
   RecordSaved: ({ record, name }) => `Registro salvo: ${records[record]} “${name}”`,
   RecordDeleted: ({ record, name }) => `Registro excluído: ${records[record]} “${name}”`,
   RecordsArranged: ({ record }) => `Ordem alterada: ${records[record]}`,
+  PricesAdopted: ({ registrar, extensions }) =>
+    `Preços de ${plural(format.count(extensions), { one: `${format.number(extensions)} extensão`, many: `${format.number(extensions)} de extensões`, other: `${format.number(extensions)} extensões` })} importados de ${registrar}`,
+  ExtensionsChanged: ({ extensions }) =>
+    `Alteração conjunta de ${plural(format.count(extensions), { one: `${format.number(extensions)} extensão`, many: `${format.number(extensions)} de extensões`, other: `${format.number(extensions)} extensões` })} de domínio`,
   JobRetried: ({ task, subject }) => `Nova tentativa de tarefa com falha: ${vocabulary.task[task]} (${subject})`,
   JobDismissed: ({ task, subject }) => `Tarefa com falha descartada: ${vocabulary.task[task]} (${subject})`,
   DailyWorkOrdered: () => "Tarefas diárias iniciadas manualmente",

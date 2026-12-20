@@ -1,13 +1,14 @@
 /** The domain extensions on sale, as staff edit them. */
 import { Array, Number, Option, Record, Schema, String, Struct } from "effect";
 
-import { Amount, Price } from "./Amount.ts";
+import { Amount, Price, sum, times } from "./Amount.ts";
 import { Years } from "./Cart.ts";
-import { CustomerGroupId } from "./Ids.ts";
+import { CustomerGroupId, ExtensionCategoryId } from "./Ids.ts";
 import { RegistrarName } from "./Modules.ts";
 import { expects } from "./Problem.ts";
 import { CurrencyCode, Extension } from "./Text.ts";
-import { DomainStatus } from "./Vocabulary.ts";
+import { TranslatedLine } from "./Translated.ts";
+import { DomainExtra, DomainStatus, ExtensionLabel } from "./Vocabulary.ts";
 
 const OptionalPrice = Schema.NullOr(Price);
 const prices = { register: OptionalPrice, transfer: OptionalPrice, renew: OptionalPrice };
@@ -15,6 +16,22 @@ const prices = { register: OptionalPrice, transfer: OptionalPrice, renew: Option
 /** What a domain costs for a number of years. What has no price is not offered. */
 export const DomainPrices = Schema.Struct({ years: Years, ...prices });
 export type DomainPrices = typeof DomainPrices.Type;
+
+/**
+ * What domains cost for up to so many years where this is what one year costs:
+ * a new domain is registered for the first year and renewed for the others. A
+ * transfer comes with one year.
+ */
+export const overYears = (
+  { register, renew, transfer }: Omit<DomainPrices, "years">,
+  years: number,
+): ReadonlyArray<DomainPrices> =>
+  Array.makeBy(years, (more) => ({
+    years: more + 1,
+    register: more === 0 || register === null ? register : renew === null ? null : sum(register, times(renew, more)),
+    transfer: more === 0 ? transfer : null,
+    renew: renew === null ? null : times(renew, more + 1),
+  }));
 
 /** What an expired domain goes through, as long as it can be renewed. */
 export const LateStage = DomainStatus.pick(["grace", "redemption"]);
@@ -55,12 +72,23 @@ const payer = { currency: CurrencyCode, groupId: Schema.NullOr(CustomerGroupId) 
 const oneEach = <A>(keyOf: (price: A) => string) =>
   Schema.makeFilter((all: ReadonlyArray<A>) => new Set(Array.map(all, keyOf)).size === all.length, expects("unique"));
 
+const Categories = Schema.UniqueArray(ExtensionCategoryId).check(Schema.isMaxLength(50));
+
+/** Something that extensions have in common, such as a country, by which customers look for them. */
+export const ExtensionCategoryInput = Schema.Struct({ name: TranslatedLine, position: Schema.Int });
+export type ExtensionCategoryInput = typeof ExtensionCategoryInput.Type;
+
+export const ExtensionCategoryView = Schema.Struct({ id: ExtensionCategoryId, ...ExtensionCategoryInput.fields });
+export type ExtensionCategoryView = typeof ExtensionCategoryView.Type;
+
 /** What is changed of an extension that is on sale. */
 export const ExtensionEdit = Schema.Struct({
   /** The registrar that its domains are registered at; staff register them if there is none. */
   registrar: Schema.NullOr(RegistrarName),
   /** Whether a transfer needs a code from the registrar before. */
   authCodeRequired: Schema.Boolean,
+  label: Schema.NullOr(ExtensionLabel),
+  categories: Categories,
   /** How long an expired domain can still be renewed, and after that be bought back. Empty ones are as usual. */
   graceDays: Days,
   redemptionDays: Days,
@@ -84,10 +112,33 @@ export type ExtensionInput = typeof ExtensionInput.Type;
 export const ExtensionEntry = Schema.Struct({
   extension: Extension,
   registrar: Schema.NullOr(RegistrarName),
+  label: Schema.NullOr(ExtensionLabel),
+  categories: Categories,
   /** What a year costs in the default currency. */
   ...prices,
 });
 export type ExtensionEntry = typeof ExtensionEntry.Type;
+
+/** Extensions with which the same is done. */
+export const SomeExtensions = Schema.UniqueArray(Extension).check(Schema.isMinLength(1), Schema.isMaxLength(2000));
+
+/** What is changed of several extensions at once. What is left out stays as it is at each of them. */
+export const ExtensionsChange = Schema.Struct({
+  extensions: SomeExtensions,
+  registrar: Schema.optionalKey(ExtensionEdit.fields.registrar),
+  authCodeRequired: Schema.optionalKey(Schema.Boolean),
+  label: Schema.optionalKey(ExtensionEdit.fields.label),
+  /** The categories that they come into, and those that they leave. */
+  join: Schema.optionalKey(Categories),
+  leave: Schema.optionalKey(Categories),
+  /** Offers them for up to so many years, at what `overYears` makes of the prices for one. */
+  years: Schema.optionalKey(Years),
+  /** What a year of an extra costs in the default currency. Others follow by their rates. Without a price it is not offered. */
+  extras: Schema.optionalKey(
+    Schema.Struct(Record.fromIterableWith(DomainExtra.literals, (extra) => [extra, Schema.optionalKey(OptionalPrice)])),
+  ),
+});
+export type ExtensionsChange = typeof ExtensionsChange.Type;
 
 interface Periods {
   readonly graceDays: number;

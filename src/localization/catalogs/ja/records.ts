@@ -58,6 +58,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "顧客",
   customerGroup: "顧客グループ",
   department: "部署",
+  extensionCategory: "拡張子のカテゴリ",
   gateway: "お支払い方法",
   networkIssue: "ネットワーク障害情報",
   optionGroup: "オプショングループ",
@@ -176,6 +177,9 @@ export const activity: Messages["activity"] = (format) => ({
   RecordSaved: ({ record, name }) => `${records[record]}「${name}」を保存`,
   RecordDeleted: ({ record, name }) => `${records[record]}「${name}」を削除`,
   RecordsArranged: ({ record }) => `並び順を変更：${records[record]}`,
+  PricesAdopted: ({ registrar, extensions }) =>
+    `${registrar} から ${format.number(extensions)} 件の拡張子の料金を取り込み`,
+  ExtensionsChanged: ({ extensions }) => `${format.number(extensions)} 件のドメイン拡張子を一括変更`,
   JobRetried: ({ task, subject }) => `失敗した処理を再実行：${vocabulary.task[task]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `失敗した処理を破棄：${vocabulary.task[task]}（${subject}）`,
   DailyWorkOrdered: () => "日次処理を手動で開始",

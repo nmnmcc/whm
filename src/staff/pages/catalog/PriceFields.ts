@@ -15,7 +15,7 @@ import type { Wording } from "#components/Words";
 import { Amount, zero } from "#domain/Amount";
 import type { CurrencyView } from "#domain/Currencies";
 import { Recurring } from "#domain/Cycle";
-import type { ExtensionEdit } from "#domain/Extensions";
+import { DomainPrices, type ExtensionEdit, overYears } from "#domain/Extensions";
 import { convert } from "#domain/Money";
 import { PaidCycle, type Prices } from "#domain/Prices";
 import { noNumber } from "#domain/Problem";
@@ -264,7 +264,20 @@ export const ExtensionPriceFields = <M, Whole extends object>(
       return changed.register === null && changed.transfer === null && changed.renew === null ? undefined : changed;
     },
   });
-  return PriceTable(h, words, texts, form, cell, {
+  // Where a year has a price, the further ones follow from it.
+  const extended = pipe(
+    cell.value,
+    Array.filter((price) => price.groupId === groupId && price.years === 1),
+    Array.flatMap(({ currency, ...price }) =>
+      Option.match(Schema.decodeOption(DomainPrices)(price), {
+        onNone: () => [],
+        onSome: (first) => Array.map(overYears(first, 10), (prices) => ({ ...prices, currency, groupId })),
+      }),
+    ),
+  );
+  const isExtended = (price: ExtensionPrice) =>
+    price.groupId === groupId && Array.some(extended, ({ currency }) => currency === price.currency);
+  const table = PriceTable(h, words, texts, form, cell, {
     label: group === null ? texts.catalog.prices.label : own.groupPrices(group.name),
     hint: group === null ? own.pricesHint : own.groupPricesHint,
     currencies,
@@ -286,6 +299,21 @@ export const ExtensionPriceFields = <M, Whole extends object>(
     termOf,
     amounts: [amount("register"), amount("transfer"), amount("renew")],
   });
+  return h.div
+    .class("stack")
+    .children(
+      table,
+      extended.length > 0 &&
+        h.div(
+          form
+            .changes(
+              h.button.class("button"),
+              cell.set([...Array.filter(cell.value, (price) => !isExtended(price)), ...extended]),
+            )
+            .children(own.fillYears),
+          h.p.class("field-hint").children(own.fillYearsHint),
+        ),
+    );
 };
 
 const nothing = {

@@ -1,6 +1,7 @@
 /** The field for the name that someone would like to have. It also works before the script runs. */
 import type { Html } from "effect/ui/html";
 
+import { FilterKept } from "#components/Filter";
 import type { Wording } from "#components/Words";
 
 import { CustomerRoute } from "../../routes.ts";
@@ -11,10 +12,13 @@ export const SearchForm = <M>(
   { messages: { common } }: Wording,
   { domain }: StoreTexts,
   {
+    category,
     name = "",
     problem,
   }: {
     readonly name?: string | undefined;
+    /** The category that the extensions were narrowed down to before. */
+    readonly category?: string | undefined;
     /** What is wrong with the name, if it cannot be one. */
     readonly problem?: string | undefined;
   },
@@ -38,6 +42,7 @@ export const SearchForm = <M>(
             "aria-describedby": problem === undefined ? undefined : id,
           }),
         ),
+        FilterKept(h, "category", category),
         h.button.class("button button-primary").attr("type", "submit").children(common.search),
       ),
       problem !== undefined && h.p.id(id).class("field-problem").children(problem),

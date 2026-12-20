@@ -91,6 +91,7 @@ export const store = {
       "First unlock the domain at your current provider and ask them for the transfer code. Your website and mail go on working.",
     nameservers: "Name servers",
     nameserversHint: "One per line, at least two. Leave this empty to use ours.",
+    category: "Category",
   },
   cart: {
     holding: (n: Count): string => plural(n, { one: `Cart, ${n.text} item`, other: `Cart, ${n.text} items` }),

@@ -108,6 +108,11 @@ export const vocabulary: Messages["vocabulary"] = {
     transferred_away: "已轉出",
     fraud: "詐騙",
   },
+  extensionLabel: {
+    hot: "熱門",
+    new: "新上市",
+    sale: "特價",
+  },
   domainExtra: {
     idProtection: "註冊資訊保護",
     records: "DNS 記錄",

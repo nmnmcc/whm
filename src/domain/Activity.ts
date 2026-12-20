@@ -59,6 +59,7 @@ export const RecordKind = Schema.Literals([
   "customer",
   "customerGroup",
   "department",
+  "extensionCategory",
   "gateway",
   "networkIssue",
   "optionGroup",
@@ -165,6 +166,10 @@ export const Activity = Schema.TaggedUnion({
   RecordSaved: { record: RecordKind, name: Text },
   RecordDeleted: { record: RecordKind, name: Text },
   RecordsArranged: { record: RecordKind },
+  /** Staff made the prices of extensions from what a registrar asks for them. */
+  PricesAdopted: { registrar: Text, extensions: Schema.Int },
+  /** Staff changed the same of several extensions at once. */
+  ExtensionsChanged: { extensions: Schema.Int },
   /** What staff did about a job that was given up. */
   JobRetried: { task: Task, subject: Text },
   JobDismissed: { task: Task, subject: Text },
