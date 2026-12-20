@@ -1,6 +1,5 @@
 /** The accounts of a server beside the services here: what only one of them has, and where they differ. */
 import { Checkbox } from "@nmnmcc/material/Checkbox";
-import { SegmentedButton } from "@nmnmcc/material/SegmentedButton";
 import { Array, Match, Option, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -19,7 +18,7 @@ import { told } from "#components/Submission";
 import { Table } from "#components/Table";
 import { Words, type Wording } from "#components/Words";
 import {
-  type Comparison,
+  type Compared,
   Correction,
   type Difference,
   type DifferenceKind,
@@ -38,6 +37,7 @@ import { CustomerLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { Trouble } from "./Connection.ts";
 
 class Compare extends UiHttpApi.QueryService<Compare>()("staff/CompareAccounts", {
   ...outside,
@@ -72,7 +72,7 @@ const nameOf = ({ format }: Wording, { domain, username }: PanelAccount) =>
   domain === null ? username : format.host(domain);
 
 /** Nothing is chosen at first. Accounts of a plan that a product has become services of that product. */
-const takeoverOf = ({ plans, products }: Comparison): typeof Takeover.Encoded => ({
+const takeoverOf = ({ plans, products }: Compared): typeof Takeover.Encoded => ({
   plans: Array.map(plans, ({ name, productId }) => ({
     plan: name,
     accounts: [],
@@ -119,7 +119,7 @@ export const ServerAccounts = Html.component({
       const { params, search } = h.props.route;
       const { id } = params;
 
-      const strayPart = (compared: Comparison) =>
+      const strayPart = (compared: Compared) =>
         TakeoverForm(h, {
           props: { subject: id, initial: takeoverOf(compared), success: null },
           onEmit: { Sent: ({ result }) => Message.TookOver({ result }) },
@@ -137,7 +137,7 @@ export const ServerAccounts = Html.component({
             const planPart = (plan: Form.Cell<(typeof plans)[number], typeof form.whole.value>) => {
               const { accounts: chosen, cycle, productId } = plan.value;
               const accounts = Array.filter(compared.stray, ({ account }) => account.plan === plan.value.plan);
-              const ids = Array.map(accounts, ({ account }) => account.id);
+              const ids = Array.flatMap(accounts, ({ account, address }) => (address === null ? [] : [account.id]));
               const choose = (accountIds: ReadonlyArray<string>) => plan.set({ ...plan.value, accounts: accountIds });
               return fields.group(
                 plan.path,
@@ -188,10 +188,11 @@ export const ServerAccounts = Html.component({
                   columns: [
                     {
                       name: own.account,
-                      cell: ({ account }) =>
+                      cell: ({ account, address }) =>
                         form.control(h, `${plan.path}.accounts.${account.id}`, (within, tell) =>
                           Checkbox(within, {
                             checked: Array.contains(chosen, account.id),
+                            disabled: address === null,
                             label: nameOf(words, account),
                             onToggle: (isChosen) =>
                               tell(
@@ -205,11 +206,21 @@ export const ServerAccounts = Html.component({
                         ),
                     },
                     { name: own.username, cell: ({ account }) => account.username },
-                    { name: own.stray.email, cell: ({ account }) => account.email ?? "" },
+                    {
+                      name: own.stray.email,
+                      cell: ({ account, address }) =>
+                        account.email === null && address !== null
+                          ? h.span.class("faint").children(address)
+                          : (address ?? ""),
+                    },
                     {
                       name: own.customer,
-                      cell: ({ customer }) =>
-                        customer === null ? Badge(h, "quiet", own.stray.newCustomer) : CustomerLink(h, visit, customer),
+                      cell: ({ address, customer }) =>
+                        address === null
+                          ? h.span.class("faint").children(own.stray.nobody)
+                          : customer === null
+                            ? Badge(h, "quiet", own.stray.newCustomer)
+                            : CustomerLink(h, visit, customer),
                     },
                     {
                       name: own.stray.since,
@@ -229,7 +240,7 @@ export const ServerAccounts = Html.component({
               fields.group(
                 "plans",
                 { label: own.stray.accounts, hint: own.stray.intro },
-                ...Array.map(Form.entriesOf(fields.cell("plans")), planPart),
+                h.div.class("stack stack-l").children(...Array.map(Form.entriesOf(fields.cell("plans")), planPart)),
               ),
               fields.group(
                 "billing",
@@ -244,38 +255,33 @@ export const ServerAccounts = Html.component({
                         label: translate(name),
                       })),
                     }),
-                  fields.group(
-                    "due",
+                  fields.segments(
+                    {
+                      path: "due",
+                      value: due._tag,
+                      set: (tag) => ({
+                        ...form.whole.value,
+                        due: tag === "Day" ? { _tag: "Day", day: "" } : { _tag: "Anniversary" },
+                      }),
+                    },
                     {
                       label: own.stray.due,
+                      options: [
+                        { value: "Anniversary", label: own.stray.anniversary },
+                        { value: "Day", label: own.stray.oneDay },
+                      ],
                       ...(due._tag === "Anniversary" ? { hint: own.stray.anniversaryHint } : {}),
                     },
-                    form.control(h, "due", (within, tell) =>
-                      SegmentedButton(within, {
-                        ariaLabel: own.stray.due,
-                        required: true,
-                        value: [due._tag],
-                        segments: [
-                          { value: "Anniversary", label: own.stray.anniversary },
-                          { value: "Day", label: own.stray.oneDay },
-                        ],
-                        onChange: (chosen) =>
-                          tell({
-                            ...form.whole.value,
-                            due: Array.contains(chosen, "Day") ? { _tag: "Day", day: "" } : { _tag: "Anniversary" },
-                          }),
-                      }),
-                    ),
-                    due._tag === "Day" &&
-                      fields.day(
-                        {
-                          path: "due.day",
-                          value: due.day,
-                          set: (day) => ({ ...form.whole.value, due: { _tag: "Day", day } }),
-                        },
-                        { label: own.stray.dueOn },
-                      ),
                   ),
+                  due._tag === "Day" &&
+                    fields.day(
+                      {
+                        path: "due.day",
+                        value: due.day,
+                        set: (day) => ({ ...form.whole.value, due: { _tag: "Day", day } }),
+                      },
+                      { label: own.stray.dueOn },
+                    ),
                   fields.checkbox(fields.cell("invites"), { label: own.stray.invites, hint: own.stray.invitesHint }),
                 ),
               ),
@@ -284,7 +290,7 @@ export const ServerAccounts = Html.component({
           },
         });
 
-      const lostPart = (compared: Comparison) =>
+      const lostPart = (compared: Compared) =>
         EndingForm(h, {
           props: { subject: id, initial: { services: [] }, success: own.lost.ended },
           view: (form) => {
@@ -357,7 +363,7 @@ export const ServerAccounts = Html.component({
         return change(kinds[difference._tag], here ?? none, there ?? none);
       };
 
-      const differentPart = (compared: Comparison) =>
+      const differentPart = (compared: Compared) =>
         CorrectionForm(h, {
           props: {
             subject: id,
@@ -419,23 +425,54 @@ export const ServerAccounts = Html.component({
           },
         });
 
+      const listsOf = (compared: Compared) => {
+        const counts = {
+          stray: compared.stray.length,
+          lost: compared.lost.length,
+          different: compared.different.length,
+        };
+        const shown =
+          search.show ??
+          Option.getOrElse(
+            Array.findFirst(views, (view) => counts[view] > 0),
+            () => "stray" as const,
+          );
+        const parts = { stray: strayPart, lost: lostPart, different: differentPart };
+        return h.div.class("stack").children(
+          h.p.class("faint").children(own.agree(format.count(compared.equal))),
+          compared.resold > 0 && h.p.class("faint").children(own.resold(format.count(compared.resold))),
+          Tabs(
+            h,
+            own.views,
+            Array.map(views, (view) => ({
+              href: StaffRoute.ServerAccounts.href({ params, search: { show: view } }),
+              label: own[view].tab,
+              current: view === shown ? "page" : undefined,
+              ...(counts[view] > 0 ? { badge: format.number(counts[view]) } : {}),
+            })),
+          ),
+          Array.isReadonlyArrayNonEmpty(left) &&
+            h.section.class("stack").children(
+              h.h2(own.stray.left),
+              Table(h, words, {
+                rows: left,
+                key: ({ account }) => account,
+                columns: [
+                  { name: own.account, cell: ({ account }) => account },
+                  { name: own.stray.why, cell: (refused) => explain(new Refused(refused), words) },
+                ],
+              }),
+            ),
+          counts[shown] === 0 ? h.p.class("empty").children(own[shown].empty) : parts[shown](compared),
+        );
+      };
+
       return Page(h, {
         props: { title: texts.titles.ServerAccounts },
         view: (page) =>
           h.section.class("stack").children(
-            Loaded(h, words, h.queries.comparison, (compared) => {
-              const counts = {
-                stray: compared.stray.length,
-                lost: compared.lost.length,
-                different: compared.different.length,
-              };
-              const shown =
-                search.show ??
-                Option.getOrElse(
-                  Array.findFirst(views, (view) => counts[view] > 0),
-                  () => "stray" as const,
-                );
-              const parts = { stray: strayPart, lost: lostPart, different: differentPart };
+            Loaded(h, words, h.queries.comparison, (comparison) => {
+              const { server } = comparison;
               return h.div.class("stack").children(
                 Head(h, {
                   title: page.title(h.h1),
@@ -443,36 +480,14 @@ export const ServerAccounts = Html.component({
                     .class("row")
                     .children(
                       visit.sees("Server")
-                        ? h.a.attr("href", StaffRoute.Server.href({ params })).children(compared.server.name)
-                        : h.span(compared.server.name),
-                      h.span.class("faint").children(panels[compared.server.module].label),
+                        ? h.a.attr("href", StaffRoute.Server.href({ params })).children(server.name)
+                        : h.span(server.name),
+                      h.span.class("faint").children(panels[server.module].label),
                     ),
                 }),
-                h.p.class("faint").children(own.agree(format.count(compared.equal))),
-                compared.resold > 0 && h.p.class("faint").children(own.resold(format.count(compared.resold))),
-                Tabs(
-                  h,
-                  own.views,
-                  Array.map(views, (view) => ({
-                    href: StaffRoute.ServerAccounts.href({ params, search: { show: view } }),
-                    label: own[view].tab,
-                    current: view === shown ? "page" : undefined,
-                    ...(counts[view] > 0 ? { badge: format.number(counts[view]) } : {}),
-                  })),
-                ),
-                Array.isReadonlyArrayNonEmpty(left) &&
-                  h.section.class("stack").children(
-                    h.h2(own.stray.left),
-                    Table(h, words, {
-                      rows: left,
-                      key: ({ account }) => account,
-                      columns: [
-                        { name: own.account, cell: ({ account }) => account },
-                        { name: own.stray.why, cell: (refused) => explain(new Refused(refused), words) },
-                      ],
-                    }),
-                  ),
-                counts[shown] === 0 ? h.p.class("empty").children(own[shown].empty) : parts[shown](compared),
+                comparison._tag === "Unanswered"
+                  ? Trouble(h, texts, server.hostname, comparison.trouble)
+                  : listsOf(comparison),
               );
             }),
           ),

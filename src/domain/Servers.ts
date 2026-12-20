@@ -62,15 +62,14 @@ export const ServerView = Schema.Struct({
 });
 export type ServerView = typeof ServerView.Type;
 
-/** Whether wsctl gets into the panel of a server at the moment. */
-export const ServerConnection = Schema.Struct({
-  /** Why not, in the words of the panel. */
-  trouble: Schema.NullOr(
-    Schema.Struct({
-      /** Whether nobody answered, or somebody did who does not let wsctl in. */
-      reason: Schema.Literals(["Unreachable", "Refused"]),
-      detail: Schema.String,
-    }),
-  ),
+/** Why wsctl does not get into the panel of a server, in the words of the panel. */
+export const ServerTrouble = Schema.Struct({
+  /** Whether nobody answered, or somebody did who does not let wsctl in. */
+  reason: Schema.Literals(["Unreachable", "Refused"]),
+  detail: Schema.String,
 });
+export type ServerTrouble = typeof ServerTrouble.Type;
+
+/** Whether wsctl gets into the panel of a server at the moment. */
+export const ServerConnection = Schema.Struct({ trouble: Schema.NullOr(ServerTrouble) });
 export type ServerConnection = typeof ServerConnection.Type;

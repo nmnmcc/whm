@@ -15,7 +15,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { Choices } from "#domain/Choice";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
 import type { PanelName } from "#domain/Modules";
-import type { ServerConnection } from "#domain/Servers";
+import type { ServerConnection, ServerTrouble } from "#domain/Servers";
 import { Suspension } from "#domain/Suspension";
 import { isLiveService, OpenServiceStatus } from "#domain/Vocabulary";
 
@@ -417,11 +417,15 @@ export const connection = Effect.fn("Provisioning.connection")(function* (id: Se
   return yield* driver.test(server).pipe(
     Effect.match({
       onSuccess: (): ServerConnection => ({ trouble: null }),
-      onFailure: (failure): ServerConnection => ({
-        trouble: { reason: isRefusal(failure) ? "Refused" : "Unreachable", detail: failure.detail },
-      }),
+      onFailure: (failure): ServerConnection => ({ trouble: troubleOf(failure) }),
     }),
   );
+});
+
+/** What staff are told of a server that did not do what wsctl asked. */
+export const troubleOf = (failure: ModuleError): ServerTrouble => ({
+  reason: isRefusal(failure) ? "Refused" : "Unreachable",
+  detail: failure.detail,
 });
 
 /** All accounts that a server has, whoever made them. */

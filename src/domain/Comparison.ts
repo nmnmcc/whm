@@ -10,6 +10,7 @@ import { PanelName } from "./Modules.ts";
 import { Currency } from "./Money.ts";
 import { expects } from "./Problem.ts";
 import { CustomerName, ProductName, ServiceName } from "./Reference.ts";
+import { ServerTrouble } from "./Servers.ts";
 import { Email, HostName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import { LiveServiceStatus } from "./Vocabulary.ts";
@@ -38,7 +39,9 @@ export type PanelAccount = typeof PanelAccount.Type;
 /** An account that no service here has, with the records that fit it. */
 export const StrayAccount = Schema.Struct({
   account: PanelAccount,
-  /** The customer with its address, if there is one. */
+  /** Whose it is: the address that the panel knows, or else postmaster at its domain. Without either, nobody's. */
+  address: Schema.NullOr(Email),
+  /** The customer with this address, if there is one. */
   customer: Schema.NullOr(CustomerName),
 });
 export type StrayAccount = typeof StrayAccount.Type;
@@ -77,8 +80,11 @@ export type DifferenceKind = typeof DifferenceKind.Type;
 export const DifferentService = Schema.Struct({ ...compared, differences: Schema.Array(Difference) });
 export type DifferentService = typeof DifferentService.Type;
 
-export const Comparison = Schema.Struct({
-  server: Schema.Struct({ name: Schema.String, module: PanelName }),
+const ComparedServer = Schema.Struct({ name: Schema.String, module: PanelName, hostname: HostName });
+
+/** The accounts of a server beside its services here. */
+export const Compared = Schema.TaggedStruct("Compared", {
+  server: ComparedServer,
   /** Accounts that only the server has, and their plans. */
   stray: Schema.Array(StrayAccount),
   plans: Schema.Array(StrayPlan),
@@ -95,6 +101,13 @@ export const Comparison = Schema.Struct({
   groups: Schema.Array(Schema.Struct({ id: ProductGroupId, name: TranslatedLine })),
   currency: Currency,
 });
+export type Compared = typeof Compared.Type;
+
+/** What a look at the accounts of a server finds: the comparison, or why the server did not tell. */
+export const Comparison = Schema.Union([
+  Compared,
+  Schema.TaggedStruct("Unanswered", { server: ComparedServer, trouble: ServerTrouble }),
+]);
 export type Comparison = typeof Comparison.Type;
 
 /** What becomes of the accounts with one plan. */

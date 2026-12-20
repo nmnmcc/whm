@@ -1,3 +1,4 @@
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -72,6 +73,14 @@ export const Server = Html.component({
                     : used,
                 ),
                 actions: [
+                  panels[module].lists &&
+                    visit.sees("ServerAccounts") &&
+                    LinkButton(h, {
+                      label: texts.comparison.open,
+                      icon: "compare_arrows",
+                      color: "tonal",
+                      href: StaffRoute.ServerAccounts.href({ params: { id } }),
+                    }),
                   Menu(h, {
                     props: {
                       subject: id,

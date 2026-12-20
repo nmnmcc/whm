@@ -3,7 +3,8 @@ import { Array, Effect, HashMap, Ref, Schema } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import { type Comparison as Compared, type PlanTakeover, Takeover } from "#domain/Comparison";
+import type { Compared, PlanTakeover } from "#domain/Comparison";
+import { Takeover } from "#domain/Comparison";
 import { agree } from "#domain/Discount";
 import { Refused } from "#domain/Errors";
 import type { CustomerId, ProductId, ServerId } from "#domain/Ids";
@@ -61,7 +62,9 @@ const addService = (
   ).pipe(Effect.map(({ id }) => id));
 };
 
-const compare = (id: ServerId) => Comparison.view(id);
+/** What the server, which always answers here, has beside the services. */
+const compare = (id: ServerId) =>
+  Effect.filterOrFail(Comparison.view(id), (comparison): comparison is Compared => comparison._tag === "Compared");
 
 const plan = (values: Partial<PlanTakeover> & Pick<PlanTakeover, "plan" | "accounts">): PlanTakeover => ({
   productId: null,
@@ -95,7 +98,7 @@ const ruleOf = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.map(Effect.flip(effect), (error) => (Schema.is(Refused)(error) ? error.rule : "other"));
 
 const summary = ({ different, equal, lost, plans, resold, stray }: Compared) => ({
-  stray: Array.map(stray, ({ account, customer }) => [account.username, customer?.name ?? null]),
+  stray: Array.map(stray, ({ account, address, customer }) => [account.username, address, customer?.name ?? null]),
   plans: Array.map(plans, ({ accounts, name, productId }) => [name, accounts, productId !== null]),
   lost: Array.map(lost, ({ username }) => username),
   different: Array.map(different, ({ differences, username }) => [
@@ -131,8 +134,8 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
 
       assert.deepStrictEqual(summary(yield* compare(id)), {
         stray: [
-          ["other", null],
-          ["stray", "Grace Hopper"],
+          ["other", "postmaster@other.example", null],
+          ["stray", "grace@example.org", "Grace Hopper"],
         ],
         plans: [
           ["", 1, false],
@@ -181,7 +184,7 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
       World.isWith(shop, { username: "nomail", status: "suspended", cycle: "monthly", recurringAmount: 400 });
       World.isWith(shop?.customer, { email: "postmaster@shop.example", name: "shop.example" });
       World.isWith(shop?.product, { name: { en: "silver" }, hidden: true });
-      assert.deepStrictEqual(summary(yield* compare(id)).stray, [["skipped", null]]);
+      assert.deepStrictEqual(summary(yield* compare(id)).stray, [["skipped", "postmaster@skipped.example", null]]);
       assert.includeMembers(yield* trail, ["AccountCreated", "RecordSaved", "ServiceTakenOver"]);
       // Nobody was invited.
       assert.deepStrictEqual(yield* Ref.get((yield* World.Outside).waiting), []);
@@ -241,6 +244,19 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
       World.isWith(corrected, { id: moved, domain: "new.example", productId: gold, status: "active" });
       assert.deepStrictEqual(summary(yield* compare(id)).different, [["moved", ["Status"]]]);
       assert.includeMembers(yield* trail, ["ServiceCorrected", "ServiceLost"]);
+    }),
+  );
+
+  test.effect("say why a server that does not answer cannot be compared", () =>
+    Effect.gen(function* () {
+      const { id } = yield* serverOf;
+      const { trouble } = yield* World.Outside;
+      yield* Ref.set(trouble, World.unreachable);
+      assert.deepStrictEqual(yield* Comparison.view(id), {
+        _tag: "Unanswered",
+        server: { name: "One", module: "cpanel", hostname: HostName.make("one.example.net") },
+        trouble: { reason: "Unreachable", detail: "No answer." },
+      });
     }),
   );
 

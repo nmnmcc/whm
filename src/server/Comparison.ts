@@ -11,6 +11,7 @@ import { Array, Effect, HashMap, Match, Option, pipe, Predicate, Record, Schema,
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type {
+  Compared,
   Comparison,
   Correction,
   Difference,
@@ -231,14 +232,18 @@ const compare = Effect.fnUntraced(function* (records: Records, accounts: Readonl
     Array.sortWith(nameOf, String.Order),
   );
   const customers = yield* customersOf(ours);
-  const stray = Array.map(ours, (account): StrayAccount => ({
-    account: Struct.omit(account, ["data"]),
-    customer: pipe(
-      Option.fromNullishOr(addressOf(account)),
-      Option.flatMap((address) => HashMap.get(customers, address)),
-      Option.getOrNull,
-    ),
-  }));
+  const stray = Array.map(ours, (account): StrayAccount => {
+    const address = addressOf(account);
+    return {
+      account: Struct.omit(account, ["data"]),
+      address,
+      customer: pipe(
+        Option.fromNullishOr(address),
+        Option.flatMap((email) => HashMap.get(customers, email)),
+        Option.getOrNull,
+      ),
+    };
+  });
   const lost = Array.flatMap(pairing.services, (service): ReadonlyArray<LostService> =>
     isLiveService(service.status)
       ? [
@@ -274,7 +279,8 @@ const compare = Effect.fnUntraced(function* (records: Records, accounts: Readonl
     })),
   );
   return {
-    server: Struct.pick(records.server, ["name", "module"]),
+    _tag: "Compared",
+    server: Struct.pick(records.server, ["name", "module", "hostname"]),
     stray,
     plans,
     lost,
@@ -291,13 +297,20 @@ const compare = Effect.fnUntraced(function* (records: Records, accounts: Readonl
       orderBy: { position: "asc", id: "asc" },
     }),
     currency: yield* Effect.map(Currencies.standard, Struct.pick(["code", "decimals"])),
-  } satisfies Comparison;
+  } satisfies Compared;
 });
 
 /** What a server has besides its services, and where the two differ. */
 export const view = Effect.fn("Comparison.view")(function* (id: ServerId) {
-  const accounts = yield* Provisioning.accounts(id);
-  return yield* inquiry(Effect.flatMap(recordsOf(id), (records) => compare(records, accounts)));
+  return yield* Provisioning.accounts(id).pipe(
+    Effect.flatMap((accounts) => inquiry(Effect.flatMap(recordsOf(id), (records) => compare(records, accounts)))),
+    Effect.catchTag("ModuleError", (failure) =>
+      Effect.map(
+        inquiry(Effect.map(recordsOf(id), ({ server }) => Struct.pick(server, ["name", "module", "hostname"]))),
+        (server): Comparison => ({ _tag: "Unanswered", server, trouble: Provisioning.troubleOf(failure) }),
+      ),
+    ),
+  );
 });
 
 /** Asks the server, and compares what it says with the records as they are then, while nobody else does. */
