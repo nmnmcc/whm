@@ -6,7 +6,7 @@
  * Administrators find the tickets of their departments, or every ticket if
  * they belong to no department.
  */
-import { and, count, eq, gt, inArray, ne, sql } from "drizzle-orm";
+import { and, count, eq, gt, inArray, ne, or, sql } from "drizzle-orm";
 import { Array, Context, DateTime, Duration, Effect, Option, Predicate, Redacted, Struct } from "effect";
 import { Mac } from "effect/crypto";
 
@@ -54,7 +54,7 @@ import { Database, type Failure, Writer } from "./database/Database.ts";
 import { isAfter } from "./database/Paging.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing } from "./database/Search.ts";
-import { mail, mailCustomer, mailStaff } from "./Jobs.ts";
+import { mail, mailAdmin, mailCustomer, mailStaff } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { Account, asked, audit, first, known, Office, officeWording, operation, withAccount } from "./Operation.ts";
@@ -132,16 +132,6 @@ const tellRequester = Effect.fnUntraced(function* (ticket: Ticket, message: Open
     : yield* mail({ _tag: "Addresses", customerId, to: others }, message);
 });
 
-/** Writes to the department, or to all staff if it has no address. */
-const tellStaff = Effect.fnUntraced(function* ({ departmentId }: Ticket, replyId: TicketReplyId) {
-  const { read } = yield* Database;
-  const { email } = yield* known(read.query.departments.findFirst({ where: { id: departmentId } }));
-  const message = { _tag: "StaffTicket", replyId } as const;
-  yield* Predicate.isNull(email)
-    ? mailStaff(message)
-    : mail({ _tag: "Addresses", customerId: null, to: [email] }, message);
-});
-
 /** How many tickets someone can open within an hour and be sent a confirmation of each. */
 const confirmations = 5;
 
@@ -199,7 +189,7 @@ export const begin = Effect.fn("Support.begin")(function* (
   if (isOurs) yield* tellRequester(ticket, { _tag: "TicketReplied", replyId });
   else {
     if (!(yield* opensMany(ticket))) yield* tellRequester(ticket, { _tag: "TicketOpened", replyId });
-    yield* tellStaff(ticket, replyId);
+    yield* mailStaff({ _tag: "StaffTicket", replyId });
   }
   yield* audit({ _tag: "TicketOpened", ...referenceOf(ticket) }, ticket.customerId);
   const { accessKey: key, id, number } = ticket;
@@ -216,7 +206,7 @@ export const receive = Effect.fn("Support.receive")(function* (
   const { now } = yield* Office;
   const replyId = yield* add(ticket.id, author, { message }, files);
   yield* update(ticket.id, { status: "customer_reply", lastReplyAt: now });
-  yield* tellStaff(ticket, replyId);
+  yield* mailStaff({ _tag: "StaffTicket", replyId });
   yield* audit({ _tag: "TicketReplied", ...referenceOf(ticket) }, ticket.customerId);
 });
 
@@ -482,8 +472,11 @@ const colleague = Effect.gen(function* () {
 });
 type Colleague = Effect.Success<typeof colleague>;
 
-const seenBy = ({ departmentIds }: Colleague) =>
-  Array.isReadonlyArrayEmpty(departmentIds) ? {} : { departmentId: { in: departmentIds } };
+/** Whoever works for some departments only sees their tickets, and those that someone has given to them. */
+const seenBy = ({ adminId, departmentIds }: Colleague) =>
+  Array.isReadonlyArrayEmpty(departmentIds)
+    ? {}
+    : { OR: [{ departmentId: { in: departmentIds } }, { assigneeId: adminId }] };
 
 /** Changes a ticket that the administrator sees, under the lock of its customer. */
 const asStaff = Effect.fnUntraced(function* <A, E, R>(
@@ -536,9 +529,26 @@ export const answer = Effect.fn("Support.answer")(function* (
   );
 });
 
+/** Tells an administrator that a colleague has given them a ticket, if they want such mails. */
+const tellAssignee = Effect.fnUntraced(function* (ticketId: TicketId, assigneeId: AdminId) {
+  const { read } = yield* Database;
+  const { notices } = yield* asked(
+    read.query.admins.findFirst({ where: { id: assigneeId }, columns: { notices: true } }),
+  );
+  if (Array.contains(notices, "tickets")) yield* mailAdmin(assigneeId, { _tag: "StaffAssignment", ticketId });
+});
+
 export const edit = Effect.fn("Support.edit")(function* (id: TicketId, values: TicketEdit) {
-  yield* asStaff(id, (ticket) =>
-    Effect.andThen(update(id, values), audit({ _tag: "TicketEdited", ...referenceOf(ticket) })),
+  const { assigneeId } = values;
+  yield* asStaff(
+    id,
+    Effect.fnUntraced(function* (ticket, adminId) {
+      yield* update(id, values);
+      if (Predicate.isNotNull(assigneeId) && assigneeId !== ticket.assigneeId && assigneeId !== adminId) {
+        yield* tellAssignee(id, assigneeId);
+      }
+      yield* audit({ _tag: "TicketEdited", ...referenceOf(ticket) });
+    }),
   );
 });
 
@@ -619,14 +629,16 @@ export const staffList = Effect.fn("Support.staffList")(function* ({
 /** How many tickets wait for an administrator in each status. */
 export const counts = Effect.gen(function* () {
   const { read } = yield* Database;
-  const { departmentIds } = yield* colleague;
+  const { adminId, departmentIds } = yield* colleague;
   return yield* read
     .select({ status: tickets.status, count: count() })
     .from(tickets)
     .where(
       and(
         ne(tickets.status, "closed"),
-        Array.isReadonlyArrayEmpty(departmentIds) ? undefined : inArray(tickets.departmentId, departmentIds),
+        Array.isReadonlyArrayEmpty(departmentIds)
+          ? undefined
+          : or(inArray(tickets.departmentId, departmentIds), eq(tickets.assigneeId, adminId)),
       ),
     )
     .groupBy(tickets.status);

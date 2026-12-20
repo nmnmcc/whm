@@ -130,8 +130,7 @@ const handlers = Stage.toLayer(
       const { account } = browser.customer;
       yield* account.edit({ payload: { ...(yield* account.get()), language, timeZone } });
       const { staffSelf } = browser.staff;
-      const { name } = yield* staffSelf.get();
-      yield* staffSelf.edit({ payload: { name, language, timeZone } });
+      yield* staffSelf.edit({ payload: { ...(yield* staffSelf.get()), language, timeZone } });
     }).pipe(Effect.orDie);
 
     const asked = Browser.keepingIn(jar)(client);

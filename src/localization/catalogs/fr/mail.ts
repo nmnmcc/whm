@@ -177,6 +177,14 @@ export const mail: Messages["mail"] = {
       subject: "{{subject}}",
       body: paragraphs("{{customer}} a écrit dans le ticket {{ticket}} :", "{{message}}", "{{link}}"),
     },
+    StaffAssignment: {
+      subject: "{{subject}}",
+      body: paragraphs(
+        "La demande {{ticket}} vous est attribuée. Le dernier message, de {{customer}} :",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffFailure: {
       subject: "Échec : {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(

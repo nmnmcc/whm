@@ -36,7 +36,12 @@ const makeAdmin = Effect.fnUntraced(function* (name: string, permissions: Readon
   const { id: roleId } = yield* known(first(writer.insert(tables.roles).values({ name, permissions }).returning()));
   const email = Email.make(`${name}@example.com`);
   const { id } = yield* known(
-    first(writer.insert(tables.admins).values({ name, email, roleId, passwordHash: "", language: "de" }).returning()),
+    first(
+      writer
+        .insert(tables.admins)
+        .values({ name, email, roleId, passwordHash: "", language: "de", notices: [] })
+        .returning(),
+    ),
   );
   return { _tag: "Admin", id } as const;
 });

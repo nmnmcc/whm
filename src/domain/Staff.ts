@@ -6,7 +6,7 @@ import { AdminId, ApiKeyId, DepartmentId, RoleId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { expects } from "./Problem.ts";
 import { Email, Line, ZoneName } from "./Text.ts";
-import { Permission } from "./Vocabulary.ts";
+import { Permission, StaffNotice } from "./Vocabulary.ts";
 
 export const RoleInput = Schema.Struct({ name: Line, permissions: Schema.Array(Permission) });
 export type RoleInput = typeof RoleInput.Type;
@@ -18,6 +18,8 @@ export const StaffProfile = Schema.Struct({
   name: Line,
   language: Language,
   timeZone: Schema.NullOr(ZoneName),
+  /** What they want mails about. */
+  notices: Schema.Array(StaffNotice),
 });
 export type StaffProfile = typeof StaffProfile.Type;
 

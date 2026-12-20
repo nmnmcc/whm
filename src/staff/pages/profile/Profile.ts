@@ -15,6 +15,7 @@ import { StaffProfile } from "#domain/Staff";
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { noticesIn } from "./Notices.ts";
 
 class GetSelf extends UiHttpApi.QueryService<GetSelf>()("staff/GetSelf", {
   ...queries,
@@ -79,6 +80,7 @@ export const Profile = Html.component({
                       label: own.timeZone,
                       none: own.timeZoneNone,
                     }),
+                    fields.checks(fields.cell("notices"), noticesIn(texts)),
                     fields.submit(words.messages.common.save),
                   );
                 },

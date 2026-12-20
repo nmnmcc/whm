@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "19e8723c-04ca-40f9-8187-5866e43b57e3",
+  "prevIds": [
+    "7a1b55a0-2f9c-4bdf-b84e-c0da66deb2d8"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "admins",
+        "notices"
+      ],
+      "writes": [
+        "s|col|public.admins.notices",
+        "n|col|public.admins.notices",
+        "e|col|public.admins.notices"
+      ],
+      "reads": [
+        "n|tbl|public.admins",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admins",
+        "name": "notices",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import { Effect, Predicate, Record } from "effect";
 import type { Installation } from "#domain/Installation";
 import { usualDecimals } from "#domain/Money";
 import type { Settings } from "#domain/Settings";
+import { StaffNotice } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 import type { Messages } from "#localization/Messages";
 
@@ -47,7 +48,9 @@ export const install = Effect.fn("Installations.install")(function* ({
         ),
       );
       yield* writer.insert(tables.roles).values({ name: support, permissions: ["customers", "services", "support"] });
-      yield* writer.insert(tables.admins).values({ ...admin, roleId, passwordHash, language });
+      yield* writer
+        .insert(tables.admins)
+        .values({ ...admin, roleId, passwordHash, language, notices: StaffNotice.literals });
       yield* writer.insert(tables.departments).values([
         { name: inEachLanguage(({ installation }) => installation.support), customersOnly: false },
         { name: inEachLanguage(({ installation }) => installation.billing), position: 1 },

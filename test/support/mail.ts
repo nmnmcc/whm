@@ -77,7 +77,14 @@ export const addAdmin = (
         first(
           writer
             .insert(tables.admins)
-            .values({ name: "Grace Hopper", language: "en", passwordHash: "none", roleId: role.id, ...values })
+            .values({
+              name: "Grace Hopper",
+              language: "en",
+              passwordHash: "none",
+              roleId: role.id,
+              notices: [],
+              ...values,
+            })
             .returning(),
         ),
       );

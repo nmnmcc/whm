@@ -15,7 +15,7 @@ export const settings: Messages["settings"] = {
     companyName: { label: "Name des Unternehmens", help: "Steht auf Rechnungen, in E-Mails und oben auf jeder Seite." },
     companyEmail: {
       label: "E-Mail-Adresse des Unternehmens",
-      help: "Hier kommen Antworten der Kundschaft und Hinweise für das Team an.",
+      help: "Hier kommen Antworten der Kundschaft an, und Hinweise für das Team, die sonst niemand bekäme.",
     },
     companyAddress: {
       label: "Adresse des Unternehmens",

@@ -93,7 +93,7 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       const ticket = yield* open(id, desk);
       assert.match(ticket.number, /^[A-Z2-9]{8}$/);
       assert.isNull(ticket.key);
-      assert.deepStrictEqual(yield* told, ["TicketOpened to Customer", "StaffTicket to desk@host.example"]);
+      assert.deepStrictEqual(yield* told, ["TicketOpened to Customer", "StaffTicket to Staff"]);
       assert.strictEqual(yield* status(ticket.id), "open");
 
       const waiting = listed(admin, { status: "waiting" });
@@ -102,7 +102,7 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       assert.strictEqual(yield* status(ticket.id), "answered");
       assert.isEmpty(yield* waiting);
 
-      assert.deepStrictEqual(yield* telling(reply(id, ticket.number)), ["StaffTicket to desk@host.example"]);
+      assert.deepStrictEqual(yield* telling(reply(id, ticket.number)), ["StaffTicket to Staff"]);
       assert.strictEqual(yield* status(ticket.id), "customer_reply");
 
       yield* answer(admin, ticket.id, { status: "closed" });

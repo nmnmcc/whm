@@ -132,7 +132,8 @@ export const setup: StaffTexts["setup"] = {
     nameHint: "Les clients le voient à côté des réponses à leurs demandes.",
     role: "Rôle",
     departments: "Services d’assistance",
-    departmentsHint: "Seules les demandes de ces services sont alors visibles. Sans choix, toutes sont visibles.",
+    departmentsHint:
+      "Seules les demandes de ces services et celles attribuées à cette personne sont alors visibles. Sans choix, toutes sont visibles.",
     disabled: "Connexion impossible",
     disabledHint: "Les comptes restent, car le journal les mentionne.",
     active: "Actif",

@@ -82,7 +82,7 @@ layer(World.layer, { buildPerTest: true })("Inbound", (test) => {
       const ordered = yield* telling(
         receive(letter({ To: '"Old list" <old@host.example>', "Delivered-To": "Support@Host.Example" })),
       );
-      assert.deepStrictEqual(ordered, ["TicketOpened to grace@example.org", `StaffTicket to ${desk}`]);
+      assert.deepStrictEqual(ordered, ["TicketOpened to grace@example.org", "StaffTicket to Staff"]);
       const ticket = yield* last;
       World.isWith(ticket, {
         departmentId: department,

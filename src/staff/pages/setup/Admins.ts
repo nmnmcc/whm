@@ -23,6 +23,7 @@ import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { noticesIn } from "../profile/Notices.ts";
 import { ListDepartments } from "../support/Desk.ts";
 import { ListRoles } from "./Parts.ts";
 
@@ -126,6 +127,7 @@ export const Admins = Html.component({
             label: profile.own.timeZone,
             none: own.timeZoneNone,
           }),
+          fields.checks(fields.cell("notices"), noticesIn(texts)),
           !isNew && fields.checkbox(fields.cell("disabled"), { label: own.disabled, hint: own.disabledHint }),
           fields.finish(common.save, StaffRoute.Admins.href()),
         );
@@ -142,7 +144,16 @@ export const Admins = Html.component({
             props: {
               subject: id,
               initial: filled(
-                Struct.pick(admin, ["name", "email", "language", "timeZone", "roleId", "departments", "disabled"]),
+                Struct.pick(admin, [
+                  "name",
+                  "email",
+                  "language",
+                  "timeZone",
+                  "roleId",
+                  "departments",
+                  "notices",
+                  "disabled",
+                ]),
               ),
             },
             onEmit: { Sent: () => Message.Saved() },
@@ -194,6 +205,7 @@ export const Admins = Html.component({
                             departments: [],
                             language: words.house,
                             timeZone: null,
+                            notices: ["tickets"],
                             disabled: false,
                           },
                         },

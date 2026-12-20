@@ -128,7 +128,8 @@ export const setup = {
     nameHint: "Customers see it beside the answers to their tickets.",
     role: "Role",
     departments: "Departments",
-    departmentsHint: "They see the tickets of these departments. If you choose none, they see all tickets.",
+    departmentsHint:
+      "They see the tickets of these departments and those given to them. If you choose none, they see all tickets.",
     disabled: "Cannot sign in",
     disabledHint: "Accounts stay, because the log names them.",
     active: "Active",

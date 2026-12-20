@@ -106,6 +106,7 @@ export const staffColumns = {
   email: admins.email,
   language: admins.language,
   timeZone: admins.timeZone,
+  notices: admins.notices,
 };
 
 const findStaff = Effect.fn("Sessions.staffOf")(function* (digest: Uint8Array) {

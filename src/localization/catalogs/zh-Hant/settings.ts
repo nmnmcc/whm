@@ -13,7 +13,7 @@ export const settings: Messages["settings"] = {
   },
   setting: {
     companyName: { label: "公司名稱", help: "顯示於帳單、電子郵件及每個頁面的頂部。" },
-    companyEmail: { label: "公司電子郵件地址", help: "接收客戶的回覆及寄給員工的通知。" },
+    companyEmail: { label: "公司電子郵件地址", help: "接收客戶的回覆，以及沒有其他人會收到的員工通知。" },
     companyAddress: { label: "公司地址", help: "依您輸入的分行顯示於帳單及每封電子郵件的結尾。" },
     companyTaxId: { label: "稅務編號", help: "顯示於帳單上。如沒有，請留空。" },
     companyCountry: { label: "國家或地區", help: "位於該處的地址不寫出國家或地區名稱。" },

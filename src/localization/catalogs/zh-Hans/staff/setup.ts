@@ -128,7 +128,7 @@ export const setup: StaffTexts["setup"] = {
     nameHint: "客户会在工单的回复旁看到它。",
     role: "角色",
     departments: "部门",
-    departmentsHint: "只能看到这些部门的工单。不选择则可看到所有工单。",
+    departmentsHint: "只能看到这些部门的工单和分配给自己的工单。不选择则可看到所有工单。",
     disabled: "禁止登录",
     disabledHint: "由于日志会引用，账户会保留。",
     active: "有效",

@@ -4,7 +4,7 @@ import { Array, Schema } from "effect";
 import { AdminId, ContactId, CustomerId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { CountryCode, CurrencyCode, Email } from "./Text.ts";
-import { ContactPermission, Permission } from "./Vocabulary.ts";
+import { ContactPermission, Permission, StaffNotice } from "./Vocabulary.ts";
 
 /** The two sides of whm, each with its own accounts and its own form to sign in. */
 export const Realm = Schema.Literals(["customer", "staff"]);
@@ -18,6 +18,8 @@ export const StaffSession = Schema.Struct({
   language: Language,
   timeZone: Schema.NullOr(Schema.String),
   permissions: Schema.Array(Permission),
+  /** What they want mails about. */
+  notices: Schema.Array(StaffNotice),
 });
 export type StaffSession = typeof StaffSession.Type;
 
@@ -51,6 +53,9 @@ export const grants = (permissions: ReadonlyArray<Permission>, needed: Permissio
 /** Whether someone with these permissions may do all that others with `theirs` may. */
 export const covers = (permissions: ReadonlyArray<Permission>, theirs: ReadonlyArray<Permission>): boolean =>
   Array.every(theirs, (each) => grants(permissions, each));
+
+/** The permission without which an administrator has no mails about something, as they could not look at it either. */
+export const noticeNeeds: Record<StaffNotice, Permission> = { tickets: "support", orders: "orders", failures: "logs" };
 
 /** Whether someone who is signed in to an account may do what needs `needed`. Staff who act for it count as its owner. */
 export const mayAccess = ({ as, permissions }: CustomerSession, needed: ContactPermission | "any" | "owner"): boolean =>

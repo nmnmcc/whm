@@ -80,8 +80,7 @@ export const support: StaffTexts["support"] = {
     edit: "Modifier le service",
     name: "Nom",
     email: "Adresse e-mail",
-    emailHint:
-      "Les e-mails qui y arrivent deviennent des demandes, et les nouveaux messages y sont signalés. Sans adresse, ils sont signalés à l’adresse de l’entreprise.",
+    emailHint: "Les e-mails qui y arrivent deviennent des demandes, et les nouveaux messages y sont aussi signalés.",
     description: "Description",
     descriptionHint: "Aide à choisir à qui écrire.",
     customersOnly: "Réservé aux clients",

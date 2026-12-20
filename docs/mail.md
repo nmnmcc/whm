@@ -28,13 +28,18 @@ for. whm does not sign mails itself.
 | Quote                                                                     | Staff sent it                                                    |
 | Commission paid out                                                       | A commission became credit                                       |
 | To staff: new order, To staff: message in a ticket, To staff: failed task | Somebody should look                                             |
+| To staff: ticket given to someone                                         | A colleague has chosen who looks after a ticket                  |
 
 **Customers** get mails in their language. **Contacts** get copies of the kinds that are chosen for them: general, invoices,
 services, domains and support. Mails with a link to a password go to the person alone.
 
-**Staff** get mails at shared addresses and not at their own: about tickets at the address of the department, and about
-everything else at the **Company e-mail address**, which also stands in for a department without an address. If neither is
-there, nobody is told.
+**Staff** choose in their profile what they get mails about: messages in tickets, new orders, and failed tasks. Everybody reads
+them in their own language, and only hears of what their [role](first-steps.md#9-colleagues) lets them see.
+
+- A message in a ticket goes to all who work for its department, and to whoever works for all departments. Once someone has the
+  ticket, it goes to them alone.
+- The address of the department is told of each message too, for teams that share a mailbox.
+- What nobody among the staff would get goes to the **Company e-mail address**, so that nothing is missed.
 
 The mails about invoices and quotes have the document with them, as PDF. Every mail ends with the name and the address of
 your company and the links of your pages. Mails have no pictures, and whm does not track who opens them.
@@ -113,9 +118,8 @@ Run `postmap /etc/postfix/transport` after that and reload Postfix. The address 
 a script in `/etc/aliases` starts the command instead, Postfix runs it as `nobody`, who can read neither the file with the
 variables nor store anything.
 
-whm tells the staff of a new message at the same address. If everything for it goes into whm, nobody reads that, and whm
-ignores its own mail when it comes back. So let the mail server also put a copy into a mailbox, or look at **To answer** in
-**Support → Tickets**.
+whm also tells the address of the department about a new message. If everything for it goes into whm, that mail comes back, and
+whm ignores it. The staff are told at their own addresses in any case.
 
 The exit code tells the mail server what became of the message:
 

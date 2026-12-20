@@ -7,6 +7,7 @@ import { CustomerId, DomainId, InvoiceId, MailId, QuoteId, ServiceId } from "./I
 import { Message } from "./Message.ts";
 import { Person } from "./Person.ts";
 import { Email } from "./Text.ts";
+import { StaffNotice } from "./Vocabulary.ts";
 
 /**
  * What is done to the account of a service, and why. The reason is looked at
@@ -35,7 +36,8 @@ export const Recipient = Schema.TaggedUnion({
   Addresses: { customerId: Schema.NullOr(CustomerId), to: Schema.Array(Email) },
   /** Whoever a quote is for, without being a customer. */
   Prospect: { quoteId: QuoteId },
-  Staff: {},
+  /** Every administrator who wants to be told of such things. */
+  Staff: { notice: StaffNotice },
 });
 export type Recipient = typeof Recipient.Type;
 

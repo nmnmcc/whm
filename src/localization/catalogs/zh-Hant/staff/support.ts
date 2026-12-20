@@ -79,7 +79,7 @@ export const support: StaffTexts["support"] = {
     edit: "編輯部門",
     name: "名稱",
     email: "電子郵件地址",
-    emailHint: "寄到此信箱的郵件會成為工單，新訊息也會通知到此處。如未填寫，則通知公司的信箱。",
+    emailHint: "寄到此信箱的郵件會成為工單，新訊息也會通知到此處。",
     description: "說明",
     descriptionHint: "協助大家選擇聯絡對象。",
     customersOnly: "僅限客戶",

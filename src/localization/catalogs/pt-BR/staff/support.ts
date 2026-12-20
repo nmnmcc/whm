@@ -79,8 +79,7 @@ export const support: StaffTexts["support"] = {
     edit: "Editar departamento",
     name: "Nome",
     email: "E-mail",
-    emailHint:
-      "Os e-mails enviados para ele viram chamados, e as novas mensagens são avisadas ali. Sem endereço, o aviso vai para o e-mail da empresa.",
+    emailHint: "Os e-mails enviados para ele viram chamados, e as novas mensagens também são avisadas ali.",
     description: "Descrição",
     descriptionHint: "Ajuda as pessoas a escolher para quem escrever.",
     customersOnly: "Só para clientes",

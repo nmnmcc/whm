@@ -1,11 +1,14 @@
 /** Who gets a message, and how they read. */
 import { Array, Effect, Option, Predicate } from "effect";
 
+import { grants, noticeNeeds } from "#domain/Access";
 import type { CustomerId, QuoteId } from "#domain/Ids";
 import { Recipient } from "#domain/Job";
 import { kinds, type Message } from "#domain/Message";
 import { Person } from "#domain/Person";
+import type { Settings } from "#domain/Settings";
 import type { Email } from "#domain/Text";
+import type { StaffNotice } from "#domain/Vocabulary";
 
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
@@ -46,6 +49,16 @@ const contactOf = ({ email, name, language, customerId }: Contact, customer: Cus
   customerId,
 });
 
+const adminOf = (
+  { email, name, language, timeZone }: typeof tables.admins.$inferSelect,
+  { companyCountry }: Settings,
+): Reader => ({
+  address: email,
+  name,
+  reads: { language, region: companyCountry, timeZone },
+  customerId: null,
+});
+
 const nobody: ReadonlyArray<Reader> = [];
 
 /** The customer, and the contacts who get copies of such messages. News and offers are only for those who want them. */
@@ -66,12 +79,7 @@ const ofPerson = Person.match({
   Admin: Effect.fnUntraced(function* ({ id }) {
     const { read } = yield* Database;
     const { settings } = yield* Office;
-    const { email, name, language, timeZone } = yield* asked(
-      read.query.admins.findFirst({ where: { id, disabled: false } }),
-    );
-    return [
-      { address: email, name, reads: { language, region: settings.companyCountry, timeZone }, customerId: null },
-    ] satisfies ReadonlyArray<Reader>;
+    return [adminOf(yield* asked(read.query.admins.findFirst({ where: { id, disabled: false } })), settings)];
   }),
   Customer: Effect.fnUntraced(function* ({ id }) {
     const { read } = yield* Database;
@@ -131,13 +139,42 @@ const ofProspect = Effect.fnUntraced(function* (id: QuoteId) {
   ] satisfies ReadonlyArray<Reader>;
 });
 
-/** The address of a department, or else that of the company. */
-const ofStaff = (ticket: Ticket | undefined) =>
-  Effect.map(Office, ({ settings }) => {
-    const address = ticket?.department.email ?? settings.companyEmail;
-    const reads = { language: settings.language, region: settings.companyCountry, timeZone: null };
-    return address === null ? nobody : [{ address, name: null, reads, customerId: null }];
-  });
+const staffWithTheirWork = Database.use(({ read }) =>
+  read.query.admins.findMany({
+    where: { disabled: false },
+    orderBy: { id: "asc" },
+    with: { role: { columns: { permissions: true } }, departments: { columns: { id: true } } },
+  }),
+);
+type Colleague = Effect.Success<typeof staffWithTheirWork>[number];
+
+/** A ticket is the matter of whoever it is given to, or else of all who work for its department. */
+const handles = ({ departments, id }: Colleague, { assigneeId, department }: Ticket) =>
+  Predicate.isNotNull(assigneeId)
+    ? id === assigneeId
+    : Array.isReadonlyArrayEmpty(departments) || Array.some(departments, (own) => own.id === department.id);
+
+/**
+ * The administrators who want to be told, may see it and have to do with it,
+ * and the department if it has an address. What nobody would get otherwise
+ * goes to the company.
+ */
+const ofStaff = Effect.fnUntraced(function* (notice: StaffNotice, ticket: Ticket | undefined) {
+  const { settings } = yield* Office;
+  const told = Array.filter(
+    yield* staffWithTheirWork,
+    (admin) =>
+      Array.contains(admin.notices, notice) &&
+      grants(admin.role.permissions, noticeNeeds[notice]) &&
+      (ticket === undefined || handles(admin, ticket)),
+  );
+  const office = ticket?.department.email ?? (Array.isReadonlyArrayEmpty(told) ? settings.companyEmail : null);
+  const reads = { language: settings.language, region: settings.companyCountry, timeZone: null };
+  return [
+    ...Array.map(told, (admin) => adminOf(admin, settings)),
+    ...Array.map(Array.fromNullishOr(office), (address): Reader => ({ address, name: null, reads, customerId: null })),
+  ];
+});
 
 /** Those who get a message, each of them once. */
 export const readersOf = Effect.fn("Mail.readersOf")(function* (
@@ -154,7 +191,7 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
     Person: ({ person }) => ofPerson(person),
     Addresses: ({ customerId, to }) => ofAddresses(to, customerId, ticket),
     Prospect: ({ quoteId }) => ofProspect(quoteId),
-    Staff: () => ofStaff(ticket),
+    Staff: ({ notice }) => ofStaff(notice, ticket),
   });
   return Array.dedupeWith(readers, (one, other) => one.address === other.address);
 });

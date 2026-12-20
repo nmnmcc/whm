@@ -4,11 +4,11 @@
  */
 import { Schema, Struct } from "effect";
 
-import { DomainId, FailureId, InvoiceId, OrderId, QuoteId, ServiceId, TicketReplyId } from "./Ids.ts";
+import { DomainId, FailureId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId, TicketReplyId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { Body, Line } from "./Text.ts";
 import { inEach, inSomeLanguage } from "./Translated.ts";
-import type { MailKind } from "./Vocabulary.ts";
+import type { MailKind, StaffNotice } from "./Vocabulary.ts";
 
 /** What someone writes to be sent. Variables in it are filled in for each reader. */
 export const Draft = Schema.Struct({ subject: Line, body: Body });
@@ -54,6 +54,8 @@ export const Message = Schema.TaggedUnion({
   },
   StaffNewOrder: { orderId: OrderId },
   StaffTicket: { replyId: TicketReplyId },
+  /** Goes to the one to whom a colleague has given a ticket. */
+  StaffAssignment: { ticketId: TicketId },
   /** Something that whm was to do by itself has failed for good. */
   StaffFailure: { failureId: FailureId },
 });
@@ -65,6 +67,14 @@ export type MessageName = typeof MessageName.Type;
 /** A message whose link lets its reader into an account. Nobody else may get it. */
 export type PrivateMessage = Extract<Message, { readonly link: string }>;
 export type OpenMessage = Exclude<Message, PrivateMessage>;
+
+/** The messages that go to whoever among the staff wants them, and what that is. */
+export const noticeOf = {
+  StaffNewOrder: "orders",
+  StaffTicket: "tickets",
+  StaffFailure: "failures",
+} as const satisfies Partial<Record<MessageName, StaffNotice>>;
+export type StaffMessage = Extract<Message, { readonly _tag: keyof typeof noticeOf }>;
 
 export const kinds: Record<MessageName, MailKind> = {
   Welcome: "general",
@@ -91,5 +101,6 @@ export const kinds: Record<MessageName, MailKind> = {
   Custom: "general",
   StaffNewOrder: "staff",
   StaffTicket: "staff",
+  StaffAssignment: "staff",
   StaffFailure: "staff",
 };

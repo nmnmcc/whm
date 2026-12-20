@@ -78,8 +78,7 @@ export const support = {
     edit: "Edit department",
     name: "Name",
     email: "E-mail address",
-    emailHint:
-      "Mail to it becomes a ticket, and it is told of new messages. Without one, the address of the company is told.",
+    emailHint: "Mail to it becomes a ticket, and new messages are told to it as well.",
     description: "Description",
     descriptionHint: "Helps people to choose whom they write to.",
     customersOnly: "Only for customers",

@@ -8,7 +8,7 @@ import { Job, Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { Drafts, type MessageName, TranslatedDraft } from "#domain/Message";
 import type { Email } from "#domain/Text";
-import { Permission } from "#domain/Vocabulary";
+import { Permission, StaffNotice } from "#domain/Vocabulary";
 
 import { bytes, id, instant, json } from "../columns.ts";
 
@@ -82,6 +82,8 @@ export const admins = snakeCase.table(
     totpSecret: bytes(),
     language: text().$type<Language>().notNull(),
     timeZone: text(),
+    /** What the administrator wants mails about. */
+    notices: json(Schema.Array(StaffNotice)).notNull(),
     disabled: boolean().notNull().default(false),
     createdAt: instant()
       .notNull()

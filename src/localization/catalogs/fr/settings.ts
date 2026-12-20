@@ -18,7 +18,7 @@ export const settings: Messages["settings"] = {
     },
     companyEmail: {
       label: "Adresse e-mail de l’entreprise",
-      help: "Reçoit les réponses des clients et les avis destinés à l’équipe.",
+      help: "Reçoit les réponses des clients, et les avis destinés à l’équipe que personne d’autre ne recevrait.",
     },
     companyAddress: {
       label: "Adresse de l’entreprise",

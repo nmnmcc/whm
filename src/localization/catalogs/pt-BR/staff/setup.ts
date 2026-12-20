@@ -131,7 +131,8 @@ export const setup: StaffTexts["setup"] = {
     nameHint: "Os clientes o veem ao lado das respostas aos chamados.",
     role: "Função",
     departments: "Departamentos",
-    departmentsHint: "Assim, só aparecem os chamados destes departamentos. Sem escolha, aparecem todos.",
+    departmentsHint:
+      "Assim, só aparecem os chamados destes departamentos e os atribuídos a esta pessoa. Sem escolha, aparecem todos.",
     disabled: "Não pode entrar",
     disabledHint: "As contas permanecem porque o registro as menciona.",
     active: "Ativo",

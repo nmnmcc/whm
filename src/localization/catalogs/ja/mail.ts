@@ -173,6 +173,14 @@ export const mail: Messages["mail"] = {
       subject: "{{subject}}",
       body: paragraphs("{{customer}} 様がお問い合わせ {{ticket}} に投稿しました。", "{{message}}", "{{link}}"),
     },
+    StaffAssignment: {
+      subject: "{{subject}}",
+      body: paragraphs(
+        "お問い合わせ {{ticket}} の担当になりました。{{customer}} 様からの最新のメッセージは次のとおりです。",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}}（{{subject}}）{{/subject}}",
       body: paragraphs(

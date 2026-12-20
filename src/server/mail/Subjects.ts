@@ -32,7 +32,8 @@ import type { Reader } from "./Readers.ts";
 export interface Ticket {
   readonly id: typeof tables.tickets.$inferSelect.id;
   readonly number: string;
-  readonly department: Pick<typeof tables.departments.$inferSelect, "email">;
+  readonly department: Pick<typeof tables.departments.$inferSelect, "email" | "id">;
+  readonly assigneeId: typeof tables.tickets.$inferSelect.assigneeId;
   /** Whoever opened it without an account. */
   readonly guest: { readonly name: string; readonly email: string } | null;
   readonly language: typeof tables.tickets.$inferSelect.language;
@@ -179,6 +180,23 @@ const aboutTicket = Effect.fnUntraced(function* ({ replyId }: { readonly replyId
   };
 });
 
+/** What staff are told about a message in a ticket. */
+const aboutTicketForStaff = Effect.fnUntraced(function* (id: TicketReplyId) {
+  const { reply, ticket, subject } = yield* findReply(id);
+  const { href: link } = yield* Site.staffTicketPage(ticket.id);
+  const author = reply.sender ?? reply.contact?.name ?? ticket.customer?.name ?? ticket.guestName ?? "";
+  return {
+    ticket: subject,
+    facts: () => ({
+      ticket: ticket.number,
+      customer: author,
+      subject: ticket.subject,
+      message: reply.message,
+      link,
+    }),
+  };
+});
+
 const firstLine = (text: string): string => Array.join(Array.take(String.split(text, "\n"), 1), "");
 
 const reasonOf = (trouble: Trouble, { messages }: Wording): string =>
@@ -274,20 +292,17 @@ const abouts = {
     const { href: link } = yield* Site.staffOrderPage(orderId);
     return { facts: (wording) => ({ ...factsOf(wording), link }) };
   }),
-  StaffTicket: Effect.fnUntraced(function* ({ replyId }) {
-    const { reply, ticket, subject } = yield* findReply(replyId);
-    const { href: link } = yield* Site.staffTicketPage(ticket.id);
-    const author = reply.sender ?? reply.contact?.name ?? ticket.customer?.name ?? ticket.guestName ?? "";
-    return {
-      ticket: subject,
-      facts: () => ({
-        ticket: ticket.number,
-        customer: author,
-        subject: ticket.subject,
-        message: reply.message,
-        link,
+  StaffTicket: ({ replyId }) => aboutTicketForStaff(replyId),
+  StaffAssignment: Effect.fnUntraced(function* ({ ticketId }) {
+    const { read } = yield* Database;
+    const { id } = yield* asked(
+      read.query.ticketReplies.findFirst({
+        where: { ticketId, internal: false, author: { ne: "staff" } },
+        orderBy: { id: "desc" },
+        columns: { id: true },
       }),
-    };
+    );
+    return yield* aboutTicketForStaff(id);
   }),
   StaffFailure: Effect.fnUntraced(function* ({ failureId: id }) {
     const { read } = yield* Database;

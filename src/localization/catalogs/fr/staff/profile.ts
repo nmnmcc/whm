@@ -8,6 +8,14 @@ export const profile: StaffTexts["profile"] = {
     languageHint: "Celle de ces pages et des e-mails que vous recevez.",
     timeZone: "Fuseau horaire",
     timeZoneNone: "Celui de votre navigateur",
+    notices: "E-mails à recevoir",
+    noticesHint:
+      "Seulement sur ce que le rôle permet de voir. Une demande est signalée à tout le service d’assistance puis, dès qu’elle est attribuée, à cette seule personne.",
+    notice: {
+      tickets: "Nouveaux messages dans les demandes",
+      orders: "Nouvelles commandes",
+      failures: "Tâches en échec",
+    },
   },
   keys: {
     intro: "Avec une clé, un de vos programmes peut faire par l’API tout ce que vous pouvez faire ici.",

@@ -351,6 +351,7 @@ const hire = (name: string, permissions: ReadonlyArray<Permission>) =>
       timeZone: null,
       roleId: yield* operation(Staff.addRole({ name, permissions })),
       departments: [],
+      notices: [],
       disabled: false,
     };
     const id = yield* operation(Staff.add(input));
@@ -413,6 +414,7 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
               email: input.email,
               language: input.language,
               name: input.name,
+              notices: input.notices,
               roleId: input.roleId,
               timeZone: input.timeZone,
             }),

@@ -7,9 +7,17 @@ import { Context, Duration, Effect, Layer, Schedule } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { PersistedQueue } from "effect/persistence";
 
-import { type CustomerId, type DomainId, type InvoiceId, MailId, type ServiceId, type UpgradeId } from "#domain/Ids";
+import {
+  type AdminId,
+  type CustomerId,
+  type DomainId,
+  type InvoiceId,
+  MailId,
+  type ServiceId,
+  type UpgradeId,
+} from "#domain/Ids";
 import { type DomainJob, Job, type Recipient, type ServiceJob } from "#domain/Job";
-import type { Message, OpenMessage } from "#domain/Message";
+import { type Message, noticeOf, type OpenMessage, type StaffMessage } from "#domain/Message";
 
 /** Jobs of one lane do not wait for those of another: a mail does not wait until all domains are looked up. */
 export type Lane = "mail" | "upkeep" | "work";
@@ -107,4 +115,6 @@ export const mail: {
 } = (recipient: Recipient, message: Message) => Jobs.use((jobs) => jobs.mail(recipient, message));
 
 export const mailCustomer = (id: CustomerId, message: OpenMessage) => mail({ _tag: "Customer", id }, message);
-export const mailStaff = (message: OpenMessage) => mail({ _tag: "Staff" }, message);
+export const mailStaff = (message: StaffMessage) => mail({ _tag: "Staff", notice: noticeOf[message._tag] }, message);
+export const mailAdmin = (id: AdminId, message: OpenMessage) =>
+  mail({ _tag: "Person", person: { _tag: "Admin", id } }, message);

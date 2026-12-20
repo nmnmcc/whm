@@ -16,8 +16,8 @@ enter the credentials of your servers.
 **Setup → Settings** has eight parts. Two of them should be right before the first invoice:
 
 - **Company**: name, address, tax number and country are printed on each invoice as they are on the day when it is issued.
-  Replies from customers and notices for the staff go to the **Company e-mail address**. The **Time zone** decides when a day
-  begins and when something is due.
+  Replies from customers go to the **Company e-mail address**, and notices for the staff that nobody else would get. The
+  **Time zone** decides when a day begins and when something is due.
 - **Invoices**: the **Invoice number prefix** stands before a number that counts up from 1. You can change it later, but the
   numbers go on from where they are.
 
@@ -98,7 +98,8 @@ An extension can do without a registrar. Then staff register each domain by hand
 owner see and change one part of whm. Then add people in **Setup → Administrators**. Each gets a mail with a link to choose a
 password. Nobody can give away permissions that they do not have themselves.
 
-In **Support → Departments**, give each department its address, and choose for each person whose tickets they see.
+In **Support → Departments**, give each department its address. For each person, choose whose tickets they see and
+[what they get mails about](mail.md#what-is-sent-and-to-whom), which they can change in their profile.
 
 ## 10. The first order
 

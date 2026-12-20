@@ -73,6 +73,7 @@ export const facts = {
   CommissionPaid: ["amount"],
   StaffNewOrder: ["order", "customer", "items", "total", "link"],
   StaffTicket: ["ticket", "customer", "subject", "message", "link"],
+  StaffAssignment: ["ticket", "customer", "subject", "message", "link"],
   StaffFailure: ["task", "subject", "reason", "link"],
 } as const satisfies Record<Exclude<MessageName, "Custom">, ReadonlyArray<Variable>>;
 

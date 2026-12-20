@@ -34,7 +34,11 @@ export const addDepartment = (name: string, values: Partial<DepartmentInput> = {
   );
 
 /** Adds someone who answers tickets, of some departments or of all. */
-export const addAdmin = (name: string, departments: ReadonlyArray<DepartmentId> = []) =>
+export const addAdmin = (
+  name: string,
+  departments: ReadonlyArray<DepartmentId> = [],
+  values: Partial<typeof tables.admins.$inferInsert> = {},
+) =>
   operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
@@ -51,7 +55,7 @@ export const addAdmin = (name: string, departments: ReadonlyArray<DepartmentId> 
         first(
           writer
             .insert(tables.admins)
-            .values({ name, email, roleId: role.id, passwordHash: "", language: "en" })
+            .values({ name, email, roleId: role.id, passwordHash: "", language: "en", notices: [], ...values })
             .returning(),
         ),
       );

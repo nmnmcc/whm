@@ -4,7 +4,7 @@ import { Array, DateTime, Effect, Exit, Option, Redacted, Ref, String, Struct } 
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import { type CustomerId, FailureId, InvoiceId, MailId } from "#domain/Ids";
+import { type AdminId, type CustomerId, FailureId, InvoiceId, MailId } from "#domain/Ids";
 import type { Recipient } from "#domain/Job";
 import type { Audience } from "#domain/Mailings";
 import type { Message } from "#domain/Message";
@@ -12,12 +12,14 @@ import type { QuoteInput } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
 import { TicketNumber } from "#domain/Support";
 import { CountryCode, CurrencyCode, Email } from "#domain/Text";
+import type { StaffNotice } from "#domain/Vocabulary";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Mails from "#server/Mails";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Quotes from "#server/Quotes";
 import { Vault } from "#server/security/Vault";
+import * as Support from "#server/Support";
 
 import * as Desk from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
@@ -42,6 +44,8 @@ const pune = {
 };
 
 const toCustomer = (id: CustomerId): Recipient => ({ _tag: "Customer", id });
+
+const toStaff = (notice: StaffNotice): Recipient => ({ _tag: "Staff", notice });
 
 const entries = Database.use(({ read }) => read.query.emailLogs.findMany({ orderBy: { id: "asc" } }));
 const onlyEntry = Effect.map(entries, (all) => {
@@ -172,7 +176,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const recipients: ReadonlyArray<Recipient> = [
         toCustomer(id),
         { _tag: "Addresses", customerId: id, to: [address] },
-        { _tag: "Staff" },
+        { _tag: "Staff", notice: "tickets" },
       ];
       yield* Effect.forEach(recipients, (recipient) =>
         Effect.map(Effect.exit(Post.deliver(recipient, message)), (exit) => assert.isTrue(Exit.hasDies(exit))),
@@ -285,7 +289,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         { customerId: id, subject: "Help\r\nBcc: everyone@example.com" },
         { author: "customer", message: "<script>alert(1)</script>\n\n{{signature}}" },
       );
-      yield* Post.deliver({ _tag: "Staff" }, { _tag: "StaffTicket", replyId });
+      yield* Post.deliver(toStaff("tickets"), { _tag: "StaffTicket", replyId });
       const letter = yield* Post.onlyLetter;
       assert.strictEqual(letter.subject, "[#ABCD2345] Help Bcc: everyone@example.com");
       assert.notMatch(letter.html, /<img|<script/);
@@ -403,11 +407,11 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     }),
   );
 
-  test.effect("to the staff go to the office, if it has an address", () =>
+  test.effect("to the staff go to the office if nobody else wants them, and if it has an address", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer("Ada");
       const { order } = yield* bill(id);
-      const tell = Post.deliver({ _tag: "Staff" }, { _tag: "StaffNewOrder", orderId: order.id });
+      const tell = Post.deliver(toStaff("orders"), { _tag: "StaffNewOrder", orderId: order.id });
       yield* tell;
       assert.isEmpty(yield* Post.letters);
       yield* World.setRules({ companyEmail: "office@example.com", companyAddress: "1 Main Street", language: "pt-BR" });
@@ -417,6 +421,77 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.include(letter.text, "Ada");
       assert.include(letter.text, `/admin/orders/${order.id}`);
       assert.notInclude(letter.text, "1 Main Street");
+    }),
+  );
+
+  test.effect("to the staff go to whoever wants them and may see what they are about", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ companyEmail: "office@example.com" });
+      const { id } = yield* World.addCustomer("Ada");
+      const { order } = yield* bill(id);
+      yield* Post.addAdmin({ email: email("grace@example.com"), language: "ja", notices: ["orders"] });
+      yield* Post.addAdmin({ email: email("mary@example.com"), notices: ["tickets", "failures"] });
+      yield* Post.addAdmin({ email: email("gone@example.com"), notices: ["orders"], disabled: true });
+      const { roleId } = yield* Post.addAdmin({ email: email("desk@example.com"), notices: ["orders"] });
+      yield* operation(
+        Writer.use((writer) =>
+          writer
+            .update(tables.roles)
+            .set({ permissions: ["support"] })
+            .where(eq(tables.roles.id, roleId)),
+        ),
+      );
+      yield* Post.deliver(toStaff("orders"), { _tag: "StaffNewOrder", orderId: order.id });
+      const letter = yield* Post.onlyLetter;
+      World.isWith(letter, { to: { ...letter.to, address: "grace@example.com" }, language: "ja" });
+    }),
+  );
+
+  test.effect("about a ticket go to its department, and once somebody has it to them", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ companyEmail: "office@example.com" });
+      const { id: customerId } = yield* World.addCustomer("Ada");
+      const said = { author: "customer", message: "It does not work." } as const;
+      const { ticketId, replyId } = yield* converse({ customerId }, said);
+      const { departmentId } = yield* Database.use(({ read }) =>
+        known(read.query.tickets.findFirst({ where: { id: ticketId } })),
+      );
+      const sales = yield* Desk.addDepartment("Sales");
+      const notices = { notices: ["tickets"] } as const;
+      yield* Desk.addAdmin("Everywhere", [], notices);
+      const own = yield* Desk.addAdmin("Support", [sales, departmentId], notices);
+      const seller = yield* Desk.addAdmin("Sales", [sales], notices);
+      yield* Desk.addAdmin("Silent", [departmentId]);
+      const written = Effect.gen(function* () {
+        yield* Post.clear;
+        yield* Post.deliver(toStaff("tickets"), { _tag: "StaffTicket", replyId });
+        return yield* Post.addressesWritten;
+      });
+      assert.deepStrictEqual(
+        [...(yield* written)],
+        ["everywhere@staff.example", "support@staff.example", "help@example.com"],
+      );
+
+      const filing = { departmentId, priority: "medium", status: "open", flagged: false, copies: [] } as const;
+      const give = (assigneeId: AdminId, by: AdminId) =>
+        Desk.telling(operation(Support.edit(ticketId, { ...filing, assigneeId })).pipe(Desk.asAdmin(by)));
+      assert.deepStrictEqual(yield* give(seller, own), ["StaffAssignment to Person"]);
+      assert.deepStrictEqual([...(yield* written)], ["sales@staff.example", "help@example.com"]);
+      // Whoever has the ticket can look at it, although it is of another department.
+      assert.deepStrictEqual(yield* give(own, seller), ["StaffAssignment to Person"]);
+      // Nobody has to be told what they did themselves.
+      assert.isEmpty(yield* give(own, own));
+
+      yield* Post.clear;
+      yield* Post.deliver(
+        { _tag: "Person", person: { _tag: "Admin", id: own } },
+        { _tag: "StaffAssignment", ticketId },
+      );
+      const { text } = yield* Post.onlyLetter;
+      assert.include(text, "ABCD2345");
+      assert.include(text, "Ada");
+      assert.include(text, said.message);
+      assert.include(text, `/admin/tickets/${ticketId}`);
     }),
   );
 
@@ -441,14 +516,14 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
           ),
         ),
       );
-      yield* Post.deliver({ _tag: "Staff" }, { _tag: "StaffFailure", failureId });
+      yield* Post.deliver(toStaff("failures"), { _tag: "StaffFailure", failureId });
       const { text } = yield* Post.onlyLetter;
       assert.include(text, "INV-1");
       assert.include(text, "Reason: Broken\n");
       assert.notInclude(text, "file.ts");
       // Someone has seen to it.
       const gone = FailureId.make("01948a3e-0000-7000-8000-000000000000");
-      yield* Post.deliver({ _tag: "Staff" }, { _tag: "StaffFailure", failureId: gone });
+      yield* Post.deliver(toStaff("failures"), { _tag: "StaffFailure", failureId: gone });
       assert.lengthOf(yield* Post.letters, 1);
     }),
   );

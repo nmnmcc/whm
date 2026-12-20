@@ -13,7 +13,10 @@ export const settings: Messages["settings"] = {
   },
   setting: {
     companyName: { label: "会社名", help: "請求書、メール、各ページの上部に表示されます。" },
-    companyEmail: { label: "会社のメールアドレス", help: "顧客からの返信と、スタッフ宛ての通知が届きます。" },
+    companyEmail: {
+      label: "会社のメールアドレス",
+      help: "顧客からの返信と、ほかに受け取る人がいないスタッフ宛ての通知が届きます。",
+    },
     companyAddress: { label: "会社の住所", help: "請求書と各メールの末尾に、入力した行のとおりに記載されます。" },
     companyTaxId: { label: "税務上の登録番号", help: "請求書に記載されます。ない場合は空欄にしてください。" },
     companyCountry: { label: "国・地域", help: "この国・地域の住所には、その名称を記載しません。" },

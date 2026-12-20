@@ -178,6 +178,7 @@ const makeAdmin = Effect.fnUntraced(function* (name: string, permissions: Readon
               roleId,
               passwordHash,
               language: "en",
+              notices: [],
             })
             .returning(),
         ),
