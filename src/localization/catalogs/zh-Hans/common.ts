@@ -1,4 +1,5 @@
 import type { Problem, Shape } from "#domain/Problem";
+import type { Mode } from "#domain/Site";
 
 import type { Format } from "../../Format.ts";
 import type { Cases } from "../../Messages.ts";
@@ -6,6 +7,7 @@ import type { Common } from "../en/common.ts";
 
 const shape: Readonly<Record<Shape, string>> = {
   area_with_country: "请为这个省或州选择国家或地区。",
+  whole_member_state: "仅公布欧盟成员国全国统一的税率。",
   cart_filled: "还没有要订购的内容。",
   cart_small: "超过了一份订单的上限，请分开下单。",
   country: "请选择国家或地区。",
@@ -19,6 +21,8 @@ const shape: Readonly<Record<Shape, string>> = {
   file_type: "不支持此类文件。",
   host: "请输入类似 example.com 的名称。",
   ip_address: "请输入 IP 地址，例如 203.0.113.10。",
+  mail_read: "此账户无法读取邮件。请先填写收信服务器。",
+  mail_sent: "此账户无法发送邮件。请先填写发信服务器。",
   maximum_after_minimum: "最大值不能小于最小值。",
   network: "请输入 IP 地址或网段，例如 203.0.113.0/24。",
   not_zero: "请输入不为零的金额。",
@@ -46,6 +50,11 @@ export const common: Common = {
   menu: "菜单",
   language: "语言",
   account: "账户",
+  more: "更多操作",
+  /** Whether the pages are light or dark. */
+  appearance: "外观",
+  modes: { system: "跟随设备", light: "浅色", dark: "深色" } satisfies Readonly<Record<Mode, string>>,
+  notifications: "通知",
   signIn: "登录",
   signOut: "退出登录",
   source: "源代码 (AGPL)",
@@ -65,8 +74,9 @@ export const common: Common = {
   notCopied: "请手动选中并复制。",
   back: "返回",
   search: "搜索",
-  filter: "显示",
   any: "全部",
+  clear: "清除",
+  clearAll: "清除筛选",
   otherLanguages: "其他语言",
   pages: "列表分页",
   newest: "最新",
@@ -79,6 +89,8 @@ export const common: Common = {
   optional: "选填",
   choose: "请选择",
   stored: "已保存，输入新值即可替换",
+  error: "错误",
+  reveal: "显示输入的内容",
   nothing: "这里还没有内容。",
   notFound: "没有找到任何内容。",
   missingPage: { title: "找不到页面", text: "这个页面不存在，或者属于另一个账户。" },
@@ -121,8 +133,8 @@ export const common: Common = {
   files: {
     add: "添加文件",
     remove: (name) => `移除 ${name}`,
-    hint: (most, size, types) =>
-      `最多可添加 ${most} 个文件，每个不超过 ${size}（${types}）。您也可以将文件拖到此处，或在正文中粘贴图片。`,
+    hint: (most, size, types) => `最多可添加 ${most} 个文件，每个不超过 ${size}（${types}）。`,
+    drop: "您也可以将文件拖到此处，或在正文中粘贴图片。",
   },
   failure: {
     title: "出错了",

@@ -75,8 +75,8 @@ Every request goes through `exchange` in `modules/Http.ts`, which sees to timeou
 with `refused` if asking again is no use, with `unreachable` if it may be, and with `unsupported` if the panel cannot do it
 at all.
 
-Registrars and payment providers work the same way, with `Registrar.ts` and `Gateway.ts`. Say in your pull request whether
-you tried the driver with a real account.
+Registrars, payment providers and tax authorities work the same way, with `Registrar.ts`, `Gateway.ts` and `Authority.ts`.
+Say in your pull request whether you tried the driver with a real account.
 
 ## Add a page
 

@@ -10,6 +10,7 @@ export const settings: Messages["settings"] = {
     security: "登入與安全",
     affiliates: "推廣計畫",
     support: "支援",
+    mails: "郵件",
     automation: "自動化",
   },
   setting: {
@@ -69,10 +70,15 @@ export const settings: Messages["settings"] = {
     },
 
     taxes: { label: "收取稅項", help: "依稅務規則計算。" },
-    taxInclusive: { label: "價格含稅", help: "關閉後，稅項會另外加到價格上。" },
+    taxInclusive: { label: "價格含稅", help: "不繳稅的客戶按扣除貴國稅項後的價格付款。關閉後，稅項會另外加到價格上。" },
     taxCompound: { label: "第二種稅按含第一種稅的金額計算", help: "計算第二種稅時，金額中包含第一種稅。" },
+    taxPerLine: { label: "按明細逐行捨入稅額", help: "每種稅先按明細逐行捨入，再相加。關閉後，每張帳單只捨入一次。" },
     taxDomains: { label: "對網域徵稅", help: "對網域的註冊、轉入及續約徵稅。" },
     taxLateFees: { label: "對逾期費用徵稅", help: "是否需要徵稅，視乎適用於您的法律。" },
+    taxWrittenLines: {
+      label: "對手動填寫的明細徵稅",
+      help: "您在帳單或報價單上填寫的明細是否預設計稅。每條明細都可以單獨更改。",
+    },
 
     registration: {
       label: "誰可以建立帳戶",
@@ -153,9 +159,38 @@ export const settings: Messages["settings"] = {
       label: "關閉已回覆的工單（小時）",
       help: "您回覆後，客戶多少小時沒有回應便關閉工單。留空則不自動關閉。",
     },
+    reopenByMail: {
+      label: "收到郵件時重新開啟已關閉的工單",
+      help: "停用此項後，郵件會被拒收，並提示寄件人另寫一封新郵件。",
+    },
+    copiesByMail: {
+      label: "向郵件副本欄中的人寄送副本",
+      help: "此後他們會收到該工單的所有回覆，並可在其中發言。僅當您的郵件伺服器會核實寄件人時才應啟用。",
+    },
     attachmentTypes: { label: "允許的檔案類型", help: "可以附加到工單的檔案副檔名，例如 .pdf。" },
     attachmentMegabytes: { label: "檔案大小上限（MB）", help: "適用於附加到工單的每個檔案。" },
 
+    sendMails: { label: "寄送郵件", help: "關閉後，whm 只把郵件寫入記錄而不寄送，例如在您遷移客戶期間。" },
+    copyOfAll: {
+      label: "所有郵件的副本",
+      help: "每封郵件也會寄到此地址，收件人看不到。密碼以及可進入帳戶的連結不會包含在內。",
+    },
+    staffSender: {
+      label: "寄給員工的郵件的寄件人名稱",
+      help: "留空則使用貴公司的名稱。",
+    },
+    mailHeader: {
+      label: "每封郵件的開頭",
+      help: "顯示在寄給客戶的每封郵件內文上方。網址會變成連結。",
+    },
+    mailSignature: {
+      label: "簽名",
+      help: "在所有郵件中取代 {{signature}}。留空則使用帶有貴公司名稱的簡短結束語。",
+    },
+    mailFooter: {
+      label: "每封郵件的結尾",
+      help: "顯示在寄給客戶的每封郵件末尾，位於貴公司名稱和地址之後，例如法律要求在商業信函中註明的資訊。",
+    },
     dailyHour: {
       label: "每日工作的時間（時）",
       help: "續約、提醒、暫停等工作每天執行一次，從您所在時區的這個鐘點開始。",
@@ -166,6 +201,10 @@ export const settings: Messages["settings"] = {
       help: "客戶沒有填寫時用於新的網域。如留空，則使用註冊商的名稱伺服器。",
     },
     keepModuleLogs: { label: "保留模組紀錄（天）", help: "對控制面板、註冊商及付款平台的呼叫紀錄保留多久。" },
+    keepIncomingMails: {
+      label: "保留收到的郵件（天）",
+      help: "寄給各部門的郵件在紀錄中保留多久。工單中的內容不受影響。",
+    },
   },
 };
 
@@ -177,6 +216,7 @@ export const modules: Messages["modules"] = {
     apiUser: "API 使用者",
     bridge: "網路橋接器",
     clientId: "用戶端 ID",
+    clientSecret: "用戶端密鑰",
     clientIp: "此伺服器的 IP 位址",
     clone: "要複製的虛擬機器",
     cloudInit: "使用 cloud-init",
@@ -209,6 +249,9 @@ export const modules: Messages["modules"] = {
     "cpanel.package": "WHM 中的套裝方案名稱，如有經銷商字首也請寫上，例如 reseller_basic。",
     "cpanel.reseller": "客戶可以建立並管理自己的帳戶。",
     "directadmin.ip": "留空則使用伺服器的 IP 位址。",
+    "hmrc.clientId":
+      "位於 HMRC Developer Hub 中您的應用程式，與密鑰在一起。該應用程式需要「Check a UK VAT number」API 第 2 版。",
+    "hmrc.sandbox": "使用 test-api.service.hmrc.gov.uk，其中只有虛構的稅號。",
     "namecheap.account": "用於註冊網域的帳戶。如與 API 使用者的帳戶相同，請留空。",
     "namecheap.apiKey": "位於 Namecheap 帳戶的 Profile > Tools > API Access。",
     "namecheap.clientIp": "此伺服器的公開 IPv4 位址。請同時將其加入 API Access 中的白名單。",

@@ -37,9 +37,12 @@ export const allow = (key: ReadonlyArray<string>, { limit, window }: Limit) =>
 /** Counts an order of a customer. Each raises an invoice, sends mail and may have a panel set something up. */
 export const allowOrder = (customerId: CustomerId) => allow(["order", customerId], { limit: 30, window: "1 hour" });
 
-/** Whether a key comes for the first time in a while, for what is counted once only. */
-export const isFirst = (key: ReadonlyArray<string>, window: Duration.Input) =>
-  allow(key, { limit: 1, window }).pipe(
+/** Counts a try for a key, and answers whether there were not too many, for what nobody has to be told of. */
+export const isWithin = (key: ReadonlyArray<string>, limit: Limit) =>
+  allow(key, limit).pipe(
     Effect.as(true),
     Effect.catchTag("Refused", () => Effect.succeed(false)),
   );
+
+/** Whether a key comes for the first time in a while, for what is counted once only. */
+export const isFirst = (key: ReadonlyArray<string>, window: Duration.Input) => isWithin(key, { limit: 1, window });

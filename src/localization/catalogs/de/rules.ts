@@ -28,10 +28,11 @@ export const rule: Messages["rule"] = {
   tax_rules_region_taken: "Für dieses Gebiet gibt es auf dieser Ebene bereits eine Steuerregel.",
   servers_username: "Dieses Panel braucht einen Benutzernamen.",
   tlds_pkey: "Diese Domainendung wird bereits angeboten.",
-  welcome_templates_name_taken: "Eine Willkommensnachricht mit diesem Namen gibt es bereits.",
   blocks_network_taken: "Dieses Netz steht bereits in der Liste.",
   categories_tree: "Eine Kategorie kann nicht in sich selbst liegen.",
   departments_email_taken: "Eine andere Abteilung empfängt bereits E-Mails an dieser Adresse.",
+  mail_accounts_read_once: "Dieses Postfach liest bereits ein anderes Konto.",
+  mail_filters_taken: "Einen solchen Filter gibt es bereits.",
   domains_name_taken: "Diese Domain ist bereits in unserem System.",
   cancel_requests_one_open: "Die Kündigung dieses Dienstes wurde bereits beantragt.",
   affiliates_one_per_customer: "Dieses Konto nimmt bereits am Partnerprogramm teil.",
@@ -91,11 +92,11 @@ export const rule: Messages["rule"] = {
   application_unknown:
     "Diese Anwendung ist hier nicht eingerichtet, oder sie möchte Sie zu einer Adresse zurückschicken, die sie nicht angegeben hat. Bitte teilen Sie uns das mit.",
   phone_pin_off: "Hier gibt es keine Telefon-PIN.",
-  module_refused: "Das Panel, der Registrar oder der Zahlungsanbieter hat das nicht angenommen.",
+  module_refused: "Das Panel, der Registrar, der Zahlungsanbieter oder der Mailserver hat das nicht angenommen.",
   module_settings_incomplete: "Bitte füllen Sie alle Einstellungen aus, auch die geheimen.",
-  module_unavailable: "Das Panel oder der Registrar unterstützt das nicht.",
+  module_unavailable: "Das Panel, der Registrar oder der Mailserver unterstützt das nicht.",
   module_unreachable:
-    "Das Panel, der Registrar oder der Zahlungsanbieter ist nicht erreichbar. Bitte versuchen Sie es später erneut.",
+    "Das Panel, der Registrar, der Zahlungsanbieter oder der Mailserver ist nicht erreichbar. Bitte versuchen Sie es später noch einmal.",
   network_blocked:
     "Diese Website ist aus Ihrem Netz nicht erreichbar. Wenn Sie das für einen Irrtum halten, wenden Sie sich bitte an uns.",
   option_value_not_offered: "Eine der gewählten Optionen ist nicht verfügbar.",
@@ -143,7 +144,10 @@ export const rule: Messages["rule"] = {
     "Aus Ihrem Netz gab es zu viele Fehlversuche. Deshalb kann sich von dort im Moment niemand anmelden. Bitte versuchen Sie es später noch einmal.",
   template_unreadable:
     "Die Vorlage ist nicht lesbar: Eine Markierung wird nicht geschlossen oder schließt etwas, das nicht geöffnet wurde.",
+  mail_templates_name_taken: "Eine Vorlage mit diesem Namen gibt es bereits.",
   template_variable_unknown: "Die Vorlage verwendet eine Variable, die es in dieser Nachricht nicht gibt.",
+  template_list_alone:
+    "Die Vorlage verwendet eine Liste wie einen einzelnen Text. Setzen Sie, was zu jedem Eintrag gesagt werden soll, zwischen zwei Markierungen, etwa {{#lines}} und {{/lines}}.",
   server_full: "Kein Server hat Platz für diesen Dienst.",
   too_many_attempts: "Zu viele Versuche. Bitte warten Sie einige Minuten.",
   totp_already_on: "Eine Authenticator-App ist bereits eingerichtet.",

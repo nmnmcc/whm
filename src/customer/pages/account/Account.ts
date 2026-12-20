@@ -177,6 +177,10 @@ export const Account = Html.component({
                     isExpected: demands(visit.site, "taxId"),
                   }),
                 ),
+                account.taxIdState !== null &&
+                  h.p
+                    .class(account.taxIdState === "unknown" ? "notice notice-bad" : "notice")
+                    .children(profile.taxIdState[account.taxIdState]),
                 fields.select(fields.cell("language"), {
                   label: profile.language,
                   hint: profile.languageHint,
@@ -199,7 +203,7 @@ export const Account = Html.component({
           h.h2(addressTexts.title),
           h.p(email),
           AddressForm(h, {
-            props: { subject: null, initial: { email: "", password: Redacted.make("") } },
+            props: { success: addressTexts.done, subject: null, initial: { email: "", password: Redacted.make("") } },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
@@ -213,7 +217,7 @@ export const Account = Html.component({
                   label: emailTexts.password,
                   autocomplete: "current-password",
                 }),
-                fields.submit(addressTexts.save, addressTexts.done),
+                fields.submit(addressTexts.save),
               );
             },
           }),

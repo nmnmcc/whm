@@ -1,4 +1,5 @@
 /** How someone signs in, and what makes that safer. Customers, contacts and staff have the same. */
+import { Button } from "@nmnmcc/material/Button";
 import { Array, Redacted, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -129,7 +130,7 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
           h.p(`${totp.key}: `, h.code(Redacted.value(secret))),
           h.p(totp.confirm),
           EnableForm(h, {
-            props: { subject: null, initial: { secret, code: none, password: none } },
+            props: { success: null, subject: null, initial: { secret, code: none, password: none } },
             onEmit: { Sent: ({ result }) => Message.Enabled({ codes: result }) },
             view: (form) => {
               const fields = Fields.of(h, words, form);
@@ -149,19 +150,16 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
             h.h2(codes.fresh),
             h.p(codes.freshHint),
             h.ul(...Array.map(fresh, (code, index) => h.li.key(`${index}`).children(h.code(Redacted.value(code))))),
-            h.button.class("button").attr("type", "button").on("click", Message.Kept()).children(codes.kept),
+            Button(h, { label: codes.kept, color: "tonal", onPress: Message.Kept() }),
           );
 
       return h.div.class("stack-l stack").children(
-        h.div
-          .class("outcome")
-          .attr("role", "status")
-          .children(Array.isReadonlyArrayNonEmpty(fresh) && told()),
+        h.div.attr("role", "status").children(Array.isReadonlyArrayNonEmpty(fresh) && told()),
         onward !== null && isTwoStep && h.p(ready, " ", h.a.attrs({ href: onward, rel: "external" }).children(goOn)),
         h.section.class("stack").children(
           h.h2(password.title),
           PasswordForm(h, {
-            props: { subject: null, initial: { current: none, next: none } },
+            props: { success: password.done, subject: null, initial: { current: none, next: none } },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
@@ -170,7 +168,7 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
                   autocomplete: "current-password",
                 }),
                 fields.newPassword(fields.cell("next"), password.next),
-                fields.submit(password.save, password.done),
+                fields.submit(password.save),
               );
             },
           }),
@@ -182,7 +180,7 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
           h.p(own.hasTotp ? totp.isOn : totp.isOff),
           own.hasTotp
             ? DisableForm(h, {
-                props: { subject: null, initial: { password: none } },
+                props: { success: null, subject: null, initial: { password: none } },
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
                   return fields.form(confirming(fields), fields.submit(totp.turnOff));
@@ -211,14 +209,14 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
               ],
             }),
           PasskeyForm(h, {
-            props: { subject: null, initial: { name: "", password: none } },
+            props: { success: passkeys.added, subject: null, initial: { name: "", password: none } },
             onEmit: { Sent: ({ result }) => Message.Told({ codes: result }) },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
                 fields.text(fields.cell("name"), { label: passkeys.name, hint: passkeys.nameHint }),
                 confirming(fields),
-                fields.submit(passkeys.add, passkeys.added),
+                fields.submit(passkeys.add),
               );
             },
           }),

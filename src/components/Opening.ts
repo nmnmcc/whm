@@ -1,10 +1,11 @@
 /** A link that leads to a form. Who may not send the form does not see it. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Schema } from "effect";
 import { Html } from "effect/ui/html";
 
 import { Need } from "#domain/Permission";
 
-import { classes, Look } from "./Action.ts";
+import { Look, looks } from "./Action.ts";
 import { Rights } from "./Rights.ts";
 
 export const Opening = Html.component({
@@ -13,6 +14,8 @@ export const Opening = Html.component({
     label: Schema.String,
     href: Schema.String,
     look: Schema.optionalKey(Look),
+    /** The icon before the label, if there is one. */
+    icon: Schema.optionalKey(Schema.String),
     /** What the form needs, if that is not what is usual on the page. */
     needs: Schema.optionalKey(Need),
   }),
@@ -23,9 +26,9 @@ export const Opening = Html.component({
   init: () => null,
   update: ($) => $.model,
   view: (h) => {
-    const { href, label, look = "usual", needs } = h.props;
+    const { href, icon, label, look = "usual", needs } = h.props;
     return h.reads.rights.may(needs)
-      ? h.a.class(classes[look]).attr("href", href).children(label)
+      ? LinkButton(h, { label, href, ...looks[look], ...(icon === undefined ? {} : { icon }) })
       : h.span.attr("hidden", "");
   },
 });

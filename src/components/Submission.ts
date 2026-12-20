@@ -1,4 +1,7 @@
 /** How far something is that was sent to the server. */
+import { Button } from "@nmnmcc/material/Button";
+import { Icon } from "@nmnmcc/material/Icon";
+import { show } from "@nmnmcc/material/Snackbar";
 import { Schema } from "effect";
 import type { Html } from "effect/ui/html";
 
@@ -9,7 +12,6 @@ export const Submission = Schema.TaggedUnion({
   Idle: {},
   Pending: {},
   Failed: { failure: Failure },
-  /** It was done, and the page is still there to say so. */
   Done: {},
 });
 export type Submission = typeof Submission.Type;
@@ -19,31 +21,26 @@ export const pending: Submission = { _tag: "Pending" };
 export const done: Submission = { _tag: "Done" };
 export const failed = (failure: Failure): Submission => ({ _tag: "Failed", failure });
 
-/**
- * Says what came of it, unless the page says that itself (`success` is null). The place for it is always there, so
- * that screen readers notice when it is filled.
- */
-export const Outcome = <M>(h: Html.H<M>, words: Wording, submission: Submission, success?: string | null) =>
-  h.div
-    .class("outcome")
-    .attr("role", "status")
-    .children(
-      Submission.match(submission, {
-        Idle: () => null,
-        Pending: () => null,
-        Failed: ({ failure }) => h.p.class("notice notice-bad").children(explain(failure, words)),
-        Done: () =>
-          success === null ? null : h.p.class("notice notice-good").children(success ?? words.messages.common.saved),
-      }),
-    );
+/** What went wrong, where it was asked for. It stays there until it is tried again. */
+export const Wrong = <M>(h: Html.H<M>, text: string) =>
+  h.p
+    .class("notice notice-bad")
+    .attr("role", "alert")
+    .children(Icon(h, "error", { filled: true }), h.span(text));
 
-/** The button that sends a form. It stays where the focus is while the form is on its way. */
+/** What is told for a moment at the edge of the window, so that nothing on the page moves. The same text takes the place of itself. */
+export const told = (text: string) => show({ id: text, message: text });
+
+/** Says what went wrong, if something did. */
+export const Outcome = <M>(h: Html.H<M>, words: Wording, submission: Submission) =>
+  submission._tag === "Failed" ? Wrong(h, explain(submission.failure, words)) : null;
+
+/** What a button says of itself while what it asked for is on its way. It keeps the focus meanwhile. */
+export const busy = (submission: Submission) => (submission._tag === "Pending" ? "true" : undefined);
+
+/** The button that sends a form. */
 export const Submit = <M>(h: Html.H<M>, label: string, submission: Submission) =>
-  h.button
-    .class("button button-primary")
-    .attrs({
-      type: "submit",
-      "aria-disabled": submission._tag === "Pending" ? "true" : undefined,
-      "aria-busy": submission._tag === "Pending" ? "true" : undefined,
-    })
-    .children(label);
+  Button(h, { label, type: "submit", disabled: submission._tag === "Pending", softDisabled: true }).attr(
+    "aria-busy",
+    busy(submission),
+  );

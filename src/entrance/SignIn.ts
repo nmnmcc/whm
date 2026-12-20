@@ -1,4 +1,5 @@
 /** The pages with which customers, contacts and staff sign in. */
+import { Button } from "@nmnmcc/material/Button";
 import { Redacted, Schema } from "effect";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -8,7 +9,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
 import { Page } from "#components/Page";
-import { failed, idle, Outcome, pending, Submission } from "#components/Submission";
+import { busy, failed, idle, Outcome, pending, Submission } from "#components/Submission";
 import { Words } from "#components/Words";
 import { Realm } from "#domain/Access";
 import { SignIn as Credentials, SignInAnswer } from "#domain/Credentials";
@@ -107,11 +108,14 @@ export const SignIn = Html.component({
 
       const passkeyButton = (label: string, message: typeof Message.Type) =>
         h.div.class("action").children(
-          h.button
-            .class("button")
-            .attrs({ type: "button", "aria-busy": passkey._tag === "Pending" ? "true" : undefined })
-            .on("click", message)
-            .children(label),
+          Button(h, {
+            label,
+            icon: "passkey",
+            color: "tonal",
+            disabled: passkey._tag === "Pending",
+            softDisabled: true,
+            onPress: message,
+          }).attr("aria-busy", busy(passkey)),
           Outcome(h, words, passkey),
         );
 

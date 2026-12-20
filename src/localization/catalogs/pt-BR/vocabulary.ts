@@ -219,7 +219,11 @@ export const vocabulary: Messages["vocabulary"] = {
     renew: "Renovar um domínio",
     sync: "Consultar um domínio",
     charge: "Cobrar uma fatura",
+    taxId: "Verificar um número de registro fiscal",
+    taxIds: "Verificar novamente os números de registro fiscal",
+    taxRates: "Acompanhar as alíquotas publicadas",
     mail: "Enviar um e-mail",
+    mailbox: "Ler uma caixa de correio",
     daily: "Tarefas diárias",
   },
 };

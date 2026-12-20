@@ -50,6 +50,7 @@ import { ofCustomer } from "./Reference.ts";
 import * as Sessions from "./Sessions.ts";
 import * as Store from "./Store.ts";
 import * as Support from "./Support.ts";
+import * as TaxIds from "./TaxIds.ts";
 import * as Users from "./Users.ts";
 
 const { contacts, customerGroups, customers } = tables;
@@ -79,6 +80,7 @@ const insert = Effect.fnUntraced(function* (values: NewCustomer & { readonly own
   const { id } = yield* known(first(writer.insert(customers).values(values).returning({ id: customers.id })));
   yield* audit({ _tag: "AccountCreated" }, id);
   yield* noteConsent(id, values.marketing, false, values.language);
+  yield* TaxIds.order({ id, taxId: values.taxId ?? "", confirmedTaxId: null });
   return id;
 });
 
@@ -187,6 +189,7 @@ export const changeProfile = Effect.fn("Accounts.changeProfile")(function* (prof
   yield* update(profile);
   yield* auditAccount({ _tag: "ProfileChanged" });
   yield* noteConsent(customer.id, profile.marketing, customer.marketing, profile.language);
+  yield* TaxIds.order({ ...customer, taxId: profile.taxId });
   return Array.isReadonlyArrayNonEmpty(changes)
     ? yield* mailStaff({ _tag: "StaffProfileChanged", customerId: customer.id, changes })
     : undefined;
@@ -217,6 +220,7 @@ export const edit = Effect.fn("Accounts.edit")(function* ({ email, ...values }: 
   yield* update(values);
   yield* auditAccount({ _tag: "ProfileChanged" });
   yield* noteConsent(customer.id, values.marketing, customer.marketing, values.language);
+  yield* TaxIds.order({ ...customer, taxId: values.taxId });
   const owner = yield* known(read.query.users.findFirst({ where: { id: customer.ownerId } }));
   // An owner who has never signed in cannot, if staff mistyped the address.
   if (Predicate.isNull(owner.passwordHash) && owner.email === customer.email) {
@@ -418,17 +422,18 @@ export const view = Effect.gen(function* () {
     ]),
     postal: postalOf(customer),
     locked: lockedOf(customer, settings),
+    taxIdState: yield* TaxIds.state,
     entryLinks: settings.entryLinks ? customer.entryLinks : null,
     mailKinds: settings.chooseMails ? customer.mailKinds : null,
   };
-});
+}).pipe(Effect.withSpan("Accounts.view"));
 
 /** The account as staff see it. */
 export const staffView = Effect.gen(function* () {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const { settings } = yield* Office;
-  const { mailKinds, ownerId, payerId, ...shown } = customer;
+  const { confirmedTaxId: _, mailKinds, ownerId, payerId, ...shown } = customer;
   const owner = yield* known(
     read.query.users.findFirst({ where: { id: ownerId }, columns: { id: true, name: true, email: true } }),
   );
@@ -446,6 +451,7 @@ export const staffView = Effect.gen(function* () {
       ? null
       : yield* known(read.query.contacts.findFirst({ where: { id: payerId }, columns: { id: true, name: true } })),
     unwanted: settings.chooseMails ? Array.difference(AccountMailKind.literals, mailKinds) : [],
+    taxIdState: yield* TaxIds.state,
   };
 }).pipe(Effect.withSpan("Accounts.staffView"));
 

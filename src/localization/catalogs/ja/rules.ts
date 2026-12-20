@@ -26,10 +26,11 @@ export const rule: Messages["rule"] = {
   tax_rules_region_taken: "この地域の同じ階層の税規則はすでにあります。",
   servers_username: "このパネルにはユーザー名が必要です。",
   tlds_pkey: "このドメイン拡張子はすでに登録されています。",
-  welcome_templates_name_taken: "同じ名前の開設案内メールがすでにあります。",
   blocks_network_taken: "このネットワークはすでに一覧にあります。",
   categories_tree: "カテゴリーをそれ自身の中に置くことはできません。",
   departments_email_taken: "このアドレスは別の部署の受信に使用されています。",
+  mail_accounts_read_once: "このメールボックスは、別のアカウントですでに読み込まれています。",
+  mail_filters_taken: "同じフィルターがすでにあります。",
   domains_name_taken: "このドメインはすでに当システムに登録されています。",
   cancel_requests_one_open: "このサービスの解約はすでに申請されています。",
   affiliates_one_per_customer: "このアカウントはすでにアフィリエイトプログラムに参加しています。",
@@ -87,11 +88,11 @@ export const rule: Messages["rule"] = {
   application_unknown:
     "このアプリケーションはここに登録されていないか、登録されていないアドレスに戻ろうとしています。お手数ですが、当社までお知らせください。",
   phone_pin_off: "電話用 PIN は利用できません。",
-  module_refused: "コントロールパネル、レジストラまたは決済サービスがこの操作を受け付けませんでした。",
+  module_refused: "コントロールパネル、レジストラ、決済サービスまたはメールサーバーがこの操作を受け付けませんでした。",
   module_settings_incomplete: "秘密の値を含め、すべての設定を入力してください。",
-  module_unavailable: "コントロールパネルまたはレジストラがこの操作に対応していません。",
+  module_unavailable: "コントロールパネル、レジストラまたはメールサーバーがこの操作に対応していません。",
   module_unreachable:
-    "コントロールパネル、レジストラまたは決済サービスに接続できません。しばらくしてからもう一度お試しください。",
+    "コントロールパネル、レジストラ、決済サービスまたはメールサーバーに接続できません。しばらくしてからもう一度お試しください。",
   network_blocked:
     "お使いのネットワークからは、このサイトにアクセスできません。お心当たりのない場合は、お問い合わせください。",
   option_value_not_offered: "選択されたオプションに利用できないものがあります。",
@@ -135,7 +136,10 @@ export const rule: Messages["rule"] = {
     "お使いのネットワークからのログイン失敗が続いたため、現在そこからはログインできません。しばらくしてからもう一度お試しください。",
   template_unreadable:
     "テンプレートを解釈できません。閉じられていないタグ、または対応する開始タグのない終了タグがあります。",
+  mail_templates_name_taken: "同じ名前のテンプレートがすでにあります。",
   template_variable_unknown: "このメールでは使用できない変数がテンプレートに含まれています。",
+  template_list_alone:
+    "テンプレートで一覧が単独の値として使われています。各項目の文面を {{#lines}} と {{/lines}} のような 2 つのタグで囲んでください。",
   server_full: "このサービスを収容できるサーバーがありません。",
   too_many_attempts: "試行回数が多すぎます。数分後にもう一度お試しください。",
   totp_already_on: "認証アプリはすでに設定されています。",

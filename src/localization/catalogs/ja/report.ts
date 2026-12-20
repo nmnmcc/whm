@@ -15,6 +15,16 @@ export const report: Messages["report"] = {
         "有効なサービス、追加オプション、ドメインによる収益を、請求周期にかかわらず 1 か月あたりに換算したものです。",
     },
     taxes: { title: "税", about: "支払い済みの請求書にかかる税を、支払日に基づいて集計します。" },
+    tax_by_country: {
+      title: "国別の税",
+      about:
+        "期間中に支払われた請求書の税を、購入者の国と税率ごとに集計します。EU のワンストップショップ（OSS）の申告に使えます。リバースチャージは別のレポートにあります。",
+    },
+    reverse_charge: {
+      title: "リバースチャージ",
+      about:
+        "他国の企業が期間中に支払い、自ら納税する取引を VAT 番号ごとに集計します。EU の総括表（Recapitulative statement）の作成に使えます。",
+    },
     aging: { title: "未払いの請求書", about: "未回収の金額を延滞期間ごとに集計します。" },
     customers: {
       title: "新規顧客と注文",
@@ -50,6 +60,8 @@ export const report: Messages["report"] = {
     active: "有効",
     monthly: "月額",
     tax: "税",
+    country: "国",
+    vatNumber: "VAT 番号",
     rate: "税率",
     invoices: "請求書数",
     base: "課税対象額",

@@ -1,4 +1,5 @@
 /** Someone who signs in on the side of customers: who they are, where they get in, and help with signing in. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Redacted, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -163,10 +164,12 @@ export const User = Html.component({
                       },
                     }),
                   visit.sees("Activities") &&
-                    h.a
-                      .class("button")
-                      .attr("href", StaffRoute.Activities.href({ search: { userId: id } }))
-                      .children(own.activities),
+                    LinkButton(h, {
+                      label: own.activities,
+                      icon: "history",
+                      color: "outlined",
+                      href: StaffRoute.Activities.href({ search: { userId: id } }),
+                    }),
                 ),
               ),
               visit.site.phonePin &&
@@ -185,7 +188,7 @@ export const User = Html.component({
                       const parts = Fields.of(h, words, form);
                       return parts.form(
                         parts.password(parts.cell("pin"), { label: own.pin.heard, autocomplete: "off" }),
-                        parts.submit(own.pin.compare, null),
+                        parts.submit(own.pin.compare),
                       );
                     },
                   }),

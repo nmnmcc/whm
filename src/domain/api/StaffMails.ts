@@ -3,7 +3,8 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
-import { CustomerId, EmailLogId, WelcomeTemplateId } from "../Ids.ts";
+import { CustomerId, EmailLogId, IncomingMailId, TemplateId } from "../Ids.ts";
+import { IncomingEntry, IncomingFilter, IncomingView } from "../Incoming.ts";
 import { Language } from "../Language.ts";
 import { StaffMailEntry, StaffMailView } from "../Mail.ts";
 import { Mailed, Mailing } from "../Mailings.ts";
@@ -11,19 +12,23 @@ import { Draft } from "../Message.ts";
 import { Page } from "../Page.ts";
 import {
   Attempt,
+  DeliveryInput,
+  OwnTemplateEdit,
+  OwnTemplateInput,
+  OwnTemplateView,
   Rendition,
   TemplateEntry,
+  TemplateKey,
   TemplateName,
   TemplateState,
   TemplateView,
-  WelcomeTemplateInput,
-  WelcomeTemplateView,
 } from "../Templates.ts";
 import { isHarmless, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
 const template = { message: TemplateName };
-const welcome = { id: WelcomeTemplateId };
+const own = { id: TemplateId };
 const query = { before: Schema.optionalKey(EmailLogId) };
 
 export class MailTemplatesApi extends HttpApiGroup.make("mailTemplates")
@@ -40,25 +45,27 @@ export class MailTemplatesApi extends HttpApiGroup.make("mailTemplates")
       params: { ...template, language: Language },
       error,
     }).annotate(NeedsOfStaff, "settings.change"),
-    HttpApiEndpoint.post("preview", "/mail-templates/:message/preview", {
-      params: template,
+    HttpApiEndpoint.put("deliver", "/mail-templates/:template/delivery", {
+      params: { template: TemplateKey },
+      payload: withFiles(DeliveryInput),
+      error,
+    }).middleware(UploadLimit),
+    /** The templates of the operator's own, with which any colleague can begin a mail. */
+    HttpApiEndpoint.get("own", "/own-mail-templates", {
+      success: Schema.Array(OwnTemplateView),
+      error,
+    }).annotate(NeedsOfStaff, "any"),
+    HttpApiEndpoint.post("add", "/own-mail-templates", { payload: OwnTemplateInput, success: TemplateId, error }),
+    HttpApiEndpoint.put("edit", "/own-mail-templates/:id", { params: own, payload: OwnTemplateEdit, error }),
+    HttpApiEndpoint.delete("remove", "/own-mail-templates/:id", { params: own, error }),
+    /** Shows what words would look like, with made-up facts. */
+    HttpApiEndpoint.post("preview", "/mail-attempts/preview", {
       payload: Attempt,
       success: Rendition,
       error,
-    }).annotate(isHarmless, true),
-    HttpApiEndpoint.post("sendTest", "/mail-templates/:message/test", { params: template, payload: Attempt, error }),
-    HttpApiEndpoint.get("welcomes", "/welcome-templates", { success: Schema.Array(WelcomeTemplateView), error }),
-    HttpApiEndpoint.post("addWelcome", "/welcome-templates", {
-      payload: WelcomeTemplateInput,
-      success: WelcomeTemplateId,
-      error,
-    }),
-    HttpApiEndpoint.put("editWelcome", "/welcome-templates/:id", {
-      params: welcome,
-      payload: WelcomeTemplateInput,
-      error,
-    }),
-    HttpApiEndpoint.delete("removeWelcome", "/welcome-templates/:id", { params: welcome, error }),
+    }).annotate(NeedsOfStaff, "any"),
+    /** Sends the same to whoever asks for it. */
+    HttpApiEndpoint.post("sendTest", "/mail-attempts/test", { payload: Attempt, error }).annotate(NeedsOfStaff, "any"),
   )
   .annotate(NeedsOfStaff, "settings")
   .middleware(StaffAccess)
@@ -73,11 +80,6 @@ export class MailingsApi extends HttpApiGroup.make("mailings")
       isHarmless,
       true,
     ),
-    HttpApiEndpoint.post("preview", "/mailings/preview", { payload: Attempt, success: Rendition, error }).annotate(
-      isHarmless,
-      true,
-    ),
-    HttpApiEndpoint.post("sendTest", "/mailings/test", { payload: Attempt, error }),
   )
   .annotate(NeedsOfStaff, "customers")
   .middleware(StaffAccess)
@@ -101,6 +103,17 @@ export class MailLogApi extends HttpApiGroup.make("mailLog")
       success: StaffMailView,
       error,
     }).annotate(NeedsOfStaff, "customers"),
+    /** The mails that people have sent to the departments. */
+    HttpApiEndpoint.get("incoming", "/incoming-mails", {
+      query: IncomingFilter,
+      success: Page(IncomingEntry),
+      error,
+    }),
+    HttpApiEndpoint.get("getIncoming", "/incoming-mails/:id", {
+      params: { id: IncomingMailId },
+      success: IncomingView,
+      error,
+    }),
   )
   .annotate(NeedsOfStaff, "logs")
   .middleware(StaffAccess)

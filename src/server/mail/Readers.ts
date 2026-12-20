@@ -4,7 +4,7 @@ import { Array, Effect, Option, Order, Predicate } from "effect";
 import { noticeNeeds } from "#domain/Access";
 import type { ContactId, CustomerId, QuoteId } from "#domain/Ids";
 import { Recipient } from "#domain/Job";
-import { kinds, type Message } from "#domain/Message";
+import { kinds, type Message, purposeOf } from "#domain/Message";
 import { grants } from "#domain/Permission";
 import { Person } from "#domain/Person";
 import type { Settings } from "#domain/Settings";
@@ -80,7 +80,7 @@ const ofCustomer = Effect.fnUntraced(function* (id: CustomerId, message: Message
   if (message._tag === "Custom" && message.isMarketing) {
     return customer.marketing && customer.status !== "closed" ? [ownerOf(customer)] : nobody;
   }
-  const isAbout = (chosen: ReadonlyArray<MailKind>) => Array.contains(chosen, kinds[message._tag]);
+  const isAbout = (chosen: ReadonlyArray<MailKind>) => Array.contains(chosen, kinds[purposeOf(message)]);
   const { settings } = yield* Office;
   const copied = Array.filter(contacts, ({ copies }) => isAbout(copies));
   const isWanted =
@@ -89,7 +89,7 @@ const ofCustomer = Effect.fnUntraced(function* (id: CustomerId, message: Message
     // What staff write to somebody by hand is for them, whatever they have chosen.
     message._tag === "Custom" ||
     // A domain can be lost for good if nobody reads what is sent about it.
-    (kinds[message._tag] === "domain" && Array.isReadonlyArrayEmpty(copied));
+    (kinds[purposeOf(message)] === "domain" && Array.isReadonlyArrayEmpty(copied));
   return [
     ...(isWanted ? [ownerOf(customer)] : nobody),
     ...Array.map(copied, (contact) => contactOf(contact, customer)),
@@ -185,6 +185,17 @@ const handles = ({ departments, id }: Colleague, { assigneeId, department }: Tic
     ? id === assigneeId
     : Array.isReadonlyArrayEmpty(departments) || Array.some(departments, (own) => own.id === department.id);
 
+/** An address, if people read what arrives there. From a mailbox that whm empties, a notice would come back to it. */
+export const readByPeople = Effect.fnUntraced(function* (address: Email | null) {
+  if (Predicate.isNull(address)) return null;
+  const { read } = yield* Database;
+  const account = yield* read.query.mailAccounts.findFirst({
+    columns: { id: true },
+    where: { address, departmentId: { isNotNull: true } },
+  });
+  return account === undefined ? address : null;
+});
+
 /**
  * The administrators who want to be told, may see it and have to do with it,
  * and the department if it has an address. What nobody would get otherwise
@@ -199,7 +210,9 @@ const ofStaff = Effect.fnUntraced(function* (notice: StaffNotice, ticket: Ticket
       grants(admin.role.permissions, noticeNeeds[notice]) &&
       (ticket === undefined || handles(admin, ticket)),
   );
-  const office = ticket?.department.email ?? (Array.isReadonlyArrayEmpty(told) ? settings.companyEmail : null);
+  const office =
+    (yield* readByPeople(ticket?.department.email ?? null)) ??
+    (Array.isReadonlyArrayEmpty(told) ? yield* readByPeople(settings.companyEmail) : null);
   const reads = { language: settings.language, region: settings.companyCountry, timeZone: null };
   return [
     ...Array.map(told, (admin) => adminOf(admin, settings)),

@@ -10,7 +10,15 @@ export const account: CustomerTexts["account"] = {
     hasAddress: "Informar um endereço",
     locked: "Fale conosco se algo disto mudou:",
     taxId: "Número de registro fiscal",
-    taxIdHint: "O número com que sua empresa recolhe impostos sobre vendas, se houver.",
+    taxIdHint:
+      "O número com que sua empresa recolhe impostos sobre vendas, se houver. Um número de IVA começa com seu país, como PT ou GB.",
+    taxIdState: {
+      awaited:
+        "Estamos consultando a autoridade fiscal sobre este número. Até que ele seja confirmado, cobramos impostos como de quem não tem um.",
+      confirmed: "A autoridade fiscal confirmou este número.",
+      unknown:
+        "A autoridade fiscal não conhece este número. Verifique-o. Enquanto ele não for confirmado, cobramos impostos como de quem não tem um.",
+    },
     language: "Idioma",
     languageHint: "Dos e-mails, das faturas e dos orçamentos desta conta.",
     timeZone: "Fuso horário",

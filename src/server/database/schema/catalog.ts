@@ -33,7 +33,7 @@ import type {
   ServerId,
   TaxRuleId,
   TldPriceId,
-  WelcomeTemplateId,
+  TemplateId,
 } from "#domain/Ids";
 import type { PanelName, RegistrarName } from "#domain/Modules";
 import type { PaidCycle } from "#domain/Prices";
@@ -45,7 +45,7 @@ import { TranslatedLine, TranslatedNotes } from "#domain/Translated";
 import { type Hue, OptionKind, PayType, ProductKind, Setup } from "#domain/Vocabulary";
 
 import { bytes, day, id, instant, json } from "../columns.ts";
-import { welcomeTemplates } from "./system.ts";
+import { mailTemplates } from "./system.ts";
 
 export const cycle = pgEnum("cycle", Cycle.literals);
 export const optionKind = pgEnum("option_kind", OptionKind.literals);
@@ -153,8 +153,8 @@ export const products = snakeCase.table(
     chargeNextDays: integer().notNull().default(0),
     /** What welcomes the customer to it, if not the usual message. */
     welcomeTemplateId: uuid()
-      .$type<WelcomeTemplateId>()
-      .references(() => welcomeTemplates.id),
+      .$type<TemplateId>()
+      .references(() => mailTemplates.id),
     position: integer().notNull().default(0),
     createdAt: instant()
       .notNull()
@@ -428,6 +428,7 @@ export const taxRules = snakeCase.table(
     /** The area of an address: its ISO 3166-2 code if it has one. */
     area: text(),
     rate: bigint({ mode: "number" }).$type<Rate>().notNull(),
+    follows: boolean().notNull().default(false),
   },
   (t) => [
     uniqueIndex("tax_rules_region_taken").on(
@@ -438,5 +439,6 @@ export const taxRules = snakeCase.table(
     check("tax_rules_level", sql`${t.level} in (1, 2)`),
     check("tax_rules_rate", sql`${t.rate} >= 0`),
     check("tax_rules_area_needs_country", sql`${t.area} is null or ${t.country} is not null`),
+    check("tax_rules_follows_state", sql`not ${t.follows} or (${t.country} is not null and ${t.area} is null)`),
   ],
 );

@@ -1,4 +1,5 @@
 /** The people besides the owner who may use an account. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -245,10 +246,11 @@ export const CustomerContacts = Html.component({
                             },
                           }),
                         userId !== null &&
-                          h.a
-                            .class("button button-plain")
-                            .attr("href", StaffRoute.User.href({ params: { id: userId } }))
-                            .children(own.person),
+                          LinkButton(h, {
+                            label: own.person,
+                            ...Action.looks.plain,
+                            href: StaffRoute.User.href({ params: { id: userId } }),
+                          }),
                         userId !== null &&
                           HandOverButton(h, {
                             key: `owner ${id}`,

@@ -139,13 +139,13 @@ services**:
 
 1. Add the service. The page shows its **return address**, which ends with what you enter under **In the address**.
 2. Register whm at the service with that return address:
-   - At Google, in the Google Cloud console under **APIs & Services → Credentials**, as an OAuth client ID of the type _Web
+   - At Google, in the Google Cloud console among the _Credentials_ of _APIs & Services_, as an OAuth client ID of the type _Web
      application_, with the return address as an _authorised redirect URI_.
    - At Microsoft, in the Microsoft Entra admin center under **App registrations**, with the return address as a redirect URI of
      the platform _Web_, and a client secret under **Certificates & secrets**. Without an issuer, whm lets in everybody with a
      Microsoft account; with `https://login.microsoftonline.com/<ID of your directory>/v2.0`, only the people of your
      directory.
-   - At GitHub, under **Settings → Developer settings → OAuth Apps**, with the return address as the _Authorization callback
+   - At GitHub, among the _OAuth Apps_ of the _Developer settings_, with the return address as the _Authorization callback
      URL_.
    - Any other service needs its issuer, the address under which it describes itself at
      `/.well-known/openid-configuration`. whm looks for it there when you save, and only over HTTPS.
@@ -240,6 +240,7 @@ customer, and that is also what the API says.
 | Orders, and attempts to pay                   | 30 each in an hour for a customer                                                   |
 | Search for domains                            | 30 in a minute for a visitor                                                        |
 | Tickets of people without an account          | 10 in an hour for a visitor                                                         |
+| Mails to the departments                      | 10 in 15 minutes for an address                                                     |
 
 A visitor is an IP address, or a network of the size /64 with IPv6. Each process of whm counts for itself, and a restart
 begins anew. The address is right only if [`WHM_TRUSTED_PROXIES`](configuration.md#where-it-listens) is.
@@ -291,7 +292,8 @@ What whm has to read again, such as the token of a server, is [sealed with your 
 never shown again, not to staff either. There are two exceptions: the password of a service, which staff with the right
 permission can look at, and the log keeps that they did, and the transfer code of a domain.
 
-Passwords and keys are left out of **Module calls** and **Sent mails**. A welcome mail does have the password of the service
+Passwords and keys are left out of **Module calls**, of **Sent mails**, and of the [copies](mail.md#sender-copies-and-files) of
+mails. A welcome mail does have the password of the service
 in it. If you do not want that, take `{{password}}` out of its [text](mail.md#change-a-text).
 
 ## What the pages allow
@@ -323,12 +325,14 @@ who writes SQL by hand:
 - Keep the operating system, Node.js, PostgreSQL and whm up to date. There are no releases and no list of announcements yet,
   so watch the [repository](https://github.com/nmnmcc/whm).
 - Let nobody but the web server reach whm, and nobody but whm reach PostgreSQL.
-- Protect `/etc/whm/whm.env`. With it and the database, one can read the credentials of your panels.
+- Protect `/etc/whm/whm.env`. With it and the database, one can read the credentials of your panels and mail accounts.
 - Give whm no more than it needs at other systems: the token of a reseller instead of `root` if that is enough, a restricted
   key at Stripe.
 - Give each colleague an account and a role of their own.
 - Make [backups](operating.md#backups), and try to restore one.
-- If you take in [tickets by mail](mail.md#tickets-by-mail), let the mail server check who a message is from.
+- If you take in [tickets by mail](mail.md#tickets-by-mail), let the mail server check who a message is from. Administrators
+  can [answer by mail](mail.md#staff-answer-by-mail), which takes their address and what stands in the mail that whm sent to
+  them. Ask your colleagues not to forward such mails to others.
 
 If you find a hole in whm, please tell the maintainers before you tell everyone.
 
@@ -339,8 +343,8 @@ a customer: name, company, addresses, phone number and tax number; what they ord
 that they got; what they did, with the time and the IP address; and for domains the data of the registrant.
 
 Some of it goes to others, because it has to: to the registrar (the registrant of a domain), to the payment provider (the
-invoice with name and address), to the panel (the name and the e-mail address), to your mail server, and to a collector of
-OpenTelemetry if you have one.
+invoice with name and address), to the panel (the name and the e-mail address), to your mail server or the provider of your
+mail accounts, to a tax authority that you have switched on (the VAT number, with your own), and to a collector of OpenTelemetry if you have one.
 
 whm sends nothing to its makers.
 
@@ -352,6 +356,6 @@ If a customer asks for their data or for its deletion, you have to know this:
   invoices have to be kept for years anyway. What you have to remove before that can be overwritten in the account by hand.
   The invoices keep what they were issued with.
 - The activity log and the sent mails are kept without an end. Calls to other systems are deleted after **Keep the module log
-  (days)**.
+  (days)**, and the log of the mails that came in after **Keep received mails (days)**.
 
 Which law applies to you, and what your privacy notice has to say, whm does not know.

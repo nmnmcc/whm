@@ -10,7 +10,12 @@ export const account: CustomerTexts["account"] = {
     hasAddress: "填写地址",
     locked: "以下信息如有变动，请与我们联系：",
     taxId: "税号",
-    taxIdHint: "贵公司缴纳销售税或增值税所用的号码（如有）。",
+    taxIdHint: "贵公司缴纳销售税或增值税所用的号码（如有）。欧洲的增值税号以国家代码开头，例如 DE 或 GB。",
+    taxIdState: {
+      awaited: "我们正在向税务机关核验此税号。在得到确认之前，我们会像对没有税号的客户一样收取税费。",
+      confirmed: "税务机关已确认此税号。",
+      unknown: "税务机关查无此税号，请检查。在得到确认之前，我们会像对没有税号的客户一样收取税费。",
+    },
     language: "语言",
     languageHint: "用于此账户的邮件、账单和报价单。",
     timeZone: "时区",

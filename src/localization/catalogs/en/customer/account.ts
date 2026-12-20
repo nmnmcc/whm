@@ -8,7 +8,15 @@ export const account = {
     hasAddress: "Add an address",
     locked: "Please contact us if any of this has changed:",
     taxId: "Tax ID",
-    taxIdHint: "The number under which your business pays sales taxes, if it has one.",
+    taxIdHint:
+      "The number under which your business pays sales taxes, if it has one. A VAT number begins with its country, such as DE or GB.",
+    taxIdState: {
+      awaited:
+        "We are asking the tax authority about this number. Until it is confirmed, we charge taxes as for everyone without one.",
+      confirmed: "The tax authority has confirmed this number.",
+      unknown:
+        "The tax authority does not know this number. Please check it. As long as it is not confirmed, we charge taxes as for everyone without one.",
+    },
     language: "Language",
     languageHint: "Of the mails, invoices and quotes of this account.",
     timeZone: "Time zone",

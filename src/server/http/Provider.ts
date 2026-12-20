@@ -39,15 +39,19 @@ const authorize = Effect.gen(function* () {
       ? yield* formOf(request)
       : Record.filter(yield* HttpServerRequest.ParsedSearchParams, Predicate.isString);
   const person = Option.getOrNull(yield* Sessions.userOf(yield* HttpApiBuilder.securityDecode(customerCookie)));
-  const outcome = yield* Applications.authorize(parameters, person);
-  if (outcome._tag !== "Unknown") return HttpServerResponse.redirect(outcome.url, { status: 303, headers: unkept });
-  // A page in plain text, as there is nowhere to send them.
-  const { settings } = yield* office;
-  const reading = readingOf(request, settings, null);
-  return HttpServerResponse.text(wordingFor(reading, settings).messages.rule.application_unknown, {
-    status: 400,
-    headers: { ...unkept, "content-language": reading.language },
-  });
+  return yield* Applications.authorize(parameters, person).pipe(
+    Effect.map(({ url }) => HttpServerResponse.redirect(url, { status: 303, headers: unkept })),
+    // A page in plain text, as there is nowhere to send them.
+    Effect.catchTag("Refused", ({ rule }) =>
+      Effect.map(office, ({ settings }) => {
+        const reading = readingOf(request, settings, null);
+        return HttpServerResponse.text(wordingFor(reading, settings).messages.rule[rule], {
+          status: 400,
+          headers: { ...unkept, "content-language": reading.language },
+        });
+      }),
+    ),
+  );
 });
 
 const token = Effect.gen(function* () {

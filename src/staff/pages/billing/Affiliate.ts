@@ -4,9 +4,12 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Copyable } from "#components/Copyable";
+import { Front } from "#components/Front";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Beside, Head, Part } from "#components/Record";
 import { Badge, Facts, Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -88,8 +91,9 @@ export const Affiliate = Html.component({
       const [ownCurrency] = visit.site.currencies;
 
       const commissions = () =>
-        h.section.class("stack").children(
-          h.h2(own.commissions),
+        Part(
+          h,
+          { title: own.commissions },
           Loaded(h, words, h.queries.commissions, (found) =>
             h.div.class("stack").children(
               Table(h, words, {
@@ -145,8 +149,9 @@ export const Affiliate = Html.component({
         );
 
       const payouts = () =>
-        h.section.class("stack").children(
-          h.h2(own.payouts),
+        Part(
+          h,
+          { title: own.payouts },
           Loaded(h, words, h.queries.payouts, (found) =>
             h.div.class("stack").children(
               Table(h, words, {
@@ -170,60 +175,74 @@ export const Affiliate = Html.component({
         );
 
       const details = (affiliate: StaffAffiliateView) => {
-        const { commission, createdAt, customer, id, maturing, paidOut, payable, recurring } = affiliate;
-        const opening = (which: "edit" | "settle", label: string, look: "primary" | "usual") =>
-          Opening(h, {
-            key: which,
-            props: { label, look, href: StaffRoute.Affiliate.href({ params: { id }, search: { form: which } }) },
-          });
-        return [
-          h.section.class("stack").children(
-            Facts(h, [
-              [titles.Customer, CustomerLink(h, visit, customer)],
-              [labels.payable, h.strong(format.money(payable))],
-              [labels.maturing, format.money(maturing)],
-              [labels.paidOut, format.money(paidOut)],
-              [
-                own.commission,
-                commission._tag === "Share"
-                  ? format.rate(commission.rate)
-                  : ownCurrency !== undefined && format.money({ amount: commission.amount, currency: ownCurrency }),
-              ],
-              [own.earnedBy, recurring ? own.ofAll : own.ofFirst],
-              [labels.visitors, format.number(affiliate.visitors)],
-              [labels.code, h.code(affiliate.code)],
-              [own.since, Moment(h, words, createdAt)],
-            ]),
-            h.div
-              .class("row")
-              .children(
-                payable.amount > 0 && opening("settle", own.settle, "primary"),
-                opening("edit", common.edit, "usual"),
-              ),
-          ),
+        const { commission, createdAt, maturing, paidOut, payable, recurring } = affiliate;
+        return Beside(
+          h,
+          Facts(h, [
+            [labels.payable, h.strong(format.money(payable))],
+            [labels.maturing, format.money(maturing)],
+            [labels.paidOut, format.money(paidOut)],
+            [
+              own.commission,
+              commission._tag === "Share"
+                ? format.rate(commission.rate)
+                : ownCurrency !== undefined && format.money({ amount: commission.amount, currency: ownCurrency }),
+            ],
+            [own.earnedBy, recurring ? own.ofAll : own.ofFirst],
+            [labels.visitors, format.number(affiliate.visitors)],
+            [labels.code, h.code(Copyable(h, { props: { text: affiliate.code } }))],
+            [own.since, Moment(h, words, createdAt)],
+          ]),
           commissions(),
           payouts(),
-        ];
+        );
       };
 
-      return LoadedPage(h, words, h.queries.affiliate, (affiliate) =>
-        Page(h, {
-          props: { title: affiliate.customer.name },
+      const opening = (which: "edit" | "settle") =>
+        StaffRoute.Affiliate.href({ params, search: { ...search, form: which } });
+
+      return LoadedPage(h, words, h.queries.affiliate, (affiliate) => {
+        const { customer, payable } = affiliate;
+        const open = form === "settle" && payable.amount <= 0 ? undefined : form;
+        return Page(h, {
+          props: { title: customer.name },
           view: (page) =>
             h.article.class("stack stack-l").children(
-              page.title(h.h1),
-              ...(form === undefined || (form === "settle" && affiliate.payable.amount <= 0)
-                ? details(affiliate)
-                : [
-                    AffiliateForms(h, {
-                      key: form,
-                      props: { affiliate, form },
-                      onEmit: { Finished: () => Message.Finished() },
+              Head(h, {
+                title: page.title(h.h1),
+                about: CustomerLink(h, visit, customer),
+                actions: [
+                  Opening(h, {
+                    key: "edit",
+                    props: { label: common.edit, icon: "edit", href: opening("edit") },
+                  }),
+                  payable.amount > 0 &&
+                    Opening(h, {
+                      key: "settle",
+                      props: { label: own.settle, icon: "payments", look: "primary", href: opening("settle") },
                     }),
-                  ]),
+                ],
+              }),
+              details(affiliate),
+              Front(h, {
+                props: {
+                  name: "form",
+                  title: open === undefined ? null : open === "edit" ? own.edit : own.settleTitle,
+                },
+                slots: {
+                  form:
+                    open === undefined
+                      ? null
+                      : AffiliateForms(h, {
+                          key: open,
+                          props: { affiliate, form: open },
+                          onEmit: { Finished: () => Message.Finished() },
+                        }),
+                },
+              }),
             ),
-        }),
-      );
+        });
+      });
     },
   })
   .pipe(

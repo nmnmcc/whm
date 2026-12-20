@@ -21,6 +21,7 @@ import { Visit } from "../../Visit.ts";
 import { Composer } from "./Composer.ts";
 import { ListDepartments } from "./Desk.ts";
 import { Filing } from "./Filing.ts";
+import { BlockButton, HeldMail } from "./HeldMail.ts";
 import { Others } from "./Others.ts";
 
 class GetTicket extends UiHttpApi.QueryService<GetTicket>()("staff/GetTicket", {
@@ -59,10 +60,10 @@ export const Ticket = Html.component({
       const { ticket: own, tickets } = texts.support;
       const roles = { staff: own.staff, customer: own.customer, guest: own.guest };
 
-      const voiceOf = ({ author, internal, name }: StaffReplyView): Voice => ({
-        side: internal ? "note" : author === "staff" ? "own" : "other",
+      const voiceOf = ({ author, held, internal, name }: StaffReplyView): Voice => ({
+        side: internal || held ? "note" : author === "staff" ? "own" : "other",
         name: name ?? roles[author],
-        role: internal ? own.note : name === null ? null : roles[author],
+        role: internal ? own.note : held ? own.held.role : name === null ? null : roles[author],
       });
 
       return LoadedPage(h, words, h.queries.ticket, (ticket) => {
@@ -89,11 +90,26 @@ export const Ticket = Html.component({
                   Conversation(h, words, ticket.replies, {
                     voice: voiceOf,
                     href: (file) => addressIn(visit.site, addresses.staffTickets.download({ params: { id: file } })),
-                    below: ({ rating }) =>
-                      rating !== null &&
-                      h.p
-                        .class("small")
-                        .children(words.messages.common.conversation.stars(words.format.number(rating))),
+                    below: ({ held, id: reply, mail, rating, sender }) =>
+                      (held || mail !== null || rating !== null) &&
+                      h.div
+                        .class("stack")
+                        .children(
+                          rating !== null &&
+                            h.p
+                              .class("small")
+                              .children(words.messages.common.conversation.stars(words.format.number(rating))),
+                          mail !== null &&
+                            visit.sees("IncomingMail") &&
+                            h.p
+                              .class("small")
+                              .children(
+                                h.a
+                                  .attr("href", StaffRoute.IncomingMail.href({ params: { id: mail } }))
+                                  .children(own.whole),
+                              ),
+                          held && HeldMail(h, { props: { mail: { id, reply }, sender } }),
+                        ),
                   }),
                   h.queries.ticket._tag === "Failure" &&
                     h.p
@@ -126,6 +142,7 @@ export const Ticket = Html.component({
                       props: { ticketId: id, filing: filingOf(ticket), assignee: ticket.assignee, departments },
                     }),
                   ),
+                  requester._tag === "Guest" && BlockButton(h, { props: { sender: requester.email } }),
                   requester._tag === "Customer" && Others(h, { props: { customerId: requester.id, ticketId: id } }),
                 ),
               ),

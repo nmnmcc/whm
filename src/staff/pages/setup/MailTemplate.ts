@@ -16,6 +16,8 @@ import { TemplateName } from "#domain/Templates";
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
+import { deliveryLayer, DeliveryPart } from "./Delivery.ts";
 import { DraftFields, draftLayers } from "./Drafts.ts";
 
 const group = "mailTemplates";
@@ -65,7 +67,7 @@ export const MailTemplate = Html.component({
   /** How often someone went back to the words of whm. Each time the form begins anew. */
   model: Schema.Struct({ resets: Schema.Int }),
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     template: { query: GetTemplate, args: ({ props: { route } }) => ({ params: route.params }) },
   },
@@ -74,10 +76,10 @@ export const MailTemplate = Html.component({
     init: () => ({ resets: 0 }),
     update: { Reset: ({ model: { resets } }) => ({ resets: resets + 1 }) },
     view: (h, { resets }) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const own = texts.setup.mails;
       const { language = words.house } = h.props.route.search;
-      return LoadedPage(h, words, h.queries.template, ({ disabled, drafts, message, replaced }) => {
+      return LoadedPage(h, words, h.queries.template, ({ delivery, disabled, drafts, files, message, replaced }) => {
         const subject = { message, language };
         return Page(h, {
           props: { title: texts.templates.title[message] },
@@ -114,7 +116,14 @@ export const MailTemplate = Html.component({
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
                   return fields.sections(
-                    DraftFields(h, texts, fields, form.whole, subject, fields.submit(words.messages.common.save)),
+                    DraftFields(
+                      h,
+                      texts,
+                      fields,
+                      form.whole,
+                      { language, purpose: message },
+                      fields.submit(words.messages.common.save),
+                    ),
                   );
                 },
               }),
@@ -128,9 +137,19 @@ export const MailTemplate = Html.component({
                   },
                   onEmit: { Done: () => Message.Reset() },
                 }),
+              DeliveryPart(h, texts, words, { template: message, delivery, files, limits: visit.site.attachments }),
             ),
         });
       });
     },
   })
-  .pipe(Component.provide([GetTemplate.layer, SaveDraft.layer, ResetDraft.layer, MarkTemplate.layer, ...draftLayers]));
+  .pipe(
+    Component.provide([
+      GetTemplate.layer,
+      SaveDraft.layer,
+      ResetDraft.layer,
+      MarkTemplate.layer,
+      ...draftLayers,
+      deliveryLayer,
+    ]),
+  );

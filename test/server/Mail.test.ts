@@ -11,10 +11,11 @@ import type { Message } from "#domain/Message";
 import type { QuoteInput } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
 import { TicketNumber } from "#domain/Support";
-import { CountryCode, CurrencyCode, Email } from "#domain/Text";
+import { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
 import type { StaffNotice } from "#domain/Vocabulary";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as MailAccounts from "#server/MailAccounts";
 import * as Mails from "#server/Mails";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Quotes from "#server/Quotes";
@@ -27,9 +28,11 @@ import * as World from "../support/world.ts";
 
 const email = (text: string) => Email.make(text);
 
-const custom = (subject: string, body: string, isMarketing = false): Extract<Message, { _tag: "Custom" }> => ({
+const custom = (id: CustomerId, subject: string, body: string, isMarketing = false): Message => ({
   _tag: "Custom",
   draft: { en: { subject, body } },
+  about: { _tag: "Customer", id },
+  templateId: null,
   isMarketing,
 });
 
@@ -157,7 +160,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       yield* World.setRules({ chooseMails: true });
       assert.deepStrictEqual(yield* aboutInvoice, []);
       assert.deepStrictEqual(yield* aboutDomain, [owner]);
-      assert.deepStrictEqual(yield* readersOf(custom("Your website", "Please call us.")), [owner]);
+      assert.deepStrictEqual(yield* readersOf(custom(id, "Your website", "Please call us.")), [owner]);
 
       yield* Desk.addContact(id, { email: email("technik@example.com"), copies: ["domain"] });
       assert.deepStrictEqual(yield* aboutDomain, ["technik@example.com"]);
@@ -274,6 +277,48 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     }),
   );
 
+  test.effect("go the way of the account that sends, and wait as long as that one is closed", () =>
+    Effect.gen(function* () {
+      const { email: owner, id } = yield* World.addCustomer();
+      const send = Effect.exit(Post.deliver(toCustomer(id), { _tag: "Welcome" }));
+      const account = {
+        address: email("billing@example.com"),
+        service: { _tag: "Google", clientId: "whm" },
+        departmentId: null,
+        sends: true,
+        secret: Redacted.make("secret"),
+      } as const;
+      const accountId = yield* MailAccounts.add(account);
+      World.isWith(Option.getOrUndefined(Exit.findErrorOption(yield* send)), {
+        reason: "Unreachable",
+        detail: `${owner}: Nobody has given the consent yet.`,
+      });
+      assert.isEmpty(yield* Post.letters);
+
+      yield* MailAccounts.edit(accountId, { ...account, service: { _tag: "SendGrid" } });
+      assert.isTrue(Exit.isSuccess(yield* send));
+      assert.lengthOf(yield* Post.letters, 1);
+      const routes = yield* World.Outside.use((outside) => Ref.get(outside.routes));
+      assert.deepStrictEqual(
+        Array.map(routes, (route) => [route?.from, route?.login.hostname]),
+        [["billing@example.com", "smtp.sendgrid.net"]],
+      );
+    }),
+  );
+
+  test.effect("are only written down while the operator lets none go out, and are not sent later", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      yield* World.setRules({ sendMails: false });
+      const send = Post.deliver(toCustomer(id), { _tag: "Welcome" });
+      yield* send;
+      World.isWith(yield* onlyEntry, { sentAt: null, error: null });
+      yield* World.setRules({ sendMails: true });
+      yield* send;
+      assert.isEmpty(yield* Post.letters);
+    }),
+  );
+
   test.effect("say nothing that is not so any more", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
@@ -341,9 +386,10 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         subject: "[#ABCD2345] Website",
         language: "fr",
         replyTo: "help@example.com",
-        thread: `ticket.${ticketId}`,
+        references: [`ticket.${ticketId}`],
       });
-      assert.include(own.text, "Bonjour Bo,");
+      assert.match(own.text, /^----- Veuillez écrire votre réponse au-dessus de cette ligne -----\n\nBonjour Bo,/);
+      assert.include(own.html, "au-dessus de cette ligne");
       assert.include(own.text, "https://my.example/tickets/ABCD2345?key=the+key");
       const copy = yield* Post.letterTo(copied);
       assert.include(copy.text, "It works again.");
@@ -491,6 +537,22 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         ["everywhere@staff.example", "support@staff.example", "help@example.com"],
       );
 
+      // From there whm would take it in again.
+      yield* MailAccounts.add({
+        address: email("help@example.com"),
+        service: {
+          _tag: "Password",
+          username: "",
+          imap: { hostname: HostName.make("imap.example.com"), port: null, encryption: "implicit" },
+          smtp: null,
+        },
+        departmentId,
+        sends: false,
+        secret: Redacted.make("password"),
+      });
+      assert.deepStrictEqual([...(yield* written)], ["everywhere@staff.example", "support@staff.example"]);
+      yield* operation(Writer.use((writer) => writer.delete(tables.mailAccounts)));
+
       const filing = { departmentId, priority: "medium", status: "open", flagged: false, copies: [] } as const;
       const give = (assigneeId: AdminId, by: AdminId) =>
         Desk.telling(operation(Support.edit(ticketId, { ...filing, assigneeId })).pipe(Desk.asAdmin(by)));
@@ -596,8 +658,8 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const send = (audience: Audience, isMarketing: boolean) =>
         Effect.gen(function* () {
           yield* Ref.set(waiting, []);
-          const { draft } = custom("News", "{{greeting}}");
-          const mailing = { audience, draft, isMarketing };
+          const draft = { en: { subject: "News", body: "{{greeting}}" } };
+          const mailing = { audience, draft, templateId: null, isMarketing };
           const counted = yield* inquiry(Mails.count(mailing));
           assert.isEmpty(yield* Ref.get(waiting));
           const { customers } = yield* operation(Mails.send(mailing));
@@ -618,6 +680,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
           Mails.send({
             audience: { _tag: "Everyone" },
             draft: { de: { subject: "News", body: "{{invoice}}" } },
+            templateId: null,
             isMarketing: false,
           }),
         ),
@@ -633,7 +696,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer("Ada", { marketing: true });
       yield* Desk.addContact(id, { email: email("kim@example.com"), copies: ["general"] });
-      const news = custom("News", "{{greeting}} See https://example.org/new.", true);
+      const news = custom(id, "News", "{{greeting}} See https://example.org/new.", true);
       yield* Post.deliver(toCustomer(id), news);
       const letter = yield* Post.onlyLetter;
       assert.include(letter.html, '<a href="https://example.org/new">https://example.org/new</a>.');
@@ -656,7 +719,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       yield* update(id, { language: "ja" });
       yield* Post.deliver(
         toCustomer(id),
-        custom("Maintenance", "{{greeting}}"),
+        custom(id, "Maintenance", "{{greeting}}"),
         MailId.make("8f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1e2f"),
       );
       const [, notice, copy, ...more] = yield* Post.letters;

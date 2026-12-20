@@ -28,10 +28,11 @@ export const rule: Messages["rule"] = {
   tax_rules_region_taken: "Il existe déjà une règle de taxe pour cette région à ce niveau.",
   servers_username: "Ce panneau a besoin d’un nom d’utilisateur.",
   tlds_pkey: "Cette extension de domaine est déjà proposée.",
-  welcome_templates_name_taken: "Un message de bienvenue porte déjà ce nom.",
   blocks_network_taken: "Ce réseau figure déjà dans la liste.",
   categories_tree: "Une catégorie ne peut pas se trouver à l’intérieur d’elle-même.",
   departments_email_taken: "Un autre service reçoit déjà les e-mails à cette adresse.",
+  mail_accounts_read_once: "Un autre compte relève déjà cette boîte aux lettres.",
+  mail_filters_taken: "Ce filtre existe déjà.",
   domains_name_taken: "Ce domaine figure déjà dans notre système.",
   cancel_requests_one_open: "La résiliation de ce service a déjà été demandée.",
   affiliates_one_per_customer: "Ce compte participe déjà au programme d’affiliation.",
@@ -90,11 +91,12 @@ export const rule: Messages["rule"] = {
     "Cette application n’est pas configurée ici, ou elle veut vous renvoyer vers une adresse qu’elle n’a pas indiquée. Merci de nous le signaler.",
   phone_pin_off: "Il n’y a pas de code téléphonique ici.",
   module_refused:
-    "Le panneau, le bureau d’enregistrement ou le prestataire de paiement n’a pas accepté cette opération.",
+    "Le panneau, le bureau d’enregistrement, le prestataire de paiement ou le serveur de messagerie n’a pas accepté cette opération.",
   module_settings_incomplete: "Veuillez renseigner tous les paramètres, y compris les clés secrètes.",
-  module_unavailable: "Le panneau ou le bureau d’enregistrement ne permet pas cette opération.",
+  module_unavailable:
+    "Le panneau, le bureau d’enregistrement ou le serveur de messagerie ne permet pas cette opération.",
   module_unreachable:
-    "Le panneau, le bureau d’enregistrement ou le prestataire de paiement est injoignable. Veuillez réessayer plus tard.",
+    "Le panneau, le bureau d’enregistrement, le prestataire de paiement ou le serveur de messagerie est injoignable. Veuillez réessayer plus tard.",
   network_blocked:
     "Ce site n’est pas accessible depuis votre réseau. Si vous pensez qu’il s’agit d’une erreur, veuillez nous contacter.",
   option_value_not_offered: "L’une des options choisies n’est pas disponible.",
@@ -140,7 +142,10 @@ export const rule: Messages["rule"] = {
   sign_in_blocked:
     "Trop de tentatives ont échoué depuis votre réseau : personne ne peut s’y connecter pour le moment. Veuillez réessayer plus tard.",
   template_unreadable: "Le modèle est illisible : une balise n’est pas fermée, ou ferme ce qui n’a pas été ouvert.",
+  mail_templates_name_taken: "Un modèle porte déjà ce nom.",
   template_variable_unknown: "Le modèle utilise une variable qui n’existe pas dans ce message.",
+  template_list_alone:
+    "Le modèle utilise une liste comme un simple texte. Placez ce qui doit être dit de chaque élément entre deux balises, par exemple {{#lines}} et {{/lines}}.",
   server_full: "Aucun serveur n’a de place pour ce service.",
   too_many_attempts: "Trop de tentatives. Veuillez patienter quelques minutes.",
   totp_already_on: "Une application d’authentification est déjà configurée.",

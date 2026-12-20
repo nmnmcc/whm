@@ -12,6 +12,7 @@ import { NewPassword, Password } from "./Password.ts";
 import { Phone } from "./Phone.ts";
 import { Share } from "./Rate.ts";
 import { CustomerName, GroupName } from "./Reference.ts";
+import { TaxIdState } from "./TaxId.ts";
 import { CountryCode, CurrencyCode, Email, Line, Notes, OptionalCode, OptionalLine, ZoneName } from "./Text.ts";
 import {
   AccountMailKind,
@@ -99,6 +100,7 @@ export const AccountView = Schema.Struct({
   postal: Schema.Array(Schema.String),
   /** What only staff can change, as it is known. */
   locked: Schema.Array(LockableField),
+  taxIdState: Schema.NullOr(TaxIdState),
   /** Where everything about the account is sent. */
   email: Email,
   currency: CurrencyCode,
@@ -125,6 +127,8 @@ export const CustomerView = Schema.Struct({
   payer: Schema.NullOr(Schema.Struct({ id: ContactId, name: Schema.String })),
   /** The kinds of mail that the customer does not want at the address of the account. */
   unwanted: Schema.Array(AccountMailKind),
+  /** Nothing if nobody is asked about such a number. */
+  taxIdState: Schema.NullOr(TaxIdState),
   createdAt: Schema.DateTimeUtc,
   /** When the owner or a contact last came in. */
   lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),

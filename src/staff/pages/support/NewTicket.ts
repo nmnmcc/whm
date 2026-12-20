@@ -127,6 +127,7 @@ export const NewTicket = Html.component({
             Loaded(h, words, h.queries.departments, (departments) =>
               OpeningForm(h, {
                 props: {
+                  success: null,
                   subject: null,
                   initial: {
                     departmentId: departments.length === 1 ? (departments[0]?.id ?? "") : "",

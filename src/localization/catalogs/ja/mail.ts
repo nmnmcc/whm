@@ -179,6 +179,13 @@ export const mail: Messages["mail"] = {
         given("link", "ご返信はこちらからお願いします。\n{{link}}"),
       ),
     },
+    MailRefused: {
+      subject: "メールは受け付けられませんでした",
+      body: letter(
+        "お送りいただいたメール{{#subject}}「{{subject}}」{{/subject}}は受け付けられず、担当者には届いていません。",
+        "{{reason}}",
+      ),
+    },
     QuoteDelivered: {
       subject: "見積書 {{quote}}：{{subject}}",
       body: letter(
@@ -194,6 +201,14 @@ export const mail: Messages["mail"] = {
         "アフィリエイト報酬 {{amount}} をアカウント残高に加算しました。ご紹介いただき、ありがとうございます。",
       ),
     },
+    TaxIdUnknown: {
+      subject: "VAT 番号を確認できませんでした",
+      body: letter(
+        "アカウントにご登録の VAT 番号 {{taxId}} は、税務当局に登録がないとの回答でした。",
+        "番号が確認されるまでは、番号をお持ちでない場合と同じく税金を請求いたします。",
+        "こちらで番号をご確認ください。\n{{link}}",
+      ),
+    },
     StaffNewOrder: {
       subject: "新規注文 {{order}}",
       body: paragraphs("{{customer}} 様からの注文 {{order}}", "{{items}}", "合計：{{total}}", "{{link}}"),
@@ -201,6 +216,14 @@ export const mail: Messages["mail"] = {
     StaffTicket: {
       subject: "{{subject}}",
       body: paragraphs("{{customer}} 様がお問い合わせ {{ticket}} に投稿しました。", "{{message}}", "{{link}}"),
+    },
+    StaffHeldMail: {
+      subject: "{{subject}}",
+      body: paragraphs(
+        "{{customer}} からお問い合わせ {{ticket}} 宛てにメールが届きましたが、このお問い合わせの関係者ではありません。スタッフが追加するまで、メッセージはスタッフだけに表示されます。",
+        "{{message}}",
+        "{{link}}",
+      ),
     },
     StaffAssignment: {
       subject: "{{subject}}",
@@ -237,6 +260,20 @@ export const mail: Messages["mail"] = {
   },
   greeting: (name) => (name === null ? "お客様" : `${name} 様`),
   signature: (company) => `今後ともよろしくお願いいたします。\n${company}`,
+  border: "返信はこの行より上にご記入ください",
+  refusal: {
+    unreadable: "このメールは読み取れません。",
+    too_large: "メールのサイズが大きすぎます。",
+    no_sender: "このメールには差出人がありません。",
+    empty: "メールの内容がありません。",
+    no_department: "このメールアドレスは使われていません。",
+    customers_only: "このメールアドレスは、ご契約中のお客様専用です。",
+    ticket_closed: "このお問い合わせは終了しています。件名に番号を入れず、新しいメールでお送りください。",
+  },
+  trial: {
+    subject: "whm からのテストメール",
+    body: letter("このメールは、メールアカウント {{account}} から送信されました。正しく動作しています。"),
+  },
   item: (description, amount) => `${description}：${amount}`,
   changed: (what, before, after) => `${what}：${before} → ${after}`,
   unsubscribe:

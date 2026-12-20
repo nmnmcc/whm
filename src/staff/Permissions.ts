@@ -90,13 +90,9 @@ export const PermissionList = <M>(
   const { areas, everything, granted, nothing } = texts.permissions;
   if (Array.contains(permissions, "all")) return h.div(everything);
   if (Array.isReadonlyArrayEmpty(permissions)) return h.div(nothing);
-  return h.ul
-    .class("plain")
-    .children(
-      ...Array.map(byArea(texts, permissions), ({ area, permissions: some }) =>
-        h.li
-          .key(area)
-          .children(granted(areas[area], words.format.list(Array.map(some, (each) => nameOf(texts, each))))),
-      ),
-    );
+  return h.ul.children(
+    ...Array.map(byArea(texts, permissions), ({ area, permissions: some }) =>
+      h.li.key(area).children(granted(areas[area], words.format.list(Array.map(some, (each) => nameOf(texts, each))))),
+    ),
+  );
 };

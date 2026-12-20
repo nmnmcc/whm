@@ -27,10 +27,11 @@ export const rule: Messages["rule"] = {
   tax_rules_region_taken: "There is already a tax rule for this region on this level.",
   servers_username: "This panel needs a user name.",
   tlds_pkey: "This domain extension is already on offer.",
-  welcome_templates_name_taken: "There is already a welcome message with this name.",
   blocks_network_taken: "This network is in the list already.",
   categories_tree: "A category cannot be inside itself.",
   departments_email_taken: "Another department already receives mail at this address.",
+  mail_accounts_read_once: "Another account already reads this mailbox.",
+  mail_filters_taken: "There already is such a filter.",
   domains_name_taken: "This domain is already in our system.",
   cancel_requests_one_open: "The cancellation of this service has already been requested.",
   affiliates_one_per_customer: "This account already takes part in the affiliate programme.",
@@ -85,10 +86,11 @@ export const rule: Messages["rule"] = {
   application_unknown:
     "This application is not set up here, or it wants to send you back to an address that it has not named. Please let us know.",
   phone_pin_off: "There are no telephone PINs here.",
-  module_refused: "The panel, registrar or payment provider did not accept this.",
+  module_refused: "The panel, registrar, payment provider or mail server did not accept this.",
   module_settings_incomplete: "Please fill in every setting, including the secrets.",
-  module_unavailable: "The panel or registrar cannot do this.",
-  module_unreachable: "The panel, registrar or payment provider cannot be reached. Please try again later.",
+  module_unavailable: "The panel, registrar or mail server cannot do this.",
+  module_unreachable:
+    "The panel, registrar, payment provider or mail server cannot be reached. Please try again later.",
   network_blocked:
     "This site cannot be reached from your network. If you think that this is a mistake, please contact us.",
   option_value_not_offered: "One of the chosen options is not available.",
@@ -129,7 +131,10 @@ export const rule: Messages["rule"] = {
   sign_in_blocked:
     "There were too many failed attempts from your network, so nobody can sign in from there at the moment. Please try again later.",
   template_unreadable: "The template cannot be read: one of its tags is not closed, or closes what was not opened.",
+  mail_templates_name_taken: "There is already a template with this name.",
   template_variable_unknown: "The template uses a variable that this message does not have.",
+  template_list_alone:
+    "The template uses a list like a single text. Put what is to be said about each entry between two tags, such as {{#lines}} and {{/lines}}.",
   server_full: "No server has room for this service.",
   too_many_attempts: "Too many attempts. Please wait a few minutes.",
   totp_already_on: "You already have an authenticator.",

@@ -7,6 +7,7 @@ import { Backend } from "./Backend.ts";
 import * as Blocking from "./Blocking.ts";
 import * as Icon from "./Icon.ts";
 import * as Keeping from "./Keeping.ts";
+import * as Look from "./Look.ts";
 import * as Pages from "./Pages.ts";
 import * as Panels from "./Panels.ts";
 import * as Provider from "./Provider.ts";
@@ -20,6 +21,7 @@ export const layer = Layer.mergeAll(
   // What programs are told about people is never kept for others.
   Layer.merge(Provider.layer, Panels.layer).pipe(Layer.provide(Blocking.layer)),
   Icon.layer,
+  Look.layer,
 );
 
 /** Puts routes below the path that the installation has on its host. */

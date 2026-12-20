@@ -1,4 +1,5 @@
 /** Where another service sends back whoever signed in there: they go on, show their second step, or are new here. */
+import { Button, LinkButton } from "@nmnmcc/material/Button";
 import { Effect, Redacted, Schema } from "effect";
 import { HttpApiClientError } from "effect/http-api";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
@@ -9,7 +10,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Leave, within } from "#components/Leave";
 import { Page } from "#components/Page";
-import { failed, idle, Outcome, pending, Submission } from "#components/Submission";
+import { busy, failed, idle, Outcome, pending, Submission } from "#components/Submission";
 import { Words } from "#components/Words";
 import { ReturnAnswer } from "#domain/Identities";
 import { PasskeyRequest } from "#domain/Passkeys";
@@ -126,11 +127,14 @@ export const SignInWith = Html.component({
         h.div.class("stack").children(
           passkey !== null &&
             h.div.class("action").children(
-              h.button
-                .class("button")
-                .attrs({ type: "button", "aria-busy": progress._tag === "Pending" ? "true" : undefined })
-                .on("click", Message.PasskeyWanted())
-                .children(signIn.orPasskey),
+              Button(h, {
+                label: signIn.orPasskey,
+                icon: "passkey",
+                color: "tonal",
+                disabled: progress._tag === "Pending",
+                softDisabled: true,
+                onPress: Message.PasskeyWanted(),
+              }).attr("aria-busy", busy(progress)),
               Outcome(h, words, progress),
             ),
           CodeForm(h, {
@@ -153,10 +157,11 @@ export const SignInWith = Html.component({
         h.p(own.unknown),
         visit.site.registration !== "closed" &&
           h.p(
-            h.a
-              .class("button button-primary")
-              .attr("href", CustomerRoute.Register.href({ search: { with: "elsewhere" } }))
-              .children(own.register),
+            LinkButton(h, {
+              label: own.register,
+              color: "filled",
+              href: CustomerRoute.Register.href({ search: { with: "elsewhere" } }),
+            }),
           ),
         h.p(own.connectLater),
         again,

@@ -4,7 +4,9 @@ import { Array, Effect, Option, Redacted, Result, Schema } from "effect";
 import { Base64Url } from "effect/encoding";
 
 import { type CustomerId, CustomerId as CustomerIds, type EmailLogId } from "#domain/Ids";
-import { Audience, type Mailing } from "#domain/Mailings";
+import { IssuedStatus } from "#domain/Invoices";
+import { Audience, type Mailing, topicOf } from "#domain/Mailings";
+import { Matter } from "#domain/Message";
 import { pageOf, size } from "#domain/Page";
 import { variablesOf } from "#domain/Templates";
 import { find } from "#domain/Translated";
@@ -19,13 +21,16 @@ import { refuse } from "./Ledger.ts";
 import { checkAll } from "./mail/Template.ts";
 import { Account, asked, audit, Office, operation, withAccount } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
+import { ownTemplate } from "./Templates.ts";
 
-const { customers, services } = tables;
+const { customers, domains, invoices, services } = tables;
 
 /** Whom something goes to that staff have written, if it can be sent at all. */
-const readersOf = Effect.fnUntraced(function* ({ audience, draft, isMarketing }: Mailing) {
+const readersOf = Effect.fnUntraced(function* ({ audience, draft, isMarketing, templateId }: Mailing) {
   const { read } = yield* Database;
-  yield* checkAll(draft, variablesOf("Custom"));
+  const topic = topicOf(audience._tag);
+  yield* checkAll(draft, variablesOf(topic));
+  if (templateId !== null) yield* ownTemplate(templateId, topic);
   const having = (condition: SQL) =>
     inArray(
       customers.id,
@@ -40,6 +45,18 @@ const readersOf = Effect.fnUntraced(function* ({ audience, draft, isMarketing }:
     Product: ({ id }) => having(eq(services.productId, id)),
     Server: ({ id }) => having(eq(services.serverId, id)),
     Everyone: () => undefined,
+    Service: ({ id }) =>
+      inArray(customers.id, read.select({ id: services.customerId }).from(services).where(eq(services.id, id))),
+    Domain: ({ id }) =>
+      inArray(customers.id, read.select({ id: domains.customerId }).from(domains).where(eq(domains.id, id))),
+    Invoice: ({ id }) =>
+      inArray(
+        customers.id,
+        read
+          .select({ id: invoices.customerId })
+          .from(invoices)
+          .where(and(eq(invoices.id, id), inArray(invoices.status, IssuedStatus.literals))),
+      ),
   });
   return yield* read
     .select({ id: customers.id })
@@ -53,19 +70,26 @@ export const count = Effect.fn("Mails.count")(function* (mailing: Mailing) {
   return { customers: (yield* readersOf(mailing)).length };
 });
 
+const isMatter = Schema.is(Matter);
+
 /** Sends what staff have written to everyone whom it is for. Answers how many that are. */
 export const send = Effect.fn("Mails.send")(function* (mailing: Mailing) {
-  const { audience, draft, isMarketing } = mailing;
+  const { audience, ...written } = mailing;
   const { settings } = yield* Office;
   const readers = yield* readersOf(mailing);
-  yield* Effect.forEach(readers, ({ id }) => mailCustomer(id, { _tag: "Custom", draft, isMarketing }), {
-    discard: true,
-  });
+  yield* Effect.forEach(
+    readers,
+    ({ id }) => {
+      const about: Matter = isMatter(audience) ? audience : { _tag: "Customer", id };
+      return mailCustomer(id, { _tag: "Custom", about, ...written });
+    },
+    { discard: true },
+  );
   if (Array.isArrayNonEmpty(readers)) {
-    const subject = find(draft, [settings.language])?.text.subject ?? "";
+    const subject = find(written.draft, [settings.language])?.text.subject ?? "";
     yield* audit(
       { _tag: "MessageSent", subject, customers: readers.length },
-      audience._tag === "Customer" ? audience.id : null,
+      isMatter(audience) ? readers[0].id : null,
     );
   }
   return { customers: readers.length };

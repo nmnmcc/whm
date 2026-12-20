@@ -125,6 +125,8 @@ export const store: CustomerTexts["store"] = {
     gateway: "Comment souhaitez-vous payer ?",
     gatewayLater: "Je déciderai plus tard",
     notes: "Remarques sur votre commande",
+    awaitsTaxId: "Votre numéro de TVA n’est pas encore confirmé. D’ici là, nous appliquons les taxes.",
+    toProfile: "Voir ce que l’on en sait",
     agree: "J’accepte les conditions générales.",
     order: "Commander avec obligation de paiement",
     orderFree: "Commander",

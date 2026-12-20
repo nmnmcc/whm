@@ -214,7 +214,11 @@ export const vocabulary: Messages["vocabulary"] = {
     renew: "续费域名",
     sync: "查询域名状态",
     charge: "自动扣款",
+    taxId: "核验税号",
+    taxIds: "重新核验税号",
+    taxRates: "同步已公布的税率",
     mail: "发送邮件",
+    mailbox: "读取邮箱",
     daily: "每日任务",
   },
 };

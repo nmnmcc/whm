@@ -7,7 +7,7 @@ import { HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { Language } from "#domain/Language";
 import type { Settings } from "#domain/Settings";
-import type { Reading } from "#domain/Site";
+import { Mode, type Reading } from "#domain/Site";
 import { type CountryCode, CurrencyCode } from "#domain/Text";
 import { accepted, languageFor, regionFor } from "#localization/Negotiation";
 
@@ -15,6 +15,7 @@ import { accepted, languageFor, regionFor } from "#localization/Negotiation";
 const languageCookie = "whm_language";
 const currencyCookie = "whm_currency";
 const timeZoneCookie = "whm_time_zone";
+const modeCookie = "whm_mode";
 
 /** What someone has in their account. */
 export interface Preferences {
@@ -36,6 +37,8 @@ const isLanguage = Schema.is(Language);
 const askedLanguage = askedOf("language", isLanguage);
 const isCurrency = Schema.is(CurrencyCode);
 const askedCurrency = askedOf("currency", isCurrency);
+
+const isMode = Schema.is(Mode);
 
 const isZone = (name: string): boolean => Option.isSome(DateTime.zoneFromString(name));
 
@@ -66,6 +69,7 @@ export const readingOf = (
       Option.orElse(() => Option.liftPredicate(request.cookies[currencyCookie], isCurrency)),
       Option.getOrNull,
     ),
+    mode: Option.getOrElse(Option.liftPredicate(request.cookies[modeCookie], isMode), () => "system"),
   };
 };
 

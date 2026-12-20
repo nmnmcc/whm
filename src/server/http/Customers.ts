@@ -10,6 +10,8 @@ import * as EntryLinks from "../EntryLinks.ts";
 import * as Logs from "../Logs.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
+import * as TaxIds from "../TaxIds.ts";
+import { explained } from "./Elsewhere.ts";
 import { keep } from "./Entrance.ts";
 
 interface Request {
@@ -50,6 +52,8 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     editContact: (request) => change(Accounts.editContact(request.params.contactId, request.payload))(request),
     removeContact: (request) => change(Accounts.removeContact(request.params.contactId))(request),
     inviteContact: (request) => change(Accounts.inviteAgain(request.params.contactId))(request),
+    taxIdChecks: (request) => read(TaxIds.list(request.query))(request),
+    checkTaxId: ({ params }) => explained(TaxIds.checkNow(params.id)),
     cards: ({ query }) => inquiry(Accounts.cards(query.search)),
     card: read(Accounts.card),
     groups: () => inquiry(Accounts.groups),

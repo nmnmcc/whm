@@ -1,4 +1,5 @@
 /** The other programs of the operator in which customers sign in with their sign-in here, and what they need to know of whm. */
+import { Button } from "@nmnmcc/material/Button";
 import { Array, Redacted, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -130,7 +131,7 @@ export const Applications = Html.component({
               h.dt(own.fresh),
               h.dd(h.code(Copyable(h, { props: { text: Redacted.value(secret) } }))),
             ),
-            h.button.class("button").attr("type", "button").on("click", Message.Kept()).children(own.kept),
+            Button(h, { label: own.kept, color: "tonal", onPress: Message.Kept() }),
           );
 
       return Page(h, {
@@ -146,10 +147,7 @@ export const Applications = Html.component({
               `${own.discovery}: `,
               h.code(Copyable(h, { props: { text: addressIn(visit.site, "/.well-known/openid-configuration") } })),
             ),
-            h.div
-              .class("outcome")
-              .attr("role", "status")
-              .children(fresh !== null && told(fresh)),
+            h.div.attr("role", "status").children(fresh !== null && told(fresh)),
             Loaded(h, words, h.queries.applications, (applications) =>
               h.div.class("stack").children(
                 Editing(h, edit, applications, {
@@ -189,7 +187,7 @@ export const Applications = Html.component({
                     {
                       name: own.returnAddresses,
                       cell: ({ returnAddresses }) =>
-                        h.ul.class("plain").children(...Array.map(returnAddresses, (each) => h.li(h.code(each)))),
+                        h.ul.children(...Array.map(returnAddresses, (each) => h.li(h.code(each)))),
                     },
                     { name: own.people, isNumber: true, cell: ({ people }) => words.format.number(people) },
                     {

@@ -105,12 +105,19 @@ export const Domain = Html.component({
               [own.idProtection, domain.idProtection ? common.yes : common.no],
               [sales.notes, domain.notes === "" ? null : h.span.class("written").children(domain.notes)],
             ]),
-            Opening(h, {
-              props: {
-                label: common.edit,
-                href: StaffRoute.Domain.href({ params: { id }, search: { form: "edit" } }),
-              },
-            }),
+            h.div.class("row").children(
+              Opening(h, {
+                props: {
+                  label: common.edit,
+                  href: StaffRoute.Domain.href({ params: { id }, search: { form: "edit" } }),
+                },
+              }),
+              visit.sees("Mailings") &&
+                h.a
+                  .class("button")
+                  .attr("href", StaffRoute.Mailings.href({ search: { domain: id } }))
+                  .children(texts.customers.customer.write),
+            ),
           ),
           Array.isReadonlyArrayNonEmpty(actions) && Registrar(h, { props: { id, name: domain.name, actions } }),
           h.section.class("stack").children(

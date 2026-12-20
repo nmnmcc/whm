@@ -72,16 +72,17 @@ const mailer = Layer.effect(
   Mailer,
   Effect.map(Mailbox, (mailbox) =>
     Mailer.of({
-      send: (letter) => SubscriptionRef.update(mailbox, (before) => Array.take(Array.prepend(before, letter), room)),
+      send: (_, letter) => SubscriptionRef.update(mailbox, (before) => Array.take(Array.prepend(before, letter), room)),
+      check: () => Effect.void,
     }),
   ),
 );
 
 /** A mail as someone sees it who looks at all of them. */
-const shown = ({ enclosures, html, id, sender, subject, to }: Sent): Letter => ({
+const shown = ({ enclosures, from, html, id, recipient, subject }: Sent): Letter => ({
   id,
-  sender,
-  recipient: to.address,
+  sender: from.name,
+  recipient,
   subject,
   html,
   enclosures: Array.map(enclosures, ({ name }) => name),

@@ -20,6 +20,7 @@ import type { Person } from "#domain/Person";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import { refuse } from "./Ledger.ts";
 import { asked, audit, auditPerson, first, known, operation } from "./Operation.ts";
 import * as SecondSteps from "./SecondSteps.ts";
 import * as Tokens from "./security/Tokens.ts";
@@ -206,11 +207,8 @@ const Pending = Schema.Struct({
 type Pending = typeof Pending.Type;
 const PendingJson = Schema.fromJsonString(Pending);
 
-/** Where a program goes on, or the page that asks someone first. A program that is not known gets nobody back. */
-export type Authorization =
-  | { readonly _tag: "Back"; readonly url: URL }
-  | { readonly _tag: "Ask"; readonly url: URL }
-  | { readonly _tag: "Unknown" };
+/** Where a program goes on, or the page that asks someone first. */
+export type Authorization = { readonly _tag: "Back"; readonly url: URL } | { readonly _tag: "Ask"; readonly url: URL };
 
 const wordsOf = (text: string | undefined) => Array.filter(String.split(" ")(text ?? ""), String.isNonEmpty);
 
@@ -247,7 +245,7 @@ const isAllowed = Effect.fnUntraced(function* (pending: Pending, userId: UserId)
 
 const seal = Effect.fnUntraced(function* (pending: Pending) {
   const text = yield* Effect.orDie(Schema.encodeEffect(PendingJson)(pending));
-  const sealed = yield* Vault.use((vault) => vault.seal("consent", Redacted.make(text)));
+  const sealed = yield* Vault.use((vault) => vault.seal("application", Redacted.make(text)));
   const page = yield* consentPage(Base64Url.encode(sealed));
   return { _tag: "Ask", url: page } satisfies Authorization;
 });
@@ -283,12 +281,14 @@ export const authorize = Effect.fn("Applications.authorize")(function* (
   parameters: Readonly<Record<string, string>>,
   person: UserSession | null,
 ) {
-  const unknown: Authorization = { _tag: "Unknown" };
+  // A program that is not known gets nobody back.
+  const unknown = refuse("application_unknown");
   const asking = Option.getOrUndefined(Schema.decodeUnknownOption(Asked)(parameters));
-  if (asking === undefined) return unknown;
+  if (asking === undefined) return yield* unknown;
   const id = Option.getOrUndefined(Schema.decodeOption(ApplicationId)(asking.client_id));
   const application = id === undefined ? undefined : yield* applicationOf(id);
-  if (application === undefined || !Array.contains(application.returnAddresses, asking.redirect_uri)) return unknown;
+  if (application === undefined || !Array.contains(application.returnAddresses, asking.redirect_uri))
+    return yield* unknown;
 
   const back = (error: string) =>
     Effect.map(backTo(asking.redirect_uri, { error, state: asking.state ?? null }), (url): Authorization => ({
@@ -333,7 +333,7 @@ export const authorize = Effect.fn("Applications.authorize")(function* (
 /** The question that a browser has brought back, if whm sealed it and it is not over. */
 const opened = Effect.fnUntraced(function* (request: string) {
   const sealed = Result.getOrUndefined(Base64Url.decode(request));
-  const text = sealed === undefined ? Option.none() : yield* Vault.use((vault) => vault.tryOpen("consent", sealed));
+  const text = sealed === undefined ? Option.none() : yield* Vault.use((vault) => vault.tryOpen("application", sealed));
   const now = yield* DateTime.now;
   const pending = Option.filter(
     Option.flatMap(text, (plain) => Schema.decodeOption(PendingJson)(Redacted.value(plain))),

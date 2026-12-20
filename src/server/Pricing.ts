@@ -6,7 +6,6 @@
 import { and, eq } from "drizzle-orm";
 import { Array, Effect, HashSet, Option, pipe, Predicate, Record, Struct } from "effect";
 
-import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
@@ -18,13 +17,12 @@ import type { DomainPrices } from "#domain/Extensions";
 import type { AddonId, CustomerGroupId, CustomerId, OptionValueId, ProductId } from "#domain/Ids";
 import type { PromotionCode } from "#domain/Promotions";
 import * as Proration from "#domain/Proration";
-import type * as Rate from "#domain/Rate";
 import * as Tax from "#domain/Tax";
 import { type CurrencyCode, type Extension, extensionOf, type HostName, type Slug } from "#domain/Text";
 
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { type Content, payerOf, taxPolicy } from "./Invoices.ts";
+import { type Content, taxesOf } from "./Invoices.ts";
 import { refuse } from "./Ledger.ts";
 import { first, known, Office } from "./Operation.ts";
 import { standing } from "./Promotions.ts";
@@ -37,24 +35,22 @@ export interface Buyer {
   readonly currency: CurrencyCode;
   readonly wording: Wording;
   readonly groupId: CustomerGroupId | null;
-  /** What the group takes off everything. */
-  readonly discount: Rate.Rate;
-  /** Where the buyer is, as far as it is known. */
-  readonly address: Pick<Address, "area" | "country"> | null;
-  readonly taxExempt: boolean;
+  readonly terms: Discount.Terms;
+  /** The taxes that they pay. */
+  readonly taxes: Tax.Policy;
 }
 
 export const buyerOf = Effect.fn("Pricing.buyerOf")(function* (customer: typeof tables.customers.$inferSelect) {
   const { settings } = yield* Office;
   const { discount } = yield* termsOf(customer);
+  const { relief, taxes } = yield* taxesOf(customer);
   return {
     id: customer.id,
     currency: customer.currency,
     wording: wordingFor({ ...customer, region: customer.address?.country ?? null }, settings),
     groupId: customer.groupId,
-    discount,
-    address: (yield* payerOf(customer)).address,
-    taxExempt: customer.taxExempt,
+    terms: { discount, relief },
+    taxes,
   } satisfies Buyer;
 });
 
@@ -100,10 +96,14 @@ const add = (self: Discount.Fees, that: Discount.Fees): Discount.Fees => ({
   setup: Amount.sum(self.setup, that.setup),
 });
 
-/** What is left of fees after the discount of the customer's group. */
-export const charged = ({ price, setup }: Discount.Fees, { discount }: Pick<Buyer, "discount">): Discount.Fees => ({
-  price: Discount.charged(price, discount),
-  setup: Discount.charged(setup, discount),
+/** What the buyer is charged of fees in the list. */
+export const charged = (
+  { price, setup }: Discount.Fees,
+  { terms }: Pick<Buyer, "terms">,
+  what: Pick<Product, "taxable">,
+): Discount.Fees => ({
+  price: Discount.charged(price, terms, what),
+  setup: Discount.charged(setup, terms, what),
 });
 
 /** What something costs in a cycle, if it is offered for it. */
@@ -174,9 +174,9 @@ export interface Listed {
 }
 
 /**
- * What a product with the chosen options costs per cycle and to set up, before
- * any promotion and the discount of the customer's group. A service may keep
- * what it has already although it is no longer offered.
+ * What a product with the chosen options costs in the list per cycle and to
+ * set up, before any promotion. A service may keep what it has already although
+ * it is no longer offered.
  */
 export const list = Effect.fn("Pricing.list")(function* (
   product: Product,
@@ -255,8 +255,8 @@ const usablePromotion = Effect.fn("Pricing.usablePromotion")(function* (code: Pr
 });
 
 /**
- * What each renewal of a service costs before the discount of the customer's
- * group, and whether its promotion lowers that. `renewal` counts from 1.
+ * What each renewal of a service costs by the list and its promotion, and
+ * whether that lowers it. `renewal` counts from 1.
  */
 export const renewalOf = Effect.fn("Pricing.renewalOf")(function* (
   promotionId: typeof tables.promotions.$inferSelect.id | null,
@@ -294,7 +294,7 @@ export const begin = (
   };
 };
 
-/** How an add-on is billed with a service, in the cycle of the service or once, before any discount. */
+/** How an add-on is billed with a service by the list, in the cycle of the service or once. */
 export const addonPrice = ({ prices }: Pick<Product["addons"][number], "prices">, cycle: Cycle.Cycle) =>
   pipe(
     feesIn(prices, cycle),
@@ -320,7 +320,7 @@ const pricedAddon = Effect.fnUntraced(function* (
   if (Option.isNone(offer)) return yield* refuse("addon_not_offered");
   const { cycle: billed, fees } = offer.value;
   const { wording } = buyer;
-  const { price, setup } = charged(fees, buyer);
+  const { price, setup } = charged(fees, buyer, addon.value);
   const { amount, period } = begin(product, billed, today).first(price);
   const firstAmount = Amount.sum(amount, setup);
   return {
@@ -365,9 +365,9 @@ const pricedProduct = Effect.fn("Pricing.product")(function* (
   const off = applied === undefined ? free : Discount.off(applied.discount, fees);
   // What is off a full cycle is off the first period in the same proportion.
   const offFirst = fees.price === 0 ? Amount.zero : Amount.scale(off.price, amount, fees.price);
-  const lessened = charged({ price: offFirst, setup: off.setup }, buyer);
+  const lessened = charged({ price: offFirst, setup: off.setup }, buyer, product);
   const offAll = Amount.sum(lessened.price, lessened.setup);
-  const beginning = charged({ price: amount, setup: fees.setup }, buyer);
+  const beginning = charged({ price: amount, setup: fees.setup }, buyer, product);
   const lowered = applied?.recurring === true && off.price > 0;
   const { taxable } = product;
   const name = wording.translate(product.name);
@@ -432,8 +432,8 @@ const pricesFor = (prices: ReadonlyArray<DomainPrices>): ReadonlyArray<DomainPri
   );
 
 /**
- * The extensions on sale with what their domains cost the buyer before any
- * discount, all or some of them.
+ * The extensions on sale with what their domains cost by the list, all or some
+ * of them.
  */
 export const findExtensions = Effect.fn("Pricing.findExtensions")(function* (
   { currency, groupId }: Pick<Buyer, "currency" | "groupId">,
@@ -474,7 +474,8 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
   const { tld, price } = offer.value;
   const full = item.kind === "transfer" ? price.transfer : price.register;
   if (Predicate.isNull(full)) return yield* refuse("domain_not_offered");
-  const amount = Discount.charged(full, buyer.discount);
+  const what = { taxable: settings.taxDomains };
+  const amount = Discount.charged(full, buyer.terms, what);
   if (item.kind === "transfer" && tld.authCodeRequired && Predicate.isNull(item.authCode)) {
     return yield* refuse("auth_code_required");
   }
@@ -492,7 +493,7 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
         format.count(item.years),
       ),
       amount,
-      taxable: settings.taxDomains,
+      ...what,
       period: { start: today, end },
     },
   };
@@ -537,7 +538,6 @@ export const cart = Effect.fn("Pricing.cart")(function* (given: Cart, buyer: Buy
   const domains = yield* Effect.forEach(given.domains, (item, index) =>
     pricedDomain(extensions, item, buyer).pipe(about(`domains.${index}`)),
   );
-  const policy = yield* taxPolicy(buyer, buyer.wording);
   const lines = [
     ...Array.flatMap(products, ({ lines: own, addons }) => [...own, ...Array.map(addons, Struct.get("line"))]),
     ...Array.map(domains, Struct.get("line")),
@@ -546,9 +546,9 @@ export const cart = Effect.fn("Pricing.cart")(function* (given: Cart, buyer: Buy
     products,
     domains,
     promotion,
-    totals: Tax.compute(policy, lines),
-    taxes: Tax.charges(policy, lines),
-    taxInclusive: policy.inclusive,
+    totals: Tax.compute(buyer.taxes, lines),
+    taxes: Tax.charges(buyer.taxes, lines, buyer.wording.translate),
+    taxInclusive: buyer.taxes.inclusive,
   };
 });
 export type PricedCart = Effect.Success<ReturnType<typeof cart>>;

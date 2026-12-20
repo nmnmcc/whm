@@ -1,31 +1,54 @@
-import { assert, describe, it, layer } from "@effect/vitest";
-import { DateTime, Effect, Layer, Redacted, Schema } from "effect";
+import { assert, layer } from "@effect/vitest";
+import { Array, Context, DateTime, Deferred, Effect, Layer, Redacted, Ref, Schema } from "effect";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html, HtmlServer } from "effect/ui/html";
-import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
-import { FormFocusInvalid } from "effect/ui/kit";
+import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
+import { Locator, TestHost } from "effect/ui/testing";
 
 import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Telling } from "#components/Frame";
 import { Rights } from "#components/Rights";
-import type { Wording } from "#components/Words";
+import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
-import * as CalendarDate from "#domain/CalendarDate";
 import { Refused } from "#domain/Errors";
 import type { Currency } from "#domain/Money";
+import type { SiteView } from "#domain/Site";
 import { CurrencyCode, Line } from "#domain/Text";
 import { shared } from "#localization/catalogs/de/shared";
-import * as Reader from "#localization/Words";
 
 const euro: Currency = { code: CurrencyCode.make("EUR"), decimals: 2 };
-const berlin = DateTime.zoneMakeNamedUnsafe("Europe/Berlin");
-const openedAt = DateTime.makeUnsafe("2026-03-01T12:00:00Z");
-const words: Wording = {
-  ...Reader.make({ language: "de", region: null, timeZone: null }, { language: "en", timeZone: berlin }, shared),
-  openedAt,
-  today: CalendarDate.ofInstant(DateTime.setZone(openedAt, berlin)),
+
+const site: SiteView = {
+  url: "https://billing.example/",
+  companyName: "Aoi Hosting",
+  companyCountry: null,
+  language: "en",
+  timeZone: DateTime.zoneMakeNamedUnsafe("Europe/Berlin"),
+  currencies: [euro],
+  termsUrl: null,
+  attachments: { types: [], megabytes: 1 },
+  sourceUrl: "https://example.com/source",
+  footerLinks: [],
+  registration: "open",
+  requiredFields: [],
+  consent: { box: "unticked", text: {} },
+  affiliates: true,
+  cancellation: true,
+  verification: false,
   passwordLength: 12,
+  phonePin: false,
+  signInWith: [],
+  staffReset: false,
+};
+
+/** Who looks at the pages reads German. */
+const reader: Component.Props<typeof Words> = {
+  site,
+  reading: { language: "de", region: null, timeZone: "Europe/Berlin", currency: null, mode: "system" },
+  openedAt: DateTime.makeUnsafe("2026-03-01T12:00:00Z"),
+  messages: shared,
 };
 
 const Fee = Schema.Struct({ name: Line, price: Amount.Positive, aliases: Schema.Array(Line) });
@@ -52,155 +75,181 @@ const PasswordForm = Form.make("PasswordForm", {
   args: (password) => password,
 });
 
-const scene = (initial: typeof Fee.Encoded) =>
-  HtmlScene.make(
-    FeeForm,
-    { subject: null, initial },
-    {
-      elements: Html.vocabulary,
-      view: (form, h) => {
-        const fields = Fields.of(h, words, form);
-        return fields.form(
-          fields.text(fields.cell("name"), { label: "Name" }),
-          fields.amount(fields.cell("price"), euro, { label: "Preis" }),
-          fields.lines(fields.cell("aliases"), { label: "Weitere Namen" }),
-          fields.submit("Speichern"),
-        );
-      },
+const FeePage = Component.provide(
+  Html.component({
+    name: "FeePage",
+    props: Schema.Struct({ initial: Schema.toEncoded(Fee) }),
+    /** What the fee is called by now, if someone else has changed that. */
+    model: Schema.Struct({ name: Schema.NullOr(Schema.String) }),
+    message: UiSchema.TaggedEnum({ Renamed: { name: Schema.String } }),
+    reads: { words: Words },
+  }).make({
+    init: () => ({ name: null }),
+    update: { Renamed: (_, { name: next }) => ({ name: next }) },
+    view: (h, { name: called }) => {
+      const { words } = h.reads;
+      const { initial } = h.props;
+      return Telling(h, words, () =>
+        h.main(
+          h.button
+            .on("click", { _tag: "Renamed", name: called === null ? "Elsewhere" : "Elsewhere again" })
+            .children("Rename"),
+          FeeForm(h, {
+            props: { subject: null, initial: { ...initial, name: called ?? initial.name } },
+            view: (form) => {
+              const fields = Fields.of(h, words, form);
+              return fields.form(
+                fields.text(fields.cell("name"), { label: "Name" }),
+                fields.amount(fields.cell("price"), euro, { label: "Preis" }),
+                fields.lines(fields.cell("aliases"), { label: "Weitere Namen" }),
+                fields.submit("Speichern"),
+              );
+            },
+          }),
+        ),
+      );
     },
-  );
+  }),
+  [{ provider: Words, props: () => reader }, Rights],
+);
 
 /** Forms as the server sends them: one that is not filled in yet, and one with a secret. */
-const Forms = Html.component({
-  name: "Both",
-  props: Schema.Struct({}),
-  model: Schema.Struct({}),
-  message: UiSchema.TaggedEnum({ Done: {} }),
-}).make({
-  init: () => ({}),
-  update: { Done: ($) => $.model },
-  view: (h) =>
-    h.main(
-      FeeForm(h, {
-        props: { subject: null, initial: { name: "", price: 0, aliases: ["a setup to finish"] } },
-        view: (form) => form.root(h.form).children(),
-      }),
-      PasswordForm(h, {
-        props: { subject: null, initial: { password: Redacted.make("a secret") } },
-        view: (form) => form.root(h.form).children(),
-      }),
-    ),
-});
-const Both = Component.provide(Forms, [Rights]);
-const clients = Layer.merge(
-  AddFee.toLayer(() => Effect.succeed("")),
-  ChoosePassword.toLayer(() => Effect.void),
+const Both = Component.provide(
+  Html.component({
+    name: "Both",
+    props: Schema.Struct({}),
+    model: Schema.Struct({}),
+    message: Schema.Never,
+    reads: { words: Words },
+  }).make({
+    init: () => ({}),
+    update: ($) => $.model,
+    view: (h) =>
+      Telling(h, h.reads.words, () =>
+        h.main(
+          FeeForm(h, {
+            props: { subject: null, initial: { name: "", price: 0, aliases: ["a setup to finish"] } },
+            view: (form) => form.root(h.form).children(),
+          }),
+          PasswordForm(h, {
+            props: { subject: null, initial: { password: Redacted.make("a secret") } },
+            view: (form) => form.root(h.form).children(),
+          }),
+        ),
+      ),
+  }),
+  [{ provider: Words, props: () => reader }, Rights],
 );
+
+/** What was sent, and what comes of it. */
+class Fees extends Context.Service<
+  Fees,
+  {
+    readonly sent: Ref.Ref<ReadonlyArray<typeof Fee.Type>>;
+    readonly answer: Deferred.Deferred<string, Failure>;
+  }
+>()("test/Fees") {
+  static readonly layer = Layer.effect(
+    Fees,
+    Effect.all({ sent: Ref.make<ReadonlyArray<typeof Fee.Type>>([]), answer: Deferred.make<string, Failure>() }),
+  );
+}
+
+const clients = Layer.merge(
+  AddFee.toLayer(
+    Effect.gen(function* () {
+      const { answer, sent } = yield* Fees;
+      return ({ fee }) => Ref.update(sent, Array.append(fee)).pipe(Effect.andThen(Deferred.await(answer)));
+    }),
+  ),
+  ChoosePassword.toLayer(() => Effect.void),
+).pipe(Layer.provideMerge(Fees.layer));
 
 const name = HtmlLocator.role("textbox", { name: "Name" });
 const price = HtmlLocator.role("textbox", { name: "Preis" });
 const save = HtmlLocator.role("button", { name: "Speichern" });
 
 const aliases = HtmlLocator.role("textbox", { name: /Weitere Namen/ });
-const outcome = HtmlLocator.role("status");
+const rename = HtmlLocator.role("button", { name: "Rename" });
+const problem = HtmlLocator.role("alert");
 
 const setup = { name: "Setup", price: 123_450, aliases: [] };
-/** What becomes of it is up to the form, so only what is sent counts here. */
-const sending = AddFee.make({ fee: Fee.make({ ...setup, price: Amount.Positive.make(setup.price) }) }).pipe(
-  Command.match({ onSuccess: String, onFailure: String }),
-);
+const setupFee = Fee.make({ ...setup, price: Amount.Positive.make(setup.price) });
 
-describe("A form", () => {
-  it.effect("says what is wrong once it is sent, and gives nothing away", () =>
+layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true })("A form", ({ effect }) => {
+  effect("says what is wrong once it is sent, and gives nothing away", () =>
     Effect.gen(function* () {
-      const s = yield* scene({ name: "", price: 0, aliases: [] });
-      s.expect(name)
-        .toHaveAttribute("aria-invalid", false)
-        .click(save)
-        .expectExact(FormFocusInvalid)
-        .resolve(FormFocusInvalid, Component.noop)
-        .expect(name)
-        .toHaveAttributes({ "aria-invalid": "true", "aria-required": "true" })
-        .expect(price)
-        .toHaveAttribute("aria-invalid", "true")
-        .expect(aliases)
-        .toHaveAttributes({ "aria-invalid": false, "aria-required": false })
-        // It is right as soon as it is, not when the form is sent again.
-        .type(name, "Setup")
-        .expect(name)
-        .toHaveAttribute("aria-invalid", false);
+      const play = yield* HtmlPlay.make(FeePage, { initial: { name: "", price: 0, aliases: [] } });
+      yield* play.expect(name).toHaveAttribute("aria-invalid", false);
+      yield* play.click(save);
+      yield* play.expect(name).toHaveAttributes({ "aria-invalid": "true", required: "" });
+      yield* play.expect(price).toHaveAttribute("aria-invalid", "true");
+      yield* play.expect(aliases).toHaveAttributes({ "aria-invalid": false, required: false });
+      // It is right as soon as it is, not when the form is sent again.
+      yield* play.type(name, "Setup");
+      yield* play.expect(name).toHaveAttribute("aria-invalid", false);
+      const { sent } = yield* Fees;
+      assert.deepStrictEqual(yield* Ref.get(sent), []);
     }),
   );
 
-  it.effect("reads an amount as its reader writes it", () =>
+  effect("reads an amount as its reader writes it", () =>
     Effect.gen(function* () {
-      const s = yield* scene({ name: "Setup", price: 1, aliases: [] });
-      s.expect(price)
-        .toHaveValue("0,01")
-        .type(price, "1.234,50")
-        .expect(price)
-        .toHaveValue("1.234,50")
-        .click(save)
-        .expectExact(sending)
-        .resolve(AddFee, "fee")
-        .emitted({ _tag: "Sent", result: "fee", values: setup });
+      const play = yield* HtmlPlay.make(FeePage, { initial: { name: "Setup", price: 1, aliases: [] } });
+      yield* play.expect(price).toHaveValue("0,01");
+      yield* play.type(price, "1.234,50");
+      yield* play.expect(price).toHaveValue("1.234,50");
+      yield* play.click(save);
+      const { sent } = yield* Fees;
+      assert.deepStrictEqual(yield* Ref.get(sent), [setupFee]);
     }),
   );
 
-  it.effect("keeps what does not read as an amount", () =>
+  effect("keeps what does not read as an amount", () =>
     Effect.gen(function* () {
-      const s = yield* scene(setup);
-      s.type(price, "viel")
-        .click(save)
-        .expectExact(FormFocusInvalid)
-        .resolve(FormFocusInvalid, Component.noop)
-        .expect(price)
-        .toHaveValue("viel")
-        .expect(price)
-        .toHaveAttribute("aria-invalid", "true");
+      const play = yield* HtmlPlay.make(FeePage, { initial: setup });
+      yield* play.type(price, "viel");
+      yield* play.click(save);
+      yield* play.expect(price).toHaveValue("viel");
+      yield* play.expect(price).toHaveAttribute("aria-invalid", "true");
     }),
   );
 
-  it.effect("is sent once, however often someone presses", () =>
+  effect("is sent once, however often someone presses, and tells when it is done", () =>
     Effect.gen(function* () {
-      const s = yield* scene(setup);
-      s.click(save)
-        .keepPending(AddFee)
-        .click(save)
-        .submit(name)
-        .expectExact(sending)
-        .expect(save)
-        .toHaveAttribute("aria-busy", "true")
-        .resolve(AddFee, "fee")
-        .emitted({ _tag: "Sent", result: "fee", values: setup })
-        .expect(outcome)
-        .toHaveText(shared.common.saved);
+      const play = yield* HtmlPlay.make(FeePage, { initial: setup });
+      yield* play.click(save);
+      yield* play.expect(save).toHaveAttribute("aria-busy", "true");
+      yield* play.submit(name);
+      const { answer, sent } = yield* Fees;
+      assert.deepStrictEqual(yield* Ref.get(sent), [setupFee]);
+      yield* play.expect(Locator.text(shared.common.saved)).toBeAbsent();
+      yield* Deferred.succeed(answer, "fee");
+      yield* play.expect(Locator.text(shared.common.saved)).toExist();
+      yield* play.expect(save).toHaveAttribute("aria-busy", false);
     }),
   );
 
-  it.effect("says why it was refused, and holds what was typed", () =>
+  effect("says why it was refused, and holds what was typed", () =>
     Effect.gen(function* () {
-      const s = yield* scene(setup);
-      s.type(name, "Setup 2")
-        .click(save)
-        .fail(AddFee, new Refused({ rule: "roles_name_taken" }))
-        .expect(outcome)
-        .toHaveText(shared.rule.roles_name_taken)
-        .expect(name)
-        .toHaveValue("Setup 2");
+      const { answer } = yield* Fees;
+      yield* Deferred.fail(answer, new Refused({ rule: "roles_name_taken" }));
+      const play = yield* HtmlPlay.make(FeePage, { initial: setup });
+      yield* play.type(name, "Setup 2");
+      yield* play.click(save);
+      yield* play.expect(Locator.inside(problem, Locator.text(shared.rule.roles_name_taken))).toExist();
+      yield* play.expect(name).toHaveValue("Setup 2");
     }),
   );
 
-  it.effect("follows what it is about until someone types", () =>
+  effect("follows what it is about until someone types", () =>
     Effect.gen(function* () {
-      const s = yield* scene(setup);
-      s.props({ subject: null, initial: { ...setup, name: "Elsewhere" } })
-        .expect(name)
-        .toHaveValue("Elsewhere")
-        .type(name, "Here")
-        .props({ subject: null, initial: { ...setup, name: "Elsewhere again" } })
-        .expect(name)
-        .toHaveValue("Here");
+      const play = yield* HtmlPlay.make(FeePage, { initial: setup });
+      yield* play.click(rename);
+      yield* play.expect(name).toHaveValue("Elsewhere");
+      yield* play.type(name, "Here");
+      yield* play.click(rename);
+      yield* play.expect(name).toHaveValue("Here");
     }),
   );
 });
