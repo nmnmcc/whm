@@ -25,6 +25,8 @@ const shape: Readonly<Record<Shape, string>> = {
   phone: "＋と国番号から始まる電話番号を入力してください（例：+81 3 1234 5678）。",
   promotion_code: "文字、数字、ハイフン、アンダースコアだけが使えます。",
   readable: "読み取れない文字が含まれています。",
+  return_address:
+    "https:// で始まるアドレス（自分のコンピューター上では http://localhost も可）を、# を含めずに入力してください。",
   second_code: "認証アプリの 6 桁の数字、または 16 文字のリカバリーコードを入力してください。",
   share: "0 から 100 までのパーセントを入力してください。",
   single_line: "1行で入力してください。",

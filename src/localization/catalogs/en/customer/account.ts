@@ -51,6 +51,25 @@ export const account = {
     sendLink: "Send me the link",
     linkSent: "We have sent you the link.",
   },
+  applications: {
+    title: "Applications",
+    intro: "You sign in to these applications of ours with your sign-in here. They learn of you what you have allowed.",
+    application: "Application",
+    learns: "Learns",
+    allowed: "Allowed",
+    lastUsed: "Last used",
+    never: "Never",
+    withdraw: "Withdraw",
+    question: (name: string) => `Withdraw what ${name} may learn?`,
+    consequence: "The next time that you sign in there, you are asked again.",
+  },
+  consent: {
+    asks: (name: string) => `${name} would like to learn of you:`,
+    hint: "You sign in there with your sign-in here. You can withdraw this at any time under “Sign-in and security”.",
+    allow: "Allow",
+    deny: "Cancel",
+    going: "One moment, please …",
+  },
   phonePin: {
     title: "Telephone PIN",
     intro:

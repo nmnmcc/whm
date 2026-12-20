@@ -88,6 +88,8 @@ export const rule: Messages["rule"] = {
     "Der Dienst hat nicht bestätigt, wer Sie sind. Bitte versuchen Sie es später noch einmal oder melden Sie sich anders an.",
   captcha_incomplete:
     "hCaptcha und Turnstile brauchen den Websiteschlüssel und den geheimen Schlüssel, die Sie dort erhalten.",
+  application_unknown:
+    "Diese Anwendung ist hier nicht eingerichtet, oder sie möchte Sie zu einer Adresse zurückschicken, die sie nicht angegeben hat. Bitte teilen Sie uns das mit.",
   phone_pin_off: "Hier gibt es keine Telefon-PIN.",
   module_refused: "Das Panel, der Registrar oder der Zahlungsanbieter hat das nicht angenommen.",
   module_settings_incomplete: "Bitte füllen Sie alle Einstellungen aus, auch die geheimen.",

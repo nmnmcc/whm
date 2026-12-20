@@ -55,6 +55,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   mail_domain: "domaine e-mail refusé",
   identity_provider: "service de connexion",
   captcha: "protection contre les robots",
+  application: "application",
   cannedReply: "réponse type",
   category: "catégorie",
   contact: "contact",
@@ -197,6 +198,9 @@ export const activity: Messages["activity"] = (format) => ({
   PhonePinMade: () => "A créé un code téléphonique",
   IdentityConnected: ({ name }) => `A associé un compte ${name}`,
   IdentityDisconnected: ({ name }) => `A dissocié le compte ${name}`,
+  ApplicationAllowed: ({ name }) => `A autorisé l’application ${name}`,
+  ApplicationWithdrawn: ({ name }) => `A retiré l’autorisation de ${name}`,
+  ApplicationSecretRenewed: ({ name }) => `A donné un nouveau secret à ${name}`,
   PhonePinCompared: ({ isRight }) =>
     isRight ? "Le bon code téléphonique a été donné" : "Un mauvais code téléphonique a été donné",
   EntryLinksAllowed: ({ on }) => (on ? "A autorisé les liens de connexion" : "A refusé les liens de connexion"),

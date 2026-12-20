@@ -84,6 +84,8 @@ export const rule: Messages["rule"] = {
   elsewhere_failed:
     "サービスで本人確認ができませんでした。後でもう一度お試しいただくか、別の方法でログインしてください。",
   captcha_incomplete: "hCaptcha と Turnstile には、各サービスで発行されるサイトキーとシークレットキーが必要です。",
+  application_unknown:
+    "このアプリケーションはここに登録されていないか、登録されていないアドレスに戻ろうとしています。お手数ですが、当社までお知らせください。",
   phone_pin_off: "電話用 PIN は利用できません。",
   module_refused: "コントロールパネル、レジストラまたは決済サービスがこの操作を受け付けませんでした。",
   module_settings_incomplete: "秘密の値を含め、すべての設定を入力してください。",

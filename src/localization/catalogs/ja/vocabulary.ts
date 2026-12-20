@@ -39,6 +39,8 @@ export const vocabulary: Messages["vocabulary"] = {
     passkey_removed: "パスキーが削除されました。",
     identity_added: "別のサービスのアカウントが連携されました。そのアカウントでログインできます。",
     identity_removed: "別のサービスのアカウントの連携が解除されました。",
+    application_allowed:
+      "当社のアプリケーションに、ここでのログイン情報でログインした際にお客様の情報を提供することを許可しました。許可は「ログインとセキュリティ」で取り消せます。",
     recovery_codes: "新しいリカバリーコードが作成されました。以前のコードは使えません。",
     recovery_code_used: "リカバリーコードを使ったログインがありました。",
     second_steps_removed: "2 段階認証が解除され、パスワードだけでログインできるようになりました。",
@@ -54,6 +56,11 @@ export const vocabulary: Messages["vocabulary"] = {
     hcaptcha: "hCaptcha",
     turnstile: "Cloudflare Turnstile",
     none: "使用しない",
+  },
+  scope: {
+    openid: "お客様を識別する情報",
+    profile: "お名前と言語",
+    email: "メールアドレスと、その確認の有無",
   },
   captchaPlace: {
     checkout: "注文の確定",

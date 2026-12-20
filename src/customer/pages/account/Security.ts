@@ -17,6 +17,7 @@ import { Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { Confirmation, EmailChange } from "#domain/Credentials";
+import { ApplicationId } from "#domain/Ids";
 import { Password } from "#domain/Password";
 import { Email, Slug } from "#domain/Text";
 import { UserProfile } from "#domain/Users";
@@ -78,6 +79,22 @@ const ConnectForm = Form.make("ConnectForm", {
 const DisconnectButton = Action.make("DisconnectButton", Slug, {
   command: Disconnect,
   args: (slug) => ({ params: { slug } }),
+});
+
+class ListAllowed extends UiHttpApi.QueryService<ListAllowed>()("customer/ListAllowed", {
+  ...queries,
+  group: "consents",
+  endpoint: "list",
+}) {}
+class Withdraw extends UiHttpApi.CommandService<Withdraw>()("customer/Withdraw", {
+  ...commands,
+  group: "consents",
+  endpoint: "withdraw",
+}) {}
+
+const WithdrawButton = Action.make("WithdrawButton", ApplicationId, {
+  command: Withdraw,
+  args: (id) => ({ params: { id } }),
 });
 
 class SendLink extends UiHttpApi.CommandService<SendLink>()("customer/SendPasswordLink", {
@@ -193,6 +210,7 @@ export const Security = Html.component({
     signIn: { query: GetSignIn, args: () => ({}) },
     phonePin: { query: GetPhonePin, args: ({ reads: { visit } }) => (visit.site.phonePin ? {} : undefined) },
     identities: { query: ListIdentities, args: () => ({}) },
+    allowed: { query: ListAllowed, args: () => ({}) },
   },
 })
   .make({
@@ -284,6 +302,52 @@ export const Security = Html.component({
         );
       });
 
+      const programs = texts.account.applications;
+      const { vocabulary } = words.messages;
+      // Who has allowed none has nothing to see here, and learns of them where a program asks.
+      const applications = Loaded(h, words, h.queries.allowed, (allowed) =>
+        Array.isReadonlyArrayNonEmpty(allowed)
+          ? h.section.class("stack").children(
+              h.h2(programs.title),
+              h.p(programs.intro),
+              Table(h, words, {
+                rows: allowed,
+                key: ({ id }) => id,
+                empty: "",
+                columns: [
+                  {
+                    name: programs.application,
+                    cell: ({ address, name }) =>
+                      h.a.attrs({ href: address.href, rel: "external noreferrer" }).children(name),
+                  },
+                  {
+                    name: programs.learns,
+                    cell: ({ scopes }) => words.format.list(Array.map(scopes, (scope) => vocabulary.scope[scope])),
+                  },
+                  { name: programs.allowed, cell: ({ allowedAt }) => Moment(h, words, allowedAt) },
+                  {
+                    name: programs.lastUsed,
+                    cell: ({ lastUsedAt }) => (lastUsedAt === null ? programs.never : Moment(h, words, lastUsedAt)),
+                  },
+                  {
+                    name: null,
+                    cell: ({ id, name }) =>
+                      WithdrawButton(h, {
+                        key: id,
+                        props: {
+                          subject: id,
+                          label: programs.withdraw,
+                          look: "plain",
+                          doubt: { question: programs.question(name), consequence: programs.consequence },
+                        },
+                      }),
+                  },
+                ],
+              }),
+            )
+          : h.div(),
+      );
+
       return Page(h, {
         props: { title: texts.titles.Security },
         view: (page) =>
@@ -348,6 +412,7 @@ export const Security = Html.component({
                     }),
                   ),
                 Array.isReadonlyArrayNonEmpty(visit.site.signInWith) && elsewhere,
+                applications,
                 visit.site.phonePin && phonePin,
                 Protection(h, {
                   props: {
@@ -388,6 +453,8 @@ export const Security = Html.component({
       ListIdentities.layer,
       Connect.layer,
       Disconnect.layer,
+      ListAllowed.layer,
+      Withdraw.layer,
       SendLink.layer,
       RenewPhonePin.layer,
       RemoveSelf.layer,

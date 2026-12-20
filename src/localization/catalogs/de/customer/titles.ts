@@ -22,6 +22,7 @@ export const titles: CustomerTexts["titles"] = {
   Unsubscribe: "Neuigkeiten und Angebote",
   Account: "Konto",
   Security: "Anmeldung und Sicherheit",
+  Consent: "Bei einer Anwendung anmelden",
   Contacts: "Kontakte",
   Mails: "E-Mails",
   Mail: "E-Mail",

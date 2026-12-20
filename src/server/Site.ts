@@ -99,6 +99,9 @@ export const staffBlocksPage = link(() => StaffRoute.Blocks.href());
 
 const tokenPages = { invite: "Invitation", reset: "ChoosePassword", verify: "VerifyEmail" } as const;
 
+/** Where someone is asked whether a program may learn of them what it wants. */
+export const consentPage = (request: string) => link(() => CustomerRoute.Consent.href({ search: { request } }));
+
 /** Where a service with which customers sign in sends them back to. */
 export const signInReturnPage = (slug: Slug) => link(() => CustomerRoute.SignInWith.href({ params: { slug } }));
 

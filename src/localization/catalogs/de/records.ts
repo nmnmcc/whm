@@ -55,6 +55,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   mail_domain: "abgelehnte E-Mail-Domain",
   identity_provider: "Dienst zur Anmeldung",
   captcha: "Schutz vor Bots",
+  application: "Anwendung",
   cannedReply: "Textbaustein",
   category: "Kategorie",
   contact: "Kontakt",
@@ -195,6 +196,9 @@ export const activity: Messages["activity"] = (format) => ({
   PhonePinMade: () => "Eine Telefon-PIN erstellt",
   IdentityConnected: ({ name }) => `Ein Konto bei ${name} verbunden`,
   IdentityDisconnected: ({ name }) => `Das Konto bei ${name} getrennt`,
+  ApplicationAllowed: ({ name }) => `Der Anwendung ${name} die Anmeldung erlaubt`,
+  ApplicationWithdrawn: ({ name }) => `Die Erlaubnis für ${name} widerrufen`,
+  ApplicationSecretRenewed: ({ name }) => `${name} ein neues Geheimnis gegeben`,
   PhonePinCompared: ({ isRight }) =>
     isRight ? "Die richtige Telefon-PIN wurde genannt" : "Eine falsche Telefon-PIN wurde genannt",
   EntryLinksAllowed: ({ on }) => (on ? "Links zum Anmelden erlaubt" : "Links zum Anmelden abgelehnt"),

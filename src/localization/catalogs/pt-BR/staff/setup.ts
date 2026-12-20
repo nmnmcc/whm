@@ -123,6 +123,31 @@ export const setup: StaffTexts["setup"] = {
     automatic: "Tentativas de acesso demais sem sucesso. Só o acesso da equipe está bloqueado.",
     remove: "Desbloquear",
   },
+  applications: {
+    intro:
+      "Seus outros aplicativos, como um fórum ou uma página de status, permitem que seus clientes entrem neles com o acesso daqui. Eles usam OpenID Connect. Adicione o aplicativo aqui e informe nele o ID do cliente, o segredo e o endereço de descoberta.",
+    discovery: "Endereço de descoberta",
+    add: "Adicionar aplicativo",
+    edit: "Editar aplicativo",
+    none: "Nenhum aplicativo usa o acesso do whm ainda.",
+    name: "Nome",
+    nameHint: "Os clientes o veem quando perguntamos se ele pode saber quem são.",
+    address: "Endereço",
+    addressHint: "Onde os clientes encontram o aplicativo.",
+    returnAddresses: "Endereços de retorno",
+    returnAddressesHint:
+      "Um por linha, como o aplicativo os informa: para onde as pessoas voltam a ele. Ninguém é enviado para outro lugar.",
+    clientId: "ID do cliente",
+    people: "Pessoas",
+    fresh: "O segredo do aplicativo",
+    freshHint: "Informe-o no aplicativo junto com o ID do cliente. Ele não será mostrado de novo.",
+    kept: "Já informei",
+    renew: "Novo segredo",
+    renewQuestion: (name: string) => `Dar um novo segredo a ${name}?`,
+    renewConsequence: "Ninguém entra nele até que o aplicativo tenha o novo.",
+    question: (name: string) => `Excluir ${name}?`,
+    consequence: "Ninguém mais entra nele com o whm, e o que as pessoas tinham permitido é esquecido.",
+  },
   identityProviders: {
     intro:
       "Os clientes entram com a conta de um destes serviços depois de vinculá-la aqui. Registre o whm no serviço com o endereço de retorno mostrado e informe o que ele fornecer.",

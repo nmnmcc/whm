@@ -75,6 +75,7 @@ export const titles: StaffTexts["titles"] = {
   MailDomains: "拒絕的電子郵件網域",
   Captcha: "防機器人保護",
   IdentityProviders: "透過其他服務登入",
+  Applications: "應用程式",
   MailTemplates: "郵件範本",
   MailTemplate: "郵件範本",
   WelcomeTemplates: "歡迎郵件",

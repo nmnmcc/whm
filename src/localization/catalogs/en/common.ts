@@ -29,6 +29,8 @@ const shape: Readonly<Record<Shape, string>> = {
   phone: "Enter the number with + and the country calling code, such as +81 3 1234 5678.",
   promotion_code: "Use only letters, digits, hyphens and underscores.",
   readable: "This contains characters that cannot be read.",
+  return_address:
+    "Enter an address that begins with https://, or with http://localhost on your own computer, and has no #.",
   second_code: "Enter the six digits of your authenticator, or a recovery code of 16 characters.",
   share: "Enter a percentage from 0 to 100.",
   single_line: "This must be a single line.",

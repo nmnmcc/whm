@@ -32,6 +32,8 @@ export type BlockId = typeof BlockId.Type;
 
 export const IdentityProviderId = id.pipe(Schema.brand("IdentityProviderId"));
 export type IdentityProviderId = typeof IdentityProviderId.Type;
+export const ApplicationId = id.pipe(Schema.brand("ApplicationId"));
+export type ApplicationId = typeof ApplicationId.Type;
 
 export const CancelRequestId = id.pipe(Schema.brand("CancelRequestId"));
 export type CancelRequestId = typeof CancelRequestId.Type;

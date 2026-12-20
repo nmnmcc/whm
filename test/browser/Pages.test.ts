@@ -173,6 +173,31 @@ const affiliateOf = Effect.fn("affiliateOf")(function* (browser: Browser, url: s
   return yield* Schema.decodeUnknownEffect(Affiliate)(yield* asked(() => response.json()));
 });
 
+const Added = Schema.Struct({ clientId: Schema.String });
+
+/** The page on which a customer allows an application, which staff add first, to learn who they are. */
+const consentOf = Effect.fn("consentOf")(function* (browser: Browser, customer: BrowserContext, url: string) {
+  const staff = yield* visitor(browser, { baseURL: url, locale: "en" });
+  yield* signIn(staff, url, "staff", staffEmail);
+  const back = "https://forum.example/back";
+  const added = yield* asked(() =>
+    staff.request.post(at("/api/staff/applications"), {
+      headers: { "sec-fetch-site": "same-origin" },
+      data: { name: "Forum", address: "https://forum.example", returnAddresses: [back] },
+    }),
+  );
+  const { clientId } = yield* Schema.decodeUnknownEffect(Added)(yield* asked(() => added.json()));
+  const query = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: back,
+    response_type: "code",
+    scope: "openid",
+  });
+  const sent = yield* asked(() => customer.request.get(at(`/oauth/authorize?${query}`), { maxRedirects: 0 }));
+  const { pathname, search } = new URL(sent.headers()["location"] ?? "", url);
+  return `${pathname}${search}`;
+});
+
 /** Fills in the form of a page and sends it, which leads to another page. */
 const send = Effect.fn("send")(function* (page: Page, values: Readonly<Record<string, string>>, next: string) {
   yield* Effect.forEach(Record.toEntries(values), ([name, value]) =>
@@ -222,7 +247,9 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
         const page = yield* opened(context);
         yield* asked(() => page.goto(at("/store")));
         yield* fillCart(page);
-        const customers = yield* walk(context, CustomerRoute, [at("/cart"), at("/")]);
+        // Other applications send customers here, to ask them whether they may learn who they are.
+        const consent = yield* consentOf(browser, context, url);
+        const customers = yield* walk(context, CustomerRoute, [at("/cart"), at("/"), consent]);
         assert.deepStrictEqual([...strangers.problems, ...customers.problems], []);
         assert.deepStrictEqual(Array.intersection(strangers.unseen, customers.unseen), ["NotFound"]);
       }),

@@ -39,6 +39,8 @@ export const vocabulary: Messages["vocabulary"] = {
     passkey_removed: "已移除一个通行密钥。",
     identity_added: "已关联另一项服务的账户，您可以用它登录。",
     identity_removed: "已解除另一项服务账户的关联。",
+    application_allowed:
+      "您已允许我们的一个应用在您使用此处的登录信息登录时获取您的身份。您可以在“登录与安全”中撤销此授权。",
     recovery_codes: "已生成新的恢复码，旧的恢复码不再有效。",
     recovery_code_used: "有人使用您的一个恢复码登录。",
     second_steps_removed: "您的两步验证已被取消，现在仅凭密码即可登录。",
@@ -54,6 +56,11 @@ export const vocabulary: Messages["vocabulary"] = {
     hcaptcha: "hCaptcha",
     turnstile: "Cloudflare Turnstile",
     none: "不使用",
+  },
+  scope: {
+    openid: "您的身份",
+    profile: "您的姓名和语言",
+    email: "您的电子邮件地址及其是否已确认",
   },
   captchaPlace: {
     checkout: "提交订单",

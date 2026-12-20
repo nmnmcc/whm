@@ -91,6 +91,7 @@ export const ProgramRule = Schema.Literals([
   "elsewhere_expired",
   "elsewhere_failed",
   "captcha_incomplete",
+  "application_unknown",
   "phone_pin_off",
   "module_refused",
   "module_settings_incomplete",

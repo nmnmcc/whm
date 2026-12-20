@@ -121,6 +121,31 @@ export const setup = {
     automatic: "Too many failed sign-ins. Only signing in as staff is blocked.",
     remove: "Unblock",
   },
+  applications: {
+    intro:
+      "Your other applications, such as a forum or a status page, let your customers sign in with their sign-in here. They speak OpenID Connect. Add an application here, and enter its client ID, its secret and the discovery address in it.",
+    discovery: "Discovery address",
+    add: "Add an application",
+    edit: "Edit the application",
+    none: "No application signs people in with whm yet.",
+    name: "Name",
+    nameHint: "Customers see it when they are asked whether it may learn who they are.",
+    address: "Address",
+    addressHint: "Where customers find the application.",
+    returnAddresses: "Return addresses",
+    returnAddressesHint:
+      "One per line, as the application names them: where people are sent back to it. Nobody is sent anywhere else.",
+    clientId: "Client ID",
+    people: "People",
+    fresh: "The secret of the application",
+    freshHint: "Enter it in the application together with the client ID. It is not shown again.",
+    kept: "I have entered it",
+    renew: "New secret",
+    renewQuestion: (name: string) => `Give ${name} a new secret?`,
+    renewConsequence: "Nobody signs in there until the application has the new one.",
+    question: (name: string) => `Delete ${name}?`,
+    consequence: "Nobody signs in there with whm any more, and what people had allowed it is forgotten.",
+  },
   identityProviders: {
     intro:
       "Customers sign in with their account at one of these services, once they have connected it here. Register whm at the service with the return address shown, and enter what it gives you.",

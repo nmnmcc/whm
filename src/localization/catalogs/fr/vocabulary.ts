@@ -39,6 +39,8 @@ export const vocabulary: Messages["vocabulary"] = {
     passkey_removed: "Une clé d’accès a été retirée.",
     identity_added: "Un compte d’un autre service a été associé. Vous pouvez vous connecter avec.",
     identity_removed: "Un compte d’un autre service a été dissocié.",
+    application_allowed:
+      "Une de nos applications sait désormais qui vous êtes quand vous vous y connectez avec vos identifiants d’ici. Vous pouvez retirer cette autorisation dans « Connexion et sécurité ».",
     recovery_codes: "De nouveaux codes de récupération ont été créés. Les anciens ne sont plus valables.",
     recovery_code_used: "Une connexion a eu lieu avec l’un de vos codes de récupération.",
     second_steps_removed:
@@ -55,6 +57,11 @@ export const vocabulary: Messages["vocabulary"] = {
     hcaptcha: "hCaptcha",
     turnstile: "Cloudflare Turnstile",
     none: "Aucune",
+  },
+  scope: {
+    openid: "Qui vous êtes",
+    profile: "Votre nom et votre langue",
+    email: "Votre adresse e-mail, et si vous l’avez confirmée",
   },
   captchaPlace: {
     checkout: "Passer une commande",

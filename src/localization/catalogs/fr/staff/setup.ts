@@ -123,6 +123,31 @@ export const setup: StaffTexts["setup"] = {
     automatic: "Trop de connexions échouées. Seule la connexion à l’espace de l’équipe est bloquée.",
     remove: "Débloquer",
   },
+  applications: {
+    intro:
+      "Vos autres applications, comme un forum ou une page d’état, permettent à vos clients de s’y connecter avec leurs identifiants d’ici. Elles parlent OpenID Connect. Ajoutez l’application ici, puis saisissez-y son identifiant client, son secret et l’adresse de découverte.",
+    discovery: "Adresse de découverte",
+    add: "Ajouter une application",
+    edit: "Modifier l’application",
+    none: "Aucune application ne connecte encore les gens avec whm.",
+    name: "Nom",
+    nameHint: "Vos clients le voient quand on leur demande si elle peut savoir qui ils sont.",
+    address: "Adresse",
+    addressHint: "Où vos clients trouvent l’application.",
+    returnAddresses: "Adresses de retour",
+    returnAddressesHint:
+      "Une par ligne, telles que l’application les indique : là où l’on renvoie les gens vers elle. Personne n’est envoyé ailleurs.",
+    clientId: "Identifiant client",
+    people: "Personnes",
+    fresh: "Le secret de l’application",
+    freshHint: "Saisissez-le dans l’application avec l’identifiant client. Il ne sera plus affiché.",
+    kept: "Je l’ai saisi",
+    renew: "Nouveau secret",
+    renewQuestion: (name: string) => `Donner un nouveau secret à ${name} ?`,
+    renewConsequence: "Personne ne s’y connecte tant que l’application n’a pas le nouveau.",
+    question: (name: string) => `Supprimer ${name} ?`,
+    consequence: "Plus personne ne s’y connecte avec whm, et ce que les gens lui avaient autorisé est oublié.",
+  },
   identityProviders: {
     intro:
       "Les clients se connectent avec leur compte auprès de l’un de ces services, une fois qu’ils l’ont associé ici. Enregistrez whm auprès du service avec l’adresse de retour indiquée, puis saisissez ce qu’il vous donne.",

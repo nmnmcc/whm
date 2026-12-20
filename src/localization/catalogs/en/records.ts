@@ -159,6 +159,9 @@ export const activity: Messages["activity"] = (format) => ({
   PhonePinMade: () => "Made a telephone PIN",
   IdentityConnected: ({ name }) => `Connected an account at ${name}`,
   IdentityDisconnected: ({ name }) => `Disconnected the account at ${name}`,
+  ApplicationAllowed: ({ name }) => `Allowed the application ${name}`,
+  ApplicationWithdrawn: ({ name }) => `Withdrew what ${name} may learn`,
+  ApplicationSecretRenewed: ({ name }) => `Gave ${name} a new secret`,
   PhonePinCompared: ({ isRight }) => (isRight ? "The right telephone PIN was said" : "A wrong telephone PIN was said"),
   EntryLinksAllowed: ({ on }) => (on ? "Allowed links that sign in" : "Refused links that sign in"),
   VisitorBlocked: ({ network }) =>
@@ -190,6 +193,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   mail_domain: "refused e-mail domain",
   identity_provider: "service for signing in",
   captcha: "protection against bots",
+  application: "application",
   cannedReply: "canned reply",
   category: "category",
   contact: "contact",

@@ -66,6 +66,8 @@ export const CustomerRoute = Route.union({
   NewAccount: Route.make("/accounts/new"),
   Account: Route.make("/account"),
   Security: Route.make("/account/security"),
+  /** Where someone allows another program of the operator to learn who they are. */
+  Consent: Route.make("/consent", { search: { request: Schema.String } }),
   Contacts: Route.make("/account/contacts", { search: { edit: Schema.optionalKey(Schema.Union([New, ContactId])) } }),
   Mails: Route.make("/account/mails", { search: { before: Schema.optionalKey(EmailLogId) } }),
   Mail: Route.make("/account/mails/:id", { params: { id: EmailLogId } }),
@@ -141,7 +143,7 @@ export const isOpen = (route: CustomerRoute): boolean =>
   route._tag === "Ticket" ? route.search.key !== undefined : Array.contains(open, route._tag);
 
 /** The pages for who is signed in, whether or not they have chosen an account. */
-const personal: ReadonlyArray<Tag> = ["Accounts", "NewAccount", "Security"];
+const personal: ReadonlyArray<Tag> = ["Accounts", "NewAccount", "Security", "Consent"];
 export const isPersonal = ({ _tag }: CustomerRoute): boolean => Array.contains(personal, _tag);
 
 /** The pages for strangers that are about an account for everyone else. Who has chosen none is asked to. */

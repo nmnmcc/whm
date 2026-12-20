@@ -8,6 +8,7 @@ import { openapiPath } from "#domain/api/StaffSide";
 import * as Access from "./Access.ts";
 import { AccountLive, OwnershipLive } from "./Account.ts";
 import { AffiliateLinksLive, AffiliateLive, StaffAffiliatesLive } from "./Affiliates.ts";
+import { ApplicationsLive, ConsentsLive } from "./Applications.ts";
 import { BillingLive, GatewaysLive, StaffBillingLive } from "./Billing.ts";
 import { CatalogLive } from "./Catalog.ts";
 import { ContentLive, StaffContentLive } from "./Content.ts";
@@ -79,6 +80,8 @@ export const layer = HttpApiBuilder.layer(Api, { openapiPath }).pipe(
     ElsewhereLive,
     OwnIdentitiesLive,
     IdentityProvidersLive,
+    ConsentsLive,
+    ApplicationsLive,
   ]),
   Layer.provide([Access.layer, Files.layer, HttpApiMiddleware.layerProblemDetails({ includeDetails: true })]),
 );

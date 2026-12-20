@@ -169,6 +169,7 @@ export const SignInChange = Schema.Literals([
   "passkey_removed",
   "identity_added",
   "identity_removed",
+  "application_allowed",
   "recovery_codes",
   "recovery_code_used",
   "second_steps_removed",

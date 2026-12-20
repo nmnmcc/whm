@@ -39,6 +39,8 @@ export const vocabulary: Messages["vocabulary"] = {
     passkey_removed: "Ein Passkey wurde entfernt.",
     identity_added: "Ein Konto bei einem anderen Dienst wurde verbunden. Sie können sich damit anmelden.",
     identity_removed: "Ein Konto bei einem anderen Dienst wurde getrennt.",
+    application_allowed:
+      "Eine Anwendung von uns erfährt jetzt, wer Sie sind, wenn Sie sich dort mit Ihrer Anmeldung hier anmelden. Sie können das unter „Anmeldung und Sicherheit“ widerrufen.",
     recovery_codes: "Neue Wiederherstellungscodes wurden erzeugt. Die bisherigen gelten nicht mehr.",
     recovery_code_used: "Mit einem Ihrer Wiederherstellungscodes wurde eine Anmeldung vorgenommen.",
     second_steps_removed: "Die Anmeldung in zwei Schritten wurde für Sie aufgehoben. Jetzt genügt Ihr Passwort allein.",
@@ -54,6 +56,11 @@ export const vocabulary: Messages["vocabulary"] = {
     hcaptcha: "hCaptcha",
     turnstile: "Cloudflare Turnstile",
     none: "Keine",
+  },
+  scope: {
+    openid: "Wer Sie sind",
+    profile: "Ihren Namen und Ihre Sprache",
+    email: "Ihre E-Mail-Adresse und ob Sie sie bestätigt haben",
   },
   captchaPlace: {
     checkout: "Bestellung abschicken",

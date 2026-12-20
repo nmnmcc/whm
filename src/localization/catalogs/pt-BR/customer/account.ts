@@ -53,6 +53,26 @@ export const account: CustomerTexts["account"] = {
     sendLink: "Enviar o link",
     linkSent: "Enviamos o link para você.",
   },
+  applications: {
+    title: "Aplicativos",
+    intro:
+      "Você entra nestes aplicativos nossos com o seu acesso daqui. Eles ficam sabendo de você o que você permitiu.",
+    application: "Aplicativo",
+    learns: "Fica sabendo",
+    allowed: "Permitido em",
+    lastUsed: "Último uso",
+    never: "Nunca",
+    withdraw: "Revogar",
+    question: (name: string) => `Revogar a permissão de ${name}?`,
+    consequence: "Da próxima vez que você entrar nele, perguntaremos de novo.",
+  },
+  consent: {
+    asks: (name: string) => `${name} gostaria de saber:`,
+    hint: "Você entra nele com o seu acesso daqui. Você pode revogar isso a qualquer momento em “Acesso e segurança”.",
+    allow: "Permitir",
+    deny: "Cancelar",
+    going: "Um momento, por favor…",
+  },
   phonePin: {
     title: "PIN de telefone",
     intro:

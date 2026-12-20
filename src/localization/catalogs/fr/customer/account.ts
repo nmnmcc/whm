@@ -53,6 +53,26 @@ export const account: CustomerTexts["account"] = {
     sendLink: "M’envoyer le lien",
     linkSent: "Nous vous avons envoyé le lien.",
   },
+  applications: {
+    title: "Applications",
+    intro:
+      "Vous vous connectez à ces applications de chez nous avec vos identifiants d’ici. Elles connaissent de vous ce que vous avez autorisé.",
+    application: "Application",
+    learns: "Connaît",
+    allowed: "Autorisée le",
+    lastUsed: "Dernière utilisation",
+    never: "Jamais",
+    withdraw: "Retirer",
+    question: (name: string) => `Retirer l’autorisation de ${name} ?`,
+    consequence: "La prochaine fois que vous vous y connecterez, la question vous sera de nouveau posée.",
+  },
+  consent: {
+    asks: (name: string) => `${name} souhaite connaître :`,
+    hint: "Vous vous y connectez avec vos identifiants d’ici. Vous pouvez retirer cette autorisation à tout moment dans « Connexion et sécurité ».",
+    allow: "Autoriser",
+    deny: "Annuler",
+    going: "Un instant, s’il vous plaît…",
+  },
   phonePin: {
     title: "Code téléphonique",
     intro:

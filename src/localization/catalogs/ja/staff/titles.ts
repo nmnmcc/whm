@@ -75,6 +75,7 @@ export const titles: StaffTexts["titles"] = {
   MailDomains: "拒否するメールドメイン",
   Captcha: "ボット対策",
   IdentityProviders: "他のサービスでのログイン",
+  Applications: "アプリケーション",
   MailTemplates: "メールテンプレート",
   MailTemplate: "メールテンプレート",
   WelcomeTemplates: "開通メール",

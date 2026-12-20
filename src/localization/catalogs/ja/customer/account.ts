@@ -53,6 +53,26 @@ export const account: CustomerTexts["account"] = {
     sendLink: "リンクを送信",
     linkSent: "リンクを送信しました。",
   },
+  applications: {
+    title: "アプリケーション",
+    intro:
+      "当社の以下のアプリケーションには、ここでのログイン情報でログインできます。アプリケーションは、許可された情報だけを受け取ります。",
+    application: "アプリケーション",
+    learns: "受け取る情報",
+    allowed: "許可した日時",
+    lastUsed: "最終使用",
+    never: "なし",
+    withdraw: "許可を取り消す",
+    question: (name: string) => `${name} への許可を取り消しますか？`,
+    consequence: "次回そこにログインするときに、改めて確認します。",
+  },
+  consent: {
+    asks: (name: string) => `${name} が次の情報を求めています：`,
+    hint: "ここでのログイン情報でログインします。この許可は「ログインとセキュリティ」でいつでも取り消せます。",
+    allow: "許可する",
+    deny: "キャンセル",
+    going: "少々お待ちください…",
+  },
   phonePin: {
     title: "電話用 PIN",
     intro:

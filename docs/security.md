@@ -166,6 +166,34 @@ has no password gets a link to choose one in **Sign-in and security**.
 
 Staff do not sign in with other services.
 
+### In your other applications
+
+Your forum, your status page or any other application of yours can let customers sign in with their sign-in here, if it
+speaks [OpenID Connect](https://openid.net/developers/how-connect-works/). whm is then its provider:
+
+1. In **Setup → Applications**, add it with its name, its address, and the return addresses that it names, one per line. They
+   have to begin with `https://`, or with `http://localhost` while you try it on your own computer.
+2. whm shows the **client ID** and the **secret** once. Enter them in the application, together with the **discovery
+   address**, which is your address followed by `/.well-known/openid-configuration`. Most applications find everything else
+   there. If one asks for each address on its own: `/oauth/authorize`, `/oauth/token`, `/oauth/userinfo` and `/oauth/keys`.
+3. The application asks for the scope `openid`, and `profile` and `email` if it wants them.
+
+The first time that somebody comes from the application, whm asks them, after they have signed in, whether it may learn what
+it asks for: who they are, their name and language, their address and whether they have confirmed it. A mail tells them that
+they allowed it. They go back with a code, which the application changes once within two minutes, with its secret, for an ID
+token signed with RS256 and a token with which it asks for more for an hour. Next time they go back at once. Under
+**Sign-in and security** they see the applications that they have allowed and withdraw them; the tokens then stop working,
+and the application has to ask again.
+
+whm sends nobody to an address that the application has not named. PKCE with `S256` is used if the application sends a
+challenge, and `prompt=none` and `prompt=consent` are understood. The subject is the same for every application, and the log
+says who allowed or withdrew what. **New secret** gives an application a new secret, and the old one stops working at once.
+
+Some things whm does not do as a provider: no refresh tokens, no logout that reaches the applications, no applications
+without a secret such as a page that runs only in the browser, no registration of applications by themselves, and no new
+question for the password when an application asks with `prompt=login` or `max_age`. The signing key is made when you add
+the first application, and is not replaced. Staff do not sign in to these applications as staff.
+
 ### On the phone
 
 With **Telephone PIN** in the settings, everybody who signs in as a customer can have a PIN of six digits, which they see

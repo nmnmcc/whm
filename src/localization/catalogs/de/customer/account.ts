@@ -54,6 +54,26 @@ export const account: CustomerTexts["account"] = {
     sendLink: "Link zusenden",
     linkSent: "Wir haben Ihnen den Link geschickt.",
   },
+  applications: {
+    title: "Anwendungen",
+    intro:
+      "Bei diesen Anwendungen von uns melden Sie sich mit Ihrer Anmeldung hier an. Sie erfahren von Ihnen, was Sie erlaubt haben.",
+    application: "Anwendung",
+    learns: "Erfährt",
+    allowed: "Erlaubt am",
+    lastUsed: "Zuletzt verwendet",
+    never: "Noch nie",
+    withdraw: "Widerrufen",
+    question: (name: string) => `Erlaubnis für ${name} widerrufen?`,
+    consequence: "Wenn Sie sich dort das nächste Mal anmelden, werden Sie erneut gefragt.",
+  },
+  consent: {
+    asks: (name: string) => `${name} möchte von Ihnen erfahren:`,
+    hint: "Sie melden sich dort mit Ihrer Anmeldung hier an. Sie können das jederzeit unter „Anmeldung und Sicherheit“ widerrufen.",
+    allow: "Erlauben",
+    deny: "Abbrechen",
+    going: "Einen Moment bitte …",
+  },
   phonePin: {
     title: "Telefon-PIN",
     intro:

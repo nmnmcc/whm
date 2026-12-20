@@ -47,6 +47,7 @@ export const RecordKind = Schema.Literals([
   "mail_domain",
   "identity_provider",
   "captcha",
+  "application",
   "cannedReply",
   "category",
   "contact",
@@ -179,6 +180,10 @@ export const Activity = Schema.TaggedUnion({
   /** An account at another service with which they sign in. */
   IdentityConnected: { name: Text },
   IdentityDisconnected: { name: Text },
+  /** Another program of the operator, which learns who they are. */
+  ApplicationAllowed: { name: Text },
+  ApplicationWithdrawn: { name: Text },
+  ApplicationSecretRenewed: { name: Text },
   PhonePinMade: {},
   /** Staff compared what somebody said on the phone with the PIN of this person. */
   PhonePinCompared: { isRight: Schema.Boolean },

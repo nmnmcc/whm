@@ -80,6 +80,7 @@ export const rule: Messages["rule"] = {
   elsewhere_expired: "耗時過長，或是在其他瀏覽器中開始的。請再試一次。",
   elsewhere_failed: "該服務未能確認您的身分。請稍後再試，或改用其他方式登入。",
   captcha_incomplete: "hCaptcha 和 Turnstile 需要它們提供的網站金鑰和私密金鑰。",
+  application_unknown: "此應用程式未在此處設定，或者它想將您送回一個未登記的位址。請告知我們。",
   phone_pin_off: "此處未啟用電話 PIN 碼。",
   module_refused: "控制面板、註冊商或付款平台未接受此操作。",
   module_settings_incomplete: "請填寫所有設定，包括金鑰。",

@@ -51,6 +51,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   mail_domain: "拒否するメールドメイン",
   identity_provider: "ログイン用サービス",
   captcha: "ボット対策",
+  application: "アプリケーション",
   cannedReply: "定型文",
   category: "カテゴリー",
   contact: "連絡先",
@@ -180,6 +181,9 @@ export const activity: Messages["activity"] = (format) => ({
   PhonePinMade: () => "電話用 PIN を作成しました",
   IdentityConnected: ({ name }) => `${name} のアカウントを連携しました`,
   IdentityDisconnected: ({ name }) => `${name} のアカウントの連携を解除しました`,
+  ApplicationAllowed: ({ name }) => `アプリケーション ${name} を許可しました`,
+  ApplicationWithdrawn: ({ name }) => `${name} への許可を取り消しました`,
+  ApplicationSecretRenewed: ({ name }) => `${name} のシークレットを再発行しました`,
   PhonePinCompared: ({ isRight }) =>
     isRight ? "正しい電話用 PIN が伝えられました" : "誤った電話用 PIN が伝えられました",
   EntryLinksAllowed: ({ on }) =>

@@ -1,0 +1,54 @@
+/** The programs in which people sign in with their sign-in here, what they allow them, and what staff set up. */
+import { Schema } from "effect";
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+
+import {
+  AllowedApplication,
+  ApplicationInput,
+  ApplicationSecret,
+  ApplicationView,
+  ConsentView,
+  Onward,
+  Question,
+} from "../Applications.ts";
+import { NotFound, Refused } from "../Errors.ts";
+import { ApplicationId } from "../Ids.ts";
+import { NeedsOfCustomer, NeedsOfStaff, StaffAccess, StaffIdentity, UserAccess } from "./Access.ts";
+
+const error = [Refused, NotFound];
+const params = { id: ApplicationId };
+
+/** What someone has allowed programs, and what a program asks of them now. */
+export class ConsentsApi extends HttpApiGroup.make("consents")
+  .add(
+    HttpApiEndpoint.get("list", "/self/applications", { success: Schema.Array(AllowedApplication), error }),
+    /** Its tokens do not work any more. Next time it asks again. */
+    HttpApiEndpoint.delete("withdraw", "/self/applications/:id", { params, error }),
+    /** What a program asks for. Whether it is allowed already says that nobody has to be asked. */
+    HttpApiEndpoint.get("question", "/consent", {
+      query: Question,
+      success: Schema.Struct({ ...ConsentView.fields, isAllowed: Schema.Boolean }),
+      error,
+    }),
+    /** Allows it, and answers where the browser goes back to the program, with a code. */
+    HttpApiEndpoint.post("allow", "/consent", { payload: Question, success: Onward, error }),
+    HttpApiEndpoint.post("deny", "/consent/denial", { payload: Question, success: Onward, error }),
+  )
+  .annotate(NeedsOfCustomer, "self")
+  .middleware(UserAccess) {}
+
+export class ApplicationsApi extends HttpApiGroup.make("applications")
+  .add(
+    HttpApiEndpoint.get("list", "/applications", { success: Schema.Array(ApplicationView), error }),
+    /** Answers the secret of the program, which is not seen again. */
+    HttpApiEndpoint.post("add", "/applications", { payload: ApplicationInput, success: ApplicationSecret, error }),
+    HttpApiEndpoint.put("edit", "/applications/:id", { params, payload: ApplicationInput, error }),
+    /** The secret from before does not work any more. */
+    HttpApiEndpoint.post("renew", "/applications/:id/secret", { params, success: ApplicationSecret, error }),
+    /** Whoever signed in there with whm has to sign in otherwise. */
+    HttpApiEndpoint.delete("remove", "/applications/:id", { params, error }),
+  )
+  .annotate(NeedsOfStaff, "settings")
+  .middleware(StaffAccess)
+  .middleware(StaffIdentity)
+  .prefix("/staff") {}

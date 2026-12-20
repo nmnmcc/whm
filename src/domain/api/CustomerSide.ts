@@ -4,6 +4,7 @@ import { HttpApi, HttpApiMiddleware } from "effect/http-api";
 import { SameOrigin } from "./Access.ts";
 import { AccountApi, OwnershipApi } from "./Account.ts";
 import { AffiliateApi, AffiliateLinksApi } from "./Affiliates.ts";
+import { ConsentsApi } from "./Applications.ts";
 import { BillingApi, GatewaysApi } from "./Billing.ts";
 import { ContentApi } from "./Content.ts";
 import { DocumentsApi } from "./Documents.ts";
@@ -39,7 +40,7 @@ export class CustomerSide extends HttpApi.make("customer")
     AffiliateApi,
     AffiliateLinksApi,
   )
-  .add(StoreApi, OrdersApi, ServicesApi, DomainsApi, ElsewhereApi, OwnIdentitiesApi)
+  .add(StoreApi, OrdersApi, ServicesApi, DomainsApi, ElsewhereApi, OwnIdentitiesApi, ConsentsApi)
   .middleware(SameOrigin)
   .middleware(HttpApiMiddleware.ProblemDetails)
   .prefix("/api") {}

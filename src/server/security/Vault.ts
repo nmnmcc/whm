@@ -12,6 +12,7 @@ import { Aead, Digest, SecureRandom } from "effect/crypto";
 export type Purpose =
   | "authCode"
   | "captcha"
+  | "consent"
   | "elsewhere"
   | "passkey"
   | "phonePin"
@@ -20,6 +21,7 @@ export type Purpose =
   | "puzzle"
   | "server"
   | "service"
+  | "signing"
   | "totp"
   | "unsubscribe";
 

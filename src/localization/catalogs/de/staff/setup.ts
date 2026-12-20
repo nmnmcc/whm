@@ -123,6 +123,31 @@ export const setup: StaffTexts["setup"] = {
     automatic: "Zu viele fehlgeschlagene Anmeldungen. Gesperrt ist nur die Anmeldung beim Team.",
     remove: "Sperre aufheben",
   },
+  applications: {
+    intro:
+      "In anderen Anwendungen von Ihnen, etwa einem Forum oder einer Statusseite, meldet sich Ihre Kundschaft mit ihrer Anmeldung von hier an. Die Anwendungen sprechen OpenID Connect. Fügen Sie eine Anwendung hier hinzu und tragen Sie dort ihre Client-ID, ihr Geheimnis und die Discovery-Adresse ein.",
+    discovery: "Discovery-Adresse",
+    add: "Anwendung hinzufügen",
+    edit: "Anwendung bearbeiten",
+    none: "Noch keine Anwendung meldet Personen über whm an.",
+    name: "Name",
+    nameHint: "Wird angezeigt, wenn Personen gefragt werden, ob die Anwendung erfahren darf, wer sie sind.",
+    address: "Adresse",
+    addressHint: "Wo Ihre Kundschaft die Anwendung findet.",
+    returnAddresses: "Rücksprungadressen",
+    returnAddressesHint:
+      "Eine pro Zeile, wie die Anwendung sie angibt: wohin Personen zu ihr zurückgeschickt werden. Niemand wird anderswohin geschickt.",
+    clientId: "Client-ID",
+    people: "Personen",
+    fresh: "Das Geheimnis der Anwendung",
+    freshHint: "Tragen Sie es zusammen mit der Client-ID in der Anwendung ein. Es wird nicht noch einmal angezeigt.",
+    kept: "Ich habe es eingetragen",
+    renew: "Neues Geheimnis",
+    renewQuestion: (name: string) => `${name} ein neues Geheimnis geben?`,
+    renewConsequence: "Dort meldet sich niemand an, bis die Anwendung das neue hat.",
+    question: (name: string) => `${name} löschen?`,
+    consequence: "Dort meldet sich dann niemand mehr über whm an, und was Personen ihr erlaubt haben, wird vergessen.",
+  },
   identityProviders: {
     intro:
       "Kundinnen und Kunden melden sich mit ihrem Konto bei einem dieser Dienste an, sobald sie es hier verbunden haben. Registrieren Sie whm bei dem Dienst mit der angezeigten Rücksprungadresse und tragen Sie ein, was Sie dort erhalten.",

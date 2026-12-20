@@ -8,13 +8,16 @@ import * as Blocking from "./Blocking.ts";
 import * as Icon from "./Icon.ts";
 import * as Keeping from "./Keeping.ts";
 import * as Pages from "./Pages.ts";
+import * as Provider from "./Provider.ts";
 
 /** The API is one effect, which also answers the pages while they are rendered. */
 const api = HttpRouter.use((router) => Effect.flatMap(Backend, ({ answer }) => router.add("*", "/api/*", answer)));
 
 /** What is made from the database is kept for as long as that does not change. */
-export const layer = Layer.merge(
+export const layer = Layer.mergeAll(
   Layer.merge(api, Pages.layer).pipe(Layer.provide(Keeping.layer), Layer.provide(Blocking.layer)),
+  // What programs are told about people is never kept for others.
+  Provider.layer.pipe(Layer.provide(Blocking.layer)),
   Icon.layer,
 );
 

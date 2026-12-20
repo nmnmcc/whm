@@ -28,6 +28,8 @@ const shape: Readonly<Record<Shape, string>> = {
   phone: "Geben Sie die Nummer mit + und der Landesvorwahl ein, etwa +81 3 1234 5678.",
   promotion_code: "Verwenden Sie nur Buchstaben, Ziffern, Bindestriche und Unterstriche.",
   readable: "Der Text enthält unlesbare Zeichen.",
+  return_address:
+    "Geben Sie eine Adresse ein, die mit https:// beginnt oder auf dem eigenen Rechner mit http://localhost, und die kein # enthält.",
   second_code:
     "Geben Sie die sechs Ziffern aus Ihrer Authenticator-App oder einen Wiederherstellungscode mit 16 Zeichen ein.",
   share: "Geben Sie einen Prozentsatz von 0 bis 100 ein.",

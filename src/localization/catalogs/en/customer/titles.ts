@@ -21,6 +21,7 @@ export const titles = {
   Unsubscribe: "News and offers",
   Account: "Account",
   Security: "Sign-in and security",
+  Consent: "Sign in to an application",
   Contacts: "Contacts",
   Mails: "Mails",
   Mail: "Mail",

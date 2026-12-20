@@ -11,6 +11,7 @@ import {
   AddonId,
   AdminId,
   AffiliateId,
+  ApplicationId,
   AnnouncementId,
   ArticleId,
   BlockId,
@@ -195,6 +196,7 @@ export const StaffRoute = Route.union({
   MailDomains: Route.make("/admin/refused-mail-domains"),
   Captcha: Route.make("/admin/captcha"),
   IdentityProviders: Route.make("/admin/sign-in-services", { search: { edit: editing(IdentityProviderId) } }),
+  Applications: Route.make("/admin/applications", { search: { edit: editing(ApplicationId) } }),
   MailTemplates: Route.make("/admin/mail-templates"),
   MailTemplate: Route.make("/admin/mail-templates/:message", {
     params: { message: TemplateName },
@@ -295,6 +297,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   MailDomains: "settings",
   Captcha: "settings",
   IdentityProviders: "settings",
+  Applications: "settings",
   MailTemplates: "settings",
   MailTemplate: "settings",
   WelcomeTemplates: "settings",

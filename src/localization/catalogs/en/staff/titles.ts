@@ -74,6 +74,7 @@ export const titles = {
   MailDomains: "Refused e-mail domains",
   Captcha: "Protection against bots",
   IdentityProviders: "Sign-in with other services",
+  Applications: "Applications",
   MailTemplates: "Mail templates",
   MailTemplate: "Mail template",
   WelcomeTemplates: "Welcome mails",

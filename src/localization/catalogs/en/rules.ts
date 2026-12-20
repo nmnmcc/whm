@@ -82,6 +82,8 @@ export const rule: Messages["rule"] = {
   elsewhere_expired: "That took too long, or it began in another browser. Please try again.",
   elsewhere_failed: "The service did not confirm who you are. Please try again later, or sign in otherwise.",
   captcha_incomplete: "hCaptcha and Turnstile need the site key and the secret key that they give you.",
+  application_unknown:
+    "This application is not set up here, or it wants to send you back to an address that it has not named. Please let us know.",
   phone_pin_off: "There are no telephone PINs here.",
   module_refused: "The panel, registrar or payment provider did not accept this.",
   module_settings_incomplete: "Please fill in every setting, including the secrets.",

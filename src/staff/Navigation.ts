@@ -94,6 +94,7 @@ const all: ReadonlyArray<Section> = [
       entry("MailDomains", StaffRoute.MailDomains),
       entry("Captcha", StaffRoute.Captcha),
       entry("IdentityProviders", StaffRoute.IdentityProviders),
+      entry("Applications", StaffRoute.Applications),
       entry("MailTemplates", StaffRoute.MailTemplates),
       entry("WelcomeTemplates", StaffRoute.WelcomeTemplates),
       entry("Admins", StaffRoute.Admins),

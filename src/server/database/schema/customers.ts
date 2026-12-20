@@ -5,6 +5,7 @@ import {
   bigint,
   boolean,
   check,
+  foreignKey,
   index,
   integer,
   pgEnum,
@@ -20,9 +21,11 @@ import { Schema } from "effect";
 import { Activity } from "#domain/Activity";
 import { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
+import { Scope } from "#domain/Applications";
 import type {
   ActivityId,
   AdminId,
+  ApplicationId,
   ContactId,
   CustomerGroupId,
   CustomerId,
@@ -271,6 +274,82 @@ export const identities = snakeCase.table(
     unique("identities_one_each").on(t.providerId, t.userId),
     index().on(t.userId),
   ],
+);
+
+/** Another program of the operator, such as a forum, in which people sign in with their sign-in here. */
+export const applications = snakeCase.table("applications", {
+  id: id<ApplicationId>(),
+  name: text().notNull(),
+  address: text().notNull(),
+  /** Where people may be sent back to it, letter by letter. */
+  returnAddresses: json(Schema.Array(Schema.String)).notNull(),
+  /** Of the secret with which it shows that it is itself. */
+  digest: bytes().notNull(),
+  createdAt: instant()
+    .notNull()
+    .default(sql`now()`),
+});
+
+/** What someone has allowed a program to learn of them. */
+export const consents = snakeCase.table(
+  "consents",
+  {
+    applicationId: uuid()
+      .$type<ApplicationId>()
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    userId: uuid()
+      .$type<UserId>()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    scopes: json(Schema.Array(Scope)).notNull(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+    lastUsedAt: instant(),
+  },
+  (t) => [primaryKey({ columns: [t.applicationId, t.userId] }), index().on(t.userId)],
+);
+
+/** What is given to a program goes with the consent, when that is withdrawn. */
+const ofConsent = (name: string, t: { readonly applicationId: AnyPgColumn; readonly userId: AnyPgColumn }) =>
+  foreignKey({
+    name,
+    columns: [t.applicationId, t.userId],
+    foreignColumns: [consents.applicationId, consents.userId],
+  }).onDelete("cascade");
+
+/**
+ * What a program changes once for tokens, shortly after someone was sent back
+ * to it with it. It holds what the program asked for then.
+ */
+export const authorizationCodes = snakeCase.table(
+  "authorization_codes",
+  {
+    digest: bytes().primaryKey(),
+    applicationId: uuid().$type<ApplicationId>().notNull(),
+    userId: uuid().$type<UserId>().notNull(),
+    scopes: json(Schema.Array(Scope)).notNull(),
+    returnAddress: text().notNull(),
+    nonce: text(),
+    /** What the program will show with the code, which only it knows. */
+    challenge: text(),
+    expiresAt: instant().notNull(),
+  },
+  (t) => [ofConsent("authorization_codes_consent", t), index().on(t.expiresAt)],
+);
+
+/** With which a program asks who someone is, for a while. */
+export const accessTokens = snakeCase.table(
+  "access_tokens",
+  {
+    digest: bytes().primaryKey(),
+    applicationId: uuid().$type<ApplicationId>().notNull(),
+    userId: uuid().$type<UserId>().notNull(),
+    scopes: json(Schema.Array(Scope)).notNull(),
+    expiresAt: instant().notNull(),
+  },
+  (t) => [ofConsent("access_tokens_consent", t), index().on(t.expiresAt)],
 );
 
 /** A passkey of someone who signs in. Their device has the secret half of its keys. */
