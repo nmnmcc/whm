@@ -12,6 +12,7 @@ export const titles = {
   CustomerProfile: "Customer details",
   CustomerContacts: "Contacts",
   CustomerCredit: "Credit",
+  CustomerStatement: "Statement",
   CustomerTaxId: "VAT number",
   CustomerMails: "Mails",
   CustomerMail: "Mail",

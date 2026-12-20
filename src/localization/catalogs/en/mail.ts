@@ -173,6 +173,14 @@ export const mail: Messages["mail"] = {
         "We have added {{amount}} of affiliate commission to the credit of your account. Thank you for recommending us.",
       ),
     },
+    Statement: {
+      subject: "Statement of your account: {{period}}",
+      body: letter(
+        "Attached is the statement of your account for {{period}}.",
+        "Balance at the end: {{closing}}",
+        given("link", "You can also see it here:\n{{link}}"),
+      ),
+    },
     TaxIdUnknown: {
       subject: "We could not confirm your VAT number",
       body: letter(

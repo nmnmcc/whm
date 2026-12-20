@@ -2,6 +2,7 @@
 import type { PartName } from "#domain/Places";
 import type { Problem, Shape } from "#domain/Problem";
 import type { Mode } from "#domain/Site";
+import type { SpanName } from "#domain/Spans";
 
 import type { Format } from "../../Format.ts";
 import type { Cases } from "../../Messages.ts";
@@ -80,6 +81,20 @@ export const common = {
   pages: "Pages of this list",
   newest: "Newest",
   older: "Older",
+  /** Which days something is about. */
+  spans: {
+    label: "Period",
+    names: {
+      this_month: "This month",
+      last_month: "Last month",
+      this_quarter: "This quarter",
+      this_year: "This year",
+      twelve_months: "Last 12 months",
+    } satisfies Readonly<Record<SpanName, string>>,
+    byDays: "Choose days",
+    from: "From",
+    until: "Until",
+  },
   retry: "Try again",
   loading: "Loading…",
   yes: "Yes",

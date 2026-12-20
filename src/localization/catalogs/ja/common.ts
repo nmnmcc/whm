@@ -75,6 +75,20 @@ export const common: Common = {
   pages: "一覧のページ",
   newest: "最新",
   older: "以前の項目",
+  /** Which days something is about. */
+  spans: {
+    label: "期間",
+    names: {
+      this_month: "今月",
+      last_month: "先月",
+      this_quarter: "今四半期",
+      this_year: "今年",
+      twelve_months: "過去 12 か月",
+    },
+    byDays: "日付を指定",
+    from: "開始日",
+    until: "終了日",
+  },
   retry: "再試行",
   loading: "読み込み中…",
   yes: "はい",

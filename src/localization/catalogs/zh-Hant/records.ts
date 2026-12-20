@@ -93,6 +93,7 @@ export const activity: Messages["activity"] = (format) => ({
     `將帳單 ${number} 的付款 ${reference} 中的 ${format.money(amount)} 轉為餘額`,
   ChargeFailed: ({ invoice: number, gateway, reason }) => `透過 ${gateway} 自動扣款帳單 ${number} 失敗：${reason}`,
   CreditAdjusted: ({ amount, note }) => `調整餘額 ${format.money(amount)}：${note}`,
+  StatementSent: ({ span }) => `寄送 ${format.span(span)} 的對帳單`,
   PayMethodKept: ({ label }) => `儲存付款方式 ${label}`,
   PayMethodPreferred: ({ label }) => `將付款方式 ${label} 設為自動扣款方式`,
   PayMethodRemoved: ({ label }) => `移除付款方式 ${label}`,

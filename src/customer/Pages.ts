@@ -52,6 +52,7 @@ export const pages = {
   Invoices: Component.lazy("Invoices", () => import("./pages/billing/Invoices.ts").then((file) => file.Invoices)),
   Invoice: Component.lazy("Invoice", () => import("./pages/billing/Invoice.ts").then((file) => file.Invoice)),
   Credit: Component.lazy("Credit", () => import("./pages/billing/Credit.ts").then((file) => file.Credit)),
+  Statement: Component.lazy("Statement", () => import("./pages/billing/Statement.ts").then((file) => file.Statement)),
   PayMethods: Component.lazy("PayMethods", () =>
     import("./pages/billing/PayMethods.ts").then((file) => file.PayMethods),
   ),
@@ -109,6 +110,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute) => {
     Invoices: (route) => pages.Invoices(h, of(route)),
     Invoice: (route) => pages.Invoice(h, of(route)),
     Credit: (route) => pages.Credit(h, of(route)),
+    Statement: (route) => pages.Statement(h, of(route)),
     PayMethods: (route) => pages.PayMethods(h, of(route)),
     Quotes: (route) => pages.Quotes(h, of(route)),
     Quote: (route) => pages.Quote(h, of(route)),

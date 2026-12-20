@@ -25,6 +25,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     MailRefused: "受け付けられなかったメール",
     QuoteDelivered: "見積書",
     CommissionPaid: "報酬の支払い",
+    Statement: "取引明細書",
     TaxIdUnknown: "VAT 番号の確認不可",
     Custom: "スタッフからのメッセージ",
     StaffNewOrder: "スタッフ宛：新規注文",
@@ -36,6 +37,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
   variable: {
     amount: "支払われた金額",
     balance: "請求書のお支払い残額",
+    closing: "取引明細書の期末差引残高（マイナスはお客様の残高）",
     company: "貴社の名称",
     customer: "顧客またはゲストの名前",
     description: "明細行の内容",
@@ -56,6 +58,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     nameservers: "ドメインに設定するネームサーバー",
     order: "注文番号",
     password: "サービスのパスワード",
+    period: "取引明細書の対象期間",
     product: "商品名",
     quote: "見積書番号",
     reason: "理由",

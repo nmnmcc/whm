@@ -30,6 +30,7 @@ export const titles: CustomerTexts["titles"] = {
   Invoices: "帳單",
   Invoice: "帳單",
   Credit: "餘額",
+  Statement: "對帳單",
   PayMethods: "付款方式",
   Quotes: "報價單",
   Quote: "報價單",

@@ -1,22 +1,26 @@
-/** Invoices and quotes as files: what is written on them, in the language and with the customs of their reader. */
+/** Invoices, quotes and statements as files: what is written on them, in the language and with the customs of their reader. */
 import { Array, DateTime, Effect, HashSet, Layer, Match, Predicate, String } from "effect";
 
-import type { Amount } from "#domain/Amount";
+import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
+import type { NotFound } from "#domain/Errors";
 import type { CustomerId, InvoiceId, QuoteId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { Party } from "#domain/Party";
+import type { SpanFilter } from "#domain/Spans";
+import { Change } from "#domain/Statements";
 import * as Tax from "#domain/Tax";
 import type { InvoiceStatus, QuoteStage } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
 import { settlementOf, sumsOf } from "#localization/Sums";
 import { taxIdOf } from "#localization/TaxId";
 
-import { Database } from "../database/Database.ts";
+import * as Books from "../Books.ts";
+import { Database, type Failure } from "../database/Database.ts";
 import { given } from "../database/Search.ts";
 import * as Invoices from "../Invoices.ts";
 import { type Enclosure, Enclosures } from "../mail/Enclosures.ts";
-import { Account, asked, inquiry, Office } from "../Operation.ts";
+import { Account, accountWording, asked, inquiry, Office, ofAccount } from "../Operation.ts";
 import * as Quotes from "../Quotes.ts";
 import { type Wording, wordingFor } from "../Wording.ts";
 import { type Han, hanOf } from "./Fonts.ts";
@@ -122,7 +126,7 @@ export const invoicePdf = Effect.fn("Documents.invoicePdf")(function* (id: Invoi
   const wording = wordingFor({ language, region: buyer.country, timeZone: null }, settings);
   const { format, messages } = wording;
   const { document } = messages;
-  const money = (amount: Amount) => format.money({ amount, currency });
+  const money = (amount: Amount.Amount) => format.money({ amount, currency });
   const dayOf = (instant: DateTime.Utc) =>
     format.day(CalendarDate.ofInstant(DateTime.setZone(instant, settings.timeZone)));
   const policy = Invoices.policyOf(invoice);
@@ -195,7 +199,7 @@ export const quotePdf = Effect.fn("Documents.quotePdf")(function* (id: QuoteId, 
   const { buyer, own, wording } = yield* Quotes.find(id, customerId);
   const { format, messages } = wording;
   const { document } = messages;
-  const money = (amount: Amount) => format.money({ amount, currency: own.currency });
+  const money = (amount: Amount.Amount) => format.money({ amount, currency: own.currency });
   const tone = stages[own.stage];
   return yield* publish({
     ...letterhead({
@@ -236,18 +240,68 @@ export const quotePdf = Effect.fn("Documents.quotePdf")(function* (id: QuoteId, 
   });
 });
 
+/** The statement of the account for some days, in the language of the customer. */
+export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filter: SpanFilter) {
+  const { settings, today } = yield* Office;
+  const { customer } = yield* Account;
+  const { closing, lines, opening, span } = yield* Books.statement(filter);
+  const wording = yield* accountWording;
+  const { format, messages } = wording;
+  const { statement: own } = messages;
+  const said = own.change(format);
+  const period = format.span(span);
+  const written = (amount: Amount.Amount) => (amount === 0 ? "" : format.money({ ...closing, amount }));
+  return yield* publish({
+    ...letterhead({
+      buyer: Invoices.buyerOf(customer),
+      seller: Invoices.sellerOf(settings),
+      language: customer.language,
+      wording,
+    }),
+    day: CalendarDate.min(span.until, today),
+    title: own.title,
+    number: period,
+    status: null,
+    addressee: own.addressee,
+    facts: [{ label: own.period, value: period }],
+    subject: "",
+    items: {
+      columns: [
+        { title: messages.document.day, kind: "word" },
+        { title: messages.document.description, kind: "text" },
+        { title: own.debit, kind: "number" },
+        { title: own.credit, kind: "number" },
+        { title: own.balance, kind: "number" },
+      ],
+      rows: Array.map(lines, ({ amount, balance, change, day }) => [
+        format.day(day),
+        Change.match(change, said),
+        written(Amount.max(amount.amount, Amount.zero)),
+        written(Amount.max(Amount.negate(amount.amount), Amount.zero)),
+        format.money(balance),
+      ]),
+    },
+    sums: [
+      { label: own.opening, value: format.money(opening), isTotal: false },
+      { label: own.closing, value: format.money(closing), isTotal: true },
+    ],
+    payments: null,
+    notes: closing.amount < 0 ? { title: messages.document.notes, text: own.inFavour } : null,
+  });
+});
+
 /** The document of an invoice of the account. */
 export const ownInvoicePdf = (id: InvoiceId) => Effect.flatMap(Account, ({ customer }) => invoicePdf(id, customer.id));
 
 /** The document of a quote that the account has received. */
 export const ownQuotePdf = (id: QuoteId) => Effect.flatMap(Account, ({ customer }) => quotePdf(id, customer.id));
 
-/** Sends the document of an invoice or a quote with the messages about it. */
+/** Sends the document of an invoice, a quote or a statement with the messages about it. */
 export const enclosures = Layer.effect(
   Enclosures,
   Effect.gen(function* () {
     const services = yield* Effect.context<Database | Printer>();
-    const one = (pdf: ReturnType<typeof invoicePdf | typeof quotePdf>) =>
+    const one = (pdf: Effect.Effect<Enclosure, NotFound | Failure, Database | Office | Printer>) =>
       inquiry(pdf).pipe(
         Effect.map(Array.of),
         Effect.catchTag("NotFound", () => Effect.succeed([])),
@@ -262,6 +316,7 @@ export const enclosures = Layer.effect(
           InvoiceOverdue: ({ invoiceId }) => one(invoicePdf(invoiceId)),
           InvoicePaid: ({ invoiceId }) => one(invoicePdf(invoiceId)),
           QuoteDelivered: ({ quoteId }) => one(quotePdf(quoteId)),
+          Statement: ({ customerId, span }) => one(ofAccount(customerId)(statementPdf(span))),
         }),
         Match.orElse(() => Effect.succeed([])),
       );

@@ -75,6 +75,20 @@ export const common: Common = {
   pages: "列表分页",
   newest: "最新",
   older: "更早",
+  /** Which days something is about. */
+  spans: {
+    label: "时间段",
+    names: {
+      this_month: "本月",
+      last_month: "上月",
+      this_quarter: "本季度",
+      this_year: "今年",
+      twelve_months: "最近 12 个月",
+    },
+    byDays: "选择日期",
+    from: "从",
+    until: "到",
+  },
   retry: "重试",
   loading: "正在加载…",
   yes: "是",

@@ -19,11 +19,12 @@ import { type VariableOf, usualDelivery } from "#domain/Templates";
 import { type InvoiceStatus, LiveDomainStatus, LiveServiceStatus, ServiceStatus } from "#domain/Vocabulary";
 
 import type { StoredFile } from "../Attachments.ts";
+import * as Books from "../Books.ts";
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
 import { policyOf } from "../Invoices.ts";
 import { balanceOf, type Invoice } from "../Ledger.ts";
-import { asked } from "../Operation.ts";
+import { asked, ofAccount } from "../Operation.ts";
 import * as Quotes from "../Quotes.ts";
 import { Vault } from "../security/Vault.ts";
 import * as Site from "../Site.ts";
@@ -365,6 +366,11 @@ const abouts = {
     };
   }),
   CommissionPaid: ({ amount }) => Effect.succeed({ facts: ({ format }) => ({ amount: format.money(amount) }) }),
+  Statement: Effect.fnUntraced(function* ({ customerId, span }) {
+    const { closing } = yield* ofAccount(customerId)(Books.statement(span));
+    const { href } = yield* Site.statementPage(span);
+    return { facts: ({ format }) => ({ period: format.span(span), closing: format.money(closing), link: href }) };
+  }),
   TaxIdUnknown: Effect.fnUntraced(function* ({ checkId: id }) {
     const { read } = yield* Database;
     const { customer, number } = yield* asked(

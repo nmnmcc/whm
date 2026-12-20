@@ -317,6 +317,7 @@ export const setup: StaffTexts["setup"] = {
     short: {
       amount: "金额",
       balance: "待付金额",
+      closing: "期末应付",
       company: "公司名称",
       customer: "客户",
       description: "说明",
@@ -337,6 +338,7 @@ export const setup: StaffTexts["setup"] = {
       nameservers: "域名服务器",
       order: "订单编号",
       password: "密码",
+      period: "时间段",
       product: "产品",
       quote: "报价单编号",
       reason: "原因",

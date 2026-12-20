@@ -75,6 +75,20 @@ export const common: Common = {
   pages: "清單分頁",
   newest: "最新",
   older: "更早",
+  /** Which days something is about. */
+  spans: {
+    label: "期間",
+    names: {
+      this_month: "本月",
+      last_month: "上月",
+      this_quarter: "本季",
+      this_year: "今年",
+      twelve_months: "最近 12 個月",
+    },
+    byDays: "選擇日期",
+    from: "從",
+    until: "到",
+  },
   retry: "重試",
   loading: "載入中…",
   yes: "是",

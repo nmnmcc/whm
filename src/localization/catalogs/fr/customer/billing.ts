@@ -44,6 +44,9 @@ export const billing: CustomerTexts["billing"] = {
     reason: "Motif",
     empty: "Votre crédit n’a pas encore changé.",
   },
+  statement: {
+    download: "Télécharger (PDF)",
+  },
   payMethods: {
     intro:
       "Le prestataire de paiement les conserve pour vous. Lorsqu’une facture arrive à échéance, le moyen par défaut est débité.",

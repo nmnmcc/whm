@@ -14,6 +14,7 @@ import { OrdersApi } from "./Orders.ts";
 import { PlacesApi } from "./Places.ts";
 import { QuotesApi } from "./Quotes.ts";
 import { ServicesApi } from "./Services.ts";
+import { StatementsApi } from "./Statements.ts";
 import { StoreApi } from "./Store.ts";
 import { GuestTicketsApi, TicketsApi } from "./Tickets.ts";
 
@@ -35,7 +36,7 @@ export class CustomerSide extends HttpApi.make("customer")
     AffiliateApi,
     AffiliateLinksApi,
   )
-  .add(StoreApi, OrdersApi, ServicesApi, DomainsApi)
+  .add(StoreApi, OrdersApi, ServicesApi, DomainsApi, StatementsApi)
   .middleware(SameOrigin)
   .middleware(HttpApiMiddleware.ProblemDetails)
   .prefix("/api") {}

@@ -25,6 +25,7 @@ import { OrderFilter } from "#domain/Orders";
 import { Unpaid } from "#domain/Payments";
 import { QuoteFilter } from "#domain/Quotes";
 import { ServiceFilter } from "#domain/Services";
+import { SpanFilter } from "#domain/Spans";
 import { TicketNumber } from "#domain/Support";
 import { HostName, Line, Slug } from "#domain/Text";
 
@@ -76,6 +77,7 @@ export const CustomerRoute = Route.union({
     search: { payment: Schema.optional(Unpaid) },
   }),
   Credit: Route.make("/credit", { search: CreditFilter.fields }),
+  Statement: Route.make("/statement", { search: SpanFilter.fields }),
   Quotes: Route.make("/quotes", { search: QuoteFilter.fields }),
   Quote: Route.make("/quotes/:id", { params: { id: QuoteId } }),
 

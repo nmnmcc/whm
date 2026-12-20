@@ -78,6 +78,20 @@ export const common: Common = {
   pages: "Seiten dieser Liste",
   newest: "Neueste",
   older: "Ältere",
+  /** Which days something is about. */
+  spans: {
+    label: "Zeitraum",
+    names: {
+      this_month: "Dieser Monat",
+      last_month: "Letzter Monat",
+      this_quarter: "Dieses Quartal",
+      this_year: "Dieses Jahr",
+      twelve_months: "Letzte 12 Monate",
+    },
+    byDays: "Tage wählen",
+    from: "Von",
+    until: "Bis",
+  },
   retry: "Erneut versuchen",
   loading: "Wird geladen …",
   yes: "Ja",

@@ -323,6 +323,7 @@ export const setup: StaffTexts["setup"] = {
     short: {
       amount: "金額",
       balance: "お支払い残額",
+      closing: "期末差引残高",
       company: "貴社の名称",
       customer: "顧客",
       description: "明細",
@@ -343,6 +344,7 @@ export const setup: StaffTexts["setup"] = {
       nameservers: "ネームサーバー",
       order: "注文番号",
       password: "パスワード",
+      period: "期間",
       product: "商品",
       quote: "見積書番号",
       reason: "理由",

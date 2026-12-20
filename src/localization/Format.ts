@@ -15,6 +15,7 @@ import type { Language } from "#domain/Language";
 import type { Money } from "#domain/Money";
 import * as Phone from "#domain/Phone";
 import * as Rate from "#domain/Rate";
+import type { Span } from "#domain/Spans";
 import type { CountryCode, CurrencyCode, Extension, HostName } from "#domain/Text";
 
 import { kept } from "./Kept.ts";
@@ -133,6 +134,8 @@ const build = (reader: Reader) => {
     /** The first and the last day of a period. */
     period: ({ start, end }: Period): string =>
       days.formatRange(midnight(start), midnight(CalendarDate.addDays(end, -1))),
+    /** The days of a span, the last included. */
+    span: ({ from, until }: Span): string => days.formatRange(midnight(from), midnight(until)),
     instant: (instant: DateTime.Utc): string => instants.format(DateTime.toEpochMillis(instant)),
     /** A moment of a day that is known. */
     time: (instant: DateTime.Utc): string => times.format(DateTime.toEpochMillis(instant)),

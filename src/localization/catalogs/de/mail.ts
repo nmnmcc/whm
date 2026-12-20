@@ -178,6 +178,14 @@ export const mail: Messages["mail"] = {
         "wir haben Ihrem Kontoguthaben {{amount}} Partnerprovision gutgeschrieben. Vielen Dank für Ihre Empfehlungen.",
       ),
     },
+    Statement: {
+      subject: "Ihr Kontoauszug: {{period}}",
+      body: letter(
+        "anbei erhalten Sie den Auszug Ihres Kontos für {{period}}.",
+        "Saldo am Ende: {{closing}}",
+        given("link", "Sie können ihn auch hier ansehen:\n{{link}}"),
+      ),
+    },
     TaxIdUnknown: {
       subject: "Ihre USt-IdNr. konnte nicht bestätigt werden",
       body: letter(

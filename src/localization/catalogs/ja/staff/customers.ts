@@ -123,6 +123,11 @@ export const customers: StaffTexts["customers"] = {
     reason: "理由",
     by: "変更したスタッフ",
   },
+  statement: {
+    download: "ダウンロード（PDF）",
+    send: "メールで送信",
+    sent: "お客様に送信しています。",
+  },
   groups: {
     intro: "割引など、同じ扱いにする顧客に共通の条件をまとめます。",
     add: "グループを追加する",

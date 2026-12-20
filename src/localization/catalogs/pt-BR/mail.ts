@@ -170,6 +170,14 @@ export const mail: Messages["mail"] = {
         "Adicionamos {{amount}} de comissão de afiliado ao crédito da sua conta. Agradecemos pelas indicações.",
       ),
     },
+    Statement: {
+      subject: "Extrato da sua conta: {{period}}",
+      body: letter(
+        "Segue em anexo o extrato da sua conta referente a {{period}}.",
+        "Saldo no fim: {{closing}}",
+        given("link", "Você também pode vê-lo aqui:\n{{link}}"),
+      ),
+    },
     TaxIdUnknown: {
       subject: "Não foi possível confirmar seu número de IVA",
       body: letter(

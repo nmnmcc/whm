@@ -14,6 +14,7 @@ import type { Draft, MessageName } from "#domain/Message";
 import type { ExplainedSetting, SettingName } from "#domain/Modules";
 import type { Age, ColumnName, ReportName, Source } from "#domain/Reports";
 import type { Section, Settings } from "#domain/Settings";
+import type { Change } from "#domain/Statements";
 import type { Suspension } from "#domain/Suspension";
 import type { TemplateName, Variable } from "#domain/Templates";
 import type {
@@ -120,6 +121,25 @@ export interface DocumentWords {
   readonly page: (page: number, pages: number) => string;
 }
 
+/** The words of a statement of account, on paper and on the pages. */
+export interface StatementWords {
+  readonly title: string;
+  /** Stands above whose account it is. */
+  readonly addressee: string;
+  readonly period: string;
+  /** What was owed before the period, and at its end. */
+  readonly opening: string;
+  readonly closing: string;
+  /** The columns of what adds to what is owed, of what takes from it, and of what is owed after each line. */
+  readonly debit: string;
+  readonly credit: string;
+  readonly balance: string;
+  /** Says what a negative balance means. */
+  readonly inFavour: string;
+  readonly empty: string;
+  readonly change: (format: Format) => Cases<Change>;
+}
+
 /** A name for each of the words that records use for their kinds and states. */
 type Names<Word extends string> = Readonly<Record<Word, string>>;
 
@@ -207,6 +227,7 @@ export interface Messages {
   readonly mail: MailWords;
   readonly invoice: InvoiceWords;
   readonly document: DocumentWords;
+  readonly statement: StatementWords;
   readonly report: ReportWords;
   /** The names of what a new installation begins with: the role that may do everything, and two departments. */
   readonly installation: { readonly full: string; readonly support: string; readonly billing: string };
@@ -229,7 +250,7 @@ export interface Messages {
 /** What the pages for customers and those for staff have in common. */
 export interface SharedMessages
   extends
-    Pick<Messages, "credit" | "document" | "rule" | "suspension" | "vocabulary">,
+    Pick<Messages, "credit" | "document" | "rule" | "statement" | "suspension" | "vocabulary">,
     Pick<ModuleWords, "bankTransfer"> {
   readonly common: Common;
   readonly entrance: Entrance;

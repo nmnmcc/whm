@@ -123,6 +123,11 @@ export const customers: StaffTexts["customers"] = {
     reason: "原因",
     by: "操作人員",
   },
+  statement: {
+    download: "下載（PDF）",
+    send: "以郵件寄送",
+    sent: "正在寄送給客戶。",
+  },
   groups: {
     intro: "適用於同一類客戶的規則，例如所有訂購項目的折扣。",
     add: "新增群組",

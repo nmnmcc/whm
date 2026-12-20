@@ -176,6 +176,14 @@ export const mail: Messages["mail"] = {
         "Nous avons ajouté {{amount}} de commission d’affiliation au crédit de votre compte. Merci pour vos recommandations.",
       ),
     },
+    Statement: {
+      subject: "Relevé de votre compte : {{period}}",
+      body: letter(
+        "Vous trouverez ci-joint le relevé de votre compte pour la période {{period}}.",
+        "Solde à la fin : {{closing}}",
+        given("link", "Vous pouvez aussi le consulter ici :\n{{link}}"),
+      ),
+    },
     TaxIdUnknown: {
       subject: "Votre numéro de TVA n’a pas pu être confirmé",
       body: letter(

@@ -20,6 +20,7 @@ import { StaffOrdersApi } from "./StaffOrders.ts";
 import { StaffQuotesApi } from "./StaffQuotes.ts";
 import { StaffServicesApi } from "./StaffServices.ts";
 import { DeskApi, StaffTicketsApi } from "./StaffTickets.ts";
+import { StaffStatementsApi } from "./Statements.ts";
 
 /** Describes everything that programs can call, for those who write them. */
 export const openapiPath = "/api/openapi.json";
@@ -43,7 +44,7 @@ export class StaffSide extends HttpApi.make("staff")
     StaffContentApi,
   )
   .add(StaffBillingApi, StaffAffiliatesApi, LogsApi, OverviewApi)
-  .add(StaffOrdersApi, StaffServicesApi, StaffDomainsApi, CatalogApi, SetupApi)
+  .add(StaffOrdersApi, StaffServicesApi, StaffDomainsApi, CatalogApi, SetupApi, StaffStatementsApi)
   .middleware(SameOrigin)
   .middleware(HttpApiMiddleware.ProblemDetails)
   .prefix("/api") {}

@@ -28,6 +28,7 @@ const tabs: Readonly<Record<Area, ReadonlyArray<Entry>>> = {
   billing: [
     { tag: "Invoices", icon: "receipt_long", href: CustomerRoute.Invoices.href, needs: "billing" },
     { tag: "Credit", icon: "savings", href: CustomerRoute.Credit.href, needs: "billing" },
+    { tag: "Statement", icon: "account_balance", href: CustomerRoute.Statement.href, needs: "billing" },
     { tag: "PayMethods", icon: "credit_card", href: CustomerRoute.PayMethods.href, needs: "billing" },
     { tag: "Quotes", icon: "request_quote", href: CustomerRoute.Quotes.href, needs: "billing" },
     { tag: "Affiliate", icon: "handshake", href: CustomerRoute.Affiliate.href, needs: "billing" },
@@ -62,6 +63,7 @@ const areaOf: Partial<Record<Tag, Area>> = {
   Invoices: "billing",
   Invoice: "billing",
   Credit: "billing",
+  Statement: "billing",
   PayMethods: "billing",
   Quotes: "billing",
   Quote: "billing",

@@ -98,6 +98,7 @@ export const activity: Messages["activity"] = (format) => ({
   ChargeFailed: ({ invoice: number, gateway, reason }) =>
     `Falha na cobrança da fatura ${number} via ${gateway}: ${reason}`,
   CreditAdjusted: ({ amount, note }) => `Crédito ajustado em ${format.money(amount)}: ${note}`,
+  StatementSent: ({ span }) => `Extrato de ${format.span(span)} enviado`,
   PayMethodKept: ({ label }) => `Forma de pagamento ${label} salva`,
   PayMethodPreferred: ({ label }) => `Forma de pagamento ${label} escolhida para pagamentos automáticos`,
   PayMethodRemoved: ({ label }) => `Forma de pagamento ${label} removida`,

@@ -123,6 +123,11 @@ export const customers: StaffTexts["customers"] = {
     reason: "原因",
     by: "操作人员",
   },
+  statement: {
+    download: "下载（PDF）",
+    send: "通过邮件发送",
+    sent: "正在发送给客户。",
+  },
   groups: {
     intro: "适用于同一类客户的规则，例如所有订购项目的折扣。",
     add: "新建客户组",

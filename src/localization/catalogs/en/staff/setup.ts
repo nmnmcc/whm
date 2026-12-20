@@ -325,6 +325,7 @@ export const setup = {
     short: {
       amount: "Amount",
       balance: "Still to pay",
+      closing: "Balance at the end",
       company: "Your company",
       customer: "Customer",
       description: "Description",
@@ -345,6 +346,7 @@ export const setup = {
       nameservers: "Name servers",
       order: "Order number",
       password: "Password",
+      period: "Period",
       product: "Product",
       quote: "Quote number",
       reason: "Reason",

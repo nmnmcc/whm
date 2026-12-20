@@ -125,6 +125,11 @@ export const customers: StaffTexts["customers"] = {
     reason: "Motif",
     by: "Modifié par",
   },
+  statement: {
+    download: "Télécharger (PDF)",
+    send: "Envoyer par e-mail",
+    sent: "Il est en route vers le client.",
+  },
   groups: {
     intro: "Ce qui vaut pour des clients qui vont ensemble, par exemple une remise sur tout ce qu’ils commandent.",
     add: "Nouveau groupe",

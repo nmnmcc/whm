@@ -43,6 +43,9 @@ export const billing: CustomerTexts["billing"] = {
     reason: "原因",
     empty: "餘額尚無變動。",
   },
+  statement: {
+    download: "下載（PDF）",
+  },
   payMethods: {
     intro: "由付款平台為您保存。帳單到期時，將從預設付款方式扣款。",
     empty: "尚無。您用來支付帳單的卡片會為下次付款保存，並顯示在這裡。",

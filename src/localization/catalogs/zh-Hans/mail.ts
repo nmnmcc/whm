@@ -154,6 +154,14 @@ export const mail: Messages["mail"] = {
       subject: "您的佣金：{{amount}}",
       body: letter("我们已将推广佣金 {{amount}} 计入您的账户余额。感谢您的推荐。"),
     },
+    Statement: {
+      subject: "您的对账单：{{period}}",
+      body: letter(
+        "附件是您账户 {{period}} 的对账单。",
+        "期末应付：{{closing}}",
+        given("link", "您也可以在这里查看：\n{{link}}"),
+      ),
+    },
     TaxIdUnknown: {
       subject: "无法确认您的增值税号",
       body: letter(

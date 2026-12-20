@@ -94,6 +94,7 @@ export const activity: Messages["activity"] = (format) => ({
   ChargeFailed: ({ invoice: number, gateway, reason }) =>
     `${gateway} による請求書 ${number} の自動決済に失敗：${reason}`,
   CreditAdjusted: ({ amount, note }) => `残高を ${format.money(amount)} 調整：${note}`,
+  StatementSent: ({ span }) => `${format.span(span)} の取引明細書を送信`,
   PayMethodKept: ({ label }) => `お支払い方法 ${label} を保存`,
   PayMethodPreferred: ({ label }) => `自動決済に使うお支払い方法を ${label} に変更`,
   PayMethodRemoved: ({ label }) => `お支払い方法 ${label} を削除`,

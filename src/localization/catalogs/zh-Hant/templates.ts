@@ -25,6 +25,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     MailRefused: "未被接收的郵件",
     QuoteDelivered: "報價單",
     CommissionPaid: "佣金已發放",
+    Statement: "對帳單",
     TaxIdUnknown: "增值稅號未獲確認",
     Custom: "員工傳送的訊息",
     StaffNewOrder: "致員工：新訂單",
@@ -36,6 +37,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
   variable: {
     amount: "已發放的金額",
     balance: "帳單的待付金額",
+    closing: "對帳單的期末應付金額（負數表示餘額）",
     company: "貴公司的名稱",
     customer: "客戶或訪客的姓名",
     description: "該行的內容",
@@ -56,6 +58,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     nameservers: "網域應使用的名稱伺服器",
     order: "訂單編號",
     password: "服務的密碼",
+    period: "對帳單涵蓋的期間",
     product: "產品名稱",
     quote: "報價單編號",
     reason: "原因",

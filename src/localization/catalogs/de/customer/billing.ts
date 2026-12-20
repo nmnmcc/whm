@@ -44,6 +44,9 @@ export const billing: CustomerTexts["billing"] = {
     reason: "Wofür",
     empty: "Ihr Guthaben hat sich noch nicht verändert.",
   },
+  statement: {
+    download: "Herunterladen (PDF)",
+  },
   payMethods: {
     intro: "Der Zahlungsanbieter bewahrt sie für Sie auf. Wird eine Rechnung fällig, wird das Standardmittel belastet.",
     empty:

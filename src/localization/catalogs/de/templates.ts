@@ -25,6 +25,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     MailRefused: "Nicht angenommene Nachricht",
     QuoteDelivered: "Angebot",
     CommissionPaid: "Provision ausgezahlt",
+    Statement: "Kontoauszug",
     TaxIdUnknown: "USt-IdNr. nicht bestätigt",
     Custom: "Nachricht vom Team",
     StaffNewOrder: "Ans Team: neue Bestellung",
@@ -36,6 +37,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
   variable: {
     amount: "Der ausgezahlte Betrag",
     balance: "Was von der Rechnung noch zu zahlen ist",
+    closing: "Der Saldo am Ende des Kontoauszugs, negativ bei Guthaben",
     company: "Der Name Ihrer Firma",
     customer: "Der Name der Person oder Firma, um die es geht",
     description: "Wofür die Zeile steht",
@@ -56,6 +58,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     nameservers: "Die Nameserver für die Domain",
     order: "Die Nummer der Bestellung",
     password: "Das Passwort des Dienstes",
+    period: "Die Tage, die der Kontoauszug umfasst",
     product: "Der Name des Produkts",
     quote: "Die Nummer des Angebots",
     reason: "Der Grund",

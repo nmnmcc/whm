@@ -30,6 +30,7 @@ export const titles: CustomerTexts["titles"] = {
   Invoices: "Rechnungen",
   Invoice: "Rechnung",
   Credit: "Guthaben",
+  Statement: "Kontoauszug",
   PayMethods: "Zahlungsmittel",
   Quotes: "Angebote",
   Quote: "Angebot",

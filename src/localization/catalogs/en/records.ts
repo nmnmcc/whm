@@ -66,6 +66,7 @@ export const activity: Messages["activity"] = (format) => ({
   ChargeFailed: ({ invoice: number, gateway, reason }) =>
     `Could not charge invoice ${number} through ${gateway}: ${reason}`,
   CreditAdjusted: ({ amount, note }) => `Changed the credit by ${format.money(amount)}: ${note}`,
+  StatementSent: ({ span }) => `Sent the statement for ${format.span(span)}`,
   PayMethodKept: ({ label }) => `Saved the payment method ${label}`,
   PayMethodPreferred: ({ label }) => `Chose the payment method ${label} for automatic payments`,
   PayMethodRemoved: ({ label }) => `Removed the payment method ${label}`,

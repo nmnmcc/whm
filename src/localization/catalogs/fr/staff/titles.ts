@@ -13,6 +13,7 @@ export const titles: StaffTexts["titles"] = {
   CustomerProfile: "Coordonnées du client",
   CustomerContacts: "Contacts",
   CustomerCredit: "Crédit",
+  CustomerStatement: "Relevé de compte",
   CustomerTaxId: "Numéro de TVA",
   CustomerMails: "E-mails",
   CustomerMail: "E-mail",

@@ -248,6 +248,23 @@ spent the credit meanwhile, the difference is noted as written off.
 
 When nothing is left on the invoice, it is **Refunded**. **A refund ends nothing**: the service goes on until you end it.
 
+## Statement of account
+
+A statement shows what a customer owed when a period began, every change in it with what they owed after it, and what they
+owe at its end. What is negative, they have in credit. Customers find it as **Statement** among their billing pages, and
+keep it as a PDF. Staff find it on the page of the customer, where **Send by mail** sends it to the customer with the PDF
+in their language.
+
+It is written from the same entries as the invoices, the payments and the credit, so it always agrees with them:
+
+- An invoice counts from the day on which it is issued, without what it sells of credit, which is paid in advance.
+- A cancelled invoice counts no more from the moment when it was cancelled.
+- Money that goes back for a paid invoice, as a refund or as credit, lowers what the invoice charges. What goes back
+  before an invoice is paid only leaves it less paid, and a refund of what had become credit takes that credit back.
+- Credit that pays an invoice changes nothing, as it was the customer's already.
+
+Days are those of your time zone. An unpaid invoice that was edited counts with its amount of now, also before the edit.
+
 ## Correcting an invoice
 
 An invoice that is not paid yet can be edited. If you remove a line for a service or a domain, the time that it was for is

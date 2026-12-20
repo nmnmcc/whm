@@ -123,6 +123,11 @@ export const customers = {
     reason: "Reason",
     by: "Changed by",
   },
+  statement: {
+    download: "Download (PDF)",
+    send: "Send by mail",
+    sent: "It is on its way to the customer.",
+  },
   groups: {
     intro: "What holds for customers who belong together, such as a discount on everything that they order.",
     add: "New group",

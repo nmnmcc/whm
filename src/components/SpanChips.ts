@@ -1,15 +1,15 @@
-/** Which time a report is about: one of the usual spans by a press, or any days. */
+/** Which days a page is about: one of the usual spans by a press, or any days. */
 import { ChipSet, ChipSetItem } from "@nmnmcc/material/Chip";
 import { Array, Equal, Option, Schema } from "effect";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Filter, FilterDay } from "#components/Filter";
-import { PatchAddress } from "#components/Searching";
 import { CalendarDate } from "#domain/CalendarDate";
 import { Span, SpanName, usualSpans } from "#domain/Spans";
 
-import { Texts } from "../../Texts.ts";
+import { Filter, FilterDay } from "./Filter.ts";
+import { PatchAddress } from "./Searching.ts";
+import { Words } from "./Words.ts";
 
 /** Stands for days that somebody chooses one by one. */
 const days = "days";
@@ -19,16 +19,16 @@ const Message = UiSchema.TaggedEnum({ Picked: { value: Schema.String } });
 export const SpanChips = Html.component({
   name: "SpanChips",
   props: Schema.Struct({
-    /** The one that the report is about. */
+    /** The one that the page is about. */
     span: Span,
-    /** What was asked for. Without it, the report is about the last twelve months. */
+    /** What was asked for. Without it, the page is about the last twelve months. */
     from: Schema.UndefinedOr(CalendarDate),
     until: Schema.UndefinedOr(CalendarDate),
     today: CalendarDate,
   }),
   model: Schema.Struct({ isByDays: Schema.Boolean }),
   message: Message,
-  reads: { texts: Texts },
+  reads: { words: Words },
 })
   .make({
     init: () => ({ isByDays: false }),
@@ -46,7 +46,7 @@ export const SpanChips = Html.component({
       },
     },
     view: (h, { isByDays }) => {
-      const { reports: own } = h.reads.texts;
+      const own = h.reads.words.messages.common.spans;
       const { from, span, today, until } = h.props;
       const usual = usualSpans(today);
       // In January, this month is this year as well. The first one that fits is the one that is meant.
@@ -60,13 +60,13 @@ export const SpanChips = Html.component({
       return h.div.class("stack stack-s").children(
         ChipSet(h, {
           props: {
-            label: own.span,
+            label: own.label,
             selection: "single",
             chips: [
               ...Array.map(SpanName.literals, (value) =>
                 ChipSetItem.Filter({
                   value,
-                  label: own.spans[value],
+                  label: own.names[value],
                   selected: Option.contains(chosen, value),
                 }),
               ),

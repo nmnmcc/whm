@@ -5,6 +5,7 @@ import { activity, credit, installation, invoice, suspension } from "./records.t
 import { report } from "./report.ts";
 import { rule } from "./rules.ts";
 import { modules, settings } from "./settings.ts";
+import { statement } from "./statement.ts";
 import { vocabulary } from "./vocabulary.ts";
 
 export const messages: Messages = {
@@ -18,6 +19,7 @@ export const messages: Messages = {
   report,
   rule,
   settings,
+  statement,
   suspension,
   vocabulary,
 };

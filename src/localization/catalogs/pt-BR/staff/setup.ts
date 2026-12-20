@@ -364,6 +364,7 @@ export const setup: StaffTexts["setup"] = {
     short: {
       amount: "Valor",
       balance: "Falta pagar",
+      closing: "Saldo no fim",
       company: "Sua empresa",
       customer: "Cliente",
       description: "Descrição",
@@ -384,6 +385,7 @@ export const setup: StaffTexts["setup"] = {
       nameservers: "Servidores de nomes",
       order: "Número do pedido",
       password: "Senha",
+      period: "Período",
       product: "Produto",
       quote: "Número do orçamento",
       reason: "Motivo",

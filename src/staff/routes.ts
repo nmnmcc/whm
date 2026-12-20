@@ -52,9 +52,10 @@ import { StaffOrderFilter } from "#domain/Orders";
 import { TransactionFilter } from "#domain/Payments";
 import { PromotionFilter } from "#domain/Promotions";
 import { StaffQuoteFilter } from "#domain/Quotes";
-import { ReportFilter, ReportName } from "#domain/Reports";
+import { ReportName } from "#domain/Reports";
 import { CancelRequestFilter, StaffServiceFilter } from "#domain/Services";
 import { Section } from "#domain/Settings";
+import { SpanFilter } from "#domain/Spans";
 import { TicketFilter } from "#domain/Support";
 import { TaxIdCheckFilter } from "#domain/TaxId";
 import { TemplateName } from "#domain/Templates";
@@ -90,6 +91,10 @@ export const StaffRoute = Route.union({
   CustomerCredit: Route.make("/admin/customers/:id/credit", {
     params: { id: CustomerId },
     search: CreditFilter.fields,
+  }),
+  CustomerStatement: Route.make("/admin/customers/:id/statement", {
+    params: { id: CustomerId },
+    search: SpanFilter.fields,
   }),
   CustomerTaxId: Route.make("/admin/customers/:id/tax-id", {
     params: { id: CustomerId },
@@ -222,7 +227,7 @@ export const StaffRoute = Route.union({
   ApiKeys: Route.make("/admin/keys"),
 
   Reports: Route.make("/admin/reports"),
-  Report: Route.make("/admin/reports/:name", { params: { name: ReportName }, search: ReportFilter.fields }),
+  Report: Route.make("/admin/reports/:name", { params: { name: ReportName }, search: SpanFilter.fields }),
 
   Activities: Route.make("/admin/activities", { search: ActivityFilter.fields }),
   ModuleCalls: Route.make("/admin/module-calls", {
@@ -255,6 +260,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   CustomerProfile: "customers",
   CustomerContacts: "customers",
   CustomerCredit: ["customers", "billing"],
+  CustomerStatement: ["customers", "billing"],
   CustomerTaxId: "customers",
   CustomerMails: "customers",
   CustomerMail: "customers",

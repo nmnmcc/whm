@@ -12,6 +12,7 @@ import { MailKind } from "./Vocabulary.ts";
 export const Variable = Schema.Literals([
   "amount",
   "balance",
+  "closing",
   "company",
   "customer",
   "description",
@@ -32,6 +33,7 @@ export const Variable = Schema.Literals([
   "nameservers",
   "order",
   "password",
+  "period",
   "product",
   "quote",
   "reason",
@@ -95,6 +97,7 @@ const ofMessages = {
   MailRefused: ["subject", "reason"],
   QuoteDelivered: ["quote", "subject", "items", "lines", "total", "validUntil", "link"],
   CommissionPaid: ["amount"],
+  Statement: ["period", "closing", "link"],
   TaxIdUnknown: ["taxId", "link"],
   StaffNewOrder: ["order", "customer", "items", "lines", "total", "link"],
   StaffTicket: ["ticket", "customer", "subject", "message", "link"],

@@ -1,10 +1,10 @@
 /** What the operator wants to know about the business: tables that the database computes, and the numbers of today. */
 import { Schema, Struct } from "effect";
 
-import { CalendarDate, max, min } from "./CalendarDate.ts";
+import { CalendarDate } from "./CalendarDate.ts";
 import { Money } from "./Money.ts";
 import * as Rate from "./Rate.ts";
-import { Span, usualSpans } from "./Spans.ts";
+import { Span } from "./Spans.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import { CancelKind } from "./Vocabulary.ts";
@@ -173,19 +173,6 @@ export type ColumnName<Name extends ReportName = ReportName> = {
 }[Name];
 
 /** The first and the last day. Without them it is the last twelve months, the current one included. */
-export const ReportFilter = Schema.Struct({
-  from: Schema.optionalKey(CalendarDate),
-  until: Schema.optionalKey(CalendarDate),
-});
-export type ReportFilter = typeof ReportFilter.Type;
-
-/** The time that a report is about. Two days enclose it, whichever is named first. */
-export const periodOf = (filter: ReportFilter, today: CalendarDate): Span => {
-  const until = filter.until ?? today;
-  const from = filter.from ?? usualSpans(until).twelve_months.from;
-  return { from: min(from, until), until: max(from, until) };
-};
-
 /** How many rows are shown. The file has all of them. */
 export const mostRows = 500;
 

@@ -8,6 +8,7 @@ import { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "./Id
 import { Task } from "./Job.ts";
 import { Money } from "./Money.ts";
 import { Rate } from "./Rate.ts";
+import { Span } from "./Spans.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import { CancelKind } from "./Vocabulary.ts";
 
@@ -97,6 +98,7 @@ export const Activity = Schema.TaggedUnion({
   PaymentCredited: { ...Invoice, amount: Money, reference: Text },
   ChargeFailed: { ...Invoice, gateway: Text, reason: Text },
   CreditAdjusted: { amount: Money, note: Text },
+  StatementSent: { span: Span },
   PayMethodKept: { label: Text },
   /** It is the one that is charged by itself from now on. */
   PayMethodPreferred: { label: Text },

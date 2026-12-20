@@ -5,17 +5,8 @@ import { Array, DateTime, Effect, Record, Schema, Stream, Struct } from "effect"
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { convert, type Quoted } from "#domain/Money";
-import {
-  Cell,
-  type Income,
-  mostRows,
-  type Overview,
-  periodOf,
-  type ReportFilter,
-  type ReportName,
-  reports,
-  type ReportView,
-} from "#domain/Reports";
+import { Cell, type Income, mostRows, type Overview, type ReportName, reports, type ReportView } from "#domain/Reports";
+import { type SpanFilter, spanOf } from "#domain/Spans";
 
 import { encode } from "./Csv.ts";
 import * as Currencies from "./Currencies.ts";
@@ -26,10 +17,10 @@ import { queries, type Question, within } from "./ReportQueries.ts";
 import * as Taxes from "./Taxes.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
 
-const questionOf = Effect.fnUntraced(function* (name: ReportName, filter: ReportFilter) {
+const questionOf = Effect.fnUntraced(function* (name: ReportName, filter: SpanFilter) {
   const { settings, today } = yield* Office;
   return {
-    ...periodOf(filter, today),
+    ...spanOf(filter, today),
     today,
     zone: DateTime.zoneToString(settings.timeZone),
     language: settings.language,
@@ -64,7 +55,7 @@ const rowsOf = Effect.fnUntraced(function* (name: ReportName, question: Question
 });
 
 /** A report with as many rows as a page can show. */
-export const view = Effect.fn("Reports.view")(function* (name: ReportName, filter: ReportFilter) {
+export const view = Effect.fn("Reports.view")(function* (name: ReportName, filter: SpanFilter) {
   const question = yield* questionOf(name, filter);
   const rows = yield* Stream.runCollect(Stream.take(yield* rowsOf(name, question), mostRows + 1));
   return {
@@ -78,7 +69,7 @@ export const view = Effect.fn("Reports.view")(function* (name: ReportName, filte
 /** A report as a file for the spreadsheet of its reader, with all rows. Staff write numbers like the country they work in. */
 export const file = Effect.fn("Reports.file")(function* (
   name: ReportName,
-  filter: ReportFilter,
+  filter: SpanFilter,
   { language, timeZone }: Omit<Reads, "region">,
 ) {
   const { settings } = yield* Office;

@@ -25,6 +25,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     MailRefused: "Mensagem não aceita",
     QuoteDelivered: "Orçamento",
     CommissionPaid: "Comissão paga",
+    Statement: "Extrato da conta",
     TaxIdUnknown: "Número de IVA não confirmado",
     Custom: "Mensagem da equipe",
     StaffNewOrder: "Para a equipe: novo pedido",
@@ -36,6 +37,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
   variable: {
     amount: "O valor que foi pago",
     balance: "O que ainda falta pagar da fatura",
+    closing: "O saldo no fim do extrato, negativo se for crédito",
     company: "O nome da sua empresa",
     customer: "O nome do cliente ou visitante",
     description: "A que se refere a linha",
@@ -56,6 +58,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     nameservers: "Os servidores de nomes para o domínio",
     order: "O número do pedido",
     password: "A senha do serviço",
+    period: "Os dias que o extrato abrange",
     product: "O nome do produto",
     quote: "O número do orçamento",
     reason: "O motivo",

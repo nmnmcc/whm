@@ -6,6 +6,7 @@ import type { DomainId, InvoiceId, MailAccountId, OrderId, QuoteId, ServiceId, T
 import { consentPath } from "#domain/MailAccounts";
 import type { GatewayName } from "#domain/Modules";
 import { addressIn } from "#domain/Site";
+import type { Span } from "#domain/Spans";
 import type { TicketNumber } from "#domain/Support";
 import { StaffRoute } from "#staff/routes";
 
@@ -69,6 +70,7 @@ const link = (path: () => string) => Effect.map(Site, ({ url }) => new URL(path(
 const call = (path: string) => Effect.map(Site, ({ url }) => new URL(addressIn({ url: url.href }, path)));
 
 export const invoicePage = (id: InvoiceId) => link(() => CustomerRoute.Invoice.href({ params: { id } }));
+export const statementPage = (search: Span) => link(() => CustomerRoute.Statement.href({ search }));
 
 /** Where a customer comes back to from the page of a payment processor, which is told of what came of it. */
 export const returnPage = (id: InvoiceId, gateway: GatewayName) => call(`/api/invoices/${id}/return/${gateway}`);

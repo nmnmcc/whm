@@ -18,6 +18,7 @@ import {
   TicketReplyId,
 } from "./Ids.ts";
 import { Money } from "./Money.ts";
+import { Span } from "./Spans.ts";
 import { Body, Line } from "./Text.ts";
 import { inEach, inSomeLanguage } from "./Translated.ts";
 import { type MailKind, RefusedMail, type StaffNotice } from "./Vocabulary.ts";
@@ -75,6 +76,8 @@ export const Message = Schema.TaggedUnion({
   MailRefused: { subject: Schema.String, reason: RefusedMail },
   QuoteDelivered: { quoteId: QuoteId },
   CommissionPaid: { amount: Money },
+  /** The statement of the account for some days. */
+  Statement: { customerId: CustomerId, span: Span },
   /** An authority says that the tax number of the customer is not valid. */
   TaxIdUnknown: { checkId: TaxIdCheckId },
   /** Written by staff for one occasion. */
@@ -141,6 +144,7 @@ export const kinds: Record<Purpose, MailKind> = {
   MailRefused: "support",
   QuoteDelivered: "invoice",
   CommissionPaid: "affiliate",
+  Statement: "invoice",
   TaxIdUnknown: "invoice",
   Customer: "general",
   Service: "product",

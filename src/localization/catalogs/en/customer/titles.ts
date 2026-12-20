@@ -29,6 +29,7 @@ export const titles = {
   Invoices: "Invoices",
   Invoice: "Invoice",
   Credit: "Credit",
+  Statement: "Statement",
   PayMethods: "Payment methods",
   Quotes: "Quotes",
   Quote: "Quote",

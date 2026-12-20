@@ -172,6 +172,14 @@ export const mail: Messages["mail"] = {
         "アフィリエイト報酬 {{amount}} をアカウント残高に加算しました。ご紹介いただき、ありがとうございます。",
       ),
     },
+    Statement: {
+      subject: "取引明細書：{{period}}",
+      body: letter(
+        "{{period}} の取引明細書を添付いたします。",
+        "期末差引残高：{{closing}}",
+        given("link", "こちらからもご確認いただけます：\n{{link}}"),
+      ),
+    },
     TaxIdUnknown: {
       subject: "VAT 番号を確認できませんでした",
       body: letter(

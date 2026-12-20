@@ -34,6 +34,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
   return {
     amount: money(25),
     balance,
+    closing: money(-8),
     customer: sample.customer,
     domain,
     domains: [{ domain, expiresOn, link }],
@@ -53,6 +54,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     nameservers: "ns1.example.net\nns2.example.net",
     order: "4820175536",
     password: "Example-Password-1",
+    period: format.span({ from: addDays(today, -30), until: today }),
     product,
     quote: "Q-1024",
     reason: sample.reason,
