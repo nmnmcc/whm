@@ -1,8 +1,8 @@
 /**
  * The scripts and styles of the pages. A build has them all in `dist/client`,
  * under names that change with their content, and a manifest that tells which
- * source became which file. While whm is developed they come from Vite, whose
- * address is in `WHM_VITE_URL`.
+ * source became which file. While wsctl is developed they come from Vite, whose
+ * address is in `WSCTL_VITE_URL`.
  */
 import {
   Array,
@@ -91,18 +91,18 @@ export class Assets extends Context.Service<
   Assets,
   {
     /**
-     * The tags that load the script of a side of whm and its styles. The
+     * The tags that load the script of a side of wsctl and its styles. The
      * modules that the page needs besides can be loaded along with it.
      */
     readonly tags: (entry: string, isWanted: (source: string) => boolean) => string;
     /** Where they come from, if it is not the site itself. */
     readonly vite: URL | null;
   }
->()("whm/server/http/Assets") {
+>()("wsctl/server/http/Assets") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const vite = yield* Config.option(Config.URL("WHM_VITE_URL"));
+      const vite = yield* Config.option(Config.URL("WSCTL_VITE_URL"));
       if (Option.isSome(vite)) return Assets.of({ vite: vite.value, tags: fromVite(vite.value) });
       const files = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;

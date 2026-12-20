@@ -74,9 +74,9 @@ export const billing: StaffTexts["billing"] = {
     collect: "Ans Inkasso übergeben",
     collectQuestion: "Treibt jetzt jemand anderes diese Forderung ein?",
     collectConsequence:
-      "whm mahnt sie nicht mehr an, zieht nichts ein und berechnet keine Mahngebühr. Unbezahlte Dienste werden weiterhin gesperrt.",
+      "wsctl mahnt sie nicht mehr an, zieht nichts ein und berechnet keine Mahngebühr. Unbezahlte Dienste werden weiterhin gesperrt.",
     collectHint:
-      "Jemand anderes treibt diese Forderung ein. whm mahnt nicht, zieht nichts ein und berechnet keine Mahngebühr.",
+      "Jemand anderes treibt diese Forderung ein. wsctl mahnt nicht, zieht nichts ein und berechnet keine Mahngebühr.",
     collectNoMore: "Aus dem Inkasso zurückholen",
     copy: "Duplizieren",
     replace: "Durch eine korrigierte Rechnung ersetzen",

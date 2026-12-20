@@ -73,8 +73,8 @@ export const billing = {
     collect: "Hand over to collection",
     collectQuestion: "Does somebody else collect this debt now?",
     collectConsequence:
-      "whm sends no more reminders for it, charges nothing and adds no late fee. Unpaid services are still suspended.",
-    collectHint: "Somebody else collects this debt. whm sends no reminders, charges nothing and adds no late fee.",
+      "wsctl sends no more reminders for it, charges nothing and adds no late fee. Unpaid services are still suspended.",
+    collectHint: "Somebody else collects this debt. wsctl sends no reminders, charges nothing and adds no late fee.",
     collectNoMore: "Take back from collection",
     copy: "Duplicate",
     replace: "Replace with a corrected invoice",

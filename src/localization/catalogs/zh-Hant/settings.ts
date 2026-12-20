@@ -130,7 +130,7 @@ export const settings: Messages["settings"] = {
     attachmentTypes: { label: "允許的檔案類型", help: "可以附加到工單的檔案副檔名，例如 .pdf。" },
     attachmentMegabytes: { label: "檔案大小上限（MB）", help: "適用於附加到工單的每個檔案。" },
 
-    sendMails: { label: "寄送郵件", help: "關閉後，whm 只把郵件寫入記錄而不寄送，例如在您遷移客戶期間。" },
+    sendMails: { label: "寄送郵件", help: "關閉後，wsctl 只把郵件寫入記錄而不寄送，例如在您遷移客戶期間。" },
     copyOfAll: {
       label: "所有郵件的副本",
       help: "每封郵件也會寄到此地址，收件人看不到。密碼以及可進入帳戶的連結不會包含在內。",

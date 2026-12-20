@@ -1,4 +1,4 @@
-/** Why whm leaves an unpaid invoice alone: it sends no reminders, charges nothing and adds no fee. */
+/** Why wsctl leaves an unpaid invoice alone: it sends no reminders, charges nothing and adds no fee. */
 import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";

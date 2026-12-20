@@ -55,7 +55,7 @@ peerDependencyRules:
   allowedVersions:
     "@effect/docgen>typescript": "7"
 
-# For validators of addresses that whm does not use.
+# For validators of addresses that wsctl does not use.
 ignoredOptionalDependencies:
   - zod
 

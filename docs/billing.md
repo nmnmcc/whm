@@ -4,8 +4,8 @@ description: When customers are invoiced, reminded, charged and suspended, how e
 order: 5
 ---
 
-These are the rules by which whm charges your customers, and the settings that change them. The names of settings are those
-on the pages in **Setup**. Days are days in your **Time zone**.
+These are the rules by which wsctl charges your customers, and the settings that change them. The names of settings are
+those on the pages in **Setup**. Days are days in your **Time zone**.
 
 ## A renewal from invoice to suspension
 
@@ -22,16 +22,16 @@ With the settings of a new installation, this happens to a service that is paid 
 | never        | The service is deleted with all its data                                 | **Delete services (days)**: empty   |
 | any day      | The invoice is paid. The service runs again at once                      | **Reactivate after payment**: on    |
 
-All of this is done by the [daily work](operating.md#the-daily-work), at 3 in the morning unless you change **Hour of the
-daily tasks**. It looks at the state of the records and not at the calendar. If whm did not run for a week, the next daily
-work does what is left, and a customer who missed several notices gets one mail.
+All of this is done by the [daily work](operating.md#the-daily-work), at 3 in the morning unless you change **Hour of
+the daily tasks**. It looks at the state of the records and not at the calendar. If wsctl did not run for a week, the
+next daily work does what is left, and a customer who missed several notices gets one mail.
 
 ## What an invoice is
 
-An invoice begins with staff as a **Draft**, which only staff see and can edit, or whm issues it at once. When it is issued
-it gets its number, and from then on **nothing on it changes**: not the number, the lines and the amounts, not your name and
-address or those of the customer, not the tax rates, the notes, the language or the day when it is due. It can never be
-deleted either. The database refuses all of that.
+An invoice begins with staff as a **Draft**, which only staff see and can edit, or wsctl issues it at once. When it is
+issued it gets its number, and from then on **nothing on it changes**: not the number, the lines and the amounts, not
+your name and address or those of the customer, not the tax rates, the notes, the language or the day when it is due. It
+can never be deleted either. The database refuses all of that.
 
 What has to be different is said by another document, a [credit note or a debit note](#correcting-an-invoice). The invoice
 lists them below its total, with what is left to pay.
@@ -109,8 +109,8 @@ that run. To change what one customer pays, edit the service.
 
 ## Renewals
 
-Every day whm looks for what begins within **Invoice in advance (days)**: services, their add-ons, and domains with automatic
-renewal. All of one customer comes on one invoice, which is due on the first day that one of them begins.
+Every day wsctl looks for what begins within **Invoice in advance (days)**: services, their add-ons, and domains with
+automatic renewal. All of one customer comes on one invoice, which is due on the first day that one of them begins.
 
 Below that setting you can give another number of days to each cycle and to domains, for example 30 days for what is paid
 yearly. Cycles without a number use the general one.
@@ -149,10 +149,10 @@ Nothing is invoiced for a service whose end was asked for, and nothing for an ac
 
 ## Taxes
 
-With **Charge taxes** on, whm looks for the [tax rules](first-steps.md#2-taxes) that fit the address of the customer. There
-are two levels, for countries where two taxes are due. On each level the most specific rule counts: one for the area before
-one for the country before one for everywhere. As long as the address of a customer is not known, they count as someone in
-your own country.
+With **Charge taxes** on, wsctl looks for the [tax rules](first-steps.md#2-taxes) that fit the address of the customer.
+There are two levels, for countries where two taxes are due. On each level the most specific rule counts: one for the
+area before one for the country before one for everywhere. As long as the address of a customer is not known, they count
+as someone in your own country.
 
 - Taxes are charged on the sum of the taxed lines, and each tax is rounded once. Where the law wants it, **Round taxes for
   each line** rounds each tax on each line and adds up the results.
@@ -183,13 +183,13 @@ state that has none for the whole country. The rates come from TEDB, the databas
 what the states report. Spain gets rules of 0 % for the Canary Islands, Ceuta and Melilla as well, which are outside of the
 common tax area.
 
-Such a rule **follows the published rate**, which you can switch on and off at each rule of a member state. whm asks for the
-rates each day before it issues invoices. A rate that has changed is in the **Activity log**, and counts for the invoices
-that are written from then on. If nobody answers, the invoices of the day have the rates of the day before, and whm goes on
-asking for some hours. Then it shows that in **Reports → Failed work**.
+Such a rule **follows the published rate**, which you can switch on and off at each rule of a member state. wsctl asks
+for the rates each day before it issues invoices. A rate that has changed is in the **Activity log**, and counts for the
+invoices that are written from then on. If nobody answers, the invoices of the day have the rates of the day before, and
+wsctl goes on asking for some hours. Then it shows that in **Reports → Failed work**.
 
-Some regions have rates of their own that are not published in a way that whm could follow, such as Madeira and the Azores.
-Monaco is taxed like France but is a country of its own in an address. If you sell there, add rules by hand.
+Some regions have rates of their own that are not published in a way that wsctl could follow, such as Madeira and the
+Azores. Monaco is taxed like France but is a country of its own in an address. If you sell there, add rules by hand.
 
 Two reports are for what you have to declare, and take a quarter as well as a month: **Taxes by country** has the taxable
 amount and the tax for each country and rate, for the one-stop shop of the European Union, and **Reverse charge** has the
@@ -198,19 +198,19 @@ day on which it was paid, each currency by itself.
 
 ### Reverse charge
 
-A company in another country that buys from you owes the tax there itself, if it has a valid VAT number. Its invoice then has
-no tax and says why, in the words that the law wants in the language of the customer. whm does this when all of these are
-true:
+A company in another country that buys from you owes the tax there itself, if it has a valid VAT number. Its invoice
+then has no tax and says why, in the words that the law wants in the language of the customer. wsctl does this when all
+of these are true:
 
 - Taxes are charged, and your own country is in the settings.
 - The address of the customer is in another country than yours.
 - A tax authority has confirmed their VAT number, and the number is not one of your country.
 
-whm asks the authorities that are switched on in **Setup → Tax authorities**. It asks as soon as a number is entered, and
-again when the last answer is older than 30 days. **Until a number is confirmed, taxes are charged.** A customer sees in the
-account and at the checkout what is known about the number. If an authority does not know it, they get a mail. Nobody is
-told anything while the authority does not answer: whm tries again for some hours, then shows it in **Reports → Failed work**, and
-asks again with the next daily work.
+wsctl asks the authorities that are switched on in **Setup → Tax authorities**. It asks as soon as a number is entered,
+and again when the last answer is older than 30 days. **Until a number is confirmed, taxes are charged.** A customer
+sees in the account and at the checkout what is known about the number. If an authority does not know it, they get a
+mail. Nobody is told anything while the authority does not answer: wsctl tries again for some hours, then shows it in
+**Reports → Failed work**, and asks again with the next daily work.
 
 Each answer is kept, with the name and address that the authority has for the number, and with a reference that proves your
 question if your own VAT number is in **Setup → Company**. You find them at the customer, under **VAT number**,
@@ -220,7 +220,7 @@ What is written already stays as it is: if a number is confirmed later, an invoi
 a new one if it is not paid.
 
 Whether your service falls under the reverse charge, and what you have to report about it, is for you and your tax adviser to
-decide. With the authorities switched off, whm never applies it.
+decide. With the authorities switched off, wsctl never applies it.
 
 ## Rounding
 
@@ -284,8 +284,8 @@ refused.
 
 ### Stored cards
 
-Cards are stored at Stripe and never at whm, and only if **Save cards for renewals** is on there. whm charges the preferred
-one:
+Cards are stored at Stripe and never at wsctl, and only if **Save cards for renewals** is on there. wsctl charges the
+preferred one:
 
 - on the day when the invoice is due, or so many days before as **Charge in advance (days)** says,
 - and again on each day of an overdue notice.
@@ -296,9 +296,9 @@ a mail. A payment that the bank wants the customer to confirm counts as declined
 
 ### Payments that take some days
 
-A bank debit or a transfer is under way for days. Stripe and PayPal tell whm when one begins, and the invoice then shows
-**Payment under way** for at most 14 days. For a payment that only you know of, staff open the invoice, choose **A payment
-is under way** and the day until which they wait for it. In the meantime
+A bank debit or a transfer is under way for days. Stripe and PayPal tell wsctl when one begins, and the invoice then
+shows **Payment under way** for at most 14 days. For a payment that only you know of, staff open the invoice, choose **A
+payment is under way** and the day until which they wait for it. In the meantime
 
 - the customer gets no reminders, is not charged and pays no late fee,
 - what the invoice is for is neither suspended nor deleted, and
@@ -345,35 +345,35 @@ everything due for the service is paid, it runs again, if **Reactivate after pay
 lifted by staff.
 
 **Delete services (days)** deletes the account at the panel with all its data, so many days after the **Next due date**. It
-only touches services that whm suspended for late payment and that are still not paid. It has to be later than the
+only touches services that wsctl suspended for late payment and that are still not paid. It has to be later than the
 suspension.
 
-Domains are not suspended. One that is not renewed expires at the registrar. whm then shows it as in its grace period for as
-many days as its extension says, in which it can still be renewed, and as expired after that.
+Domains are not suspended. One that is not renewed expires at the registrar. wsctl then shows it as in its grace period
+for as many days as its extension says, in which it can still be renewed, and as expired after that.
 
 ## Refunds
 
 A payment can be paid back whole or in part with **Pay back**, from the page of the invoice that got it. What no invoice got is
 paid back from the page of the transaction. There are three ways:
 
-| Way                          | What happens                                     |
-| ---------------------------- | ------------------------------------------------ |
-| As credit of the customer    | The amount becomes credit                        |
-| Through the payment provider | whm asks Stripe or PayPal to send the money back |
-| I have already paid it back  | whm only notes it, with your reference           |
+| Way                          | What happens                                       |
+| ---------------------------- | -------------------------------------------------- |
+| As credit of the customer    | The amount becomes credit                          |
+| Through the payment provider | wsctl asks Stripe or PayPal to send the money back |
+| I have already paid it back  | wsctl only notes it, with your reference           |
 
-No more can be paid back than is left of the payment, nor more than the invoice and the credit of the customer hold together.
-A refund that you make at Stripe or PayPal itself is booked as well, when they tell whm. If the payment was for several invoices,
-it comes first from what none of them got, and then from the newest. If the customer has spent the credit
-meanwhile, the difference is noted as written off.
+No more can be paid back than is left of the payment, nor more than the invoice and the credit of the customer hold
+together. A refund that you make at Stripe or PayPal itself is booked as well, when they tell wsctl. If the payment was
+for several invoices, it comes first from what none of them got, and then from the newest. If the customer has spent the
+credit meanwhile, the difference is noted as written off.
 
 Whether the customer gets a mail about it is yours to choose with **Tell the customer by mail**.
 
 What a refund does to the invoice depends on what was paid:
 
 - **Money beyond the invoice** became credit. It is taken from there, and the invoice stays as it is.
-- **Money for a paid invoice** takes a credit note over the same amount, which whm writes at once with its share of the
-  taxes. When nothing is left to pay, the invoice is **Refunded**.
+- **Money for a paid invoice** takes a credit note over the same amount, which wsctl writes at once with its share of
+  the taxes. When nothing is left to pay, the invoice is **Refunded**.
 - **Money towards an invoice that is not paid yet** takes none. The invoice is still owed as a whole.
 
 **A refund ends nothing**: the service goes on until you end it.
@@ -394,7 +394,7 @@ documents correct it, with numbers, a reason, lines, taxes and a PDF, and they a
   choose.
 
 Staff issue both from the invoice, and find all of them under **Billing → Credit and debit notes**. Customers see those of
-their invoices. whm issues them by itself where something changes an invoice:
+their invoices. wsctl issues them by itself where something changes an invoice:
 
 | What happens                                                       | The document                              |
 | ------------------------------------------------------------------ | ----------------------------------------- |
@@ -411,10 +411,10 @@ Customers get these by mail, with the PDF. For those that staff write, staff cho
 for: **Invoice it again**, because otherwise nobody would ever pay for it, or **Give it for free**. What was paid towards a
 cancelled invoice becomes credit.
 
-If more than a line is wrong, such as the address or the tax, **Replace with a corrected invoice** does it in one step. You
-change what has to be different, and whm issues a new invoice with the next number and the address and the taxes of today,
-takes the old one back with a credit note, and pays the new one with what was paid for the old one. Services, orders and
-quotes belong to the new one from then on.
+If more than a line is wrong, such as the address or the tax, **Replace with a corrected invoice** does it in one step.
+You change what has to be different, and wsctl issues a new invoice with the next number and the address and the taxes
+of today, takes the old one back with a credit note, and pays the new one with what was paid for the old one. Services,
+orders and quotes belong to the new one from then on.
 
 Only the day until which an invoice can be paid is yours to change without a document: **Give more time to pay** sets a later
 one. The invoice keeps the day that it says, and reminders, late fees and suspension go by the later one.
@@ -424,9 +424,9 @@ one. The invoice keeps the day that it says, and reminders, late fees and suspen
 - **Duplicate** writes a draft with the same lines. It sells nothing twice: a line for a service is only a text and an amount
   there.
 - **Split** moves chosen lines of a draft to a draft of their own.
-- **Merge with others** makes one invoice of several that a customer has not paid. The others are cancelled with credit notes.
-  What was paid for them pays the new one, which is due when the first of them was, but not before today. whm charges a
-  stored card for it by itself only if it would have done so for all of them.
+- **Merge with others** makes one invoice of several that a customer has not paid. The others are cancelled with credit
+  notes. What was paid for them pays the new one, which is due when the first of them was, but not before today. wsctl
+  charges a stored card for it by itself only if it would have done so for all of them.
 
 ## Changing a plan
 
@@ -493,9 +493,9 @@ empty, the group pays what everyone pays. A domain keeps the price to renew it t
 Each account has one currency, for good once there is an order, an invoice or credit. Products, options and domains have
 their own price in each. What has no price in a currency is not offered in it.
 
-The exchange rates are yours to enter. whm does not fetch any. They are used for two things: to propose prices that are
-missing, and to convert the late fee and the fixed commission, which are in your default currency. If you make another
-currency the default, those and the rates are converted, and prices stay.
+The exchange rates are yours to enter. wsctl does not fetch any. They are used for two things: to propose prices that
+are missing, and to convert the late fee and the fixed commission, which are in your default currency. If you make
+another currency the default, those and the rates are converted, and prices stay.
 
 Reports show each currency by itself.
 

@@ -1,4 +1,4 @@
-/** Every panel, registrar, payment processor and tax authority that whm speaks to. */
+/** Every panel, registrar, payment processor and tax authority that wsctl speaks to. */
 import { Effect, Layer } from "effect";
 
 import { hmrc } from "./authorities/Hmrc.ts";

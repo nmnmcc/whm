@@ -40,7 +40,7 @@ const shapes = {
   termination_after_suspension: "a termination that follows a suspension",
   terms_accepted: "that the terms are accepted",
   totp_code: "a code of six digits",
-  totp_secret: "a secret that whm proposed",
+  totp_secret: "a secret that wsctl proposed",
   two_decimals: "a number with at most two decimals",
   unique: "each only once",
   whole_member_state: "a member state of the European Union, without an area",

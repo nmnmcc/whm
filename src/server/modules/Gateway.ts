@@ -1,5 +1,5 @@
 /**
- * What whm asks of a payment processor. Card numbers never reach whm: a
+ * What wsctl asks of a payment processor. Card numbers never reach wsctl: a
  * customer pays on a page of the processor, and what is kept for later is a
  * token of the processor.
  *
@@ -139,5 +139,5 @@ export const define = <Name extends GatewayName>(
 });
 
 export class Gateways extends Context.Service<Gateways, Readonly<Record<GatewayName, GatewayDriver>>>()(
-  "whm/server/modules/Gateways",
+  "wsctl/server/modules/Gateways",
 ) {}

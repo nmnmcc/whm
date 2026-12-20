@@ -6,7 +6,7 @@ import { InvoiceId } from "#domain/Ids";
 import { returnPage, signInPage, Site, staffFailuresPage } from "#server/Site";
 
 const at = (url: string) =>
-  Site.layer.pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { WHM_URL: url } }))));
+  Site.layer.pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { WSCTL_URL: url } }))));
 
 const invoice = InvoiceId.make("0193f3a4-7d2e-7c44-8b1e-0a4f7f1f2d11");
 

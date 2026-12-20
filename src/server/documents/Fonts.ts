@@ -24,7 +24,7 @@ export class FontsMissing extends Schema.TaggedError<FontsMissing, { readonly br
     return (
       `Invoices cannot be printed without the font ${this.font}, which is not in ${this.directory}. ` +
       "Install Noto Sans and Noto Sans CJK (on Debian the packages fonts-noto-core and fonts-noto-cjk), " +
-      "or name the directory that has them in WHM_FONTS."
+      "or name the directory that has them in WSCTL_FONTS."
     );
   }
 }
@@ -35,11 +35,11 @@ const other = /^Noto(Sans|Emoji)([A-Z]\w*)?(-Regular)?(\[[\w,]+\])?\.[ot]tf$/;
 /** Only the edition with a file for each weight can be embedded, not the one with variable weights. */
 const eastAsian = /^NotoSansCJK-Regular\.ttc$/;
 
-/** Looks for the fonts in the directory that `WHM_FONTS` names, and in those below it. */
+/** Looks for the fonts in the directory that `WSCTL_FONTS` names, and in those below it. */
 export const find = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const directory = yield* Config.String("WHM_FONTS").pipe(Config.withDefault("/usr/share/fonts"));
+  const directory = yield* Config.String("WSCTL_FONTS").pipe(Config.withDefault("/usr/share/fonts"));
   const found = yield* Effect.orElseSucceed(fs.readDirectory(directory, { recursive: true }), () => []);
   const files = Array.map(Array.sort(found, Order.String), (file) => ({
     name: path.basename(file),

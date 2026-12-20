@@ -68,8 +68,8 @@ export const billing: StaffTexts["billing"] = {
     collect: "回収を委託する",
     collectQuestion: "この債権の回収を外部に委託しますか？",
     collectConsequence:
-      "whm は督促、自動決済、延滞料の追加を行わなくなります。未払いのサービスは引き続き停止の対象です。",
-    collectHint: "この債権の回収は外部に委託されています。whm は督促、自動決済、延滞料の追加を行いません。",
+      "wsctl は督促、自動決済、延滞料の追加を行わなくなります。未払いのサービスは引き続き停止の対象です。",
+    collectHint: "この債権の回収は外部に委託されています。wsctl は督促、自動決済、延滞料の追加を行いません。",
     collectNoMore: "回収の委託をやめる",
     copy: "複製",
     replace: "訂正した請求書に差し替える",

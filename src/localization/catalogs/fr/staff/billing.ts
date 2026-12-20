@@ -73,9 +73,9 @@ export const billing: StaffTexts["billing"] = {
     collect: "Confier au recouvrement",
     collectQuestion: "Cette créance est-elle désormais recouvrée par un tiers ?",
     collectConsequence:
-      "whm n’envoie plus de rappels, ne prélève rien et n’ajoute pas de frais de retard. Les services impayés restent soumis à la suspension.",
+      "wsctl n’envoie plus de rappels, ne prélève rien et n’ajoute pas de frais de retard. Les services impayés restent soumis à la suspension.",
     collectHint:
-      "Cette créance est recouvrée par un tiers. whm n’envoie pas de rappels, ne prélève rien et n’ajoute pas de frais de retard.",
+      "Cette créance est recouvrée par un tiers. wsctl n’envoie pas de rappels, ne prélève rien et n’ajoute pas de frais de retard.",
     collectNoMore: "Retirer du recouvrement",
     copy: "Dupliquer",
     replace: "Remplacer par une facture corrigée",

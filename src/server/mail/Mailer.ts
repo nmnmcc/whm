@@ -28,7 +28,7 @@ export interface Letter extends Rendition {
   readonly enclosures: ReadonlyArray<Enclosure>;
 }
 
-/** A mail server that takes letters from whm, and the address from which they come. */
+/** A mail server that takes letters from wsctl, and the address from which they come. */
 export interface Route {
   readonly login: Login;
   readonly from: Email;
@@ -39,7 +39,7 @@ export class Mailer extends Context.Service<
   {
     /** Sends a letter on a route, or on the one that the environment names. */
     readonly send: (route: Route | null, letter: Letter) => Effect.Effect<void, ModuleError>;
-    /** Finds out whether a mail server lets whm in. */
+    /** Finds out whether a mail server lets wsctl in. */
     readonly check: (route: Route) => Effect.Effect<void, ModuleError>;
   }
->()("whm/server/mail/Mailer") {}
+>()("wsctl/server/mail/Mailer") {}

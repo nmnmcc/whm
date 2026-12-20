@@ -1,4 +1,4 @@
-/** How whm is set up: servers, processors, registrars, currencies, taxes and the rules of the operator. */
+/** How wsctl is set up: servers, processors, registrars, currencies, taxes and the rules of the operator. */
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
@@ -40,7 +40,7 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.get("server", "/servers/:id", { params: server, success: ServerView, error }),
     HttpApiEndpoint.put("editServer", "/servers/:id", { params: server, payload: ServerEdit, error }),
     HttpApiEndpoint.delete("removeServer", "/servers/:id", { params: server, error }),
-    /** Finds out whether the panel can be reached and lets whm in. */
+    /** Finds out whether the panel can be reached and lets wsctl in. */
     HttpApiEndpoint.post("testServer", "/servers/:id/tests", { params: server, error }),
 
     /** The accounts at mail servers. One is only saved if it works, unless somebody has to consent first. */
@@ -57,13 +57,13 @@ export class SetupApi extends HttpApiGroup.make("setup")
       error,
     }),
     HttpApiEndpoint.delete("removeMailAccount", "/mail-accounts/:id", { params: mailAccount, error }),
-    /** Where whoever the mailbox belongs to lets whm in. They come back to whm from there. */
+    /** Where whoever the mailbox belongs to lets wsctl in. They come back to wsctl from there. */
     HttpApiEndpoint.post("askConsent", "/mail-accounts/:id/consent", {
       params: mailAccount,
       success: Schema.URLFromString,
       error,
     }).middleware(StaffInPerson),
-    /** Signs in once more, and sends a mail to whoever asks if whm sends from there. */
+    /** Signs in once more, and sends a mail to whoever asks if wsctl sends from there. */
     HttpApiEndpoint.post("testMailAccount", "/mail-accounts/:id/tests", { params: mailAccount, error }),
 
     /** All processors, registrars and tax authorities that there are, whether or not they are in use. Their secrets are only named. */

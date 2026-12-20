@@ -9,13 +9,13 @@ import * as Postgres from "#server/database/Postgres";
 
 const layerOf = (name: string) =>
   PgClient.layerConfig({
-    url: Config.Redacted("WHM_TEST_DATABASE_URL"),
+    url: Config.Redacted("WSCTL_TEST_DATABASE_URL"),
     database: Config.succeed(name),
     maxConnections: Config.succeed(8),
   });
 
 const server = layerOf("postgres");
-const template = "whm_template";
+const template = "wsctl_template";
 
 const created = Layer.effectDiscard(
   Effect.gen(function* () {
@@ -34,7 +34,7 @@ export const layerTemplate = Layer.effectDiscard(Postgres.migrations).pipe(
 export const copy = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const random = yield* SecureRandom.SecureRandom;
-  const name = `whm_test_${yield* random.uuidV4()}`;
+  const name = `wsctl_test_${yield* random.uuidV4()}`;
   yield* Effect.acquireRelease(sql`create database ${sql(name)} template ${sql(template)}`, () =>
     Effect.orDie(sql`drop database ${sql(name)} with (force)`),
   );

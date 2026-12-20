@@ -1,13 +1,13 @@
 ---
 title: Architecture
-description: How whm is built, for developers, from a request to the database and back, and where each part is in the source.
+description: How wsctl is built, for developers, from a request to the database and back, and where each part is in the source.
 order: 14
 ---
 
-whm is one program in TypeScript, written with [Effect 4](https://effect.website) from the database to the browser. It has
-one process, one database, and a directory for attachments. This page is the map. The rules for changing anything are in
-[AGENTS.md](https://github.com/nmnmcc/whm/blob/main/AGENTS.md), for people as much as for agents, and
-[the pages about the source](https://nmnmcc.github.io/whm/docs/modules/) describe each module.
+wsctl is one program in TypeScript, written with [Effect 4](https://effect.website) from the database to the browser. It
+has one process, one database, and a directory for attachments. This page is the map. The rules for changing anything
+are in [AGENTS.md](https://github.com/nmnmcc/wsctl/blob/main/AGENTS.md), for people as much as for agents, and [the
+pages about the source](https://nmnmcc.github.io/wsctl/docs/modules/) describe each module.
 
 ## The parts
 
@@ -16,13 +16,13 @@ one process, one database, and a directory for attachments. This page is the map
 | `src/domain`                     | The shapes of everything that goes in or out, as schemas, and the rules that need nothing else |
 | `src/domain/api`                 | The contract of the HTTP API                                                                   |
 | `src/localization`               | Languages, formats and all texts                                                               |
-| `src/server`                     | What whm does: one module per topic, such as `Invoices.ts` or `Provisioning.ts`                |
+| `src/server`                     | What wsctl does: one module per topic, such as `Invoices.ts` or `Provisioning.ts`              |
 | `src/server/database`            | The tables, and how queries and transactions run                                               |
 | `src/server/modules`             | The drivers for panels, registrars, payment providers and tax authorities                      |
 | `src/server/http`                | The handlers of the API, and the rendering of pages                                            |
 | `src/customer`, `src/staff`      | The pages of the two sides                                                                     |
 | `src/entrance`, `src/components` | Signing in for both sides, and parts of pages that both use                                    |
-| `src/demo`                       | The whole of whm in a browser, with a sample                                                   |
+| `src/demo`                       | The whole of wsctl in a browser, with a sample                                                 |
 | `src/website`                    | This site, made from the guides, the comments of the source and the contract of the API        |
 | `bench`                          | The comparison with other systems                                                              |
 | `drizzle`                        | Migrations                                                                                     |
@@ -44,8 +44,8 @@ operation(withAccount(customerId)(Invoices.sellCredit(amount)));
 - `withAccount` locks the row of the customer and provides the `Account`. Whatever belongs to a customer is changed under
   this lock, so that changes to one account happen one after the other. A function that needs the lock says so in its type,
   and does not compile without it.
-- The `Actor` says who does it: a customer, an administrator, one who acts for a customer, a payment provider, a mail, or whm
-  itself.
+- The `Actor` says who does it: a customer, an administrator, one who acts for a customer, a payment provider, a mail,
+  or wsctl itself.
 - It ends with an `Activity` in the log.
 
 What the rules forbid fails with `Refused` and the name of the `Rule`, and what is not there with `NotFound`. Both are in the
@@ -86,7 +86,7 @@ what that is:
 
 - `database/Changes.ts` sees every query that runs while the answer is made, and so knows the tables that it read.
 - Every statement that changes a table leaves a note in the table `changes`, by a trigger. It does not matter who runs it.
-- Before a kept answer is given, whm asks whether there are notes about its tables.
+- Before a kept answer is given, wsctl asks whether there are notes about its tables.
 
 What comes from elsewhere, such as from a panel, is marked with `beyond`, and such an answer is never kept. `http/Keeping.ts`
 keeps answers by address and by the few headers that may decide about them. Whoever makes the answer cannot see the other
@@ -115,5 +115,5 @@ does not hold up requests. Mails are rendered when they are sent and not when th
 
 Most tests run against a real PostgreSQL. `test/support/world.ts` makes a small company with a panel, a registrar and a
 payment provider that are played in memory, and a clock that stands still. Each driver is tested against answers that the
-test plays. `test/browser` installs whm and follows every link in a real browser, as a visitor, a customer and an
+test plays. `test/browser` installs wsctl and follows every link in a real browser, as a visitor, a customer and an
 administrator.

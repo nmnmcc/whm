@@ -1,4 +1,4 @@
-/** What the demo says, apart from what whm says in it. */
+/** What the demo says, apart from what wsctl says in it. */
 import { Array } from "effect";
 
 import type { Language } from "#domain/Language";
@@ -35,12 +35,12 @@ export const homeIn = (language: Language): string => (language === "en" ? "" : 
 
 export const texts: Record<Language, Texts> = {
   en: {
-    title: "whm demo",
+    title: "wsctl demo",
     shop: "Customer",
     office: "Staff",
     mails: "Mails",
     about:
-      "This is the server of whm with a PostgreSQL database, and both run in this tab. Nothing you do leaves your computer. The panel, the registrar and the payment provider are only played.",
+      "This is the server of wsctl with a PostgreSQL database, and both run in this tab. Nothing you do leaves your computer. The panel, the registrar and the payment provider are only played.",
     people: (password) =>
       `You are signed in as the customer Lena and as Ada from the staff. A link in a mail is opened by whoever the mail is for. Everyone has the password “${password}”.`,
     opening: "The database starts in your browser …",
@@ -49,8 +49,8 @@ export const texts: Record<Language, Texts> = {
     nextDay: "Next day",
     nextMonth: "30 days later",
     startOver: "Start over",
-    noMails: "The mails that whm sends from now on arrive here. Place an order, or let some days pass.",
-    website: "About whm",
+    noMails: "The mails that wsctl sends from now on arrive here. Place an order, or let some days pass.",
+    website: "About wsctl",
     bill: {
       title: "Payment provider of the demo",
       about: "Here a customer would enter a card. In the demo no card is needed, and no money moves.",
@@ -63,12 +63,12 @@ export const texts: Record<Language, Texts> = {
     },
   },
   de: {
-    title: "whm-Demo",
+    title: "wsctl-Demo",
     shop: "Kundschaft",
     office: "Team",
     mails: "E-Mails",
     about:
-      "Das ist der Server von whm mit einer PostgreSQL-Datenbank, und beide laufen in diesem Tab. Nichts, was Sie tun, verlässt Ihren Computer. Panel, Registrar und Zahlungsanbieter werden nur gespielt.",
+      "Das ist der Server von wsctl mit einer PostgreSQL-Datenbank, und beide laufen in diesem Tab. Nichts, was Sie tun, verlässt Ihren Computer. Panel, Registrar und Zahlungsanbieter werden nur gespielt.",
     people: (password) =>
       `Angemeldet sind Sie als Lena aus der Kundschaft und als Ada aus dem Team. Einen Link in einer E-Mail öffnet, wer die E-Mail bekommen hat. Alle haben das Passwort „${password}“.`,
     opening: "Die Datenbank startet in Ihrem Browser …",
@@ -79,8 +79,8 @@ export const texts: Record<Language, Texts> = {
     nextMonth: "30 Tage später",
     startOver: "Von vorn beginnen",
     noMails:
-      "Hier kommen die E-Mails an, die whm von jetzt an sendet. Bestellen Sie etwas, oder lassen Sie ein paar Tage vergehen.",
-    website: "Über whm",
+      "Hier kommen die E-Mails an, die wsctl von jetzt an sendet. Bestellen Sie etwas, oder lassen Sie ein paar Tage vergehen.",
+    website: "Über wsctl",
     bill: {
       title: "Zahlungsanbieter der Demo",
       about: "Hier würde eine Karte angegeben. In der Demo ist keine nötig, und es fließt kein Geld.",
@@ -93,12 +93,12 @@ export const texts: Record<Language, Texts> = {
     },
   },
   fr: {
-    title: "Démo de whm",
+    title: "Démo de wsctl",
     shop: "Client",
     office: "Équipe",
     mails: "E-mails",
     about:
-      "Voici le serveur de whm avec une base de données PostgreSQL, et les deux fonctionnent dans cet onglet. Rien de ce que vous faites ne quitte votre ordinateur. Le panneau, le bureau d’enregistrement et le prestataire de paiement sont simulés.",
+      "Voici le serveur de wsctl avec une base de données PostgreSQL, et les deux fonctionnent dans cet onglet. Rien de ce que vous faites ne quitte votre ordinateur. Le panneau, le bureau d’enregistrement et le prestataire de paiement sont simulés.",
     people: (password) =>
       `La session ouverte est celle de Lena côté client et celle d’Ada côté équipe. Un lien dans un e-mail s’ouvre au nom de son destinataire. Tout le monde a le mot de passe « ${password} ».`,
     opening: "La base de données démarre dans votre navigateur…",
@@ -109,8 +109,8 @@ export const texts: Record<Language, Texts> = {
     nextMonth: "30 jours plus tard",
     startOver: "Recommencer",
     noMails:
-      "Les e-mails que whm envoie à partir de maintenant arrivent ici. Passez une commande, ou laissez passer quelques jours.",
-    website: "À propos de whm",
+      "Les e-mails que wsctl envoie à partir de maintenant arrivent ici. Passez une commande, ou laissez passer quelques jours.",
+    website: "À propos de wsctl",
     bill: {
       title: "Prestataire de paiement de la démo",
       about: "Ici, on saisirait une carte. Dans la démo, aucune carte n’est nécessaire et aucun argent ne circule.",
@@ -123,12 +123,12 @@ export const texts: Record<Language, Texts> = {
     },
   },
   "pt-BR": {
-    title: "Demonstração do whm",
+    title: "Demonstração do wsctl",
     shop: "Cliente",
     office: "Equipe",
     mails: "E-mails",
     about:
-      "Este é o servidor do whm com um banco de dados PostgreSQL, e os dois rodam nesta aba. Nada do que você faz sai do seu computador. O painel, o registrador e o provedor de pagamento são apenas simulados.",
+      "Este é o servidor do wsctl com um banco de dados PostgreSQL, e os dois rodam nesta aba. Nada do que você faz sai do seu computador. O painel, o registrador e o provedor de pagamento são apenas simulados.",
     people: (password) =>
       `A sessão aberta é a de Lena, do lado do cliente, e a de Ada, da equipe. Um link em um e-mail é aberto em nome de quem o recebeu. A senha de todos é “${password}”.`,
     opening: "O banco de dados está iniciando no seu navegador…",
@@ -138,8 +138,8 @@ export const texts: Record<Language, Texts> = {
     nextDay: "Próximo dia",
     nextMonth: "30 dias depois",
     startOver: "Recomeçar",
-    noMails: "Os e-mails que o whm enviar a partir de agora chegam aqui. Faça um pedido ou deixe passar alguns dias.",
-    website: "Sobre o whm",
+    noMails: "Os e-mails que o wsctl enviar a partir de agora chegam aqui. Faça um pedido ou deixe passar alguns dias.",
+    website: "Sobre o wsctl",
     bill: {
       title: "Provedor de pagamento da demonstração",
       about: "Aqui o cliente informaria um cartão. Na demonstração não é preciso, e nenhum dinheiro é movimentado.",
@@ -152,12 +152,12 @@ export const texts: Record<Language, Texts> = {
     },
   },
   ja: {
-    title: "whm デモ",
+    title: "wsctl デモ",
     shop: "お客様",
     office: "スタッフ",
     mails: "メール",
     about:
-      "whm のサーバーと PostgreSQL データベースが、どちらもこのタブの中で動いています。操作の内容がお使いのコンピューターの外に出ることはありません。コントロールパネル、レジストラ、決済サービスは模擬のものです。",
+      "wsctl のサーバーと PostgreSQL データベースが、どちらもこのタブの中で動いています。操作の内容がお使いのコンピューターの外に出ることはありません。コントロールパネル、レジストラ、決済サービスは模擬のものです。",
     people: (password) =>
       `お客様の Lena とスタッフの Ada としてログインしています。メール内のリンクは、そのメールの受信者として開きます。パスワードは全員「${password}」です。`,
     opening: "ブラウザーの中でデータベースを起動しています…",
@@ -167,8 +167,8 @@ export const texts: Record<Language, Texts> = {
     nextDay: "翌日へ",
     nextMonth: "30 日後へ",
     startOver: "最初からやり直す",
-    noMails: "これから whm が送るメールがここに届きます。注文するか、日付を進めてみてください。",
-    website: "whm について",
+    noMails: "これから wsctl が送るメールがここに届きます。注文するか、日付を進めてみてください。",
+    website: "wsctl について",
     bill: {
       title: "デモ用の決済サービス",
       about: "本来はここでカードを入力します。デモではカードは不要で、お金も動きません。",
@@ -181,12 +181,12 @@ export const texts: Record<Language, Texts> = {
     },
   },
   "zh-Hans": {
-    title: "whm 演示",
+    title: "wsctl 演示",
     shop: "客户",
     office: "员工",
     mails: "邮件",
     about:
-      "whm 的服务端和 PostgreSQL 数据库都在这个标签页里运行，您的任何操作都不会离开您的电脑。控制面板、注册商和支付平台是模拟的。",
+      "wsctl 的服务端和 PostgreSQL 数据库都在这个标签页里运行，您的任何操作都不会离开您的电脑。控制面板、注册商和支付平台是模拟的。",
     people: (password) =>
       `您已分别以客户 Lena 和员工 Ada 的身份登录。点击邮件中的链接，会以该邮件收件人的身份打开。所有人的密码都是“${password}”。`,
     opening: "正在您的浏览器中启动数据库……",
@@ -195,8 +195,8 @@ export const texts: Record<Language, Texts> = {
     nextDay: "下一天",
     nextMonth: "30 天后",
     startOver: "重新开始",
-    noMails: "whm 从现在起发出的邮件会出现在这里。请下一个订单，或让时间过去几天。",
-    website: "关于 whm",
+    noMails: "wsctl 从现在起发出的邮件会出现在这里。请下一个订单，或让时间过去几天。",
+    website: "关于 wsctl",
     bill: {
       title: "演示用支付平台",
       about: "客户本应在这里填写银行卡。演示中不需要银行卡，也不会有资金往来。",
@@ -209,12 +209,12 @@ export const texts: Record<Language, Texts> = {
     },
   },
   "zh-Hant": {
-    title: "whm 示範",
+    title: "wsctl 示範",
     shop: "客戶",
     office: "員工",
     mails: "郵件",
     about:
-      "whm 的伺服器和 PostgreSQL 資料庫都在這個分頁裡執行，您的任何操作都不會離開您的電腦。控制面板、註冊商和付款平台是模擬的。",
+      "wsctl 的伺服器和 PostgreSQL 資料庫都在這個分頁裡執行，您的任何操作都不會離開您的電腦。控制面板、註冊商和付款平台是模擬的。",
     people: (password) =>
       `您已分別以客戶 Lena 和員工 Ada 的身分登入。點選郵件中的連結，會以該郵件收件人的身分開啟。所有人的密碼都是「${password}」。`,
     opening: "正在您的瀏覽器中啟動資料庫……",
@@ -223,8 +223,8 @@ export const texts: Record<Language, Texts> = {
     nextDay: "下一天",
     nextMonth: "30 天後",
     startOver: "重新開始",
-    noMails: "whm 從現在起寄出的郵件會出現在這裡。請下一張訂單，或讓時間過去幾天。",
-    website: "關於 whm",
+    noMails: "wsctl 從現在起寄出的郵件會出現在這裡。請下一張訂單，或讓時間過去幾天。",
+    website: "關於 wsctl",
     bill: {
       title: "示範用付款平台",
       about: "客戶本應在這裡填寫信用卡。示範中不需要信用卡，也不會有資金往來。",

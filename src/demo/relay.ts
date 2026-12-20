@@ -1,5 +1,5 @@
 /**
- * Passes requests on to the demo. The pages of whm are below `at/<tab>/`, and
+ * Passes requests on to the demo. The pages of wsctl are below `at/<tab>/`, and
  * the tab that is named there has the world that answers. Nothing is kept
  * here, as browsers end a service worker whenever they like.
  */

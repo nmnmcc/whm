@@ -78,7 +78,7 @@ export class Delivery extends Context.Service<
     /** Makes the time that an invoice was for due again, as its payment turned out to be none. */
     readonly retract: Delivering;
   }
->()("whm/server/Delivery") {}
+>()("wsctl/server/Delivery") {}
 
 export const refuse = (rule: Rule) => Effect.fail(new Refused({ rule }));
 

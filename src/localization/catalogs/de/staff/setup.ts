@@ -33,7 +33,7 @@ export const setup: StaffTexts["setup"] = {
       MailTemplates: "Der Wortlaut jeder E-Mail in jeder Sprache.",
       OwnTemplates:
         "Eigene E-Mails: was verschickt wird, sobald ein Dienst eingerichtet ist, und Anfänge für selbst geschriebene.",
-      MailAccounts: "Postfächer, die whm liest, und Konten, über die es sendet.",
+      MailAccounts: "Postfächer, die wsctl liest, und Konten, über die es sendet.",
       MailFilters: "Welche eingehenden E-Mails ignoriert werden.",
     },
   },
@@ -104,14 +104,14 @@ export const setup: StaffTexts["setup"] = {
     full: "Voll",
     ofAll: (used: string, most: string) => `${used} von ${most}`,
     test: "Verbindung testen",
-    works: "Das Panel antwortet und lässt whm herein.",
+    works: "Das Panel antwortet und lässt wsctl herein.",
   },
   mailAccounts: {
     intro:
-      "whm holt E-Mails an die Abteilungen aus deren Postfächern und sendet seine eigenen über eines dieser Konten. Solange keines dafür gewählt ist, sendet es über den Mailserver aus seiner Konfiguration.",
+      "wsctl holt E-Mails an die Abteilungen aus deren Postfächern und sendet seine eigenen über eines dieser Konten. Solange keines dafür gewählt ist, sendet es über den Mailserver aus seiner Konfiguration.",
     empty: "Noch gibt es kein E-Mail-Konto.",
     address: "E-Mail-Adresse",
-    addressHint: "Was whm von hier sendet, kommt von dieser Adresse.",
+    addressHint: "Was wsctl von hier sendet, kommt von dieser Adresse.",
     service: "Anbieter",
     password: "Passwort",
     byPassword: "Ein Mailserver mit Passwort",
@@ -119,7 +119,7 @@ export const setup: StaffTexts["setup"] = {
     department: "E-Mails annehmen für",
     departmentHint: "Was im Postfach ankommt, wird zu einer Anfrage oder einer Antwort und dort gelöscht.",
     unread: "Keine Abteilung",
-    sends: "Die E-Mails von whm von hier senden",
+    sends: "Die E-Mails von wsctl von hier senden",
     sendsHint: "Das tut nur ein Konto. Das bisherige hört damit auf.",
     usernameHint: "Lassen Sie ihn leer, wenn es die Adresse ist.",
     imap: "Server zum Lesen (IMAP)",
@@ -139,17 +139,17 @@ export const setup: StaffTexts["setup"] = {
     scopeHint: "So, wie der Anbieter sie nennt, mit Leerzeichen dazwischen.",
     key: "API-Schlüssel",
     region: "Region",
-    register: "Melden Sie whm beim Anbieter als Webanwendung an. Von dort kommen alle an diese Adresse zurück:",
+    register: "Melden Sie wsctl beim Anbieter als Webanwendung an. Von dort kommen alle an diese Adresse zurück:",
     consent: "Beim Anbieter anmelden",
     consentWaits:
-      "Dieses Postfach muss für whm noch freigegeben werden. Melden Sie sich dafür beim Anbieter mit dieser Adresse an.",
+      "Dieses Postfach muss für wsctl noch freigegeben werden. Melden Sie sich dafür beim Anbieter mit dieser Adresse an.",
     waits: "Wartet auf Zustimmung",
     failing: "Funktioniert nicht",
     working: "In Gebrauch",
     unused: "Nicht in Gebrauch",
     trouble: "Antwort des Anbieters",
     readAt: "Zuletzt gelesen",
-    works: "Es funktioniert. Falls whm von hier sendet, ist eine E-Mail an Sie unterwegs.",
+    works: "Es funktioniert. Falls wsctl von hier sendet, ist eine E-Mail an Sie unterwegs.",
     encryption: {
       implicit: "Von Anfang an (TLS)",
       starttls: "Nach der Begrüßung (STARTTLS)",
@@ -167,7 +167,7 @@ export const setup: StaffTexts["setup"] = {
     useHint: "Wählen Sie ihn auch bei jeder Domainendung im Katalog aus.",
     notifications: "Benachrichtigungen",
     address: (name: string) =>
-      `So erfährt whm, dass eine Zahlung eingegangen ist. Tragen Sie diese Adresse bei ${name} ein:`,
+      `So erfährt wsctl, dass eine Zahlung eingegangen ist. Tragen Sie diese Adresse bei ${name} ein:`,
     events: "Und schalten Sie diese Ereignisse ein:",
   },
   currencies: {
@@ -203,7 +203,7 @@ export const setup: StaffTexts["setup"] = {
     levelHint: "Wo zwei Steuern anfallen, etwa eine des Landes und eine der Provinz, hat jede ihre eigene Stufe.",
     follows: "Veröffentlichtem Satz folgen",
     followsHint:
-      "Die Europäische Kommission veröffentlicht den Normalsatz jedes Mitgliedstaats. whm fragt jeden Tag danach, bevor es Rechnungen ausstellt, und ändert den Satz dieser Regel an dem Tag, an dem der Staat seinen ändert.",
+      "Die Europäische Kommission veröffentlicht den Normalsatz jedes Mitgliedstaats. wsctl fragt jeden Tag danach, bevor es Rechnungen ausstellt, und ändert den Satz dieser Regel an dem Tag, an dem der Staat seinen ändert.",
     isFollowing: "Folgt dem veröffentlichten Satz",
     union: "Regeln der Europäischen Union anlegen",
     unionIntro:
@@ -240,7 +240,7 @@ export const setup: StaffTexts["setup"] = {
     previewHint: "Mit erfundenen Namen und Zahlen",
     test: "Test an mich senden",
     tested: "Der Test ist unterwegs zu Ihnen.",
-    reset: "Zurück zum Text von whm",
+    reset: "Zurück zum Text von wsctl",
     resetQuestion: "Ihren eigenen Text aufgeben?",
   },
   ownTemplates: {

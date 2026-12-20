@@ -72,9 +72,9 @@ export const billing: StaffTexts["billing"] = {
     collect: "Enviar para cobrança externa",
     collectQuestion: "Outra empresa vai cobrar esta dívida agora?",
     collectConsequence:
-      "O whm não envia mais lembretes, não cobra nada automaticamente nem acrescenta multa por atraso. Serviços não pagos continuam sendo suspensos.",
+      "O wsctl não envia mais lembretes, não cobra nada automaticamente nem acrescenta multa por atraso. Serviços não pagos continuam sendo suspensos.",
     collectHint:
-      "Outra empresa cobra esta dívida. O whm não envia lembretes, não cobra nada automaticamente nem acrescenta multa por atraso.",
+      "Outra empresa cobra esta dívida. O wsctl não envia lembretes, não cobra nada automaticamente nem acrescenta multa por atraso.",
     collectNoMore: "Retirar da cobrança externa",
     copy: "Duplicar",
     replace: "Substituir por uma fatura corrigida",
