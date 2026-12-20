@@ -51,6 +51,7 @@ const siteOf = (settings: Settings) =>
     registration: settings.registration,
     affiliates: settings.affiliates,
     cancellation: settings.cancellation,
+    renewAhead: settings.renewAhead,
     verification: settings.verifyEmail,
   }));
 

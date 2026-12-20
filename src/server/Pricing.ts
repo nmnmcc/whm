@@ -545,7 +545,7 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
 export type PricedDomain = Effect.Success<ReturnType<typeof pricedDomain>>;
 
 /** Says which part of a cart it is that is refused, so that people find what they have to change. */
-const about =
+export const about =
   (part: string) =>
   <A, R>(effect: Effect.Effect<A, Failure | Refused, R>) =>
     Effect.mapError(effect, (error) => (error._tag === "Refused" ? new Refused({ rule: error.rule, part }) : error));
@@ -650,8 +650,8 @@ export type PricedItem = Effect.Success<ReturnType<typeof pricedItem>>;
 export const linesOf = ({ addons, lines, services }: PricedItem): ReadonlyArray<PricedService["lines"][number]> =>
   Array.flatten(Array.replicate([...lines, ...Array.flatMap(addons, Struct.get("lines"))], services));
 
-/** Prices everything in a cart. */
-export const cart = Effect.fn("Pricing.cart")(function* (given: Cart, buyer: Buyer) {
+/** Prices what is new in a cart, and sums it up with the lines for what is renewed. */
+export const cart = Effect.fn("Pricing.cart")(function* (given: Cart, buyer: Buyer, renewed: ReadonlyArray<Tax.Line>) {
   const promotion = Predicate.isNull(given.promotion)
     ? undefined
     : yield* usablePromotion(given.promotion, buyer).pipe(about("promotion"));
@@ -680,7 +680,7 @@ export const cart = Effect.fn("Pricing.cart")(function* (given: Cart, buyer: Buy
     pricedDomain(extensions, item, buyer).pipe(about(`domains.${index}`)),
   );
   const policy = yield* taxPolicy(buyer, buyer.wording);
-  const lines = [...Array.flatMap(products, linesOf), ...Array.map(domains, Struct.get("line"))];
+  const lines = [...Array.flatMap(products, linesOf), ...Array.map(domains, Struct.get("line")), ...renewed];
   return {
     products,
     domains,

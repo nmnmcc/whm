@@ -88,6 +88,7 @@ export const rule: Messages["rule"] = {
   price_changed: "O preço mudou nesse meio-tempo. Confira-o e faça o pedido novamente.",
   product_not_available: "Este produto não está disponível.",
   promotion_not_valid: "Este código promocional não existe, expirou ou não se aplica ao seu pedido.",
+  renewal_not_offered: "Este serviço não pode ser renovado agora. Ainda é cedo, ou há uma fatura dele em aberto.",
   quote_accepted: "Este orçamento foi aceito e não pode mais ser alterado.",
   quote_expired: "Este orçamento expirou.",
   quote_not_open: "Este orçamento não está mais aberto.",

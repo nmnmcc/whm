@@ -55,6 +55,14 @@ export const settings: Messages["settings"] = {
       label: "Facturer au jour de l’inscription",
       help: "Chaque client paie ses services le jour du mois où il s’est inscrit. Ce réglage prime sur le jour de facturation d’un produit et ne concerne ni les domaines ni les options supplémentaires.",
     },
+    renewAhead: {
+      label: "Renouvellement anticipé",
+      help: "Les clients peuvent payer la période suivante d’un service avant de recevoir la facture. Ce n’est pas possible tant qu’une facture de ce service est impayée ou que sa résiliation est demandée.",
+    },
+    renewAheadDays: {
+      label: "Délai du renouvellement anticipé (jours avant la prochaine échéance)",
+      help: "Pour chaque cycle de facturation. 0 signifie que les services de ce cycle ne peuvent pas être renouvelés à l’avance. Un produit peut avoir ses propres limites.",
+    },
     remindDaysBefore: {
       label: "Rappel de paiement (jours)",
       help: "Nombre de jours avant l’échéance où un rappel est envoyé pour une facture impayée. Laissez ce champ vide pour n’en envoyer aucun.",

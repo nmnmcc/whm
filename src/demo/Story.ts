@@ -261,6 +261,7 @@ const arrive = Effect.fnUntraced(function* (newcomer: Newcomer) {
           { productId: offer.id, parentId: null, quantity: 1, cycle: "monthly", domain, choices: [], addons: [] },
         ],
         domains: [],
+        renewals: [],
         promotion: null,
       },
       registrant: null,

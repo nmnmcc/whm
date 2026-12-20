@@ -129,6 +129,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         companyEmail: "hello@example.com",
         companyAddress: "千代田区丸の内1-1-1",
         affiliates: true,
+        renewAhead: true,
         taxes: true,
         nameservers: ["ns1.example.net", "ns2.example.net"],
       })),
@@ -208,7 +209,13 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     optionGroups: [],
     stock: null,
   } as const;
-  const recurring = { _tag: "Recurring", billingDay: null, chargeNextDays: 0, periods: null } as const;
+  const recurring = {
+    _tag: "Recurring",
+    billingDay: null,
+    chargeNextDays: 0,
+    periods: null,
+    renewAhead: null,
+  } as const;
   const business = yield* catalog.addProduct({
     payload: yield* given(ProductInput, {
       ...product,
@@ -518,6 +525,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
         domains: [
           { name: "toechter.de", kind: "register", years: 1, authCode: null, idProtection: false, nameservers: [] },
         ],
+        renewals: [],
         promotion: "WELCOME",
       },
     }),
@@ -542,6 +550,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
           { productId: machine, parentId: null, quantity: 1, cycle: "annually", domain: null, choices: [], addons: [] },
         ],
         domains: [],
+        renewals: [],
         promotion: null,
       },
     }),

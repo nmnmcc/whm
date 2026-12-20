@@ -62,7 +62,7 @@ export const Order = Html.component({
       const own = sales.order;
 
       return LoadedPage(h, words, h.queries.order, (order) => {
-        const { customer, domains, id, invoice, number, services, status } = order;
+        const { customer, domains, id, invoice, number, renewals, services, status } = order;
         const isOpen = status === "pending" || status === "active";
         return Page(h, {
           props: { title: own.title(number) },
@@ -118,6 +118,18 @@ export const Order = Html.component({
                     columns: [
                       { name: titles.Service, cell: (service) => ServiceLink(h, words, visit, service) },
                       { name: sales.state, cell: (service) => ServiceBadge(h, words, service.status) },
+                    ],
+                  }),
+                ),
+              Array.isReadonlyArrayNonEmpty(renewals) &&
+                h.section.class("stack").children(
+                  h.h2(own.renewals),
+                  Table(h, words, {
+                    rows: renewals,
+                    key: (service) => service.id,
+                    columns: [
+                      { name: titles.Service, cell: (service) => ServiceLink(h, words, visit, service) },
+                      { name: own.period, cell: ({ period }) => words.format.period(period) },
                     ],
                   }),
                 ),

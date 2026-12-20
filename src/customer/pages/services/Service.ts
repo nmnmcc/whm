@@ -21,6 +21,7 @@ import { Visit } from "../../Visit.ts";
 import { Addons } from "./Addons.ts";
 import { CancelForm } from "./CancelForm.ts";
 import { Panel } from "./Panel.ts";
+import { RenewalOffers } from "./RenewalOffers.ts";
 
 export class GetService extends UiHttpApi.QueryService<GetService>()("customer/GetService", {
   ...queries,
@@ -166,6 +167,7 @@ export const Service = Html.component({
                     ],
                   ]),
                 ),
+              canChange && site.renewAhead && RenewalOffers(h, { props: { service: id } }),
               parent === null && Addons(h, { props: { id, addons, canAdd } }),
               isLiveService(status) &&
                 cancellation === null &&

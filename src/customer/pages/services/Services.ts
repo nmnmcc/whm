@@ -55,7 +55,14 @@ export const Services = Html.component({
               .class("row-apart")
               .children(
                 page.title(h.h1),
-                mayOrder && h.a.class("button").attr("href", CustomerRoute.Store.href()).children(own.order),
+                mayOrder &&
+                  h.div
+                    .class("row")
+                    .children(
+                      visit.site.renewAhead &&
+                        h.a.class("button").attr("href", CustomerRoute.Renewals.href()).children(texts.titles.Renewals),
+                      h.a.class("button").attr("href", CustomerRoute.Store.href()).children(own.order),
+                    ),
               ),
             Filter(
               h,

@@ -10,6 +10,7 @@ import { Charge } from "./Charge.ts";
 import { Language } from "./Language.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
+import { DaysAhead, earliest } from "./Renewals.ts";
 import { CountryCode, Email, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 
@@ -52,6 +53,9 @@ export const Settings = Schema.Struct({
   invoiceDaysBefore: setting(Days, 14),
   /** Whether every customer pays for everything on the day of the month on which they have registered. */
   billOnRegistrationDay: setting(Schema.Boolean, false),
+  /** Whether customers can renew their services before they get the invoice for it, and how early. */
+  renewAhead: setting(Schema.Boolean, false),
+  renewAheadDays: setting(DaysAhead, earliest),
   remindDaysBefore: setting(Schema.NullOr(Days), 7),
   overdueNoticeDays: setting(Schema.Array(Days).check(Schema.isMaxLength(20)), [1, 3, 7]),
   applyCredit: setting(Schema.Boolean, true),
@@ -139,6 +143,8 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   invoicePrefix: "invoices",
   invoiceDaysBefore: "invoices",
   billOnRegistrationDay: "invoices",
+  renewAhead: "invoices",
+  renewAheadDays: "invoices",
   remindDaysBefore: "invoices",
   overdueNoticeDays: "invoices",
   applyCredit: "invoices",

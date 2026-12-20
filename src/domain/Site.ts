@@ -38,6 +38,8 @@ export const SiteView = Schema.Struct({
   registration: Schema.Boolean,
   affiliates: Schema.Boolean,
   cancellation: Schema.Boolean,
+  /** Whether customers can renew services before they are invoiced. */
+  renewAhead: Schema.Boolean,
   /** Whether customers have to show that their address is theirs before they can order. */
   verification: Schema.Boolean,
 });

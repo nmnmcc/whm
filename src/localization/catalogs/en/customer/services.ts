@@ -55,6 +55,14 @@ export const services = {
     available: "Available for this service",
     dueNow: "Due now",
   },
+  renewals: {
+    title: "Renew now",
+    hint: "Pay for the next period already today. What you have paid for stays yours, and the new period follows it.",
+    empty: "There is nothing to renew at the moment.",
+    period: "Next period",
+    all: "Add all to cart",
+    put: (name: string) => `Add ${name} to cart`,
+  },
   cancel: {
     title: "Cancel this service",
     kind: "When shall it end?",
@@ -92,5 +100,6 @@ export const services = {
     promotion: "Promotion code",
     notes: "Your notes",
     items: "What you ordered",
+    renewed: (period: string) => `renewed for ${period}`,
   },
 };

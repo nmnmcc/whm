@@ -4,6 +4,7 @@ import { Schema } from "effect";
 import { OptionGroupId, ProductGroupId, ProductId, WelcomeTemplateId } from "./Ids.ts";
 import { PanelName, PanelPlan } from "./Modules.ts";
 import { OnetimePrices, RecurringPrices } from "./Prices.ts";
+import { DaysAhead } from "./Renewals.ts";
 import { Line, OptionalLine, Slug } from "./Text.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
 import { PayType, ProductKind, Quantities, Setup } from "./Vocabulary.ts";
@@ -20,6 +21,8 @@ export const Payment = Schema.TaggedUnion({
     chargeNextDays: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 31 })),
     /** After how many periods it is paid for in full; without a number never. */
     periods: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1200 }))),
+    /** How early customers can renew it, if not as early as the settings say. */
+    renewAhead: Schema.NullOr(DaysAhead),
   },
 });
 export type Payment = typeof Payment.Type;

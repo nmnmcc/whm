@@ -23,6 +23,7 @@ export const titles: CustomerTexts["titles"] = {
   Services: "サービス",
   Service: "サービス",
   ServiceUpgrade: "サービスの変更",
+  Renewals: "サービスの更新",
   Orders: "ご注文",
   Order: "ご注文",
   Domains: "ドメイン",

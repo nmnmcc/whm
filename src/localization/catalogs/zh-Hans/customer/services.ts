@@ -54,6 +54,14 @@ export const services: CustomerTexts["services"] = {
     available: "可为此服务添加",
     dueNow: "现在应付",
   },
+  renewals: {
+    title: "立即续费",
+    hint: "现在即可支付下一周期的费用。您已付费的周期不受影响，新周期紧随其后。",
+    empty: "目前没有可以续费的服务。",
+    period: "下一周期",
+    all: "全部加入购物车",
+    put: (name: string) => `将${name}加入购物车`,
+  },
   cancel: {
     title: "取消此服务",
     kind: "何时结束？",
@@ -91,5 +99,6 @@ export const services: CustomerTexts["services"] = {
     promotion: "优惠码",
     notes: "您的备注",
     items: "订购内容",
+    renewed: (period: string) => `续费周期：${period}`,
   },
 };

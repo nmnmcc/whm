@@ -103,6 +103,7 @@ export const store = {
     checkOut: "Go to checkout",
     code: "Promotion code",
     codeUsed: (code: string): string => `Promotion code ${code}`,
+    renewal: "Renewal",
     apply: "Redeem",
   },
   checkout: {

@@ -28,6 +28,14 @@ export const settings: Messages["settings"] = {
       label: "依註冊日計費",
       help: "每位客戶在其註冊日對應的每月日期為服務付款。此設定優先於產品的計費日，不適用於網域和附加服務。",
     },
+    renewAhead: {
+      label: "允許提前續費",
+      help: "客戶可以在收到帳單之前支付服務下一期的費用。如果該服務還有未付帳單或已申請取消，則不能提前續費。",
+    },
+    renewAheadDays: {
+      label: "可提前續費的時間（下次到期日前的天數）",
+      help: "依計費週期分別設定。0 表示該週期的服務不能提前續費。產品可以有自己的限制。",
+    },
     remindDaysBefore: { label: "付款提醒（天）", help: "在到期日前多少天提醒客戶支付未付帳單。留空則不提醒。" },
     overdueNoticeDays: {
       label: "逾期通知（天）",

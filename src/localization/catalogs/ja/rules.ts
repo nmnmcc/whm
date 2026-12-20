@@ -88,6 +88,7 @@ export const rule: Messages["rule"] = {
   price_changed: "その間に価格が変わりました。ご確認のうえ、もう一度ご注文ください。",
   product_not_available: "この商品は利用できません。",
   promotion_not_valid: "このプロモーションコードは存在しないか、期限切れか、ご注文には適用できません。",
+  renewal_not_offered: "このサービスは現在更新できません。更新できる時期になっていないか、未払いの請求書があります。",
   quote_accepted: "この見積書は承諾済みのため、変更できません。",
   quote_expired: "この見積書は有効期限が切れています。",
   quote_not_open: "この見積書の受付は終了しています。",

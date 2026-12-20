@@ -7,6 +7,7 @@ import { PanelWork } from "#domain/Services";
 
 import { inquiry, operation } from "../Operation.ts";
 import * as Provisioning from "../Provisioning.ts";
+import * as Renewals from "../Renewals.ts";
 import * as Services from "../Services.ts";
 import * as Upgrades from "../Upgrades.ts";
 import { changeOwn, own, readOwn } from "./Account.ts";
@@ -16,6 +17,7 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => readOwn(Services.list(query)),
     get: ({ params }) => readOwn(Services.view(params.id)),
+    renewals: ({ query }) => readOwn(Renewals.offers(query)),
     cancel: ({ params, payload }) => changeOwn(Services.requestCancellation(params.id, payload)),
 
     abilities: ({ params: { id } }) => own((customerId) => Provisioning.abilities({ customerId, id })),

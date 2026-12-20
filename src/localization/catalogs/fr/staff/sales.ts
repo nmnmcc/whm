@@ -43,6 +43,8 @@ export const sales: StaffTexts["sales"] = {
     search: "Numéro de commande",
   },
   order: {
+    renewals: "Services renouvelés",
+    period: "Période",
     title: (number: string) => `Commande ${number}`,
     notes: "Message joint à la commande",
     accept: "Accepter la commande",

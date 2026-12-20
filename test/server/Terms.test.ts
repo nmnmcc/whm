@@ -205,7 +205,7 @@ layer(World.layer, { buildPerTest: true })("A service of which staff know better
         World.onAccount(
           id,
           Orders.place({
-            cart: { products: [World.cartProduct(plan)], domains: [], promotion: null },
+            cart: { products: [World.cartProduct(plan)], domains: [], renewals: [], promotion: null },
             registrant: null,
             gateway,
             notes: "",

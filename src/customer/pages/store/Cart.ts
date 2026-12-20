@@ -12,7 +12,7 @@ import { CartDomain } from "#domain/Cart";
 import type { Currency } from "#domain/Money";
 import type { CartQuote } from "#domain/Store";
 
-import { Basket, Change, changing, countOf, type Item } from "../../Basket.ts";
+import { Basket, Change, changing, countOf, type Item, type Renewal } from "../../Basket.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -173,6 +173,29 @@ export const Cart = Html.component({
           );
       };
 
+      const renewal = ({ id, name }: Renewal, index: number) =>
+        h.li
+          .key(`renewal ${id}`)
+          .class("card stack")
+          .children(
+            h.div
+              .class("row-apart")
+              .children(
+                h.h2(h.a.attr("href", CustomerRoute.Service.href({ params: { id } })).children(name)),
+                removing(Change.RenewalRemoved({ id }), name),
+              ),
+            refusalAt(`renewals.${index}`),
+            Option.match(
+              Option.flatMap(quoted, ({ currency, renewals }) =>
+                Option.map(Array.get(renewals, index), (priced) => ({ currency, ...priced })),
+              ),
+              {
+                onNone: () => h.p(own.renewal),
+                onSome: ({ currency, lines }) => Priced(currency, { lines }, null),
+              },
+            ),
+          );
+
       const empty = () =>
         h.div
           .class("empty stack")
@@ -194,7 +217,13 @@ export const Cart = Html.component({
 
       const full = () =>
         h.div.class("beside").children(
-          h.ul.class("stack").children(...Array.map(contents.items, item), ...Array.map(contents.domains, domain)),
+          h.ul
+            .class("stack")
+            .children(
+              ...Array.map(contents.items, item),
+              ...Array.map(contents.domains, domain),
+              ...Array.map(contents.renewals, renewal),
+            ),
           h.section
             .class("card stack")
             .attr("aria-label", own.sum)

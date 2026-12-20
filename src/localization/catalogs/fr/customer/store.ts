@@ -118,6 +118,7 @@ export const store: CustomerTexts["store"] = {
     checkOut: "Passer la commande",
     code: "Code promotionnel",
     codeUsed: (code: string): string => `Code promotionnel ${code}`,
+    renewal: "Renouvellement",
     apply: "Appliquer",
   },
   checkout: {

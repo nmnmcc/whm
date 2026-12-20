@@ -38,7 +38,10 @@ export class Trial extends Command.Service<Trial>()("customer/Trial", {
           );
           if (Array.contains(found, true)) return yield* new Refused({ rule: "domain_not_available" });
           const products = Array.map(wanted.items, Struct.get("product"));
-          yield* store.quote({ query: look, payload: { products, domains: wanted.domains, promotion: null } });
+          yield* store.quote({
+            query: look,
+            payload: { products, domains: wanted.domains, renewals: [], promotion: null },
+          });
           return wanted;
         }).pipe(HttpApiClientError.wrap);
     }),

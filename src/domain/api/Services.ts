@@ -7,6 +7,7 @@ import { ServiceId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { NewPassword } from "../Password.ts";
 import { InvoiceName } from "../Reference.ts";
+import { RenewalFilter, RenewalOffer } from "../Renewals.ts";
 import { Cancellation, PanelAbilities, ServiceEntry, ServiceFilter, ServiceView, Usage } from "../Services.ts";
 import { AddonOffer, ChangeQuote, ServiceChange, ServiceOption, UpgradeEntry, UpgradeFilter } from "../Upgrades.ts";
 import { CustomerAccess, NeedsOfCustomer } from "./Access.ts";
@@ -19,6 +20,12 @@ export class ServicesApi extends HttpApiGroup.make("services")
     HttpApiEndpoint.get("list", "/services", { query: ServiceFilter, success: Page(ServiceEntry), error }),
     HttpApiEndpoint.get("get", "/services/:id", { params, success: ServiceView, error }),
     HttpApiEndpoint.post("cancel", "/services/:id/cancellation", { params, payload: Cancellation, error }),
+    /** The services that can be renewed before they are invoiced. They are ordered in a cart that names them. */
+    HttpApiEndpoint.get("renewals", "/renewals", {
+      query: RenewalFilter,
+      success: Schema.Array(RenewalOffer),
+      error,
+    }).annotate(NeedsOfCustomer, "orders"),
 
     HttpApiEndpoint.get("abilities", "/services/:id/abilities", { params, success: PanelAbilities, error }),
     HttpApiEndpoint.get("usage", "/services/:id/usage", { params, success: Usage, error }),

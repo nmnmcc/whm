@@ -9,6 +9,7 @@ import { Command, Component, UiSchema } from "effect/ui";
 import { HtmlSubscription } from "effect/ui/html";
 
 import { CartDomain, CartProduct } from "#domain/Cart";
+import { ServiceId } from "#domain/Ids";
 import { PromotionCode } from "#domain/Promotions";
 import { HostName, Line, Slug } from "#domain/Text";
 import { FoundText } from "#domain/Translated";
@@ -19,6 +20,10 @@ export const Shelf = Schema.Struct({ group: Slug, product: Slug });
 /** A configured product, or an add-on for a service, which has no shelf. Its name says what it was if it is sold no more. */
 export const Item = Schema.Struct({ product: CartProduct, shelf: Schema.NullOr(Shelf), name: FoundText });
 export type Item = typeof Item.Type;
+
+/** A service that is renewed, by the name that it has. */
+export const Renewal = Schema.Struct({ id: ServiceId, name: Schema.String });
+export type Renewal = typeof Renewal.Type;
 
 /** Who brought the customer. After a while it does not count any more. */
 const Referral = Schema.Struct({ code: Line, until: Schema.DateTimeUtc });
@@ -42,18 +47,21 @@ const fitting = <A, I>(entry: Schema.Codec<A, I>) =>
 export const Contents = Schema.Struct({
   items: fitting(Item),
   domains: fitting(CartDomain),
+  renewals: fitting(Renewal).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
   promotion: fittingOrNone(PromotionCode),
   referral: fittingOrNone(Referral),
 });
 export type Contents = typeof Contents.Type;
 
-export const empty: Contents = { items: [], domains: [], promotion: null, referral: null };
+export const empty: Contents = { items: [], domains: [], renewals: [], promotion: null, referral: null };
 
 export const Change = UiSchema.TaggedEnum({
   /** Something was put in, or a domain that is in already was changed. */
   Added: { items: Schema.Array(Item), domains: Schema.Array(CartDomain) },
   ItemRemoved: { item: Item },
   DomainRemoved: { name: HostName },
+  RenewalsAdded: { renewals: Schema.Array(Renewal) },
+  RenewalRemoved: { id: ServiceId },
   PromotionChosen: { promotion: Schema.NullOr(PromotionCode) },
   Referred: { referral: Referral },
   Ordered: {},
@@ -87,6 +95,14 @@ export const changed = (contents: Contents, change: Change): Contents =>
     DomainRemoved: ({ name }) => ({
       ...contents,
       domains: Array.filter(contents.domains, (domain) => domain.name !== name),
+    }),
+    RenewalsAdded: ({ renewals }) => ({
+      ...contents,
+      renewals: Array.dedupeWith([...contents.renewals, ...renewals], (one, other) => one.id === other.id),
+    }),
+    RenewalRemoved: ({ id }) => ({
+      ...contents,
+      renewals: Array.filter(contents.renewals, (renewal) => renewal.id !== id),
     }),
     PromotionChosen: ({ promotion }) => ({ ...contents, promotion }),
     Referred: ({ referral }) => ({ ...contents, referral }),
@@ -157,4 +173,5 @@ export const layer = Keep.layer;
 /** The message with which a page changes the basket: `$.send(Basket, changing(…))`. */
 export const changing = (change: Change) => Message.Changed({ change });
 
-export const countOf = ({ domains, items }: Contents): number => items.length + domains.length;
+export const countOf = ({ domains, items, renewals }: Contents): number =>
+  items.length + domains.length + renewals.length;

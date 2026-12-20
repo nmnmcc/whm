@@ -175,7 +175,7 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
 });
 
 const quote = (cart: Partial<Cart>) =>
-  inquiry(Store.quote({ products: [], domains: [], promotion: null, ...cart }, guest));
+  inquiry(Store.quote({ products: [], domains: [], renewals: [], promotion: null, ...cart }, guest));
 
 layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
   test.effect("is what the order bills, line for line", () =>
@@ -205,6 +205,7 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
         }),
       );
       const cart: Cart = {
+        renewals: [],
         products: [
           {
             ...World.cartProduct(product),

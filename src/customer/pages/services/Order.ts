@@ -56,7 +56,7 @@ export const Order = Html.component({
       };
 
       /** Everything that was ordered: each add-on below the service that it is for. */
-      const items = ({ domains, services }: OrderView) =>
+      const items = ({ domains, renewals, services }: OrderView) =>
         h.ul.class("brief").children(
           ...Array.map(services, ({ domain, id, parentId, product, quantity, status }) => {
             const name = counted(words, words.translate(product), quantity);
@@ -89,6 +89,20 @@ export const Order = Html.component({
                 DomainBadge(h, words, status),
               ),
           ),
+          ...Array.map(renewals, ({ domain, id, period, product }) => {
+            const name = words.translate(product);
+            return h.li
+              .key(`renewal ${id}`)
+              .children(
+                h.div(
+                  may("services")
+                    ? h.a.attr("href", CustomerRoute.Service.href({ params: { id } })).children(name)
+                    : name,
+                  domain !== null && h.div.class("small faint").children(format.host(domain)),
+                ),
+                own.renewed(format.period(period)),
+              );
+          }),
         );
 
       return LoadedPage(h, words, h.queries.order, (order) => {

@@ -94,6 +94,7 @@ export const store: CustomerTexts["store"] = {
     checkOut: "去结账",
     code: "优惠码",
     codeUsed: (code: string): string => `优惠码 ${code}`,
+    renewal: "续费",
     apply: "使用",
   },
   checkout: {

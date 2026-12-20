@@ -52,6 +52,14 @@ export const settings: Messages["settings"] = {
       label: "Am Tag der Registrierung abrechnen",
       help: "Alle bezahlen ihre Dienste an dem Tag des Monats, an dem sie sich registriert haben. Das geht dem Abrechnungstag eines Produkts vor und gilt nicht für Domains und Zusatzleistungen.",
     },
+    renewAhead: {
+      label: "Vorzeitige Verlängerung",
+      help: "Kundinnen und Kunden können den nächsten Zeitraum eines Dienstes bezahlen, bevor die Rechnung dafür kommt. Das geht nicht, solange eine Rechnung für den Dienst offen oder seine Kündigung beantragt ist.",
+    },
+    renewAheadDays: {
+      label: "Wie früh verlängert werden kann (Tage vor der nächsten Fälligkeit)",
+      help: "Für jeden Abrechnungszeitraum. 0 bedeutet, dass Dienste mit diesem Zeitraum nicht vorzeitig verlängert werden können. Ein Produkt kann eigene Grenzen haben.",
+    },
     remindDaysBefore: {
       label: "Zahlungserinnerung (Tage)",
       help: "Wie viele Tage vor der Fälligkeit an eine offene Rechnung erinnert wird. Lassen Sie das Feld leer, um keine Erinnerung zu senden.",

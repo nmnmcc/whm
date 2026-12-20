@@ -58,6 +58,11 @@ export const catalog: StaffTexts["catalog"] = {
     chargeNextDaysHint: "Wenn der erste Zeitraum weniger Tage hat als hier angegeben. Mit 0 passiert das nie.",
     periods: "Anzahl der Zahlungen",
     periodsHint: "Danach ist es vollständig bezahlt. Es läuft weiter und wird nicht mehr in Rechnung gestellt.",
+    renewAhead: "Eigene Grenzen für vorzeitige Verlängerungen",
+    renewAheadHint:
+      "Sonst gelten die Tage aus den Einstellungen. Vorzeitige Verlängerungen müssen dort eingeschaltet sein.",
+    renewAheadDays: "Tage vor der nächsten Fälligkeit",
+    renewAheadDaysHint: "0 bedeutet, dass es in diesem Zeitraum nicht vorzeitig verlängert werden kann.",
     endless: "Unbegrenzt",
     days: "Tage",
     setup: "Einrichtung",

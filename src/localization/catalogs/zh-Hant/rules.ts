@@ -85,6 +85,7 @@ export const rule: Messages["rule"] = {
   price_changed: "價格已有變動。請確認後重新下單。",
   product_not_available: "此產品無法使用。",
   promotion_not_valid: "此優惠碼不存在、已過期或不適用於您的訂單。",
+  renewal_not_offered: "此服務現在無法續費。時間還沒到，或是它還有未付款的帳單。",
   quote_accepted: "此報價單已被接受，無法再變更。",
   quote_expired: "此報價單已過期。",
   quote_not_open: "此報價單已結束，無法再回覆。",

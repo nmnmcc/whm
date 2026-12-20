@@ -78,13 +78,13 @@ const deliveryOf = Effect.fnUntraced(function* ({
   return Delivery.make({ _tag: "Account", plan, serverGroup });
 });
 
-const neverAgain = { billingDay: null, chargeNextDays: 0, periods: null };
+const neverAgain = { billingDay: null, chargeNextDays: 0, periods: null, renewAhead: null };
 
 const paymentColumns = Payment.match({
   Free: () => ({ payType: "free", ...neverAgain }) as const,
   Onetime: () => ({ payType: "onetime", ...neverAgain }) as const,
-  Recurring: ({ billingDay, chargeNextDays, periods }) =>
-    ({ payType: "recurring", billingDay, chargeNextDays, periods }) as const,
+  Recurring: ({ billingDay, chargeNextDays, periods, renewAhead }) =>
+    ({ payType: "recurring", billingDay, chargeNextDays, periods, renewAhead }) as const,
 });
 
 const pricesIn = Payment.match({
@@ -186,7 +186,7 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
     }),
   );
   const prices = Array.map(product.prices, shownPrice);
-  const rules = Struct.pick(product, ["billingDay", "chargeNextDays", "periods"]);
+  const rules = Struct.pick(product, ["billingDay", "chargeNextDays", "periods", "renewAhead"]);
   const payments = {
     free: { _tag: "Free" },
     onetime: { _tag: "Onetime", prices },

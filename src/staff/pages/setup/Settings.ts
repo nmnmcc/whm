@@ -20,6 +20,7 @@ import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { DaysAheadFields } from "../DaysAheadFields.ts";
 import { GetSettings } from "./Parts.ts";
 
 class SaveSettings extends UiHttpApi.CommandService<SaveSettings>()("staff/SaveSettings", {
@@ -82,7 +83,7 @@ export const Settings = Html.component({
           label: labels.setting[name].label,
           hint: labels.setting[name].help,
         });
-        const { affiliates, commission, lateFee, taxes } = form.whole.value;
+        const { affiliates, commission, lateFee, renewAhead, taxes } = form.whole.value;
         const blank: Readonly<Record<Off["_tag"], Off>> = {
           Share: { _tag: "Share", rate: noNumber },
           Fixed: { _tag: "Fixed", amount: noNumber },
@@ -127,6 +128,12 @@ export const Settings = Html.component({
             fields.text(cell("invoicePrefix"), said("invoicePrefix")),
             fields.integer(cell("invoiceDaysBefore"), said("invoiceDaysBefore")),
             fields.checkbox(cell("billOnRegistrationDay"), said("billOnRegistrationDay")),
+            fields.checkbox(cell("renewAhead"), said("renewAhead")),
+            renewAhead &&
+              DaysAheadFields(h, words, fields, cell("renewAheadDays"), {
+                label: labels.setting.renewAheadDays.label,
+                hint: labels.setting.renewAheadDays.help,
+              }),
             fields.optionalInteger(cell("remindDaysBefore"), { ...said("remindDaysBefore"), none: setup.never }),
             fields.integers(cell("overdueNoticeDays"), { ...said("overdueNoticeDays"), none: setup.never }),
             fields.checkbox(cell("applyCredit"), said("applyCredit")),

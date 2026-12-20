@@ -39,6 +39,7 @@ import type { PaidCycle } from "#domain/Prices";
 import { Feature } from "#domain/Products";
 import type { PromotionCode } from "#domain/Promotions";
 import type { Rate } from "#domain/Rate";
+import { DaysAhead } from "#domain/Renewals";
 import type { TaxLevel } from "#domain/TaxRules";
 import { type CountryCode, type CurrencyCode, type Extension, HostName, type Slug } from "#domain/Text";
 import { TranslatedLine, TranslatedNotes } from "#domain/Translated";
@@ -164,6 +165,8 @@ export const products = snakeCase.table(
       .references(() => welcomeTemplates.id),
     /** After how many periods it is paid for in full; never without a number. */
     periods: integer(),
+    /** How early customers can renew it, if not as early as the settings say. */
+    renewAhead: json(DaysAhead),
     /** After how many days it ends by itself; never without a number. */
     termDays: integer(),
     /** What the customer reads when it has ended, if not the usual message. */
@@ -184,6 +187,7 @@ export const products = snakeCase.table(
     check("products_billing_day", sql`${t.billingDay} between 1 and 31`),
     check("products_charge_next_days", sql`${t.chargeNextDays} >= 0`),
     check("products_periods", sql`${t.periods} is null or (${t.periods} >= 1 and ${t.payType} = 'recurring')`),
+    check("products_renew_ahead", sql`${t.renewAhead} is null or ${t.payType} = 'recurring'`),
     check("products_term_days", sql`${t.termDays} >= 1`),
   ],
 );

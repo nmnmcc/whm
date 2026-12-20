@@ -85,6 +85,7 @@ export const rule: Messages["rule"] = {
   price_changed: "价格已发生变化。请核对后重新下单。",
   product_not_available: "该产品不可用。",
   promotion_not_valid: "该优惠码不存在、已过期或不适用于您的订单。",
+  renewal_not_offered: "该服务现在无法续费。续费时间未到，或者它还有未支付的账单。",
   quote_accepted: "该报价单已被接受，不能再更改。",
   quote_expired: "该报价单已过期。",
   quote_not_open: "该报价单已结束，不能再答复。",

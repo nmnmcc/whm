@@ -95,6 +95,7 @@ export const store: CustomerTexts["store"] = {
     checkOut: "ご注文手続きへ",
     code: "プロモーションコード",
     codeUsed: (code: string): string => `プロモーションコード ${code}`,
+    renewal: "更新",
     apply: "適用",
   },
   checkout: {

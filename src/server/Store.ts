@@ -39,6 +39,7 @@ import * as Limits from "./Limits.ts";
 import { asked, first, inquiry, known, Office } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Registration from "./Registration.ts";
+import * as Renewals from "./Renewals.ts";
 import { wordingFor } from "./Wording.ts";
 
 /** Who looks at the store, and how. */
@@ -340,7 +341,7 @@ export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Vi
   const { ip } = columns(yield* Actor);
   if (Predicate.isNotNull(cart.promotion)) yield* Limits.allow(["promotion", Limits.visitorOf(ip)], codes);
   const { buyer, currency } = yield* shopperOf(visitor);
-  const { products, domains, promotion, totals, taxes, taxInclusive } = yield* Pricing.cart(cart, buyer);
+  const { products, domains, renewals, promotion, totals, taxes, taxInclusive } = yield* Renewals.cart(cart, buyer);
   return {
     currency,
     products: Array.map(products, (item) => ({
@@ -356,6 +357,7 @@ export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Vi
       lines: [shownLine(line)],
       renewal: due(recurringAmount, buyer.discount),
     })),
+    renewals: Array.map(renewals, ({ line, service }) => ({ serviceId: service.id, lines: [shownLine(line)] })),
     promotion: promotion?.code ?? null,
     subtotal: totals.subtotal,
     taxes,

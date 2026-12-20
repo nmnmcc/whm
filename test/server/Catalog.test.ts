@@ -69,6 +69,7 @@ const plan = (values: Partial<ProductInput> = {}) =>
         billingDay: 1,
         chargeNextDays: 5,
         periods: null,
+        renewAhead: null,
       },
       setup: "payment",
       requireDomain: true,
@@ -369,6 +370,7 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
         billingDay: null,
         chargeNextDays: 0,
         periods: null,
+        renewAhead: null,
       } as const;
       const input = yield* plan({ place: null, name: { en: "Backups" }, delivery: feature, payment, parents: [one] });
       const addon = yield* operation(Products.add(input));

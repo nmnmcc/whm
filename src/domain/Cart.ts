@@ -50,13 +50,19 @@ export const CartDomain = Schema.Struct({
 });
 export type CartDomain = typeof CartDomain.Type;
 
+const sizeOf = ({ domains, products, renewals }: Record<"domains" | "products" | "renewals", ReadonlyArray<unknown>>) =>
+  products.length + domains.length + renewals.length;
+
 export const Cart = Schema.Struct({
   products: Schema.Array(CartProduct),
   domains: Schema.Array(CartDomain),
+  /** Services of the customer that shall be paid for one period more. */
+  renewals: Schema.Array(ServiceId),
   promotion: Schema.NullOr(PromotionCode),
 }).check(
-  Schema.makeFilter(({ products, domains }) => products.length + domains.length <= 50, expects("cart_small")),
-  Schema.makeFilter(({ products, domains }) => products.length + domains.length > 0, expects("cart_filled")),
+  Schema.makeFilter((cart) => sizeOf(cart) <= 50, expects("cart_small")),
+  Schema.makeFilter((cart) => sizeOf(cart) > 0, expects("cart_filled")),
   Schema.makeFilter(({ domains }) => isUnique(Array.map(domains, Struct.get("name"))), expects("unique")),
+  Schema.makeFilter(({ renewals }) => isUnique(renewals), expects("unique")),
 );
 export type Cart = typeof Cart.Type;

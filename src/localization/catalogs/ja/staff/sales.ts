@@ -38,6 +38,8 @@ export const sales: StaffTexts["sales"] = {
     search: "注文番号",
   },
   order: {
+    renewals: "更新したサービス",
+    period: "期間",
     title: (number: string) => `注文 ${number}`,
     notes: "ご注文時のメッセージ",
     accept: "注文を承認する",

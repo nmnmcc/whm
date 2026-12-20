@@ -87,6 +87,20 @@ their registration.
 The regular price of a service is agreed when it is ordered. Raising the price of a product later does not touch the services
 that run. To change what one customer pays, edit the service.
 
+### Renewals ahead of time
+
+With **Customers can renew early**, which is off at first, customers can pay for the next period of a service before they get
+the invoice for it. They put the renewal into their cart, alone or with anything else. It costs what the next invoice would
+cost, and the next due date moves by one period as soon as it is paid.
+
+How early that is possible depends on the cycle. At first it is one full period before the next due date, and less if you
+say so. With 0 a cycle cannot be renewed early. A product or an add-on can have **Limits of its own for early renewals**.
+
+Only active services can be renewed, and not while an invoice for them is open or their cancellation is requested. If the
+renewal is still unpaid on the day on which the service would be invoiced anyway, it is taken off the order, and the service
+is invoiced as usual. An order that only renews services is accepted as soon as it is paid, whatever you have chosen for
+other orders.
+
 ### A price for some payments only
 
 A product can have a **Number of payments**. After so many periods, of which the first counts even if it was shorter, the

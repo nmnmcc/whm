@@ -56,6 +56,14 @@ export const services: CustomerTexts["services"] = {
     available: "このサービスに追加できるもの",
     dueNow: "今回のお支払い",
   },
+  renewals: {
+    title: "今すぐ更新",
+    hint: "次の期間の料金を前もってお支払いいただけます。お支払い済みの期間はそのまま残り、新しい期間はその後に続きます。",
+    empty: "現在更新できるサービスはありません。",
+    period: "次の期間",
+    all: "すべてカートに入れる",
+    put: (name: string) => `${name}をカートに入れる`,
+  },
   cancel: {
     title: "このサービスを解約する",
     kind: "いつ終了しますか？",
@@ -94,5 +102,6 @@ export const services: CustomerTexts["services"] = {
     promotion: "プロモーションコード",
     notes: "ご要望",
     items: "ご注文の内容",
+    renewed: (period: string) => `${period}の更新`,
   },
 };

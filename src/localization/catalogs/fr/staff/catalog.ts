@@ -60,6 +60,11 @@ export const catalog: StaffTexts["catalog"] = {
     chargeNextDaysHint: "Si la première période compte moins de jours que ce nombre. Avec 0, jamais.",
     periods: "Nombre de paiements",
     periodsHint: "Ensuite, il est entièrement payé : il reste actif et n’est plus facturé.",
+    renewAhead: "Limites propres au renouvellement anticipé",
+    renewAheadHint:
+      "Sinon, ce sont les jours des paramètres qui s’appliquent. Le renouvellement anticipé doit y être activé.",
+    renewAheadDays: "Jours avant la prochaine échéance",
+    renewAheadDaysHint: "0 signifie que ce cycle ne peut pas être renouvelé à l’avance.",
     endless: "Sans limite",
     days: "jours",
     setup: "Mise en service",

@@ -38,6 +38,8 @@ export const sales = {
     search: "Order number",
   },
   order: {
+    renewals: "Renewed services",
+    period: "Period",
     title: (number: string) => `Order ${number}`,
     notes: "Message with the order",
     accept: "Accept order",

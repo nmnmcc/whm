@@ -49,6 +49,14 @@ export const settings: Messages["settings"] = {
       label: "Cobrar no dia do cadastro",
       help: "Cada cliente paga os serviços no dia do mês em que se cadastrou. Isso prevalece sobre o dia de cobrança de um produto e não vale para domínios e adicionais.",
     },
+    renewAhead: {
+      label: "Renovação antecipada",
+      help: "Os clientes podem pagar o próximo período de um serviço antes de receber a fatura. Isso não é possível enquanto houver uma fatura do serviço em aberto ou um pedido de cancelamento.",
+    },
+    renewAheadDays: {
+      label: "Antecedência da renovação (dias antes do próximo vencimento)",
+      help: "Para cada ciclo de cobrança. 0 significa que os serviços desse ciclo não podem ser renovados antes. Um produto pode ter limites próprios.",
+    },
     remindDaysBefore: {
       label: "Lembrete de pagamento (dias)",
       help: "Quantos dias antes do vencimento é enviado um lembrete de uma fatura não paga. Deixe em branco para não enviar nenhum.",

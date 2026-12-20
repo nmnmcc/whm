@@ -43,6 +43,14 @@ export const settings: Messages["settings"] = {
       label: "Bill on the day of registration",
       help: "Each customer pays for everything on the day of the month on which they have registered. This goes before the billing day of a product, and does not apply to domains and add-ons.",
     },
+    renewAhead: {
+      label: "Customers can renew early",
+      help: "Customers can pay for the next period of a service before you send the invoice for it. This is not possible while an invoice for the service is open or its cancellation is requested.",
+    },
+    renewAheadDays: {
+      label: "How early customers can renew (days before the next due date)",
+      help: "For each billing cycle. 0 means that services with this cycle cannot be renewed early. A product can have limits of its own.",
+    },
     remindDaysBefore: {
       label: "Payment reminder (days)",
       help: "How many days before the due date a reminder is sent for an unpaid invoice. Leave it empty to send none.",

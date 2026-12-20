@@ -57,6 +57,14 @@ export const services: CustomerTexts["services"] = {
     available: "Für diesen Dienst erhältlich",
     dueNow: "Jetzt zu zahlen",
   },
+  renewals: {
+    title: "Jetzt verlängern",
+    hint: "Bezahlen Sie den nächsten Zeitraum schon heute. Was Sie bereits bezahlt haben, bleibt Ihnen erhalten, und der neue Zeitraum schließt sich daran an.",
+    empty: "Im Moment gibt es nichts zu verlängern.",
+    period: "Nächster Zeitraum",
+    all: "Alle in den Warenkorb",
+    put: (name: string) => `${name} in den Warenkorb`,
+  },
   cancel: {
     title: "Diesen Dienst kündigen",
     kind: "Wann soll er enden?",
@@ -96,5 +104,6 @@ export const services: CustomerTexts["services"] = {
     promotion: "Aktionscode",
     notes: "Ihre Anmerkungen",
     items: "Was Sie bestellt haben",
+    renewed: (period: string) => `verlängert für ${period}`,
   },
 };

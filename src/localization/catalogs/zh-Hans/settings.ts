@@ -28,6 +28,14 @@ export const settings: Messages["settings"] = {
       label: "按注册日计费",
       help: "每位客户在其注册日对应的每月日期为服务付款。此设置优先于产品的计费日，不适用于域名和附加服务。",
     },
+    renewAhead: {
+      label: "允许提前续费",
+      help: "客户可以在收到账单之前支付服务下一周期的费用。如果该服务还有未付账单或已申请取消，则不能提前续费。",
+    },
+    renewAheadDays: {
+      label: "可提前续费的时间（下次到期日前的天数）",
+      help: "按计费周期分别设置。0 表示该周期的服务不能提前续费。产品可以有自己的限制。",
+    },
     remindDaysBefore: { label: "付款提醒（天）", help: "在到期日前多少天提醒客户支付未付账单。留空则不提醒。" },
     overdueNoticeDays: {
       label: "逾期通知（天）",

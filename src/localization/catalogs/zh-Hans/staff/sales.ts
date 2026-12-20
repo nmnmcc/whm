@@ -38,6 +38,8 @@ export const sales: StaffTexts["sales"] = {
     search: "订单号",
   },
   order: {
+    renewals: "续费的服务",
+    period: "周期",
     title: (number: string) => `订单 ${number}`,
     notes: "订单留言",
     accept: "接受订单",

@@ -14,11 +14,13 @@ import { ProductId } from "#domain/Ids";
 import { fieldsOf, PanelName, PanelPlan, panels } from "#domain/Modules";
 import type { OptionGroupEntry } from "#domain/Options";
 import { Delivery, type Payment, ProductInput, type ProductView } from "#domain/Products";
+import { type DaysAhead, earliest } from "#domain/Renewals";
 import { ProductKind, Quantities, Setup } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
 import { blankSettings, type Inputs, ModuleFields, ModuleSettings } from "../../ModuleFields.ts";
+import { DaysAheadFields } from "../DaysAheadFields.ts";
 import {
   followingSlug,
   GetCatalogChoices,
@@ -129,7 +131,7 @@ export const blank = (groupId: string | null): Values => ({
 const blankPayments = {
   Free: { _tag: "Free" },
   Onetime: { _tag: "Onetime", prices: [] },
-  Recurring: { _tag: "Recurring", prices: [], billingDay: null, chargeNextDays: 0, periods: null },
+  Recurring: { _tag: "Recurring", prices: [], billingDay: null, chargeNextDays: 0, periods: null, renewAhead: null },
 } as const satisfies { readonly [Tag in Payment["_tag"]]: typeof Payment.Encoded & { readonly _tag: Tag } };
 
 const inputs: Readonly<Record<PanelName, Inputs>> = {
@@ -197,6 +199,12 @@ export const ProductInputs = <M>(
         currencies,
       ),
   });
+
+  /** A product whose customers can renew it as early as it says, or else as the settings say. */
+  const renewing = (
+    recurring: Extract<Values["payment"], { readonly _tag: "Recurring" }>,
+    renewAhead: DaysAhead | null,
+  ): Values => ({ ...whole.value, payment: { ...recurring, renewAhead } });
 
   /** What can be said about the account of its own that a service gets. */
   const account = (chosen: Extract<Values["delivery"], { readonly _tag: "Account" }>) => {
@@ -358,6 +366,26 @@ export const ProductInputs = <M>(
                 set: (chargeNextDays) => ({ ...whole.value, payment: { ...payment, chargeNextDays } }),
               },
               { label: own.chargeNextDays, hint: own.chargeNextDaysHint, unit: own.days },
+            ),
+          fields.checkbox(
+            {
+              path: "payment.renewAhead",
+              value: payment.renewAhead !== null,
+              set: (isOwn) => renewing(payment, isOwn ? earliest : null),
+            },
+            { label: own.renewAhead, hint: own.renewAheadHint },
+          ),
+          payment.renewAhead !== null &&
+            DaysAheadFields(
+              h,
+              words,
+              fields,
+              {
+                path: "payment.renewAhead",
+                value: payment.renewAhead,
+                set: (days) => renewing(payment, days),
+              },
+              { label: own.renewAheadDays, hint: own.renewAheadDaysHint },
             ),
         ),
       h.div.class("form").children(

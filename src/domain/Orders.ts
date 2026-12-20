@@ -4,6 +4,7 @@ import { Schema } from "effect";
 import { Amount } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cart } from "./Cart.ts";
+import { Period } from "./Cycle.ts";
 import { CustomerId, DomainId, OrderId, ServiceId } from "./Ids.ts";
 import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
@@ -63,6 +64,8 @@ export const OrderView = Schema.Struct({
   domains: Schema.Array(
     Schema.Struct({ id: DomainId, name: HostName, kind: DomainKind, years: Schema.Int, status: DomainStatus }),
   ),
+  /** Services that were there before and are paid for one period more. */
+  renewals: Schema.Array(Schema.Struct({ ...ServiceName.fields, period: Period })),
 });
 export type OrderView = typeof OrderView.Type;
 

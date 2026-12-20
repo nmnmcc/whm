@@ -105,6 +105,7 @@ export const store: CustomerTexts["store"] = {
     checkOut: "Zur Kasse",
     code: "Aktionscode",
     codeUsed: (code: string): string => `Aktionscode ${code}`,
+    renewal: "Verlängerung",
     apply: "Einlösen",
   },
   checkout: {
