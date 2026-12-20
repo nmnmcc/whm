@@ -24,7 +24,7 @@ import * as Invoices from "./Invoices.ts";
 import { registrar } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import { Account, accountMoney, auditAccount, known, Office } from "./Operation.ts";
+import { Account, accountMoney, accountWording, auditAccount, known, Office } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
 
 const { domainExtras } = tables;
@@ -151,7 +151,7 @@ export const order = Effect.fn("DomainExtras.order")(function* (id: DomainId, ex
 export const paid = Effect.fn("DomainExtras.paid")(function* (id: DomainExtraId) {
   const { read } = yield* Database;
   const extra = yield* known(
-    read.query.domainExtras.findFirst({ where: { id }, with: { lines: { where: { invoice: Invoices.settled } } } }),
+    read.query.domainExtras.findFirst({ where: { id }, with: { lines: { where: Invoices.settled } } }),
   );
   if (extra.status !== "pending") return;
   yield* update(id, { status: "active" });
@@ -163,8 +163,10 @@ export const paid = Effect.fn("DomainExtras.paid")(function* (id: DomainExtraId)
 
 const unbill = Effect.fnUntraced(function* ({ id }: Domains.Extra) {
   const { read } = yield* Database;
+  const { messages } = yield* accountWording;
   yield* Invoices.unbill(
-    yield* read.query.invoiceItems.findMany({ where: { domainExtraId: id, invoice: { status: "unpaid" } } }),
+    yield* read.query.invoiceItems.findMany({ where: { domainExtraId: id, ...Invoices.unpaid } }),
+    messages.invoice.extraEnds,
   );
 });
 

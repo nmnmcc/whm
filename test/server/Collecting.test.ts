@@ -173,7 +173,7 @@ layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
     Effect.gen(function* () {
       const { departmentId } = yield* account;
       yield* arrive(mail("One"));
-      yield* operation(Support.removeDepartment(departmentId));
+      yield* operation(Support.removeDepartment(departmentId, {}));
       yield* TestClock.adjust(Duration.minutes(5));
       yield* tick;
       assert.deepStrictEqual(yield* left, [1]);

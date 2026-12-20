@@ -6,6 +6,10 @@ export const profile = {
     languageHint: "Of these pages and of the mails that you get.",
     timeZone: "Time zone",
     timeZoneNone: "The one that your browser tells us",
+    signature: "Signature in tickets",
+    signatureHint: "It is put below each of your answers.",
+    afterAnswer: "Once you have answered a ticket",
+    afterAnswers: { stay: "Stay there", list: "Go back to the list", next: "Go on to the next one that waits" },
     notices: "Mails about",
     noticesHint:
       "Only about what the role lets one see. Every colleague in a department hears of its tickets. Once a ticket is given to someone, it is told to them alone.",

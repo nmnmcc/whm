@@ -3,12 +3,13 @@ import { eq } from "drizzle-orm";
 import { Array, Effect } from "effect";
 
 import type { FailureId } from "#domain/Ids";
-import { taskOf } from "#domain/Job";
+import { Job, taskOf } from "#domain/Job";
 import type {
   ActivityEntry,
   ActivityFilter,
   FailureEntry,
   FailureFilter,
+  Matter,
   ModuleLogEntry,
   ModuleLogFilter,
 } from "#domain/Logs";
@@ -16,47 +17,91 @@ import { pageOf, size } from "#domain/Page";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, given } from "./database/Search.ts";
+import { after, containing, given } from "./database/Search.ts";
 import { Jobs } from "./Jobs.ts";
 import { asked, audit, first, Office } from "./Operation.ts";
 import { ofName } from "./Reference.ts";
 
+/** Finds the one who did something, whichever of these it was. */
+export const whoActed = {
+  admin: { columns: { name: true } },
+  owner: { columns: { name: true } },
+  contact: { columns: { name: true } },
+} as const;
+
+type Named = { readonly name: string } | null;
+
+/** The name of the administrator, the customer or the contact who acted. */
+export const nameOf = ({
+  admin,
+  contact,
+  owner,
+}: {
+  readonly admin: Named;
+  readonly contact: Named;
+  readonly owner: Named;
+}): string | null => (admin ?? contact ?? owner)?.name ?? null;
+
 /** What was done, the latest first. */
-export const activities = Effect.fn("Logs.activities")(function* ({ adminId, before, customerId }: ActivityFilter) {
+export const activities = Effect.fn("Logs.activities")(function* ({
+  actor,
+  adminId,
+  before,
+  customerId,
+}: ActivityFilter) {
   const { read } = yield* Database;
   const found = yield* read.query.activities.findMany({
     where: {
       id: after(before),
       customerId: given(customerId),
-      ...(adminId === undefined ? {} : { actor: "admin", actorId: adminId }),
+      actor: given(actor),
+      ...(adminId === undefined ? {} : { actorId: adminId }),
     },
     columns: { id: true, actor: true, activity: true, ip: true, createdAt: true },
-    with: {
-      admin: { columns: { name: true } },
-      owner: { columns: { name: true } },
-      contact: { columns: { name: true } },
-      customer: ofName,
-    },
+    with: { ...whoActed, customer: ofName },
     orderBy: { id: "desc" },
     limit: size + 1,
   });
   return pageOf(
-    Array.map(found, ({ admin, contact, owner, ...entry }): ActivityEntry => {
-      const who = admin ?? contact ?? owner;
-      return { ...entry, name: who?.name ?? null };
-    }),
+    Array.map(found, ({ admin, contact, owner, ...entry }): ActivityEntry => ({
+      ...entry,
+      name: nameOf({ admin, contact, owner }),
+    })),
   );
 });
 
 /** What panels, registrars and processors were asked, the latest first. */
-export const calls = Effect.fn("Logs.calls")(function* ({ before, module, only }: ModuleLogFilter) {
+export const calls = Effect.fn("Logs.calls")(function* ({ before, module, only, search }: ModuleLogFilter) {
   const { read } = yield* Database;
+  const like = { ilike: containing(search ?? "") };
   const found = yield* read.query.moduleLogs.findMany({
-    where: { id: after(before), module: given(module), failed: given(only === undefined ? undefined : true) },
+    where: {
+      id: after(before),
+      module: given(module),
+      failed: given(only === undefined ? undefined : true),
+      ...(search === undefined || search === ""
+        ? {}
+        : { OR: [{ action: like }, { request: like }, { response: like }] }),
+    },
     orderBy: { id: "desc" },
     limit: size + 1,
   });
   return pageOf<ModuleLogEntry>(found);
+});
+
+/** The record that a job is about, if it is about one. */
+const matterOf = Job.match({
+  Provision: ({ serviceId: id }): Matter => ({ _tag: "Service", id }),
+  Registrar: ({ domainId: id }): Matter => ({ _tag: "Domain", id }),
+  Charge: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
+  Mail: ({ recipient }): Matter | null =>
+    recipient._tag === "Customer" ? { _tag: "Customer", id: recipient.id } : null,
+  TaxId: ({ customerId: id }): Matter => ({ _tag: "Customer", id }),
+  TaxIds: () => null,
+  TaxRates: () => null,
+  Look: () => null,
+  Mailbox: ({ accountId: id }): Matter => ({ _tag: "MailAccount", id }),
+  Daily: () => null,
 });
 
 /** The jobs that were given up, the latest first. What a job says stays here: it may hold the link to an account. */
@@ -67,7 +112,13 @@ export const failures = Effect.fn("Logs.failures")(function* ({ before }: Failur
     orderBy: { id: "desc" },
     limit: size + 1,
   });
-  return pageOf(Array.map(found, ({ job, ...failure }): FailureEntry => ({ ...failure, task: taskOf(job) })));
+  return pageOf(
+    Array.map(found, ({ job, ...failure }): FailureEntry => ({
+      ...failure,
+      task: taskOf(job),
+      matter: matterOf(job),
+    })),
+  );
 });
 
 /** Takes a job off the list. */
@@ -83,6 +134,13 @@ export const retry = Effect.fn("Logs.retry")(function* (id: FailureId) {
   yield* jobs.offer(job);
   yield* audit({ _tag: "JobRetried", task: taskOf(job), subject });
 });
+
+/** The same with all of them, as after a server was away for an hour. */
+export const retryAll = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const found = yield* read.query.failures.findMany({ columns: { id: true }, orderBy: { id: "asc" } });
+  yield* Effect.forEach(found, ({ id }) => retry(id), { discard: true });
+}).pipe(Effect.withSpan("Logs.retryAll"));
 
 /** Does without a job that was given up. */
 export const dismiss = Effect.fn("Logs.dismiss")(function* (id: FailureId) {

@@ -87,11 +87,50 @@ export const mail: Messages["mail"] = {
       ),
     },
     PaymentFailed: {
-      subject: "Zahlung für Rechnung {{invoice}} fehlgeschlagen",
+      subject: "Zahlung fehlgeschlagen: {{invoice}}",
       body: letter(
-        "die Rechnung {{invoice}} konnte nicht mit Ihrem gespeicherten Zahlungsmittel bezahlt werden.",
+        "Ihre Zahlung für {{invoice}} ist fehlgeschlagen.",
         "Noch zu zahlen: {{balance}}\nFällig am: {{dueOn}}",
-        "Bitte prüfen Sie das Zahlungsmittel oder bezahlen Sie die Rechnung hier:\n{{link}}",
+        "Bitte prüfen Sie das Zahlungsmittel oder bezahlen Sie hier:\n{{link}}",
+      ),
+    },
+    PaymentRequested: {
+      subject: "Gemeinsam bezahlen: {{invoice}}",
+      body: letter(
+        "Sie können diese Rechnungen mit einer einzigen Zahlung begleichen: {{invoice}}.",
+        "Zusammen zu zahlen: {{balance}}\nZuerst fällig am: {{dueOn}}",
+        "Hier können Sie bezahlen:\n{{link}}",
+      ),
+    },
+    PaymentRefunded: {
+      subject: "Erstattung zu Rechnung {{invoice}}",
+      body: letter(
+        "wir haben Ihnen {{amount}} Ihrer Zahlung für Rechnung {{invoice}} erstattet. Es kann einige Tage dauern, bis das Geld bei Ihnen eingeht.",
+        "Sie finden die Rechnung hier:\n{{link}}",
+      ),
+    },
+    PaymentCredited: {
+      subject: "Guthaben aus Rechnung {{invoice}}",
+      body: letter(
+        "wir haben Ihrem Guthaben {{amount}} Ihrer Zahlung für Rechnung {{invoice}} gutgeschrieben. Sie können damit andere Rechnungen bezahlen.",
+        "Sie finden die Rechnung hier:\n{{link}}",
+      ),
+    },
+    CreditNoteIssued: {
+      subject: "Rechnungskorrektur {{note}} zu Rechnung {{invoice}}",
+      body: letter(
+        "hier ist die Rechnungskorrektur {{note}} über {{total}}. Sie berichtigt die Rechnung {{invoice}}.",
+        "Grund: {{reason}}",
+        "Sie finden die Rechnung hier:\n{{link}}",
+      ),
+    },
+    DebitNoteIssued: {
+      subject: "Nachbelastung {{note}} zu Rechnung {{invoice}}",
+      body: letter(
+        "hier ist die Nachbelastung {{note}} über {{total}}. Sie ergänzt die Rechnung {{invoice}}.",
+        "Grund: {{reason}}",
+        "Noch zu zahlen: {{balance}}\nFällig am: {{dueOn}}",
+        "Hier können Sie die Rechnung ansehen und bezahlen:\n{{link}}",
       ),
     },
     ServiceWelcome: {
@@ -195,6 +234,21 @@ export const mail: Messages["mail"] = {
         given("link", "Hier können Sie darauf antworten:\n{{link}}"),
       ),
     },
+    TicketClosed: {
+      subject: "{{subject}}",
+      body: letter(
+        "wir haben seit einiger Zeit nichts mehr von Ihnen gehört und Ihre Anfrage {{ticket}} deshalb geschlossen. Ist noch etwas offen, antworten Sie einfach auf diese E-Mail. Damit öffnen Sie die Anfrage wieder.",
+        given("link", "Hier finden Sie alle Nachrichten:\n{{link}}"),
+        given("opinion", "Wie gut war unsere Hilfe? Das können Sie uns hier sagen:\n{{opinion}}"),
+      ),
+    },
+    TicketOpinion: {
+      subject: "Wie gut war unsere Hilfe? {{subject}}",
+      body: letter(
+        "wir haben Ihre Anfrage {{ticket}} geschlossen. Wie gut war unsere Hilfe?",
+        given("link", "Es dauert nur eine Minute, uns das zu sagen:\n{{link}}"),
+      ),
+    },
     MailRefused: {
       subject: "Ihre Nachricht wurde nicht angenommen",
       body: letter(
@@ -253,6 +307,27 @@ export const mail: Messages["mail"] = {
       subject: "Abweichungen bei Registraren",
       body: paragraphs("Registrare wissen über diese Domains etwas anderes, als hier stand:", "{{items}}", "{{link}}"),
     },
+    StaffTicketRule: {
+      subject: "Anfrage wartet: {{subject}} ({{rule}})",
+      body: paragraphs(
+        "Die Anfrage {{ticket}} wartet zu lange. Gefunden hat sie die Regel „{{rule}}“. Die letzte Nachricht, von {{customer}}:",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffTicketNews: {
+      subject: "Neues: {{subject}}",
+      body: paragraphs(
+        "{{actor}} hat etwas in der Anfrage {{ticket}} getan, die Sie beobachten:",
+        "{{event}}",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffMention: {
+      subject: "{{actor}} nennt Sie: {{subject}}",
+      body: paragraphs("{{actor}} nennt Sie in einer Notiz zur Anfrage {{ticket}}:", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "Fehlgeschlagen: {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -272,6 +347,8 @@ export const mail: Messages["mail"] = {
     empty: "Diese Nachricht ist leer.",
     no_department: "Diese Adresse gibt es hier nicht.",
     customers_only: "Diese Adresse nimmt nur Nachrichten unserer Kundschaft an.",
+    replies_only:
+      "Diese Adresse nimmt nur Antworten auf bestehende Anfragen an. Bitte schreiben Sie uns stattdessen über unsere Website.",
     ticket_closed:
       "Diese Anfrage ist geschlossen. Bitte schreiben Sie eine neue Nachricht, ohne deren Nummer im Betreff.",
   },
@@ -294,6 +371,8 @@ export const mail: Messages["mail"] = {
     name: "Kim Schneider",
     product: "Webhosting M",
     reason: "Zahlung überfällig",
+    event: "Priorität: Mittel → Hoch",
+    rule: "Seit einem Tag ohne Antwort",
     subject: "Frage zu meiner Website",
   },
 };

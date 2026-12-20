@@ -9,6 +9,7 @@ import { HttpClientRequest } from "effect/http";
 
 import type { AuthoritySettings } from "#domain/Modules";
 import type { VatNumber } from "#domain/TaxId";
+import { CountryCode } from "#domain/Text";
 
 import { Access, authorized } from "../Access.ts";
 import { type AuthorityDriver, define, type Finding, notFound } from "../Authority.ts";
@@ -27,6 +28,15 @@ const Found = Schema.Struct({
   }),
   consultationNumber: Schema.optionalKey(Schema.String),
 });
+
+/** A number that nobody has. Who may not ask learns that before the answer. */
+const nobodys: VatNumber = {
+  text: "GB000000000",
+  prefix: "GB",
+  digits: "000000000",
+  country: CountryCode.make("GB"),
+  authority: "hmrc",
+};
 
 /** Why a question was not answered. The token and the question are refused in different words. */
 const Failure = Schema.Union([
@@ -86,6 +96,6 @@ export const hmrc: Effect.Effect<AuthorityDriver, never, Http> = Effect.gen(func
         }
         return yield* explained(answer);
       });
-    return { check };
+    return { check, trial: Effect.asVoid(check(nobodys, null)) };
   });
 });

@@ -27,13 +27,20 @@ const site: SiteView = {
   timeZone: DateTime.zoneMakeNamedUnsafe("Europe/Berlin"),
   currencies: [euro],
   termsUrl: null,
-  attachments: { types: [], megabytes: 1 },
+  files: {
+    messages: { types: [], megabytes: 1, most: 1 },
+    downloads: { types: [], megabytes: 1, most: 1 },
+    pictures: { types: [], megabytes: 1, most: 1 },
+  },
+  networkReaders: "everyone",
+  shareOn: [],
   sourceUrl: "https://example.com/source",
   footerLinks: [],
   registration: true,
   affiliates: true,
   cancellation: true,
   verification: false,
+  jointPayments: true,
 };
 
 /** Who looks at the pages reads German. */

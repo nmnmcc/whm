@@ -1,10 +1,16 @@
 /** What the pages about tickets need alike. */
-import { Array, pipe } from "effect";
+import { Array, Layer, pipe, Schema } from "effect";
 import { UiHttpApi } from "effect/ui";
 
+import type { Wording } from "#components/Words";
+import type { Ready } from "#components/Writing";
 import type { StaffSession } from "#domain/Access";
-import type { AdminId } from "#domain/Ids";
-import type { DepartmentView } from "#domain/Support";
+import type { DepartmentId } from "#domain/Ids";
+import { Placeholder } from "#domain/Placeholders";
+import { type CannedReplyView, type Colleague, ColleagueView, DepartmentView } from "#domain/Support";
+import { TicketStatusView } from "#domain/TicketStatus";
+import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { statusName } from "#localization/Statuses";
 
 import { commands, queries } from "../../Client.ts";
 
@@ -24,10 +30,32 @@ export class AddMailFilter extends UiHttpApi.CommandService<AddMailFilter>()("st
   endpoint: "addMailFilter",
 }) {}
 
-interface Colleague {
-  readonly id: AdminId;
-  readonly name: string;
-}
+export class ListColleagues extends UiHttpApi.QueryService<ListColleagues>()("staff/ListColleagues", {
+  ...queries,
+  group: "desk",
+  endpoint: "colleagues",
+}) {}
+export class ListStatuses extends UiHttpApi.QueryService<ListStatuses>()("staff/ListStatuses", {
+  ...queries,
+  group: "desk",
+  endpoint: "statuses",
+}) {}
+
+/** What a ticket can have and who can take care of it, which forms offer. */
+export const Choices = Schema.Struct({
+  departments: Schema.Array(DepartmentView),
+  statuses: Schema.Array(TicketStatusView),
+  colleagues: Schema.Array(ColleagueView),
+});
+export type Choices = typeof Choices.Type;
+
+/** The queries for the choices, for a page that offers them. */
+export const choices = {
+  departments: { query: ListDepartments, args: () => ({}) },
+  statuses: { query: ListStatuses, args: () => ({}) },
+  colleagues: { query: ListColleagues, args: () => ({}) },
+} as const;
+export const choicesLayer = Layer.mergeAll(ListDepartments.layer, ListStatuses.layer, ListColleagues.layer);
 
 /** Whether an administrator sees the tickets of a department. Those who belong to none see all. */
 export const isSeenBy = (
@@ -39,19 +67,61 @@ export const isSeenBy = (
   return Array.isReadonlyArrayEmpty(own) || Array.some(own, ({ id }) => id === departmentId);
 };
 
-/** Those who can take care of a ticket, as choices: first whoever asks, and then the staff of the departments. */
+/** Those who can take care of a ticket, as choices: first whoever asks, and then the others. */
 export const colleaguesIn = (
-  departments: ReadonlyArray<typeof DepartmentView.Type>,
+  colleagues: ReadonlyArray<Colleague>,
   session: StaffSession | null,
   me: (name: string) => string,
   ...others: ReadonlyArray<Colleague>
 ) =>
   pipe(
-    [
-      ...(session === null ? [] : [{ id: session.id, name: me(session.name) }]),
-      ...Array.flatMap(departments, ({ staff }) => staff),
-      ...others,
-    ],
+    [...(session === null ? [] : [{ id: session.id, name: me(session.name) }]), ...colleagues, ...others],
     Array.dedupeWith((one, other) => one.id === other.id),
     Array.map(({ id, name }) => ({ value: id, label: name })),
   );
+
+export const statusesIn = (words: Wording, statuses: ReadonlyArray<TicketStatusView>) =>
+  Array.map(statuses, (status) => ({ value: status.id, label: statusName(words, status) }));
+
+export const departmentsIn = ({ translate }: Wording, departments: Choices["departments"]) =>
+  Array.map(departments, ({ id, name }) => ({ value: id, label: translate(name) }));
+
+/** The colleagues who see the tickets of a department, to be named in a note. */
+export const mentionsIn = (
+  { support: { ticket } }: StaffTexts,
+  colleagues: ReadonlyArray<ColleagueView>,
+  departmentId: DepartmentId,
+  session: StaffSession | null,
+): Ready => ({
+  title: ticket.mention,
+  texts: pipe(
+    colleagues,
+    Array.filter(
+      ({ departmentIds, id }) =>
+        id !== session?.id &&
+        (Array.isReadonlyArrayEmpty(departmentIds) || Array.contains(departmentIds, departmentId)),
+    ),
+    Array.map(({ id, name }) => ({ id, name, text: `@${name} ` })),
+  ),
+});
+
+/** The texts that staff have ready. */
+export const cannedIn = ({ support }: StaffTexts, replies: ReadonlyArray<typeof CannedReplyView.Type>): Ready => ({
+  title: support.ticket.canned,
+  texts: Array.map(replies, ({ category, id, message, name }) => ({
+    id,
+    name: category === "" ? name : `${category} · ${name}`,
+    glimpse: message,
+    text: message,
+  })),
+});
+
+/** The words that stand for something in what staff write. */
+export const placeholdersIn = ({ support }: StaffTexts): Ready => ({
+  title: support.placeholders,
+  texts: Array.map(Placeholder.literals, (name) => ({
+    id: name,
+    name: support.placeholder[name],
+    text: `{{${name}}}`,
+  })),
+});

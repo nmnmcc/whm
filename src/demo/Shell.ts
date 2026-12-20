@@ -2,10 +2,18 @@
  * The page around the demo. It shows one company from three places at once:
  * what a customer sees, what its staff see, and the mails to everyone.
  */
-import { Array, DateTime, Effect, Option, Queue, Schema, Stream, String } from "effect";
+import { Button, LinkButton } from "@nmnmcc/material/Button";
+import { Icon } from "@nmnmcc/material/Icon";
+import { IconButton } from "@nmnmcc/material/IconButton";
+import { List, ListItemButton } from "@nmnmcc/material/List";
+import { LinearProgress } from "@nmnmcc/material/Progress";
+import { show, SnackbarProviderProps, Snackbars } from "@nmnmcc/material/Snackbar";
+import { Tabs } from "@nmnmcc/material/Tabs";
+import { Array, DateTime, Effect, Option, Queue, Schema, Stream, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Mount, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { ToastProvider } from "effect/ui/kit";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { Language } from "#domain/Language";
@@ -13,16 +21,16 @@ import { CountryCode } from "#domain/Text";
 import * as Format from "#localization/Format";
 
 import { password } from "./Browser.ts";
-import type { Letter } from "./Stage.ts";
+import { Day, type Letter, type Progress } from "./Stage.ts";
+import { places, Start } from "./Start.ts";
 import { homeIn, texts } from "./Texts.ts";
-import { Letters, PassDay, Save, Welcome } from "./Theatre.ts";
+import { Letters, Opened, PassDay, Save, Welcome } from "./Theatre.ts";
 
 /** So many days pass at once at most. */
 const month = 30;
 
-const Side = Schema.Literals(["shop", "office"]);
-type Side = typeof Side.Type;
-const Place = Schema.Union([Side, Schema.Literal("mails")]);
+type Side = "shop" | "office";
+const Place = Schema.Literals(Struct.keys(places));
 
 /** Where the window of a side was sent last. People go on from there on their own. */
 const Visit = Schema.Struct({ address: Schema.String, turn: Schema.Int });
@@ -30,7 +38,7 @@ const Visit = Schema.Struct({ address: Schema.String, turn: Schema.Int });
 const Message = UiSchema.TaggedEnum({
   Chose: { place: Place },
   LetPass: { days: Schema.Int },
-  Passed: { day: CalendarDate },
+  Passed: { day: Day },
   Stopped: {},
   ChoseLetter: { id: Schema.String },
   Followed: { address: Schema.String, reader: Schema.String },
@@ -38,10 +46,10 @@ const Message = UiSchema.TaggedEnum({
   Wanted: { letter: Schema.String, name: Schema.String },
 });
 
-/** Sends a window on when it has another visit to make, and shows its page anew after days have passed. */
+/** Sends a window on when it has another visit to make, and shows its page anew each time that days have passed. */
 const Window = Mount.make(
   "Window",
-  { args: { ...Visit.fields, day: CalendarDate } },
+  { args: { ...Visit.fields, passed: Schema.Int } },
   (node: HTMLIFrameElement, first, changes) =>
     changes.pipe(
       Stream.mapAccum(
@@ -52,7 +60,7 @@ const Window = Mount.make(
         Effect.sync(() => {
           const there = node.contentWindow?.location;
           if (now.turn !== before.turn) there?.assign(now.address);
-          else if (now.day !== before.day) there?.reload();
+          else if (now.passed !== before.passed) there?.reload();
         }),
       ),
       Effect.as(Component.noop),
@@ -79,7 +87,11 @@ const Links = Mount.makeStream("Links", { args: { url: Schema.String } }, (node:
   ),
 );
 
-const inNewWindows = String.replace("<head>", '<head><base target="_blank">');
+/** The addresses in this world are longer than those of a real one, and break where they must. */
+const inNewWindows = String.replace(
+  "<head>",
+  '<head><base target="_blank"><style>a { overflow-wrap: anywhere }</style>',
+);
 
 /** Lets one day pass. The next one is ordered when it is over, so that everyone can watch. */
 const nextDay = () =>
@@ -92,44 +104,104 @@ const Props = Schema.Struct({
   url: Schema.String,
   language: Language,
   region: Schema.NullOr(CountryCode),
-  today: CalendarDate,
 });
 
-const ShellNoDeps = Html.component({
+/** What wsctl has done since time was last let pass. */
+const Done = Day.mapFields(Struct.pick(["invoices", "payments", "mails"]));
+const nothing: typeof Done.Type = { invoices: 0, payments: 0, mails: 0 };
+
+const formatOf = (language: Language, region: CountryCode | null) =>
+  Format.make({ language, region, timeZone: DateTime.zoneMakeOffset(0) });
+
+/** A mail as its reader gets it, with the files that came with it. */
+const Mail = (h: Html.H<typeof Message.Type>, url: string, letter: Letter) => {
+  const { enclosures, html, id, recipient, sender, subject } = letter;
+  return h.article.class("mail").children(
+    h.h2(subject),
+    h.p.class("mail-ends").children(`${sender} → ${recipient}`),
+    enclosures.length > 0 &&
+      h.div.class("mail-files").children(
+        ...Array.map(enclosures, (name) =>
+          Button(h, {
+            label: name,
+            icon: "download",
+            color: "outlined",
+            size: "extraSmall",
+            onPress: Message.Wanted({ letter: id, name }),
+          }).key(name),
+        ),
+      ),
+    // Each mail has a window of its own, as what it shows belongs to its reader.
+    h.iframe
+      .key(id)
+      .attrs({
+        srcdoc: inNewWindows(html),
+        title: subject,
+        // A mail runs no scripts here either.
+        sandbox: "allow-same-origin allow-popups allow-popups-to-escape-sandbox",
+      })
+      .onMount(Links({ url }).pipe(Mount.map((address) => Message.Followed({ address, reader: recipient })))),
+  );
+};
+
+const Shell = Html.component({
   name: "Shell",
   props: Props,
   model: Schema.Struct({
-    place: Place,
+    /** Nobody has chosen one at first. */
+    place: Schema.NullOr(Place),
     shop: Visit,
     office: Visit,
-    today: CalendarDate,
-    /** How many days are still to pass. */
+    /** The day, if it is another than that on which the world was opened. */
+    today: Schema.NullOr(CalendarDate),
+    /** How many days were wanted, and how many of them are still to pass. */
+    wanted: Schema.Int,
     left: Schema.Int,
-    /** The day that the windows show. */
-    shown: CalendarDate,
+    done: Done,
+    /** How often time has passed. */
+    passed: Schema.Int,
     letter: Schema.NullOr(Schema.String),
   }),
   message: Message,
-  queries: { letters: { query: Letters, args: () => ({}) } },
+  queries: { opened: { query: Opened, args: () => ({}) }, letters: { query: Letters, args: () => ({}) } },
 }).make({
-  init: ({ props: { today, url } }) => ({
-    place: "shop",
+  init: ({ props: { url } }) => ({
+    place: null,
     shop: { address: url, turn: 0 },
     office: { address: `${url}admin`, turn: 0 },
-    today,
+    today: null,
+    wanted: 0,
     left: 0,
-    shown: today,
+    done: nothing,
+    passed: 0,
     letter: null,
   }),
   update: {
     Chose: ($, { place }) => $.evolve({ place }),
     // Whoever presses twice does not wait twice.
-    LetPass: ($, { days }) => ($.model.left > 0 ? $.model : $.evolve({ left: days }).run(nextDay())),
+    LetPass: ($, { days }) =>
+      $.model.left > 0 ? $.model : $.evolve({ wanted: days, left: days, done: nothing }).run(nextDay()),
     Passed: ($, { day }) => {
+      const { language, region } = $.props;
       const left = $.model.left - 1;
-      return left > 0 ? $.evolve({ today: day, left }).run(nextDay()) : $.evolve({ today: day, left, shown: day });
+      const done = Struct.evolve($.model.done, {
+        invoices: (before) => before + day.invoices,
+        payments: (before) => before + day.payments,
+        mails: (before) => before + day.mails,
+      });
+      if (left > 0) return $.evolve({ today: day.today, left, done }).run(nextDay());
+      const { number } = formatOf(language, region);
+      const message = texts[language].meanwhile({
+        invoices: number(done.invoices),
+        payments: number(done.payments),
+        mails: number(done.mails),
+      });
+      return $.evolve({ today: day.today, left, done, passed: $.model.passed + 1 }).send(
+        ToastProvider,
+        show({ id: "meanwhile", message, duration: "long", showClose: true }),
+      );
     },
-    Stopped: ($) => $.evolve({ left: 0, shown: $.model.today }),
+    Stopped: ($) => $.evolve({ left: 0, passed: $.model.passed + 1 }),
     ChoseLetter: ($, { id }) => $.evolve({ letter: id }),
     // Only the one who got a mail can see what it is about.
     Followed: ($, { address, reader }) =>
@@ -146,30 +218,35 @@ const ShellNoDeps = Html.component({
   },
   view: (h, model) => {
     const { language, region, url } = h.props;
+    const { place } = model;
     const words = texts[language];
-    const { day } = Format.make({ language, region, timeZone: DateTime.zoneMakeOffset(0) });
+    const progress = Option.getOrElse(AsyncResult.value(h.queries.opened), (): Progress => ({
+      _tag: "Underway",
+      step: "files",
+    }));
+    if (place === null || progress._tag !== "Open") {
+      return AsyncResult.isFailure(h.queries.opened)
+        ? h.main.class("start").children(h.p.class("start-brand").children("wsctl"), h.p(words.failed))
+        : Start(h, words, { progress, chosen: place, onChose: (chosen) => Message.Chose({ place: chosen }) });
+    }
+
+    const { day } = formatOf(language, region);
     const letters = Option.getOrElse(AsyncResult.value(h.queries.letters), (): ReadonlyArray<Letter> => []);
     const open = Option.orElse(
       Array.findFirst(letters, ({ id }) => id === model.letter),
       () => Array.head(letters),
     );
-    const isBusy = model.left > 0;
+    const isPassing = model.left > 0;
 
-    const choice = (place: typeof Place.Type) =>
-      h.button
-        .key(place)
-        .attrs({ type: "button", "aria-pressed": model.place === place ? "true" : "false" })
-        .on("click", Message.Chose({ place }))
-        .children(
-          words[place],
-          place === "mails" && letters.length > 0 && h.span.class("count").children(`${letters.length}`),
-        );
     const passing = (days: number, label: string) =>
-      h.button
-        .class("button button-small")
-        .attrs({ type: "button", "aria-disabled": isBusy ? "true" : undefined })
-        .on("click", Message.LetPass({ days }))
-        .children(label);
+      Button(h, {
+        label,
+        color: days === month ? "filled" : "outlined",
+        icon: days === month ? "fast_forward" : "skip_next",
+        disabled: isPassing,
+        softDisabled: true,
+        onPress: Message.LetPass({ days }),
+      });
     const window = (side: Side) =>
       h.iframe
         .key(side)
@@ -177,98 +254,113 @@ const ShellNoDeps = Html.component({
           src: side === "shop" ? url : `${url}admin`,
           title: words[side],
           loading: "lazy",
-          hidden: model.place === side ? undefined : "",
+          hidden: place === side ? undefined : "",
         })
-        .onMount(Window({ ...model[side], day: model.shown }));
+        .onMount(Window({ ...model[side], passed: model.passed }));
 
-    return h.div.class("demo").children(
-      h.header
+    return h.div.class("stage").children(
+      h.nav
+        .class("stage-places")
         .attr("aria-label", words.title)
         .children(
           h.h1("wsctl"),
-          h.nav.attr("aria-label", words.title).children(choice("shop"), choice("office"), choice("mails")),
-          h.div
-            .class("time")
-            .children(
-              h.p.attr("role", "status").children(words.today(day(model.today))),
-              passing(1, words.nextDay),
-              passing(month, words.nextMonth),
-              h.button
-                .class("button button-small")
-                .attrs({ type: "button", popovertarget: "about" })
-                .children(words.website),
-            ),
+          Tabs(h, {
+            label: words.title,
+            value: place,
+            tabs: Array.map(Struct.keys(places), (value) => ({
+              value,
+              label: words[value],
+              icon: places[value],
+              badge: value === "mails" && letters.length > 0 && `${letters.length}`,
+            })),
+            onSelect: (value) =>
+              Message.Chose({ place: Option.getOrElse(Schema.decodeUnknownOption(Place)(value), () => place) }),
+          }),
+          IconButton(h, { icon: "help", ariaLabel: words.help }).attr("popovertarget", "about"),
+        ),
+      h.section
+        .class("stage-time")
+        .attr("aria-label", words.time)
+        .children(
+          h.p.children(Icon(h, "calendar_today"), h.span(day(model.today ?? progress.today))),
+          passing(1, words.nextDay),
+          passing(month, words.nextMonth),
         ),
       h.div
         .id("about")
-        .class("card stack")
-        .attr("popover", "")
+        .class("about")
+        .attrs({ popover: "", role: "dialog", "aria-label": words.help })
         .children(
+          h.h2(words.help),
           h.p(words.about),
           h.p(words.people(password)),
-          h.div.class("row").children(
-            h.a
-              .class("button")
-              .attr("href", `../${homeIn(language)}`)
-              .children(words.website),
-            h.a.class("button").attr("href", "https://github.com/nmnmcc/wsctl").children("GitHub"),
-            h.a.class("button").attr("href", "").children(words.startOver),
-          ),
+          h.div
+            .class("about-ways")
+            .children(
+              LinkButton(h, { label: words.startOver, color: "text", href: "" }),
+              LinkButton(h, { label: "GitHub", color: "text", href: "https://github.com/nmnmcc/wsctl" }),
+              LinkButton(h, { label: words.website, color: "tonal", href: `../${homeIn(language)}` }),
+            ),
         ),
-      h.main.attr("aria-label", words[model.place]).children(
-        window("shop"),
-        window("office"),
-        h.section
-          .class("mails")
-          .key("mails")
-          .attrs({ "aria-label": words.mails, hidden: model.place === "mails" ? undefined : "" })
-          .children(
-            Option.match(open, {
-              onNone: () => h.p.class("faint").children(words.noMails),
-              onSome: ({ enclosures, html, id, recipient, sender, subject }) => [
-                h.ul.children(
-                  Array.map(letters, (letter) =>
-                    h.li.key(letter.id).children(
-                      h.button
-                        .attrs({ type: "button", "aria-pressed": letter.id === id ? "true" : "false" })
-                        .on("click", Message.ChoseLetter({ id: letter.id }))
-                        .children(h.span(letter.subject), h.span.class("faint small").children(letter.recipient)),
+      h.main
+        .class("stage-window")
+        .attr("aria-label", words[place])
+        .children(
+          isPassing &&
+            LinearProgress(h, { label: words.passing, value: (100 * (model.wanted - model.left)) / model.wanted }),
+          window("shop"),
+          window("office"),
+          h.section
+            .key("mails")
+            .class("mails")
+            .attrs({ "aria-label": words.mails, hidden: place === "mails" ? undefined : "" })
+            .children(
+              ...Option.match(open, {
+                onNone: () => [h.p.class("mails-none").children(Icon(h, "mail"), words.noMails)],
+                onSome: (letter) => [
+                  List(h, { label: words.mails })
+                    .class("mails-list")
+                    .children(
+                      ...Array.map(letters, ({ id, recipient, subject }) => {
+                        const selected = id === letter.id;
+                        return ListItemButton(h, {
+                          headline: subject,
+                          supportingText: recipient,
+                          selected,
+                          onPress: Message.ChoseLetter({ id }),
+                        })
+                          .attr("aria-current", selected ? "true" : undefined)
+                          .key(id);
+                      }),
                     ),
-                  ),
-                ),
-                h.article.children(
-                  h.h2(subject),
-                  h.p.class("faint small").children(`${sender} → ${recipient}`),
-                  enclosures.length > 0 &&
-                    h.div.class("row").children(
-                      Array.map(enclosures, (name) =>
-                        h.button
-                          .key(name)
-                          .class("button button-small")
-                          .attr("type", "button")
-                          .on("click", Message.Wanted({ letter: id, name }))
-                          .children(name),
-                      ),
-                    ),
-                  // Each mail has a window of its own, as what it shows belongs to its reader.
-                  h.iframe
-                    .key(id)
-                    .attrs({
-                      srcdoc: inNewWindows(html),
-                      title: subject,
-                      // A mail runs no scripts here either.
-                      sandbox: "allow-same-origin allow-popups allow-popups-to-escape-sandbox",
-                    })
-                    .onMount(
-                      Links({ url }).pipe(Mount.map((address) => Message.Followed({ address, reader: recipient }))),
-                    ),
-                ),
-              ],
-            }),
-          ),
-      ),
+                  Mail(h, url, letter),
+                ],
+              }),
+            ),
+        ),
     );
   },
 });
 
-export const Shell = ShellNoDeps.pipe(Component.provide([Letters.layer, PassDay.layer, Save.layer, Welcome.layer]));
+const ShellWithWorld = Shell.pipe(
+  Component.provide([Letters.layer, Opened.layer, PassDay.layer, Save.layer, Welcome.layer]),
+);
+
+/** The page with what is told at its edge. */
+export const Demo = Html.component({ name: "Demo", props: Props, model: Schema.Null, message: Schema.Never }).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) => {
+    const { close, notifications } = texts[h.props.language];
+    return ToastProvider(h, {
+      props: SnackbarProviderProps,
+      view: (toasts) =>
+        h.div
+          .class("demo")
+          .children(
+            ShellWithWorld(h, { props: h.props }),
+            Snackbars(h, toasts, { label: notifications, closeLabel: close }),
+          ),
+    });
+  },
+});

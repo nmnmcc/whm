@@ -73,12 +73,15 @@ const refund = (status: string, amount = sum("10.00")): string =>
 
 const paid: Event = {
   _tag: "Paid",
-  invoiceId,
+  payableId: invoiceId,
   reference: "CAP1",
   amount: money(123_45, "USD", 2),
   fee: money(3_88, "USD", 2),
   kept: null,
 };
+
+const pending: Event = { _tag: "Pending", payableId: invoiceId, reference: "CAP1" };
+const declined: Event = { _tag: "Failed", payableId: invoiceId, reference: "CAP1", reason: "DECLINED" };
 
 const refunded: Event = { _tag: "Refunded", payment: "CAP1", reference: "REF1", amount: money(10_00, "USD", 2) };
 
@@ -205,6 +208,22 @@ describe("PayPal", () => {
         reason: "Unreachable",
         detail: "PayPal does not say where the customer can pay.",
       });
+    }),
+  );
+
+  it.effect("is tried with its notifications, which have to be of the same account", () =>
+    Effect.gen(function* () {
+      const webhook = "GET /v1/notifications/webhooks/WH-1";
+      const { calls, gateway } = yield* open({ [webhook]: ok('{"id":"WH-1","url":"https://example.com"}') });
+      yield* gateway.trial;
+      assert.deepStrictEqual(
+        Array.map(yield* calls, ([command]) => command),
+        [webhook],
+      );
+      const { gateway: strange } = yield* open({
+        [webhook]: { status: 404, body: '{"name":"INVALID_RESOURCE_ID","message":"Invalid resource ID"}' },
+      });
+      assert.deepInclude(yield* Effect.flip(strange.trial), { reason: "Refused" });
     }),
   );
 
@@ -378,7 +397,7 @@ describe("Coming back from PayPal", () => {
         ],
       });
       const failure = failureOf(gateway.returned(payable, parameters));
-      const isOther = { reason: "Refused", detail: "The payment is for another invoice." } as const;
+      const isOther = { reason: "Refused", detail: "The payment is for something else." } as const;
       const differs = {
         reason: "Refused",
         detail: "The customer approved another amount than is left to pay.",
@@ -394,7 +413,7 @@ describe("Coming back from PayPal", () => {
         [look]: [order("APPROVED"), order("PAYER_ACTION_REQUIRED")],
         [take]: order("COMPLETED", capture("PENDING")),
       });
-      assert.deepStrictEqual(yield* gateway.returned(payable, parameters), []);
+      assert.deepStrictEqual(yield* gateway.returned(payable, parameters), [pending]);
       assert.deepStrictEqual(yield* gateway.returned(payable, parameters), []);
     }),
   );
@@ -407,7 +426,7 @@ describe("Coming back from PayPal", () => {
       });
       const failure = failureOf(gateway.returned(payable, parameters));
       assert.deepStrictEqual(yield* failure, { reason: "Refused", detail: "INSTRUMENT_DECLINED: No." });
-      assert.deepStrictEqual(yield* failure, { reason: "Refused", detail: "The payment is DECLINED." });
+      assert.deepStrictEqual(yield* gateway.returned(payable, parameters), [declined]);
     }),
   );
 
@@ -521,12 +540,25 @@ describe("Notifications of PayPal", () => {
       const notifications = [
         about("PAYMENT.CAPTURE.COMPLETED", capture("COMPLETED", sum("123.45"), foreign)),
         about("PAYMENT.CAPTURE.COMPLETED", capture("COMPLETED", sum("123.45"), '"custom_id":"42",')),
-        about("PAYMENT.CAPTURE.COMPLETED", capture("PENDING")),
         about("PAYMENT.CAPTURE.REFUNDED", refund("PENDING")),
         about("CHECKOUT.ORDER.APPROVED", '{"id":"ORDER1"}'),
       ];
       const events = yield* Effect.forEach(notifications, gateway.notified);
       assert.deepStrictEqual(Array.flatten(events), []);
+    }),
+  );
+
+  it.effect("report a payment that waits for a bank, and one that did not go through", () =>
+    Effect.gen(function* () {
+      const { gateway } = yield* open(genuine);
+      const notifications = [
+        about("PAYMENT.CAPTURE.PENDING", capture("PENDING")),
+        about("PAYMENT.CAPTURE.DENIED", capture("DECLINED")),
+        about("PAYMENT.CAPTURE.DECLINED", capture("DECLINED")),
+        about("PAYMENT.CAPTURE.PENDING", capture("PENDING", sum("123.45"), foreign)),
+      ];
+      const events = yield* Effect.forEach(notifications, gateway.notified);
+      assert.deepStrictEqual(events, [[pending], [declined], [declined], []]);
     }),
   );
 

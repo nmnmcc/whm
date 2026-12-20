@@ -20,16 +20,20 @@ export const report: Messages["report"] = {
       about:
         "Was aktive Dienste, Zusatzleistungen und Domains pro Monat einbringen, unabhängig vom Abrechnungszeitraum.",
     },
-    taxes: { title: "Steuern", about: "Steuern auf bezahlte Rechnungen, nach dem Tag der Zahlung." },
+    taxes: {
+      title: "Steuern",
+      about:
+        "Steuern auf Bezahltes, nach dem Tag der Zahlung. Was eine bezahlte Rechnung korrigiert, zählt an seinem eigenen Tag.",
+    },
     tax_by_country: {
       title: "Steuern nach Land",
       about:
-        "Steuern auf Rechnungen, die im Zeitraum bezahlt wurden, nach Land und Steuersatz, wie sie die einzige Anlaufstelle (OSS) der Europäischen Union verlangt. Die Umkehrung der Steuerschuld hat einen eigenen Bericht.",
+        "Steuern auf Rechnungen, die im Zeitraum bezahlt wurden, nach Land und Steuersatz, wie sie die einzige Anlaufstelle (OSS) der Europäischen Union verlangt. Die Umkehrung der Steuerschuld hat einen eigenen Bericht. Was eine bezahlte Rechnung korrigiert, zählt an seinem eigenen Tag.",
     },
     reverse_charge: {
       title: "Umkehrung der Steuerschuld",
       about:
-        "Was Unternehmen in anderen Ländern im Zeitraum bezahlt haben und selbst versteuern, nach USt-IdNr., wie es die Zusammenfassende Meldung verlangt.",
+        "Was Unternehmen in anderen Ländern im Zeitraum bezahlt haben und selbst versteuern, nach USt-IdNr., wie es die Zusammenfassende Meldung verlangt. Was eine bezahlte Rechnung korrigiert, zählt an seinem eigenen Tag.",
     },
     aging: {
       title: "Unbezahlte Rechnungen",
@@ -68,8 +72,23 @@ export const report: Messages["report"] = {
       title: "Support nach Abteilung",
       about: "Im Zeitraum eröffnete Anfragen und wie schnell und wie gut sie beantwortet wurden.",
     },
+    tags: {
+      title: "Anfragen nach Schlagwort",
+      about: "Im Zeitraum eröffnete Anfragen nach den Schlagwörtern, die sie heute haben.",
+    },
+    scores: {
+      title: "Meinungen zum Team",
+      about: "Wie gut die Hilfe jedes Teammitglieds war, nach den Angaben der Kundschaft zu geschlossenen Anfragen.",
+    },
+    opinions: { title: "Meinungen zu Anfragen", about: "Was die Kundschaft zu geschlossenen Anfragen gesagt hat." },
   },
   column: {
+    administrator: "Teammitglied",
+    opinions: "Meinungen",
+    givenOn: "Abgegeben am",
+    comment: "Kommentar",
+    ticket: "Anfrage",
+    tag: "Schlagwort",
     month: "Monat",
     currency: "Währung",
     payments: "Zahlungen",

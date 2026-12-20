@@ -3,16 +3,18 @@ import type { Texts } from "../Texts.ts";
 export const texts: Texts = {
   labels: {
     skip: "Skip to the content",
+    menu: "Menu",
     manual: "Manual",
     demo: "Demo",
     source: "Source",
     languages: "Language",
     license: "Free software under the AGPL 3.0",
   },
-  title: "wsctl: billing, provisioning and support for web hosts",
+  title: "Web System Control (wsctl): billing, provisioning and support for web hosts",
   description:
-    "Free software that bills your hosting customers, sets up their servers, renews their domains and answers their tickets. Try all of it in your browser.",
+    "Web System Control (wsctl) is free software that bills your hosting customers, sets up their servers, renews their domains and takes in their tickets. Try all of it in your browser.",
   opening: {
+    kind: "Billing, provisioning and support for web hosts",
     title: "The night shift of your hosting company",
     about:
       "wsctl writes the invoices, charges the cards, sets up the servers, renews the domains, and reminds whoever forgot. In the morning the books add up, to the cent.",
@@ -21,7 +23,8 @@ export const texts: Texts = {
     promise: "Free software. No licence key, no price per customer, and nothing phones home.",
   },
   night: {
-    title: (day) => `The night before ${day}`,
+    title: "While you sleep",
+    about: "Every night wsctl goes through all accounts, domains and invoices, and does what is due.",
     invoices: "Invoices written for what renews",
     payments: "Cards charged, receipts sent",
     reminders: "Friendly reminders to whoever forgot",
@@ -31,14 +34,6 @@ export const texts: Texts = {
     orders: "New orders set up, passwords in the mail",
     tickets: "Mails from customers turned into tickets",
     byHand: "Done by hand",
-    note: "An example. Yours has your own numbers, and the last line is the same.",
-  },
-  demo: {
-    title: "No sales call. Just open it.",
-    about:
-      "The demo is no video, and it is not somebody’s server. It is all of wsctl with its PostgreSQL database, running inside your browser. Be the customer, be the staff, read the mails. Then press “30 days later” and watch a month of business go by in seconds.",
-    open: "Open the demo",
-    note: "Nothing to sign up for. What you do there stays on your computer.",
   },
   parts: {
     title: "Everything between the order and the renewal",
@@ -52,19 +47,23 @@ export const texts: Texts = {
       about:
         "Products with options and add-ons, promotions, stock. Customers upgrade, downgrade and cancel without writing to you.",
     },
+    taxes: {
+      name: "Taxes",
+      about:
+        "The rates of the European Union keep themselves up to date. VAT numbers are checked with the tax authority. And where the customer owes the tax, the invoice says so, in the words of the law and the language of the customer.",
+    },
     servers: {
       name: "Servers",
-      about:
-        "Accounts at cPanel & WHM, DirectAdmin, Plesk and Proxmox VE are created, suspended, reactivated and deleted by your rules.",
+      about: "Accounts at your panels are created, suspended, reactivated and deleted by your rules.",
     },
     domains: {
       name: "Domains",
-      about:
-        "Search, registration, transfer and renewal at Namecheap, NameSilo and ResellerClub, with prices per extension.",
+      about: "Search, registration, transfer and renewal, with a price of your own for every extension.",
     },
     payments: {
       name: "Payments",
-      about: "Stripe, PayPal and bank transfer. Stored cards pay by themselves on the day an invoice is due.",
+      about: "Stored cards pay by themselves on the day an invoice is due.",
+      transfer: "Bank transfer",
     },
     support: {
       name: "Support",
@@ -74,10 +73,6 @@ export const texts: Texts = {
     staff: {
       name: "Staff",
       about: "Roles, two-step sign-in, reports, and a log that knows who did what.",
-    },
-    api: {
-      name: "API",
-      about: "What staff do on the pages, your own program can do too. The pages use the same API.",
     },
   },
   books: {
@@ -100,14 +95,32 @@ export const texts: Texts = {
     first: "An invoice that nobody has opened yet",
     again: "The same invoice, opened again",
     day: "A busy day: all kinds of pages, while invoices change",
-    pages: ({ text }) => `${text} per second`,
-    how: "How this was measured, and what it does not tell",
+    how: "How it was measured, and its limits",
+  },
+  api: {
+    title: "Whatever you can click, a program can call",
+    about: "What staff do on the pages, your own program can do too. The pages use the same API.",
+    calls: ({ text }) => `${text} calls, one contract`,
+    write: "Write an invoice",
+    issue: "Issue it",
+    print: "Keep it as PDF",
+    read: "Look up the calls",
   },
   languages: {
     title: "At home in seven languages",
     about:
       "Names, addresses, dates, money and plurals follow whoever reads them, in pages, mails and PDFs. No country is the default one.",
-    due: (sum, day) => `${sum} due on ${day}`,
+  },
+  demo: {
+    title: "No sales call. Just open it.",
+    about:
+      "The demo is no video, and it is not somebody’s server. It is all of wsctl with its PostgreSQL database, running inside your browser.",
+    shop: "Order something and pay for it, with a card that does not exist.",
+    office: "Answer a ticket, look at the books, change any setting.",
+    mails: "Read what wsctl writes, exactly as it arrives.",
+    time: "Let a month pass, and see who has paid.",
+    open: "Open the demo",
+    note: "Nothing to sign up for. What you do there stays on your computer.",
   },
   freedom: {
     title: "Yours, for good",
@@ -121,6 +134,14 @@ export const texts: Texts = {
       "wsctl is young: every part is there and tested, but nobody runs it in production yet. You could be the first.",
     install: "How to install it",
     source: "Read the source",
+  },
+  pictures: {
+    invoices: "The list of invoices, as staff see it",
+    report: "The income by month, as staff see it on a phone",
+    ticket: "A conversation with a customer, as staff see it",
+    store: "The store",
+    home: "The home page of a customer on a phone",
+    invoice: "An invoice on a phone",
   },
   missing: { title: "Nothing is here", about: "The page that you are looking for does not exist, or not any more." },
 };

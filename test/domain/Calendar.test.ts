@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, Schema } from "effect";
+import { Array, Effect, Option, Schema, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -78,6 +78,26 @@ describe("Proration", () => {
       amount: Amount.Amount.make(4100),
       period: { start: on("2025-01-22"), end: on("2025-03-01") },
     });
+  });
+
+  it("charges the days until another due day, which is at most one cycle away", () => {
+    const days = ["2025-01-31", "2025-02-01", "2025-02-28", "2025-03-01"];
+    const parts = Array.map(days, (day) =>
+      Proration.until(Amount.Amount.make(2800), "monthly", on("2025-01-31"), 31, on(day)),
+    );
+    assert.deepStrictEqual(Array.map(parts, Option.map(Struct.get("amount"))), [
+      Option.none(),
+      Option.some(Amount.Amount.make(100)),
+      Option.some(Amount.Amount.make(2800)),
+      Option.none(),
+    ]);
+  });
+
+  it("goes on from a day that was moved, but keeps to the last day of short months", () => {
+    const next = (day: string, anchor: number) => Cycle.next("monthly", on(day), anchor);
+    assert.deepStrictEqual(next("2025-02-28", 31), Option.some(on("2025-03-31")));
+    assert.deepStrictEqual(next("2025-02-27", 31), Option.some(on("2025-03-27")));
+    assert.deepStrictEqual(next("2025-03-01", 15), Option.some(on("2025-04-01")));
   });
 
   it("has a following due date only if it recurs", () => {

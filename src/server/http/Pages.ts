@@ -168,6 +168,8 @@ const answerOf = <Session extends Preferences, Clients, R>(
       request,
       Effect.provideContext(side.render(visit, settings), services),
     );
+    // Some of what strangers see is only for customers, which the page finds out when it asks for it.
+    if (session === null && status === 401) return elsewhere(side.signIn(here), 303);
     const { failures, model } = shown.rendered;
     yield* Effect.forEach(failures, ({ cause, path }) => Effect.logError(`A part of a page failed: ${path}`, cause), {
       discard: true,

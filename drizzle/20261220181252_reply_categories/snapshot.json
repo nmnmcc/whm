@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9828d241-4d34-4e60-8e99-6ade5611fe5d",
+  "prevIds": [
+    "e38d4c3b-c47e-4bae-9b0b-44069f6d207e"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "canned_replies",
+        "category"
+      ],
+      "writes": [
+        "s|col|public.canned_replies.category",
+        "n|col|public.canned_replies.category",
+        "e|col|public.canned_replies.category"
+      ],
+      "reads": [
+        "n|tbl|public.canned_replies",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "canned_replies",
+        "name": "category",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 /** The business rules of the operator, one section at a time. */
+import { List, ListIcon, ListItemLink } from "@nmnmcc/material/List";
 import { Array, Match, Option, pipe, Schema, String, Struct } from "effect";
-import { Component, UiHttpApi } from "effect/ui";
+import { Component, UiHttpApi, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { PlaceForm } from "#components/Address";
@@ -9,13 +10,16 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { blankAddress, languages, OwnZoneField } from "#components/Profile";
+import { Head } from "#components/Record";
 import { RegistrantFields } from "#components/Registrant";
 import { Words } from "#components/Words";
 import type { Charge } from "#domain/Charge";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
-import { Section, sectionOf, Settings as Rules, SettingsForm } from "#domain/Settings";
+import { Renewed, Section, sectionOf, Settings as Rules, SettingsForm, usualSeries } from "#domain/Settings";
+import { networkName, ShareNetwork } from "#domain/Sharing";
 import { CountryCode } from "#domain/Text";
+import { Restart } from "#domain/Vocabulary";
 import { countries } from "#localization/Names";
 
 import { commands } from "../../Client.ts";
@@ -23,6 +27,8 @@ import { blankMarkup, MarkupFields } from "../../MarkupFields.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { readersIn } from "../content/ArticleFields.ts";
+import { DueDates, Letterhead, TaxExample } from "./Consequences.ts";
 import { GetSettings } from "./Parts.ts";
 
 class SaveSettings extends UiHttpApi.CommandService<SaveSettings>()("staff/SaveSettings", {
@@ -50,6 +56,12 @@ const filled = Form.filled(SettingsForm);
 type Values = typeof SettingsForm.Encoded;
 type Off = typeof Charge.Encoded;
 
+/** A fee or a commission that nobody has thought about yet. */
+const blank: Readonly<Record<Off["_tag"], Off>> = {
+  Share: { _tag: "Share", rate: noNumber },
+  Fixed: { _tag: "Fixed", amount: noNumber },
+};
+
 export const Settings = Html.component({
   name: "Settings",
   props: Schema.Struct({ route: StaffRoute.subset(["Settings"]) }),
@@ -67,277 +79,461 @@ export const Settings = Html.component({
       const own = setup.settings;
       const { section } = h.props.route.params;
 
-      const chargeFields = (
-        fields: Fields.Fields<typeof Schema.Never.Type, Values>,
-        cell: Form.Cell<Off, Values>,
-        currency: Currency,
-      ) =>
-        Match.valueTags(cell.value, {
-          Share: (share) => fields.rate(Form.at({ ...cell, value: share }, "rate"), { label: own.rate }),
-          Fixed: (fixed) =>
-            fields.amount(Form.at({ ...cell, value: fixed }, "amount"), currency, { label: own.amount }),
-        });
-
-      const inputs = (form: Fields.Parts<Values>, currency: Currency) => {
+      /** The rules of the section, those that belong together in a group. */
+      const groupsOf = (form: Fields.Parts<Values>, currency: Currency) => {
         const fields = Fields.of(h, words, form);
         const { cell } = fields;
         const said = (name: keyof Values) => ({
           label: labels.setting[name].label,
           hint: labels.setting[name].help,
         });
-        const {
-          affiliates,
-          commission,
-          companyCountry,
-          companyEmail,
-          companyName,
-          domainContact,
-          lateFee,
-          premiumDomains,
-          taxes,
-        } = form.whole.value;
-        /** Most operators look after the domains as a company. */
-        const nobody: NonNullable<Values["domainContact"]> = {
-          givenName: "",
-          familyName: "",
-          organization: companyName,
-          email: companyEmail ?? "",
-          phone: "",
-          address: blankAddress(Option.getOrNull(Schema.decodeOption(Schema.NullOr(CountryCode))(companyCountry))),
-        };
-        const blank: Readonly<Record<Off["_tag"], Off>> = {
-          Share: { _tag: "Share", rate: noNumber },
-          Fixed: { _tag: "Fixed", amount: noNumber },
-        };
-        const kinds = [
-          { value: "Share", label: own.share },
-          { value: "Fixed", label: own.fixed },
-        ] as const;
-        const premiumFields = (premium: NonNullable<Values["premiumDomains"]>) => {
-          const part: Form.Cell<typeof premium, Values> = {
-            path: "premiumDomains",
-            value: premium,
-            set: (next) => ({ ...form.whole.value, premiumDomains: next }),
-          };
-          return [
-            fields.entries(Form.at(part, "ranges"), {
-              label: own.ranges,
-              add: own.addRange,
-              blank: { below: noNumber, markup: blankMarkup },
-              entry: (range) =>
-                h.div
-                  .class("stack")
-                  .children(
-                    fields.amount(Form.at(range, "below"), currency, { label: own.below }),
-                    ...MarkupFields(fields, texts, Form.at(range, "markup"), currency),
-                  ),
+        const group = <C extends View.Children<typeof Schema.Never.Type>>(
+          name: keyof typeof own.groups,
+          ...children: C
+        ) => fields.group(name, { label: own.groups[name] }, ...children);
+        const { affiliates, companyCountry, companyEmail, companyName, taxes } = form.whole.value;
+        const unitOf = (unit: keyof typeof own.units, value: number) => own.units[unit](words.format.count(value));
+
+        /** A number of days or hours, with what they are counted from behind it. */
+        const counted = (
+          counts: Form.Cell<number, Values>,
+          unit: keyof typeof own.units,
+          options: Fields.Labelled = { label: own.when },
+        ) => fields.integer(counts, { ...options, unit: unitOf(unit, counts.value) });
+
+        /** The same for what can be switched off. */
+        const possibly = (
+          name:
+            | "cancelInvoicesAfter"
+            | "cancelOrdersAfter"
+            | "closeTicketsAfter"
+            | "remindDaysBefore"
+            | "suspendAfter"
+            | "terminateAfter",
+          start: number,
+          unit: keyof typeof own.units,
+        ) => fields.switched(cell(name), { ...said(name), start }, (counts) => counted(counts, unit));
+
+        /** A fee or a commission. */
+        const charge = (cells: Form.Cell<Off, Values>) =>
+          h.div.class("stack").children(
+            fields.segments(
+              {
+                path: `${cells.path}._tag`,
+                value: cells.value._tag,
+                set: (kind) => cells.set(blank[kind]),
+              },
+              {
+                label: own.kind,
+                options: [
+                  { value: "Share", label: own.share },
+                  { value: "Fixed", label: own.fixed },
+                ],
+              },
+            ),
+            Match.valueTags(cells.value, {
+              Share: (share) => fields.rate(Form.at({ ...cells, value: share }, "rate"), { label: own.rate }),
+              Fixed: (fixed) =>
+                fields.amount(Form.at({ ...cells, value: fixed }, "amount"), currency, { label: own.amount }),
             }),
-            ...MarkupFields(fields, texts, Form.at(part, "beyond"), currency, own.beyond),
+          );
+
+        const restarts = Array.map(Restart.literals, (value) => ({
+          value,
+          label: words.messages.vocabulary.restart[value],
+        }));
+        const format = (series: Form.Cell<Values["invoiceNumbers"], Values>) =>
+          fields.text(Form.at(series, "format"), { label: own.format });
+        /** How documents are numbered that can do without numbers of their own. */
+        const numbers = (
+          name: "creditNoteNumbers" | "debitNoteNumbers" | "proformaNumbers",
+          usual: Values["invoiceNumbers"],
+          none: string,
+        ) => {
+          const { path, set, value } = cell(name);
+          return [
+            fields.optionalSelect(
+              {
+                path,
+                value: value === null ? null : value.restarts,
+                set: (chosen) => set(chosen === null ? null : { ...(value ?? usual), restarts: chosen }),
+              },
+              { ...said(name), none, options: restarts },
+            ),
+            value !== null && format({ path, set, value }),
           ];
         };
-        const of = (cells: Form.Cell<Off, Values>) => chargeFields(fields, cells, currency);
+        const daysFor = cell("invoiceDaysFor");
 
         return {
           company: () => [
-            fields.text(cell("companyName"), said("companyName")),
-            fields.optionalText(cell("companyEmail"), { ...said("companyEmail"), type: "email" }),
-            fields.area(cell("companyAddress"), { ...said("companyAddress"), rows: 3 }),
-            PlaceForm(h, {
-              props: { country: Option.none(), language: words.language },
-              view: ({ codes }) =>
-                fields.optionalSelect(cell("companyCountry"), {
-                  ...said("companyCountry"),
-                  options: countries(words.format, codes),
-                }),
-            }),
-            fields.text(cell("companyTaxId"), said("companyTaxId")),
-            fields.select(cell("language"), { ...said("language"), options: languages }),
-            OwnZoneField(h, words, fields, cell("timeZone"), said("timeZone")),
-            fields.optionalText(cell("termsUrl"), { ...said("termsUrl"), type: "url" }),
-            fields.entries(cell("footerLinks"), {
-              ...said("footerLinks"),
-              add: own.addLink,
-              blank: { label: {}, url: "" },
-              entry: (link) =>
-                h.div
-                  .class("stack")
-                  .children(
-                    fields.translated(Form.at(link, "label"), { label: own.linkText }),
-                    fields.text(Form.at(link, "url"), { label: own.linkUrl, type: "url" }),
-                  ),
-            }),
+            group(
+              "identity",
+              fields.text(cell("companyName"), said("companyName")),
+              fields.area(cell("companyAddress"), { ...said("companyAddress"), rows: 3 }),
+              fields.optionalText(cell("companyEmail"), { ...said("companyEmail"), type: "email" }),
+              fields.text(cell("companyTaxId"), said("companyTaxId")),
+            ),
+            group(
+              "place",
+              PlaceForm(h, {
+                props: { country: Option.none(), language: words.language },
+                view: ({ codes }) =>
+                  fields.optionalSelect(cell("companyCountry"), {
+                    ...said("companyCountry"),
+                    options: countries(words.format, codes),
+                  }),
+              }),
+              OwnZoneField(h, words, fields, cell("timeZone"), said("timeZone")),
+              fields.select(cell("language"), { ...said("language"), options: languages }),
+            ),
+            group(
+              "pages",
+              fields.optionalText(cell("termsUrl"), { ...said("termsUrl"), type: "url" }),
+              fields.entries(cell("footerLinks"), {
+                ...said("footerLinks"),
+                add: own.addLink,
+                blank: { label: {}, url: "" },
+                entry: (link) =>
+                  h.div
+                    .class("stack")
+                    .children(
+                      fields.translated(Form.at(link, "label"), { label: own.linkText }),
+                      fields.text(Form.at(link, "url"), { label: own.linkUrl, type: "url" }),
+                    ),
+              }),
+            ),
           ],
           invoices: () => [
-            fields.text(cell("invoicePrefix"), said("invoicePrefix")),
-            fields.integer(cell("invoiceDaysBefore"), said("invoiceDaysBefore")),
-            fields.optionalInteger(cell("remindDaysBefore"), { ...said("remindDaysBefore"), none: setup.never }),
-            fields.integers(cell("overdueNoticeDays"), { ...said("overdueNoticeDays"), none: setup.never }),
-            fields.checkbox(cell("applyCredit"), said("applyCredit")),
-            fields.integer(cell("chargeDaysBefore"), said("chargeDaysBefore")),
-            fields.select(
-              {
-                path: "lateFee.fee._tag",
-                value: lateFee === null ? "none" : lateFee.fee._tag,
-                set: (kind) => ({
-                  ...form.whole.value,
-                  lateFee: kind === "none" ? null : { after: lateFee?.after ?? noNumber, fee: blank[kind] },
-                }),
-              },
-              { ...said("lateFee"), options: [{ value: "none", label: own.noLateFee }, ...kinds] },
-            ),
-            lateFee !== null &&
-              of({
-                path: "lateFee.fee",
-                value: lateFee.fee,
-                set: (fee) => ({ ...form.whole.value, lateFee: { ...lateFee, fee } }),
+            group(
+              "numbers",
+              fields.select(Form.at(cell("invoiceNumbers"), "restarts"), {
+                ...said("invoiceNumbers"),
+                options: restarts,
               }),
-            lateFee !== null &&
-              fields.integer(
-                {
-                  path: "lateFee.after",
-                  value: lateFee.after,
-                  set: (after) => ({ ...form.whole.value, lateFee: { ...lateFee, after } }),
-                },
-                { label: own.lateFeeAfter },
+              format(cell("invoiceNumbers")),
+              ...numbers("proformaNumbers", usualSeries.proforma, own.noProforma),
+              ...numbers("creditNoteNumbers", usualSeries.credit_note, own.withInvoices),
+              ...numbers("debitNoteNumbers", usualSeries.debit_note, own.withInvoices),
+              h.p(h.a.attr("href", StaffRoute.Numbers.href()).children(titles.Numbers)),
+            ),
+            group(
+              "issue",
+              counted(cell("invoiceDaysBefore"), "beforeDue", said("invoiceDaysBefore")),
+              // Most operators invoice every cycle alike. Days of their own are seen.
+              h.details
+                .class("unfold")
+                .attr("open", Array.some(Renewed.literals, (kind) => daysFor.value[kind] !== null) ? "" : undefined)
+                .children(
+                  h.summary(said("invoiceDaysFor").label),
+                  h.div.class("stack").children(
+                    h.p(said("invoiceDaysFor").hint),
+                    ...Array.map(Renewed.literals, (kind) => {
+                      const days = Form.at(daysFor, kind);
+                      return fields.optionalInteger(days, {
+                        label: kind === "domains" ? titles.Domains : words.messages.vocabulary.cycle[kind],
+                        none: own.asAbove,
+                        unit: unitOf("beforeDue", days.value ?? noNumber),
+                      });
+                    }),
+                  ),
+                ),
+              fields.checkbox(cell("onlyOneUnpaid"), said("onlyOneUnpaid")),
+              fields.checkbox(cell("groupLines"), said("groupLines")),
+              fields.checkbox(cell("applyCredit"), said("applyCredit")),
+            ),
+            group(
+              "collect",
+              possibly("remindDaysBefore", 7, "beforeDue"),
+              counted(cell("chargeDaysBefore"), "beforeDue", said("chargeDaysBefore")),
+              fields.checkbox(cell("jointPayments"), said("jointPayments")),
+            ),
+            group(
+              "late",
+              fields.integers(cell("overdueNoticeDays"), {
+                ...said("overdueNoticeDays"),
+                none: setup.never,
+                // It stands behind several numbers.
+                unit: unitOf("afterDue", noNumber),
+              }),
+              fields.switched(
+                cell("lateFee"),
+                { ...said("lateFee"), start: { after: noNumber, fee: blank.Share, minimum: null } },
+                (fee) =>
+                  h.div.class("stack").children(
+                    charge(Form.at(fee, "fee")),
+                    // A share of a small invoice may be less than what it costs to ask for it.
+                    fee.value.fee._tag === "Share" &&
+                      fields.optionalAmount(Form.at(fee, "minimum"), currency, {
+                        label: own.lateFeeMinimum,
+                        hint: own.lateFeeMinimumHint,
+                      }),
+                    counted(Form.at(fee, "after"), "afterDue"),
+                  ),
               ),
+              possibly("cancelInvoicesAfter", 30, "afterDue"),
+            ),
+            group(
+              "credit",
+              fields.optionalAmount(cell("creditMinimum"), currency, said("creditMinimum")),
+              fields.optionalAmount(cell("creditMaximum"), currency, said("creditMaximum")),
+              fields.optionalAmount(cell("creditLimit"), currency, said("creditLimit")),
+              fields.checkbox(cell("creditNeedsOrder"), said("creditNeedsOrder")),
+            ),
           ],
           services: () => [
-            fields.checkbox(cell("acceptPaidOrders"), said("acceptPaidOrders")),
-            fields.optionalInteger(cell("cancelOrdersAfter"), { ...said("cancelOrdersAfter"), none: setup.never }),
-            fields.optionalInteger(cell("suspendAfter"), { ...said("suspendAfter"), none: setup.never }),
-            fields.checkbox(cell("unsuspendWhenPaid"), said("unsuspendWhenPaid")),
-            fields.optionalInteger(cell("terminateAfter"), { ...said("terminateAfter"), none: setup.never }),
-            fields.checkbox(cell("cancellation"), said("cancellation")),
-            fields.checkbox(cell("creditDowngrades"), said("creditDowngrades")),
+            group(
+              "orders",
+              fields.checkbox(cell("acceptPaidOrders"), said("acceptPaidOrders")),
+              possibly("cancelOrdersAfter", 14, "afterDue"),
+            ),
+            group(
+              "unpaid",
+              possibly("suspendAfter", 3, "afterDue"),
+              fields.checkbox(cell("unsuspendWhenPaid"), said("unsuspendWhenPaid")),
+              possibly("terminateAfter", 30, "afterDue"),
+            ),
+            group(
+              "customers",
+              fields.checkbox(cell("cancellation"), said("cancellation")),
+              fields.checkbox(cell("creditDowngrades"), said("creditDowngrades")),
+            ),
           ],
           domains: () => [
-            fields.integers(cell("domainNoticesBefore"), { ...said("domainNoticesBefore"), none: setup.never }),
-            fields.integers(cell("domainNoticesAfter"), { ...said("domainNoticesAfter"), none: setup.never }),
-            fields.integer(cell("domainsDueBefore"), said("domainsDueBefore")),
-            fields.integer(cell("syncDomainsEvery"), said("syncDomainsEvery")),
-            fields.integer(cell("syncComingEvery"), said("syncComingEvery")),
-            fields.checkbox(cell("followRegistrars"), said("followRegistrars")),
-            fields.checkbox(cell("internationalNames"), said("internationalNames")),
-            fields.lines(cell("nameservers"), { ...said("nameservers"), rows: 3 }),
-            fields.checkbox(
-              {
-                path: "domainContact.isSomebody",
-                value: domainContact !== null,
-                set: (is) => ({ ...form.whole.value, domainContact: is ? nobody : null }),
-              },
-              said("domainContact"),
-            ),
-            domainContact !== null &&
-              RegistrantFields(h, words, fields, {
-                path: "domainContact",
-                value: domainContact,
-                set: (next) => ({ ...form.whole.value, domainContact: next }),
+            group(
+              "expiry",
+              fields.integers(cell("domainNoticesBefore"), {
+                ...said("domainNoticesBefore"),
+                none: setup.never,
+                unit: unitOf("beforeExpiry", noNumber),
               }),
-            fields.checkbox(cell("lateRenewals"), said("lateRenewals")),
-            fields.checkbox(cell("customersRelease"), said("customersRelease")),
-            fields.checkbox(cell("customersRemove"), said("customersRemove")),
-            fields.lines(cell("spotlight"), { ...said("spotlight"), rows: 4 }),
-            fields.integer(cell("suggestions"), said("suggestions")),
-            fields.lines(cell("suggestedExtensions"), { ...said("suggestedExtensions"), rows: 4 }),
-            fields.checkbox(
-              {
-                path: "premiumDomains.isSold",
-                value: premiumDomains !== null,
-                set: (is) => ({
-                  ...form.whole.value,
-                  premiumDomains: is ? { ranges: [], beyond: blankMarkup } : null,
-                }),
-              },
-              said("premiumDomains"),
+              fields.integers(cell("domainNoticesAfter"), {
+                ...said("domainNoticesAfter"),
+                none: setup.never,
+                unit: unitOf("afterExpiry", noNumber),
+              }),
+              counted(cell("domainsDueBefore"), "beforeExpiry", said("domainsDueBefore")),
+              fields.checkbox(cell("lateRenewals"), said("lateRenewals")),
             ),
-            ...(premiumDomains === null ? [] : premiumFields(premiumDomains)),
+            group(
+              "registrars",
+              counted(cell("syncDomainsEvery"), "hours", said("syncDomainsEvery")),
+              counted(cell("syncComingEvery"), "hours", said("syncComingEvery")),
+              fields.checkbox(cell("followRegistrars"), said("followRegistrars")),
+              fields.lines(cell("nameservers"), { ...said("nameservers"), rows: 3 }),
+              fields.switched(
+                cell("domainContact"),
+                {
+                  ...said("domainContact"),
+                  // Most operators look after the domains as a company.
+                  start: {
+                    givenName: "",
+                    familyName: "",
+                    organization: companyName,
+                    email: companyEmail ?? "",
+                    phone: "",
+                    address: blankAddress(
+                      Option.getOrNull(Schema.decodeOption(Schema.NullOr(CountryCode))(companyCountry)),
+                    ),
+                  },
+                },
+                (contact) => RegistrantFields(h, words, fields, contact),
+              ),
+            ),
+            group(
+              "customers",
+              fields.checkbox(cell("customersRelease"), said("customersRelease")),
+              fields.checkbox(cell("customersRemove"), said("customersRemove")),
+            ),
+            group(
+              "names",
+              fields.lines(cell("spotlight"), { ...said("spotlight"), rows: 4 }),
+              fields.integer(cell("suggestions"), said("suggestions")),
+              fields.lines(cell("suggestedExtensions"), { ...said("suggestedExtensions"), rows: 4 }),
+              fields.checkbox(cell("internationalNames"), said("internationalNames")),
+              fields.switched(
+                cell("premiumDomains"),
+                { ...said("premiumDomains"), start: { ranges: [], beyond: blankMarkup } },
+                (premium) =>
+                  h.div.class("stack").children(
+                    fields.entries(Form.at(premium, "ranges"), {
+                      label: own.ranges,
+                      add: own.addRange,
+                      blank: { below: noNumber, markup: blankMarkup },
+                      entry: (range) =>
+                        h.div
+                          .class("stack")
+                          .children(
+                            fields.amount(Form.at(range, "below"), currency, { label: own.below }),
+                            ...MarkupFields(fields, texts, Form.at(range, "markup"), currency),
+                          ),
+                    }),
+                    ...MarkupFields(fields, texts, Form.at(premium, "beyond"), currency, own.beyond),
+                  ),
+              ),
+            ),
           ],
           taxes: () => [
             fields.checkbox(cell("taxes"), said("taxes")),
-            h.p(h.a.attr("href", StaffRoute.TaxRules.href()).children(titles.TaxRules)),
             // The others say how taxes are charged.
             ...(taxes
               ? [
-                  fields.checkbox(cell("taxInclusive"), said("taxInclusive")),
-                  fields.checkbox(cell("taxCompound"), said("taxCompound")),
-                  fields.checkbox(cell("taxPerLine"), said("taxPerLine")),
-                  fields.checkbox(cell("taxDomains"), said("taxDomains")),
-                  fields.checkbox(cell("taxLateFees"), said("taxLateFees")),
-                  fields.checkbox(cell("taxWrittenLines"), said("taxWrittenLines")),
+                  group(
+                    "sums",
+                    fields.checkbox(cell("taxInclusive"), said("taxInclusive")),
+                    fields.checkbox(cell("taxCompound"), said("taxCompound")),
+                    fields.checkbox(cell("taxPerLine"), said("taxPerLine")),
+                  ),
+                  group(
+                    "taxed",
+                    fields.checkbox(cell("taxDomains"), said("taxDomains")),
+                    fields.checkbox(cell("taxLateFees"), said("taxLateFees")),
+                    fields.checkbox(cell("taxWrittenLines"), said("taxWrittenLines")),
+                  ),
                 ]
               : []),
           ],
           accounts: () => [
-            fields.checkbox(cell("registration"), said("registration")),
-            fields.checkbox(cell("verifyEmail"), said("verifyEmail")),
+            group(
+              "signUp",
+              fields.checkbox(cell("registration"), said("registration")),
+              fields.checkbox(cell("verifyEmail"), said("verifyEmail")),
+            ),
           ],
           affiliates: () => [
             fields.checkbox(cell("affiliates"), said("affiliates")),
             ...(affiliates
               ? [
-                  fields.select(
-                    {
-                      path: "commission._tag",
-                      value: commission._tag,
-                      set: (kind) => ({ ...form.whole.value, commission: blank[kind] }),
-                    },
-                    { ...said("commission"), options: kinds },
+                  fields.group("commission", said("commission"), charge(cell("commission"))),
+                  group(
+                    "payout",
+                    counted(cell("commissionMaturesAfter"), "days", said("commissionMaturesAfter")),
+                    fields.amount(cell("minimumPayout"), currency, said("minimumPayout")),
                   ),
-                  of(cell("commission")),
-                  fields.integer(cell("commissionMaturesAfter"), said("commissionMaturesAfter")),
-                  fields.amount(cell("minimumPayout"), currency, said("minimumPayout")),
                 ]
               : []),
           ],
           support: () => [
-            fields.optionalInteger(cell("closeTicketsAfter"), { ...said("closeTicketsAfter"), none: setup.never }),
-            fields.checkbox(cell("reopenByMail"), said("reopenByMail")),
-            fields.checkbox(cell("copiesByMail"), said("copiesByMail")),
-            fields.series(
-              cell("attachmentTypes"),
-              // Some write the extension without its dot.
-              {
-                show: (type) => type,
-                read: (typed) => `.${pipe(typed, String.replace(/^\./, ""), String.toLowerCase)}`,
-              },
-              said("attachmentTypes"),
+            group(
+              "tickets",
+              possibly("closeTicketsAfter", 72, "afterLast"),
+              fields.text(cell("ticketNumbers"), said("ticketNumbers")),
+              fields.checkbox(cell("keepPlaceInQueue"), said("keepPlaceInQueue")),
+              fields.checkbox(cell("latestMessageFirst"), said("latestMessageFirst")),
+              fields.checkbox(cell("reopenByMail"), said("reopenByMail")),
+              fields.checkbox(cell("copiesByMail"), said("copiesByMail")),
             ),
-            fields.integer(cell("attachmentMegabytes"), said("attachmentMegabytes")),
+            group(
+              "files",
+              fields.series(
+                cell("attachmentTypes"),
+                // Some write the extension without its dot.
+                {
+                  show: (type) => type,
+                  read: (typed) => `.${pipe(typed, String.replace(/^\./, ""), String.toLowerCase)}`,
+                },
+                said("attachmentTypes"),
+              ),
+              fields.integer(cell("attachmentMegabytes"), { ...said("attachmentMegabytes"), unit: own.megabytes }),
+            ),
+          ],
+          content: () => [
+            group(
+              "published",
+              fields.select(cell("networkReaders"), { ...said("networkReaders"), options: readersIn(words) }),
+              fields.checks(cell("shareOn"), {
+                ...said("shareOn"),
+                options: Array.map(ShareNetwork.literals, (value) => ({ value, label: networkName(value) })),
+              }),
+            ),
+            group(
+              "downloads",
+              fields.integer(cell("downloadMegabytes"), { ...said("downloadMegabytes"), unit: own.megabytes }),
+            ),
           ],
           mails: () => [
-            fields.checkbox(cell("sendMails"), said("sendMails")),
-            fields.text(cell("staffSender"), said("staffSender")),
-            fields.optionalText(cell("copyOfAll"), { ...said("copyOfAll"), type: "email" }),
-            fields.translated(cell("mailHeader"), { ...said("mailHeader"), rows: 3 }),
-            fields.translated(cell("mailSignature"), { ...said("mailSignature"), rows: 3 }),
-            fields.translated(cell("mailFooter"), { ...said("mailFooter"), rows: 3 }),
+            group(
+              "sending",
+              fields.checkbox(cell("sendMails"), said("sendMails")),
+              fields.text(cell("staffSender"), said("staffSender")),
+              fields.optionalText(cell("copyOfAll"), { ...said("copyOfAll"), type: "email" }),
+            ),
+            group(
+              "around",
+              fields.translated(cell("mailHeader"), { ...said("mailHeader"), rows: 3 }),
+              fields.translated(cell("mailSignature"), { ...said("mailSignature"), rows: 3 }),
+              fields.translated(cell("mailFooter"), { ...said("mailFooter"), rows: 3 }),
+            ),
           ],
           automation: () => [
-            fields.select(
-              {
-                path: "dailyHour",
-                value: `${form.whole.value.dailyHour}`,
-                set: (hour) => ({ ...form.whole.value, dailyHour: Number(hour) }),
-              },
-              {
-                ...said("dailyHour"),
-                options: Array.map(Array.range(0, 23), (hour) => ({
-                  value: `${hour}`,
-                  label: words.format.hour(hour),
-                })),
-              },
+            group(
+              "daily",
+              fields.select(
+                {
+                  path: "dailyHour",
+                  value: `${form.whole.value.dailyHour}`,
+                  set: (hour) => ({ ...form.whole.value, dailyHour: Number(hour) }),
+                },
+                {
+                  ...said("dailyHour"),
+                  options: Array.map(Array.range(0, 23), (hour) => ({
+                    value: `${hour}`,
+                    label: words.format.hour(hour),
+                  })),
+                },
+              ),
             ),
-            fields.integer(cell("keepModuleLogs"), said("keepModuleLogs")),
-            fields.integer(cell("keepIncomingMails"), said("keepIncomingMails")),
+            group(
+              "logs",
+              counted(cell("keepModuleLogs"), "days", said("keepModuleLogs")),
+              counted(cell("keepIncomingMails"), "days", said("keepIncomingMails")),
+            ),
           ],
         }[section]();
       };
 
+      /** What the rules lead to, beside them. */
+      const besides = (values: Values, { companyCountry }: Rules, currency: Currency) =>
+        Match.value(section).pipe(
+          Match.when("company", () => Letterhead(h, texts, values)),
+          Match.when("invoices", () => DueDates(h, words, texts, values, "services")),
+          Match.when("services", () => DueDates(h, words, texts, values, "invoices")),
+          Match.when("taxes", () =>
+            h.aside.class("card stack stays").children(
+              values.taxes &&
+                companyCountry !== null &&
+                TaxExample(h, {
+                  props: {
+                    country: companyCountry,
+                    currency,
+                    ...Struct.pick(values, ["taxCompound", "taxInclusive", "taxPerLine"]),
+                  },
+                }),
+              List(h, { label: own.also, variant: "segmented" }).children(
+                ...Array.map(
+                  [
+                    { name: "TaxRules", icon: "rule", href: StaffRoute.TaxRules.href() },
+                    { name: "Authorities", icon: "account_balance", href: StaffRoute.Authorities.href() },
+                  ] as const,
+                  ({ href, icon, name }) =>
+                    ListItemLink(h, {
+                      headline: titles[name],
+                      supportingText: setup.hub.about[name],
+                      leading: [ListIcon(h, icon)],
+                      href,
+                    }).key(name),
+                ),
+              ),
+            ),
+          ),
+          Match.orElse(() => null),
+        );
+
       return Page(h, {
         props: { title: labels.section[section] },
         view: (page) =>
-          h.section.class("stack").children(
-            page.title(h.h1),
+          h.section.class("stack stack-l").children(
+            Head(h, { title: page.title(h.h1), about: setup.hub.about[section] }),
             Loaded(h, words, h.queries.settings, (now) =>
               h.div.children(
                 // The first one is the default one, in which the operator thinks.
@@ -349,7 +545,13 @@ export const Settings = Html.component({
                       props: { subject: { now, section }, initial: filled(now) },
                       view: (form) => {
                         const fields = Fields.of(h, words, form);
-                        return fields.form(...inputs(form, currency), fields.submit(words.messages.common.save));
+                        const aside = besides(form.whole.value, now, currency);
+                        return h.div
+                          .class(aside === null ? "" : "beside")
+                          .children(
+                            aside,
+                            fields.sheet(...groupsOf(form, currency), fields.submit(words.messages.common.save)),
+                          );
                       },
                     }),
                 }),

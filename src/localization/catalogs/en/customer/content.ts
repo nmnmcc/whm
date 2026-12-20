@@ -2,6 +2,9 @@ export const content = {
   news: {
     empty: "There is no news yet.",
     all: "All news",
+    archive: "By month",
+    share: "Share",
+    feed: "News feed",
   },
   help: {
     search: "What are you looking for?",
@@ -15,6 +18,12 @@ export const content = {
     thanks: "Thank you for telling us.",
     sorry: "We are sorry. Please ask us, and we will help you.",
     ask: "You did not find what you need?",
+    files: "Files",
+    elsewhere: "on another site",
+    tags: "Tags",
+    related: "Related articles",
+    tagged: (tag: string): string => `Articles with the tag “${tag}”`,
+    votes: (useful: string, all: string): string => `It helped ${useful} of ${all} readers.`,
   },
   status: {
     kind: "Kind",
@@ -23,5 +32,14 @@ export const content = {
     past: "Earlier",
     begin: "Begin",
     end: "End",
+    servers: "Servers",
+    server: "Server",
+    answers: "Available",
+    silent: "Not available",
+    since: (moment: string) => `since ${moment}`,
+    load: "Load",
+    running: "Running since",
+    feed: "Feed of the network status",
+    own: "Concerns your services",
   },
 };

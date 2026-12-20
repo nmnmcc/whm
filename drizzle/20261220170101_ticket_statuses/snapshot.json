@@ -1,0 +1,186 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b89bd6bc-157f-4078-a7bb-6c8cdf0ba576",
+  "prevIds": [
+    "1f541c08-4b46-4692-9a33-86d3336c1a85"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "ticket_meaning"
+      ],
+      "writes": [
+        "s|enum|public.ticket_meaning",
+        "n|enum|public.ticket_meaning",
+        "e|enum|public.ticket_meaning",
+        "n|type|public.ticket_meaning"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_statuses"
+      ],
+      "writes": [
+        "s|tbl|public.ticket_statuses",
+        "n|tbl|public.ticket_statuses",
+        "e|tbl|public.ticket_statuses",
+        "n|rel|public.ticket_statuses",
+        "n|type|public.ticket_statuses",
+        "n|rel|public.ticket_statuses_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.ticket_meaning"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ticket_statuses",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ticket_meaning",
+        "values": [
+          "waiting",
+          "held",
+          "resting",
+          "done"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_statuses",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_statuses",
+        "name": "name",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_statuses",
+        "name": "hue",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_statuses",
+        "name": "meaning",
+        "type": "ticket_meaning",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_statuses",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_statuses",
+        "name": "ticket_statuses_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_statuses",
+        "name": "ticket_statuses_name",
+        "value": "\"id\" in ('open', 'customer_reply', 'answered', 'closed') or \"name\" <> '{}'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_statuses",
+        "name": "ticket_statuses_meaning",
+        "value": "case \"id\"\n        when 'open' then \"meaning\" = 'waiting'\n        when 'customer_reply' then \"meaning\" = 'waiting'\n        when 'answered' then \"meaning\" in ('resting', 'held')\n        when 'closed' then \"meaning\" = 'done'\n        else true end",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

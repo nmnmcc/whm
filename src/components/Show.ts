@@ -1,10 +1,12 @@
 /** How single values are shown, the same on every page. */
 import { LinkButton } from "@nmnmcc/material/Button";
+import { Icon } from "@nmnmcc/material/Icon";
 import { Array, DateTime } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import type { CalendarDate } from "#domain/CalendarDate";
+import type { Hue } from "#domain/Vocabulary";
 
 import type { Wording } from "./Words.ts";
 
@@ -20,6 +22,27 @@ export type Mood = "bad" | "good" | "quiet" | "warn";
 /** The state that something is in. It is a word; the colour only repeats it. */
 export const Badge = <M>(h: Html.H<M>, mood: Mood, text: string) =>
   h.span.class(mood === "quiet" ? "badge" : `badge badge-${mood}`).children(text);
+
+/** A name in the colour that the operator gave to what it names. */
+export const Tag = <M>(h: Html.H<M>, hue: Hue | null, name: string) =>
+  h.span.class(hue === null ? "tag" : `tag tag-${hue}`).children(name);
+
+/** What stands where there is nothing yet: what would be there, and the way to the first one. */
+export const Empty = <M>(
+  h: Html.H<M>,
+  {
+    add,
+    icon,
+    text,
+  }: { readonly icon: string; readonly text: string; readonly add?: { readonly label: string; readonly href: string } },
+) =>
+  h.div
+    .class("empty")
+    .children(
+      Icon(h, icon),
+      h.p(text),
+      add !== undefined && LinkButton(h, { label: add.label, icon: "add", color: "tonal", href: add.href }),
+    );
 
 /** Names with what they stand for. Those without anything are left out. */
 export const Facts = <M, const Values extends ReadonlyArray<View.Children<M>[number]>>(

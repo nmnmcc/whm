@@ -11,14 +11,15 @@ import { Page } from "#components/Page";
 import { Badge, Facts, Moment } from "#components/Show";
 import { Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
-import { ArticleInput } from "#domain/Content";
+import { ArticleCounts, ArticleInput } from "#domain/Content";
 import { ArticleId } from "#domain/Ids";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { articleFields } from "./ArticleFields.ts";
-import { ListCategories } from "./Sections.ts";
+import { ListPictures, newestOf, PictureForm } from "./PictureForm.ts";
+import { ListCategories, shareOf } from "./Sections.ts";
 
 class GetArticle extends UiHttpApi.QueryService<GetArticle>()("staff/GetArticle", {
   ...queries,
@@ -36,12 +37,24 @@ class RemoveArticle extends UiHttpApi.CommandService<RemoveArticle>()("staff/Rem
   endpoint: "removeArticle",
 }) {}
 
+class SetCounts extends UiHttpApi.CommandService<SetCounts>()("staff/SetArticleCounts", {
+  ...commands,
+  group: "staffContent",
+  endpoint: "setArticleCounts",
+}) {}
+
 const EditForm = Form.about("EditForm", ArticleId, {
   input: ArticleInput,
   command: EditArticle,
   args: (payload, id) => ({ params: { id }, payload }),
 });
 const filled = Form.filled(ArticleInput);
+
+const CountsForm = Form.about("CountsForm", ArticleId, {
+  input: ArticleCounts,
+  command: SetCounts,
+  args: (payload, id) => ({ params: { id }, payload }),
+});
 
 const RemoveButton = Action.make("RemoveButton", ArticleId, {
   command: RemoveArticle,
@@ -61,6 +74,7 @@ export const Article = Html.component({
   queries: {
     article: { query: GetArticle, args: ({ props }) => ({ params: props.route.params }) },
     categories: { query: ListCategories, args: () => ({}) },
+    pictures: { query: ListPictures, args: () => ({ query: {} }) },
   },
 })
   .make({
@@ -70,7 +84,8 @@ export const Article = Html.component({
       const { texts, words } = h.reads;
       const { articles: own } = texts.content;
       return LoadedPage(h, words, h.queries.article, (article) => {
-        const { hidden, id, title, updatedAt, useful, views } = article;
+        const { id, readers, title, updatedAt, useful, useless, views } = article;
+        const votes = useful + useless;
         const name = words.translate(title);
         return Page(h, {
           props: { title: name },
@@ -80,18 +95,22 @@ export const Article = Html.component({
                 .class("row-apart")
                 .children(
                   page.title(h.h1),
-                  hidden
-                    ? Badge(h, "quiet", own.hidden)
-                    : h.a
+                  readers === "everyone"
+                    ? h.a
                         .attrs({ href: CustomerRoute.Article.href({ params: { id } }), rel: "external" })
-                        .children(own.look),
+                        .children(own.look)
+                    : Badge(h, "quiet", words.messages.vocabulary.readers[readers]),
                 ),
               h.div.class("beside").children(
                 Loaded(h, words, h.queries.categories, (categories) =>
                   EditForm(h, {
                     props: { subject: id, initial: filled(article) },
                     view: (form) =>
-                      articleFields(Fields.of(h, words, form), h.reads, categories, StaffRoute.Articles.href()),
+                      articleFields(Fields.of(h, words, form), h.reads, {
+                        categories,
+                        pictures: newestOf(h.queries.pictures),
+                        back: StaffRoute.Articles.href(),
+                      }),
                   }),
                 ),
                 h.aside.class("stack").children(
@@ -99,9 +118,26 @@ export const Article = Html.component({
                     Facts(h, [
                       [own.changed, Moment(h, words, updatedAt)],
                       [own.views, words.format.number(views)],
-                      [own.useful, words.format.number(useful)],
+                      [own.useful, votes === 0 ? null : own.ofVotes(...shareOf(words, useful, votes))],
                     ]),
+                    h.details(
+                      h.summary(own.counts),
+                      h.p.class("faint small").children(own.countsHint),
+                      CountsForm(h, {
+                        props: { subject: id, initial: { views, useful, useless } },
+                        view: (form) => {
+                          const fields = Fields.of(h, words, form);
+                          return fields.form(
+                            fields.integer(fields.cell("views"), { label: own.views }),
+                            fields.integer(fields.cell("useful"), { label: own.useful }),
+                            fields.integer(fields.cell("useless"), { label: own.useless }),
+                            fields.submit(words.messages.common.save),
+                          );
+                        },
+                      }),
+                    ),
                   ),
+                  h.div.class("card").children(PictureForm(h, {})),
                   RemoveButton(h, {
                     props: {
                       subject: id,
@@ -118,4 +154,13 @@ export const Article = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetArticle.layer, ListCategories.layer, EditArticle.layer, RemoveArticle.layer]));
+  .pipe(
+    Component.provide([
+      GetArticle.layer,
+      ListCategories.layer,
+      ListPictures.layer,
+      EditArticle.layer,
+      SetCounts.layer,
+      RemoveArticle.layer,
+    ]),
+  );

@@ -3,6 +3,7 @@ import { Effect, Layer, Schema } from "effect";
 import { Router } from "effect/ui";
 import { BrowserRouter, HtmlHydrate } from "effect/ui/html";
 
+import { PictureRoute } from "#components/Pictures";
 import { RegistrarClient } from "#components/RegistrarClient";
 import { SharedClient } from "#components/SharedClient";
 import { baseOf, container, embedded, http, logging, replaceWhenOutdated, tellTimeZone } from "#components/Start";
@@ -20,7 +21,10 @@ const page = Effect.gen(function* () {
   const visit = yield* embedded("visit", StaffVisit);
   const base = baseOf(visit.site);
   // Some links lead to the other side.
-  yield* Effect.sync(() => CustomerRoute.setBase(base));
+  yield* Effect.sync(() => {
+    CustomerRoute.setBase(base);
+    PictureRoute.setBase(base);
+  });
 
   const taken = Effect.gen(function* () {
     const state = yield* embedded("state", Schema.Record(Schema.String, Schema.Unknown));

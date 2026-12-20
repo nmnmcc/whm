@@ -100,6 +100,13 @@ export const sales: StaffTexts["sales"] = {
     when: "Quand prend-il fin ?",
     cancelHint: "Plus rien n’est facturé à partir de maintenant.",
     cancelNow: "Résilier maintenant",
+    move: "Déplacer l’échéance",
+    moveHint:
+      "Les jours jusque-là sont facturés. Le service passe au nouveau jour dès qu’ils sont payés. Pour déplacer l’échéance sans frais, modifiez le service.",
+    newDay: "Nouvelle échéance",
+    moveCosts: (price) => `Les jours jusque-là coûtent ${price}.`,
+    moveNow: "Facturer les jours",
+    moves: "Nouvelle échéance après paiement",
     requested: "Résiliation demandée",
     endsOn: (day: string) => `Le service prend fin le ${day}.`,
     endsNow: "Le service prend fin dès que le serveur a supprimé le compte.",

@@ -10,6 +10,7 @@ export const settings: Messages["settings"] = {
     accounts: "Konten",
     affiliates: "Partnerprogramm",
     support: "Support",
+    content: "Hilfe, Neuigkeiten und Netzwerk",
     mails: "E-Mails",
     automation: "Automatisierung",
   },
@@ -45,47 +46,89 @@ export const settings: Messages["settings"] = {
       help: "Adresse der Seite, deren Inhalt bei einer Bestellung zugestimmt wird.",
     },
 
-    invoicePrefix: { label: "Präfix der Rechnungsnummern", help: "Darauf folgt eine fortlaufende Nummer ohne Lücken." },
-    invoiceDaysBefore: {
-      label: "Rechnung im Voraus (Tage)",
-      help: "Wie viele Tage vor der Fälligkeit eine Verlängerung in Rechnung gestellt wird.",
+    invoiceNumbers: {
+      label: "Rechnungsnummern",
+      help: "{NUMBER} steht für eine fortlaufende Nummer ohne Lücken, {YEAR}, {MONTH} und {DAY} für den Tag der Rechnung.",
+    },
+    proformaNumbers: {
+      label: "Proformarechnungen",
+      help: "Wenn eingeschaltet, erhält Ihre Kundschaft zunächst eine Proformarechnung mit eigener Nummer. Mit der Zahlung wird daraus eine Rechnung mit der nächsten Rechnungsnummer und dem Datum der Zahlung.",
+    },
+    creditNoteNumbers: {
+      label: "Nummern der Rechnungskorrekturen",
+      help: "Eine Rechnungskorrektur nimmt eine Rechnung ganz oder teilweise zurück. Ausgestellte Rechnungen selbst ändern sich nie.",
+    },
+    debitNoteNumbers: {
+      label: "Nummern der Nachbelastungen",
+      help: "Eine Nachbelastung fügt einer Rechnung etwas hinzu, etwa eine Mahngebühr.",
+    },
+    invoiceDaysBefore: { label: "Verlängerungen berechnen", help: "Damit Zeit bleibt, sie zu bezahlen." },
+    invoiceDaysFor: {
+      label: "Rechnung im Voraus je Zeitraum",
+      help: "Lassen Sie ein Feld leer, damit die Zahl der Tage oben gilt. Wer jährlich zahlt, möchte oft mehr Zeit haben.",
+    },
+    onlyOneUnpaid: {
+      label: "Nur eine unbezahlte Rechnung",
+      help: "Ein Dienst wird nicht erneut in Rechnung gestellt, solange eine frühere Rechnung dafür unbezahlt ist. Versäumte Zeiträume folgen danach einzeln, einer pro Tag. Andernfalls wird jeder Zeitraum zu seiner Zeit in Rechnung gestellt.",
     },
     remindDaysBefore: {
-      label: "Zahlungserinnerung (Tage)",
-      help: "Wie viele Tage vor der Fälligkeit an eine offene Rechnung erinnert wird. Lassen Sie das Feld leer, um keine Erinnerung zu senden.",
+      label: "Vor der Fälligkeit erinnern",
+      help: "Eine E-Mail erinnert an eine Rechnung, die noch offen ist.",
     },
     overdueNoticeDays: {
-      label: "Mahnungen (Tage)",
-      help: "Wie viele Tage nach der Fälligkeit gemahnt wird, zum Beispiel 1, 3 und 7. An diesen Tagen werden hinterlegte Zahlungsmittel erneut belastet.",
+      label: "Mahnungen",
+      help: "An jedem dieser Tage, zum Beispiel 1, 3 und 7, wird gemahnt und ein hinterlegtes Zahlungsmittel erneut belastet. Ohne Tage wird nichts gesendet.",
     },
     applyCredit: {
       label: "Mit Guthaben bezahlen",
       help: "Neue Rechnungen werden aus dem Guthaben des Kundenkontos bezahlt, soweit es reicht.",
     },
-    chargeDaysBefore: {
-      label: "Abbuchung im Voraus (Tage)",
-      help: "Wie viele Tage vor der Fälligkeit ein hinterlegtes Zahlungsmittel belastet wird. Bei 0 geschieht das am Fälligkeitstag.",
+    creditMinimum: {
+      label: "Guthaben: kleinster Betrag",
+      help: "So viel müssen Kunden mindestens auf einmal aufladen, in der Standardwährung. Leer lassen für keine Grenze.",
     },
-    lateFee: {
-      label: "Mahngebühr",
-      help: "Kommt einmal zu einer überfälligen Rechnung hinzu: ein Anteil des Gesamtbetrags oder ein fester Betrag in der Standardwährung.",
+    creditMaximum: {
+      label: "Guthaben: größter Betrag",
+      help: "So viel können Kunden höchstens auf einmal aufladen, in der Standardwährung. Leer lassen für keine Grenze.",
+    },
+    creditLimit: {
+      label: "Guthaben: Höchststand beim Aufladen",
+      help: "Kunden können Guthaben nur bis zu diesem Stand aufladen. Erstattungen und Überzahlungen zählen mit, werden aber nie abgelehnt. Leer lassen für keine Grenze.",
+    },
+    creditNeedsOrder: {
+      label: "Guthaben nur mit aktiver Bestellung aufladen lassen",
+      help: "So kann niemand, den Sie nicht kennen, gestohlene Karten damit ausprobieren.",
+    },
+    groupLines: {
+      label: "Gleiche Posten zusammenfassen",
+      help: "Auf einer Rechnung steht „5 × Webhosting“ statt fünf einzelner Posten. Für Kunden und Gruppen lässt es sich abschalten.",
+    },
+    jointPayments: {
+      label: "Mehrere Rechnungen gemeinsam bezahlen lassen",
+      help: "Offene Rechnungen lassen sich auswählen und in einer Summe bezahlen. Jede Rechnung bleibt bestehen und erhält ihren Anteil. Ihr Team kann das in jedem Fall anbieten.",
+    },
+    chargeDaysBefore: { label: "Hinterlegte Zahlungsmittel belasten", help: "Bei 0 geschieht das am Fälligkeitstag." },
+    lateFee: { label: "Mahngebühr berechnen", help: "Sie kommt einmal zu einer überfälligen Rechnung hinzu." },
+    cancelInvoicesAfter: {
+      label: "Unbezahlte Rechnungen stornieren",
+      help: "Wenn nichts darauf bezahlt wurde. Rechnungen für Dienste und Domains, die es noch gibt, bleiben.",
     },
 
     suspendAfter: {
-      label: "Dienste sperren (Tage)",
-      help: "Wie viele Tage nach der Fälligkeit ein unbezahlter Dienst gesperrt wird. Lassen Sie das Feld leer, um nichts automatisch zu sperren.",
+      label: "Unbezahlte Dienste sperren",
+      help: "Ein gesperrter Dienst funktioniert nicht mehr und behält seine Daten.",
     },
     unsuspendWhenPaid: {
       label: "Nach Zahlung entsperren",
       help: "Ein wegen Zahlungsverzugs gesperrter Dienst wird entsperrt, sobald er bezahlt ist.",
     },
     terminateAfter: {
-      label: "Dienste löschen (Tage)",
-      help: "Wie viele Tage nach der Fälligkeit ein gesperrter Dienst mit allen Daten gelöscht wird. Das muss später sein als die Sperre. Lassen Sie das Feld leer, um nichts automatisch zu löschen.",
+      label: "Dienste löschen, die unbezahlt bleiben",
+      help: "Sie werden mit allen Daten gelöscht. Das muss später sein als die Sperre.",
     },
     cancelOrdersAfter: {
-      label: "Unbezahlte Bestellungen stornieren (Tage)",
-      help: "Wie viele Tage nach der Fälligkeit der Rechnung eine unbezahlte Bestellung storniert wird. Lassen Sie das Feld leer, um unbezahlte Bestellungen zu behalten.",
+      label: "Bestellungen stornieren, die unbezahlt bleiben",
+      help: "Andernfalls warten sie, bis sie bezahlt oder storniert werden.",
     },
     creditDowngrades: {
       label: "Guthaben bei kleinerem Tarif",
@@ -144,8 +187,8 @@ export const settings: Messages["settings"] = {
       help: "Ein Anteil jeder Zahlung oder ein fester Betrag in der Standardwährung. Gilt für alle, die ab jetzt beitreten.",
     },
     commissionMaturesAfter: {
-      label: "Wartezeit (Tage)",
-      help: "Nach wie vielen Tagen eine Provision ausgezahlt werden kann. Bis dahin kommt es noch zu Erstattungen.",
+      label: "Wartezeit",
+      help: "Erst danach kann eine Provision ausgezahlt werden, da es manchmal zu Erstattungen kommt.",
     },
     minimumPayout: {
       label: "Mindestauszahlung",
@@ -153,8 +196,20 @@ export const settings: Messages["settings"] = {
     },
 
     closeTicketsAfter: {
-      label: "Beantwortete Anfragen schließen (Stunden)",
-      help: "Wie viele Stunden nach Ihrer Antwort eine Anfrage geschlossen wird, wenn keine Rückmeldung kommt. Lassen Sie das Feld leer, um Anfragen offen zu lassen.",
+      label: "Anfragen ohne Rückmeldung schließen",
+      help: "Wenn auf eine Anfrage, deren Status auf die Kundschaft wartet, keine Rückmeldung kommt. Darüber geht eine E-Mail an die Kundschaft.",
+    },
+    ticketNumbers: {
+      label: "Nummern der Anfragen",
+      help: "{{code}} ist ein Code, den niemand erraten kann, und {{number}} zählt hoch. Dazu können {{year}}, {{month}}, {{day}}, Großbuchstaben, Ziffern und Bindestriche kommen, zum Beispiel HILFE-{{year}}-{{number}}. Bestehende Anfragen behalten ihre Nummer.",
+    },
+    keepPlaceInQueue: {
+      label: "Platz in der Warteschlange behalten",
+      help: "Wartende Anfragen stehen in der Reihenfolge der ersten unbeantworteten Nachricht. Wer noch einmal schreibt, rutscht nicht ans Ende. Sonst zählt die letzte Nachricht.",
+    },
+    latestMessageFirst: {
+      label: "Neueste Nachricht zuerst",
+      help: "Die neueste Nachricht einer Anfrage steht ganz oben, für das Team und für die Kundschaft. Sonst stehen die Nachrichten in der Reihenfolge, in der sie geschrieben wurden.",
     },
     reopenByMail: {
       label: "Eine E-Mail öffnet eine geschlossene Anfrage wieder",
@@ -169,10 +224,22 @@ export const settings: Messages["settings"] = {
       help: "Endungen der Dateien, die an Anfragen angehängt werden können, zum Beispiel .pdf.",
     },
     attachmentMegabytes: {
-      label: "Maximale Dateigröße (MB)",
+      label: "Maximale Dateigröße",
       help: "Gilt für jede Datei, die an eine Anfrage angehängt wird.",
     },
 
+    networkReaders: {
+      label: "Wer den Netzwerkstatus sieht",
+      help: "Was einen Server mit eigenen Diensten betrifft, erfährt die Kundschaft in jedem Fall in ihrem Konto.",
+    },
+    shareOn: {
+      label: "Neuigkeiten teilen auf",
+      help: "Unter jeder Neuigkeit steht ein Link zu diesen Netzwerken. Sie erfahren von Lesenden erst, wenn jemand ihm folgt.",
+    },
+    downloadMegabytes: {
+      label: "Höchstgröße von Dateien zum Herunterladen",
+      help: "Für Dateien, die das Team für Kunden bereitstellt. Der Webserver vor wsctl muss Anfragen dieser Größe durchlassen.",
+    },
     sendMails: {
       label: "E-Mails senden",
       help: "Andernfalls schreibt wsctl sie nur ins Protokoll, zum Beispiel während Sie Ihre Kundschaft hierher umziehen.",
@@ -202,23 +269,23 @@ export const settings: Messages["settings"] = {
       help: "Verlängerungen, Erinnerungen, Sperren und Ähnliches laufen einmal am Tag ab dieser Stunde in Ihrer Zeitzone.",
     },
     domainNoticesBefore: {
-      label: "Hinweise vor dem Ablauf (Tage)",
+      label: "Hinweise vor dem Ablauf",
       help: "Wie viele Tage vor dem Ablauf einer Domain Kunde und Inhaber benachrichtigt werden, zum Beispiel 30 und 7. Für generische Domains verlangt die ICANN einen Hinweis etwa einen Monat und einen etwa eine Woche vorher.",
     },
     domainNoticesAfter: {
-      label: "Hinweise nach dem Ablauf (Tage)",
+      label: "Hinweise nach dem Ablauf",
       help: "Wie viele Tage nach dem Ablauf einer Domain sie benachrichtigt werden, zum Beispiel 3. Für generische Domains verlangt die ICANN einen Hinweis innerhalb von 5 Tagen.",
     },
     domainsDueBefore: {
-      label: "Verlängerungen von Domains werden fällig (Tage vor Ablauf)",
+      label: "Verlängerungen von Domains werden fällig",
       help: "Bei 0 an dem Tag, an dem die Domain abläuft. Ein paar Tage früher schaffen Luft, denn eine zu spät verlängerte Domain kann mehr kosten oder verloren gehen.",
     },
     syncDomainsEvery: {
-      label: "Domains abgleichen (Stunden)",
-      help: "Nach wie vielen Stunden ein Registrar erneut nach einer Domain gefragt wird.",
+      label: "Domains prüfen alle",
+      help: "Jede Domain wird mit den Angaben ihres Registrars verglichen.",
     },
     syncComingEvery: {
-      label: "Erwartete Domains abgleichen (Stunden)",
+      label: "Erwartete Domains prüfen alle",
       help: "Dasselbe für Registrierungen und Transfers, die eine Weile dauern. Kunden erfahren es, sobald eine Domain da ist.",
     },
     followRegistrars: {
@@ -266,12 +333,12 @@ export const settings: Messages["settings"] = {
       help: "Eine pro Zeile. Ist das Feld leer, sind es die ersten vier im Verkauf.",
     },
     keepModuleLogs: {
-      label: "Modulprotokoll aufbewahren (Tage)",
-      help: "Wie lange Aufrufe von Panels, Registraren und Zahlungsanbietern im Protokoll bleiben.",
+      label: "Modulprotokoll aufbewahren",
+      help: "Aufrufe von Panels, Registraren und Zahlungsanbietern.",
     },
     keepIncomingMails: {
-      label: "Empfangene E-Mails aufbewahren (Tage)",
-      help: "Wie lange E-Mails an die Abteilungen im Protokoll bleiben. Was in einer Anfrage steht, bleibt dort.",
+      label: "Empfangene E-Mails aufbewahren",
+      help: "Was an die Abteilungen geschrieben wird. Was in einer Anfrage steht, bleibt dort.",
     },
   },
 };

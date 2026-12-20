@@ -95,6 +95,13 @@ export const sales: StaffTexts["sales"] = {
     when: "解約の時期",
     cancelHint: "今後の請求はなくなります。",
     cancelNow: "今すぐ解約する",
+    move: "支払期限を移動",
+    moveHint:
+      "その日までの日数分を請求します。入金されると、サービスの支払期限が新しい日に移ります。無料で移動するには、サービスを編集してください。",
+    newDay: "新しい支払期限",
+    moveCosts: (price) => `その日までの料金は ${price} です。`,
+    moveNow: "日数分を請求",
+    moves: "入金後の支払期限",
     requested: "解約申請中",
     endsOn: (day: string) => `${day} にサービスが終了します。`,
     endsNow: "サーバー上のアカウントが削除され次第、サービスが終了します。",

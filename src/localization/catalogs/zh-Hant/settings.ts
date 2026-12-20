@@ -10,6 +10,7 @@ export const settings: Messages["settings"] = {
     accounts: "帳戶",
     affiliates: "推廣計畫",
     support: "支援",
+    content: "說明、最新消息與網路",
     mails: "郵件",
     automation: "自動化",
   },
@@ -24,30 +25,54 @@ export const settings: Messages["settings"] = {
     timeZone: { label: "時區", help: "決定一天何時開始，以及何時到期。" },
     termsUrl: { label: "服務條款", help: "客戶下單時所同意的頁面的網址。" },
 
-    invoicePrefix: { label: "帳單編號字首", help: "其後是連續的編號。" },
-    invoiceDaysBefore: { label: "提前開立帳單（天）", help: "在到期日前多少天為續約開立帳單。" },
-    remindDaysBefore: { label: "付款提醒（天）", help: "在到期日前多少天提醒客戶支付未付帳單。留空則不提醒。" },
+    invoiceNumbers: { label: "帳單編號", help: "{NUMBER} 代表連續遞增的編號，{YEAR}、{MONTH} 和 {DAY} 代表帳單日期。" },
+    proformaNumbers: {
+      label: "形式帳單",
+      help: "啟用後，客戶先收到帶有獨立編號的形式帳單。付款後，它會成為正式帳單，使用下一個帳單編號和付款日期。",
+    },
+    creditNoteNumbers: {
+      label: "貸項通知單編號",
+      help: "貸項通知單用於沖減帳單的全部或部分金額。已開立的帳單本身永不更改。",
+    },
+    debitNoteNumbers: { label: "借項通知單編號", help: "借項通知單用於向帳單增加金額，例如逾期費用。" },
+    invoiceDaysBefore: { label: "為續約開立帳單", help: "讓客戶有時間付款。" },
+    invoiceDaysFor: { label: "依週期提前開立帳單", help: "留空則採用上面的天數。按年付款的客戶往往希望有更多時間。" },
+    onlyOneUnpaid: {
+      label: "每次僅一張未付帳單",
+      help: "服務仍有未付帳單時，不再為其開立新帳單。漏開的週期隨後每天補開一個。關閉後，每個週期都會按時開立帳單。",
+    },
+    remindDaysBefore: { label: "在到期日前提醒", help: "以電子郵件提醒尚未支付的帳單。" },
     overdueNoticeDays: {
-      label: "逾期通知（天）",
-      help: "在到期日後的第幾天發出通知，例如 1、3、7。系統會在這些日子再次從已儲存的付款方式扣款。",
+      label: "逾期通知",
+      help: "在這些日子（例如 1、3、7）傳送通知，並再次向已儲存的付款方式扣款。不填則不傳送。",
     },
     applyCredit: { label: "使用餘額付款", help: "新帳單會先從客戶的餘額支付，直至餘額用完。" },
-    chargeDaysBefore: {
-      label: "提前扣款（天）",
-      help: "在到期日前多少天從已儲存的付款方式扣款。填 0 則在到期日當天扣款。",
+    creditMinimum: { label: "單次加值最低金額", help: "客戶單次加值的最低金額，以預設貨幣計。留空則不限制。" },
+    creditMaximum: { label: "單次加值最高金額", help: "客戶單次加值的最高金額，以預設貨幣計。留空則不限制。" },
+    creditLimit: {
+      label: "加值後的餘額上限",
+      help: "客戶加值後的餘額不能超過此金額。退款和多付款項計入餘額，但不會被拒絕。留空則不限制。",
     },
-    lateFee: { label: "逾期費用", help: "對逾期帳單只收取一次：按總額的百分比，或以預設貨幣計算的固定金額。" },
+    creditNeedsOrder: { label: "僅允許有生效訂單的客戶加值", help: "這樣可防止陌生人用它試用盜來的銀行卡。" },
+    groupLines: {
+      label: "合併相同的明細",
+      help: "帳單上顯示「虛擬主機 × 5」，而不是五條明細。可以對個別客戶或客戶群組關閉。",
+    },
+    jointPayments: {
+      label: "允許客戶合併支付帳單",
+      help: "客戶可選擇未付帳單並一次付清總額。每張帳單保持不變，並分得各自的款項。員工始終可以發起合併付款。",
+    },
+    chargeDaysBefore: { label: "向已儲存的付款方式扣款", help: "填 0 則在到期日當天扣款。" },
+    lateFee: { label: "收取逾期費用", help: "對仍未支付的帳單加收一次。" },
+    cancelInvoicesAfter: {
+      label: "取消未付帳單",
+      help: "僅限分文未付的帳單。仍然存在的服務和網域的帳單會保留。",
+    },
 
-    suspendAfter: { label: "暫停服務（天）", help: "在到期日後多少天暫停未付款的服務。留空則不自動暫停。" },
+    suspendAfter: { label: "暫停未付款的服務", help: "暫停的服務無法使用，但資料仍會保留。" },
     unsuspendWhenPaid: { label: "付款後恢復服務", help: "因逾期而暫停的服務會在付款後立即恢復。" },
-    terminateAfter: {
-      label: "刪除服務（天）",
-      help: "在到期日後多少天刪除已暫停的服務及其所有資料。天數必須大於暫停服務的天數。留空則不自動刪除。",
-    },
-    cancelOrdersAfter: {
-      label: "取消未付款訂單（天）",
-      help: "在帳單到期日後多少天取消未付款的訂單。留空則保留未付款的訂單。",
-    },
+    terminateAfter: { label: "刪除仍未付款的服務", help: "連同所有資料一併刪除。必須晚於暫停的日子。" },
+    cancelOrdersAfter: { label: "取消仍未付款的訂單", help: "否則，它們會一直等到有人付款或取消。" },
     creditDowngrades: {
       label: "降級時退回餘額",
       help: "客戶改用較便宜的方案時，已付款的剩餘時間的差額會退回至其餘額。",
@@ -80,12 +105,24 @@ export const settings: Messages["settings"] = {
       label: "佣金",
       help: "每筆付款的百分比，或以預設貨幣計算的固定金額。適用於今後加入的客戶。",
     },
-    commissionMaturesAfter: { label: "等候期（天）", help: "佣金在多少天後可以提取。在此期間，付款仍可能被退款。" },
+    commissionMaturesAfter: { label: "等候期", help: "付款有時會被退款，因此佣金在等候期之後才能提取。" },
     minimumPayout: { label: "最低提取金額", help: "佣金達到此金額後，客戶才能提取。以預設貨幣計算。" },
 
     closeTicketsAfter: {
-      label: "關閉已回覆的工單（小時）",
-      help: "您回覆後，客戶多少小時沒有回應便關閉工單。留空則不自動關閉。",
+      label: "關閉無回應的工單",
+      help: "狀態表示等待客戶的工單，在客戶沒有回應時關閉，並以電子郵件通知客戶。",
+    },
+    ticketNumbers: {
+      label: "工單編號",
+      help: "{{code}} 是無法猜測的代碼，{{number}} 依次遞增。還可以加入 {{year}}、{{month}}、{{day}}、大寫字母、數字與連字號，例如 HELP-{{year}}-{{number}}。現有工單的編號不變。",
+    },
+    keepPlaceInQueue: {
+      label: "保留排隊位置",
+      help: "等待處理的工單依最早一則未回覆的訊息排序，客戶再次留言不會排到末尾。否則依最後一則訊息排序。",
+    },
+    latestMessageFirst: {
+      label: "最新訊息在前",
+      help: "工單訊息依由新到舊排列，員工與客戶看到的順序相同。否則依撰寫順序排列。",
     },
     reopenByMail: {
       label: "收到郵件時重新開啟已關閉的工單",
@@ -96,8 +133,20 @@ export const settings: Messages["settings"] = {
       help: "此後他們會收到該工單的所有回覆，並可在其中發言。僅當您的郵件伺服器會核實寄件人時才應啟用。",
     },
     attachmentTypes: { label: "允許的檔案類型", help: "可以附加到工單的檔案副檔名，例如 .pdf。" },
-    attachmentMegabytes: { label: "檔案大小上限（MB）", help: "適用於附加到工單的每個檔案。" },
+    attachmentMegabytes: { label: "檔案大小上限", help: "適用於附加到工單的每個檔案。" },
 
+    networkReaders: {
+      label: "誰可以查看網路狀態",
+      help: "無論如何設定，客戶都會在帳戶中得知其服務所在伺服器的問題。",
+    },
+    shareOn: {
+      label: "最新消息分享到",
+      help: "每則消息下方會顯示這些網路的連結。只有讀者點選後，對方才會得知。",
+    },
+    downloadMegabytes: {
+      label: "下載檔案的大小上限",
+      help: "適用於員工提供給客戶的檔案。wsctl 前端的網頁伺服器也必須允許這麼大的請求通過。",
+    },
     sendMails: { label: "寄送郵件", help: "關閉後，wsctl 只把郵件寫入記錄而不寄送，例如在您遷移客戶期間。" },
     copyOfAll: {
       label: "所有郵件的副本",
@@ -124,20 +173,20 @@ export const settings: Messages["settings"] = {
       help: "續約、提醒、暫停等工作每天執行一次，從您所在時區的這個鐘點開始。",
     },
     domainNoticesBefore: {
-      label: "到期前通知（天）",
+      label: "到期前通知",
       help: "在網域到期前多少天通知客戶和註冊人，例如 30 和 7。對於通用網域，ICANN 要求在到期前約一個月和約一週各通知一次。",
     },
     domainNoticesAfter: {
-      label: "到期後通知（天）",
+      label: "到期後通知",
       help: "在網域到期後多少天通知，例如 3。對於通用網域，ICANN 要求在 5 天內通知一次。",
     },
     domainsDueBefore: {
-      label: "網域續費的付款期限（過期前天數）",
+      label: "網域續約的付款期限",
       help: "設為 0 時，付款期限就是網域過期當天。提前幾天可留出餘地，因為續費過晚可能費用更高，甚至失去網域。",
     },
-    syncDomainsEvery: { label: "核對網域（小時）", help: "每隔多少小時向註冊商查詢一次網域資料。" },
+    syncDomainsEvery: { label: "核對網域的間隔", help: "將每個網域與註冊商處的資料核對。" },
     syncComingEvery: {
-      label: "核對辦理中的網域（小時）",
+      label: "核對辦理中網域的間隔",
       help: "適用於需要時間的註冊和轉入。網域到位後，客戶會立即收到通知。",
     },
     followRegistrars: {
@@ -184,11 +233,8 @@ export const settings: Messages["settings"] = {
       label: "用於推薦的網域後綴",
       help: "每行一個。留空時使用販售中的前四個後綴。",
     },
-    keepModuleLogs: { label: "保留模組紀錄（天）", help: "對控制面板、註冊商及付款平台的呼叫紀錄保留多久。" },
-    keepIncomingMails: {
-      label: "保留收到的郵件（天）",
-      help: "寄給各部門的郵件在紀錄中保留多久。工單中的內容不受影響。",
-    },
+    keepModuleLogs: { label: "保留模組紀錄", help: "對控制面板、註冊商及付款平台的呼叫。" },
+    keepIncomingMails: { label: "保留收到的郵件", help: "人們寫給各部門的郵件。工單中的內容會一直保留。" },
   },
 };
 

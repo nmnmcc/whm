@@ -16,9 +16,10 @@ import { Passwords } from "./security/Passwords.ts";
 const inEachLanguage = (text: (messages: Messages) => string) => Record.map(catalogs, text);
 
 /**
- * Furnishes a new installation: the first administrator, the currency, and
- * departments that customers can write to. Answers whether there was anything
- * to do. Nothing changes if someone can sign in already.
+ * Furnishes a new installation: the first administrator, the currency,
+ * departments that customers can write to, and more statuses for tickets.
+ * Answers whether there was anything to do. Nothing changes if someone can sign
+ * in already.
  */
 export const install = Effect.fn("Installations.install")(function* ({
   admin: { password, ...admin },
@@ -54,6 +55,10 @@ export const install = Effect.fn("Installations.install")(function* ({
       yield* writer.insert(tables.departments).values([
         { name: inEachLanguage(({ installation }) => installation.support), customersOnly: false },
         { name: inEachLanguage(({ installation }) => installation.billing), position: 1 },
+      ]);
+      yield* writer.insert(tables.ticketStatuses).values([
+        { name: inEachLanguage(({ installation }) => installation.onHold), meaning: "held", position: 3 },
+        { name: inEachLanguage(({ installation }) => installation.inProgress), meaning: "held", position: 4 },
       ]);
       return true;
     }),

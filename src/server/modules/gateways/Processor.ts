@@ -1,7 +1,7 @@
 /** What the payment processors have in common. */
 import { Effect, Schema } from "effect";
 
-import { InvoiceId } from "#domain/Ids";
+import { PayableId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 
 import type { Notification, Payable } from "../Gateway.ts";
@@ -9,10 +9,10 @@ import { ModuleError, refused, unreachable } from "../ModuleError.ts";
 
 /**
  * Processors keep a word of ours with a payment and bring it back with what
- * they report. That is the invoice. A payment without it is not ours: the
+ * they report. That is what it pays. A payment without it is not ours: the
  * operator may use the same account elsewhere.
  */
-export const invoiceIn = Schema.decodeUnknownOption(InvoiceId);
+export const payableIn = Schema.decodeUnknownOption(PayableId);
 
 /** An address that a customer may be sent to. */
 export const Page = Schema.URLFromString.check(

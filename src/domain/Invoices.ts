@@ -3,14 +3,17 @@ import { Schema } from "effect";
 
 import { Amount } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
-import { CustomerId, DomainId, InvoiceId, InvoiceItemId, ServiceId } from "./Ids.ts";
+import { CorrectionView, TimeLeft } from "./Corrections.ts";
+import { Hold, HoldKind } from "./Hold.ts";
+import { CorrectionId, CustomerId, DomainId, InvoiceId, InvoiceItemId, JointPaymentId, ServiceId } from "./Ids.ts";
+import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
 import { Party } from "./Party.ts";
 import { PaymentView, StaffPaymentView, WaysToPay } from "./Payments.ts";
 import { CustomerName, InvoiceName, OrderName } from "./Reference.ts";
 import { Charged } from "./Tax.ts";
 import { Line, Notes, OptionalLine } from "./Text.ts";
-import { InvoiceItemKind, InvoiceStatus } from "./Vocabulary.ts";
+import { InvoiceItemKind, InvoiceStatus, Standing } from "./Vocabulary.ts";
 
 /** A line in the list of a customer's invoices. */
 export const InvoiceEntry = Schema.Struct({
@@ -18,17 +21,21 @@ export const InvoiceEntry = Schema.Struct({
   issuedOn: CalendarDate,
   dueOn: CalendarDate,
   total: Money,
-  /** What is still to be paid. */
+  /** What is still to be paid, with everything that corrects it. */
   balance: Money,
+  /** Whether it is a proforma, which becomes an invoice with another number when it is paid. */
+  isProforma: Schema.Boolean,
+  /** Why it is left alone although it is unpaid. */
+  hold: Schema.NullOr(HoldKind),
 });
 export type InvoiceEntry = typeof InvoiceEntry.Type;
 
 const InvoiceLine = Schema.Struct({ id: InvoiceItemId, description: Schema.String, amount: Amount });
 
-/** An invoice as its customer sees it. All amounts are in the currency of the total. */
+/** An invoice as its customer sees it, and what corrects it. All amounts are in the currency of the total. */
 export const InvoiceView = Schema.Struct({
   ...InvoiceEntry.fields,
-  paidAt: Schema.NullOr(Schema.DateTimeUtc),
+  paidOn: Schema.NullOr(CalendarDate),
   /** Who issued it and who pays it, as they were when it was issued. */
   seller: Party,
   buyer: Party,
@@ -37,6 +44,11 @@ export const InvoiceView = Schema.Struct({
   subtotal: Amount,
   taxes: Schema.Array(Charged),
   taxInclusive: Schema.Boolean,
+  corrections: Schema.Array(CorrectionView),
+  /** The invoice that took its place. */
+  replacedBy: Schema.NullOr(InvoiceName),
+  /** The invoices whose place it took. */
+  replaces: Schema.Array(InvoiceName),
   /** Money received less what was paid back. */
   paid: Amount,
   /** What came from the customer's credit less what went there. */
@@ -45,8 +57,21 @@ export const InvoiceView = Schema.Struct({
   notes: Schema.String,
   /** Nothing unless it is unpaid. */
   ways: Schema.NullOr(WaysToPay),
+  /** The latest payment of several invoices at once that it can be paid with, as long as it is unpaid. */
+  together: Schema.NullOr(JointPaymentId),
 });
 export type InvoiceView = typeof InvoiceView.Type;
+
+/** Several invoices that are paid at once. What was paid in another way meanwhile is not asked for again. */
+export const JointPaymentView = Schema.Struct({
+  id: JointPaymentId,
+  invoices: Schema.Array(InvoiceEntry),
+  /** What is left to pay for all of them. */
+  balance: Money,
+  /** Nothing is left to pay without it. */
+  ways: Schema.NullOr(WaysToPay),
+});
+export type JointPaymentView = typeof JointPaymentView.Type;
 
 /** A line in the list of invoices that staff see. */
 export const StaffInvoiceEntry = Schema.Struct({ ...InvoiceEntry.fields, customer: CustomerName });
@@ -56,21 +81,28 @@ export type StaffInvoiceEntry = typeof StaffInvoiceEntry.Type;
 export const StaffInvoiceView = Schema.Struct({
   ...InvoiceView.fields,
   customer: CustomerName,
-  order: Schema.NullOr(OrderName),
+  /** The language in which the customer reads it. */
+  language: Language,
+  /** The orders that it is the first payment of. */
+  orders: Schema.Array(OrderName),
   lines: Schema.Array(
     Schema.Struct({
       ...InvoiceLine.fields,
+      /** The debit note that added it. The others are on the invoice itself. */
+      correctionId: Schema.NullOr(CorrectionId),
       kind: InvoiceItemKind,
       taxable: Schema.Boolean,
+      standing: Standing,
+      /** How much of it credit notes took back. */
+      credited: Amount,
       serviceId: Schema.NullOr(ServiceId),
       domainId: Schema.NullOr(DomainId),
+      /** Whether it is for a time of a service or domain. Who takes it back decides what becomes of that time. */
+      coversTime: Schema.Boolean,
     }),
   ),
   payments: Schema.Array(StaffPaymentView),
-  /** Whether it is for a time of a service or domain. Who cancels it decides what becomes of that time. */
-  coversTime: Schema.Boolean,
-  /** Whether it was cancelled and the customer has that time without paying for it. */
-  waived: Schema.Boolean,
+  hold: Schema.NullOr(Hold),
 });
 export type StaffInvoiceView = typeof StaffInvoiceView.Type;
 
@@ -87,6 +119,7 @@ export const StaffInvoiceFilter = Schema.Struct({
   status: Schema.optionalKey(InvoiceStatus),
   /** Due on an earlier day. Unpaid invoices that were due before today are overdue. */
   dueBefore: Schema.optionalKey(CalendarDate),
+  hold: Schema.optionalKey(HoldKind),
   /** Part of a number or of the name of a customer. */
   search: Schema.optionalKey(OptionalLine),
   customerId: Schema.optionalKey(CustomerId),
@@ -111,7 +144,7 @@ export const InvoiceInput = Schema.Struct({
 });
 export type InvoiceInput = typeof InvoiceInput.Type;
 
-/** An invoice as it shall be. */
+/** An invoice without a number as it shall be. */
 export const InvoiceEdit = Schema.Struct({
   ...InvoiceInput.fields,
   /** One with an ID is a line that the invoice has. Lines that are left out are taken off. */
@@ -119,13 +152,34 @@ export const InvoiceEdit = Schema.Struct({
 });
 export type InvoiceEdit = typeof InvoiceEdit.Type;
 
+/** An invoice as it should have been, and why it was not. */
+export const InvoiceReplacement = Schema.Struct({
+  ...InvoiceEdit.fields,
+  /** Is printed on the credit note that takes the old one back. */
+  reason: OptionalLine,
+});
+export type InvoiceReplacement = typeof InvoiceReplacement.Type;
+
+/** Several unpaid invoices that become one. */
+export const InvoiceMerger = Schema.Struct({
+  invoices: Schema.Array(InvoiceId).check(Schema.isMinLength(2), Schema.isMaxLength(50), Schema.isUnique()),
+});
+export type InvoiceMerger = typeof InvoiceMerger.Type;
+
+/** The lines of a draft that move to another one. */
+export const InvoiceSplit = Schema.Struct({
+  lines: Schema.Array(InvoiceItemId).check(Schema.isMinLength(1), Schema.isUnique()),
+});
+export type InvoiceSplit = typeof InvoiceSplit.Type;
+
 /** How an invoice is withdrawn. */
 export const Withdrawal = Schema.Struct({
-  /**
-   * What becomes of the time that it is for: the customer has it without
-   * paying, or it is invoiced again, though not before a service or domain is
-   * set up. Nothing if the invoice is for no time.
-   */
-  time: Schema.NullOr(Schema.Literals(["waived", "rebilled"])),
+  time: TimeLeft,
+  /** Is printed on the credit note. Without one, the note says only that the invoice is cancelled. */
+  reason: OptionalLine,
 });
 export type Withdrawal = typeof Withdrawal.Type;
+
+/** A later day until which an invoice can be paid. */
+export const Deferral = Schema.Struct({ due: CalendarDate });
+export type Deferral = typeof Deferral.Type;

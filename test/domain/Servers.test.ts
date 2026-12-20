@@ -17,6 +17,9 @@ const problemsOf = (ip: string) =>
       maxAccounts: null,
       disabled: false,
       groupName: "",
+      publicName: "",
+      checks: [],
+      statusUrl: null,
     }),
     { onSuccess: () => [], onFailure: ({ issue }) => Array.fromIterable(Problem.ofIssue(issue)) },
   );

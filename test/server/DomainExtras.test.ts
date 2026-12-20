@@ -1,7 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Ref, String, Struct } from "effect";
 
-import { Amount } from "#domain/Amount";
+import { Amount, NotZero } from "#domain/Amount";
 import { Agreed } from "#domain/Discount";
 import type { DomainExtra } from "#domain/Vocabulary";
 import * as Billing from "#server/Billing";
@@ -28,11 +28,14 @@ const held = ({ id }: Domains.Domain) =>
 
 const isProtected = ({ name }: Domains.Domain) => Effect.map(World.knownAt(name), Struct.get("idProtection"));
 
-/** The unpaid lines of the customer, as their kinds and amounts. */
+/** The unpaid lines of the customer, as their kinds and amounts. What a credit note took back is not owed. */
 const owed = ({ customerId }: Domains.Domain) =>
   Effect.map(World.unpaid(customerId), (invoices) =>
     Array.map(
-      Array.flatMap(invoices, ({ items }) => items),
+      Array.filter(
+        Array.flatMap(invoices, ({ items }) => items),
+        ({ standing }) => standing === "billed",
+      ),
       ({ amount, kind }) => `${kind} ${amount}`,
     ),
   );
@@ -160,17 +163,18 @@ layer(World.layer, { buildPerTest: true })("An extra of a domain", (test) => {
       yield* World.liveThrough("2026-01-02");
       const [renewal] = yield* World.unpaid(domain.customerId);
       assert(renewal !== undefined);
-      const kept = Array.filter(renewal.items, ({ description }) => !String.startsWith("E-mail")(description));
+      const forwards = Array.filter(renewal.items, ({ description }) => String.startsWith("E-mail")(description));
       yield* World.onAccount(
         domain.customerId,
-        Billing.edit(renewal.id, {
-          due: renewal.dueOn,
-          notes: "",
-          lines: Array.map(kept, Struct.pick(["id", "description", "amount", "taxable"])),
+        Billing.credit(renewal.id, {
+          lines: Array.map(forwards, ({ amount, id }) => ({ id, amount: NotZero.make(amount) })),
+          reason: "",
+          time: "rebilled",
+          notify: false,
         }),
       );
       assert.deepStrictEqual(yield* held(domain), ["idProtection active", "forwards active until 2026-01-15"]);
-      yield* World.onAccount(domain.customerId, Billing.cancel(renewal.id, { time: "rebilled" }));
+      yield* World.onAccount(domain.customerId, Billing.cancel(renewal.id, { time: "rebilled", reason: "" }));
       assert.deepStrictEqual(yield* held(domain), ["idProtection active", "forwards active until 2026-01-15"]);
       yield* World.liveThrough("2026-01-03");
       assert.deepStrictEqual(yield* owed(domain), ["domain_renew 1200", "domain_extra 365"]);

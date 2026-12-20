@@ -13,3 +13,14 @@ export class ListRoles extends UiHttpApi.QueryService<ListRoles>()("staff/ListRo
   group: "admins",
   endpoint: "roles",
 }) {}
+export class ListTaxRules extends UiHttpApi.QueryService<ListTaxRules>()("staff/ListTaxRules", {
+  ...queries,
+  group: "setup",
+  endpoint: "taxRules",
+}) {}
+/** The rules that the European Union asks for and that are not there yet. */
+export class GetUnionRules extends UiHttpApi.QueryService<GetUnionRules>()("staff/GetUnionTaxRules", {
+  ...queries,
+  group: "setup",
+  endpoint: "unionTaxRules",
+}) {}

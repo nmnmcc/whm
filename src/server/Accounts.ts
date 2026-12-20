@@ -249,7 +249,7 @@ export const staffView = Effect.gen(function* () {
   const { confirmedTaxId: _, passwordHash, totpSecret, verifiedAt, ...shown } = customer;
   const unpaid = yield* read.query.invoices.findMany({
     where: { customerId: customer.id, status: "unpaid" },
-    columns: { total: true, paid: true, credit: true },
+    columns: { payable: true, paid: true, credit: true },
   });
   return {
     ...shown,
@@ -311,7 +311,10 @@ export const list = Effect.fn("Accounts.list")(function* ({ before, groupId, sea
   return pageOf(Array.map(found, ({ address, ...entry }) => ({ ...entry, country: address?.country ?? null })));
 });
 
-const cardOf = { ...ofCustomer, columns: { ...ofCustomer.columns, company: true, email: true } } as const;
+const cardOf = {
+  ...ofCustomer,
+  columns: { ...ofCustomer.columns, company: true, email: true, language: true },
+} as const;
 
 /** What a customer is recognised by. */
 export const card = Effect.gen(function* () {

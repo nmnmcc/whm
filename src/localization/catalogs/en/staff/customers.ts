@@ -24,6 +24,7 @@ export const customers = {
     lateFeeExempt: "Pays no late fees",
     overdueExempt: "Never suspended for not paying",
     separateInvoices: "Each service and domain is renewed with an invoice of its own",
+    separateLines: "Lines of an invoice that are alike are shown one by one",
     notes: "Notes",
     notesHint: "Only staff see them.",
     credit: "Credit",
@@ -60,6 +61,7 @@ export const customers = {
       invoices: "All invoices",
       orders: "All orders",
       quotes: "All quotes",
+      billables: "All billable items",
       tickets: "All tickets",
       mails: "All mails",
       activities: "All activities",
@@ -167,18 +169,11 @@ export const customers = {
     closedHint: "Closed accounts never get it.",
     marketing: "This is news or an offer",
     marketingHint: "Then only those get it who want such mails, and each has a link to unsubscribe.",
-    addLanguage: "Add a language",
-    removeLanguage: "Remove this language",
-    check: "Check who gets it",
     nobody: "Nobody would get it. Please choose others.",
     reach: (count: Count) =>
       plural(count, { one: `${count.text} customer gets this mail.`, other: `${count.text} customers get this mail.` }),
     send: "Send now",
-    question: (count: Count) =>
-      plural(count, {
-        one: `Send this mail to ${count.text} customer?`,
-        other: `Send this mail to ${count.text} customers?`,
-      }),
+    question: "Send this mail now?",
     consequence: "It goes out at once and cannot be called back.",
     sent: (count: Count) =>
       plural(count, {
@@ -186,5 +181,11 @@ export const customers = {
         other: `The mail goes to ${count.text} customers.`,
       }),
     another: "Write another mail",
+    about: "To one customer or to many, in the language of each.",
+    content: "What it says",
+    sending: "Look at it and send it",
+    unfinished: "Something is still missing above.",
+    nobodyYet: "Choose who gets it.",
+    amongThem: (names: string) => `Among them: ${names}.`,
   },
 };

@@ -2,24 +2,54 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
+import {
+  BillableEdit,
+  BillableEntry,
+  BillableFilter,
+  BillableInput,
+  BillableView,
+  ProductOffer,
+  ProductOfferFilter,
+} from "../Billables.ts";
+import { CreditNoteInput, DebitNoteInput, StaffCorrectionEntry, StaffCorrectionFilter } from "../Corrections.ts";
 import { CreditChange, CreditFilter, StaffCreditEntryView } from "../Credit.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { CustomerId, InvoiceId, PayMethodId, TransactionId } from "../Ids.ts";
+import { HoldInput } from "../Hold.ts";
+import { BillableId, CorrectionId, CustomerId, InvoiceId, PayMethodId, TransactionId } from "../Ids.ts";
 import {
+  Deferral,
   InvoiceEdit,
   InvoiceInput,
+  InvoiceMerger,
+  InvoiceReplacement,
+  InvoiceSplit,
   StaffInvoiceEntry,
   StaffInvoiceFilter,
   StaffInvoiceView,
   Withdrawal,
 } from "../Invoices.ts";
 import { Page } from "../Page.ts";
-import { Outcome, PayMethodView, ReceivedPayment, Refund, TransactionEntry, TransactionFilter } from "../Payments.ts";
+import {
+  MoneyIn,
+  MoneyOut,
+  Outcome,
+  PaymentLink,
+  PayMethodView,
+  ReceivedPayment,
+  Refund,
+  StaffInvoiceGathering,
+  TransactionEdit,
+  TransactionEntry,
+  TransactionFilter,
+  TransactionView,
+} from "../Payments.ts";
+import { RenewalChoice, UpcomingRenewals } from "../Renewals.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const invoice = { id: InvoiceId };
 const customer = { id: CustomerId };
+const billable = { id: BillableId };
 
 export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
   .add(
@@ -43,11 +73,91 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       payload: Schema.Struct({ announce: Schema.Boolean }),
       error,
     }),
+    /** Writes a draft with the same lines. */
+    HttpApiEndpoint.post("copyInvoice", "/invoices/:id/copies", { params: invoice, success: InvoiceId, error }),
+    /** Issues an invoice as it should have been, and takes the old one back with a credit note. */
+    HttpApiEndpoint.post("replaceInvoice", "/invoices/:id/replacements", {
+      params: invoice,
+      payload: InvoiceReplacement,
+      success: InvoiceId,
+      error,
+    }),
+    /** Moves lines of a draft to a draft of their own. */
+    HttpApiEndpoint.post("splitInvoice", "/invoices/:id/parts", {
+      params: invoice,
+      payload: InvoiceSplit,
+      success: InvoiceId,
+      error,
+    }),
+    /** Issues one invoice in place of several that are unpaid. */
+    HttpApiEndpoint.post("mergeInvoices", "/customers/:id/merged-invoices", {
+      params: customer,
+      payload: InvoiceMerger,
+      success: InvoiceId,
+      error,
+    }),
+    /** Asks for one payment of several invoices, which all stay. */
+    HttpApiEndpoint.post("gatherInvoices", "/customers/:id/joint-payments", {
+      params: customer,
+      payload: StaffInvoiceGathering,
+      success: PaymentLink,
+      error,
+    }),
+    HttpApiEndpoint.get("billables", "/billables", { query: BillableFilter, success: Page(BillableEntry), error }),
+    HttpApiEndpoint.post("addBillable", "/customers/:id/billables", {
+      params: customer,
+      payload: BillableInput,
+      success: BillableId,
+      error,
+    }),
+    HttpApiEndpoint.get("billable", "/billables/:id", { params: billable, success: BillableView, error }),
+    HttpApiEndpoint.put("editBillable", "/billables/:id", { params: billable, payload: BillableEdit, error }),
+    HttpApiEndpoint.delete("removeBillable", "/billables/:id", { params: billable, error }),
+    /** What each product costs, to write it on an invoice or a quote by hand. */
+    HttpApiEndpoint.get("productOffers", "/product-offers", {
+      query: ProductOfferFilter,
+      success: Schema.Array(ProductOffer),
+      error,
+    }),
+    /** What the customer keeps, and what will be invoiced for it next. */
+    HttpApiEndpoint.get("renewals", "/customers/:id/renewals", { params: customer, success: UpcomingRenewals, error }),
+    /** Invoices the next period of what is chosen before its time, and other things once. */
+    HttpApiEndpoint.post("invoiceAhead", "/customers/:id/renewals", {
+      params: customer,
+      payload: RenewalChoice,
+      error,
+    }),
+    /** Invoices at once what the daily work would invoice today. */
+    HttpApiEndpoint.post("invoiceDue", "/customers/:id/due-invoices", { params: customer, error }),
     HttpApiEndpoint.post("cancelInvoice", "/invoices/:id/cancellation", {
       params: invoice,
       payload: Withdrawal,
       error,
     }),
+    /** Takes back chosen lines of an invoice that was issued, or parts of them. */
+    HttpApiEndpoint.post("addCreditNote", "/invoices/:id/credit-notes", {
+      params: invoice,
+      payload: CreditNoteInput,
+      success: CorrectionId,
+      error,
+    }),
+    /** Adds something to an invoice that was issued. */
+    HttpApiEndpoint.post("addDebitNote", "/invoices/:id/debit-notes", {
+      params: invoice,
+      payload: DebitNoteInput,
+      success: CorrectionId,
+      error,
+    }),
+    HttpApiEndpoint.get("corrections", "/corrections", {
+      query: StaffCorrectionFilter,
+      success: Page(StaffCorrectionEntry),
+      error,
+    }),
+    /** Gives the customer more time to pay. */
+    HttpApiEndpoint.put("deferInvoice", "/invoices/:id/due-day", { params: invoice, payload: Deferral, error }),
+    /** Leaves an unpaid invoice alone: it is not reminded of, charged or fined. */
+    HttpApiEndpoint.put("holdInvoice", "/invoices/:id/hold", { params: invoice, payload: HoldInput, error }),
+    HttpApiEndpoint.delete("releaseInvoice", "/invoices/:id/hold", { params: invoice, error }),
     HttpApiEndpoint.post("resendInvoice", "/invoices/:id/mails", { params: invoice, error }),
     HttpApiEndpoint.post("addPayment", "/invoices/:id/payments", {
       params: invoice,
@@ -66,10 +176,39 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: Page(TransactionEntry),
       error,
     }),
+    HttpApiEndpoint.get("transaction", "/transactions/:id", {
+      params: { id: TransactionId },
+      success: TransactionView,
+      error,
+    }),
+    HttpApiEndpoint.put("editTransaction", "/transactions/:id", {
+      params: { id: TransactionId },
+      payload: TransactionEdit,
+      error,
+    }),
+    /** Notes money that has arrived, for several invoices or for none. */
+    HttpApiEndpoint.post("receiveMoney", "/customers/:id/payments", {
+      params: customer,
+      payload: MoneyIn,
+      success: TransactionId,
+      error,
+    }),
+    /** Notes money that was paid to the customer for no invoice. */
+    HttpApiEndpoint.post("payMoneyOut", "/customers/:id/payouts", {
+      params: customer,
+      payload: MoneyOut,
+      success: TransactionId,
+      error,
+    }).annotate(NeedsOfStaff, "billing.refunds"),
     HttpApiEndpoint.post("refund", "/transactions/:id/refunds", {
       params: { id: TransactionId },
       payload: Refund,
       success: Outcome,
+      error,
+    }).annotate(NeedsOfStaff, "billing.refunds"),
+    /** Takes money out of the books that never moved. The invoices that it paid are owed again. */
+    HttpApiEndpoint.post("strikePayment", "/transactions/:id/strikes", {
+      params: { id: TransactionId },
       error,
     }).annotate(NeedsOfStaff, "billing.refunds"),
     HttpApiEndpoint.get("credit", "/customers/:id/credit", {

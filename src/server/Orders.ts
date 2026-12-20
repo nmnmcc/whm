@@ -28,7 +28,7 @@ import * as Invoices from "./Invoices.ts";
 import { mailCustomer, mailStaff, provision } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import { Account, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
+import { Account, accountWording, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
 import { ofCustomer, ofInvoice, ofProduct } from "./Reference.ts";
 import * as Renewals from "./Renewals.ts";
@@ -253,7 +253,8 @@ const find = (id: OrderId) =>
       with: {
         invoice: { columns: { id: true, status: true } },
         services: { columns: { id: true, productId: true, status: true }, with: { product: true } },
-        domains: { columns: { id: true }, where: { status: "pending", tld: { acceptanceRequired: true } } },
+        addons: { columns: { id: true } },
+        domains: { columns: { id: true, status: true }, with: { tld: { columns: { acceptanceRequired: true } } } },
       },
     });
   });
@@ -299,7 +300,8 @@ export const accept = Effect.fn("Orders.accept")(function* (id: OrderId) {
 export const paid = Effect.fn("Orders.paid")(function* (id: OrderId) {
   const { settings } = yield* Office;
   const order = yield* known(find(id));
-  if (settings.acceptPaidOrders && order.status === "pending" && order.domains.length === 0) yield* activate(order);
+  const waits = Array.some(order.domains, ({ status, tld }) => status === "pending" && tld.acceptanceRequired);
+  if (settings.acceptPaidOrders && order.status === "pending" && !waits) yield* activate(order);
 });
 
 const isRunning = ({ status }: { readonly status: ServiceStatus }) => isLiveService(status);
@@ -320,18 +322,28 @@ export const withdraw = Effect.fn("Orders.withdraw")(function* (id: OrderId, sta
     .update(serviceAddons)
     .set({ status })
     .where(and(eq(serviceAddons.orderId, id), eq(serviceAddons.status, "pending")));
-  const withdrawn = yield* writer
+  const unregistered = yield* writer
     .update(domains)
     .set({ status })
     .where(and(eq(domains.orderId, id), inArray(domains.status, ["pending", "pending_transfer"])))
     .returning({ id: domains.id });
-  yield* Effect.forEach(withdrawn, (domain) => Domains.endExtras(domain.id), { discard: true });
+  yield* Effect.forEach(unregistered, (domain) => Domains.endExtras(domain.id), { discard: true });
   yield* takeStock(Array.map(ended, Struct.get("productId")), -1);
   if (Predicate.isNotNullish(order.invoice) && order.invoice.status === "unpaid") {
-    const running = new Set(Array.map(Array.filter(order.services, isRunning), Struct.get("id")));
+    const idle = Array.filter(order.services, (service) => !isRunning(service));
+    const withdrawn = new Set<string | null>(Array.map([...idle, ...order.addons], ({ id: each }) => each));
     const { items } = yield* Ledger.invoiceOf(order.invoice.id);
-    const dropped = Array.filter(items, ({ serviceId }) => serviceId === null || !running.has(serviceId));
-    yield* Invoices.unbill(dropped);
+    const { messages } = yield* accountWording;
+    // Every line about a domain belongs to this order alone: what it registers, renews or adds to one.
+    const dropped = Array.filter(
+      items,
+      ({ domainExtraId, domainId, serviceAddonId, serviceId, standing }) =>
+        standing === "billed" &&
+        (Predicate.isNotNull(domainId) ||
+          Predicate.isNotNull(domainExtraId) ||
+          withdrawn.has(serviceId ?? serviceAddonId)),
+    );
+    yield* Invoices.unbill(dropped, messages.invoice.orderWithdrawn);
     yield* Renewals.resume(dropped);
   }
   return yield* auditAccount({ _tag: status === "fraud" ? "OrderMarkedFraud" : "OrderCancelled", ...reference(order) });

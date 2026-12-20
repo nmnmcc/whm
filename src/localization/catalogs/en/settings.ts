@@ -10,6 +10,7 @@ export const settings: Messages["settings"] = {
     accounts: "Accounts",
     affiliates: "Affiliates",
     support: "Support",
+    content: "Help, news and network",
     mails: "Mails",
     automation: "Automation",
   },
@@ -36,47 +37,86 @@ export const settings: Messages["settings"] = {
     timeZone: { label: "Time zone", help: "Decides when a day begins and when something is due." },
     termsUrl: { label: "Terms of service", help: "Address of the page that customers agree to when they order." },
 
-    invoicePrefix: { label: "Invoice number prefix", help: "Followed by a number that counts up without gaps." },
-    invoiceDaysBefore: {
-      label: "Invoice in advance (days)",
-      help: "How many days before the due date a renewal is invoiced.",
+    invoiceNumbers: {
+      label: "Invoice numbers",
+      help: "{NUMBER} stands for a number that counts up without gaps, {YEAR}, {MONTH} and {DAY} for the day of the invoice.",
+    },
+    proformaNumbers: {
+      label: "Pro forma invoices",
+      help: "If they are on, customers get a pro forma invoice with a number of its own. Once it is paid, it becomes an invoice with the next invoice number and the date of the payment.",
+    },
+    creditNoteNumbers: {
+      label: "Credit note numbers",
+      help: "A credit note takes back an invoice or a part of it. Issued invoices themselves never change.",
+    },
+    debitNoteNumbers: {
+      label: "Debit note numbers",
+      help: "A debit note adds something to an invoice, such as a late fee.",
+    },
+    invoiceDaysBefore: { label: "Invoice renewals", help: "So that there is time to pay them." },
+    invoiceDaysFor: {
+      label: "Invoice in advance, by cycle",
+      help: "Leave a field empty to use the number of days above. Customers who pay yearly often want more time.",
+    },
+    onlyOneUnpaid: {
+      label: "One unpaid invoice at a time",
+      help: "A service is not invoiced again while an earlier invoice for it is unpaid. What was missed follows one period a day. Otherwise, each period is invoiced when it is due.",
     },
     remindDaysBefore: {
-      label: "Payment reminder (days)",
-      help: "How many days before the due date a reminder is sent for an unpaid invoice. Leave it empty to send none.",
+      label: "Remind before the due date",
+      help: "A mail reminds of an invoice that is still unpaid.",
     },
     overdueNoticeDays: {
-      label: "Overdue notices (days)",
-      help: "How many days after the due date notices are sent, such as 1, 3 and 7. Saved payment methods are charged again on these days.",
+      label: "Overdue notices",
+      help: "On each of these days, such as 1, 3 and 7, a notice is sent and a saved payment method is charged again. Without any day, nothing is sent.",
     },
     applyCredit: {
       label: "Pay with credit",
       help: "New invoices are paid from the customer’s credit as far as it goes.",
     },
-    chargeDaysBefore: {
-      label: "Charge in advance (days)",
-      help: "How many days before the due date a saved payment method is charged. With 0, it is charged on the due date.",
+    creditMinimum: {
+      label: "Smallest purchase of credit",
+      help: "The least that a customer can add at once, in the default currency. Leave it empty for no limit.",
     },
-    lateFee: {
-      label: "Late fee",
-      help: "Added once to an invoice that stays unpaid: a percentage of its total, or a fixed amount in the default currency.",
+    creditMaximum: {
+      label: "Largest purchase of credit",
+      help: "The most that a customer can add at once, in the default currency. Leave it empty for no limit.",
+    },
+    creditLimit: {
+      label: "Highest credit that can be bought up to",
+      help: "Customers can add credit only as long as they have less than this. Refunds and overpayments count, but are never refused. Leave it empty for no limit.",
+    },
+    creditNeedsOrder: {
+      label: "Only customers with an active order can add credit",
+      help: "This keeps strangers from trying stolen cards with it.",
+    },
+    groupLines: {
+      label: "Group lines that are alike",
+      help: "An invoice says “5 × Web hosting” instead of five lines. You can switch it off for a customer or a group.",
+    },
+    jointPayments: {
+      label: "Let customers pay several invoices at once",
+      help: "They choose unpaid invoices and pay the sum once. Each invoice stays and gets its part. Staff can ask for it in any case.",
+    },
+    chargeDaysBefore: { label: "Charge saved payment methods", help: "With 0, they are charged on the due date." },
+    lateFee: { label: "Charge a late fee", help: "It is added once to an invoice that stays unpaid." },
+    cancelInvoicesAfter: {
+      label: "Cancel unpaid invoices",
+      help: "If nothing was paid for them. Invoices for services and domains that still exist stay.",
     },
 
-    suspendAfter: {
-      label: "Suspend services (days)",
-      help: "How many days after the due date an unpaid service is suspended. Leave it empty to suspend nothing automatically.",
-    },
+    suspendAfter: { label: "Suspend unpaid services", help: "A suspended service stops working and keeps its data." },
     unsuspendWhenPaid: {
       label: "Reactivate after payment",
       help: "A service that was suspended for late payment is reactivated as soon as it is paid.",
     },
     terminateAfter: {
-      label: "Delete services (days)",
-      help: "How many days after the due date a suspended service is deleted with all its data. This has to be later than the suspension. Leave it empty to delete nothing automatically.",
+      label: "Delete services that stay unpaid",
+      help: "They are deleted with all their data. This has to be later than the suspension.",
     },
     cancelOrdersAfter: {
-      label: "Cancel unpaid orders (days)",
-      help: "How many days after the due date of its invoice an unpaid order is cancelled. Leave it empty to keep unpaid orders.",
+      label: "Cancel orders that stay unpaid",
+      help: "Otherwise they wait until somebody pays or cancels them.",
     },
     creditDowngrades: {
       label: "Credit for downgrades",
@@ -126,8 +166,8 @@ export const settings: Messages["settings"] = {
       help: "A percentage of each payment, or a fixed amount in the default currency. Applies to customers who join from now on.",
     },
     commissionMaturesAfter: {
-      label: "Waiting period (days)",
-      help: "How many days pass before a commission can be paid out. Payments are sometimes refunded in that time.",
+      label: "Waiting period",
+      help: "A commission can be paid out after it, as payments are sometimes refunded.",
     },
     minimumPayout: {
       label: "Minimum payout",
@@ -135,8 +175,20 @@ export const settings: Messages["settings"] = {
     },
 
     closeTicketsAfter: {
-      label: "Close answered tickets (hours)",
-      help: "How many hours after your answer a ticket is closed if the customer does not reply. Leave it empty to keep tickets open.",
+      label: "Close silent tickets",
+      help: "When the customer does not reply to a ticket whose status waits for them. They get a mail about it.",
+    },
+    ticketNumbers: {
+      label: "Numbers of tickets",
+      help: "{{code}} is a code that nobody can guess, and {{number}} counts up. You can add {{year}}, {{month}}, {{day}}, capital letters, digits and hyphens, for example HELP-{{year}}-{{number}}. Tickets that exist keep their numbers.",
+    },
+    keepPlaceInQueue: {
+      label: "Keep the place in the queue",
+      help: "Tickets that wait are sorted by the first message that nobody has answered. Whoever writes again does not go to the end. Otherwise the last message counts.",
+    },
+    latestMessageFirst: {
+      label: "Latest message first",
+      help: "The messages of a ticket stand with the latest at the top, for staff and customers. Otherwise they stand as they were written.",
     },
     reopenByMail: {
       label: "A mail opens a closed ticket again",
@@ -150,8 +202,20 @@ export const settings: Messages["settings"] = {
       label: "Allowed file types",
       help: "Extensions of files that can be attached to tickets, such as .pdf.",
     },
-    attachmentMegabytes: { label: "Maximum file size (MB)", help: "Applies to each file attached to a ticket." },
+    attachmentMegabytes: { label: "Maximum file size", help: "Applies to each file attached to a ticket." },
 
+    networkReaders: {
+      label: "Who sees the network status",
+      help: "Customers are told in their account in any case what is wrong with a server that has a service of theirs.",
+    },
+    shareOn: {
+      label: "Share news on",
+      help: "Below each piece of news there is a link to these networks. They learn of readers only when somebody follows it.",
+    },
+    downloadMegabytes: {
+      label: "Maximum size of files to download",
+      help: "For files that staff offer to customers. The web server in front of wsctl must let requests of this size through.",
+    },
     sendMails: {
       label: "Send mails",
       help: "Otherwise wsctl only writes them down in the log, for example while you are moving your customers here.",
@@ -181,23 +245,23 @@ export const settings: Messages["settings"] = {
       help: "Renewals, reminders, suspensions and the like run once a day from this hour on, in your time zone.",
     },
     domainNoticesBefore: {
-      label: "Notices before expiry (days)",
+      label: "Notices before expiry",
       help: "How many days before a domain expires its customer and registrant are told, such as 30 and 7. For generic domains, ICANN demands one notice about a month and one about a week before.",
     },
     domainNoticesAfter: {
-      label: "Notices after expiry (days)",
+      label: "Notices after expiry",
       help: "How many days after a domain has expired they are told, such as 3. For generic domains, ICANN demands one within 5 days.",
     },
     domainsDueBefore: {
-      label: "Renewals of domains are due (days before expiry)",
+      label: "Renewals of domains are due",
       help: "With 0 they are due on the day on which the domain expires. A few days earlier leave time, as a domain that is renewed late can cost more or be lost.",
     },
     syncDomainsEvery: {
-      label: "Check domains (hours)",
-      help: "How many hours pass before a registrar is asked about a domain again.",
+      label: "Check domains every",
+      help: "Each domain is compared with what its registrar knows of it.",
     },
     syncComingEvery: {
-      label: "Check domains on their way (hours)",
+      label: "Check domains on their way every",
       help: "The same for registrations and transfers that take a while. Customers are told as soon as a domain has arrived.",
     },
     followRegistrars: {
@@ -244,13 +308,10 @@ export const settings: Messages["settings"] = {
       label: "Extensions for suggestions",
       help: "One per line. If this is empty, the first four that are on sale.",
     },
-    keepModuleLogs: {
-      label: "Keep the module log (days)",
-      help: "How long calls to panels, registrars and payment providers stay in the log.",
-    },
+    keepModuleLogs: { label: "Keep the module log for", help: "Calls to panels, registrars and payment providers." },
     keepIncomingMails: {
-      label: "Keep received mails (days)",
-      help: "How long the log keeps the mails that people write to the departments. What is in a ticket stays there.",
+      label: "Keep received mails for",
+      help: "What people write to the departments. What is in a ticket stays there.",
     },
   },
 };

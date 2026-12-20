@@ -10,7 +10,7 @@
 import { Context, Effect, type Redacted, Schema } from "effect";
 import type { Headers } from "effect/http";
 
-import type { CustomerId, InvoiceId } from "#domain/Ids";
+import type { CustomerId, PayableId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { type GatewayName, gateways, type GatewaySettings } from "#domain/Modules";
 import type { Money } from "#domain/Money";
@@ -20,9 +20,10 @@ import type { Translated } from "#domain/Translated";
 import type { ModuleError } from "./ModuleError.ts";
 import { refused } from "./ModuleError.ts";
 
-/** An invoice to be paid. */
+/** An invoice to be paid, or several at once. */
 export interface Payable {
-  readonly invoiceId: InvoiceId;
+  readonly payableId: PayableId;
+  /** The number of the invoice, or those of all of them. */
   readonly number: string;
   /** What is left to pay. */
   readonly amount: Money;
@@ -52,11 +53,23 @@ export interface Kept {
 
 export type Event =
   | {
+      /** The customer has paid, and the money takes some days, such as a bank debit. `Paid` or `Failed` follows. */
+      readonly _tag: "Pending";
+      readonly payableId: PayableId;
+      readonly reference: string;
+    }
+  | {
+      readonly _tag: "Failed";
+      readonly payableId: PayableId;
+      readonly reference: string;
+      readonly reason: string;
+    }
+  | {
       readonly _tag: "Paid";
-      readonly invoiceId: InvoiceId;
+      readonly payableId: PayableId;
       /** The processor's name for the payment. */
       readonly reference: string;
-      /** As the processor counts it. The core refuses another currency than that of the invoice. */
+      /** As the processor counts it. The core refuses another currency than that of the account. */
       readonly amount: Money;
       /** What the processor keeps. */
       readonly fee: Money | null;
@@ -83,12 +96,14 @@ export interface Notification {
 
 /** A processor, opened with the account of the operator. */
 export interface Gateway {
+  /** Finds out whether the account works, by asking for something that changes nothing. */
+  readonly trial?: Effect.Effect<void, ModuleError>;
   readonly checkout: (payable: Payable) => Effect.Effect<Checkout, ModuleError>;
   /** Verifies a notification and tells what it reports. What is of no interest reports nothing. */
   readonly notified?: (notification: Notification) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
   /**
    * Finishes a payment when the customer comes back, with the parameters of
-   * the address they came back to. Nothing is reported while it is pending.
+   * the address they came back to.
    */
   readonly returned?: (
     payable: Payable,
@@ -96,7 +111,7 @@ export interface Gateway {
   ) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
   /**
    * Charges a kept payment method without the customer. Repeating it for the
-   * same invoice and amount charges once. Nothing is reported while it is pending.
+   * same payable and amount charges once.
    */
   readonly charge?: (payable: Payable, token: Redacted.Redacted) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
   /**

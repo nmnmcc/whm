@@ -38,6 +38,9 @@ const listed: Readonly<Record<ReportName, Listed>> = {
   hosted_domains: { area: "operations", icon: "travel_explore" },
   servers: { area: "operations", icon: "dns" },
   support: { area: "operations", icon: "support_agent" },
+  tags: { area: "operations", icon: "label" },
+  scores: { area: "operations", icon: "star_half" },
+  opinions: { area: "operations", icon: "reviews" },
 };
 
 export const Reports = Html.component({

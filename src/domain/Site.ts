@@ -2,11 +2,13 @@
 import { Schema } from "effect";
 
 import { CustomerSession, StaffSession } from "./Access.ts";
+import { FileLimits } from "./Files.ts";
 import { Language } from "./Language.ts";
 import { Currency } from "./Money.ts";
-import { AttachmentLimits } from "./Support.ts";
+import { ShareNetwork } from "./Sharing.ts";
 import { CountryCode, CurrencyCode } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
+import { Readers } from "./Vocabulary.ts";
 
 /** Whether the pages are light or dark, or as the device of the reader is. */
 export const Mode = Schema.Literals(["system", "light", "dark"]);
@@ -34,8 +36,12 @@ export const SiteView = Schema.Struct({
   /** The currencies on offer, the operator's own first. */
   currencies: Schema.Array(Currency),
   termsUrl: Schema.NullOr(Schema.String),
-  /** Which files can come with a message. */
-  attachments: AttachmentLimits,
+  /** Which files are accepted, by what they are for. */
+  files: Schema.Struct({ messages: FileLimits, downloads: FileLimits, pictures: FileLimits }),
+  /** Who sees the state of the network. */
+  networkReaders: Readers,
+  /** The networks on which readers can tell others about the news. */
+  shareOn: Schema.Array(ShareNetwork),
   /** Where everyone can get the source of the program that they use here, as its license promises them. */
   sourceUrl: Schema.String,
   footerLinks: Schema.Array(Schema.Struct({ label: TranslatedLine, url: Schema.String })),
@@ -45,6 +51,8 @@ export const SiteView = Schema.Struct({
   cancellation: Schema.Boolean,
   /** Whether customers have to show that their address is theirs before they can order. */
   verification: Schema.Boolean,
+  /** Whether customers can pay several invoices at once. */
+  jointPayments: Schema.Boolean,
 });
 export type SiteView = typeof SiteView.Type;
 

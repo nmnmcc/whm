@@ -129,7 +129,9 @@ layer(World.layer, { buildPerTest: true })("Services, domains and orders", (test
 
   test.effect("are found by staff in any script, and in parts", () =>
     Effect.gen(function* () {
-      const ada = yield* furnished("Ada", "xn--bcher-kva.com");
+      // A registrar that registers names in other scripts.
+      yield* operation(World.addExtension(".net", { registrar: "resellerclub" }));
+      const ada = yield* furnished("Ada", "xn--bcher-kva.net");
       const bob = yield* furnished("Bob", "bob.com");
       const services = (filter: StaffServiceFilter) => Effect.map(inquiry(Services.staffList(filter)), idsOf);
 
@@ -139,7 +141,7 @@ layer(World.layer, { buildPerTest: true })("Services, domains and orders", (test
       assert.deepStrictEqual(yield* services({ search: bob.service.username }), [bob.service.id]);
       assert.deepStrictEqual(yield* services({ search: "%" }), []);
       assert.deepStrictEqual(yield* services({ customerId: ada.id, status: "suspended" }), []);
-      assert.deepStrictEqual(idsOf(yield* inquiry(Domains.staffList({ search: "BÜCHER.com" }))), [ada.domain.id]);
+      assert.deepStrictEqual(idsOf(yield* inquiry(Domains.staffList({ search: "BÜCHER.net" }))), [ada.domain.id]);
       assert.deepStrictEqual(idsOf(yield* inquiry(Orders.staffList({ search: bob.order.number }))), [bob.order.id]);
     }),
   );

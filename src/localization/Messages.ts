@@ -11,6 +11,7 @@ import type { Cycle } from "#domain/Cycle";
 import type { Ideas } from "#domain/DomainIdeas";
 import type { Rule } from "#domain/Errors";
 import type { LateStage } from "#domain/Extensions";
+import type { HoldKind } from "#domain/Hold";
 import type { CertificateState, Leading, Unread } from "#domain/Hosted";
 import type { Task } from "#domain/Job";
 import type { Draft, MessageName } from "#domain/Message";
@@ -22,28 +23,39 @@ import type { TemplateName, Variable } from "#domain/Templates";
 import type {
   ActorKind,
   CancelKind,
+  Closers,
   ContactPermission,
   CustomerStatus,
   DomainExtra,
   DomainKind,
   DomainStatus,
+  DocumentKind,
   ExtensionLabel,
   ExtraStatus,
   InvoiceStatus,
+  Restart,
+  Standing,
+  TransactionKind,
   IssueKind,
   IssueStatus,
   MailKind,
   OptionKind,
   OrderStatus,
   PayType,
+  PlanLimit,
+  PlanState,
   Permission,
   Priority,
   ProductKind,
   QuoteStage,
+  Readers,
   RefusedMail,
+  ServerCheck,
   ServiceStatus,
   Setup,
-  TicketStatus,
+  TicketField,
+  TicketMeaning,
+  UsualTicketStatus,
 } from "#domain/Vocabulary";
 
 import type { Common } from "./catalogs/en/common.ts";
@@ -64,6 +76,8 @@ export interface InvoiceWords {
   /** A service or add-on together with the domain it is for. */
   readonly named: (name: string, domain: string) => string;
   readonly during: (what: string, period: string) => string;
+  /** Work that is paid by the hour. */
+  readonly worked: (what: string, hours: string, rate: string) => string;
   /** A configurable option and what was chosen. */
   readonly option: (name: string, choice: string) => string;
   readonly setupFee: (name: string) => string;
@@ -76,16 +90,32 @@ export interface InvoiceWords {
   readonly quote: (number: string, subject: string) => string;
   /** Several of the same. */
   readonly times: (count: string, what: string) => string;
+  /** The part of something that is due before the rest of it. */
+  readonly deposit: (share: string, what: string) => string;
+  readonly rest: (share: string, what: string) => string;
   readonly lateFee: string;
   /** The fee for a domain that is renewed after its expiry. */
   readonly late: Readonly<Record<LateStage, (domain: string) => string>>;
   readonly funds: string;
+  /** Why a credit note or debit note was issued that nobody has written by hand. */
+  readonly refunded: string;
+  readonly withdrawn: string;
+  readonly replaced: string;
+  readonly paidLate: string;
+  readonly neverPaid: string;
+  readonly serviceEnds: string;
+  readonly notRenewed: string;
+  readonly extraEnds: string;
+  readonly changeWithdrawn: string;
+  readonly orderWithdrawn: string;
 }
 
 /** The words that are printed on invoices and quotes around what they are about. */
 export interface DocumentWords {
   readonly invoice: string;
   readonly quote: string;
+  /** What is an invoice once it is paid. */
+  readonly proforma: string;
   /** Stands above who gets it. */
   readonly billTo: string;
   readonly quoteFor: string;
@@ -95,6 +125,14 @@ export interface DocumentWords {
   readonly taxId: Readonly<Record<"other" | "registration" | "vat", (id: string) => string>>;
   readonly invoicedOn: string;
   readonly dueOn: string;
+  /** The day until which staff gave more time. */
+  readonly extendedTo: string;
+  /** The day of a credit note or debit note, and the invoice that it is for. */
+  readonly issuedOn: string;
+  readonly corrects: string;
+  /** The invoices whose place one took, and the one that took its place. */
+  readonly replaces: string;
+  readonly replacedBy: string;
   readonly paidOn: string;
   readonly quotedOn: string;
   readonly validUntil: string;
@@ -115,6 +153,9 @@ export interface DocumentWords {
   readonly reverseCharge: string;
   /** The sum where there is no tax. */
   readonly total: string;
+  /** The part of a quote that is due when it is accepted, and what is due some days later. */
+  readonly deposit: (share: string) => string;
+  readonly rest: (days: Count) => string;
   /** What the credit of the account paid, and what was paid in excess and is credit now. */
   readonly fromCredit: string;
   readonly toCredit: string;
@@ -124,9 +165,13 @@ export interface DocumentWords {
   readonly payments: string;
   readonly day: string;
   readonly method: string;
+  /** How money moved, with what that was. */
+  readonly moved: (kind: string, way: string) => string;
   readonly reference: string;
   readonly notes: string;
   readonly page: (page: number, pages: number) => string;
+  /** A document by its kind and number. */
+  readonly numbered: (kind: string, number: string) => string;
 }
 
 /** A name for each of the words that records use for their kinds and states. */
@@ -142,6 +187,11 @@ export interface Vocabulary {
   readonly setup: Names<Setup>;
   readonly optionKind: Names<OptionKind>;
   readonly invoiceStatus: Names<InvoiceStatus>;
+  readonly documentKind: Names<DocumentKind>;
+  readonly transactionKind: Names<TransactionKind>;
+  readonly standing: Names<Standing>;
+  readonly hold: Names<HoldKind>;
+  readonly restart: Names<Restart>;
   readonly quoteStage: Names<QuoteStage>;
   readonly orderStatus: Names<OrderStatus>;
   readonly serviceStatus: Names<ServiceStatus>;
@@ -151,8 +201,18 @@ export interface Vocabulary {
   readonly domainExtra: Names<DomainExtra>;
   readonly extensionLabel: Names<ExtensionLabel>;
   readonly extraStatus: Names<ExtraStatus>;
-  readonly ticketStatus: Names<TicketStatus>;
+  readonly ticketStatus: Names<UsualTicketStatus>;
+  readonly ticketMeaning: Names<TicketMeaning>;
+  readonly planLimit: Names<PlanLimit>;
+  readonly planState: Names<PlanState>;
+  /** Who may close a ticket. */
+  readonly closers: Names<Closers>;
+  /** What staff can change about a ticket. */
+  readonly ticketField: Names<TicketField>;
   readonly priority: Names<Priority>;
+  /** Who sees something that the operator publishes. */
+  readonly readers: Names<Readers>;
+  readonly serverCheck: Names<ServerCheck>;
   readonly issueKind: Names<IssueKind>;
   readonly issueStatus: Names<IssueStatus>;
   readonly mailKind: Names<MailKind>;
@@ -193,7 +253,7 @@ export interface MailWords {
   /** Says why someone gets news and offers. The link that stops them follows. */
   readonly unsubscribe: string;
   /** Made-up words for a look at a template. */
-  readonly sample: Names<"customer" | "message" | "name" | "product" | "reason" | "subject">;
+  readonly sample: Names<"customer" | "event" | "message" | "name" | "product" | "reason" | "rule" | "subject">;
 }
 
 /** A rule of the operator in a form. */
@@ -210,6 +270,14 @@ export interface ModuleWords {
   readonly help: Names<ExplainedSetting>;
   /** The kinds of guests of a hypervisor. */
   readonly guest: Names<"lxc" | "qemu">;
+}
+
+/** The names by which people know what they follow in a feed reader. */
+interface FeedWords {
+  readonly news: (company: string) => string;
+  readonly network: (company: string) => string;
+  /** An entry about the network, with how far it is. */
+  readonly issue: (title: string, status: string) => string;
 }
 
 /** The words of reports, which only staff read. */
@@ -232,9 +300,16 @@ export interface Messages {
   readonly mail: MailWords;
   readonly invoice: InvoiceWords;
   readonly document: DocumentWords;
+  readonly feed: FeedWords;
   readonly report: ReportWords;
-  /** The names of what a new installation begins with: the role that may do everything, and two departments. */
-  readonly installation: { readonly full: string; readonly support: string; readonly billing: string };
+  /** The names of what a new installation begins with: the role that may do everything, two departments, and two statuses of tickets. */
+  readonly installation: {
+    readonly full: string;
+    readonly support: string;
+    readonly billing: string;
+    readonly onHold: string;
+    readonly inProgress: string;
+  };
   /** The rules of the operator. */
   readonly settings: {
     readonly section: Names<Section>;

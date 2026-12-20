@@ -9,7 +9,7 @@
  * requires `Account`, and only `withAccount` provides it.
  */
 import { eq } from "drizzle-orm";
-import { Array, Context, DateTime, Effect, Option, Predicate, Schema, Struct } from "effect";
+import { Array, Cause, Context, DateTime, Effect, Option, Predicate, Schema, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
 import type * as Amount from "#domain/Amount";
@@ -78,6 +78,16 @@ export const first = <A, E, R>(query: Effect.Effect<ReadonlyArray<A>, E, R>): Ef
 export const asked = <A, E, R>(query: Effect.Effect<A | undefined, E, R>): Effect.Effect<A, E | NotFound, R> =>
   Effect.filterOrFail(query, Predicate.isNotUndefined, () => new NotFound());
 
+/** One of the records that were found, for someone who asked for it by its ID. */
+export const among = <A extends { readonly id: string }>(
+  records: ReadonlyArray<A>,
+  id: A["id"],
+): Effect.Effect<A, NotFound> =>
+  Array.findFirst(records, (record) => record.id === id).pipe(
+    Effect.fromOption,
+    Effect.mapError(() => new NotFound()),
+  );
+
 /** What a query finds because another record refers to it, or because it was just written. */
 export const known = <A, E, R>(query: Effect.Effect<A | undefined, E, R>): Effect.Effect<A, E, R> =>
   Effect.filterOrElse(query, Predicate.isNotUndefined, () => Effect.die(new NotFound()));
@@ -145,3 +155,13 @@ export const officeWording = Effect.map(Office, ({ settings }) =>
 /** An amount in the currency of the account. */
 export const accountMoney = (amount: Amount.Amount) =>
   Effect.map(Account, ({ currency: { code, decimals } }): Money => ({ amount, currency: { code, decimals } }));
+
+/**
+ * Lets something that is done again and again fail without harm to what is done beside it. What went wrong is in the
+ * log of the program.
+ */
+export const onItsOwn = <A, E, R>(effect: Effect.Effect<A, E, R>, problem: string): Effect.Effect<void, never, R> =>
+  effect.pipe(
+    Effect.asVoid,
+    Effect.catchCause((cause) => (Cause.hasInterruptsOnly(cause) ? Effect.interrupt : Effect.logError(problem, cause))),
+  );

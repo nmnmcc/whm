@@ -13,16 +13,19 @@ export const report: Messages["report"] = {
       title: "Monthly recurring revenue",
       about: "What active services, add-ons and domains bring in per month, whatever their billing cycle.",
     },
-    taxes: { title: "Taxes", about: "Taxes on paid invoices, by the day on which each was paid." },
+    taxes: {
+      title: "Taxes",
+      about: "Taxes on what was paid, by the day of the payment. What corrects a paid invoice counts on its own day.",
+    },
     tax_by_country: {
       title: "Taxes by country",
       about:
-        "Taxes on invoices paid in the period, by the country of the buyer and the rate, as the one-stop shop of the European Union wants them. Reverse charge is in a report of its own.",
+        "Taxes on invoices paid in the period, by the country of the buyer and the rate, as the one-stop shop of the European Union wants them. Reverse charge is in a report of its own. What corrects a paid invoice counts on its own day.",
     },
     reverse_charge: {
       title: "Reverse charge",
       about:
-        "What companies in other countries paid in the period and owe the tax for themselves, by VAT number, as the recapitulative statement wants it.",
+        "What companies in other countries paid in the period and owe the tax for themselves, by VAT number, as the recapitulative statement wants it. What corrects a paid invoice counts on its own day.",
     },
     aging: { title: "Unpaid invoices", about: "What is still to be paid, by how long it is overdue." },
     customers: {
@@ -54,8 +57,23 @@ export const report: Messages["report"] = {
       title: "Support by department",
       about: "Tickets that were opened in the period, and how soon and how well they were answered.",
     },
+    tags: {
+      title: "Tickets by tag",
+      about: "Tickets that were opened in the period, by the tags that they have today.",
+    },
+    scores: {
+      title: "Opinions about staff",
+      about: "How good the help of each administrator was, from what customers said after their tickets were closed.",
+    },
+    opinions: { title: "Opinions about tickets", about: "What customers said after their tickets were closed." },
   },
   column: {
+    administrator: "Administrator",
+    opinions: "Opinions",
+    givenOn: "Given on",
+    comment: "Comment",
+    ticket: "Ticket",
+    tag: "Tag",
     month: "Month",
     currency: "Currency",
     payments: "Payments",

@@ -1,46 +1,43 @@
 /** The mails that went out, as lists and one by one. The pages of a customer show theirs in the same way. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import type { Html } from "effect/ui/html";
 
-import { Badge, Facts, Moment } from "#components/Show";
-import { Table } from "#components/Table";
+import { Badge, Facts, Moment, type Mood } from "#components/Show";
 import type { Wording } from "#components/Words";
-import type { StaffMailEntry, StaffMailView } from "#domain/Mail";
+import { type MailState, mailStateOf, type StaffMailEntry, type StaffMailView } from "#domain/Mail";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+
+import { StaffRoute } from "../../routes.ts";
 
 interface Reads {
   readonly words: Wording;
   readonly texts: StaffTexts;
 }
 
-/** Whether a mail has gone out. */
-export const MailBadge = <M>(
-  h: Html.H<M>,
-  { logs }: StaffTexts,
-  { error, sentAt }: Pick<StaffMailEntry, "error" | "sentAt">,
-) =>
-  sentAt !== null
-    ? Badge(h, "good", logs.mails.sent)
-    : error !== null
-      ? Badge(h, "bad", logs.mails.failed)
-      : Badge(h, "quiet", logs.mails.withheld);
+const moods: Readonly<Record<MailState, Mood>> = { sent: "good", failed: "bad", withheld: "quiet" };
+const icons: Readonly<Record<MailState, string>> = {
+  sent: "mark_email_read",
+  failed: "error",
+  withheld: "pause_circle",
+};
 
-export const MailTable = <M>(
-  h: Html.H<M>,
-  { texts, words }: Reads,
-  mails: ReadonlyArray<StaffMailEntry>,
-  href: (mail: StaffMailEntry) => string,
-) => {
-  const { mails: own } = texts.logs;
-  return Table(h, words, {
-    rows: mails,
-    key: ({ id }) => id,
-    columns: [
-      { name: own.subject, cell: (mail) => h.a.attr("href", href(mail)).children(mail.subject) },
-      { name: own.to, cell: ({ recipient }) => recipient },
-      { name: own.date, cell: ({ createdAt }) => Moment(h, words, createdAt) },
-      { name: own.state, cell: (mail) => MailBadge(h, texts, mail) },
-    ],
-  });
+/** Whether a mail has gone out. */
+export const MailBadge = <M>(h: Html.H<M>, { logs }: StaffTexts, mail: Pick<StaffMailEntry, "error" | "sentAt">) => {
+  const state = mailStateOf(mail);
+  return Badge(h, moods[state], logs.mails.states[state]);
+};
+
+/** The line of a mail in a list. What went well needs no word. */
+export const mailLine = ({ logs }: StaffTexts, mail: StaffMailEntry) => {
+  const state = mailStateOf(mail);
+  return {
+    id: mail.id,
+    title: mail.subject,
+    about: [mail.recipient, state === "sent" ? "" : logs.mails.states[state]],
+    createdAt: mail.createdAt,
+    icon: icons[state],
+    isBad: state === "failed",
+  };
 };
 
 /** A mail, below its subject. */
@@ -52,13 +49,27 @@ export const MailContent = <M>(
   customer?: string,
 ) => {
   const { mails: own } = texts.logs;
+  const state = mailStateOf(mail);
   return h.div.class("stack").children(
     Facts(h, [
       [own.to, mail.recipient],
       [own.date, Moment(h, words, mail.createdAt)],
-      [own.state, MailBadge(h, texts, mail)],
-      [own.error, mail.error],
+      [own.state, Badge(h, moods[state], own.states[state])],
     ]),
+    state !== "sent" &&
+      h.div.class(state === "failed" ? "notice notice-bad stack" : "notice stack").children(
+        h.p(own.advice[state]),
+        mail.error !== null && h.p(h.code(mail.error)),
+        h.div(
+          state === "failed"
+            ? LinkButton(h, { label: texts.titles.Failures, color: "text", href: StaffRoute.Failures.href() })
+            : LinkButton(h, {
+                label: own.rules,
+                color: "text",
+                href: StaffRoute.Settings.href({ params: { section: "mails" } }),
+              }),
+        ),
+      ),
     customer !== undefined && h.p(h.a.attr("href", customer).children(own.toCustomer)),
     h.div.class("card written").attr("lang", mail.language).children(mail.body),
   );

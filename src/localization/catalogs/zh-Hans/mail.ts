@@ -79,11 +79,50 @@ export const mail: Messages["mail"] = {
       body: letter("感谢您的付款。账单 {{invoice}}（{{total}}）已付清。", "您可以在此查看账单：\n{{link}}"),
     },
     PaymentFailed: {
-      subject: "账单 {{invoice}} 扣款失败",
+      subject: "扣款失败：{{invoice}}",
       body: letter(
-        "我们未能使用您保存的付款方式支付账单 {{invoice}}。",
+        "您为 {{invoice}} 支付的款项未能成功。",
         "待付金额：{{balance}}\n付款期限：{{dueOn}}",
-        "请检查该付款方式，或在此支付账单：\n{{link}}",
+        "请检查该付款方式，或在此付款：\n{{link}}",
+      ),
+    },
+    PaymentRequested: {
+      subject: "合并付款：{{invoice}}",
+      body: letter(
+        "您可以一次付清以下账单：{{invoice}}。",
+        "应付总额：{{balance}}\n最早付款期限：{{dueOn}}",
+        "您可以在此付款：\n{{link}}",
+      ),
+    },
+    PaymentRefunded: {
+      subject: "账单 {{invoice}} 的退款",
+      body: letter(
+        "我们已退还您为账单 {{invoice}} 支付的 {{amount}}。款项可能需要几天才能到账。",
+        "您可以在此查看账单：\n{{link}}",
+      ),
+    },
+    PaymentCredited: {
+      subject: "账单 {{invoice}} 的款项已转为余额",
+      body: letter(
+        "我们已将您为账单 {{invoice}} 支付的 {{amount}} 转入您的账户余额，可用于支付其他账单。",
+        "您可以在此查看账单：\n{{link}}",
+      ),
+    },
+    CreditNoteIssued: {
+      subject: "账单 {{invoice}} 的贷项通知单 {{note}}",
+      body: letter(
+        "这是金额为 {{total}} 的贷项通知单 {{note}}，用于更正账单 {{invoice}}。",
+        "原因：{{reason}}",
+        "您可以在此查看账单：\n{{link}}",
+      ),
+    },
+    DebitNoteIssued: {
+      subject: "账单 {{invoice}} 的借项通知单 {{note}}",
+      body: letter(
+        "这是金额为 {{total}} 的借项通知单 {{note}}，计入账单 {{invoice}}。",
+        "原因：{{reason}}",
+        "待付金额：{{balance}}\n付款期限：{{dueOn}}",
+        "您可以在此查看并支付账单：\n{{link}}",
       ),
     },
     ServiceWelcome: {
@@ -176,6 +215,21 @@ export const mail: Messages["mail"] = {
       subject: "{{subject}}",
       body: letter("您的请求 {{ticket}} 有新回复：", "{{message}}", given("link", "您可以在此回复：\n{{link}}")),
     },
+    TicketClosed: {
+      subject: "{{subject}}",
+      body: letter(
+        "由于一段时间未收到您的回复，我们已关闭您的请求 {{ticket}}。如果问题尚未解决，直接回复此邮件即可重新打开。",
+        given("link", "您可以在此查看全部消息：\n{{link}}"),
+        given("opinion", "您对我们的帮助满意吗？欢迎在此告诉我们：\n{{opinion}}"),
+      ),
+    },
+    TicketOpinion: {
+      subject: "您对我们的帮助满意吗？{{subject}}",
+      body: letter(
+        "我们已关闭您的请求 {{ticket}}。您对我们的帮助满意吗？",
+        given("link", "只需一分钟即可告诉我们：\n{{link}}"),
+      ),
+    },
     MailRefused: {
       subject: "您的邮件未被接收",
       body: letter("您的邮件{{#subject}}“{{subject}}”{{/subject}}未被接收，没有人看到它。", "{{reason}}"),
@@ -225,6 +279,22 @@ export const mail: Messages["mail"] = {
       subject: "与注册商的差异",
       body: paragraphs("注册商对以下域名的记录与此处不同：", "{{items}}", "{{link}}"),
     },
+    StaffTicketRule: {
+      subject: "工单等待处理：{{subject}}（{{rule}}）",
+      body: paragraphs(
+        "工单 {{ticket}} 等待过久（规则“{{rule}}”）。{{customer}} 的最新消息：",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffTicketNews: {
+      subject: "动态：{{subject}}",
+      body: paragraphs("{{actor}} 更新了您关注的工单 {{ticket}}：", "{{event}}", "{{message}}", "{{link}}"),
+    },
+    StaffMention: {
+      subject: "{{actor}} 提到了您：{{subject}}",
+      body: paragraphs("{{actor}} 在工单 {{ticket}} 的备注中提到了您：", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "失败：{{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -244,6 +314,7 @@ export const mail: Messages["mail"] = {
     empty: "这封邮件没有内容。",
     no_department: "这里没有这个电子邮箱。",
     customers_only: "此地址只接收客户的邮件。",
+    replies_only: "此地址只接收对现有工单的回复。请通过我们的网站联系我们。",
     ticket_closed: "此工单已关闭。请另写一封新邮件，主题中不要带有它的编号。",
   },
   trial: { subject: "来自 wsctl 的邮件", body: letter("这封邮件是通过邮件账户 {{account}} 发送的。一切正常。") },
@@ -261,6 +332,8 @@ export const mail: Messages["mail"] = {
     name: "陈晓",
     product: "网站托管 M",
     reason: "逾期未付款",
+    event: "优先级：中 → 高",
+    rule: "一天无人回复",
     subject: "关于我的网站的问题",
   },
 };

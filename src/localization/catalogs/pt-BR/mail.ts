@@ -82,11 +82,50 @@ export const mail: Messages["mail"] = {
       ),
     },
     PaymentFailed: {
-      subject: "Falha no pagamento da fatura {{invoice}}",
+      subject: "Falha no pagamento: {{invoice}}",
       body: letter(
-        "Não foi possível cobrar a fatura {{invoice}} na sua forma de pagamento salva.",
+        "O pagamento de {{invoice}} não foi concluído.",
         "Valor a pagar: {{balance}}\nVencimento: {{dueOn}}",
-        "Verifique a forma de pagamento ou pague a fatura aqui:\n{{link}}",
+        "Verifique a forma de pagamento ou pague aqui:\n{{link}}",
+      ),
+    },
+    PaymentRequested: {
+      subject: "Pagar em conjunto: {{invoice}}",
+      body: letter(
+        "Você pode pagar estas faturas com um único pagamento: {{invoice}}.",
+        "Total a pagar: {{balance}}\nPrimeiro vencimento: {{dueOn}}",
+        "Você pode pagar aqui:\n{{link}}",
+      ),
+    },
+    PaymentRefunded: {
+      subject: "Reembolso da fatura {{invoice}}",
+      body: letter(
+        "Reembolsamos {{amount}} do seu pagamento da fatura {{invoice}}. Pode levar alguns dias até o dinheiro chegar a você.",
+        "Você pode consultar a fatura aqui:\n{{link}}",
+      ),
+    },
+    PaymentCredited: {
+      subject: "Crédito da fatura {{invoice}}",
+      body: letter(
+        "Adicionamos {{amount}} do seu pagamento da fatura {{invoice}} ao crédito da sua conta. Você pode usá-lo em outras faturas.",
+        "Você pode consultar a fatura aqui:\n{{link}}",
+      ),
+    },
+    CreditNoteIssued: {
+      subject: "Nota de crédito {{note}} da fatura {{invoice}}",
+      body: letter(
+        "Esta é a nota de crédito {{note}}, no valor de {{total}}. Ela corrige a fatura {{invoice}}.",
+        "Motivo: {{reason}}",
+        "Você pode consultar a fatura aqui:\n{{link}}",
+      ),
+    },
+    DebitNoteIssued: {
+      subject: "Nota de débito {{note}} da fatura {{invoice}}",
+      body: letter(
+        "Esta é a nota de débito {{note}}, no valor de {{total}}. Ela se soma à fatura {{invoice}}.",
+        "Motivo: {{reason}}",
+        "Valor a pagar: {{balance}}\nVencimento: {{dueOn}}",
+        "Você pode consultá-la e pagá-la aqui:\n{{link}}",
       ),
     },
     ServiceWelcome: {
@@ -190,6 +229,21 @@ export const mail: Messages["mail"] = {
         given("link", "Você pode responder aqui:\n{{link}}"),
       ),
     },
+    TicketClosed: {
+      subject: "{{subject}}",
+      body: letter(
+        "Como não tivemos notícias suas há algum tempo, encerramos a sua solicitação {{ticket}}. Se ainda houver algo em aberto, basta responder a este e-mail para reabri-la.",
+        given("link", "Todas as mensagens estão aqui:\n{{link}}"),
+        given("opinion", "Como foi a nossa ajuda? Conte para nós aqui:\n{{opinion}}"),
+      ),
+    },
+    TicketOpinion: {
+      subject: "Como foi a nossa ajuda? {{subject}}",
+      body: letter(
+        "Encerramos a sua solicitação {{ticket}}. Como foi a nossa ajuda?",
+        given("link", "Leva só um minuto para nos contar:\n{{link}}"),
+      ),
+    },
     MailRefused: {
       subject: "Sua mensagem não foi aceita",
       body: letter("Sua mensagem{{#subject}} “{{subject}}”{{/subject}} não foi aceita, e ninguém a leu.", "{{reason}}"),
@@ -249,6 +303,27 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffTicketRule: {
+      subject: "Chamado à espera: {{subject}} ({{rule}})",
+      body: paragraphs(
+        "O chamado {{ticket}} está esperando há tempo demais, segundo a regra “{{rule}}”. A última mensagem, de {{customer}}:",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffTicketNews: {
+      subject: "Novidade: {{subject}}",
+      body: paragraphs(
+        "{{actor}} fez algo no chamado {{ticket}}, que você acompanha:",
+        "{{event}}",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffMention: {
+      subject: "{{actor}} citou você: {{subject}}",
+      body: paragraphs("{{actor}} citou você em uma nota do chamado {{ticket}}:", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "Falha: {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -268,6 +343,7 @@ export const mail: Messages["mail"] = {
     empty: "Esta mensagem está vazia.",
     no_department: "Este endereço não existe aqui.",
     customers_only: "Este endereço só aceita mensagens de clientes.",
+    replies_only: "Este endereço só aceita respostas a chamados existentes. Escreva para nós pelo nosso site.",
     ticket_closed: "Este chamado está encerrado. Escreva uma nova mensagem, sem o número dele no assunto.",
   },
   trial: {
@@ -288,6 +364,8 @@ export const mail: Messages["mail"] = {
     name: "Alex Souza",
     product: "Hospedagem M",
     reason: "Pagamento em atraso",
+    event: "Prioridade: média → alta",
+    rule: "Sem resposta há um dia",
     subject: "Dúvida sobre o meu site",
   },
 };

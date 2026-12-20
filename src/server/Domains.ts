@@ -28,7 +28,7 @@ import { after, given, matching } from "./database/Search.ts";
 import * as Invoices from "./Invoices.ts";
 import { mail, registrar } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
-import { Account, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
+import { Account, accountWording, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import { addressLines } from "./Places.ts";
 import type * as Pricing from "./Pricing.ts";
 import { ofOrder, ofPayer, payerFrom } from "./Reference.ts";
@@ -182,7 +182,7 @@ export const accepted = Effect.fn("Domains.accepted")(function* (orderId: OrderI
       orderId,
       status: "pending",
       tld: { acceptanceRequired: true },
-      lines: { invoice: Invoices.settled },
+      lines: Invoices.settled,
     },
     orderBy: { id: "asc" },
   });
@@ -203,12 +203,16 @@ const awaitsStaff = Effect.fnUntraced(function* (id: DomainId) {
 export const paid = Effect.fn("Domains.paid")(function* (id: DomainId) {
   const { read } = yield* Database;
   const domain = yield* domainFrom(id);
-  const lines = yield* read.query.invoiceItems.findMany({ where: { domainId: id, invoice: Invoices.settled } });
+  const lines = yield* read.query.invoiceItems.findMany({ where: { domainId: id, ...Invoices.settled } });
   const days = Invoices.advance(domain, lines);
   yield* update(id, days);
   if (domain.status === "pending" && !(yield* awaitsStaff(id))) yield* registrar(id, domain.kind);
   if (awaitsRenewal({ ...domain, ...days })) yield* registrar(id, "renew");
 });
+
+/** Takes back the time that lines were to pay for. */
+export const retract = ({ id, nextDue }: Pick<Domain, "id" | "nextDue">, lines: ReadonlyArray<Invoices.Item>) =>
+  update(id, { nextDue: Invoices.resumeAt(nextDue, lines) });
 
 /** Has a domain billed again from the first day of the lines that were withdrawn. */
 export const rebill = ({ id, nextInvoice }: Pick<Domain, "id" | "nextInvoice">, lines: ReadonlyArray<Invoices.Item>) =>
@@ -222,7 +226,9 @@ export const unpaidRenewals = Effect.fnUntraced(function* ({ id }: Pick<Domain, 
   const { read } = yield* Database;
   return yield* read.query.invoiceItems.findMany({
     where: {
-      invoice: { status: "unpaid", ...(origin === "automatic" ? { orderId: { isNull: true } } : {}) },
+      ...Invoices.unpaid,
+      // A renewal that the customer ordered stays when the automatic one is switched off.
+      ...(origin === "automatic" ? { invoice: { ...Invoices.unpaid.invoice, orders: false } } : {}),
       OR: [
         { domainId: id, kind: { in: ["domain_renew", "domain_late"] } },
         { domainExtra: { domainId: id, status: "active" } },
@@ -234,7 +240,8 @@ export const unpaidRenewals = Effect.fnUntraced(function* ({ id }: Pick<Domain, 
 /** Takes the unpaid renewals of a domain off their invoices. */
 export const unbill = Effect.fnUntraced(function* (domain: Domain, origin: Origin) {
   const lines = yield* unpaidRenewals(domain, origin);
-  yield* Invoices.unbill(lines);
+  const { messages } = yield* accountWording;
+  yield* Invoices.unbill(lines, messages.invoice.notRenewed);
   yield* rebill(
     domain,
     Array.filter(lines, ({ domainId }) => domainId === domain.id),
@@ -272,9 +279,10 @@ export const endExtras = Effect.fnUntraced(function* (id: DomainId) {
   const { read } = yield* Database;
   const { domainExtras } = tables;
   const lines = yield* read.query.invoiceItems.findMany({
-    where: { invoice: { status: "unpaid" }, domainExtra: { domainId: id } },
+    where: { ...Invoices.unpaid, domainExtra: { domainId: id } },
   });
-  yield* Invoices.unbill(lines);
+  const { messages } = yield* accountWording;
+  yield* Invoices.unbill(lines, messages.invoice.extraEnds);
   yield* writer
     .update(domainExtras)
     .set({ status: "ended" })

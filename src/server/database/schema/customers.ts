@@ -16,6 +16,7 @@ import type {
   MailId,
   PayMethodId,
   TaxIdCheckId,
+  TicketReplyId,
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { MessageName } from "#domain/Message";
@@ -71,6 +72,7 @@ export const customers = snakeCase.table(
     overdueExempt: boolean().notNull().default(false),
     /** Whether each service and each domain is renewed with an invoice of its own. */
     separateInvoices: boolean().notNull().default(false),
+    separateLines: boolean().notNull().default(false),
     marketing: boolean().notNull().default(false),
     notes: text().notNull().default(""),
     verifiedAt: instant(),
@@ -250,6 +252,10 @@ export const activities = snakeCase.table(
     index().on(t.customerId, t.id),
     index().on(t.actorId, t.id),
     index().on(t.createdAt),
+    /** What happened to a ticket. */
+    index("activities_ticket")
+      .on(sql`(${t.activity}->>'ticketId')`, t.id)
+      .where(sql`${t.activity} ? 'ticketId'`),
     check("activities_actor", sql`(${t.actorId} is not null) = (${t.actor} in ('admin', 'customer'))`),
   ],
 );
@@ -268,6 +274,11 @@ export const emailLogs = snakeCase.table(
     /** Whether it went to someone of the account, where they find it, and not to somebody else about the account. */
     isOwn: boolean().notNull(),
     mailId: uuid().$type<MailId>().notNull(),
+    /**
+     * The message of a ticket that it repeats. A migration refers it to that,
+     * as the tickets refer to the customers: if it is deleted, so is this.
+     */
+    replyId: uuid().$type<TicketReplyId>(),
     message: text().$type<MessageName>().notNull(),
     recipient: text().$type<Email>().notNull(),
     language: text().$type<Language>().notNull(),
@@ -283,6 +294,7 @@ export const emailLogs = snakeCase.table(
   (t) => [
     unique("email_logs_once").on(t.mailId, t.recipient),
     index().on(t.customerId, t.id),
+    index().on(t.replyId),
     check("email_logs_outcome", sql`${t.sentAt} is null or ${t.error} is null`),
   ],
 );

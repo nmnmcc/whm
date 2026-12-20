@@ -1,8 +1,12 @@
 import type { Messages } from "../../Messages.ts";
+import { pluralOf } from "../../Plural.ts";
+
+const plural = pluralOf("de");
 
 export const document: Messages["document"] = {
   invoice: "Rechnung",
   quote: "Angebot",
+  proforma: "Proformarechnung",
   billTo: "Rechnungsempfänger",
   quoteFor: "Angebot für",
   addressed: (name) => name,
@@ -13,6 +17,11 @@ export const document: Messages["document"] = {
   },
   invoicedOn: "Rechnungsdatum",
   dueOn: "Fällig am",
+  extendedTo: "Verlängert bis",
+  issuedOn: "Datum",
+  corrects: "Zu Rechnung",
+  replaces: "Ersetzt",
+  replacedBy: "Ersetzt durch",
   paidOn: "Bezahlt am",
   quotedOn: "Angebotsdatum",
   validUntil: "Gültig bis",
@@ -28,6 +37,8 @@ export const document: Messages["document"] = {
   valueAddedTax: "USt.",
   reverseCharge: "Steuerschuldnerschaft des Leistungsempfängers",
   total: "Gesamtbetrag",
+  deposit: (share) => `Anzahlung von ${share}, fällig bei Annahme`,
+  rest: (days) => `Restbetrag, fällig ${plural(days, { one: `${days.text} Tag`, other: `${days.text} Tage` })} später`,
   fromCredit: "Mit Guthaben verrechnet",
   toCredit: "Dem Guthaben gutgeschrieben",
   refunded: "Erstattet",
@@ -36,7 +47,9 @@ export const document: Messages["document"] = {
   payments: "Zahlungen",
   day: "Datum",
   method: "Zahlungsart",
+  moved: (kind, way) => `${kind} (${way})`,
   reference: "Referenz",
   notes: "Anmerkungen",
   page: (page, pages) => `Seite ${page} von ${pages}`,
+  numbered: (kind, number) => `${kind} ${number}`,
 };

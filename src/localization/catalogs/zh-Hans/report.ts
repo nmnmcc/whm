@@ -9,14 +9,16 @@ export const report: Messages["report"] = {
       about: "期间内订购的服务，以及为该产品的服务（含附加服务和升级）支付的金额。不含在价格之外加收的税。",
     },
     recurring: { title: "每月经常性收入", about: "使用中的服务、附加项目和域名折合每月带来的收入，与计费周期无关。" },
-    taxes: { title: "税款", about: "已付账单上的税款，按付款日期统计。" },
+    taxes: { title: "税款", about: "已付账单上的税款，按付款日期统计。对已付账单的更正按更正单据的日期计入。" },
     tax_by_country: {
       title: "各国税款",
-      about: "期间内已付账单上的税款，按购买方所在国家和税率统计，符合欧盟一站式申报（OSS）的要求。反向征收另有报告。",
+      about:
+        "期间内已付账单上的税款，按购买方所在国家和税率统计，符合欧盟一站式申报（OSS）的要求。反向征收另有报告。对已付账单的更正按更正单据的日期计入。",
     },
     reverse_charge: {
       title: "反向征收",
-      about: "外国企业在期间内支付、并自行承担纳税义务的金额，按增值税号统计，符合欧盟汇总申报表的要求。",
+      about:
+        "外国企业在期间内支付、并自行承担纳税义务的金额，按增值税号统计，符合欧盟汇总申报表的要求。对已付账单的更正按更正单据的日期计入。",
     },
     aging: { title: "未付账单", about: "尚未付清的金额，按逾期时间统计。" },
     customers: { title: "新客户与订单", about: "新注册的客户数、其中目前有使用中服务的客户数，以及订单数。" },
@@ -36,8 +38,17 @@ export const report: Messages["report"] = {
     },
     servers: { title: "服务器负载", about: "每台服务器上的服务数量。" },
     support: { title: "按部门统计的支持", about: "期间内创建的工单，以及回复的速度和评分。" },
+    tags: { title: "按标签统计的工单", about: "期间内创建的工单，按当前标签统计。" },
+    scores: { title: "对员工的评价", about: "工单关闭后，客户对每位员工所提供帮助的评价。" },
+    opinions: { title: "对工单的评价", about: "工单关闭后客户留下的评价。" },
   },
   column: {
+    administrator: "员工",
+    opinions: "评价数",
+    givenOn: "评价日期",
+    comment: "评论",
+    ticket: "工单",
+    tag: "标签",
     month: "月份",
     currency: "货币",
     payments: "付款笔数",

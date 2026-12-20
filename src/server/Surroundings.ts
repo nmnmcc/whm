@@ -2,6 +2,7 @@
 import { Array, Effect } from "effect";
 
 import type { StaffSession } from "#domain/Access";
+import { limitsOf } from "#domain/Files";
 import type { Settings } from "#domain/Settings";
 import type { SiteView, Surroundings } from "#domain/Site";
 
@@ -18,13 +19,16 @@ export const siteView = (settings: Settings) =>
     timeZone: settings.timeZone,
     currencies: Array.map(currencies, ({ code, decimals }) => ({ code, decimals })),
     termsUrl: settings.termsUrl?.href ?? null,
-    attachments: { types: settings.attachmentTypes, megabytes: settings.attachmentMegabytes },
+    files: limitsOf(settings),
+    networkReaders: settings.networkReaders,
+    shareOn: settings.shareOn,
     sourceUrl: source.href,
     footerLinks: Array.map(settings.footerLinks, ({ label, url }) => ({ label, url: url.href })),
     registration: settings.registration,
     affiliates: settings.affiliates,
     cancellation: settings.cancellation,
     verification: settings.verifyEmail,
+    jointPayments: settings.jointPayments,
   }));
 
 /** The same for a page that is already open, and what has come of whoever looks at it. */

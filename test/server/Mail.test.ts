@@ -6,6 +6,7 @@ import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { type AdminId, type CustomerId, FailureId, InvoiceId, MailId } from "#domain/Ids";
 import type { Recipient } from "#domain/Job";
+import type { StaffMailFilter } from "#domain/Mail";
 import type { Audience } from "#domain/Mailings";
 import type { Message } from "#domain/Message";
 import type { QuoteInput } from "#domain/Quotes";
@@ -15,12 +16,12 @@ import { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
 import type { StaffNotice } from "#domain/Vocabulary";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Filing from "#server/Filing";
 import * as MailAccounts from "#server/MailAccounts";
 import * as Mails from "#server/Mails";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Quotes from "#server/Quotes";
 import { Vault } from "#server/security/Vault";
-import * as Support from "#server/Support";
 
 import * as Desk from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
@@ -45,6 +46,17 @@ const pune = {
   sortingCode: "",
   lines: ["1 Main Road"],
 };
+
+const filtersFor = (recipient: string): ReadonlyArray<StaffMailFilter> => [
+  { state: "sent" },
+  { state: "failed" },
+  { state: "withheld" },
+  { search: recipient },
+  { search: "nobody@" },
+];
+
+/** How many mails of the log a filter leaves. */
+const foundBy = (filter: StaffMailFilter) => Effect.map(inquiry(Mails.log(filter)), ({ entries }) => entries.length);
 
 const toCustomer = (id: CustomerId): Recipient => ({ _tag: "Customer", id });
 
@@ -307,9 +319,10 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       yield* World.pay(invoice, "one");
       yield* World.work;
       yield* Post.clear;
-      yield* Effect.forEach(["InvoiceCreated", "InvoiceReminder", "InvoiceOverdue", "PaymentFailed"] as const, (_tag) =>
+      yield* Effect.forEach(["InvoiceCreated", "InvoiceReminder", "InvoiceOverdue"] as const, (_tag) =>
         Post.deliver(toCustomer(id), { _tag, invoiceId: invoice.id }),
       );
+      yield* Post.deliver(toCustomer(id), { _tag: "PaymentFailed", payableId: invoice.id });
       const gone = InvoiceId.make("01948a3e-0000-7000-8000-000000000000");
       yield* Post.deliver(toCustomer(id), { _tag: "InvoicePaid", invoiceId: gone });
       const { replyId } = yield* converse(
@@ -322,6 +335,26 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.isEmpty(yield* Post.letters);
       yield* Post.deliver(toCustomer(id), { _tag: "InvoicePaid", invoiceId: invoice.id });
       assert.include((yield* Post.onlyLetter).text, "$12.50");
+    }),
+  );
+
+  test.effect("show an answer as its page does, and what was written in a mail as it stands", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const message = "Use **port 465**.\n\n[Help](https://a.example/help) <b>";
+      const { replyId } = yield* converse({ customerId: id }, { author: "staff", message });
+      const shown = Effect.gen(function* () {
+        yield* Post.clear;
+        yield* Post.deliver(toCustomer(id), { _tag: "TicketReplied", replyId });
+        return yield* Post.onlyLetter;
+      });
+      const { html, text } = yield* shown;
+      assert.include(html, "Use <strong>port 465</strong>.");
+      assert.include(html, '<a href="https://a.example/help">Help</a> &lt;b&gt;');
+      assert.include(text, message);
+      yield* operation(Writer.use((writer) => writer.update(tables.ticketReplies).set({ notation: "plain" })));
+      const plain = yield* shown;
+      assert.include(plain.html, "<p>Use **port 465**.</p>\n<p>[Help](https://a.example/help) &lt;b&gt;</p>");
     }),
   );
 
@@ -397,10 +430,13 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const offer = {
         subject: "A new shop",
         validUntil: CalendarDate.make("2025-02-14"),
+        introduction: "",
+        deposit: null,
         notes: "",
+        staffNotes: "",
         lines: [
-          { ...line, description: "Design", quantity: 3 },
-          { ...line, description: "Launch", taxable: false },
+          { ...line, description: "Design", details: "", quantity: 3 },
+          { ...line, description: "Launch", details: "", taxable: false },
         ],
       };
       const prospect = {
@@ -449,7 +485,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       // Staff find both in the account, its people only what went to one of them.
       const seen = yield* inquiry(ofAccount(customer.id)(Mails.ownLog()));
       assert.deepStrictEqual(Array.map(seen.entries, Struct.get("recipient")), [email("kim@example.com")]);
-      assert.lengthOf((yield* inquiry(Mails.log(customer.id))).entries, 2);
+      assert.lengthOf((yield* inquiry(Mails.log({}, customer.id))).entries, 2);
     }),
   );
 
@@ -534,9 +570,19 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.deepStrictEqual([...(yield* written)], ["everywhere@staff.example", "support@staff.example"]);
       yield* operation(Writer.use((writer) => writer.delete(tables.mailAccounts)));
 
-      const filing = { departmentId, priority: "medium", status: "open", flagged: false, copies: [] } as const;
+      const filing = {
+        subject: "Help",
+        serviceId: null,
+        departmentId,
+        priority: "medium",
+        status: "open",
+        pinned: false,
+        tags: [],
+        closedBy: null,
+        copies: [],
+      } as const;
       const give = (assigneeId: AdminId, by: AdminId) =>
-        Desk.telling(operation(Support.edit(ticketId, { ...filing, assigneeId })).pipe(Desk.asAdmin(by)));
+        Desk.telling(operation(Filing.edit(ticketId, { ...filing, assigneeId })).pipe(Desk.asAdmin(by)));
       assert.deepStrictEqual(yield* give(seller, own), ["StaffAssignment to Person"]);
       assert.deepStrictEqual([...(yield* written)], ["sales@staff.example", "help@example.com"]);
       // Whoever has the ticket can look at it, although it is of another department.
@@ -621,8 +667,9 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       World.isWith(yield* Effect.flip(read(other.id)), { _tag: "NotFound" });
       World.isWith(yield* Effect.flip(inquiry(Mails.mail(entry.id, other.id))), { _tag: "NotFound" });
       assert.isEmpty((yield* inquiry(ofAccount(other.id)(Mails.ownLog()))).entries);
-      assert.lengthOf((yield* inquiry(Mails.log(undefined))).entries, 1);
-      assert.isEmpty((yield* inquiry(Mails.log(undefined, entry.id))).entries);
+      assert.lengthOf((yield* inquiry(Mails.log({}))).entries, 1);
+      assert.isEmpty((yield* inquiry(Mails.log({ before: entry.id }))).entries);
+      assert.deepStrictEqual(yield* Effect.forEach(filtersFor(entry.recipient), foundBy), [1, 0, 0, 1, 0]);
     }),
   );
 

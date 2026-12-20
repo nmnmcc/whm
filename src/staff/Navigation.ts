@@ -72,6 +72,7 @@ const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly place
     group: "money",
     places: [
       rules("invoices", "receipt_long"),
+      place("Numbers", StaffRoute.Numbers, "pin"),
       place("Gateways", StaffRoute.Gateways, "credit_card"),
       place("Currencies", StaffRoute.Currencies, "currency_exchange"),
       rules("taxes", "percent"),
@@ -95,11 +96,14 @@ const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly place
     places: [
       rules("support", "support_agent"),
       place("Departments", StaffRoute.Departments, "groups"),
+      place("TicketStatuses", StaffRoute.TicketStatuses, "label"),
+      place("TicketRules", StaffRoute.TicketRules, "bolt"),
       rules("mails", "send"),
       place("MailTemplates", StaffRoute.MailTemplates, "mail"),
       place("OwnTemplates", StaffRoute.OwnTemplates, "draft"),
       place("MailAccounts", StaffRoute.MailAccounts, "alternate_email"),
       place("MailFilters", StaffRoute.MailFilters, "filter_alt"),
+      rules("content", "campaign"),
     ],
   },
 ];
@@ -144,7 +148,9 @@ const all: ReadonlyArray<Section> = [
     icon: "receipt_long",
     entries: [
       entry("Invoices", StaffRoute.Invoices),
+      entry("Corrections", StaffRoute.Corrections),
       entry("Transactions", StaffRoute.Transactions),
+      entry("Billables", StaffRoute.Billables),
       entry("Quotes", StaffRoute.Quotes),
       entry("Affiliates", StaffRoute.Affiliates),
     ],
@@ -158,6 +164,8 @@ const all: ReadonlyArray<Section> = [
       entry("Announcements", StaffRoute.Announcements),
       entry("Articles", StaffRoute.Articles),
       entry("Categories", StaffRoute.Categories),
+      entry("Downloads", StaffRoute.Downloads),
+      entry("Pictures", StaffRoute.Pictures),
       entry("NetworkIssues", StaffRoute.NetworkIssues),
     ],
   },

@@ -15,7 +15,13 @@ const statusOf = ({ id }: Domains.Domain) => Effect.map(World.domainNow(id), Str
 const owed = ({ customerId }: Domains.Domain) =>
   Effect.map(
     World.unpaid(customerId),
-    Array.map(({ items }) => Array.map(items, ({ amount }) => amount)),
+    // What a credit note took back is not owed.
+    Array.map(({ items }) =>
+      Array.map(
+        Array.filter(items, ({ standing }) => standing === "billed"),
+        ({ amount }) => amount,
+      ),
+    ),
   );
 
 const heard = World.Outside.use(({ calls }) => Ref.get(calls));

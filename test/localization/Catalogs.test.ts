@@ -5,12 +5,13 @@ import { Activity, DomainAction, RecordKind, ServiceAction } from "#domain/Activ
 import { CalendarDate } from "#domain/CalendarDate";
 import { CreditReason } from "#domain/Credit";
 import { Rule } from "#domain/Errors";
+import { HoldKind } from "#domain/Hold";
 import { Task } from "#domain/Job";
 import { Language } from "#domain/Language";
 import { Money } from "#domain/Money";
 import { Suspension } from "#domain/Suspension";
 import { CountryCode, HostName } from "#domain/Text";
-import { CancelKind, DomainExtra } from "#domain/Vocabulary";
+import { CancelKind, DocumentKind, DomainExtra, PlanState } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 import * as Format from "#localization/Format";
 import { categories } from "#localization/Plural";
@@ -24,9 +25,13 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   addon: ["Backups"],
   amount: [money],
   before: [24_000],
+  by: ["INV-2049"],
+  changes: [[{ field: "department", from: "Desk", to: "Sales" }]],
   country: ["FI"],
   customers: [1, 1200],
+  document: DocumentKind.literals,
   domain: ["xn--bcher-kva.example"],
+  due: ["2026-03-01"],
   email: ["ada@example.org"],
   endsOn: ["2026-03-01"],
   extensions: [1, 340],
@@ -34,11 +39,16 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   failures: [0, 1, 7],
   fee: [money],
   gateway: ["Stripe"],
+  hold: HoldKind.literals,
+  into: ["TCK-9"],
   invoice: ["INV-2041"],
+  invoices: ["INV-2041, INV-2042"],
   kind: CancelKind.literals,
   label: ["Visa 4242"],
+  merged: [["TCK-1", "TCK-2"]],
   name: ["Example"],
   note: ["Goodwill"],
+  number: ["CN-9"],
   on: [true, false],
   order: ["ORD-17"],
   payment: ["pi_1"],
@@ -49,10 +59,12 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   reference: ["ch_9"],
   refund: ["re_5"],
   registrar: ["Namecheap"],
+  rule: ["Left alone"],
   rules: [1, 31],
   sender: ["bo@example.net"],
   service: ["example.org"],
   services: [1, 75],
+  state: PlanState.literals,
   subject: ["Maintenance"],
   task: Task.literals,
   ticket: ["TCK-8"],
@@ -84,7 +96,7 @@ const entries = <S extends Schema.Top & { readonly DecodingServices: never }>(
   );
 
 /** Fields that a text says in words of its own, or that only refer to a record. */
-const inWords = HashSet.make("_tag", "action", "extra", "kind", "record", "task");
+const inWords = HashSet.make("_tag", "action", "document", "extra", "hold", "kind", "record", "state", "task");
 
 /** What a reader must find of an entry in its text. */
 const factsOf = (entry: object, format: Format.Format): ReadonlyArray<string> =>
@@ -96,13 +108,15 @@ const factsOf = (entry: object, format: Format.Format): ReadonlyArray<string> =>
         ? [format.money(value)]
         : field === "domain" && Schema.is(HostName)(value)
           ? [format.host(value)]
-          : field === "endsOn" && Schema.is(CalendarDate)(value)
-            ? [format.day(value)]
-            : field === "country" && Schema.is(CountryCode)(value)
-              ? [format.country(value)]
+          : field === "country" && Schema.is(CountryCode)(value)
+            ? [format.country(value)]
+            : Schema.is(CalendarDate)(value)
+              ? [format.day(value)]
               : Predicate.isString(value)
                 ? [value]
-                : [],
+                : Schema.is(Schema.Array(Schema.String))(value)
+                  ? value
+                  : [],
     ),
   );
 
