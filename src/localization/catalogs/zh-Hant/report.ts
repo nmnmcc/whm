@@ -10,6 +10,14 @@ export const report: Messages["report"] = {
     },
     recurring: { title: "每月經常性收入", about: "使用中的服務、附加項目和網域折合每月帶來的收入，與計費週期無關。" },
     taxes: { title: "稅款", about: "已付帳單上的稅款，按付款日期統計。" },
+    tax_by_country: {
+      title: "各國稅款",
+      about: "期間內已付帳單上的稅款，按購買方所在國家和稅率統計，符合歐盟一站式申報（OSS）的要求。反向徵收另有報告。",
+    },
+    reverse_charge: {
+      title: "反向徵收",
+      about: "外國企業在期間內支付、並自行承擔納稅義務的金額，按增值稅號統計，符合歐盟彙總申報表的要求。",
+    },
     aging: { title: "未付帳單", about: "尚未付清的金額，按逾期時間統計。" },
     customers: { title: "新客戶與訂單", about: "新註冊的客戶數、其中目前有使用中服務的客戶數，以及訂單數。" },
     top_customers: { title: "付款最多的客戶", about: "付款最多的 100 位客戶。不同貨幣的金額按您設定的匯率比較。" },
@@ -48,6 +56,8 @@ export const report: Messages["report"] = {
     active: "使用中",
     monthly: "每月金額",
     tax: "稅別",
+    country: "國家或地區",
+    vatNumber: "增值稅號",
     rate: "稅率",
     invoices: "帳單數",
     base: "計稅金額",

@@ -1,15 +1,23 @@
 /** The pages for customers and visitors, with what stands around each of them. */
+import { LinkButton } from "@nmnmcc/material/Button";
+import { Icon } from "@nmnmcc/material/Icon";
+import { IconButton } from "@nmnmcc/material/IconButton";
+import { NavigationBar } from "@nmnmcc/material/NavigationBar";
+import { NavigationRail } from "@nmnmcc/material/NavigationRail";
+import { Ripple } from "@nmnmcc/material/Ripple";
 import { Array, Option, Schema } from "effect";
 import { Command, Component, Head, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
 
+import { AccountMenu } from "#components/AccountMenu";
 import * as Action from "#components/Action";
 import * as Address from "#components/Address";
+import { FabLink, Tabs, Telling } from "#components/Frame";
 import { Languages } from "#components/Languages";
 import { Leave } from "#components/Leave";
 import { SignOut } from "#components/SignOut";
 import { catalog, Words } from "#components/Words";
-import { CustomerVisit } from "#domain/Site";
+import { CustomerVisit, Mode } from "#domain/Site";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import type { SharedMessages } from "#localization/Messages";
 import { StaffRoute } from "#staff/routes";
@@ -32,6 +40,8 @@ const SendAgain = Action.make("SendAgain", Schema.Null, { command: AskForLink, a
 
 const Message = UiSchema.TaggedEnum({
   ChangedRoute: { route: CustomerRoute },
+  ToggledMenu: { isOpen: Schema.Boolean, isInFront: Schema.Boolean },
+  ChoseMode: { mode: Mode },
   SignedOut: {},
   StoppedActing: {},
   SentLink: {},
@@ -45,13 +55,28 @@ const Frame = Html.component({
     shared: catalog<SharedMessages>(),
     texts: catalog<CustomerTexts>(),
   }),
-  model: Schema.Struct({ route: CustomerRoute, hasSentLink: Schema.Boolean }),
+  model: Schema.Struct({
+    route: CustomerRoute,
+    /** The menu: folded up, beside the page, or in front of it where there is no room. */
+    menu: Schema.Literals(["folded", "beside", "before"]),
+    mode: Mode,
+    hasSentLink: Schema.Boolean,
+  }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
 }).make({
-  init: ($) => ({ route: $.props.route, hasSentLink: false }),
+  init: ($) => ({ route: $.props.route, menu: "folded", mode: $.props.visit.reading.mode, hasSentLink: false }),
   update: {
-    ChangedRoute: ($, { route }) => $.evolve({ route }),
+    ChangedRoute: ($, { route }) => ({
+      ...$.model,
+      route,
+      menu: $.model.menu === "before" ? "folded" : $.model.menu,
+    }),
+    ToggledMenu: ($, { isInFront, isOpen }) => ({
+      ...$.model,
+      menu: !isOpen ? "folded" : isInFront ? "before" : "beside",
+    }),
+    ChoseMode: ($, { mode }) => ({ ...$.model, mode }),
     SignedOut: ($) => $.run(Leave.make({ to: CustomerRoute.Home.href() }).pipe(Command.asNoop)),
     StoppedActing: ($) => {
       const { session } = $.reads.visit;
@@ -59,120 +84,193 @@ const Frame = Html.component({
         session === null ? StaffRoute.Customers.href() : StaffRoute.Customer.href({ params: { id: session.id } });
       return $.run(Leave.make({ to }).pipe(Command.asNoop));
     },
-    SentLink: ($) => $.evolve({ hasSentLink: true }),
+    SentLink: ($) => ({ ...$.model, hasSentLink: true }),
   },
   subscriptions: ({ model }) => [
     Router.subscription(CustomerRoute, model.route, (route) => Message.ChangedRoute({ route })),
   ],
-  view: (h, { hasSentLink, route }) => {
+  view: (h, { hasSentLink, menu, mode, route }) => {
     const { texts, visit, words } = h.reads;
     const { session, site } = visit;
     const { common } = words.messages;
     const { frame, titles } = texts;
-    const places = session === null ? [] : Navigation.placesFor(session, site, route);
-    const open = Navigation.openFor(session, site);
-    const here = Option.getOrNull(Array.findFirst(places, ({ isCurrent }) => isCurrent));
 
-    return h.div.class("app").children(
-      h.a.class("skip").attr("href", "#content").children(common.skip),
-      h.header.class("top").children(
-        h.div(
-          h.a.class("brand").attr("href", CustomerRoute.Home.href()).children(site.companyName),
-          h.nav.attr("aria-label", common.menu).children(
-            ...Array.map(places, ({ area, href, isCurrent }) =>
-              h.a
-                .key(area)
-                .attrs({ href, "aria-current": isCurrent ? "true" : undefined })
-                .children(frame.areas[area]),
+    const open = Array.map(Navigation.openFor(session, site), ({ href, icon, tag }) => ({
+      value: tag,
+      label: titles[tag],
+      icon,
+      href: href(),
+    }));
+    const skip = h.a.class("skip").attr("href", "#content").children(common.skip);
+    const brand = h.a.class("brand").attr("href", CustomerRoute.Home.href()).children(site.companyName);
+    const menuButton = IconButton(h, {
+      icon: "menu",
+      ariaLabel: common.menu,
+      onPress: Message.ToggledMenu({ isOpen: true, isInFront: true }),
+    });
+    const cart = CartLink(h, { props: { isCurrent: route._tag === "Cart" } });
+    const foot = h.footer
+      .class("foot")
+      .children(
+        session === null && Languages(h, words, CustomerRoute.print(route)),
+        h.div
+          .class("row")
+          .children(
+            site.termsUrl !== null && h.a.attr("href", site.termsUrl).children(frame.terms),
+            ...Array.map(site.footerLinks, ({ label, url }) =>
+              h.a.key(url).attr("href", url).children(words.translate(label)),
             ),
-            ...Array.map(session === null ? open : Array.take(open, 1), ({ href, tag }) =>
-              h.a
-                .key(tag)
-                .attrs({ href: href(), "aria-current": route._tag === tag ? "page" : undefined })
-                .children(titles[tag]),
-            ),
+            h.a.attr("href", site.sourceUrl).children(common.source),
           ),
-          h.div.class("last row").children(
-            CartLink(h, { props: { isCurrent: route._tag === "Cart" } }),
-            session === null
-              ? h.a.class("button").attr("href", CustomerRoute.SignIn.href()).children(common.signIn)
-              : session.as._tag === "Staff"
-                ? null
-                : SignOut(h, {
-                    props: { subject: "customer", label: common.signOut, look: "plain" },
-                    onEmit: { Done: () => Message.SignedOut() },
-                  }),
+      );
+
+    if (session === null) {
+      return Telling(h, words, () =>
+        h.div.class("app").children(
+          skip,
+          h.header.class("bar").children(
+            h.div.class("only-narrow").children(menuButton),
+            brand,
+            h.nav
+              .class("bar-links only-wide")
+              .attr("aria-label", common.menu)
+              .children(
+                ...Array.map(open, ({ href, label, value }) =>
+                  h.a
+                    .key(value)
+                    .class("bar-link md-interactive")
+                    .attrs({ href, "aria-current": route._tag === value ? "page" : undefined })
+                    .children(Ripple(h), label),
+                ),
+              ),
+            h.div
+              .class("bar-end")
+              .children(
+                cart,
+                LinkButton(h, { label: common.signIn, color: "tonal", href: CustomerRoute.SignIn.href() }),
+              ),
           ),
+          NavigationRail(h, {
+            label: common.menu,
+            value: route._tag,
+            expanded: menu !== "folded",
+            modal: true,
+            hideWhenCollapsed: true,
+            menu: { label: common.menu, onToggle: (isOpen) => Message.ToggledMenu({ isOpen, isInFront: true }) },
+            sections: [{ destinations: open }],
+          }),
+          h.main
+            .class("content")
+            .id("content")
+            .children(show(h, words, route)),
+          foot,
         ),
-      ),
-      h.main
-        .class("content stack")
-        .id("content")
-        .children(
-          session?.as._tag === "Staff" &&
-            h.div.class("notice notice-warn row").children(
-              h.p(frame.acting(session.as.name, session.name)),
-              SignOut(h, {
-                props: { subject: "customer", label: frame.stopActing },
-                onEmit: { Done: () => Message.StoppedActing() },
+      );
+    }
+
+    const places = Navigation.placesFor(session, site, route);
+    const here = Option.getOrNull(Array.findFirst(places, ({ isCurrent }) => isCurrent));
+    const value = route._tag === "Home" ? "home" : (here?.area ?? null);
+    const destinations = [
+      { value: "home", label: titles.Home, icon: "home", href: CustomerRoute.Home.href() },
+      ...Array.map(places, ({ area, href, icon }) => ({ value: area, label: frame.areas[area], icon, href })),
+    ];
+    const order = (isWide: boolean) =>
+      FabLink(h, { icon: "add_shopping_cart", label: titles.Store, href: CustomerRoute.Store.href(), isWide });
+
+    return Telling(h, words, () =>
+      h.div.class("office").children(
+        skip,
+        NavigationRail(h, {
+          label: common.menu,
+          value: value ?? route._tag,
+          expanded: menu !== "folded",
+          modal: menu === "before",
+          menu: { label: common.menu, onToggle: (isOpen) => Message.ToggledMenu({ isOpen, isInFront: false }) },
+          fab: (isWide) => [order(isWide)],
+          sections: [
+            { destinations },
+            ...(menu === "folded" ? [] : [{ header: site.companyName, destinations: open }]),
+          ],
+        }),
+        h.div.class("office-page").children(
+          h.header.class("bar").children(
+            h.div.class("only-narrow").children(menuButton),
+            brand,
+            h.div.class("bar-end").children(
+              cart,
+              AccountMenu(h, {
+                props: {
+                  realm: "customer",
+                  name: session.name,
+                  email: session.email,
+                  links: Array.map(Navigation.ownFor(session, site), ({ href, icon, tag }) => ({
+                    label: titles[tag],
+                    icon,
+                    href: href(),
+                  })),
+                  mode,
+                  hasSignOut: session.as._tag !== "Staff",
+                },
+                onEmit: {
+                  ChoseMode: ({ mode: chosen }) => Message.ChoseMode({ mode: chosen }),
+                  SignedOut: () => Message.SignedOut(),
+                },
               }),
             ),
-          session !== null &&
-            session.as._tag === "Owner" &&
-            site.verification &&
-            !session.isVerified &&
-            route._tag !== "VerifyEmail" &&
-            h.div
-              .class("notice notice-warn row")
-              .attr("role", "status")
-              .children(
-                h.p(hasSentLink ? frame.sent : frame.unverified),
-                !hasSentLink &&
-                  SendAgain(h, {
-                    props: { subject: null, label: frame.sendAgain },
-                    onEmit: { Done: () => Message.SentLink() },
-                  }),
-              ),
+          ),
           here !== null &&
             here.entries.length > 1 &&
-            h.nav
-              .class("tabs")
-              .attr("aria-label", frame.areas[here.area])
-              .children(
-                Array.map(here.entries, ({ href, tag }) =>
-                  h.a
-                    .key(tag)
-                    .attrs({ href: href(), "aria-current": route._tag === tag ? "page" : undefined })
-                    .children(titles[tag]),
+            Tabs(
+              h,
+              frame.areas[here.area],
+              Array.map(here.entries, ({ href, tag }) => ({
+                href: href(),
+                label: titles[tag],
+                current: route._tag === tag ? "page" : undefined,
+              })),
+            ),
+          h.main
+            .class("content stack")
+            .id("content")
+            .children(
+              session.as._tag === "Staff" &&
+                h.div.class("notice notice-warn").children(
+                  Icon(h, "supervisor_account"),
+                  h.p(frame.acting(session.as.name, session.name)),
+                  SignOut(h, {
+                    props: { subject: "customer", label: frame.stopActing },
+                    onEmit: { Done: () => Message.StoppedActing() },
+                  }),
                 ),
-              ),
-          show(h, words, route),
-        ),
-      h.footer
-        .class("foot")
-        .children(
-          h.div(
-            h.div
-              .class("row")
-              .children(
-                session !== null &&
-                  Array.map(Array.drop(open, 2), ({ href, tag }) =>
-                    h.a.key(tag).attr("href", href()).children(titles[tag]),
+              session.as._tag === "Owner" &&
+                site.verification &&
+                !session.isVerified &&
+                route._tag !== "VerifyEmail" &&
+                h.div
+                  .class("notice notice-warn")
+                  .attr("role", "status")
+                  .children(
+                    Icon(h, "mark_email_unread"),
+                    h.p(hasSentLink ? frame.sent : frame.unverified),
+                    !hasSentLink &&
+                      SendAgain(h, {
+                        props: { subject: null, label: frame.sendAgain },
+                        onEmit: { Done: () => Message.SentLink() },
+                      }),
                   ),
-                site.termsUrl !== null && h.a.attr("href", site.termsUrl).children(frame.terms),
-                ...Array.map(site.footerLinks, ({ label, url }) =>
-                  h.a.key(url).attr("href", url).children(words.translate(label)),
-                ),
-                h.a.attr("href", site.sourceUrl).children(common.source),
-              ),
-            session === null && Languages(h, words, CustomerRoute.print(route)),
-          ),
+              show(h, words, route),
+            ),
+          foot,
         ),
+        h.div.class("only-narrow office-bar").children(NavigationBar(h, { label: common.menu, value, destinations })),
+      ),
     );
   },
-  head: ({ props: { visit } }) => [
+  head: ({ model: { mode }, props: { visit } }) => [
     Head.titleTemplate((title) => `${title} · ${visit.site.companyName}`),
     HtmlHead.lang(visit.reading.language),
+    HtmlHead.htmlData("data-mode", mode),
   ],
 });
 

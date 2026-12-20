@@ -28,10 +28,12 @@ export const support: StaffTexts["support"] = {
       unpin: "ピン留めを外す",
       merge: "1 件に統合する",
       remove: "削除する",
+      block: "差出人をブロックして削除する",
     },
     deedHints: {
       merge: "最も古いお問い合わせに統合され、その番号が残ります。",
       remove: "メッセージとファイルも含めて完全に削除されます。",
+      block: "問い合わせた人からのメールは今後無視され、お問い合わせは完全に削除されます。",
     },
     everyone: "全員分を表示",
     empty: "該当するお問い合わせはありません。",
@@ -102,8 +104,8 @@ export const support: StaffTexts["support"] = {
     removeReply: "このメッセージを削除しますか？",
     removeReplyConsequence: "ファイルやメールの記録にある写しも含めて、完全に削除されます。",
     more: "その他",
-    split: "2 件に分割",
     remove: "お問い合わせを削除",
+    splitHere: "新しいお問い合わせに移す",
     removeQuestion: "このお問い合わせを削除しますか？",
     removeConsequence:
       "すべてのメッセージとファイルを含めて、完全に削除されます。クローズしたお問い合わせは残るため、通常はクローズするだけで十分です。",
@@ -112,6 +114,23 @@ export const support: StaffTexts["support"] = {
     mergeQuestion: (subject) => `このお問い合わせと「${subject}」を統合しますか？`,
     mergeConsequence:
       "すべてのメッセージが古いほうのお問い合わせにまとまります。もう一方の番号からも、そこを開けます。",
+    held: {
+      role: "関係者以外",
+      about:
+        "メールで届きました。差出人がこのお問い合わせの関係者ではないか、詐称されている可能性があるため、スタッフだけに表示されています。",
+      admit: "お問い合わせに追加する",
+      admitWithCopies: "追加して今後の写しも送る",
+      dismiss: "破棄する",
+      question: "このメールを破棄しますか？",
+      consequence: "添付ファイルとともにお問い合わせから削除されます。本文は受信メールの記録にしばらく残ります。",
+    },
+    whole: "メール全文",
+    block: {
+      label: "差出人をブロックする",
+      question: (sender) => `${sender} をブロックしますか？`,
+      consequence: "今後、このアドレスからのメールは無視されます。「迷惑メール」のページで解除できます。",
+      blocked: "ブロックしました。",
+    },
   },
   split: {
     title: "お問い合わせの分割",
@@ -209,6 +228,23 @@ export const support: StaffTexts["support"] = {
     by: (name) => `${name} が設定`,
     again: "まだ実行できていません。再試行します。",
   },
+  mailFilters: {
+    intro:
+      "いずれかのフィルターに一致するメールは無視され、受信メールの記録に残ります。スタッフからの返信は常に受け付けます。",
+    add: "フィルターを追加する",
+    kind: "対象",
+    value: "アドレスまたは語句",
+    valueHint:
+      "spam@example.com のようなアドレス、そのドメイン全体を表す @example.com、または語句を入力してください。大文字と小文字は区別しません。",
+    kinds: {
+      sender: "差出人",
+      subject_start: "件名の先頭",
+      subject: "件名",
+      text: "本文",
+    },
+    question: (value) => `フィルター「${value}」を削除しますか？`,
+    consequence: "以後、該当するメールを再び受け付けます。",
+  },
   departments: {
     add: "部署を追加する",
     edit: "部署の編集",
@@ -219,6 +255,9 @@ export const support: StaffTexts["support"] = {
     descriptionHint: "問い合わせ先を選ぶときの参考になります。",
     customersOnly: "顧客専用",
     customersOnlyHint: "アカウントをお持ちでない方は問い合わせできません。",
+    opensByMail: "メールで新しいお問い合わせを受け付ける",
+    opensByMailHint:
+      "オフにすると、メールは既存のお問い合わせへの返信としてのみ受け付け、新しいお問い合わせはウェブサイトから送信していただきます。",
     hidden: "非表示",
     hiddenHint: "ページ上では選べませんが、メールは引き続き受け付けます。",
     confirms: "受付確認メールを送る",

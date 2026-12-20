@@ -1,12 +1,24 @@
 /** The installation itself: its settings, its staff and its records of outside calls. */
 import { sql } from "drizzle-orm";
-import { bigint, boolean, check, customType, primaryKey, snakeCase, text, unique, uuid } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  boolean,
+  check,
+  customType,
+  index,
+  primaryKey,
+  snakeCase,
+  text,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
-import type { AdminId, ApiKeyId, FailureId, ModuleLogId, RoleId, WelcomeTemplateId } from "#domain/Ids";
+import type { AdminId, ApiKeyId, FailureId, ModuleLogId, RoleId, TemplateFileId, TemplateId } from "#domain/Ids";
 import { Job, Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
-import { Drafts, type MessageName, TranslatedDraft } from "#domain/Message";
+import { Drafts, type Topic } from "#domain/Message";
+import { Delivery, type TemplateName, usualDelivery } from "#domain/Templates";
 import type { Email } from "#domain/Text";
 import { type AfterAnswer, Permission, StaffNotice } from "#domain/Vocabulary";
 
@@ -117,22 +129,51 @@ export const apiKeys = snakeCase.table(
   (t) => [unique("api_keys_digest_taken").on(t.digest)],
 );
 
-/** What the operator changed about a message: its words in some languages, or that it is not sent at all. */
-export const emailTemplates = snakeCase.table("email_templates", {
-  message: text().$type<MessageName>().primaryKey(),
-  drafts: json(Drafts).notNull().default({}),
-  disabled: boolean().notNull().default(false),
-});
-
-/** Welcomes a service instead of the usual message, if its product asks for that. */
-export const welcomeTemplates = snakeCase.table(
-  "welcome_templates",
+/**
+ * Either what the operator changed about a message of whm, or a template of
+ * their own for mails that staff write by hand. One about a service can
+ * welcome customers instead of the usual message.
+ */
+export const mailTemplates = snakeCase.table(
+  "mail_templates",
   {
-    id: id<WelcomeTemplateId>(),
-    name: text().notNull(),
-    drafts: json(TranslatedDraft).notNull(),
+    id: id<TemplateId>(),
+    message: text().$type<TemplateName>(),
+    name: text(),
+    topic: text().$type<Topic>(),
+    /** Those of whm stand in for the languages that are missing for its messages. */
+    drafts: json(Drafts).notNull().default({}),
+    /** The message is not sent at all. */
+    disabled: boolean().notNull().default(false),
+    delivery: json(Delivery).notNull().default(usualDelivery),
   },
-  (t) => [unique("welcome_templates_name_taken").on(t.name)],
+  (t) => [
+    unique("mail_templates_message_once").on(t.message),
+    unique("mail_templates_name_taken").on(t.name),
+    check(
+      "mail_templates_either",
+      sql`case when ${t.message} is null
+        then ${t.name} is not null and ${t.topic} is not null and ${t.drafts} <> '{}' and not ${t.disabled}
+        else ${t.name} is null and ${t.topic} is null end`,
+    ),
+  ],
+);
+
+/** A file that goes along with every mail of a template. */
+export const templateFiles = snakeCase.table(
+  "template_files",
+  {
+    id: id<TemplateFileId>(),
+    templateId: uuid()
+      .$type<TemplateId>()
+      .notNull()
+      .references(() => mailTemplates.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    size: bigint({ mode: "number" }).notNull(),
+    /** A random name in the directory of attachments. */
+    storedAs: text().notNull(),
+  },
+  (t) => [index().on(t.templateId), unique().on(t.storedAs)],
 );
 
 /** A job that was given up. Staff have it done again, or do without. */

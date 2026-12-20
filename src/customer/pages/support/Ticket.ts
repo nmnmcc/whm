@@ -13,7 +13,7 @@ import { Page } from "#components/Page";
 import { Facts, Moment } from "#components/Show";
 import { OwnTicketBadge } from "#components/Status";
 import { Words } from "#components/Words";
-import { quotesIn, Writing } from "#components/Writing";
+import { quotesIn } from "#components/Writing";
 import { mayAccess } from "#domain/Access";
 import type { AttachmentId } from "#domain/Ids";
 import { addressIn } from "#domain/Site";
@@ -165,23 +165,21 @@ export const Ticket = Html.component({
                       status.meaning === "done" && h.p.children(own.closed),
                       ReplyForm(h, {
                         props: {
+                          success: own.sent,
                           subject: reference,
                           initial: { message: "", enclosures: { files: [], limits: visit.site.files.messages } },
                         },
                         view: (form) => {
                           const fields = Fields.of(h, words, form);
                           return fields.form(
-                            Writing(h, words, form, fields.cell("message"), {
+                            fields.writing(fields.cell("message"), {
+                              label: question.message,
+                              rows: 6,
                               isOwn: false,
                               ready: [quotesIn(words, replies, (reply) => voiceOf(reply).name)],
-                              field: (control) =>
-                                fields.message(fields.cell("message"), fields.cell("enclosures"), {
-                                  label: question.message,
-                                  rows: 6,
-                                  control,
-                                }),
+                              enclosures: fields.cell("enclosures"),
                             }),
-                            fields.submit(question.send, own.sent),
+                            fields.submit(question.send),
                           );
                         },
                       }),

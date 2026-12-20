@@ -46,7 +46,11 @@ export const CancelForm = Html.component({
       const consequence = (kind: CancelKind) =>
         kind === "immediate" || nextDue === null ? own.immediate : own.endOfPeriod(words.format.day(nextDue));
       return CancellationForm(h, {
-        props: { subject: id, initial: { kind: nextDue === null ? "immediate" : "end_of_period", reason: "" } },
+        props: {
+          success: null,
+          subject: id,
+          initial: { kind: nextDue === null ? "immediate" : "end_of_period", reason: "" },
+        },
         view: (form) => {
           const fields = Fields.of(h, words, form);
           const kind = fields.cell("kind");

@@ -6,6 +6,7 @@ import { type AdminId, TicketId } from "#domain/Ids";
 import type { TicketEdit, TicketFilter } from "#domain/Support";
 import { Email, Tag } from "#domain/Text";
 import * as Filing from "#server/Filing";
+import * as Incoming from "#server/Incoming";
 import { inquiry, operation } from "#server/Operation";
 import * as Support from "#server/Support";
 
@@ -249,10 +250,30 @@ layer(Post.layer, { buildPerTest: true })("Some tickets", (test) => {
       const ida = yield* addAdmin("Ida", [yield* addDepartment("Sales")]);
       const some = { tickets: [first.id, TicketId.make("0190a2b4-0000-7000-8000-000000000000")] };
       yield* Filing.handle({ does: "close", ...some }).pipe(asAdmin(ida));
-      yield* Filing.removeSome(some).pipe(asAdmin(ida));
+      yield* Filing.removeSome({ ...some, block: true }).pipe(asAdmin(ida));
       assert.strictEqual((yield* staffView(admin, first.id)).status.id, "open");
-      yield* Filing.removeSome(some).pipe(asAdmin(admin));
+      assert.deepStrictEqual(yield* inquiry(Incoming.filters), []);
+      yield* Filing.removeSome({ ...some, block: false }).pipe(asAdmin(admin));
       assert.strictEqual(yield* answerOf(staffView(admin, first.id)), "NotFound");
+    }),
+  );
+
+  test.effect("are deleted with their senders blocked, once for each address", () =>
+    Effect.gen(function* () {
+      const { admin, first, second, third } = yield* office;
+      const spam = Email.make("Offers@Spam.example");
+      const sent = yield* openAsGuest(yield* addDepartment("Sales"), { email: spam });
+      const again = yield* openAsGuest(yield* addDepartment("Billing"), { email: spam });
+      const tickets = [sent.id, again.id, second.id];
+      yield* Filing.removeSome({ tickets, block: true }).pipe(asAdmin(admin));
+      assert.deepStrictEqual(
+        Array.map(yield* inquiry(Incoming.filters), ({ kind, value }) => [kind, value]),
+        [
+          ["sender", "customer0@example.com"],
+          ["sender", "offers@spam.example"],
+        ],
+      );
+      assert.sameMembers(yield* list(admin, {}), [first.id, third.id]);
     }),
   );
 });

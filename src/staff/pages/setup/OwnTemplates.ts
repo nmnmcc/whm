@@ -1,4 +1,4 @@
-/** Welcomes of their own for some products. */
+/** Templates of the operator's own, for mails that staff write by hand, and to welcome the customers of some products. */
 import { Array, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -12,70 +12,72 @@ import { Page } from "#components/Page";
 import { Badge } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { WelcomeTemplateId } from "#domain/Ids";
+import { TemplateId } from "#domain/Ids";
 import { endonyms, Language } from "#domain/Language";
-import { WelcomeTemplateInput } from "#domain/Templates";
+import { Topic } from "#domain/Message";
+import { OwnTemplateInput } from "#domain/Templates";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { DraftFields, draftLayers } from "./Drafts.ts";
+import { Visit } from "../../Visit.ts";
+import { deliveryLayer, DeliveryPart } from "./Delivery.ts";
+import { blankDraft, DraftFields, draftLayers } from "./Drafts.ts";
 
 const group = "mailTemplates";
 
-class ListWelcomes extends UiHttpApi.QueryService<ListWelcomes>()("staff/ListWelcomes", {
+export class ListOwnTemplates extends UiHttpApi.QueryService<ListOwnTemplates>()("staff/ListOwnTemplates", {
   ...queries,
   group,
-  endpoint: "welcomes",
+  endpoint: "own",
 }) {}
-class AddWelcome extends UiHttpApi.CommandService<AddWelcome>()("staff/AddWelcome", {
+class AddTemplate extends UiHttpApi.CommandService<AddTemplate>()("staff/AddTemplate", {
   ...commands,
   group,
-  endpoint: "addWelcome",
+  endpoint: "add",
 }) {}
-class EditWelcome extends UiHttpApi.CommandService<EditWelcome>()("staff/EditWelcome", {
+class EditTemplate extends UiHttpApi.CommandService<EditTemplate>()("staff/EditTemplate", {
   ...commands,
   group,
-  endpoint: "editWelcome",
+  endpoint: "edit",
 }) {}
-class RemoveWelcome extends UiHttpApi.CommandService<RemoveWelcome>()("staff/RemoveWelcome", {
+class RemoveTemplate extends UiHttpApi.CommandService<RemoveTemplate>()("staff/RemoveTemplate", {
   ...commands,
   group,
-  endpoint: "removeWelcome",
+  endpoint: "remove",
 }) {}
 
 const AddForm = Form.make("AddForm", {
-  input: WelcomeTemplateInput,
-  command: AddWelcome,
+  input: OwnTemplateInput,
+  command: AddTemplate,
   args: (payload) => ({ payload }),
 });
-const EditForm = Form.about("EditForm", WelcomeTemplateId, {
-  input: WelcomeTemplateInput,
-  command: EditWelcome,
-  args: (payload, id) => ({ params: { id }, payload }),
+const EditForm = Form.about("EditForm", TemplateId, {
+  input: OwnTemplateInput,
+  command: EditTemplate,
+  args: ({ drafts, name }, id) => ({ params: { id }, payload: { name, drafts } }),
 });
-type Values = typeof WelcomeTemplateInput.Encoded;
+type Values = typeof OwnTemplateInput.Encoded;
 
-const RemoveButton = Action.make("RemoveButton", WelcomeTemplateId, {
-  command: RemoveWelcome,
+const RemoveButton = Action.make("RemoveButton", TemplateId, {
+  command: RemoveTemplate,
   args: (id) => ({ params: { id } }),
 });
 
-const blankDraft = { subject: "", body: "{{greeting}}\n\n\n\n{{signature}}" };
 const isBlank = ({ body, subject }: typeof blankDraft) => body === "" && subject === "";
 
-const { WelcomeTemplates: address } = Router.navigable(StaffRoute);
+const { OwnTemplates: address } = Router.navigable(StaffRoute);
 
 const Message = UiSchema.TaggedEnum({ Chosen: { language: Language }, Saved: {} });
 
-export const WelcomeTemplates = Html.component({
-  name: "WelcomeTemplates",
-  props: Schema.Struct({ route: StaffRoute.subset(["WelcomeTemplates"]) }),
+export const OwnTemplates = Html.component({
+  name: "OwnTemplates",
+  props: Schema.Struct({ route: StaffRoute.subset(["OwnTemplates"]) }),
   /** The language whose text is open, if it is not the one of the house. */
   model: Schema.Struct({ chosen: Schema.NullOr(Language) }),
   message: Message,
-  reads: { words: Words, texts: Texts },
-  queries: { welcomes: { query: ListWelcomes, args: () => ({}) } },
+  reads: { words: Words, texts: Texts, visit: Visit },
+  queries: { templates: { query: ListOwnTemplates, args: () => ({}) } },
 })
   .make({
     init: () => ({ chosen: null }),
@@ -84,18 +86,25 @@ export const WelcomeTemplates = Html.component({
       Saved: ($) => $.set({ chosen: null }).run(address.push().pipe(Command.asNoop)),
     },
     view: (h, { chosen }) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { catalog, setup, titles } = texts;
-      const own = setup.welcomes;
+      const own = setup.ownTemplates;
       const { common } = words.messages;
       const language = chosen ?? words.house;
 
-      const inputs = (form: Fields.Parts<Values>) => {
+      const topics = Array.map(Topic.literals, (value) => ({ value, label: own.topics[value] }));
+
+      const inputs = (form: Fields.Parts<Values>, isNew: boolean) => {
         const fields = Fields.of(h, words, form);
         const drafts = fields.cell("drafts");
         const others = Struct.omit(drafts.value, [language]);
         return form.root(h.form.class("stack")).children(
-          h.div.class("form").children(fields.text(fields.cell("name"), { label: setup.name, hint: own.nameHint })),
+          h.div
+            .class("form")
+            .children(
+              fields.text(fields.cell("name"), { label: setup.name, hint: own.nameHint }),
+              isNew && fields.select(fields.cell("topic"), { label: own.topic, hint: own.topicHint, options: topics }),
+            ),
           h.div
             .class("row")
             .attrs({ role: "group", "aria-label": common.language })
@@ -129,19 +138,19 @@ export const WelcomeTemplates = Html.component({
                   isBlank(draft) && Struct.keys(others).length > 0 ? others : { ...others, [language]: draft },
                 ),
             },
-            { language, message: "ServiceWelcome" },
-            fields.finish(common.save, StaffRoute.WelcomeTemplates.href()),
+            { language, purpose: form.whole.value.topic },
+            fields.finish(common.save, StaffRoute.OwnTemplates.href()),
           ),
         );
       };
 
       return Page(h, {
-        props: { title: titles.WelcomeTemplates },
+        props: { title: titles.OwnTemplates },
         view: (page) =>
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), {
               label: own.add,
-              href: StaffRoute.WelcomeTemplates.href({ search: { edit: "new" } }),
+              href: StaffRoute.OwnTemplates.href({ search: { edit: "new" } }),
             }),
             h.p(
               own.intro,
@@ -150,37 +159,49 @@ export const WelcomeTemplates = Html.component({
                 .attr("href", StaffRoute.MailTemplate.href({ params: { message: "ServiceWelcome" } }))
                 .children(own.usual),
             ),
-            Loaded(h, words, h.queries.welcomes, (welcomes) =>
+            Loaded(h, words, h.queries.templates, (templates) =>
               h.div.class("stack").children(
-                Editing(h, h.props.route.search.edit, welcomes, {
+                Editing(h, h.props.route.search.edit, templates, {
                   adding: {
                     title: own.add,
                     form: () =>
                       AddForm(h, {
-                        props: { subject: null, initial: { name: "", drafts: { [words.house]: blankDraft } } },
+                        props: {
+                          subject: null,
+                          initial: { name: "", topic: "Customer", drafts: { [words.house]: blankDraft } },
+                        },
                         onEmit: { Sent: () => Message.Saved() },
-                        view: inputs,
+                        view: (form) => inputs(form, true),
                       }),
                   },
                   changing: {
                     title: own.edit,
-                    form: ({ drafts, id, name }) =>
-                      EditForm(h, {
-                        props: { subject: id, initial: { name, drafts } },
-                        onEmit: { Sent: () => Message.Saved() },
-                        view: inputs,
-                      }),
+                    form: ({ delivery, drafts, files, id, name, topic }) =>
+                      h.div.class("stack").children(
+                        EditForm(h, {
+                          props: { subject: id, initial: { name, topic, drafts } },
+                          onEmit: { Sent: () => Message.Saved() },
+                          view: (form) => inputs(form, false),
+                        }),
+                        DeliveryPart(h, texts, words, {
+                          template: id,
+                          delivery,
+                          files,
+                          limits: visit.site.files.messages,
+                        }),
+                      ),
                   },
                 }),
                 Table(h, words, {
-                  rows: welcomes,
+                  rows: templates,
                   key: ({ id }) => id,
                   columns: [
                     {
                       name: setup.name,
                       cell: ({ id, name }) =>
-                        h.a.attr("href", StaffRoute.WelcomeTemplates.href({ search: { edit: id } })).children(name),
+                        h.a.attr("href", StaffRoute.OwnTemplates.href({ search: { edit: id } })).children(name),
                     },
+                    { name: own.topic, cell: ({ topic }) => own.topics[topic] },
                     {
                       name: own.languages,
                       cell: ({ drafts }) => words.format.list(Array.map(Struct.keys(drafts), (each) => endonyms[each])),
@@ -207,5 +228,12 @@ export const WelcomeTemplates = Html.component({
     },
   })
   .pipe(
-    Component.provide([ListWelcomes.layer, AddWelcome.layer, EditWelcome.layer, RemoveWelcome.layer, ...draftLayers]),
+    Component.provide([
+      ListOwnTemplates.layer,
+      AddTemplate.layer,
+      EditTemplate.layer,
+      RemoveTemplate.layer,
+      ...draftLayers,
+      deliveryLayer,
+    ]),
   );

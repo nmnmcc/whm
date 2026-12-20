@@ -2,23 +2,26 @@
  * The messages whm sends. Each names the records it is about, and its
  * template gets those and nothing else.
  */
-import { Schema, Struct } from "effect";
+import { Array, Schema, Struct } from "effect";
 
 import {
   ActivityId,
+  CustomerId,
   DomainId,
   FailureId,
   InvoiceId,
   OrderId,
   QuoteId,
   ServiceId,
+  TaxIdCheckId,
+  TemplateId,
   TicketId,
   TicketReplyId,
 } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { Body, Line } from "./Text.ts";
 import { inEach, inSomeLanguage } from "./Translated.ts";
-import type { MailKind, StaffNotice } from "./Vocabulary.ts";
+import { type MailKind, RefusedMail, type StaffNotice } from "./Vocabulary.ts";
 
 /** What someone writes to be sent. Variables in it are filled in for each reader. */
 export const Draft = Schema.Struct({ subject: Line, body: Body });
@@ -29,6 +32,21 @@ export const Drafts = inEach(Draft);
 export type Drafts = typeof Drafts.Type;
 
 export const TranslatedDraft = Drafts.check(inSomeLanguage);
+
+export const matters = {
+  /** A customer, and all that they have. */
+  Customer: { id: CustomerId },
+  Service: { id: ServiceId },
+  Domain: { id: DomainId },
+  Invoice: { id: InvoiceId },
+};
+
+/** What a mail that staff write is about. Its text can name the facts of that. */
+export const Matter = Schema.TaggedUnion(matters);
+export type Matter = typeof Matter.Type;
+
+export const Topic = Schema.Literals(Struct.keys(Matter.cases));
+export type Topic = typeof Topic.Type;
 
 const Link = Schema.String;
 
@@ -58,16 +76,25 @@ export const Message = Schema.TaggedUnion({
   TicketClosed: { ticketId: TicketId, asksOpinion: Schema.Boolean },
   /** Asks whoever opened a ticket how good the help was. */
   TicketOpinion: { ticketId: TicketId },
+  /** Nobody has got what someone wrote to a department. */
+  MailRefused: { subject: Schema.String, reason: RefusedMail },
   QuoteDelivered: { quoteId: QuoteId },
   CommissionPaid: { amount: Money },
+  /** An authority says that the tax number of the customer is not valid. */
+  TaxIdUnknown: { checkId: TaxIdCheckId },
   /** Written by staff for one occasion. */
   Custom: {
     draft: TranslatedDraft,
+    about: Matter,
+    /** The template that it began with, which says who sends it and what goes along. */
+    templateId: Schema.NullOr(TemplateId),
     /** News and offers, which only those get who want them. */
     isMarketing: Schema.Boolean,
   },
   StaffNewOrder: { orderId: OrderId },
   StaffTicket: { replyId: TicketReplyId },
+  /** Someone has written to a ticket in which they have no part. */
+  StaffHeldMail: { replyId: TicketReplyId },
   /** Goes to the one to whom a colleague has given a ticket. */
   StaffAssignment: { ticketId: TicketId },
   /** A rule of the operator has found a ticket that is left waiting. */
@@ -92,11 +119,17 @@ export type OpenMessage = Exclude<Message, PrivateMessage>;
 export const noticeOf = {
   StaffNewOrder: "orders",
   StaffTicket: "tickets",
+  StaffHeldMail: "tickets",
   StaffFailure: "failures",
 } as const satisfies Partial<Record<MessageName, StaffNotice>>;
 export type StaffMessage = Extract<Message, { readonly _tag: keyof typeof noticeOf }>;
 
-export const kinds: Record<MessageName, MailKind> = {
+/** What words are for: a message of whm, or whatever staff write about a topic. */
+export type Purpose = Exclude<MessageName, "Custom"> | Topic;
+
+export const purposeOf = (message: Message): Purpose => (message._tag === "Custom" ? message.about._tag : message._tag);
+
+export const kinds: Record<Purpose, MailKind> = {
   Welcome: "general",
   VerifyEmail: "general",
   ResetPassword: "general",
@@ -118,14 +151,29 @@ export const kinds: Record<MessageName, MailKind> = {
   TicketReplied: "support",
   TicketClosed: "support",
   TicketOpinion: "support",
+  MailRefused: "support",
   QuoteDelivered: "invoice",
   CommissionPaid: "affiliate",
-  Custom: "general",
+  TaxIdUnknown: "invoice",
+  Customer: "general",
+  Service: "product",
+  Domain: "domain",
+  Invoice: "invoice",
   StaffNewOrder: "staff",
   StaffTicket: "staff",
+  StaffHeldMail: "staff",
   StaffAssignment: "staff",
   StaffTicketRule: "staff",
   StaffTicketNews: "staff",
   StaffMention: "staff",
   StaffFailure: "staff",
 };
+
+/**
+ * Mails about what colleagues did and about strangers. Whoever answers one by
+ * mail would write to the requester, who knows nothing of it.
+ */
+const asides: ReadonlyArray<Purpose> = ["StaffHeldMail", "StaffTicketNews", "StaffMention"];
+
+/** Whether an answer by mail to words about a ticket goes into the ticket. */
+export const isAnswerable = (purpose: Purpose): boolean => !Array.contains(asides, purpose);

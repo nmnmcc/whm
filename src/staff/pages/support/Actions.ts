@@ -6,7 +6,6 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Facts } from "#components/Show";
 import type { Wording } from "#components/Words";
-import { Writing } from "#components/Writing";
 import type { TicketAction } from "#domain/Automation";
 import { beginningOf } from "#domain/Markdown";
 import { Priority } from "#domain/Vocabulary";
@@ -74,14 +73,13 @@ export const ActionFields = <M, Whole extends object>(
         ],
       },
     ),
-    Writing(h, words, form, note, {
-      isOwn: true,
-      field: (control) => fields.area(note, { label: own.note, rows: 2, control }),
-    }),
-    Writing(h, words, form, answer, {
+    fields.writing(note, { label: own.note, rows: 2, isOwn: true }),
+    fields.writing(answer, {
+      label: own.answer,
+      hint: own.answerHint,
+      rows: 4,
       isOwn: true,
       ready: [placeholdersIn(texts)],
-      field: (control) => fields.area(answer, { label: own.answer, hint: own.answerHint, rows: 4, control }),
     }),
   );
 };

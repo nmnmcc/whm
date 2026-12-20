@@ -1,4 +1,5 @@
 /** What is to happen to a ticket later, and what has come of it. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, DateTime, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -43,13 +44,10 @@ const DropButton = Action.make("DropButton", Schema.Struct({ id: TicketId, planI
   args: (params) => ({ params }),
 });
 
-const Message = UiSchema.TaggedEnum({ Planned: { latest: Latest }, Dropped: { latest: Latest } });
-const Events = UiSchema.TaggedEnum({ Planned: { latest: Latest }, Dropped: { latest: Latest } });
+const Message = UiSchema.TaggedEnum({ Dropped: { latest: Latest } });
+const Events = UiSchema.TaggedEnum({ Dropped: { latest: Latest } });
 
 const moods: Readonly<Record<PlanState, Mood>> = { planned: "warn", done: "good", dropped: "quiet", failed: "bad" };
-
-/** What most people mean by a while. */
-const aWhile = { _tag: "After", hours: 72 } as const;
 
 export const Plans = Html.component({
   name: "Plans",
@@ -57,8 +55,6 @@ export const Plans = Html.component({
     ticketId: TicketId,
     plans: Schema.Array(TicketPlanView),
     choices: Choices,
-    /** Whether something is being planned. */
-    isOpen: Schema.Boolean,
   }),
   model: Schema.Null,
   message: Message,
@@ -67,16 +63,12 @@ export const Plans = Html.component({
 })
   .make({
     init: () => null,
-    update: {
-      Planned: ($, { latest }) => $.emit(Events.Planned({ latest })),
-      Dropped: ($, { latest }) => $.emit(Events.Dropped({ latest })),
-    },
+    update: { Dropped: ($, { latest }) => $.emit(Events.Dropped({ latest })) },
     view: (h) => {
       const { texts, words } = h.reads;
       const { vocabulary } = words.messages;
       const { plans: own } = texts.support;
-      const { choices, isOpen, plans, ticketId } = h.props;
-      const back = StaffRoute.Ticket.href({ params: { id: ticketId } });
+      const { choices, plans, ticketId } = h.props;
 
       return h.section.class("card stack").children(
         h.h2(own.title),
@@ -107,54 +99,81 @@ export const Plans = Html.component({
               ),
             ),
           ),
-        isOpen
-          ? PlanForm(h, {
-              props: {
-                subject: ticketId,
-                initial: { due: aWhile, limit: "until_reply", does: noAction },
-              },
-              onEmit: { Sent: ({ result }) => Message.Planned({ latest: result }) },
-              view: (form) => {
-                const fields = Fields.of(h, words, form);
-                const due = fields.cell("due");
-                const after = due.value._tag === "After" ? { ...due, value: due.value } : null;
-                const at = due.value._tag === "At" ? { ...due, value: due.value } : null;
-                return fields.form(
-                  fields.select<"After" | "At">(
-                    {
-                      path: `${due.path}.kind`,
-                      value: due.value._tag,
-                      set: (kind) =>
-                        due.set(
-                          kind === "After" ? aWhile : { _tag: "At", at: DateTime.add(words.openedAt, { days: 1 }) },
-                        ),
-                    },
-                    {
-                      label: own.due,
-                      options: [
-                        { value: "After", label: own.after },
-                        { value: "At", label: own.at },
-                      ],
-                    },
-                  ),
-                  after !== null && fields.integer(Form.at(after, "hours"), { label: own.hours }),
-                  at !== null && fields.moment(Form.at(at, "at"), { label: own.moment }),
-                  ActionFields(h, h.reads, form, fields.cell("does"), choices),
-                  fields.select(fields.cell("limit"), {
-                    label: own.limit,
-                    options: Array.map(PlanLimit.literals, (limit) => ({
-                      value: limit,
-                      label: vocabulary.planLimit[limit],
-                    })),
-                  }),
-                  fields.finish(own.save, back),
-                );
-              },
-            })
-          : h.a
-              .attr("href", StaffRoute.Ticket.href({ params: { id: ticketId }, search: { form: "plan" } }))
-              .children(own.add),
+        LinkButton(h, {
+          label: own.add,
+          icon: "schedule",
+          color: "text",
+          href: StaffRoute.Ticket.href({ params: { id: ticketId }, search: { form: "plan" } }),
+        }),
       );
     },
   })
-  .pipe(Component.provide([PlanTicket.layer, DropPlan.layer]));
+  .pipe(Component.provide(DropPlan.layer));
+
+/** What most people mean by a while. */
+const aWhile = { _tag: "After", hours: 72 } as const;
+
+const Sending = UiSchema.TaggedEnum({ Sent: { latest: Latest } });
+const Sendings = UiSchema.TaggedEnum({ Planned: { latest: Latest } });
+
+/** The form by which something is planned. */
+export const Planning = Html.component({
+  name: "Planning",
+  props: Schema.Struct({ ticketId: TicketId, choices: Choices }),
+  model: Schema.Null,
+  message: Sending,
+  events: Sendings,
+  reads: { words: Words, texts: Texts },
+})
+  .make({
+    init: () => null,
+    update: { Sent: ($, { latest }) => $.emit(Sendings.Planned({ latest })) },
+    view: (h) => {
+      const { texts, words } = h.reads;
+      const { vocabulary } = words.messages;
+      const { plans: own } = texts.support;
+      const { choices, ticketId } = h.props;
+      return PlanForm(h, {
+        props: {
+          subject: ticketId,
+          initial: { due: aWhile, limit: "until_reply", does: noAction },
+        },
+        onEmit: { Sent: ({ result }) => Sending.Sent({ latest: result }) },
+        view: (form) => {
+          const fields = Fields.of(h, words, form);
+          const due = fields.cell("due");
+          const after = due.value._tag === "After" ? { ...due, value: due.value } : null;
+          const at = due.value._tag === "At" ? { ...due, value: due.value } : null;
+          return fields.form(
+            fields.select<"After" | "At">(
+              {
+                path: `${due.path}.kind`,
+                value: due.value._tag,
+                set: (kind) =>
+                  due.set(kind === "After" ? aWhile : { _tag: "At", at: DateTime.add(words.openedAt, { days: 1 }) }),
+              },
+              {
+                label: own.due,
+                options: [
+                  { value: "After", label: own.after },
+                  { value: "At", label: own.at },
+                ],
+              },
+            ),
+            after !== null && fields.integer(Form.at(after, "hours"), { label: own.hours }),
+            at !== null && fields.moment(Form.at(at, "at"), { label: own.moment }),
+            ActionFields(h, h.reads, form, fields.cell("does"), choices),
+            fields.select(fields.cell("limit"), {
+              label: own.limit,
+              options: Array.map(PlanLimit.literals, (limit) => ({
+                value: limit,
+                label: vocabulary.planLimit[limit],
+              })),
+            }),
+            fields.finish(own.save, StaffRoute.Ticket.href({ params: { id: ticketId } })),
+          );
+        },
+      });
+    },
+  })
+  .pipe(Component.provide(PlanTicket.layer));

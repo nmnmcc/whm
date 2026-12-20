@@ -22,21 +22,23 @@ ever sees it. Whoever is named in it with an `@`, such as `@Ada Lovelace`, gets 
 Under **Support → Tickets**, the tickets that wait for staff begin with those that are pinned. Then come your own, and then all
 others, with whoever has waited longest at the top. Somebody who writes again does not lose their place: what counts is the
 first message that nobody has answered. If the last message shall count, turn off **Keep the place in the queue** under
-**Setup → Settings → Support**. Open tickets that do not wait for staff stand in the same order, but with the latest message
+**Setup → Support**. Open tickets that do not wait for staff stand in the same order, but with the latest message
 first. The list renews itself while it is open.
 
-Tick some tickets to close them, pin them, make one of them or delete them, all at once.
+Tick some tickets to close them, pin them, make one of them or delete them, all at once. **Block senders and delete** is for
+unwanted mail: whm ignores mail from those who asked there from now on, as **Setup → Unwanted mail** shows.
 
 ## Finding them again
 
 **Tags** are words of your own by which you find tickets again, whatever their department or status is. You write them under
-**Handling**, and the list can be narrowed down to each of them. **Reports → Tickets by tag** counts them over any span of days.
+**Handling**, and the list can be narrowed down to each of them. **Tickets by tag** under **Reports** counts them over any span
+of days.
 
 ## Watching a ticket
 
-**Watch**, beside a ticket, sends you a mail about everything that others do there: messages of the customer, answers, notes, and
-every change. It shows your colleagues that you watch it. It ends when you say so, or when the ticket goes to a department that
-you do not see.
+**Watch**, in the menu of a ticket, sends you a mail about everything that others do there: messages of the customer, answers,
+notes, and every change. It shows your colleagues that you watch it. It ends when you say so, or when the ticket goes to a
+department that you do not see.
 
 ## Before somebody asks
 
@@ -60,7 +62,7 @@ Staff can also insert:
 Everybody has a **signature** in their profile, which is put below each of their answers. There they also say where they want to
 be **once they have answered a ticket**: still there, back at the list, or at the first ticket that waits.
 
-Whether the latest message stands at the top or at the bottom is a setting, for both sides: **Setup → Settings → Support**.
+Whether the latest message stands at the top or at the bottom is a setting, for both sides: **Setup → Support**.
 
 ## Two who answer at once
 
@@ -70,11 +72,17 @@ gives the answer that a colleague has just given. What you have written stays in
 
 Programs that use the [API](api.md) can have the same: they send the last entry of `events` that they know as `seen`.
 
+## Mails from others
+
+A mail from somebody who has no part in a ticket stands in it, but only staff see it. Below it you let it in or dismiss it, and
+the link **Whole mail** shows what came. [Mail](mail.md#mails-from-others) says when this happens.
+
 ## Changing what is there
 
 - **The subject, the service, the department, the priority, the tags and who looks after it** are under **Handling**.
-- **Give to another customer or contact** is for mail from an address that whm does not know. Whoever had the ticket before has
-  no access to it any more. What they wrote stays, and has their address on it instead of their name.
+- **Give to another customer or contact**, in the menu of the ticket, is for mail from an address that whm does not know.
+  Whoever had the ticket before has no access to it any more. What they wrote stays, and has their address on it instead of
+  their name.
 - **A message can be edited**, for example because there is a password in it. It is replaced in the ticket, and in the log of
   the mails that went out with it. Customers see that it was edited, and when. Mails that were sent already are sent.
 - **A message or a whole ticket can be deleted**, with its files. This needs the permission **Delete tickets and messages**, and
@@ -84,10 +92,10 @@ What was changed, by whom and when is beside the ticket under **What has happene
 
 ## Statuses
 
-whm sets four statuses by itself: **Open** for a new ticket, **Customer-Reply** once its requester has written again, **Answered** once
-staff have, and **Closed**. They can have another name and colour, but cannot be removed. Under **Support → Statuses of tickets** you
-add your own, such as the two that are there from the beginning, **On hold** and **In progress**. whm does not need to know what
-you call a status, only what it means:
+whm sets four statuses by itself: **Open** for a new ticket, **Customer-Reply** once its requester has written again,
+**Answered** once staff have, and **Closed**. They can have another name and colour, but cannot be removed. Under **Setup →
+Statuses of tickets** you add your own, such as the two that are there from the beginning, **On hold** and **In progress**. whm
+does not need to know what you call a status, only what it means:
 
 | Meaning                                      | What whm does with such a ticket                                                   |
 | -------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -101,7 +109,7 @@ a department.
 
 ## Tickets left waiting
 
-Under **Support → Rules for tickets** you say what happens when nobody has written in a ticket for some minutes. A rule can look at the
+Under **Setup → Rules for tickets** you say what happens when nobody has written in a ticket for some minutes. A rule can look at the
 department, the status and the priority. It can change all of these, give the ticket to somebody, pin it to the top of the
 list, leave a note, answer the requester, and tell people by mail: those whom you choose, the whole department, or both.
 
@@ -124,20 +132,22 @@ dropped, and what has failed and why.
 ## Silent tickets
 
 A ticket whose status **waits for the customer** closes by itself once its requester has been silent for long enough. They get a mail
-that says so, with the way back: any answer opens it again. **Setup → Settings → Support** has the number of hours. If it is
+that says so, with the way back: any answer opens it again. **Setup → Support** has the number of hours. If it is
 empty, nothing closes by itself.
 
 ## Numbers
 
 Each ticket has a number by which people name it, also in the subjects of mails. At first it is a code that nobody can guess. Under
-**Setup → Settings → Support** you write a pattern of your own, such as `HELP-{{year}}-{{number}}`. It can have capital letters,
+**Setup → Support** you write a pattern of your own, such as `HELP-{{year}}-{{number}}`. It can have capital letters,
 digits, hyphens, the year, the month and the day, and needs `{{number}}`, which counts up, or `{{code}}`. Whoever knows a number
 cannot read the ticket with it. Visitors need the whole link, and customers sign in.
 
 ## Departments
 
-Under **Support → Departments** you say for each of them:
+Under **Setup → Departments** you say for each of them:
 
+- whether a mail that answers no ticket opens a new one (**New tickets by mail**). Without it, mail only answers tickets, and
+  whoever writes a new one by mail is told to use your website,
 - whether **only customers** can write to it, and whether it is **hidden**, so that it only takes mail,
 - whether new tickets are **confirmed** by mail. A visitor finds their way back by the link in it,
 - **who can close a ticket**. If that is left to staff, customers have no button for it. A single ticket can be different, under
@@ -150,8 +160,8 @@ Customers can rate every single answer with up to five stars. If a department as
 help of each colleague was once their ticket is closed, and write what else they think. They get a mail about it, once per
 ticket, and only if staff have answered. Whoever closes the ticket themselves has the question before them, and gets no mail.
 
-The opinion is beside the ticket, and can be changed for as long as the ticket is closed. **Reports → Opinions about staff** shows
-how each colleague does, and **Opinions about tickets** what was written.
+The opinion is beside the ticket, and can be changed for as long as the ticket is closed. **Opinions about staff** under
+**Reports** shows how each colleague does, and **Opinions about tickets** what was written.
 
 ## Merging and splitting
 
@@ -162,5 +172,6 @@ mails that answer it, lead to the ticket that is left, and the page shows it und
 If the two had different requesters, only the requester of the older one can see the ticket. The other one's messages have
 their address on them.
 
-**Split into two tickets** is for a customer who asks about something else in the middle of it. You choose the messages that
-move, and the new ticket gets its own number, subject, department and priority. It is up to you whether the requester is told.
+**Move to a new ticket**, below a message, is for a customer who asks about something else in the middle of it. You choose
+which other messages move along, and the new ticket gets its own number, subject, department and priority. It is up to you
+whether the requester is told.

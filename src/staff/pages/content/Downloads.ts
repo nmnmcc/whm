@@ -60,9 +60,7 @@ export const Downloads = Html.component({
             Heading(h, page.title(h.h1), { label: texts.titles.NewDownload, href: StaffRoute.NewDownload.href() }),
             Filter(
               h,
-              words,
-              StaffRoute.Downloads.href(),
-              FilterChoice(h, words, {
+              FilterChoice({
                 label: articles.category,
                 name: "categoryId",
                 value: search.categoryId,

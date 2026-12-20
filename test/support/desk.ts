@@ -36,6 +36,7 @@ export const addDepartment = (name: string, values: Partial<DepartmentInput> = {
       email: null,
       description: {},
       customersOnly: false,
+      opensByMail: true,
       hidden: false,
       confirms: true,
       closedBy: "requester",

@@ -1,4 +1,5 @@
 /** Where staff answer a ticket, or leave a note for each other. */
+import { SegmentedButton } from "@nmnmcc/material/SegmentedButton";
 import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
@@ -8,7 +9,7 @@ import * as Fields from "#components/Fields";
 import { Enclosures, Files, packing } from "#components/Files";
 import * as Form from "#components/Form";
 import { Words } from "#components/Words";
-import { quotesIn, Writing } from "#components/Writing";
+import { quotesIn } from "#components/Writing";
 import { ActivityId, DepartmentId, TicketId } from "#domain/Ids";
 import { endonyms, Language } from "#domain/Language";
 import { ReplyInput, StaffReplyInput, StaffReplyView } from "#domain/Support";
@@ -98,6 +99,7 @@ export const Composer = Html.component({
 
       return AnswerForm(h, {
         props: {
+          success: own.sent,
           subject: { id: ticketId, seen },
           initial: {
             message: "",
@@ -112,24 +114,29 @@ export const Composer = Html.component({
           const message = fields.cell("message");
           const internal = fields.cell("internal");
           const isNote = internal.value;
-          const kind = (isInternal: boolean, label: string) =>
-            form
-              .changes(h.button.class("button"), internal.set(isInternal))
-              .attr("aria-pressed", isInternal === isNote ? "true" : "false")
-              .children(label);
-
           return h.section.class(isNote ? "card message-note" : "card").children(
             fields.form(
               h.h2(own.write),
-              h.div
-                .class("row")
-                .attrs({ role: "group", "aria-label": own.write })
-                .children(kind(false, own.answer), kind(true, own.note)),
+              form.control(h, internal.path, (within, tell) =>
+                SegmentedButton(within, {
+                  ariaLabel: own.write,
+                  required: true,
+                  segments: [
+                    { value: "answer", label: own.answer },
+                    { value: "note", label: own.note },
+                  ],
+                  value: [isNote ? "note" : "answer"],
+                  onChange: (chosen) => tell(internal.set(Array.contains(chosen, "note"))),
+                }),
+              ),
               h.p
                 .class("small")
                 .attr("role", "status")
                 .children(isNote ? own.noteHint : own.answerHint(requester, endonyms[language])),
-              Writing(h, words, form, message, {
+              fields.writing(message, {
+                label: isNote ? own.note : own.answer,
+                hint: isNote || visit.session === null || visit.session.signature === "" ? undefined : own.signed,
+                rows: 8,
                 isOwn: true,
                 lang: isNote ? undefined : language,
                 ready: [
@@ -142,13 +149,7 @@ export const Composer = Html.component({
                   ),
                   isNote ? mentionsIn(texts, colleagues, departmentId, visit.session) : placeholdersIn(texts),
                 ],
-                field: (control) =>
-                  fields.message(message, fields.cell("enclosures"), {
-                    label: isNote ? own.note : own.answer,
-                    hint: isNote || visit.session === null || visit.session.signature === "" ? undefined : own.signed,
-                    rows: 8,
-                    control,
-                  }),
+                enclosures: fields.cell("enclosures"),
               }),
               fields.optionalSelect(fields.cell("status"), {
                 label: own.after,
@@ -160,7 +161,7 @@ export const Composer = Html.component({
                   Array.filter(statuses, ({ id, meaning }) => id !== "answered" && meaning !== "waiting"),
                 ),
               }),
-              fields.submit(isNote ? own.saveNote : own.send, own.sent),
+              fields.submit(isNote ? own.saveNote : own.send),
             ),
           );
         },

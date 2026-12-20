@@ -1,4 +1,5 @@
 /** What staff do with several tickets of the list at once. */
+import { Checkbox } from "@nmnmcc/material/Checkbox";
 import { Array, Layer, Schema } from "effect";
 import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
@@ -25,7 +26,10 @@ class RemoveTickets extends UiHttpApi.CommandService<RemoveTickets>()("staff/Rem
   endpoint: "removeSome",
 }) {}
 
-const Deed = Schema.Literals([...TicketsHandling.fields.does.literals, "remove"]);
+const Deed = Schema.Literals([...TicketsHandling.fields.does.literals, "remove", "block"]);
+
+/** What only those may do who may delete tickets. */
+const destroys: ReadonlyArray<typeof Deed.Type> = ["remove", "block"];
 
 const Chosen = Schema.Struct({
   tickets: SomeTickets.fields.tickets.check(Schema.isMinLength(1)),
@@ -36,8 +40,8 @@ type Chosen = typeof Chosen.Type;
 const Handle: Form.Sender<Chosen, void, HandleTickets | RemoveTickets> = {
   success: HandleTickets.success,
   make: ({ does, tickets }) =>
-    does === "remove"
-      ? RemoveTickets.make({ payload: { tickets } })
+    does === "remove" || does === "block"
+      ? RemoveTickets.make({ payload: { tickets, block: does === "block" } })
       : HandleTickets.make({ payload: { does, tickets } }),
 };
 
@@ -61,12 +65,16 @@ export const Choice = <M>(
   { id, subject }: Pick<StaffTicketEntry, "id" | "subject">,
 ) => {
   const chosen = Form.at(form.whole, "tickets");
-  return form.checked(h.input.attr("aria-label", own.choose(subject)), {
-    path: `${chosen.path}.${id}`,
-    value: Array.contains(chosen.value, id),
-    set: (isChosen) =>
-      chosen.set(isChosen ? [...chosen.value, id] : Array.filter(chosen.value, (other) => other !== id)),
-  });
+  const path = `${chosen.path}.${id}`;
+  return form.control(h, path, (within, tell) =>
+    Checkbox(within, {
+      checked: Array.contains(chosen.value, id),
+      ariaLabel: own.choose(subject),
+      name: path,
+      onToggle: (isChosen) =>
+        tell(chosen.set(isChosen ? [...chosen.value, id] : Array.filter(chosen.value, (other) => other !== id))),
+    }),
+  );
 };
 
 /** What is to be done with those that are chosen. */
@@ -82,9 +90,12 @@ export const Handling = <M>(
   return h.div.class("form").children(
     fields.select(does, {
       label: own.deed,
-      hint: does.value === "merge" || does.value === "remove" ? own.deedHints[does.value] : undefined,
+      hint:
+        does.value === "close" || does.value === "pin" || does.value === "unpin"
+          ? undefined
+          : own.deedHints[does.value],
       options: Array.map(
-        Array.filter(Deed.literals, (deed) => deed !== "remove" || mayDelete),
+        Array.filter(Deed.literals, (deed) => mayDelete || !Array.contains(destroys, deed)),
         (value) => ({ value, label: own.deeds[value] }),
       ),
     }),

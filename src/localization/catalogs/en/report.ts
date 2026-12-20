@@ -14,6 +14,16 @@ export const report: Messages["report"] = {
       about: "What active services, add-ons and domains bring in per month, whatever their billing cycle.",
     },
     taxes: { title: "Taxes", about: "Taxes on paid invoices, by the day on which each was paid." },
+    tax_by_country: {
+      title: "Taxes by country",
+      about:
+        "Taxes on invoices paid in the period, by the country of the buyer and the rate, as the one-stop shop of the European Union wants them. Reverse charge is in a report of its own.",
+    },
+    reverse_charge: {
+      title: "Reverse charge",
+      about:
+        "What companies in other countries paid in the period and owe the tax for themselves, by VAT number, as the recapitulative statement wants it.",
+    },
     aging: { title: "Unpaid invoices", about: "What is still to be paid, by how long it is overdue." },
     customers: {
       title: "New customers and orders",
@@ -68,9 +78,11 @@ export const report: Messages["report"] = {
     active: "Active",
     monthly: "Per month",
     tax: "Tax",
+    country: "Country",
+    vatNumber: "VAT number",
     rate: "Tax rate",
     invoices: "Invoices",
-    base: "Taxed amount",
+    base: "Taxable amount",
     charged: "Tax charged",
     age: "Overdue",
     outstanding: "Outstanding",

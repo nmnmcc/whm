@@ -62,6 +62,7 @@ export const render = Effect.fn("Sheet.render")(function* (sheet: Sheet) {
           ]),
       HtmlHead.link({ rel: "icon", type: "image/svg+xml", href: to("icon.svg") }),
       HtmlHead.link({ rel: "stylesheet", href: to("website.css") }),
+      HtmlHead.link({ rel: "stylesheet", href: to("colors.css") }),
       ...Array.map(styles, (file) => HtmlHead.link({ rel: "stylesheet", href: to(file) })),
       ...(path === missing ? [] : [HtmlHead.link({ rel: "canonical", href: new URL(path, site).href })]),
       ...(translations === undefined

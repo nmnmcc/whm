@@ -6,7 +6,6 @@ import { Html } from "effect/ui/html";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Words } from "#components/Words";
-import { Writing } from "#components/Writing";
 import { ActivityId, TicketId, TicketReplyId } from "#domain/Ids";
 import { ReplyInput, StaffReplyView } from "#domain/Support";
 
@@ -50,15 +49,11 @@ export const Rewriting = Html.component({
         view: (form) => {
           const fields = Fields.of(h, words, form);
           return fields.form(
-            Writing(h, words, form, fields.cell("message"), {
+            fields.writing(fields.cell("message"), {
+              label: own.rewrite,
+              hint: own.rewriteHint,
+              rows: 8,
               isOwn: reply.author === "staff",
-              field: (control) =>
-                fields.area(fields.cell("message"), {
-                  label: own.rewrite,
-                  hint: own.rewriteHint,
-                  rows: 8,
-                  control,
-                }),
             }),
             fields.finish(words.messages.common.save, StaffRoute.Ticket.href({ params: { id: ticketId } })),
           );

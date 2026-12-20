@@ -122,7 +122,7 @@ export const Article = Html.component({
                     ]),
                     h.details(
                       h.summary(own.counts),
-                      h.p.class("field-hint").children(own.countsHint),
+                      h.p.class("faint small").children(own.countsHint),
                       CountsForm(h, {
                         props: { subject: id, initial: { views, useful, useless } },
                         view: (form) => {

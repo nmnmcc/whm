@@ -1,4 +1,6 @@
 /** The help: something to look for, and everything that there is. */
+import { Button } from "@nmnmcc/material/Button";
+import { TextField } from "@nmnmcc/material/TextField";
 import { Array, Option, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
@@ -74,13 +76,18 @@ export const Help = Html.component({
               .class("filter")
               .attrs({ method: "get", action: CustomerRoute.Help.href(), role: "search" })
               .children(
-                h.label
-                  .class("field")
-                  .children(
-                    h.span(own.search),
-                    h.input.attrs({ type: "search", name: "search", value: wanted?.search ?? "", maxlength: "100" }),
-                  ),
-                h.button.class("button button-primary").attr("type", "submit").children(common.search),
+                TextField(h, {
+                  key: "search",
+                  name: "search",
+                  type: "search",
+                  label: own.search,
+                  value: wanted?.search ?? "",
+                  style: "outlined",
+                  maxLength: 100,
+                  counter: false,
+                  leading: "search",
+                }),
+                Button(h, { label: common.search, type: "submit" }),
               ),
             wanted === undefined
               ? Loaded(h, words, h.queries.sections, (sections) =>

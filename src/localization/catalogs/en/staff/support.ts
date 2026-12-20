@@ -20,10 +20,18 @@ export const support = {
     choose: (subject: string): string => `Choose “${subject}”`,
     deed: "With the chosen tickets",
     go: "Do it",
-    deeds: { close: "Close", pin: "Pin to the top", unpin: "Stop pinning", merge: "Merge into one", remove: "Delete" },
+    deeds: {
+      close: "Close",
+      pin: "Pin to the top",
+      unpin: "Stop pinning",
+      merge: "Merge into one",
+      remove: "Delete",
+      block: "Block senders and delete",
+    },
     deedHints: {
       merge: "The oldest takes in the others, and its number stays.",
       remove: "They are gone for good, with all messages and files.",
+      block: "Mail from whoever asked there is ignored from now on, and the tickets are gone for good.",
     },
     everyone: "Show everyone’s",
     empty: "There are no tickets here.",
@@ -94,8 +102,8 @@ export const support = {
     removeReply: "Delete this message?",
     removeReplyConsequence: "It is gone for good, with its files and its copy in the log of mails.",
     more: "More",
-    split: "Split into two tickets",
     remove: "Delete ticket",
+    splitHere: "Move to a new ticket",
     removeQuestion: "Delete this ticket?",
     removeConsequence:
       "It is gone for good, with all messages and files. Closed tickets stay, so closing is usually enough.",
@@ -103,6 +111,23 @@ export const support = {
     merge: "Merge",
     mergeQuestion: (subject: string): string => `Make one ticket of this one and “${subject}”?`,
     mergeConsequence: "All messages are in the older ticket then. The number of the other one leads to it.",
+    held: {
+      role: "Not in the ticket",
+      about: "This came by mail. Its sender has no part in the ticket, or may be forged, so only staff see it.",
+      admit: "Let in",
+      admitWithCopies: "Let in and send copies",
+      dismiss: "Dismiss",
+      question: "Dismiss this mail?",
+      consequence:
+        "It disappears from the ticket, with its files. Its text stays among the received mails for a while.",
+    },
+    whole: "Whole mail",
+    block: {
+      label: "Block sender",
+      question: (sender: string): string => `Block ${sender}?`,
+      consequence: "Mails from this address are ignored from now on. You can take that back under “Unwanted mail”.",
+      blocked: "Blocked.",
+    },
   },
   split: {
     title: "Split a ticket",
@@ -200,6 +225,23 @@ export const support = {
     by: (name: string): string => `by ${name}`,
     again: "It does not work yet, and is tried again.",
   },
+  mailFilters: {
+    intro:
+      "Mails that match one of these filters are ignored. The log of received mails has them. Answers of administrators are always taken.",
+    add: "New filter",
+    kind: "What it looks at",
+    value: "Address or words",
+    valueHint:
+      "An address such as spam@example.com, @example.com for everyone there, or words. Capital letters do not matter.",
+    kinds: {
+      sender: "Sender",
+      subject_start: "Beginning of the subject",
+      subject: "Subject",
+      text: "Text",
+    },
+    question: (value: string): string => `Remove the filter “${value}”?`,
+    consequence: "Such mails are taken in again from then on.",
+  },
   departments: {
     add: "New department",
     edit: "Edit department",
@@ -210,6 +252,8 @@ export const support = {
     descriptionHint: "Helps people to choose whom they write to.",
     customersOnly: "Only for customers",
     customersOnlyHint: "People without an account cannot write to it.",
+    opensByMail: "New tickets by mail",
+    opensByMailHint: "Otherwise a mail can only answer a ticket, and new ones are opened on the website.",
     hidden: "Hidden",
     hiddenHint: "Nobody can choose it on the pages, but it still takes mail.",
     confirms: "Confirm new tickets",

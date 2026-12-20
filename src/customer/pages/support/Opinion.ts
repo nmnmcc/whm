@@ -77,7 +77,7 @@ export const Opinion = Html.component({
                 );
               }),
               fields.area(fields.cell("comment"), { label: own.comment, rows: 4 }),
-              fields.submit(own.send, own.sent),
+              fields.submit(own.send),
             );
           },
         }),

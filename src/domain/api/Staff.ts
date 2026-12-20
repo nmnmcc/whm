@@ -5,6 +5,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { StaffSession } from "../Access.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { AdminId, ApiKeyId, RoleId } from "../Ids.ts";
+import { Surroundings } from "../Site.ts";
 import {
   AdminInput,
   AdminView,
@@ -24,6 +25,7 @@ export class StaffSelfApi extends HttpApiGroup.make("staffSelf")
   .add(
     HttpApiEndpoint.get("get", "/", { success: StaffSession, error }),
     HttpApiEndpoint.put("edit", "/", { payload: OwnProfile, error }),
+    HttpApiEndpoint.get("surroundings", "/surroundings", { success: Surroundings, error }),
   )
   .annotate(NeedsOfStaff, "any")
   .middleware(StaffAccess)

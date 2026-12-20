@@ -113,8 +113,25 @@ layer(World.layer, { buildPerTest: true })("Inbound", (test) => {
             .where(eq(tables.contacts.id, contact.id)),
         ),
       );
-      assert.strictEqual(yield* outcome(letter({})), "customersOnly");
+      assert.strictEqual(yield* outcome(letter({})), "customers_only");
       assert.lengthOf(yield* all, 2);
+    }),
+  );
+
+  test.effect("opens no ticket for a department that takes new ones only on the pages, but adds answers", () =>
+    Effect.gen(function* () {
+      const departmentId = yield* addDepartment("Desk", { email: desk });
+      yield* receive(letter({}));
+      const { number } = yield* last;
+      yield* operation(
+        Writer.use((writer) =>
+          writer.update(tables.departments).set({ opensByMail: false }).where(eq(tables.departments.id, departmentId)),
+        ),
+      );
+      assert.strictEqual(yield* outcome(letter({ Subject: "Another one" })), "replies_only");
+      assert.strictEqual(yield* outcome(letter({ Subject: `Re: ${ticketTag(number)} No mail` }, "Still down")), "done");
+      assert.lengthOf(yield* all, 1);
+      World.isWith(yield* lastMessage, { message: "Still down" });
     }),
   );
 
@@ -137,18 +154,18 @@ layer(World.layer, { buildPerTest: true })("Inbound", (test) => {
       yield* receive(letter({ From: "colleague@example.net", Subject }, "My colleague"));
       yield* receive(letter({ From: "eve@example.org", Subject }, "A stranger"));
 
-      const [own, other] = yield* all;
+      const [own, ...others] = yield* all;
+      assert.deepStrictEqual(others, []);
       World.isWith(own, { status: "customer_reply", customerId: customer.id });
       assert.deepStrictEqual(
-        Array.map(own?.replies ?? [], ({ author, message, sender }) => [author, sender, message]),
+        Array.map(own?.replies ?? [], ({ author, held, message, sender }) => [author, sender, held, message]),
         [
-          ["customer", null, "Nothing arrives."],
-          ["customer", null, "Me"],
-          ["guest", "colleague@example.net", "My colleague"],
+          ["customer", null, false, "Nothing arrives."],
+          ["customer", null, false, "Me"],
+          ["guest", "colleague@example.net", false, "My colleague"],
+          ["guest", "eve@example.org", true, "A stranger"],
         ],
       );
-      // The number of somebody else's ticket is not kept in the new one.
-      World.isWith(other, { guestEmail: "eve@example.org", subject: "Re: No mail" });
     }),
   );
 
@@ -191,7 +208,7 @@ layer(World.layer, { buildPerTest: true })("Inbound", (test) => {
       // Nothing is left of a message that has no place.
       assert.strictEqual(
         yield* outcome(parts({ To: "nobody@host.example" }, plain, attached("a.txt"))),
-        "noDepartment",
+        "no_department",
       );
       assert.lengthOf(yield* stored, 10);
     }),
@@ -242,8 +259,8 @@ layer(World.layer, { buildPerTest: true })("Inbound", (test) => {
   test.effect("tells a message that is never accepted from one that can come again", () =>
     Effect.gen(function* () {
       yield* addDepartment("Desk", { email: desk });
-      assert.strictEqual(yield* outcome(letter({ From: "undisclosed" })), "noSender");
-      assert.strictEqual(yield* outcome(letter({ To: "nobody@host.example" })), "noDepartment");
+      assert.strictEqual(yield* outcome(letter({ From: "undisclosed" })), "no_sender");
+      assert.strictEqual(yield* outcome(letter({ To: "nobody@host.example" })), "no_department");
       const endless = Stream.forever(Stream.succeed(new Uint8Array(1024 * 1024)));
       const tooLarge = yield* Effect.flip(Inbound.forMailServers(Inbound.receive(endless)));
       assert.strictEqual(Runtime.getErrorExitCode(tooLarge), 65);

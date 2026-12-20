@@ -1,4 +1,8 @@
 /** The field for a text with Markdown: buttons for its marks and for texts that are ready, and how it will look. */
+import { Button } from "@nmnmcc/material/Button";
+import { Icon } from "@nmnmcc/material/Icon";
+import { IconButton } from "@nmnmcc/material/IconButton";
+import { Ripple } from "@nmnmcc/material/Ripple";
 import { Array, Schema, String } from "effect";
 import { UiSchema, type View } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
@@ -118,6 +122,7 @@ export const quotesIn = <A extends ReplyView>(
 /** As many are found without looking for them. */
 const few = 5;
 
+/** The marks are those that people know from other programs. Each has a button. */
 export const Writing = <M, Whole extends object, C extends View.Content<M, any>>(
   h: Html.H<M>,
   words: Wording,
@@ -126,63 +131,99 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>>
   {
     field,
     isOwn,
+    label,
     lang,
-    ready = [],
+    ready,
   }: {
+    readonly label: string;
     /** Draws the field itself around its control. */
     readonly field: (control: Html.H<M>["textarea"]) => C;
-    /** Whether it is a text of the operator, whose links can be followed. */
     readonly isOwn: boolean;
-    readonly lang?: string | undefined;
-    readonly ready?: ReadonlyArray<Ready>;
+    readonly lang: string | undefined;
+    readonly ready: ReadonlyArray<Ready>;
   },
 ) => {
   const own = words.messages.common.writing;
   const { value } = cell;
   return Pen(h, {
+    // A form can have several, such as one in each language.
+    key: cell.path,
     view: ({ changes, isShown, looks, open, opens, seeks, selection, sought, text }) => {
-      const plain = h.button.class("button button-plain");
-      const mark = (label: string, change: (text: string, selection: Selection | null) => Inserted) => {
+      const mark = (icon: string, name: string, change: (text: string, selection: Selection | null) => Inserted) => {
         const next = change(value, selection);
-        return changes(form.changes(plain, cell.set(next.text)), next).children(label);
+        return changes(
+          form.changes(IconButton(h, { icon, ariaLabel: name, size: "small" }), cell.set(next.text)),
+          next,
+        ).attr("title", name);
       };
       return h.div.class("stack").children(
-        h.div
-          .class("row small")
-          .attrs({ role: "group", "aria-label": own.marks })
-          .children(
-            mark(own.bold, around("**")),
-            mark(own.italic, around("*")),
-            mark(own.code, asCode),
-            mark(own.link, around("[", "](https://)")),
-            mark(own.list, before("- ")),
-            mark(own.quote, before("> ")),
-            ...Array.map(ready, ({ texts, title }) =>
-              Array.isReadonlyArrayEmpty(texts) ? null : opens(plain, title).children(title),
+        h.div.class("row-apart").children(
+          h.label
+            .class("writing-label")
+            .attr("for", form.id(cell.path))
+            .children(label, form.isRequired(cell, "") && "*"),
+          h.div
+            .class("marks")
+            .attrs({ role: "group", "aria-label": own.marks })
+            .children(
+              mark("format_bold", own.bold, around("**")),
+              mark("format_italic", own.italic, around("*")),
+              mark("code", own.code, asCode),
+              mark("link", own.link, around("[", "](https://)")),
+              mark("format_list_bulleted", own.list, before("- ")),
+              mark("format_quote", own.quote, before("> ")),
+              looks(Button(h, { label: own.preview, size: "extraSmall", color: "text" })),
             ),
-            looks(plain).children(own.preview),
-          ),
+        ),
+        Array.some(ready, ({ texts }) => Array.isReadonlyArrayNonEmpty(texts)) &&
+          h.div
+            .class("row")
+            .children(
+              ...Array.map(ready, ({ texts, title }) =>
+                Array.isReadonlyArrayEmpty(texts)
+                  ? null
+                  : opens(
+                      h.button.class("chip md-interactive").children(Ripple(h), title, Icon(h, "arrow_drop_down")),
+                      title,
+                    ),
+              ),
+            ),
         ...Array.map(ready, ({ texts, title }) =>
           open === title
-            ? h.ul
+            ? h.div
                 .key(title)
-                .class("card stack choices")
-                .attr("aria-label", title)
+                .class("card stack")
                 .children(
                   texts.length > few &&
-                    h.li.children(seeks(h.input.attr("aria-label", own.seek).attr("placeholder", own.seek))),
-                  ...Array.map(
-                    Array.filter(texts, ({ name }) => String.includes(sought)(String.toLowerCase(name))),
-                    ({ glimpse, id, name, text: addition }) => {
-                      const next = inserted(value, addition, selection);
-                      return h.li
-                        .key(id)
-                        .children(
-                          changes(form.changes(plain, cell.set(next.text)), next).children(name),
-                          glimpse !== undefined && h.div.class("glimpse faint small").children(glimpse),
-                        );
-                    },
-                  ),
+                    h.label
+                      .class("search")
+                      .children(
+                        Icon(h, "search"),
+                        seeks(h.input.attrs({ "aria-label": own.seek, placeholder: own.seek })),
+                      ),
+                  h.ul
+                    .class("stack choices")
+                    .attr("aria-label", title)
+                    .children(
+                      ...Array.map(
+                        Array.filter(texts, ({ name }) => String.includes(sought)(String.toLowerCase(name))),
+                        ({ glimpse, id, name, text: addition }) => {
+                          const next = inserted(value, addition, selection);
+                          return h.li
+                            .key(id)
+                            .children(
+                              changes(
+                                form.changes(
+                                  Button(h, { label: name, color: "text", size: "small" }),
+                                  cell.set(next.text),
+                                ),
+                                next,
+                              ),
+                              glimpse !== undefined && h.div.class("glimpse faint small").children(glimpse),
+                            );
+                        },
+                      ),
+                    ),
                 )
             : null,
         ),

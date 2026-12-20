@@ -38,6 +38,7 @@ import type {
   ProductKind,
   QuoteStage,
   Readers,
+  RefusedMail,
   ServerCheck,
   ServiceStatus,
   Setup,
@@ -105,7 +106,11 @@ export interface DocumentWords {
   readonly tax: (name: string, rate: string, base: string) => string;
   readonly gross: string;
   /** A tax that the prices contain. */
+  /** The tax that the states of the European Union charge, as invoices name it. */
+  readonly valueAddedTax: string;
   readonly taxIncluded: (name: string, rate: string, base: string) => string;
+  /** What the law demands to be written if the buyer owes the tax. It stands where the name of a tax does. */
+  readonly reverseCharge: string;
   /** The sum where there is no tax. */
   readonly total: string;
   /** What the credit of the account paid, and what was paid in excess and is credit now. */
@@ -171,6 +176,12 @@ export interface MailWords {
   /** Without a name if it is not known. */
   readonly greeting: (name: string | null) => string;
   readonly signature: (company: string) => string;
+  /** Begins mails about tickets. Nobody sees what people write below it, so it is short and says what to do. */
+  readonly border: string;
+  /** Why a message to a department is not accepted, for whoever sent it. */
+  readonly refusal: Names<RefusedMail>;
+  /** Goes through a mail account to see whether it works. */
+  readonly trial: Draft;
   /** Something that costs an amount, such as a line of an invoice. */
   readonly item: (description: string, amount: string) => string;
   /** Says why someone gets news and offers. The link that stops them follows. */

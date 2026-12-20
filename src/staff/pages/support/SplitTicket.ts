@@ -75,7 +75,7 @@ export const SplitTicket = Html.component({
                 props: {
                   subject: id,
                   initial: {
-                    replies: [],
+                    replies: Array.fromNullishOr(h.props.route.search.reply),
                     departmentId: ticket.departmentId,
                     subject: "",
                     priority: ticket.priority,

@@ -5,7 +5,7 @@ import { BrowserRouter, HtmlHydrate } from "effect/ui/html";
 
 import { PictureRoute } from "#components/Pictures";
 import { SharedClient } from "#components/SharedClient";
-import { baseOf, container, embedded, http, replaceWhenOutdated, tellTimeZone } from "#components/Start";
+import { baseOf, container, embedded, http, logging, replaceWhenOutdated, tellTimeZone } from "#components/Start";
 import { CustomerRoute } from "#customer/routes";
 import { StaffVisit } from "#domain/Site";
 
@@ -35,4 +35,9 @@ const page = Effect.gen(function* () {
   return Layer.effectDiscard(taken).pipe(Layer.provide([BrowserRouter.layer({ routes: StaffRoute, base }), clients]));
 });
 
-Layer.unwrap(page).pipe(Layer.merge(Layer.effectDiscard(tellTimeZone)), Layer.launch, Effect.runFork);
+Layer.unwrap(page).pipe(
+  Layer.merge(Layer.effectDiscard(tellTimeZone)),
+  Layer.provide(logging),
+  Layer.launch,
+  Effect.runFork,
+);

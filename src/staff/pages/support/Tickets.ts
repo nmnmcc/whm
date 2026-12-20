@@ -5,7 +5,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Heading } from "#components/Editing";
-import { Filter, FilterChoice, FilterKept, FilterText } from "#components/Filter";
+import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Badge, Moment, Pager } from "#components/Show";
@@ -136,25 +136,21 @@ export const Tickets = Html.component({
               ),
             Filter(
               h,
-              words,
-              StaffRoute.Tickets.href(),
-              FilterKept(h, "status", h.props.route.search.status),
-              FilterKept(h, "customerId", customerId),
-              FilterText(h, { label: messages.common.search, name: "search", value: search }),
-              FilterChoice(h, words, {
+              FilterText({ label: messages.common.search, name: "search", value: search }),
+              FilterChoice({
                 label: own.department,
                 name: "departmentId",
                 value: departmentId,
                 options: departmentsIn(words, departments),
               }),
-              FilterChoice(h, words, {
+              FilterChoice({
                 label: own.assignee,
                 name: "assigneeId",
                 value: assigneeId,
                 options: colleaguesIn(colleagues, visit.session, own.me),
               }),
               (tag !== undefined || Array.isReadonlyArrayNonEmpty(usual)) &&
-                FilterChoice(h, words, {
+                FilterChoice({
                   label: own.tag,
                   name: "tag",
                   value: tag,

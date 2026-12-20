@@ -28,10 +28,12 @@ export const support: StaffTexts["support"] = {
       unpin: "Nicht mehr anheften",
       merge: "Zu einer zusammenführen",
       remove: "Löschen",
+      block: "Absender sperren und löschen",
     },
     deedHints: {
       merge: "Die älteste nimmt die anderen auf und behält ihre Nummer.",
       remove: "Sie sind dann endgültig weg, mit allen Nachrichten und Dateien.",
+      block: "E-Mails von den Fragenden werden ab jetzt ignoriert, und die Anfragen sind endgültig weg.",
     },
     everyone: "Alle anzeigen",
     empty: "Hier gibt es keine Anfragen.",
@@ -104,8 +106,8 @@ export const support: StaffTexts["support"] = {
     removeReply: "Diese Nachricht löschen?",
     removeReplyConsequence: "Sie ist endgültig weg, samt Dateien und Kopie im E-Mail-Protokoll.",
     more: "Weiteres",
-    split: "In zwei Anfragen aufteilen",
     remove: "Anfrage löschen",
+    splitHere: "In neue Anfrage verschieben",
     removeQuestion: "Diese Anfrage löschen?",
     removeConsequence:
       "Sie ist endgültig weg, mit allen Nachrichten und Dateien. Geschlossene Anfragen bleiben erhalten, Schließen genügt also meistens.",
@@ -113,6 +115,25 @@ export const support: StaffTexts["support"] = {
     merge: "Zusammenführen",
     mergeQuestion: (subject) => `Diese Anfrage und „${subject}“ zusammenführen?`,
     mergeConsequence: "Alle Nachrichten stehen danach in der älteren Anfrage. Die Nummer der anderen führt dorthin.",
+    held: {
+      role: "Nicht beteiligt",
+      about:
+        "Das kam per E-Mail. Der Absender ist an der Anfrage nicht beteiligt oder womöglich gefälscht. Deshalb sieht es nur das Team.",
+      admit: "Aufnehmen",
+      admitWithCopies: "Aufnehmen und Kopien senden",
+      dismiss: "Verwerfen",
+      question: "Diese E-Mail verwerfen?",
+      consequence:
+        "Sie verschwindet mit ihren Dateien aus der Anfrage. Ihr Text bleibt eine Zeit lang unter den empfangenen E-Mails.",
+    },
+    whole: "Ganze E-Mail",
+    block: {
+      label: "Absender blockieren",
+      question: (sender) => `${sender} blockieren?`,
+      consequence:
+        "E-Mails von dieser Adresse werden ab jetzt ignoriert. Rückgängig machen können Sie das unter „Unerwünschte E-Mails“.",
+      blocked: "Blockiert.",
+    },
   },
   split: {
     title: "Anfrage aufteilen",
@@ -211,6 +232,23 @@ export const support: StaffTexts["support"] = {
     by: (name) => `von ${name}`,
     again: "Es klappt noch nicht und wird erneut versucht.",
   },
+  mailFilters: {
+    intro:
+      "E-Mails, auf die einer dieser Filter zutrifft, werden ignoriert. Sie stehen im Protokoll der empfangenen E-Mails. Antworten des Teams werden immer angenommen.",
+    add: "Neuer Filter",
+    kind: "Was er prüft",
+    value: "Adresse oder Wörter",
+    valueHint:
+      "Eine Adresse wie spam@example.com, @example.com für alle dort, oder Wörter. Groß- und Kleinschreibung ist egal.",
+    kinds: {
+      sender: "Absender",
+      subject_start: "Anfang des Betreffs",
+      subject: "Betreff",
+      text: "Text",
+    },
+    question: (value) => `Den Filter „${value}“ entfernen?`,
+    consequence: "Solche E-Mails werden ab dann wieder angenommen.",
+  },
   departments: {
     add: "Neue Abteilung",
     edit: "Abteilung bearbeiten",
@@ -221,6 +259,9 @@ export const support: StaffTexts["support"] = {
     descriptionHint: "Hilft bei der Wahl, an wen man schreibt.",
     customersOnly: "Nur mit Kundenkonto",
     customersOnlyHint: "Wer kein Konto hat, kann nicht an sie schreiben.",
+    opensByMail: "Neue Anfragen per E-Mail",
+    opensByMailHint:
+      "Sonst kann eine E-Mail nur eine bestehende Anfrage beantworten, und neue werden auf der Website gestellt.",
     hidden: "Verborgen",
     hiddenHint: "Auf den Seiten ist sie nicht wählbar, nimmt aber weiter E-Mails an.",
     confirms: "Neue Anfragen bestätigen",

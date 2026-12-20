@@ -10,7 +10,6 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { languages, ZoneField } from "#components/Profile";
 import { Words } from "#components/Words";
-import { Writing } from "#components/Writing";
 import { OwnProfile } from "#domain/Staff";
 import { AfterAnswer } from "#domain/Vocabulary";
 
@@ -87,11 +86,12 @@ export const Profile = Html.component({
                     }),
                     fields.checks(fields.cell("notices"), noticesIn(texts)),
                     visit.may("support") &&
-                      Writing(h, words, form, signature, {
+                      fields.writing(signature, {
+                        label: own.signature,
+                        hint: own.signatureHint,
+                        rows: 3,
                         isOwn: true,
                         ready: [placeholdersIn(texts)],
-                        field: (control) =>
-                          fields.area(signature, { label: own.signature, hint: own.signatureHint, rows: 3, control }),
                       }),
                     visit.may("support") &&
                       fields.select(fields.cell("afterAnswer"), {

@@ -1,4 +1,5 @@
 /** An article of the help, with the question whether it helped. */
+import { Button } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -63,11 +64,7 @@ export const Article = Html.component({
       const { common } = words.messages;
       const { help: own } = texts.content;
       const answer = (isUseful: boolean, label: string) =>
-        h.button
-          .class("button")
-          .attr("type", "button")
-          .on("click", Message.Answered({ wasUseful: isUseful }))
-          .children(label);
+        Button(h, { label, color: "outlined", onPress: Message.Answered({ wasUseful: isUseful }) });
 
       return LoadedPage(h, words, h.queries.article, ({ body, path, related, tags, title, updatedAt, votes }) =>
         Page(h, {

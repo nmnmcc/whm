@@ -9,6 +9,7 @@ import type {
   AnnouncementId,
   DomainId,
   InvoiceId,
+  MailAccountId,
   OrderId,
   PictureId,
   QuoteId,
@@ -16,6 +17,7 @@ import type {
   TicketId,
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
+import { consentPath } from "#domain/MailAccounts";
 import type { GatewayName } from "#domain/Modules";
 import { addressIn } from "#domain/Site";
 import type { TicketNumber } from "#domain/Support";
@@ -96,6 +98,9 @@ export const servicePage = (id: ServiceId) => link(() => CustomerRoute.Service.h
 export const domainPage = (id: DomainId) => link(() => CustomerRoute.Domain.href({ params: { id } }));
 export const quotePage = (id: QuoteId) => link(() => CustomerRoute.Quote.href({ params: { id } }));
 
+/** What customers say about themselves. */
+export const profilePage = link(() => CustomerRoute.Account.href());
+
 /** What affiliates give to others. */
 export const affiliateLink = (code: string) => link(() => CustomerRoute.Referral.href({ params: { code } }));
 
@@ -107,6 +112,10 @@ export const ticketPage = (number: TicketNumber, key: string | null) =>
 export const unsubscribePage = (token: string) => link(() => CustomerRoute.Unsubscribe.href({ params: { token } }));
 export const unsubscribeCall = (token: string) => call(`/api/unsubscribe/${token}`);
 
+/** Where an administrator comes back to who has let whm into a mailbox, and the pages to go on from there. */
+export const consentReturn = call(consentPath);
+export const mailAccountPage = (id: MailAccountId) => link(() => StaffRoute.MailAccount.href({ params: { id } }));
+export const mailAccountsPage = link(() => StaffRoute.MailAccounts.href());
 /** Where the pictures of texts are, for where those are read outside of any page. */
 export const pictureAddresses = Effect.map(
   Site,

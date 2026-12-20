@@ -11,7 +11,6 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { serviceChoices } from "#components/ServiceChoices";
 import { Words } from "#components/Words";
-import { Writing } from "#components/Writing";
 import { CustomerId } from "#domain/Ids";
 import { endonyms, Language } from "#domain/Language";
 import { GuestTicketInput, OpenedTicket, TicketInput } from "#domain/Support";
@@ -104,6 +103,7 @@ export const NewTicket = Html.component({
             Loaded(h, words, h.queries.departments, (departments) =>
               OpeningForm(h, {
                 props: {
+                  success: null,
                   subject: null,
                   initial: {
                     departmentId: departments.length === 1 ? (departments[0]?.id ?? "") : "",
@@ -166,15 +166,12 @@ export const NewTicket = Html.component({
                       })),
                     }),
                     fields.text(fields.cell("subject"), { label: tickets.subject }),
-                    Writing(h, words, form, fields.cell("message"), {
+                    fields.writing(fields.cell("message"), {
+                      label: own.message,
+                      rows: 8,
                       isOwn: true,
                       ready: [cannedIn(texts, canned), placeholdersIn(texts)],
-                      field: (control) =>
-                        fields.message(fields.cell("message"), fields.cell("enclosures"), {
-                          label: own.message,
-                          rows: 8,
-                          control,
-                        }),
+                      enclosures: fields.cell("enclosures"),
                     }),
                     fields.select(fields.cell("priority"), {
                       label: own.priority,

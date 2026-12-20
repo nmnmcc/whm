@@ -51,9 +51,7 @@ export const Articles = Html.component({
             Heading(h, page.title(h.h1), { label: texts.titles.NewArticle, href: StaffRoute.NewArticle.href() }),
             Filter(
               h,
-              words,
-              StaffRoute.Articles.href(),
-              FilterChoice(h, words, {
+              FilterChoice({
                 label: own.category,
                 name: "categoryId",
                 value: search.categoryId,

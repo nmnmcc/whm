@@ -116,6 +116,8 @@ export const store: CustomerTexts["store"] = {
     gateway: "Wie möchten Sie bezahlen?",
     gatewayLater: "Das entscheide ich später",
     notes: "Anmerkungen zur Bestellung",
+    awaitsTaxId: "Ihre USt-IdNr. ist noch nicht bestätigt. Bis dahin berechnen wir Steuern.",
+    toProfile: "Ansehen, was darüber bekannt ist",
     agree: "Ich akzeptiere die Geschäftsbedingungen.",
     order: "Zahlungspflichtig bestellen",
     orderFree: "Bestellen",

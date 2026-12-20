@@ -6,15 +6,19 @@
 import { Array, Cause, DateTime, Duration, Effect, Exit, Layer, Option, Schedule, Schema } from "effect";
 
 import { NotFound, Refused, type Rule } from "#domain/Errors";
+import * as EuropeanUnion from "#domain/EuropeanUnion";
 import type { DomainId, InvoiceId, ServiceId } from "#domain/Ids";
 import { Job, type ServiceJob, type Trouble } from "#domain/Job";
+import { authorities } from "#domain/Modules";
 
 import { Actor, system } from "./Actor.ts";
 import * as Automation from "./Automation.ts";
+import * as Collecting from "./Collecting.ts";
 import * as Daily from "./Daily.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { Jobs, type Lane, mailStaff, maxAttempts } from "./Jobs.ts";
+import { view } from "./MailAccounts.ts";
 import { measured, tries } from "./Measures.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { asked, first, inquiry, known, ofAccount, office, onItsOwn, operation } from "./Operation.ts";
@@ -23,6 +27,8 @@ import { Postman } from "./Postman.ts";
 import * as Provisioning from "./Provisioning.ts";
 import * as Registration from "./Registration.ts";
 import * as Services from "./Services.ts";
+import * as TaxIds from "./TaxIds.ts";
+import * as TaxRules from "./TaxRules.ts";
 import { troubleOf } from "./Trouble.ts";
 import * as Watching from "./Watching.ts";
 
@@ -56,6 +62,10 @@ const perform = Job.match({
   Registrar: ({ domainId, work }) => Effect.flatMap(findDomain(domainId), (domain) => Registration.run(domain, work)),
   Charge: ({ invoiceId }) => Effect.flatMap(findInvoice(invoiceId), Payments.charge),
   Mail: (mail) => Postman.use((postman) => postman.deliver(mail)),
+  TaxId: ({ customerId, number }) => TaxIds.check(customerId, number),
+  TaxIds: ({ authority }) => TaxIds.checkAll(authority),
+  TaxRates: () => TaxRules.follow,
+  Mailbox: ({ accountId }) => Collecting.collect(accountId),
   Daily: () =>
     Effect.flatMap(Daily.run, (failures) => (failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })))),
 });
@@ -100,6 +110,10 @@ const subjectOf = Job.match({
   Registrar: ({ domainId }) => Effect.map(findDomain(domainId), ({ name }) => name),
   Charge: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
   Mail: ({ message }) => Effect.succeed(message._tag),
+  TaxId: ({ number }) => Effect.succeed(number),
+  TaxIds: ({ authority }) => Effect.succeed(authorities[authority].label),
+  TaxRates: () => Effect.succeed(EuropeanUnion.database),
+  Mailbox: ({ accountId }) => Effect.map(inquiry(view(accountId)), ({ address }) => address),
   Daily: ({ day }) => Effect.succeed(day),
 });
 
@@ -139,6 +153,7 @@ export const handle = (job: Job, attempt: number) =>
   );
 
 const workers: ReadonlyArray<readonly [Lane, number]> = [
+  ["intake", 2],
   ["mail", 4],
   ["upkeep", 2],
   ["work", 8],
@@ -178,6 +193,7 @@ export const layer = Layer.effectDiscard(
       { discard: true },
     );
     yield* everyMinute(onItsOwn(orderDaily, "The daily work was not ordered"));
+    yield* everyMinute(onItsOwn(Collecting.order, "No mailbox was ordered to be read"));
     yield* everyMinute(Automation.run);
     yield* everyMinute(Watching.run);
   }),

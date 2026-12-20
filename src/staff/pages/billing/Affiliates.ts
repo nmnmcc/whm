@@ -43,12 +43,7 @@ export const Affiliates = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            Filter(
-              h,
-              words,
-              StaffRoute.Affiliates.href(),
-              FilterText(h, { label: own.search, name: "search", value: search.search }),
-            ),
+            Filter(h, FilterText({ label: own.search, name: "search", value: search.search })),
             Loaded(h, words, h.queries.affiliates, (affiliates) =>
               h.div.class("stack").children(
                 Table(h, words, {

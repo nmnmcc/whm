@@ -1,5 +1,5 @@
 /** What waits for someone, how much there is of everything, and what came in. */
-import { Array, Number, Option, pipe, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -14,22 +14,12 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Tile } from "../../Tile.ts";
 import { Visit } from "../../Visit.ts";
+import { CountTickets, GetCounts, waitingOf } from "../../Waiting.ts";
 
-class GetCounts extends UiHttpApi.QueryService<GetCounts>()("staff/GetCounts", {
-  ...queries,
-  group: "overview",
-  endpoint: "counts",
-}) {}
 class GetIncome extends UiHttpApi.QueryService<GetIncome>()("staff/GetIncome", {
   ...queries,
   group: "overview",
   endpoint: "income",
-}) {}
-/** Departments have tickets of their own, so these are counted for whoever looks. */
-class CountTickets extends UiHttpApi.QueryService<CountTickets>()("staff/CountTickets", {
-  ...queries,
-  group: "staffTickets",
-  endpoint: "counts",
 }) {}
 
 export const Overview = Html.component({
@@ -70,46 +60,42 @@ export const Overview = Html.component({
           );
       const seen = (all: ReadonlyArray<Counted>) => Array.filter(all, ({ tag }) => visit.sees(tag));
 
-      const waitingTickets = pipe(
-        AsyncResult.value(h.queries.tickets),
-        Option.map((counts) =>
-          Number.sumAll(Array.map(counts, ({ count, meaning }) => (meaning === "waiting" ? count : 0))),
-        ),
-        Option.getOrElse(() => 0),
-      );
-
       return Page(h, {
         props: { title: texts.titles.Overview },
         view: (page) =>
           h.section.class("stack-l stack").children(
             page.title(h.h1),
             Loaded(h, words, h.queries.counts, (counts) => {
+              const waits = waitingOf(
+                counts,
+                Option.getOrElse(AsyncResult.value(h.queries.tickets), () => []),
+              );
               const waiting = seen([
                 {
                   tag: "Orders",
                   label: own.orders,
-                  count: counts.pendingOrders,
+                  count: waits.Orders,
                   href: StaffRoute.Orders.href({ search: { status: "pending" } }),
                 },
                 {
                   tag: "Tickets",
                   label: own.tickets,
-                  count: waitingTickets,
+                  count: waits.Tickets,
                   href: StaffRoute.Tickets.href({ search: { status: "waiting" } }),
                 },
                 {
                   tag: "CancelRequests",
                   label: own.cancellations,
-                  count: counts.cancelRequests,
+                  count: waits.CancelRequests,
                   href: StaffRoute.CancelRequests.href(),
                 },
                 {
                   tag: "Services",
                   label: own.services,
-                  count: counts.pendingServices,
+                  count: waits.Services,
                   href: StaffRoute.Services.href({ search: { status: "pending" } }),
                 },
-                { tag: "Failures", label: own.failures, count: counts.failures, href: StaffRoute.Failures.href() },
+                { tag: "Failures", label: own.failures, count: waits.Failures, href: StaffRoute.Failures.href() },
                 {
                   tag: "Invoices",
                   label: own.invoices,

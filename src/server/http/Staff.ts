@@ -7,6 +7,7 @@ import type { AdminId } from "#domain/Ids";
 
 import { inquiry, operation } from "../Operation.ts";
 import * as Staff from "../Staff.ts";
+import * as Surroundings from "../Surroundings.ts";
 import { signIn } from "./SignIn.ts";
 
 const own = <A, E, R>(run: (id: AdminId) => Effect.Effect<A, E, R>) =>
@@ -16,6 +17,7 @@ export const StaffSelfLive = HttpApiBuilder.group(Api, "staffSelf", (handlers) =
   handlers.handleAll({
     get: () => Effect.map(CurrentStaff, ({ session }) => session),
     edit: ({ payload }) => own((id) => operation(Staff.changeProfile(id, payload))),
+    surroundings: () => Effect.flatMap(CurrentStaff, ({ session }) => inquiry(Surroundings.forStaff(session))),
   }),
 );
 

@@ -1,9 +1,11 @@
 /** Takes over a page that the server has made, in the browser. */
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer, Logger, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { KeyValueStore } from "effect/persistence";
 
 import type { SiteView } from "#domain/Site";
+
+import { tell } from "./Cookie.ts";
 
 /** What the server has put into the page under a name. It is as whole as the page is. */
 export const embedded = <A, I>(id: string, schema: Schema.Codec<A, I>) =>
@@ -35,6 +37,9 @@ export const http = (base: string) =>
     ),
   ).pipe(Layer.provide(FetchHttpClient.layer));
 
+/** What goes wrong stands in the console as what it is, where browsers and tests look for it. */
+export const logging = Logger.layer([Logger.withLeveledConsole(Logger.formatSimple)]);
+
 /** What the browser keeps for this site. If it must not keep anything, that lasts as long as the page is open. */
 export const storage = KeyValueStore.layerStorage(() => window.localStorage).pipe(
   Layer.catchCause(() => KeyValueStore.layerMemory),
@@ -52,7 +57,7 @@ export const replaceWhenOutdated = ({ adopted }: { readonly adopted: Effect.Effe
   );
 
 /** Tells the server what time it is here, for whoever has not chosen a time zone. */
-export const tellTimeZone = Effect.sync(() => {
+export const tellTimeZone = Effect.suspend(() => {
   const { timeZone } = new Intl.DateTimeFormat().resolvedOptions();
-  document.cookie = `whm_time_zone=${timeZone}; Path=/; SameSite=Lax; Max-Age=31536000`;
+  return tell("whm_time_zone", timeZone);
 });

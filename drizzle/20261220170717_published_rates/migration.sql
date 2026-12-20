@@ -1,0 +1,2 @@
+ALTER TABLE "tax_rules" ADD COLUMN "follows" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "tax_rules" ADD CONSTRAINT "tax_rules_follows_state" CHECK (not "follows" or ("country" is not null and "area" is null));

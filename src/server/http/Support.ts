@@ -6,6 +6,7 @@ import { Api } from "#domain/api/Api";
 
 import * as Automation from "../Automation.ts";
 import * as Filing from "../Filing.ts";
+import * as Incoming from "../Incoming.ts";
 import { inquiry, operation, withAccount } from "../Operation.ts";
 import * as Support from "../Support.ts";
 import * as TicketStatuses from "../TicketStatuses.ts";
@@ -71,6 +72,8 @@ export const StaffTicketsLive = HttpApiBuilder.group(Api, "staffTickets", (handl
     removeReply: ({ params }) => operation(Filing.removeReply(params.id, params.replyId)),
     answer: ({ params, payload }) =>
       keeping(payload, (input, files) => operation(Support.answer(params.id, input, files))),
+    admit: ({ params, payload }) => operation(Support.admit(params.id, params.reply, payload)),
+    dismissMail: ({ params }) => operation(Support.dismissMail(params.id, params.reply)),
     plan: ({ params, payload }) => operation(Automation.plan(params.id, payload)),
     dropPlan: ({ params }) => operation(Automation.drop(params.id, params.planId)),
     download: ({ params }) => Effect.map(inquiry(Support.staffAttachment(params.id)), download),
@@ -96,5 +99,8 @@ export const DeskLive = HttpApiBuilder.group(Api, "desk", (handlers) =>
     addCannedReply: ({ payload }) => operation(Support.addCannedReply(payload)),
     editCannedReply: ({ params, payload }) => operation(Support.editCannedReply(params.id, payload)),
     removeCannedReply: ({ params }) => operation(Support.removeCannedReply(params.id)),
+    mailFilters: () => inquiry(Incoming.filters),
+    addMailFilter: ({ payload }) => operation(Incoming.addFilter(payload)),
+    removeMailFilter: ({ params }) => operation(Incoming.removeFilter(params.id)),
   }),
 );

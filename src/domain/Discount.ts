@@ -1,8 +1,9 @@
-/** What a promotion takes off a price and its setup fee, and what the group of a customer takes off everything. */
-import { Schema } from "effect";
+/** What a promotion takes off a price and its setup fee, and what the terms of a buyer take off everything. */
+import { Predicate, Schema } from "effect";
 
 import * as Amount from "./Amount.ts";
 import * as Rate from "./Rate.ts";
+import * as Tax from "./Tax.ts";
 import { CurrencyCode } from "./Text.ts";
 
 export const Discount = Schema.TaggedUnion({
@@ -31,24 +32,39 @@ export const off = (discount: Discount, { price, setup }: Fees): Fees =>
     FreeSetup: () => ({ price: Amount.zero, setup }),
   });
 
-/** What is left of an amount after the discount of the customer's group. */
-export const charged = (amount: Amount.Amount, discount: Rate.Rate): Amount.Amount =>
-  Amount.subtract(amount, Rate.of(amount, discount));
+/** Why a buyer is charged less than the price in the list. */
+export interface Terms {
+  /** What their group takes off everything. */
+  readonly discount: Rate.Rate;
+  /** The taxes that prices contain and that this buyer does not pay, if there are any. */
+  readonly relief: Tax.Policy | null;
+}
+
+/** Whether a tax is due on something. The price of what is not taxed contains none. */
+export interface Taxable {
+  readonly taxable: boolean;
+}
+
+/** What a buyer is charged of a price in the list, before the taxes that are added to it. */
+export const charged = (price: Amount.Amount, { discount, relief }: Terms, { taxable }: Taxable): Amount.Amount => {
+  const left = Amount.subtract(price, Rate.of(price, discount));
+  return taxable && Predicate.isNotNull(relief) ? Tax.net(relief, left) : left;
+};
 
 /**
- * What was agreed for each period of something that recurs, before the
- * discount of the customer's group. It is kept like this so that the discount
- * of the day counts whenever it is invoiced. It is not an `Amount`, so that
- * nobody can charge it or show it to a customer without `due`.
+ * What was agreed for each period of something that recurs, as it would stand
+ * in the list. It is kept like this so that the terms of the day count
+ * whenever it is invoiced. It is not an `Amount`, so that nobody can charge it
+ * or show it to a customer without `due`.
  */
 export const Agreed = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)).pipe(Schema.brand("Agreed"));
 export type Agreed = typeof Agreed.Type;
 
 export const agree = (amount: Amount.Amount): Agreed => Agreed.make(amount);
 
-/** What a customer pays of what was agreed. */
-export const due = (agreed: Agreed, discount: Rate.Rate): Amount.Amount =>
-  charged(Amount.Amount.make(agreed), discount);
+/** What a buyer is charged of what was agreed. */
+export const due = (agreed: Agreed, terms: Terms, what: Taxable): Amount.Amount =>
+  charged(Amount.Amount.make(agreed), terms, what);
 
 /** Whether the discount can be used by someone who pays in `currency`. */
 export const isIn = (discount: Discount, currency: CurrencyCode): boolean =>

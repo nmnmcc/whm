@@ -57,10 +57,8 @@ export const Domains = Html.component({
               ),
             Filter(
               h,
-              words,
-              CustomerRoute.Domains.href(),
-              FilterText(h, { label: common.search, name: "search", value: search.search }),
-              FilterChoice(h, words, {
+              FilterText({ label: common.search, name: "search", value: search.search }),
+              FilterChoice({
                 label: own.status,
                 name: "status",
                 value: search.status,

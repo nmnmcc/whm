@@ -9,7 +9,7 @@ import type { TicketChange } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
 import type { AdminId, TicketId, TicketReplyId } from "#domain/Ids";
 import type {
-  SomeTickets,
+  TicketRemoval,
   TicketEditInput,
   TicketMerger,
   TicketOwner,
@@ -21,6 +21,7 @@ import { statusName } from "#localization/Statuses";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Incoming from "./Incoming.ts";
 import { mailAdmin } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { asked, audit, first, known, ofAccount, Office, officeWording, operation } from "./Operation.ts";
@@ -41,9 +42,10 @@ import {
   tellRequester,
   type Ticket,
   update,
+  withCopies,
 } from "./Support.ts";
 
-const { emailLogs, ticketAliases, ticketPlans, ticketReplies, tickets, ticketWatchers } = tables;
+const { emailLogs, incomingMails, ticketAliases, ticketPlans, ticketReplies, tickets, ticketWatchers } = tables;
 
 type Described = Readonly<Record<TicketField, string | null>>;
 
@@ -215,10 +217,11 @@ export const remove = Effect.fn("Filing.remove")(function* (id: TicketId) {
   );
 });
 
+/** A message that is in the ticket. About a mail that waits there staff decide in another way. */
 const isReply = (ticketId: TicketId, id: TicketReplyId) =>
-  and(eq(ticketReplies.ticketId, ticketId), eq(ticketReplies.id, id));
+  and(eq(ticketReplies.ticketId, ticketId), eq(ticketReplies.id, id), eq(ticketReplies.held, false));
 
-/** Changes what a message says, here and in the log of the mails that repeat it. */
+/** Changes what a message says, here and in the logs of the mails that repeat it, or that it came with. */
 export const editReply = Effect.fn("Filing.editReply")(function* (
   ticketId: TicketId,
   id: TicketReplyId,
@@ -237,21 +240,25 @@ export const editReply = Effect.fn("Filing.editReply")(function* (
         .update(emailLogs)
         .set({ body: sql`replace(${emailLogs.body}, ${before.message}, ${message})` })
         .where(eq(emailLogs.replyId, id));
+      yield* writer
+        .update(incomingMails)
+        .set({ message: sql`replace(${incomingMails.message}, ${before.message}, ${message})` })
+        .where(eq(incomingMails.replyId, id));
       yield* record(ticket, { _tag: "TicketMessageEdited", ...referenceOf(ticket) });
       return yield* latestEvent(ticketId);
     }),
   );
 });
 
-/** Deletes a message with its files. */
+/** Deletes a message with its files, and the mail that it came with. */
 export const removeReply = Effect.fn("Filing.removeReply")(function* (ticketId: TicketId, id: TicketReplyId) {
   const writer = yield* Writer;
   return yield* asStaff(
     ticketId,
     Effect.fnUntraced(function* (ticket) {
-      yield* asked(
-        first(writer.delete(ticketReplies).where(isReply(ticketId, id)).returning({ id: ticketReplies.id })),
-      );
+      yield* asked(first(writer.select({ id: ticketReplies.id }).from(ticketReplies).where(isReply(ticketId, id))));
+      yield* writer.delete(incomingMails).where(eq(incomingMails.replyId, id));
+      yield* writer.delete(ticketReplies).where(eq(ticketReplies.id, id));
       yield* settle(ticketId);
       yield* record(ticket, { _tag: "TicketMessageDeleted", ...referenceOf(ticket) });
       return yield* latestEvent(ticketId);
@@ -287,6 +294,7 @@ export const merge = Effect.fn("Filing.merge")(function* ({ tickets: ids }: Tick
       const formerIds = Array.map(others, Struct.get("id"));
       yield* Effect.forEach(others, (other) => (isOfSame(ticket, other) ? Effect.void : nameWriters(other)));
       yield* writer.update(ticketReplies).set({ ticketId: id }).where(inArray(ticketReplies.ticketId, formerIds));
+      yield* writer.update(incomingMails).set({ ticketId: id }).where(inArray(incomingMails.ticketId, formerIds));
       const strangers = Array.map(
         Array.filter(others, (other) => !isOfSame(ticket, other)),
         Struct.get("id"),
@@ -322,7 +330,7 @@ export const merge = Effect.fn("Filing.merge")(function* ({ tickets: ids }: Tick
           Array.findFirst(Predicate.isNotNull),
           Option.getOrNull,
         ),
-        copies: Array.dedupe(Array.flatMap(all, Struct.get("copies"))),
+        copies: withCopies([], Array.flatMap(all, Struct.get("copies"))),
         tags: Array.dedupe(Array.flatMap(all, Struct.get("tags"))),
         pinned: Array.some(all, Struct.get("pinned")),
       });
@@ -343,7 +351,7 @@ export const split = Effect.fn("Filing.split")(function* (id: TicketId, { replie
     Effect.fnUntraced(function* (ticket) {
       const chosen = yield* writer.select().from(ticketReplies).where(isChosen).orderBy(ticketReplies.id);
       if (chosen.length !== replies.length) return yield* new NotFound();
-      const told = Array.filter(chosen, ({ internal }) => !internal);
+      const told = Array.filter(chosen, ({ held, internal }) => !held && !internal);
       if (!Array.isArrayNonEmpty(told)) return yield* refuse("ticket_without_message");
       const { 0: begin } = told;
       const last = Array.lastNonEmpty(told);
@@ -362,6 +370,7 @@ export const split = Effect.fn("Filing.split")(function* (id: TicketId, { replie
         createdAt: begin.createdAt,
       });
       yield* writer.update(ticketReplies).set({ ticketId: made.id }).where(isChosen);
+      yield* writer.update(incomingMails).set({ ticketId: made.id }).where(inArray(incomingMails.replyId, replies));
       yield* settle(id);
       yield* settle(made.id);
       if (tells) yield* tellRequester(made, { _tag: "TicketOpened", replyId: begin.id });
@@ -399,4 +408,26 @@ export const handle = Effect.fn("Filing.handle")(function* ({ does, tickets: ids
   }
 });
 
-export const removeSome = Effect.fn("Filing.removeSome")(({ tickets: ids }: SomeTickets) => withEach(ids, remove));
+/** The address from which whoever asked writes. */
+const senderOf = Effect.fnUntraced(function* (id: TicketId) {
+  const { read } = yield* Database;
+  const { contact, customer, guestEmail } = yield* known(
+    read.query.tickets.findFirst({
+      where: { id },
+      columns: { guestEmail: true },
+      with: { contact: { columns: { email: true } }, customer: { columns: { email: true } } },
+    }),
+  );
+  return yield* known(Effect.succeed(guestEmail ?? contact?.email ?? customer?.email));
+});
+
+/** Ignores mail from whoever asked, as theirs is unwanted, and deletes the ticket. */
+const block = (id: TicketId) =>
+  Effect.andThen(
+    asStaff(id, () => Effect.flatMap(senderOf(id), Incoming.block)),
+    remove(id),
+  );
+
+export const removeSome = Effect.fn("Filing.removeSome")(({ block: blocks, tickets: ids }: TicketRemoval) =>
+  withEach(ids, blocks ? block : remove),
+);

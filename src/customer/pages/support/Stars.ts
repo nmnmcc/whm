@@ -1,4 +1,5 @@
 /** Says with one to five stars how good an answer was. It can be changed at any time. */
+import { IconButton } from "@nmnmcc/material/IconButton";
 import { Array, Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -67,15 +68,16 @@ export const Stars = Html.component({
           .attrs({ role: "group", "aria-labelledby": h.id("question") })
           .children(
             ...Array.map(stars, (count) =>
-              h.button
+              // The stars up to the one chosen are full, and that one alone is pressed.
+              IconButton(h, {
+                icon: "star",
+                ariaLabel: common.conversation.stars(words.format.number(count)),
+                size: "small",
+                filled: count <= (rating ?? 0),
+                onPress: Message.Pressed({ rating: count }),
+              })
                 .key(`${count}`)
-                .attrs({
-                  type: "button",
-                  "aria-label": common.conversation.stars(words.format.number(count)),
-                  "aria-pressed": count === rating ? "true" : "false",
-                })
-                .on("click", Message.Pressed({ rating: count }))
-                .children(count <= (rating ?? 0) ? "★" : "☆"),
+                .attr("aria-pressed", count === rating ? "true" : "false"),
             ),
           ),
         Outcome(h, words, submission),

@@ -67,7 +67,7 @@ export const make = <Change, Propose, Enable, Disable>(calls: Calls<Change, Prop
           h.p(`${totp.key}: `, h.code(Redacted.value(secret))),
           h.p(totp.confirm),
           EnableForm(h, {
-            props: { subject: null, initial: { secret, code: none, password: none } },
+            props: { success: null, subject: null, initial: { secret, code: none, password: none } },
             onEmit: { Sent: () => Message.Enabled() },
             view: (form) => {
               const fields = Fields.of(h, words, form);
@@ -87,7 +87,7 @@ export const make = <Change, Propose, Enable, Disable>(calls: Calls<Change, Prop
         h.section.class("stack").children(
           h.h2(password.title),
           PasswordForm(h, {
-            props: { subject: null, initial: { current: none, next: none } },
+            props: { success: password.done, subject: null, initial: { current: none, next: none } },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
@@ -97,7 +97,7 @@ export const make = <Change, Propose, Enable, Disable>(calls: Calls<Change, Prop
                   hint: words.messages.entrance.choose.hint(words.format.number(minimumLength)),
                   autocomplete: "new-password",
                 }),
-                fields.submit(password.save, password.done),
+                fields.submit(password.save),
               );
             },
           }),
@@ -107,7 +107,7 @@ export const make = <Change, Propose, Enable, Disable>(calls: Calls<Change, Prop
           h.p(h.props.hasTotp ? totp.isOn : totp.isOff),
           h.props.hasTotp
             ? DisableForm(h, {
-                props: { subject: null, initial: { password: none } },
+                props: { success: null, subject: null, initial: { password: none } },
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
                   return fields.form(

@@ -104,7 +104,7 @@ export const OwnKeys = Html.component({
             h.section.class("card stack").children(
               h.h2(own.add),
               AddForm(h, {
-                props: { subject: null, initial: { description: "", networks: [] } },
+                props: { success: null, subject: null, initial: { description: "", networks: [] } },
                 onEmit: { Sent: ({ result }) => Message.Added({ secret: result }) },
                 view: (form) => {
                   const fields = Fields.of(h, words, form);

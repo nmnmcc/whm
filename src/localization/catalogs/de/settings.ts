@@ -10,6 +10,7 @@ export const settings: Messages["settings"] = {
     affiliates: "Partnerprogramm",
     support: "Support",
     content: "Hilfe, Neuigkeiten und Netzwerk",
+    mails: "E-Mails",
     automation: "Automatisierung",
   },
   setting: {
@@ -100,10 +101,17 @@ export const settings: Messages["settings"] = {
     },
 
     taxes: { label: "Steuern berechnen", help: "Maßgeblich sind die Steuerregeln." },
-    taxInclusive: { label: "Preise enthalten Steuern", help: "Andernfalls kommen Steuern zu den Preisen hinzu." },
+    taxInclusive: {
+      label: "Preise enthalten Steuern",
+      help: "Wer keine Steuern zahlt, zahlt den Preis ohne die Steuer Ihres Landes. Andernfalls kommen Steuern zu den Preisen hinzu.",
+    },
     taxCompound: {
       label: "Zweite Steuer auf die erste erheben",
       help: "Die zweite Steuer wird auf den Betrag einschließlich der ersten berechnet.",
+    },
+    taxPerLine: {
+      label: "Steuern je Position runden",
+      help: "Jede Steuer wird für jede Position gerundet und dann addiert. Andernfalls wird sie einmal für die ganze Rechnung gerundet.",
     },
     taxDomains: {
       label: "Domains besteuern",
@@ -112,6 +120,10 @@ export const settings: Messages["settings"] = {
     taxLateFees: {
       label: "Mahngebühren besteuern",
       help: "Ob das nötig ist, hängt von dem Recht ab, das für Sie gilt.",
+    },
+    taxWrittenLines: {
+      label: "Selbst geschriebene Positionen besteuern",
+      help: "Ob eine Position, die Sie in eine Rechnung oder ein Angebot schreiben, zunächst als steuerpflichtig gilt. Sie können das bei jeder Position ändern.",
     },
 
     registration: {
@@ -156,6 +168,14 @@ export const settings: Messages["settings"] = {
       label: "Neueste Nachricht zuerst",
       help: "Die neueste Nachricht einer Anfrage steht ganz oben, für das Team und für die Kundschaft. Sonst stehen die Nachrichten in der Reihenfolge, in der sie geschrieben wurden.",
     },
+    reopenByMail: {
+      label: "Eine E-Mail öffnet eine geschlossene Anfrage wieder",
+      help: "Sonst wird die E-Mail abgewiesen, mit der Bitte, eine neue zu schreiben.",
+    },
+    copiesByMail: {
+      label: "Kopien an alle, die eine E-Mail im Cc nennt",
+      help: "Sie bekommen von da an alle Antworten in der Anfrage und können darin schreiben. Schalten Sie das nur ein, wenn Ihr Mailserver prüft, von wem eine Nachricht stammt.",
+    },
     attachmentTypes: {
       label: "Erlaubte Dateitypen",
       help: "Endungen der Dateien, die an Anfragen angehängt werden können, zum Beispiel .pdf.",
@@ -177,6 +197,30 @@ export const settings: Messages["settings"] = {
       label: "Höchstgröße von Dateien zum Herunterladen (MB)",
       help: "Für Dateien, die das Team für Kunden bereitstellt. Der Webserver vor whm muss Anfragen dieser Größe durchlassen.",
     },
+    sendMails: {
+      label: "E-Mails senden",
+      help: "Andernfalls schreibt whm sie nur ins Protokoll, zum Beispiel während Sie Ihre Kundschaft hierher umziehen.",
+    },
+    copyOfAll: {
+      label: "Kopie aller E-Mails",
+      help: "Jede E-Mail geht auch an diese Adresse, ohne dass es jemand sieht. Passwörter und Links, mit denen man in ein Konto kommt, fehlen darin.",
+    },
+    staffSender: {
+      label: "Absender der E-Mails ans Team",
+      help: "Andernfalls steht dort der Name Ihrer Firma.",
+    },
+    mailHeader: {
+      label: "Über jeder E-Mail",
+      help: "Steht über dem Text jeder E-Mail an Ihre Kundschaft. Adressen von Seiten werden zu Links.",
+    },
+    mailSignature: {
+      label: "Signatur",
+      help: "Steht in allen E-Mails anstelle von {{signature}}. Ohne Text ist es eine kurze Grußformel mit dem Namen Ihrer Firma.",
+    },
+    mailFooter: {
+      label: "Unter jeder E-Mail",
+      help: "Steht unter jeder E-Mail an Ihre Kundschaft, nach Name und Anschrift Ihrer Firma, zum Beispiel die Pflichtangaben für Geschäftsbriefe.",
+    },
     dailyHour: {
       label: "Stunde der täglichen Aufgaben",
       help: "Verlängerungen, Erinnerungen, Sperren und Ähnliches laufen einmal am Tag ab dieser Stunde in Ihrer Zeitzone.",
@@ -193,6 +237,10 @@ export const settings: Messages["settings"] = {
       label: "Modulprotokoll aufbewahren (Tage)",
       help: "Wie lange Aufrufe von Panels, Registraren und Zahlungsanbietern im Protokoll bleiben.",
     },
+    keepIncomingMails: {
+      label: "Empfangene E-Mails aufbewahren (Tage)",
+      help: "Wie lange E-Mails an die Abteilungen im Protokoll bleiben. Was in einer Anfrage steht, bleibt dort.",
+    },
   },
 };
 
@@ -204,6 +252,7 @@ export const modules: Messages["modules"] = {
     apiUser: "API-Benutzername",
     bridge: "Netzwerkbrücke",
     clientId: "Client-ID",
+    clientSecret: "Client-Secret",
     clientIp: "IP-Adresse dieses Servers",
     clone: "Zu klonende virtuelle Maschine",
     cloudInit: "cloud-init verwenden",
@@ -238,6 +287,9 @@ export const modules: Messages["modules"] = {
       "Name des Pakets in WHM, gegebenenfalls mit dem Präfix des Reseller-Kontos, zum Beispiel reseller_basic.",
     "cpanel.reseller": "Das Konto kann eigene Konten anlegen und verwalten.",
     "directadmin.ip": "Lassen Sie das Feld leer, um die IP-Adresse des Servers zu verwenden.",
+    "hmrc.clientId":
+      "Im Developer Hub von HMRC bei Ihrer Anwendung, zusammen mit dem Secret. Sie braucht die API „Check a UK VAT number“, Version 2.",
+    "hmrc.sandbox": "Verwendet test-api.service.hmrc.gov.uk, das nur erfundene Nummern kennt.",
     "namecheap.account":
       "Das Konto, in dem Domains registriert werden. Lassen Sie das Feld leer, wenn es das des API-Benutzernamens ist.",
     "namecheap.apiKey": "In Ihrem Namecheap-Konto unter Profile > Tools > API Access.",

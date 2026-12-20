@@ -14,22 +14,25 @@ import {
   Optic,
   Option,
   pipe,
+  Predicate,
   Record,
-  Redacted,
   Result,
   Schema,
   SchemaGetter,
   SchemaParser,
+  type Scope,
   String,
 } from "effect";
-import { Command, UiSchema } from "effect/ui";
+import { Command, Component, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { ToastProvider } from "effect/ui/kit";
 import { FormFocusInvalid } from "effect/ui/kit";
 
 import * as Problem from "#domain/Problem";
 
 import { Failure } from "./Failure.ts";
-import { done, failed, idle, pending, Submission } from "./Submission.ts";
+import { done, failed, idle, pending, Submission, told } from "./Submission.ts";
+import { Words } from "./Words.ts";
 
 /** A part of what a form holds, and how the whole looks with another value in its place. */
 export interface Cell<A, Whole> {
@@ -96,6 +99,29 @@ export const filled = <A, Whole>(input: Schema.Codec<A, Whole>): ((value: A) => 
   return (value) => Result.getOrThrow(encode(value));
 };
 
+/** What a control tells its form: how all of it looks with the change, and what stands in fields whose values are no texts. */
+export interface Change<Whole> {
+  readonly _tag: "Changed";
+  readonly values: Whole;
+  readonly drafts: Readonly<Record<string, string>>;
+}
+
+/** Makes such a change. */
+export type Tell<Whole> = (values: Whole, draft?: Readonly<Record<string, string>>) => Change<Whole>;
+
+/** What controls need besides the form: the words for the reader, and to live as long as they are there. */
+type Needs = Component.Shared.Of<typeof Words> | Scope.Scope;
+
+/** Puts a control into a form. It is a component of its own, whose messages go to the form. */
+export type Within<Whole> = <M>(
+  h: Html.H<M>,
+  key: string,
+  draw: (h: Html.H<Change<Whole>>, tell: Tell<Whole>) => View.Content<Change<Whole>, Needs>,
+) => View.Content<M, Needs | Component.Shared<string>>;
+
+/** What draws a control. It is a function, and every view of the form gives a new one, so it never travels with a page. */
+export type Draw<Whole> = (h: Html.H<Change<Whole>>) => View.Content<Change<Whole>, Needs>;
+
 const Root = Html.ref("Form", "form");
 
 /** A browser would leave the page for a file that is dropped beside. */
@@ -158,6 +184,18 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
     Sent: { result: command.success, values: Values },
     Failed: { failure: Failure },
   });
+  /** The form for the controls within it, which tell it what people change. */
+  const Within = Component.sharedKey({ name, schema: Schema.Null, message: Message, receives: ["Changed"] });
+  const Control = Html.component({
+    name: "Control",
+    props: Schema.Struct({ draw: Schema.declare((draw): draw is Draw<Whole> => Predicate.isFunction(draw)) }),
+    model: Schema.Null,
+    message: Message.cases.Changed,
+  }).make({
+    init: () => null,
+    update: ($, change) => $.send(Within, change),
+    view: (h) => h.props.draw(h),
+  });
   const Events = UiSchema.TaggedEnum({
     Sent: {
       result: command.success,
@@ -171,7 +209,12 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
 
   return Html.component({
     name,
-    props: Schema.Struct({ initial: Values, subject }),
+    props: Schema.Struct({
+      initial: Values,
+      subject,
+      /** What is told once it was done, or null if what comes then says it by itself. Otherwise it was saved. */
+      success: Schema.optionalKey(Schema.NullOr(Schema.String)),
+    }),
     model: Schema.Struct({
       values: Values,
       /** What it held at first, or when it was sent. Whatever is different from it is not saved yet. */
@@ -184,6 +227,8 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
     }),
     message: Message,
     events: Events,
+    reads: { words: Words },
+    shares: { key: Within, value: () => null, schema: Schema.Null, receives: ["Changed"] },
   }).make({
     init: ($) => ({ values: $.props.initial, known: $.props.initial, drafts: {}, tried: false, submission: idle }),
     onPropsChange: ({ initial }, previous) =>
@@ -218,7 +263,8 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
               }),
         Sent: ({ result, values: sent }) => {
           const { drafts, values } = $.model;
-          return $.set({
+          const { success = $.reads.words.messages.common.saved } = $.props;
+          const next = $.set({
             values: isOnceOnly ? $.props.initial : forget(values),
             known: isOnceOnly ? $.props.initial : forget(sent),
             // Someone may have gone on typing in the meantime.
@@ -226,6 +272,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
             tried: false,
             submission: done,
           }).emit(Events.Sent({ result, values: sent }));
+          return success === null ? next : next.send(ToastProvider, told(success));
         },
         Failed: ({ failure }) => ({ ...$.model, submission: failed(failure) }),
       }),
@@ -253,24 +300,22 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
         root: p.part("form", (b) =>
           b.ref(Root).attrs({ method: "post", novalidate: "" }).on("submit", Message.Pressed()),
         ),
-        /** A field in which a value is written as text. */
-        text: p.part("input", (b, cell: Cell<string, Whole>) =>
-          b
-            .attr("id", p.id(cell.path))
-            .value(cell.value)
-            .on("input", ({ value }) => Message.Changed({ drafts, values: cell.set(value) })),
-        ),
+        control: ((h, key, draw) =>
+          Control(h, {
+            key,
+            props: {
+              draw: (within) =>
+                draw(within, (next, draft) => Message.Changed({ drafts: { ...drafts, ...draft }, values: next })),
+            },
+          })) satisfies Within<Whole>,
+        /** What stands in a field whose value is written in some notation. What does not read as one stays as it is. */
+        draft: ({ path, value }: Cell<string, Whole>): string =>
+          Option.getOrElse(Record.get(drafts, path), () => value),
         lines: p.part("textarea", (b, cell: Cell<string, Whole>) =>
           b
             .attr("id", p.id(cell.path))
             .value(cell.value)
             .on("input", ({ value }) => Message.Changed({ drafts, values: cell.set(value) })),
-        ),
-        chosen: p.part("select", (b, cell: Cell<string, Whole>) =>
-          b
-            .attr("id", p.id(cell.path))
-            .value(cell.value)
-            .on("change", ({ value }) => Message.Changed({ drafts, values: cell.set(value) })),
         ),
         /** A field in which a value is written in some notation. What does not read as one stays as it is. */
         written: p.part("input", (b, { path, set, value }: Cell<string, Whole>) =>
@@ -280,27 +325,6 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
             .on("input", ({ value: text }) =>
               Message.Changed({ drafts: { ...drafts, [path]: text }, values: set(text) }),
             ),
-        ),
-        /** The same with more than one line. */
-        writtenLines: p.part("textarea", (b, { path, set, value }: Cell<string, Whole>) =>
-          b
-            .attr("id", p.id(path))
-            .value(Option.getOrElse(Record.get(drafts, path), () => value))
-            .on("input", ({ value: text }) =>
-              Message.Changed({ drafts: { ...drafts, [path]: text }, values: set(text) }),
-            ),
-        ),
-        secret: p.part("input", (b, { path, set, value }: Cell<Redacted.Redacted, Whole>) =>
-          b
-            .attr("id", p.id(path))
-            .value(Redacted.value(value))
-            .on("input", ({ value: text }) => Message.Changed({ drafts, values: set(Redacted.make(text)) })),
-        ),
-        checked: p.part("input", (b, cell: Cell<boolean, Whole>) =>
-          b
-            .attrs({ id: p.id(cell.path), type: "checkbox" })
-            .checked(cell.value)
-            .on("change", ({ checked }) => Message.Changed({ drafts, values: cell.set(checked) })),
         ),
         /** Adds files. It is emptied each time, so that a file that was removed can be chosen again. */
         files: p.part("input", (b, cell: Cell<ReadonlyArray<File>, Whole>) =>
@@ -319,7 +343,11 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
             .on("drop", ({ files }) => adding(files), dropping)
             .on("paste", ({ files, text }) => (text === "" ? adding(files) : undefined), { preventDefault: true });
         }),
-        /** A button that changes what the form holds, such as by a further entry of a list. */
+        /**
+         * A button that changes what the form holds, such as by a further entry
+         * of a list. Entries may change their places, so what is typed and does
+         * not read as a value is forgotten.
+         */
         changes: p.part("button", (b, next: Whole) =>
           b.attr("type", "button").on("click", Message.Changed({ drafts: {}, values: next })),
         ),

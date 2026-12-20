@@ -28,10 +28,12 @@ export const support: StaffTexts["support"] = {
       unpin: "Ne plus épingler",
       merge: "Réunir en une seule",
       remove: "Supprimer",
+      block: "Bloquer les expéditeurs et supprimer",
     },
     deedHints: {
       merge: "La plus ancienne reprend les autres et garde son numéro.",
       remove: "Elles disparaissent définitivement, avec tous les messages et fichiers.",
+      block: "Les e-mails de leurs demandeurs sont désormais ignorés, et les demandes disparaissent définitivement.",
     },
     everyone: "Afficher celles de tout le monde",
     empty: "Il n’y a aucune demande ici.",
@@ -103,8 +105,8 @@ export const support: StaffTexts["support"] = {
     removeReply: "Supprimer ce message ?",
     removeReplyConsequence: "Il disparaît définitivement, avec ses fichiers et sa copie dans le journal des e-mails.",
     more: "Autres actions",
-    split: "Scinder en deux demandes",
     remove: "Supprimer la demande",
+    splitHere: "Déplacer vers une nouvelle demande",
     removeQuestion: "Supprimer cette demande ?",
     removeConsequence:
       "Elle disparaît définitivement, avec tous les messages et fichiers. Les demandes fermées sont conservées : il suffit en général de la fermer.",
@@ -113,6 +115,25 @@ export const support: StaffTexts["support"] = {
     mergeQuestion: (subject) => `Fusionner cette demande avec « ${subject} » ?`,
     mergeConsequence:
       "Tous les messages se trouvent ensuite dans la demande la plus ancienne. Le numéro de l’autre y mène.",
+    held: {
+      role: "Hors de la demande",
+      about:
+        "Ce message est arrivé par e-mail. Son expéditeur ne participe pas à la demande ou a pu être falsifié : seule l’équipe le voit.",
+      admit: "Admettre",
+      admitWithCopies: "Admettre et envoyer des copies",
+      dismiss: "Écarter",
+      question: "Écarter cet e-mail ?",
+      consequence:
+        "Il disparaît de la demande avec ses fichiers. Son texte reste quelque temps parmi les e-mails reçus.",
+    },
+    whole: "E-mail complet",
+    block: {
+      label: "Bloquer l’expéditeur",
+      question: (sender) => `Bloquer ${sender} ?`,
+      consequence:
+        "Les e-mails de cette adresse seront désormais ignorés. Vous pouvez revenir en arrière sous « E-mails indésirables ».",
+      blocked: "Bloqué.",
+    },
   },
   split: {
     title: "Scinder une demande",
@@ -211,6 +232,23 @@ export const support: StaffTexts["support"] = {
     by: (name) => `par ${name}`,
     again: "L’action n’aboutit pas encore, un nouvel essai suivra.",
   },
+  mailFilters: {
+    intro:
+      "Les e-mails qui correspondent à l’un de ces filtres sont ignorés. Ils figurent dans le journal des e-mails reçus. Les réponses de l’équipe sont toujours acceptées.",
+    add: "Nouveau filtre",
+    kind: "Ce qu’il examine",
+    value: "Adresse ou mots",
+    valueHint:
+      "Une adresse comme spam@example.com, @example.com pour tout le domaine, ou des mots. Les majuscules ne comptent pas.",
+    kinds: {
+      sender: "Expéditeur",
+      subject_start: "Début de l’objet",
+      subject: "Objet",
+      text: "Texte",
+    },
+    question: (value) => `Supprimer le filtre « ${value} » ?`,
+    consequence: "Ces e-mails seront de nouveau acceptés.",
+  },
   departments: {
     add: "Nouveau service",
     edit: "Modifier le service",
@@ -221,6 +259,9 @@ export const support: StaffTexts["support"] = {
     descriptionHint: "Aide à choisir à qui écrire.",
     customersOnly: "Réservé aux clients",
     customersOnlyHint: "Les personnes sans compte ne peuvent pas lui écrire.",
+    opensByMail: "Nouvelles demandes par e-mail",
+    opensByMailHint:
+      "Sinon, un e-mail ne peut que répondre à une demande existante, et les nouvelles s’ouvrent sur le site.",
     hidden: "Masqué",
     hiddenHint: "Personne ne peut le choisir sur les pages, mais il reçoit toujours les e-mails.",
     confirms: "Confirmer les nouvelles demandes",

@@ -28,10 +28,12 @@ export const support: StaffTexts["support"] = {
       unpin: "Não fixar mais",
       merge: "Unir em um só",
       remove: "Excluir",
+      block: "Bloquear remetentes e excluir",
     },
     deedHints: {
       merge: "O mais antigo recebe os outros e mantém seu número.",
       remove: "Eles somem de vez, com todas as mensagens e arquivos.",
+      block: "Os e-mails de quem abriu esses chamados passam a ser ignorados, e os chamados somem de vez.",
     },
     everyone: "Mostrar os de todos",
     empty: "Não há chamados aqui.",
@@ -101,8 +103,8 @@ export const support: StaffTexts["support"] = {
     removeReply: "Excluir esta mensagem?",
     removeReplyConsequence: "Ela some de vez, com os arquivos e a cópia no registro de e-mails.",
     more: "Mais",
-    split: "Dividir em dois chamados",
     remove: "Excluir chamado",
+    splitHere: "Mover para um novo chamado",
     removeQuestion: "Excluir este chamado?",
     removeConsequence:
       "Ele some de vez, com todas as mensagens e arquivos. Chamados fechados são mantidos, então normalmente basta fechar.",
@@ -110,6 +112,24 @@ export const support: StaffTexts["support"] = {
     merge: "Unir",
     mergeQuestion: (subject) => `Unir este chamado a “${subject}”?`,
     mergeConsequence: "Todas as mensagens passam a ficar no chamado mais antigo. O número do outro leva a ele.",
+    held: {
+      role: "Fora do chamado",
+      about:
+        "Isto chegou por e-mail. O remetente não participa do chamado ou pode ter sido falsificado, por isso só a equipe vê.",
+      admit: "Aceitar",
+      admitWithCopies: "Aceitar e enviar cópias",
+      dismiss: "Descartar",
+      question: "Descartar este e-mail?",
+      consequence: "Ele some do chamado com os arquivos. O texto continua por um tempo entre os e-mails recebidos.",
+    },
+    whole: "E-mail completo",
+    block: {
+      label: "Bloquear remetente",
+      question: (sender) => `Bloquear ${sender}?`,
+      consequence:
+        "Os e-mails deste endereço passam a ser ignorados. Você pode desfazer isso em “E-mails indesejados”.",
+      blocked: "Bloqueado.",
+    },
   },
   split: {
     title: "Dividir um chamado",
@@ -208,6 +228,23 @@ export const support: StaffTexts["support"] = {
     by: (name) => `por ${name}`,
     again: "Ainda não funcionou e será tentado de novo.",
   },
+  mailFilters: {
+    intro:
+      "Os e-mails que correspondem a um destes filtros são ignorados. Eles ficam no registro dos e-mails recebidos. As respostas da equipe são sempre aceitas.",
+    add: "Novo filtro",
+    kind: "O que ele verifica",
+    value: "Endereço ou palavras",
+    valueHint:
+      "Um endereço como spam@example.com, @example.com para todos de lá, ou palavras. Maiúsculas não fazem diferença.",
+    kinds: {
+      sender: "Remetente",
+      subject_start: "Início do assunto",
+      subject: "Assunto",
+      text: "Texto",
+    },
+    question: (value) => `Remover o filtro “${value}”?`,
+    consequence: "Esses e-mails voltam a ser aceitos.",
+  },
   departments: {
     add: "Novo departamento",
     edit: "Editar departamento",
@@ -218,6 +255,8 @@ export const support: StaffTexts["support"] = {
     descriptionHint: "Ajuda as pessoas a escolher para quem escrever.",
     customersOnly: "Só para clientes",
     customersOnlyHint: "Quem não tem conta não pode escrever para ele.",
+    opensByMail: "Novos chamados por e-mail",
+    opensByMailHint: "Caso contrário, um e-mail só responde a um chamado existente, e os novos são abertos no site.",
     hidden: "Oculto",
     hiddenHint: "Ninguém pode escolhê-lo nas páginas, mas ele continua recebendo e-mails.",
     confirms: "Confirmar novos chamados",

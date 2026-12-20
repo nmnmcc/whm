@@ -8,24 +8,26 @@ order: 11
 
 Once a day, from the **Hour of the daily tasks** on, whm does this, in this order:
 
-1. issues the invoices for renewals,
-2. charges stored cards,
-3. sends reminders and overdue notices,
-4. adds late fees,
-5. ends the services whose cancellation is due,
-6. suspends services,
-7. deletes services, if you have set that,
-8. cancels unpaid orders, if you have set that,
-9. marks domains as in grace or expired,
-10. orders renewals of domains again that were paid and did not happen,
-11. compares domains with their registrars,
-12. deletes old entries of the log of calls, old sessions, and files that belong to nothing.
+1. follows the [tax rates](billing.md#rates-of-the-european-union) that are published,
+2. issues the invoices for renewals,
+3. charges stored cards,
+4. sends reminders and overdue notices,
+5. adds late fees,
+6. ends the services whose cancellation is due,
+7. suspends services,
+8. deletes services, if you have set that,
+9. cancels unpaid orders, if you have set that,
+10. marks domains as in grace or expired,
+11. orders renewals of domains again that were paid and did not happen,
+12. compares domains with their registrars,
+13. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
+14. deletes old entries of the log of calls, old sessions, and files that belong to nothing.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done only
 once. If whm was not running at that hour, it begins as soon as it runs again on that day. After several days without it, the
 first daily work does what is left.
 
-The records decide and not the calendar. So it does no harm to have it done twice: **Logs → Failed work** has the button **Do
+The records decide and not the calendar. So it does no harm to have it done twice: **Reports → Failed work** has the button **Do
 it now** under **Daily work**. When it ends, it writes a line into the **Activity log**, with the number of failures. The
 trouble of one customer does not stop the others. The whole is tried again then, and does only what is missing.
 
@@ -39,10 +41,10 @@ what [was planned](support.md#planning-something), and [closes](support.md#silen
 ## Work in the background
 
 Mails, calls to panels and registrars, and charges are jobs in the database. Each process of whm does them beside the
-requests. A job that fails is tried 8 times within about three hours. Then it is in **Logs → Failed work**, and the first
+requests. A job that fails is tried 8 times within about three hours. Then it is in **Reports → Failed work**, and the first
 page of the staff shows how many there are.
 
-For each entry, find out why it failed: the entry says it, and **Logs → Module calls** has the question and the answer. Then
+For each entry, find out why it failed: the entry says it, and **Reports → Module calls** has the question and the answer. Then
 
 - press **Try again** once the cause is gone, such as a full server or a wrong password,
 - or press **Dismiss** if you did it by hand or it is not needed any more.
@@ -63,8 +65,8 @@ timestamp=2026-12-20T13:43:49.553Z level=INFO fiber=#190 message="Sent HTTP resp
 
 Addresses are there without what is behind the question mark. `--log-level` after `serve` changes how much is written.
 
-**The pages** under **Logs** say what people and whm did (**Activity log**), what other systems were asked (**Module
-calls**), and which mails were sent (**Sent mails**).
+**The pages** under **Reports** say what people and whm did (**Activity log**), what other systems were asked (**Module
+calls**), which mails were sent (**Sent mails**), and [which came in](mail.md#what-became-of-a-mail) (**Received mails**).
 
 **OpenTelemetry**: with the [variables for it](configuration.md#watching-it), whm sends traces, metrics and its log to a
 collector, over HTTP and in protobuf. These metrics are its own:
@@ -119,8 +121,8 @@ point in time.
    - Accounts and domains that were made since then exist at the panel and the registrar, but not in whm.
 4. Start whm. Jobs that were waiting when the backup was made are done now, so a mail may go out a second time.
 
-**Try a restore** before you need one, on another machine. Give that copy no way to the world: without `WHM_SMTP_HOST` it
-sends no mails, but it would still call your panels, registrars and payment providers. Cut it off from the network, or only
+**Try a restore** before you need one, on another machine. Give that copy no way to the world: it would send mails, call your
+panels, registrars and payment providers, and take the messages out of your mailboxes. Cut it off from the network, or only
 look at the database.
 
 ## Updates
@@ -171,13 +173,14 @@ works for an hour. Other administrators can be helped on the pages, in **Setup �
 
 ## When something is wrong
 
-| What you see                                          | Where to look                                                                                           |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| whm does not start                                    | The last lines of the log name the variable or the font that is missing                                 |
-| `/healthz` answers 503                                | Is PostgreSQL running, and was `migrate` run after the update?                                          |
-| Links in mails lead nowhere, or every page is missing | Is `WHM_URL` the address in the browser, with its path? Does the web server pass on the path?           |
-| Sign-in is refused for everybody after a few errors   | `WHM_TRUSTED_PROXIES` does not name the web server, so all visitors count as one                        |
-| No mail arrives                                       | **Logs → Sent mails**, then the log of the mail server. Is `WHM_SMTP_HOST` set?                         |
-| A paid service is not set up                          | **Logs → Failed work**. Is the product set up **When paid**?                                            |
-| A payment is at the provider and not in whm           | **Logs → Module calls**, and [the notifications](integrations.md#if-notifications-do-not-arrive)        |
-| A customer was not invoiced                           | Is the day within **Invoice in advance (days)**? Is there an open cancellation? Did the daily work run? |
+| What you see                                          | Where to look                                                                                                   |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| whm does not start                                    | The last lines of the log name the variable or the font that is missing                                         |
+| `/healthz` answers 503                                | Is PostgreSQL running, and was `migrate` run after the update?                                                  |
+| Links in mails lead nowhere, or every page is missing | Is `WHM_URL` the address in the browser, with its path? Does the web server pass on the path?                   |
+| Sign-in is refused for everybody after a few errors   | `WHM_TRUSTED_PROXIES` does not name the web server, so all visitors count as one                                |
+| No mail arrives                                       | **Reports → Sent mails**, then the log of the mail server. Is **Send mails** on, and the mail account in order? |
+| Messages to the support address make no tickets       | **Setup → Mail accounts** says whether the mailbox can be read. **Reports → Received mails** has what came in   |
+| A paid service is not set up                          | **Reports → Failed work**. Is the product set up **When paid**?                                                 |
+| A payment is at the provider and not in whm           | **Reports → Module calls**, and [the notifications](integrations.md#if-notifications-do-not-arrive)             |
+| A customer was not invoiced                           | Is the day within **Invoice in advance (days)**? Is there an open cancellation? Did the daily work run?         |

@@ -300,6 +300,7 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
         country: CountryCode.make("DE"),
         area: null,
         rate: Rate.make(19_000),
+        follows: false,
       };
       const input = { ...rule, level: 1 } as const;
       const id = yield* operation(TaxRules.add(input));
@@ -332,7 +333,10 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
       yield* operation(Servers.add({ ...server, name: Line.make("Three"), module: "cpanel" }));
       yield* operation(Servers.add({ ...server, name: Line.make("Four"), module: "plesk" }));
       const drafts = { en: { subject: "Your server", body: "It is ready." } };
-      const welcome = yield* operation(Templates.addWelcome({ name: Line.make("Servers"), drafts }));
+      const welcome = yield* operation(Templates.add({ name: Line.make("Servers"), topic: "Service", drafts }));
+      const news = yield* operation(Templates.add({ name: Line.make("News"), topic: "Customer", drafts }));
+      const greeted = Products.add(yield* plan({ welcomeTemplateId: news }));
+      World.isWith(yield* Effect.flip(operation(greeted)), { _tag: "NotFound" });
       assert.deepStrictEqual(yield* inquiry(Catalog.choices), {
         serverGroups: [
           { name: "Shared", module: "cpanel" },

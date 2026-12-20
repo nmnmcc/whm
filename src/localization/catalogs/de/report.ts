@@ -21,6 +21,16 @@ export const report: Messages["report"] = {
         "Was aktive Dienste, Zusatzleistungen und Domains pro Monat einbringen, unabhängig vom Abrechnungszeitraum.",
     },
     taxes: { title: "Steuern", about: "Steuern auf bezahlte Rechnungen, nach dem Tag der Zahlung." },
+    tax_by_country: {
+      title: "Steuern nach Land",
+      about:
+        "Steuern auf Rechnungen, die im Zeitraum bezahlt wurden, nach Land und Steuersatz, wie sie die einzige Anlaufstelle (OSS) der Europäischen Union verlangt. Die Umkehrung der Steuerschuld hat einen eigenen Bericht.",
+    },
+    reverse_charge: {
+      title: "Umkehrung der Steuerschuld",
+      about:
+        "Was Unternehmen in anderen Ländern im Zeitraum bezahlt haben und selbst versteuern, nach USt-IdNr., wie es die Zusammenfassende Meldung verlangt.",
+    },
     aging: {
       title: "Unbezahlte Rechnungen",
       about: "Was noch zu zahlen ist, danach geordnet, wie lange es überfällig ist.",
@@ -82,9 +92,11 @@ export const report: Messages["report"] = {
     active: "Aktiv",
     monthly: "Pro Monat",
     tax: "Steuer",
+    country: "Land",
+    vatNumber: "USt-IdNr.",
     rate: "Steuersatz",
     invoices: "Rechnungen",
-    base: "Besteuerter Betrag",
+    base: "Bemessungsgrundlage",
     charged: "Steuerbetrag",
     age: "Überfällig",
     outstanding: "Offener Betrag",

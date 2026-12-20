@@ -10,6 +10,7 @@ import {
   CannedReplyId,
   CustomerId,
   DepartmentId,
+  MailFilterId,
   OwnTicketStatusId,
   TicketId,
   TicketPlanId,
@@ -18,15 +19,18 @@ import {
 } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import {
+  Admission,
   CannedReplyInput,
   CannedReplyView,
   ColleagueView,
   DepartmentInput,
   DepartmentView,
   GuestTicketInput,
+  MailFilterInput,
+  MailFilterView,
   OpenedTicket,
   ReplyInput,
-  SomeTickets,
+  TicketRemoval,
   StaffReplyInput,
   StaffTicketEntry,
   StaffTicketView,
@@ -49,8 +53,11 @@ const params = { id: TicketId };
 const reply = { ...params, replyId: TicketReplyId };
 /** The last thing that has happened to a ticket now, for whoever goes on with it. */
 const latest = Schema.NullOr(ActivityId);
+/** A mail whose sender has no part in the ticket. */
+const held = { ...params, reply: TicketReplyId };
 const department = { id: DepartmentId };
 const cannedReply = { id: CannedReplyId };
+const mailFilter = { id: MailFilterId };
 
 export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
   .add(
@@ -78,7 +85,7 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     /** Does something with some tickets at once. Those that are gone by now are left out. */
     HttpApiEndpoint.post("handle", "/ticket-handlings", { payload: TicketsHandling, error }),
     /** Deletes some tickets with all that was said in them. */
-    HttpApiEndpoint.post("removeSome", "/ticket-removals", { payload: SomeTickets, error }).annotate(
+    HttpApiEndpoint.post("removeSome", "/ticket-removals", { payload: TicketRemoval, error }).annotate(
       NeedsOfStaff,
       "support.delete",
     ),
@@ -121,6 +128,13 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     }),
     /** The words by which tickets can be found, the most frequent first. */
     HttpApiEndpoint.get("tags", "/ticket-tags", { success: Schema.Array(Tag), error }),
+    HttpApiEndpoint.post("admit", "/tickets/:id/held-mails/:reply", {
+      params: held,
+      payload: Admission,
+      success: latest,
+      error,
+    }),
+    HttpApiEndpoint.delete("dismissMail", "/tickets/:id/held-mails/:reply", { params: held, success: latest, error }),
     HttpApiEndpoint.get("download", "/attachments/:id", { params: { id: AttachmentId }, success: Download, error }),
   )
   .annotate(NeedsOfStaff, "support")
@@ -128,7 +142,7 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
   .middleware(StaffIdentity)
   .prefix("/staff") {}
 
-/** How tickets are worked on: the departments, the statuses, the rules, and the answers that are ready to be inserted. */
+/** How tickets are worked on: departments, statuses, rules, answers that are ready to be inserted, and unwanted mails. */
 export class DeskApi extends HttpApiGroup.make("desk")
   .add(
     // Whoever edits the staff or the departments needs the list as well as whoever answers tickets.
@@ -200,6 +214,13 @@ export class DeskApi extends HttpApiGroup.make("desk")
       error,
     }),
     HttpApiEndpoint.delete("removeCannedReply", "/canned-replies/:id", { params: cannedReply, error }),
+    HttpApiEndpoint.get("mailFilters", "/mail-filters", { success: Schema.Array(MailFilterView), error }),
+    HttpApiEndpoint.post("addMailFilter", "/mail-filters", {
+      payload: MailFilterInput,
+      success: MailFilterId,
+      error,
+    }),
+    HttpApiEndpoint.delete("removeMailFilter", "/mail-filters/:id", { params: mailFilter, error }),
   )
   .annotate(NeedsOfStaff, "support")
   .middleware(StaffAccess)

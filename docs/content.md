@@ -54,7 +54,7 @@ page of the service. Others do not learn that it exists. Contacts need access to
 
 whm counts how often each file was downloaded, once a day for each visitor.
 
-Files can have up to 100 MB, unless you change that under **Setup → Settings → Help, news and network**. The web server in front of whm must
+Files can have up to 100 MB, unless you change that under **Setup → Help, news and network**. The web server in front of whm must
 [let uploads of that size through](installation.md#put-a-web-server-in-front). To replace a file, choose another one. Its address
 stays the same.
 
@@ -66,7 +66,7 @@ readers can look at each of them, as the clocks of your company show it.
 Programs can follow the news too. Each language has a **feed** in the Atom format, which every feed reader knows. Browsers and
 readers find it by themselves on the page with the news, where there is also a link to it.
 
-Under **Setup → Settings → Help, news and network** you choose the networks on which readers can **share** news. Below each piece of news there
+Under **Setup → Help, news and network** you choose the networks on which readers can **share** news. Below each piece of news there
 is a plain link to them then. No script of these networks is in your pages, and they learn nothing of who reads them.
 
 ## Network status
@@ -78,7 +78,7 @@ new again whenever its state has changed.
 If an entry is about one **server**, the customers with an active or suspended service there see it in their account too: on the
 first page and on the page of the service.
 
-Who sees the network status is a setting under **Setup → Settings → Help, news and network**: everyone, only whoever is signed in, or only
+Who sees the network status is a setting under **Setup → Help, news and network**: everyone, only whoever is signed in, or only
 staff. Programs that read feeds cannot sign in, so there is a feed only if everyone may see it. Customers hear in any
 case of trouble with a server that they use.
 

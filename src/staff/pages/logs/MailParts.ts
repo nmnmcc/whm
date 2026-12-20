@@ -21,7 +21,7 @@ const MailBadge = <M>(
     ? Badge(h, "good", logs.mails.sent)
     : error !== null
       ? Badge(h, "bad", logs.mails.failed)
-      : Badge(h, "quiet", logs.mails.waiting);
+      : Badge(h, "quiet", logs.mails.withheld);
 
 export const MailTable = <M>(
   h: Html.H<M>,

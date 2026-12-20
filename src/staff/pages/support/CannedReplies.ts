@@ -11,7 +11,6 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { Writing } from "#components/Writing";
 import { CannedReplyId } from "#domain/Ids";
 import { CannedReplyInput } from "#domain/Support";
 
@@ -79,11 +78,7 @@ export const CannedReplies = Html.component({
         return fields.form(
           fields.text(fields.cell("category"), { label: own.category, hint: own.categoryHint }),
           fields.text(fields.cell("name"), { label: own.name, hint: own.nameHint }),
-          Writing(h, words, form, message, {
-            isOwn: true,
-            ready: [placeholdersIn(texts)],
-            field: (control) => fields.area(message, { label: own.message, rows: 8, control }),
-          }),
+          fields.writing(message, { label: own.message, rows: 8, isOwn: true, ready: [placeholdersIn(texts)] }),
           fields.finish(common.save, StaffRoute.CannedReplies.href()),
         );
       };

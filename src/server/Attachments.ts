@@ -32,6 +32,7 @@ import type { Settings } from "#domain/Settings";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
+import type { Enclosure } from "./mail/Enclosures.ts";
 import { office } from "./Operation.ts";
 
 export class Storage extends Context.Service<
@@ -194,12 +195,19 @@ export const sending = ({ name, size, storedAs }: StoredFile) =>
     content: read(storedAs),
   }));
 
+/** A file that goes along with a mail. */
+export const enclosed = Effect.fn("Attachments.enclosed")(function* ({ name, storedAs }: StoredFile) {
+  const { read } = yield* Storage;
+  const parts = yield* Stream.runCollect(read(storedAs));
+  return { name, type: mediaTypeOf(name), content: Buffer.concat(parts) } satisfies Enclosure;
+});
+
 /** Removes files that no record refers to, such as those of deleted accounts. One that was just written has no record yet. */
 export const sweep = Effect.gen(function* () {
   const { read } = yield* Database;
   const storage = yield* Storage;
   const then = DateTime.subtractDuration(yield* DateTime.now, Duration.days(1));
-  const { attachments, downloads, pictures } = tables;
+  const { attachments, downloads, pictures, templateFiles } = tables;
   yield* Effect.forEach(Array.chunksOf(yield* storage.untouchedSince(then), 1000), (names) =>
     Effect.gen(function* () {
       const rows = yield* unionAll(
@@ -209,6 +217,10 @@ export const sweep = Effect.gen(function* () {
           .from(downloads)
           .where(inArray(downloads.storedAs, names)),
         read.select({ storedAs: pictures.storedAs }).from(pictures).where(inArray(pictures.storedAs, names)),
+        read
+          .select({ storedAs: templateFiles.storedAs })
+          .from(templateFiles)
+          .where(inArray(templateFiles.storedAs, names)),
       );
       const used = HashSet.fromIterable(Array.map(rows, (row) => row.storedAs));
       yield* Effect.forEach(names, (name) => (HashSet.has(used, name) ? Effect.void : storage.remove(name)));

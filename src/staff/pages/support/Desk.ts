@@ -12,7 +12,7 @@ import { TicketStatusView } from "#domain/TicketStatus";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { statusName } from "#localization/Statuses";
 
-import { queries } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 
 export class ListDepartments extends UiHttpApi.QueryService<ListDepartments>()("staff/ListDepartments", {
   ...queries,
@@ -23,6 +23,11 @@ export class ListCannedReplies extends UiHttpApi.QueryService<ListCannedReplies>
   ...queries,
   group: "desk",
   endpoint: "cannedReplies",
+}) {}
+export class AddMailFilter extends UiHttpApi.CommandService<AddMailFilter>()("staff/AddMailFilter", {
+  ...commands,
+  group: "desk",
+  endpoint: "addMailFilter",
 }) {}
 
 export class ListColleagues extends UiHttpApi.QueryService<ListColleagues>()("staff/ListColleagues", {

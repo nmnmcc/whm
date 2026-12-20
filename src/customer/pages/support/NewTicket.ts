@@ -11,7 +11,6 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { serviceChoices } from "#components/ServiceChoices";
 import { Words } from "#components/Words";
-import { Writing } from "#components/Writing";
 import { mayAccess } from "#domain/Access";
 import { GuestTicketInput, OpenedTicket, TicketInput } from "#domain/Support";
 import { Priority } from "#domain/Vocabulary";
@@ -134,6 +133,7 @@ export const NewTicket = Html.component({
                     onSome: (first) =>
                       QuestionForm(h, {
                         props: {
+                          success: null,
                           subject: null,
                           initial: {
                             departmentId: departments.length === 1 ? first.id : "",
@@ -186,14 +186,11 @@ export const NewTicket = Html.component({
                               }),
                             fields.text(fields.cell("subject"), { label: own.subject }),
                             Suggestions(h, { props: { subject: fields.cell("subject").value } }),
-                            Writing(h, words, form, fields.cell("message"), {
+                            fields.writing(fields.cell("message"), {
+                              label: own.message,
+                              rows: 8,
                               isOwn: false,
-                              field: (control) =>
-                                fields.message(fields.cell("message"), fields.cell("enclosures"), {
-                                  label: own.message,
-                                  rows: 8,
-                                  control,
-                                }),
+                              enclosures: fields.cell("enclosures"),
                             }),
                             fields.select(fields.cell("priority"), {
                               label: own.priority,
