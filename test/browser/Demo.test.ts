@@ -77,6 +77,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       const link = (name: string) => shop.getByRole("link", { name, exact: true });
 
       yield* asked(() => page.goto(`${url}/`));
+      yield* asked(() => page.getByRole("button", { name: /^Customer/u }).click());
       yield* asked(() => link("Domains").click());
       yield* asked(() => link("toechter.de").click());
       yield* asked(() => link("DNS records").click());
@@ -85,9 +86,10 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => shop.getByRole("alertdialog").getByRole("button", back).click());
       yield* asked(() => shop.getByText("This domain uses other name servers").waitFor({ state: "detached" }));
       yield* asked(() => shop.getByRole("button", { name: "Add a record" }).click());
-      yield* asked(() => shop.getByLabel("Type").selectOption("CNAME"));
-      yield* asked(() => shop.getByLabel("Name", { exact: true }).fill("www"));
-      yield* asked(() => shop.getByLabel("Real name").fill("host.example.org"));
+      yield* asked(() => shop.getByRole("combobox", { name: "Type" }).click());
+      yield* asked(() => shop.getByRole("option", { name: "CNAME" }).click());
+      yield* asked(() => shop.getByRole("textbox", { name: "Name", exact: true }).fill("www"));
+      yield* asked(() => shop.getByRole("textbox", { name: "Real name" }).fill("host.example.org"));
       yield* asked(() => shop.getByRole("button", { name: "Save" }).click());
       yield* asked(() => shop.getByText("The records are saved.").waitFor());
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
