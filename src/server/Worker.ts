@@ -156,7 +156,7 @@ const work = Effect.fnUntraced(function* (lane: Lane) {
 });
 
 /** Orders the daily work when its hour has come. However many processes do so, it is done once a day. */
-const orderDaily = Effect.gen(function* () {
+export const orderDaily = Effect.gen(function* () {
   const jobs = yield* Jobs;
   const { now, settings, today: day } = yield* office;
   const local = DateTime.setZone(now, settings.timeZone);

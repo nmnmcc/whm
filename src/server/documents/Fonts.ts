@@ -84,7 +84,8 @@ export const hanOf = (country: CountryCode | null): Han | undefined =>
 /** A font, under the name that a document knows it by. */
 export interface Font {
   readonly name: string;
-  readonly path: string;
+  /** Its path, or the font itself where there are no files. */
+  readonly source: string | Uint8Array;
   /** Which font of a collection it is, or which weight of a font that has several. */
   readonly face?: string;
   readonly has: (character: string) => boolean;
@@ -136,17 +137,21 @@ const codesOf = (table: DataView): ReadonlyArray<number> => {
   });
 };
 
+/** What a file says of its font: which characters it has, and which of its weights is the ordinary one. */
+export const traitsOf = (bytes: Uint8Array): Pick<Font, "face" | "has"> => {
+  const codes = new Set(Option.match(tableOf(bytes, "cmap"), { onNone: () => [], onSome: codesOf }));
+  return {
+    has: (character) => Option.exists(String.codePointAt(0)(character), (code) => codes.has(code)),
+    // A font of variable weight begins with any of them, some with the thinnest.
+    ...(Option.isSome(tableOf(bytes, "fvar")) ? { face: "Regular" } : {}),
+  };
+};
+
 /** Finds out which characters the fonts have. */
 export const read = Effect.fn("Fonts.read")(function* (fonts: Fonts) {
   const fs = yield* FileSystem.FileSystem;
   const open = (path: string) =>
-    Effect.map(fs.readFile(path), (bytes) => {
-      const codes = new Set(Option.match(tableOf(bytes, "cmap"), { onNone: () => [], onSome: codesOf }));
-      const has = (character: string) => Option.exists(String.codePointAt(0)(character), (code) => codes.has(code));
-      // A font of variable weight begins with any of them, some with the thinnest.
-      const isVariable = Option.isSome(tableOf(bytes, "fvar"));
-      return { name: path, path, has, ...(isVariable ? { face: "Regular" } : {}) } satisfies Font;
-    });
+    Effect.map(fs.readFile(path), (bytes) => ({ name: path, source: path, ...traitsOf(bytes) }) satisfies Font);
   const eastAsianFont = yield* open(fonts.eastAsian);
   return {
     base: yield* open(fonts.base),

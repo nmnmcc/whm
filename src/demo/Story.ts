@@ -1,0 +1,325 @@
+/**
+ * What happened before someone opens the demo: a hosting company has been in
+ * business for some months. Customers came, most of them paid, and whm did the
+ * rest. All of it went through the API, and nothing was written by hand into
+ * the database.
+ */
+import { Array, DateTime, Effect, Option, Redacted } from "effect";
+import { HttpClientRequest } from "effect/http";
+
+import { Registration } from "#domain/Accounts";
+import * as CalendarDate from "#domain/CalendarDate";
+import { GatewayInput, RegistrarInput } from "#domain/Modules";
+import { Placement } from "#domain/Orders";
+import { ReceivedPayment } from "#domain/Payments";
+import { Settings } from "#domain/Settings";
+import { Slug } from "#domain/Text";
+
+import { type Browser, given, open, password, signIn } from "./Browser.ts";
+import { pay } from "./Elsewhere.ts";
+import { furnish, people, staffEmail } from "./Sample.ts";
+import { passDay, settled } from "./Time.ts";
+import { World } from "./World.ts";
+
+type Place = readonly [
+  country: string,
+  postcode: string,
+  locality: string,
+  line: string,
+  area?: string,
+  district?: string,
+];
+
+interface Newcomer {
+  readonly name: string;
+  readonly company?: string;
+  readonly email: string;
+  readonly language: "de" | "en" | "fr" | "ja" | "pt-BR" | "zh-Hans" | "zh-Hant";
+  readonly currency: "EUR" | "JPY" | "USD";
+  readonly place: Place;
+  readonly product: "business" | "starter" | "vps-s";
+  readonly domain: string;
+  /** By card, which is charged by itself from then on, by a bank transfer that takes some days, or not any more. */
+  readonly pays: "card" | "once" | "transfer";
+}
+
+/** They come one after the other, with some days between them. */
+const newcomers: ReadonlyArray<Newcomer> = [
+  {
+    name: "Amélie Laurent",
+    company: "Atelier Laurent",
+    email: "amelie.laurent@example.com",
+    language: "fr",
+    currency: "EUR",
+    place: ["FR", "69001", "Lyon", "12 rue de la République"],
+    product: "business",
+    domain: "atelier-laurent.example",
+    pays: "card",
+  },
+  {
+    name: "佐藤健",
+    email: "ken.sato@example.com",
+    language: "ja",
+    currency: "JPY",
+    place: ["JP", "530-0001", "", "大阪市北区梅田3-1-3", "27"],
+    product: "starter",
+    domain: "sato-cafe.example",
+    pays: "card",
+  },
+  {
+    name: "Thandiwe Nkosi",
+    company: "Nkosi & Daughters",
+    email: "thandiwe@example.com",
+    language: "en",
+    currency: "USD",
+    place: ["ZA", "2196", "Johannesburg", "28 Rivonia Road"],
+    product: "business",
+    domain: "nkosi.example",
+    pays: "card",
+  },
+  {
+    name: "陳怡君",
+    email: "yichun@example.com",
+    language: "zh-Hant",
+    currency: "USD",
+    place: ["TW", "110", "信義區", "市府路45號", "TPE"],
+    product: "starter",
+    domain: "yichun-photo.example",
+    pays: "transfer",
+  },
+  {
+    name: "Rafael Oliveira",
+    company: "Oliveira Contabilidade",
+    email: "rafael@example.com",
+    language: "pt-BR",
+    currency: "USD",
+    place: ["BR", "20040-002", "Rio de Janeiro", "Rua da Assembleia, 10", "RJ", "Centro"],
+    product: "vps-s",
+    domain: "oliveira.example",
+    pays: "card",
+  },
+  {
+    name: "Jonas Weber",
+    email: "jonas@example.com",
+    language: "de",
+    currency: "EUR",
+    place: ["AT", "1010", "Wien", "Graben 21"],
+    product: "starter",
+    domain: "jonas-weber.example",
+    pays: "once",
+  },
+  {
+    name: "李伟",
+    company: "伟杰设计",
+    email: "liwei@example.com",
+    language: "zh-Hans",
+    currency: "USD",
+    place: ["CN", "200120", "上海市", "世纪大道100号", "31", "浦东新区"],
+    product: "business",
+    domain: "weijie.example",
+    pays: "card",
+  },
+  {
+    name: "Priya Raman",
+    email: "priya@example.com",
+    language: "en",
+    currency: "USD",
+    place: ["IN", "560001", "Bengaluru", "14 Church Street", "KA"],
+    product: "vps-s",
+    domain: "raman.example",
+    pays: "card",
+  },
+  {
+    name: "中村葵",
+    company: "株式会社あおぞら",
+    email: "aoi@example.com",
+    language: "ja",
+    currency: "JPY",
+    place: ["JP", "460-0008", "", "名古屋市中区栄2-10-1", "23"],
+    product: "business",
+    domain: "aozora.example",
+    pays: "transfer",
+  },
+  {
+    name: "Camille Dubois",
+    email: "camille@example.com",
+    language: "fr",
+    currency: "EUR",
+    place: ["BE", "1000", "Bruxelles", "Rue Neuve 45"],
+    product: "starter",
+    domain: "camille-cuisine.example",
+    pays: "card",
+  },
+  {
+    name: "Miguel Santos",
+    email: "miguel@example.com",
+    language: "en",
+    currency: "EUR",
+    place: ["PT", "1100-148", "Lisboa", "Rua Augusta 110"],
+    product: "starter",
+    domain: "santos-surf.example",
+    pays: "card",
+  },
+  {
+    name: "Greta Lindqvist",
+    company: "Norrsken Books",
+    email: "greta@example.com",
+    language: "en",
+    currency: "EUR",
+    place: ["SE", "111 22", "Stockholm", "Drottninggatan 5"],
+    product: "business",
+    domain: "norrsken.example",
+    pays: "card",
+  },
+];
+
+/** Where whm is meanwhile. Every visitor gets an address of their own later. */
+export const address = new URL("https://demo.invalid/");
+
+/** For how many days the company has been there. */
+export const days = 110;
+/** How many days lie between two customers. */
+const pause = 8;
+
+/** Connects what the sample leaves unconnected: a registrar, payments by card, and the panel for all hosting. */
+const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Browser) {
+  yield* setup.saveSettings({ payload: Settings.make({ ...(yield* setup.settings()), dailyHour: 0 }) });
+  yield* setup.saveRegistrar({
+    payload: yield* given(RegistrarInput, {
+      name: "namesilo",
+      enabled: true,
+      settings: { sandbox: true, apiKey: Redacted.make("played") },
+    }),
+  });
+  yield* setup.saveGateway({
+    payload: yield* given(GatewayInput, {
+      name: "stripe",
+      enabled: true,
+      settings: { saveCards: true, secretKey: Redacted.make("played"), webhookSecret: Redacted.make("played") },
+    }),
+  });
+  yield* Effect.forEach(yield* catalog.extensions(), ({ extension }) =>
+    Effect.gen(function* () {
+      const params = { extension };
+      const before = yield* catalog.extension({ params });
+      yield* catalog.editExtension({ params, payload: { ...before, registrar: "namesilo" } });
+    }),
+  );
+  const hosting = Array.filter(yield* catalog.products(), ({ kind }) => kind === "hosting");
+  yield* Effect.forEach(hosting, ({ id, slug }) =>
+    Effect.gen(function* () {
+      const params = { id };
+      const before = yield* catalog.product({ params });
+      const plan = { name: "cpanel", settings: { package: slug, dedicatedIp: false, reseller: false } } as const;
+      yield* catalog.editProduct({ params, payload: { ...before, plan, serverGroup: "shared" } });
+    }),
+  );
+});
+
+/** The domain that Lena ordered before there was a registrar is registered now. */
+const catchUp = Effect.fnUntraced(function* ({ staff: { logs, staffDomains } }: Browser) {
+  const { entries } = yield* staffDomains.list({ query: {} });
+  yield* Effect.forEach(entries, ({ id }) =>
+    Effect.gen(function* () {
+      const params = { id };
+      const domain = yield* staffDomains.get({ params });
+      yield* staffDomains.edit({ params, payload: { ...domain, registrar: "namesilo" } });
+    }),
+  );
+  const { entries: failures } = yield* logs.failures({ query: {} });
+  yield* Effect.forEach(failures, ({ id }) => logs.retry({ params: { id } }));
+  yield* settled;
+});
+
+/** Someone becomes a customer and orders hosting. Who has a card pays at once, on the page of the processor. */
+const arrive = Effect.fnUntraced(function* (newcomer: Newcomer) {
+  const { domain, pays, place, product, ...person } = newcomer;
+  const [country, postcode, locality, line, area = "", district = ""] = place;
+  const { customer, shared } = yield* open(address.href);
+  yield* shared.entrance.register({
+    payload: yield* given(Registration, {
+      company: "",
+      ...person,
+      phone: null,
+      taxId: "",
+      timeZone: null,
+      marketing: true,
+      address: { country, area, locality, district, postcode, sortingCode: "", lines: [line] },
+      password: Redacted.make(password),
+    }),
+  });
+  const offer = yield* customer.store.product({
+    params: { slug: Slug.make(product) },
+    query: { language: person.language },
+  });
+  const gateway = pays === "transfer" ? "banktransfer" : "stripe";
+  const { invoice } = yield* customer.orders.place({
+    payload: yield* given(Placement, {
+      cart: {
+        products: [{ productId: offer.id, cycle: "monthly", domain, choices: [], addons: [] }],
+        domains: [],
+        promotion: null,
+      },
+      registrant: null,
+      gateway,
+      notes: "",
+      referrer: null,
+    }),
+  });
+  if (gateway === "stripe") {
+    yield* customer.billing.checkOut({ params: { id: invoice.id }, payload: { gateway } });
+    const { client } = yield* World;
+    const back = yield* Effect.orDie(Effect.flatMap(pay(invoice.id), Effect.fromOption));
+    yield* client.execute(HttpClientRequest.get(back));
+  }
+  if (pays === "once") {
+    const methods = yield* customer.billing.payMethods();
+    yield* Effect.forEach(methods, ({ id }) => customer.billing.removePayMethod({ params: { id } }));
+  }
+});
+
+/** Who sends their money by themselves. Staff look at the bank account and book it. */
+const transferring = [
+  people[0].name,
+  ...Array.flatMap(newcomers, ({ name, pays }) => (pays === "transfer" ? [name] : [])),
+];
+
+/** Books the transfers for what is due. */
+const bookTransfers = Effect.fnUntraced(function* ({ staff: { staffBilling } }: Browser) {
+  const tomorrow = CalendarDate.addDays(yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0), 1);
+  const { entries } = yield* staffBilling.invoices({ query: { status: "unpaid", dueBefore: tomorrow } });
+  yield* Effect.forEach(entries, ({ balance, customer, id, number }) =>
+    Array.contains(transferring, customer.name)
+      ? Effect.flatMap(
+          given(ReceivedPayment, {
+            gateway: "banktransfer",
+            reference: `SEPA ${number}`,
+            amount: balance.amount,
+            fee: 0,
+            note: "",
+          }),
+          (payload) => staffBilling.addPayment({ params: { id }, payload }),
+        )
+      : Effect.void,
+  );
+});
+
+/** Lives through the months. It begins on the day that the clock shows, and ends `days` later. */
+export const live = Effect.gen(function* () {
+  yield* furnish(address.href);
+  const office = yield* open(address.href);
+  yield* signIn(office, "staff", staffEmail);
+  yield* connect(office);
+  yield* catchUp(office);
+  yield* Effect.forEach(Array.range(1, days), (day) =>
+    Effect.gen(function* () {
+      yield* passDay;
+      // Nobody stays signed in over night.
+      yield* signIn(office, "staff", staffEmail);
+      const newcomer = day % pause === 0 ? Array.get(newcomers, day / pause - 1) : Option.none();
+      if (Option.isSome(newcomer)) yield* arrive(newcomer.value);
+      yield* bookTransfers(office);
+      yield* settled;
+    }),
+  );
+});

@@ -14,7 +14,7 @@ const Chunk = Schema.Struct({
   css: Schema.optionalKey(Schema.Array(Schema.String)),
   imports: Schema.optionalKey(Schema.Array(Schema.String)),
 });
-const Manifest = Schema.fromJsonString(Schema.Record(Schema.String, Chunk));
+export const Manifest = Schema.fromJsonString(Schema.Record(Schema.String, Chunk));
 type Manifest = typeof Manifest.Type;
 
 const tag = {
@@ -39,7 +39,8 @@ const closure = (manifest: Manifest, names: ReadonlyArray<string>): HashSet.Hash
   return Array.reduce(names, HashSet.empty<string>(), visit);
 };
 
-const fromBuild = (manifest: Manifest, { pathname }: URL) => {
+/** The tags for a build whose files are below an address. */
+export const fromBuild = (manifest: Manifest, { pathname }: URL) => {
   const sources = Record.keys(manifest);
   return (entry: string, isWanted: (source: string) => boolean): string => {
     const first = `src/${entry}`;

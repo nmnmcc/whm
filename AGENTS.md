@@ -17,6 +17,7 @@ know, `node_modules/effect/src` and the examples in `node_modules/effect/ai-docs
 | `src/components`            | Parts of pages that both sides share: forms, tables, lists, addresses                            |
 | `src/customer`, `src/staff` | The pages of each side. `routes.ts` has every address, `pages/<area>/<Route>.ts` one page each   |
 | `src/entrance`              | Signing in, passwords and two-step sign-in, for both sides                                       |
+| `src/demo`                  | A whole whm in a browser: the sample, some months that it lives through, and the page around it  |
 | `drizzle`                   | Migrations. The one named `ledger` holds the rules that drizzle cannot express                   |
 | `test`                      | Tests, with the same folders. `test/support/world.ts` makes a small company to play with         |
 

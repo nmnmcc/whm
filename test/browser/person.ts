@@ -1,0 +1,52 @@
+/** Someone with a browser, who notices what is wrong with a page. */
+import { AxeBuilder } from "@axe-core/playwright";
+import { Array, Effect, String } from "effect";
+import { type Browser, type BrowserContext, type BrowserContextOptions, chromium, type Page } from "playwright-core";
+
+export const asked = <A>(ask: () => Promise<A>) => Effect.promise(ask);
+
+export const browsers = Effect.acquireRelease(
+  asked(() => chromium.launch()),
+  (browser) => asked(() => browser.close()),
+);
+
+export const visitor = (browser: Browser, options: BrowserContextOptions) =>
+  Effect.acquireRelease(
+    asked(() => browser.newContext(options)),
+    (context) => asked(() => context.close()),
+  );
+
+export const opened = (context: BrowserContext) =>
+  Effect.acquireRelease(
+    asked(() => context.newPage()),
+    (page) => asked(() => page.close()),
+  );
+
+/** What a page does wrong from now on. */
+export const listenTo = (page: Page): ReadonlyArray<string> => {
+  const heard = Array.empty<string>();
+  page.on("pageerror", (error) => heard.push(`${error}`));
+  page.on("console", (message) => {
+    if (Array.contains(["error", "warning"], message.type())) heard.push(message.text());
+  });
+  page.on("response", (response) => {
+    if (response.status() >= 400) heard.push(`${response.status()} ${response.request().method()} ${response.url()}`);
+  });
+  return heard;
+};
+
+const narrow = { width: 360, height: 800 };
+export const wide = { width: 1280, height: 900 };
+
+/** What keeps people from using a page: what is not accessible, and what does not fit on a small screen. It stays narrow. */
+export const obstacles = Effect.fn("obstacles")(function* (page: Page) {
+  const { violations } = yield* asked(() => new AxeBuilder({ page }).analyze());
+  yield* asked(() => page.setViewportSize(narrow));
+  const overflow = yield* asked(() => page.evaluate("document.documentElement.scrollWidth > window.innerWidth"));
+  return [
+    ...Array.flatMap(violations, ({ help, nodes }) =>
+      Array.map(nodes, ({ html }) => `${help}: ${String.takeLeft(200)(html)}`),
+    ),
+    ...(overflow === true ? ["does not fit on a small screen"] : []),
+  ];
+});

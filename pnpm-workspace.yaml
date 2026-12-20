@@ -6,8 +6,11 @@ allowBuilds:
 
 catalog:
   "@axe-core/playwright": ^4.14.1
+  "@effect/platform-browser": ^4.2.1
   "@effect/platform-node": ^4.2.1
   "@effect/sql-pg": ^4.2.1
+  "@effect/sql-pglite": ^4.2.1
+  "@electric-sql/pglite": ^0.5.17
   "@effect/tsgo": 0.78.3
   "@effect/vitest": ^4.2.1
   "@formatjs/intl-localematcher": ^0.10.4

@@ -90,7 +90,7 @@ export const print = (sheet: Sheet, library: Library): PDFKit.PDFDocument => {
     },
   });
   Array.forEach([library.base, ...Array.map(Han.literals, library.eastAsian), ...library.others], (font) => {
-    doc.registerFont(font.name, font.path, font.face);
+    doc.registerFont(font.name, font.source, font.face);
   });
 
   const root = doc.struct("Document");

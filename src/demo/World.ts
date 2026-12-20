@@ -1,0 +1,157 @@
+/**
+ * A whole whm without a machine of its own: the server that operators run,
+ * with a database in WebAssembly, and other systems that are only played. It
+ * answers requests that never cross a network.
+ */
+import * as Drizzle from "drizzle-orm/effect-pglite";
+import {
+  Array,
+  ConfigProvider,
+  Context,
+  DateTime,
+  Deferred,
+  Effect,
+  FileSystem,
+  Layer,
+  MutableHashMap,
+  Option,
+  type Scope,
+  Stream,
+} from "effect";
+import { Digest, Kdf } from "effect/crypto";
+import {
+  HttpBody,
+  HttpClient,
+  HttpClientRequest,
+  HttpEffect,
+  HttpRouter,
+  HttpServer,
+  HttpServerRequest,
+  HttpServerResponse,
+} from "effect/http";
+
+import { Storage } from "#server/Attachments";
+import { Changes } from "#server/database/Changes";
+import { Database, Queries } from "#server/database/Database";
+import { relations } from "#server/database/relations";
+import * as Answers from "#server/http/Answers";
+import { Backend } from "#server/http/Backend";
+import * as Program from "#server/Program";
+import { Passwords } from "#server/security/Passwords";
+
+import * as Counter from "./Counter.ts";
+import * as Elsewhere from "./Elsewhere.ts";
+
+/** Nothing in the demo is secret, so this is not either. */
+const secretKey = "VGhpcyBpcyBubyBzZWNyZXQgYXQgYWxsLCByZWFsbHk=";
+
+const configuration = (url: URL) =>
+  ConfigProvider.layer(ConfigProvider.fromEnv({ env: { WHM_URL: url.href, WHM_SECRET_KEY: secretKey } }));
+
+const database = Database.layer.pipe(Layer.provide(Layer.effect(Queries, Drizzle.makeWithDefaults({ relations }))));
+
+/** A browser has no Argon2id, and here is nothing to protect. */
+const passwords = Passwords.layerOf(Kdf.pbkdf2({ hash: Digest.sha256, iterations: 1000 }));
+
+/** Keeps files for as long as the world is open. */
+const storage = Layer.sync(Storage, () => {
+  const all = MutableHashMap.empty<string, { readonly bytes: Uint8Array; readonly writtenAt: DateTime.Utc }>();
+  return Storage.of({
+    write: (name, content) =>
+      Effect.gen(function* () {
+        const bytes = yield* Stream.mkUint8Array(content);
+        MutableHashMap.set(all, name, { bytes, writtenAt: yield* DateTime.now });
+        return bytes.length;
+      }),
+    read: (name) =>
+      Stream.fromIterable(Option.toArray(Option.map(MutableHashMap.get(all, name), ({ bytes }) => bytes))),
+    remove: (name) => Effect.sync(() => MutableHashMap.remove(all, name)),
+    untouchedSince: (then) =>
+      Effect.sync(() =>
+        Array.flatMap(Array.fromIterable(all), ([name, { writtenAt }]) =>
+          DateTime.isLessThan(writtenAt, then) ? [name] : [],
+        ),
+      ),
+  });
+});
+
+export class World extends Context.Service<
+  World,
+  {
+    /** Answers a request. The answer is there as a whole. */
+    readonly answer: (
+      request: HttpClientRequest.HttpClientRequest,
+    ) => Effect.Effect<HttpServerResponse.HttpServerResponse>;
+    /** Asks the world without any browser around it. */
+    readonly client: HttpClient.HttpClient;
+  }
+>()("whm/demo/World") {}
+
+/** Waits for the rest of an answer that comes in pieces. */
+const whole = Effect.fnUntraced(function* (response: HttpServerResponse.HttpServerResponse) {
+  if (response.body._tag === "Empty" || response.body._tag === "Uint8Array") return response;
+  const bytes = yield* Effect.orDie(HttpServerResponse.toClientResponse(response).arrayBuffer);
+  return HttpServerResponse.setBody(response, HttpBody.uint8Array(new Uint8Array(bytes), response.body.contentType));
+});
+
+/** Writes a form with files as it would cross a network. */
+const packed = (request: HttpClientRequest.HttpClientRequest) =>
+  Effect.gen(function* () {
+    if (request.body._tag !== "FormData") return request;
+    const form = new Response(request.body.formData);
+    const bytes = yield* Effect.promise(() => form.arrayBuffer());
+    return HttpClientRequest.bodyUint8Array(request, new Uint8Array(bytes), form.headers.get("content-type") ?? "");
+  });
+
+/** What comes with each request. */
+type Requested = HttpServerRequest.HttpServerRequest | Scope.Scope;
+
+const routes = HttpRouter.toHttpEffect(Answers.below(Layer.merge(Answers.layer, Counter.layer)));
+
+const world = Effect.gen(function* () {
+  const services = yield* Effect.context<Exclude<Effect.Services<Effect.Success<typeof routes>>, Requested>>();
+  const handler = yield* routes;
+  const answer = Effect.fn("World.answer")(function* (request: HttpClientRequest.HttpClientRequest) {
+    const answered = yield* Deferred.make<HttpServerResponse.HttpServerResponse>();
+    yield* HttpEffect.toHandled(handler, (_, response) =>
+      Effect.flatMap(whole(response), (made) => Deferred.succeed(answered, made)),
+    ).pipe(
+      Effect.provideService(HttpServerRequest.HttpServerRequest, HttpServerRequest.fromClientRequest(request)),
+      Effect.provideContext(services),
+    );
+    return yield* Deferred.await(answered);
+  });
+  return World.of({
+    answer,
+    client: HttpClient.make((request) =>
+      packed(request).pipe(
+        Effect.flatMap(answer),
+        Effect.map((response) => HttpServerResponse.toClientResponse(response, { request })),
+      ),
+    ),
+  });
+});
+
+/** The files that people send lie here until their request is answered. */
+const uploads = Layer.sync(FileSystem.FileSystem, () => {
+  const all = MutableHashMap.empty<string, Uint8Array>();
+  return FileSystem.makeNoop({
+    makeTempDirectoryScoped: () => Effect.succeed("/uploads"),
+    writeFile: (path, bytes) => Effect.sync(() => MutableHashMap.set(all, path, bytes)),
+    stream: (path) => Stream.fromIterable(Option.toArray(MutableHashMap.get(all, path))),
+  });
+});
+
+/** Opens a world that browsers find at an address. Its mailer, its printer and the scripts of its pages depend on where it is. */
+export const layer = (url: URL) =>
+  Layer.effect(World, world).pipe(
+    Layer.provideMerge(Program.background),
+    Layer.provide([Backend.layer, Changes.layer]),
+    Layer.provideMerge(Program.mails),
+    Layer.provideMerge(Elsewhere.layer),
+    Layer.provideMerge(Program.core),
+    Layer.provideMerge(Layer.mergeAll(passwords, storage, database)),
+    Layer.provide(uploads),
+    Layer.provide(HttpServer.layerServices),
+    Layer.provide(configuration(url)),
+  );

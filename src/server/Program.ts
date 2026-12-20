@@ -8,7 +8,6 @@ import { PersistedQueue, RateLimiter } from "effect/persistence";
 import * as Documents from "./documents/Documents.ts";
 import * as Fulfilment from "./Fulfilment.ts";
 import { Jobs } from "./Jobs.ts";
-import * as Drivers from "./modules/Drivers.ts";
 import { Postman } from "./Postman.ts";
 import { Vault } from "./security/Vault.ts";
 import { Site } from "./Site.ts";
@@ -28,8 +27,8 @@ export const core = Layer.mergeAll(
   RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory)),
 ).pipe(Layer.provideMerge(queue));
 
-/** What speaks to other systems: the drivers for them, and mails with their documents. */
-export const outside = Postman.layer.pipe(Layer.provideMerge(Documents.enclosures), Layer.provideMerge(Drivers.layer));
+/** Writes mails, with the documents that belong to them. */
+export const mails = Postman.layer.pipe(Layer.provideMerge(Documents.enclosures));
 
 /** Does the work in the background, and forgets jobs that are long done. */
 export const background = Layer.merge(Worker.layer, PersistedQueue.layerCleanup());

@@ -54,8 +54,11 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "catalog:",
+    "@effect/platform-browser": "catalog:",
+    "@effect/sql-pglite": "catalog:",
     "@effect/tsgo": "catalog:",
     "@effect/vitest": "catalog:",
+    "@electric-sql/pglite": "catalog:",
     "@types/mustache": "catalog:",
     "@types/negotiator": "catalog:",
     "@types/node": "catalog:",

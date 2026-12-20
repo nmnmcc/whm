@@ -5,8 +5,10 @@ import { Cause, Config, Context, Effect, Layer, Schedule, String } from "effect"
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
+import { password } from "#demo/Browser";
+import { furnish, staffEmail } from "#demo/Sample";
+
 import * as TestDatabase from "../support/database.ts";
-import { furnish, password, staffEmail } from "./sample.ts";
 
 const program = (args: ReadonlyArray<string>, env: Readonly<Record<string, string>>) =>
   ChildProcess.make("node", ["src/main.ts", ...args], { env, extendEnv: true, stdout: "ignore", stderr: "inherit" });

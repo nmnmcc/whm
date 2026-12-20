@@ -20,6 +20,7 @@ import * as Server from "#server/http/Server";
 import * as Inbound from "#server/Inbound";
 import * as Installations from "#server/Installations";
 import * as Smtp from "#server/mail/Smtp";
+import * as Drivers from "#server/modules/Drivers";
 import * as Undici from "#server/modules/Undici";
 import * as Observability from "#server/Observability";
 import { operation } from "#server/Operation";
@@ -36,7 +37,7 @@ const core = Program.core.pipe(
 );
 
 /** What only the server does: it speaks to other systems, prints documents and sends mails. */
-const outside = Program.outside.pipe(
+const outside = Layer.merge(Program.mails, Drivers.layer).pipe(
   Layer.provideMerge(Layer.mergeAll(Smtp.layer, Thread.layer, Undici.layer)),
   Layer.provideMerge(core),
 );

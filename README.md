@@ -158,7 +158,7 @@ devenv up           # PostgreSQL, the mailbox, Vite, and whm, which starts anew 
 devenv test         # what CI runs: format, lint, types, and the tests with a real database and a real browser
 ```
 
-`pnpm check` and `pnpm test` run the two halves of the latter by themselves. `node test/browser/sample.ts http://localhost:8080`
+`pnpm check` and `pnpm test` run the two halves of the latter by themselves. `node src/demo/furnish.ts http://localhost:8080`
 fills an installation with something to look at. [AGENTS.md](AGENTS.md) explains how the source is laid out and by which rules it
 is written, for people as much as for agents.
 

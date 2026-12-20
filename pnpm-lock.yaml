@@ -167,10 +167,16 @@ catalogs:
     '@axe-core/playwright':
       specifier: ^4.14.1
       version: 4.14.1
+    '@effect/platform-browser':
+      specifier: ^4.2.1
+      version: 4.2.1
     '@effect/platform-node':
       specifier: ^4.2.1
       version: 4.2.1
     '@effect/sql-pg':
+      specifier: ^4.2.1
+      version: 4.2.1
+    '@effect/sql-pglite':
       specifier: ^4.2.1
       version: 4.2.1
     '@effect/tsgo':
@@ -179,6 +185,9 @@ catalogs:
     '@effect/vitest':
       specifier: ^4.2.1
       version: 4.2.1
+    '@electric-sql/pglite':
+      specifier: ^0.5.17
+      version: 0.5.17
     '@formatjs/intl-localematcher':
       specifier: ^0.10.4
       version: 0.10.4
@@ -273,7 +282,7 @@ importers:
         version: 0.10.4
       drizzle-orm:
         specifier: 'catalog:'
-        version: 1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(effect@4.2.1)
+        version: 1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1)
       effect:
         specifier: 'catalog:'
         version: 4.2.1
@@ -308,12 +317,21 @@ importers:
       '@axe-core/playwright':
         specifier: 'catalog:'
         version: 4.14.1(playwright-core@1.64.1)
+      '@effect/platform-browser':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)
+      '@effect/sql-pglite':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)
       '@effect/tsgo':
         specifier: 'catalog:'
         version: 0.78.3
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)))
+      '@electric-sql/pglite':
+        specifier: 'catalog:'
+        version: 0.5.17
       '@types/mustache':
         specifier: 'catalog:'
         version: 4.2.6
@@ -334,7 +352,7 @@ importers:
         version: 2.1.4
       drizzle-kit:
         specifier: 'catalog:'
-        version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(effect@4.2.1))
+        version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1))
       oxfmt:
         specifier: 'catalog:'
         version: 0.83.0
@@ -365,6 +383,11 @@ packages:
     peerDependencies:
       playwright-core: '>= 1.0.0'
 
+  '@effect/platform-browser@4.2.1':
+    resolution: {integrity: sha512-fb/98o5bprBBYPA1QmsQs8Ce4r/A0Atlz7p7Z2LqtJ8ZRqAMicGQWzgXOuV6y8Rt9hP8pE1NNanHbYhzBNRRbw==}
+    peerDependencies:
+      effect: ^4.2.1
+
   '@effect/platform-node-shared@4.2.1':
     resolution: {integrity: sha512-c2dtjIuXQZ9O5NfizsFnV5ecIDGx/AekcS8dMXT1WVAf+hreBypVyYnpWYjkKqCxaJUqBfFkByJWsm8yruzsMQ==}
     engines: {node: '>=22.19.0'}
@@ -380,6 +403,11 @@ packages:
 
   '@effect/sql-pg@4.2.1':
     resolution: {integrity: sha512-C4WzGmF60i0oss4KAxw4XRgquLIx/dciz3DVFAxNluho0to5DXzfHLYXbvO00YNz/pngc3K89bTO8kmAFweV2w==}
+    peerDependencies:
+      effect: ^4.2.1
+
+  '@effect/sql-pglite@4.2.1':
+    resolution: {integrity: sha512-fTu3vACVpUD+sprnbaH25GfuBrcc7Nyb1RiB+bKswGJOLOwstsVKO0eIuZ4nC72DprO39VS1A0T3aJPl0MDZuQ==}
     peerDependencies:
       effect: ^4.2.1
 
@@ -427,6 +455,9 @@ packages:
     peerDependencies:
       effect: ^4.2.1
       vitest: '>=5.0.0 <6.0.0'
+
+  '@electric-sql/pglite@0.5.17':
+    resolution: {integrity: sha512-8SvKjiUjaU+0O0dbxjOfN+jXz14TEqDWbwDkYOW1aQ11y/ph2JvFVI27ABBo5nfw+ZfSqy4hKCNlbnbB1TDE+g==}
 
   '@formatjs/fast-memoize@3.1.8':
     resolution: {integrity: sha512-Y9YFFfeBDkAWmLWD3LVNHbHlyELsP2lYRNoY6+QhtPh1/ujCiX5QYBzAqe0cWdkCxKVezHLt0qjWz1veEUV7UA==}
@@ -1598,7 +1629,6 @@ packages:
       utf-8-validate:
         optional: true
 
-
 ignoredOptionalDependencies:
   - zod
 
@@ -1608,6 +1638,10 @@ snapshots:
     dependencies:
       axe-core: 4.14.1
       playwright-core: 1.64.1
+
+  '@effect/platform-browser@4.2.1(effect@4.2.1)':
+    dependencies:
+      effect: 4.2.1
 
   '@effect/platform-node-shared@4.2.1(effect@4.2.1)':
     dependencies:
@@ -1630,6 +1664,11 @@ snapshots:
 
   '@effect/sql-pg@4.2.1(effect@4.2.1)':
     dependencies:
+      effect: 4.2.1
+
+  '@effect/sql-pglite@4.2.1(effect@4.2.1)':
+    dependencies:
+      '@electric-sql/pglite': 0.5.17
       effect: 4.2.1
 
   '@effect/tsgo-darwin-arm64@0.78.3':
@@ -1667,6 +1706,8 @@ snapshots:
     dependencies:
       effect: 4.2.1
       vitest: 5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12))
+
+  '@electric-sql/pglite@0.5.17': {}
 
   '@formatjs/fast-memoize@3.1.8': {}
 
@@ -2010,13 +2051,15 @@ snapshots:
 
   dfa@2.0.0: {}
 
-  drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(effect@4.2.1)):
+  drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1)):
     optionalDependencies:
-      drizzle-orm: 1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(effect@4.2.1)
+      drizzle-orm: 1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1)
 
-  drizzle-orm@1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(effect@4.2.1):
+  drizzle-orm@1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1):
     optionalDependencies:
       '@effect/sql-pg': 4.2.1(effect@4.2.1)
+      '@effect/sql-pglite': 4.2.1(effect@4.2.1)
+      '@electric-sql/pglite': 0.5.17
       effect: 4.2.1
 
   effect@4.2.1: {}
@@ -2332,4 +2375,3 @@ snapshots:
   why-is-node-running@3.2.1: {}
 
   ws@8.23.4: {}
-

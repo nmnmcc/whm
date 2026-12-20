@@ -37,6 +37,8 @@ in
   packages = [
     pkgs.git
     pkgs.nixfmt
+    # hb-subset cuts the fonts for the demo, which everyone has to load who prints in it.
+    pkgs.harfbuzz.dev
   ];
 
   services.postgres = {

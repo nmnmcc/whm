@@ -1,20 +1,13 @@
 /**
  * Fills a fresh installation through its API, as people would, so that there
- * is something to see on every page: `node test/browser/sample.ts <its address>`.
+ * is something to see on every page.
  */
-import { NodeRuntime, NodeServices } from "@effect/platform-node";
-import { Array, DateTime, Effect, flow, Layer, Redacted, Ref, Schema, Stdio } from "effect";
-import { Cookies, FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
-import { HttpApiClient } from "effect/http-api";
+import { Array, DateTime, Effect, Redacted, Schema } from "effect";
 
 import { Registration } from "#domain/Accounts";
 import { AddonInput } from "#domain/Addons";
-import { CustomerSide } from "#domain/api/CustomerSide";
-import { SharedSide } from "#domain/api/SharedSide";
-import { StaffSide } from "#domain/api/StaffSide";
 import * as CalendarDate from "#domain/CalendarDate";
 import { AnnouncementInput, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
-import { SignIn } from "#domain/Credentials";
 import { CurrencyInput } from "#domain/Currencies";
 import { ExtensionInput } from "#domain/Extensions";
 import { InvoiceInput } from "#domain/Invoices";
@@ -38,42 +31,11 @@ import {
 } from "#domain/Support";
 import { TaxRuleInput } from "#domain/TaxRules";
 
+import { type Browser, given, open, password, signIn } from "./Browser.ts";
+
 export const staffEmail = "ada@example.com";
-export const password = "correct horse battery staple";
 export const lena = "lena@example.com";
 export const hanako = "hanako@example.com";
-
-/** What a person types, as the API takes it. */
-const given = <A, I>(schema: Schema.Codec<A, I>, value: I) => Effect.orDie(Schema.decodeEffect(schema)(value));
-
-/**
- * A browser of its own, with the cookies that it gets. Like any browser it
- * takes a machine's own address for a safe one, which the client of Effect
- * does not, so that it would not keep the cookies of a session.
- */
-const browser = (baseUrl: string) =>
-  Effect.gen(function* () {
-    const jar = yield* Ref.make(Cookies.empty);
-    const options = {
-      baseUrl,
-      transformClient: flow(
-        HttpClient.mapRequestEffect((request: HttpClientRequest.HttpClientRequest) =>
-          Effect.map(Ref.get(jar), (cookies) =>
-            HttpClientRequest.setHeaders(request, {
-              cookie: Cookies.toCookieHeader(cookies),
-              "sec-fetch-site": "same-origin",
-            }),
-          ),
-        ),
-        HttpClient.tap(({ cookies }) => Ref.update(jar, Cookies.merge(cookies))),
-      ),
-    };
-    return {
-      shared: yield* HttpApiClient.make(SharedSide, options),
-      customer: yield* HttpApiClient.make(CustomerSide, options),
-      staff: yield* HttpApiClient.make(StaffSide, options),
-    };
-  });
 
 const message = (input: string): FormData => {
   const form = new FormData();
@@ -102,7 +64,7 @@ const inEuros = (monthly: number, setupFee = 0) =>
   );
 
 const profile = { company: "", phone: null, taxId: "", timeZone: null, marketing: true } as const;
-const people = [
+export const people = [
   {
     ...profile,
     name: "Lena Schmidt",
@@ -155,7 +117,7 @@ const people = [
   },
 ] as const satisfies ReadonlyArray<Omit<typeof Registration.Encoded, "password">>;
 
-const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Effect.Success<ReturnType<typeof browser>>) {
+const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   const { catalog, setup } = staff;
   yield* setup.addCurrency({ payload: yield* given(CurrencyInput, { code: "USD", decimals: 2, rate: 1.1 }) });
   yield* setup.addCurrency({ payload: yield* given(CurrencyInput, { code: "JPY", decimals: 0, rate: 160 }) });
@@ -393,9 +355,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Effect.Suc
   return { starter, machine };
 });
 
-const publications = Effect.fn("Sample.publications")(function* ({
-  staff,
-}: Effect.Success<ReturnType<typeof browser>>) {
+const publications = Effect.fn("Sample.publications")(function* ({ staff }: Browser) {
   const { desk, staffContent } = staff;
   yield* staffContent.addAnnouncement({
     payload: yield* given(AnnouncementInput, {
@@ -453,21 +413,15 @@ const publications = Effect.fn("Sample.publications")(function* ({
   });
 });
 
-const signIn = (realm: "customer" | "staff", email: string) =>
-  Effect.map(given(SignIn, { email, password: Redacted.make(password), code: null }), (payload) => ({
-    params: { realm },
-    payload,
-  }));
-
 export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
-  const office = yield* browser(baseUrl);
-  yield* office.shared.entrance.signIn(yield* signIn("staff", staffEmail));
+  const office = yield* open(baseUrl);
+  yield* signIn(office, "staff", staffEmail);
   const { machine, starter } = yield* catalogue(office);
   const departmentId = yield* publications(office);
 
   const visitors = yield* Effect.forEach(people, (person) =>
     Effect.gen(function* () {
-      const visitor = yield* browser(baseUrl);
+      const visitor = yield* open(baseUrl);
       yield* visitor.shared.entrance.register({
         payload: yield* given(Registration, { ...person, password: Redacted.make(password) }),
       });
@@ -583,14 +537,3 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   });
   yield* office.staff.staffQuotes.send({ params: { id: quote } });
 });
-
-if (import.meta.main) {
-  Stdio.Stdio.pipe(
-    Effect.flatMap(({ args }) => args),
-    Effect.flatMap(([address]) =>
-      address === undefined ? Effect.die("Where is the installation?") : furnish(address),
-    ),
-    Effect.provide(Layer.mergeAll(NodeServices.layer, FetchHttpClient.layer)),
-    NodeRuntime.runMain,
-  );
-}

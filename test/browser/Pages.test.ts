@@ -4,19 +4,20 @@
  * people cannot use who do not see or have no mouse, and what does not fit on
  * a small screen. Whoever adds a page has it tested here once something links to it.
  */
-import { AxeBuilder } from "@axe-core/playwright";
 import { NodeHttpClient } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { Array, Cause, Effect, HashMap, HashSet, Layer, Option, pipe, Record, Ref, Schema, String } from "effect";
 import { HttpClient } from "effect/http";
-import { type Browser, type BrowserContext, chromium, type Page } from "playwright-core";
+import type { Browser, BrowserContext, Page } from "playwright-core";
 
 import { CustomerRoute } from "#customer/routes";
+import { password } from "#demo/Browser";
+import { hanako, lena, staffEmail } from "#demo/Sample";
 import type { Realm } from "#domain/Access";
 import { StaffRoute } from "#staff/routes";
 
 import { Installation, path } from "./installation.ts";
-import { hanako, lena, password, staffEmail } from "./sample.ts";
+import { asked, browsers, listenTo, obstacles, opened, visitor, wide } from "./person.ts";
 
 interface Route {
   readonly _tag: string;
@@ -26,8 +27,6 @@ interface Side {
   readonly parse: (url: string) => Option.Option<Route>;
   readonly routes: Readonly<Record<string, unknown>>;
 }
-
-const asked = <A>(ask: () => Promise<A>) => Effect.promise(ask);
 
 /** The path of a page on the host, below which the installation is. */
 const at = (page: string) => `${path}${page}`;
@@ -44,36 +43,12 @@ const kindOf = ({ _tag, search }: Route): string =>
     (names) => (names === "" ? _tag : `${_tag}?${names}`),
   );
 
-/** What a page does wrong from now on. */
-const listenTo = (page: Page): ReadonlyArray<string> => {
-  const heard = Array.empty<string>();
-  page.on("pageerror", (error) => heard.push(`${error}`));
-  page.on("console", (message) => {
-    if (Array.contains(["error", "warning"], message.type())) heard.push(message.text());
-  });
-  page.on("response", (response) => {
-    if (response.status() >= 400) heard.push(`${response.status()} ${response.request().method()} ${response.url()}`);
-  });
-  return heard;
-};
-
-const opened = (context: BrowserContext) =>
-  Effect.acquireRelease(
-    asked(() => context.newPage()),
-    (page) => asked(() => page.close()),
-  );
-
-const narrow = { width: 360, height: 800 };
-const wide = { width: 1280, height: 900 };
-
 const look = Effect.fn("look")(function* (context: BrowserContext, address: string) {
   const page = yield* opened(context);
   const heard = listenTo(page);
   yield* asked(() => page.setViewportSize(wide));
   yield* asked(() => page.goto(address, { waitUntil: "networkidle" }));
-  const { violations } = yield* asked(() => new AxeBuilder({ page }).analyze());
-  yield* asked(() => page.setViewportSize(narrow));
-  const overflow = yield* asked(() => page.evaluate("document.documentElement.scrollWidth > window.innerWidth"));
+  const found = yield* obstacles(page);
   const links = yield* asked(() =>
     page
       .locator("a[href^='/']:not([rel~=external])")
@@ -82,13 +57,7 @@ const look = Effect.fn("look")(function* (context: BrowserContext, address: stri
   );
   return {
     links: Array.filter(links, (link) => link !== null),
-    problems: [
-      ...heard,
-      ...Array.flatMap(violations, ({ help, nodes }) =>
-        Array.map(nodes, ({ html }) => `${help}: ${String.takeLeft(200)(html)}`),
-      ),
-      ...(overflow === true ? ["does not fit on a small screen"] : []),
-    ],
+    problems: [...heard, ...found],
   };
 }, Effect.scoped);
 
@@ -146,26 +115,15 @@ const signIn = (context: BrowserContext, url: string, realm: Realm, email: strin
     (response) => new Cause.IllegalArgumentError(`Nobody signed in: ${response.status()}`),
   );
 
-const visitor = (browser: Browser, baseURL: string, locale: string) =>
-  Effect.acquireRelease(
-    asked(() => browser.newContext({ baseURL, locale })),
-    (context) => asked(() => context.close()),
-  );
-
 const Affiliate = Schema.Struct({ code: Schema.String });
 
 /** The affiliate whom the sample has. */
 const affiliateOf = Effect.fn("affiliateOf")(function* (browser: Browser, url: string) {
-  const context = yield* visitor(browser, url, "en");
+  const context = yield* visitor(browser, { baseURL: url, locale: "en" });
   yield* signIn(context, url, "customer", lena);
   const response = yield* asked(() => context.request.get(at("/api/affiliate")));
   return yield* Schema.decodeUnknownEffect(Affiliate)(yield* asked(() => response.json()));
 });
-
-const browsers = Effect.acquireRelease(
-  asked(() => chromium.launch()),
-  (browser) => asked(() => browser.close()),
-);
 
 /** Fills in the form of a page and sends it, which leads to another page. */
 const send = Effect.fn("send")(function* (page: Page, values: Readonly<Record<string, string>>, next: string) {
@@ -201,14 +159,14 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp), {
         const browser = yield* browsers;
         // Links in mails lead to these, and to the last one the links of affiliates.
         const { code } = yield* affiliateOf(browser, url);
-        const strangers = yield* walk(yield* visitor(browser, url, "fr"), CustomerRoute, [
+        const strangers = yield* walk(yield* visitor(browser, { baseURL: url, locale: "fr" }), CustomerRoute, [
           at("/"),
           at("/password/token"),
           at("/verify/token"),
           at("/unsubscribe/token"),
           at(`/a/${code}`),
         ]);
-        const context = yield* visitor(browser, url, "de");
+        const context = yield* visitor(browser, { baseURL: url, locale: "de" });
         yield* signIn(context, url, "customer", lena);
         const page = yield* opened(context);
         yield* asked(() => page.goto(at("/store")));
@@ -225,7 +183,7 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp), {
       const { url } = yield* Installation;
       const browser = yield* browsers;
       const { code } = yield* affiliateOf(browser, url);
-      const page = yield* opened(yield* visitor(browser, url, "en-GB"));
+      const page = yield* opened(yield* visitor(browser, { baseURL: url, locale: "en-GB" }));
       const problems = listenTo(page);
       yield* asked(() => page.goto(at(`/a/${code}`)));
       yield* asked(() => page.waitForURL("**/store"));
@@ -247,7 +205,7 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp), {
       yield* send(page, {}, "**/invoices/*");
       const invoice = String.slice(path.length)(new URL(page.url()).pathname);
 
-      const office = yield* visitor(browser, url, "en");
+      const office = yield* visitor(browser, { baseURL: url, locale: "en" });
       yield* signIn(office, url, "staff", staffEmail);
       const desk = yield* opened(office);
       yield* asked(() => desk.goto(at(`/admin${invoice}`)));
@@ -267,7 +225,7 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp), {
   it.effect("let staff act for a customer, and end it", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
-      const context = yield* visitor(yield* browsers, url, "en");
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
       yield* signIn(context, url, "staff", staffEmail);
       const page = yield* opened(context);
       const problems = listenTo(page);
@@ -287,7 +245,7 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp), {
   it.effect("are asked for as a whole when an update has replaced their scripts", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
-      const context = yield* visitor(yield* browsers, url, "en");
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
       const page = yield* opened(context);
       yield* asked(() => page.goto(at("/store"), { waitUntil: "networkidle" }));
       yield* asked(() => context.route("**/Help-*.js", (route) => route.fulfill({ status: 404 }), { times: 1 }));
@@ -329,7 +287,7 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp), {
       const browser = yield* browsers;
       const people = yield* Effect.forEach([lena, hanako], (email) =>
         Effect.gen(function* () {
-          const context = yield* visitor(browser, url, "en");
+          const context = yield* visitor(browser, { baseURL: url, locale: "en" });
           yield* signIn(context, url, "customer", email);
           return { context, email };
         }),
@@ -359,8 +317,10 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp), {
       Effect.gen(function* () {
         const { url } = yield* Installation;
         const browser = yield* browsers;
-        const strangers = yield* walk(yield* visitor(browser, url, "en"), StaffRoute, [at("/admin/login")]);
-        const context = yield* visitor(browser, url, "en");
+        const strangers = yield* walk(yield* visitor(browser, { baseURL: url, locale: "en" }), StaffRoute, [
+          at("/admin/login"),
+        ]);
+        const context = yield* visitor(browser, { baseURL: url, locale: "en" });
         yield* signIn(context, url, "staff", staffEmail);
         const staff = yield* walk(context, StaffRoute, [at("/admin")]);
         assert.deepStrictEqual([...strangers.problems, ...staff.problems], []);

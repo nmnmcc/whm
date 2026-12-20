@@ -1,0 +1,139 @@
+/* The page around the demo. Everything else looks as it does in whm. */
+@import "../style/index.css";
+
+@layer pages {
+  /* Only the windows scroll. */
+  html {
+    scrollbar-gutter: auto;
+  }
+
+  #demo:has(> p) {
+    display: grid;
+    align-content: center;
+    gap: var(--gap-m);
+    max-inline-size: var(--measure);
+    min-block-size: 100dvb;
+    margin-inline: auto;
+    padding: var(--gap-l);
+  }
+  #demo > p:first-child {
+    font-size: 1.1875rem;
+    font-weight: 650;
+  }
+
+  .demo {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    block-size: 100dvb;
+
+    > header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--gap-xs) var(--gap-l);
+      padding: var(--gap-s) var(--gap-m);
+      border-block-end: 1px solid var(--line);
+      background: var(--band);
+    }
+    h1 {
+      font-size: 1.125rem;
+    }
+    nav {
+      display: flex;
+      gap: var(--gap-m);
+    }
+    nav button {
+      padding: var(--gap-xs) 0;
+      border: 0;
+      border-block-end: 2px solid transparent;
+      background: none;
+      cursor: pointer;
+    }
+    nav button[aria-pressed="true"] {
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .time {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--gap-xs) var(--gap-s);
+      margin-inline-start: auto;
+    }
+    .time p {
+      font-variant-numeric: tabular-nums;
+    }
+    > main {
+      display: grid;
+      min-block-size: 0;
+    }
+    iframe {
+      inline-size: 100%;
+      block-size: 100%;
+      border: 0;
+    }
+    #about {
+      max-inline-size: 32rem;
+      color: inherit;
+    }
+    /* A popover is not there at all until it is opened. */
+    #about:not(:popover-open) {
+      display: none;
+    }
+
+    .mails {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) minmax(0, 2fr);
+      min-block-size: 0;
+    }
+    .mails > p {
+      place-self: center;
+      grid-row: 1 / -1;
+      padding: var(--gap-l);
+    }
+    .mails ul {
+      overflow-y: auto;
+      border-inline-end: 1px solid var(--line);
+      border-block-end: 1px solid var(--line);
+      list-style: none;
+    }
+    .mails li button {
+      display: grid;
+      inline-size: 100%;
+      padding: var(--gap-s) var(--gap-m);
+      border: 0;
+      border-block-end: 1px solid var(--line);
+      background: var(--sheet);
+      text-align: start;
+      cursor: pointer;
+      overflow-wrap: anywhere;
+    }
+    .mails li button[aria-pressed="true"] {
+      background: var(--band);
+      font-weight: 550;
+    }
+    .mails article {
+      display: flex;
+      flex-direction: column;
+      gap: var(--gap-s);
+      padding: var(--gap-m);
+      min-block-size: 0;
+      overflow: auto;
+    }
+    .mails article iframe {
+      flex: 1;
+      min-block-size: 20rem;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+  }
+
+  @media (width >= 52rem) {
+    .demo .mails {
+      grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+    }
+  }
+}
