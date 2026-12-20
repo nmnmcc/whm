@@ -19,7 +19,8 @@ export const profile: StaffTexts["profile"] = {
     },
   },
   keys: {
-    intro: "Com uma chave, um programa seu pode fazer pela API tudo o que você pode fazer aqui.",
+    intro:
+      "Com uma chave, um programa seu pode usar a API. Ele pode fazer o que você escolher aqui, e nunca mais do que você mesmo.",
     manual: "O que a API pode fazer (OpenAPI)",
     add: "Nova chave",
     description: "Para que serve?",
@@ -27,6 +28,8 @@ export const profile: StaffTexts["profile"] = {
     networks: "De onde pode ser usada",
     networksHint:
       "Um endereço ou rede por linha, como 203.0.113.7 ou 2001:db8::/32. Sem nenhum, a chave funciona de qualquer lugar.",
+    permissions: "O que ela pode fazer",
+    uses: "O que ela fez",
     create: "Criar a chave",
     fresh: "Sua nova chave",
     freshHint: "Copie agora e guarde em lugar seguro. Ela nunca mais será mostrada.",

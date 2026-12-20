@@ -35,7 +35,7 @@ class RemoveServer extends UiHttpApi.CommandService<RemoveServer>()("staff/Remov
 
 const args = (id: ServerId) => ({ params: { id } });
 const TestButton = Action.make("TestButton", ServerId, { command: TestServer, args });
-const RemoveButton = Action.make("RemoveButton", ServerId, { command: RemoveServer, args });
+const RemoveButton = Action.make("RemoveButton", ServerId, { command: RemoveServer, needs: "settings.delete", args });
 
 const { Servers: list } = Router.navigable(StaffRoute);
 

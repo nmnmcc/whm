@@ -164,12 +164,10 @@ export const setup: StaffTexts["setup"] = {
   roles: {
     add: "新增角色",
     edit: "編輯角色",
-    permissions: "可檢視和變更",
-    everything: "全部內容，包括將來新增的",
-    nothing: "暫無",
+    permissions: "可以執行",
   },
   keys: {
-    intro: "程式可憑金鑰執行其擁有者有權執行的操作。每個人自行建立金鑰。",
+    intro: "程式憑金鑰最多只能執行其擁有者有權執行的操作。每個人自行建立金鑰，擁有者的帳戶停用後金鑰也隨之失效。",
     admin: "擁有者",
   },
 };

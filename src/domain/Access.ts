@@ -1,10 +1,11 @@
 /** Who is signed in, and what they may do. */
-import { Array, Option, Schema, String } from "effect";
+import { Array, Schema } from "effect";
 
 import { AdminId, ContactId, CustomerId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
+import { includes, Permission } from "./Permission.ts";
 import { CountryCode, CurrencyCode, Email } from "./Text.ts";
-import { ContactPermission, Permission, StaffNotice } from "./Vocabulary.ts";
+import { ContactPermission, StaffNotice } from "./Vocabulary.ts";
 
 /** The two sides of whm, each with its own people and its own form to sign in. */
 export const Realm = Schema.Literals(["customer", "staff"]);
@@ -61,14 +62,6 @@ export const CustomerSession = Schema.Struct({
 });
 export type CustomerSession = typeof CustomerSession.Type;
 
-/** Whether someone with these permissions may do what needs `needed`. */
-export const grants = (permissions: ReadonlyArray<Permission>, needed: Permission): boolean =>
-  Array.contains(permissions, "all") || Array.contains(permissions, needed);
-
-/** Whether someone with these permissions may do all that others with `theirs` may. */
-export const covers = (permissions: ReadonlyArray<Permission>, theirs: ReadonlyArray<Permission>): boolean =>
-  Array.every(theirs, (each) => grants(permissions, each));
-
 /** The permission without which an administrator has no mails about something, as they could not look at it either. */
 export const noticeNeeds: Record<StaffNotice, Permission> = {
   tickets: "support",
@@ -77,26 +70,9 @@ export const noticeNeeds: Record<StaffNotice, Permission> = {
   security: "all",
 };
 
-/** Whether these permissions include one: itself, or one that goes further. */
-const includes = <P extends string>(permissions: ReadonlyArray<P>, needed: P): boolean =>
-  Array.some(permissions, (each) => each === needed || String.startsWith(`${needed}.`)(each));
-
 /** Whether these permissions include all of those. */
 export const includesAll = <P extends string>(permissions: ReadonlyArray<P>, needed: ReadonlyArray<P>): boolean =>
   Array.every(needed, (each) => includes(permissions, each));
-
-/**
- * What a call of the API needs that belongs to an area. To look at something
- * is what the area itself allows. Everything else is its `change`, if there
- * is one, so that nobody has to think of it for each call.
- */
-export const neededTo = <P extends string>(all: ReadonlyArray<P>, method: string, area: P): P =>
-  method === "GET"
-    ? area
-    : Option.getOrElse(
-        Array.findFirst(all, (each) => each === `${area}.change`),
-        () => area,
-      );
 
 /**
  * What is needed to do something in an account. Nobody but its owner does

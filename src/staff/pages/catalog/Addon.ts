@@ -28,6 +28,7 @@ class RemoveAddon extends UiHttpApi.CommandService<RemoveAddon>()("staff/RemoveA
 
 const RemoveButton = Action.make("RemoveButton", AddonId, {
   command: RemoveAddon,
+  needs: "catalog.delete",
   args: (id) => ({ params: { id } }),
 });
 

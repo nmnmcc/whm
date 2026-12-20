@@ -100,7 +100,8 @@ export const Ticket = Html.component({
                       .class("notice notice-warn")
                       .attr("role", "status")
                       .children(words.messages.common.conversation.stale),
-                  Composer(h, { props: { ticketId: id, requester: asking.name, language } }),
+                  visit.may("support.change") &&
+                    Composer(h, { props: { ticketId: id, requester: asking.name, language } }),
                 ),
                 h.aside.class("stack").children(
                   h.section.class("card").children(

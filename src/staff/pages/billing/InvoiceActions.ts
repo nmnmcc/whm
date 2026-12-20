@@ -4,6 +4,7 @@ import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Opening } from "#components/Opening";
 import { Words } from "#components/Words";
 import { InvoiceId, PayMethodId } from "#domain/Ids";
 import { StaffInvoiceView } from "#domain/Invoices";
@@ -73,17 +74,17 @@ export const InvoiceActions = Html.component({
       const own = texts.billing.invoice;
       const { balance, dueOn, id, status, ways } = h.props;
 
-      const opening = (form: "cancel" | "edit" | "payment", label: string, look = "button") =>
-        h.a
-          .key(form)
-          .class(look)
-          .attr("href", StaffRoute.Invoice.href({ params: { id }, search: { form } }))
-          .children(label);
+      const opening = (
+        form: "cancel" | "edit" | "payment",
+        label: string,
+        look: "bad" | "primary" | "usual" = "usual",
+      ) =>
+        Opening(h, {
+          key: form,
+          props: { label, look, href: StaffRoute.Invoice.href({ params: { id }, search: { form } }) },
+        });
       const resending = (label: string) => ResendButton(h, { props: { subject: id, label, success: own.resent } });
-      const changing = () => [
-        opening("edit", messages.common.edit),
-        opening("cancel", own.cancel, "button button-bad"),
-      ];
+      const changing = () => [opening("edit", messages.common.edit), opening("cancel", own.cancel, "bad")];
 
       if (status === "draft") {
         return h.section.class("card stack").children(
@@ -107,7 +108,7 @@ export const InvoiceActions = Html.component({
         h.h2(own.payment),
         h.p(h.strong((dueOn < today ? own.wasDue : own.due)(sum, format.day(dueOn)))),
         h.div.class("row").children(
-          opening("payment", own.enter, "button button-primary"),
+          opening("payment", own.enter, "primary"),
           ways.credit > 0 &&
             CreditButton(h, {
               props: {

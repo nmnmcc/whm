@@ -4,8 +4,9 @@ import { Schema } from "effect";
 import { AdminId, ApiKeyId, DepartmentId, RoleId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Network } from "./Network.ts";
+import { Permission } from "./Permission.ts";
 import { Email, Line, ZoneName } from "./Text.ts";
-import { Permission, StaffNotice } from "./Vocabulary.ts";
+import { StaffNotice } from "./Vocabulary.ts";
 
 export const RoleInput = Schema.Struct({ name: Line, permissions: Schema.Array(Permission) });
 export type RoleInput = typeof RoleInput.Type;
@@ -45,6 +46,8 @@ export const AdminView = Schema.Struct({
 
 export const ApiKeyInput = Schema.Struct({
   description: Line,
+  /** What it may do at most. It never may what its owner may not. */
+  permissions: Schema.Array(Permission),
   /** Where the key may be used from; without any from everywhere. */
   networks: Schema.Array(Network).check(Schema.isMaxLength(50)),
 });

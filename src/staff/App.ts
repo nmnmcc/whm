@@ -7,6 +7,7 @@ import * as Address from "#components/Address";
 import { Languages } from "#components/Languages";
 import { Leave } from "#components/Leave";
 import { Page } from "#components/Page";
+import { Rights } from "#components/Rights";
 import { SignOut } from "#components/SignOut";
 import { catalog, Words } from "#components/Words";
 import { StaffVisit } from "#domain/Site";
@@ -15,7 +16,7 @@ import type { SharedMessages } from "#localization/Messages";
 
 import * as Navigation from "./Navigation.ts";
 import { show } from "./Pages.ts";
-import { StaffRoute } from "./routes.ts";
+import { StaffRoute, usualOn } from "./routes.ts";
 import { Texts } from "./Texts.ts";
 import { Visit } from "./Visit.ts";
 
@@ -130,18 +131,22 @@ const Frame = Html.component({
             h.a.class("small faint").attr("href", site.sourceUrl).children(common.source),
           ),
       ),
-      h.main
-        .class("content")
-        .id("content")
-        .children(
-          Navigation.maySee(session, route._tag)
-            ? show(h, words, route)
-            : Page(h, {
-                key: "forbidden",
-                props: { title: common.forbiddenPage.title },
-                view: (page) => h.section.class("stack").children(page.title(h.h1), h.p(common.forbiddenPage.text)),
-              }),
-        ),
+      Rights(h, {
+        props: { granted: session.permissions, usual: usualOn(route._tag) },
+        view: () =>
+          h.main
+            .class("content")
+            .id("content")
+            .children(
+              Navigation.maySee(session, route._tag)
+                ? show(h, words, route)
+                : Page(h, {
+                    key: "forbidden",
+                    props: { title: common.forbiddenPage.title },
+                    view: (page) => h.section.class("stack").children(page.title(h.h1), h.p(common.forbiddenPage.text)),
+                  }),
+            ),
+      }),
     );
   },
 });
@@ -154,5 +159,6 @@ export const App = Component.provide(Frame, [
   },
   { provider: Texts, props: ({ texts }) => ({ texts }) },
   { provider: Visit, props: ({ visit }) => visit },
+  Rights,
   Address.layer,
 ]);

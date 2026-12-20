@@ -62,10 +62,16 @@ export class UsersApi extends HttpApiGroup.make("users")
   .add(
     HttpApiEndpoint.get("list", "/users", { query: UserFilter, success: Page(UserEntry), error }),
     HttpApiEndpoint.get("get", "/users/:id", { params, success: UserView, error }),
-    HttpApiEndpoint.put("edit", "/users/:id", { params, payload: UserEdit, error }),
+    HttpApiEndpoint.put("edit", "/users/:id", { params, payload: UserEdit, error }).annotate(
+      NeedsOfStaff,
+      "customers.access",
+    ),
     HttpApiEndpoint.delete("remove", "/users/:id", { params, error }),
     HttpApiEndpoint.post("sendReset", "/users/:id/password", { params, error }),
-    HttpApiEndpoint.post("removeSecondSteps", "/users/:id/second-steps/removal", { params, error }),
+    HttpApiEndpoint.post("removeSecondSteps", "/users/:id/second-steps/removal", { params, error }).annotate(
+      NeedsOfStaff,
+      "customers.access",
+    ),
   )
   .annotate(NeedsOfStaff, "customers")
   .middleware(StaffAccess)

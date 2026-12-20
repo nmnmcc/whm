@@ -89,8 +89,23 @@ administrator for all that is done that way. It ends when they sign out as staff
 
 ## Roles
 
-A role is a list of permissions, and each administrator has one role. A permission lets its owner see and change a part of
-whm. Three are separate because more depends on them: **Refunds**, **Close accounts** and **Administrators**.
+A role is a list of permissions, and each administrator has one role. For each part of whm there is a permission to **See**
+it, and others go further and include that one:
+
+- **Change** is for everything that has no permission of its own, and **Delete** for what is then gone.
+- For customers: **Close accounts**, **Decide who can sign in and who gets mails**, which covers contacts, owners, addresses and
+  second steps, and **Act as a customer in their account**.
+- For billing: **Refund payments**.
+- For services and domains: **See and set passwords and transfer codes, sign in to panels**, and **Have panels and registrars do
+  something**.
+- Each report has its own, as some have figures that not everyone should know. The income on the overview belongs to the report
+  about income.
+
+**Everything** is also what comes with later versions. What a role does not allow is not offered on the pages, and the API refuses
+it. [The reference](api.md) says for each call which permission it needs.
+
+A role with **Support** from the start can see and change customers, services and tickets and have panels do something, but it
+neither sees passwords nor acts as a customer, and it deletes nothing.
 
 Nobody can give away more than they have: not in a role, not with an account, not with an API key. There is always at least
 one administrator who may do everything. The database refuses to let the last one go.

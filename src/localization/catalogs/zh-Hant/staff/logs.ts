@@ -5,9 +5,11 @@ export const logs: StaffTexts["logs"] = {
   activities: {
     what: "內容",
     who: "操作者",
+    withKey: (key: string) => `使用金鑰「${key}」`,
     customer: "客戶",
     ofOne: "僅顯示一位客戶的活動。",
     ofPerson: "僅顯示與一位使用者登入有關的活動。",
+    ofKey: "此處僅顯示程式使用某一個 API 金鑰執行的操作。",
     ofAll: "顯示所有活動",
     admin: "操作人員",
   },

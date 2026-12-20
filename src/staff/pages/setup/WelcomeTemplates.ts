@@ -58,6 +58,7 @@ type Values = typeof WelcomeTemplateInput.Encoded;
 
 const RemoveButton = Action.make("RemoveButton", WelcomeTemplateId, {
   command: RemoveWelcome,
+  needs: "settings.delete",
   args: (id) => ({ params: { id } }),
 });
 
@@ -94,7 +95,7 @@ export const WelcomeTemplates = Html.component({
         const fields = Fields.of(h, words, form);
         const drafts = fields.cell("drafts");
         const others = Struct.omit(drafts.value, [language]);
-        return form.root(h.form.class("stack")).children(
+        return fields.sections(
           h.div.class("form").children(fields.text(fields.cell("name"), { label: setup.name, hint: own.nameHint })),
           h.div
             .class("row")

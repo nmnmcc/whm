@@ -55,27 +55,28 @@ export const CustomerCredit = Html.component({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { credit: own } = texts.customers;
       const { params, search } = h.props.route;
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerCredit", ({ credit, id }) =>
         h.div.class("stack-l stack").children(
           h.div(h.p.class("figure").children(format.money(credit)), h.p.class("faint").children(own.intro)),
-          h.section.class("card stack").children(
-            h.h2(own.change),
-            ChangeForm(h, {
-              props: { subject: id, initial: { amount: noNumber, note: "" } },
-              view: (form) => {
-                const fields = Fields.of(h, words, form);
-                return fields.form(
-                  fields.amount(fields.cell("amount"), credit.currency, { label: own.amount, hint: own.amountHint }),
-                  fields.text(fields.cell("note"), { label: own.note, hint: own.noteHint }),
-                  fields.submit(own.change),
-                );
-              },
-            }),
-          ),
+          visit.may("billing.change") &&
+            h.section.class("card stack").children(
+              h.h2(own.change),
+              ChangeForm(h, {
+                props: { subject: id, initial: { amount: noNumber, note: "" } },
+                view: (form) => {
+                  const fields = Fields.of(h, words, form);
+                  return fields.form(
+                    fields.amount(fields.cell("amount"), credit.currency, { label: own.amount, hint: own.amountHint }),
+                    fields.text(fields.cell("note"), { label: own.note, hint: own.noteHint }),
+                    fields.submit(own.change),
+                  );
+                },
+              }),
+            ),
           Loaded(h, words, h.queries.changes, (changes) =>
             h.div.class("stack").children(
               Table(h, words, {

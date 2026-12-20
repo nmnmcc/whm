@@ -8,6 +8,7 @@ import { Editing } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { languages } from "#components/Profile";
 import { Moment } from "#components/Show";
 import { ContactBadge } from "#components/Status";
@@ -60,19 +61,30 @@ const Place = Schema.Struct({ id: CustomerId, contactId: ContactId });
 const AddForm = Form.about("AddForm", CustomerId, {
   input: ContactInput,
   command: AddContact,
+  needs: "customers.access",
   args: (payload, id) => ({ params: { id }, payload }),
 });
 const EditForm = Form.about("EditForm", Place, {
   input: ContactInput,
   command: EditContact,
+  needs: "customers.access",
   args: (payload, params) => ({ params, payload }),
 });
 const filled = Form.filled(ContactInput);
 
-const RemoveButton = Action.make("RemoveButton", Place, { command: RemoveContact, args: (params) => ({ params }) });
-const InviteButton = Action.make("InviteButton", Place, { command: InviteAgain, args: (params) => ({ params }) });
+const RemoveButton = Action.make("RemoveButton", Place, {
+  command: RemoveContact,
+  needs: "customers.access",
+  args: (params) => ({ params }),
+});
+const InviteButton = Action.make("InviteButton", Place, {
+  command: InviteAgain,
+  needs: "customers.access",
+  args: (params) => ({ params }),
+});
 const HandOverButton = Action.make("HandOverButton", Place, {
   command: HandOver,
+  needs: "customers.access",
   args: ({ contactId, id }) => ({ params: { id }, payload: { contactId } }),
 });
 
@@ -127,10 +139,14 @@ export const CustomerContacts = Html.component({
         h.div.class("stack").children(
           h.div.class("row-apart").children(
             h.p(own.intro),
-            h.a
-              .class("button button-primary")
-              .attr("href", StaffRoute.CustomerContacts.href({ params, search: { edit: "new" } }))
-              .children(own.add),
+            Opening(h, {
+              props: {
+                label: own.add,
+                href: StaffRoute.CustomerContacts.href({ params, search: { edit: "new" } }),
+                look: "primary",
+                needs: "customers.access",
+              },
+            }),
           ),
           Loaded(h, words, h.queries.contacts, (contacts) =>
             h.div.class("stack").children(

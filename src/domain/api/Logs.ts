@@ -24,7 +24,10 @@ export class LogsApi extends HttpApiGroup.make("logs")
     HttpApiEndpoint.get("calls", "/module-calls", { query: ModuleLogFilter, success: Page(ModuleLogEntry), error }),
     HttpApiEndpoint.get("failures", "/failures", { query: FailureFilter, success: Page(FailureEntry), error }),
     HttpApiEndpoint.post("retry", "/failures/:id/retry", { params: failure, error }).annotate(NeedsOfStaff, "settings"),
-    HttpApiEndpoint.delete("dismiss", "/failures/:id", { params: failure, error }).annotate(NeedsOfStaff, "settings"),
+    HttpApiEndpoint.delete("dismiss", "/failures/:id", { params: failure, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
     /** Has the daily work done at once. */
     HttpApiEndpoint.post("orderDaily", "/daily-work", { error }).annotate(NeedsOfStaff, "settings"),
   )
@@ -37,7 +40,7 @@ export class LogsApi extends HttpApiGroup.make("logs")
 export class OverviewApi extends HttpApiGroup.make("overview")
   .add(
     HttpApiEndpoint.get("counts", "/overview", { success: Overview, error }).annotate(NeedsOfStaff, "any"),
-    HttpApiEndpoint.get("income", "/income", { success: Income, error }).annotate(NeedsOfStaff, "reports"),
+    HttpApiEndpoint.get("income", "/income", { success: Income, error }).annotate(NeedsOfStaff, "reports.income"),
   )
   .middleware(StaffAccess)
   .middleware(StaffIdentity)

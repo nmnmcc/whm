@@ -195,7 +195,7 @@ export const ProductInputs = <M>(
     (names) => (serverGroup === "" || Array.contains(names, serverGroup) ? names : [serverGroup, ...names]),
   );
 
-  return form.root(h.form.class("stack stack-l")).children(
+  return fields.sections(
     h.section
       .class("form")
       .children(

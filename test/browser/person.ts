@@ -1,6 +1,6 @@
 /** Someone with a browser, who notices what is wrong with a page. */
 import { AxeBuilder } from "@axe-core/playwright";
-import { Array, Effect, String } from "effect";
+import { Array, Effect, pipe, String } from "effect";
 import { type Browser, type BrowserContext, type BrowserContextOptions, chromium, type Page } from "playwright-core";
 
 export const asked = <A>(ask: () => Promise<A>) => Effect.promise(ask);
@@ -38,14 +38,21 @@ export const listenTo = (page: Page): ReadonlyArray<string> => {
 const narrow = { width: 360, height: 800 };
 export const wide = { width: 1280, height: 900 };
 
+/** Axe takes everything in a disabled group for disabled, though a region in it gets the focus all the same. */
+const isFocusable = String.includes('tabindex="0"');
+
 /** What keeps people from using a page: what is not accessible, and what does not fit on a small screen. It stays narrow. */
 export const obstacles = Effect.fn("obstacles")(function* (page: Page) {
   const { violations } = yield* asked(() => new AxeBuilder({ page }).analyze());
   yield* asked(() => page.setViewportSize(narrow));
   const overflow = yield* asked(() => page.evaluate("document.documentElement.scrollWidth > window.innerWidth"));
   return [
-    ...Array.flatMap(violations, ({ help, nodes }) =>
-      Array.map(nodes, ({ html }) => `${help}: ${String.takeLeft(200)(html)}`),
+    ...Array.flatMap(violations, ({ help, id, nodes }) =>
+      pipe(
+        nodes,
+        Array.filter(({ html }) => !(id === "scrollable-region-focusable" && isFocusable(html))),
+        Array.map(({ html }) => `${help}: ${String.takeLeft(200)(html)}`),
+      ),
     ),
     ...(overflow === true ? ["does not fit on a small screen"] : []),
   ];

@@ -17,6 +17,7 @@ import { ApiKeyInput, ApiKeySecret } from "#domain/Staff";
 
 import { commands, queries } from "../../Client.ts";
 import { KeyTable } from "../../Keys.ts";
+import { permissionFields } from "../../Permissions.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -98,18 +99,23 @@ export const OwnKeys = Html.component({
             Loaded(h, words, h.queries.keys, (keys) =>
               KeyTable(h, words, texts, keys, {
                 hasOwners: false,
+                hasLog: visit.sees("Activities"),
                 remove: (id, props) => RemoveButton(h, { key: id, props: { subject: id, ...props } }),
               }),
             ),
             h.section.class("card stack").children(
               h.h2(own.add),
               AddForm(h, {
-                props: { subject: null, initial: { description: "", networks: [] } },
+                props: { subject: null, initial: { description: "", permissions: [], networks: [] } },
                 onEmit: { Sent: ({ result }) => Message.Added({ secret: result }) },
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
                   return fields.form(
                     fields.text(fields.cell("description"), { label: own.description, hint: own.descriptionHint }),
+                    permissionFields(h, fields, texts, fields.cell("permissions"), {
+                      label: own.permissions,
+                      may: visit.may,
+                    }),
                     fields.lines(fields.cell("networks"), { label: own.networks, hint: own.networksHint }),
                     fields.submit(own.create),
                   );

@@ -1,11 +1,12 @@
 /** Reports about the business, to look at and as files. */
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
-import { NotFound, Refused } from "../Errors.ts";
+import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { ReportFilter, ReportName, ReportView } from "../Reports.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
-const error = [Refused, NotFound];
+/** Each report has a permission of its own. Without it the answer is `Forbidden`. */
+const error = [Refused, NotFound, Forbidden];
 const params = { name: ReportName };
 
 export class ReportsApi extends HttpApiGroup.make("reports")

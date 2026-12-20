@@ -50,6 +50,7 @@ const filled = Form.filled(DepartmentInput);
 
 const RemoveButton = Action.make("RemoveButton", DepartmentId, {
   command: RemoveDepartment,
+  needs: "settings.delete",
   args: (id) => ({ params: { id } }),
 });
 

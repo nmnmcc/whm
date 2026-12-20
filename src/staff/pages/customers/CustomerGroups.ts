@@ -47,6 +47,7 @@ const filled = Form.filled(GroupInput);
 
 const RemoveButton = Action.make("RemoveButton", CustomerGroupId, {
   command: RemoveGroup,
+  needs: "customers.delete",
   args: (id) => ({ params: { id } }),
 });
 

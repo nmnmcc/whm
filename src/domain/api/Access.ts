@@ -2,20 +2,40 @@
  * Who may call which part of the API. Each endpoint, or else its group, names
  * what it needs. One that does not is closed to everyone.
  */
-import { Context, Option, type Redacted } from "effect";
+import { Array, Context, Option, Predicate, type Redacted } from "effect";
 import { HttpApiMiddleware, HttpApiSecurity } from "effect/http-api";
 
-import { type CustomerNeed, type CustomerSession, neededTo, type StaffSession, type UserSession } from "../Access.ts";
-import type { Actor } from "../Actor.ts";
+import type { CustomerNeed, CustomerSession, StaffSession, UserSession } from "../Access.ts";
+import type { Actor, ActorKind } from "../Actor.ts";
 import { Forbidden, Unauthorized } from "../Errors.ts";
+import { type Need, neededTo, Permission } from "../Permission.ts";
 import type { Person } from "../Person.ts";
-import { ContactPermission, type Permission } from "../Vocabulary.ts";
+import { ContactPermission } from "../Vocabulary.ts";
 
-/** What an administrator needs to call an endpoint. What is `self` is about themselves, and the first that they get to. */
+/**
+ * What an administrator needs to call an endpoint, as `neededTo` reads it.
+ * What is `self` is about themselves, and the first that they get to.
+ */
 export class NeedsOfStaff extends Context.Service<
   NeedsOfStaff,
-  Permission | { readonly oneOf: ReadonlyArray<Permission> } | "any" | "self"
+  Need | { readonly oneOf: ReadonlyArray<Permission> } | "any" | "self"
 >()("whm/api/NeedsOfStaff") {}
+
+/** Says of a call that it changes nothing, though its method lets one think so as it is sent much to look at. */
+export const isHarmless = Context.Reference<boolean>("whm/api/isHarmless", { defaultValue: () => false });
+
+/** What a call needs of an administrator, by its method and the annotations that apply to it. One of several is enough. */
+export const needOfStaff = (
+  method: string,
+  annotations: Context.Context<never>,
+): Option.Option<ReadonlyArray<Need> | "any" | "self"> =>
+  Option.map(Context.getOption(annotations, NeedsOfStaff), (needs) =>
+    needs === "any" || needs === "self"
+      ? needs
+      : Array.map(Predicate.isString(needs) ? [needs] : needs.oneOf, (area) =>
+          neededTo<Need>(Permission.literals, Context.get(annotations, isHarmless) ? "GET" : method, area),
+        ),
+  );
 
 /**
  * What someone who is signed in needs to call an endpoint, as `neededTo`
@@ -42,6 +62,7 @@ interface StaffCall extends Call {
   readonly session: StaffSession;
   /** The token of the session, unless a program calls for the administrator. */
   readonly token: Redacted.Redacted | null;
+  readonly program: Extract<ActorKind, { readonly _tag: "Admin" }>["program"];
 }
 
 /** The administrator who calls, whatever they may do. */

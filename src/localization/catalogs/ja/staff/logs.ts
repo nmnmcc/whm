@@ -5,9 +5,11 @@ export const logs: StaffTexts["logs"] = {
   activities: {
     what: "内容",
     who: "操作した人",
+    withKey: (key: string) => `キー「${key}」を使用`,
     customer: "顧客",
     ofOne: "1 件の顧客に関する履歴だけを表示しています。",
     ofPerson: "1 人のユーザーのログインに関する履歴だけを表示しています。",
+    ofKey: "1 つの API キーを使ったプログラムの操作だけを表示しています。",
     ofAll: "すべての履歴を表示する",
     admin: "操作したスタッフ",
   },

@@ -20,7 +20,7 @@ import * as World from "./world.ts";
 export const ip = "192.0.2.1";
 
 export const as = (actor: ActorKind) => Effect.provideService(Actor, actor);
-export const asAdmin = (id: AdminId) => as({ _tag: "Admin", id, ip });
+export const asAdmin = (id: AdminId) => as({ _tag: "Admin", id, ip, program: null });
 
 export const addDepartment = (name: string, values: Partial<DepartmentInput> = {}) =>
   operation(

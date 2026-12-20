@@ -14,8 +14,8 @@ import { languages, ZoneField } from "#components/Profile";
 import { Badge, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { covers } from "#domain/Access";
 import { AdminId } from "#domain/Ids";
+import { covers } from "#domain/Permission";
 import { AdminInput, type AdminView, type RoleView } from "#domain/Staff";
 import type { DepartmentView } from "#domain/Support";
 

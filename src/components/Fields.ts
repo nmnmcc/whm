@@ -20,6 +20,8 @@ import type { Wording } from "./Words.ts";
 export interface Parts<Whole> {
   readonly whole: Form.Cell<Whole, Whole>;
   readonly submission: Submission;
+  readonly maySend: boolean;
+  readonly isRecord: boolean;
   readonly id: (path: string) => string;
   readonly ownProblem: (path: string) => Problem | undefined;
   readonly problem: (path: string) => Problem | undefined;
@@ -557,9 +559,27 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
         ...notes(cell.path, options),
       );
 
+  const around =
+    (look: string) =>
+    <C extends View.Children<M>>(...children: C) => {
+      const root = form.root(h.form.class(look));
+      if (form.maySend) return root.children(...children);
+      // What exists is worth a look all the same.
+      return form.isRecord
+        ? root.children(
+            h.fieldset
+              .class(look)
+              .attr("disabled", "")
+              .children(...children),
+          )
+        : root.attr("hidden", "");
+    };
+
   return {
     /** The form itself, around its fields. */
-    form: <C extends View.Children<M>>(...children: C) => form.root(h.form.class("form")).children(...children),
+    form: around("form"),
+    /** A long form, around the sections that it has. */
+    sections: around("stack stack-l"),
     /** Sends the form, and says what came of it. */
     submit: (label: string, success?: string) =>
       h.div.class("stack").children(Outcome(h, words, form.submission, success), Submit(h, label, form.submission)),

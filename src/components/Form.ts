@@ -26,9 +26,11 @@ import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { FormFocusInvalid } from "effect/ui/kit";
 
+import type { Need } from "#domain/Permission";
 import * as Problem from "#domain/Problem";
 
 import { Failure } from "./Failure.ts";
+import { Rights } from "./Rights.ts";
 import { done, failed, idle, pending, Submission } from "./Submission.ts";
 
 /** A part of what a form holds, and how the whole looks with another value in its place. */
@@ -111,6 +113,8 @@ interface Options<A, Whole, Args, Sent, R> {
   /** What is sent. */
   readonly input: Schema.Codec<A, Whole>;
   readonly command: Sender<Args, Sent, R>;
+  /** What it needs to send it, if that is not what is usual on the page. */
+  readonly needs?: Need | undefined;
   /** The form is blank again once it was sent, as befits one that adds something or holds a secret. */
   readonly isOnceOnly?: boolean;
   /** Leaves out what the form shall not hold any longer once it was sent, such as a new secret among other things. */
@@ -146,8 +150,9 @@ const unfinished = <Whole>(whole: Schema.Codec<Whole>): Schema.Codec<Whole> =>
 const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
   name: string,
   subject: Schema.Codec<Subject, SubjectCode>,
-  { command, forget = Function.identity, input, isOnceOnly = false }: Options<A, Whole, Args, Sent, R>,
+  { command, forget = Function.identity, input, isOnceOnly = false, needs }: Options<A, Whole, Args, Sent, R>,
   args: (input: A, subject: Subject) => Args,
+  isNew: boolean,
 ) => {
   const Values = unfinished(Schema.toEncoded(input));
   const Drafts = Schema.Record(Schema.String, Schema.String);
@@ -184,6 +189,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
     }),
     message: Message,
     events: Events,
+    reads: { rights: Rights },
   }).make({
     init: ($) => ({ values: $.props.initial, known: $.props.initial, drafts: {}, tried: false, submission: idle }),
     onPropsChange: ({ initial }, previous) =>
@@ -235,6 +241,10 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
       return {
         whole,
         submission,
+        /** Whether whoever looks at it may send it. */
+        maySend: p.reads.rights.may(needs),
+        /** Whether it shows a record, and is worth a look even for those who may not send it. */
+        isRecord: !(isOnceOnly || isNew),
         id: (path: string): string => p.id(path),
         /** What is wrong with a part itself, for one whose parts say on their own what is wrong with them. */
         ownProblem: (path: string): Problem.Problem | undefined => problems.get(path),
@@ -332,11 +342,11 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
 export const make = <A, Whole extends object, Args, Sent, R>(
   name: string,
   options: Options<A, Whole, Args, Sent, R> & { readonly args: (input: A) => Args },
-) => build(name, Schema.Null, options, options.args);
+) => build(name, Schema.Null, options, options.args, true);
 
 /** Makes a form about something that is there already, such as the service whose ID goes along with what is sent. */
 export const about = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
   name: string,
   subject: Schema.Codec<Subject, SubjectCode>,
   options: Options<A, Whole, Args, Sent, R> & { readonly args: (input: A, subject: Subject) => Args },
-) => build(name, subject, options, options.args);
+) => build(name, subject, options, options.args, false);

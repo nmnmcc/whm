@@ -7,6 +7,7 @@ import * as Action from "#components/Action";
 import * as Address from "#components/Address";
 import { Languages } from "#components/Languages";
 import { Leave } from "#components/Leave";
+import { Rights } from "#components/Rights";
 import { SignOut } from "#components/SignOut";
 import { catalog, Words } from "#components/Words";
 import { CustomerVisit } from "#domain/Site";
@@ -188,6 +189,7 @@ export const App = Component.provide(Frame, [
   },
   { provider: Texts, props: ({ texts }) => ({ texts }) },
   { provider: Visit, props: ({ visit }) => visit },
+  Rights,
   Basket.Basket,
   Basket.layer,
   Address.layer,

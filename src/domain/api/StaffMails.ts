@@ -19,7 +19,7 @@ import {
   WelcomeTemplateInput,
   WelcomeTemplateView,
 } from "../Templates.ts";
-import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { isHarmless, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const template = { message: TemplateName };
@@ -39,13 +39,13 @@ export class MailTemplatesApi extends HttpApiGroup.make("mailTemplates")
     HttpApiEndpoint.delete("reset", "/mail-templates/:message/drafts/:language", {
       params: { ...template, language: Language },
       error,
-    }),
+    }).annotate(NeedsOfStaff, "settings.change"),
     HttpApiEndpoint.post("preview", "/mail-templates/:message/preview", {
       params: template,
       payload: Attempt,
       success: Rendition,
       error,
-    }),
+    }).annotate(isHarmless, true),
     HttpApiEndpoint.post("sendTest", "/mail-templates/:message/test", { params: template, payload: Attempt, error }),
     HttpApiEndpoint.get("welcomes", "/welcome-templates", { success: Schema.Array(WelcomeTemplateView), error }),
     HttpApiEndpoint.post("addWelcome", "/welcome-templates", {
@@ -69,8 +69,14 @@ export class MailingsApi extends HttpApiGroup.make("mailings")
   .add(
     HttpApiEndpoint.post("send", "/mailings", { payload: Mailing, success: Mailed, error }),
     /** Sends nothing, but refuses what could not be sent. */
-    HttpApiEndpoint.post("count", "/mailings/count", { payload: Mailing, success: Mailed, error }),
-    HttpApiEndpoint.post("preview", "/mailings/preview", { payload: Attempt, success: Rendition, error }),
+    HttpApiEndpoint.post("count", "/mailings/count", { payload: Mailing, success: Mailed, error }).annotate(
+      isHarmless,
+      true,
+    ),
+    HttpApiEndpoint.post("preview", "/mailings/preview", { payload: Attempt, success: Rendition, error }).annotate(
+      isHarmless,
+      true,
+    ),
     HttpApiEndpoint.post("sendTest", "/mailings/test", { payload: Attempt, error }),
   )
   .annotate(NeedsOfStaff, "customers")

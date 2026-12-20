@@ -33,7 +33,11 @@ class Act extends UiHttpApi.CommandService<Act>()("staff/ActForCustomer", {
   endpoint: "act",
 }) {}
 
-const ActButton = Action.make("ActButton", CustomerId, { command: Act, args: (id) => ({ params: { id } }) });
+const ActButton = Action.make("ActButton", CustomerId, {
+  command: Act,
+  needs: "customers.act",
+  args: (id) => ({ params: { id } }),
+});
 
 const Message = UiSchema.TaggedEnum({ Acting: {} });
 

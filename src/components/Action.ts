@@ -4,12 +4,15 @@ import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { AlertDialog } from "effect/ui/kit";
 
+import type { Need } from "#domain/Permission";
+
 import { Failure } from "./Failure.ts";
 import type { Sender } from "./Form.ts";
+import { Rights } from "./Rights.ts";
 import { done, failed, idle, Outcome, pending, Submission } from "./Submission.ts";
 import { Words } from "./Words.ts";
 
-const classes = {
+export const classes = {
   primary: "button button-primary",
   usual: "button",
   bad: "button button-bad",
@@ -17,7 +20,7 @@ const classes = {
   plain: "button button-plain",
 };
 
-const Look = Schema.Literals(["primary", "usual", "bad", "plain"]);
+export const Look = Schema.Literals(["primary", "usual", "bad", "plain"]);
 
 /** What people are asked before it is done, and what follows from it. */
 const Doubt = Schema.Struct({ question: Schema.String, consequence: Schema.String });
@@ -25,7 +28,16 @@ const Doubt = Schema.Struct({ question: Schema.String, consequence: Schema.Strin
 export const make = <Subject, SubjectCode, Args, Sent, R>(
   name: string,
   subject: Schema.Codec<Subject, SubjectCode>,
-  { args, command }: { readonly command: Sender<Args, Sent, R>; readonly args: (subject: Subject) => Args },
+  {
+    args,
+    command,
+    needs,
+  }: {
+    readonly command: Sender<Args, Sent, R>;
+    readonly args: (subject: Subject) => Args;
+    /** What it needs, if that is not what is usual on the page. Who may not do it does not see the button. */
+    readonly needs?: Need | undefined;
+  },
 ) => {
   const Message = UiSchema.TaggedEnum({
     Opened: {},
@@ -49,7 +61,7 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
     model: Schema.Struct({ isOpen: Schema.Boolean, submission: Submission }),
     message: Message,
     events: Events,
-    reads: { words: Words },
+    reads: { words: Words, rights: Rights },
   }).make({
     init: () => ({ isOpen: false, submission: idle }),
     update: ($, message) =>
@@ -75,7 +87,8 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
       }),
     view: (h, { isOpen, submission }) => {
       const { doubt, label, look = "usual", success } = h.props;
-      const { words } = h.reads;
+      const { rights, words } = h.reads;
+      if (!rights.may(needs)) return h.span.attr("hidden", "");
       const isBusy = submission._tag === "Pending" ? "true" : undefined;
       const button = h.button
         .class(classes[look])

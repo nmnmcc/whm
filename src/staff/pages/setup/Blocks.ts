@@ -58,6 +58,7 @@ type Values = typeof BlockInput.Encoded;
 
 const RemoveButton = Action.make("RemoveButton", BlockId, {
   command: RemoveBlock,
+  needs: "settings.delete",
   args: (id) => ({ params: { id } }),
 });
 

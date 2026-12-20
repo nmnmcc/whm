@@ -26,6 +26,7 @@ export const activities = Effect.fn("Logs.activities")(function* ({
   adminId,
   before,
   customerId,
+  program,
   userId,
 }: ActivityFilter) {
   const { read } = yield* Database;
@@ -34,9 +35,10 @@ export const activities = Effect.fn("Logs.activities")(function* ({
       id: after(before),
       customerId: given(customerId),
       userId: given(userId),
+      program: given(program),
       ...(adminId === undefined ? {} : { actor: "admin", actorId: adminId }),
     },
-    columns: { id: true, actor: true, activity: true, ip: true, createdAt: true },
+    columns: { id: true, actor: true, activity: true, program: true, ip: true, createdAt: true },
     with: {
       admin: { columns: { name: true } },
       user: { columns: { name: true } },

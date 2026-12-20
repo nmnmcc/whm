@@ -5,9 +5,11 @@ export const logs: StaffTexts["logs"] = {
   activities: {
     what: "O quê",
     who: "Quem",
+    withKey: (key: string) => `Com a chave “${key}”`,
     customer: "Cliente",
     ofOne: "Só as atividades de um cliente são mostradas.",
     ofPerson: "Só as atividades sobre o acesso de uma pessoa são mostradas.",
+    ofKey: "Isto é só o que programas fizeram com uma chave da API.",
     ofAll: "Mostrar todas as atividades",
     admin: "Feito por",
   },

@@ -51,12 +51,17 @@ class RemoveUser extends UiHttpApi.CommandService<RemoveUser>()("staff/RemoveUse
 
 const args = (id: UserId) => ({ params: { id } });
 const ResetButton = Action.make("ResetButton", UserId, { command: SendReset, args });
-const RemoveStepsButton = Action.make("RemoveStepsButton", UserId, { command: RemoveSteps, args });
-const RemoveButton = Action.make("RemoveButton", UserId, { command: RemoveUser, args });
+const RemoveStepsButton = Action.make("RemoveStepsButton", UserId, {
+  command: RemoveSteps,
+  needs: "customers.access",
+  args,
+});
+const RemoveButton = Action.make("RemoveButton", UserId, { command: RemoveUser, needs: "customers.delete", args });
 
 const EditForm = Form.about("EditForm", UserId, {
   input: UserEdit,
   command: EditUser,
+  needs: "customers.access",
   args: (payload, id) => ({ params: { id }, payload }),
 });
 const filled = Form.filled(UserEdit);

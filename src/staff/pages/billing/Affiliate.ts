@@ -5,6 +5,7 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { Loaded, LoadedPage } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Badge, Facts, Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
@@ -170,11 +171,11 @@ export const Affiliate = Html.component({
 
       const details = (affiliate: StaffAffiliateView) => {
         const { commission, createdAt, customer, id, maturing, paidOut, payable, recurring } = affiliate;
-        const opening = (which: "edit" | "settle", label: string, look: string) =>
-          h.a
-            .class(look)
-            .attr("href", StaffRoute.Affiliate.href({ params: { id }, search: { form: which } }))
-            .children(label);
+        const opening = (which: "edit" | "settle", label: string, look: "primary" | "usual") =>
+          Opening(h, {
+            key: which,
+            props: { label, look, href: StaffRoute.Affiliate.href({ params: { id }, search: { form: which } }) },
+          });
         return [
           h.section.class("stack").children(
             Facts(h, [
@@ -196,8 +197,8 @@ export const Affiliate = Html.component({
             h.div
               .class("row")
               .children(
-                payable.amount > 0 && opening("settle", own.settle, "button button-primary"),
-                opening("edit", common.edit, "button"),
+                payable.amount > 0 && opening("settle", own.settle, "primary"),
+                opening("edit", common.edit, "usual"),
               ),
           ),
           commissions(),

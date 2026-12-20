@@ -23,9 +23,12 @@ export const Network = Schema.String.check(
   ),
 );
 
+/** The address of a visitor. A server that listens on both versions has IPv4 addresses within IPv6 ones. */
+const addressOf = (ip: string) => Result.map(NetAddress.ipFromString(ip), (address) => NetAddress.toCanonical(address));
+
 /** Whether an address is in one of the networks. */
 export const isWithin = (networks: ReadonlyArray<IpNetwork.IpNetwork>, ip: string): boolean =>
-  Result.match(NetAddress.ipFromString(ip), {
+  Result.match(addressOf(ip), {
     onFailure: () => false,
     onSuccess: (address) => Array.some(networks, (network) => IpNetwork.contains(network, address)),
   });
@@ -36,7 +39,7 @@ export const isWithin = (networks: ReadonlyArray<IpNetwork.IpNetwork>, ip: strin
  */
 export const networkOfVisitor = (ip: string): Option.Option<IpNetwork.IpNetwork> =>
   Result.getSuccess(
-    Result.flatMap(NetAddress.ipFromString(ip), (address) =>
+    Result.flatMap(addressOf(ip), (address) =>
       IpNetwork.fromAddress(address, NetAddress.isIpv6Address(address) ? 64 : 32),
     ),
   );

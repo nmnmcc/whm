@@ -3,9 +3,12 @@ import { Redacted, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import type { Need } from "#domain/Permission";
+
 import * as Action from "./Action.ts";
 import { Copyable } from "./Copyable.ts";
 import type * as Form from "./Form.ts";
+import { Rights } from "./Rights.ts";
 
 /** Makes it for a call that answers with the secret, or with nothing if it goes another way. */
 export const make = <Id, IdCode, Args, Sent, R>(
@@ -14,14 +17,17 @@ export const make = <Id, IdCode, Args, Sent, R>(
   {
     args,
     command,
+    needs,
     secretOf,
   }: {
     readonly command: Form.Sender<Args, Sent, R>;
     readonly args: (id: Id) => Args;
     readonly secretOf: (sent: Sent) => Redacted.Redacted | null;
+    /** What it needs to see it, if that is not what is usual on the page. */
+    readonly needs?: Need | undefined;
   },
 ) => {
-  const Button = Action.make(`${name}Button`, id, { command, args });
+  const Button = Action.make(`${name}Button`, id, { command, args, needs });
   const Message = UiSchema.TaggedEnum({ Answered: { secret: Schema.NullOr(Schema.Redacted(Schema.String)) } });
 
   return Html.component({
@@ -35,6 +41,7 @@ export const make = <Id, IdCode, Args, Sent, R>(
     }),
     model: Schema.Struct({ answer: Schema.optionalKey(Schema.NullOr(Schema.Redacted(Schema.String))) }),
     message: Message,
+    reads: { rights: Rights },
   }).make({
     init: () => ({}),
     update: { Answered: (_, { secret }) => ({ answer: secret }) },
@@ -46,7 +53,7 @@ export const make = <Id, IdCode, Args, Sent, R>(
                 props: { subject: h.props.id, label: h.props.label, look: "plain" },
                 onEmit: { Done: ({ result }) => Message.Answered({ secret: secretOf(result) }) },
               }),
-              h.p.class("faint small").children(h.props.hint),
+              h.reads.rights.may(needs) && h.p.class("faint small").children(h.props.hint),
             )
           : answer === null
             ? h.props.nothing

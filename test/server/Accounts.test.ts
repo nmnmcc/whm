@@ -8,16 +8,17 @@ import type { Registration } from "#domain/Accounts";
 import type { SignIn } from "#domain/Credentials";
 import { Refused } from "#domain/Errors";
 import type { AdminId } from "#domain/Ids";
+import type { Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import type { AdminInput } from "#domain/Staff";
 import { Email } from "#domain/Text";
-import type { Permission } from "#domain/Vocabulary";
 import * as Accounts from "#server/Accounts";
 import { Actor, type ActorKind } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Installations from "#server/Installations";
+import * as Logs from "#server/Logs";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import { Passwords } from "#server/security/Passwords";
 import * as Sessions from "#server/Sessions";
@@ -280,7 +281,7 @@ const firstAdmin = Effect.gen(function* () {
   return yield* known(read.query.admins.findFirst({ with: { role: true } }));
 });
 
-const acting = (id: AdminId) => as({ _tag: "Admin", id, ip: here });
+const acting = (id: AdminId) => as({ _tag: "Admin", id, ip: here, program: null });
 
 const leave = (id: AdminId) =>
   answer(
@@ -390,7 +391,11 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       const agent = yield* hire("Agent", ["customers"]);
       const token = yield* agent.signIn;
       const { key } = yield* operation(
-        Staff.addKey(agent.id, { description: "Script", networks: [IpNetwork.fromStringUnsafe("192.0.2.0/24")] }),
+        Staff.addKey(agent.id, {
+          description: "Script",
+          permissions: ["all"],
+          networks: [IpNetwork.fromStringUnsafe("192.0.2.0/24")],
+        }),
       );
       assert.isTrue(Option.isSome(yield* Staff.ofKey(key, "192.0.2.9")));
       assert.isTrue(Option.isNone(yield* Staff.ofKey(key, "198.51.100.9")));
@@ -402,11 +407,42 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
     }),
   );
 
+  test.effect("give a program at most what they may do themselves, and the log names its key", () =>
+    Effect.gen(function* () {
+      yield* firstAdmin;
+      const chief = yield* hire("Chief", ["admins.change", "customers"]);
+      const { key } = yield* operation(
+        Staff.addKey(chief.id, { description: "Directory", permissions: ["admins.change", "billing"], networks: [] }),
+      );
+      const { program, session } = yield* Effect.flatMap(
+        Staff.ofKey(key, here),
+        Option.match({
+          onNone: () => Effect.die("The key is not known"),
+          onSome: Effect.succeed,
+        }),
+      );
+      assert.deepStrictEqual(session.permissions, ["admins", "admins.change"]);
+
+      const byProgram = as({ _tag: "Admin", id: chief.id, ip: here, program });
+      yield* operation(Staff.addRole({ name: "Clerk", permissions: ["admins"] })).pipe(byProgram);
+      // The administrator could give this away, but the key is not for that.
+      const beyond = operation(Staff.addRole({ name: "Desk", permissions: ["customers"] }));
+      assert.strictEqual(yield* answer(beyond.pipe(byProgram)), "permission_not_yours");
+      assert.strictEqual(yield* answer(beyond.pipe(acting(chief.id))), "done");
+
+      const { entries } = yield* Logs.activities({ adminId: chief.id, program: "Directory" });
+      assert.deepStrictEqual(
+        Array.map(entries, ({ activity, name, program: by }) => [name, by, activity._tag]),
+        [["Chief", "Directory", "RecordSaved"]],
+      );
+    }),
+  );
+
   test.effect("act for customers under their own name", () =>
     Effect.gen(function* () {
       yield* firstAdmin;
       const { id: customerId } = yield* World.addCustomer();
-      const agent = yield* hire("Agent", ["customers"]);
+      const agent = yield* hire("Agent", ["customers.act"]);
       const own = yield* agent.signIn;
       const begin = World.onAccount(customerId, Sessions.act(agent)).pipe(acting(agent.id));
       const token = yield* begin;

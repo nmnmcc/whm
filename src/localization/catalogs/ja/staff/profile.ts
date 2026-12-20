@@ -19,7 +19,8 @@ export const profile: StaffTexts["profile"] = {
     },
   },
   keys: {
-    intro: "API キーを使うと、あなたがここで行える操作をプログラムから実行できます。",
+    intro:
+      "API キーを使うと、プログラムから API を利用できます。できることはここで選んだ範囲に限られ、ご自身の権限を超えることはありません。",
     manual: "API でできること（OpenAPI）",
     add: "新しいキー",
     description: "用途",
@@ -27,6 +28,8 @@ export const profile: StaffTexts["profile"] = {
     networks: "使用を許可する接続元",
     networksHint:
       "1 行に 1 件ずつ、203.0.113.7 や 2001:db8::/32 のように入力してください。空欄の場合はどこからでも使えます。",
+    permissions: "できること",
+    uses: "実行した操作",
     create: "キーを作成する",
     fresh: "新しいキー",
     freshHint: "今すぐコピーして、安全な場所に保管してください。二度と表示されません。",

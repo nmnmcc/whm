@@ -1,10 +1,11 @@
 /** Who gets a message, and how they read. */
 import { Array, Effect, Option, Order, Predicate } from "effect";
 
-import { grants, noticeNeeds } from "#domain/Access";
+import { noticeNeeds } from "#domain/Access";
 import type { ContactId, CustomerId, QuoteId } from "#domain/Ids";
 import { Recipient } from "#domain/Job";
 import { kinds, type Message } from "#domain/Message";
+import { grants } from "#domain/Permission";
 import { Person } from "#domain/Person";
 import type { Settings } from "#domain/Settings";
 import type { Email } from "#domain/Text";

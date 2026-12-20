@@ -4,7 +4,7 @@ import type { Digest } from "effect/crypto";
 import { HttpServerRequest } from "effect/http";
 import { HttpApiBuilder, type HttpApiEndpoint, type HttpApiGroup } from "effect/http-api";
 
-import { type CustomerSession, grants, mayAccess } from "#domain/Access";
+import { type CustomerSession, mayAccess } from "#domain/Access";
 import { Actor, type ActorKind } from "#domain/Actor";
 import {
   CurrentCustomer,
@@ -15,8 +15,8 @@ import {
   customerCookie,
   CustomerAccess,
   CustomerInPerson,
-  NeedsOfStaff,
   needOfCustomer,
+  needOfStaff,
   SameOrigin,
   StaffAccess,
   StaffCaller,
@@ -26,6 +26,7 @@ import {
   VisitorAccess,
 } from "#domain/api/Access";
 import { Forbidden, Unauthorized } from "#domain/Errors";
+import { grants } from "#domain/Permission";
 
 import type { Database } from "../database/Database.ts";
 import * as Sessions from "../Sessions.ts";
@@ -64,7 +65,7 @@ const staffIdentity = Layer.effect(
         Effect.gen(function* () {
           const found = yield* supplied(given(token, Sessions.staffOf(token)));
           if (Option.isNone(found)) return yield* new Unauthorized();
-          const call = { session: found.value, token, ip: yield* address };
+          const call = { session: found.value, token, program: null, ip: yield* address };
           return yield* Effect.provideService(httpEffect, StaffCaller, call);
         }),
       key: (httpEffect, { credential: key }) =>
@@ -72,7 +73,7 @@ const staffIdentity = Layer.effect(
           const ip = yield* address;
           const found = yield* supplied(given(key, Staff.ofKey(key, ip)));
           if (Option.isNone(found)) return yield* new Unauthorized();
-          return yield* Effect.provideService(httpEffect, StaffCaller, { session: found.value, token: null, ip });
+          return yield* Effect.provideService(httpEffect, StaffCaller, { ...found.value, token: null, ip });
         }),
     }),
   ),
@@ -83,18 +84,16 @@ const staffAccess = Layer.succeed(StaffAccess, (httpEffect, called) =>
     const call = yield* StaffCaller;
     const { id, needsSecondStep, permissions } = call.session;
     const isAllowed = Option.exists(
-      Context.getOption(annotationsOf(called), NeedsOfStaff),
-      (need) =>
-        need === "self" ||
+      needOfStaff(called.endpoint.method, annotationsOf(called)),
+      (needs) =>
+        needs === "self" ||
         // Who has to set up a second step does nothing else before.
-        (!needsSecondStep &&
-          (need === "any" ||
-            Array.some(Predicate.isString(need) ? [need] : need.oneOf, (each) => grants(permissions, each)))),
+        (!needsSecondStep && (needs === "any" || Array.some(needs, (each) => grants(permissions, each)))),
     );
     if (!isAllowed) return yield* new Forbidden();
     return yield* httpEffect.pipe(
       Effect.provideService(CurrentStaff, call),
-      Effect.provideService(Actor, { _tag: "Admin", id, ip: call.ip }),
+      Effect.provideService(Actor, { _tag: "Admin", id, ip: call.ip, program: call.program }),
     );
   }),
 );
@@ -102,7 +101,7 @@ const staffAccess = Layer.succeed(StaffAccess, (httpEffect, called) =>
 /** Who the log says did it: an administrator who acts for a customer stays one. */
 const actorOf = ({ as }: CustomerSession, ip: string): ActorKind =>
   as._tag === "Staff"
-    ? { _tag: "Admin", id: as.id, ip }
+    ? { _tag: "Admin", id: as.id, ip, program: null }
     : as._tag === "Contact"
       ? { _tag: "User", id: as.userId, contactId: as.id, ip }
       : { _tag: "User", id: as.id, contactId: null, ip };

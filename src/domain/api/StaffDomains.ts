@@ -8,7 +8,7 @@ import { DomainId } from "../Ids.ts";
 import { DomainJob } from "../Job.ts";
 import { Page } from "../Page.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
-import { registrarEndpoints } from "./Registrar.ts";
+import { registrarEndpoints, showAuthCode } from "./Registrar.ts";
 
 const error = [Refused, NotFound];
 const params = { id: DomainId };
@@ -24,8 +24,9 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
       params,
       payload: Schema.Struct({ work: DomainJob }),
       error,
-    }),
+    }).annotate(NeedsOfStaff, "services.commands"),
     ...registrarEndpoints,
+    showAuthCode.annotate(NeedsOfStaff, "services.passwords"),
   )
   .annotate(NeedsOfStaff, "services")
   .middleware(StaffAccess)

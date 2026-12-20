@@ -170,12 +170,11 @@ export const setup: StaffTexts["setup"] = {
   roles: {
     add: "Nova função",
     edit: "Editar função",
-    permissions: "Pode ver e alterar",
-    everything: "Tudo, agora e no futuro",
-    nothing: "Nada ainda",
+    permissions: "Pode",
   },
   keys: {
-    intro: "Com uma chave, um programa pode fazer o que a pessoa dona dela pode. Cada pessoa cria as suas.",
+    intro:
+      "Com uma chave, um programa pode fazer no máximo o que a pessoa dona dela pode. Cada pessoa cria as suas, e uma chave termina junto com a conta da pessoa.",
     admin: "Pertence a",
   },
 };

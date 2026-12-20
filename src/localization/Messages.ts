@@ -31,7 +31,6 @@ import type {
   OptionKind,
   OrderStatus,
   PayType,
-  Permission,
   Priority,
   ProductKind,
   QuoteStage,
@@ -127,7 +126,6 @@ export interface Vocabulary {
   /** Whole sentences, as they stand in a mail. */
   readonly signInChange: Names<SignInChange>;
   readonly contactPermission: Names<ContactPermission>;
-  readonly permission: Names<Permission>;
   readonly productKind: Names<ProductKind>;
   readonly payType: Names<PayType>;
   readonly setup: Names<Setup>;

@@ -6,9 +6,9 @@ import { HttpEffect } from "effect/http";
 
 import * as Amount from "#domain/Amount";
 import { customerCookie, staffCookie } from "#domain/api/Access";
+import type { Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import { CountryCode, Email } from "#domain/Text";
-import type { Permission } from "#domain/Vocabulary";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
@@ -48,7 +48,7 @@ const makeAdmin = Effect.fnUntraced(function* (name: string, permissions: Readon
 
 /** One administrator must always be able to do everything. */
 const accountant = operation(
-  Effect.andThen(makeAdmin("everything", ["all"]), makeAdmin("books", ["billing", "reports"])),
+  Effect.andThen(makeAdmin("everything", ["all"]), makeAdmin("books", ["billing", "reports.income", "reports.aging"])),
 );
 
 const bill = {

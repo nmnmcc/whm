@@ -42,13 +42,19 @@ class OrderDaily extends UiHttpApi.CommandService<OrderDaily>()("staff/OrderDail
 
 const RetryButton = Action.make("RetryButton", FailureId, {
   command: RetryFailure,
+  needs: "settings.change",
   args: (id) => ({ params: { id } }),
 });
 const DismissButton = Action.make("DismissButton", FailureId, {
   command: DismissFailure,
+  needs: "settings.change",
   args: (id) => ({ params: { id } }),
 });
-const DailyButton = Action.make("DailyButton", Schema.Null, { command: OrderDaily, args: () => ({}) });
+const DailyButton = Action.make("DailyButton", Schema.Null, {
+  command: OrderDaily,
+  needs: "settings.change",
+  args: () => ({}),
+});
 
 export const Failures = Html.component({
   name: "Failures",
@@ -65,7 +71,7 @@ export const Failures = Html.component({
       const { texts, visit, words } = h.reads;
       const { common, rule: rules, vocabulary } = words.messages;
       const { daily, failures: own, when } = texts.logs;
-      const mayChange = visit.may("settings");
+      const mayChange = visit.may("settings.change");
 
       const troubleOf = Trouble.match({
         Rule: ({ detail, rule }) =>

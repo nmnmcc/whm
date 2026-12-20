@@ -29,6 +29,7 @@ class RemoveExtension extends UiHttpApi.CommandService<RemoveExtension>()("staff
 
 const RemoveButton = Action.make("RemoveButton", ExtensionName, {
   command: RemoveExtension,
+  needs: "catalog.delete",
   args: (extension) => ({ params: { extension } }),
 });
 
@@ -74,10 +75,10 @@ export const Extension = Html.component({
               ),
               EditForm(h, {
                 props: { subject: extension, initial: filled(edited) },
-                view: (form) =>
-                  form
-                    .root(h.form.class("stack stack-l"))
-                    .children(...ExtensionInputs(h, words, texts, form, Fields.of(h, words, form), data)),
+                view: (form) => {
+                  const fields = Fields.of(h, words, form);
+                  return fields.sections(...ExtensionInputs(h, words, texts, form, fields, data));
+                },
               }),
             ),
         }),

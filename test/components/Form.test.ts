@@ -8,6 +8,7 @@ import { FormFocusInvalid } from "effect/ui/kit";
 import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Rights } from "#components/Rights";
 import type { Wording } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -69,7 +70,7 @@ const scene = (initial: typeof Fee.Encoded) =>
   );
 
 /** Forms as the server sends them: one that is not filled in yet, and one with a secret. */
-const Both = Html.component({
+const Forms = Html.component({
   name: "Both",
   props: Schema.Struct({}),
   model: Schema.Struct({}),
@@ -89,6 +90,7 @@ const Both = Html.component({
       }),
     ),
 });
+const Both = Component.provide(Forms, [Rights]);
 const clients = Layer.merge(
   AddFee.toLayer(() => Effect.succeed("")),
   ChoosePassword.toLayer(() => Effect.void),

@@ -1,9 +1,9 @@
 /** The pages of the manual about the API, made from its contract. */
-import { Array, Context, Function, Option, Order, pipe, Predicate, Record, String } from "effect";
+import { Array, type Context, Function, Option, Order, pipe, Predicate, Record, String } from "effect";
 import { HttpApi } from "effect/http-api";
 import type { Markdown } from "effect/ui/html";
 
-import { CustomerInPerson, NeedsOfStaff, needOfCustomer, StaffInPerson } from "#domain/api/Access";
+import { CustomerInPerson, needOfCustomer, needOfStaff, StaffInPerson } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 
 import { code, heading, name, paragraph, strong, text } from "./Blocks.ts";
@@ -28,16 +28,16 @@ const permission = (needs: string) => [text("Needs the permission "), name(needs
 
 /** Who may call an endpoint. */
 const access = (method: string, annotations: Context.Context<never>, inPerson: string): Markdown.Block => {
-  const ofStaff = Option.map(Context.getOption(annotations, NeedsOfStaff), (needs) =>
+  const ofStaff = Option.map(needOfStaff(method, annotations), (needs) =>
     needs === "any"
       ? [text("Every administrator may call it.")]
       : needs === "self"
         ? [text("Every administrator may call it, even one who still has to set up two-step sign-in.")]
-        : typeof needs === "string"
-          ? permission(needs)
+        : Array.length(needs) === 1
+          ? Array.flatMap(needs, permission)
           : [
               text("Needs one of the permissions "),
-              ...pipe(Array.map(needs.oneOf, name), Array.intersperse(text(", "))),
+              ...pipe(Array.map(needs, name), Array.intersperse(text(", "))),
               text("."),
             ],
   );

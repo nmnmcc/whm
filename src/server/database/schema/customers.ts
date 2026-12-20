@@ -304,6 +304,8 @@ export const activities = snakeCase.table(
     actor: actorKind().notNull(),
     /** The ID of the administrator or the person who acted. */
     actorId: uuid().$type<AdminId | UserId>(),
+    /** What the API key is called with which a program acted for the administrator. */
+    program: text(),
     customerId: uuid()
       .$type<CustomerId>()
       .references(() => customers.id),
@@ -323,6 +325,7 @@ export const activities = snakeCase.table(
     index().on(t.actorId, t.id),
     index().on(t.createdAt),
     check("activities_actor", sql`(${t.actorId} is not null) = (${t.actor} in ('admin', 'customer'))`),
+    check("activities_program", sql`${t.program} is null or ${t.actor} = 'admin'`),
   ],
 );
 

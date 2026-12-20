@@ -58,7 +58,11 @@ const blank: typeof CurrencyInput.Encoded = { code: "", decimals: 2, rate: noNum
 
 const args = (code: CurrencyCode) => ({ params: { code } });
 const StandardButton = Action.make("StandardButton", CurrencyCode, { command: MakeStandard, args });
-const RemoveButton = Action.make("RemoveButton", CurrencyCode, { command: RemoveCurrency, args });
+const RemoveButton = Action.make("RemoveButton", CurrencyCode, {
+  command: RemoveCurrency,
+  needs: "settings.delete",
+  args,
+});
 
 const { Currencies: address } = Router.navigable(StaffRoute);
 

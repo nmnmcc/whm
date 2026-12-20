@@ -54,6 +54,7 @@ const filled = Form.filled(AnnouncementInput);
 
 const RemoveButton = Action.make("RemoveButton", AnnouncementId, {
   command: RemoveAnnouncement,
+  needs: "content.delete",
   args: (id) => ({ params: { id } }),
 });
 

@@ -47,7 +47,10 @@ export const install = Effect.fn("Installations.install")(function* ({
             .returning(),
         ),
       );
-      yield* writer.insert(tables.roles).values({ name: support, permissions: ["customers", "services", "support"] });
+      yield* writer.insert(tables.roles).values({
+        name: support,
+        permissions: ["customers.change", "services.change", "services.commands", "support.change"],
+      });
       yield* writer
         .insert(tables.admins)
         .values({ ...admin, roleId, passwordHash, language, notices: StaffNotice.literals });

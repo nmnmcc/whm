@@ -107,7 +107,7 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
       const { id } = yield* Post.addAdmin({ email: Email.make("grace@example.com") });
       const trial = inquiry(
         Templates.sendTest("TicketReplied", { language: "pt-BR", draft: draft("{{ticket}}", "{{greeting}}") }),
-      ).pipe(Effect.provideService(Actor, { _tag: "Admin", id, ip: "" }));
+      ).pipe(Effect.provideService(Actor, { _tag: "Admin", id, ip: "", program: null }));
       yield* trial;
       const letter = yield* Post.onlyLetter;
       assert.strictEqual(letter.to.address, "grace@example.com");

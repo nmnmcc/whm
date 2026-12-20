@@ -50,23 +50,21 @@ export const AddonInputs = <M>(
 ) => {
   const fields = Fields.of(h, words, form);
   const { catalog: common } = texts;
-  return form
-    .root(h.form.class("stack stack-l"))
-    .children(
-      h.section
-        .class("form")
-        .children(
-          fields.translated(fields.cell("name"), { label: common.name }),
-          fields.translated(fields.cell("description"), { label: common.description, rows: 3 }),
-        ),
-      h.section
-        .class("stack")
-        .children(
-          PriceFields(h, words, texts, form, fields.cell("prices"), currencies, common.addons.pricesHint),
-          fields.checkbox(fields.cell("taxable"), { label: common.taxable, hint: common.taxableHint }),
-        ),
-      ProductChecks(h, words, fields, fields.cell("products"), shelves, { label: common.forProducts }),
-      fields.checkbox(fields.cell("retired"), { label: common.retired, hint: common.retiredHint }),
-      fields.submit(words.messages.common.save),
-    );
+  return fields.sections(
+    h.section
+      .class("form")
+      .children(
+        fields.translated(fields.cell("name"), { label: common.name }),
+        fields.translated(fields.cell("description"), { label: common.description, rows: 3 }),
+      ),
+    h.section
+      .class("stack")
+      .children(
+        PriceFields(h, words, texts, form, fields.cell("prices"), currencies, common.addons.pricesHint),
+        fields.checkbox(fields.cell("taxable"), { label: common.taxable, hint: common.taxableHint }),
+      ),
+    ProductChecks(h, words, fields, fields.cell("products"), shelves, { label: common.forProducts }),
+    fields.checkbox(fields.cell("retired"), { label: common.retired, hint: common.retiredHint }),
+    fields.submit(words.messages.common.save),
+  );
 };

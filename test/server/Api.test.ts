@@ -2,13 +2,12 @@ import { assert, describe, it, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
 import {
   Array,
-  Context,
+  type Context,
   Effect,
   Function,
   Layer,
   Option,
   pipe,
-  Predicate,
   Record,
   Redacted,
   Schema,
@@ -20,13 +19,14 @@ import { HttpEffect, HttpServer } from "effect/http";
 import { HttpApi } from "effect/http-api";
 
 import type { Realm } from "#domain/Access";
-import { customerCookie, NeedsOfStaff, needOfCustomer, staffCookie } from "#domain/api/Access";
+import { customerCookie, needOfCustomer, needOfStaff, staffCookie } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { openapiPath } from "#domain/api/StaffSide";
 import type { AdminId, UserId } from "#domain/Ids";
+import { grants, Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import { Email } from "#domain/Text";
-import { ContactPermission, Permission } from "#domain/Vocabulary";
+import { ContactPermission } from "#domain/Vocabulary";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
@@ -57,10 +57,10 @@ HttpApi.reflect(Api, {
   },
 });
 
-const needOf = <I, S>(need: Context.Key<I, S>, { annotations }: Called) => Context.getOption(annotations, need);
+const needed = ({ annotations, method }: Called) => needOfStaff(method, annotations);
 const ofCustomer = ({ annotations, method }: Called) => needOfCustomer(method, annotations);
 
-const forStaff = Array.filter(all, (called) => Option.isSome(needOf(NeedsOfStaff, called)));
+const forStaff = Array.filter(all, (called) => Option.isSome(needed(called)));
 const forCustomers = Array.filter(all, (called) => Option.isSome(ofCustomer(called)));
 
 describe("The contract", () => {
@@ -231,17 +231,19 @@ layer(services, { buildPerTest: true })("The API", (test) => {
 
   test.effect("lets administrators do what their role grants, and nothing else", () =>
     Effect.gen(function* () {
-      const needs = Array.dedupe(Array.getSomes(Array.map(forStaff, (called) => needOf(NeedsOfStaff, called))));
+      const needs = Array.dedupe(Array.getSomes(Array.map(forStaff, needed)));
       yield* Effect.forEach(needs, (need) =>
         Effect.gen(function* () {
-          const enough = need === "any" || need === "self" ? [] : Predicate.isString(need) ? [need] : need.oneOf;
-          const others = Array.filter(Permission.literals, (each) => each !== "all" && !Array.contains(enough, each));
+          const enough = need === "any" || need === "self" ? [] : need;
+          const others = Array.filter(Permission.literals, (each) => !Array.some(enough, (one) => grants([each], one)));
           const without = yield* staffSession(
-            yield* makeAdmin(`without-${Predicate.isString(need) ? need : Array.join(enough, "-")}`, others),
+            yield* makeAdmin(`without-${Array.join(Array.ensure(need), "-")}`, others),
           );
           // One of those that are enough is, so each administrator has another one.
-          const grants = Array.isReadonlyArrayNonEmpty(enough) ? Array.map(enough, Array.of) : [[]];
-          const concerned = Array.filter(forStaff, (called) => Option.contains(needOf(NeedsOfStaff, called), need));
+          const having = Array.isReadonlyArrayNonEmpty(enough)
+            ? Array.map(enough, (one) => (one === "reports" ? ["reports.income" as const] : [one]))
+            : [[]];
+          const concerned = Array.filter(forStaff, (called) => Option.contains(needed(called), need));
           yield* Effect.forEach(concerned, (called) =>
             Effect.gen(function* () {
               assert.strictEqual(
@@ -249,11 +251,11 @@ layer(services, { buildPerTest: true })("The API", (test) => {
                 Array.isReadonlyArrayEmpty(enough),
                 called.name,
               );
-              yield* Effect.forEach(grants, (granted) =>
+              yield* Effect.forEach(having, (granted) =>
                 Effect.gen(function* () {
                   const name = `having-${called.name}-${Array.join(granted, "-")}`;
-                  const having = yield* staffSession(yield* makeAdmin(name, granted));
-                  assert.isTrue(isLetIn(yield* call(called, having)), name);
+                  const session = yield* staffSession(yield* makeAdmin(name, granted));
+                  assert.isTrue(isLetIn(yield* call(called, session)), name);
                 }),
               );
             }),
@@ -303,7 +305,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       const customer = yield* sessionOf(yield* World.ownerOf(id));
       const acting = yield* World.onAccount(
         id,
-        Sessions.act({ id: yield* makeAdmin("helper", ["customers"]) }).pipe(Effect.orDie),
+        Sessions.act({ id: yield* makeAdmin("helper", ["customers.act"]) }).pipe(Effect.orDie),
       );
       assert.strictEqual(yield* statusWith("/api/staff/self", cookieOf("staff", admin)), 200);
       assert.strictEqual(yield* statusWith("/api/staff/self", cookieOf("staff", customer)), 401);
@@ -320,16 +322,37 @@ layer(services, { buildPerTest: true })("The API", (test) => {
   test.effect("lets programs act for an administrator, but not change how that one signs in", () =>
     Effect.gen(function* () {
       const id = yield* makeAdmin("admin", ["customers"]);
-      const { key } = yield* operation(Staff.addKey(id, { description: "Shop", networks: [] }));
-      const status = (path: string, sent: Sent = {}) =>
-        Effect.map(
-          send(path, { ...sent, headers: { authorization: `Bearer ${Redacted.value(key)}` } }),
-          (answer) => answer.status,
-        );
+      const statusOf = Effect.fnUntraced(function* (permissions: ReadonlyArray<Permission>) {
+        const { key } = yield* operation(Staff.addKey(id, { description: "Shop", permissions, networks: [] }));
+        return (path: string, sent: Sent = {}) =>
+          Effect.map(
+            send(path, { ...sent, headers: { authorization: `Bearer ${Redacted.value(key)}` } }),
+            (answer) => answer.status,
+          );
+      });
+      const status = yield* statusOf(["all"]);
       assert.strictEqual(yield* status("/api/staff/customers"), 200);
       assert.strictEqual(yield* status("/api/staff/admins"), 403);
       assert.strictEqual(yield* status("/api/staff/self/keys"), 403);
       assert.strictEqual(yield* status("/api/account"), 401);
+      const group = { method: "POST", payload: { name: "From a program", discount: 0 } };
+      assert.strictEqual(yield* status("/api/staff/customer-groups", group), 403);
+
+      const idle = yield* statusOf(["billing", "logs"]);
+      assert.strictEqual(yield* idle("/api/staff/self"), 200);
+      assert.strictEqual(yield* idle("/api/staff/customers"), 403);
+      assert.strictEqual(yield* idle("/api/staff/invoices"), 403);
+    }),
+  );
+
+  test.effect("gives every report only to whom their role grants that one", () =>
+    Effect.gen(function* () {
+      const session = yield* staffSession(yield* makeAdmin("planner", ["reports.servers"]));
+      const status = (path: string) => Effect.map(send(path, { headers: session }), (answer) => answer.status);
+      assert.strictEqual(yield* status("/api/staff/reports/servers"), 200);
+      assert.strictEqual(yield* status("/api/staff/reports/income"), 403);
+      assert.strictEqual(yield* status("/api/staff/reports/income/file"), 403);
+      assert.strictEqual(yield* status("/api/staff/income"), 403);
     }),
   );
 

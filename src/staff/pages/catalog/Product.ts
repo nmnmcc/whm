@@ -34,7 +34,7 @@ class RemoveProduct extends UiHttpApi.CommandService<RemoveProduct>()("staff/Rem
 
 const args = (id: ProductId) => ({ params: { id } });
 const DuplicateButton = Action.make("DuplicateButton", ProductId, { command: DuplicateProduct, args });
-const RemoveButton = Action.make("RemoveButton", ProductId, { command: RemoveProduct, args });
+const RemoveButton = Action.make("RemoveButton", ProductId, { command: RemoveProduct, needs: "catalog.delete", args });
 
 const { Product: address, Products: list } = Router.navigable(StaffRoute);
 

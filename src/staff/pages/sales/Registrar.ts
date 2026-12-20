@@ -5,6 +5,7 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { Loaded } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import * as Revealed from "#components/Revealed";
 import { Day, Facts } from "#components/Show";
 import { DomainBadge } from "#components/Status";
@@ -41,6 +42,7 @@ class ShowAuthCode extends UiHttpApi.CommandService<ShowAuthCode>()("staff/ShowA
 
 const WorkButton = Action.make("WorkButton", Schema.Struct({ id: DomainId, work: DomainJob }), {
   command: WorkAtRegistrar,
+  needs: "services.commands",
   args: ({ id, work }) => ({ params: { id }, payload: { work } }),
 });
 const LockButton = Action.make("LockButton", Schema.Struct({ id: DomainId, isLocked: Schema.Boolean }), {
@@ -49,6 +51,7 @@ const LockButton = Action.make("LockButton", Schema.Struct({ id: DomainId, isLoc
 });
 const TransferCode = Revealed.make("TransferCode", DomainId, {
   command: ShowAuthCode,
+  needs: "services.passwords",
   args: (id) => ({ params: { id } }),
   secretOf: Struct.get("code"),
 });
@@ -119,10 +122,12 @@ export const Registrar = Html.component({
               props: { subject: { id, work: "sync" }, label: own.sync, success: own.synced },
             }),
           may.has("nameservers") &&
-            h.a
-              .class("button")
-              .attr("href", StaffRoute.Domain.href({ params: { id }, search: { form: "nameservers" } }))
-              .children(own.nameservers),
+            Opening(h, {
+              props: {
+                label: own.nameservers,
+                href: StaffRoute.Domain.href({ params: { id }, search: { form: "nameservers" } }),
+              },
+            }),
         ),
         may.has("sync") && h.p.class("faint small").children(own.syncHint),
         may.has("sync") &&

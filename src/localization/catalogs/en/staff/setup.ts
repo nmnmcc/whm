@@ -167,12 +167,11 @@ export const setup = {
   roles: {
     add: "New role",
     edit: "Edit role",
-    permissions: "May see and change",
-    everything: "Everything, now and in the future",
-    nothing: "Nothing yet",
+    permissions: "May do",
   },
   keys: {
-    intro: "With a key, a program may do what its owner may do. Everyone makes their own.",
+    intro:
+      "With a key, a program may do at most what its owner may do. Everyone makes their own, and a key ends with the account of its owner.",
     admin: "Belongs to",
   },
 };

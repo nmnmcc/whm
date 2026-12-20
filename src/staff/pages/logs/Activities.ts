@@ -47,17 +47,21 @@ export const Activities = Html.component({
       const { activities: own, when } = texts.logs;
       const { vocabulary } = words.messages;
       const { before, ...filter } = h.props.route.search;
+      const part =
+        filter.userId !== undefined
+          ? own.ofPerson
+          : filter.customerId !== undefined
+            ? own.ofOne
+            : filter.program === undefined
+              ? undefined
+              : own.ofKey;
       return Page(h, {
         props: { title: texts.titles.Activities },
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            filter.customerId !== undefined || filter.userId !== undefined
-              ? h.p(
-                  filter.userId === undefined ? own.ofOne : own.ofPerson,
-                  " ",
-                  h.a.attr("href", StaffRoute.Activities.href()).children(own.ofAll),
-                )
+            part !== undefined
+              ? h.p(part, " ", h.a.attr("href", StaffRoute.Activities.href()).children(own.ofAll))
               : visit.sees("Admins") &&
                   Loaded(h, words, h.queries.admins, (admins) =>
                     Filter(
@@ -81,9 +85,10 @@ export const Activities = Html.component({
                     { name: own.what, cell: ({ activity }) => activityText(h.reads, activity) },
                     {
                       name: own.who,
-                      cell: ({ actor, ip, name }) =>
+                      cell: ({ actor, ip, name, program }) =>
                         h.div(
                           name ?? vocabulary.actorKind[actor],
+                          program !== null && h.div.class("small").children(own.withKey(program)),
                           ip !== "" && h.div.class("faint small").children(ip),
                         ),
                     },

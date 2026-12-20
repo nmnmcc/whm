@@ -57,6 +57,7 @@ type Values = typeof ProductGroupInput.Encoded;
 const GroupOrder = Order.make("GroupOrder", ProductGroupId, ArrangeGroups);
 const RemoveButton = Action.make("RemoveButton", ProductGroupId, {
   command: RemoveGroup,
+  needs: "catalog.delete",
   args: (id) => ({ params: { id } }),
 });
 

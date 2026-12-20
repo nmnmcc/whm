@@ -47,6 +47,7 @@ import { ActivityFilter, FailureFilter, ModuleLogFilter } from "#domain/Logs";
 import { GatewayName, RegistrarName } from "#domain/Modules";
 import { StaffOrderFilter } from "#domain/Orders";
 import { TransactionFilter } from "#domain/Payments";
+import { type Need, neededTo, Permission } from "#domain/Permission";
 import { PromotionFilter } from "#domain/Promotions";
 import { StaffQuoteFilter } from "#domain/Quotes";
 import { ReportFilter, ReportName } from "#domain/Reports";
@@ -57,7 +58,6 @@ import { TemplateName } from "#domain/Templates";
 import { CurrencyCode, Extension } from "#domain/Text";
 import { StaffUpgradeFilter } from "#domain/Upgrades";
 import { UserFilter } from "#domain/Users";
-import type { Permission } from "#domain/Vocabulary";
 
 const text = Schema.optional(Schema.String);
 
@@ -216,7 +216,7 @@ export type StaffRoute = typeof StaffRoute.Type;
 type Tag = StaffRoute["_tag"];
 
 /** What an administrator needs to see a page. The API asks for the same once more. */
-export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> | "any" | "self">> = {
+export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any" | "self">> = {
   Overview: "any",
   SignIn: "any",
   ForgotPassword: "any",
@@ -224,7 +224,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Security: "self",
   OwnKeys: "any",
   Customers: "customers",
-  NewCustomer: "customers",
+  NewCustomer: "customers.change",
   Customer: "customers",
   CustomerProfile: "customers",
   CustomerContacts: "customers",
@@ -234,7 +234,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   CustomerGroups: "customers",
   Users: "customers",
   User: "customers",
-  Mailings: "customers",
+  Mailings: "customers.change",
   Orders: "orders",
   Order: "orders",
   Services: "services",
@@ -244,44 +244,44 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Domains: "services",
   Domain: "services",
   Invoices: "billing",
-  NewInvoice: "billing",
+  NewInvoice: "billing.change",
   Invoice: "billing",
   Transactions: "billing",
   Quotes: "billing",
-  NewQuote: "billing",
+  NewQuote: "billing.change",
   Quote: "billing",
   Affiliates: "billing",
   Affiliate: "billing",
   Tickets: "support",
-  NewTicket: "support",
+  NewTicket: "support.change",
   Ticket: "support",
   CannedReplies: "support",
   Departments: "settings",
   Announcements: "content",
   Articles: "content",
-  NewArticle: "content",
+  NewArticle: "content.change",
   Article: "content",
   Categories: "content",
   NetworkIssues: "content",
   Products: "catalog",
-  NewProduct: "catalog",
+  NewProduct: "catalog.change",
   Product: "catalog",
   ProductGroups: "catalog",
   Addons: "catalog",
-  NewAddon: "catalog",
+  NewAddon: "catalog.change",
   Addon: "catalog",
   OptionGroups: "catalog",
-  NewOptionGroup: "catalog",
+  NewOptionGroup: "catalog.change",
   OptionGroup: "catalog",
   Promotions: "catalog",
-  NewPromotion: "catalog",
+  NewPromotion: "catalog.change",
   Promotion: "catalog",
   Extensions: "catalog",
-  NewExtension: "catalog",
+  NewExtension: "catalog.change",
   Extension: "catalog",
   Settings: "settings",
   Servers: "settings",
-  NewServer: "settings",
+  NewServer: "settings.change",
   Server: "settings",
   Gateways: "settings",
   Registrars: "settings",
@@ -302,6 +302,15 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Mail: "logs",
   Failures: "logs",
   NotFound: "any",
+};
+
+/** What the forms and buttons of a page need, unless they say something else: to change what the page is about. */
+export const usualOn = (tag: Tag): Need | null => {
+  const needed = needs[tag];
+  if (needed === "any" || needed === "self") return null;
+  return Array.reduce<Need, Need | null>(Array.ensure(needed), null, (_, area) =>
+    neededTo<Need>(Permission.literals, "POST", area),
+  );
 };
 
 const entrances: ReadonlyArray<Tag> = ["SignIn", "ForgotPassword"];

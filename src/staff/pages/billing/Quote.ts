@@ -7,6 +7,7 @@ import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { LoadedPage } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { QuoteLines } from "#components/QuoteLines";
 import { Badge, Day, Facts } from "#components/Show";
@@ -67,7 +68,7 @@ const SendButton = Action.make("SendButton", QuoteId, { command: SendQuote, args
 const AcceptButton = Action.make("AcceptButton", QuoteId, { command: AcceptQuote, args });
 const GiveUpButton = Action.make("GiveUpButton", QuoteId, { command: GiveUpQuote, args });
 const DuplicateButton = Action.make("DuplicateButton", QuoteId, { command: DuplicateQuote, args });
-const RemoveButton = Action.make("RemoveButton", QuoteId, { command: RemoveQuote, args });
+const RemoveButton = Action.make("RemoveButton", QuoteId, { command: RemoveQuote, needs: "billing.delete", args });
 
 const EditForm = Form.about("QuoteForm", QuoteId, {
   input: QuoteInput,
@@ -161,10 +162,9 @@ export const Quote = Html.component({
               onEmit: { Done: ({ result }) => Message.Accepted({ invoice: result }) },
             }),
           stage !== "accepted" &&
-            h.a
-              .class("button")
-              .attr("href", StaffRoute.Quote.href({ params: { id }, search: { form: "edit" } }))
-              .children(common.edit),
+            Opening(h, {
+              props: { label: common.edit, href: StaffRoute.Quote.href({ params: { id }, search: { form: "edit" } }) },
+            }),
           DuplicateButton(h, {
             props: { subject: id, label: own.duplicate },
             onEmit: { Done: ({ result }) => Message.Duplicated({ id: result }) },

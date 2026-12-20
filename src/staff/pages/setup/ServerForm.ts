@@ -92,7 +92,7 @@ export const ServerInputs = <M>(
     proxmox: { username: { label: own.tokenName, hint: own.tokenNameHint }, secret: { label: own.token } },
   }[module];
 
-  return form.root(h.form.class("stack stack-l")).children(
+  return fields.sections(
     h.section.class("form").children(
       isNew &&
         fields.select(fields.cell("module"), {

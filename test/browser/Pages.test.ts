@@ -6,14 +6,32 @@
  */
 import { NodeHttpClient } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Cause, Effect, HashMap, HashSet, Layer, Option, pipe, Record, Ref, Schema, String } from "effect";
+import {
+  Array,
+  Cause,
+  Effect,
+  HashMap,
+  HashSet,
+  Layer,
+  Option,
+  pipe,
+  Record,
+  Redacted,
+  Ref,
+  Schema,
+  String,
+  Struct,
+} from "effect";
 import { HttpClient } from "effect/http";
 import type { Browser, BrowserContext, Page } from "playwright-core";
 
 import { CustomerRoute } from "#customer/routes";
-import { password } from "#demo/Browser";
+import { given, open, password, signIn as enter } from "#demo/Browser";
 import { hanako, joao, lena, staffEmail } from "#demo/Sample";
 import type { Realm } from "#domain/Access";
+import { PasswordReset } from "#domain/Credentials";
+import { Permission } from "#domain/Permission";
+import { AdminInput, RoleInput } from "#domain/Staff";
 import { StaffRoute } from "#staff/routes";
 
 import { Installation, path } from "./installation.ts";
@@ -46,6 +64,9 @@ const kindOf = ({ _tag, search }: Route): string =>
 /** The heading of a page on which nothing is still to come. */
 const heading = "body:not(:has(.loading)) h1";
 
+/** What changes something: to send a form, unless it only filters a list, and to have something done. */
+const changing = "main :is(form:not([method=get]) button[type=submit], .action button):not(:disabled)";
+
 const look = Effect.fn("look")(function* (context: BrowserContext, address: string) {
   const page = yield* opened(context);
   const heard = listenTo(page);
@@ -60,9 +81,11 @@ const look = Effect.fn("look")(function* (context: BrowserContext, address: stri
       // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
       .evaluateAll((all) => all.map((link) => link.getAttribute("href"))),
   );
+  const missing = yield* asked(() => page.locator("main [role=alert]").allInnerTexts());
   return {
     links: Array.filter(links, (link) => link !== null),
-    problems: [...heard, ...found],
+    problems: [...heard, ...found, ...missing],
+    offers: (yield* asked(() => page.locator(changing).count())) > 0,
   };
 }, Effect.scoped);
 
@@ -74,6 +97,8 @@ const walk = (context: BrowserContext, side: Side, from: ReadonlyArray<string>) 
   Effect.gen(function* () {
     const seen = yield* Ref.make(HashMap.empty<string, HashSet.HashSet<string>>());
     const problems = yield* Ref.make<ReadonlyArray<string>>([]);
+    const offering = yield* Ref.make(HashSet.empty<string>());
+    const tagOf = (address: string) => Option.map(side.parse(address), Struct.get("_tag"));
     const isNew = (address: string) =>
       Option.match(side.parse(address), {
         onNone: () => Effect.succeed(false),
@@ -90,6 +115,11 @@ const walk = (context: BrowserContext, side: Side, from: ReadonlyArray<string>) 
       Effect.gen(function* () {
         const found = yield* look(context, address);
         yield* Ref.update(problems, Array.appendAll(Array.map(found.problems, (problem) => `${address}: ${problem}`)));
+        if (found.offers) {
+          yield* Ref.update(offering, (tags) =>
+            HashSet.union(tags, HashSet.fromIterable(Option.toArray(tagOf(address)))),
+          );
+        }
         yield* visitAll(found.links);
       });
     const visitAll = (addresses: ReadonlyArray<string>) =>
@@ -104,6 +134,8 @@ const walk = (context: BrowserContext, side: Side, from: ReadonlyArray<string>) 
     );
     return {
       problems: yield* Ref.get(problems),
+      /** The pages on which something can be changed. */
+      offering: Array.sort(Array.fromIterable(yield* Ref.get(offering)), String.Order),
       unseen: Array.filter(Record.keys(side.routes), (tag) => !HashSet.has(tags, tag)),
     };
   });
@@ -364,6 +396,46 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp), {
         Array.map(seen, ({ email }) => ({ email, shown: [email] })),
       );
     }),
+  );
+
+  it.effect(
+    "let someone look at everything who may change nothing, and offer them nothing else",
+    () =>
+      Effect.gen(function* () {
+        const { recover, url } = yield* Installation;
+        const office = yield* open(url);
+        yield* enter(office, "staff", staffEmail);
+        const { admins } = office.staff;
+        const permissions = Array.filter(
+          Permission.literals,
+          (each) => each !== "all" && (!String.includes(".")(each) || String.startsWith("reports.")(each)),
+        );
+        const roleId = yield* admins.addRole({ payload: yield* given(RoleInput, { name: "Auditors", permissions }) });
+        const email = "nia@example.com";
+        yield* admins.add({
+          payload: yield* given(AdminInput, {
+            name: "Nia",
+            email,
+            language: "en",
+            timeZone: null,
+            notices: [],
+            roleId,
+            departments: [],
+            disabled: false,
+          }),
+        });
+        const token = String.split(String.trim(yield* recover(email)), "/").at(-1) ?? "";
+        yield* office.shared.entrance.resetPassword({
+          payload: yield* given(PasswordReset, { token: Redacted.make(token), password: Redacted.make(password) }),
+        });
+        const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+        yield* signIn(context, url, "staff", email);
+        const { offering, problems } = yield* walk(context, StaffRoute, [at("/admin")]);
+        assert.deepStrictEqual(problems, []);
+        // These are about themselves.
+        assert.deepStrictEqual(offering, ["OwnKeys", "Profile", "Security"]);
+      }),
+    { timeout: 300_000 },
   );
 
   it.effect(

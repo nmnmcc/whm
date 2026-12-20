@@ -29,25 +29,6 @@ export type ContactPermission = typeof ContactPermission.Type;
 export const ContactState = Schema.Literals(["member", "invited", "missed", "copies"]);
 export type ContactState = typeof ContactState.Type;
 
-/** What the role of an administrator grants. `all` grants everything. */
-export const Permission = Schema.Literals([
-  "all",
-  "customers",
-  "customers.close",
-  "orders",
-  "billing",
-  "billing.refunds",
-  "services",
-  "support",
-  "catalog",
-  "content",
-  "reports",
-  "settings",
-  "admins",
-  "logs",
-]);
-export type Permission = typeof Permission.Type;
-
 export const ProductKind = Schema.Literals(["hosting", "reseller", "server", "other"]);
 export type ProductKind = typeof ProductKind.Type;
 

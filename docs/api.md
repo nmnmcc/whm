@@ -14,11 +14,15 @@ There is no release of whm yet, so calls may still change without notice.
 
 ## A key
 
-A key belongs to an administrator, and a program with it may do what its owner may do. So make an administrator for each
-program, with a role that has only what the program needs. Then sign in as this one and make the key in **Your API keys**:
+A key belongs to an administrator. Sign in as the one for whom the program works, and make the key in **Your API keys**:
 
+- **What it may do** takes [the same permissions as a role](security.md#roles). Choose only what the program needs: one that shows
+  your products on a website needs **See** for the catalog, and no more. A key never may more than its owner may at the time.
 - **Where it may be used from** takes addresses or networks. Enter them if the program has a fixed place.
 - The key is shown once. whm keeps only a digest of it.
+
+The log names the key with everything that a program changes, and the list of keys says when each was last used and leads to what
+it did.
 
 A key has no end date. It is dead as soon as you remove it, or if its owner is marked as **Cannot sign in**. Two things a key
 can never do: change how its owner signs in, and make other keys.
@@ -152,8 +156,8 @@ whm sends no webhooks. To learn of changes, ask from time to time. An answer tha
 ## As a customer
 
 Customers have no keys. What they do on their pages, such as placing an order, is another part of the API, below `/api`
-without `staff`, and needs the session of a customer. A program of the staff with the permission for customers can begin one,
-and then acts for that customer:
+without `staff`, and needs the session of a customer. A program of the staff whose key may act as a
+customer can begin one, and then acts for that customer:
 
 ```bash
 curl --silent --cookie-jar session --request POST "$WHM/api/staff/customers/$CUSTOMER/session" \

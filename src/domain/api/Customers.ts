@@ -46,8 +46,8 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       params,
       payload: Schema.Struct({ contactId: ContactId }),
       error,
-    }),
-    HttpApiEndpoint.post("act", "/customers/:id/session", { params, error }),
+    }).annotate(NeedsOfStaff, "customers.access"),
+    HttpApiEndpoint.post("act", "/customers/:id/session", { params, error }).annotate(NeedsOfStaff, "customers.act"),
     HttpApiEndpoint.get("contacts", "/customers/:id/contacts", {
       params,
       success: Schema.Array(StaffContactView),
@@ -58,14 +58,20 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       payload: ContactInput,
       success: ContactId,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "customers.access"),
     HttpApiEndpoint.put("editContact", "/customers/:id/contacts/:contactId", {
       params: contact,
       payload: ContactInput,
       error,
-    }),
-    HttpApiEndpoint.delete("removeContact", "/customers/:id/contacts/:contactId", { params: contact, error }),
-    HttpApiEndpoint.post("inviteContact", "/customers/:id/contacts/:contactId/invitation", { params: contact, error }),
+    }).annotate(NeedsOfStaff, "customers.access"),
+    HttpApiEndpoint.delete("removeContact", "/customers/:id/contacts/:contactId", { params: contact, error }).annotate(
+      NeedsOfStaff,
+      "customers.access",
+    ),
+    HttpApiEndpoint.post("inviteContact", "/customers/:id/contacts/:contactId/invitation", {
+      params: contact,
+      error,
+    }).annotate(NeedsOfStaff, "customers.access"),
     /** The customers with an open account who match, as many as one looks through to choose one. */
     HttpApiEndpoint.get("cards", "/customer-cards", {
       query: { search: OptionalLine },

@@ -3,15 +3,14 @@ import { Array, Option } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import { Opening } from "./Opening.ts";
+
 /** The title of a page, with the button that adds something to what it lists. */
 export const Heading = <M, C extends View.Content<M, any>>(
   h: Html.H<M>,
   title: C,
   add: { readonly label: string; readonly href: string },
-) =>
-  h.div
-    .class("row-apart")
-    .children(title, h.a.class("button button-primary").attr("href", add.href).children(add.label));
+) => h.div.class("row-apart").children(title, Opening(h, { props: { ...add, look: "primary" } }));
 
 export const Editing = <
   M,

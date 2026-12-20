@@ -19,7 +19,8 @@ export const profile: StaffTexts["profile"] = {
     },
   },
   keys: {
-    intro: "Mit einem Schlüssel kann ein Programm über die API alles tun, was Sie hier dürfen.",
+    intro:
+      "Mit einem Schlüssel kann ein Programm die API benutzen. Es darf, was Sie hier dafür auswählen, und nie mehr als Sie selbst.",
     manual: "Was die API kann (OpenAPI)",
     add: "Neuer Schlüssel",
     description: "Wofür ist er?",
@@ -27,6 +28,8 @@ export const profile: StaffTexts["profile"] = {
     networks: "Von wo er benutzt werden darf",
     networksHint:
       "Eine Adresse oder ein Netz pro Zeile, etwa 203.0.113.7 oder 2001:db8::/32. Ohne Angabe funktioniert der Schlüssel von überall.",
+    permissions: "Was er darf",
+    uses: "Was er getan hat",
     create: "Schlüssel erstellen",
     fresh: "Ihr neuer Schlüssel",
     freshHint: "Bitte kopieren Sie ihn jetzt und bewahren Sie ihn sicher auf. Er wird nie wieder angezeigt.",

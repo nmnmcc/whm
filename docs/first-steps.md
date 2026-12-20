@@ -95,7 +95,7 @@ An extension can do without a registrar. Then staff register each domain by hand
 ## 9. Colleagues
 
 **Setup → Roles** has **Full access** and **Support** from the start. Add roles as you need them: each permission lets its
-owner see and change one part of whm. Then add people in **Setup → Administrators**. Each gets a mail with a link to choose a
+owner see a part of whm, change it, or [do something in it that more depends on](security.md#roles). Then add people in **Setup → Administrators**. Each gets a mail with a link to choose a
 password. Nobody can give away permissions that they do not have themselves.
 
 In **Support → Departments**, give each department its address. For each person, choose whose tickets they see and

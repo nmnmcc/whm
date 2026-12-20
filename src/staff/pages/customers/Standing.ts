@@ -25,7 +25,11 @@ class CloseCustomer extends UiHttpApi.CommandService<CloseCustomer>()("staff/Clo
 
 const ofCustomer = (id: CustomerId) => ({ params: { id } });
 
-const CloseButton = Action.make("CloseButton", CustomerId, { command: CloseCustomer, args: ofCustomer });
+const CloseButton = Action.make("CloseButton", CustomerId, {
+  command: CloseCustomer,
+  needs: "customers.close",
+  args: ofCustomer,
+});
 const MarkButton = Action.make(
   "MarkButton",
   Schema.Struct({ id: CustomerId, status: Schema.Literals(["active", "inactive"]) }),

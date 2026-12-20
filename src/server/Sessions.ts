@@ -14,8 +14,9 @@ import { and, asc, eq, gt, isNotNull, isNull, ne, or, type SQL, sql } from "driz
 import { Array, DateTime, Duration, Effect, Option, Predicate, type Redacted } from "effect";
 import { Base64 } from "effect/encoding";
 
-import { type CustomerSession, grants, type StaffSession, type UserSession } from "#domain/Access";
+import type { CustomerSession, StaffSession, UserSession } from "#domain/Access";
 import type { CustomerId, UserId } from "#domain/Ids";
+import { grants } from "#domain/Permission";
 import { Person } from "#domain/Person";
 import type { Membership } from "#domain/Users";
 import { ContactPermission } from "#domain/Vocabulary";
@@ -280,7 +281,7 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
   const { settings } = yield* office;
   if (Predicate.isNotNull(staff)) {
     const { id, language, name } = staff;
-    return grants(staffPermissions ?? [], "customers") && !(settings.staffSecondStep && !isTwoStepStaff)
+    return grants(staffPermissions ?? [], "customers.act") && !(settings.staffSecondStep && !isTwoStepStaff)
       ? Option.some<CustomerSession>({ ...account, language, as: { _tag: "Staff", id, name } })
       : Option.none<CustomerSession>();
   }

@@ -1,7 +1,8 @@
 /** How the pages for staff belong together, and who sees the links to them. */
 import { Array, String } from "effect";
 
-import { grants, type StaffSession } from "#domain/Access";
+import type { StaffSession } from "#domain/Access";
+import { grants } from "#domain/Permission";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { needs, StaffRoute } from "./routes.ts";

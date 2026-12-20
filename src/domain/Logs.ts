@@ -13,6 +13,8 @@ export const ActivityEntry = Schema.Struct({
   actor: ActorKind,
   /** The administrator or the person who acted. */
   name: Schema.NullOr(Schema.String),
+  /** What the API key is called with which a program acted for them. */
+  program: Schema.NullOr(Schema.String),
   /** Whose account it was about. */
   customer: Schema.NullOr(CustomerName),
   /** Whom it was about, if it was how someone signs in. */
@@ -27,6 +29,8 @@ export const ActivityFilter = Schema.Struct({
   customerId: Schema.optionalKey(CustomerId),
   /** Only what this administrator did. */
   adminId: Schema.optionalKey(AdminId),
+  /** Only what programs did with the key of this name. */
+  program: Schema.optionalKey(Line),
   /** Only what is about how this person signs in. */
   userId: Schema.optionalKey(UserId),
   before: Schema.optionalKey(ActivityId),

@@ -21,7 +21,7 @@ export const asThemselves = (person: Person, ip: string) =>
   Effect.provideService(
     Actor,
     Person.match(person, {
-      Admin: ({ id }): ActorKind => ({ _tag: "Admin", id, ip }),
+      Admin: ({ id }): ActorKind => ({ _tag: "Admin", id, ip, program: null }),
       User: ({ id }): ActorKind => ({ _tag: "User", id, contactId: null, ip }),
     }),
   );
@@ -30,7 +30,7 @@ export const asThemselves = (person: Person, ip: string) =>
 export const columns = (actor: ActorKind) =>
   ActorKind.match(actor, {
     System: () => ({ actor: "system", ip: "" }) as const,
-    Admin: ({ id, ip }) => ({ actor: "admin", actorId: id, ip }) as const,
+    Admin: ({ id, ip, program }) => ({ actor: "admin", actorId: id, ip, program: program?.name ?? null }) as const,
     User: ({ id, ip }) => ({ actor: "customer", actorId: id, ip }) as const,
     Guest: ({ ip }) => ({ actor: "system", ip }) as const,
     Gateway: () => ({ actor: "gateway", ip: "" }) as const,

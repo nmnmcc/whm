@@ -3,9 +3,11 @@ export const logs = {
   activities: {
     what: "What",
     who: "Who",
+    withKey: (key: string) => `With the key “${key}”`,
     customer: "Customer",
     ofOne: "Only the activities of one customer are shown.",
     ofPerson: "Only the activities about one person’s sign-in are shown.",
+    ofKey: "This is only what programs did with one API key.",
     ofAll: "Show all activities",
     admin: "Done by",
   },

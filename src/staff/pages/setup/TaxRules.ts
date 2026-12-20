@@ -61,6 +61,7 @@ type Values = typeof TaxRuleInput.Encoded;
 
 const RemoveButton = Action.make("RemoveButton", TaxRuleId, {
   command: RemoveTaxRule,
+  needs: "settings.delete",
   args: (id) => ({ params: { id } }),
 });
 

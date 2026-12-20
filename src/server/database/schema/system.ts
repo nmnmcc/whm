@@ -7,8 +7,9 @@ import type { AdminId, ApiKeyId, BlockId, FailureId, ModuleLogId, RoleId, Welcom
 import { Job, Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { Drafts, type MessageName, TranslatedDraft } from "#domain/Message";
+import { Permission } from "#domain/Permission";
 import type { Email } from "#domain/Text";
-import { Permission, StaffNotice } from "#domain/Vocabulary";
+import { StaffNotice } from "#domain/Vocabulary";
 
 import { bytes, id, instant, json, network } from "../columns.ts";
 
@@ -104,6 +105,7 @@ export const apiKeys = snakeCase.table(
       .references(() => admins.id, { onDelete: "cascade" }),
     digest: bytes().notNull(),
     description: text().notNull(),
+    permissions: json(Schema.Array(Permission)).notNull(),
     /** The networks the key may be used from; none means any. */
     networks: json(Schema.Array(Schema.IpNetworkFromString)).notNull(),
     createdAt: instant()
