@@ -332,6 +332,13 @@ const firstAdmin = Effect.gen(function* () {
 
 const acting = (id: AdminId) => as({ _tag: "Admin", id, ip: here });
 
+const leave = (id: AdminId) =>
+  answer(
+    operation(
+      Writer.use((writer) => writer.update(tables.admins).set({ disabled: true }).where(eq(tables.admins.id, id))),
+    ),
+  );
+
 /** Hires someone with these permissions, who has a password already. */
 const hire = (name: string, permissions: ReadonlyArray<Permission>) =>
   Effect.gen(function* () {
@@ -413,6 +420,15 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
         ),
         "admins_full_access",
       );
+    }),
+  );
+
+  test.effect("cannot shut each other out at the same time", () =>
+    Effect.gen(function* () {
+      const root = yield* firstAdmin;
+      const second = yield* hire("Second", ["all"]);
+      const both = yield* Effect.all([leave(root.id), leave(second.id)], { concurrency: 2 });
+      assert.sameMembers(both, ["done", "admins_full_access"]);
     }),
   );
 

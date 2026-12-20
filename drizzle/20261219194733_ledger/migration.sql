@@ -190,6 +190,7 @@ CREATE TRIGGER claim_email AFTER INSERT OR DELETE OR UPDATE OF email ON contacts
 -- Someone can always manage the staff.
 CREATE FUNCTION keep_full_admin() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
+    PERFORM pg_advisory_xact_lock('admins'::regclass::oid::bigint);
     IF NOT EXISTS (SELECT FROM admins a JOIN roles r ON r.id = a.role_id WHERE NOT a.disabled AND a.password_hash IS NOT NULL AND r.permissions ? 'all') THEN
         PERFORM violates('admins_full_access', 'at least one administrator must keep full access');
     END IF;
