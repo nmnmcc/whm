@@ -44,6 +44,13 @@ export const settings: Messages["settings"] = {
       help: "在到期日後的第幾天發出通知，例如 1、3、7。系統會在這些日子再次從已儲存的付款方式扣款。",
     },
     applyCredit: { label: "使用餘額付款", help: "新帳單會先從客戶的餘額支付，直至餘額用完。" },
+    creditMinimum: { label: "單次加值最低金額", help: "客戶單次加值的最低金額，以預設貨幣計。留空則不限制。" },
+    creditMaximum: { label: "單次加值最高金額", help: "客戶單次加值的最高金額，以預設貨幣計。留空則不限制。" },
+    creditLimit: {
+      label: "加值後的餘額上限",
+      help: "客戶加值後的餘額不能超過此金額。退款和多付款項計入餘額，但不會被拒絕。留空則不限制。",
+    },
+    creditNeedsOrder: { label: "僅允許有生效訂單的客戶加值", help: "這樣可防止陌生人用它試用盜來的銀行卡。" },
     groupLines: {
       label: "合併相同的明細",
       help: "帳單上顯示「虛擬主機 × 5」，而不是五條明細。可以對個別客戶或客戶群組關閉。",

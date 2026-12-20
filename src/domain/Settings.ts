@@ -96,6 +96,11 @@ export const Settings = Schema.Struct({
   remindDaysBefore: setting(Schema.NullOr(Days), 7),
   overdueNoticeDays: setting(Schema.Array(Days).check(Schema.isMaxLength(20)), [1, 3, 7]),
   applyCredit: setting(Schema.Boolean, true),
+  /** How much credit customers can buy at once, and up to which balance, in the currency of the operator. */
+  creditMinimum: setting(Schema.NullOr(Amount.Price), null),
+  creditMaximum: setting(Schema.NullOr(Amount.Price), null),
+  creditLimit: setting(Schema.NullOr(Amount.Price), null),
+  creditNeedsOrder: setting(Schema.Boolean, false),
   groupLines: setting(Schema.Boolean, true),
   /** Whether customers can pay several invoices at once. Staff can always ask them to. */
   jointPayments: setting(Schema.Boolean, true),
@@ -196,6 +201,10 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   remindDaysBefore: "invoices",
   overdueNoticeDays: "invoices",
   applyCredit: "invoices",
+  creditMinimum: "invoices",
+  creditMaximum: "invoices",
+  creditLimit: "invoices",
+  creditNeedsOrder: "invoices",
   groupLines: "invoices",
   jointPayments: "invoices",
   chargeDaysBefore: "invoices",

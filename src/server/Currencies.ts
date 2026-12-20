@@ -90,6 +90,7 @@ export const makeStandard = Effect.fn("Currencies.makeStandard")(function* (code
     .set({ rate: sql`${currencies.rate} / ${next.rate}::float8`, isDefault: sql`${currencies.code} = ${code}` });
 
   const converted = (amount: Amount.Amount) => convert(amount, before, next);
+  const perhaps = (amount: Amount.Amount | null) => (Predicate.isNull(amount) ? null : converted(amount));
   const chargeIn = Charge.match({
     Share: (share): Charge => share,
     Fixed: (fixed): Charge => ({ ...fixed, amount: converted(fixed.amount) }),
@@ -97,13 +98,16 @@ export const makeStandard = Effect.fn("Currencies.makeStandard")(function* (code
   yield* Settings.change((settings) => ({
     ...settings,
     minimumPayout: converted(settings.minimumPayout),
+    creditMinimum: perhaps(settings.creditMinimum),
+    creditMaximum: perhaps(settings.creditMaximum),
+    creditLimit: perhaps(settings.creditLimit),
     commission: chargeIn(settings.commission),
     lateFee: Predicate.isNull(settings.lateFee)
       ? null
       : {
           ...settings.lateFee,
           fee: chargeIn(settings.lateFee.fee),
-          minimum: Predicate.isNull(settings.lateFee.minimum) ? null : converted(settings.lateFee.minimum),
+          minimum: perhaps(settings.lateFee.minimum),
         },
   }));
   const agreed = yield* writer

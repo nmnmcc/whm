@@ -223,6 +223,11 @@ Credit is money that the customer has with you. It comes from
 With **Pay with credit**, which is on at first, each new invoice takes what it can from the credit. Otherwise customers and
 staff decide for each invoice. Credit cannot buy credit.
 
+You decide how much credit customers can buy: the smallest and the largest amount at once, the balance up to which they can add,
+and whether only those with an active order can add any. Amounts are in your default currency and converted for the others. What
+a customer has ordered and not paid yet counts towards the balance. Credit that comes from refunds or overpayments is never
+refused.
+
 ### Stored cards
 
 Cards are stored at Stripe and never at whm, and only if **Save cards for renewals** is on there. whm charges the preferred

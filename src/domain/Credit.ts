@@ -50,8 +50,18 @@ export const CreditEntryView = Schema.Struct({
 });
 export type CreditEntryView = typeof CreditEntryView.Type;
 
-/** The credit that there is now, and how it came about. */
-export const CreditView = Schema.Struct({ balance: Money, ...Page(CreditEntryView).fields });
+/** How much credit the customer can buy now, in the currency of their account. */
+export const CreditOffer = Schema.Struct({
+  minimum: Schema.NullOr(Amount),
+  /** What the operator allows at once, or less if the balance would become too high. */
+  maximum: Schema.NullOr(Amount),
+  /** Only who has an active order can buy any, and the customer has none. */
+  lacksOrder: Schema.Boolean,
+});
+export type CreditOffer = typeof CreditOffer.Type;
+
+/** The credit that there is now, how it came about, and how much can be added. */
+export const CreditView = Schema.Struct({ balance: Money, offer: CreditOffer, ...Page(CreditEntryView).fields });
 export type CreditView = typeof CreditView.Type;
 
 /** A change of the credit as staff see it. */

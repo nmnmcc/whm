@@ -12,7 +12,14 @@ import {
   type StaffCorrectionFilter,
   type TimeLeft,
 } from "#domain/Corrections";
-import type { CreditChange, CreditFilter, CreditPurchase, CreditView, StaffCreditEntryView } from "#domain/Credit";
+import type {
+  CreditChange,
+  CreditFilter,
+  CreditOffer,
+  CreditPurchase,
+  CreditView,
+  StaffCreditEntryView,
+} from "#domain/Credit";
 import { NotFound } from "#domain/Errors";
 import type { CreditEntryId, CustomerId, InvoiceId, JointPaymentId, PayableId } from "#domain/Ids";
 import type {
@@ -32,6 +39,7 @@ import * as Tax from "#domain/Tax";
 
 import * as Billables from "./Billables.ts";
 import * as Corrections from "./Corrections.ts";
+import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { after, containing, given } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
@@ -413,10 +421,42 @@ export const resend = Effect.fn("Billing.resend")(function* (id: InvoiceId) {
   });
 });
 
+/** How much credit the customer can buy now. What they have ordered and not paid yet counts as if it were there. */
+const offerNow = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { currency, customer } = yield* Account;
+  const { settings } = yield* Office;
+  const localized = (amount: Amount.Amount | null) =>
+    Predicate.isNull(amount) ? Effect.succeed(null) : Currencies.local(amount, currency);
+  const ordered = yield* read.query.invoiceItems.findMany({
+    where: { kind: "funds", invoice: { customerId: customer.id, status: "unpaid" } },
+    columns: { amount: true, credited: true },
+  });
+  const limit = yield* localized(settings.creditLimit);
+  const atOnce = yield* localized(settings.creditMaximum);
+  const there = Amount.sumAll([customer.credit, ...Array.map(ordered, restOf)]);
+  const room = Predicate.isNull(limit) ? null : Amount.max(Amount.zero, Amount.subtract(limit, there));
+  const active = settings.creditNeedsOrder
+    ? yield* read.query.orders.findFirst({
+        where: { customerId: customer.id, status: "active" },
+        columns: { id: true },
+      })
+    : undefined;
+  return {
+    minimum: yield* localized(settings.creditMinimum),
+    maximum: Predicate.isNull(room) || Predicate.isNull(atOnce) ? (room ?? atOnce) : Amount.min(room, atOnce),
+    lacksOrder: settings.creditNeedsOrder && active === undefined,
+  } satisfies CreditOffer;
+});
+
 /** Lets the customer buy credit, with an invoice that is to be paid. */
 export const buyCredit = Effect.fn("Billing.buyCredit")(function* ({ amount }: CreditPurchase) {
   const { customer } = yield* Account;
   yield* Limits.allow(["credit", customer.id], { limit: 10, window: "1 hour" });
+  const { lacksOrder, maximum, minimum } = yield* offerNow;
+  if (lacksOrder) return yield* Ledger.refuse("credit_needs_order");
+  if (Predicate.isNotNull(minimum) && amount < minimum) return yield* Ledger.refuse("credit_below_minimum");
+  if (Predicate.isNotNull(maximum) && amount > maximum) return yield* Ledger.refuse("credit_above_maximum");
   const { id } = yield* Invoices.sellCredit(amount);
   return id;
 });
@@ -450,6 +490,7 @@ export const creditList = Effect.fn("Billing.creditList")(function* ({ before }:
   const { customer } = yield* Account;
   return {
     balance: yield* accountMoney(customer.credit),
+    offer: yield* offerNow,
     ...pageOf(Array.map(yield* selectCredit(before), Struct.omit(["admin"]))),
   } satisfies CreditView;
 });

@@ -83,6 +83,22 @@ export const settings: Messages["settings"] = {
       label: "Payer avec le crédit",
       help: "Les nouvelles factures sont réglées avec le crédit du client, dans la limite disponible.",
     },
+    creditMinimum: {
+      label: "Achat de crédit minimal",
+      help: "Le moins qu’un client puisse ajouter en une fois, dans la devise par défaut. Laissez vide pour ne fixer aucune limite.",
+    },
+    creditMaximum: {
+      label: "Achat de crédit maximal",
+      help: "Le plus qu’un client puisse ajouter en une fois, dans la devise par défaut. Laissez vide pour ne fixer aucune limite.",
+    },
+    creditLimit: {
+      label: "Crédit maximal par achat",
+      help: "Les clients ne peuvent ajouter du crédit que jusqu’à ce solde. Les remboursements et les trop-perçus comptent, mais ne sont jamais refusés. Laissez vide pour ne fixer aucune limite.",
+    },
+    creditNeedsOrder: {
+      label: "Réserver l’ajout de crédit aux clients ayant une commande active",
+      help: "Cela évite que des inconnus s’en servent pour essayer des cartes volées.",
+    },
     groupLines: {
       label: "Regrouper les lignes identiques",
       help: "Une facture indique « 5 × Hébergement web » au lieu de cinq lignes. Vous pouvez le désactiver pour un client ou un groupe.",

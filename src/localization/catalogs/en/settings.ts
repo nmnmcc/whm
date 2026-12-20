@@ -74,6 +74,22 @@ export const settings: Messages["settings"] = {
       label: "Pay with credit",
       help: "New invoices are paid from the customer’s credit as far as it goes.",
     },
+    creditMinimum: {
+      label: "Smallest purchase of credit",
+      help: "The least that a customer can add at once, in the default currency. Leave it empty for no limit.",
+    },
+    creditMaximum: {
+      label: "Largest purchase of credit",
+      help: "The most that a customer can add at once, in the default currency. Leave it empty for no limit.",
+    },
+    creditLimit: {
+      label: "Highest credit that can be bought up to",
+      help: "Customers can add credit only as long as they have less than this. Refunds and overpayments count, but are never refused. Leave it empty for no limit.",
+    },
+    creditNeedsOrder: {
+      label: "Only customers with an active order can add credit",
+      help: "This keeps strangers from trying stolen cards with it.",
+    },
     groupLines: {
       label: "Group lines that are alike",
       help: "An invoice says “5 × Web hosting” instead of five lines. You can switch it off for a customer or a group.",

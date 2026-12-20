@@ -83,6 +83,22 @@ export const settings: Messages["settings"] = {
       label: "Mit Guthaben bezahlen",
       help: "Neue Rechnungen werden aus dem Guthaben des Kundenkontos bezahlt, soweit es reicht.",
     },
+    creditMinimum: {
+      label: "Guthaben: kleinster Betrag",
+      help: "So viel müssen Kunden mindestens auf einmal aufladen, in der Standardwährung. Leer lassen für keine Grenze.",
+    },
+    creditMaximum: {
+      label: "Guthaben: größter Betrag",
+      help: "So viel können Kunden höchstens auf einmal aufladen, in der Standardwährung. Leer lassen für keine Grenze.",
+    },
+    creditLimit: {
+      label: "Guthaben: Höchststand beim Aufladen",
+      help: "Kunden können Guthaben nur bis zu diesem Stand aufladen. Erstattungen und Überzahlungen zählen mit, werden aber nie abgelehnt. Leer lassen für keine Grenze.",
+    },
+    creditNeedsOrder: {
+      label: "Guthaben nur mit aktiver Bestellung aufladen lassen",
+      help: "So kann niemand, den Sie nicht kennen, gestohlene Karten damit ausprobieren.",
+    },
     groupLines: {
       label: "Gleiche Posten zusammenfassen",
       help: "Auf einer Rechnung steht „5 × Webhosting“ statt fünf einzelner Posten. Für Kunden und Gruppen lässt es sich abschalten.",

@@ -44,6 +44,13 @@ export const settings: Messages["settings"] = {
       help: "在到期日后的第几天发送通知，例如 1、3、7。系统会在这些日子再次从已保存的付款方式扣款。",
     },
     applyCredit: { label: "使用余额支付", help: "新账单优先从客户的余额中支付，直至余额用完。" },
+    creditMinimum: { label: "单次充值最低金额", help: "客户单次充值的最低金额，以默认货币计。留空则不限制。" },
+    creditMaximum: { label: "单次充值最高金额", help: "客户单次充值的最高金额，以默认货币计。留空则不限制。" },
+    creditLimit: {
+      label: "充值后的余额上限",
+      help: "客户充值后的余额不能超过此金额。退款和多付款项计入余额，但不会被拒绝。留空则不限制。",
+    },
+    creditNeedsOrder: { label: "仅允许有生效订单的客户充值", help: "这样可防止陌生人用它试用盗来的银行卡。" },
     groupLines: {
       label: "合并相同的明细",
       help: "账单上显示“虚拟主机 × 5”，而不是五条明细。可以对个别客户或客户组关闭。",

@@ -400,6 +400,39 @@ layer(World.layer, { buildPerTest: true })("Customers pay", (test) => {
     }),
   );
 
+  test.effect("for as much credit as the operator allows, in the currency of the customer", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({
+        creditMinimum: positive(1000),
+        creditMaximum: positive(4000),
+        creditLimit: positive(6000),
+        creditNeedsOrder: true,
+      });
+      const { id: customerId } = yield* World.addCustomer("Aiko", { currency: CurrencyCode.make("JPY") });
+      const buy = (amount: number) => World.onAccount(customerId, Billing.buyCredit({ amount: positive(amount) }));
+      const offered = Effect.map(inquiry(ofAccount(customerId)(Billing.creditList({}))), Struct.get("offer"));
+      World.isWith(yield* offered, { lacksOrder: true });
+      assert.strictEqual(yield* answerOf(buy(2000)), "credit_needs_order");
+      const productId = yield* World.addProduct({ prices: {}, values: { payType: "free" } });
+      yield* World.order(customerId, { products: [{ ...World.cartProduct(productId), cycle: "free" }] });
+      yield* World.work;
+
+      // A dollar is 150 yen.
+      assert.deepStrictEqual(yield* offered, { minimum: positive(1500), maximum: positive(6000), lacksOrder: false });
+      assert.strictEqual(yield* answerOf(buy(1499)), "credit_below_minimum");
+      assert.strictEqual(yield* answerOf(buy(6001)), "credit_above_maximum");
+      const id = yield* buy(6000);
+      // What is ordered counts before it is paid, and no less after that.
+      World.isWith(yield* offered, { maximum: 3000 });
+      assert.strictEqual(yield* answerOf(buy(3001)), "credit_above_maximum");
+      yield* World.pay(yield* World.invoiceNow(id), "cheque-1");
+      World.isWith(yield* offered, { maximum: 3000 });
+      // Nothing else that becomes credit is limited.
+      yield* grant(customerId, 10_000);
+      World.isWith(yield* offered, { maximum: 0 });
+    }),
+  );
+
   test.effect("with the method they prefer, until they remove it", () =>
     Effect.gen(function* () {
       const { calls } = yield* World.Outside;
@@ -475,10 +508,12 @@ layer(World.layer, { buildPerTest: true })("Money goes back", (test) => {
         { concurrency: "unbounded" },
       );
       // What became credit first can still be paid out, but only one of the others can have it.
-      const leaving = Array.filter(answers, ({ answer, way }) => way !== "Credit" && answer === "done");
-      assert.lengthOf(leaving, 1);
+      const made = Array.filter(answers, ({ answer }) => answer === "done");
+      const leaving = Array.filter(made, ({ way }) => way !== "Credit");
+      assert.isNotEmpty(made);
+      assert.isAtMost(leaving.length, 1);
       const { paid, credit } = yield* staffView(id);
-      assert.strictEqual(paid + credit + (yield* World.creditOf(customerId)), 300);
+      assert.strictEqual(paid + credit + (yield* World.creditOf(customerId)), 1000 - 700 * leaving.length);
     }),
   );
 

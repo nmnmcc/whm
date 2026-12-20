@@ -77,6 +77,22 @@ export const settings: Messages["settings"] = {
       label: "Pagar com crédito",
       help: "As novas faturas são pagas com o crédito do cliente, até onde ele for suficiente.",
     },
+    creditMinimum: {
+      label: "Menor compra de crédito",
+      help: "O mínimo que um cliente pode adicionar de uma vez, na moeda padrão. Deixe vazio para não limitar.",
+    },
+    creditMaximum: {
+      label: "Maior compra de crédito",
+      help: "O máximo que um cliente pode adicionar de uma vez, na moeda padrão. Deixe vazio para não limitar.",
+    },
+    creditLimit: {
+      label: "Saldo máximo ao comprar crédito",
+      help: "Os clientes só podem adicionar crédito até este saldo. Reembolsos e pagamentos a mais contam, mas nunca são recusados. Deixe vazio para não limitar.",
+    },
+    creditNeedsOrder: {
+      label: "Só clientes com um pedido ativo podem adicionar crédito",
+      help: "Isso evita que desconhecidos testem cartões roubados.",
+    },
     groupLines: {
       label: "Agrupar linhas iguais",
       help: "A fatura mostra “5 × Hospedagem” em vez de cinco linhas. Você pode desativar isso para um cliente ou um grupo.",
