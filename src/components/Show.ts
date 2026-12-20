@@ -6,6 +6,7 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import type { CalendarDate } from "#domain/CalendarDate";
+import type { Hue } from "#domain/Vocabulary";
 
 import type { Wording } from "./Words.ts";
 
@@ -21,6 +22,10 @@ export type Mood = "bad" | "good" | "quiet" | "warn";
 /** The state that something is in. It is a word; the colour only repeats it. */
 export const Badge = <M>(h: Html.H<M>, mood: Mood, text: string) =>
   h.span.class(mood === "quiet" ? "badge" : `badge badge-${mood}`).children(text);
+
+/** A name in the colour that the operator gave to what it names. */
+export const Tag = <M>(h: Html.H<M>, hue: Hue | null, name: string) =>
+  h.span.class(hue === null ? "tag" : `tag tag-${hue}`).children(name);
 
 /** What stands where there is nothing yet: what would be there, and the way to the first one. */
 export const Empty = <M>(

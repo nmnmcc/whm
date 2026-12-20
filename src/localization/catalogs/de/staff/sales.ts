@@ -96,6 +96,13 @@ export const sales: StaffTexts["sales"] = {
     when: "Wann endet er?",
     cancelHint: "Ab jetzt wird nichts mehr dafür berechnet.",
     cancelNow: "Sofort kündigen",
+    move: "Fälligkeit verschieben",
+    moveHint:
+      "Die Tage bis dahin werden in Rechnung gestellt. Sobald sie bezahlt sind, gilt für den Dienst der neue Tag. Um die Fälligkeit kostenlos zu verschieben, bearbeiten Sie den Dienst.",
+    newDay: "Neue Fälligkeit",
+    moveCosts: (price) => `Die Tage bis dahin kosten ${price}.`,
+    moveNow: "Tage in Rechnung stellen",
+    moves: "Neue Fälligkeit nach Zahlung",
     requested: "Gekündigt",
     endsOn: (day: string) => `Der Dienst endet am ${day}.`,
     endsNow: "Der Dienst endet, sobald das Konto auf dem Server gelöscht ist.",

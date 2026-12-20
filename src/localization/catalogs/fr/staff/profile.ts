@@ -8,6 +8,10 @@ export const profile: StaffTexts["profile"] = {
     languageHint: "Celle de ces pages et des e-mails que vous recevez.",
     timeZone: "Fuseau horaire",
     timeZoneNone: "Celui de votre navigateur",
+    signature: "Signature dans les demandes",
+    signatureHint: "Elle est ajoutée au bas de chacune de vos réponses.",
+    afterAnswer: "Après avoir répondu à une demande",
+    afterAnswers: { stay: "Y rester", list: "Revenir à la liste", next: "Passer à la suivante en attente" },
     notices: "E-mails à recevoir",
     noticesHint:
       "Seulement sur ce que le rôle permet de voir. Une demande est signalée à tout le service d’assistance puis, dès qu’elle est attribuée, à cette seule personne.",

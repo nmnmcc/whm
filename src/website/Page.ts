@@ -2,6 +2,8 @@
 import { Array, Option, pipe, Schema, String } from "effect";
 import type { Markdown } from "effect/ui/html";
 
+import { textOf } from "#domain/Markdown";
+
 /** The three parts of the manual: written by hand, made from the contract of the API, and made from the source. */
 export const Part = Schema.Literals(["guides", "api", "modules"]);
 export type Part = typeof Part.Type;
@@ -25,19 +27,6 @@ export interface Section {
   readonly level: number;
   readonly text: string;
 }
-
-/** What someone reads of a text, without its looks. */
-export const textOf = (content: ReadonlyArray<Markdown.Inline>): string =>
-  Array.join(
-    Array.map(content, (inline) =>
-      inline._tag === "Text" || inline._tag === "InlineCode"
-        ? inline.value
-        : "content" in inline
-          ? textOf(inline.content)
-          : "",
-    ),
-    "",
-  );
 
 /** The name of a heading in a link, as GitHub makes it. */
 const slug = (text: string): string =>

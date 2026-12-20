@@ -1,14 +1,16 @@
 /**
- * The books as the ledger holds them: what customers were charged, what they
- * paid and got back, and what they were given, each at its moment. Statements
- * of account are written from here, so that they say what the ledger says.
+ * The books as the ledger holds them: the invoices that have numbers of the
+ * books, the notes that correct them, money that moved, and credit that was
+ * given. Statements of account are written from here, so that they say what
+ * the ledger says.
  *
- * An invoice charges its total from the day it is issued, without what it
- * sells of credit, which is paid in advance and not owed. A cancelled one
- * charges nothing from the moment it was cancelled. Money that goes back for a
- * paid invoice lowers what it charges; money that goes back before it is paid
- * only leaves it less paid. Credit that moves between the customer and an
- * invoice changes nothing of what they owe, as their credit is part of that.
+ * An invoice adds what it charges on the day it is issued, without what it
+ * sells of credit, which is paid in advance and not owed. A credit note takes
+ * back and a debit note adds on its own day. Money counts on the day that it
+ * moved, as far as invoices got it or it became credit; what staff only noted
+ * is nobody's. Credit that moves between the customer and an invoice changes
+ * nothing of what they owe, as their credit is part of that. Drafts and
+ * proformas are in no books.
  */
 import { type AnyColumn, type SQL, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Schema, Stream } from "effect";
@@ -24,88 +26,116 @@ import * as tables from "./database/schema/index.ts";
 import { mailCustomer } from "./Jobs.ts";
 import { Account, auditAccount, Office } from "./Operation.ts";
 
-const { activities, creditEntries, invoiceItems, invoices, transactions } = tables;
+const { allocations, corrections, creditedItems, creditEntries, invoiceItems, invoices, transactions } = tables;
 
 /** Whose books are read: those of one customer, or of everyone. */
-type Whose = CustomerId | null;
+export type Whose = CustomerId | null;
 
 const whoseAre = (column: AnyColumn, whose: Whose) => (whose === null ? sql`true` : sql`${column} = ${whose}`);
 
-/** Each invoice with what it charges once it is issued. */
-const bills = (whose: Whose) => sql`bills as (
-  select ${invoices.id} as id, ${invoices.customerId} as customer_id, ${invoices.number} as number,
-    ${invoices.status} as status, ${invoices.issuedOn} as issued_on, ${invoices.paidAt} as paid_at,
-    ${invoices.total} - coalesce((
-      select sum(${invoiceItems.amount}) from ${invoiceItems}
-      where ${invoiceItems.invoiceId} = ${invoices.id} and ${invoiceItems.kind} = 'funds'
-    ), 0) as charge
+/** Of some lines, what buys credit, and what is sold without taxes. */
+const linesOf = (amount: AnyColumn) => sql`
+  coalesce(sum(${amount}) filter (where ${invoiceItems.kind} = 'funds'), 0) as funds,
+  coalesce(sum(${amount}) filter (where ${invoiceItems.kind} <> 'funds' and not ${invoiceItems.taxable}), 0) as untaxed`;
+
+/**
+ * The invoices of the books and the notes that correct them, each with what it
+ * adds on its day, which is negative for a credit note: its total, its taxes,
+ * what of it buys credit, and what is sold without taxes.
+ */
+export const documents = (whose: Whose) => sql`documents as (
+  select ${invoices.id} as id, ${invoices.id} as invoice_id, ${invoices.customerId} as customer_id,
+    'Invoiced' as kind, ${invoices.number} as invoice, null::text as note, ${invoices.issuedOn} as day,
+    ${invoices.total} as total, ${invoices.tax1} as tax1, ${invoices.tax2} as tax2, lines.funds, lines.untaxed
   from ${invoices}
-  where ${whoseAre(invoices.customerId, whose)}
+  cross join lateral (
+    select ${linesOf(invoiceItems.amount)} from ${invoiceItems}
+    where ${invoiceItems.invoiceId} = ${invoices.id} and ${invoiceItems.correctionId} is null
+  ) as lines
+  where ${invoices.isFinal} and ${whoseAre(invoices.customerId, whose)}
+  union all
+  select ${corrections.id}, ${invoices.id}, ${invoices.customerId}, 'Debited', ${invoices.number}, ${corrections.number},
+    ${corrections.issuedOn}, ${corrections.total}, ${corrections.tax1}, ${corrections.tax2}, lines.funds, lines.untaxed
+  from ${corrections}
+  join ${invoices} on ${invoices.id} = ${corrections.invoiceId}
+  cross join lateral (
+    select ${linesOf(invoiceItems.amount)} from ${invoiceItems} where ${invoiceItems.correctionId} = ${corrections.id}
+  ) as lines
+  where ${corrections.kind} = 'debit_note' and ${whoseAre(invoices.customerId, whose)}
+  union all
+  select ${corrections.id}, ${invoices.id}, ${invoices.customerId}, 'Credited', ${invoices.number}, ${corrections.number},
+    ${corrections.issuedOn}, -${corrections.total}, -${corrections.tax1}, -${corrections.tax2}, -lines.funds, -lines.untaxed
+  from ${corrections}
+  join ${invoices} on ${invoices.id} = ${corrections.invoiceId}
+  cross join lateral (
+    select ${linesOf(creditedItems.amount)} from ${creditedItems}
+    join ${invoiceItems} on ${invoiceItems.id} = ${creditedItems.itemId}
+    where ${creditedItems.correctionId} = ${corrections.id}
+  ) as lines
+  where ${corrections.kind} = 'credit_note' and ${whoseAre(invoices.customerId, whose)}
 )`;
 
-/** What changed what a customer owes, with a positive amount for more, in the order in which it happened. */
-const changes = (whose: Whose, zone: string) => sql`changes as (
-  select 'Invoiced' as kind, 0 as rank, id as invoice_id, number, customer_id, null::jsonb as reason,
-    issued_on::timestamp at time zone ${zone} as at, charge as amount
-  from bills where number is not null and status <> 'draft'
-  union all
-  select 'Cancelled', 4, id, number, customer_id, null,
+/**
+ * Money that moved, on its day: what invoices got of it or gave back, and what
+ * became credit or was taken from it. The rest was only noted.
+ */
+export const movements = (whose: Whose) => sql`movements as (
+  select ${transactions.id} as id, ${transactions.customerId} as customer_id, ${transactions.paidOn} as day,
+    case when ${transactions.strikeOf} is not null then 'Struck'
+      when ${transactions.amount} > 0 then 'Paid' else 'PaidBack' end as kind,
+    ${transactions.gateway} as gateway, ${transactions.amount} as amount, ${transactions.fee} as fee,
+    coalesce(shares.allocated, 0) as allocated, coalesce(shares.invoices, '[]'::jsonb) as invoices,
     coalesce((
-      select min(${activities.createdAt}) from ${activities}
-      where ${activities.customerId} = bills.customer_id
-        and ${activities.activity} ->> '_tag' in ('InvoiceCancelled', 'InvoiceWaived')
-        and ${activities.activity} ->> 'invoiceId' = bills.id::text
-    ), issued_on::timestamp at time zone ${zone}),
-    -charge
-  from bills where number is not null and status = 'cancelled'
-  union all
-  select case when ${transactions.amount} > 0 then 'Paid' else 'PaidBack' end,
-    case when ${transactions.amount} > 0 then 1 else 3 end,
-    bills.id, bills.number, bills.customer_id, null, ${transactions.createdAt}, -${transactions.amount}
-  from ${transactions} join bills on bills.id = ${transactions.invoiceId}
-  union all
-  -- What went back beyond what the invoice held was taken from credit, and lowers no charge.
-  select 'Reduced', 2, bills.id, bills.number, bills.customer_id, null, ${transactions.createdAt},
-    ${transactions.amount} - coalesce((
-      select sum(${creditEntries.amount}) from ${creditEntries}
-      where ${creditEntries.invoiceId} = bills.id
-        and ${creditEntries.reason} ->> '_tag' = 'RefundTaken'
-        and ${creditEntries.reason} ->> 'refund' = ${transactions.reference}
-    ), 0)
-  from ${transactions} join bills on bills.id = ${transactions.invoiceId}
-  where ${transactions.amount} < 0 and ${transactions.createdAt} >= bills.paid_at
-  union all
-  select 'Reduced', 2, bills.id, bills.number, bills.customer_id, null, ${creditEntries.createdAt},
-    -${creditEntries.amount}
-  from ${creditEntries} join bills on bills.id = ${creditEntries.invoiceId}
-  where ${creditEntries.reason} ->> '_tag' = 'PaymentCredited' and ${creditEntries.createdAt} >= bills.paid_at
-  union all
-  select 'Granted', 5, null, null, ${creditEntries.customerId}, ${creditEntries.reason}, ${creditEntries.createdAt},
-    -${creditEntries.amount}
-  from ${creditEntries}
-  where ${creditEntries.invoiceId} is null and ${whoseAre(creditEntries.customerId, whose)}
+      select sum(${creditEntries.amount}) from ${creditEntries} where ${creditEntries.transactionId} = ${transactions.id}
+    ), 0) as credited
+  from ${transactions}
+  cross join lateral (
+    select sum(${allocations.amount}) as allocated,
+      jsonb_agg(jsonb_build_object('invoiceId', ${invoices.id}, 'invoice', ${invoices.number}) order by ${invoices.number})
+        as invoices
+    from ${allocations} join ${invoices} on ${invoices.id} = ${allocations.invoiceId}
+    where ${allocations.transactionId} = ${transactions.id}
+  ) as shares
+  where ${whoseAre(transactions.customerId, whose)}
 )`;
+
+/** Credit given or taken for no invoice and no money. */
+export const grants = (whose: Whose) =>
+  sql`${creditEntries.invoiceId} is null and ${creditEntries.transactionId} is null
+    and ${whoseAre(creditEntries.customerId, whose)}`;
+
+/** The day of a moment, as the operator counts days. */
+export const dayIn = (moment: AnyColumn, zone: string) => sql`(${moment} at time zone ${zone})::date`;
 
 const Row = Schema.Struct({ entry: Schema.Struct({ day: CalendarDate, change: Change, amount: Amount.Amount }) });
 
 const decodeRow = Schema.decodeUnknownEffect(Row);
 
 /** The changes of what someone owes until a day, in their order. Those that change nothing are left out. */
-const changesUntil = Effect.fnUntraced(function* (whose: Whose, until: CalendarDate) {
+const changesUntil = Effect.fnUntraced(function* (whose: CustomerId, until: CalendarDate) {
   const { stream } = yield* Database;
   const { settings } = yield* Office;
   const zone = DateTime.zoneToString(settings.timeZone);
-  const query: SQL = sql`with ${bills(whose)}, ${changes(whose, zone)}
-    select jsonb_build_object(
-      'day', (at at time zone ${zone})::date::text,
-      'change', case when kind = 'Granted'
-        then jsonb_build_object('_tag', kind, 'reason', reason)
-        else jsonb_build_object('_tag', kind, 'invoiceId', invoice_id, 'invoice', number) end,
-      'amount', amount
-    ) as entry
-    from changes
-    where amount <> 0 and (at at time zone ${zone})::date <= ${until}::date
-    order by at, rank, number`;
+  const query: SQL = sql`with ${documents(whose)}, ${movements(whose)}
+    select jsonb_build_object('day', day::text, 'change', change, 'amount', amount) as entry
+    from (
+      select day, id,
+        jsonb_strip_nulls(jsonb_build_object('_tag', kind, 'invoiceId', invoice_id, 'invoice', invoice, 'note', note))
+          as change,
+        total - funds as amount
+      from documents
+      union all
+      select day, id, jsonb_build_object('_tag', kind, 'invoices', invoices), -(allocated + credited)
+      from movements
+      union all
+      select ${dayIn(creditEntries.createdAt, zone)}, ${creditEntries.id},
+        jsonb_build_object('_tag', 'Granted', 'reason', ${creditEntries.reason}), -${creditEntries.amount}
+      from ${creditEntries}
+      where ${grants(whose)}
+    ) as changes
+    where amount <> 0 and day <= ${until}::date
+    -- What has the same day is in the order in which it was written, as IDs grow with time.
+    order by day, id`;
   const rows = yield* Stream.runCollect(stream(query));
   return yield* Effect.forEach(rows, (row) => Effect.map(Effect.orDie(decodeRow(row)), ({ entry }) => entry));
 });

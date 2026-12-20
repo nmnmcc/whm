@@ -82,11 +82,50 @@ export const mail: Messages["mail"] = {
       ),
     },
     PaymentFailed: {
-      subject: "Payment failed for invoice {{invoice}}",
+      subject: "Payment failed: {{invoice}}",
       body: letter(
-        "We could not charge your saved payment method for invoice {{invoice}}.",
+        "Your payment for {{invoice}} did not go through.",
         "Still to pay: {{balance}}\nDue date: {{dueOn}}",
-        "Please check the payment method, or pay the invoice here:\n{{link}}",
+        "Please check the payment method, or pay here:\n{{link}}",
+      ),
+    },
+    PaymentRequested: {
+      subject: "Pay {{invoice}} together",
+      body: letter(
+        "You can pay these invoices with one payment: {{invoice}}.",
+        "To pay for all of them: {{balance}}\nFirst due date: {{dueOn}}",
+        "You can pay them here:\n{{link}}",
+      ),
+    },
+    PaymentRefunded: {
+      subject: "Refund for invoice {{invoice}}",
+      body: letter(
+        "We have paid back {{amount}} of your payment for invoice {{invoice}}. It may take a few days until the money reaches you.",
+        "You can see the invoice here:\n{{link}}",
+      ),
+    },
+    PaymentCredited: {
+      subject: "Credit from invoice {{invoice}}",
+      body: letter(
+        "We have added {{amount}} of your payment for invoice {{invoice}} to your account credit. You can use it for other invoices.",
+        "You can see the invoice here:\n{{link}}",
+      ),
+    },
+    CreditNoteIssued: {
+      subject: "Credit note {{note}} for invoice {{invoice}}",
+      body: letter(
+        "Here is credit note {{note}} for {{total}}. It corrects invoice {{invoice}}.",
+        "Reason: {{reason}}",
+        "You can see the invoice here:\n{{link}}",
+      ),
+    },
+    DebitNoteIssued: {
+      subject: "Debit note {{note}} for invoice {{invoice}}",
+      body: letter(
+        "Here is debit note {{note}} for {{total}}. It adds to invoice {{invoice}}.",
+        "Reason: {{reason}}",
+        "Still to pay: {{balance}}\nDue date: {{dueOn}}",
+        "You can see and pay it here:\n{{link}}",
       ),
     },
     ServiceWelcome: {
@@ -151,6 +190,21 @@ export const mail: Messages["mail"] = {
         given("link", "You can reply here:\n{{link}}"),
       ),
     },
+    TicketClosed: {
+      subject: "{{subject}}",
+      body: letter(
+        "We have not heard from you for a while, so we have closed your request {{ticket}}. If something is still open, just answer this mail. That opens it again.",
+        given("link", "Here is all that was said:\n{{link}}"),
+        given("opinion", "How did we do? You can tell us here:\n{{opinion}}"),
+      ),
+    },
+    TicketOpinion: {
+      subject: "How good was our help? {{subject}}",
+      body: letter(
+        "We have closed your request {{ticket}}. How good was our help?",
+        given("link", "It takes a minute to tell us:\n{{link}}"),
+      ),
+    },
     MailRefused: {
       subject: "Your message was not accepted",
       body: letter(
@@ -213,6 +267,27 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffTicketRule: {
+      subject: "Ticket left waiting: {{subject}} ({{rule}})",
+      body: paragraphs(
+        "Ticket {{ticket}} is left waiting. The rule “{{rule}}” has found it. The latest message, from {{customer}}:",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffTicketNews: {
+      subject: "News: {{subject}}",
+      body: paragraphs(
+        "{{actor}} has done something in ticket {{ticket}}, which you watch:",
+        "{{event}}",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffMention: {
+      subject: "{{actor}} names you: {{subject}}",
+      body: paragraphs("{{actor}} has named you in a note in ticket {{ticket}}:", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "Failed: {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -232,6 +307,7 @@ export const mail: Messages["mail"] = {
     empty: "This message is empty.",
     no_department: "Nobody here has this address.",
     customers_only: "This address only takes messages from customers.",
+    replies_only: "This address only takes answers to tickets. Please write to us on our website instead.",
     ticket_closed: "This ticket is closed. Please write a new message, without its number in the subject.",
   },
   trial: {
@@ -246,6 +322,8 @@ export const mail: Messages["mail"] = {
     name: "Sam Taylor",
     product: "Web hosting M",
     reason: "Payment overdue",
+    event: "Priority: Medium → High",
+    rule: "Nobody has answered for a day",
     subject: "Question about my website",
   },
 };

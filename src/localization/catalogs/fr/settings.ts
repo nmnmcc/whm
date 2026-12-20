@@ -9,6 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "Comptes",
     affiliates: "Affiliation",
     support: "Assistance",
+    content: "Aide, actualités et réseau",
     mails: "E-mails",
     automation: "Automatisation",
   },
@@ -44,11 +45,31 @@ export const settings: Messages["settings"] = {
       help: "Adresse de la page que les clients acceptent en passant commande.",
     },
 
-    invoicePrefix: {
-      label: "Préfixe des numéros de facture",
-      help: "Il est suivi d’un numéro qui augmente sans interruption.",
+    invoiceNumbers: {
+      label: "Numéros des factures",
+      help: "{NUMBER} représente un numéro qui augmente sans trou, {YEAR}, {MONTH} et {DAY} le jour de la facture.",
+    },
+    proformaNumbers: {
+      label: "Factures pro forma",
+      help: "Si elles sont activées, les clients reçoivent une facture pro forma avec son propre numéro. Une fois payée, elle devient une facture avec le prochain numéro de facture et la date du paiement.",
+    },
+    creditNoteNumbers: {
+      label: "Numéros des avoirs",
+      help: "Un avoir reprend tout ou partie d’une facture. Les factures émises, elles, ne changent jamais.",
+    },
+    debitNoteNumbers: {
+      label: "Numéros des notes de débit",
+      help: "Une note de débit ajoute quelque chose à une facture, par exemple des frais de retard.",
     },
     invoiceDaysBefore: { label: "Facturer les renouvellements", help: "Pour laisser le temps de les régler." },
+    invoiceDaysFor: {
+      label: "Facturation à l’avance, par période",
+      help: "Laissez un champ vide pour appliquer le nombre de jours ci-dessus. Les clients qui paient à l’année souhaitent souvent plus de temps.",
+    },
+    onlyOneUnpaid: {
+      label: "Une seule facture impayée à la fois",
+      help: "Un service n’est pas facturé de nouveau tant qu’une facture antérieure reste impayée. Les périodes manquées suivent ensuite, une par jour. Sinon, chaque période est facturée à son échéance.",
+    },
     remindDaysBefore: { label: "Rappeler avant l’échéance", help: "Un e-mail rappelle une facture encore impayée." },
     overdueNoticeDays: {
       label: "Relances",
@@ -58,9 +79,37 @@ export const settings: Messages["settings"] = {
       label: "Payer avec le crédit",
       help: "Les nouvelles factures sont réglées avec le crédit du client, dans la limite disponible.",
     },
+    creditMinimum: {
+      label: "Achat de crédit minimal",
+      help: "Le moins qu’un client puisse ajouter en une fois, dans la devise par défaut. Laissez vide pour ne fixer aucune limite.",
+    },
+    creditMaximum: {
+      label: "Achat de crédit maximal",
+      help: "Le plus qu’un client puisse ajouter en une fois, dans la devise par défaut. Laissez vide pour ne fixer aucune limite.",
+    },
+    creditLimit: {
+      label: "Crédit maximal par achat",
+      help: "Les clients ne peuvent ajouter du crédit que jusqu’à ce solde. Les remboursements et les trop-perçus comptent, mais ne sont jamais refusés. Laissez vide pour ne fixer aucune limite.",
+    },
+    creditNeedsOrder: {
+      label: "Réserver l’ajout de crédit aux clients ayant une commande active",
+      help: "Cela évite que des inconnus s’en servent pour essayer des cartes volées.",
+    },
+    groupLines: {
+      label: "Regrouper les lignes identiques",
+      help: "Une facture indique « 5 × Hébergement web » au lieu de cinq lignes. Vous pouvez le désactiver pour un client ou un groupe.",
+    },
+    jointPayments: {
+      label: "Permettre de payer plusieurs factures ensemble",
+      help: "Les clients choisissent des factures impayées et paient la somme en une fois. Chaque facture reste et reçoit sa part. Votre équipe peut toujours le proposer.",
+    },
     chargeDaysBefore: {
       label: "Débiter les moyens de paiement enregistrés",
       help: "Avec 0, ils sont débités le jour de l’échéance.",
+    },
+    cancelInvoicesAfter: {
+      label: "Annuler les factures impayées",
+      help: "Si rien n’a été payé. Les factures de services et de domaines qui existent encore sont conservées.",
     },
     lateFee: { label: "Facturer des frais de retard", help: "Ils s’ajoutent une fois à une facture restée impayée." },
 
@@ -145,7 +194,22 @@ export const settings: Messages["settings"] = {
       help: "Solde, dans la devise par défaut, à partir duquel les clients peuvent se faire verser leurs commissions.",
     },
 
-    closeTicketsAfter: { label: "Fermer les demandes traitées", help: "Lorsque le client ne répond pas." },
+    closeTicketsAfter: {
+      label: "Fermer les demandes sans réponse",
+      help: "Lorsque le client ne répond pas à une demande dont le statut indique qu’elle l’attend. Il en est averti par e-mail.",
+    },
+    ticketNumbers: {
+      label: "Numéros des demandes",
+      help: "{{code}} est un code impossible à deviner et {{number}} augmente à chaque demande. Vous pouvez ajouter {{year}}, {{month}}, {{day}}, des majuscules, des chiffres et des traits d’union, par exemple AIDE-{{year}}-{{number}}. Les demandes existantes gardent leur numéro.",
+    },
+    keepPlaceInQueue: {
+      label: "Garder sa place dans la file",
+      help: "Les demandes en attente sont triées selon le premier message resté sans réponse. Écrire à nouveau ne fait pas reculer dans la file. Sinon, c’est le dernier message qui compte.",
+    },
+    latestMessageFirst: {
+      label: "Message le plus récent en premier",
+      help: "Les messages d’une demande s’affichent du plus récent au plus ancien, pour l’équipe comme pour les clients. Sinon, ils suivent l’ordre dans lequel ils ont été écrits.",
+    },
     reopenByMail: {
       label: "Un e-mail rouvre une demande fermée",
       help: "Sinon, l’e-mail est refusé et son expéditeur est invité à en écrire un nouveau.",
@@ -163,6 +227,18 @@ export const settings: Messages["settings"] = {
       help: "S’applique à chaque fichier joint à une demande.",
     },
 
+    networkReaders: {
+      label: "Qui voit l’état du réseau",
+      help: "Dans tous les cas, les clients apprennent dans leur compte ce qui touche un serveur où se trouve l’un de leurs services.",
+    },
+    shareOn: {
+      label: "Partager les actualités sur",
+      help: "Sous chaque actualité se trouve un lien vers ces réseaux. Ils n’apprennent rien des lecteurs tant que personne ne le suit.",
+    },
+    downloadMegabytes: {
+      label: "Taille maximale des fichiers à télécharger",
+      help: "Pour les fichiers que l’équipe met à la disposition des clients. Le serveur web placé devant wsctl doit laisser passer des requêtes de cette taille.",
+    },
     sendMails: {
       label: "Envoyer les e-mails",
       help: "Sinon, wsctl les note seulement dans le journal, par exemple pendant que vous transférez vos clients ici.",

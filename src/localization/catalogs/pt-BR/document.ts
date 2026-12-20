@@ -1,8 +1,12 @@
 import type { Messages } from "../../Messages.ts";
+import { pluralOf } from "../../Plural.ts";
+
+const plural = pluralOf("pt-BR");
 
 export const document: Messages["document"] = {
   invoice: "Fatura",
   quote: "Orçamento",
+  proforma: "Fatura pro forma",
   billTo: "Cobrança para",
   quoteFor: "Orçamento para",
   addressed: (name) => name,
@@ -13,6 +17,11 @@ export const document: Messages["document"] = {
   },
   invoicedOn: "Data de emissão",
   dueOn: "Vencimento",
+  extendedTo: "Prorrogado até",
+  issuedOn: "Data",
+  corrects: "Referente à fatura",
+  replaces: "Substitui",
+  replacedBy: "Substituída por",
   paidOn: "Paga em",
   quotedOn: "Data de emissão",
   validUntil: "Válido até",
@@ -28,6 +37,9 @@ export const document: Messages["document"] = {
   valueAddedTax: "IVA",
   reverseCharge: "Autoliquidação do IVA (reverse charge)",
   total: "Total",
+  deposit: (share) => `Entrada de ${share}, ao aceitar`,
+  rest: (days) =>
+    `Restante, ${plural(days, { one: `${days.text} dia`, many: `${days.text} de dias`, other: `${days.text} dias` })} depois`,
   fromCredit: "Pago com crédito",
   toCredit: "Adicionado ao crédito",
   refunded: "Reembolsado",
@@ -36,7 +48,9 @@ export const document: Messages["document"] = {
   payments: "Pagamentos",
   day: "Data",
   method: "Forma de pagamento",
+  moved: (kind, way) => `${kind} (${way})`,
   reference: "Referência",
   notes: "Observações",
   page: (page, pages) => `Página ${page} de ${pages}`,
+  numbered: (kind, number) => `${kind} ${number}`,
 };

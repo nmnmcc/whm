@@ -19,6 +19,7 @@ export const support: CustomerTexts["support"] = {
     message: "Mensagem",
     priority: "Prioridade",
     send: "Enviar",
+    fitting: "Talvez a resposta já esteja aqui:",
     nobody: "No momento, ninguém recebe mensagens por aqui.",
   },
   ticket: {
@@ -33,5 +34,14 @@ export const support: CustomerTexts["support"] = {
     solved: "Tudo resolvido? Então você pode encerrar o chamado. Uma nova mensagem o reabre.",
     close: "Encerrar chamado",
     rate: "Esta resposta foi boa?",
+    opinion: {
+      title: "Como foi a nossa ajuda?",
+      hint: "Você pode mudar a sua opinião enquanto o chamado estiver encerrado.",
+      score: (name: string): string => `Como foi a ajuda de ${name}?`,
+      none: "Sem resposta",
+      comment: "O que mais você quer nos dizer?",
+      send: "Enviar",
+      sent: "Obrigado por nos contar.",
+    },
   },
 };

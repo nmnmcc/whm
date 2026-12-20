@@ -1,0 +1,1 @@
+ALTER TABLE "departments" ADD COLUMN "opens_by_mail" boolean DEFAULT true NOT NULL;

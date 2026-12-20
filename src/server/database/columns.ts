@@ -25,6 +25,14 @@ export const instant = customType<{ data: DateTime.Utc; driverData: Date; jsonDa
   fromJson: DateTime.makeUnsafe,
 });
 
+/** The address of something on the web. */
+export const address = customType<{ data: URL; driverData: string; jsonData: string }>({
+  dataType: () => "text",
+  toDriver: ({ href }) => href,
+  fromDriver: (text) => new URL(text),
+  fromJson: (text) => new URL(text),
+});
+
 /** A day of the calendar. */
 export const day = customType<{ data: CalendarDate; driverData: string }>({
   dataType: () => "date",

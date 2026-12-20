@@ -321,7 +321,14 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
         written: p.part("input", (b, { path, set, value }: Cell<string, Whole>) =>
           b
             .attr("id", p.id(path))
-            .value(Option.getOrElse(Record.get(drafts, path), () => value))
+            // What was typed shows as long as it says what the form holds, which another field may have changed.
+            .value(
+              pipe(
+                Record.get(drafts, path),
+                Option.filter((draft) => Equal.equals(set(draft), values)),
+                Option.getOrElse(() => value),
+              ),
+            )
             .on("input", ({ value: text }) =>
               Message.Changed({ drafts: { ...drafts, [path]: text }, values: set(text) }),
             ),

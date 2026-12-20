@@ -1,16 +1,18 @@
 /** The sums below the lines of invoices and quotes, the same in print and on a page. */
-import { Array } from "effect";
+import { Array, pipe } from "effect";
 
 import * as Amount from "#domain/Amount";
+import type { CorrectionView } from "#domain/Corrections";
 import type { InvoiceView } from "#domain/Invoices";
 import type { Currency } from "#domain/Money";
 import type { PaymentView } from "#domain/Payments";
+import type { QuoteView } from "#domain/Quotes";
 import type { Charged } from "#domain/Tax";
 
 import type { Messages } from "./Messages.ts";
 import type { Words } from "./Words.ts";
 
-type Wording = Pick<Words<Pick<Messages, "document">>, "format" | "messages">;
+type Wording = Pick<Words<Pick<Messages, "document" | "vocabulary">>, "format" | "messages">;
 
 export interface Sum {
   readonly label: string;
@@ -45,13 +47,30 @@ export const sumsOf = (
     : [{ label: document.net, value: money(subtotal), isTotal: false }, ...charged, { label: document.gross, ...sum }];
 };
 
+/** Which part of a quote is due at once, and which one later. */
+export const depositOf = (
+  { currency, deposit }: Pick<QuoteView, "currency" | "deposit">,
+  { format, messages: { document } }: Wording,
+): ReadonlyArray<Sum> => {
+  if (deposit === null) return [];
+  const row = (label: string, amount: Amount.Amount) => ({
+    label,
+    value: format.money({ amount, currency }),
+    isTotal: false,
+  });
+  return [
+    row(document.deposit(format.rate(deposit.share)), deposit.now),
+    row(document.rest(format.count(deposit.restAfter)), deposit.rest),
+  ];
+};
+
 /**
- * What became of the sum to pay: what was paid, what the credit gave or got,
- * and what is left. Below that stands what the customer got back, which makes
- * nobody owe anything.
+ * What became of the sum to pay: what corrected it, what was paid and went
+ * back, what the credit gave or got, and what is left.
  */
 export const settlementOf = (
   {
+    corrections,
     credit,
     currency,
     paid,
@@ -59,32 +78,39 @@ export const settlementOf = (
     status,
     total,
   }: Pick<InvoiceView, "credit" | "paid" | "status"> & {
+    readonly corrections: ReadonlyArray<Pick<CorrectionView, "kind" | "number" | "total">>;
     readonly currency: Currency;
-    readonly payments: ReadonlyArray<Pick<PaymentView, "amount">>;
     readonly total: Amount.Amount;
+    readonly payments: ReadonlyArray<Pick<PaymentView, "amount" | "kind">>;
   },
-  { format, messages: { document } }: Wording,
+  { format, messages: { document, vocabulary } }: Wording,
 ): ReadonlyArray<Sum> => {
   const money = (amount: Amount.Amount) => format.money({ amount, currency });
   const row = (label: string, amount: Amount.Amount) =>
     amount === 0 ? [] : [{ label, value: money(amount), isTotal: false }];
-  const refunded = Amount.sumAll(Array.map(payments, ({ amount }) => Amount.max(Amount.zero, Amount.negate(amount))));
-  const left = Amount.subtract(total, Amount.sum(paid, credit));
-  // Whatever an invoice that was paid does not hold any more went back, and what was no refund went to the credit.
-  const isSettled = status === "paid" || status === "refunded";
-  const credited = isSettled ? Amount.subtract(left, refunded) : Amount.zero;
-  const used = Amount.sum(credit, credited);
-  const settled = [
+  // What was taken out of the books was never paid, so that it is no refund.
+  const refunded = pipe(
+    payments,
+    Array.filter(({ kind }) => kind === "refund"),
+    Array.map(({ amount }) => Amount.negate(amount)),
+    Amount.sumAll,
+  );
+  const changes = Array.map(corrections, ({ kind, number, total: amount }) => ({
+    label: document.numbered(vocabulary.documentKind[kind], number),
+    amount: kind === "credit_note" ? Amount.negate(amount) : amount,
+  }));
+  const payable = Amount.sum(total, Amount.sumAll(Array.map(changes, ({ amount }) => amount)));
+  const left = Amount.subtract(payable, Amount.sum(paid, credit));
+  // What a paid invoice does not hold is what it sold as credit.
+  const used = status === "paid" ? Amount.sum(credit, left) : credit;
+  const rows = [
+    ...Array.flatMap(changes, ({ amount, label }) => row(label, amount)),
     ...row(document.paid, Amount.negate(Amount.sum(paid, refunded))),
+    ...row(document.refunded, refunded),
     ...row(used < 0 ? document.toCredit : document.fromCredit, Amount.negate(used)),
   ];
-  return [
-    ...settled,
-    // What is left is said as soon as something was paid, and until then it is the total.
-    ...(status !== "cancelled" && Array.isReadonlyArrayNonEmpty(settled)
-      ? [{ label: document.balance, value: money(isSettled ? Amount.zero : left), isTotal: true }]
-      : []),
-    ...row(document.refunded, refunded),
-    ...row(document.toCredit, Amount.max(Amount.zero, credited)),
-  ];
+  // What is left is said as soon as something was paid or corrected, and until then it is the total.
+  return Array.isReadonlyArrayEmpty(rows) || status === "cancelled"
+    ? rows
+    : [...rows, { label: document.balance, value: money(status === "unpaid" ? left : Amount.zero), isTotal: true }];
 };

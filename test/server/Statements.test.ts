@@ -5,6 +5,7 @@ import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId } from "#domain/Ids";
+import type { MoneyIn, Refund } from "#domain/Payments";
 import type { Statement } from "#domain/Statements";
 import * as Billing from "#server/Billing";
 import * as Books from "#server/Books";
@@ -13,7 +14,9 @@ import { enclosures } from "#server/documents/Documents";
 import * as Invoices from "#server/Invoices";
 import * as Ledger from "#server/Ledger";
 import { Enclosures } from "#server/mail/Enclosures";
-import { inquiry, ofAccount } from "#server/Operation";
+import { inquiry, known, ofAccount } from "#server/Operation";
+import * as Payments from "#server/Payments";
+import * as Transactions from "#server/Transactions";
 
 import * as World from "../support/world.ts";
 
@@ -28,10 +31,11 @@ const invoiced = (id: CustomerId, amount: number) =>
   World.onAccount(id, Invoices.raise({ lines: [line(amount)], due: World.begin }));
 
 const day = (text: string) => CalendarDate.make(text);
+const positive = (value: number) => Amount.Positive.make(value);
 
 /**
- * The database notes when money moved by its own clock, which is ahead of that
- * of a test. Those moments are in a span that ends far ahead.
+ * The database notes when credit was given by its own clock, which is ahead of
+ * that of a test. Those moments are in a span that ends far ahead.
  */
 const ahead = "2099-12-31";
 
@@ -42,21 +46,24 @@ const statementOf = (id: CustomerId, from: string, until: string) =>
 const linesOf = ({ lines }: Statement) =>
   Array.map(lines, ({ amount, balance, change }) => [change._tag, amount.amount, balance.amount]);
 
-/** An invoice of the account as it is now, with its first payment. */
-const withPayment = (invoice: Ledger.Invoice) =>
+/** Pays money back that came for an invoice, in the way that is given. */
+const refunded = (id: CustomerId, reference: string, value: number, way: Refund["way"]) =>
   Effect.gen(function* () {
     const { read } = yield* Database;
-    const payment = yield* read.query.transactions.findFirst({ where: { invoiceId: invoice.id } });
-    return { now: yield* Ledger.invoiceOf(invoice.id), payment: Option.getOrThrow(Option.fromNullishOr(payment)) };
+    const payment = yield* known(read.query.transactions.findFirst({ where: { customerId: id, reference } }));
+    yield* Payments.refund(payment.id, {
+      amount: positive(value),
+      way,
+      reason: "Goodwill",
+      notify: false,
+    });
   });
 
-/** Pays some of an invoice back through its gateway. */
-const paidBack = (id: CustomerId, invoice: Ledger.Invoice, amount: number, refund: string) =>
+/** Money that staff note, for some invoices or none. */
+const noted = (id: CustomerId, values: Pick<MoneyIn, "amount" | "asCredit" | "invoices" | "reference">) =>
   World.onAccount(
     id,
-    Effect.flatMap(withPayment(invoice), ({ now, payment }) =>
-      Ledger.payBack(now, payment, Amount.Amount.make(amount), refund),
-    ),
+    Transactions.receive({ ...values, paidOn: World.begin, gateway: "Bank", fee: Amount.zero, note: "" }),
   );
 
 /** What the ledger says a customer owes now: what is left of unpaid invoices, less their credit. */
@@ -102,44 +109,39 @@ layer(world, { buildPerTest: true })("The statement of an account", (test) => {
     }),
   );
 
-  test.effect("lowers what was charged for money that went back, but not for what came from credit", () =>
+  test.effect("takes back with credit notes what went back, and nothing for what came from credit", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
       const overpaid = yield* invoiced(id, 10_000);
       yield* World.pay(overpaid, "pi_1", 12_000);
       assert.strictEqual(yield* World.creditOf(id), 2000);
-      assert.isTrue(yield* paidBack(id, overpaid, 12_000, "re_1"));
+      yield* refunded(id, "pi_1", 12_000, { _tag: "External", reference: "re_1" });
 
       const paid = yield* invoiced(id, 3000);
       yield* World.pay(paid, "pi_2");
-      yield* World.onAccount(
-        id,
-        Effect.flatMap(withPayment(paid), ({ now, payment }) =>
-          Ledger.refundToCredit(now, payment, Amount.Amount.make(1000)),
-        ),
-      );
+      yield* refunded(id, "pi_2", 1000, { _tag: "Credit" });
 
       const statement = yield* statementOf(id, "2025-01-01", ahead);
       assert.deepStrictEqual(linesOf(statement), [
         ["Invoiced", 10_000, 10_000],
-        ["Invoiced", 3000, 13_000],
-        ["Paid", -12_000, 1000],
-        ["Reduced", -10_000, -9000],
-        ["PaidBack", 12_000, 3000],
+        ["Paid", -12_000, -2000],
+        ["PaidBack", 12_000, 10_000],
+        ["Credited", -10_000, 0],
+        ["Invoiced", 3000, 3000],
         ["Paid", -3000, 0],
-        ["Reduced", -1000, -1000],
+        ["Credited", -1000, -1000],
       ]);
       assert.strictEqual(statement.closing.amount, yield* owedNow(id));
     }),
   );
 
-  test.effect("owes nothing for a cancelled invoice, nor for one that sells credit", () =>
+  test.effect("owes nothing for a withdrawn invoice, nor for one that sells credit", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
-      const cancelled = yield* invoiced(id, 4000);
+      const withdrawn = yield* invoiced(id, 4000);
       yield* World.onAccount(
         id,
-        Effect.flatMap(Ledger.invoiceOf(cancelled.id), (invoice) => Invoices.cancel(invoice)),
+        Effect.flatMap(Ledger.invoiceOf(withdrawn.id), (invoice) => Invoices.withdraw(invoice, "withdrawn", "Mistake")),
       );
       const funds = yield* World.onAccount(id, Invoices.sellCredit(Amount.Amount.make(2500)));
       yield* World.pay(funds, "pi_1");
@@ -147,10 +149,71 @@ layer(world, { buildPerTest: true })("The statement of an account", (test) => {
       const statement = yield* statementOf(id, "2025-01-01", ahead);
       assert.deepStrictEqual(linesOf(statement), [
         ["Invoiced", 4000, 4000],
-        ["Cancelled", -4000, 0],
+        ["Credited", -4000, 0],
         ["Paid", -2500, -2500],
       ]);
       assert.strictEqual(statement.closing.amount, yield* owedNow(id));
+    }),
+  );
+
+  test.effect("counts money for several invoices once, and none that staff only noted", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const first = yield* invoiced(id, 1000);
+      const second = yield* invoiced(id, 2000);
+      yield* noted(id, { amount: positive(3500), asCredit: true, invoices: [second.id, first.id], reference: "t1" });
+      yield* noted(id, { amount: positive(700), asCredit: false, invoices: [], reference: "t2" });
+      yield* World.onAccount(
+        id,
+        Transactions.payOut({
+          amount: positive(500),
+          fromCredit: true,
+          paidOn: World.begin,
+          gateway: "Bank",
+          reference: "t3",
+          fee: Amount.zero,
+          note: "",
+        }),
+      );
+
+      const statement = yield* statementOf(id, "2025-01-01", ahead);
+      assert.deepStrictEqual(linesOf(statement), [
+        ["Invoiced", 1000, 1000],
+        ["Invoiced", 2000, 3000],
+        ["Paid", -3500, -500],
+        ["PaidBack", 500, 0],
+      ]);
+      assert.deepStrictEqual(statement.lines[2]?.change, {
+        _tag: "Paid",
+        invoices: [
+          { invoiceId: first.id, invoice: first.number ?? "" },
+          { invoiceId: second.id, invoice: second.number ?? "" },
+        ],
+      });
+      assert.strictEqual(statement.closing.amount, yield* owedNow(id));
+    }),
+  );
+
+  test.effect("has proformas only once they are paid, as they are in no books before", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ proformaNumbers: { format: "PF-{NUMBER}", restarts: "never" } });
+      const { id } = yield* World.addCustomer();
+      const proforma = yield* invoiced(id, 1000);
+      assert.deepStrictEqual((yield* statementOf(id, "2025-01-01", ahead)).lines, []);
+
+      yield* World.pay(proforma, "pi_1");
+      const statement = yield* statementOf(id, "2025-01-01", ahead);
+      assert.deepStrictEqual(linesOf(statement), [
+        ["Invoiced", 1000, 1000],
+        ["Paid", -1000, 0],
+      ]);
+      const { number } = yield* World.invoiceNow(proforma.id);
+      assert.notStrictEqual(number, "PF-1");
+      assert.deepStrictEqual(statement.lines[0]?.change, {
+        _tag: "Invoiced",
+        invoiceId: proforma.id,
+        invoice: number ?? "",
+      });
     }),
   );
 

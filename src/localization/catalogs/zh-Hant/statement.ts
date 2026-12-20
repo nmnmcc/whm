@@ -1,3 +1,5 @@
+import { Array, Struct } from "effect";
+
 import { CreditReason } from "#domain/Credit";
 
 import type { Messages } from "../../Messages.ts";
@@ -14,12 +16,17 @@ export const statement: Messages["statement"] = {
   balance: "累計應付",
   inFavour: "累計應付為負數時，該金額是您的餘額。",
   empty: "這段期間內沒有變動。",
-  change: (format) => ({
-    Invoiced: ({ invoice: n }) => `帳單 ${n}`,
-    Cancelled: ({ invoice: n }) => `帳單 ${n} 已取消`,
-    Paid: ({ invoice: n }) => `帳單 ${n} 的付款`,
-    PaidBack: ({ invoice: n }) => `帳單 ${n} 的退款`,
-    Reduced: ({ invoice: n }) => `帳單 ${n} 減免`,
-    Granted: ({ reason }) => CreditReason.match(reason, credit(format)),
-  }),
+  change: (format) => {
+    const names = (invoices: ReadonlyArray<{ readonly invoice: string }>) =>
+      format.list(Array.map(invoices, Struct.get("invoice")));
+    return {
+      Invoiced: ({ invoice: n }) => `帳單 ${n}`,
+      Debited: ({ invoice: n, note }) => `帳單 ${n} 的借項通知單 ${note}`,
+      Credited: ({ invoice: n, note }) => `帳單 ${n} 的貸項通知單 ${note}`,
+      Paid: ({ invoices }) => (invoices.length === 0 ? "付款" : `帳單 ${names(invoices)} 的付款`),
+      PaidBack: ({ invoices }) => (invoices.length === 0 ? "退還給您的款項" : `帳單 ${names(invoices)} 的退款`),
+      Struck: ({ invoices }) => (invoices.length === 0 ? "付款已沖銷" : `帳單 ${names(invoices)} 的付款已沖銷`),
+      Granted: ({ reason }) => CreditReason.match(reason, credit(format)),
+    };
+  },
 };

@@ -158,6 +158,17 @@ export const addFilter = Effect.fn("Incoming.addFilter")(function* ({ kind, valu
   return id;
 });
 
+/** Ignores mail from an address from now on, unless that is so already. */
+export const block = Effect.fn("Incoming.block")(function* (sender: Email) {
+  const writer = yield* Writer;
+  const added = yield* writer
+    .insert(mailFilters)
+    .values({ kind: "sender", value: String.toLowerCase(sender) })
+    .onConflictDoNothing()
+    .returning({ id: mailFilters.id });
+  if (Array.isReadonlyArrayNonEmpty(added)) yield* audit({ _tag: "RecordSaved", record: "mailFilter", name: sender });
+});
+
 export const removeFilter = Effect.fn("Incoming.removeFilter")(function* (id: MailFilterId) {
   const writer = yield* Writer;
   const { value } = yield* asked(

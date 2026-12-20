@@ -1,3 +1,5 @@
+import { Array, Struct } from "effect";
+
 import { CreditReason } from "#domain/Credit";
 
 import type { Messages } from "../../Messages.ts";
@@ -14,12 +16,32 @@ export const statement: Messages["statement"] = {
   balance: "Saldo",
   inFavour: "Um saldo negativo é a seu favor.",
   empty: "Nada mudou neste período.",
-  change: (format) => ({
-    Invoiced: ({ invoice: n }) => `Fatura ${n}`,
-    Cancelled: ({ invoice: n }) => `Fatura ${n} cancelada`,
-    Paid: ({ invoice: n }) => `Pagamento da fatura ${n}`,
-    PaidBack: ({ invoice: n }) => `Reembolso da fatura ${n}`,
-    Reduced: ({ invoice: n }) => `Fatura ${n} reduzida`,
-    Granted: ({ reason }) => CreditReason.match(reason, credit(format)),
-  }),
+  change: (format) => {
+    const names = (invoices: ReadonlyArray<{ readonly invoice: string }>) =>
+      format.list(Array.map(invoices, Struct.get("invoice")));
+    return {
+      Invoiced: ({ invoice: n }) => `Fatura ${n}`,
+      Debited: ({ invoice: n, note }) => `Nota de débito ${note} da fatura ${n}`,
+      Credited: ({ invoice: n, note }) => `Nota de crédito ${note} da fatura ${n}`,
+      Paid: ({ invoices }) =>
+        invoices.length === 0
+          ? "Pagamento"
+          : invoices.length === 1
+            ? `Pagamento da fatura ${names(invoices)}`
+            : `Pagamento das faturas ${names(invoices)}`,
+      PaidBack: ({ invoices }) =>
+        invoices.length === 0
+          ? "Valor devolvido a você"
+          : invoices.length === 1
+            ? `Reembolso da fatura ${names(invoices)}`
+            : `Reembolso das faturas ${names(invoices)}`,
+      Struck: ({ invoices }) =>
+        invoices.length === 0
+          ? "Pagamento estornado"
+          : invoices.length === 1
+            ? `Pagamento da fatura ${names(invoices)} estornado`
+            : `Pagamento das faturas ${names(invoices)} estornado`,
+      Granted: ({ reason }) => CreditReason.match(reason, credit(format)),
+    };
+  },
 };

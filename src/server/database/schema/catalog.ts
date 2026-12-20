@@ -42,15 +42,16 @@ import type { Rate } from "#domain/Rate";
 import type { TaxLevel } from "#domain/TaxRules";
 import { type CountryCode, type CurrencyCode, type Extension, HostName, type Slug } from "#domain/Text";
 import { TranslatedLine, TranslatedNotes } from "#domain/Translated";
-import { type Hue, OptionKind, PayType, ProductKind, Setup } from "#domain/Vocabulary";
+import { type Hue, OptionKind, PayType, ProductKind, ServerCheck, Setup } from "#domain/Vocabulary";
 
-import { bytes, day, id, instant, json } from "../columns.ts";
+import { address, bytes, day, id, instant, json } from "../columns.ts";
 import { mailTemplates } from "./system.ts";
 
 export const cycle = pgEnum("cycle", Cycle.literals);
 export const optionKind = pgEnum("option_kind", OptionKind.literals);
 export const payType = pgEnum("pay_type", PayType.literals);
 export const productKind = pgEnum("product_kind", ProductKind.literals);
+export const serverCheck = pgEnum("server_check", ServerCheck.literals);
 export const setup = pgEnum("setup", Setup.literals);
 
 /**
@@ -110,6 +111,9 @@ export const servers = snakeCase.table(
     maxAccounts: integer(),
     disabled: boolean().notNull().default(false),
     groupName: text().notNull().default(""),
+    /** Customers do not see the server among the others without one. */
+    publicName: text().notNull().default(""),
+    statusUrl: address(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -120,6 +124,39 @@ export const servers = snakeCase.table(
     check("servers_port", sql`${t.port} between 1 and 65535`),
     check("servers_max_accounts", sql`${t.maxAccounts} >= 0`),
   ],
+);
+
+/** What is asked of each server whether it answers, and what came of it as soon as that is known. */
+export const serverChecks = snakeCase.table(
+  "server_checks",
+  {
+    serverId: uuid()
+      .$type<ServerId>()
+      .notNull()
+      .references(() => servers.id, { onDelete: "cascade" }),
+    check: serverCheck().notNull(),
+    isAnswering: boolean(),
+    /** When that began. */
+    since: instant(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.serverId, t.check] }),
+    check("server_checks_since", sql`(${t.isAnswering} is null) = (${t.since} is null)`),
+  ],
+);
+
+/** What servers have told about themselves. One that does not answer has no row. */
+export const serverVitals = snakeCase.table(
+  "server_vitals",
+  {
+    serverId: uuid()
+      .$type<ServerId>()
+      .primaryKey()
+      .references(() => servers.id, { onDelete: "cascade" }),
+    load: doublePrecision().notNull(),
+    startedAt: instant().notNull(),
+  },
+  (t) => [check("server_vitals_load", sql`${t.load} >= 0`)],
 );
 
 export const products = snakeCase.table(
@@ -316,6 +353,7 @@ export const customerGroups = snakeCase.table(
     discount: bigint({ mode: "number" }).$type<Rate>().notNull(),
     overdueExempt: boolean().notNull().default(false),
     separateInvoices: boolean().notNull().default(false),
+    separateLines: boolean().notNull().default(false),
   },
   (t) => [
     unique("customer_groups_name_taken").on(t.name),

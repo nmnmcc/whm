@@ -6,6 +6,7 @@ import {
   check,
   customType,
   index,
+  pgEnum,
   primaryKey,
   snakeCase,
   text,
@@ -30,9 +31,9 @@ import type { Language } from "#domain/Language";
 import { Drafts, type Topic } from "#domain/Message";
 import { Delivery, type TemplateName, usualDelivery } from "#domain/Templates";
 import type { Email } from "#domain/Text";
-import { Permission, StaffNotice } from "#domain/Vocabulary";
+import { type AfterAnswer, Counter, DocumentKind, Permission, StaffNotice } from "#domain/Vocabulary";
 
-import { bytes, id, instant, json } from "../columns.ts";
+import { bytes, day, id, instant, json } from "../columns.ts";
 
 /** A group of settings as a JSON document, whose schema the code that reads it knows. */
 export const settings = snakeCase.table("settings", {
@@ -40,10 +41,18 @@ export const settings = snakeCase.table("settings", {
   value: json(Schema.Json).notNull(),
 });
 
-/** Gap-free numbers. The row stays locked until the transaction that took a number ends. */
+export const documentKind = pgEnum("document_kind", DocumentKind.literals);
+export const counter = pgEnum("counter", Counter.literals);
+
+/**
+ * The last number of each counter, and the day on which it was given. The
+ * rows stay locked until the transaction that took a number ends, so that
+ * there are no gaps.
+ */
 export const counters = snakeCase.table("counters", {
-  name: text().primaryKey(),
-  last: bigint({ mode: "number" }).notNull().default(0),
+  name: counter().primaryKey(),
+  last: bigint({ mode: "number" }).notNull(),
+  lastOn: day(),
 });
 
 /**
@@ -106,6 +115,9 @@ export const admins = snakeCase.table(
     timeZone: text(),
     /** What the administrator wants mails about. */
     notices: json(Schema.Array(StaffNotice)).notNull(),
+    /** What stands below each of their answers. */
+    signature: text().notNull().default(""),
+    afterAnswer: text().$type<AfterAnswer>().notNull().default("stay"),
     disabled: boolean().notNull().default(false),
     createdAt: instant()
       .notNull()

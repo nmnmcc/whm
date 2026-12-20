@@ -71,6 +71,7 @@ export const logs: StaffTexts["logs"] = {
       empty: "Sie enthält nichts außer dem, was sie zitiert.",
       no_department: "Keine Abteilung hat die Adresse, an die sie ging.",
       customers_only: "Die Abteilung nimmt nur E-Mails der Kundschaft an.",
+      replies_only: "Die Abteilung nimmt neue Anfragen nur über die Website an.",
       ticket_closed: "Die Anfrage ist geschlossen, und E-Mails öffnen sie nicht wieder.",
     },
   },

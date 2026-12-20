@@ -9,6 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "Konten",
     affiliates: "Partnerprogramm",
     support: "Support",
+    content: "Hilfe, Neuigkeiten und Netzwerk",
     mails: "E-Mails",
     automation: "Automatisierung",
   },
@@ -44,8 +45,31 @@ export const settings: Messages["settings"] = {
       help: "Adresse der Seite, deren Inhalt bei einer Bestellung zugestimmt wird.",
     },
 
-    invoicePrefix: { label: "Präfix der Rechnungsnummern", help: "Darauf folgt eine fortlaufende Nummer ohne Lücken." },
+    invoiceNumbers: {
+      label: "Rechnungsnummern",
+      help: "{NUMBER} steht für eine fortlaufende Nummer ohne Lücken, {YEAR}, {MONTH} und {DAY} für den Tag der Rechnung.",
+    },
+    proformaNumbers: {
+      label: "Proformarechnungen",
+      help: "Wenn eingeschaltet, erhält Ihre Kundschaft zunächst eine Proformarechnung mit eigener Nummer. Mit der Zahlung wird daraus eine Rechnung mit der nächsten Rechnungsnummer und dem Datum der Zahlung.",
+    },
+    creditNoteNumbers: {
+      label: "Nummern der Rechnungskorrekturen",
+      help: "Eine Rechnungskorrektur nimmt eine Rechnung ganz oder teilweise zurück. Ausgestellte Rechnungen selbst ändern sich nie.",
+    },
+    debitNoteNumbers: {
+      label: "Nummern der Nachbelastungen",
+      help: "Eine Nachbelastung fügt einer Rechnung etwas hinzu, etwa eine Mahngebühr.",
+    },
     invoiceDaysBefore: { label: "Verlängerungen berechnen", help: "Damit Zeit bleibt, sie zu bezahlen." },
+    invoiceDaysFor: {
+      label: "Rechnung im Voraus je Zeitraum",
+      help: "Lassen Sie ein Feld leer, damit die Zahl der Tage oben gilt. Wer jährlich zahlt, möchte oft mehr Zeit haben.",
+    },
+    onlyOneUnpaid: {
+      label: "Nur eine unbezahlte Rechnung",
+      help: "Ein Dienst wird nicht erneut in Rechnung gestellt, solange eine frühere Rechnung dafür unbezahlt ist. Versäumte Zeiträume folgen danach einzeln, einer pro Tag. Andernfalls wird jeder Zeitraum zu seiner Zeit in Rechnung gestellt.",
+    },
     remindDaysBefore: {
       label: "Vor der Fälligkeit erinnern",
       help: "Eine E-Mail erinnert an eine Rechnung, die noch offen ist.",
@@ -58,8 +82,36 @@ export const settings: Messages["settings"] = {
       label: "Mit Guthaben bezahlen",
       help: "Neue Rechnungen werden aus dem Guthaben des Kundenkontos bezahlt, soweit es reicht.",
     },
+    creditMinimum: {
+      label: "Guthaben: kleinster Betrag",
+      help: "So viel müssen Kunden mindestens auf einmal aufladen, in der Standardwährung. Leer lassen für keine Grenze.",
+    },
+    creditMaximum: {
+      label: "Guthaben: größter Betrag",
+      help: "So viel können Kunden höchstens auf einmal aufladen, in der Standardwährung. Leer lassen für keine Grenze.",
+    },
+    creditLimit: {
+      label: "Guthaben: Höchststand beim Aufladen",
+      help: "Kunden können Guthaben nur bis zu diesem Stand aufladen. Erstattungen und Überzahlungen zählen mit, werden aber nie abgelehnt. Leer lassen für keine Grenze.",
+    },
+    creditNeedsOrder: {
+      label: "Guthaben nur mit aktiver Bestellung aufladen lassen",
+      help: "So kann niemand, den Sie nicht kennen, gestohlene Karten damit ausprobieren.",
+    },
+    groupLines: {
+      label: "Gleiche Posten zusammenfassen",
+      help: "Auf einer Rechnung steht „5 × Webhosting“ statt fünf einzelner Posten. Für Kunden und Gruppen lässt es sich abschalten.",
+    },
+    jointPayments: {
+      label: "Mehrere Rechnungen gemeinsam bezahlen lassen",
+      help: "Offene Rechnungen lassen sich auswählen und in einer Summe bezahlen. Jede Rechnung bleibt bestehen und erhält ihren Anteil. Ihr Team kann das in jedem Fall anbieten.",
+    },
     chargeDaysBefore: { label: "Hinterlegte Zahlungsmittel belasten", help: "Bei 0 geschieht das am Fälligkeitstag." },
     lateFee: { label: "Mahngebühr berechnen", help: "Sie kommt einmal zu einer überfälligen Rechnung hinzu." },
+    cancelInvoicesAfter: {
+      label: "Unbezahlte Rechnungen stornieren",
+      help: "Wenn nichts darauf bezahlt wurde. Rechnungen für Dienste und Domains, die es noch gibt, bleiben.",
+    },
 
     suspendAfter: {
       label: "Unbezahlte Dienste sperren",
@@ -142,7 +194,22 @@ export const settings: Messages["settings"] = {
       help: "Ab welchem Stand in der Standardwährung Provisionen ausgezahlt werden können.",
     },
 
-    closeTicketsAfter: { label: "Beantwortete Anfragen schließen", help: "Wenn keine Rückmeldung kommt." },
+    closeTicketsAfter: {
+      label: "Anfragen ohne Rückmeldung schließen",
+      help: "Wenn auf eine Anfrage, deren Status auf die Kundschaft wartet, keine Rückmeldung kommt. Darüber geht eine E-Mail an die Kundschaft.",
+    },
+    ticketNumbers: {
+      label: "Nummern der Anfragen",
+      help: "{{code}} ist ein Code, den niemand erraten kann, und {{number}} zählt hoch. Dazu können {{year}}, {{month}}, {{day}}, Großbuchstaben, Ziffern und Bindestriche kommen, zum Beispiel HILFE-{{year}}-{{number}}. Bestehende Anfragen behalten ihre Nummer.",
+    },
+    keepPlaceInQueue: {
+      label: "Platz in der Warteschlange behalten",
+      help: "Wartende Anfragen stehen in der Reihenfolge der ersten unbeantworteten Nachricht. Wer noch einmal schreibt, rutscht nicht ans Ende. Sonst zählt die letzte Nachricht.",
+    },
+    latestMessageFirst: {
+      label: "Neueste Nachricht zuerst",
+      help: "Die neueste Nachricht einer Anfrage steht ganz oben, für das Team und für die Kundschaft. Sonst stehen die Nachrichten in der Reihenfolge, in der sie geschrieben wurden.",
+    },
     reopenByMail: {
       label: "Eine E-Mail öffnet eine geschlossene Anfrage wieder",
       help: "Sonst wird die E-Mail abgewiesen, mit der Bitte, eine neue zu schreiben.",
@@ -160,6 +227,18 @@ export const settings: Messages["settings"] = {
       help: "Gilt für jede Datei, die an eine Anfrage angehängt wird.",
     },
 
+    networkReaders: {
+      label: "Wer den Netzwerkstatus sieht",
+      help: "Was einen Server mit eigenen Diensten betrifft, erfährt die Kundschaft in jedem Fall in ihrem Konto.",
+    },
+    shareOn: {
+      label: "Neuigkeiten teilen auf",
+      help: "Unter jeder Neuigkeit steht ein Link zu diesen Netzwerken. Sie erfahren von Lesenden erst, wenn jemand ihm folgt.",
+    },
+    downloadMegabytes: {
+      label: "Höchstgröße von Dateien zum Herunterladen",
+      help: "Für Dateien, die das Team für Kunden bereitstellt. Der Webserver vor wsctl muss Anfragen dieser Größe durchlassen.",
+    },
     sendMails: {
       label: "E-Mails senden",
       help: "Andernfalls schreibt wsctl sie nur ins Protokoll, zum Beispiel während Sie Ihre Kundschaft hierher umziehen.",

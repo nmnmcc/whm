@@ -9,6 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "Accounts",
     affiliates: "Affiliates",
     support: "Support",
+    content: "Help, news and network",
     mails: "Mails",
     automation: "Automation",
   },
@@ -35,8 +36,31 @@ export const settings: Messages["settings"] = {
     timeZone: { label: "Time zone", help: "Decides when a day begins and when something is due." },
     termsUrl: { label: "Terms of service", help: "Address of the page that customers agree to when they order." },
 
-    invoicePrefix: { label: "Invoice number prefix", help: "Followed by a number that counts up without gaps." },
+    invoiceNumbers: {
+      label: "Invoice numbers",
+      help: "{NUMBER} stands for a number that counts up without gaps, {YEAR}, {MONTH} and {DAY} for the day of the invoice.",
+    },
+    proformaNumbers: {
+      label: "Pro forma invoices",
+      help: "If they are on, customers get a pro forma invoice with a number of its own. Once it is paid, it becomes an invoice with the next invoice number and the date of the payment.",
+    },
+    creditNoteNumbers: {
+      label: "Credit note numbers",
+      help: "A credit note takes back an invoice or a part of it. Issued invoices themselves never change.",
+    },
+    debitNoteNumbers: {
+      label: "Debit note numbers",
+      help: "A debit note adds something to an invoice, such as a late fee.",
+    },
     invoiceDaysBefore: { label: "Invoice renewals", help: "So that there is time to pay them." },
+    invoiceDaysFor: {
+      label: "Invoice in advance, by cycle",
+      help: "Leave a field empty to use the number of days above. Customers who pay yearly often want more time.",
+    },
+    onlyOneUnpaid: {
+      label: "One unpaid invoice at a time",
+      help: "A service is not invoiced again while an earlier invoice for it is unpaid. What was missed follows one period a day. Otherwise, each period is invoiced when it is due.",
+    },
     remindDaysBefore: {
       label: "Remind before the due date",
       help: "A mail reminds of an invoice that is still unpaid.",
@@ -49,8 +73,36 @@ export const settings: Messages["settings"] = {
       label: "Pay with credit",
       help: "New invoices are paid from the customer’s credit as far as it goes.",
     },
+    creditMinimum: {
+      label: "Smallest purchase of credit",
+      help: "The least that a customer can add at once, in the default currency. Leave it empty for no limit.",
+    },
+    creditMaximum: {
+      label: "Largest purchase of credit",
+      help: "The most that a customer can add at once, in the default currency. Leave it empty for no limit.",
+    },
+    creditLimit: {
+      label: "Highest credit that can be bought up to",
+      help: "Customers can add credit only as long as they have less than this. Refunds and overpayments count, but are never refused. Leave it empty for no limit.",
+    },
+    creditNeedsOrder: {
+      label: "Only customers with an active order can add credit",
+      help: "This keeps strangers from trying stolen cards with it.",
+    },
+    groupLines: {
+      label: "Group lines that are alike",
+      help: "An invoice says “5 × Web hosting” instead of five lines. You can switch it off for a customer or a group.",
+    },
+    jointPayments: {
+      label: "Let customers pay several invoices at once",
+      help: "They choose unpaid invoices and pay the sum once. Each invoice stays and gets its part. Staff can ask for it in any case.",
+    },
     chargeDaysBefore: { label: "Charge saved payment methods", help: "With 0, they are charged on the due date." },
     lateFee: { label: "Charge a late fee", help: "It is added once to an invoice that stays unpaid." },
+    cancelInvoicesAfter: {
+      label: "Cancel unpaid invoices",
+      help: "If nothing was paid for them. Invoices for services and domains that still exist stay.",
+    },
 
     suspendAfter: { label: "Suspend unpaid services", help: "A suspended service stops working and keeps its data." },
     unsuspendWhenPaid: {
@@ -121,7 +173,22 @@ export const settings: Messages["settings"] = {
       help: "The balance, in the default currency, from which customers can have their commissions paid out.",
     },
 
-    closeTicketsAfter: { label: "Close answered tickets", help: "When the customer does not reply." },
+    closeTicketsAfter: {
+      label: "Close silent tickets",
+      help: "When the customer does not reply to a ticket whose status waits for them. They get a mail about it.",
+    },
+    ticketNumbers: {
+      label: "Numbers of tickets",
+      help: "{{code}} is a code that nobody can guess, and {{number}} counts up. You can add {{year}}, {{month}}, {{day}}, capital letters, digits and hyphens, for example HELP-{{year}}-{{number}}. Tickets that exist keep their numbers.",
+    },
+    keepPlaceInQueue: {
+      label: "Keep the place in the queue",
+      help: "Tickets that wait are sorted by the first message that nobody has answered. Whoever writes again does not go to the end. Otherwise the last message counts.",
+    },
+    latestMessageFirst: {
+      label: "Latest message first",
+      help: "The messages of a ticket stand with the latest at the top, for staff and customers. Otherwise they stand as they were written.",
+    },
     reopenByMail: {
       label: "A mail opens a closed ticket again",
       help: "Otherwise the mail is refused, and its sender is asked to write a new one.",
@@ -136,6 +203,18 @@ export const settings: Messages["settings"] = {
     },
     attachmentMegabytes: { label: "Maximum file size", help: "Applies to each file attached to a ticket." },
 
+    networkReaders: {
+      label: "Who sees the network status",
+      help: "Customers are told in their account in any case what is wrong with a server that has a service of theirs.",
+    },
+    shareOn: {
+      label: "Share news on",
+      help: "Below each piece of news there is a link to these networks. They learn of readers only when somebody follows it.",
+    },
+    downloadMegabytes: {
+      label: "Maximum size of files to download",
+      help: "For files that staff offer to customers. The web server in front of wsctl must let requests of this size through.",
+    },
     sendMails: {
       label: "Send mails",
       help: "Otherwise wsctl only writes them down in the log, for example while you are moving your customers here.",

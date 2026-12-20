@@ -1,3 +1,5 @@
+import { Array, Struct } from "effect";
+
 import { CreditReason } from "#domain/Credit";
 
 import type { Messages } from "../../Messages.ts";
@@ -14,12 +16,18 @@ export const statement: Messages["statement"] = {
   balance: "差引残高",
   inFavour: "差引残高がマイナスの場合、その金額はお客様の残高です。",
   empty: "この期間の取引はありません。",
-  change: (format) => ({
-    Invoiced: ({ invoice: n }) => `請求書 ${n}`,
-    Cancelled: ({ invoice: n }) => `請求書 ${n} の取り消し`,
-    Paid: ({ invoice: n }) => `請求書 ${n} へのお支払い`,
-    PaidBack: ({ invoice: n }) => `請求書 ${n} の返金`,
-    Reduced: ({ invoice: n }) => `請求書 ${n} の減額`,
-    Granted: ({ reason }) => CreditReason.match(reason, credit(format)),
-  }),
+  change: (format) => {
+    const names = (invoices: ReadonlyArray<{ readonly invoice: string }>) =>
+      format.list(Array.map(invoices, Struct.get("invoice")));
+    return {
+      Invoiced: ({ invoice: n }) => `請求書 ${n}`,
+      Debited: ({ invoice: n, note }) => `請求書 ${n} の追加請求書 ${note}`,
+      Credited: ({ invoice: n, note }) => `請求書 ${n} の返還請求書 ${note}`,
+      Paid: ({ invoices }) => (invoices.length === 0 ? "お支払い" : `請求書 ${names(invoices)} へのお支払い`),
+      PaidBack: ({ invoices }) => (invoices.length === 0 ? "お客様への払い戻し" : `請求書 ${names(invoices)} の返金`),
+      Struck: ({ invoices }) =>
+        invoices.length === 0 ? "お支払いの取り消し" : `請求書 ${names(invoices)} へのお支払いの取り消し`,
+      Granted: ({ reason }) => CreditReason.match(reason, credit(format)),
+    };
+  },
 };

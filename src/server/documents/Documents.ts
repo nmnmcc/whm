@@ -1,27 +1,33 @@
-/** Invoices, quotes and statements as files: what is written on them, in the language and with the customs of their reader. */
-import { Array, DateTime, Effect, HashSet, Layer, Match, Predicate, String } from "effect";
+/**
+ * Invoices, what corrects them, quotes and statements as files: what is written on them, in the language and with the
+ * customs of their reader.
+ */
+import { Array, Effect, HashSet, Layer, Match, Predicate, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { NotFound } from "#domain/Errors";
-import type { CustomerId, InvoiceId, QuoteId } from "#domain/Ids";
+import type { CorrectionId, CustomerId, InvoiceId, QuoteId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { Party } from "#domain/Party";
 import type { SpanFilter } from "#domain/Spans";
 import { Change } from "#domain/Statements";
 import * as Tax from "#domain/Tax";
 import type { InvoiceStatus, QuoteStage } from "#domain/Vocabulary";
-import { moduleName } from "#localization/Cells";
-import { settlementOf, sumsOf } from "#localization/Sums";
+import { wayOf } from "#localization/Cells";
+import { depositOf, settlementOf, sumsOf } from "#localization/Sums";
 import { taxIdOf } from "#localization/TaxId";
 
 import * as Books from "../Books.ts";
+import * as Corrections from "../Corrections.ts";
 import { Database, type Failure } from "../database/Database.ts";
 import { given } from "../database/Search.ts";
 import * as Invoices from "../Invoices.ts";
+import * as Issuing from "../Issuing.ts";
 import { type Enclosure, Enclosures } from "../mail/Enclosures.ts";
 import { Account, accountWording, asked, inquiry, Office, ofAccount } from "../Operation.ts";
 import * as Quotes from "../Quotes.ts";
+import { movementFrom } from "../Transactions.ts";
 import { type Wording, wordingFor } from "../Wording.ts";
 import { type Han, hanOf } from "./Fonts.ts";
 import { Printer } from "./Printer.ts";
@@ -104,7 +110,7 @@ const tones: Readonly<Record<InvoiceStatus, "calm" | "good" | "urgent">> = {
 export const invoicePdf = Effect.fn("Documents.invoicePdf")(function* (id: InvoiceId, customerId?: CustomerId) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
-  const { customer, items, transactions, ...invoice } = yield* asked(
+  const { allocations, corrections, customer, items, replaces, ...invoice } = yield* asked(
     read.query.invoices.findFirst({
       where: {
         id,
@@ -113,56 +119,76 @@ export const invoicePdf = Effect.fn("Documents.invoicePdf")(function* (id: Invoi
       },
       with: {
         customer: { columns: {}, with: { money: { columns: { code: true, decimals: true } } } },
-        items: { columns: { description: true, amount: true, taxable: true }, orderBy: { id: "asc" } },
-        transactions: {
-          columns: { gateway: true, reference: true, amount: true, createdAt: true },
+        items: {
+          columns: { description: true, amount: true, taxable: true },
+          where: { correctionId: { isNull: true } },
           orderBy: { id: "asc" },
+        },
+        corrections: { columns: { kind: true, number: true, total: true }, orderBy: { id: "asc" } },
+        replaces: { columns: { number: true }, orderBy: { id: "asc" } },
+        allocations: {
+          with: { transaction: true },
+          orderBy: { transactionId: "asc" },
         },
       },
     }),
   );
-  const { buyer, credit, language, notes, paid, paidAt, seller, status, total } = invoice;
+  const { buyer, credit, dueAsIssued, dueOn, isFinal, language, notes, paid, paidOn, proforma, seller, status, total } =
+    invoice;
   const currency = customer.money;
+  const payments = Array.map(allocations, ({ amount, transaction }) => movementFrom(transaction, amount));
   const wording = wordingFor({ language, region: buyer.country, timeZone: null }, settings);
   const { format, messages } = wording;
   const { document } = messages;
   const money = (amount: Amount.Amount) => format.money({ amount, currency });
-  const dayOf = (instant: DateTime.Utc) =>
-    format.day(CalendarDate.ofInstant(DateTime.setZone(instant, settings.timeZone)));
-  const policy = Invoices.policyOf(invoice);
+  const policy = Corrections.policyOf(invoice);
   return yield* publish({
     ...letterhead({ buyer, seller, language, wording }),
     day: invoice.issuedOn,
-    title: document.invoice,
+    title: isFinal || Predicate.isNull(proforma) ? document.invoice : document.proforma,
     number: invoice.number ?? "",
     status: { text: messages.vocabulary.invoiceStatus[status], tone: tones[status] },
     addressee: document.billTo,
     facts: [
       { label: document.invoicedOn, value: format.day(invoice.issuedOn) },
-      { label: document.dueOn, value: format.day(invoice.dueOn) },
-      ...(Predicate.isNull(paidAt) ? [] : [{ label: document.paidOn, value: dayOf(paidAt) }]),
+      { label: document.dueOn, value: format.day(dueAsIssued ?? dueOn) },
+      ...(dueAsIssued === null || dueAsIssued >= dueOn || status !== "unpaid"
+        ? []
+        : [{ label: document.extendedTo, value: format.day(dueOn) }]),
+      ...(isFinal && Predicate.isNotNull(proforma) ? [{ label: document.proforma, value: proforma }] : []),
+      ...(Array.isReadonlyArrayEmpty(replaces)
+        ? []
+        : [{ label: document.replaces, value: format.list(Array.map(replaces, ({ number }) => number ?? "")) }]),
+      // Something may have been added since it was paid.
+      ...(Predicate.isNull(paidOn) || status === "unpaid"
+        ? []
+        : [{ label: document.paidOn, value: format.day(paidOn) }]),
     ],
     subject: "",
+    introduction: "",
     items: {
       columns: [
         { title: document.description, kind: "text" },
         { title: document.amount, kind: "number" },
       ],
-      rows: Array.map(items, ({ amount, description }) => [description, money(amount)]),
+      rows: Array.map(Invoices.shown(invoice, items, wording), ({ amount, description }) => [
+        description,
+        money(amount),
+      ]),
     },
     sums: [
       ...sumsOf(
         {
-          ...Tax.compute(policy, items),
+          ...Struct.pick(invoice, ["subtotal", "total"]),
           currency,
           taxes: Tax.charges(policy, items, wording.translate),
           taxInclusive: policy.inclusive,
         },
         wording,
       ),
-      ...settlementOf({ credit, currency, paid, payments: transactions, status, total }, wording),
+      ...settlementOf({ corrections, credit, currency, paid, payments, status, total }, wording),
     ],
-    payments: Array.isReadonlyArrayEmpty(transactions)
+    payments: Array.isReadonlyArrayEmpty(payments)
       ? null
       : {
           title: document.payments,
@@ -173,15 +199,80 @@ export const invoicePdf = Effect.fn("Documents.invoicePdf")(function* (id: Invoi
               { title: document.reference, kind: "text" },
               { title: document.amount, kind: "number" },
             ],
-            rows: Array.map(transactions, ({ amount, createdAt, gateway, reference }) => [
-              dayOf(createdAt),
-              moduleName(gateway, messages.modules),
-              reference,
-              money(amount),
+            rows: Array.map(payments, (moved) => [
+              format.day(moved.paidOn),
+              wayOf(moved, { ...messages, ...messages.modules }),
+              moved.reference,
+              money(moved.amount),
             ]),
           },
         },
     notes: notesOf(notes, wording),
+  });
+});
+
+/** The document of a credit note or debit note, in the language of the invoice that it corrects. */
+export const correctionPdf = Effect.fn("Documents.correctionPdf")(function* (
+  id: CorrectionId,
+  customerId?: CustomerId,
+) {
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  const { added, credited, invoice, ...correction } = yield* asked(
+    read.query.corrections.findFirst({
+      where: { id, invoice: { customerId: given(customerId) } },
+      with: {
+        added: { orderBy: { id: "asc" } },
+        credited: { with: { item: true }, orderBy: { itemId: "asc" } },
+        invoice: { with: { customer: { columns: {}, with: { money: { columns: { code: true, decimals: true } } } } } },
+      },
+    }),
+  );
+  const { buyer, language, seller } = invoice;
+  const currency = invoice.customer.money;
+  const wording = wordingFor({ language, region: buyer.country, timeZone: null }, settings);
+  const { format, messages } = wording;
+  const { document } = messages;
+  const policy = Corrections.policyOf(invoice);
+  const lines = [
+    ...Array.map(added, Struct.pick(["amount", "description", "taxable"])),
+    ...Array.map(credited, ({ amount, item }) => ({ amount, ...Struct.pick(item, ["description", "taxable"]) })),
+  ];
+  return yield* publish({
+    ...letterhead({ buyer, seller, language, wording }),
+    day: correction.issuedOn,
+    title: messages.vocabulary.documentKind[correction.kind],
+    number: correction.number,
+    status: null,
+    addressee: document.billTo,
+    facts: [
+      { label: document.issuedOn, value: format.day(correction.issuedOn) },
+      { label: document.corrects, value: invoice.number ?? "" },
+      { label: document.invoicedOn, value: format.day(invoice.issuedOn) },
+    ],
+    subject: correction.reason,
+    introduction: "",
+    items: {
+      columns: [
+        { title: document.description, kind: "text" },
+        { title: document.amount, kind: "number" },
+      ],
+      rows: Array.map(Invoices.shown(invoice, lines, wording), ({ amount, description }) => [
+        description,
+        format.money({ amount, currency }),
+      ]),
+    },
+    sums: sumsOf(
+      {
+        ...Struct.pick(correction, ["subtotal", "total"]),
+        currency,
+        taxes: Tax.charges(policy, lines, wording.translate, correction),
+        taxInclusive: policy.inclusive,
+      },
+      wording,
+    ),
+    payments: null,
+    notes: null,
   });
 });
 
@@ -191,6 +282,8 @@ const stages: Readonly<Record<QuoteStage, "calm" | "good" | null>> = {
   delivered: null,
   draft: "calm",
   lost: "calm",
+  on_hold: "calm",
+  withdrawn: "calm",
 };
 
 /** The document of a quote, in the language of its reader. Customers do not see what was not sent yet. */
@@ -203,8 +296,8 @@ export const quotePdf = Effect.fn("Documents.quotePdf")(function* (id: QuoteId, 
   const tone = stages[own.stage];
   return yield* publish({
     ...letterhead({
-      buyer: Invoices.buyerOf(buyer),
-      seller: Invoices.sellerOf(settings),
+      buyer: Issuing.buyerOf(buyer),
+      seller: Issuing.sellerOf(settings),
       language: buyer.language,
       wording,
     }),
@@ -218,6 +311,7 @@ export const quotePdf = Effect.fn("Documents.quotePdf")(function* (id: QuoteId, 
       { label: document.validUntil, value: format.day(own.validUntil) },
     ],
     subject: own.subject,
+    introduction: own.introduction,
     items: {
       columns: [
         { title: document.description, kind: "text" },
@@ -226,15 +320,15 @@ export const quotePdf = Effect.fn("Documents.quotePdf")(function* (id: QuoteId, 
         { title: document.discount, kind: "number" },
         { title: document.amount, kind: "number" },
       ],
-      rows: Array.map(own.lines, ({ amount, description, discount, quantity, unitPrice }) => [
-        description,
+      rows: Array.map(own.lines, ({ amount, description, details, discount, quantity, unitPrice }) => [
+        details === "" ? description : `${description}\n${details}`,
         format.number(quantity),
         money(unitPrice),
         discount === 0 ? "" : format.rate(discount),
         money(amount),
       ]),
     },
-    sums: sumsOf(own, wording),
+    sums: [...sumsOf(own, wording), ...depositOf(own, wording)],
     payments: null,
     notes: notesOf(own.notes, wording),
   });
@@ -253,8 +347,8 @@ export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filte
   const written = (amount: Amount.Amount) => (amount === 0 ? "" : format.money({ ...closing, amount }));
   return yield* publish({
     ...letterhead({
-      buyer: Invoices.buyerOf(customer),
-      seller: Invoices.sellerOf(settings),
+      buyer: Issuing.buyerOf(customer),
+      seller: Issuing.sellerOf(settings),
       language: customer.language,
       wording,
     }),
@@ -265,6 +359,7 @@ export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filte
     addressee: own.addressee,
     facts: [{ label: own.period, value: period }],
     subject: "",
+    introduction: "",
     items: {
       columns: [
         { title: messages.document.day, kind: "word" },
@@ -293,10 +388,14 @@ export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filte
 /** The document of an invoice of the account. */
 export const ownInvoicePdf = (id: InvoiceId) => Effect.flatMap(Account, ({ customer }) => invoicePdf(id, customer.id));
 
+/** The document of what corrects an invoice of the account. */
+export const ownCorrectionPdf = (id: CorrectionId) =>
+  Effect.flatMap(Account, ({ customer }) => correctionPdf(id, customer.id));
+
 /** The document of a quote that the account has received. */
 export const ownQuotePdf = (id: QuoteId) => Effect.flatMap(Account, ({ customer }) => quotePdf(id, customer.id));
 
-/** Sends the document of an invoice, a quote or a statement with the messages about it. */
+/** Sends a document with the messages about it. */
 export const enclosures = Layer.effect(
   Enclosures,
   Effect.gen(function* () {
@@ -308,6 +407,8 @@ export const enclosures = Layer.effect(
         Effect.orDie,
         Effect.provide(services),
       );
+    const noteOf = ({ correctionId }: { readonly correctionId: CorrectionId | null }) =>
+      Predicate.isNull(correctionId) ? Effect.succeed([]) : one(correctionPdf(correctionId));
     return (message) =>
       Match.value(message).pipe(
         Match.tags({
@@ -315,6 +416,10 @@ export const enclosures = Layer.effect(
           InvoiceReminder: ({ invoiceId }) => one(invoicePdf(invoiceId)),
           InvoiceOverdue: ({ invoiceId }) => one(invoicePdf(invoiceId)),
           InvoicePaid: ({ invoiceId }) => one(invoicePdf(invoiceId)),
+          PaymentRefunded: noteOf,
+          PaymentCredited: noteOf,
+          CreditNoteIssued: noteOf,
+          DebitNoteIssued: noteOf,
           QuoteDelivered: ({ quoteId }) => one(quotePdf(quoteId)),
           Statement: ({ customerId, span }) => one(ofAccount(customerId)(statementPdf(span))),
         }),

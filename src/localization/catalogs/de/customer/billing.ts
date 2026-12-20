@@ -6,19 +6,23 @@ export const billing: CustomerTexts["billing"] = {
     status: "Status",
     pay: "Bezahlen",
     empty: "Sie haben noch keine Rechnungen.",
+    together: "Mehrere gemeinsam bezahlen",
     none: "Es gibt keine Rechnung mit diesem Status.",
   },
   invoice: {
     title: (number: string) => `Rechnung ${number}`,
     pdf: "Als PDF öffnen",
+    together: "Sie können sie auch zusammen mit anderen Rechnungen in einer Zahlung begleichen.",
+    payTogether: "Gemeinsam bezahlen",
     issuer: "Ausgestellt von",
     pay: "Bezahlen",
     due: (amount: string, day: string) => `${amount} sind bis zum ${day} zu zahlen.`,
     overdue: (amount: string, day: string) => `${amount} waren am ${day} fällig.`,
     paid: "Diese Rechnung ist bezahlt. Vielen Dank.",
     cancelled: "Diese Rechnung ist storniert. Es ist nichts zu zahlen.",
-    refunded: "Die Zahlung für diese Rechnung wurde erstattet.",
+    refunded: "Die Zahlung für diese Rechnung wurde zurückgegeben. Es ist nichts zu zahlen.",
     pending: "Ihre Zahlung ist unterwegs. Sobald sie eingeht, sehen Sie das hier. Das kann einige Minuten dauern.",
+    awaited: "Ihre Zahlung ist unterwegs. Bei manchen Banken dauert das einige Tage. Sie müssen nichts weiter tun.",
     failed:
       "Die Zahlung hat nicht geklappt. Bitte versuchen Sie es noch einmal oder wählen Sie ein anderes Zahlungsmittel.",
     gateway: {
@@ -35,10 +39,24 @@ export const billing: CustomerTexts["billing"] = {
       hint: "Bitte geben Sie diesen Verwendungszweck an, damit wir Ihre Zahlung zuordnen können.",
     },
   },
+  joint: {
+    none: "Sie haben keine offenen Rechnungen.",
+    choose: "Welche Rechnungen möchten Sie bezahlen?",
+    option: (number, amount, due) => `${number}: ${amount}, fällig am ${due}`,
+    next: "Weiter zur Zahlung",
+    due: (amount) => `Insgesamt sind ${amount} zu zahlen.`,
+    paid: "Diese Rechnungen sind bezahlt. Vielen Dank.",
+    over: "Es ist nichts mehr zu zahlen.",
+  },
   credit: {
     balance: "Ihr Guthaben",
     about: "Damit können Sie Rechnungen bezahlen.",
     buy: "Guthaben aufladen",
+    lacksOrder: "Guthaben können Sie aufladen, sobald Sie eine aktive Bestellung haben.",
+    full: "Ihr Guthaben hat den Höchststand erreicht. Sie können es wieder aufladen, wenn Sie etwas davon verbraucht haben.",
+    atLeast: (minimum) => `Mindestens ${minimum}`,
+    atMost: (maximum) => `Höchstens ${maximum}`,
+    between: (minimum, maximum) => `Von ${minimum} bis ${maximum}`,
     next: "Weiter zur Rechnung",
     changes: "Verlauf",
     reason: "Wofür",
@@ -59,6 +77,11 @@ export const billing: CustomerTexts["billing"] = {
     consequence:
       "Dieses Zahlungsmittel wird nicht mehr belastet. Bezahlen Sie eine Rechnung damit, um es wieder hier zu haben.",
   },
+  corrections: {
+    about: "Sie ändern den Betrag einer bereits ausgestellten Rechnung.",
+    reason: "Grund",
+    empty: "Zu Ihren Rechnungen gibt es keine.",
+  },
   quotes: {
     subject: "Betreff",
     empty: "Es gibt keine Angebote für Sie.",
@@ -68,6 +91,8 @@ export const billing: CustomerTexts["billing"] = {
     accept: "Angebot annehmen",
     acceptQuestion: "Dieses Angebot annehmen?",
     acceptConsequence: (total: string) => `Sie bestellen, was darin steht, und erhalten eine Rechnung über ${total}.`,
+    acceptInTwo: (now, rest, day) =>
+      `Sie bestellen, was darin steht. Sie erhalten eine Rechnung über ${now}, die heute fällig ist, und eine über ${rest}, fällig am ${day}.`,
     decline: "Ablehnen",
     declineQuestion: "Dieses Angebot ablehnen?",
     declineConsequence:
@@ -77,6 +102,7 @@ export const billing: CustomerTexts["billing"] = {
       `Dieses Angebot war bis zum ${day} gültig. Wenn Sie noch interessiert sind, schreiben Sie uns.`,
     accepted: "Sie haben dieses Angebot angenommen.",
     toInvoice: "Zur Rechnung",
+    onHold: "Dieses Angebot ist zurückgestellt. Sie können es annehmen, sobald wir es Ihnen erneut gesendet haben.",
     lost: "Dieses Angebot ist nicht mehr offen.",
   },
   affiliate: {

@@ -1,7 +1,7 @@
 ---
 title: Security
 description: How wsctl protects accounts, secrets and money, what it leaves to you, and what it stores about people.
-order: 10
+order: 12
 ---
 
 ## Signing in
@@ -86,9 +86,11 @@ who writes SQL by hand:
 - Payments, refunds and entries of credit cannot be changed or deleted. A mistake is corrected with another entry.
 - More than was paid cannot be refunded.
 - The credit of a customer and what an invoice has received are sums of those entries, and cannot be set to anything else.
-- An invoice that has a number keeps it, and cannot be deleted.
-- An invoice that is paid, refunded or cancelled cannot be changed.
-- The total of an invoice is that of its lines and taxes, and an invoice is paid exactly when its total is there.
+- An invoice that was issued keeps its number and everything that it says, and cannot be deleted. The same is true for credit
+  notes and debit notes.
+- No number of a document is given twice.
+- The total of an invoice or a note is that of its lines and taxes. A credit note takes back no more than is left of a line.
+- What is to pay for an invoice is its total with its credit and debit notes, and an invoice is paid exactly when that is there.
 - The same payment of the same provider cannot be booked twice.
 - An address signs in to one account only.
 - The currency of a customer is fixed once there is an order, an invoice or credit.

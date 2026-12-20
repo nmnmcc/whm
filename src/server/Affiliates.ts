@@ -96,13 +96,19 @@ export const earn = Effect.fn("Affiliates.earn")(function* (
   const own = affiliate.customer.money;
   const amount = yield* Currencies.charge(affiliate.commission, convert(price, currency, own), own);
   if (amount <= 0) return;
-  yield* writer.insert(tables.commissions).values({
-    affiliateId: affiliate.id,
-    referralId: referral.id,
-    invoiceId,
-    amount,
-    maturesOn: CalendarDate.addDays(today, settings.commissionMaturesAfter),
-  });
+  yield* (
+    writer
+      .insert(tables.commissions)
+      .values({
+        affiliateId: affiliate.id,
+        referralId: referral.id,
+        invoiceId,
+        amount,
+        maturesOn: CalendarDate.addDays(today, settings.commissionMaturesAfter),
+      })
+      // An invoice that is paid for the second time earns nothing more.
+      .onConflictDoNothing()
+  );
 });
 
 /** What affiliates have earned and got, as far as it was not taken back, for the queries that list them. */

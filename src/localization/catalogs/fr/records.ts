@@ -1,4 +1,6 @@
-import type { RecordKind } from "#domain/Activity";
+import { Array } from "effect";
+
+import type { RecordKind, TicketChange } from "#domain/Activity";
 
 import type { Messages } from "../../Messages.ts";
 import { type Count, pluralOf } from "../../Plural.ts";
@@ -11,6 +13,7 @@ export const invoice: Messages["invoice"] = {
   payment: (number, company) => `Facture ${number} – ${company}`,
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what} (${period})`,
+  worked: (what, hours, rate) => `${what} (${hours} h à ${rate})`,
   option: (name, choice) => `${name} : ${choice}`,
   setupFee: (name) => `${name} – frais d’installation`,
   promotion: (code, name) => `Promotion ${code} – ${name}`,
@@ -21,8 +24,19 @@ export const invoice: Messages["invoice"] = {
   changedOptions: (name) => `Changement des options de ${name}`,
   quote: (number, subject) => `Devis ${number} : ${subject}`,
   times: (count, what) => `${count} × ${what}`,
+  deposit: (share, what) => `Acompte (${share}) : ${what}`,
+  rest: (share, what) => `Solde (${share}) : ${what}`,
   lateFee: "Frais de retard de paiement",
   funds: "Crédit du compte",
+  refunded: "Paiement remboursé",
+  withdrawn: "Facture annulée",
+  replaced: "Remplacée par une autre facture",
+  paidLate: "Retard de paiement",
+  neverPaid: "Non payée",
+  serviceEnds: "Service non poursuivi",
+  notRenewed: "Nom de domaine non renouvelé",
+  changeWithdrawn: "Modification retirée",
+  orderWithdrawn: "Commande annulée",
 };
 
 export const suspension: Messages["suspension"] = {
@@ -34,15 +48,22 @@ export const credit: Messages["credit"] = () => ({
   Applied: ({ invoice: number }) => `Utilisé pour la facture ${number}`,
   Overpaid: ({ invoice: number }) => `Trop-perçu sur la facture ${number}`,
   FundsAdded: ({ invoice: number }) => `Acheté avec la facture ${number}`,
+  Received: ({ payment }) => `Paiement ${payment}`,
+  PaidOut: ({ payment }) => `Versement ${payment}`,
   InvoiceCancelled: ({ invoice: number }) => `Restitué par la facture annulée ${number}`,
   InvoiceReduced: ({ invoice: number }) => `Restitué par la facture réduite ${number}`,
   PaymentCredited: ({ payment }) => `Remboursement du paiement ${payment}`,
   RefundTaken: ({ refund }) => `Reversé avec le remboursement ${refund}`,
+  PaymentStruck: ({ payment }) => `Paiement ${payment} retiré des comptes`,
   WrittenOff: ({ refund }) => `Passé en perte : le remboursement ${refund} comprenait un crédit déjà dépensé`,
   Downgraded: ({ service }) => `Durée inutilisée de ${service}`,
   Commission: () => "Commission d’affiliation",
   Adjusted: ({ note }) => note,
 });
+
+/** What was there before is named if there was something. */
+const changed = ({ field, from, to }: TicketChange): string =>
+  `${vocabulary.ticketField[field]} : ${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "service complémentaire",
@@ -52,6 +73,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   apiKey: "clé d’API",
   article: "article",
   authority: "administration fiscale",
+  billable: "élément à facturer",
   cannedReply: "réponse type",
   category: "catégorie",
   contact: "contact",
@@ -59,12 +81,14 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "client",
   customerGroup: "groupe de clients",
   department: "service d’assistance",
+  download: "fichier à télécharger",
   export: "export",
   gateway: "moyen de paiement",
   mailAccount: "compte de messagerie",
   mailFilter: "filtre d’e-mails",
   networkIssue: "incident réseau",
   optionGroup: "groupe d’options",
+  picture: "image",
   product: "produit",
   productGroup: "groupe de produits",
   promotion: "promotion",
@@ -75,6 +99,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   settings: "paramètres",
   taxRule: "règle de taxe",
   template: "modèle d’e-mail",
+  ticketRule: "règle pour les demandes",
+  ticketStatus: "statut de demande",
   tld: "extension de domaine",
 };
 
@@ -87,9 +113,20 @@ export const activity: Messages["activity"] = (format) => ({
   InvoiceEdited: ({ invoice: number }) => `Modification de la facture ${number}`,
   InvoiceReduced: ({ invoice: number }) => `Retrait de lignes de la facture ${number}`,
   InvoiceCancelled: ({ invoice: number }) => `Annulation de la facture ${number}`,
-  InvoiceWaived: ({ invoice: number }) => `Annulation de la facture ${number}, période offerte`,
   InvoicePaid: ({ invoice: number }) => `Facture ${number} payée`,
   LateFeeAdded: ({ invoice: number, fee }) => `Ajout de frais de retard de ${format.money(fee)} à la facture ${number}`,
+  InvoiceDeferred: ({ invoice: number, due }) => `Report de l’échéance de la facture ${number} au ${format.day(due)}`,
+  InvoiceReplaced: ({ invoice: number, by }) => `Remplacement de la facture ${number} par ${by}`,
+  InvoiceHeld: ({ invoice: number, hold }) => `Mise en attente de la facture ${number} : ${vocabulary.hold[hold]}`,
+  InvoiceReleased: ({ invoice: number }) => `Fin de la mise en attente de la facture ${number}`,
+  InvoiceReopened: ({ invoice: number }) => `Facture ${number} de nouveau à payer`,
+  CreditNoteIssued: ({ invoice: number, note, total }) =>
+    `Émission de l’avoir ${note} de ${format.money(total)} sur la facture ${number}`,
+  DebitNoteIssued: ({ invoice: number, note, total }) =>
+    `Émission de la note de débit ${note} de ${format.money(total)} sur la facture ${number}`,
+  PaymentStruck: ({ invoice: number, amount, reference }) =>
+    `Retrait des comptes du paiement ${reference} de ${format.money(amount)} de la facture ${number}`,
+  NumberAdvanced: ({ document, number }) => `Prochain numéro défini : ${vocabulary.documentKind[document]} ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
     `Réception de ${format.money(amount)} pour la facture ${number} via ${gateway} (${reference})`,
   PaymentRefunded: ({ invoice: number, amount, reference }) =>
@@ -98,6 +135,15 @@ export const activity: Messages["activity"] = (format) => ({
     `Conversion en crédit de ${format.money(amount)} du paiement ${reference} de la facture ${number}`,
   ChargeFailed: ({ invoice: number, gateway, reason }) =>
     `Échec du prélèvement de la facture ${number} via ${gateway} : ${reason}`,
+  MoneyReceived: ({ amount, gateway, reference }) =>
+    `${format.money(amount)} reçus sans facture par ${gateway} (${reference})`,
+  MoneyPaidOut: ({ amount, gateway, reference }) =>
+    `${format.money(amount)} versés au client par ${gateway} (${reference})`,
+  MoneyReturned: ({ amount, reference }) => `${format.money(amount)} du paiement ${reference} sans facture remboursés`,
+  MoneyStruck: ({ amount, reference }) => `${format.money(amount)} de la transaction ${reference} retirés des comptes`,
+  TransactionEdited: ({ reference }) => `Transaction ${reference} modifiée`,
+  InvoicesGathered: ({ amount, invoices }) => `${invoices} réunies pour un seul paiement de ${format.money(amount)}`,
+  PaymentMissing: ({ invoice: number }) => `Le paiement attendu pour la facture ${number} n’est pas arrivé à temps`,
   CreditAdjusted: ({ amount, note }) => `Ajustement du crédit de ${format.money(amount)} : ${note}`,
   StatementSent: ({ span }) => `Envoi du relevé de compte pour ${format.span(span)}`,
   PayMethodKept: ({ label }) => `Enregistrement du moyen de paiement ${label}`,
@@ -125,6 +171,8 @@ export const activity: Messages["activity"] = (format) => ({
       end_of_period: `Demande de résiliation du service ${service} à l’échéance`,
     })[kind],
   CancellationDismissed: ({ service }) => `Abandon de la résiliation du service ${service}`,
+  DueDayMoved: ({ service, due }) =>
+    `Facturation des jours du service ${service} jusqu’à sa nouvelle échéance, le ${format.day(due)}`,
   UpgradeApplied: ({ service }) => `Changement de formule du service ${service}`,
   AddonOrdered: ({ service, addon }) => `Commande du service complémentaire ${addon} pour ${service}`,
   DomainEdited: ({ domain }) => `Modification du domaine ${format.host(domain)}`,
@@ -150,6 +198,8 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDelivered: ({ quote }) => `Envoi du devis ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `Acceptation du devis ${quote}, facture ${number}`,
   QuoteDeclined: ({ quote }) => `Refus du devis ${quote}`,
+  QuoteHeld: ({ quote }) => `Mise en attente du devis ${quote}`,
+  QuoteWithdrawn: ({ quote }) => `Retrait du devis ${quote}`,
   MessageSent: ({ subject, customers }) =>
     `Envoi du message « ${subject} » à ${plural(format.count(customers), {
       one: `${format.number(customers)} client`,
@@ -161,7 +211,22 @@ export const activity: Messages["activity"] = (format) => ({
   TicketNoted: ({ ticket }) => `Ajout d’une note interne à la demande ${ticket}`,
   TicketMailAdmitted: ({ sender, ticket }) => `E-mail de ${sender} admis dans la demande ${ticket}`,
   TicketMailDismissed: ({ sender, ticket }) => `E-mail de ${sender} écarté de la demande ${ticket}`,
-  TicketEdited: ({ ticket }) => `Modification de la demande ${ticket}`,
+  TicketEdited: ({ ticket, changes }) =>
+    `Modification de la demande ${ticket} : ${Array.join(Array.map(changes, changed), " ; ")}`,
+  TicketDeleted: ({ ticket }) => `Suppression de la demande ${ticket}`,
+  TicketsMerged: ({ ticket, merged }) => `Fusion de ${format.list(merged)} avec la demande ${ticket}`,
+  TicketSplit: ({ ticket, into }) => `Déplacement de messages de la demande ${ticket} vers la nouvelle demande ${into}`,
+  TicketMessageEdited: ({ ticket }) => `Modification d’un message de la demande ${ticket}`,
+  TicketMessageDeleted: ({ ticket }) => `Suppression d’un message de la demande ${ticket}`,
+  TicketRuled: ({ rule, ticket }) => `Application de la règle « ${rule} » à la demande ${ticket}`,
+  TicketPlanned: ({ ticket }) => `Action planifiée pour la demande ${ticket}`,
+  TicketPlanSettled: ({ state, ticket }) =>
+    ({
+      done: `Exécution de l’action planifiée pour la demande ${ticket}`,
+      dropped: `Abandon de l’action planifiée pour la demande ${ticket}`,
+      failed: `Échec de l’action planifiée pour la demande ${ticket}`,
+    })[state],
+  TicketJudged: ({ ticket }) => `Avis sur l’aide reçue dans la demande ${ticket}`,
   TicketClosed: ({ ticket }) => `Fermeture de la demande ${ticket}`,
   AccountCreated: () => "Création du compte",
   AccountClosed: () => "Fermeture du compte",
@@ -201,4 +266,6 @@ export const installation: Messages["installation"] = {
   full: "Accès complet",
   support: "Assistance",
   billing: "Facturation",
+  onHold: "En suspens",
+  inProgress: "En cours",
 };

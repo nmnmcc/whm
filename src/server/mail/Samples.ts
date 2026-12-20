@@ -3,6 +3,7 @@ import { Array, Effect } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { addDays } from "#domain/CalendarDate";
+import { write } from "#domain/Numbering";
 import type { common, Variable } from "#domain/Templates";
 
 import { standard } from "../Currencies.ts";
@@ -23,7 +24,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     format.money({ amount: Amount.Amount.make(whole * 10 ** decimals), currency: { code, decimals } });
   const { product } = sample;
   const domain = "example.com";
-  const invoice = `${settings.invoicePrefix}1024`;
+  const invoice = write(settings.invoiceNumbers, 1024, today);
   const balance = money(32);
   const dueOn = format.day(addDays(today, 14));
   const expiresOn = format.day(addDays(today, 365));
@@ -35,11 +36,13 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     amount: money(25),
     balance,
     closing: money(-8),
+    actor: sample.customer,
     customer: sample.customer,
     domain,
     domains: [{ domain, expiresOn, link }],
     dueOn,
     email: "reader@example.com",
+    event: sample.event,
     expiresOn,
     invoice,
     invoices: [{ invoice, balance, dueOn, link }],
@@ -52,12 +55,15 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     link,
     message: sample.message,
     nameservers: "ns1.example.net\nns2.example.net",
+    note: write(settings.creditNoteNumbers ?? settings.invoiceNumbers, 1025, today),
+    opinion: link,
     order: "4820175536",
     password: "Example-Password-1",
     period: format.span({ from: addDays(today, -30), until: today }),
     product,
     quote: "Q-1024",
     reason: sample.reason,
+    rule: sample.rule,
     server: "server1.example.net",
     services: [{ product, domain, link }],
     subject: sample.subject,

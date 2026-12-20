@@ -1,5 +1,6 @@
 import type { Messages } from "../../Messages.ts";
 import { document } from "./document.ts";
+import { feed } from "./feed.ts";
 import { mail } from "./mail.ts";
 import { activity, credit, installation, invoice, suspension } from "./records.ts";
 import { report } from "./report.ts";
@@ -12,6 +13,7 @@ export const messages: Messages = {
   activity,
   credit,
   document,
+  feed,
   installation,
   invoice,
   mail,

@@ -1,4 +1,6 @@
-import type { RecordKind } from "#domain/Activity";
+import { Array } from "effect";
+
+import type { RecordKind, TicketChange } from "#domain/Activity";
 
 import type { Messages } from "../../Messages.ts";
 import { type Count, pluralOf } from "../../Plural.ts";
@@ -11,6 +13,7 @@ export const invoice: Messages["invoice"] = {
   payment: (number, company) => `Fatura ${number} – ${company}`,
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what} (${period})`,
+  worked: (what, hours, rate) => `${what} (${hours} h a ${rate})`,
   option: (name, choice) => `${name}: ${choice}`,
   setupFee: (name) => `${name} – taxa de instalação`,
   promotion: (code, name) => `Promoção ${code} – ${name}`,
@@ -21,8 +24,19 @@ export const invoice: Messages["invoice"] = {
   changedOptions: (name) => `Alteração das opções de ${name}`,
   quote: (number, subject) => `Orçamento ${number}: ${subject}`,
   times: (count, what) => `${count} × ${what}`,
+  deposit: (share, what) => `Entrada (${share}): ${what}`,
+  rest: (share, what) => `Restante (${share}): ${what}`,
   lateFee: "Taxa por atraso no pagamento",
   funds: "Crédito na conta",
+  refunded: "Pagamento reembolsado",
+  withdrawn: "Fatura cancelada",
+  replaced: "Substituída por outra fatura",
+  paidLate: "Pagamento em atraso",
+  neverPaid: "Não paga",
+  serviceEnds: "Serviço não continuado",
+  notRenewed: "Domínio não renovado",
+  changeWithdrawn: "Alteração retirada",
+  orderWithdrawn: "Pedido cancelado",
 };
 
 export const suspension: Messages["suspension"] = {
@@ -34,15 +48,22 @@ export const credit: Messages["credit"] = () => ({
   Applied: ({ invoice: number }) => `Usado na fatura ${number}`,
   Overpaid: ({ invoice: number }) => `Pagamento a mais da fatura ${number}`,
   FundsAdded: ({ invoice: number }) => `Comprado com a fatura ${number}`,
+  Received: ({ payment }) => `Pagamento ${payment}`,
+  PaidOut: ({ payment }) => `Pagamento enviado: ${payment}`,
   InvoiceCancelled: ({ invoice: number }) => `Devolvido pela fatura cancelada ${number}`,
   InvoiceReduced: ({ invoice: number }) => `Devolvido pela fatura reduzida ${number}`,
   PaymentCredited: ({ payment }) => `Reembolso do pagamento ${payment}`,
   RefundTaken: ({ refund }) => `Devolvido com o reembolso ${refund}`,
+  PaymentStruck: ({ payment }) => `Pagamento ${payment} retirado dos registros`,
   WrittenOff: ({ refund }) => `Baixa: o reembolso ${refund} incluía crédito já gasto`,
   Downgraded: ({ service }) => `Tempo não utilizado de ${service}`,
   Commission: () => "Comissão de afiliado",
   Adjusted: ({ note }) => note,
 });
+
+/** What was there before is named if there was something. */
+const changed = ({ field, from, to }: TicketChange): string =>
+  `${vocabulary.ticketField[field]}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "adicional",
@@ -52,6 +73,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   apiKey: "chave de API",
   article: "artigo",
   authority: "autoridade fiscal",
+  billable: "item a faturar",
   cannedReply: "resposta pronta",
   category: "categoria",
   contact: "contato",
@@ -59,12 +81,14 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "cliente",
   customerGroup: "grupo de clientes",
   department: "departamento",
+  download: "arquivo para baixar",
   export: "exportação",
   gateway: "forma de pagamento",
   mailAccount: "conta de e-mail",
   mailFilter: "filtro de e-mails",
   networkIssue: "incidente de rede",
   optionGroup: "grupo de opções",
+  picture: "imagem",
   product: "produto",
   productGroup: "grupo de produtos",
   promotion: "promoção",
@@ -75,6 +99,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   settings: "configurações",
   taxRule: "regra de imposto",
   template: "modelo de e-mail",
+  ticketRule: "regra de chamados",
+  ticketStatus: "status de chamados",
   tld: "extensão de domínio",
 };
 
@@ -87,9 +113,20 @@ export const activity: Messages["activity"] = (format) => ({
   InvoiceEdited: ({ invoice: number }) => `Fatura ${number} editada`,
   InvoiceReduced: ({ invoice: number }) => `Itens removidos da fatura ${number}`,
   InvoiceCancelled: ({ invoice: number }) => `Fatura ${number} cancelada`,
-  InvoiceWaived: ({ invoice: number }) => `Fatura ${number} cancelada; o período fica sem custo`,
   InvoicePaid: ({ invoice: number }) => `Fatura ${number} paga`,
   LateFeeAdded: ({ invoice: number, fee }) => `Taxa de atraso de ${format.money(fee)} adicionada à fatura ${number}`,
+  InvoiceDeferred: ({ invoice: number, due }) => `Vencimento da fatura ${number} prorrogado até ${format.day(due)}`,
+  InvoiceReplaced: ({ invoice: number, by }) => `Fatura ${number} substituída por ${by}`,
+  InvoiceHeld: ({ invoice: number, hold }) => `Fatura ${number} suspensa: ${vocabulary.hold[hold]}`,
+  InvoiceReleased: ({ invoice: number }) => `Fatura ${number} não está mais suspensa`,
+  InvoiceReopened: ({ invoice: number }) => `Fatura ${number} novamente em aberto`,
+  CreditNoteIssued: ({ invoice: number, note, total }) =>
+    `Nota de crédito ${note} de ${format.money(total)} emitida para a fatura ${number}`,
+  DebitNoteIssued: ({ invoice: number, note, total }) =>
+    `Nota de débito ${note} de ${format.money(total)} emitida para a fatura ${number}`,
+  PaymentStruck: ({ invoice: number, amount, reference }) =>
+    `Pagamento ${reference} de ${format.money(amount)} da fatura ${number} retirado dos registros`,
+  NumberAdvanced: ({ document, number }) => `Próximo número definido: ${vocabulary.documentKind[document]} ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
     `${format.money(amount)} recebido para a fatura ${number} via ${gateway} (${reference})`,
   PaymentRefunded: ({ invoice: number, amount, reference }) =>
@@ -98,6 +135,15 @@ export const activity: Messages["activity"] = (format) => ({
     `${format.money(amount)} do pagamento ${reference} da fatura ${number} convertido em crédito`,
   ChargeFailed: ({ invoice: number, gateway, reason }) =>
     `Falha na cobrança da fatura ${number} via ${gateway}: ${reason}`,
+  MoneyReceived: ({ amount, gateway, reference }) =>
+    `${format.money(amount)} recebidos sem fatura por ${gateway} (${reference})`,
+  MoneyPaidOut: ({ amount, gateway, reference }) =>
+    `${format.money(amount)} pagos ao cliente por ${gateway} (${reference})`,
+  MoneyReturned: ({ amount, reference }) => `${format.money(amount)} do pagamento ${reference} sem fatura reembolsados`,
+  MoneyStruck: ({ amount, reference }) => `${format.money(amount)} da transação ${reference} retirados dos registros`,
+  TransactionEdited: ({ reference }) => `Transação ${reference} editada`,
+  InvoicesGathered: ({ amount, invoices }) => `${invoices} reunidas em um único pagamento de ${format.money(amount)}`,
+  PaymentMissing: ({ invoice: number }) => `O pagamento esperado da fatura ${number} não chegou a tempo`,
   CreditAdjusted: ({ amount, note }) => `Crédito ajustado em ${format.money(amount)}: ${note}`,
   StatementSent: ({ span }) => `Extrato de ${format.span(span)} enviado`,
   PayMethodKept: ({ label }) => `Forma de pagamento ${label} salva`,
@@ -125,6 +171,7 @@ export const activity: Messages["activity"] = (format) => ({
       end_of_period: `Cancelamento do serviço ${service} ao fim do período solicitado`,
     })[kind],
   CancellationDismissed: ({ service }) => `Cancelamento do serviço ${service} descartado`,
+  DueDayMoved: ({ service, due }) => `Dias do serviço ${service} faturados até o novo vencimento, ${format.day(due)}`,
   UpgradeApplied: ({ service }) => `Plano do serviço ${service} alterado`,
   AddonOrdered: ({ service, addon }) => `Adicional ${addon} contratado para o serviço ${service}`,
   DomainEdited: ({ domain }) => `Domínio ${format.host(domain)} editado`,
@@ -150,6 +197,8 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDelivered: ({ quote }) => `Orçamento ${quote} enviado`,
   QuoteAccepted: ({ quote, invoice: number }) => `Orçamento ${quote} aceito, fatura ${number}`,
   QuoteDeclined: ({ quote }) => `Orçamento ${quote} recusado`,
+  QuoteHeld: ({ quote }) => `Orçamento ${quote} colocado em espera`,
+  QuoteWithdrawn: ({ quote }) => `Orçamento ${quote} retirado`,
   MessageSent: ({ subject, customers }) =>
     `Mensagem “${subject}” enviada a ${plural(format.count(customers), {
       one: `${format.number(customers)} cliente`,
@@ -161,7 +210,21 @@ export const activity: Messages["activity"] = (format) => ({
   TicketNoted: ({ ticket }) => `Nota interna adicionada ao chamado ${ticket}`,
   TicketMailAdmitted: ({ sender, ticket }) => `E-mail de ${sender} aceito no chamado ${ticket}`,
   TicketMailDismissed: ({ sender, ticket }) => `E-mail de ${sender} descartado do chamado ${ticket}`,
-  TicketEdited: ({ ticket }) => `Chamado ${ticket} editado`,
+  TicketEdited: ({ ticket, changes }) => `Chamado ${ticket} editado: ${Array.join(Array.map(changes, changed), "; ")}`,
+  TicketDeleted: ({ ticket }) => `Chamado ${ticket} excluído`,
+  TicketsMerged: ({ ticket, merged }) => `${format.list(merged)} unidos ao chamado ${ticket}`,
+  TicketSplit: ({ ticket, into }) => `Mensagens do chamado ${ticket} movidas para o novo chamado ${into}`,
+  TicketMessageEdited: ({ ticket }) => `Mensagem do chamado ${ticket} editada`,
+  TicketMessageDeleted: ({ ticket }) => `Mensagem do chamado ${ticket} excluída`,
+  TicketRuled: ({ rule, ticket }) => `Regra “${rule}” aplicada ao chamado ${ticket}`,
+  TicketPlanned: ({ ticket }) => `Ação agendada para o chamado ${ticket}`,
+  TicketPlanSettled: ({ state, ticket }) =>
+    ({
+      done: `Ação agendada executada no chamado ${ticket}`,
+      dropped: `Ação agendada descartada no chamado ${ticket}`,
+      failed: `Ação agendada falhou no chamado ${ticket}`,
+    })[state],
+  TicketJudged: ({ ticket }) => `Ajuda no chamado ${ticket} avaliada`,
   TicketClosed: ({ ticket }) => `Chamado ${ticket} encerrado`,
   AccountCreated: () => "Conta criada",
   AccountClosed: () => "Conta encerrada",
@@ -201,4 +264,6 @@ export const installation: Messages["installation"] = {
   full: "Acesso total",
   support: "Suporte",
   billing: "Financeiro",
+  onHold: "Em espera",
+  inProgress: "Em andamento",
 };

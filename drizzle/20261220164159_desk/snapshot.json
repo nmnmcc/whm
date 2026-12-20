@@ -1,0 +1,482 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3d1933b6-fbee-4967-a06a-662a452c7bfb",
+  "prevIds": [
+    "e7875aa9-75ef-4a7c-bdf9-3e474997f0e0"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_aliases"
+      ],
+      "writes": [
+        "s|tbl|public.ticket_aliases",
+        "n|tbl|public.ticket_aliases",
+        "e|tbl|public.ticket_aliases",
+        "n|rel|public.ticket_aliases",
+        "n|type|public.ticket_aliases",
+        "n|rel|public.ticket_aliases_pkey",
+        "n|rel|public.ticket_aliases_number_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "email_logs",
+        "reply_id"
+      ],
+      "writes": [
+        "s|col|public.email_logs.reply_id",
+        "n|col|public.email_logs.reply_id",
+        "e|col|public.email_logs.reply_id"
+      ],
+      "reads": [
+        "n|tbl|public.email_logs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_replies",
+        "notation"
+      ],
+      "writes": [
+        "s|col|public.ticket_replies.notation",
+        "n|col|public.ticket_replies.notation",
+        "e|col|public.ticket_replies.notation"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_replies",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_replies",
+        "edited_at"
+      ],
+      "writes": [
+        "s|col|public.ticket_replies.edited_at",
+        "n|col|public.ticket_replies.edited_at",
+        "e|col|public.ticket_replies.edited_at"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_replies",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "admins",
+        "signature"
+      ],
+      "writes": [
+        "s|col|public.admins.signature",
+        "n|col|public.admins.signature",
+        "e|col|public.admins.signature"
+      ],
+      "reads": [
+        "n|tbl|public.admins",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "admins",
+        "after_answer"
+      ],
+      "writes": [
+        "s|col|public.admins.after_answer",
+        "n|col|public.admins.after_answer",
+        "e|col|public.admins.after_answer"
+      ],
+      "reads": [
+        "n|tbl|public.admins",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "activities",
+        "activities_ticket"
+      ],
+      "writes": [
+        "s|idx|public.activities_ticket",
+        "n|idx|public.activities_ticket",
+        "e|idx|public.activities_ticket",
+        "n|rel|public.activities_ticket"
+      ],
+      "reads": [
+        "n|tbl|public.activities",
+        "n|sch|public",
+        "n|col|public.activities.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "email_logs",
+        "email_logs_reply_id_index"
+      ],
+      "writes": [
+        "s|idx|public.email_logs_reply_id_index",
+        "n|idx|public.email_logs_reply_id_index",
+        "e|idx|public.email_logs_reply_id_index",
+        "n|rel|public.email_logs_reply_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.email_logs",
+        "n|sch|public",
+        "n|col|public.email_logs.reply_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ticket_aliases",
+        "ticket_aliases_ticket_id_index"
+      ],
+      "writes": [
+        "s|idx|public.ticket_aliases_ticket_id_index",
+        "n|idx|public.ticket_aliases_ticket_id_index",
+        "e|idx|public.ticket_aliases_ticket_id_index",
+        "n|rel|public.ticket_aliases_ticket_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_aliases",
+        "n|sch|public",
+        "n|col|public.ticket_aliases.ticket_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_aliases"
+      ],
+      "writes": [
+        "s|fk|public.ticket_aliases.ticket_aliases_ticket_id_tickets_id_fkey",
+        "n|fk|public.ticket_aliases.ticket_aliases_ticket_id_tickets_id_fkey",
+        "e|fk|public.ticket_aliases.ticket_aliases_ticket_id_tickets_id_fkey",
+        "n|con|public.ticket_aliases.ticket_aliases_ticket_id_tickets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_aliases",
+        "n|sch|public",
+        "n|tbl|public.tickets",
+        "n|sch|public",
+        "n|col|public.ticket_aliases.ticket_id",
+        "n|col|public.tickets.id",
+        "e|uniqueness|public.tickets.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ticket_aliases",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_logs",
+        "name": "reply_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_aliases",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_aliases",
+        "name": "number",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_aliases",
+        "name": "access_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_aliases",
+        "name": "ticket_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_replies",
+        "name": "notation",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'markdown'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_replies",
+        "name": "edited_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admins",
+        "name": "signature",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admins",
+        "name": "after_answer",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'stay'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activities",
+        "name": "activities_ticket",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "(\"activity\"->>'ticketId')",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"activity\" ? 'ticketId'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_logs",
+        "name": "email_logs_reply_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "reply_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_aliases",
+        "name": "ticket_aliases_ticket_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "ticket_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_aliases",
+        "name": "ticket_aliases_ticket_id_tickets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ticket_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tickets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_aliases",
+        "name": "ticket_aliases_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_aliases",
+        "name": "ticket_aliases_number_unique",
+        "nameExplicit": false,
+        "columns": [
+          "number"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

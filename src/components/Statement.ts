@@ -4,7 +4,7 @@ import type { Html } from "effect/ui/html";
 
 import * as Amount from "#domain/Amount";
 import type { InvoiceId } from "#domain/Ids";
-import { Change, type Statement } from "#domain/Statements";
+import { Change, invoiceOf, type Statement } from "#domain/Statements";
 
 import { Day } from "./Show.ts";
 import { Table } from "./Table.ts";
@@ -43,10 +43,11 @@ export const StatementTable = <M>(
       columns: [
         {
           name: messages.document.description,
-          cell: ({ change }) =>
-            change._tag === "Granted"
-              ? said.Granted(change)
-              : h.a.attr("href", invoiceHref(change.invoiceId)).children(Change.match(change, said)),
+          cell: ({ change }) => {
+            const invoice = invoiceOf(change);
+            const text = Change.match(change, said);
+            return invoice === null ? text : h.a.attr("href", invoiceHref(invoice)).children(text);
+          },
         },
         { name: messages.document.day, needsName: true, cell: ({ day }) => Day(h, words, day) },
         { name: own.debit, needsName: true, isNumber: true, cell: ({ amount }) => money(amount.amount) },

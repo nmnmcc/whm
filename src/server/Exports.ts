@@ -25,8 +25,19 @@ import { dayOf, money } from "./ReportQueries.ts";
 import { tableOf } from "./Reports.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
 
-const { currencies, customerGroups, customers, domains, exports, invoices, products, servers, services, transactions } =
-  tables;
+const {
+  allocations,
+  currencies,
+  customerGroups,
+  customers,
+  domains,
+  exports,
+  invoices,
+  products,
+  servers,
+  services,
+  transactions,
+} = tables;
 
 interface Query<Kind extends ExportKind> {
   readonly columns: Readonly<Record<ExportColumn<Kind>, SQLWrapper>>;
@@ -86,7 +97,7 @@ const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => 
         status: invoices.status,
         issuedOn: invoices.issuedOn,
         dueOn: invoices.dueOn,
-        paidOn: day(invoices.paidAt),
+        paidOn: invoices.paidOn,
         subtotal: money(sql`${invoices.subtotal}`),
         taxes: money(sql`${invoices.tax1} + ${invoices.tax2}`),
         total: money(sql`${invoices.total}`),
@@ -115,18 +126,20 @@ const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => 
     transactions: {
       columns: {
         ...customer,
-        day: day(transactions.createdAt),
-        invoice: invoices.number,
+        day: transactions.paidOn,
+        // Money may be for several invoices at once.
+        invoice: sql`(
+          select string_agg(${invoices.number}, ', ' order by ${invoices.number}) from ${allocations}
+          join ${invoices} on ${invoices.id} = ${allocations.invoiceId}
+          where ${allocations.transactionId} = ${transactions.id}
+        )`,
         gateway: transactions.gateway,
         reference: transactions.reference,
         amount: money(sql`${transactions.amount}`),
         fee: money(sql`${transactions.fee}`),
       },
-      from: sql`from ${transactions}
-        join ${invoices} on ${invoices.id} = ${transactions.invoiceId}
-        join ${customers} on ${customers.id} = ${invoices.customerId}
-        join ${currencies} on ${currencies.code} = ${customers.currency}`,
-      order: sql`${transactions.createdAt}, ${transactions.id}`,
+      from: owned(transactions, transactions.customerId),
+      order: sql`${transactions.paidOn}, ${transactions.id}`,
     },
   };
 };

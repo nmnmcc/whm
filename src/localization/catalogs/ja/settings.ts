@@ -9,6 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "アカウント",
     affiliates: "アフィリエイト",
     support: "サポート",
+    content: "ヘルプ・お知らせ・ネットワーク",
     mails: "メール",
     automation: "自動処理",
   },
@@ -29,8 +30,28 @@ export const settings: Messages["settings"] = {
     timeZone: { label: "タイムゾーン", help: "一日の始まりと期限の基準になります。" },
     termsUrl: { label: "利用規約", help: "顧客が注文時に同意するページのアドレスです。" },
 
-    invoicePrefix: { label: "請求書番号の接頭辞", help: "この後に、欠番のない通し番号が続きます。" },
+    invoiceNumbers: {
+      label: "請求書番号",
+      help: "{NUMBER} は欠番のない通し番号、{YEAR}、{MONTH}、{DAY} は請求日に置き換わります。",
+    },
+    proformaNumbers: {
+      label: "仮請求書",
+      help: "有効にすると、顧客にはまず独自の番号の仮請求書が届きます。支払われると、次の請求書番号と支払日が付いた請求書になります。",
+    },
+    creditNoteNumbers: {
+      label: "返還請求書の番号",
+      help: "返還請求書は、請求書の全部または一部を取り消します。発行済みの請求書そのものは変わりません。",
+    },
+    debitNoteNumbers: { label: "追加請求書の番号", help: "追加請求書は、延滞料などを請求書に加えるものです。" },
     invoiceDaysBefore: { label: "更新の請求書を発行する時期", help: "支払いの時間を確保するためです。" },
+    invoiceDaysFor: {
+      label: "支払周期ごとの請求書の発行",
+      help: "空欄の場合は上の日数を使います。年払いの顧客には、より早い発行が喜ばれます。",
+    },
+    onlyOneUnpaid: {
+      label: "未払いの請求書は 1 件まで",
+      help: "以前の請求書が未払いの間は、同じサービスの新しい請求書を発行しません。未請求の期間は、その後 1 日に 1 期間ずつ請求します。オフの場合は、期間ごとに通常どおり請求します。",
+    },
     remindDaysBefore: { label: "支払い期限の前にお知らせする", help: "未払いの請求書をメールでお知らせします。" },
     overdueNoticeDays: {
       label: "督促",
@@ -40,9 +61,37 @@ export const settings: Messages["settings"] = {
       label: "クレジット残高で支払う",
       help: "新しい請求書を、顧客のクレジット残高の範囲で支払います。",
     },
+    creditMinimum: {
+      label: "残高追加の最低額",
+      help: "顧客が 1 回に追加できる最低額です（既定の通貨）。空欄にすると制限しません。",
+    },
+    creditMaximum: {
+      label: "残高追加の上限額",
+      help: "顧客が 1 回に追加できる上限額です（既定の通貨）。空欄にすると制限しません。",
+    },
+    creditLimit: {
+      label: "購入できる残高の上限",
+      help: "顧客はこの金額まで残高を追加できます。返金や過払いによる残高も含めて数えますが、それらが拒否されることはありません。空欄にすると制限しません。",
+    },
+    creditNeedsOrder: {
+      label: "有効な注文のある顧客だけが残高を追加できる",
+      help: "見知らぬ人が盗難カードを試すことを防ぎます。",
+    },
+    groupLines: {
+      label: "同じ明細をまとめる",
+      help: "請求書には同じ明細を 5 行並べる代わりに「ウェブホスティング × 5」のように記載します。顧客やグループごとにオフにできます。",
+    },
+    jointPayments: {
+      label: "請求書のまとめ払いを許可する",
+      help: "顧客は未払いの請求書を選び、合計額を 1 回で支払えます。請求書はそれぞれ残り、入金が割り当てられます。スタッフはこの設定に関係なく案内できます。",
+    },
     chargeDaysBefore: {
       label: "登録済みのお支払い方法で決済する時期",
       help: "0 の場合は支払い期限の当日に決済します。",
+    },
+    cancelInvoicesAfter: {
+      label: "未払いの請求書を取り消す",
+      help: "入金がまったくない請求書が対象です。継続中のサービスやドメインの請求書は残ります。",
     },
     lateFee: { label: "延滞料を請求する", help: "未払いのままの請求書に一度だけ加算します。" },
 
@@ -122,8 +171,20 @@ export const settings: Messages["settings"] = {
     },
 
     closeTicketsAfter: {
-      label: "回答済みのお問い合わせを自動で終了する",
-      help: "顧客から返信がない場合に終了します。",
+      label: "返信のないお問い合わせを自動で終了する",
+      help: "顧客の返信待ちを表すステータスのお問い合わせに返信がない場合、終了します。終了すると顧客にメールが届きます。",
+    },
+    ticketNumbers: {
+      label: "お問い合わせ番号",
+      help: "{{code}} は推測できないコード、{{number}} は連番です。{{year}}、{{month}}、{{day}} のほか、英大文字、数字、ハイフンを組み合わせられます（例：HELP-{{year}}-{{number}}）。既存のお問い合わせの番号は変わりません。",
+    },
+    keepPlaceInQueue: {
+      label: "順番を保持する",
+      help: "対応待ちのお問い合わせを、まだ返信していない最初のメッセージの順に並べます。続けて書いても順番は後ろになりません。オフの場合は最後のメッセージの順になります。",
+    },
+    latestMessageFirst: {
+      label: "新しいメッセージを上に表示",
+      help: "お問い合わせのメッセージを、スタッフと顧客の両方で新しい順に表示します。オフの場合は書かれた順に表示します。",
     },
     reopenByMail: {
       label: "メールが届いたら終了したお問い合わせを再開する",
@@ -135,10 +196,22 @@ export const settings: Messages["settings"] = {
     },
     attachmentTypes: {
       label: "添付できるファイルの種類",
-      help: "チケットに添付できるファイルの拡張子です（例：.pdf）。",
+      help: "お問い合わせに添付できるファイルの拡張子です（例：.pdf）。",
     },
     attachmentMegabytes: { label: "ファイルの最大サイズ", help: "お問い合わせに添付するファイルごとの上限です。" },
 
+    networkReaders: {
+      label: "ネットワーク状況の公開範囲",
+      help: "顧客が利用中のサーバーに関する情報は、この設定にかかわらず顧客のアカウントに表示されます。",
+    },
+    shareOn: {
+      label: "お知らせの共有先",
+      help: "お知らせの下に、選んだサービスへのリンクが表示されます。リンクが開かれるまで、閲覧者の情報が渡ることはありません。",
+    },
+    downloadMegabytes: {
+      label: "ダウンロード用ファイルの最大サイズ",
+      help: "スタッフがお客様向けに用意するファイルの上限です。wsctlの前段にあるウェブサーバーも、このサイズのリクエストを通すように設定してください。",
+    },
     sendMails: {
       label: "メールを送信する",
       help: "オフにすると、wsctl はメールを記録するだけで送信しません。顧客データの移行中などに便利です。",

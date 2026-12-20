@@ -61,7 +61,28 @@ export const pages = {
   NewInvoice: Component.lazy("NewInvoice", () =>
     import("./pages/billing/NewInvoice.ts").then((file) => file.NewInvoice),
   ),
+  Billables: Component.lazy("Billables", () => import("./pages/billing/Billables.ts").then((file) => file.Billables)),
+  NewBillable: Component.lazy("NewBillable", () =>
+    import("./pages/billing/NewBillable.ts").then((file) => file.NewBillable),
+  ),
+  Billable: Component.lazy("Billable", () => import("./pages/billing/Billable.ts").then((file) => file.Billable)),
+  Renewals: Component.lazy("Renewals", () => import("./pages/billing/Renewals.ts").then((file) => file.Renewals)),
+  MergeInvoices: Component.lazy("MergeInvoices", () =>
+    import("./pages/billing/MergeInvoices.ts").then((file) => file.MergeInvoices),
+  ),
+  GatherInvoices: Component.lazy("GatherInvoices", () =>
+    import("./pages/billing/GatherInvoices.ts").then((file) => file.GatherInvoices),
+  ),
   Invoice: Component.lazy("Invoice", () => import("./pages/billing/Invoice.ts").then((file) => file.Invoice)),
+  Corrections: Component.lazy("Corrections", () =>
+    import("./pages/billing/Corrections.ts").then((file) => file.Corrections),
+  ),
+  NewTransaction: Component.lazy("NewTransaction", () =>
+    import("./pages/billing/NewTransaction.ts").then((file) => file.NewTransaction),
+  ),
+  Transaction: Component.lazy("Transaction", () =>
+    import("./pages/billing/Transaction.ts").then((file) => file.Transaction),
+  ),
   Transactions: Component.lazy("Transactions", () =>
     import("./pages/billing/Transactions.ts").then((file) => file.Transactions),
   ),
@@ -74,6 +95,9 @@ export const pages = {
   Affiliate: Component.lazy("Affiliate", () => import("./pages/billing/Affiliate.ts").then((file) => file.Affiliate)),
   Tickets: Component.lazy("Tickets", () => import("./pages/support/Tickets.ts").then((file) => file.Tickets)),
   NewTicket: Component.lazy("NewTicket", () => import("./pages/support/NewTicket.ts").then((file) => file.NewTicket)),
+  SplitTicket: Component.lazy("SplitTicket", () =>
+    import("./pages/support/SplitTicket.ts").then((file) => file.SplitTicket),
+  ),
   Ticket: Component.lazy("Ticket", () => import("./pages/support/Ticket.ts").then((file) => file.Ticket)),
   CannedReplies: Component.lazy("CannedReplies", () =>
     import("./pages/support/CannedReplies.ts").then((file) => file.CannedReplies),
@@ -83,6 +107,12 @@ export const pages = {
   ),
   Departments: Component.lazy("Departments", () =>
     import("./pages/support/Departments.ts").then((file) => file.Departments),
+  ),
+  TicketStatuses: Component.lazy("TicketStatuses", () =>
+    import("./pages/support/TicketStatuses.ts").then((file) => file.TicketStatuses),
+  ),
+  TicketRules: Component.lazy("TicketRules", () =>
+    import("./pages/support/TicketRules.ts").then((file) => file.TicketRules),
   ),
   Announcements: Component.lazy("Announcements", () =>
     import("./pages/content/Announcements.ts").then((file) => file.Announcements),
@@ -95,6 +125,12 @@ export const pages = {
   Categories: Component.lazy("Categories", () =>
     import("./pages/content/Categories.ts").then((file) => file.Categories),
   ),
+  Downloads: Component.lazy("Downloads", () => import("./pages/content/Downloads.ts").then((file) => file.Downloads)),
+  NewDownload: Component.lazy("NewDownload", () =>
+    import("./pages/content/NewDownload.ts").then((file) => file.NewDownload),
+  ),
+  Download: Component.lazy("Download", () => import("./pages/content/Download.ts").then((file) => file.Download)),
+  Pictures: Component.lazy("Pictures", () => import("./pages/content/Pictures.ts").then((file) => file.Pictures)),
   NetworkIssues: Component.lazy("NetworkIssues", () =>
     import("./pages/content/NetworkIssues.ts").then((file) => file.NetworkIssues),
   ),
@@ -149,6 +185,7 @@ export const pages = {
   Gateways: Component.lazy("Gateways", () => import("./pages/setup/Gateways.ts").then((file) => file.Gateways)),
   Registrars: Component.lazy("Registrars", () => import("./pages/setup/Registrars.ts").then((file) => file.Registrars)),
   Currencies: Component.lazy("Currencies", () => import("./pages/setup/Currencies.ts").then((file) => file.Currencies)),
+  Numbers: Component.lazy("Numbers", () => import("./pages/setup/Numbers.ts").then((file) => file.Numbers)),
   UnionTaxRules: Component.lazy("UnionTaxRules", () =>
     import("./pages/setup/UnionTaxRules.ts").then((file) => file.UnionTaxRules),
   ),
@@ -225,7 +262,16 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Domain: (route) => pages.Domain(h, of(route)),
     Invoices: (route) => pages.Invoices(h, of(route)),
     NewInvoice: (route) => pages.NewInvoice(h, of(route)),
+    Billables: (route) => pages.Billables(h, of(route)),
+    NewBillable: (route) => pages.NewBillable(h, of(route)),
+    Billable: (route) => pages.Billable(h, of(route)),
+    Renewals: (route) => pages.Renewals(h, of(route)),
+    MergeInvoices: (route) => pages.MergeInvoices(h, of(route)),
+    GatherInvoices: (route) => pages.GatherInvoices(h, of(route)),
     Invoice: (route) => pages.Invoice(h, of(route)),
+    Corrections: (route) => pages.Corrections(h, of(route)),
+    NewTransaction: (route) => pages.NewTransaction(h, of(route)),
+    Transaction: (route) => pages.Transaction(h, of(route)),
     Transactions: (route) => pages.Transactions(h, of(route)),
     Quotes: (route) => pages.Quotes(h, of(route)),
     NewQuote: (route) => pages.NewQuote(h, of(route)),
@@ -235,14 +281,21 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Tickets: (route) => pages.Tickets(h, of(route)),
     NewTicket: (route) => pages.NewTicket(h, of(route)),
     Ticket: (route) => pages.Ticket(h, of(route)),
+    SplitTicket: (route) => pages.SplitTicket(h, of(route)),
     CannedReplies: (route) => pages.CannedReplies(h, of(route)),
     MailFilters: (route) => pages.MailFilters(h, of(route)),
     Departments: (route) => pages.Departments(h, of(route)),
+    TicketStatuses: (route) => pages.TicketStatuses(h, of(route)),
+    TicketRules: (route) => pages.TicketRules(h, of(route)),
     Announcements: (route) => pages.Announcements(h, of(route)),
     Articles: (route) => pages.Articles(h, of(route)),
     NewArticle: (route) => pages.NewArticle(h, of(route)),
     Article: (route) => pages.Article(h, of(route)),
     Categories: (route) => pages.Categories(h, of(route)),
+    Downloads: (route) => pages.Downloads(h, of(route)),
+    NewDownload: (route) => pages.NewDownload(h, of(route)),
+    Download: (route) => pages.Download(h, of(route)),
+    Pictures: (route) => pages.Pictures(h, of(route)),
     NetworkIssues: (route) => pages.NetworkIssues(h, of(route)),
     Products: (route) => pages.Products(h, of(route)),
     NewProduct: (route) => pages.NewProduct(h, of(route)),
@@ -271,6 +324,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Gateways: (route) => pages.Gateways(h, of(route)),
     Registrars: (route) => pages.Registrars(h, of(route)),
     Currencies: (route) => pages.Currencies(h, of(route)),
+    Numbers: (route) => pages.Numbers(h, of(route)),
     TaxRules: (route) => pages.TaxRules(h, of(route)),
     UnionTaxRules: (route) => pages.UnionTaxRules(h, of(route)),
     Authorities: (route) => pages.Authorities(h, of(route)),

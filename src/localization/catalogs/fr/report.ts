@@ -20,16 +20,20 @@ export const report: Messages["report"] = {
       about:
         "Ce que les services, services complémentaires et domaines actifs rapportent par mois, quelle que soit leur période de facturation.",
     },
-    taxes: { title: "Taxes", about: "Taxes sur les factures payées, selon la date du paiement." },
+    taxes: {
+      title: "Taxes",
+      about:
+        "Taxes sur les factures payées, selon la date du paiement. Ce qui corrige une facture payée compte à sa propre date.",
+    },
     tax_by_country: {
       title: "Taxes par pays",
       about:
-        "Taxes sur les factures payées pendant la période, par pays de l’acheteur et par taux, comme le demande le guichet unique (OSS) de l’Union européenne. L’autoliquidation a son propre rapport.",
+        "Taxes sur les factures payées pendant la période, par pays de l’acheteur et par taux, comme le demande le guichet unique (OSS) de l’Union européenne. L’autoliquidation a son propre rapport. Ce qui corrige une facture payée compte à sa propre date.",
     },
     reverse_charge: {
       title: "Autoliquidation",
       about:
-        "Ce que des entreprises d’autres pays ont payé pendant la période et dont elles doivent elles-mêmes la taxe, par numéro de TVA, comme le demande l’état récapitulatif.",
+        "Ce que des entreprises d’autres pays ont payé pendant la période et dont elles doivent elles-mêmes la taxe, par numéro de TVA, comme le demande l’état récapitulatif. Ce qui corrige une facture payée compte à sa propre date.",
     },
     aging: { title: "Factures impayées", about: "Ce qu’il reste à payer, selon l’ancienneté du retard." },
     customers: {
@@ -54,8 +58,23 @@ export const report: Messages["report"] = {
       title: "Assistance par service",
       about: "Demandes ouvertes pendant la période, rapidité et qualité des réponses.",
     },
+    tags: {
+      title: "Demandes par étiquette",
+      about: "Demandes ouvertes pendant la période, selon leurs étiquettes actuelles.",
+    },
+    scores: {
+      title: "Avis sur l’équipe",
+      about: "Qualité de l’aide de chaque membre de l’équipe, d’après les clients dont la demande est fermée.",
+    },
+    opinions: { title: "Avis sur les demandes", about: "Ce que les clients ont dit une fois leur demande fermée." },
   },
   column: {
+    administrator: "Membre de l’équipe",
+    opinions: "Avis",
+    givenOn: "Donné le",
+    comment: "Commentaire",
+    ticket: "Demande",
+    tag: "Étiquette",
     month: "Mois",
     currency: "Devise",
     payments: "Paiements",

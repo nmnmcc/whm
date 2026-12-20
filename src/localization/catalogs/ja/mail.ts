@@ -85,11 +85,50 @@ export const mail: Messages["mail"] = {
       ),
     },
     PaymentFailed: {
-      subject: "請求書 {{invoice}} の決済に失敗しました",
+      subject: "決済に失敗しました：{{invoice}}",
       body: letter(
-        "保存されているお支払い方法で、請求書 {{invoice}} の決済ができませんでした。",
+        "{{invoice}} のお支払いを完了できませんでした。",
         "お支払い残額：{{balance}}\nお支払い期限：{{dueOn}}",
         "お支払い方法をご確認いただくか、こちらからお支払いください。\n{{link}}",
+      ),
+    },
+    PaymentRequested: {
+      subject: "まとめてのお支払いのご案内：{{invoice}}",
+      body: letter(
+        "次の請求書を 1 回でまとめてお支払いいただけます：{{invoice}}",
+        "お支払い合計：{{balance}}\n最初のお支払い期限：{{dueOn}}",
+        "お支払いはこちらからお願いします。\n{{link}}",
+      ),
+    },
+    PaymentRefunded: {
+      subject: "請求書 {{invoice}} の返金のお知らせ",
+      body: letter(
+        "請求書 {{invoice}} のお支払いのうち {{amount}} を返金いたしました。お手元に届くまで数日かかる場合があります。",
+        "請求書はこちらでご確認いただけます。\n{{link}}",
+      ),
+    },
+    PaymentCredited: {
+      subject: "請求書 {{invoice}} から残高への振替のお知らせ",
+      body: letter(
+        "請求書 {{invoice}} のお支払いのうち {{amount}} をアカウントの残高に加えました。ほかの請求書のお支払いにご利用いただけます。",
+        "請求書はこちらでご確認いただけます。\n{{link}}",
+      ),
+    },
+    CreditNoteIssued: {
+      subject: "返還請求書 {{note}}（請求書 {{invoice}}）",
+      body: letter(
+        "請求書 {{invoice}} を訂正する返還請求書 {{note}}（{{total}}）をお送りします。",
+        "理由：{{reason}}",
+        "請求書はこちらでご確認いただけます。\n{{link}}",
+      ),
+    },
+    DebitNoteIssued: {
+      subject: "追加請求書 {{note}}（請求書 {{invoice}}）",
+      body: letter(
+        "請求書 {{invoice}} に加える追加請求書 {{note}}（{{total}}）をお送りします。",
+        "理由：{{reason}}",
+        "お支払い残額：{{balance}}\nお支払い期限：{{dueOn}}",
+        "ご確認とお支払いはこちらからお願いします。\n{{link}}",
       ),
     },
     ServiceWelcome: {
@@ -148,6 +187,21 @@ export const mail: Messages["mail"] = {
         "お問い合わせ {{ticket}} に返信がありました。",
         "{{message}}",
         given("link", "ご返信はこちらからお願いします。\n{{link}}"),
+      ),
+    },
+    TicketClosed: {
+      subject: "{{subject}}",
+      body: letter(
+        "しばらくご返信がなかったため、お問い合わせ {{ticket}} を終了しました。まだ解決していないことがございましたら、このメールにご返信ください。お問い合わせを再開いたします。",
+        given("link", "これまでのやり取りはこちらでご覧いただけます。\n{{link}}"),
+        given("opinion", "サポートはいかがでしたか？こちらからお聞かせください。\n{{opinion}}"),
+      ),
+    },
+    TicketOpinion: {
+      subject: "サポートはいかがでしたか？{{subject}}",
+      body: letter(
+        "お問い合わせ {{ticket}} を終了しました。サポートはいかがでしたか？",
+        given("link", "1 分ほどでお答えいただけます。\n{{link}}"),
       ),
     },
     MailRefused: {
@@ -212,6 +266,31 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffTicketRule: {
+      subject: "未対応のお問い合わせ：{{subject}}（{{rule}}）",
+      body: paragraphs(
+        "お問い合わせ {{ticket}} が対応されないまま残っています（ルール「{{rule}}」）。{{customer}} 様からの最新のメッセージは次のとおりです。",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffTicketNews: {
+      subject: "更新：{{subject}}",
+      body: paragraphs(
+        "ウォッチ中のお問い合わせ {{ticket}} に {{actor}} による更新がありました。",
+        "{{event}}",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffMention: {
+      subject: "{{actor}} からの指名：{{subject}}",
+      body: paragraphs(
+        "お問い合わせ {{ticket}} のメモで {{actor}} があなたを指名しました。",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}}（{{subject}}）{{/subject}}",
       body: paragraphs(
@@ -231,6 +310,8 @@ export const mail: Messages["mail"] = {
     empty: "メールの内容がありません。",
     no_department: "このメールアドレスは使われていません。",
     customers_only: "このメールアドレスは、ご契約中のお客様専用です。",
+    replies_only:
+      "このアドレスでは、既存のお問い合わせへの返信のみを受け付けています。お手数ですが、ウェブサイトからお問い合わせください。",
     ticket_closed: "このお問い合わせは終了しています。件名に番号を入れず、新しいメールでお送りください。",
   },
   trial: {
@@ -246,6 +327,8 @@ export const mail: Messages["mail"] = {
     name: "佐藤 薫",
     product: "ウェブホスティング M",
     reason: "お支払い期限を過ぎているため",
+    event: "優先度：中 → 高",
+    rule: "1日以上返信がない",
     subject: "ウェブサイトについての質問",
   },
 };

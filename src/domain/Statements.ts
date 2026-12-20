@@ -12,22 +12,43 @@ import { Money } from "./Money.ts";
 import { Span } from "./Spans.ts";
 
 const Invoice = { invoiceId: InvoiceId, invoice: Schema.String };
+const Note = { ...Invoice, note: Schema.String };
+const Shares = { invoices: Schema.Array(Schema.Struct(Invoice)) };
 
 /** What changed what a customer owes. */
 export const Change = Schema.TaggedUnion({
   /** An invoice was issued. What it sells of credit is paid in advance, and is not owed. */
   Invoiced: Invoice,
-  /** It is withdrawn, and owed no more. */
-  Cancelled: Invoice,
-  Paid: Invoice,
-  /** Money went back to the customer. */
-  PaidBack: Invoice,
-  /** Less is charged for a paid invoice, as money went back for it or became credit. */
-  Reduced: Invoice,
+  /** A debit note added to an invoice. */
+  Debited: Note,
+  /** A credit note took back some or all of an invoice. */
+  Credited: Note,
+  /** Money came from the customer, for these invoices, or else as credit. */
+  Paid: Shares,
+  /** Money went back to the customer, from these invoices, or else from their credit. */
+  PaidBack: Shares,
+  /** Money that was booked never arrived, or went back by itself, and is taken out. */
+  Struck: Shares,
   /** Credit that was given or taken for no invoice. */
   Granted: { reason: CreditReason },
 });
 export type Change = typeof Change.Type;
+
+/** The invoice that money was for, if it was for one alone. */
+const one = ({ invoices }: { readonly invoices: ReadonlyArray<{ readonly invoiceId: InvoiceId }> }) =>
+  invoices.length === 1 ? (invoices[0]?.invoiceId ?? null) : null;
+
+/** The invoice that a change is about, if it is about one. */
+export const invoiceOf = (change: Change): InvoiceId | null =>
+  Change.match(change, {
+    Invoiced: ({ invoiceId }) => invoiceId,
+    Debited: ({ invoiceId }) => invoiceId,
+    Credited: ({ invoiceId }) => invoiceId,
+    Paid: one,
+    PaidBack: one,
+    Struck: one,
+    Granted: () => null,
+  });
 
 export const StatementLine = Schema.Struct({
   day: CalendarDate,

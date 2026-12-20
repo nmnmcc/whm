@@ -1,9 +1,10 @@
 /**
- * Files that come with messages. They lie in the directory of data under
- * random names. What people call them is kept in the database only and never
+ * Files that come with messages, and others that staff send. They lie in the
+ * directory of data under random names. What people call them is kept in the database only and never
  * becomes a path.
  */
-import { inArray } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
+import { unionAll } from "drizzle-orm/pg-core";
 import {
   Array,
   ByteSize,
@@ -25,8 +26,8 @@ import { SecureRandom } from "effect/crypto";
 import * as Mime from "effect/http/Mime";
 
 import { Refused } from "#domain/Errors";
+import { type FilePurpose, isAcceptedType, limitsOf } from "#domain/Files";
 import type { Settings } from "#domain/Settings";
-import { isAcceptedType, maxAttachments } from "#domain/Support";
 
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -109,12 +110,12 @@ export const cleanName = (name: string): string =>
     String.trim,
   );
 
-/** Whether the operator accepts files of the type that a name shows. */
-export const isAccepted = (name: string, { attachmentTypes }: Settings): boolean =>
-  isAcceptedType(cleanName(name), attachmentTypes);
+/** Whether the operator accepts files with messages of the type that a name shows. */
+export const isAccepted = (name: string, settings: Settings): boolean =>
+  isAcceptedType(cleanName(name), limitsOf(settings).messages.types);
 
-/** The size of the largest file that the operator accepts. */
-export const largest = ({ attachmentMegabytes }: Settings) => ByteSize.mebibytes(attachmentMegabytes);
+/** The size of the largest file that the operator accepts with a message. */
+export const largest = (settings: Settings) => ByteSize.mebibytes(limitsOf(settings).messages.megabytes);
 
 const refusal = (name: string) => new Refused({ rule: "attachment_refused", detail: name });
 
@@ -126,20 +127,22 @@ const refusal = (name: string) => new Refused({ rule: "attachment_refused", deta
 export const withFiles = Effect.fn("Attachments.withFiles")(function* <E, R, A, E2, R2>(
   uploads: ReadonlyArray<Upload<E, R>>,
   record: (files: ReadonlyArray<StoredFile>) => Effect.Effect<A, E2, R2>,
+  purpose: FilePurpose = "messages",
 ) {
-  if (uploads.length > maxAttachments) return yield* refuse("attachments_too_many");
   const { settings } = yield* office;
+  const { megabytes, most, types } = limitsOf(settings)[purpose];
+  if (uploads.length > most) return yield* refuse("attachments_too_many");
   const storage = yield* Storage;
   const random = yield* SecureRandom.SecureRandom;
   const named = yield* Effect.forEach(uploads, ({ content, name }) =>
     Effect.map(random.uuidV4(), (storedAs) => ({ content, name: cleanName(name), storedAs })),
   );
   const store = Effect.forEach(named, ({ content, name, storedAs }) =>
-    isAccepted(name, settings)
+    isAcceptedType(name, types)
       ? Effect.map(
           storage.write(
             storedAs,
-            Stream.limitBytes<E | Refused, R>(content, largest(settings), () => Stream.fail(refusal(name))),
+            Stream.limitBytes<E | Refused, R>(content, ByteSize.mebibytes(megabytes), () => Stream.fail(refusal(name))),
           ),
           (size): StoredFile => ({ name, size, storedAs }),
         )
@@ -204,19 +207,21 @@ export const sweep = Effect.gen(function* () {
   const { read } = yield* Database;
   const storage = yield* Storage;
   const then = DateTime.subtractDuration(yield* DateTime.now, Duration.days(1));
+  const { attachments, downloads, pictures, templateFiles } = tables;
   yield* Effect.forEach(Array.chunksOf(yield* storage.untouchedSince(then), 1000), (names) =>
     Effect.gen(function* () {
-      const { attachments, templateFiles } = tables;
-      const rows = yield* read
-        .select({ storedAs: attachments.storedAs })
-        .from(attachments)
-        .where(inArray(attachments.storedAs, names))
-        .union(
-          read
-            .select({ storedAs: templateFiles.storedAs })
-            .from(templateFiles)
-            .where(inArray(templateFiles.storedAs, names)),
-        );
+      const rows = yield* unionAll(
+        read.select({ storedAs: attachments.storedAs }).from(attachments).where(inArray(attachments.storedAs, names)),
+        read
+          .select({ storedAs: sql<string>`${downloads.storedAs}`.as("stored_as") })
+          .from(downloads)
+          .where(inArray(downloads.storedAs, names)),
+        read.select({ storedAs: pictures.storedAs }).from(pictures).where(inArray(pictures.storedAs, names)),
+        read
+          .select({ storedAs: templateFiles.storedAs })
+          .from(templateFiles)
+          .where(inArray(templateFiles.storedAs, names)),
+      );
       const used = HashSet.fromIterable(Array.map(rows, (row) => row.storedAs));
       yield* Effect.forEach(names, (name) => (HashSet.has(used, name) ? Effect.void : storage.remove(name)));
     }),

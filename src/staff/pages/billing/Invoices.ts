@@ -1,15 +1,18 @@
 /** The invoices of all customers. Those that are overdue are one step away. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Heading } from "#components/Editing";
 import { Filter, FilterChoice, FilterDay, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Badge, Day, Pager } from "#components/Show";
-import { InvoiceBadge } from "#components/Status";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
+import { HoldKind } from "#domain/Hold";
+import type { CustomerId } from "#domain/Ids";
 import { InvoiceStatus } from "#domain/Vocabulary";
 
 import { queries } from "../../Client.ts";
@@ -18,6 +21,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { InvoiceState } from "./InvoiceState.ts";
 
 class ListInvoices extends UiHttpApi.QueryService<ListInvoices>()("staff/ListInvoices", {
   ...queries,
@@ -48,6 +52,20 @@ export const Invoices = Html.component({
       const showsAll = search.status === undefined && search.dueBefore === undefined;
       // What is asked for besides the state stays when one goes from one to the other.
       const others = Struct.omit(search, ["before", "dueBefore", "status"]);
+      /** What can be done with the invoices of one customer, which are chosen there. */
+      const forCustomer = (id: CustomerId) =>
+        h.div.class("row").children(
+          LinkButton(h, {
+            label: titles.MergeInvoices,
+            href: StaffRoute.MergeInvoices.href({ params: { id } }),
+            color: "outlined",
+          }),
+          LinkButton(h, {
+            label: titles.GatherInvoices,
+            href: StaffRoute.GatherInvoices.href({ params: { id } }),
+            color: "outlined",
+          }),
+        );
       const tab = (label: string, isOpen: boolean, chosen: typeof search) =>
         h.a
           .key(label)
@@ -59,7 +77,13 @@ export const Invoices = Html.component({
         props: { title: titles.Invoices },
         view: (page) =>
           h.section.class("stack").children(
-            page.title(h.h1),
+            search.customerId === undefined
+              ? page.title(h.h1)
+              : Heading(h, page.title(h.h1), {
+                  label: titles.NewInvoice,
+                  href: StaffRoute.NewInvoice.href({ params: { id: search.customerId } }),
+                }),
+            search.customerId !== undefined && forCustomer(search.customerId),
             h.nav
               .class("tabs")
               .attr("aria-label", titles.Invoices)
@@ -79,6 +103,12 @@ export const Invoices = Html.component({
                   label: vocabulary.invoiceStatus[value],
                 })),
               }),
+              FilterChoice({
+                label: own.hold,
+                name: "hold",
+                value: search.hold,
+                options: Array.map(HoldKind.literals, (value) => ({ value, label: vocabulary.hold[value] })),
+              }),
               FilterDay({ label: own.dueBefore, name: "dueBefore", value: search.dueBefore }),
             ),
             Selection(h, texts, [search.customerId], StaffRoute.Invoices.href()),
@@ -90,15 +120,17 @@ export const Invoices = Html.component({
                   columns: [
                     {
                       name: titles.Invoice,
-                      cell: ({ id, number }) =>
-                        h.a.attr("href", StaffRoute.Invoice.href({ params: { id } })).children(number ?? own.draft),
+                      cell: ({ id, isProforma, number }) =>
+                        h.div
+                          .class("row")
+                          .children(
+                            h.a.attr("href", StaffRoute.Invoice.href({ params: { id } })).children(number ?? own.draft),
+                            isProforma && Badge(h, "quiet", vocabulary.documentKind.proforma),
+                          ),
                     },
                     {
                       name: sales.state,
-                      cell: ({ dueOn, status }) =>
-                        status === "unpaid" && dueOn < today
-                          ? Badge(h, "bad", billing.overdue)
-                          : InvoiceBadge(h, words, status),
+                      cell: (invoice) => InvoiceState(h, words, texts, invoice),
                     },
                     { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, visit, customer) },
                     { name: document.invoicedOn, needsName: true, cell: ({ issuedOn }) => Day(h, words, issuedOn) },
