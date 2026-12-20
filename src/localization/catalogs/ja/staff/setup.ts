@@ -27,6 +27,7 @@ export const setup: StaffTexts["setup"] = {
       Registrars: "ドメインを登録する事業者。",
       automation: "毎日の処理を行う時刻と、標準のネームサーバー。",
       support: "お問い合わせを自動で閉じる時期と、添付できるファイル。",
+      Departments: "どの質問に誰が答え、メールがどこに届くか。",
       MailTemplates: "すべてのメールの文面を言語ごとに編集します。",
       WelcomeTemplates: "サービスの準備ができたときに顧客へ送る内容。",
     },

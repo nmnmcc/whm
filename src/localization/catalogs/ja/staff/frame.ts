@@ -6,11 +6,9 @@ export const frame: StaffTexts["frame"] = {
     sales: "販売",
     billing: "請求",
     support: "サポート",
-    content: "コンテンツ",
     catalog: "商品カタログ",
     setup: "設定",
     reports: "レポート",
-    logs: "記録",
   },
   /** The button that leads to whatever staff make every day. */
   create: "新規",

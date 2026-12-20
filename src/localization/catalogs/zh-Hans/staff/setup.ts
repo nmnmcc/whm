@@ -27,6 +27,7 @@ export const setup: StaffTexts["setup"] = {
       Registrars: "在哪里注册域名。",
       automation: "每日任务的执行时间和默认域名服务器。",
       support: "工单何时自动关闭，可以附带哪些文件。",
+      Departments: "由谁回答哪类问题，邮件寄到哪里。",
       MailTemplates: "每封邮件在各种语言中的文字。",
       WelcomeTemplates: "服务开通后客户收到的内容。",
     },

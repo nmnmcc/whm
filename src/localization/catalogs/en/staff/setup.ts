@@ -25,6 +25,7 @@ export const setup = {
       Registrars: "Where domains are registered.",
       automation: "When the daily work is done, and usual name servers.",
       support: "When tickets close by themselves, and which files can come with them.",
+      Departments: "Who answers which questions, and where their mails arrive.",
       MailTemplates: "The words of every mail, in each language.",
       WelcomeTemplates: "What customers get once a service is set up.",
     },

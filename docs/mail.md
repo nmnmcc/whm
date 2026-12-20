@@ -5,8 +5,8 @@ order: 7
 ---
 
 whm hands its mails to the mail server in `WHM_SMTP_HOST`. Without that variable it writes them to the log and sends nothing.
-What was sent, and what was not and why, is in **Logs → Sent mails**. A mail that the server did not take is tried again for
-about three hours, and then is in **Logs → Failed work**.
+What was sent, and what was not and why, is in **Reports → Sent mails**. A mail that the server did not take is tried again for
+about three hours, and then is in **Reports → Failed work**.
 
 So that your mails arrive, the domain of `WHM_MAIL_FROM` needs the records for SPF, DKIM and DMARC that your mail server asks
 for. whm does not sign mails itself.
@@ -86,7 +86,7 @@ and each has a link to unsubscribe. The law of many countries demands both.
 Customers can write to your support address, and can answer mails about tickets. The mail server hands each message to whm,
 which makes a ticket of it or adds it to the one that it answers.
 
-1. Give the department its address in **Support → Departments**.
+1. Give the department its address in **Setup → Departments**.
 2. Let your mail server pass the messages for that address to `whm receive` on standard input. It needs the same variables as
    `whm serve`, and should run as the same user, as it stores attachments.
 

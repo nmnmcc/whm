@@ -27,6 +27,7 @@ export const setup: StaffTexts["setup"] = {
       Registrars: "Où sont enregistrés les domaines.",
       automation: "L’heure des tâches quotidiennes et les serveurs de noms habituels.",
       support: "Quand les demandes se ferment d’elles-mêmes et quels fichiers sont acceptés.",
+      Departments: "Qui répond à quelles questions, et où arrivent leurs e-mails.",
       MailTemplates: "Le texte de chaque e-mail, dans chaque langue.",
       WelcomeTemplates: "Ce que reçoivent les clients une fois leur service prêt.",
     },

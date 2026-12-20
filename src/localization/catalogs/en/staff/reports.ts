@@ -3,6 +3,13 @@ export const reports = {
     money: "Money",
     customers: "Customers and sales",
     operations: "Operations",
+    logs: "Logs",
+  },
+  logs: {
+    Activities: "Who did what, and when.",
+    ModuleCalls: "What was said to and by panels, registrars and payment providers.",
+    Mails: "Every mail that went out, and whether it arrived.",
+    Failures: "Work that went wrong and waits for somebody.",
   },
   find: "Find a report",
   from: "From",

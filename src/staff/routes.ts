@@ -279,7 +279,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Extensions: "catalog",
   NewExtension: "catalog",
   Extension: "catalog",
-  // It has the places that somebody may get to, and no others.
+  // This and the reports have the places that somebody may get to, and no others.
   Setup: "any",
   Settings: "settings",
   Servers: "settings",
@@ -297,7 +297,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Admins: "admins",
   Roles: "admins",
   ApiKeys: "admins",
-  Reports: "reports",
+  Reports: "any",
   Report: "reports",
   Activities: "logs",
   ModuleCalls: "logs",

@@ -14,7 +14,7 @@ first of these that whm has:
 
 1. the one that they chose on the page, which the browser keeps for a year,
 2. the one that the browser asks for,
-3. the **Default language** in **Setup → Settings → Company**.
+3. the **Default language** in **Setup → Company**.
 
 A link can name a language: `https://my.example.com/store?language=de`. Use that on your website if it is in German. Search
 engines find each page in all languages by such addresses.

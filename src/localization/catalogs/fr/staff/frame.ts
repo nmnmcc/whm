@@ -6,11 +6,9 @@ export const frame: StaffTexts["frame"] = {
     sales: "Ventes",
     billing: "Facturation",
     support: "Assistance",
-    content: "Contenus",
     catalog: "Catalogue",
     setup: "Configuration",
     reports: "Rapports",
-    logs: "Journaux",
   },
   /** The button that leads to whatever staff make every day. */
   create: "Nouveau",

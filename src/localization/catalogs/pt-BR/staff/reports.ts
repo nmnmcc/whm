@@ -5,6 +5,13 @@ export const reports: StaffTexts["reports"] = {
     money: "Dinheiro",
     customers: "Clientes e vendas",
     operations: "Operação",
+    logs: "Registros",
+  },
+  logs: {
+    Activities: "Quem fez o quê, e quando.",
+    ModuleCalls: "O que foi trocado com painéis, registradores e provedores de pagamento.",
+    Mails: "Cada e-mail enviado, e se ele chegou.",
+    Failures: "Tarefas que falharam e esperam por alguém.",
   },
   find: "Buscar um relatório",
   from: "De",

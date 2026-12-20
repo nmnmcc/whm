@@ -6,14 +6,15 @@ order: 4
 
 After the [installation](installation.md) there is one administrator, one currency, and two departments for tickets. This
 page goes through the rest in an order in which each step finds what it needs. Names in bold are the names on the pages, and
-**Setup → Settings** means the page **Settings** in the part **Setup** of the menu.
+**Setup → Servers** means the page **Servers** in the part **Setup** of the menu. The field **Find a setting** there finds
+every page and every single rule by what it is called.
 
 Sign in at `/admin` first. Under your name there is **Sign-in and security**: switch on two-step sign-in there before you
 enter the credentials of your servers.
 
 ## 1. The company and its rules
 
-**Setup → Settings** has eight parts. Two of them should be right before the first invoice:
+Two pages in **Setup** should be right before the first invoice:
 
 - **Company**: name, address, tax number and country are printed on each invoice as they are on the day when it is issued.
   Replies from customers go to the **Company e-mail address**, and notices for the staff that nobody else would get. The
@@ -29,7 +30,7 @@ first.
 
 If you charge taxes:
 
-1. Switch on **Charge taxes** in **Setup → Settings → Taxes**. Decide about **Prices include taxes** there as well, before
+1. Switch on **Charge taxes** in **Setup → Taxes**. Decide about **Prices include taxes** there as well, before
    you enter prices, since it changes what a price means.
 2. Add a rule for each tax in **Setup → Tax rules**: its name on the invoice, its **Rate**, and where it applies. The rule
    for an area comes before the one for its country, and that before the one for everywhere.
@@ -53,7 +54,7 @@ price of its own in each currency, and what has none is not offered in it.
 
 ## 4. Mail
 
-With `WHM_SMTP_HOST` set, open **Setup → Mail templates**, choose a mail and press **Send me a test**. **Logs → Sent mails**
+With `WHM_SMTP_HOST` set, open **Setup → Mail templates**, choose a mail and press **Send me a test**. **Reports → Sent mails**
 shows what became of it. How to change the texts and to take in tickets by mail is in [Mail](mail.md).
 
 ## 5. A way to pay
@@ -95,7 +96,7 @@ order it, which is how you try one out.
 1. Enter your account in **Setup → Registrars**, and switch on **Use it for domains**.
 2. Add each extension in **Catalog → Domain extensions**, with its **Registrar** and the prices to register, transfer and
    renew it. Each price is for all the years together.
-3. The **Default name servers** are in **Setup → Settings → Automation**.
+3. The **Default name servers** are in **Setup → Automation**.
 
 An extension can do without a registrar. Then staff register each domain by hand, and
 [whm tells them to](integrations.md#domains-without-a-registrar).
@@ -106,7 +107,7 @@ An extension can do without a registrar. Then staff register each domain by hand
 owner see and change one part of whm. Then add people in **Setup → Administrators**. Each gets a mail with a link to choose a
 password. Nobody can give away permissions that they do not have themselves.
 
-In **Support → Departments**, give each department its address. For each person, choose whose tickets they see and
+In **Setup → Departments**, give each department its address. For each person, choose whose tickets they see and
 [what they get mails about](mail.md#what-is-sent-and-to-whom), which they can change in their profile.
 
 ## 10. The first order
@@ -114,10 +115,10 @@ In **Support → Departments**, give each department its address. For each perso
 1. Open the store in a private window, at `/store`, and create an account as a customer would.
 2. Order your product and pay, in the test mode of the provider. With bank transfer, open the invoice as staff and press
    **Enter a payment**.
-3. Look at the result: the service is **Active** and its welcome mail is in **Logs → Sent mails**. What whm asked the panel
-   and what the panel answered is in **Logs → Module calls**.
+3. Look at the result: the service is **Active** and its welcome mail is in **Reports → Sent mails**. What whm asked the panel
+   and what the panel answered is in **Reports → Module calls**.
 
-If the service stays **Pending**, look at **Logs → Failed work**. What another system refused is given up at once. What it
+If the service stays **Pending**, look at **Reports → Failed work**. What another system refused is given up at once. What it
 did not answer is [tried again](integrations.md#when-another-system-does-not-answer) for about three hours.
 
 When everything is as it should be, put in the real keys of the payment provider and cancel what you ordered.

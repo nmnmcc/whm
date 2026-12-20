@@ -5,7 +5,7 @@ order: 5
 ---
 
 These are the rules by which whm charges your customers, and the settings that change them. The names of settings are those
-on **Setup → Settings**. Days are days in your **Time zone**.
+on the pages in **Setup**. Days are days in your **Time zone**.
 
 ## A renewal from invoice to suspension
 
@@ -127,7 +127,7 @@ common tax area.
 Such a rule **follows the published rate**, which you can switch on and off at each rule of a member state. whm asks for the
 rates each day before it issues invoices. A rate that has changed is in the **Activity log**, and counts for the invoices
 that are written from then on. If nobody answers, the invoices of the day have the rates of the day before, and whm goes on
-asking for some hours. Then it shows that in **Logs → Failed work**.
+asking for some hours. Then it shows that in **Reports → Failed work**.
 
 Some regions have rates of their own that are not published in a way that whm could follow, such as Madeira and the Azores.
 Monaco is taxed like France but is a country of its own in an address. If you sell there, add rules by hand.
@@ -150,11 +150,11 @@ true:
 whm asks the authorities that are switched on in **Setup → Tax authorities**. It asks as soon as a number is entered, and
 again when the last answer is older than 30 days. **Until a number is confirmed, taxes are charged.** A customer sees in the
 account and at the checkout what is known about the number. If an authority does not know it, they get a mail. Nobody is
-told anything while the authority does not answer: whm tries again for some hours, then shows it in **Logs → Failed work**, and
+told anything while the authority does not answer: whm tries again for some hours, then shows it in **Reports → Failed work**, and
 asks again with the next daily work.
 
 Each answer is kept, with the name and address that the authority has for the number, and with a reference that proves your
-question if your own VAT number is in **Setup → Settings → Company**. You find them at the customer, under **VAT number**,
+question if your own VAT number is in **Setup → Company**. You find them at the customer, under **VAT number**,
 where you can ask again as well. Nobody can change them.
 
 What is written already stays as it is: if a number is confirmed later, an invoice with taxes keeps them. Cancel it and write
@@ -177,7 +177,7 @@ A payment has a reference, and the same reference of the same payment provider i
 For money that comes without a payment provider, staff use **Enter a payment**. The same rule protects you from entering one
 transfer twice.
 
-A payment in another currency than that of the account is not booked. It is written down in **Logs → Module calls** as
+A payment in another currency than that of the account is not booked. It is written down in **Reports → Module calls** as
 `booking`, as the money has moved all the same.
 
 ### Credit

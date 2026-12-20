@@ -23,10 +23,10 @@ What happens then depends on the answer:
 | cannot be reached, or answers with nonsense     | tries again after 10 seconds, 30 seconds, 90 seconds and so on, 8 times in all within about three hours |
 | refuses, such as for a package it does not know | gives up at once, as asking again would not help                                                        |
 
-What was given up is in **Logs → Failed work**, and the staff get a mail about it. Once the cause is gone, press **Try
+What was given up is in **Reports → Failed work**, and the staff get a mail about it. Once the cause is gone, press **Try
 again**. If you did it by hand, press **Dismiss**.
 
-Each call and its answer is in **Logs → Module calls**, without passwords and keys, for as many days as **Keep the module log
+Each call and its answer is in **Reports → Module calls**, without passwords and keys, for as many days as **Keep the module log
 (days)** says. whm waits a minute for an answer. If one got lost, it finds out whether the thing was done, so that no account
 is made twice and no domain is ordered twice.
 
@@ -142,7 +142,7 @@ was paid and did not happen is ordered again with each daily work.
 If an extension has no registrar, or whm cannot do what it takes, staff do it. whm cannot tell whether a name is free, and
 takes the order all the same.
 
-When such a domain is paid, **Logs → Failed work** has an entry that says that the registrar cannot do this, and the staff
+When such a domain is paid, **Reports → Failed work** has an entry that says that the registrar cannot do this, and the staff
 get a mail. Register the domain, then choose **Edit the domain**, enter the status and the day when it expires, and dismiss
 the entry. For a renewal that was paid, the entry comes back every day until the new day is entered.
 
@@ -159,7 +159,7 @@ can be paid back.
 | Test environment         | keys of the test mode | **Test environment** |                      |
 
 whm never sees the number of a card. It books a payment only when the provider has confirmed it: by a signed notification, or
-because whm asked. If a payment cannot be booked, for example because it is in another currency, **Logs → Module calls** has
+because whm asked. If a payment cannot be booked, for example because it is in another currency, **Reports → Module calls** has
 it as `booking`, since the money has moved.
 
 ### Stripe
@@ -204,7 +204,7 @@ the invoice and choose **Enter a payment**. whm does not read statements of acco
 
 ### If notifications do not arrive
 
-A notification that whm turns away, mostly because a secret is wrong, is written into **Logs → Module calls** as
+A notification that whm turns away, mostly because a secret is wrong, is written into **Reports → Module calls** as
 `notification`, at most once an hour. If nothing is there either, the provider does not reach you: look at its own list of
 deliveries, and whether your web server lets the address through without a sign-in of its own.
 

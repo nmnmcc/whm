@@ -1,4 +1,4 @@
-/** Everything that can be known about the business, with a field that finds it. */
+/** Everything that can be known about the business, and the logs of what happened, with a field that finds them. */
 import { Array, pipe, Schema, Struct } from "effect";
 import { Html } from "effect/ui/html";
 
@@ -6,8 +6,10 @@ import { Directory } from "#components/Directory";
 import { Page } from "#components/Page";
 import type { ReportName } from "#domain/Reports";
 
+import * as Navigation from "../../Navigation.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 
 const areas = ["money", "customers", "operations"] as const;
 
@@ -41,12 +43,14 @@ export const Reports = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["Reports"]) }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { texts: Texts },
+  reads: { texts: Texts, visit: Visit },
 }).make({
   init: () => null,
   update: ($) => $.model,
   view: (h) => {
-    const { report, reports: own, titles } = h.reads.texts;
+    const { texts, visit } = h.reads;
+    const { report, reports: own, titles } = texts;
+    const logs = visit.session === null ? [] : Navigation.logsFor(visit.session);
     return Page(h, {
       props: { title: titles.Reports },
       view: (page) =>
@@ -55,7 +59,7 @@ export const Reports = Html.component({
           Directory(h, {
             props: {
               label: own.find,
-              groups: Array.map(areas, (area) => ({
+              groups: Array.map(visit.sees("Report") ? areas : [], (area) => ({
                 title: own.areas[area],
                 places: pipe(
                   Struct.keys(listed),
@@ -71,7 +75,16 @@ export const Reports = Html.component({
                     };
                   }),
                 ),
-              })),
+              })).concat({
+                title: own.areas.logs,
+                places: Array.map(logs, ({ href, icon, tag }) => ({
+                  title: titles[tag],
+                  about: own.logs[tag],
+                  icon,
+                  href: href(),
+                  contents: [],
+                })),
+              }),
             },
           }),
         ),

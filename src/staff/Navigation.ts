@@ -1,8 +1,8 @@
 /** How the pages for staff belong together, and who sees the links to them. */
-import { Array, String } from "effect";
+import { Array, Schema, String } from "effect";
 
 import { grants, type StaffSession } from "#domain/Access";
-import type { Section as Rules } from "#domain/Settings";
+import { Section as Rules } from "#domain/Settings";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { needs, StaffRoute } from "./routes.ts";
@@ -31,12 +31,18 @@ interface Linked extends Entry {
   readonly icon: string;
 }
 
+type Session = Pick<StaffSession, "permissions">;
 type Hub = StaffTexts["setup"]["hub"];
 
 /** A page on which something is set up. The rules of the operator are one page for each of their sections. */
 interface Place extends Linked {
   readonly name: keyof Hub["about"];
 }
+
+const isRules = Schema.is(Rules);
+
+export const placeName = ({ settings, titles }: StaffTexts, { name, tag }: Pick<Place, "name" | "tag">): string =>
+  isRules(name) ? settings.section[name] : titles[tag];
 
 const rules = (name: Rules, icon: string): Place => ({
   tag: "Settings",
@@ -87,10 +93,22 @@ const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly place
     group: "contact",
     places: [
       rules("support", "support_agent"),
+      place("Departments", StaffRoute.Departments, "groups"),
       place("MailTemplates", StaffRoute.MailTemplates, "mail"),
       place("WelcomeTemplates", StaffRoute.WelcomeTemplates, "waving_hand"),
     ],
   },
+];
+
+interface Log extends Linked {
+  readonly tag: keyof StaffTexts["reports"]["logs"];
+}
+
+const logs: ReadonlyArray<Log> = [
+  { tag: "Activities", href: StaffRoute.Activities.href, icon: "history" },
+  { tag: "Mails", href: StaffRoute.Mails.href, icon: "outgoing_mail" },
+  { tag: "ModuleCalls", href: StaffRoute.ModuleCalls.href, icon: "swap_calls" },
+  { tag: "Failures", href: StaffRoute.Failures.href, icon: "error" },
 ];
 
 const all: ReadonlyArray<Section> = [
@@ -130,13 +148,6 @@ const all: ReadonlyArray<Section> = [
     entries: [
       entry("Tickets", StaffRoute.Tickets),
       entry("CannedReplies", StaffRoute.CannedReplies),
-      entry("Departments", StaffRoute.Departments),
-    ],
-  },
-  {
-    area: "content",
-    icon: "article",
-    entries: [
       entry("Announcements", StaffRoute.Announcements),
       entry("Articles", StaffRoute.Articles),
       entry("Categories", StaffRoute.Categories),
@@ -165,28 +176,19 @@ const all: ReadonlyArray<Section> = [
     area: "reports",
     icon: "monitoring",
     home: StaffRoute.Reports.href,
-    entries: [entry("Reports", StaffRoute.Reports)],
-  },
-  {
-    area: "logs",
-    icon: "history",
-    entries: [
-      entry("Activities", StaffRoute.Activities),
-      entry("ModuleCalls", StaffRoute.ModuleCalls),
-      entry("Mails", StaffRoute.Mails),
-      entry("Failures", StaffRoute.Failures),
-    ],
+    // Whoever sees neither of them has no use for the page that leads there.
+    entries: [entry("Report", StaffRoute.Reports), ...logs],
   },
 ];
 
 /** Whether an administrator may see a page. */
-export const maySee = ({ permissions }: StaffSession, tag: StaffRoute["_tag"]): boolean => {
+export const maySee = ({ permissions }: Session, tag: StaffRoute["_tag"]): boolean => {
   const needed = needs[tag];
   return needed === "any" || Array.every(Array.ensure(needed), (each) => grants(permissions, each));
 };
 
 /** The places that an administrator gets to. */
-export const sectionsFor = (session: StaffSession): ReadonlyArray<Section> =>
+export const sectionsFor = (session: Session): ReadonlyArray<Section> =>
   Array.filter(
     Array.map(all, (section) => ({
       ...section,
@@ -196,7 +198,7 @@ export const sectionsFor = (session: StaffSession): ReadonlyArray<Section> =>
   );
 
 /** The places to set something up that an administrator gets to. */
-export const setupFor = (session: StaffSession): typeof setup =>
+export const setupFor = (session: Session): typeof setup =>
   Array.filter(
     Array.map(setup, ({ group, places }) => ({
       group,
@@ -204,6 +206,9 @@ export const setupFor = (session: StaffSession): typeof setup =>
     })),
     ({ places }) => Array.isReadonlyArrayNonEmpty(places),
   );
+
+/** The logs that an administrator gets to see. */
+export const logsFor = (session: Session): typeof logs => Array.filter(logs, ({ tag }) => maySee(session, tag));
 
 /** The pages about whoever is signed in. */
 export const own: ReadonlyArray<Linked> = [
@@ -219,7 +224,7 @@ const made: ReadonlyArray<Linked> = [
 ];
 
 /** What staff make every day, wherever they are. */
-export const madeBy = (session: StaffSession): ReadonlyArray<Linked> =>
+export const madeBy = (session: Session): ReadonlyArray<Linked> =>
   Array.filter(made, ({ tag }) => maySee(session, tag));
 
 /** Whether a link leads to the page that is shown, or to the list that it belongs to, unless it has a link of its own. */

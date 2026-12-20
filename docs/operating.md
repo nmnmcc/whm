@@ -28,7 +28,7 @@ There is no cron job to set up. Every process looks once a minute whether the ho
 once. If whm was not running at that hour, it begins as soon as it runs again on that day. After several days without it, the
 first daily work does what is left.
 
-The records decide and not the calendar. So it does no harm to have it done twice: **Logs → Failed work** has the button **Do
+The records decide and not the calendar. So it does no harm to have it done twice: **Reports → Failed work** has the button **Do
 it now** under **Daily work**. When it ends, it writes a line into the **Activity log**, with the number of failures. The
 trouble of one customer does not stop the others. The whole is tried again then, and does only what is missing.
 
@@ -37,10 +37,10 @@ trouble of one customer does not stop the others. The whole is tried again then,
 ## Work in the background
 
 Mails, calls to panels and registrars, and charges are jobs in the database. Each process of whm does them beside the
-requests. A job that fails is tried 8 times within about three hours. Then it is in **Logs → Failed work**, and the first
+requests. A job that fails is tried 8 times within about three hours. Then it is in **Reports → Failed work**, and the first
 page of the staff shows how many there are.
 
-For each entry, find out why it failed: the entry says it, and **Logs → Module calls** has the question and the answer. Then
+For each entry, find out why it failed: the entry says it, and **Reports → Module calls** has the question and the answer. Then
 
 - press **Try again** once the cause is gone, such as a full server or a wrong password,
 - or press **Dismiss** if you did it by hand or it is not needed any more.
@@ -61,7 +61,7 @@ timestamp=2026-12-20T13:43:49.553Z level=INFO fiber=#190 message="Sent HTTP resp
 
 Addresses are there without what is behind the question mark. `--log-level` after `serve` changes how much is written.
 
-**The pages** under **Logs** say what people and whm did (**Activity log**), what other systems were asked (**Module
+**The pages** under **Reports** say what people and whm did (**Activity log**), what other systems were asked (**Module
 calls**), and which mails were sent (**Sent mails**).
 
 **OpenTelemetry**: with the [variables for it](configuration.md#watching-it), whm sends traces, metrics and its log to a
@@ -175,7 +175,7 @@ works for an hour. Other administrators can be helped on the pages, in **Setup �
 | `/healthz` answers 503                                | Is PostgreSQL running, and was `migrate` run after the update?                                          |
 | Links in mails lead nowhere, or every page is missing | Is `WHM_URL` the address in the browser, with its path? Does the web server pass on the path?           |
 | Sign-in is refused for everybody after a few errors   | `WHM_TRUSTED_PROXIES` does not name the web server, so all visitors count as one                        |
-| No mail arrives                                       | **Logs → Sent mails**, then the log of the mail server. Is `WHM_SMTP_HOST` set?                         |
-| A paid service is not set up                          | **Logs → Failed work**. Is the product set up **When paid**?                                            |
-| A payment is at the provider and not in whm           | **Logs → Module calls**, and [the notifications](integrations.md#if-notifications-do-not-arrive)        |
+| No mail arrives                                       | **Reports → Sent mails**, then the log of the mail server. Is `WHM_SMTP_HOST` set?                      |
+| A paid service is not set up                          | **Reports → Failed work**. Is the product set up **When paid**?                                         |
+| A payment is at the provider and not in whm           | **Reports → Module calls**, and [the notifications](integrations.md#if-notifications-do-not-arrive)     |
 | A customer was not invoiced                           | Is the day within **Invoice in advance (days)**? Is there an open cancellation? Did the daily work run? |
