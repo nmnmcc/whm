@@ -7,7 +7,7 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { Editing, Heading } from "#components/Editing";
 import * as Fields from "#components/Fields";
-import { Filter, FilterChoice, FilterKept } from "#components/Filter";
+import { Filter, FilterChoice } from "#components/Filter";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -271,7 +271,7 @@ export const Calendar = Html.component({
         props: { title: texts.titles.Calendar },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), { label: own.add, href: linkTo({ edit: "new" }) }),
+            Heading(h, page.title(h.h1), { label: texts.titles.NewEvent, href: linkTo({ edit: "new" }) }),
             h.p(own.intro),
             h.nav
               .class("tabs")
@@ -299,11 +299,7 @@ export const Calendar = Html.component({
             ),
             Filter(
               h,
-              words,
-              StaffRoute.Calendar.href(),
-              FilterKept(h, "view", shown.view),
-              FilterKept(h, "day", shown.day),
-              FilterChoice(h, words, {
+              FilterChoice({
                 label: own.kind,
                 name: "kind",
                 value: kind,
@@ -317,7 +313,7 @@ export const Calendar = Html.component({
             AsyncResult.isFailure(h.queries.event) && Loaded(h, words, h.queries.event, () => h.div()),
             Editing(h, edit, Option.toArray(AsyncResult.value(h.queries.event)), {
               adding: {
-                title: own.add,
+                title: texts.titles.NewEvent,
                 form: () =>
                   AddForm(h, {
                     props: {

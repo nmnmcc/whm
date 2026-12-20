@@ -157,6 +157,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "メール",
   },
   dailyTask: {
+    tax_rates: "公表された税率の反映",
     invoice: "請求書の発行",
     charge: "登録済みカードへの請求",
     remind: "お支払いのお知らせと督促の送信",
@@ -168,6 +169,7 @@ export const vocabulary: Messages["vocabulary"] = {
     expire: "期限切れまたは猶予期間に入ったドメイン",
     renew: "支払い済みドメイン更新の再依頼",
     compare: "レジストラとのドメイン情報の照合",
+    tax_ids: "税番号の再確認",
     close: "回答から時間が経過したチケットの終了",
     follow_up: "フォローアップメールの送信",
     delete: "古い記録の削除",
@@ -206,7 +208,11 @@ export const vocabulary: Messages["vocabulary"] = {
     sync: "ドメイン情報の照会",
     charge: "自動決済",
     tell: "通知の送信",
+    taxId: "税務登録番号の確認",
+    taxIds: "税務登録番号の再確認",
+    taxRates: "公表された税率の反映",
     mail: "メールの送信",
+    mailbox: "メールボックスの読み込み",
     daily: "日次処理",
   },
 };

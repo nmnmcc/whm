@@ -3,7 +3,6 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const planning: StaffTexts["planning"] = {
   calendar: {
     intro: "O que vence em cada dia, e os eventos que toda a equipe vê.",
-    add: "Novo evento",
     edit: "Alterar o evento",
     views: {
       month: "Mês",
@@ -49,7 +48,6 @@ export const planning: StaffTexts["planning"] = {
   todos: {
     intro:
       "O que precisa ser feito, por você ou por colegas. O whm adiciona o que não consegue fazer sozinho em um domínio.",
-    add: "Nova tarefa",
     edit: "Alterar a tarefa",
     what: "O quê",
     details: "Detalhes",

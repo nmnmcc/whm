@@ -3,7 +3,7 @@ import { Array, Effect, Record, String, Struct } from "effect";
 
 import { Language } from "#domain/Language";
 import { kinds } from "#domain/Message";
-import { facts, TemplateName, Variable, variablesOf } from "#domain/Templates";
+import { facts, lists, TemplateName, Variable, variablesOf } from "#domain/Templates";
 import { catalogs } from "#localization/Catalogs";
 import { check, fill } from "#server/mail/Template";
 
@@ -36,7 +36,8 @@ describe("The templates of mails", () => {
   it("tell every fact in every language", () => {
     for (const { at, draft, name } of all) {
       const text = fill(`${draft.subject}\n${draft.body}`, marks);
-      for (const fact of facts[name]) assert.include(text, marks[fact], at);
+      // A list says what a fact says as well, in the words of the operator.
+      for (const fact of facts[name]) if (!(fact in lists)) assert.include(text, marks[fact], at);
       assert.notInclude(text, "{{", at);
       if (kinds[name] !== "staff") {
         assert.isTrue(String.startsWith(marks.greeting)(fill(draft.body, marks)), at);

@@ -64,6 +64,23 @@ export const support: StaffTexts["support"] = {
     opened: "受付日時",
     others: "その他の未終了のお問い合わせ",
     allOfCustomer: "この顧客のすべてのお問い合わせ",
+    held: {
+      role: "関係者以外",
+      about:
+        "メールで届きました。差出人がこのお問い合わせの関係者ではないか、詐称されている可能性があるため、スタッフだけに表示されています。",
+      admit: "お問い合わせに追加する",
+      admitWithCopies: "追加して今後の写しも送る",
+      dismiss: "破棄する",
+      question: "このメールを破棄しますか？",
+      consequence: "添付ファイルとともにお問い合わせから削除されます。本文は受信メールの記録にしばらく残ります。",
+    },
+    whole: "メール全文",
+    block: {
+      label: "差出人をブロックする",
+      question: (sender) => `${sender} をブロックしますか？`,
+      consequence: "今後、このアドレスからのメールは無視されます。「迷惑メール」のページで解除できます。",
+      blocked: "ブロックしました。",
+    },
   },
   cannedReplies: {
     add: "定型文を追加する",
@@ -73,6 +90,23 @@ export const support: StaffTexts["support"] = {
     message: "本文",
     question: (name) => `「${name}」を削除しますか？`,
     consequence: "すでに送信した返信はそのまま残ります。",
+  },
+  mailFilters: {
+    intro:
+      "いずれかのフィルターに一致するメールは無視され、受信メールの記録に残ります。スタッフからの返信は常に受け付けます。",
+    add: "フィルターを追加する",
+    kind: "対象",
+    value: "アドレスまたは語句",
+    valueHint:
+      "spam@example.com のようなアドレス、そのドメイン全体を表す @example.com、または語句を入力してください。大文字と小文字は区別しません。",
+    kinds: {
+      sender: "差出人",
+      subject_start: "件名の先頭",
+      subject: "件名",
+      text: "本文",
+    },
+    question: (value) => `フィルター「${value}」を削除しますか？`,
+    consequence: "以後、該当するメールを再び受け付けます。",
   },
   departments: {
     add: "部署を追加する",

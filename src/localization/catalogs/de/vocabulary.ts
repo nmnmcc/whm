@@ -157,6 +157,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "E-Mail",
   },
   dailyTask: {
+    tax_rates: "Veröffentlichte Steuersätze übernommen",
     invoice: "Rechnungen gestellt",
     charge: "Hinterlegte Karten belastet",
     remind: "Erinnerungen und Mahnungen gesendet",
@@ -168,6 +169,7 @@ export const vocabulary: Messages["vocabulary"] = {
     expire: "Domains abgelaufen oder in der Nachfrist",
     renew: "Bezahlte Domainverlängerungen erneut beauftragt",
     compare: "Domains mit den Registraren abgeglichen",
+    tax_ids: "Steuernummern erneut geprüft",
     close: "Vor längerer Zeit beantwortete Anfragen geschlossen",
     follow_up: "Folgemails verschickt",
     delete: "Alte Einträge gelöscht",
@@ -206,7 +208,11 @@ export const vocabulary: Messages["vocabulary"] = {
     sync: "Domain abfragen",
     charge: "Rechnung abbuchen",
     tell: "Benachrichtigung senden",
+    taxId: "Steuernummer prüfen",
+    taxIds: "Steuernummern erneut prüfen",
+    taxRates: "Veröffentlichte Steuersätze übernehmen",
     mail: "E-Mail senden",
+    mailbox: "Postfach lesen",
     daily: "Tägliche Arbeiten",
   },
 };

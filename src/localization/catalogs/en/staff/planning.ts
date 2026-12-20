@@ -4,7 +4,6 @@ import type { Count } from "../../../Plural.ts";
 export const planning = {
   calendar: {
     intro: "What is due on each day, and events that all staff see.",
-    add: "New event",
     edit: "Change the event",
     views: {
       month: "Month",
@@ -49,7 +48,6 @@ export const planning = {
   },
   todos: {
     intro: "What has to be done, by you or by a colleague. whm adds what it cannot do about a domain by itself.",
-    add: "New to-do",
     edit: "Change the to-do",
     what: "What",
     details: "Details",

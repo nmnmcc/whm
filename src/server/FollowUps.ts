@@ -4,8 +4,9 @@ import { Array, DateTime, Effect } from "effect";
 
 import { addDays } from "#domain/CalendarDate";
 import type { ServiceConditions } from "#domain/Conditions";
-import { type FollowUpEntry, type FollowUpInput, type FollowUpView, Moment } from "#domain/FollowUps";
-import type { FollowUpId } from "#domain/Ids";
+import { type FollowUpEntry, type FollowUpInput, type FollowUpView, Moment, topics } from "#domain/FollowUps";
+import type { CustomerId, FollowUpId, ServiceId } from "#domain/Ids";
+import type { Matter } from "#domain/Message";
 import { variablesOf } from "#domain/Templates";
 import { find as textOf } from "#domain/Translated";
 import { LiveServiceStatus } from "#domain/Vocabulary";
@@ -57,7 +58,7 @@ const saved = (name: string) => audit({ _tag: "RecordSaved", record: "followUp",
 export const add = Effect.fn("FollowUps.add")(function* (input: FollowUpInput) {
   const writer = yield* Writer;
   const { today } = yield* Office;
-  yield* checkAll(input.draft, variablesOf("Custom"));
+  yield* checkAll(input.draft, variablesOf(topics[input.conditions.moment._tag]));
   const { id } = yield* known(
     first(
       writer
@@ -77,7 +78,7 @@ export const edit = Effect.fn("FollowUps.edit")(function* (id: FollowUpId, input
   const { enabled, since } = yield* asked(
     first(writer.select().from(followUps).where(eq(followUps.id, id)).for("update")),
   );
-  yield* checkAll(input.draft, variablesOf("Custom"));
+  yield* checkAll(input.draft, variablesOf(topics[input.conditions.moment._tag]));
   yield* writer
     .update(followUps)
     .set({ ...input, since: input.enabled && !enabled ? today : since })
@@ -92,7 +93,31 @@ export const remove = Effect.fn("FollowUps.remove")(function* (id: FollowUpId) {
   yield* audit({ _tag: "RecordDeleted", record: "followUp", name });
 });
 
-/** The customers of whom it is the day, with what makes it so. */
+const aboutCustomer = Array.map(
+  ({ customerId, event }: { readonly customerId: CustomerId; readonly event: string }) => ({
+    customerId,
+    event,
+    about: { _tag: "Customer", id: customerId } satisfies Matter,
+  }),
+);
+
+const aboutService = Array.map(
+  ({
+    customerId,
+    event,
+    serviceId,
+  }: {
+    readonly customerId: CustomerId;
+    readonly event: string;
+    readonly serviceId: ServiceId;
+  }) => ({
+    customerId,
+    event,
+    about: { _tag: "Service", id: serviceId } satisfies Matter,
+  }),
+);
+
+/** The customers of whom it is the day, with what makes it so, and what the mail is about. */
 const dueOf = Effect.fnUntraced(function* ({ conditions, id, isMarketing, since }: FollowUp) {
   const { read } = yield* Database;
   const { settings, today } = yield* Office;
@@ -111,22 +136,24 @@ const dueOf = Effect.fnUntraced(function* ({ conditions, id, isMarketing, since 
     );
   const ofService = Effect.fnUntraced(function* (event: SQL<string>, isDue: SQL | undefined, of: ServiceConditions) {
     const isMeant = yield* ofServices(of);
-    return yield* read
-      .select({ customerId: customers.id, event })
+    const found = yield* read
+      .select({ customerId: customers.id, event, serviceId: services.id })
       .from(services)
       .innerJoin(customers, eq(customers.id, services.customerId))
       .where(and(isDue, isMeant, isFor, isNew(event)))
       .orderBy(customers.id);
+    return aboutService(found);
   });
   return yield* Moment.match(moment, {
     Registered: Effect.fnUntraced(function* ({ days }) {
       const event = sql<string>`${customers.id}::text`;
       const registeredOn = sql`(${customers.createdAt} at time zone ${DateTime.zoneToString(settings.timeZone)})::date`;
-      return yield* read
+      const found = yield* read
         .select({ customerId: customers.id, event })
         .from(customers)
         .where(and(has(registeredOn, -days), isFor, isNew(event)))
         .orderBy(customers.id);
+      return aboutCustomer(found);
     }),
     Ordered: Effect.fnUntraced(function* ({ days, of }) {
       const event = sql<string>`${orders.id}::text`;
@@ -135,7 +162,7 @@ const dueOf = Effect.fnUntraced(function* ({ conditions, id, isMarketing, since 
         .select({ one: sql`1` })
         .from(services)
         .where(and(eq(services.orderId, orders.id), isMeant));
-      return yield* read
+      const found = yield* read
         .select({ customerId: customers.id, event })
         .from(orders)
         .innerJoin(customers, eq(customers.id, orders.customerId))
@@ -150,6 +177,7 @@ const dueOf = Effect.fnUntraced(function* ({ conditions, id, isMarketing, since 
           ),
         )
         .orderBy(customers.id);
+      return aboutCustomer(found);
     }),
     Renewal: ({ days, of }) =>
       ofService(
@@ -178,7 +206,7 @@ export const due = Effect.gen(function* () {
     yield* Effect.forEach(active, (followUp) =>
       Effect.map(
         dueOf(followUp),
-        Array.map(({ customerId, event }) => ({ customerId, event, followUp })),
+        Array.map(({ about, customerId, event }) => ({ about, customerId, event, followUp })),
       ),
     ),
   );
@@ -186,6 +214,7 @@ export const due = Effect.gen(function* () {
 
 /** Sends one of them, and keeps in mind for what. */
 export const send = Effect.fn("FollowUps.send")(function* ({
+  about,
   customerId,
   event,
   followUp,
@@ -201,7 +230,7 @@ export const send = Effect.fn("FollowUps.send")(function* ({
   yield* Effect.forEach(
     made,
     Effect.fnUntraced(function* ({ mailId }) {
-      yield* mailKept(mailId, customerId, { _tag: "Custom", draft, isMarketing });
+      yield* mailKept(mailId, customerId, { _tag: "Custom", draft, about, templateId: null, isMarketing });
       const subject = textOf(draft, [settings.language])?.text.subject ?? "";
       yield* audit({ _tag: "MessageSent", subject, customers: 1 }, customerId);
     }),

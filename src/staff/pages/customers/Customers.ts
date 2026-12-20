@@ -57,10 +57,8 @@ export const Customers = Html.component({
             Loaded(h, words, h.queries.groups, (groups) =>
               Filter(
                 h,
-                words,
-                StaffRoute.Customers.href(),
-                FilterText(h, { label: list.search, name: "search", value: filter.search }),
-                FilterChoice(h, words, {
+                FilterText({ label: list.search, name: "search", value: filter.search }),
+                FilterChoice({
                   label: list.status,
                   name: "status",
                   value: filter.status,
@@ -70,7 +68,7 @@ export const Customers = Html.component({
                   })),
                 }),
                 Array.isReadonlyArrayNonEmpty(groups) &&
-                  FilterChoice(h, words, {
+                  FilterChoice({
                     label: fields.group,
                     name: "groupId",
                     value: filter.groupId,

@@ -120,6 +120,12 @@ export const gateways = {
   stripe: connection("Stripe", { saveCards: Schema.Boolean }, { secretKey: Secret, webhookSecret: Secret }),
 } as const;
 
+/** Tax authorities that say whether a number is valid. Anyone may ask the one of the European Union. */
+export const authorities = {
+  hmrc: connection("HMRC", { clientId: Line, sandbox: Schema.Boolean }, { clientSecret: Secret }),
+  vies: connection("VIES", {}, {}),
+} as const;
+
 /** What processors notify whm of, by the names of these events there. The operator switches them on. */
 export const notifications = {
   paypal: ["PAYMENT.CAPTURE.COMPLETED", "PAYMENT.CAPTURE.REFUNDED"],
@@ -142,17 +148,24 @@ export const RegistrarName = Schema.Literals(["namecheap", "namesilo", "reseller
 export type RegistrarName = typeof RegistrarName.Type;
 export const GatewayName = Schema.Literals(["banktransfer", "paypal", "stripe"]);
 export type GatewayName = typeof GatewayName.Type;
+export const AuthorityName = Schema.Literals(["hmrc", "vies"]);
+export type AuthorityName = typeof AuthorityName.Type;
 
 export type PanelSettings<Name extends PanelName> = (typeof panels)[Name]["settings"]["Type"];
 export type RegistrarSettings<Name extends RegistrarName> = (typeof registrars)[Name]["settings"]["Type"];
 export type GatewaySettings<Name extends GatewayName> = (typeof gateways)[Name]["settings"]["Type"];
+export type AuthoritySettings<Name extends AuthorityName> = (typeof authorities)[Name]["settings"]["Type"];
 
 type Keys<Kind extends Record<string, { readonly settings: { readonly fields: object } }>> = {
   [Name in keyof Kind]: keyof Kind[Name]["settings"]["fields"];
 }[keyof Kind];
 
 /** Every setting of every module, each of which has a label in every language. */
-export type SettingName = Keys<typeof panels> | Keys<typeof registrars> | Keys<typeof gateways>;
+export type SettingName =
+  | Keys<typeof panels>
+  | Keys<typeof registrars>
+  | Keys<typeof gateways>
+  | Keys<typeof authorities>;
 
 /** The settings that need more words than a label, such as where to find a key at its provider. */
 export type ExplainedSetting =
@@ -161,6 +174,8 @@ export type ExplainedSetting =
   | "cpanel.package"
   | "cpanel.reseller"
   | "directadmin.ip"
+  | "hmrc.clientId"
+  | "hmrc.sandbox"
   | "namecheap.account"
   | "namecheap.apiKey"
   | "namecheap.clientIp"
@@ -188,33 +203,31 @@ const planOf = <Name extends PanelName>(name: Name) =>
 export const PanelPlan = Schema.Union([planOf("cpanel"), planOf("directadmin"), planOf("plesk"), planOf("proxmox")]);
 export type PanelPlan = typeof PanelPlan.Type;
 
-/** An account of the operator, as a form sends it, with all that its module needs, and as it is shown. */
-const registrarOf = <Name extends RegistrarName>(name: Name) => ({
-  whole: Schema.Struct({ name: Schema.Literal(name), settings: registrars[name].settings }),
-  given: Schema.Struct({ name: Schema.Literal(name), enabled: Schema.Boolean, settings: registrars[name].given }),
+/** An account of the operator, with all that its module needs, as a form sends it, and as it is shown. */
+const accountOf = <
+  Name extends string,
+  Settings extends Schema.Constraint,
+  Given extends Schema.Constraint,
+  Shown extends Schema.Constraint,
+>(
+  name: Name,
+  module: { readonly settings: Settings; readonly given: Given; readonly shown: Shown },
+) => ({
+  whole: Schema.Struct({ name: Schema.Literal(name), settings: module.settings }),
+  given: Schema.Struct({ name: Schema.Literal(name), enabled: Schema.Boolean, settings: module.given }),
   shown: Schema.Struct({
     name: Schema.Literal(name),
     enabled: Schema.Boolean,
     /** Nothing if it was never set up. */
-    settings: Schema.NullOr(registrars[name].shown),
+    settings: Schema.NullOr(module.shown),
     /** Which of its secrets are stored. */
     secrets: Schema.Array(Schema.String),
   }),
 });
-const gatewayOf = <Name extends GatewayName>(name: Name) => ({
-  whole: Schema.Struct({ name: Schema.Literal(name), settings: gateways[name].settings }),
-  given: Schema.Struct({ name: Schema.Literal(name), enabled: Schema.Boolean, settings: gateways[name].given }),
-  shown: Schema.Struct({
-    name: Schema.Literal(name),
-    enabled: Schema.Boolean,
-    settings: Schema.NullOr(gateways[name].shown),
-    secrets: Schema.Array(Schema.String),
-  }),
-});
 
-const namecheap = registrarOf("namecheap");
-const namesilo = registrarOf("namesilo");
-const resellerclub = registrarOf("resellerclub");
+const namecheap = accountOf("namecheap", registrars.namecheap);
+const namesilo = accountOf("namesilo", registrars.namesilo);
+const resellerclub = accountOf("resellerclub", registrars.resellerclub);
 export const RegistrarInput = Schema.Union([namecheap.given, namesilo.given, resellerclub.given]);
 export type RegistrarInput = typeof RegistrarInput.Type;
 /** A registrar with everything that it has to be told. */
@@ -222,15 +235,24 @@ export const RegistrarAccount = Schema.Union([namecheap.whole, namesilo.whole, r
 export const RegistrarView = Schema.Union([namecheap.shown, namesilo.shown, resellerclub.shown]);
 export type RegistrarView = typeof RegistrarView.Type;
 
-const banktransfer = gatewayOf("banktransfer");
-const paypal = gatewayOf("paypal");
-const stripe = gatewayOf("stripe");
+const banktransfer = accountOf("banktransfer", gateways.banktransfer);
+const paypal = accountOf("paypal", gateways.paypal);
+const stripe = accountOf("stripe", gateways.stripe);
 export const GatewayInput = Schema.Union([banktransfer.given, paypal.given, stripe.given]);
 export type GatewayInput = typeof GatewayInput.Type;
 /** A processor with everything that it has to be told. */
 export const GatewayAccount = Schema.Union([banktransfer.whole, paypal.whole, stripe.whole]);
 export const GatewayView = Schema.Union([banktransfer.shown, paypal.shown, stripe.shown]);
 export type GatewayView = typeof GatewayView.Type;
+
+const hmrc = accountOf("hmrc", authorities.hmrc);
+const vies = accountOf("vies", authorities.vies);
+export const AuthorityInput = Schema.Union([hmrc.given, vies.given]);
+export type AuthorityInput = typeof AuthorityInput.Type;
+/** An authority with everything that it has to be told. */
+export const AuthorityAccount = Schema.Union([hmrc.whole, vies.whole]);
+export const AuthorityView = Schema.Union([hmrc.shown, vies.shown]);
+export type AuthorityView = typeof AuthorityView.Type;
 
 /** How a setting is entered. */
 export type Input =

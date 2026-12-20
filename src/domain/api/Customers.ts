@@ -17,6 +17,7 @@ import {
 import { NotFound, Refused } from "../Errors.ts";
 import { ContactId, CustomerGroupId, CustomerId } from "../Ids.ts";
 import { Page } from "../Page.ts";
+import { TaxIdCheck, TaxIdCheckFilter } from "../TaxId.ts";
 import { OptionalLine } from "../Text.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
@@ -62,6 +63,15 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       params: contact,
       error,
     }),
+    /** What tax authorities have answered about the numbers of the customer. */
+    HttpApiEndpoint.get("taxIdChecks", "/customers/:id/tax-id-checks", {
+      params,
+      query: TaxIdCheckFilter,
+      success: Page(TaxIdCheck),
+      error,
+    }),
+    /** Asks the authority now. */
+    HttpApiEndpoint.post("checkTaxId", "/customers/:id/tax-id-checks", { params, error }),
     /** The customers with an open account who match, as many as one looks through to choose one. */
     HttpApiEndpoint.get("cards", "/customer-cards", {
       query: { search: OptionalLine },

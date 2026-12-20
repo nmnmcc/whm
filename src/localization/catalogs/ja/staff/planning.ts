@@ -3,7 +3,6 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const planning: StaffTexts["planning"] = {
   calendar: {
     intro: "日ごとの期日と、スタッフ全員が見る予定です。",
-    add: "予定を追加",
     edit: "予定を変更",
     views: {
       month: "月",
@@ -48,7 +47,6 @@ export const planning: StaffTexts["planning"] = {
   },
   todos: {
     intro: "あなたやほかのスタッフがすることの一覧です。whm だけでは処理できないドメインの作業も自動で追加されます。",
-    add: "タスクを追加",
     edit: "タスクを変更",
     what: "内容",
     details: "詳細",

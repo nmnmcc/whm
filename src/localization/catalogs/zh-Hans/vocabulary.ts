@@ -157,6 +157,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "邮件",
   },
   dailyTask: {
+    tax_rates: "采用公布的税率",
     invoice: "开具账单",
     charge: "向已保存的银行卡扣款",
     remind: "发送付款提醒和逾期通知",
@@ -168,6 +169,7 @@ export const vocabulary: Messages["vocabulary"] = {
     expire: "域名到期或进入宽限期",
     renew: "重新提交已付款的域名续费",
     compare: "与注册商核对域名",
+    tax_ids: "重新核验税号",
     close: "关闭早已答复的工单",
     follow_up: "发送跟进邮件",
     delete: "删除旧记录",
@@ -206,7 +208,11 @@ export const vocabulary: Messages["vocabulary"] = {
     sync: "查询域名状态",
     charge: "自动扣款",
     tell: "发送通知",
+    taxId: "核验税号",
+    taxIds: "重新核验税号",
+    taxRates: "同步已公布的税率",
     mail: "发送邮件",
+    mailbox: "读取邮箱",
     daily: "每日任务",
   },
 };

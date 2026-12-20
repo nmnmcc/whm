@@ -14,6 +14,7 @@ import {
   Effect,
   FileSystem,
   HashMap,
+  HashSet,
   Layer,
   Option,
   Redacted,
@@ -53,14 +54,17 @@ import * as Fulfilment from "#server/Fulfilment";
 import * as Herald from "#server/hooks/Herald";
 import { Jobs, make as makeJobs } from "#server/Jobs";
 import * as Ledger from "#server/Ledger";
-import { type Letter, Mailer } from "#server/mail/Mailer";
+import { Mailboxes } from "#server/mail/Mailboxes";
+import { type Letter, Mailer, type Route } from "#server/mail/Mailer";
 import * as Modules from "#server/Modules";
+import * as Authority from "#server/modules/Authority";
 import * as Gateway from "#server/modules/Gateway";
 import { banktransfer } from "#server/modules/gateways/BankTransfer";
 import { Http } from "#server/modules/Http";
 import { ModuleError, refused } from "#server/modules/ModuleError";
 import * as Panel from "#server/modules/Panel";
 import * as Registrar from "#server/modules/Registrar";
+import { StandardRates } from "#server/modules/StandardRates";
 import { known, first, operation, withAccount } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import { Postman } from "#server/Postman";
@@ -103,12 +107,23 @@ interface Told {
   readonly body: string;
 }
 
+interface MailboxContent {
+  readonly validity: bigint;
+  readonly mails: ReadonlyArray<{ readonly uid: number; readonly bytes: Uint8Array }>;
+  /** Whether nothing can be deleted there. */
+  readonly keeps: boolean;
+}
+
 /** What is outside of whm, as a test sees and changes it. */
 export class Outside extends Context.Service<
   Outside,
   {
     readonly accounts: Ref.Ref<HashMap.HashMap<string, PanelAccount>>;
     readonly domains: Ref.Ref<HashMap.HashMap<HostName, RegisteredDomain>>;
+    /** The tax numbers that the authority knows. */
+    readonly taxIds: Ref.Ref<HashSet.HashSet<string>>;
+    /** The tax rates that are published. */
+    readonly rates: Ref.Ref<HashMap.HashMap<CountryCode, Rate.Rate>>;
     /** What every other system answers as long as it is set. */
     readonly trouble: Ref.Ref<ModuleError | undefined>;
     /** The calls that cost money or change something, in their order. */
@@ -119,8 +134,11 @@ export class Outside extends Context.Service<
     readonly told: Ref.Ref<ReadonlyArray<Told>>;
     /** What the mail server took. */
     readonly letters: Ref.Ref<ReadonlyArray<Letter>>;
+    /** The ways on which they went there, and those that were tried. Without one it is that of the environment. */
+    readonly routes: Ref.Ref<ReadonlyArray<Route | null>>;
     /** What the mail server answers to letters for some addresses. */
     readonly returned: Ref.Ref<HashMap.HashMap<string, ModuleError>>;
+    readonly mailbox: Ref.Ref<MailboxContent>;
   }
 >()("whm/test/Outside") {
   static readonly layer = Layer.effect(
@@ -128,13 +146,17 @@ export class Outside extends Context.Service<
     Effect.all({
       accounts: Ref.make(HashMap.empty<string, PanelAccount>()),
       domains: Ref.make(HashMap.empty<HostName, RegisteredDomain>()),
+      taxIds: Ref.make(HashSet.empty<string>()),
+      rates: Ref.make(HashMap.empty<CountryCode, Rate.Rate>()),
       trouble: Ref.make<ModuleError | undefined>(undefined),
       calls: Ref.make<ReadonlyArray<string>>([]),
       waiting: Ref.make<ReadonlyArray<Waiting>>([]),
       mails: Ref.make<ReadonlyArray<Message>>([]),
       told: Ref.make<ReadonlyArray<Told>>([]),
       letters: Ref.make<ReadonlyArray<Letter>>([]),
+      routes: Ref.make<ReadonlyArray<Route | null>>([]),
       returned: Ref.make(HashMap.empty<string, ModuleError>()),
+      mailbox: Ref.make<MailboxContent>({ validity: 1n, mails: [], keeps: false }),
     }),
   );
 }
@@ -296,14 +318,60 @@ const gateway = (outside: Outer) =>
     forget: (token) => called(outside, `forget ${Redacted.value(token)}`),
   }));
 
-const mailer = ({ letters, returned }: Outer) =>
-  Mailer.of({
-    isReal: true,
-    send: (letter) =>
+const authority = (outside: Outer) =>
+  Authority.define("vies", () => ({
+    check: ({ text }, asker) =>
       Effect.gen(function* () {
-        const answer = HashMap.get(yield* Ref.get(returned), letter.to.address);
+        yield* called(outside, `check ${text}`);
+        return HashSet.has(yield* Ref.get(outside.taxIds), text)
+          ? { isValid: true, name: "Ada Ltd", address: "Main street 1", reference: asker === null ? "" : asker.text }
+          : Authority.notFound;
+      }),
+  }));
+
+const mailer = (outside: Outer) => {
+  const { letters, returned, routes } = outside;
+  return Mailer.of({
+    isReal: true,
+    check: ({ from }) => called(outside, `check ${from}`),
+    send: (route, letter) =>
+      Effect.gen(function* () {
+        yield* Ref.update(routes, Array.append(route));
+        const answer = HashMap.get(yield* Ref.get(returned), letter.recipient);
         if (Option.isSome(answer)) return yield* answer.value;
         return yield* Ref.update(letters, Array.append(letter));
+      }),
+  });
+};
+
+/** Gives out no more than two mails at a time, so that a test sees what becomes of the others. */
+const mailboxes = (outside: Outer) =>
+  Mailboxes.of({
+    open: ({ as, hostname }) =>
+      Effect.gen(function* () {
+        yield* called(outside, `open ${as?.user} at ${hostname}`);
+        const { mails, validity } = yield* Ref.get(outside.mailbox);
+        return {
+          validity,
+          waiting: Array.map(Array.take(mails, 2), ({ bytes, uid }) => ({ uid, size: bytes.length })),
+          isMore: mails.length > 2,
+          read: (wanted, bytes) =>
+            Option.match(
+              Array.findFirst(mails, ({ uid }) => uid === wanted),
+              {
+                onNone: () => refused("There is no such mail."),
+                onSome: (mail) => Effect.succeed(mail.bytes.slice(0, bytes)),
+              },
+            ),
+          remove: (done) =>
+            Effect.gen(function* () {
+              if ((yield* Ref.get(outside.mailbox)).keeps) return yield* refused("Nothing is deleted here.");
+              return yield* Ref.update(outside.mailbox, (content) => ({
+                ...content,
+                mails: Array.filter(content.mails, ({ uid }) => uid !== done),
+              }));
+            }),
+        };
       }),
   });
 
@@ -320,8 +388,8 @@ const jobs = ({ waiting }: Outer) =>
   });
 
 /** A program or a chat that takes what it is told, unless there is trouble. */
-const listening = ({ told, trouble }: Outer) => {
-  const client = HttpClient.make((request, url) =>
+const listening = ({ told, trouble }: Outer) =>
+  HttpClient.make((request, url) =>
     Effect.gen(function* () {
       const body = request.body._tag === "Uint8Array" ? new TextDecoder().decode(request.body.body) : "";
       yield* Ref.update(told, Array.append({ url: url.href, headers: request.headers, body }));
@@ -330,8 +398,9 @@ const listening = ({ told, trouble }: Outer) => {
       return HttpClientResponse.fromWeb(request, answer);
     }),
   );
-  return Http.of({ verifying: client, trusting: client, outward: client });
-};
+
+/** Tests that need another system play it with `simulate`. */
+const unplayed = HttpClient.make(() => Effect.die("Nothing outside has a part in the test."));
 
 const absent = { open: () => Effect.die("This module has no part in the test.") };
 
@@ -355,9 +424,23 @@ const outer = Layer.mergeAll(
       banktransfer: transfer,
     })),
   ),
+  Layer.effect(
+    Authority.Authorities,
+    Effect.map(Outside, (outside) => ({ vies: authority(outside), hmrc: absent })),
+  ),
+  Layer.effect(
+    StandardRates,
+    Effect.map(Outside, (outside) => ({
+      on: (day) => Effect.andThen(called(outside, `rates ${day}`), Ref.get(outside.rates)),
+    })),
+  ),
   Layer.effect(Jobs, Effect.flatMap(Outside, jobs)),
   Layer.effect(Mailer, Effect.map(Outside, mailer)),
-  Layer.effect(Http, Effect.map(Outside, listening)),
+  Layer.effect(Mailboxes, Effect.map(Outside, mailboxes)),
+  Layer.effect(
+    Http,
+    Effect.map(Outside, (outside) => Http.of({ verifying: unplayed, trusting: unplayed, outward: listening(outside) })),
+  ),
   Layer.succeed(Reach, Reach.within([])),
   Layer.effect(
     Postman,

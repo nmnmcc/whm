@@ -1,7 +1,7 @@
 /** The products on sale, as staff edit them. */
 import { Schema } from "effect";
 
-import { AddonId, OptionGroupId, ProductGroupId, ProductId, WelcomeTemplateId } from "./Ids.ts";
+import { AddonId, OptionGroupId, ProductGroupId, ProductId, TemplateId } from "./Ids.ts";
 import { PanelName, PanelPlan } from "./Modules.ts";
 import { OnetimePrices, RecurringPrices } from "./Prices.ts";
 import { OptionalLine, Slug } from "./Text.ts";
@@ -45,7 +45,7 @@ export const ProductInput = Schema.Struct({
   /** Whether nobody can order it any more. Who has it keeps it. */
   retired: Schema.Boolean,
   /** What welcomes the customer to it, if not the usual message. */
-  welcomeTemplateId: Schema.NullOr(WelcomeTemplateId),
+  welcomeTemplateId: Schema.NullOr(TemplateId),
   /** The products that a service can be changed to. */
   upgrades: Schema.UniqueArray(ProductId),
   addons: Schema.UniqueArray(AddonId),

@@ -9,9 +9,9 @@ import { Words } from "#components/Words";
 
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { draftLayers } from "../setup/Drafts.ts";
 import { CampaignInputs, EditCampaign as Edit, EditForm, filled, GetCampaign } from "./CampaignForm.ts";
 import { conditionLayers, GetChoices } from "./Conditions.ts";
-import { writingLayers } from "./Writing.ts";
 
 const { Campaign: address } = Router.navigable(StaffRoute);
 
@@ -65,4 +65,4 @@ export const EditCampaign = Html.component({
       );
     },
   })
-  .pipe(Component.provide([GetCampaign.layer, Edit.layer, ...conditionLayers, ...writingLayers]));
+  .pipe(Component.provide([GetCampaign.layer, Edit.layer, ...conditionLayers, ...draftLayers]));

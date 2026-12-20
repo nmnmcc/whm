@@ -5,7 +5,7 @@ import { Array, pipe, String } from "effect";
 import { toAscii } from "#domain/Text";
 
 /** A pattern for `like` that finds a text anywhere, in which `%` and `_` mean themselves. */
-const containing = (text: string): string => `%${String.replace(/[\\%_]/g, "\\$&")(text)}%`;
+export const containing = (text: string): string => `%${String.replace(/[\\%_]/g, "\\$&")(text)}%`;
 
 /**
  * What texts are compared by: without capitals, without accents, and without

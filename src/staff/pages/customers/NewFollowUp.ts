@@ -9,9 +9,9 @@ import { anyCustomer } from "#domain/Conditions";
 
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { blankDraft, draftLayers } from "../setup/Drafts.ts";
 import { conditionLayers, GetChoices } from "./Conditions.ts";
 import { AddFollowUp, AddForm, FollowUpInputs } from "./FollowUpForm.ts";
-import { blankDraft, writingLayers } from "./Writing.ts";
 
 const { FollowUps: list } = Router.navigable(StaffRoute);
 
@@ -56,4 +56,4 @@ export const NewFollowUp = Html.component({
       });
     },
   })
-  .pipe(Component.provide([AddFollowUp.layer, ...conditionLayers, ...writingLayers]));
+  .pipe(Component.provide([AddFollowUp.layer, ...conditionLayers, ...draftLayers]));

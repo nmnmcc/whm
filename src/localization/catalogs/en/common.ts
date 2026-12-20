@@ -1,6 +1,7 @@
 /** The words of what all pages have in common. The other languages have the same ones. */
 import type { PartName } from "#domain/Places";
 import type { Problem, Shape } from "#domain/Problem";
+import type { Mode } from "#domain/Site";
 
 import type { Format } from "../../Format.ts";
 import type { Cases } from "../../Messages.ts";
@@ -10,6 +11,7 @@ const plural = pluralOf("en");
 
 const shape: Readonly<Record<Shape, string>> = {
   area_with_country: "Choose a country for this state or province.",
+  whole_member_state: "Only the rates of whole member states of the European Union are published.",
   cart_filled: "There is nothing to order yet.",
   cart_small: "This is more than one order can hold. Please split it.",
   clock_time: "Enter a time such as 14:30.",
@@ -24,6 +26,8 @@ const shape: Readonly<Record<Shape, string>> = {
   file_type: "This type of file is not accepted.",
   host: "Enter a name such as example.com.",
   ip_address: "Enter an IP address, such as 203.0.113.10.",
+  mail_read: "Nothing can be read there. Enter a server for reading first.",
+  mail_sent: "Nothing can be sent from there. Enter a server for sending first.",
   maximum_after_minimum: "The maximum must not be less than the minimum.",
   network: "Enter an IP address or a network, such as 203.0.113.0/24.",
   not_zero: "Enter an amount other than zero.",
@@ -50,6 +54,11 @@ export const common = {
   menu: "Menu",
   language: "Language",
   account: "Account",
+  more: "More actions",
+  /** Whether the pages are light or dark. */
+  appearance: "Appearance",
+  modes: { system: "As the device", light: "Light", dark: "Dark" } satisfies Readonly<Record<Mode, string>>,
+  notifications: "Notifications",
   signIn: "Sign in",
   signOut: "Sign out",
   /** Of whm itself. */
@@ -66,9 +75,9 @@ export const common = {
   notCopied: "Please select it and copy it yourself.",
   back: "Back",
   search: "Search",
-  /** The button that narrows a list down to what was chosen. */
-  filter: "Show",
   any: "All",
+  clear: "Clear",
+  clearAll: "Clear filters",
   otherLanguages: "Other languages",
   pages: "Pages of this list",
   newest: "Newest",
@@ -83,6 +92,8 @@ export const common = {
   choose: "Please choose",
   /** Stands in the empty field for a secret that is stored and never shown. */
   stored: "Stored – type a new one to replace it",
+  error: "Error",
+  reveal: "Show what is typed",
   nothing: "There is nothing here yet.",
   notFound: "Nothing was found.",
   missingPage: { title: "Page not found", text: "This page does not exist, or it belongs to another account." },
@@ -130,7 +141,8 @@ export const common = {
     add: "Add files",
     remove: (name: string): string => `Remove ${name}`,
     hint: (most: string, size: string, types: string): string =>
-      `Up to ${most} files with at most ${size} each: ${types}. You can also drop them here, or paste a picture into the text.`,
+      `Up to ${most} files with at most ${size} each: ${types}.`,
+    drop: "You can also drop them here, or paste a picture into the text.",
   },
   /** Why something could not be shown or done, apart from the rules. */
   failure: {

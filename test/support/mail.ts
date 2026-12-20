@@ -26,7 +26,7 @@ export const letters = World.Outside.use(({ letters: all }) => Ref.get(all));
 
 export const letterTo = (address: string) =>
   Effect.map(letters, (all): Letter => {
-    const found = Array.filter(all, ({ to }) => to.address === address);
+    const found = Array.filter(all, ({ recipient }) => recipient === address);
     assert.lengthOf(found, 1, `letters to ${address}`);
     return Option.getOrThrow(Array.head(found));
   });
@@ -45,7 +45,7 @@ export const clear = Effect.andThen(
 
 export const addressesWritten = Effect.map(
   letters,
-  Array.map(({ to }) => to.address),
+  Array.map(({ recipient }) => recipient),
 );
 
 /** Has the mail server answer in this way to letters for an address, or take them again. */

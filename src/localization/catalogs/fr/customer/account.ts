@@ -8,7 +8,15 @@ export const account: CustomerTexts["account"] = {
     phone: "Téléphone",
     phoneHint: "Avec + et l’indicatif du pays.",
     taxId: "Numéro fiscal ou de TVA",
-    taxIdHint: "Le numéro sous lequel votre entreprise paie les taxes sur les ventes, si elle en a un.",
+    taxIdHint:
+      "Le numéro sous lequel votre entreprise paie les taxes sur les ventes, si elle en a un. Un numéro de TVA commence par son pays, comme FR ou GB.",
+    taxIdState: {
+      awaited:
+        "Nous interrogeons l’administration fiscale sur ce numéro. Tant qu’il n’est pas confirmé, nous appliquons les taxes comme pour tous ceux qui n’en ont pas.",
+      confirmed: "L’administration fiscale a confirmé ce numéro.",
+      unknown:
+        "L’administration fiscale ne connaît pas ce numéro. Veuillez le vérifier. Tant qu’il n’est pas confirmé, nous appliquons les taxes comme pour tous ceux qui n’en ont pas.",
+    },
     language: "Langue",
     languageHint: "Celle de ces pages et des e-mails que nous vous envoyons.",
     timeZone: "Fuseau horaire",

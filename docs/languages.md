@@ -14,7 +14,7 @@ first of these that whm has:
 
 1. the one that they chose on the page, which the browser keeps for a year,
 2. the one that the browser asks for,
-3. the **Default language** in **Setup → Settings → Company**.
+3. the **Default language** in **Setup → Company**.
 
 A link can name a language: `https://my.example.com/store?language=de`. Use that on your website if it is in German. Search
 engines find each page in all languages by such addresses.
@@ -55,7 +55,8 @@ An address has the parts that are usual in its country, under the names that peo
 prefecture in Japan, a state in India, no postcode in Hong Kong. Nothing but the country and one line is demanded, since whm
 cannot know every place.
 
-A tax number is stored as it was entered, and whm does not check it.
+A tax number is stored as it was entered. If it is a VAT number of a European country and you have switched on the
+[authority](billing.md#reverse-charge) that knows it, whm asks that one whether it is valid.
 
 ## Documents
 

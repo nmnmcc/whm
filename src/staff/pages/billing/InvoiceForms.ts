@@ -15,6 +15,7 @@ import { moduleName } from "#localization/Cells";
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { InvoiceFields } from "./InvoiceFields.ts";
 
 class EditInvoice extends UiHttpApi.CommandService<EditInvoice>()("staff/EditInvoice", {
@@ -83,13 +84,13 @@ export const InvoiceForms = Html.component({
   model: Schema.Null,
   message: Message,
   events: Events,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
 })
   .make({
     init: () => null,
     update: { Finished: ($, { isBooked }) => $.emit(Events.Finished({ isBooked })) },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { common, document } = words.messages;
       const { billing } = texts;
       const { invoice: own, refunding } = billing;
@@ -118,7 +119,7 @@ export const InvoiceForms = Html.component({
           view: (form) => {
             const fields = Fields.of(h, words, form);
             return fields.form(
-              InvoiceFields(h, { texts, words }, form, {
+              InvoiceFields(h, { texts, visit, words }, form, {
                 currency,
                 ...(invoice.coversTime ? { linesHint: own.editHint } : {}),
               }),

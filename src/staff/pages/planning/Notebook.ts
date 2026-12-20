@@ -63,12 +63,12 @@ export const Notebook = Html.component({
             h.props.route.search.of === undefined
               ? Loaded(h, words, h.queries.own, (initial) =>
                   WriteForm(h, {
-                    props: { subject: null, initial },
+                    props: { subject: null, initial, success: own.saved },
                     view: (form) => {
                       const fields = Fields.of(h, words, form);
                       return fields.form(
                         fields.area(fields.cell("text"), { label: own.text, rows: 20 }),
-                        fields.submit(words.messages.common.save, own.saved),
+                        fields.submit(words.messages.common.save),
                       );
                     },
                   }),

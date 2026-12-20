@@ -107,7 +107,11 @@ export const DomainSearch = Html.component({
                 h.p(domain.transferHint),
                 DomainForm(h, {
                   key: transfer,
-                  props: { subject: look, initial: filled(usualDomain(transfer, "transfer")) },
+                  props: {
+                    success: store.cart.added,
+                    subject: look,
+                    initial: filled(usualDomain(transfer, "transfer")),
+                  },
                   onEmit: { Sent: ({ result }) => Message.Took({ domains: result.domains }) },
                   view: (form) => {
                     const fields = Fields.of(h, words, form);
@@ -119,7 +123,7 @@ export const DomainSearch = Html.component({
                         authCode: fields.cell("authCode"),
                         idProtection: fields.cell("idProtection"),
                       }),
-                      fields.submit(store.put, store.cart.added),
+                      fields.submit(store.put),
                     );
                   },
                 }),

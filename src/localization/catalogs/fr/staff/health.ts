@@ -10,7 +10,8 @@ export const health: StaffTexts["health"] = {
     check: {
       DailyWorkLate: "Les tâches quotidiennes sont effectuées",
       JobsWaiting: "Les tâches sont traitées à temps",
-      MailsOnlyLogged: "Un serveur de messagerie est configuré",
+      MailsOnlyLogged:
+        "Aucun serveur de messagerie n’est configuré. Les e-mails sont seulement écrits dans le journal du programme. Ajoutez un compte de messagerie qui envoie, ou demandez à la personne qui exploite whm de définir WHM_SMTP_HOST.",
       MailsNotSent: "Les e-mails partent",
       WorkFailed: "Aucune tâche n’a été abandonnée",
       SystemSilent: "Les autres systèmes répondent",
@@ -97,7 +98,7 @@ export const health: StaffTexts["health"] = {
       },
       mail: {
         title: "Les e-mails",
-        text: "La personne qui exploite whm définit un serveur de messagerie avec WHM_SMTP_HOST. Envoyez-vous ensuite un test depuis un modèle d’e-mail.",
+        text: "Ajoutez un compte de messagerie qui envoie, ou demandez à la personne qui exploite whm de définir un serveur de messagerie avec WHM_SMTP_HOST. Envoyez-vous ensuite un test depuis un modèle d’e-mail.",
       },
       taxes: {
         title: "Les taxes",

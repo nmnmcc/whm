@@ -1,5 +1,5 @@
 /** A mail to one customer or to many. Who gets it is counted before it is sent. */
-import { Array, Equal, Option, Schema } from "effect";
+import { Array, Equal, Option, Schema, Struct } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
 
@@ -10,16 +10,17 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { idle, Outcome, Submit } from "#components/Submission";
 import { Words } from "#components/Words";
-import { type Audience, Mailing } from "#domain/Mailings";
-import { Attempt, Rendition } from "#domain/Templates";
+import { type Audience, Mailing, topicOf } from "#domain/Mailings";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerField, customerQueries } from "../../CustomerField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { blankDraft, draftLayers } from "../setup/Drafts.ts";
+import { ListOwnTemplates } from "../setup/OwnTemplates.ts";
 import { ListGroups } from "./Groups.ts";
-import { blankDraft, Writing, writingLayers } from "./Writing.ts";
+import { Writing } from "./Writing.ts";
 
 const group = "mailings";
 
@@ -34,12 +35,6 @@ class SendMailing extends UiHttpApi.CommandService<SendMailing>()("staff/SendMai
   ...commands,
   group,
   endpoint: "send",
-}) {}
-class PreviewMailing extends UiHttpApi.CommandService<PreviewMailing>()("staff/PreviewMailing", {
-  ...commands,
-  group,
-  endpoint: "preview",
-  invalidates: () => [],
 }) {}
 /** The products and servers whose customers can be written to. */
 class ListPlaces extends UiHttpApi.QueryService<ListPlaces>()("staff/ListMailingPlaces", {
@@ -58,10 +53,6 @@ const MailingForm = Form.make("MailingForm", {
   args: (payload) => ({ payload }),
 });
 
-const PreviewButton = Action.make("PreviewButton", Attempt, {
-  command: PreviewMailing,
-  args: (payload) => ({ payload }),
-});
 const SendButton = Action.make("SendButton", Mailing, {
   command: SendMailing,
   args: (payload) => ({ payload }),
@@ -71,12 +62,24 @@ const blankAudience = (kind: Kind): TypedAudience => (kind === "Everyone" ? { _t
 
 const read = Schema.decodeOption(Mailing);
 
+/** The record in the address, whose customer gets the mail. */
+const given = ({
+  customer,
+  domain,
+  invoice,
+  service,
+}: Extract<StaffRoute, { readonly _tag: "Mailings" }>["search"]): TypedAudience => {
+  if (service !== undefined) return { _tag: "Service", id: service };
+  if (domain !== undefined) return { _tag: "Domain", id: domain };
+  if (invoice !== undefined) return { _tag: "Invoice", id: invoice };
+  return customer === undefined ? { _tag: "Everyone" } : { _tag: "Customer", id: customer };
+};
+
 const Values = Schema.toEncoded(Mailing);
 
 const Message = UiSchema.TaggedEnum({
   Counted: { customers: Schema.Int, values: Values },
   Focused: {},
-  Previewed: { attempt: Attempt, rendition: Rendition },
   Sent: { customers: Schema.Int },
   Restarted: {},
 });
@@ -89,7 +92,6 @@ export const Mailings = Html.component({
   model: Schema.Struct({
     /** What was counted last. It says nothing any more once something else is in the form. */
     counted: Schema.NullOr(Schema.Struct({ customers: Schema.Int, values: Values })),
-    previewed: Schema.NullOr(Schema.Struct({ attempt: Attempt, rendition: Rendition })),
     /** How many customers the last mail went to, as long as no other is written. */
     sent: Schema.NullOr(Schema.Int),
   }),
@@ -97,46 +99,48 @@ export const Mailings = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     groups: { query: ListGroups, args: () => ({}) },
+    templates: { query: ListOwnTemplates, args: () => ({}) },
     places: { query: ListPlaces, args: ({ reads: { visit } }) => (visit.sees("Services") ? {} : undefined) },
   },
 })
   .make({
-    init: () => ({ counted: null, previewed: null, sent: null }),
+    init: () => ({ counted: null, sent: null }),
     update: {
       // The answer stands below the form, where the next step is.
       Counted: ($, { customers, values }) =>
         $.set({ ...$.model, counted: { customers, values } }).run(HtmlCommand.focus(Answer, () => Message.Focused())),
       Focused: ($) => $.model,
-      Previewed: ($, { attempt, rendition }) => ({ ...$.model, previewed: { attempt, rendition } }),
-      Sent: (_, { customers }) => ({ counted: null, previewed: null, sent: customers }),
-      Restarted: () => ({ counted: null, previewed: null, sent: null }),
+      Sent: (_, { customers }) => ({ counted: null, sent: customers }),
+      Restarted: () => ({ counted: null, sent: null }),
     },
-    view: (h, { counted, previewed, sent }) => {
+    view: (h, { counted, sent }) => {
       const { texts, visit, words } = h.reads;
       const { mailing: own } = texts.customers;
-      const { count } = words.format;
-      const { customer } = h.props.route.search;
+      const { count, list } = words.format;
+      const about = given(h.props.route.search);
 
-      const kinds: ReadonlyArray<Kind> = [
+      const offered: ReadonlyArray<Kind> = [
+        about._tag,
         "Everyone",
         "Group",
         ...(visit.sees("Services") ? (["Product", "Server"] as const) : []),
         "Customer",
       ];
       const initial: Typed = {
-        audience: customer === undefined ? blankAudience("Everyone") : { _tag: "Customer", id: customer },
+        audience: about,
         draft: { [words.house]: blankDraft },
+        templateId: null,
         isMarketing: false,
       };
-
       const writing = MailingForm(h, {
-        props: { subject: null, initial },
+        props: { success: null, subject: null, initial },
         onEmit: { Sent: ({ result, values }) => Message.Counted({ customers: result.customers, values }) },
         view: (form) => {
           const fields = Fields.of(h, words, form);
           const audience = fields.cell("audience");
           const draft = fields.cell("draft");
           const kind = audience.value._tag;
+          const topic = topicOf(kind);
           const chosen: Form.Cell<string, Typed> = {
             path: `${audience.path}.id`,
             value: "id" in audience.value ? audience.value.id : "",
@@ -144,6 +148,9 @@ export const Mailings = Html.component({
           };
           const choiceOf = {
             Everyone: () => null,
+            Service: () => null,
+            Domain: () => null,
+            Invoice: () => null,
             Customer: () => CustomerField(h, { texts, words }, form, chosen, { label: own.to.Customer }),
             Group: () =>
               Loaded(h, words, h.queries.groups, (groups) =>
@@ -169,41 +176,68 @@ export const Mailings = Html.component({
           };
 
           const isCounted = counted !== null && Equal.equals(counted.values, form.whole.value);
+          const { value: values } = form.whole;
           return h.div.class("stack-l stack").children(
-            fields.form(
-              fields.select(
-                { path: `${audience.path}._tag`, value: kind, set: (next) => audience.set(blankAudience(next)) },
-                {
-                  label: own.audience,
-                  hint: own.closedHint,
-                  options: Array.map(kinds, (value) => ({ value, label: own.to[value] })),
-                },
-              ),
-              choiceOf[kind](),
-              fields.checkbox(fields.cell("isMarketing"), { label: own.marketing, hint: own.marketingHint }),
-              ...Writing(h, texts, words, form, fields, draft, (language, attempt) =>
-                h.div.class("stack").children(
-                  PreviewButton(h, {
-                    key: language,
-                    props: { subject: attempt, label: own.preview },
-                    onEmit: { Done: ({ result }) => Message.Previewed({ attempt, rendition: result }) },
-                  }),
-                  Option.match(
-                    Option.filter(Option.fromNullOr(previewed), (shown) => Equal.equals(shown.attempt, attempt)),
-                    {
-                      onNone: () => null,
-                      onSome: ({ rendition }) =>
-                        h.div
-                          .class("notice stack")
-                          .children(
-                            h.p.class("faint small").children(own.previewNote),
-                            h.p(h.strong.attr("lang", language).children(rendition.subject)),
-                            h.div.class("written").attr("lang", language).children(rendition.text),
-                          ),
-                    },
-                  ),
+            form.root(h.form.class("stack")).children(
+              h.div.class("form").children(
+                fields.select(
+                  {
+                    path: `${audience.path}._tag`,
+                    value: kind,
+                    set: (next) => ({
+                      ...values,
+                      audience: next === about._tag ? about : blankAudience(next),
+                      // A template about something else could not be filled in.
+                      templateId: topicOf(next) === topic ? values.templateId : null,
+                    }),
+                  },
+                  {
+                    label: own.audience,
+                    hint: own.closedHint,
+                    options: Array.map(Array.dedupe(offered), (value) => ({ value, label: own.to[value] })),
+                  },
                 ),
+                choiceOf[kind](),
+                Loaded(h, words, h.queries.templates, (all) => {
+                  const templates = Array.filter(all, (template) => template.topic === topic);
+                  const begun = Array.findFirst(templates, ({ id }) => id === values.templateId);
+                  return h.div.class("stack").children(
+                    templates.length > 0 &&
+                      fields.optionalSelect<string>(
+                        {
+                          path: "templateId",
+                          value: values.templateId,
+                          set: (chosenId) => ({
+                            ...values,
+                            templateId: chosenId,
+                            draft: Option.match(
+                              Array.findFirst(templates, ({ id }) => id === chosenId),
+                              { onNone: () => values.draft, onSome: ({ drafts }) => drafts },
+                            ),
+                          }),
+                        },
+                        {
+                          label: own.template,
+                          hint: own.templateHint,
+                          none: own.noTemplate,
+                          options: Array.map(templates, ({ id, name }) => ({ value: id, label: name })),
+                        },
+                      ),
+                    ...Option.match(begun, {
+                      onNone: () => [],
+                      onSome: ({ delivery, files }) => {
+                        const copies = [...delivery.copies, ...delivery.blindCopies];
+                        return [
+                          files.length > 0 && h.p(own.files, " ", list(Array.map(files, Struct.get("name")))),
+                          copies.length > 0 && h.p(own.copied, " ", list(copies)),
+                        ];
+                      },
+                    }),
+                  );
+                }),
+                fields.checkbox(fields.cell("isMarketing"), { label: own.marketing, hint: own.marketingHint }),
               ),
+              ...Writing(h, texts, words, form, fields, draft, topic),
               h.div.class("stack").children(
                 // What came of it stands below, and nothing was saved.
                 Outcome(h, words, form.submission._tag === "Done" ? idle : form.submission),
@@ -241,7 +275,7 @@ export const Mailings = Html.component({
       return Page(h, {
         props: { title: texts.titles.Mailings },
         view: (page) =>
-          h.section.class("narrow stack").children(
+          h.section.class("stack").children(
             page.title(h.h1),
             h.p(own.intro),
             h.div
@@ -272,7 +306,7 @@ export const Mailings = Html.component({
       customerQueries,
       CountMailing.layer,
       SendMailing.layer,
-      PreviewMailing.layer,
-      ...writingLayers,
+      ListOwnTemplates.layer,
+      ...draftLayers,
     ]),
   );

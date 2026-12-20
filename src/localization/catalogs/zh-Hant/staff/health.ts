@@ -10,7 +10,8 @@ export const health: StaffTexts["health"] = {
     check: {
       DailyWorkLate: "每日工作正常執行",
       JobsWaiting: "工作按時處理",
-      MailsOnlyLogged: "已設定郵件伺服器",
+      MailsOnlyLogged:
+        "尚未設定郵件伺服器。郵件只會寫入程式的記錄。請新增一個用於寄送的郵件帳戶，或請執行 whm 的人設定 WHM_SMTP_HOST。",
       MailsNotSent: "郵件正常寄出",
       WorkFailed: "沒有被放棄的工作",
       SystemSilent: "外部系統有回應",
@@ -61,7 +62,7 @@ export const health: StaffTexts["health"] = {
       },
       mail: {
         title: "郵件",
-        text: "由執行 whm 的人透過 WHM_SMTP_HOST 設定郵件伺服器。然後從任一郵件範本給自己寄一封測試郵件。",
+        text: "新增一個用於寄送的郵件帳戶，或請執行 whm 的人透過 WHM_SMTP_HOST 設定郵件伺服器。然後從任一郵件範本給自己寄一封測試郵件。",
       },
       taxes: {
         title: "稅務",

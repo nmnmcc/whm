@@ -9,6 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "アカウント",
     affiliates: "アフィリエイト",
     support: "サポート",
+    mails: "メール",
     automation: "自動処理",
   },
   setting: {
@@ -84,13 +85,24 @@ export const settings: Messages["settings"] = {
     },
 
     taxes: { label: "税金を請求する", help: "税率ルールに従って計算されます。" },
-    taxInclusive: { label: "税込価格", help: "オフにすると、価格に税金が加算されます。" },
+    taxInclusive: {
+      label: "税込価格",
+      help: "税金を支払わない顧客には、自社の国の税を除いた金額を請求します。オフにすると、価格に税金が加算されます。",
+    },
     taxCompound: {
       label: "二つ目の税を一つ目の税にも課す",
       help: "二つ目の税を、一つ目の税を含む金額に対して計算します。",
     },
+    taxPerLine: {
+      label: "税額を明細ごとに端数処理する",
+      help: "税ごとに明細単位で端数を処理してから合計します。オフにすると、請求書ごとに1回だけ端数を処理します。",
+    },
     taxDomains: { label: "ドメインに課税する", help: "ドメインの登録、移管、更新に課税します。" },
     taxLateFees: { label: "延滞料に課税する", help: "課税が必要かどうかは、適用される法律によって異なります。" },
+    taxWrittenLines: {
+      label: "手入力の明細に課税する",
+      help: "請求書や見積書に手入力する明細を、最初から課税対象にするかどうかを決めます。明細ごとに変更できます。",
+    },
 
     registration: {
       label: "新規登録を受け付ける",
@@ -122,12 +134,44 @@ export const settings: Messages["settings"] = {
       label: "回答済みチケットの自動終了（時間後）",
       help: "回答後、顧客からの返信がないチケットを何時間後に終了するかを指定します。終了しない場合は空欄にしてください。",
     },
+    reopenByMail: {
+      label: "メールが届いたら終了したお問い合わせを再開する",
+      help: "オフにするとメールは受け付けられず、新しいメールを送るよう差出人に案内します。",
+    },
+    copiesByMail: {
+      label: "メールの CC に含まれる宛先にも写しを送る",
+      help: "以後、その宛先にもすべての返信が届き、お問い合わせに投稿できるようになります。メールサーバーが差出人を確認している場合にのみ有効にしてください。",
+    },
     attachmentTypes: {
       label: "添付できるファイルの種類",
       help: "チケットに添付できるファイルの拡張子です（例：.pdf）。",
     },
     attachmentMegabytes: { label: "ファイルの最大サイズ（MB）", help: "チケットに添付するファイルごとの上限です。" },
 
+    sendMails: {
+      label: "メールを送信する",
+      help: "オフにすると、whm はメールを記録するだけで送信しません。顧客データの移行中などに便利です。",
+    },
+    copyOfAll: {
+      label: "すべてのメールのコピー",
+      help: "すべてのメールをこのアドレスにも送ります。受信者には表示されません。パスワードや、アカウントに入れるリンクは省かれます。",
+    },
+    staffSender: {
+      label: "スタッフ宛メールの差出人名",
+      help: "空欄の場合は貴社の名称になります。",
+    },
+    mailHeader: {
+      label: "メールの先頭に入れる文",
+      help: "顧客宛のすべてのメールで、本文の上に表示されます。ページのアドレスはリンクになります。",
+    },
+    mailSignature: {
+      label: "署名",
+      help: "すべてのメールで {{signature}} の代わりに入ります。空欄の場合は、貴社の名称を添えた短い結びの言葉になります。",
+    },
+    mailFooter: {
+      label: "メールの末尾に入れる文",
+      help: "顧客宛のすべてのメールで、貴社の名称と住所の後に表示されます。法律で定められた表示などに使えます。",
+    },
     dailyHour: {
       label: "日次処理の開始時刻",
       help: "更新、お知らせ、停止などの処理を、設定したタイムゾーンのこの時刻以降に一日一回行います。",
@@ -160,6 +204,10 @@ export const settings: Messages["settings"] = {
       label: "終了したお問い合わせを削除するまでの日数",
       help: "30 日以上。最後のメッセージから数えます。メッセージ、メモ、添付ファイルも削除されます。",
     },
+    keepIncomingMails: {
+      label: "受信メールの保存期間（日）",
+      help: "部署宛てに届いたメールを記録に残す日数です。お問い合わせに登録された内容は削除されません。",
+    },
   },
 };
 
@@ -171,6 +219,7 @@ export const modules: Messages["modules"] = {
     apiUser: "API ユーザー",
     bridge: "ネットワークブリッジ",
     clientId: "クライアント ID",
+    clientSecret: "クライアントシークレット",
     clientIp: "このサーバーの IP アドレス",
     clone: "複製元の仮想マシン",
     cloudInit: "cloud-init を使う",
@@ -204,6 +253,9 @@ export const modules: Messages["modules"] = {
     "cpanel.package": "WHM でのパッケージ名です。リセラーの接頭辞がある場合は、それも含めます（例：reseller_basic）。",
     "cpanel.reseller": "顧客が自分でアカウントを作成し、管理できるようになります。",
     "directadmin.ip": "空欄の場合は、サーバーの IP アドレスを使います。",
+    "hmrc.clientId":
+      "HMRC Developer Hub のアプリケーションに、シークレットとともに表示されます。API「Check a UK VAT number」のバージョン 2 が必要です。",
+    "hmrc.sandbox": "test-api.service.hmrc.gov.uk を使います。架空の番号しか登録されていません。",
     "namecheap.account": "ドメインを登録するアカウントです。API ユーザーのものと同じ場合は空欄にしてください。",
     "namecheap.apiKey": "Namecheap のアカウントの Profile > Tools > API Access にあります。",
     "namecheap.clientIp":

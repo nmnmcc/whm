@@ -8,16 +8,18 @@ import {
   ContactId,
   CustomerId,
   DepartmentId,
+  IncomingMailId,
+  MailFilterId,
   ServiceId,
   TicketId,
   TicketReplyId,
 } from "./Ids.ts";
 import { Language } from "./Language.ts";
-import { expects } from "./Problem.ts";
+import { expects, fitting } from "./Problem.ts";
 import { GroupName, ServiceName } from "./Reference.ts";
 import { Body, Email, Line, OptionalLine } from "./Text.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
-import { Priority, ReplyAuthor, TicketStatus } from "./Vocabulary.ts";
+import { MailFilterKind, Priority, ReplyAuthor, TicketStatus } from "./Vocabulary.ts";
 
 /** Characters that nobody takes for one another. */
 export const numberAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -106,6 +108,9 @@ export const StaffReplyInput = Schema.Struct({
 });
 export type StaffReplyInput = typeof StaffReplyInput.Type;
 
+/** How many people can get copies of a ticket. */
+export const maxCopies = 20;
+
 /** How staff file a ticket. */
 export const TicketEdit = Schema.Struct({
   departmentId: DepartmentId,
@@ -115,7 +120,7 @@ export const TicketEdit = Schema.Struct({
   flagged: Schema.Boolean,
   /** Who gets a copy of each answer and may answer by mail. */
   copies: Schema.Array(Email).check(
-    Schema.isMaxLength(20),
+    Schema.isMaxLength(maxCopies),
     Schema.makeFilter((copies) => new Set(copies).size === copies.length, expects("unique")),
   ),
 });
@@ -184,7 +189,16 @@ export const StaffTicketEntry = Schema.Struct({
 });
 export type StaffTicketEntry = typeof StaffTicketEntry.Type;
 
-export const StaffReplyView = Schema.Struct({ ...ReplyView.fields, internal: Schema.Boolean });
+export const StaffReplyView = Schema.Struct({
+  ...ReplyView.fields,
+  internal: Schema.Boolean,
+  /** It came by mail from someone who has no part in the ticket, and only staff see it until they let it in. */
+  held: Schema.Boolean,
+  /** The address of its sender, if they are not the one who asked. */
+  sender: Schema.NullOr(Email),
+  /** The whole mail, if it came as one. */
+  mail: Schema.NullOr(IncomingMailId),
+});
 export type StaffReplyView = typeof StaffReplyView.Type;
 
 export const StaffTicketView = Schema.Struct({
@@ -239,6 +253,28 @@ export const DepartmentView = Schema.Struct({
   id: DepartmentId,
   staff: Schema.Array(Colleague),
 });
+
+/** What becomes of a mail that waits in a ticket. */
+export const Admission = Schema.Struct({
+  /** Its sender gets copies from now on, and has a part in the ticket. */
+  copies: Schema.Boolean,
+});
+export type Admission = typeof Admission.Type;
+
+const asSender = Schema.is(Schema.Union([Email, Schema.String.check(Schema.isPattern(/^@[^\s@.]+(\.[^\s@.]+)+$/))]));
+
+/** Mails that nobody wants: those of an address or, if it begins with `@`, of everyone there, and those with some words. */
+export const MailFilterInput = Schema.Struct({ kind: MailFilterKind, value: Line }).check(
+  fitting<{ readonly kind: MailFilterKind; readonly value: string }>(
+    "value",
+    "email",
+    ({ kind, value }) => kind !== "sender" || asSender(value),
+  ),
+);
+export type MailFilterInput = typeof MailFilterInput.Type;
+
+export const MailFilterView = Schema.Struct({ ...MailFilterInput.fields, id: MailFilterId });
+export type MailFilterView = typeof MailFilterView.Type;
 
 /** An answer that staff can insert. */
 export const CannedReplyInput = Schema.Struct({ name: Line, message: Body });

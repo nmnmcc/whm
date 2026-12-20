@@ -3,7 +3,7 @@ import { Schema } from "effect";
 
 import { CustomerConditions, ServiceConditions } from "./Conditions.ts";
 import { FollowUpId } from "./Ids.ts";
-import { TranslatedDraft } from "./Message.ts";
+import { type Topic, TranslatedDraft } from "./Message.ts";
 import { Line } from "./Text.ts";
 
 const days = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }));
@@ -20,6 +20,14 @@ export const Moment = Schema.TaggedUnion({
   Ended: { days, of: ServiceConditions },
 });
 export type Moment = typeof Moment.Type;
+
+/** What a mail at such a moment is about, and so what its text can name. An order can have many services. */
+export const topics: Readonly<Record<Moment["_tag"], Topic>> = {
+  Registered: "Customer",
+  Ordered: "Customer",
+  Renewal: "Service",
+  Ended: "Service",
+};
 
 /** When it goes out, and to whom. */
 export const FollowUpConditions = Schema.Struct({ moment: Moment, customers: CustomerConditions });

@@ -1,8 +1,12 @@
+import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("de");
 
 export const search: StaffTexts["search"] = {
   label: "Alles durchsuchen",
-  keys: "Die Taste / führt von überall hierher.",
+  keys: "Auf jeder Seite öffnet die Taste / die Suche.",
+  found: (count: Count) => plural(count, { one: `${count.text} Ergebnis`, other: `${count.text} Ergebnisse` }),
   pages: "Seiten",
   cards: "Hinterlegte Karten",
   tooShort: "Geben Sie mindestens drei Buchstaben ein.",

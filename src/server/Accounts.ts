@@ -44,6 +44,7 @@ import { addressLines } from "./Places.ts";
 import { ofCustomer } from "./Reference.ts";
 import { Passwords } from "./security/Passwords.ts";
 import * as Sessions from "./Sessions.ts";
+import * as TaxIds from "./TaxIds.ts";
 
 const { contacts, customerGroups, customers } = tables;
 
@@ -58,6 +59,7 @@ const insert = Effect.fnUntraced(function* (values: typeof customers.$inferInser
   yield* currencyOf(values.currency);
   const { id } = yield* known(first(writer.insert(customers).values(values).returning({ id: customers.id })));
   yield* audit({ _tag: "AccountCreated" }, id);
+  yield* TaxIds.order({ id, taxId: values.taxId ?? "", confirmedTaxId: null });
   return id;
 });
 
@@ -112,6 +114,7 @@ const revise = Effect.fnUntraced(function* (
 export const changeProfile = Effect.fn("Accounts.changeProfile")(function* (profile: Profile) {
   const { customer } = yield* Account;
   const changed = yield* revise(profile);
+  yield* TaxIds.order({ ...customer, taxId: profile.taxId });
   if (!Array.isReadonlyArrayNonEmpty(changed)) return;
   yield* mailStaff({ _tag: "StaffProfile", customerId: customer.id, changed });
 });
@@ -143,6 +146,7 @@ export const edit = Effect.fn("Accounts.edit")(function* ({ email, ...values }: 
   const { customer } = yield* Account;
   yield* currencyOf(values.currency);
   yield* revise(values);
+  yield* TaxIds.order({ ...customer, taxId: values.taxId });
   if (email === customer.email) return;
   yield* moveTo(email);
   if (Predicate.isNull(customer.passwordHash)) yield* Credentials.invite(ownerOf(customer.id));
@@ -231,29 +235,33 @@ export const removeContact = Effect.fn("Accounts.removeContact")(function* (id: 
 });
 
 /** The account as its customer sees it. */
-export const view = Effect.map(Account, ({ customer }) => ({
-  ...Struct.pick(customer, [
-    "name",
-    "company",
-    "address",
-    "phone",
-    "taxId",
-    "language",
-    "timeZone",
-    "marketing",
-    "email",
-    "currency",
-    "credit",
-    "createdAt",
-  ]),
-  isVerified: Predicate.isNotNull(customer.verifiedAt),
-}));
+export const view = Effect.gen(function* () {
+  const { customer } = yield* Account;
+  return {
+    ...Struct.pick(customer, [
+      "name",
+      "company",
+      "address",
+      "phone",
+      "taxId",
+      "language",
+      "timeZone",
+      "marketing",
+      "email",
+      "currency",
+      "credit",
+      "createdAt",
+    ]),
+    taxIdState: yield* TaxIds.state,
+    isVerified: Predicate.isNotNull(customer.verifiedAt),
+  };
+}).pipe(Effect.withSpan("Accounts.view"));
 
 /** The account as staff see it. */
 export const staffView = Effect.gen(function* () {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  const { passwordHash, totpSecret, verifiedAt, ...shown } = customer;
+  const { confirmedTaxId: _, passwordHash, totpSecret, verifiedAt, ...shown } = customer;
   const unpaid = yield* read.query.invoices.findMany({
     where: { customerId: customer.id, status: "unpaid" },
     columns: { total: true, paid: true, credit: true },
@@ -263,6 +271,7 @@ export const staffView = Effect.gen(function* () {
     postal: Predicate.isNull(customer.address) ? [] : addressLines(customer.address),
     credit: yield* accountMoney(customer.credit),
     unpaid: yield* accountMoney(Amount.sumAll(Array.map(unpaid, balanceOf))),
+    taxIdState: yield* TaxIds.state,
     isVerified: Predicate.isNotNull(verifiedAt),
     hasPassword: Predicate.isNotNull(passwordHash),
     hasTotp: Predicate.isNotNull(totpSecret),

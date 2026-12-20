@@ -15,7 +15,7 @@ import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { GetCounts } from "../overview/Counts.ts";
+import { GetCounts } from "../../Waiting.ts";
 
 class ListDailyDays extends UiHttpApi.QueryService<ListDailyDays>()("staff/ListDailyDays", {
   ...queries,

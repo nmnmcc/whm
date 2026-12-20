@@ -1,0 +1,159 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ae2eca51-7728-4515-8d5d-d947a24a3d6f",
+  "prevIds": [
+    "d8bb4cda-27c9-4500-a9ea-69c9682974d3"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|fk|public.products.products_welcome_template_id_welcome_templates_id_fkey",
+        "n|fk|public.products.products_welcome_template_id_welcome_templates_id_fkey",
+        "e|fk|public.products.products_welcome_template_id_welcome_templates_id_fkey",
+        "n|con|public.products.products_welcome_template_id_welcome_templates_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "e|col|public.products.welcome_template_id"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "email_templates"
+      ],
+      "writes": [
+        "s|tbl|public.email_templates",
+        "n|tbl|public.email_templates",
+        "e|tbl|public.email_templates",
+        "n|rel|public.email_templates",
+        "n|type|public.email_templates"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "welcome_templates"
+      ],
+      "writes": [
+        "s|tbl|public.welcome_templates",
+        "n|tbl|public.welcome_templates",
+        "e|tbl|public.welcome_templates",
+        "n|rel|public.welcome_templates",
+        "n|type|public.welcome_templates"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|fk|public.products.products_welcome_template_id_mail_templates_id_fkey",
+        "n|fk|public.products.products_welcome_template_id_mail_templates_id_fkey",
+        "e|fk|public.products.products_welcome_template_id_mail_templates_id_fkey",
+        "n|con|public.products.products_welcome_template_id_mail_templates_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|tbl|public.mail_templates",
+        "n|sch|public",
+        "n|col|public.products.welcome_template_id",
+        "n|col|public.mail_templates.id",
+        "e|uniqueness|public.mail_templates.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "products_welcome_template_id_mail_templates_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "welcome_template_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "mail_templates",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"email_templates\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"welcome_templates\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"email_templates\",\"message\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"email_templates\",\"drafts\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"email_templates\",\"disabled\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"welcome_templates\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"welcome_templates\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"welcome_templates\",\"drafts\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"products\",\"products_welcome_template_id_welcome_templates_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"email_templates\",\"email_templates_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"welcome_templates\",\"welcome_templates_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"welcome_templates\",\"welcome_templates_name_taken\"]"
+    }
+  ]
+}

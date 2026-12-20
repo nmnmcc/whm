@@ -43,7 +43,7 @@ export const Search = Html.component({
       view: (page) =>
         h.section.class("stack").children(
           page.title(h.h1),
-          Filter(h, words, StaffRoute.Search.href(), FilterText(h, { label: own.label, name: "q", value: q })),
+          Filter(h, FilterText({ label: own.label, name: "q", value: q })),
           String.trim(q) === ""
             ? h.p.class("faint").children(own.what)
             : !isEnough(q)

@@ -58,9 +58,7 @@ export const Activities = Html.component({
                   Loaded(h, words, h.queries.admins, (admins) =>
                     Filter(
                       h,
-                      words,
-                      StaffRoute.Activities.href(),
-                      FilterChoice(h, words, {
+                      FilterChoice({
                         label: own.admin,
                         name: "adminId",
                         value: filter.adminId,

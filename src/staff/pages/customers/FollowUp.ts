@@ -12,9 +12,9 @@ import { FollowUpId } from "#domain/Ids";
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { draftLayers } from "../setup/Drafts.ts";
 import { conditionLayers, GetChoices } from "./Conditions.ts";
 import { EditFollowUp, EditForm, filled, FollowUpInputs } from "./FollowUpForm.ts";
-import { writingLayers } from "./Writing.ts";
 
 const group = "followUps";
 
@@ -95,6 +95,6 @@ export const FollowUp = Html.component({
       EditFollowUp.layer,
       RemoveFollowUp.layer,
       ...conditionLayers,
-      ...writingLayers,
+      ...draftLayers,
     ]),
   );

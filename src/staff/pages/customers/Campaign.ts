@@ -182,9 +182,7 @@ export const Campaign = Html.component({
             ),
             Filter(
               h,
-              words,
-              StaffRoute.Campaign.href({ params: { id } }),
-              FilterChoice(h, words, {
+              FilterChoice({
                 label: own.state,
                 name: "state",
                 value: state,

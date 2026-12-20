@@ -7,13 +7,14 @@
  * left. Its parts do not depend on each other, and a customer whose records
  * cause trouble does not stop the others.
  */
-import { and, count, eq, exists, inArray, isNotNull, lt, lte, type SQL, sql } from "drizzle-orm";
+import { and, count, eq, exists, inArray, isNotNull, lt, lte, ne, type SQL, sql } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { Array, Cause, Context, DateTime, Duration, Effect, HashMap, Number, Option, pipe, Predicate } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import type { DailyTask } from "#domain/DailyWork";
 import type { Trouble } from "#domain/Job";
+import { AuthorityName } from "#domain/Modules";
 import { extensionOf } from "#domain/Text";
 import { LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
 
@@ -23,12 +24,14 @@ import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
 import * as FollowUps from "./FollowUps.ts";
 import * as Invoices from "./Invoices.ts";
-import { charge, mailCustomer, mailStaff, provision, registrar } from "./Jobs.ts";
+import { askAuthorityAll, askTaxRates, charge, mailCustomer, mailStaff, provision, registrar } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
+import * as Modules from "./Modules.ts";
 import { audit, first, inquiry, known, Office, operation, withAccount } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Support from "./Support.ts";
+import * as TaxRules from "./TaxRules.ts";
 import { troubleOf } from "./Trouble.ts";
 
 /** The day under which it is written down what is done. */
@@ -138,6 +141,16 @@ const onlyIf = <A, E, R>(
     const set = days(office);
     return Predicate.isNull(set) ? [] : yield* query(set, office);
   });
+
+/**
+ * What is renewed today has the rates of today. If nobody can tell them, the
+ * rest does not wait for that: a job goes on asking.
+ */
+const taxRates = attempt(
+  "tax_rates",
+  null,
+  Effect.catchTag(TaxRules.follow, "ModuleError", () => operation(askTaxRates)),
+).pipe(Effect.withSpan("Daily.tax_rates"));
 
 const renewals = part("invoice", {
   find: Effect.gen(function* () {
@@ -429,6 +442,16 @@ const domainSyncs = countedPart(
   }),
 );
 
+/** Numbers that were confirmed long ago, or that nobody could say anything about yet. */
+const taxIds = attempt(
+  "tax_ids",
+  null,
+  Effect.gen(function* () {
+    const asked = yield* Effect.filter(AuthorityName.literals, Modules.isAsked);
+    yield* Effect.forEach(asked, (authority) => operation(askAuthorityAll(authority)), { discard: true });
+  }),
+).pipe(Effect.withSpan("Daily.tax_ids"));
+
 const staleTickets = part("close", {
   find: onlyIf(
     ({ settings }) => settings.closeTicketsAfter,
@@ -471,7 +494,7 @@ const leftovers = countedPart(
     const writer = yield* Writer;
     const { now, settings, today } = yield* Office;
     const { activities, attachments, emailLogs, ticketReplies, tickets } = tables;
-    const { changes, dailyDays, deliveries, failures, leases, moduleLogs, sessions, tokens } = tables;
+    const { changes, dailyDays, deliveries, failures, incomingMails, leases, moduleLogs, sessions, tokens } = tables;
     const ago = (days: number) => DateTime.subtractDuration(now, Duration.days(days));
     const old = ago(settings.keepModuleLogs);
     const ifOld = (days: number | null, table: PgTable, isOld: (than: DateTime.Utc) => SQL) =>
@@ -489,6 +512,11 @@ const leftovers = countedPart(
       deleted(moduleLogs, lt(moduleLogs.createdAt, old)),
       deleted(deliveries, lt(deliveries.createdAt, old)),
       deleted(failures, lt(failures.createdAt, old)),
+      // What waits in a ticket stays until someone has decided about it.
+      deleted(
+        incomingMails,
+        sql`${lt(incomingMails.createdAt, ago(settings.keepIncomingMails))} and ${ne(incomingMails.outcome, "held")}`,
+      ),
       deleted(dailyDays, lt(dailyDays.day, CalendarDate.addDays(today, -settings.keepModuleLogs))),
       ifOld(settings.deleteActivitiesAfter, activities, (than) => lt(activities.createdAt, than)),
       ifOld(settings.deleteMailsAfter, emailLogs, (than) => lt(emailLogs.createdAt, than)),
@@ -535,7 +563,9 @@ const end = Effect.fnUntraced(function* (day: CalendarDate.CalendarDate, failure
 export const run = Effect.gen(function* () {
   const day = yield* operation(begin);
   const failures = yield* Effect.provideService(
+    // What is raised first can be charged on the same day.
     Effect.all([
+      taxRates,
       renewals,
       charges,
       reminders,
@@ -547,6 +577,7 @@ export const run = Effect.gen(function* () {
       expiries,
       missedRenewals,
       domainSyncs,
+      taxIds,
       staleTickets,
       followUps,
       leftovers,

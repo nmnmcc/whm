@@ -1,7 +1,13 @@
+import { type Count, pluralOf } from "../../../Plural.ts";
+
+const plural = pluralOf("en");
+
 /** The one search for everything. */
 export const search = {
   label: "Search everything",
-  keys: "The key / leads here from everywhere.",
+  keys: "On every page, the key / opens the search.",
+  /** What is announced while someone types. */
+  found: (count: Count) => plural(count, { one: `${count.text} result`, other: `${count.text} results` }),
   pages: "Pages",
   cards: "Stored cards",
   tooShort: "Type at least three letters.",

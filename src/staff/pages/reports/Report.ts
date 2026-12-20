@@ -134,10 +134,8 @@ export const Report = Html.component({
             isDated &&
               Filter(
                 h,
-                words,
-                StaffRoute.Report.href({ params }),
-                FilterDay(h, { label: own.from, name: "from", value: search.from ?? asked?.from }),
-                FilterDay(h, { label: own.until, name: "until", value: search.until ?? asked?.until }),
+                FilterDay({ label: own.from, name: "from", value: search.from ?? asked?.from }),
+                FilterDay({ label: own.until, name: "until", value: search.until ?? asked?.until }),
               ),
             Loaded(h, words, h.queries.report, ({ isComplete, period, rows }) => {
               const lines: ReadonlyArray<Numbered> = Array.map(rows, numbered);

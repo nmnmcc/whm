@@ -110,22 +110,20 @@ export const Todos = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), {
-              label: own.add,
+              label: texts.titles.NewTodo,
               href: StaffRoute.Todos.href({ search: { ...filter, edit: "new" } }),
             }),
             h.p(own.intro),
             Filter(
               h,
-              words,
-              StaffRoute.Todos.href(),
-              FilterChoice(h, words, {
+              FilterChoice({
                 label: own.status,
                 name: "status",
                 value: filter.status,
                 none: own.open,
                 options: Array.map(TodoStatus.literals, (value) => ({ value, label: own.names[value] })),
               }),
-              FilterChoice(h, words, {
+              FilterChoice({
                 label: own.whose,
                 name: "whose",
                 value: filter.whose,
@@ -140,7 +138,7 @@ export const Todos = Html.component({
                 h.div.class("stack").children(
                   Editing(h, edit, todos.entries, {
                     adding: {
-                      title: own.add,
+                      title: texts.titles.NewTodo,
                       form: () =>
                         AddForm(h, {
                           props: {

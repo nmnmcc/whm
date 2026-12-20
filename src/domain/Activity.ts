@@ -9,7 +9,8 @@ import { CampaignStatus } from "./Campaigns.ts";
 import { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "./Ids.ts";
 import { Task } from "./Job.ts";
 import { Money } from "./Money.ts";
-import { HostName } from "./Text.ts";
+import { Rate } from "./Rate.ts";
+import { CountryCode, HostName } from "./Text.ts";
 import { CancelKind, ProfileField } from "./Vocabulary.ts";
 
 /** What is done to the account of a service at its panel. */
@@ -45,6 +46,7 @@ export const RecordKind = Schema.Literals([
   "announcement",
   "apiKey",
   "article",
+  "authority",
   "boardNote",
   "calendarEvent",
   "campaign",
@@ -58,6 +60,8 @@ export const RecordKind = Schema.Literals([
   "followUp",
   "gateway",
   "hook",
+  "mailAccount",
+  "mailFilter",
   "networkIssue",
   "optionGroup",
   "product",
@@ -139,6 +143,9 @@ export const Activity = Schema.TaggedUnion({
   TicketReplied: Ticket,
   /** Staff wrote something that only staff see. */
   TicketNoted: Ticket,
+  /** Staff let a mail in whose sender had no part in the ticket, or did without it. */
+  TicketMailAdmitted: { ...Ticket, sender: Text },
+  TicketMailDismissed: { ...Ticket, sender: Text },
   TicketEdited: Ticket,
   TicketClosed: Ticket,
 
@@ -152,6 +159,9 @@ export const Activity = Schema.TaggedUnion({
   ProfileChanged: { changed: Schema.Array(ProfileField) },
   EmailChanged: { email: Text },
   EmailVerified: {},
+  /** What an authority said about the number of the customer. */
+  TaxIdConfirmed: { taxId: Text },
+  TaxIdUnknown: { taxId: Text },
   PasswordChanged: {},
   PasswordResetRequested: {},
   TotpEnabled: {},
@@ -164,6 +174,10 @@ export const Activity = Schema.TaggedUnion({
   RecordSaved: { record: RecordKind, name: Text },
   RecordDeleted: { record: RecordKind, name: Text },
   RecordsArranged: { record: RecordKind },
+  /** Rules for the member states of the European Union that had none. */
+  UnionRulesAdded: { rules: Schema.Int },
+  /** A rule has followed the rate that its state publishes. */
+  TaxRateChanged: { country: CountryCode, before: Rate, rate: Rate },
   /** What staff did about a job that was given up. */
   JobRetried: { task: Task, subject: Text },
   JobDismissed: { task: Task, subject: Text },

@@ -72,7 +72,7 @@ export const CampaignInputs = <M, Whole extends typeof CampaignInput.Encoded>(
       onSome: (reach) => Fit(h, { props: reach }),
     }),
     fields.group(
-      { path: "portion" },
+      "portion",
       { label: own.portions, hint: own.portionsHint },
       h.div
         .class("row")
@@ -82,7 +82,7 @@ export const CampaignInputs = <M, Whole extends typeof CampaignInput.Encoded>(
         ),
     ),
     h.h2(own.mail),
-    ...Writing(h, texts, words, form, fields, fields.cell("draft")),
+    ...Writing(h, texts, words, form, fields, fields.cell("draft"), "Customer"),
     fields.submit(finish),
   );
 };

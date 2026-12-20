@@ -194,7 +194,7 @@ export const HookInputs = <M, Whole extends object>(
   return [
     fields.text(Form.at(hook, "name"), { label: setup.name }),
     fields.group(
-      events,
+      events.path,
       { label: own.events },
       ...Array.map(
         Array.filter(Permission.literals, (needed) => Array.isReadonlyArrayNonEmpty(eventsWith(needed)) && may(needed)),
@@ -214,7 +214,7 @@ export const HookInputs = <M, Whole extends object>(
       ),
     ),
     fields.group(
-      conditions,
+      conditions.path,
       { label: own.conditions, hint: own.conditionsHint },
       any(
         "groups",

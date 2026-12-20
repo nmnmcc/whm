@@ -1,8 +1,10 @@
+import type { Count } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const search: StaffTexts["search"] = {
   label: "すべてを検索",
-  keys: "どの画面からも / キーで移動できます。",
+  keys: "どのページでも / キーで検索を開けます。",
+  found: (count: Count) => `${count.text} 件`,
   pages: "ページ",
   cards: "登録済みのカード",
   tooShort: "3文字以上（漢字・かなは2文字以上）入力してください。",

@@ -10,12 +10,6 @@ export class GetFirstSteps extends UiHttpApi.QueryService<GetFirstSteps>()("staf
   endpoint: "firstSteps",
 }) {}
 
-export class GetCounts extends UiHttpApi.QueryService<GetCounts>()("staff/GetCounts", {
-  ...queries,
-  group: "overview",
-  endpoint: "counts",
-}) {}
-
 /** How the first page is arranged. */
 export class GetArrangement extends UiHttpApi.QueryService<GetArrangement>()("staff/GetArrangement", {
   ...queries,

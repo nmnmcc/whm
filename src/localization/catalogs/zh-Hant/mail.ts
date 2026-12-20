@@ -137,6 +137,10 @@ export const mail: Messages["mail"] = {
       subject: "{{subject}}",
       body: letter("您的請求 {{ticket}} 有新回覆：", "{{message}}", given("link", "您可以在此回覆：\n{{link}}")),
     },
+    MailRefused: {
+      subject: "您的郵件未被接收",
+      body: letter("您的郵件{{#subject}}「{{subject}}」{{/subject}}未被接收，沒有人看到它。", "{{reason}}"),
+    },
     QuoteDelivered: {
       subject: "報價單 {{quote}}：{{subject}}",
       body: letter(
@@ -150,6 +154,14 @@ export const mail: Messages["mail"] = {
       subject: "您的佣金：{{amount}}",
       body: letter("我們已將推廣佣金 {{amount}} 計入您的帳戶餘額。感謝您的推薦。"),
     },
+    TaxIdUnknown: {
+      subject: "無法確認您的增值稅號",
+      body: letter(
+        "稅務機關查無您帳戶中的增值稅號 {{taxId}}。",
+        "在稅號得到確認之前，我們會像對沒有稅號的客戶一樣收取稅項。",
+        "請在此檢查稅號：\n{{link}}",
+      ),
+    },
     StaffNewOrder: {
       subject: "新訂單 {{order}}",
       body: paragraphs("{{customer}} 送出了訂單 {{order}}：", "{{items}}", "合計：{{total}}", "{{link}}"),
@@ -157,6 +169,14 @@ export const mail: Messages["mail"] = {
     StaffTicket: {
       subject: "{{subject}}",
       body: paragraphs("{{customer}} 在工單 {{ticket}} 中寫道：", "{{message}}", "{{link}}"),
+    },
+    StaffHeldMail: {
+      subject: "{{subject}}",
+      body: paragraphs(
+        "{{customer}} 就工單 {{ticket}} 寄來郵件，但並非該工單的參與者。在有人將其加入工單之前，只有員工能看到這則訊息：",
+        "{{message}}",
+        "{{link}}",
+      ),
     },
     StaffAssignment: {
       subject: "{{subject}}",
@@ -208,6 +228,17 @@ export const mail: Messages["mail"] = {
   },
   greeting: (name) => (name === null ? "您好！" : `${name}，您好！`),
   signature: (company) => `此致\n${company}`,
+  border: "請在此行上方填寫您的回覆",
+  refusal: {
+    unreadable: "無法讀取這封郵件。",
+    too_large: "這封郵件太大。",
+    no_sender: "這封郵件沒有寫明寄件人。",
+    empty: "這封郵件沒有內容。",
+    no_department: "這裡沒有這個電子郵件地址。",
+    customers_only: "此地址只接收客戶的郵件。",
+    ticket_closed: "此工單已關閉。請另寫一封新郵件，主旨中不要帶有它的編號。",
+  },
+  trial: { subject: "來自 whm 的郵件", body: letter("這封郵件是透過郵件帳戶 {{account}} 寄送的。一切正常。") },
   item: (description, amount) => `${description}：${amount}`,
   unsubscribe: "您收到此郵件，是因為您選擇了接收最新消息和優惠資訊。您可以在此取消訂閱：",
   sample: {

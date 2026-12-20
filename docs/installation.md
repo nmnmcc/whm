@@ -15,7 +15,7 @@ whm is installed from its source. There is no release, no package and no contain
 | PostgreSQL 18 or later          | Holds all data and the queue of jobs. Earlier versions lack the IDs that whm uses (`uuidv7`). Its extension `pg_trgm` finds parts of words; some systems have it in a package of its own, `postgresql-contrib` |
 | Noto Sans and Noto Sans CJK     | The fonts of invoices. On Debian they are `fonts-noto-core` and `fonts-noto-cjk`. whm does not start without                                                                                                   |
 | A web server with a certificate | whm speaks plain HTTP and refuses a public address without HTTPS                                                                                                                                               |
-| A mail server                   | Takes the mails that whm sends. Without one they only go to the log                                                                                                                                            |
+| A mail server                   | Takes the mails that whm sends, be it yours or that of a provider. Without one they only go to the log                                                                                                         |
 
 whm needs nothing else: no Redis and no cron job. The programs that do the daily work are part of it.
 

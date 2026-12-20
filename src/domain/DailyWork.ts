@@ -11,6 +11,7 @@ import { DomainStatus, ServiceStatus, TicketStatus } from "./Vocabulary.ts";
 
 /** Each thing that is done, in this order. What is raised first can be charged on the same day. */
 export const DailyTask = Schema.Literals([
+  "tax_rates",
   "invoice",
   "charge",
   "remind",
@@ -22,6 +23,7 @@ export const DailyTask = Schema.Literals([
   "expire",
   "renew",
   "compare",
+  "tax_ids",
   "close",
   "follow_up",
   "delete",

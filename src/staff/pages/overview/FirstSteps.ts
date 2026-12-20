@@ -16,28 +16,32 @@ import { Visit } from "../../Visit.ts";
 import { GetFirstSteps } from "./Counts.ts";
 
 /** The pages on which a step is done. */
-const places: Readonly<Record<Step, () => ReadonlyArray<readonly [tag: keyof StaffTexts["titles"], href: string]>>> = {
-  company: () => [["Settings", StaffRoute.Settings.href({ search: { section: "company" } })]],
-  security: () => [["Security", StaffRoute.Security.href()]],
-  mail: () => [["MailTemplates", StaffRoute.MailTemplates.href()]],
-  taxes: () => [
-    ["Settings", StaffRoute.Settings.href({ search: { section: "taxes" } })],
-    ["TaxRules", StaffRoute.TaxRules.href()],
-  ],
-  currencies: () => [["Currencies", StaffRoute.Currencies.href()]],
-  payment: () => [["Gateways", StaffRoute.Gateways.href()]],
-  server: () => [["Servers", StaffRoute.Servers.href()]],
-  product: () => [
-    ["ProductGroups", StaffRoute.ProductGroups.href()],
-    ["Products", StaffRoute.Products.href()],
-  ],
-  registrar: () => [["Registrars", StaffRoute.Registrars.href()]],
-  extensions: () => [["Extensions", StaffRoute.Extensions.href()]],
-  colleagues: () => [
-    ["Roles", StaffRoute.Roles.href()],
-    ["Admins", StaffRoute.Admins.href()],
-  ],
-  order: () => [["Orders", StaffRoute.Orders.href()]],
+type Place = readonly [label: string, tag: StaffRoute["_tag"], href: string];
+
+const places = ({ settings, titles }: StaffTexts): Readonly<Record<Step, ReadonlyArray<Place>>> => {
+  const page = (
+    tag: StaffRoute["_tag"] & keyof StaffTexts["titles"],
+    route: { readonly href: () => string },
+  ): Place => [titles[tag], tag, route.href()];
+  const rules = (section: "company" | "mails" | "taxes"): Place => [
+    settings.section[section],
+    "Settings",
+    StaffRoute.Settings.href({ params: { section } }),
+  ];
+  return {
+    company: [rules("company")],
+    security: [page("Security", StaffRoute.Security)],
+    mail: [page("MailAccounts", StaffRoute.MailAccounts), rules("mails")],
+    taxes: [rules("taxes"), page("TaxRules", StaffRoute.TaxRules)],
+    currencies: [page("Currencies", StaffRoute.Currencies)],
+    payment: [page("Gateways", StaffRoute.Gateways)],
+    server: [page("Servers", StaffRoute.Servers)],
+    product: [page("ProductGroups", StaffRoute.ProductGroups), page("Products", StaffRoute.Products)],
+    registrar: [page("Registrars", StaffRoute.Registrars)],
+    extensions: [page("Extensions", StaffRoute.Extensions)],
+    colleagues: [page("Roles", StaffRoute.Roles), page("Admins", StaffRoute.Admins)],
+    order: [page("Orders", StaffRoute.Orders)],
+  };
 };
 
 export const FirstSteps = Html.component({
@@ -85,8 +89,8 @@ export const FirstSteps = Html.component({
                       h.p(text),
                       h.p.class("row").children(
                         ...Array.map(
-                          Array.filter(places[step](), ([tag]) => visit.sees(tag)),
-                          ([tag, href]) => h.a.key(tag).attr("href", href).children(titles[tag]),
+                          Array.filter(places(texts)[step], ([, tag]) => visit.sees(tag)),
+                          ([label, , href]) => h.a.key(href).attr("href", href).children(label),
                         ),
                       ),
                     );

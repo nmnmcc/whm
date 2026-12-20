@@ -156,6 +156,13 @@ export const mail: Messages["mail"] = {
         given("link", "Hier können Sie darauf antworten:\n{{link}}"),
       ),
     },
+    MailRefused: {
+      subject: "Ihre Nachricht wurde nicht angenommen",
+      body: letter(
+        "Ihre Nachricht{{#subject}} „{{subject}}“{{/subject}} wurde nicht angenommen, und niemand hat sie gelesen.",
+        "{{reason}}",
+      ),
+    },
     QuoteDelivered: {
       subject: "Angebot {{quote}}: {{subject}}",
       body: letter(
@@ -171,6 +178,14 @@ export const mail: Messages["mail"] = {
         "wir haben Ihrem Kontoguthaben {{amount}} Partnerprovision gutgeschrieben. Vielen Dank für Ihre Empfehlungen.",
       ),
     },
+    TaxIdUnknown: {
+      subject: "Ihre USt-IdNr. konnte nicht bestätigt werden",
+      body: letter(
+        "die Steuerbehörde kennt die USt-IdNr. {{taxId}} nicht, die in Ihrem Konto steht.",
+        "Solange keine Nummer bestätigt ist, berechnen wir Steuern wie bei allen, die keine haben.",
+        "Bitte prüfen Sie die Nummer hier:\n{{link}}",
+      ),
+    },
     StaffNewOrder: {
       subject: "Neue Bestellung {{order}}",
       body: paragraphs("Bestellung {{order}} von {{customer}}:", "{{items}}", "Gesamtbetrag: {{total}}", "{{link}}"),
@@ -178,6 +193,14 @@ export const mail: Messages["mail"] = {
     StaffTicket: {
       subject: "{{subject}}",
       body: paragraphs("{{customer}} schreibt in der Anfrage {{ticket}}:", "{{message}}", "{{link}}"),
+    },
+    StaffHeldMail: {
+      subject: "{{subject}}",
+      body: paragraphs(
+        "{{customer}} hat eine E-Mail zur Anfrage {{ticket}} geschrieben, ist daran aber nicht beteiligt. Nur das Team sieht die Nachricht, bis jemand sie aufnimmt:",
+        "{{message}}",
+        "{{link}}",
+      ),
     },
     StaffAssignment: {
       subject: "{{subject}}",
@@ -233,6 +256,21 @@ export const mail: Messages["mail"] = {
   },
   greeting: (name) => (name === null ? "Guten Tag," : `Guten Tag ${name},`),
   signature: (company) => `Mit freundlichen Grüßen\n${company}`,
+  border: "Bitte antworten Sie oberhalb dieser Zeile",
+  refusal: {
+    unreadable: "Diese Nachricht lässt sich nicht lesen.",
+    too_large: "Diese Nachricht ist zu groß.",
+    no_sender: "Diese Nachricht nennt niemanden, der sie gesendet hat.",
+    empty: "Diese Nachricht ist leer.",
+    no_department: "Diese Adresse gibt es hier nicht.",
+    customers_only: "Diese Adresse nimmt nur Nachrichten unserer Kundschaft an.",
+    ticket_closed:
+      "Diese Anfrage ist geschlossen. Bitte schreiben Sie eine neue Nachricht, ohne deren Nummer im Betreff.",
+  },
+  trial: {
+    subject: "Eine E-Mail von whm",
+    body: letter("diese E-Mail wurde über das E-Mail-Konto {{account}} gesendet. Es funktioniert."),
+  },
   item: (description, amount) => `${description}: ${amount}`,
   unsubscribe:
     "Sie erhalten diese Nachricht, weil Sie Neuigkeiten und Angebote wünschen. Hier können Sie sie abbestellen:",

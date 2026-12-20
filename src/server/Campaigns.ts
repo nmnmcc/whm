@@ -19,7 +19,7 @@ import {
   restingStatus,
   stepsFrom,
 } from "#domain/Campaigns";
-import type { CampaignId, CustomerId } from "#domain/Ids";
+import type { CampaignId, CustomerId, MailId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import { variablesOf } from "#domain/Templates";
 
@@ -158,7 +158,7 @@ const saved = (name: string) => audit({ _tag: "RecordSaved", record: "campaign",
 
 export const add = Effect.fn("Campaigns.add")(function* (input: CampaignInput) {
   const writer = yield* Writer;
-  yield* checkAll(input.draft, variablesOf("Custom"));
+  yield* checkAll(input.draft, variablesOf("Customer"));
   const { id } = yield* known(first(writer.insert(campaigns).values(input).returning({ id: campaigns.id })));
   yield* saved(input.name);
   return id;
@@ -178,7 +178,7 @@ const held = Effect.fnUntraced(function* (id: CampaignId, states: ReadonlyArray<
 export const edit = Effect.fn("Campaigns.edit")(function* (id: CampaignId, input: CampaignInput) {
   const writer = yield* Writer;
   yield* held(id, ["draft", "scheduled"]);
-  yield* checkAll(input.draft, variablesOf("Custom"));
+  yield* checkAll(input.draft, variablesOf("Customer"));
   yield* writer.update(campaigns).set(input).where(eq(campaigns.id, id));
   yield* saved(input.name);
 });
@@ -219,11 +219,25 @@ const moved = Effect.fnUntraced(function* (
   yield* audit({ _tag: "CampaignMoved", name, status: to });
 });
 
+/** The mail of a campaign to one customer. It is about them, so that it can name what they have. */
+const mailTo = (
+  { draft, isMarketing }: Pick<Campaign, "draft" | "isMarketing">,
+  customerId: CustomerId,
+  mailId: MailId,
+) =>
+  mailKept(mailId, customerId, {
+    _tag: "Custom",
+    draft,
+    about: { _tag: "Customer", id: customerId },
+    templateId: null,
+    isMarketing,
+  });
+
 /** Orders the mails of the next portion, and ends the campaign after the last one. */
 const proceed = Effect.fnUntraced(function* (campaign: Campaign) {
   const writer = yield* Writer;
   const { now } = yield* Office;
-  const { draft, id, isMarketing, minutes, portion } = campaign;
+  const { id, isMarketing, minutes, portion } = campaign;
   const next = yield* writer
     .select({
       customerId: recipients.customerId,
@@ -242,7 +256,7 @@ const proceed = Effect.fnUntraced(function* (campaign: Campaign) {
         .update(recipients)
         .set(isReader ? { orderedAt: now } : { skipped: true })
         .where(and(eq(recipients.campaignId, id), eq(recipients.customerId, customerId)));
-      if (isReader) yield* mailKept(mailId, customerId, { _tag: "Custom", draft, isMarketing });
+      if (isReader) yield* mailTo(campaign, customerId, mailId);
     }),
     { discard: true },
   );
@@ -285,17 +299,13 @@ export const start = Effect.fn("Campaigns.start")(function* (id: CampaignId, at:
 });
 
 /** Orders the mails again that did not get to somebody. Whoever has got theirs gets no other. */
-const retry = Effect.fnUntraced(function* ({ draft, id, isMarketing }: Campaign) {
+const retry = Effect.fnUntraced(function* (campaign: Campaign) {
   const writer = yield* Writer;
   const failed = yield* writer
     .select({ customerId: recipients.customerId, mailId: recipients.mailId })
     .from(recipients)
-    .where(and(eq(recipients.campaignId, id), eq(yield* stateOf, "failed")));
-  yield* Effect.forEach(
-    failed,
-    ({ customerId, mailId }) => mailKept(mailId, customerId, { _tag: "Custom", draft, isMarketing }),
-    { discard: true },
-  );
+    .where(and(eq(recipients.campaignId, campaign.id), eq(yield* stateOf, "failed")));
+  yield* Effect.forEach(failed, ({ customerId, mailId }) => mailTo(campaign, customerId, mailId), { discard: true });
 });
 
 const steps = {

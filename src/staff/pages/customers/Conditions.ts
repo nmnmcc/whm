@@ -153,7 +153,7 @@ export const CustomerInputs = <M, Whole extends object>(
       ),
     );
   return fields.group(
-    conditions,
+    conditions.path,
     { label: own.conditions, hint: own.conditionsHint },
     facet(of("statuses"), own.status, offers.statuses),
     facet(of("groups"), titles.CustomerGroups, offers.groups),

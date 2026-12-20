@@ -3,7 +3,7 @@ import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Filter, FilterChoice, FilterKept, FilterText } from "#components/Filter";
+import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Day, Pager } from "#components/Show";
@@ -52,10 +52,8 @@ export const Domains = Html.component({
             page.title(h.h1),
             Filter(
               h,
-              words,
-              StaffRoute.Domains.href(),
-              FilterText(h, { label: own.search, name: "search", value: search.search }),
-              FilterChoice(h, words, {
+              FilterText({ label: own.search, name: "search", value: search.search }),
+              FilterChoice({
                 label: sales.state,
                 name: "status",
                 value: search.status,
@@ -64,8 +62,6 @@ export const Domains = Html.component({
                   label: vocabulary.domainStatus[value],
                 })),
               }),
-              FilterKept(h, "customerId", search.customerId),
-              FilterKept(h, "orderId", search.orderId),
             ),
             Selection(h, texts, [search.customerId, search.orderId], StaffRoute.Domains.href()),
             Loaded(h, words, h.queries.domains, (domains) =>

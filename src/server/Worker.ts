@@ -6,16 +6,20 @@
 import { Array, Cause, DateTime, Duration, Effect, Exit, Layer, Option, Schedule, Schema } from "effect";
 
 import { NotFound, Refused, type Rule } from "#domain/Errors";
+import * as EuropeanUnion from "#domain/EuropeanUnion";
 import type { DomainId, InvoiceId, ServiceId } from "#domain/Ids";
 import { Job, type ServiceJob, type Trouble } from "#domain/Job";
+import { authorities } from "#domain/Modules";
 
 import { Actor, system } from "./Actor.ts";
 import * as Campaigns from "./Campaigns.ts";
+import * as Collecting from "./Collecting.ts";
 import * as Daily from "./Daily.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Courier from "./hooks/Courier.ts";
 import { Jobs, type Lane, mailStaff, maxAttempts } from "./Jobs.ts";
+import { view } from "./MailAccounts.ts";
 import { measured, tries } from "./Measures.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { asked, first, inquiry, known, ofAccount, office, operation } from "./Operation.ts";
@@ -24,6 +28,8 @@ import { Postman } from "./Postman.ts";
 import * as Provisioning from "./Provisioning.ts";
 import * as Registration from "./Registration.ts";
 import * as Services from "./Services.ts";
+import * as TaxIds from "./TaxIds.ts";
+import * as TaxRules from "./TaxRules.ts";
 import * as Todos from "./Todos.ts";
 import { troubleOf } from "./Trouble.ts";
 
@@ -61,6 +67,10 @@ const perform = Job.match({
   Charge: ({ invoiceId }) => Effect.flatMap(findInvoice(invoiceId), Payments.charge),
   Mail: (mail) => Postman.use((postman) => postman.deliver(mail)),
   Tell: ({ deliveryId }) => Courier.deliver(deliveryId),
+  TaxId: ({ customerId, number }) => TaxIds.check(customerId, number),
+  TaxIds: ({ authority }) => TaxIds.checkAll(authority),
+  TaxRates: () => TaxRules.follow,
+  Mailbox: ({ accountId }) => Collecting.collect(accountId),
   Daily: () =>
     Effect.flatMap(Daily.run, (failures) => (failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })))),
 });
@@ -104,6 +114,10 @@ const subjectOf = Job.match({
   Charge: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
   Mail: ({ message }) => Effect.succeed(message._tag),
   Tell: ({ deliveryId }) => Effect.map(inquiry(Courier.find(deliveryId)), ({ hook }) => hook.name),
+  TaxId: ({ number }) => Effect.succeed(number),
+  TaxIds: ({ authority }) => Effect.succeed(authorities[authority].label),
+  TaxRates: () => Effect.succeed(EuropeanUnion.database),
+  Mailbox: ({ accountId }) => Effect.map(inquiry(view(accountId)), ({ address }) => address),
   Daily: ({ day }) => Effect.succeed(day),
 });
 
@@ -146,6 +160,7 @@ export const handle = (job: Job, attempt: number) =>
   );
 
 const workers: ReadonlyArray<readonly [Lane, number]> = [
+  ["intake", 2],
   ["mail", 4],
   ["news", 4],
   ["upkeep", 2],
@@ -182,10 +197,10 @@ export const layer = Layer.effectDiscard(
       (lane) => Effect.forkScoped(work(lane)),
       { discard: true },
     );
-    yield* Effect.all([orderDaily, Campaigns.advance], { discard: true }).pipe(
-      Effect.catchCause((cause) => Effect.logError("What is due was not ordered", cause)),
-      Effect.repeat(Schedule.spaced(Duration.minutes(1))),
-      Effect.forkScoped,
-    );
+    yield* Effect.all([
+      orderDaily.pipe(Effect.catchCause((cause) => Effect.logError("The daily work was not ordered", cause))),
+      Campaigns.advance.pipe(Effect.catchCause((cause) => Effect.logError("No campaign went on", cause))),
+      Collecting.order.pipe(Effect.catchCause((cause) => Effect.logError("No mailbox was ordered to be read", cause))),
+    ]).pipe(Effect.repeat(Schedule.spaced(Duration.minutes(1))), Effect.forkScoped);
   }),
 );

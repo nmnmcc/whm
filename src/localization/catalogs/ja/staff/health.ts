@@ -10,7 +10,8 @@ export const health: StaffTexts["health"] = {
     check: {
       DailyWorkLate: "日次処理が実行されている",
       JobsWaiting: "処理が時間どおりに進んでいる",
-      MailsOnlyLogged: "メールサーバーが設定されている",
+      MailsOnlyLogged:
+        "メールサーバーが設定されていません。メールはプログラムのログに書き出されるだけです。送信用のメールアカウントを追加するか、whm の運用担当者に WHM_SMTP_HOST を設定してもらってください。",
       MailsNotSent: "メールが送信されている",
       WorkFailed: "断念した処理がない",
       SystemSilent: "外部システムが応答している",
@@ -68,7 +69,7 @@ export const health: StaffTexts["health"] = {
       },
       mail: {
         title: "メール",
-        text: "whm の運用担当者が WHM_SMTP_HOST でメールサーバーを設定します。その後、メールテンプレートから自分宛てにテストを送信してください。",
+        text: "送信用のメールアカウントを追加するか、whm の運用担当者に WHM_SMTP_HOST でメールサーバーを設定してもらいます。その後、メールテンプレートから自分宛てにテストを送信してください。",
       },
       taxes: {
         title: "税",

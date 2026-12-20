@@ -1,8 +1,10 @@
+import type { Count } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const search: StaffTexts["search"] = {
   label: "搜索全部内容",
-  keys: "在任何页面按 / 键即可跳到这里。",
+  keys: "在任何页面按 / 键即可打开搜索。",
+  found: (count: Count) => `${count.text} 个结果`,
   pages: "页面",
   cards: "已保存的银行卡",
   tooShort: "请至少输入三个字母或两个汉字。",

@@ -55,6 +55,9 @@ of the visitor from the header `X-Forwarded-For`.
 
 With `starttls`, whm does not send over a connection that the server cannot encrypt.
 
+You need none of these if whm sends through a [mail account](mail.md#mail-accounts) that is entered on the pages. Such an
+account takes precedence.
+
 ## Where notifications may lead
 
 | Variable            | Without it | Meaning                                                                                              |
@@ -100,12 +103,14 @@ it.
 
 `WHM_SECRET_KEY` seals, with AES-256-GCM, what whm has to be able to read again:
 
-- what whm signs in with at panels, registrars and payment providers,
+- what whm signs in with at panels, registrars, payment providers and mail accounts,
 - where notifications lead, and the secrets that they are signed with,
 - the passwords of services at their panels,
 - transfer codes of domains,
 - the secrets of authenticators for two-step sign-in,
 - the customer in the links to unsubscribe, at the end of mails with news.
+
+It also makes the marks by which whm knows that an administrator [answers a mail](mail.md#staff-answer-by-mail) it has sent.
 
 The passwords of people are not among them. Of those whm only keeps a hash, for which it needs no key.
 
@@ -115,9 +120,10 @@ A key is 32 random bytes in Base64. Make one with:
 node src/main.ts keygen
 ```
 
-**If the key is lost**, what it sealed is lost. You would enter the credentials of panels, registrars and payment providers
-and the destinations of notifications anew, set new passwords for services, and remove two-step sign-in from everyone who uses it. Invoices and everything else are
-not affected. Keep the key apart from the backups of the database: whoever has both has everything.
+**If the key is lost**, what it sealed is lost. You would enter the credentials of panels, registrars, payment providers and
+mail accounts and the destinations of notifications anew, set new passwords for services, and remove two-step sign-in from
+everyone who uses it. Invoices and everything else are not affected. Keep the key apart from the backups of the database: whoever
+has both has everything.
 
 ### Replace the key
 
@@ -128,9 +134,9 @@ WHM_SECRET_KEY="new key,old key"
 ```
 
 After a restart, whm seals with the first key and opens with all of them. What was sealed before stays as it is until it is
-saved anew: the secret of a server when you enter it again in its form, the settings of a registrar or a payment provider
-when you save them, a notification when you send it elsewhere and make a new secret, the password of a service when it is changed, two-step sign-in when someone sets it up again. No command
-does this for everything at once.
+saved anew: the secret of a server or a mail account when you enter it again in its form, the settings of a registrar or a
+payment provider when you save them, a notification when you send it elsewhere and make a new secret, the password of a service
+when it is changed, two-step sign-in when someone sets it up again. No command does this for everything at once.
 
 So keep the old key in the list for as long as anything is sealed with it. Without it, links to unsubscribe in old mails stop
 working too. This query counts what each key has sealed, apart from the settings of registrars and payment providers:
@@ -139,6 +145,8 @@ working too. This query counts what each key has sealed, apart from the settings
 select left(encode(sealed, 'hex'), 8) as key, count(*)
 from (
   select secret from servers
+  union all select secret from mail_accounts
+  union all select "grant" from mail_accounts
   union all select password from services
   union all select destination from hooks
   union all select secret from hooks

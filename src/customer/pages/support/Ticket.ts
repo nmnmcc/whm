@@ -151,6 +151,7 @@ export const Ticket = Html.component({
                     status === "closed" && h.p.children(own.closed),
                     ReplyForm(h, {
                       props: {
+                        success: own.sent,
                         subject: reference,
                         initial: { message: "", enclosures: { files: [], limits: visit.site.attachments } },
                       },
@@ -161,7 +162,7 @@ export const Ticket = Html.component({
                             label: question.message,
                             rows: 6,
                           }),
-                          fields.submit(question.send, own.sent),
+                          fields.submit(question.send),
                         );
                       },
                     }),

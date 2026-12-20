@@ -22,9 +22,10 @@ import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
 import * as Invoices from "./Invoices.ts";
 import { registrar } from "./Jobs.ts";
-import { Account, asked, auditAccount, known, withAccount } from "./Operation.ts";
+import { Account, asked, auditAccount, known, Office, withAccount } from "./Operation.ts";
 import { addressLines } from "./Places.ts";
 import { ofOrder, ofPayer, payerFrom } from "./Reference.ts";
+import * as Taxes from "./Taxes.ts";
 import * as Todos from "./Todos.ts";
 
 export type Domain = typeof tables.domains.$inferSelect;
@@ -207,25 +208,30 @@ const select = Effect.fnUntraced(function* ({
   });
 });
 
-const entryOf = ({
-  recurringAmount,
-  customer: payer,
-  ...domain
-}: Effect.Success<ReturnType<typeof select>>[number]): StaffDomainEntry => {
-  const { customer, due } = payerFrom(payer);
-  return { ...domain, recurring: due(recurringAmount), customer };
-};
+type Found = Effect.Success<ReturnType<typeof select>>[number];
+
+/** Domains are taxed all or none. */
+const taxed = Effect.map(Office, ({ settings }) => ({ taxable: settings.taxDomains }));
+
+const entriesOf = Effect.fnUntraced(function* (found: ReadonlyArray<Found>) {
+  const taxation = yield* Taxes.now;
+  const what = yield* taxed;
+  return Array.map(found, ({ recurringAmount, customer: payer, ...domain }): StaffDomainEntry => {
+    const { customer, due } = payerFrom(payer, taxation);
+    return { ...domain, recurring: due(recurringAmount, what), customer };
+  });
+});
 
 /** The domains that match, the newest first. */
 export const staffList = Effect.fn("Domains.staffList")(function* (filter: StaffDomainFilter) {
-  return pageOf(Array.map(yield* select(filter), entryOf));
+  return pageOf(yield* entriesOf(yield* select(filter)));
 });
 
 /** The domains of the account, the newest first. */
 export const list = Effect.fn("Domains.list")(function* (filter: DomainFilter) {
   const { customer } = yield* Account;
-  const found = yield* select({ ...filter, customerId: customer.id });
-  return pageOf(Array.map(found, (domain) => Struct.omit(entryOf(domain), ["customer", "registrar"])));
+  const entries = yield* entriesOf(yield* select({ ...filter, customerId: customer.id }));
+  return pageOf(Array.map(entries, Struct.omit(["customer", "registrar"])));
 });
 
 /** What customers do with their domains by themselves. */
@@ -244,7 +250,7 @@ const details = Effect.fnUntraced(function* (
       with: { customer: ofPayer, order: ofOrder },
     }),
   );
-  const { customer, due, money } = payerFrom(domain.customer);
+  const { customer, due, money } = payerFrom(domain.customer, yield* Taxes.now);
   const own: DomainView = {
     ...Struct.pick(domain, [
       "id",
@@ -262,7 +268,7 @@ const details = Effect.fnUntraced(function* (
       "idProtection",
     ]),
     postal: addressLines(domain.registrant.address),
-    recurring: due(domain.recurringAmount),
+    recurring: due(domain.recurringAmount, yield* taxed),
     actions: Predicate.isNull(domain.registrar) ? [] : Array.filter(actions, (action) => isPossible(action, domain)),
   };
   return { own, domain, customer, first: money(domain.firstAmount) };

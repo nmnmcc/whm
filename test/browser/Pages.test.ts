@@ -4,6 +4,8 @@
  * people cannot use who do not see or have no mouse, and what does not fit on
  * a small screen. Whoever adds a page has it tested here once something links to it.
  */
+import * as zlib from "node:zlib";
+
 import { NodeHttpClient } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { Array, Cause, Effect, HashMap, HashSet, Layer, Option, pipe, Record, Ref, Schema, String } from "effect";
@@ -148,7 +150,8 @@ const follow = Effect.fn("follow")(function* (page: Page, address: string) {
 const fillCart = Effect.fn("fillCart")(function* (page: Page) {
   yield* follow(page, at("/store/web-hosting"));
   yield* follow(page, at("/store/web-hosting/starter"));
-  yield* asked(() => page.locator("[name='domain.source']").selectOption("own"));
+  yield* asked(() => page.getByRole("combobox", { name: /domain/i }).click());
+  yield* asked(() => page.getByRole("option").last().click());
   yield* send(page, { "domain.name": "flow.example" }, "**/cart");
 });
 
@@ -264,6 +267,31 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp), {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("tick at a line by hand what the operator has decided about taxes", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "staff", staffEmail);
+      const page = yield* opened(context);
+      const forProspect = asked(() => page.getByRole("combobox").first().click()).pipe(
+        Effect.andThen(asked(() => page.getByRole("option").last().click())),
+      );
+      const taxed = page.getByLabel("Taxed", { exact: true });
+      yield* asked(() => page.goto(at("/admin/quotes/new")));
+      yield* forProspect;
+      assert.isTrue(yield* asked(() => taxed.isChecked()));
+      yield* asked(() => page.goto(at("/admin/settings/taxes")));
+      yield* asked(() => page.getByLabel("Tax lines written by hand").uncheck());
+      yield* asked(() => page.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => page.getByText("Saved").waitFor());
+      yield* asked(() => page.goto(at("/admin/quotes/new")));
+      yield* forProspect;
+      assert.isFalse(yield* asked(() => taxed.isChecked()));
+      yield* asked(() => page.getByRole("button", { name: "Add a line" }).click());
+      assert.isFalse(yield* asked(() => taxed.last().isChecked()));
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("are asked for as a whole when an update has replaced their scripts", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
@@ -300,6 +328,36 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp), {
         );
       assert.deepStrictEqual(yield* sent("/login?next=/services"), [303, at("/login?next=/services")]);
       assert.deepStrictEqual(yield* sent("//evil.example/"), [303, at("//evil.example/")]);
+    }),
+  );
+
+  it.effect("come with scripts and styles that the build has compressed, for whoever can read them", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const client = yield* HttpClient.HttpClient;
+      const page = yield* Effect.flatMap(client.get(`${url}/login`), ({ text }) => text);
+      const files = Array.map(
+        Array.fromIterable(String.matchAll(/(?:src|href)="[^"]*(\/assets\/[^"]*\.(?:js|css))"/g)(page)),
+        ([, file = ""]) => file,
+      );
+      assert.isAbove(files.length, 1);
+      const asking = (file: string, coding: string) =>
+        Effect.gen(function* () {
+          const answer = yield* client.get(`${url}${file}`, { headers: { "accept-encoding": coding } });
+          return { answer, body: Buffer.from(yield* answer.arrayBuffer) };
+        });
+      yield* Effect.forEach(files, (file) =>
+        Effect.gen(function* () {
+          const plain = yield* asking(file, "identity");
+          const small = yield* asking(file, "gzip, br");
+          assert.strictEqual(small.answer.headers["content-encoding"], "br", file);
+          assert.strictEqual(small.answer.headers["vary"], "Accept-Encoding", file);
+          assert.strictEqual(small.answer.headers["content-type"], plain.answer.headers["content-type"], file);
+          assert.deepStrictEqual(zlib.brotliDecompressSync(small.body), plain.body, file);
+          const refusing = yield* asking(file, "br;q=0");
+          assert.isUndefined(refusing.answer.headers["content-encoding"], file);
+        }),
+      );
     }),
   );
 

@@ -157,6 +157,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "郵件",
   },
   dailyTask: {
+    tax_rates: "採用公布的稅率",
     invoice: "開立帳單",
     charge: "向已儲存的卡片扣款",
     remind: "傳送付款提醒與逾期通知",
@@ -168,6 +169,7 @@ export const vocabulary: Messages["vocabulary"] = {
     expire: "網域到期或進入寬限期",
     renew: "重新提交已付款的網域續約",
     compare: "與註冊商核對網域",
+    tax_ids: "重新核驗稅號",
     close: "關閉早已回覆的工單",
     follow_up: "傳送後續郵件",
     delete: "刪除舊紀錄",
@@ -206,7 +208,11 @@ export const vocabulary: Messages["vocabulary"] = {
     sync: "查詢網域狀態",
     charge: "自動扣款",
     tell: "傳送通知",
+    taxId: "核驗稅號",
+    taxIds: "重新核驗稅號",
+    taxRates: "同步已公布的稅率",
     mail: "寄送郵件",
+    mailbox: "讀取信箱",
     daily: "每日工作",
   },
 };

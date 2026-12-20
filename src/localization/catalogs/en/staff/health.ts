@@ -10,7 +10,8 @@ export const health = {
     check: {
       DailyWorkLate: "The daily work runs",
       JobsWaiting: "Jobs are done in time",
-      MailsOnlyLogged: "A mail server is set up",
+      MailsOnlyLogged:
+        "No mail server is set up. Mails are only written into the log of the program. Add a mail account that sends, or have whoever runs whm set WHM_SMTP_HOST.",
       MailsNotSent: "Mails leave",
       WorkFailed: "No work was given up",
       SystemSilent: "Other systems answer",
@@ -87,7 +88,7 @@ export const health = {
       },
       mail: {
         title: "Mails",
-        text: "Whoever runs whm sets a mail server with WHM_SMTP_HOST. Then send yourself a test from any mail template.",
+        text: "Add a mail account that sends, or have whoever runs whm set a mail server with WHM_SMTP_HOST. Then send yourself a test from any mail template.",
       },
       taxes: {
         title: "Taxes",

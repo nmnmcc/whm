@@ -114,15 +114,13 @@ export const DailyDay = Html.component({
               h.div.class("stack").children(
                 Filter(
                   h,
-                  words,
-                  StaffRoute.DailyDay.href({ params }),
-                  FilterChoice(h, words, {
+                  FilterChoice({
                     label: own.what,
                     name: "task",
                     value: search.task,
                     options: Array.map(DailyTask.literals, (value) => ({ value, label: vocabulary.dailyTask[value] })),
                   }),
-                  FilterChoice(h, words, {
+                  FilterChoice({
                     label: calls.result,
                     name: "only",
                     value: search.only,

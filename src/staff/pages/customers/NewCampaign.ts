@@ -10,9 +10,9 @@ import { CampaignId } from "#domain/Ids";
 
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { blankDraft, draftLayers } from "../setup/Drafts.ts";
 import { AddCampaign, AddForm, CampaignInputs } from "./CampaignForm.ts";
 import { conditionLayers, GetChoices } from "./Conditions.ts";
-import { blankDraft, writingLayers } from "./Writing.ts";
 
 const { Campaign: address } = Router.navigable(StaffRoute);
 
@@ -61,4 +61,4 @@ export const NewCampaign = Html.component({
       });
     },
   })
-  .pipe(Component.provide([AddCampaign.layer, ...conditionLayers, ...writingLayers]));
+  .pipe(Component.provide([AddCampaign.layer, ...conditionLayers, ...draftLayers]));

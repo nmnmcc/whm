@@ -14,6 +14,8 @@ import {
   OrderId,
   QuoteId,
   ServiceId,
+  TaxIdCheckId,
+  TemplateId,
   TicketId,
   TicketReplyId,
   TodoId,
@@ -21,7 +23,7 @@ import {
 import { Money } from "./Money.ts";
 import { Body, Line } from "./Text.ts";
 import { inEach, inSomeLanguage } from "./Translated.ts";
-import { type MailKind, ProfileField, type StaffNotice } from "./Vocabulary.ts";
+import { type MailKind, ProfileField, RefusedMail, type StaffNotice } from "./Vocabulary.ts";
 
 /** What someone writes to be sent. Variables in it are filled in for each reader. */
 export const Draft = Schema.Struct({ subject: Line, body: Body });
@@ -32,6 +34,21 @@ export const Drafts = inEach(Draft);
 export type Drafts = typeof Drafts.Type;
 
 export const TranslatedDraft = Drafts.check(inSomeLanguage);
+
+export const matters = {
+  /** A customer, and all that they have. */
+  Customer: { id: CustomerId },
+  Service: { id: ServiceId },
+  Domain: { id: DomainId },
+  Invoice: { id: InvoiceId },
+};
+
+/** What a mail that staff write is about. Its text can name the facts of that. */
+export const Matter = Schema.TaggedUnion(matters);
+export type Matter = typeof Matter.Type;
+
+export const Topic = Schema.Literals(Struct.keys(Matter.cases));
+export type Topic = typeof Topic.Type;
 
 const Link = Schema.String;
 
@@ -57,11 +74,18 @@ export const Message = Schema.TaggedUnion({
   DomainRenewed: { domainId: DomainId },
   TicketOpened: { replyId: TicketReplyId },
   TicketReplied: { replyId: TicketReplyId },
+  /** Nobody has got what someone wrote to a department. */
+  MailRefused: { subject: Schema.String, reason: RefusedMail },
   QuoteDelivered: { quoteId: QuoteId },
   CommissionPaid: { amount: Money },
+  /** An authority says that the tax number of the customer is not valid. */
+  TaxIdUnknown: { checkId: TaxIdCheckId },
   /** Written by staff for one occasion. */
   Custom: {
     draft: TranslatedDraft,
+    about: Matter,
+    /** The template that it began with, which says who sends it and what goes along. */
+    templateId: Schema.NullOr(TemplateId),
     /** News and offers, which only those get who want them. */
     isMarketing: Schema.Boolean,
   },
@@ -71,6 +95,8 @@ export const Message = Schema.TaggedUnion({
   StaffCancellation: { serviceId: ServiceId },
   /** A customer has changed what they say about themselves. */
   StaffProfile: { customerId: CustomerId, changed: Schema.Array(ProfileField) },
+  /** Someone has written to a ticket in which they have no part. */
+  StaffHeldMail: { replyId: TicketReplyId },
   /** Goes to the one to whom a colleague has given a ticket. */
   StaffAssignment: { ticketId: TicketId },
   /** Something that whm was to do by itself has failed for good. */
@@ -97,13 +123,19 @@ export const noticeOf = {
   StaffTicket: "tickets",
   StaffCancellation: "cancellations",
   StaffProfile: "profiles",
+  StaffHeldMail: "tickets",
   StaffFailure: "failures",
   StaffTodo: "todos",
   StaffSummary: "summary",
 } as const satisfies Partial<Record<MessageName, StaffNotice>>;
 export type StaffMessage = Extract<Message, { readonly _tag: keyof typeof noticeOf }>;
 
-export const kinds: Record<MessageName, MailKind> = {
+/** What words are for: a message of whm, or whatever staff write about a topic. */
+export type Purpose = Exclude<MessageName, "Custom"> | Topic;
+
+export const purposeOf = (message: Message): Purpose => (message._tag === "Custom" ? message.about._tag : message._tag);
+
+export const kinds: Record<Purpose, MailKind> = {
   Welcome: "general",
   VerifyEmail: "general",
   ResetPassword: "general",
@@ -123,11 +155,17 @@ export const kinds: Record<MessageName, MailKind> = {
   DomainRenewed: "domain",
   TicketOpened: "support",
   TicketReplied: "support",
+  MailRefused: "support",
   QuoteDelivered: "invoice",
   CommissionPaid: "affiliate",
-  Custom: "general",
+  TaxIdUnknown: "invoice",
+  Customer: "general",
+  Service: "product",
+  Domain: "domain",
+  Invoice: "invoice",
   StaffNewOrder: "staff",
   StaffTicket: "staff",
+  StaffHeldMail: "staff",
   StaffAssignment: "staff",
   StaffCancellation: "staff",
   StaffProfile: "staff",

@@ -30,7 +30,7 @@ export const StaffMailEntry = Schema.Struct({
   customerId: Schema.NullOr(CustomerId),
   message: MessageName,
   sentAt: Schema.NullOr(Schema.DateTimeUtc),
-  /** Why it is not sent. */
+  /** Why it is not sent. Without a reason the operator had stopped all mails. */
   error: Schema.NullOr(Schema.String),
 });
 export type StaffMailEntry = typeof StaffMailEntry.Type;

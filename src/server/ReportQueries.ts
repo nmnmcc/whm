@@ -3,15 +3,17 @@
  * are quick however much there is. Days and months are those of the operator.
  */
 import { and, type AnyColumn, eq, inArray, lt, type SQL, sql, type SQLWrapper } from "drizzle-orm";
-import { Array } from "effect";
+import { Array, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import { monthsOf, Recurring } from "#domain/Cycle";
+import { Language } from "#domain/Language";
 import * as Rate from "#domain/Rate";
 import { Age, type ColumnName, type ReportName } from "#domain/Reports";
 import { LiveDomainStatus } from "#domain/Vocabulary";
 
 import * as tables from "./database/schema/index.ts";
+import type { Relieved } from "./Taxes.ts";
 
 const {
   affiliates,
@@ -45,6 +47,11 @@ export interface Question {
   readonly today: CalendarDate.CalendarDate;
   /** The time zone of the operator. */
   readonly zone: string;
+  readonly areDomainsTaxed: boolean;
+  /** The language of the operator. */
+  readonly language: Language;
+  /** Who does not pay the taxes that prices contain, if anyone is asked what they pay. */
+  readonly relieved: Relieved;
 }
 
 export interface Query<Name extends ReportName> {
@@ -56,7 +63,7 @@ export interface Query<Name extends ReportName> {
 }
 
 /** Whether a moment is in the period. Written so that an index on the column is of use. */
-export const within = (moment: SQLWrapper, { from, until, zone }: Omit<Question, "today">) =>
+export const within = (moment: SQLWrapper, { from, until, zone }: Pick<Question, "from" | "until" | "zone">) =>
   sql`(${moment} >= ${from}::date::timestamp at time zone ${zone}
     and ${moment} < (${until}::date + 1)::timestamp at time zone ${zone})`;
 
@@ -104,15 +111,58 @@ const flows = {
 
 const currency = currencies.code;
 
-/** What a customer pays of what was agreed, after the discount of their group. */
-const due = (agreed: AnyColumn) =>
-  sql`(${agreed} - round(${agreed}::numeric * coalesce(${customerGroups.discount}, 0) / ${Rate.whole}::int))`;
+/** What a customer pays of what was agreed, after the discount of their group and without taxes that they do not pay. */
+const due = (agreed: AnyColumn, taxable: SQLWrapper, { customers: ids, share }: Relieved) =>
+  sql`(${agreed} - round(${agreed}::numeric * coalesce(${customerGroups.discount}, 0) / ${Rate.whole}::int))
+    * case when ${taxable} and ${customers.id} = any(${sql.param(ids)}::uuid[]) then ${share}::float8 else 1 end`;
+
+/** A name in the language of the operator, or else in any other. By that they know a tax in whatever language it was written. */
+const ownName = (name: SQL, { language }: Question) =>
+  sql`coalesce(${sql.join(
+    Array.map([language, ...Language.literals], (each) => sql`${name} ->> ${each}::text`),
+    sql`, `,
+  )})`;
+
+/** What the newest of some invoices has. Whoever has renamed something since wants to read the newer name. */
+const newest = (value: SQL) => sql`(array_agg(${value} order by charged.invoice_id desc))[1]`;
+
+/** The taxes on the invoices that were paid in the period, each with the amount that it was charged on. */
+const charged = (question: Question) => sql`charged as (
+    select ${monthOf(invoices.paidAt, question)} as month, ${customers.currency} as currency,
+      ${invoices.id} as invoice_id, ${customers.id} as customer_id, ${invoices.reverseCharge} as reverse_charge,
+      ${invoices.buyer} as buyer, ${invoices.buyer} ->> 'country' as country,
+      upper(regexp_replace(${invoices.buyer} ->> 'taxId', '[^[:alnum:]+*]', '', 'g')) as number,
+      level.name, ${ownName(sql`level.name`, question)} as own_name, level.rate, level.amount, lines.amount + level.more
+        - case when ${invoices.taxInclusive} then ${invoices.tax1} + ${invoices.tax2} else 0 end as base
+    from ${invoices}
+    join ${customers} on ${customers.id} = ${invoices.customerId}
+    cross join lateral (
+      select sum(${invoiceItems.amount}) as amount
+      from ${invoiceItems}
+      where ${invoiceItems.invoiceId} = ${invoices.id} and ${invoiceItems.taxable}
+    ) as lines
+    cross join lateral (values
+      (${invoices.tax1Name}, ${invoices.tax1Rate}, ${invoices.tax1}, 0),
+      (${invoices.tax2Name}, ${invoices.tax2Rate}, ${invoices.tax2},
+        case when ${invoices.taxCompound} then ${invoices.tax1} else 0 end)
+    ) as level (name, rate, amount, more)
+    where ${invoices.status} = 'paid' and level.name <> '{}' and lines.amount > 0 and ${within(invoices.paidAt, question)}
+  )`;
+const theirTaxes = {
+  invoices: sql`count(*)`,
+  base: money(sql`sum(charged.base)`),
+  charged: money(sql`sum(charged.amount)`),
+};
 
 const theirGroup = sql`left join ${customerGroups} on ${customerGroups.id} = ${customers.groupId}`;
 
 /** What something that recurs costs in a month. */
-const monthly = ({ cycle, recurringAmount }: Readonly<Record<"cycle" | "recurringAmount", AnyColumn>>) =>
-  sql`${due(recurringAmount)} / case ${cycle} ${sql.join(
+const monthly = (
+  { cycle, recurringAmount }: Readonly<Record<"cycle" | "recurringAmount", AnyColumn>>,
+  taxable: AnyColumn,
+  { relieved }: Question,
+) =>
+  sql`${due(recurringAmount, taxable, relieved)} / case ${cycle} ${sql.join(
     Array.map(Recurring.literals, (each) => sql`when ${each} then ${monthsOf(each)}::int`),
     sql` `,
   )} end`;
@@ -175,17 +225,17 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       join ${currencies} on ${currencies.code} = currency
       order by ${currencies.code}, coalesce(invoiced.amount, 0) desc, ${products.id}`,
   }),
-  recurring: () => ({
+  recurring: (question) => ({
     given: sql`lines as (
       select 'product' as source, ${products.name} as name, ${customers.currency} as currency,
-        ${monthly(services)} as amount
+        ${monthly(services, products.taxable, question)} as amount
       from ${services}
       join ${products} on ${products.id} = ${services.productId}
       join ${customers} on ${customers.id} = ${services.customerId}
       ${theirGroup}
       where ${isRecurring(services)}
       union all
-      select 'addon', ${serviceAddons.name}, ${customers.currency}, ${monthly(serviceAddons)}
+      select 'addon', ${serviceAddons.name}, ${customers.currency}, ${monthly(serviceAddons, serviceAddons.taxable, question)}
       from ${serviceAddons}
       join ${services} on ${services.id} = ${serviceAddons.serviceId}
       join ${customers} on ${customers.id} = ${services.customerId}
@@ -193,7 +243,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       where ${isRecurring(serviceAddons)}
       union all
       select 'domain', to_jsonb(${domains.extension}), ${customers.currency},
-        ${due(domains.recurringAmount)} / (12 * ${domains.years})
+        ${due(domains.recurringAmount, sql`${question.areDomainsTaxed}::boolean`, question.relieved)} / (12 * ${domains.years})
       from ${domains}
       join ${customers} on ${customers.id} = ${domains.customerId}
       ${theirGroup}
@@ -212,38 +262,42 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       order by ${currencies.code}, sum(lines.amount) desc, lines.name`,
   }),
   taxes: (question) => ({
-    given: sql`charged as (
-      select ${monthOf(invoices.paidAt, question)} as month, ${customers.currency} as currency,
-        level.name, level.rate, level.amount, lines.amount + level.more
-          - case when ${invoices.taxInclusive} then ${invoices.tax1} + ${invoices.tax2} else 0 end as base
-      from ${invoices}
-      join ${customers} on ${customers.id} = ${invoices.customerId}
-      cross join lateral (
-        select coalesce(sum(${invoiceItems.amount}), 0) as amount
-        from ${invoiceItems}
-        where ${invoiceItems.invoiceId} = ${invoices.id} and ${invoiceItems.taxable}
-      ) as lines
-      cross join lateral (values
-        (${invoices.tax1Name}, ${invoices.tax1Rate}, ${invoices.tax1}, 0),
-        (${invoices.tax2Name}, ${invoices.tax2Rate}, ${invoices.tax2},
-          case when ${invoices.taxCompound} then ${invoices.tax1} else 0 end)
-      ) as level (name, rate, amount, more)
-      where ${invoices.status} = 'paid' and level.name <> '' and ${within(invoices.paidAt, question)}
-    )`,
+    given: charged(question),
     columns: {
       month: sql`charged.month`,
-      tax: sql`charged.name`,
+      tax: newest(sql`charged.name`),
       rate: sql`charged.rate`,
       currency,
-      invoices: sql`count(*)`,
-      base: money(sql`sum(charged.base)`),
-      charged: money(sql`sum(charged.amount)`),
+      ...theirTaxes,
     },
     from: sql`from charged
       join ${currencies} on ${currencies.code} = charged.currency
-      where charged.base > 0
-      group by charged.month, charged.name, charged.rate, ${currencies.code}
-      order by charged.month, charged.name, charged.rate, ${currencies.code}`,
+      group by charged.month, charged.own_name, charged.rate, ${currencies.code}
+      order by charged.month, charged.own_name, charged.rate, ${currencies.code}`,
+  }),
+  tax_by_country: (question) => ({
+    given: charged(question),
+    columns: { country: sql`charged.country`, rate: sql`charged.rate`, currency, ...theirTaxes },
+    from: sql`from charged
+      join ${currencies} on ${currencies.code} = charged.currency
+      where not charged.reverse_charge
+      group by charged.country, charged.rate, ${currencies.code}
+      order by charged.country, charged.rate desc, ${currencies.code}`,
+  }),
+  reverse_charge: (question) => ({
+    given: charged(question),
+    columns: {
+      customer: newest(sql`coalesce(nullif(charged.buyer ->> 'company', ''), charged.buyer ->> 'name')`),
+      vatNumber: sql`charged.number`,
+      country: sql`charged.country`,
+      currency,
+      ...Struct.pick(theirTaxes, ["invoices", "base"]),
+    },
+    from: sql`from charged
+      join ${currencies} on ${currencies.code} = charged.currency
+      where charged.reverse_charge
+      group by charged.customer_id, charged.number, charged.country, ${currencies.code}
+      order by charged.number, charged.country, ${currencies.code}`,
   }),
   aging: ({ today }) => ({
     given: sql`ages (place, age) as (values ${sql.join(

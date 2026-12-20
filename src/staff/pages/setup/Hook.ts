@@ -153,9 +153,7 @@ export const Hook = Html.component({
           h.h2(own.deliveries),
           Filter(
             h,
-            words,
-            StaffRoute.Hook.href({ params: { id } }),
-            FilterChoice(h, words, {
+            FilterChoice({
               label: own.state,
               name: "status",
               value: filter.status,
@@ -173,7 +171,7 @@ export const Hook = Html.component({
                     name: own.event,
                     cell: (delivery) =>
                       h.a
-                        .attr("href", StaffRoute.Delivery.href({ params: { id: delivery.id } }))
+                        .attr("href", StaffRoute.HookDelivery.href({ params: { id: delivery.id } }))
                         .children(activityText(delivery.event, texts, words.format)),
                   },
                   { name: own.customer, cell: ({ customer }) => customer?.name ?? null },

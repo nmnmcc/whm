@@ -8,7 +8,7 @@ import * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
 import { Reach } from "#domain/Campaigns";
 import { anyService, type Choices } from "#domain/Conditions";
-import { FollowUpInput, Moment } from "#domain/FollowUps";
+import { FollowUpInput, Moment, topics } from "#domain/FollowUps";
 import { FollowUpId } from "#domain/Ids";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -87,7 +87,7 @@ export const FollowUpInputs = <M, Whole extends typeof FollowUpInput.Encoded>(
       ),
       "of" in value &&
         fields.group(
-          { path: `${moment.path}.of` },
+          `${moment.path}.of`,
           { label: own.of },
           ...ServiceInputs(
             h,
@@ -106,7 +106,7 @@ export const FollowUpInputs = <M, Whole extends typeof FollowUpInput.Encoded>(
       onSome: (reach) => Fit(h, { props: reach }),
     }),
     h.h2(campaigns.mail),
-    ...Writing(h, texts, words, form, fields, fields.cell("draft")),
+    ...Writing(h, texts, words, form, fields, fields.cell("draft"), topics[value._tag]),
     fields.submit(words.messages.common.save),
   );
 };

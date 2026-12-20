@@ -20,6 +20,7 @@ import {
   type StaffServiceFilter,
   type StaffServiceView,
 } from "#domain/Services";
+import type { Taxation } from "#domain/TaxRules";
 import { isLiveService, OpenServiceStatus, type ServiceStatus } from "#domain/Vocabulary";
 
 import { Actor } from "./Actor.ts";
@@ -32,6 +33,7 @@ import { refuse } from "./Ledger.ts";
 import { Account, asked, auditAccount, known, Office, officeWording, withAccount } from "./Operation.ts";
 import { ofName, ofOrder, ofPayer, ofProduct, payerFrom } from "./Reference.ts";
 import { Vault } from "./security/Vault.ts";
+import * as Taxes from "./Taxes.ts";
 
 export type Service = typeof tables.services.$inferSelect;
 
@@ -283,32 +285,31 @@ const select = Effect.fnUntraced(function* (filter: StaffServiceFilter) {
       nextDue: true,
       username: true,
     },
-    with: { product: ofProduct, customer: ofPayer },
+    with: { product: { columns: { ...ofProduct.columns, taxable: true } }, customer: ofPayer },
     orderBy: { id: "desc" },
     limit: size + 1,
   });
 });
 
-const entryOf = ({
-  recurringAmount,
-  product,
-  customer: payer,
-  ...service
-}: Effect.Success<ReturnType<typeof select>>[number]): StaffServiceEntry => {
-  const { customer, due } = payerFrom(payer);
-  return { ...service, product: product.name, recurring: due(recurringAmount), customer };
-};
+type Found = Effect.Success<ReturnType<typeof select>>[number];
+
+const entryOf =
+  (taxation: Taxation) =>
+  ({ recurringAmount, product, customer: payer, ...service }: Found): StaffServiceEntry => {
+    const { customer, due } = payerFrom(payer, taxation);
+    return { ...service, product: product.name, recurring: due(recurringAmount, product), customer };
+  };
 
 /** The services that match, the newest first. */
 export const staffList = Effect.fn("Services.staffList")(function* (filter: StaffServiceFilter) {
-  return pageOf(Array.map(yield* select(filter), entryOf));
+  return pageOf(Array.map(yield* select(filter), entryOf(yield* Taxes.now)));
 });
 
 /** The services of the account, the newest first. */
 export const list = Effect.fn("Services.list")(function* (filter: ServiceFilter) {
   const { customer } = yield* Account;
-  const found = yield* select({ ...filter, customerId: customer.id });
-  return pageOf(Array.map(found, (service) => Struct.omit(entryOf(service), ["customer", "username"])));
+  const entries = Array.map(yield* select({ ...filter, customerId: customer.id }), entryOf(yield* Taxes.now));
+  return pageOf(Array.map(entries, Struct.omit(["customer", "username"])));
 });
 
 /** What was chosen, in the words of the catalogue. */
@@ -336,7 +337,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       where: { id, customerId: given(customerId) },
       columns: { customerId: false, orderId: false, promotionId: false, moduleData: false },
       with: {
-        product: { columns: { ...ofProduct.columns, module: true } },
+        product: { columns: { ...ofProduct.columns, module: true, taxable: true } },
         customer: ofPayer,
         order: ofOrder,
         server: { columns: { hostname: true, nameservers: true } },
@@ -347,7 +348,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
     }),
   );
   const { product, customer: payer, firstAmount, addons, cancelRequests, ...rest } = service;
-  const { customer, due, money } = payerFrom(payer);
+  const { customer, due, money } = payerFrom(payer, yield* Taxes.now);
   const own: ServiceView = {
     ...Struct.pick(rest, [
       "id",
@@ -365,11 +366,11 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       "choices",
     ]),
     product: product.name,
-    recurring: due(rest.recurringAmount),
+    recurring: due(rest.recurringAmount, product),
     options: yield* chosen(rest.choices),
     addons: Array.map(addons, ({ recurringAmount, ...addon }) => ({
       ...Struct.pick(addon, ["id", "name", "status", "cycle", "nextDue"]),
-      recurring: due(recurringAmount),
+      recurring: due(recurringAmount, addon),
     })),
     cancellation: cancelRequests[0]?.kind ?? null,
   };

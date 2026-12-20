@@ -1,5 +1,5 @@
 /** Whether whm is well, and whether customers can come. */
-import { and, count, gt, isNotNull, sql, sum } from "drizzle-orm";
+import { and, count, eq, gt, isNotNull, sql, sum } from "drizzle-orm";
 import { Array, DateTime, Effect, Schema, Stream } from "effect";
 
 import { grants } from "#domain/Access";
@@ -48,10 +48,17 @@ const silent = Effect.gen(function* () {
 
 const when = (is: boolean, finding: Finding): ReadonlyArray<Finding> => (is ? [finding] : []);
 
+/** Whether mails leave: through the server that the environment names, or through a mail account. */
+const sendsMails = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { isReal } = yield* Mailer;
+  return isReal || (yield* read.$count(tables.mailAccounts, eq(tables.mailAccounts.sends, true))) > 0;
+});
+
 const findings = Effect.gen(function* () {
   const { read } = yield* Database;
   const { now } = yield* Office;
-  const { isReal } = yield* Mailer;
+  const sends = yield* sendsMails;
   const { late } = yield* Jobs.use(({ backlog }) => backlog);
   const daily = yield* DailyHistory.state;
   const lost = and(isNotNull(emailLogs.error), gt(emailLogs.createdAt, DateTime.subtract(now, { days: 7 })));
@@ -67,7 +74,7 @@ const findings = Effect.gen(function* () {
   return [
     ...when(daily.isLate, { _tag: "DailyWorkLate", endedAt: daily.endedAt }),
     ...(late === null ? [] : [{ _tag: "JobsWaiting", ...late } as const]),
-    ...when(!isReal, { _tag: "MailsOnlyLogged" }),
+    ...when(!sends, { _tag: "MailsOnlyLogged" }),
     ...when(mails > 0, { _tag: "MailsNotSent", mails }),
     ...when(work > 0, { _tag: "WorkFailed", jobs: work }),
     ...Array.map(yield* silent, ({ calls, module }): Finding => ({ _tag: "SystemSilent", module, calls })),
@@ -117,7 +124,6 @@ export const state = Effect.gen(function* () {
 export const firstSteps = Effect.gen(function* () {
   const { read } = yield* Database;
   const { settings } = yield* Office;
-  const { isReal } = yield* Mailer;
   const { currencies, gateways, registrars, admins } = yield* Effect.all({
     currencies: read.$count(tables.currencies),
     admins: read.$count(tables.admins),
@@ -128,7 +134,7 @@ export const firstSteps = Effect.gen(function* () {
   const isDone = {
     company: settings.companyEmail !== null && settings.companyAddress !== "",
     security: (yield* oneStepOnly) === 0,
-    mail: isReal,
+    mail: yield* sendsMails,
     taxes: settings.taxes && (yield* any(taxRules)),
     currencies: currencies > 1,
     payment: Array.some(gateways, ({ enabled }) => enabled),

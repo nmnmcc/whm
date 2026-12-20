@@ -1,5 +1,5 @@
 /** What is counted: what waits for someone, how much there is of everything, and what came in. */
-import { Array, Number, Option, pipe, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -7,25 +7,18 @@ import { Html } from "effect/ui/html";
 import { Loaded } from "#components/Loaded";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { isWaitingTicket } from "#domain/Vocabulary";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Tile } from "../../Tile.ts";
 import { Visit } from "../../Visit.ts";
-import { GetCounts } from "./Counts.ts";
+import { CountTickets, GetCounts, waitingOf } from "../../Waiting.ts";
 
 class GetIncome extends UiHttpApi.QueryService<GetIncome>()("staff/GetIncome", {
   ...queries,
   group: "overview",
   endpoint: "income",
-}) {}
-/** Departments have tickets of their own, so these are counted for whoever looks. */
-class CountTickets extends UiHttpApi.QueryService<CountTickets>()("staff/CountTickets", {
-  ...queries,
-  group: "staffTickets",
-  endpoint: "counts",
 }) {}
 
 interface Counted {
@@ -67,40 +60,37 @@ export const Waiting = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { overview: own } = texts;
-      const waitingTickets = pipe(
-        AsyncResult.value(h.queries.tickets),
-        Option.map((counts) =>
-          Number.sumAll(Array.map(counts, ({ count, status }) => (isWaitingTicket(status) ? count : 0))),
-        ),
-        Option.getOrElse(() => 0),
-      );
       return Loaded(h, words, h.queries.counts, (counts) => {
+        const waits = waitingOf(
+          counts,
+          Option.getOrElse(AsyncResult.value(h.queries.tickets), () => []),
+        );
         const all: ReadonlyArray<Counted> = [
           {
             tag: "Orders",
             label: own.orders,
-            count: counts.pendingOrders,
+            count: waits.Orders,
             href: StaffRoute.Orders.href({ search: { status: "pending" } }),
           },
           {
             tag: "Tickets",
             label: own.tickets,
-            count: waitingTickets,
+            count: waits.Tickets,
             href: StaffRoute.Tickets.href({ search: { status: "waiting" } }),
           },
           {
             tag: "CancelRequests",
             label: own.cancellations,
-            count: counts.cancelRequests,
+            count: waits.CancelRequests,
             href: StaffRoute.CancelRequests.href(),
           },
           {
             tag: "Services",
             label: own.services,
-            count: counts.pendingServices,
+            count: waits.Services,
             href: StaffRoute.Services.href({ search: { status: "pending" } }),
           },
-          { tag: "Failures", label: own.failures, count: counts.failures, href: StaffRoute.Failures.href() },
+          { tag: "Failures", label: own.failures, count: waits.Failures, href: StaffRoute.Failures.href() },
           {
             tag: "Invoices",
             label: own.invoices,

@@ -3,7 +3,6 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const planning: StaffTexts["planning"] = {
   calendar: {
     intro: "每天到期的事项，以及全体员工都能看到的日程。",
-    add: "新建日程",
     edit: "修改日程",
     views: {
       month: "月",
@@ -48,7 +47,6 @@ export const planning: StaffTexts["planning"] = {
   },
   todos: {
     intro: "您或同事需要处理的事项。whm 无法自行完成的域名操作也会自动加入。",
-    add: "新建待办事项",
     edit: "修改待办事项",
     what: "事项",
     details: "详情",
