@@ -145,6 +145,10 @@ export const activity: Messages["activity"] = (format) => ({
   RecordSaved: ({ record, name }) => `Saved ${records[record]} ${name}`,
   RecordDeleted: ({ record, name }) => `Deleted ${records[record]} ${name}`,
   RecordsArranged: ({ record }) => `Changed the order: ${records[record]}`,
+  UnionRulesAdded: ({ rules }) =>
+    `Added ${plural(format.count(rules), { one: `${format.number(rules)} tax rule`, other: `${format.number(rules)} tax rules` })} for the European Union`,
+  TaxRateChanged: ({ before, country, rate }) =>
+    `The tax rate of ${format.country(country)} went from ${format.rate(before)} to ${format.rate(rate)}`,
   JobRetried: ({ task, subject }) => `Had a failed task done again: ${vocabulary.task[task]} (${subject})`,
   JobDismissed: ({ task, subject }) => `Dismissed a failed task: ${vocabulary.task[task]} (${subject})`,
   DailyWorkOrdered: () => "Started the daily work by hand",

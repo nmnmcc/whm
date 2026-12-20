@@ -21,12 +21,13 @@ import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
-import { askAuthorityAll, charge, mailCustomer, provision, registrar } from "./Jobs.ts";
+import { askAuthorityAll, askTaxRates, charge, mailCustomer, provision, registrar } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
 import { audit, inquiry, Office, operation, withAccount } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
 import * as Renewals from "./Renewals.ts";
+import * as TaxRules from "./TaxRules.ts";
 
 /** How often something went wrong. */
 type Failures = number;
@@ -67,6 +68,15 @@ const onlyIf = <A, E, R>(
 
 const onAccount = <A, E, R>(customerId: CustomerId, effect: Effect.Effect<A, E, R>) =>
   operation(withAccount(customerId)(effect));
+
+/**
+ * What is renewed today has the rates of today. If nobody can tell them, the
+ * rest does not wait for that: a job goes on asking.
+ */
+const taxRates = reported(
+  Effect.catchTag(TaxRules.follow, "ModuleError", () => operation(askTaxRates)),
+  "tax rates",
+);
 
 const renewals = part(
   "renewals",
@@ -402,6 +412,7 @@ const leftovers = changeAll(
 export const run = Effect.gen(function* () {
   // What is raised first can be charged on the same day.
   const failures = yield* Effect.all([
+    taxRates,
     renewals,
     charges,
     reminders,

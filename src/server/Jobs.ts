@@ -30,6 +30,7 @@ const laneOf = Job.match({
   Mail: (): Lane => "mail",
   TaxId: (): Lane => "work",
   TaxIds: (): Lane => "upkeep",
+  TaxRates: (): Lane => "upkeep",
   Daily: (): Lane => "upkeep",
 });
 
@@ -118,6 +119,9 @@ export const askAuthority = (customerId: CustomerId, number: string) =>
 /** Asks an authority about every number that waits for an answer. */
 export const askAuthorityAll = (authority: AuthorityName) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "TaxIds", authority }, { id: `taxIds:${authority}` }));
+
+/** Has the tax rules follow the rates that are published. */
+export const askTaxRates = Jobs.use((jobs) => jobs.offer({ _tag: "TaxRates" }, { id: "taxRates" }));
 
 /** Sends a message. One that lets its reader into an account can only go to a person. */
 export const mail: {

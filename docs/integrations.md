@@ -222,6 +222,9 @@ answer. Switch them on in **Setup → Tax authorities**.
 VIES passes each question on to the member state. Some of them are away for hours now and then, and some do not tell the
 name and the address that belong to a number.
 
+The rates of the member states come from a third place, TEDB of the European Commission, which needs no account. whm asks it
+only if a [tax rule follows them](billing.md#rates-of-the-european-union).
+
 For HMRC, register at the [Developer Hub](https://developer.service.hmrc.gov.uk), add an application for production,
 subscribe it to the API **Check a UK VAT number**, version 2, and enter its **Client ID** and **Client secret**. HMRC looks at
 each application before it opens production to it. The **Test environment** only knows

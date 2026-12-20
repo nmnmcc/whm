@@ -97,6 +97,18 @@ export const setup: StaffTexts["setup"] = {
     first: "Erste Steuer",
     second: "Zweite Steuer",
     levelHint: "Wo zwei Steuern anfallen, etwa eine des Landes und eine der Provinz, hat jede ihre eigene Stufe.",
+    follows: "Veröffentlichtem Satz folgen",
+    followsHint:
+      "Die Europäische Kommission veröffentlicht den Normalsatz jedes Mitgliedstaats. whm fragt jeden Tag danach, bevor es Rechnungen ausstellt, und ändert den Satz dieser Regel an dem Tag, an dem der Staat seinen ändert.",
+    isFollowing: "Folgt dem veröffentlichten Satz",
+    union: "Regeln der Europäischen Union anlegen",
+    unionIntro:
+      "Ein Unternehmen in der Europäischen Union, das in anderen Mitgliedstaaten an Privatpersonen verkauft, berechnet die Steuer des jeweiligen Staats, sobald es dort genug verkauft. Hier legen Sie eine Regel für jeden Staat an, der noch keine hat, mit dem Satz, den er heute veröffentlicht. Von da an folgt jede Regel diesem Satz.",
+    unionAreas:
+      "Spanien erhält Regeln mit 0 % für die Kanarischen Inseln, Ceuta und Melilla, die nicht zum gemeinsamen Steuergebiet gehören.",
+    unionMissing: (countries: string) => `Noch keine Regel gibt es für ${countries}.`,
+    unionAdd: "Diese Regeln anlegen",
+    unionComplete: "Es gibt für jeden Mitgliedstaat eine Regel.",
   },
   authorities: {
     intro:

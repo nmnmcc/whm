@@ -163,6 +163,9 @@ export const activity: Messages["activity"] = (format) => ({
   RecordSaved: ({ record, name }) => `${records[record]}「${name}」を保存`,
   RecordDeleted: ({ record, name }) => `${records[record]}「${name}」を削除`,
   RecordsArranged: ({ record }) => `並び順を変更：${records[record]}`,
+  UnionRulesAdded: ({ rules }) => `EU 向けの税率ルールを ${format.number(rules)} 件追加`,
+  TaxRateChanged: ({ before, country, rate }) =>
+    `${format.country(country)}の税率を ${format.rate(before)} から ${format.rate(rate)} に変更`,
   JobRetried: ({ task, subject }) => `失敗した処理を再実行：${vocabulary.task[task]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `失敗した処理を破棄：${vocabulary.task[task]}（${subject}）`,
   DailyWorkOrdered: () => "日次処理を手動で開始",

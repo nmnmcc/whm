@@ -202,6 +202,7 @@ const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Brow
     }),
   });
   yield* setup.saveAuthority({ payload: { name: "vies", enabled: true, settings: {} } });
+  yield* setup.addUnionTaxRules({ payload: { name: (yield* setup.unionTaxRules()).name } });
   yield* Effect.forEach(yield* catalog.extensions(), ({ extension }) =>
     Effect.gen(function* () {
       const params = { extension };

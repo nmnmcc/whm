@@ -6,6 +6,7 @@ import type { Common } from "../en/common.ts";
 
 const shape: Readonly<Record<Shape, string>> = {
   area_with_country: "この地域の国を選択してください。",
+  whole_member_state: "税率が公表されるのは、EU 加盟国の国単位のものだけです。",
   cart_filled: "注文するものがまだありません。",
   cart_small: "一度に注文できる数を超えています。分けてご注文ください。",
   country: "国・地域を選択してください。",

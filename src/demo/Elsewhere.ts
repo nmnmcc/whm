@@ -1,23 +1,40 @@
 /**
  * The other systems that whm speaks to, as the demo plays them: a panel, a
- * registrar, a payment processor and tax authorities. They remember what they were told in the
- * same database, so that a world that was put away comes back as a whole.
+ * registrar, a payment processor and tax authorities. They remember what they
+ * were told in the same database, so that a world that was put away comes back
+ * as a whole.
  */
-import { Context, DateTime, Effect, Hash, Layer, Option, Redacted, Schema, String, Struct } from "effect";
+import {
+  Array,
+  Context,
+  DateTime,
+  Effect,
+  Hash,
+  HashMap,
+  Layer,
+  Option,
+  Record,
+  Redacted,
+  Schema,
+  String,
+  Struct,
+} from "effect";
 import { KeyValueStore } from "effect/persistence";
 
 import { Amount } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { InvoiceId } from "#domain/Ids";
 import { Money } from "#domain/Money";
+import { Rate } from "#domain/Rate";
 import { addressIn } from "#domain/Site";
-import { HostName } from "#domain/Text";
+import { CountryCode, HostName } from "#domain/Text";
 import * as Authority from "#server/modules/Authority";
 import * as Gateway from "#server/modules/Gateway";
 import { banktransfer } from "#server/modules/gateways/BankTransfer";
 import { type ModuleError, refused } from "#server/modules/ModuleError";
 import * as Panel from "#server/modules/Panel";
 import * as Registrar from "#server/modules/Registrar";
+import { StandardRates } from "#server/modules/StandardRates";
 import { Site } from "#server/Site";
 
 /** A hosting account at the panel. */
@@ -234,10 +251,48 @@ const authorities = Authority.Authorities.of({
   vies: Authority.define("vies", () => authority),
 });
 
+/** The usual rates of the European Union, as if no state ever changed its own. */
+const percentages = {
+  AT: 20,
+  BE: 21,
+  BG: 20,
+  CY: 19,
+  CZ: 21,
+  DE: 19,
+  DK: 25,
+  EE: 24,
+  ES: 21,
+  FI: 25.5,
+  FR: 20,
+  GR: 24,
+  HR: 25,
+  HU: 27,
+  IE: 23,
+  IT: 22,
+  LT: 21,
+  LU: 17,
+  LV: 21,
+  MT: 18,
+  NL: 21,
+  PL: 23,
+  PT: 23,
+  RO: 21,
+  SE: 25,
+  SI: 22,
+  SK: 23,
+};
+const rates = HashMap.fromIterable(
+  Array.map(Record.toEntries(percentages), ([country, percent]) => [
+    CountryCode.make(country),
+    Rate.make(percent * 1000),
+  ]),
+);
+
 /** Every system that whm knows how to speak to. */
 export const layer = Layer.mergeAll(
   Layer.effect(Panel.Panels, panels),
   Layer.effect(Registrar.Registrars, registrars),
   Layer.effect(Gateway.Gateways, gateways),
   Layer.succeed(Authority.Authorities, authorities),
+  Layer.succeed(StandardRates, { on: () => Effect.succeed(rates) }),
 ).pipe(Layer.provideMerge(Elsewhere.layer));

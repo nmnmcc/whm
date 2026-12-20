@@ -41,5 +41,7 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     addTaxRule: ({ payload }) => operation(TaxRules.add(payload)),
     editTaxRule: ({ params, payload }) => operation(TaxRules.edit(params.id, payload)),
     removeTaxRule: ({ params }) => operation(TaxRules.remove(params.id)),
+    unionTaxRules: () => inquiry(TaxRules.unionProposal),
+    addUnionTaxRules: ({ payload }) => explained(TaxRules.addUnion(payload.name)),
   }),
 );

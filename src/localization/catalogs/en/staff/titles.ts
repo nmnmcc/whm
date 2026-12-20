@@ -69,6 +69,7 @@ export const titles = {
   Registrars: "Registrars",
   Currencies: "Currencies",
   TaxRules: "Tax rules",
+  UnionTaxRules: "Rules of the European Union",
   Authorities: "Tax authorities",
   MailTemplates: "Mail templates",
   MailTemplate: "Mail template",

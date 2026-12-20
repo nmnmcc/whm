@@ -42,6 +42,7 @@ const addRule = (country: string, rate: number) =>
       country: CountryCode.make(country),
       area: null,
       rate: Rate.make(rate),
+      follows: false,
     }),
   );
 

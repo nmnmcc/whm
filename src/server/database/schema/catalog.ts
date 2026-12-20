@@ -428,6 +428,7 @@ export const taxRules = snakeCase.table(
     /** The area of an address: its ISO 3166-2 code if it has one. */
     area: text(),
     rate: bigint({ mode: "number" }).$type<Rate>().notNull(),
+    follows: boolean().notNull().default(false),
   },
   (t) => [
     uniqueIndex("tax_rules_region_taken").on(
@@ -438,5 +439,6 @@ export const taxRules = snakeCase.table(
     check("tax_rules_level", sql`${t.level} in (1, 2)`),
     check("tax_rules_rate", sql`${t.rate} >= 0`),
     check("tax_rules_area_needs_country", sql`${t.area} is null or ${t.country} is not null`),
+    check("tax_rules_follows_state", sql`not ${t.follows} or (${t.country} is not null and ${t.area} is null)`),
   ],
 );

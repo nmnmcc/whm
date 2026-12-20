@@ -1,7 +1,8 @@
 /** The taxes of countries and their parts, as staff edit them, and which of them someone pays. */
-import { Array, Option, Order, pipe, Predicate, Schema, String } from "effect";
+import { Array, Option, Order, pipe, Predicate, Schema, String, Struct } from "effect";
 
 import type { Address } from "./Address.ts";
+import { memberStates } from "./EuropeanUnion.ts";
 import { TaxRuleId } from "./Ids.ts";
 import { fitting } from "./Problem.ts";
 import { Rate, zero } from "./Rate.ts";
@@ -15,6 +16,10 @@ import { type Translated, TranslatedLine } from "./Translated.ts";
 export const TaxLevel = Schema.Literals([1, 2]);
 export type TaxLevel = typeof TaxLevel.Type;
 
+/** Whether someone publishes the rate of a place. */
+export const canFollow = ({ area, country }: { readonly area: string | null; readonly country: string | null }) =>
+  Predicate.isNull(area) && Array.some(memberStates, (state) => state === country);
+
 /** Without a country or an area it is for any. On each level the most specific rule counts. */
 export const TaxRuleInput = Schema.Struct({
   level: TaxLevel,
@@ -23,13 +28,20 @@ export const TaxRuleInput = Schema.Struct({
   /** The area of an address: its ISO 3166-2 code if it has one. */
   area: Schema.NullOr(Line),
   rate: Rate,
+  /** Whether the rate is changed as soon as the state changes its own. The rates of the European Union are published. */
+  follows: Schema.Boolean,
 }).check(
   fitting("area", "area_with_country", ({ country, area }) => Predicate.isNull(area) || Predicate.isNotNull(country)),
+  fitting("follows", "whole_member_state", ({ area, country, follows }) => !follows || canFollow({ area, country })),
 );
 export type TaxRuleInput = typeof TaxRuleInput.Type;
 
 export const TaxRuleView = Schema.Struct({ ...TaxRuleInput.fields, id: TaxRuleId });
 export type TaxRuleView = typeof TaxRuleView.Type;
+
+/** What rules for the European Union can be added: those of the states that have none, by the usual name of the tax. */
+export const UnionProposal = Schema.Struct({ name: TranslatedLine, countries: Schema.Array(CountryCode) });
+export const UnionRules = UnionProposal.mapFields(Struct.pick(["name"]));
 
 /** What decides which taxes someone pays. */
 export interface Taxed extends Confirmable {

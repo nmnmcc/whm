@@ -6,6 +6,7 @@
 import { Array, Cause, DateTime, Duration, Effect, Exit, Layer, Option, Schedule, Schema } from "effect";
 
 import { NotFound, Refused, type Rule } from "#domain/Errors";
+import * as EuropeanUnion from "#domain/EuropeanUnion";
 import type { DomainId, InvoiceId, ServiceId } from "#domain/Ids";
 import { Job, type ServiceJob, type Trouble } from "#domain/Job";
 import { authorities } from "#domain/Modules";
@@ -24,6 +25,7 @@ import * as Provisioning from "./Provisioning.ts";
 import * as Registration from "./Registration.ts";
 import * as Services from "./Services.ts";
 import * as TaxIds from "./TaxIds.ts";
+import * as TaxRules from "./TaxRules.ts";
 
 /** Parts of the daily work failed. The whole may run again. */
 class Unfinished extends Schema.TaggedError<Unfinished, { readonly brand: unique symbol }>()("Unfinished", {
@@ -57,6 +59,7 @@ const perform = Job.match({
   Mail: (mail) => Postman.use((postman) => postman.deliver(mail)),
   TaxId: ({ customerId, number }) => TaxIds.check(customerId, number),
   TaxIds: ({ authority }) => TaxIds.checkAll(authority),
+  TaxRates: () => TaxRules.follow,
   Daily: () =>
     Effect.flatMap(Daily.run, (failures) => (failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })))),
 });
@@ -104,6 +107,7 @@ const subjectOf = Job.match({
   Mail: ({ message }) => Effect.succeed(message._tag),
   TaxId: ({ number }) => Effect.succeed(number),
   TaxIds: ({ authority }) => Effect.succeed(authorities[authority].label),
+  TaxRates: () => Effect.succeed(EuropeanUnion.database),
   Daily: ({ day }) => Effect.succeed(day),
 });
 

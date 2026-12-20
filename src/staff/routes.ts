@@ -188,6 +188,7 @@ export const StaffRoute = Route.union({
   Currencies: Route.make("/admin/currencies", {
     search: { edit: Schema.optionalKey(Schema.Union([New, CurrencyCode])) },
   }),
+  UnionTaxRules: Route.make("/admin/tax-rules/european-union"),
   Authorities: Route.make("/admin/tax-authorities", { search: { edit: Schema.optionalKey(AuthorityName) } }),
   TaxRules: Route.make("/admin/tax-rules", { search: { edit: editing(TaxRuleId) } }),
   MailTemplates: Route.make("/admin/mail-templates"),
@@ -285,6 +286,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Registrars: "settings",
   Currencies: "settings",
   TaxRules: "settings",
+  UnionTaxRules: "settings",
   Authorities: "settings",
   MailTemplates: "settings",
   MailTemplate: "settings",

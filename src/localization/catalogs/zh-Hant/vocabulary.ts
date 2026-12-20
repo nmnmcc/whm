@@ -163,6 +163,7 @@ export const vocabulary: Messages["vocabulary"] = {
     charge: "自動扣款",
     taxId: "核驗稅號",
     taxIds: "重新核驗稅號",
+    taxRates: "同步已公布的稅率",
     mail: "寄送郵件",
     daily: "每日工作",
   },

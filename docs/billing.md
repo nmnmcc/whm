@@ -114,6 +114,22 @@ your own country.
 The rates and the names are fixed when the invoice is written, for a draft on the day of the draft. A change of a rule
 counts for the invoices that follow.
 
+### Rates of the European Union
+
+A company in the European Union that sells to consumers in other member states charges the tax of each of them, once it sells
+enough there. **Setup → Tax rules → Add the rules of the European Union** adds a rule on the first level for every member
+state that has none for the whole country. The rates come from TEDB, the database in which the European Commission publishes
+what the states report. Spain gets rules of 0 % for the Canary Islands, Ceuta and Melilla as well, which are outside of the
+common tax area.
+
+Such a rule **follows the published rate**, which you can switch on and off at each rule of a member state. whm asks for the
+rates each day before it issues invoices. A rate that has changed is in the **Activity log**, and counts for the invoices
+that are written from then on. If nobody answers, the invoices of the day have the rates of the day before, and whm goes on
+asking for some hours. Then it shows that in **Logs → Failed work**.
+
+Some regions have rates of their own that are not published in a way that whm could follow, such as Madeira and the Azores.
+Monaco is taxed like France but is a country of its own in an address. If you sell there, add rules by hand.
+
 ### Reverse charge
 
 A company in another country that buys from you owes the tax there itself, if it has a valid VAT number. Its invoice then has

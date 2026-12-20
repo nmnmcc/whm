@@ -174,6 +174,10 @@ export const activity: Messages["activity"] = (format) => ({
   RecordSaved: ({ record, name }) => `${records[record]} „${name}“ gespeichert`,
   RecordDeleted: ({ record, name }) => `${records[record]} „${name}“ gelöscht`,
   RecordsArranged: ({ record }) => `Reihenfolge geändert: ${records[record]}`,
+  UnionRulesAdded: ({ rules }) =>
+    `${plural(format.count(rules), { one: `${format.number(rules)} Steuerregel`, other: `${format.number(rules)} Steuerregeln` })} für die Europäische Union angelegt`,
+  TaxRateChanged: ({ before, country, rate }) =>
+    `Steuersatz für ${format.country(country)} von ${format.rate(before)} auf ${format.rate(rate)} geändert`,
   JobRetried: ({ task, subject }) => `Fehlgeschlagene Aufgabe erneut gestartet: ${vocabulary.task[task]} (${subject})`,
   JobDismissed: ({ task, subject }) => `Fehlgeschlagene Aufgabe verworfen: ${vocabulary.task[task]} (${subject})`,
   DailyWorkOrdered: () => "Tägliche Arbeiten von Hand gestartet",

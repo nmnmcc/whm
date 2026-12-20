@@ -1,10 +1,10 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array } from "effect";
+import { Array, Option, Schema } from "effect";
 
 import { Amount } from "#domain/Amount";
 import { charged } from "#domain/Discount";
 import * as Rate from "#domain/Rate";
-import { taxation, type Taxed, type TaxRuleInput } from "#domain/TaxRules";
+import { taxation, type Taxed, TaxRuleInput } from "#domain/TaxRules";
 import { CountryCode } from "#domain/Text";
 
 const de = CountryCode.make("DE");
@@ -21,6 +21,7 @@ const rule = (
   country: country === null ? null : CountryCode.make(country),
   area,
   rate: Rate.Rate.make(percent * 1000),
+  follows: false,
 });
 
 const rules = [
@@ -150,5 +151,26 @@ describe("A price that contains the tax of the operator's country", () => {
       return charged(Amount.make(11_550), { discount: Rate.zero, relief }, { taxable: true });
     };
     assert.deepStrictEqual(Array.map([true, false], net), [10_000, 10_043]);
+  });
+});
+
+const follows = (place: Pick<TaxRuleInput, "area" | "country">) =>
+  Option.isSome(Schema.decodeOption(TaxRuleInput)({ level: 1, name: { en: "VAT" }, rate: 0, follows: true, ...place }));
+
+describe("A rule that follows the published rate", () => {
+  it("is for a whole member state of the European Union", () => {
+    const spain = CountryCode.make("ES");
+    assert.deepStrictEqual(
+      Array.map(
+        [
+          { country: spain, area: null },
+          { country: spain, area: "GC" },
+          { country: CountryCode.make("JP"), area: null },
+          { country: null, area: null },
+        ],
+        follows,
+      ),
+      [true, false, false, false],
+    );
   });
 });

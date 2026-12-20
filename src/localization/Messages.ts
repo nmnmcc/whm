@@ -98,6 +98,8 @@ export interface DocumentWords {
   readonly tax: (name: string, rate: string, base: string) => string;
   readonly gross: string;
   /** A tax that the prices contain. */
+  /** The tax that the states of the European Union charge, as invoices name it. */
+  readonly valueAddedTax: string;
   readonly taxIncluded: (name: string, rate: string, base: string) => string;
   /** What the law demands to be written if the buyer owes the tax. It stands where the name of a tax does. */
   readonly reverseCharge: string;

@@ -182,7 +182,14 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
     Effect.gen(function* () {
       yield* World.setRules({ taxes: true, taxDomains: true });
       yield* operation(
-        TaxRules.add({ level: 1, name: { en: "VAT" }, country: null, area: null, rate: Rate.make(19_000) }),
+        TaxRules.add({
+          level: 1,
+          name: { en: "VAT" },
+          country: null,
+          area: null,
+          rate: Rate.make(19_000),
+          follows: false,
+        }),
       );
       const { id } = yield* addReseller;
       const product = yield* World.addProduct({ prices: { monthly: 1099 }, values: { billingDay: 1 } });

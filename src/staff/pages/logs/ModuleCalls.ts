@@ -9,6 +9,7 @@ import { Page } from "#components/Page";
 import { Badge, Moment, Pager } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
+import * as EuropeanUnion from "#domain/EuropeanUnion";
 import { authorities, gateways, panels, registrars } from "#domain/Modules";
 import { moduleName } from "#localization/Cells";
 
@@ -27,6 +28,7 @@ const modules: ReadonlyArray<string> = [
   ...Struct.keys(registrars),
   ...Struct.keys(gateways),
   ...Struct.keys(authorities),
+  EuropeanUnion.database,
 ];
 
 export const ModuleCalls = Html.component({

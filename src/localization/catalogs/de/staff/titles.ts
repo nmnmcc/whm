@@ -70,6 +70,7 @@ export const titles: StaffTexts["titles"] = {
   Registrars: "Registrare",
   Currencies: "Währungen",
   TaxRules: "Steuerregeln",
+  UnionTaxRules: "Regeln der Europäischen Union",
   Authorities: "Steuerbehörden",
   MailTemplates: "E-Mail-Vorlagen",
   MailTemplate: "E-Mail-Vorlage",

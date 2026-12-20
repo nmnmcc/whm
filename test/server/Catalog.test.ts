@@ -300,6 +300,7 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
         country: CountryCode.make("DE"),
         area: null,
         rate: Rate.make(19_000),
+        follows: false,
       };
       const input = { ...rule, level: 1 } as const;
       const id = yield* operation(TaxRules.add(input));

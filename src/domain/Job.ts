@@ -53,6 +53,8 @@ export const Job = Schema.TaggedUnion({
   TaxId: { customerId: CustomerId, number: Schema.String },
   /** Asks an authority about all numbers for which it has no answer, or an old one. */
   TaxIds: { authority: AuthorityName },
+  /** Asks for the published tax rates, and has the rules follow them. */
+  TaxRates: {},
   Daily: { day: CalendarDate },
 });
 export type Job = typeof Job.Type;
@@ -65,6 +67,7 @@ export const Task = Schema.Literals([
   "mail",
   "taxId",
   "taxIds",
+  "taxRates",
   "daily",
 ]);
 export type Task = typeof Task.Type;
@@ -76,6 +79,7 @@ export const taskOf = Job.match({
   Mail: (): Task => "mail",
   TaxId: (): Task => "taxId",
   TaxIds: (): Task => "taxIds",
+  TaxRates: (): Task => "taxRates",
   Daily: (): Task => "daily",
 });
 

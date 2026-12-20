@@ -70,6 +70,7 @@ export const titles: StaffTexts["titles"] = {
   Registrars: "註冊商",
   Currencies: "貨幣",
   TaxRules: "稅務規則",
+  UnionTaxRules: "歐盟的規則",
   Authorities: "稅務機關",
   MailTemplates: "郵件範本",
   MailTemplate: "郵件範本",

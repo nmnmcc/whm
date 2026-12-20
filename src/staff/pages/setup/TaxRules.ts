@@ -14,7 +14,7 @@ import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { TaxRuleId } from "#domain/Ids";
 import { noNumber } from "#domain/Problem";
-import { TaxRuleInput, type TaxRuleView } from "#domain/TaxRules";
+import { canFollow, TaxRuleInput, type TaxRuleView } from "#domain/TaxRules";
 import { CountryCode } from "#domain/Text";
 import { countries } from "#localization/Names";
 
@@ -93,6 +93,12 @@ export const TaxRules = Html.component({
       const inputs = (form: Fields.Parts<Values>) => {
         const fields = Fields.of(h, words, form);
         const { area, country, level } = form.whole.value;
+        // Only the rates of whole countries are published.
+        const region = {
+          path: "area",
+          value: area,
+          set: (next: string | null) => ({ ...form.whole.value, area: next, follows: false }),
+        };
         return fields.form(
           fields.translated(fields.cell("name"), { label: setup.name, hint: own.nameHint }),
           fields.rate(fields.cell("rate"), { label: own.rate }),
@@ -105,7 +111,7 @@ export const TaxRules = Html.component({
                     path: "country",
                     value: country,
                     // The areas of another country have other codes.
-                    set: (next) => ({ ...form.whole.value, country: next, area: null }),
+                    set: (next) => ({ ...form.whole.value, country: next, area: null, follows: false }),
                   },
                   { label: common.country, none: own.everywhere, options: countries(format, codes) },
                 ),
@@ -116,16 +122,18 @@ export const TaxRules = Html.component({
                     onNone: () => null,
                     onSome: ({ areas }) =>
                       Array.isReadonlyArrayNonEmpty(areas)
-                        ? fields.optionalSelect(fields.cell("area"), {
+                        ? fields.optionalSelect(region, {
                             label: own.area,
                             none: own.wholeCountry,
                             options: Array.map(areas, ({ code, name }) => ({ value: code, label: name })),
                           })
-                        : fields.optionalText(fields.cell("area"), { label: own.area }),
+                        : fields.optionalText(region, { label: own.area }),
                   }),
                 ),
               ),
           }),
+          canFollow({ area, country }) &&
+            fields.checkbox(fields.cell("follows"), { label: own.follows, hint: own.followsHint }),
           fields.select(
             {
               path: "level",
@@ -183,7 +191,9 @@ export const TaxRules = Html.component({
                   " ",
                   h.a.attr("href", StaffRoute.Settings.href({ search: { section: "taxes" } })).children(own.switchOn),
                 ),
-            h.p.class("faint").children(own.intro),
+            h.p
+              .class("faint")
+              .children(own.intro, " ", h.a.attr("href", StaffRoute.UnionTaxRules.href()).children(own.union)),
             Loaded(h, words, h.queries.rules, (rules) =>
               h.div.class("stack").children(
                 Editing(h, h.props.route.search.edit, rules, {
@@ -193,7 +203,7 @@ export const TaxRules = Html.component({
                       AddForm(h, {
                         props: {
                           subject: null,
-                          initial: { name: {}, rate: noNumber, country: null, area: null, level: 1 },
+                          initial: { name: {}, rate: noNumber, country: null, area: null, level: 1, follows: false },
                         },
                         onEmit: { Sent: () => Message.Saved() },
                         view: inputs,
@@ -222,7 +232,15 @@ export const TaxRules = Html.component({
                     },
                     { name: own.place, cell: placeOf },
                     { name: own.level, cell: ({ level }) => levels[level] },
-                    { name: own.rate, isNumber: true, cell: ({ rate }) => format.rate(rate) },
+                    {
+                      name: own.rate,
+                      isNumber: true,
+                      cell: ({ follows, rate }) =>
+                        h.div.children(
+                          format.rate(rate),
+                          follows && h.div.class("faint small").children(own.isFollowing),
+                        ),
+                    },
                     {
                       name: null,
                       cell: ({ id, name }) =>

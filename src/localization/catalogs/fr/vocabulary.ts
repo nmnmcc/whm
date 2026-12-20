@@ -163,6 +163,7 @@ export const vocabulary: Messages["vocabulary"] = {
     charge: "Prélever une facture",
     taxId: "Vérifier un numéro fiscal",
     taxIds: "Vérifier à nouveau les numéros fiscaux",
+    taxRates: "Suivre les taux de taxe publiés",
     mail: "Envoyer un e-mail",
     daily: "Travaux quotidiens",
   },

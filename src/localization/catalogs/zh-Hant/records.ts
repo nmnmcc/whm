@@ -162,6 +162,9 @@ export const activity: Messages["activity"] = (format) => ({
   RecordSaved: ({ record, name }) => `儲存${records[record]} ${name}`,
   RecordDeleted: ({ record, name }) => `刪除${records[record]} ${name}`,
   RecordsArranged: ({ record }) => `調整順序：${records[record]}`,
+  UnionRulesAdded: ({ rules }) => `為歐盟新增了 ${format.number(rules)} 條稅務規則`,
+  TaxRateChanged: ({ before, country, rate }) =>
+    `${format.country(country)}的稅率由 ${format.rate(before)} 變為 ${format.rate(rate)}`,
   JobRetried: ({ task, subject }) => `重試失敗的工作：${vocabulary.task[task]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `放棄失敗的工作：${vocabulary.task[task]}（${subject}）`,
   DailyWorkOrdered: () => "手動啟動每日工作",

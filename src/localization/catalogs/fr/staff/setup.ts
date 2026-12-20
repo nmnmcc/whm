@@ -97,6 +97,18 @@ export const setup: StaffTexts["setup"] = {
     first: "Première taxe",
     second: "Deuxième taxe",
     levelHint: "Là où deux taxes sont dues, par exemple une du pays et une de la province, chacune a son niveau.",
+    follows: "Suivre le taux publié",
+    followsHint:
+      "La Commission européenne publie le taux normal de chaque État membre. whm le demande chaque jour avant d’émettre des factures, et modifie le taux de cette règle le jour où l’État change le sien.",
+    isFollowing: "Suit le taux publié",
+    union: "Ajouter les règles de l’Union européenne",
+    unionIntro:
+      "Une entreprise de l’Union européenne qui vend à des particuliers dans d’autres États membres applique la taxe de chacun d’eux dès qu’elle y vend suffisamment. Une règle est ajoutée ici pour chaque État qui n’en a pas encore, avec le taux qu’il publie aujourd’hui. Chaque règle suit ensuite ce taux.",
+    unionAreas:
+      "L’Espagne reçoit des règles à 0 % pour les îles Canaries, Ceuta et Melilla, situées hors du territoire fiscal commun.",
+    unionMissing: (countries: string) => `Pas encore de règle pour : ${countries}.`,
+    unionAdd: "Ajouter ces règles",
+    unionComplete: "Chaque État membre a sa règle.",
   },
   authorities: {
     intro:

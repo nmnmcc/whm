@@ -9,6 +9,7 @@ const plural = pluralOf("fr");
 
 const shape: Readonly<Record<Shape, string>> = {
   area_with_country: "Choisissez un pays pour cette région.",
+  whole_member_state: "Seuls les taux des États membres de l’Union européenne entiers sont publiés.",
   cart_filled: "Il n’y a encore rien à commander.",
   cart_small: "Cela dépasse ce qu’une commande peut contenir. Veuillez la diviser.",
   country: "Choisissez un pays ou une région.",

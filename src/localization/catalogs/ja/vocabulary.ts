@@ -163,6 +163,7 @@ export const vocabulary: Messages["vocabulary"] = {
     charge: "自動決済",
     taxId: "税務登録番号の確認",
     taxIds: "税務登録番号の再確認",
+    taxRates: "公表された税率の反映",
     mail: "メールの送信",
     daily: "日次処理",
   },
