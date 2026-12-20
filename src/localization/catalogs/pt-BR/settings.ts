@@ -83,6 +83,10 @@ export const settings: Messages["settings"] = {
       label: "Cancelar pedidos não pagos (dias)",
       help: "Quantos dias após o vencimento da fatura um pedido não pago é cancelado. Deixe em branco para manter os pedidos não pagos.",
     },
+    restAfter: {
+      label: "Marcar clientes como inativos (dias)",
+      help: "Quantos dias após o último acesso um cliente sem nada ativo nem em aberto passa a contar como inativo. Um pedido o torna ativo de novo. Deixe vazio para que só a equipe decida.",
+    },
     creditDowngrades: {
       label: "Crédito na troca por um plano menor",
       help: "Clientes que mudam para um plano mais barato recebem como crédito a diferença referente ao período já pago.",
@@ -157,6 +161,10 @@ export const settings: Messages["settings"] = {
     askForLeaks: {
       label: "Consultar o Have I Been Pwned sobre senhas vazadas",
       help: "Ele conhece muito mais do que a lista que vem com o whm. Recebe só os cinco primeiros caracteres de um hash, que muitas senhas têm em comum, e nunca a senha. Se não responder, vale a lista do próprio whm.",
+    },
+    entryLinks: {
+      label: "Links que conectam clientes",
+      help: "Um programa seu, como um portal, pode pedir à API um link com o qual o cliente entra sem senha. Os clientes podem recusar isso.",
     },
     staffReset: {
       label: "A equipe pode pedir um link para escolher uma nova senha",

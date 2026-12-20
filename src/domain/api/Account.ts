@@ -32,6 +32,11 @@ export class OwnershipApi extends HttpApiGroup.make("ownership")
     HttpApiEndpoint.put("changeEmail", "/account/email", { payload: EmailChange, error }),
     /** Gives the account to a contact. The one who had it becomes a contact. */
     HttpApiEndpoint.put("handOver", "/account/owner", { payload: Handover, error }),
+    /** Says whether programs of the operator may have links that sign in here. */
+    HttpApiEndpoint.put("allowEntryLinks", "/account/entry-links", {
+      payload: Schema.Struct({ allowed: Schema.Boolean }),
+      error,
+    }),
   )
   .annotate(NeedsOfCustomer, "owner")
   .middleware(CustomerInPerson)

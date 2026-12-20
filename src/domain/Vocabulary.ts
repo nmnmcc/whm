@@ -168,5 +168,5 @@ export type SignInChange = typeof SignInChange.Type;
 export const ActorKind = Schema.Literals(["system", "admin", "customer", "gateway", "mail"]);
 export type ActorKind = typeof ActorKind.Type;
 
-export const TokenPurpose = Schema.Literals(["reset", "verify", "invite", "totp", "passkey"]);
+export const TokenPurpose = Schema.Literals(["reset", "verify", "invite", "enter", "totp", "passkey"]);
 export type TokenPurpose = typeof TokenPurpose.Type;

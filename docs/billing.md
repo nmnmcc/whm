@@ -260,6 +260,17 @@ The second and the third can also be switched on for one customer alone.
 A domain extension can have prices for a group, below those for everyone in **Catalog → Domain extensions**. Where a field is
 empty, the group pays what everyone pays. A domain keeps the price to renew it that was agreed when it was ordered.
 
+## Terms for one customer
+
+In the **Customer details** staff can also say for one customer alone:
+
+- **Not told of overdue invoices**: the reminder before the due date still goes, and nothing after it.
+- **Kept payment methods are never charged automatically**. The customer pays each invoice by hand, with a kept one if they like.
+- **Preferred way to pay**. It is proposed first on all open and new invoices, unless the customer chose another in the order.
+- **Never marked as inactive automatically**. whm otherwise marks those for whom nothing runs, who have nothing to pay and who
+  have not signed in for the time in **Mark customers as inactive (days)**, 90 at first. This only sorts your lists, and
+  an order makes them active again.
+
 ## Several currencies
 
 Each account has one currency, for good once there is an order, an invoice or credit. Products, options and domains have

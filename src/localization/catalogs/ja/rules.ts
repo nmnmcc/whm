@@ -75,6 +75,7 @@ export const rule: Messages["rule"] = {
   invoice_not_unpaid: "この操作は未払いの請求書に対してのみ可能です。",
   invoice_renewal_exists: "先にこのサービスの未払い請求書をお支払いください。",
   link_expired: "このリンクは期限切れか、すでに使用されています。",
+  entry_links_off: "このアカウントでは、自動でログインするリンクが無効になっています。",
   module_refused: "コントロールパネル、レジストラまたは決済サービスがこの操作を受け付けませんでした。",
   module_settings_incomplete: "秘密の値を含め、すべての設定を入力してください。",
   module_unavailable: "コントロールパネルまたはレジストラがこの操作に対応していません。",

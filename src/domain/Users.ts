@@ -80,3 +80,18 @@ export const UserFilter = Schema.Struct({
   before: Schema.optionalKey(UserId),
 });
 export type UserFilter = typeof UserFilter.Type;
+
+/** What a program of the operator asks for to let someone in whom it knows already. */
+export const EntryRequest = Schema.Struct({
+  /** The page where they arrive, such as `/invoices`. It is the first one if none is named. */
+  to: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(2000))),
+  /** Who comes in. It is the owner of the account if nobody is named. */
+  userId: Schema.optionalKey(UserId),
+});
+export type EntryRequest = typeof EntryRequest.Type;
+
+/** A link that signs someone in. It works once, and only for some minutes. */
+export const EntryLink = Schema.Struct({
+  url: Schema.Redacted(Schema.String),
+  expiresAt: Schema.DateTimeUtc,
+});

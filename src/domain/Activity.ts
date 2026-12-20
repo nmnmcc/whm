@@ -8,7 +8,7 @@ import { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "./Id
 import { Task } from "./Job.ts";
 import { Money } from "./Money.ts";
 import { HostName } from "./Text.ts";
-import { CancelKind } from "./Vocabulary.ts";
+import { CancelKind, CustomerStatus } from "./Vocabulary.ts";
 
 /** What is done to the account of a service at its panel. */
 export const ServiceAction = Schema.Literals([
@@ -142,6 +142,8 @@ export const Activity = Schema.TaggedUnion({
 
   AccountCreated: {},
   AccountClosed: {},
+  /** Staff, the daily work or an order has changed whether the customer counts as one that is there. */
+  AccountMarked: { status: CustomerStatus.pick(["active", "inactive"]) },
   /** Someone who can get into several accounts went on in this one. */
   AccountEntered: {},
   /** Someone has followed an invitation into the account. */
@@ -167,6 +169,9 @@ export const Activity = Schema.TaggedUnion({
   SecondStepsRemoved: {},
   SignedIn: {},
   SignInFailed: {},
+  /** Someone can come into the account with a link, for some minutes. */
+  EntryLinkMade: { name: Text },
+  EntryLinksAllowed: { on: Schema.Boolean },
   /** Nobody signs in as staff from there for a while, as too many have failed. */
   VisitorBlocked: { network: Text },
   /** An administrator began to act for the customer. */

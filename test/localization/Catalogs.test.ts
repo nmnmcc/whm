@@ -9,7 +9,7 @@ import { Language } from "#domain/Language";
 import { Money } from "#domain/Money";
 import { Suspension } from "#domain/Suspension";
 import { HostName } from "#domain/Text";
-import { CancelKind } from "#domain/Vocabulary";
+import { CancelKind, CustomerStatus } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 import * as Format from "#localization/Format";
 import { categories } from "#localization/Plural";
@@ -44,6 +44,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   reference: ["ch_9"],
   refund: ["re_5"],
   service: ["example.org"],
+  status: CustomerStatus.literals,
   subject: ["Maintenance"],
   task: Task.literals,
   ticket: ["TCK-8"],
@@ -76,7 +77,7 @@ const entries = <S extends Schema.Top & { readonly DecodingServices: never }>(
   );
 
 /** Fields that a text says in words of its own, or that only refer to a record. */
-const inWords = HashSet.make("_tag", "action", "kind", "record", "task");
+const inWords = HashSet.make("_tag", "action", "kind", "record", "status", "task");
 
 /** What a reader must find of an entry in its text. */
 const factsOf = (entry: object, format: Format.Format): ReadonlyArray<string> =>

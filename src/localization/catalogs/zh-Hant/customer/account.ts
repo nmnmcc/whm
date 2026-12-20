@@ -33,6 +33,11 @@ export const account: CustomerTexts["account"] = {
     save: "變更地址",
     done: "地址已變更，我們也已通知原本的地址。",
   },
+  entryLinks: {
+    title: "直接登入的連結",
+    intro: (company: string) => `${company} 的其他網站（例如入口網站）可以開啟此帳戶，無需再次輸入密碼。`,
+    allow: "允許此類連結",
+  },
   owner: {
     title: "轉讓帳戶",
     intro: "轉讓後，一切由新的擁有者決定。您會以聯絡人的身分留在帳戶中，並可使用全部內容。",

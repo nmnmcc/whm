@@ -3,6 +3,7 @@ import { Array, Schema } from "effect";
 
 import { AdminId, ContactId, CustomerId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
+import { GatewayName } from "./Modules.ts";
 import { includes, Permission } from "./Permission.ts";
 import { CountryCode, CurrencyCode, Email } from "./Text.ts";
 import { ContactPermission, StaffNotice } from "./Vocabulary.ts";
@@ -59,6 +60,8 @@ export const CustomerSession = Schema.Struct({
   language: Language,
   region: Schema.NullOr(CountryCode),
   timeZone: Schema.NullOr(Schema.String),
+  /** What is proposed first for paying. */
+  gateway: Schema.NullOr(GatewayName),
 });
 export type CustomerSession = typeof CustomerSession.Type;
 

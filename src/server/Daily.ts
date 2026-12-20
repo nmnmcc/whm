@@ -13,8 +13,9 @@ import { Array, Cause, DateTime, Duration, Effect, HashMap, Number, Option, pipe
 import * as CalendarDate from "#domain/CalendarDate";
 import type { CustomerId } from "#domain/Ids";
 import { extensionOf } from "#domain/Text";
-import { LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
+import { LiveDomainStatus, LiveServiceStatus, OpenServiceStatus } from "#domain/Vocabulary";
 
+import * as Accounts from "./Accounts.ts";
 import * as Attachments from "./Attachments.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -131,7 +132,7 @@ const charges = part(
         status: "unpaid",
         owed: true,
         dueOn: { lte: CalendarDate.addDays(today, settings.chargeDaysBefore) },
-        customer: { payMethods: true },
+        customer: { payMethods: true, chargeExempt: false },
       },
     });
     return pipe(
@@ -160,7 +161,11 @@ const reminders = part(
     const offsets = [...(Predicate.isNull(before) ? [] : [-before]), ...settings.overdueNoticeDays];
     const invoices = yield* read.query.invoices.findMany({
       columns: { id: true, customerId: true, issuedOn: true, dueOn: true, remindersSent: true },
-      where: { status: "unpaid", dueOn: { lte: CalendarDate.addDays(today, before ?? 0) } },
+      where: {
+        status: "unpaid",
+        dueOn: { lte: CalendarDate.addDays(today, before ?? 0) },
+        OR: [{ dueOn: { gte: today } }, { customer: { noticeExempt: false } }],
+      },
     });
     return pipe(
       invoices,
@@ -375,6 +380,38 @@ const staleTickets = changeAll(
   }),
 );
 
+/** Customers for whom nothing runs and nothing is open, and who have not been here for a while. */
+const resting = part(
+  "inactive customers",
+  onlyIf(
+    ({ settings }) => settings.restAfter,
+    (after, { now }) =>
+      Database.use(({ read }) =>
+        read.query.customers.findMany({
+          columns: { id: true },
+          where: {
+            status: "active",
+            staysActive: false,
+            createdAt: { lt: DateTime.subtractDuration(now, Duration.days(after)) },
+            OR: [
+              { lastLoginAt: { isNull: true } },
+              { lastLoginAt: { lt: DateTime.subtractDuration(now, Duration.days(after)) } },
+            ],
+            NOT: {
+              OR: [
+                { services: { status: { in: [...OpenServiceStatus.literals] } } },
+                { domains: { status: { in: ["pending", "pending_transfer", ...LiveDomainStatus.literals] } } },
+                { invoices: { status: { in: ["draft", "unpaid"] } } },
+                { orders: { status: "pending" } },
+              ],
+            },
+          },
+        }),
+      ),
+  ),
+  ({ id }) => onAccount(id, Accounts.mark("inactive")),
+);
+
 /** Deletes what has no use any more. */
 const leftovers = changeAll(
   "leftovers",
@@ -409,6 +446,7 @@ export const run = Effect.gen(function* () {
     expiries,
     missedRenewals,
     domainSyncs,
+    resting,
     staleTickets,
     leftovers,
     reported(Attachments.sweep, "attachments"),

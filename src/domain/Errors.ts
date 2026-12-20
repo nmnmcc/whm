@@ -81,6 +81,7 @@ export const ProgramRule = Schema.Literals([
   "invoice_not_unpaid",
   "invoice_renewal_exists",
   "link_expired",
+  "entry_links_off",
   "module_refused",
   "module_settings_incomplete",
   "module_unavailable",

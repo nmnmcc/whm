@@ -74,6 +74,7 @@ describe("The contract", () => {
       "entrance.signOut",
       "entrance.requestReset",
       "entrance.resetPassword",
+      "entrance.enter",
       "entrance.verifyEmail",
       "places.list",
       "places.get",

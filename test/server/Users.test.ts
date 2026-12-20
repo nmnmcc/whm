@@ -7,13 +7,14 @@ import type { ContactInput } from "#domain/Accounts";
 import { Refused } from "#domain/Errors";
 import type { ContactId, CustomerId, UserId } from "#domain/Ids";
 import { Email } from "#domain/Text";
-import type { AccountOpening, InvitationAnswer } from "#domain/Users";
+import type { AccountOpening, EntryRequest, InvitationAnswer } from "#domain/Users";
 import type { ContactPermission } from "#domain/Vocabulary";
 import * as Accounts from "#server/Accounts";
 import { Actor, type ActorKind } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
 import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as EntryLinks from "#server/EntryLinks";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Sessions from "#server/Sessions";
 import * as Support from "#server/Support";
@@ -65,6 +66,8 @@ const answer = (token: Redacted.Redacted, values: Partial<InvitationAnswer> = {}
   Users.answer({ name: "Charles Babbage", language: "fr", email: charles, password, token, ...values }).pipe(asGuest);
 
 const signIn = (email: Email) => World.entered("customer", { email, password, code: null }).pipe(asGuest);
+
+const follow = (entry: Redacted.Redacted) => operation(EntryLinks.follow(entry)).pipe(asGuest);
 
 /** In which account the holder of a session is, and as what. */
 const place = (token: Redacted.Redacted) =>
@@ -251,6 +254,40 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       yield* World.onAccount(own, Accounts.close());
       assert.isNull(yield* place(token));
       assert.deepStrictEqual(yield* accountsOf(id), []);
+    }),
+  );
+
+  test.effect("come in with a link that a program asked for, once and soon", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const make = (values: EntryRequest = {}) => World.onAccount(id, EntryLinks.make(values));
+      assert.strictEqual(yield* outcome(make()), "entry_links_off");
+      yield* World.setRules({ entryLinks: true });
+
+      const { url } = yield* make({ to: "/invoices?status=unpaid" });
+      const link = new URL(Redacted.value(url));
+      assert.strictEqual(link.searchParams.get("next"), "/invoices?status=unpaid");
+      const token = Redacted.make(String.replace(/^.*\//, "")(link.pathname));
+      const session = yield* follow(token);
+      assert.deepInclude(yield* place(session), { id, as: "Owner" });
+      assert.strictEqual(yield* outcome(follow(token)), "link_expired");
+
+      const late = yield* make();
+      yield* TestClock.adjust("6 minutes");
+      const secretOf = (made: typeof late) =>
+        Redacted.make(String.replace(/^.*\/|\?.*$/g, "")(Redacted.value(made.url)));
+      assert.strictEqual(yield* outcome(follow(secretOf(late))), "link_expired");
+
+      // Nobody comes in who is not in the account, and no link leads to another site or to nowhere.
+      const stranger = yield* World.ownerOf((yield* World.addCustomer("Grace Hopper")).id);
+      assert.strictEqual(yield* outcome(make({ userId: stranger.id })), "NotFound");
+      assert.strictEqual(yield* outcome(make({ to: "//evil.example/invoices" })), "NotFound");
+      assert.strictEqual(yield* outcome(make({ to: "/nothing-here" })), "NotFound");
+
+      const last = yield* make();
+      yield* World.onAccount(id, EntryLinks.allow(false));
+      assert.strictEqual(yield* outcome(follow(secretOf(last))), "entry_links_off");
+      assert.strictEqual(yield* outcome(make()), "entry_links_off");
     }),
   );
 

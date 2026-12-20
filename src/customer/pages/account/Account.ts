@@ -48,6 +48,17 @@ class HandOver extends UiHttpApi.CommandService<HandOver>()("customer/HandOver",
   endpoint: "handOver",
 }) {}
 
+class AllowEntryLinks extends UiHttpApi.CommandService<AllowEntryLinks>()("customer/AllowEntryLinks", {
+  ...commands,
+  group: "ownership",
+  endpoint: "allowEntryLinks",
+}) {}
+
+const EntryLinksForm = Form.make("EntryLinksForm", {
+  input: Schema.Struct({ allowed: Schema.Boolean }),
+  command: AllowEntryLinks,
+  args: (payload) => ({ payload }),
+});
 const AddressForm = Form.make("AddressForm", {
   input: EmailChange,
   command: ChangeAddress,
@@ -197,6 +208,22 @@ export const Account = Html.component({
           }),
         );
 
+      const entryLinks = (allowed: boolean) =>
+        h.section.class("stack").children(
+          h.h2(texts.account.entryLinks.title),
+          h.p(texts.account.entryLinks.intro(visit.site.companyName)),
+          EntryLinksForm(h, {
+            props: { subject: null, initial: { allowed } },
+            view: (form) => {
+              const fields = Fields.of(h, words, form);
+              return fields.form(
+                fields.checkbox(fields.cell("allowed"), { label: texts.account.entryLinks.allow }),
+                fields.submit(words.messages.common.save),
+              );
+            },
+          }),
+        );
+
       const handover = h.section.class("stack").children(
         h.h2(own.title),
         Loaded(h, words, h.queries.heirs, (contacts) => {
@@ -235,11 +262,26 @@ export const Account = Html.component({
           h.section.class("narrow stack-l stack").children(
             page.title(h.h1),
             Loaded(h, words, h.queries.account, (account) =>
-              h.div.class("stack-l stack").children(profileSection(account), isOwner && addressSection(account.email)),
+              h.div
+                .class("stack-l stack")
+                .children(
+                  profileSection(account),
+                  isOwner && addressSection(account.email),
+                  isOwner && account.entryLinks !== null && entryLinks(account.entryLinks),
+                ),
             ),
             isOwner && handover,
           ),
       });
     },
   })
-  .pipe(Component.provide([GetAccount.layer, EditAccount.layer, ListHeirs.layer, ChangeAddress.layer, HandOver.layer]));
+  .pipe(
+    Component.provide([
+      GetAccount.layer,
+      EditAccount.layer,
+      ListHeirs.layer,
+      ChangeAddress.layer,
+      AllowEntryLinks.layer,
+      HandOver.layer,
+    ]),
+  );

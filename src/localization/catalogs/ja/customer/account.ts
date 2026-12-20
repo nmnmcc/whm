@@ -33,6 +33,12 @@ export const account: CustomerTexts["account"] = {
     save: "アドレスを変更する",
     done: "アドレスを変更しました。以前のアドレスにもお知らせをお送りしました。",
   },
+  entryLinks: {
+    title: "自動でログインするリンク",
+    intro: (company: string) =>
+      `${company} のポータルなど別のサイトから、パスワードを再入力せずにこのアカウントを開けます。`,
+    allow: "このリンクを許可する",
+  },
   owner: {
     title: "アカウントの譲渡",
     intro:

@@ -167,7 +167,12 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       yield* World.onAccount(id, Accounts.unsubscribe).pipe(fromHere);
       const [last, before, ...others] = yield* inquiry(Logs.consents(id));
       World.isWith(last, { activity: { _tag: "ConsentWithdrawn" }, ip: here });
-      World.isWith(before, { activity: { _tag: "ConsentGiven", words: "Send me one mail a month" }, ip: here });
+      World.isWith(before, {
+        activity: { _tag: "ConsentGiven", words: "Send me one mail a month" },
+        actor: "customer",
+        name: "Ada Lovelace",
+        ip: here,
+      });
       assert.isEmpty(others);
     }),
   );

@@ -110,6 +110,16 @@ export const customers = snakeCase.table(
     overdueExempt: boolean().notNull().default(false),
     /** Whether each service and each domain is renewed with an invoice of its own. */
     separateInvoices: boolean().notNull().default(false),
+    /** Reminded before an invoice is due, and not told of it afterwards. */
+    noticeExempt: boolean().notNull().default(false),
+    /** Pays by hand, even if there is a payment method that could be charged. */
+    chargeExempt: boolean().notNull().default(false),
+    /** Never marked as inactive by itself. */
+    staysActive: boolean().notNull().default(false),
+    /** What is proposed first for paying, unless an order has asked for something else. */
+    gateway: text().$type<GatewayName>(),
+    /** Whether the operator's programs may have links that sign in here. */
+    entryLinks: boolean().notNull().default(true),
     marketing: boolean().notNull().default(false),
     notes: text().notNull().default(""),
     /** When its owner or a contact last came in. */
@@ -311,11 +321,16 @@ export const tokens = snakeCase.table(
     contactId: uuid()
       .$type<ContactId>()
       .references(() => contacts.id, { onDelete: "cascade" }),
+    /** Where someone goes on with a link that signs them in. */
+    customerId: uuid()
+      .$type<CustomerId>()
+      .references(() => customers.id, { onDelete: "cascade" }),
     expiresAt: instant().notNull(),
   },
   (t) => [
     index().on(t.expiresAt),
     index().on(t.contactId),
+    index().on(t.customerId),
     check("tokens_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}, ${t.contactId}) = 1`),
   ],
 );

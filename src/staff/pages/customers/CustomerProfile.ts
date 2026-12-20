@@ -6,11 +6,13 @@ import { Html } from "effect/ui/html";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
+import { shared } from "#components/SharedClient";
 import { Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { CustomerEdit } from "#domain/Accounts";
 import { CustomerId } from "#domain/Ids";
+import { moduleName } from "#localization/Cells";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -22,6 +24,12 @@ import { CustomerPage, GetCustomer } from "./Frame.ts";
 import { ListGroups } from "./Groups.ts";
 import { ProfileInputs } from "./ProfileInputs.ts";
 
+class ListGateways extends UiHttpApi.QueryService<ListGateways>()("staff/ListOpenGateways", {
+  ...queries,
+  ...shared,
+  group: "gateways",
+  endpoint: "list",
+}) {}
 class ListConsents extends UiHttpApi.QueryService<ListConsents>()("staff/ListConsents", {
   ...queries,
   group: "customers",
@@ -49,6 +57,7 @@ export const CustomerProfile = Html.component({
   queries: {
     customer: { query: GetCustomer, args: ({ props }) => ({ params: props.route.params }) },
     groups: { query: ListGroups, args: () => ({}) },
+    gateways: { query: ListGateways, args: () => ({}) },
     consents: { query: ListConsents, args: ({ props }) => ({ params: props.route.params }) },
   },
 })
@@ -94,15 +103,27 @@ export const CustomerProfile = Html.component({
                     options: Array.map(groups, ({ id, name }) => ({ value: id, label: name })),
                   }),
                 ),
-                h.fieldset
-                  .class("stack")
-                  .children(
-                    h.legend.class("hidden").children(own.exempt),
-                    fields.checkbox(fields.cell("taxExempt"), { label: own.taxExempt }),
-                    fields.checkbox(fields.cell("lateFeeExempt"), { label: own.lateFeeExempt }),
-                    fields.checkbox(fields.cell("overdueExempt"), { label: own.overdueExempt }),
-                    fields.checkbox(fields.cell("separateInvoices"), { label: own.separateInvoices }),
-                  ),
+                h.fieldset.class("stack").children(
+                  h.legend.class("hidden").children(own.exempt),
+                  fields.checkbox(fields.cell("taxExempt"), { label: own.taxExempt }),
+                  fields.checkbox(fields.cell("lateFeeExempt"), { label: own.lateFeeExempt }),
+                  fields.checkbox(fields.cell("overdueExempt"), { label: own.overdueExempt }),
+                  fields.checkbox(fields.cell("separateInvoices"), { label: own.separateInvoices }),
+                  fields.checkbox(fields.cell("noticeExempt"), {
+                    label: own.noticeExempt,
+                    hint: own.noticeExemptHint,
+                  }),
+                  fields.checkbox(fields.cell("chargeExempt"), { label: own.chargeExempt }),
+                  fields.checkbox(fields.cell("staysActive"), { label: own.staysActive }),
+                  fields.checkbox(fields.cell("entryLinks"), { label: own.entryLinks, hint: own.entryLinksHint }),
+                ),
+                Loaded(h, words, h.queries.gateways, (gateways) =>
+                  fields.optionalSelect(fields.cell("gateway"), {
+                    label: own.gateway,
+                    hint: own.gatewayHint,
+                    options: Array.map(gateways, (value) => ({ value, label: moduleName(value, words.messages) })),
+                  }),
+                ),
                 fields.area(fields.cell("notes"), { label: own.notes, hint: own.notesHint }),
                 fields.submit(words.messages.common.save),
               );
@@ -113,4 +134,12 @@ export const CustomerProfile = Html.component({
       );
     },
   })
-  .pipe(Component.provide([ListConsents.layer, GetCustomer.layer, ListGroups.layer, EditCustomer.layer]));
+  .pipe(
+    Component.provide([
+      ListConsents.layer,
+      ListGateways.layer,
+      GetCustomer.layer,
+      ListGroups.layer,
+      EditCustomer.layer,
+    ]),
+  );

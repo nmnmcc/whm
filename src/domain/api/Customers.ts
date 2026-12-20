@@ -19,6 +19,7 @@ import { ContactId, CustomerGroupId, CustomerId } from "../Ids.ts";
 import { ActivityEntry } from "../Logs.ts";
 import { Page } from "../Page.ts";
 import { OptionalLine } from "../Text.ts";
+import { EntryLink, EntryRequest } from "../Users.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -49,6 +50,13 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       error,
     }).annotate(NeedsOfStaff, "customers.access"),
     HttpApiEndpoint.post("act", "/customers/:id/session", { params, error }).annotate(NeedsOfStaff, "customers.act"),
+    /** Makes a link with which a program of the operator, such as a portal, lets someone in whom it knows already. */
+    HttpApiEndpoint.post("makeEntryLink", "/customers/:id/entry-links", {
+      params,
+      payload: EntryRequest,
+      success: EntryLink,
+      error,
+    }).annotate(NeedsOfStaff, "customers.act"),
     HttpApiEndpoint.get("consents", "/customers/:id/consents", {
       params,
       success: Schema.Array(ActivityEntry),

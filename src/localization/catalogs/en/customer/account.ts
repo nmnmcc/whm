@@ -31,6 +31,12 @@ export const account = {
     save: "Change address",
     done: "The address is changed. We told whoever reads the old one.",
   },
+  entryLinks: {
+    title: "Links that sign you in",
+    intro: (company: string) =>
+      `Other sites of ${company}, such as a portal, can open this account without asking you for a password again.`,
+    allow: "Allow such links",
+  },
   owner: {
     title: "Hand over the account",
     intro: "The new owner then decides about everything. You stay in the account as a contact who may use all of it.",

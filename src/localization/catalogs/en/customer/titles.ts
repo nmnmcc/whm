@@ -14,6 +14,7 @@ export const titles = {
   ChoosePassword: "Choose a password",
   VerifyEmail: "Confirm your address",
   Invitation: "Your invitation",
+  Enter: "Signing you in",
   Accounts: "Your accounts",
   NewAccount: "Open another account",
   Unsubscribe: "News and offers",

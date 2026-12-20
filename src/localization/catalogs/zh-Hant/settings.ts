@@ -47,6 +47,10 @@ export const settings: Messages["settings"] = {
       label: "取消未付款訂單（天）",
       help: "在帳單到期日後多少天取消未付款的訂單。留空則保留未付款的訂單。",
     },
+    restAfter: {
+      label: "將客戶標記為未使用（天）",
+      help: "沒有執行中的服務、也沒有未結事項的客戶，在最後一次登入多少天後標記為未使用。下單後會恢復正常。留空則由員工決定。",
+    },
     creditDowngrades: {
       label: "降級時退回餘額",
       help: "客戶改用較便宜的方案時，已付款的剩餘時間的差額會退回至其餘額。",
@@ -106,6 +110,10 @@ export const settings: Messages["settings"] = {
     askForLeaks: {
       label: "向 Have I Been Pwned 查詢外洩的密碼",
       help: "它收錄的數量遠多於 whm 內建的清單。它只會收到雜湊值的前五個字元（許多密碼都相同），絕不會收到密碼。如果沒有回應，whm 將只使用內建的清單。",
+    },
+    entryLinks: {
+      label: "讓客戶直接登入的連結",
+      help: "您自己的程式（例如入口網站）可以透過 API 取得讓客戶免密碼登入的連結。客戶可以拒絕。",
     },
     staffReset: {
       label: "員工可以申請重設密碼的連結",

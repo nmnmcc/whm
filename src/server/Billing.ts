@@ -112,7 +112,7 @@ const find = Effect.fnUntraced(function* (id: InvoiceId, customerId?: CustomerId
     read.query.invoices.findFirst({
       where: { id, customerId: given(customerId), ...(customerId === undefined ? {} : issued) },
       with: {
-        customer: { ...ofCustomer, columns: { ...ofCustomer.columns, credit: true } },
+        customer: { ...ofCustomer, columns: { ...ofCustomer.columns, credit: true, gateway: true } },
         order: ofOrder,
         items: { orderBy: { id: "asc" } },
         transactions: { orderBy: { id: "asc" }, with: { refunds: { columns: { amount: true } } } },
@@ -128,7 +128,7 @@ const waysFor = Effect.fnUntraced(function* (invoice: Found) {
   return {
     gateways: Array.sort(
       gateways,
-      Order.mapInput(Order.Boolean, (name: string) => name !== invoice.gateway),
+      Order.mapInput(Order.Boolean, (name: string) => name !== (invoice.gateway ?? invoice.customer.gateway)),
     ),
     payMethods: Array.filter(methods, ({ gateway }) => Array.contains(gateways, gateway)),
     credit: Ledger.creditFor(invoice, invoice.customer.credit),

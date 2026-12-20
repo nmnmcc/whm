@@ -72,6 +72,7 @@ export const rule: Messages["rule"] = {
   invoice_not_unpaid: "僅能對未付帳單執行此操作。",
   invoice_renewal_exists: "請先支付此服務的未付帳單。",
   link_expired: "此連結已過期或已使用過。",
+  entry_links_off: "此帳戶已關閉直接登入連結。",
   module_refused: "控制面板、註冊商或付款平台未接受此操作。",
   module_settings_incomplete: "請填寫所有設定，包括金鑰。",
   module_unavailable: "控制面板或註冊商不支援此操作。",

@@ -1,7 +1,8 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, pipe, Ref, Struct } from "effect";
+import { Array, DateTime, Effect, pipe, Ref, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
+import type { CustomerId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
 import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
@@ -16,6 +17,12 @@ import * as Renewals from "#server/Renewals";
 import * as Services from "#server/Services";
 
 import * as World from "../support/world.ts";
+
+const statusOf = (id: CustomerId) =>
+  Effect.map(
+    Database.use(({ read }) => read.query.customers.findFirst({ where: { id }, columns: { status: true } })),
+    (found) => found?.status,
+  );
 
 const twice = (day: string) => Effect.andThen(World.liveThrough(day), World.liveThrough(day));
 
@@ -71,6 +78,55 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
         "suspend example.com",
         "terminate example.com",
       ]);
+    }),
+  );
+
+  test.effect("customers with terms of their own are told of no delay and charged only by hand", () =>
+    Effect.gen(function* () {
+      const { calls } = yield* World.Outside;
+      const { id } = yield* World.addCustomer("Ada Lovelace", {
+        noticeExempt: true,
+        chargeExempt: true,
+        overdueExempt: true,
+      });
+      yield* World.addPayMethod(id);
+      yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      yield* twice("2025-02-01");
+      yield* twice("2025-02-10");
+      assert.strictEqual(yield* World.mailsOf("InvoiceReminder"), 1);
+      yield* twice("2025-02-20");
+      assert.lengthOf(yield* World.unpaid(id), 1);
+      assert.strictEqual(yield* World.mailsOf("InvoiceOverdue"), 0);
+      assert.deepStrictEqual(yield* Ref.get(calls), ["create example.com"]);
+    }),
+  );
+
+  test.effect("customers for whom nothing runs rest after a while, until they order again", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ restAfter: 30 });
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const createdAt = yield* DateTime.now;
+      const idle = yield* World.addCustomer("Grace Hopper", { createdAt });
+      const asked = yield* World.addCustomer("Alan Turing", { createdAt, staysActive: true });
+      const here = yield* World.addCustomer("Ada Lovelace", {
+        createdAt,
+        lastLoginAt: DateTime.makeUnsafe("2025-02-01T00:00:00Z"),
+      });
+      const served = yield* World.addCustomer("Mary Somerville", { createdAt });
+      yield* World.running(served.id, product);
+      yield* World.liveThrough("2025-02-10");
+      assert.strictEqual(yield* statusOf(idle.id), "active");
+      yield* World.liveThrough("2025-02-20");
+      assert.strictEqual(yield* statusOf(idle.id), "inactive");
+      assert.strictEqual(yield* statusOf(asked.id), "active");
+      assert.strictEqual(yield* statusOf(here.id), "active");
+      assert.strictEqual(yield* statusOf(served.id), "active");
+      yield* World.order(idle.id, { products: [World.cartProduct(product)] });
+      assert.strictEqual(yield* statusOf(idle.id), "active");
+      // What they have to pay keeps them.
+      yield* World.liveThrough("2025-05-20");
+      assert.strictEqual(yield* statusOf(idle.id), "active");
+      assert.strictEqual(yield* statusOf(here.id), "inactive");
     }),
   );
 

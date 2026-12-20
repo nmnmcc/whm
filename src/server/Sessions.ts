@@ -82,8 +82,11 @@ const come = Effect.fnUntraced(function* (userId: UserId, customerId: CustomerId
     .where(and(eq(contacts.customerId, customerId), eq(contacts.userId, userId)));
 });
 
-/** Signs someone in. Who has one account only is in it at once. Answers the token of the session. */
-export const begin = Effect.fn("Sessions.begin")(function* (person: Person) {
+/**
+ * Signs someone in. Who has one account only is in it at once, and so is who
+ * comes for a certain one. Answers the token of the session.
+ */
+export const begin = Effect.fn("Sessions.begin")(function* (person: Person, into?: CustomerId) {
   const writer = yield* Writer;
   const { now: lastLoginAt } = yield* Office;
   const { ip: lastLoginIp } = columns(yield* Actor);
@@ -93,9 +96,8 @@ export const begin = Effect.fn("Sessions.begin")(function* (person: Person) {
     return yield* start({ adminId: person.id });
   }
   yield* writer.update(users).set({ lastLoginAt, lastLoginIp }).where(eq(users.id, person.id));
-  const accounts = yield* memberships(person.id);
-  const only = accounts.length === 1 ? accounts[0] : undefined;
-  const customerId = only === undefined ? null : only.id;
+  const [only, ...others] = yield* memberships(person.id);
+  const customerId = into ?? (only === undefined || Array.isReadonlyArrayNonEmpty(others) ? null : only.id);
   if (Predicate.isNotNull(customerId)) yield* come(person.id, customerId);
   yield* auditPerson(person, { _tag: "SignedIn" }, customerId).pipe(asThemselves(person, lastLoginIp));
   return yield* start({ userId: person.id, customerId });
@@ -257,6 +259,7 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
           email: customers.email,
           currency: customers.currency,
           timeZone: customers.timeZone,
+          gateway: customers.gateway,
         },
         user: { id: users.id, name: users.name, language: users.language },
         isTwoStep: isTwoStep.user,

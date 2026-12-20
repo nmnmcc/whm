@@ -18,6 +18,7 @@ import { pageOf, size } from "#domain/Page";
 import type { Registrant } from "#domain/Registrant";
 import { isLiveService, type ServiceStatus } from "#domain/Vocabulary";
 
+import * as Accounts from "./Accounts.ts";
 import { Actor, columns } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
 import { isVerified } from "./Credentials.ts";
@@ -206,6 +207,8 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
         .returning(),
     ),
   );
+  // Whoever orders is there again.
+  if (customer.status === "inactive") yield* Accounts.mark("active");
   const services = yield* Effect.forEach(priced.products, (product) => addService(order.id, product));
   const domains = yield* addDomains(order.id, priced.domains, registrant);
   const affiliate = yield* Affiliates.referrerOf(referrer);

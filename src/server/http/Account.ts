@@ -6,6 +6,7 @@ import { Api } from "#domain/api/Api";
 import type { CustomerId } from "#domain/Ids";
 
 import * as Accounts from "../Accounts.ts";
+import * as EntryLinks from "../EntryLinks.ts";
 import * as Logins from "../Logins.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
 
@@ -45,5 +46,6 @@ export const OwnershipLive = HttpApiBuilder.group(Api, "ownership", (handlers) =
         yield* Logins.confirm(person, password);
         yield* changeOwn(Accounts.handOver(contactId));
       }),
+    allowEntryLinks: ({ payload }) => changeOwn(EntryLinks.allow(payload.allowed)),
   }),
 );

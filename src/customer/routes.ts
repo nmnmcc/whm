@@ -51,6 +51,8 @@ export const CustomerRoute = Route.union({
   VerifyEmail: Route.make("/verify/:token", { params: { token: Schema.String } }),
   /** Where the invitation into the account of somebody else leads. */
   Invitation: Route.make("/invitation/:token", { params: { token: Schema.String } }),
+  /** Where a link leads with which a program of the operator signs someone in. */
+  Enter: Route.make("/enter/:token", { params: { token: Schema.String }, search: { next: text } }),
   Unsubscribe: Route.make("/unsubscribe/:token", { params: { token: Schema.String } }),
 
   /** The accounts that someone gets into. Whoever was on the way to somewhere goes on there. */
@@ -116,6 +118,7 @@ const open: ReadonlyArray<Tag> = [
   "ChoosePassword",
   "VerifyEmail",
   "Invitation",
+  "Enter",
   "Unsubscribe",
   "NewTicket",
   "Help",

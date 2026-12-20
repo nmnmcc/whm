@@ -76,6 +76,7 @@ export const rule: Messages["rule"] = {
   invoice_not_unpaid: "Cette opération n’est possible que tant que la facture est impayée.",
   invoice_renewal_exists: "Veuillez d’abord payer la facture en attente de ce service.",
   link_expired: "Ce lien a expiré ou a déjà été utilisé.",
+  entry_links_off: "Les liens de connexion sont désactivés pour ce compte.",
   module_refused:
     "Le panneau, le bureau d’enregistrement ou le prestataire de paiement n’a pas accepté cette opération.",
   module_settings_incomplete: "Veuillez renseigner tous les paramètres, y compris les clés secrètes.",

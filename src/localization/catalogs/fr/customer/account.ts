@@ -33,6 +33,12 @@ export const account: CustomerTexts["account"] = {
     save: "Changer l’adresse",
     done: "L’adresse est changée. Nous en avons informé l’ancienne.",
   },
+  entryLinks: {
+    title: "Liens qui vous connectent",
+    intro: (company: string) =>
+      `D’autres sites de ${company}, un portail par exemple, peuvent ouvrir ce compte sans vous redemander de mot de passe.`,
+    allow: "Autoriser ces liens",
+  },
   owner: {
     title: "Céder le compte",
     intro:

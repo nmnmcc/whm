@@ -86,6 +86,10 @@ export const settings: Messages["settings"] = {
       label: "Unbezahlte Bestellungen stornieren (Tage)",
       help: "Wie viele Tage nach der Fälligkeit der Rechnung eine unbezahlte Bestellung storniert wird. Lassen Sie das Feld leer, um unbezahlte Bestellungen zu behalten.",
     },
+    restAfter: {
+      label: "Als inaktiv kennzeichnen (Tage)",
+      help: "Wie viele Tage nach der letzten Anmeldung Kundinnen und Kunden als inaktiv gelten, für die nichts läuft und bei denen nichts offen ist. Mit einer Bestellung sind sie wieder aktiv. Leer lassen, um das dem Team zu überlassen.",
+    },
     creditDowngrades: {
       label: "Guthaben bei kleinerem Tarif",
       help: "Beim Wechsel in einen günstigeren Tarif wird der Unterschied für die schon bezahlte Zeit als Guthaben gutgeschrieben.",
@@ -157,6 +161,10 @@ export const settings: Messages["settings"] = {
     askForLeaks: {
       label: "Bei Have I Been Pwned nach geleakten Passwörtern fragen",
       help: "Dort sind weit mehr bekannt als in der Liste, die whm mitbringt. Übermittelt werden nur die ersten fünf Zeichen eines Hashes, die sich viele Passwörter teilen, nie das Passwort. Kommt keine Antwort, gilt die eigene Liste.",
+    },
+    entryLinks: {
+      label: "Links, die Kundinnen und Kunden anmelden",
+      help: "Ein eigenes Programm, etwa ein Portal, kann über die API einen Link anfordern, mit dem jemand ohne Passwort hineinkommt. Kundinnen und Kunden können das ablehnen.",
     },
     staffReset: {
       label: "Das Team kann sich einen Link für ein neues Passwort schicken lassen",

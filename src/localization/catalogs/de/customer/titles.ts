@@ -15,6 +15,7 @@ export const titles: CustomerTexts["titles"] = {
   ChoosePassword: "Passwort festlegen",
   VerifyEmail: "Adresse bestätigen",
   Invitation: "Ihre Einladung",
+  Enter: "Sie werden angemeldet",
   Accounts: "Ihre Konten",
   NewAccount: "Weiteres Konto eröffnen",
   Unsubscribe: "Neuigkeiten und Angebote",

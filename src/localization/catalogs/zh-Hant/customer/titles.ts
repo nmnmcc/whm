@@ -15,6 +15,7 @@ export const titles: CustomerTexts["titles"] = {
   ChoosePassword: "設定密碼",
   VerifyEmail: "驗證電子郵件地址",
   Invitation: "您的邀請",
+  Enter: "正在為您登入",
   Accounts: "您的帳戶",
   NewAccount: "開設另一個帳戶",
   Unsubscribe: "最新消息與優惠",

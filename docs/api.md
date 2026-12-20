@@ -171,3 +171,21 @@ browsers send it. They are refused with 403 otherwise.
 
 The session ends when it was not used for 12 hours, and after 7 days in any case. The log names the administrator whose key
 it was.
+
+## Lead someone in from a portal
+
+If people sign in at a portal of yours already, it can bring them to a page of whm without a second password. Switch on
+**Links that sign customers in** under **Sign-in and security** in the settings. A key that may act as a customer then asks
+for a link when somebody wants to go on:
+
+```bash
+curl --request POST "$WHM/api/staff/customers/$CUSTOMER/entry-links" \
+  --header "Authorization: Bearer $KEY" --json '{ "to": "/invoices" }'
+```
+
+The answer has the `url` to which the portal redirects the browser. It signs in the owner of the account, or whoever of its
+contacts `userId` names, and leads to the page in `to`, which can be any page for customers, such as `/cart` or
+`/services/…`. It works once, for five minutes.
+
+Whoever has the link is in, without a password or a second step. So make it only when it is used, and never send it in a mail.
+Customers can refuse such links on the page of their account, and for an account that is closed there are none.

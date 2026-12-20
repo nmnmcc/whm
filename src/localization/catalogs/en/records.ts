@@ -130,6 +130,8 @@ export const activity: Messages["activity"] = (format) => ({
   TicketClosed: ({ ticket }) => `Closed ticket ${ticket}`,
   AccountCreated: () => "Created the account",
   AccountClosed: () => "Closed the account",
+  AccountMarked: ({ status }) =>
+    ({ active: "Marked the customer as active", inactive: "Marked the customer as inactive" })[status],
   AccountEntered: () => "Went on in this account",
   AccountJoined: () => "Accepted the invitation to the account",
   AccountLeft: () => "Left the account",
@@ -150,6 +152,8 @@ export const activity: Messages["activity"] = (format) => ({
   SecondStepsRemoved: () => "Removed two-step sign-in",
   SignedIn: () => "Signed in",
   SignInFailed: () => "Failed to sign in",
+  EntryLinkMade: ({ name }) => `Made a link that signs in ${name}`,
+  EntryLinksAllowed: ({ on }) => (on ? "Allowed links that sign in" : "Refused links that sign in"),
   VisitorBlocked: ({ network }) =>
     `Nobody can sign in as staff from ${network} for a while after too many failed attempts`,
   ActingBegun: () => "Began to act for the customer",

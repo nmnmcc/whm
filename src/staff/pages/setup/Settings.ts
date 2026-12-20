@@ -187,6 +187,7 @@ export const Settings = Html.component({
             fields.integer(cell("passwordLength"), said("passwordLength")),
             fields.integer(cell("passwordHistory"), said("passwordHistory")),
             fields.checkbox(cell("askForLeaks"), said("askForLeaks")),
+            fields.checkbox(cell("entryLinks"), said("entryLinks")),
             fields.checkbox(cell("staffReset"), said("staffReset")),
             fields.optionalInteger(cell("blockStaffAfter"), { ...said("blockStaffAfter"), none: setup.never }),
             fields.integer(cell("blockStaffFor"), said("blockStaffFor")),
@@ -199,6 +200,7 @@ export const Settings = Html.component({
               options: Array.map(RegistrationMode.literals, (value) => ({ value, label: setup.registration[value] })),
             }),
             fields.checkbox(cell("verifyEmail"), said("verifyEmail")),
+            fields.optionalInteger(cell("restAfter"), { ...said("restAfter"), none: setup.never }),
             fields.checks(cell("requiredFields"), {
               ...said("requiredFields"),
               options: Array.map(ProfileField.literals, (value) => ({ value, label: vocabulary.profileField[value] })),

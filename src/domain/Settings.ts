@@ -62,6 +62,7 @@ export const Settings = Schema.Struct({
   unsuspendWhenPaid: setting(Schema.Boolean, true),
   terminateAfter: setting(Schema.NullOr(Days), null),
   cancelOrdersAfter: setting(Schema.NullOr(Days), null),
+  restAfter: setting(Schema.NullOr(Days), 90),
   creditDowngrades: setting(Schema.Boolean, false),
   acceptPaidOrders: setting(Schema.Boolean, true),
 
@@ -90,6 +91,7 @@ export const Settings = Schema.Struct({
   passwordHistory: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 10 })), 4),
   /** Whether a service that knows leaked passwords is asked as well. It is not told the password. */
   askForLeaks: setting(Schema.Boolean, false),
+  entryLinks: setting(Schema.Boolean, false),
   /** Whether staff who have forgotten their password can have a link sent by themselves. */
   staffReset: setting(Schema.Boolean, true),
 
@@ -173,6 +175,7 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   unsuspendWhenPaid: "services",
   terminateAfter: "services",
   cancelOrdersAfter: "services",
+  restAfter: "accounts",
   creditDowngrades: "services",
   acceptPaidOrders: "services",
   cancellation: "services",
@@ -192,6 +195,7 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   passwordLength: "security",
   passwordHistory: "security",
   askForLeaks: "security",
+  entryLinks: "security",
   staffReset: "security",
   blockStaffAfter: "security",
   blockStaffFor: "security",

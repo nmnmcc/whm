@@ -161,6 +161,8 @@ export const activity: Messages["activity"] = (format) => ({
   TicketClosed: ({ ticket }) => `Fermeture de la demande ${ticket}`,
   AccountCreated: () => "Création du compte",
   AccountClosed: () => "Fermeture du compte",
+  AccountMarked: ({ status }) =>
+    ({ active: "A marqué le client comme actif", inactive: "A marqué le client comme inactif" })[status],
   AccountEntered: () => "Passage à ce compte",
   AccountJoined: () => "Acceptation de l’invitation au compte",
   AccountLeft: () => "Départ du compte",
@@ -184,6 +186,8 @@ export const activity: Messages["activity"] = (format) => ({
   SecondStepsRemoved: () => "Retrait de la connexion en deux étapes",
   SignedIn: () => "Connexion",
   SignInFailed: () => "Échec de la connexion",
+  EntryLinkMade: ({ name }) => `A créé un lien qui connecte ${name}`,
+  EntryLinksAllowed: ({ on }) => (on ? "A autorisé les liens de connexion" : "A refusé les liens de connexion"),
   VisitorBlocked: ({ network }) =>
     `Connexion à l’espace de l’équipe bloquée un moment depuis ${network} après trop d’échecs`,
   ActingBegun: () => "Début d’une intervention au nom du client",

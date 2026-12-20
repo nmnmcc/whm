@@ -32,7 +32,7 @@ import {
   LockableField,
 } from "#domain/Vocabulary";
 
-import { Actor, columns, contactId } from "./Actor.ts";
+import { Actor, asThemselves, columns, contactId } from "./Actor.ts";
 import * as Credentials from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -105,7 +105,7 @@ export const register = Effect.fn("Accounts.register")(function* ({ cart, passwo
       if (settings.registration === "order") yield* expectOrder(cart, values);
       if (!isComplete(values, settings.requiredFields)) return yield* refuse("profile_incomplete");
       const person = yield* Users.add({ ...Struct.pick(values, ["email", "language", "name"]), passwordHash });
-      const id = yield* insert({ ...values, ownerId: person.id });
+      const id = yield* insert({ ...values, ownerId: person.id }).pipe(asThemselves(person, ip));
       yield* mailCustomer(id, { _tag: "Welcome" });
       if (settings.verifyEmail) yield* Credentials.sendVerification(person);
       return yield* Sessions.begin(person);
@@ -215,7 +215,7 @@ export const edit = Effect.fn("Accounts.edit")(function* ({ email, ...values }: 
 /** Opens an account again, or marks one that is open as no longer in use. */
 export const mark = Effect.fn("Accounts.mark")(function* (status: "active" | "inactive") {
   yield* update({ status });
-  yield* auditAccount({ _tag: "ProfileChanged" });
+  yield* auditAccount({ _tag: "AccountMarked", status });
 });
 
 /** Closes an account in which nothing runs and nothing is owed. Nobody gets into it any more. */
@@ -372,6 +372,7 @@ export const view = Effect.gen(function* () {
     ]),
     postal: postalOf(customer),
     locked: lockedOf(customer, settings),
+    entryLinks: settings.entryLinks ? customer.entryLinks : null,
   };
 });
 

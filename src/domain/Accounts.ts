@@ -6,6 +6,7 @@ import { Amount } from "./Amount.ts";
 import { Cart } from "./Cart.ts";
 import { ContactId, CustomerGroupId, CustomerId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
+import { GatewayName } from "./Modules.ts";
 import { Currency, Money } from "./Money.ts";
 import { NewPassword, Password } from "./Password.ts";
 import { Phone } from "./Phone.ts";
@@ -76,6 +77,16 @@ export const CustomerEdit = Schema.Struct({
   overdueExempt: Schema.Boolean,
   /** Whether each service and each domain is renewed with an invoice of its own. */
   separateInvoices: Schema.Boolean,
+  /** Reminded before an invoice is due, and not told of it afterwards. */
+  noticeExempt: Schema.Boolean,
+  /** Pays by hand, even if there is a payment method that could be charged. */
+  chargeExempt: Schema.Boolean,
+  /** Never marked as inactive by itself. */
+  staysActive: Schema.Boolean,
+  /** What is proposed first for paying, unless an order has asked for something else. */
+  gateway: Schema.NullOr(GatewayName),
+  /** Whether a program of the operator may have links that sign in here. */
+  entryLinks: Schema.Boolean,
   notes: Notes,
 });
 export type CustomerEdit = typeof CustomerEdit.Type;
@@ -91,6 +102,8 @@ export const AccountView = Schema.Struct({
   email: Email,
   currency: CurrencyCode,
   credit: Amount,
+  /** Whether a program of the operator may have links that sign in here, or nothing if there are no such links. */
+  entryLinks: Schema.NullOr(Schema.Boolean),
   createdAt: Schema.DateTimeUtc,
 });
 

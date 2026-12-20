@@ -315,8 +315,8 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
 );
 
 /** Their addresses let in whoever has them, so the log does not say them. */
-const { ChoosePassword, Invitation, Unsubscribe, VerifyEmail } = CustomerRoute.routes;
-const secrets = [ChoosePassword, Invitation, Unsubscribe, VerifyEmail];
+const { ChoosePassword, Enter, Invitation, Unsubscribe, VerifyEmail } = CustomerRoute.routes;
+const secrets = [ChoosePassword, Enter, Invitation, Unsubscribe, VerifyEmail];
 
 export const layer = HttpRouter.use((router) =>
   Effect.gen(function* () {

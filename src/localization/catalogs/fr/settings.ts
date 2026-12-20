@@ -89,6 +89,10 @@ export const settings: Messages["settings"] = {
       label: "Annuler les commandes impayées (jours)",
       help: "Nombre de jours après l’échéance de sa facture où une commande impayée est annulée. Laissez ce champ vide pour conserver les commandes impayées.",
     },
+    restAfter: {
+      label: "Marquer les clients comme inactifs (jours)",
+      help: "Nombre de jours après la dernière connexion au bout desquels un client sans service en cours ni facture ouverte est considéré comme inactif. Une commande le rend de nouveau actif. Laissez vide pour que seule l’équipe en décide.",
+    },
     creditDowngrades: {
       label: "Crédit en cas de forfait moins cher",
       help: "Les clients qui passent à un forfait moins cher reçoivent sous forme de crédit la différence pour la période déjà payée.",
@@ -160,6 +164,10 @@ export const settings: Messages["settings"] = {
     askForLeaks: {
       label: "Interroger Have I Been Pwned sur les mots de passe divulgués",
       help: "Ce service en connaît bien plus que la liste fournie avec whm. Il ne reçoit que les cinq premiers caractères d’une empreinte, communs à de nombreux mots de passe, et jamais le mot de passe. S’il ne répond pas, whm s’en tient à sa propre liste.",
+    },
+    entryLinks: {
+      label: "Liens qui connectent les clients",
+      help: "Un de vos programmes, un portail par exemple, peut demander à l’API un lien qui connecte un client sans mot de passe. Les clients peuvent le refuser.",
     },
     staffReset: {
       label: "L’équipe peut se faire envoyer un lien pour choisir un nouveau mot de passe",

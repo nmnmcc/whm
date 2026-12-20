@@ -13,6 +13,7 @@ import { Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
 import { CustomerId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
+import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
 import { DomainLink, GroupTag, InvoiceLink, OrderLink, ServiceLink, UserLink } from "../../Links.ts";
@@ -150,6 +151,9 @@ export const Customer = Html.component({
             found.lateFeeExempt && labels.lateFeeExempt,
             found.overdueExempt && labels.overdueExempt,
             found.separateInvoices && labels.separateInvoices,
+            found.noticeExempt && labels.noticeExempt,
+            found.chargeExempt && labels.chargeExempt,
+            found.staysActive && labels.staysActive,
           ],
           Predicate.isString,
         );
@@ -176,6 +180,7 @@ export const Customer = Html.component({
           [labels.taxId, taxId],
           [labels.language, endonyms[language]],
           [labels.group, group],
+          [labels.gateway, found.gateway === null ? null : moduleName(found.gateway, messages)],
           [labels.exempt, Array.isReadonlyArrayEmpty(exempt) ? null : format.list(exempt)],
           [labels.since, Moment(h, words, found.createdAt)],
           [labels.lastLogin, found.lastLoginAt === null ? labels.never : Moment(h, words, found.lastLoginAt)],

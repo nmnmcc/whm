@@ -77,6 +77,10 @@ export const settings: Messages["settings"] = {
       label: "Cancel unpaid orders (days)",
       help: "How many days after the due date of its invoice an unpaid order is cancelled. Leave it empty to keep unpaid orders.",
     },
+    restAfter: {
+      label: "Mark customers as inactive (days)",
+      help: "How many days after the last sign-in customers count as inactive if nothing runs for them and nothing is open. An order makes them active again. Leave it empty to leave that to staff.",
+    },
     creditDowngrades: {
       label: "Credit for downgrades",
       help: "Customers who switch to a cheaper plan get the difference for the remaining paid time as credit.",
@@ -142,6 +146,10 @@ export const settings: Messages["settings"] = {
     askForLeaks: {
       label: "Ask Have I Been Pwned about leaked passwords",
       help: "It knows far more than the list that comes with whm. It learns the first five characters of a hash, which many passwords share, and never the password. If it does not answer, whm goes by its own list.",
+    },
+    entryLinks: {
+      label: "Links that sign customers in",
+      help: "A program of yours, such as a portal, can ask the API for a link with which a customer comes in without a password. Customers can refuse that.",
     },
     staffReset: {
       label: "Staff can have a link sent to choose a new password",

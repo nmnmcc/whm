@@ -31,6 +31,8 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
       success: Schema.Struct({ realm: Realm }),
       error,
     }),
+    /** Signs in whoever got such a link from a program of the operator. */
+    HttpApiEndpoint.post("enter", "/entry", { payload: Schema.Struct({ token: LinkToken }), error }),
     HttpApiEndpoint.post("verifyEmail", "/verification", { payload: Schema.Struct({ token: LinkToken }), error }),
   )
   .middleware(VisitorAccess) {}

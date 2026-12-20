@@ -150,6 +150,7 @@ export const activity: Messages["activity"] = (format) => ({
   TicketClosed: ({ ticket }) => `お問い合わせ ${ticket} を終了`,
   AccountCreated: () => "アカウントを作成",
   AccountClosed: () => "アカウントを閉鎖",
+  AccountMarked: ({ status }) => ({ active: "顧客を有効に戻しました", inactive: "顧客を未利用にしました" })[status],
   AccountEntered: () => "このアカウントに切り替え",
   AccountJoined: () => "アカウントへの招待を承諾",
   AccountLeft: () => "アカウントから退出",
@@ -170,6 +171,9 @@ export const activity: Messages["activity"] = (format) => ({
   SecondStepsRemoved: () => "2 段階認証を解除",
   SignedIn: () => "ログイン",
   SignInFailed: () => "ログインに失敗",
+  EntryLinkMade: ({ name }) => `${name} を自動でログインさせるリンクを作成しました`,
+  EntryLinksAllowed: ({ on }) =>
+    on ? "自動でログインするリンクを許可しました" : "自動でログインするリンクを拒否しました",
   VisitorBlocked: ({ network }) => `ログイン失敗が続いたため、${network} からのスタッフのログインを一時的に停止`,
   ActingBegun: () => "顧客の代理操作を開始",
   RecordSaved: ({ record, name }) => `${records[record]}「${name}」を保存`,

@@ -1,5 +1,5 @@
 /** Where people reach this installation, and the addresses that go out in mails and to payment processors. */
-import { Array, Config, Context, Effect, Layer, Redacted, Schema, SchemaTransformation, String } from "effect";
+import { Array, Config, Context, Effect, Layer, Option, Redacted, Schema, SchemaTransformation, String } from "effect";
 
 import { CustomerRoute } from "#customer/routes";
 import type { CustomerId, DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "#domain/Ids";
@@ -101,3 +101,24 @@ const tokenPages = { invite: "Invitation", reset: "ChoosePassword", verify: "Ver
 /** Where a link leads that lets someone into an account, choose a password, or verify an address. */
 export const tokenPage = (purpose: keyof typeof tokenPages, token: Redacted.Redacted) =>
   link(() => CustomerRoute[tokenPages[purpose]].href({ params: { token: Redacted.value(token) } }));
+
+/** Where a link leads that signs someone in, and the page to which it leads them then. */
+export const entryPage = (token: Redacted.Redacted, page: CustomerRoute) =>
+  Effect.map(
+    link(() =>
+      CustomerRoute.Enter.href({
+        params: { token: Redacted.value(token) },
+        search: { next: CustomerRoute.print(page) },
+      }),
+    ),
+    ({ href }) => Redacted.make(href),
+  );
+
+/** The page for customers that has an address below that of the installation, such as `/invoices`. */
+export const pageAt = (path: string) =>
+  Effect.map(Site, ({ url }) => {
+    const found = URL.parse(String.replace(/^\/+/, "./")(path), url);
+    return found?.origin === url.origin
+      ? Option.filter(CustomerRoute.parse(`${found.pathname}${found.search}`), ({ _tag }) => _tag !== "NotFound")
+      : Option.none();
+  });
