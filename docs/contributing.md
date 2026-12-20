@@ -4,8 +4,8 @@ description: How to set up the development environment, check a change, and add 
 order: 17
 ---
 
-Read [AGENTS.md](https://github.com/nmnmcc/whm/blob/main/AGENTS.md) before you change something. It has the rules of the
-source, and it is short. The [architecture](architecture.md) is the map.
+Read [AGENTS.md](https://github.com/nmnmcc/wsctl/blob/main/AGENTS.md) before you change something. It has the rules of
+the source, and it is short. The [architecture](architecture.md) is the map.
 
 ## The environment
 
@@ -14,24 +14,24 @@ fonts and a browser, each in a fixed version.
 
 ```bash
 nix profile add nixpkgs#devenv
-git clone https://github.com/nmnmcc/whm && cd whm
+git clone https://github.com/nmnmcc/wsctl && cd wsctl
 devenv shell
 devenv up
 ```
 
-`devenv up` starts PostgreSQL, the mailbox, Vite, and whm, which starts anew when its source changes. In a second
+`devenv up` starts PostgreSQL, the mailbox, Vite, and wsctl, which starts anew when its source changes. In a second
 `devenv shell`, two more commands make an administrator and something to look at. The second one signs in as exactly this
 administrator:
 
 ```bash
-WHM_ADMIN_PASSWORD='correct horse battery staple' pnpm whm install \
+WSCTL_ADMIN_PASSWORD='correct horse battery staple' pnpm wsctl install \
   --company 'Aoi Hosting' --country JP --language en --time-zone Asia/Tokyo --currency EUR \
   --name Ada --email ada@example.com
 node src/demo/furnish.ts http://localhost:8080
 ```
 
 Without Nix you need what [Installation](installation.md#what-you-need) lists, a Chromium that fits the version of
-Playwright, and a second, empty database in `WHM_TEST_DATABASE_URL`.
+Playwright, and a second, empty database in `WSCTL_TEST_DATABASE_URL`.
 
 ## Check a change
 
@@ -53,8 +53,8 @@ A change of behaviour comes with a test that fails without it.
 2. Run `pnpm typecheck`. It now lists what is missing: the plural forms, the catalog, the loading of texts in the browser,
    and the names that Stripe, PayPal and Plesk have for the language.
 3. Copy `src/localization/catalogs/en` to a folder with the tag, and translate it. A text that is missing does not compile.
-4. Add the words of the language to [GLOSSARY.md](https://github.com/nmnmcc/whm/blob/main/GLOSSARY.md), so that the same
-   thing has the same name everywhere. A test looks for the words that the glossary rules out.
+4. Add the words of the language to [GLOSSARY.md](https://github.com/nmnmcc/wsctl/blob/main/GLOSSARY.md), so that the
+   same thing has the same name everywhere. A test looks for the words that the glossary rules out.
 
 Translate what is meant and not the words, as a technical writer with this mother tongue would say it. Run the tests with the
 browser, which find pages that a long word breaks.

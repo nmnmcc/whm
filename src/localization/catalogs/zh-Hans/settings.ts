@@ -120,9 +120,9 @@ export const settings: Messages["settings"] = {
     },
     downloadMegabytes: {
       label: "下载文件的大小上限（MB）",
-      help: "适用于员工提供给客户的文件。whm 前面的 Web 服务器也必须允许这么大的请求通过。",
+      help: "适用于员工提供给客户的文件。wsctl 前面的 Web 服务器也必须允许这么大的请求通过。",
     },
-    sendMails: { label: "发送邮件", help: "关闭后，whm 只把邮件写入日志而不发送，例如在您迁移客户期间。" },
+    sendMails: { label: "发送邮件", help: "关闭后，wsctl 只把邮件写入日志而不发送，例如在您迁移客户期间。" },
     copyOfAll: {
       label: "所有邮件的副本",
       help: "每封邮件也会发送到此邮箱，收件人看不到。密码以及可进入账户的链接不会包含在内。",

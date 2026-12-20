@@ -1,4 +1,4 @@
-/** Why something that whm does by itself has not worked, as it is written down for the staff. */
+/** Why something that wsctl does by itself has not worked, as it is written down for the staff. */
 import { Cause, Option, Schema } from "effect";
 
 import { Refused } from "#domain/Errors";

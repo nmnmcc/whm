@@ -1,6 +1,6 @@
 ---
 title: Languages and places
-description: How whm chooses languages, formats and time zones, how to write your own texts in several languages, and how addresses work.
+description: How wsctl chooses languages, formats and time zones, how to write your own texts in several languages, and how addresses work.
 order: 10
 ---
 
@@ -10,7 +10,7 @@ traditional characters. All of them are complete. [Contributing](contributing.md
 ## Who gets which language
 
 A customer who is signed in gets the language of their account, on the pages and in mails and documents. A visitor gets the
-first of these that whm has:
+first of these that wsctl has:
 
 1. the one that they chose on the page, which the browser keeps for a year,
 2. the one that the browser asks for,
@@ -19,8 +19,8 @@ first of these that whm has:
 A link can name a language: `https://my.example.com/store?language=de`. Use that on your website if it is in German. Search
 engines find each page in all languages by such addresses.
 
-Every administrator has a language of their own, in their profile. Tickets and notes are shown as they were written. whm
-translates nothing.
+Every administrator has a language of their own, in their profile. Tickets and notes are shown as they were written.
+wsctl translates nothing.
 
 An invoice keeps the language that it was written in, also if the customer chooses another one later.
 
@@ -44,19 +44,19 @@ text in your default language, or else in one that is there.
 
 So write every text at least in your default language.
 
-Mail templates are different: each language that you leave alone keeps the text that comes with whm.
+Mail templates are different: each language that you leave alone keeps the text that comes with wsctl.
 
 ## Names and addresses
 
 A name is one field. People write it as they do, in any script, and with one part or with five. Only for domains do
-registrars want two parts, so whm proposes them there and lets the customer correct that.
+registrars want two parts, so wsctl proposes them there and lets the customer correct that.
 
 An address has the parts that are usual in its country, under the names that people use there, and in their order: a
-prefecture in Japan, a state in India, no postcode in Hong Kong. Nothing but the country and one line is demanded, since whm
-cannot know every place.
+prefecture in Japan, a state in India, no postcode in Hong Kong. Nothing but the country and one line is demanded, since
+wsctl cannot know every place.
 
 A tax number is stored as it was entered. If it is a VAT number of a European country and you have switched on the
-[authority](billing.md#reverse-charge) that knows it, whm asks that one whether it is valid.
+[authority](billing.md#reverse-charge) that knows it, wsctl asks that one whether it is valid.
 
 ## Documents
 

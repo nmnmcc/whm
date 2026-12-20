@@ -9,13 +9,13 @@ export const texts: Texts = {
     languages: "Sprache",
     license: "Freie Software unter der AGPL 3.0",
   },
-  title: "whm: Abrechnung, Bereitstellung und Support für Webhoster",
+  title: "wsctl: Abrechnung, Bereitstellung und Support für Webhoster",
   description:
     "Freie Software, die für Ihr Hosting Rechnungen schreibt, Server einrichtet, Domains verlängert und Anfragen annimmt. Alles davon lässt sich im Browser ausprobieren.",
   opening: {
     title: "Die Nachtschicht Ihres Hostings",
     about:
-      "whm schreibt die Rechnungen, belastet die Karten, richtet Server ein, verlängert Domains und erinnert alle, die es vergessen haben. Am Morgen stimmen die Bücher auf den Cent.",
+      "wsctl schreibt die Rechnungen, belastet die Karten, richtet Server ein, verlängert Domains und erinnert alle, die es vergessen haben. Am Morgen stimmen die Bücher auf den Cent.",
     tryIt: "Im Browser ausprobieren",
     read: "Handbuch lesen",
     promise: "Freie Software. Kein Lizenzschlüssel, kein Preis pro Konto, und nichts telefoniert nach Hause.",
@@ -36,7 +36,7 @@ export const texts: Texts = {
   demo: {
     title: "Kein Verkaufsgespräch. Einfach öffnen.",
     about:
-      "Die Demo ist kein Video und auch kein fremder Server. Das ganze whm läuft samt seiner PostgreSQL-Datenbank in Ihrem Browser. Seien Sie Kundschaft, seien Sie Team, lesen Sie die Mails. Drücken Sie dann „30 Tage später“, und ein Monat Geschäft vergeht in Sekunden.",
+      "Die Demo ist kein Video und auch kein fremder Server. Das ganze wsctl läuft samt seiner PostgreSQL-Datenbank in Ihrem Browser. Seien Sie Kundschaft, seien Sie Team, lesen Sie die Mails. Drücken Sie dann „30 Tage später“, und ein Monat Geschäft vergeht in Sekunden.",
     open: "Demo öffnen",
     note: "Ohne Registrierung. Was Sie dort tun, bleibt auf Ihrem Computer.",
   },
@@ -83,7 +83,7 @@ export const texts: Texts = {
   books: {
     title: "Falsche Zahlen kommen nicht hinein",
     about:
-      "Die meiste Software prüft das Geld in ihrem Code und hofft, dass kein Weg vergessen wurde. Bei whm stehen die Regeln in der Datenbank selbst, und an ihr führt kein Weg vorbei.",
+      "Die meiste Software prüft das Geld in ihrem Code und hofft, dass kein Weg vergessen wurde. Bei wsctl stehen die Regeln in der Datenbank selbst, und an ihr führt kein Weg vorbei.",
     refused: "PostgreSQL weist zurück",
     sum: "eine Rechnung, deren Summe nicht die ihrer Posten ist",
     final: "eine Änderung an einer bezahlten Rechnung",
@@ -112,13 +112,13 @@ export const texts: Texts = {
   freedom: {
     title: "Ihres, für immer",
     about:
-      "whm ist freie Software. Lesen Sie es, ändern Sie es, betreiben Sie es für zehn Konten oder für eine Million. Es gibt keinen Lizenzserver, der Sie abschalten könnte, keine verschlüsselte Datei und keine Preisliste, die jeden Januar wächst.",
+      "wsctl ist freie Software. Lesen Sie es, ändern Sie es, betreiben Sie es für zehn Konten oder für eine Million. Es gibt keinen Lizenzserver, der Sie abschalten könnte, keine verschlüsselte Datei und keine Preisliste, die jeden Januar wächst.",
   },
   start: {
     title: "Fangen Sie heute Abend an",
     about: "Ein Programm, eine PostgreSQL-Datenbank, kein Redis, kein Cron.",
     young:
-      "whm ist jung: Alles ist da und getestet, aber noch läuft es nirgends im Alltagsbetrieb. Sie könnten die Ersten sein.",
+      "wsctl ist jung: Alles ist da und getestet, aber noch läuft es nirgends im Alltagsbetrieb. Sie könnten die Ersten sein.",
     install: "So wird es installiert",
     source: "Quelltext lesen",
   },

@@ -25,7 +25,7 @@ import { StaffRoute } from "#staff/routes";
 
 import packageJson from "../../package.json" with { type: "json" };
 
-/** Where the source of an unchanged whm is. */
+/** Where the source of an unchanged wsctl is. */
 const source = new URL(String.replace(/^git\+(.*)\.git$/, "$1")(packageJson.repository.url));
 
 /** The addresses of the API below that of the installation. */
@@ -63,17 +63,17 @@ const lead = ({ pathname }: URL) =>
     PictureRoute.setBase(pathname);
   });
 
-export class Site extends Context.Service<Site, { readonly url: URL; readonly source: URL }>()("whm/server/Site") {
+export class Site extends Context.Service<Site, { readonly url: URL; readonly source: URL }>()("wsctl/server/Site") {
   /**
-   * `WHM_URL` is the address, such as `https://my.example.com` or `https://example.com/billing`.
-   * Who runs a changed whm says with `WHM_SOURCE_URL` where its source is.
+   * `WSCTL_URL` is the address, such as `https://my.example.com` or `https://example.com/billing`.
+   * Who runs a changed wsctl says with `WSCTL_SOURCE_URL` where its source is.
    */
   static readonly layer = Layer.effect(
     this,
     Effect.map(
       Effect.all({
-        url: Config.schema(Address, "WHM_URL"),
-        source: Config.URL("WHM_SOURCE_URL").pipe(Config.withDefault(source)),
+        url: Config.schema(Address, "WSCTL_URL"),
+        source: Config.URL("WSCTL_SOURCE_URL").pipe(Config.withDefault(source)),
       }),
       Site.of,
     ).pipe(Effect.tap(({ url }) => lead(url))),
@@ -112,7 +112,7 @@ export const ticketPage = (number: TicketNumber, key: string | null) =>
 export const unsubscribePage = (token: string) => link(() => CustomerRoute.Unsubscribe.href({ params: { token } }));
 export const unsubscribeCall = (token: string) => call(`/api/unsubscribe/${token}`);
 
-/** Where an administrator comes back to who has let whm into a mailbox, and the pages to go on from there. */
+/** Where an administrator comes back to who has let wsctl into a mailbox, and the pages to go on from there. */
 export const consentReturn = call(consentPath);
 export const mailAccountPage = (id: MailAccountId) => link(() => StaffRoute.MailAccount.href({ params: { id } }));
 export const mailAccountsPage = link(() => StaffRoute.MailAccounts.href());

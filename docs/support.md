@@ -14,8 +14,9 @@ Every ticket is in one department. Whoever belongs to departments sees the ticke
 given. Whoever belongs to none sees all of them. Customers see their own, and a visitor sees the one whose link was in
 their mail.
 
-The requester gets every answer by mail, in the language in which they read whm. A **note** is only for staff, and no customer
-ever sees it. Whoever is named in it with an `@`, such as `@Ada Lovelace`, gets a mail with the note, if they see the ticket.
+The requester gets every answer by mail, in the language in which they read wsctl. A **note** is only for staff, and no
+customer ever sees it. Whoever is named in it with an `@`, such as `@Ada Lovelace`, gets a mail with the note, if they
+see the ticket.
 
 ## In which order they stand
 
@@ -26,7 +27,7 @@ first message that nobody has answered. If the last message shall count, turn of
 first. The list renews itself while it is open.
 
 Tick some tickets to close them, pin them, make one of them or delete them, all at once. **Block senders and delete** is for
-unwanted mail: whm ignores mail from those who asked there from now on, as **Setup → Unwanted mail** shows.
+unwanted mail: wsctl ignores mail from those who asked there from now on, as **Setup → Unwanted mail** shows.
 
 ## Finding them again
 
@@ -42,7 +43,8 @@ department that you do not see.
 
 ## Before somebody asks
 
-While somebody writes the subject of a new ticket, whm shows the [help articles](content.md) that may already have the answer.
+While somebody writes the subject of a new ticket, wsctl shows the [help articles](content.md) that may already have the
+answer.
 
 ## Writing
 
@@ -66,9 +68,9 @@ Whether the latest message stands at the top or at the bottom is a setting, for 
 
 ## Two who answer at once
 
-If something happens to a ticket while you have it open, the page says so, above the field in which you write, and lists what
-it was. Until you have seen that, whm does not take your answer, so that nobody answers a question that was taken back, or
-gives the answer that a colleague has just given. What you have written stays in the field.
+If something happens to a ticket while you have it open, the page says so, above the field in which you write, and lists
+what it was. Until you have seen that, wsctl does not take your answer, so that nobody answers a question that was taken
+back, or gives the answer that a colleague has just given. What you have written stays in the field.
 
 Programs that use the [API](api.md) can have the same: they send the last entry of `events` that they know as `seen`.
 
@@ -80,9 +82,9 @@ the link **Whole mail** shows what came. [Mail](mail.md#mails-from-others) says 
 ## Changing what is there
 
 - **The subject, the service, the department, the priority, the tags and who looks after it** are under **Handling**.
-- **Give to another customer or contact**, in the menu of the ticket, is for mail from an address that whm does not know.
-  Whoever had the ticket before has no access to it any more. What they wrote stays, and has their address on it instead of
-  their name.
+- **Give to another customer or contact**, in the menu of the ticket, is for mail from an address that wsctl does not
+  know. Whoever had the ticket before has no access to it any more. What they wrote stays, and has their address on it
+  instead of their name.
 - **A message can be edited**, for example because there is a password in it. It is replaced in the ticket, and in the log of
   the mails that went out with it. Customers see that it was edited, and when. Mails that were sent already are sent.
 - **A message or a whole ticket can be deleted**, with its files. This needs the permission **Delete tickets and messages**, and
@@ -92,12 +94,12 @@ What was changed, by whom and when is beside the ticket under **What has happene
 
 ## Statuses
 
-whm sets four statuses by itself: **Open** for a new ticket, **Customer-Reply** once its requester has written again,
-**Answered** once staff have, and **Closed**. They can have another name and colour, but cannot be removed. Under **Setup →
-Statuses of tickets** you add your own, such as the two that are there from the beginning, **On hold** and **In progress**. whm
-does not need to know what you call a status, only what it means:
+wsctl sets four statuses by itself: **Open** for a new ticket, **Customer-Reply** once its requester has written again,
+**Answered** once staff have, and **Closed**. They can have another name and colour, but cannot be removed. Under
+**Setup → Statuses of tickets** you add your own, such as the two that are there from the beginning, **On hold** and
+**In progress**. wsctl does not need to know what you call a status, only what it means:
 
-| Meaning                                      | What whm does with such a ticket                                                   |
+| Meaning                                      | What wsctl does with such a ticket                                                 |
 | -------------------------------------------- | ---------------------------------------------------------------------------------- |
 | Waits for staff                              | It is among the waiting ones, and counts on the first page                         |
 | Open, with nothing to do for now             | It is among the open ones                                                          |
@@ -123,11 +125,11 @@ list, leave a note, answer the requester, and tell people by mail: those whom yo
 
 Beside each ticket, staff can plan the same things for a later time: after some hours, or at a certain moment. “Close this in
 three days, unless the customer writes” is one. You choose whether it happens in any case, only if the customer has not written
-before, or only if nothing at all has happened to the ticket. What whm itself does in the meantime does not count.
+before, or only if nothing at all has happened to the ticket. What wsctl itself does in the meantime does not count.
 
-What is planned for the same moment happens in the order in which it was planned. If something does not work, whm tries it
-again for an hour before it gives up, and what comes after it waits. The ticket shows what is planned, what was done, what was
-dropped, and what has failed and why.
+What is planned for the same moment happens in the order in which it was planned. If something does not work, wsctl
+tries it again for an hour before it gives up, and what comes after it waits. The ticket shows what is planned, what was
+done, what was dropped, and what has failed and why.
 
 ## Silent tickets
 

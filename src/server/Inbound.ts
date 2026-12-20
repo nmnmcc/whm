@@ -1,6 +1,6 @@
 /**
  * Mail that people send to the departments. The mail server passes each
- * message on, or whm finds it in a mailbox, and it becomes an answer in a
+ * message on, or wsctl finds it in a mailbox, and it becomes an answer in a
  * ticket or a ticket of its own.
  *
  * Whoever sends it is believed to be who the message says. That is for the
@@ -238,7 +238,7 @@ interface Letter {
   readonly message: string;
   /** What its sender has written or enclosed, if it is more than a quotation. */
   readonly answer: Option.Option<string>;
-  /** Who else was written to, apart from whm itself. */
+  /** Who else was written to, apart from wsctl itself. */
   readonly others: ReadonlyArray<Email>;
   /** The languages that its sender reads or writes. */
   readonly languages: ReadonlyArray<string>;
@@ -293,7 +293,7 @@ const letterOf = Effect.fnUntraced(function* (
   } satisfies Letter;
 });
 
-/** Under what people know whm: the name of the company, and the addresses from which it and the departments write. */
+/** Under what people know wsctl: the name of the company, and the addresses from which it and the departments write. */
 interface Own {
   readonly name: string;
   readonly addresses: ReadonlyArray<Email>;
@@ -454,7 +454,7 @@ const file = Effect.fnUntraced(function* (
   return { outcome: "opened", ticketId: opened.id, replyId: opened.replyId } satisfies Incoming.Verdict;
 });
 
-/** The mailbox in which whm has found a message. */
+/** The mailbox in which wsctl has found a message. */
 export interface Origin {
   /** Everything that arrives there is for one department, whatever address it was written to. */
   readonly departmentId: DepartmentId;
@@ -491,7 +491,7 @@ const take = Effect.fn("Inbound.take")(function* (bytes: Uint8Array, isWhole: bo
     columns: { id: true, email: true, customersOnly: true, opensByMail: true },
   });
   const accounts = yield* read.query.mailAccounts.findMany({ columns: { address: true } });
-  // What whm sends to a department comes back if the department has no other mailbox.
+  // What wsctl sends to a department comes back if the department has no other mailbox.
   const own: Own = {
     name: settings.companyName,
     addresses: Array.flatMap(

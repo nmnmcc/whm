@@ -11,7 +11,7 @@ export const logs: StaffTexts["logs"] = {
     admin: "操作人員",
   },
   calls: {
-    intro: "whm 向控制面板、註冊商和付款平台發出的請求及其回應。密碼和金鑰已略去。",
+    intro: "wsctl 向控制面板、註冊商和付款平台發出的請求及其回應。密碼和金鑰已略去。",
     module: "模組",
     result: "結果",
     failed: "失敗",
@@ -64,11 +64,11 @@ export const logs: StaffTexts["logs"] = {
     },
   },
   failures: {
-    intro: "whm 多次嘗試後放棄的工作。排除原因後，可以讓它重新執行。",
+    intro: "wsctl 多次嘗試後放棄的工作。排除原因後，可以讓它重新執行。",
     none: "沒有失敗的工作。",
     task: "工作",
     trouble: "失敗原因",
-    fault: "whm 內部錯誤：",
+    fault: "wsctl 內部錯誤：",
     dismiss: "放棄",
     question: "要放棄這個工作嗎？",
     consequence: "它不會再次執行，仍需完成的事情必須手動處理。",

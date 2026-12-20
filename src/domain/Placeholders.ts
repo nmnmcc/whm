@@ -21,7 +21,7 @@ const isPlaceholder = Schema.is(Placeholder);
 const sought = /(`+|~{3,})[^]*?\1|\{\{\s*(\w+)\s*\}\}/g;
 
 /**
- * Puts what they stand for in the place of the words that whm knows. Others
+ * Puts what they stand for in the place of the words that wsctl knows. Others
  * stay, and so does everything in code, which may be about such words itself.
  * Nothing that is put in means anything as Markdown.
  *

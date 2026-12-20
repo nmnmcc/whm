@@ -1,5 +1,5 @@
 {
-  "name": "@nmnmcc/whm",
+  "name": "@nmnmcc/wsctl",
   "version": "0.1.0",
   "private": true,
   "description": "Billing, provisioning and support for web hosting providers.",
@@ -9,14 +9,14 @@
     "hosting",
     "provisioning"
   ],
-  "homepage": "https://nmnmcc.github.io/whm/",
+  "homepage": "https://nmnmcc.github.io/wsctl/",
   "bugs": {
-    "url": "https://github.com/nmnmcc/whm/issues"
+    "url": "https://github.com/nmnmcc/wsctl/issues"
   },
   "license": "AGPL-3.0-only",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nmnmcc/whm.git"
+    "url": "git+https://github.com/nmnmcc/wsctl.git"
   },
   "type": "module",
   "imports": {
@@ -24,7 +24,7 @@
   },
   "scripts": {
     "prepare": "effect-tsgo patch --typescript --oxlint",
-    "whm": "node src/main.ts",
+    "wsctl": "node src/main.ts",
     "dev": "node --watch src/main.ts serve",
     "build": "vite build",
     "fmt": "oxfmt",

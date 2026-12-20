@@ -1,5 +1,5 @@
 /**
- * The messages whm sends. Each names the records it is about, and its
+ * The messages wsctl sends. Each names the records it is about, and its
  * template gets those and nothing else.
  */
 import { Array, Schema, Struct } from "effect";
@@ -72,7 +72,7 @@ export const Message = Schema.TaggedUnion({
   DomainRenewed: { domainId: DomainId },
   TicketOpened: { replyId: TicketReplyId },
   TicketReplied: { replyId: TicketReplyId },
-  /** whm has closed a ticket because nobody answered any more. */
+  /** wsctl has closed a ticket because nobody answered any more. */
   TicketClosed: { ticketId: TicketId, asksOpinion: Schema.Boolean },
   /** Asks whoever opened a ticket how good the help was. */
   TicketOpinion: { ticketId: TicketId },
@@ -103,7 +103,7 @@ export const Message = Schema.TaggedUnion({
   StaffTicketNews: { activityId: ActivityId, ticketId: TicketId, replyId: Schema.NullOr(TicketReplyId) },
   /** A colleague has named the reader in a note. */
   StaffMention: { replyId: TicketReplyId },
-  /** Something that whm was to do by itself has failed for good. */
+  /** Something that wsctl was to do by itself has failed for good. */
   StaffFailure: { failureId: FailureId },
 });
 export type Message = typeof Message.Type;
@@ -124,7 +124,7 @@ export const noticeOf = {
 } as const satisfies Partial<Record<MessageName, StaffNotice>>;
 export type StaffMessage = Extract<Message, { readonly _tag: keyof typeof noticeOf }>;
 
-/** What words are for: a message of whm, or whatever staff write about a topic. */
+/** What words are for: a message of wsctl, or whatever staff write about a topic. */
 export type Purpose = Exclude<MessageName, "Custom"> | Topic;
 
 export const purposeOf = (message: Message): Purpose => (message._tag === "Custom" ? message.about._tag : message._tag);

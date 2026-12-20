@@ -115,7 +115,7 @@ export const adminDepartments = snakeCase.table(
   (t) => [primaryKey({ columns: [t.adminId, t.departmentId] })],
 );
 
-/** What can be the matter with a ticket. Those that whm gives by itself have words for names, and always exist. */
+/** What can be the matter with a ticket. Those that wsctl gives by itself have words for names, and always exist. */
 export const ticketStatuses = snakeCase.table(
   "ticket_statuses",
   {

@@ -1,4 +1,4 @@
-/** The statuses that tickets can have. whm gives some of them by itself, and the operator can add more. */
+/** The statuses that tickets can have. wsctl gives some of them by itself, and the operator can add more. */
 import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";

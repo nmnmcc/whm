@@ -29,7 +29,7 @@ export const Cell = Schema.TaggedUnion({
   Text: { value: Schema.Union([Schema.String, TranslatedLine]) },
   Domain: { value: HostName },
   Country: { value: CountryCode },
-  /** The name by which whm knows a panel, a registrar or a processor. */
+  /** The name by which wsctl knows a panel, a registrar or a processor. */
   Module: { value: Schema.String },
   Age: { value: Age },
   Cancellation: { value: CancelKind },

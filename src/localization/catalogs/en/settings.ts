@@ -174,11 +174,11 @@ export const settings: Messages["settings"] = {
     },
     downloadMegabytes: {
       label: "Maximum size of files to download (MB)",
-      help: "For files that staff offer to customers. The web server in front of whm must let requests of this size through.",
+      help: "For files that staff offer to customers. The web server in front of wsctl must let requests of this size through.",
     },
     sendMails: {
       label: "Send mails",
-      help: "Otherwise whm only writes them down in the log, for example while you are moving your customers here.",
+      help: "Otherwise wsctl only writes them down in the log, for example while you are moving your customers here.",
     },
     copyOfAll: {
       label: "Copy of every mail",

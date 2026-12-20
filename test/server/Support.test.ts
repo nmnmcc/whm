@@ -97,7 +97,7 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       yield* answer(admin, ticket.id, { message: "For {{name}}", internal: true });
       const messages = Array.map((yield* staffView(admin, ticket.id)).replies, Struct.get("message"));
       assert.deepStrictEqual(Array.drop(messages, 1), [
-        `Dear Ada \\*Lovelace\\*, ${ticket.number}: {{unknown}} \`{{name}}\`\n\n-- \nGrace, whm`,
+        `Dear Ada \\*Lovelace\\*, ${ticket.number}: {{unknown}} \`{{name}}\`\n\n-- \nGrace, wsctl`,
         "For {{name}}",
       ]);
     }),

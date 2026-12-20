@@ -195,11 +195,11 @@ export const settings: Messages["settings"] = {
     },
     downloadMegabytes: {
       label: "Höchstgröße von Dateien zum Herunterladen (MB)",
-      help: "Für Dateien, die das Team für Kunden bereitstellt. Der Webserver vor whm muss Anfragen dieser Größe durchlassen.",
+      help: "Für Dateien, die das Team für Kunden bereitstellt. Der Webserver vor wsctl muss Anfragen dieser Größe durchlassen.",
     },
     sendMails: {
       label: "E-Mails senden",
-      help: "Andernfalls schreibt whm sie nur ins Protokoll, zum Beispiel während Sie Ihre Kundschaft hierher umziehen.",
+      help: "Andernfalls schreibt wsctl sie nur ins Protokoll, zum Beispiel während Sie Ihre Kundschaft hierher umziehen.",
     },
     copyOfAll: {
       label: "Kopie aller E-Mails",

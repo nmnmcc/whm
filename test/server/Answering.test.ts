@@ -1,4 +1,4 @@
-/** Answers by mail to the notices of whm, from administrators and from those who only look like them. */
+/** Answers by mail to the notices of wsctl, from administrators and from those who only look like them. */
 import { assert, describe, it, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
 import { Array, Effect, Option, Stream, String } from "effect";
@@ -100,7 +100,7 @@ layer(Post.layer, { buildPerTest: true })("Answers by mail", (test) => {
       const { id, subject } = yield* ask(departmentId);
       const notice = yield* Post.letterTo(ada);
       const quoted = String.replaceAll(/^/gm, "> ")(notice.text);
-      const body = `It works again.\n\nOn Wed, 15 Jan 2025, whm <whm@host.example>\nwrote:\n\n${quoted}`;
+      const body = `It works again.\n\nOn Wed, 15 Jan 2025, wsctl <wsctl@host.example>\nwrote:\n\n${quoted}`;
       const ordered = yield* telling(receive({ from: `Ada <${ada}>`, subject, body, headers: answering(notice) }));
       assert.deepStrictEqual(ordered, ["TicketReplied to bo@example.net"]);
       assert.deepStrictEqual(yield* added(id), [["staff", adaId, "It works again."]]);

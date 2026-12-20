@@ -112,7 +112,7 @@ export const GuestTicketInput = Schema.Struct({
   ...subject,
   name: Line,
   email: Email,
-  /** The language they read whm in. */
+  /** The language they read wsctl in. */
   language: Language,
 });
 export type GuestTicketInput = typeof GuestTicketInput.Type;

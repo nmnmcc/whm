@@ -29,7 +29,7 @@ import { wordingFor } from "./Wording.ts";
 export class Office extends Context.Service<
   Office,
   { readonly settings: Settings; readonly today: CalendarDate; readonly now: DateTime.Utc }
->()("whm/server/Office") {}
+>()("wsctl/server/Office") {}
 
 /** Where the rules of the operator are stored. */
 export const settingsKey = "settings";
@@ -86,7 +86,7 @@ export const known = <A, E, R>(query: Effect.Effect<A | undefined, E, R>): Effec
 export class Account extends Context.Service<
   Account,
   { readonly customer: typeof tables.customers.$inferSelect; readonly currency: typeof tables.currencies.$inferSelect }
->()("whm/server/Account") {}
+>()("wsctl/server/Account") {}
 
 /** Runs an effect on the locked account of a customer. An operation locks one customer only. */
 export const withAccount =

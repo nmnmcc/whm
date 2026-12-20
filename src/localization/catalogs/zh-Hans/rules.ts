@@ -27,7 +27,7 @@ export const rule: Messages["rule"] = {
   categories_tree: "分类不能位于其自身之内。",
   departments_email_taken: "其他部门已使用该地址接收邮件。",
   ticket_statuses_name: "状态需要有名称。",
-  ticket_statuses_meaning: "此状态由 whm 自动设置，因此不能更改其含义。",
+  ticket_statuses_meaning: "此状态由 wsctl 自动设置，因此不能更改其含义。",
   mail_accounts_read_once: "已有另一个账户在读取此邮箱。",
   mail_filters_taken: "已有相同的过滤条件。",
   domains_name_taken: "该域名已在我们的系统中。",

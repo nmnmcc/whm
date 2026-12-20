@@ -59,7 +59,7 @@ export const support = {
     answer: "Answer",
     note: "Internal note",
     answerHint: (name: string, language: string): string =>
-      `It goes to ${name} by mail. They read whm in this language: ${language}.`,
+      `It goes to ${name} by mail. They read wsctl in this language: ${language}.`,
     mention: "Name a colleague",
     noteHint: "Only staff see it. Whoever is named in it with an @ gets a mail.",
     send: "Send answer",
@@ -163,16 +163,17 @@ export const support = {
   },
   statuses: {
     intro:
-      "whm gives the first ones by itself. They can have another name and colour, and only “Answered” can mean something else. You can add as many as you like.",
+      "wsctl gives the first ones by itself. They can have another name and colour, and only “Answered” can mean something else. You can add as many as you like.",
     add: "New status",
     edit: "Edit status",
     name: "Name",
     nameHint: "Customers see it as well.",
-    usualNameHint: "Customers see it as well. Without a name, whm uses its own word in each language.",
+    usualNameHint: "Customers see it as well. Without a name, wsctl uses its own word in each language.",
     hue: "Colour",
     usualHue: "By its meaning",
     meaning: "Meaning",
-    meaningHint: "By this, whm knows which tickets to count, to show to staff first, and to close when nobody answers.",
+    meaningHint:
+      "By this, wsctl knows which tickets to count, to show to staff first, and to close when nobody answers.",
   },
   succession: {
     successor: "What takes its place",

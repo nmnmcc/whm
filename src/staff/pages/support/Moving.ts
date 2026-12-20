@@ -1,4 +1,4 @@
-/** Gives a ticket to the customer whose it is, if somebody has written from an address that whm does not know. */
+/** Gives a ticket to the customer whose it is, if somebody has written from an address that wsctl does not know. */
 import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";

@@ -1,21 +1,21 @@
-# whm
+# wsctl
 
-**The night shift of your hosting company.** whm writes the invoices, charges the cards, sets up the servers, renews the
-domains, and reminds whoever forgot. Billing, provisioning and support for web hosting providers, as one program with one
-PostgreSQL database. Free software under the GNU AGPL, version 3.
+**The night shift of your hosting company.** wsctl writes the invoices, charges the cards, sets up the servers, renews
+the domains, and reminds whoever forgot. Billing, provisioning and support for web hosting providers, as one program
+with one PostgreSQL database. Free software under the GNU AGPL, version 3.
 
-**[Try it in your browser](https://nmnmcc.github.io/whm/demo/)** ·
-[Website](https://nmnmcc.github.io/whm/) ·
-[Manual](https://nmnmcc.github.io/whm/docs/) ·
-[API](https://nmnmcc.github.io/whm/docs/api/reference/)
+**[Try it in your browser](https://nmnmcc.github.io/wsctl/demo/)** ·
+[Website](https://nmnmcc.github.io/wsctl/) ·
+[Manual](https://nmnmcc.github.io/wsctl/docs/) ·
+[API](https://nmnmcc.github.io/wsctl/docs/api/reference/)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://nmnmcc.github.io/whm/pictures/en/office-dark.png">
-  <img alt="The overview for staff" src="https://nmnmcc.github.io/whm/pictures/en/office-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="https://nmnmcc.github.io/wsctl/pictures/en/office-dark.png">
+  <img alt="The overview for staff" src="https://nmnmcc.github.io/wsctl/pictures/en/office-light.png">
 </picture>
 
-The demo is no video and no shared server: it is all of whm, with PostgreSQL in WebAssembly, in your browser. Press “30 days
-later” and see a month go by.
+The demo is no video and no shared server: it is all of wsctl, with PostgreSQL in WebAssembly, in your browser. Press
+“30 days later” and see a month go by.
 
 > **Complete in scope, young in use.** What is described here is implemented and tested, the connections to other systems
 > against simulated ones rather than live accounts. No provider runs it in production yet. Try your own panel, registrar and
@@ -45,9 +45,9 @@ later” and see a month go by.
   not compile.
 - **The database has the last word.** What must never happen, such as an invoice that changes after it was issued or a payment
   that is booked twice, is refused by constraints and triggers in PostgreSQL, not only by the code above it.
-- **Nothing is worked out twice.** An answer is given again for as long as it would come out the same. whm finds out by itself
-  which tables it was made from, and the database says when they change, whoever changes them.
-  [How fast that is](https://nmnmcc.github.io/whm/docs/performance/), you can measure yourself with `pnpm bench`.
+- **Nothing is worked out twice.** An answer is given again for as long as it would come out the same. wsctl finds out
+  by itself which tables it was made from, and the database says when they change, whoever changes them. [How fast that
+  is](https://nmnmcc.github.io/wsctl/docs/performance/), you can measure yourself with `pnpm bench`.
 - **Few moving parts.** PostgreSQL holds the data and the queue of jobs. There is no Redis and no cron.
 
 ## Running it
@@ -55,20 +55,21 @@ later” and see a month go by.
 You need Node.js 26, pnpm, PostgreSQL 18 or later, and the fonts Noto Sans and Noto Sans CJK.
 
 ```bash
-git clone https://github.com/nmnmcc/whm && cd whm
+git clone https://github.com/nmnmcc/wsctl && cd wsctl
 pnpm install --frozen-lockfile
 pnpm build
 
-export WHM_SECRET_KEY=$(pnpm --silent whm keygen)   # once; without it the stored credentials are lost, so keep it safe
-export WHM_DATABASE_URL=postgres://whm@localhost/whm
-export WHM_URL=http://localhost:8080                # anywhere else it has to be https
-export WHM_DATA_DIR=$HOME/whm-data
-pnpm whm install                                    # asks for the company and the first administrator
-pnpm whm serve                                      # staff sign in at /admin
+export WSCTL_SECRET_KEY=$(pnpm --silent wsctl keygen)   # once; without it the stored credentials are lost, so keep it safe
+export WSCTL_DATABASE_URL=postgres://wsctl@localhost/wsctl
+export WSCTL_URL=http://localhost:8080                # anywhere else it has to be https
+export WSCTL_DATA_DIR=$HOME/wsctl-data
+pnpm wsctl install                                    # asks for the company and the first administrator
+pnpm wsctl serve                                      # staff sign in at /admin
 ```
 
-[Installation](https://nmnmcc.github.io/whm/docs/installation/) has the rest: the service, the web server in front and several
-processes. [Operating whm](https://nmnmcc.github.io/whm/docs/operating/) is about backups, updates and watching it.
+[Installation](https://nmnmcc.github.io/wsctl/docs/installation/) has the rest: the service, the web server in front and
+several processes. [Operating wsctl](https://nmnmcc.github.io/wsctl/docs/operating/) is about backups, updates and
+watching it.
 
 ## Working on it
 
@@ -77,21 +78,21 @@ and a browser, all pinned.
 
 ```bash
 devenv shell        # or `direnv allow`, once
-devenv up           # PostgreSQL, the mailbox, Vite, and whm, which starts anew whenever its source changes
+devenv up           # PostgreSQL, the mailbox, Vite, and wsctl, which starts anew whenever its source changes
 devenv test         # what CI runs: format, lint, types, and the tests with a real database and a real browser
 pnpm run site       # the website with its manual and its demo, in dist/site
 ```
 
 [AGENTS.md](AGENTS.md) explains how the source is laid out and by which rules it is written, for people as much as for agents.
 
-whm was written from public documentation of behaviour, not from anyone's code.
+wsctl was written from public documentation of behaviour, not from anyone's code.
 
 ## License
 
-Copyright © the whm contributors.
+Copyright © the wsctl contributors.
 
-whm is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License,
-version 3, as published by the Free Software Foundation. See [LICENSE](LICENSE).
+wsctl is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public
+License, version 3, as published by the Free Software Foundation. See [LICENSE](LICENSE).
 
-If you let people use a changed whm over a network, section 13 of the license asks you to offer them its source. Every page
-links to the source for this reason: point that link at yours with `WHM_SOURCE_URL`.
+If you let people use a changed wsctl over a network, section 13 of the license asks you to offer them its source. Every
+page links to the source for this reason: point that link at yours with `WSCTL_SOURCE_URL`.

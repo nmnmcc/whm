@@ -29,7 +29,7 @@ jobs:
       - name: Install devenv
         run: nix profile add nixpkgs#devenv
       # Formats, lints and type-checks, starts PostgreSQL, and runs the tests
-      # against a real database, and the whole of whm in a real browser.
+      # against a real database, and the whole of wsctl in a real browser.
       - name: devenv test
         run: devenv test
       - name: Known vulnerabilities

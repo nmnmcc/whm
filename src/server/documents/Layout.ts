@@ -85,7 +85,7 @@ export const print = (sheet: Sheet, library: Library): PDFKit.PDFDocument => {
     info: {
       Title: Array.join(Array.filter([sheet.title, sheet.number], String.isNonEmpty), " "),
       Author: sheet.seller.name,
-      Creator: "whm",
+      Creator: "wsctl",
       CreationDate: DateTime.toDateUtc(DateTime.makeUnsafe(`${sheet.day}T00:00:00Z`)),
     },
   });

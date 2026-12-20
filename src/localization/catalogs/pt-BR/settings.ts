@@ -192,11 +192,11 @@ export const settings: Messages["settings"] = {
     },
     downloadMegabytes: {
       label: "Tamanho máximo dos arquivos para baixar (MB)",
-      help: "Para arquivos que a equipe oferece aos clientes. O servidor web à frente do whm precisa deixar passar requisições desse tamanho.",
+      help: "Para arquivos que a equipe oferece aos clientes. O servidor web à frente do wsctl precisa deixar passar requisições desse tamanho.",
     },
     sendMails: {
       label: "Enviar e-mails",
-      help: "Caso contrário, o whm apenas os anota no registro, por exemplo enquanto você traz seus clientes para cá.",
+      help: "Caso contrário, o wsctl apenas os anota no registro, por exemplo enquanto você traz seus clientes para cá.",
     },
     copyOfAll: {
       label: "Cópia de todos os e-mails",

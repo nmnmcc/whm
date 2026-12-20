@@ -1,4 +1,4 @@
-/** The statuses that tickets can have: those that whm gives by itself, and those that the operator adds. */
+/** The statuses that tickets can have: those that wsctl gives by itself, and those that the operator adds. */
 import { eq } from "drizzle-orm";
 import { Array, Effect } from "effect";
 
@@ -28,7 +28,7 @@ export const add = Effect.fn("TicketStatuses.add")(function* (input: TicketStatu
   return status.id;
 });
 
-/** Changes a status. What the ones that whm gives by itself mean stays as whm counts on it. */
+/** Changes a status. What the ones that wsctl gives by itself mean stays as wsctl counts on it. */
 export const edit = Effect.fn("TicketStatuses.edit")(function* (id: TicketStatusId, input: TicketStatusEdit) {
   const writer = yield* Writer;
   yield* saved(

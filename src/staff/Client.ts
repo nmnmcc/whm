@@ -5,7 +5,7 @@ import { Everything } from "#components/Everything";
 import { StaffSide } from "#domain/api/StaffSide";
 
 export class StaffClient extends Context.Service<StaffClient, HttpApiClient.ForApi<typeof StaffSide>>()(
-  "whm/staff/Client",
+  "wsctl/staff/Client",
 ) {
   static readonly layer = Layer.effect(this, HttpApiClient.make(StaffSide));
 }

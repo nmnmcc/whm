@@ -1,5 +1,5 @@
 /**
- * Every panel, registrar, payment processor and tax authority that whm speaks
+ * Every panel, registrar, payment processor and tax authority that wsctl speaks
  * to, and how it asks servers whether they work.
  */
 import { Effect, Layer } from "effect";

@@ -1,5 +1,5 @@
 /**
- * What whm does with tickets by itself, every minute: what the rules of the
+ * What wsctl does with tickets by itself, every minute: what the rules of the
  * operator say about those that are left waiting, what somebody has planned,
  * and the closing of those to which nobody answers any more.
  */
@@ -268,7 +268,7 @@ export const drop = Effect.fn("Automation.drop")(function* (id: TicketId, planId
 
 /**
  * Whether a plan is pointless, as someone has written since or somebody has
- * done something. What whm does by itself does not count, and neither does
+ * done something. What wsctl does by itself does not count, and neither does
  * planning more.
  */
 const isPointless = or(

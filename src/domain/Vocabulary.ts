@@ -1,4 +1,4 @@
-/** The words that the records of whm use for their kinds and states. */
+/** The words that the records of wsctl use for their kinds and states. */
 import { Schema } from "effect";
 
 export const CustomerStatus = Schema.Literals(["active", "inactive", "closed"]);
@@ -100,7 +100,7 @@ export type DomainStatus = typeof DomainStatus.Type;
 export const LiveDomainStatus = DomainStatus.pick(["active", "grace"]);
 export const isLiveDomain = Schema.is(LiveDomainStatus);
 
-/** The statuses that whm gives to tickets by itself. An operator can have more. */
+/** The statuses that wsctl gives to tickets by itself. An operator can have more. */
 export const UsualTicketStatus = Schema.Literals(["open", "customer_reply", "answered", "closed"]);
 export type UsualTicketStatus = typeof UsualTicketStatus.Type;
 

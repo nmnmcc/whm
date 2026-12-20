@@ -26,7 +26,7 @@ const deciding = ["accept", "accept-language", "authorization", "cookie"] as con
 
 const kinds = ["text/html", "application/json", "application/atom+xml"];
 
-const answers = Metric.counter("whm.answers", {
+const answers = Metric.counter("wsctl.answers", {
   description: "Answers to requests that only read, by whether they were made or kept",
   incremental: true,
 });
@@ -87,7 +87,7 @@ export const layer = HttpRouter.middleware(
         const now = clock.currentTimeMillisUnsafe();
         if (Option.isSome(found) && now < found.value.until && changes.holds(found.value.evidence)) {
           yield* Metric.update(kept, 1);
-          yield* Effect.annotateCurrentSpan("whm.answer", "kept");
+          yield* Effect.annotateCurrentSpan("wsctl.answer", "kept");
           return yield* HttpMiddleware.withLoggerDisabled(Effect.succeed(found.value.response));
         }
 

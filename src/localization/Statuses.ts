@@ -4,7 +4,7 @@ import type { TicketStatus } from "#domain/TicketStatus";
 import type { SharedMessages } from "./Messages.ts";
 import type { Words } from "./Words.ts";
 
-/** The name that the operator gave to a status, or else the word of whm for it. */
+/** The name that the operator gave to a status, or else the word of wsctl for it. */
 export const statusName = (
   { find, messages }: Pick<Words<Pick<SharedMessages, "vocabulary">>, "find" | "messages">,
   { id, name }: Pick<TicketStatus, "id" | "name">,

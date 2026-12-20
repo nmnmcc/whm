@@ -35,7 +35,7 @@ interface ResultKind extends PgQueryResultHKT {
 type Drizzle = PgEffectDatabase<QueryKind, ResultKind, typeof relations>;
 
 /** Writes and runs the queries, on whatever connects to PostgreSQL. */
-export class Queries extends Context.Service<Queries, Drizzle>()("whm/server/database/Queries") {}
+export class Queries extends Context.Service<Queries, Drizzle>()("wsctl/server/database/Queries") {}
 
 const isFailure = (error: unknown): error is Failure =>
   SqlError.isSqlError(error) || Predicate.isTagged(error, "EffectDrizzleQueryError");
@@ -86,7 +86,7 @@ export const explain = <E>(error: E): Effect.Effect<never, Exclude<E, Failure> |
 export class Writer extends Context.Service<
   Writer,
   Pick<Drizzle, "select" | "query" | "insert" | "update" | "delete" | "$count" | "with" | "$with">
->()("whm/server/database/Writer") {}
+>()("wsctl/server/database/Writer") {}
 
 export class Database extends Context.Service<
   Database,
@@ -105,7 +105,7 @@ export class Database extends Context.Service<
       operation: Effect.Effect<A, E, R>,
     ) => Effect.Effect<A, Exclude<E, Failure> | Refused, Exclude<R, Writer>>;
   }
->()("whm/server/database/Database") {
+>()("wsctl/server/database/Database") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {

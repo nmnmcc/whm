@@ -1,4 +1,4 @@
-/** What whm takes out of the mailboxes of the departments, and what it leaves there. */
+/** What wsctl takes out of the mailboxes of the departments, and what it leaves there. */
 import { assert, layer } from "@effect/vitest";
 import { Array, Duration, Effect, Option, Redacted, Ref } from "effect";
 import { TestClock } from "effect/testing";
@@ -155,7 +155,7 @@ layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
     }),
   );
 
-  test.effect("is never written to by whm itself", () =>
+  test.effect("is never written to by wsctl itself", () =>
     Effect.gen(function* () {
       const { id } = yield* account;
       yield* addAdmin("Ada", [], { notices: [] });

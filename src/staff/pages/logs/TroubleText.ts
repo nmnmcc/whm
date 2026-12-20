@@ -1,4 +1,4 @@
-/** Why something that whm does by itself has not worked. */
+/** Why something that wsctl does by itself has not worked. */
 import type { Html } from "effect/ui/html";
 
 import type { Wording } from "#components/Words";

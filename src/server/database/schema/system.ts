@@ -130,7 +130,7 @@ export const apiKeys = snakeCase.table(
 );
 
 /**
- * Either what the operator changed about a message of whm, or a template of
+ * Either what the operator changed about a message of wsctl, or a template of
  * their own for mails that staff write by hand. One about a service can
  * welcome customers instead of the usual message.
  */
@@ -141,7 +141,7 @@ export const mailTemplates = snakeCase.table(
     message: text().$type<TemplateName>(),
     name: text(),
     topic: text().$type<Topic>(),
-    /** Those of whm stand in for the languages that are missing for its messages. */
+    /** Those of wsctl stand in for the languages that are missing for its messages. */
     drafts: json(Drafts).notNull().default({}),
     /** The message is not sent at all. */
     disabled: boolean().notNull().default(false),

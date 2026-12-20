@@ -61,7 +61,7 @@ export const support: StaffTexts["support"] = {
     answer: "Réponse",
     note: "Note interne",
     answerHint: (name, language) =>
-      `Elle est envoyée par e-mail à ${name}, qui lit whm dans cette langue : ${language}.`,
+      `Elle est envoyée par e-mail à ${name}, qui lit wsctl dans cette langue : ${language}.`,
     mention: "Citer un collègue",
     noteHint: "Seule l’équipe la voit. Toute personne citée avec un @ reçoit un e-mail.",
     send: "Envoyer la réponse",
@@ -169,17 +169,17 @@ export const support: StaffTexts["support"] = {
   },
   statuses: {
     intro:
-      "whm attribue les premiers lui-même. Leur nom et leur couleur peuvent changer, mais seul « Répondu » peut prendre un autre sens. Vous pouvez en ajouter autant que vous voulez.",
+      "wsctl attribue les premiers lui-même. Leur nom et leur couleur peuvent changer, mais seul « Répondu » peut prendre un autre sens. Vous pouvez en ajouter autant que vous voulez.",
     add: "Nouveau statut",
     edit: "Modifier le statut",
     name: "Nom",
     nameHint: "Les clients le voient aussi.",
-    usualNameHint: "Les clients le voient aussi. Sans nom, whm emploie son propre mot dans chaque langue.",
+    usualNameHint: "Les clients le voient aussi. Sans nom, wsctl emploie son propre mot dans chaque langue.",
     hue: "Couleur",
     usualHue: "Selon le sens",
     meaning: "Sens",
     meaningHint:
-      "whm sait ainsi quelles demandes compter, lesquelles montrer d’abord à l’équipe et lesquelles fermer sans réponse.",
+      "wsctl sait ainsi quelles demandes compter, lesquelles montrer d’abord à l’équipe et lesquelles fermer sans réponse.",
   },
   succession: {
     successor: "Ce qui le remplace",

@@ -1,4 +1,4 @@
-/** What whm does with tickets that are left waiting. */
+/** What wsctl does with tickets that are left waiting. */
 import { Array, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";

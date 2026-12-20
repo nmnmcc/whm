@@ -10,7 +10,7 @@ export const logs = {
   },
   calls: {
     intro:
-      "What whm asked panels, registrars and payment providers, and what they answered. Passwords and keys are left out.",
+      "What wsctl asked panels, registrars and payment providers, and what they answered. Passwords and keys are left out.",
     module: "Module",
     result: "Result",
     failed: "Failed",
@@ -63,11 +63,11 @@ export const logs = {
     },
   },
   failures: {
-    intro: "Work that whm gave up after trying several times. Once the cause is gone, have it tried again.",
+    intro: "Work that wsctl gave up after trying several times. Once the cause is gone, have it tried again.",
     none: "No work has failed.",
     task: "Work",
     trouble: "Why it failed",
-    fault: "An error in whm:",
+    fault: "An error in wsctl:",
     dismiss: "Dismiss",
     question: "Dismiss this work?",
     consequence: "It will not be tried again. What is still needed has to be done by hand.",

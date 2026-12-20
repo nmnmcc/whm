@@ -1,4 +1,6 @@
-/** What whm does with tickets by itself: by a rule when one is left waiting, or once because somebody has planned it. */
+/**
+ * What wsctl does with tickets by itself: by a rule when one is left waiting, or once because somebody has planned it.
+ */
 import { Array, Schema, Struct } from "effect";
 
 import { AdminId, DepartmentId, TicketPlanId, TicketRuleId } from "./Ids.ts";

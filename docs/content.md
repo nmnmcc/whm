@@ -4,8 +4,9 @@ description: How help articles, files to download, pictures, news and the state 
 order: 9
 ---
 
-Under **Help** customers find articles, and files that they can have. Both stand in the same categories. What staff write there
-can be in all seven languages of whm, and whoever has no text in their own gets the one in the language of your company.
+Under **Help** customers find articles, and files that they can have. Both stand in the same categories. What staff
+write there can be in all seven languages of wsctl, and whoever has no text in their own gets the one in the language of
+your company.
 
 ## Categories
 
@@ -35,7 +36,7 @@ that share the most tags with it.
 
 At the end, readers say whether the article helped them. Staff see how often it was read, and how many of those who said something
 it helped. A reader counts once a day. These numbers can be changed under **Numbers**, for example for an article that came from
-elsewhere. While somebody writes the subject of a new ticket, whm shows the articles that may already have the answer.
+elsewhere. While somebody writes the subject of a new ticket, wsctl shows the articles that may already have the answer.
 
 ## Pictures
 
@@ -52,11 +53,11 @@ A file lies at your installation, or you enter the **address** where it is. Besi
 one of certain products** or add-ons. They have it for as long as such a service is active, and find it both in the help and on the
 page of the service. Others do not learn that it exists. Contacts need access to the services of their customer.
 
-whm counts how often each file was downloaded, once a day for each visitor.
+wsctl counts how often each file was downloaded, once a day for each visitor.
 
-Files can have up to 100 MB, unless you change that under **Setup → Help, news and network**. The web server in front of whm must
-[let uploads of that size through](installation.md#put-a-web-server-in-front). To replace a file, choose another one. Its address
-stays the same.
+Files can have up to 100 MB, unless you change that under **Setup → Help, news and network**. The web server in front of
+wsctl must [let uploads of that size through](installation.md#put-a-web-server-in-front). To replace a file, choose
+another one. Its address stays the same.
 
 ## News
 
@@ -84,22 +85,23 @@ case of trouble with a server that they use.
 
 ### How the servers are
 
-whm can look every minute whether a server works. Enter at the server, under **Setup → Servers**:
+wsctl can look every minute whether a server works. Enter at the server, under **Setup → Servers**:
 
 - **Name for customers**: by it the network status lists the server. Without it nobody but staff sees how it is.
-- **Check every minute**: whm tries to connect to the host name of the server, from the machine on which it runs itself. Web means
-  port 443, mail port 993, FTP port 21. What does not take a connection three times in a row counts as not available.
+- **Check every minute**: wsctl tries to connect to the host name of the server, from the machine on which it runs
+  itself. Web means port 443, mail port 993, FTP port 21. What does not take a connection three times in a row counts as
+  not available.
 - **Status address**: an address on the server that answers with its load and with the seconds since it was started.
 
 ```json
 { "load": 0.42, "uptime": 1234567.8 }
 ```
 
-On Linux, a line in `/etc/cron.d/whm-status` is enough to write such a file where your web server finds it:
+On Linux, a line in `/etc/cron.d/wsctl-status` is enough to write such a file where your web server finds it:
 
 ```bash
 * * * * * root (read l _ < /proc/loadavg; read u _ < /proc/uptime; echo "{\"load\": $l, \"uptime\": $u}") > /var/www/html/status.json
 ```
 
-Visitors get what whm has found out, and never ask your servers themselves. If a server no longer answers at its status address, its
-load disappears until it does.
+Visitors get what wsctl has found out, and never ask your servers themselves. If a server no longer answers at its
+status address, its load disappears until it does.

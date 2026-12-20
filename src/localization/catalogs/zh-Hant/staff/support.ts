@@ -161,16 +161,16 @@ export const support: StaffTexts["support"] = {
   },
   statuses: {
     intro:
-      "前幾個狀態由 whm 自動設定。名稱和顏色可以變更，但只有「已回覆」的含義可以變更。您可以新增任意數量的自訂狀態。",
+      "前幾個狀態由 wsctl 自動設定。名稱和顏色可以變更，但只有「已回覆」的含義可以變更。您可以新增任意數量的自訂狀態。",
     add: "新增狀態",
     edit: "編輯狀態",
     name: "名稱",
     nameHint: "客戶也會看到。",
-    usualNameHint: "客戶也會看到。留空時，whm 在每種語言中使用自己的名稱。",
+    usualNameHint: "客戶也會看到。留空時，wsctl 在每種語言中使用自己的名稱。",
     hue: "顏色",
     usualHue: "依含義",
     meaning: "含義",
-    meaningHint: "whm 據此判斷哪些工單需要計數、優先顯示給員工，以及在無回應時關閉。",
+    meaningHint: "wsctl 據此判斷哪些工單需要計數、優先顯示給員工，以及在無回應時關閉。",
   },
   succession: {
     successor: "替代項",

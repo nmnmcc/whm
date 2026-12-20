@@ -6,10 +6,10 @@ import { HttpApiMiddleware, HttpApiSchema } from "effect/http-api";
 import type { FilePurpose } from "../Files.ts";
 
 /** Limits how much a request can bring to what the operator accepts. */
-export class UploadLimit extends HttpApiMiddleware.Service<UploadLimit>()("whm/api/UploadLimit") {}
+export class UploadLimit extends HttpApiMiddleware.Service<UploadLimit>()("wsctl/api/UploadLimit") {}
 
 /** What the files of an endpoint are for, which decides what is accepted. They come with messages if it does not say. */
-export const FilesFor = Context.Reference<FilePurpose>("whm/api/FilesFor", { defaultValue: () => "messages" });
+export const FilesFor = Context.Reference<FilePurpose>("wsctl/api/FilesFor", { defaultValue: () => "messages" });
 
 /** A form with two fields: `input` is JSON, and `files` is there once for each file. */
 export const withFiles = <S extends Schema.Constraint>(input: S) =>

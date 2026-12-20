@@ -27,7 +27,7 @@ export const rule: Messages["rule"] = {
   categories_tree: "カテゴリーをそれ自身の中に置くことはできません。",
   departments_email_taken: "このアドレスは別の部署の受信に使用されています。",
   ticket_statuses_name: "ステータスには名前が必要です。",
-  ticket_statuses_meaning: "whm が自動で設定するステータスのため、意味は変更できません。",
+  ticket_statuses_meaning: "wsctl が自動で設定するステータスのため、意味は変更できません。",
   mail_accounts_read_once: "このメールボックスは、別のアカウントですでに読み込まれています。",
   mail_filters_taken: "同じフィルターがすでにあります。",
   domains_name_taken: "このドメインはすでに当システムに登録されています。",

@@ -29,7 +29,7 @@ export const rule: Messages["rule"] = {
   categories_tree: "Une catégorie ne peut pas se trouver à l’intérieur d’elle-même.",
   departments_email_taken: "Un autre service reçoit déjà les e-mails à cette adresse.",
   ticket_statuses_name: "Un statut doit avoir un nom.",
-  ticket_statuses_meaning: "whm attribue lui-même ce statut : sa signification ne peut donc pas changer.",
+  ticket_statuses_meaning: "wsctl attribue lui-même ce statut : sa signification ne peut donc pas changer.",
   mail_accounts_read_once: "Un autre compte relève déjà cette boîte aux lettres.",
   mail_filters_taken: "Ce filtre existe déjà.",
   domains_name_taken: "Ce domaine figure déjà dans notre système.",

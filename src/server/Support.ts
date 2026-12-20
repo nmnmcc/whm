@@ -100,7 +100,7 @@ type Files = ReadonlyArray<StoredFile>;
 
 /** Who writes a message. */
 export type Author =
-  /** Nobody is named if whm writes by a rule of the operator. */
+  /** Nobody is named if wsctl writes by a rule of the operator. */
   | { readonly author: "staff"; readonly adminId: AdminId | null }
   | { readonly author: "customer"; readonly contactId: ContactId | null }
   /** The sender is known if it is someone else than who asked, such as a colleague who gets copies. */
@@ -259,7 +259,7 @@ const confirmations = 5;
 /**
  * Whether someone opens so many tickets that they get no more confirmations.
  * Otherwise a program that answers every mail would never stop talking with
- * whm, and a stranger could have whm flood the address of somebody else.
+ * wsctl, and a stranger could have wsctl flood the address of somebody else.
  */
 const opensMany = Effect.fnUntraced(function* ({ customerId, guestEmail }: Ticket) {
   const writer = yield* Writer;
@@ -365,7 +365,8 @@ export const begin = Effect.fn("Support.begin")(function* (
   if (isOurs) yield* tellRequester(ticket, { _tag: "TicketReplied", replyId });
   else {
     if (confirms && !(yield* opensMany(ticket))) {
-      // Whom someone has named hears nothing before staff have written. Otherwise whm would write to anybody for them.
+      // Whom someone has named hears nothing before staff have written. Otherwise wsctl would write to anybody for
+      // them.
       yield* tellRequester({ ...ticket, copies: [] }, { _tag: "TicketOpened", replyId });
     }
     yield* mailStaff({ _tag: "StaffTicket", replyId });
@@ -562,7 +563,7 @@ export class Requester extends Context.Service<
     readonly author: Author;
     readonly find: (number: TicketNumber) => Effect.Effect<Ticket, NotFound | Failure>;
   }
->()("whm/server/Support/Requester") {}
+>()("wsctl/server/Support/Requester") {}
 
 /** Runs an effect for the customer of the account, or the contact who acts for them. */
 export const asCustomer = Effect.provideServiceEffect(
