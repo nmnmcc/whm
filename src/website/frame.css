@@ -1,0 +1,175 @@
+/* What every page of the site has: the bar, the menus that open in front of it, and the end. */
+@layer pages {
+  .site {
+    --bar: 4.5rem;
+    /* Between what is loud and the edge of the window. */
+    --edge: clamp(0.5rem, 1.25vw, 1.5rem);
+    display: flex;
+    flex-direction: column;
+    min-block-size: 100dvh;
+  }
+
+  .top {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: var(--gap-s);
+    block-size: var(--bar);
+    padding-inline: var(--margin);
+    background: var(--md-sys-color-surface);
+  }
+  .top-brand {
+    color: var(--md-sys-color-on-surface);
+    font: 900 1.75rem / 1 var(--md-ref-typeface-brand);
+    font-stretch: 75%;
+    text-decoration: none;
+    padding: var(--gap-s);
+    margin-inline-start: calc(-1 * var(--gap-s));
+    border-radius: var(--md-sys-shape-corner-small);
+  }
+  .top-menu {
+    margin-inline-start: calc(-1 * var(--gap-s));
+  }
+  .top-ways {
+    display: none;
+    gap: var(--gap-xs);
+    margin-inline-start: var(--gap-m);
+  }
+  .top-ways a {
+    display: flex;
+    align-items: center;
+    min-block-size: 3rem;
+    padding-inline: var(--gap-m);
+    border-radius: var(--md-sys-shape-corner-full);
+    color: var(--faint);
+    font: var(--label-large);
+    text-decoration: none;
+  }
+  .top-ways a:hover,
+  .top-ways a[aria-current] {
+    color: var(--md-sys-color-on-surface);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.4em;
+  }
+  .top-end {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-s);
+    margin-inline-start: auto;
+  }
+  @media (width >= 840px) {
+    .top-ways {
+      display: flex;
+    }
+    .site:not(.site-manual) .top-menu {
+      display: none;
+    }
+  }
+
+  /* A menu in front of the page. The browser opens and closes it, without a script. */
+  .sheet {
+    inset: auto;
+    margin: 0;
+    border: 0;
+    padding: var(--gap-s);
+    background: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface);
+  }
+  .tongues {
+    position: fixed;
+    inset-block-start: calc(var(--bar) - var(--gap-s));
+    inset-inline-end: var(--margin);
+    inline-size: 15rem;
+    max-block-size: calc(100dvh - var(--bar));
+    overflow-y: auto;
+    border-radius: var(--md-sys-shape-corner-large);
+    background: var(--md-sys-color-surface-container);
+    box-shadow: var(--md-sys-elevation-level2);
+  }
+  .tongues > p {
+    padding: var(--gap-s) var(--gap-m);
+    color: var(--faint);
+  }
+  .tongues ul {
+    list-style: none;
+  }
+  .drawer {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: min(20rem, 100vw - 3.5rem);
+    block-size: 100dvh;
+    max-block-size: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-start-end-radius: var(--md-sys-shape-corner-large);
+    border-end-end-radius: var(--md-sys-shape-corner-large);
+  }
+  .drawer::backdrop {
+    background: color-mix(in srgb, var(--md-sys-color-scrim) 32%, transparent);
+  }
+  .drawer-link {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-m);
+    min-block-size: 3rem;
+    padding: var(--gap-xs) var(--gap-m);
+    border-radius: var(--md-sys-shape-corner-full);
+    color: var(--faint);
+    font: var(--label-large);
+    text-decoration: none;
+  }
+  .drawer-link:hover {
+    background: color-mix(in srgb, currentcolor 8%, transparent);
+  }
+  .drawer-link[aria-current] {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .drawer {
+      transition:
+        translate var(--md-motion-default-spatial),
+        display var(--md-motion-default-spatial) allow-discrete,
+        overlay var(--md-motion-default-spatial) allow-discrete;
+    }
+    .drawer:not(:popover-open) {
+      translate: -100%;
+    }
+    .drawer:dir(rtl):not(:popover-open) {
+      translate: 100%;
+    }
+    @starting-style {
+      .drawer:popover-open {
+        translate: -100%;
+      }
+      .drawer:dir(rtl):popover-open {
+        translate: 100%;
+      }
+    }
+    /* The bar stands out once something has gone below it. */
+    @supports (animation-timeline: scroll()) {
+      .top {
+        animation: lifted linear both;
+        animation-timeline: scroll();
+        animation-range: 0 var(--bar);
+      }
+    }
+  }
+
+  .bottom {
+    margin-block-start: auto;
+    padding: var(--gap-l) var(--margin) var(--gap-xl);
+    font: var(--body-medium);
+  }
+}
+
+@keyframes lifted {
+  to {
+    background: var(--md-sys-color-surface-container);
+  }
+}

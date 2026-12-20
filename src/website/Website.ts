@@ -18,10 +18,10 @@ import { manual } from "./Manual.ts";
 import { modules } from "./Modules.ts";
 import * as Pictures from "./Pictures.ts";
 import { site } from "./Project.ts";
-import { reference } from "./Reference.ts";
+import * as Reference from "./Reference.ts";
 import { index } from "./Search.ts";
 import { fileOf, missing, render, type Sheet } from "./Sheet.ts";
-import { style } from "./Style.ts";
+import { classesOf, style } from "./Style.ts";
 
 const encode = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
@@ -44,23 +44,26 @@ export const pages = Effect.fn("Website.pages")(function* (directory: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const results = yield* Comparison.latest;
-  const own = [...(yield* guides), ...reference, ...(yield* modules)];
+  const own = [...(yield* guides), ...Reference.reference, ...(yield* modules)];
   const sheets = [
     ...landings(results),
     missingPage,
-    ...manual([...own, ...indices(own)], yield* Colours.paint, Comparison.views<never>(results)),
+    ...manual([...own, ...indices(own)], yield* Colours.paint, {
+      ...Comparison.views<never>(results),
+      ...Reference.views<never>(),
+    }),
   ];
+  const files = yield* Effect.forEach(sheets, (sheet) =>
+    Effect.map(render(sheet), (html) => ({ name: fileOf(sheet.path), html })),
+  );
 
   const write = Effect.fnUntraced(function* (name: string, content: string) {
     const file = path.join(directory, name);
     yield* fs.makeDirectory(path.dirname(file), { recursive: true });
     yield* fs.writeFileString(file, content);
   });
-  yield* Effect.forEach(sheets, (sheet) => Effect.flatMap(render(sheet), (html) => write(fileOf(sheet.path), html)), {
-    concurrency: "unbounded",
-    discard: true,
-  });
-  yield* style(directory);
+  yield* Effect.forEach(files, ({ html, name }) => write(name, html), { concurrency: "unbounded", discard: true });
+  yield* style(directory, classesOf(Array.map(files, ({ html }) => html)));
   yield* write("colors.css", sheetOf(usual));
   yield* write("icon.svg", drawn("whm"));
   yield* write("sitemap.xml", sitemap(sheets));

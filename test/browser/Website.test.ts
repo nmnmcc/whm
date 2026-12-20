@@ -58,7 +58,8 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The website", 
     Effect.gen(function* () {
       const { url } = yield* Host;
       const page = yield* opened(yield* visitor(yield* browsers, { viewport: wide }));
-      yield* asked(() => page.goto(`${url}/docs/`));
+      // Below others, as the search has to find its own files from everywhere.
+      yield* asked(() => page.goto(`${url}/docs/api/reference/`));
       yield* asked(() => page.getByRole("button", { name: /Search/u }).click());
       yield* asked(() => page.getByRole("searchbox").fill("late fee"));
       yield* asked(() => page.getByRole("dialog").getByRole("link", { name: "Billing" }).first().click());

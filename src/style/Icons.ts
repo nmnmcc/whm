@@ -13,13 +13,13 @@ const at = (specifier: string) =>
 /** The whole font. */
 export const whole = at("material-symbols/material-symbols-outlined.woff2");
 
-/** Where pages and their parts come from: those of whm, and those of the library. */
-const sources = Effect.gen(function* () {
+/** Where pages and their parts come from: the folders of whm that a bundle draws, and those of the library. */
+const sources = Effect.fnUntraced(function* (folders: ReadonlyArray<string>) {
   const path = yield* Path.Path;
   const own = yield* Effect.orDie(path.fromFileUrl(new URL("..", import.meta.url)));
   const library = path.dirname(yield* at("@nmnmcc/material"));
   return [
-    ...Array.map(["components", "customer", "staff", "entrance"], (name) => path.join(own, name)),
+    ...Array.map(folders, (name) => path.join(own, name)),
     ...Array.map(["components", "adaptive", "extended"], (name) => path.join(library, name)),
   ];
 });
@@ -30,10 +30,10 @@ const isCode = (file: string): boolean => /\.(ts|js)$/.test(file) && !String.end
 const namesIn = (code: string): ReadonlyArray<string> =>
   Array.map(Array.fromIterable(String.matchAll(/["'`]([a-z][a-z0-9_]*)["'`]/g)(code)), ([, name = ""]) => name);
 
-const used = Effect.gen(function* () {
+const used = Effect.fnUntraced(function* (folders: ReadonlyArray<string>) {
   const files = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const names = yield* Effect.forEach(yield* sources, (directory) =>
+  const names = yield* Effect.forEach(yield* sources(folders), (directory) =>
     Effect.flatMap(files.readDirectory(directory, { recursive: true }), (found) =>
       Effect.forEach(
         Array.filter(found, isCode),
@@ -45,8 +45,8 @@ const used = Effect.gen(function* () {
   return HashSet.fromIterable(Array.flatten(Array.flatten(names)));
 });
 
-/** The font with the icons that are in use. A name becomes an icon as a ligature of its letters, which stay. */
-export const subset = Effect.gen(function* () {
+/** The font with the icons that some folders use. A name becomes an icon as a ligature of its letters, which stay. */
+export const subset = Effect.fnUntraced(function* (folders: ReadonlyArray<string>) {
   const files = yield* FileSystem.FileSystem;
   const font = yield* files.readFile(yield* whole);
   const read = fontkit.create(font);
@@ -59,7 +59,7 @@ export const subset = Effect.gen(function* () {
       ? Option.none()
       : Option.map(Option.fromUndefinedOr(characters.get(glyph.id)), (point) => globalThis.String.fromCodePoint(point));
   };
-  const icons = pipe(yield* used, Array.fromIterable, Array.map(iconOf), Array.getSomes);
+  const icons = pipe(yield* used(folders), Array.fromIterable, Array.map(iconOf), Array.getSomes);
   return yield* Effect.promise(() =>
     subsetFont(font, `${Array.join(icons, "")}abcdefghijklmnopqrstuvwxyz0123456789_`, {
       targetFormat: "woff2",

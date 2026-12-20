@@ -1,0 +1,43 @@
+/* What was measured, as a table in which each number has a bar beside it. Ours stands out. */
+@layer pages {
+  .comparison {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bars {
+    inline-size: 100%;
+    border-collapse: collapse;
+  }
+  .bars caption {
+    padding-block-end: var(--gap-s);
+    font: var(--title-large);
+    text-align: start;
+  }
+  .bars :is(th, td) {
+    padding-block: var(--gap-xs);
+    font-weight: 400;
+    text-align: start;
+    white-space: nowrap;
+  }
+  .bars td[aria-hidden] {
+    inline-size: 100%;
+    padding-inline: var(--gap-m);
+  }
+  .bars td > span {
+    display: block;
+    min-inline-size: 2px;
+    block-size: 0.75rem;
+    border-start-end-radius: var(--md-sys-shape-corner-extra-small);
+    border-end-end-radius: var(--md-sys-shape-corner-extra-small);
+    background: var(--bar-others);
+  }
+  .bars .number {
+    text-align: end;
+  }
+  .bars .ours :is(th, td) {
+    font-weight: 700;
+  }
+  .bars .ours td > span {
+    background: var(--bar-ours);
+  }
+}

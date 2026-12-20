@@ -13,7 +13,7 @@ export const bundle = Effect.fn("Bundle.bundle")(function* (directory: string) {
 
   yield* made({
     root,
-    plugins: [icons],
+    plugins: [icons("components", "demo")],
     // A browser has no files, from which the server reads what it knows of countries.
     resolve: { alias: [{ find: /^\.\/Countries\.ts$/, replacement: path.join(root, "Countries.ts") }] },
     worker: { format: "es" },
