@@ -454,8 +454,18 @@ and a refund lowers those of the month in which it was given.
 ## Quotes
 
 Staff write a quote for a customer or for somebody without an account, and send it with a day until which it can be accepted.
+Above its lines stands what you propose in your own words, and each line can say more below its description. **Take from
+a product** fills in a line with the name, the description and the price of a product. **Notes for the staff** are seen by
+nobody else. The quote goes out as a mail with the PDF.
+
 When it is accepted, by the customer or by staff, it becomes an invoice that is due on the same day. For that the recipient
-needs an account.
+needs an account. Staff decide whether the customer gets a mail about it. With **Ask for a deposit**, it becomes two
+invoices: one for the share of the deposit, due at once, and one for the rest, due the given number of days later. Each line
+is divided between them, so that both are together what the quote costs, and each has its own taxes, which may differ by a
+cent from those of the whole. The quote shows both amounts before it is accepted.
+
+Staff can **Put on hold**, **Mark as not accepted** or **Withdraw** a quote that was sent, and the customer can decline it.
+Then nobody can accept it, until it is sent again. One that was accepted cannot change any more.
 
 ## Affiliates
 

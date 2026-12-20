@@ -87,8 +87,10 @@ export const vocabulary: Messages["vocabulary"] = {
   quoteStage: {
     draft: "Rascunho",
     delivered: "Enviado",
+    on_hold: "Em espera",
     accepted: "Aceito",
     lost: "Não aceito",
+    withdrawn: "Retirado",
   },
   orderStatus: {
     pending: "Pendente",

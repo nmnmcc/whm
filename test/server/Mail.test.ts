@@ -352,10 +352,13 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const offer = {
         subject: "A new shop",
         validUntil: CalendarDate.make("2025-02-14"),
+        introduction: "",
+        deposit: null,
         notes: "",
+        staffNotes: "",
         lines: [
-          { ...line, description: "Design", quantity: 3 },
-          { ...line, description: "Launch", taxable: false },
+          { ...line, description: "Design", details: "", quantity: 3 },
+          { ...line, description: "Launch", details: "", taxable: false },
         ],
       };
       const prospect = {

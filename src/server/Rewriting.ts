@@ -72,6 +72,7 @@ const refer = Effect.fnUntraced(function* (old: ReadonlyArray<Ledger.Invoice>, i
   yield* writer.update(invoices).set({ replacedById: id }).where(inArray(invoices.id, ids));
   yield* writer.update(orders).set({ invoiceId: id }).where(inArray(orders.invoiceId, ids));
   yield* writer.update(quotes).set({ invoiceId: id }).where(inArray(quotes.invoiceId, ids));
+  yield* writer.update(quotes).set({ depositInvoiceId: id }).where(inArray(quotes.depositInvoiceId, ids));
   // Each referral earns once for an invoice, also if it has earned for several of the old ones.
   const earned = read
     .selectDistinctOn([commissions.referralId], { id: commissions.id })

@@ -158,7 +158,7 @@ export const StaffRoute = Route.union({
   NewQuote: Route.make("/admin/quotes/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
   Quote: Route.make("/admin/quotes/:id", {
     params: { id: QuoteId },
-    search: { form: Schema.optionalKey(Schema.Literal("edit")) },
+    search: { form: Schema.optionalKey(Schema.Literals(["accept", "edit"])) },
   }),
   Affiliates: Route.make("/admin/affiliates", { search: AffiliateFilter.fields }),
   Affiliate: Route.make("/admin/affiliates/:id", {

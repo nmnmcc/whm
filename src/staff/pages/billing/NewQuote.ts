@@ -13,6 +13,7 @@ import { QuoteInput, usualDays } from "#domain/Quotes";
 
 import { commands } from "../../Client.ts";
 import { customerQueries } from "../../CustomerField.ts";
+import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -60,8 +61,11 @@ export const NewQuote = Html.component({
                   recipient: { _tag: "Customer", id: customer ?? "" },
                   subject: "",
                   validUntil: CalendarDate.addDays(words.today, usualDays),
-                  notes: "",
+                  introduction: "",
                   lines: [blankLine],
+                  deposit: null,
+                  notes: "",
+                  staffNotes: "",
                 },
               },
               onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
@@ -75,4 +79,4 @@ export const NewQuote = Html.component({
       });
     },
   })
-  .pipe(Component.provide([customerQueries, AddQuote.layer]));
+  .pipe(Component.provide([customerQueries, ListProductOffers.layer, AddQuote.layer]));

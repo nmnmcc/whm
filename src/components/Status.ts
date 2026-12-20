@@ -45,8 +45,10 @@ export const HoldBadge = badge<HoldKind>((names) => names.hold, { Payment: "quie
 export const QuoteBadge = badge<QuoteStage>((names) => names.quoteStage, {
   draft: "quiet",
   delivered: "warn",
+  on_hold: "quiet",
   accepted: "good",
   lost: "quiet",
+  withdrawn: "quiet",
 });
 
 export const OrderBadge = badge<OrderStatus>((names) => names.orderStatus, {

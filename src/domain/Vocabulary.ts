@@ -83,7 +83,8 @@ export type CorrectionKind = typeof CorrectionKind.Type;
 export const Restart = Schema.Literals(["never", "yearly", "monthly"]);
 export type Restart = typeof Restart.Type;
 
-export const QuoteStage = Schema.Literals(["draft", "delivered", "accepted", "lost"]);
+/** One on hold is offered again later. Nobody offers one any more that was withdrawn, and one that is lost was not wanted. */
+export const QuoteStage = Schema.Literals(["draft", "delivered", "on_hold", "accepted", "lost", "withdrawn"]);
 export type QuoteStage = typeof QuoteStage.Type;
 
 export const OrderStatus = Schema.Literals(["pending", "active", "cancelled", "fraud"]);

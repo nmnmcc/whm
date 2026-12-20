@@ -77,8 +77,10 @@ export const vocabulary: Messages["vocabulary"] = {
   quoteStage: {
     draft: "草稿",
     delivered: "已寄送",
+    on_hold: "擱置中",
     accepted: "已接受",
     lost: "未接受",
+    withdrawn: "已撤回",
   },
   orderStatus: {
     pending: "待處理",

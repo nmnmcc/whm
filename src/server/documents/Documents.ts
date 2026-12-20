@@ -8,7 +8,7 @@ import type { Party } from "#domain/Party";
 import * as Tax from "#domain/Tax";
 import type { InvoiceStatus, QuoteStage } from "#domain/Vocabulary";
 import { wayOf } from "#localization/Cells";
-import { settlementOf, sumsOf } from "#localization/Sums";
+import { depositOf, settlementOf, sumsOf } from "#localization/Sums";
 import { taxIdOf } from "#localization/TaxId";
 
 import * as Corrections from "../Corrections.ts";
@@ -157,6 +157,7 @@ export const invoicePdf = Effect.fn("Documents.invoicePdf")(function* (id: Invoi
         : [{ label: document.paidOn, value: format.day(paidOn) }]),
     ],
     subject: "",
+    introduction: "",
     items: {
       columns: [
         { title: document.description, kind: "text" },
@@ -242,6 +243,7 @@ export const correctionPdf = Effect.fn("Documents.correctionPdf")(function* (
       { label: document.invoicedOn, value: format.day(invoice.issuedOn) },
     ],
     subject: correction.reason,
+    introduction: "",
     items: {
       columns: [
         { title: document.description, kind: "text" },
@@ -272,6 +274,8 @@ const stages: Readonly<Record<QuoteStage, "calm" | "good" | null>> = {
   delivered: null,
   draft: "calm",
   lost: "calm",
+  on_hold: "calm",
+  withdrawn: "calm",
 };
 
 /** The document of a quote, in the language of its reader. Customers do not see what was not sent yet. */
@@ -299,6 +303,7 @@ export const quotePdf = Effect.fn("Documents.quotePdf")(function* (id: QuoteId, 
       { label: document.validUntil, value: format.day(own.validUntil) },
     ],
     subject: own.subject,
+    introduction: own.introduction,
     items: {
       columns: [
         { title: document.description, kind: "text" },
@@ -307,15 +312,15 @@ export const quotePdf = Effect.fn("Documents.quotePdf")(function* (id: QuoteId, 
         { title: document.discount, kind: "number" },
         { title: document.amount, kind: "number" },
       ],
-      rows: Array.map(own.lines, ({ amount, description, discount, quantity, unitPrice }) => [
-        description,
+      rows: Array.map(own.lines, ({ amount, description, details, discount, quantity, unitPrice }) => [
+        details === "" ? description : `${description}\n${details}`,
         format.number(quantity),
         money(unitPrice),
         discount === 0 ? "" : format.rate(discount),
         money(amount),
       ]),
     },
-    sums: sumsOf(own, wording),
+    sums: [...sumsOf(own, wording), ...depositOf(own, wording)],
     payments: null,
     notes: notesOf(own.notes, wording),
   });

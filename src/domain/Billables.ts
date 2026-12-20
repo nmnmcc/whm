@@ -10,7 +10,7 @@ import { Money } from "./Money.ts";
 import { expects } from "./Problem.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
 import { CurrencyCode, Line, OptionalLine } from "./Text.ts";
-import { TranslatedLine } from "./Translated.ts";
+import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
 
 const Hours = Schema.Finite.check(
   Schema.isBetween({ minimum: 0.01, maximum: 10_000 }),
@@ -134,6 +134,7 @@ export type BillableFilter = typeof BillableFilter.Type;
 export const ProductOffer = Schema.Struct({
   id: ProductId,
   name: TranslatedLine,
+  description: TranslatedNotes,
   cycle: Cycle.Cycle,
   price: Amount.Price,
   taxable: Schema.Boolean,

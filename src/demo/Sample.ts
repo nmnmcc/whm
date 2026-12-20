@@ -557,8 +557,21 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       recipient: { _tag: "Customer", id },
       subject: "Umzug von drei Websites",
       validUntil: CalendarDate.addDays(today, 30),
+      introduction:
+        "Gern übernehmen wir den Umzug Ihrer drei Websites. Vorher richten wir bei uns eine Kopie ein, die Sie in Ruhe prüfen können.",
+      lines: [
+        {
+          description: "Umzug einer Website",
+          details: "Mit Datenbank, Postfächern und Weiterleitungen",
+          quantity: 3,
+          unitPrice: 4900,
+          discount: 10_000,
+          taxable: true,
+        },
+      ],
+      deposit: { share: 30_000, restAfter: 14 },
       notes: "Der Umzug findet an einem Wochenende statt.",
-      lines: [{ description: "Umzug einer Website", quantity: 3, unitPrice: 4900, discount: 10_000, taxable: true }],
+      staffNotes: "Die Zugangsdaten schickt uns die bisherige Agentur.",
     }),
   });
   yield* office.staff.staffQuotes.send({ params: { id: quote } });

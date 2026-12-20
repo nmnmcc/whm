@@ -172,6 +172,7 @@ export const relations = defineRelations(schema, (r) => ({
     customer: r.one.customers({ from: r.quotes.customerId, to: r.customers.id }),
     money: r.one.currencies({ from: r.quotes.currency, to: r.currencies.code }),
     invoice: r.one.invoices({ from: r.quotes.invoiceId, to: r.invoices.id }),
+    depositInvoice: r.one.invoices({ from: r.quotes.depositInvoiceId, to: r.invoices.id, alias: "deposit" }),
     items: r.many.quoteItems(),
   },
   quoteItems: { quote: r.one.quotes({ from: r.quoteItems.quoteId, to: r.quotes.id, optional: false }) },

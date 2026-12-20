@@ -107,6 +107,7 @@ export const rule: Messages["rule"] = {
   quote_accepted: "この見積書は承諾済みのため、変更できません。",
   quote_expired: "この見積書は有効期限が切れています。",
   quote_not_open: "この見積書の受付は終了しています。",
+  quote_not_sent: "この見積書はまだ送付されていません。",
   quote_without_account: "この見積書の宛先にはアカウントがありません。先に顧客を選択してください。",
   registrant_required: "ドメインの登録者情報を入力してください。",
   registration_closed: "現在、新規アカウントは作成できません。",

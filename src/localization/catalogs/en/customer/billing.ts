@@ -82,6 +82,8 @@ export const billing = {
     accept: "Accept quote",
     acceptQuestion: "Accept this quote?",
     acceptConsequence: (total: string) => `You order what it lists and get an invoice for ${total}.`,
+    acceptInTwo: (now: string, rest: string, day: string) =>
+      `You order what it lists. You get an invoice for ${now}, due today, and one for ${rest}, due on ${day}.`,
     decline: "Decline",
     declineQuestion: "Decline this quote?",
     declineConsequence: "You cannot accept it afterwards. If you change your mind, write to us.",
@@ -89,6 +91,7 @@ export const billing = {
     expired: (day: string) => `This quote was valid until ${day}. If you are still interested, write to us.`,
     accepted: "You have accepted this quote.",
     toInvoice: "Go to the invoice",
+    onHold: "This quote is on hold. You can accept it once we have sent it to you again.",
     lost: "This quote is no longer open.",
   },
   affiliate: {

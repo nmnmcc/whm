@@ -114,6 +114,7 @@ export const rule: Messages["rule"] = {
   quote_accepted: "Ce devis a été accepté et ne peut plus être modifié.",
   quote_expired: "Ce devis a expiré.",
   quote_not_open: "Ce devis n’est plus ouvert.",
+  quote_not_sent: "Ce devis n’a pas encore été envoyé.",
   quote_without_account: "Ce devis s’adresse à une personne sans compte. Attribuez-le d’abord à un client.",
   registrant_required: "Veuillez indiquer pour qui les domaines doivent être enregistrés.",
   registration_closed: "La création de comptes est actuellement fermée.",

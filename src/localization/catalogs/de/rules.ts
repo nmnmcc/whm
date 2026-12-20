@@ -115,6 +115,7 @@ export const rule: Messages["rule"] = {
   quote_accepted: "Dieses Angebot wurde angenommen und kann nicht mehr geändert werden.",
   quote_expired: "Dieses Angebot ist abgelaufen.",
   quote_not_open: "Dieses Angebot ist nicht mehr offen.",
+  quote_not_sent: "Dieses Angebot wurde noch nicht versandt.",
   quote_without_account: "Dieses Angebot ist für jemanden ohne Konto. Ordnen Sie es zuerst einem Kundenkonto zu.",
   registrant_required: "Bitte geben Sie an, für wen die Domains registriert werden sollen.",
   registration_closed: "Zurzeit können keine neuen Konten angelegt werden.",

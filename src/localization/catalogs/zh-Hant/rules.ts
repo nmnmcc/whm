@@ -104,6 +104,7 @@ export const rule: Messages["rule"] = {
   quote_accepted: "此報價單已被接受，無法再變更。",
   quote_expired: "此報價單已過期。",
   quote_not_open: "此報價單已結束，無法再回覆。",
+  quote_not_sent: "此報價單尚未寄送。",
   quote_without_account: "此報價單的對象還沒有帳戶。請先為其選擇客戶。",
   registrant_required: "請填寫網域的註冊人資料。",
   registration_closed: "目前無法建立新帳戶。",

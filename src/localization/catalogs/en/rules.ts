@@ -107,6 +107,7 @@ export const rule: Messages["rule"] = {
   quote_accepted: "This quote has been accepted and cannot change any more.",
   quote_expired: "This quote has expired.",
   quote_not_open: "This quote is no longer open.",
+  quote_not_sent: "This quote has not been sent yet.",
   quote_without_account: "This quote is for someone without an account. Choose a customer for it first.",
   registrant_required: "Please say who the domains are to be registered for.",
   registration_closed: "New accounts cannot be created at the moment.",

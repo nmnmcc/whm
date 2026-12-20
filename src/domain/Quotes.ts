@@ -27,6 +27,8 @@ export type Prospect = typeof Prospect.Type;
 
 export const QuoteLine = Schema.Struct({
   description: Line,
+  /** Says more about it on the quote. An invoice has only the description. */
+  details: Notes.check(Schema.isMaxLength(1000)),
   quantity: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100_000 })),
   unitPrice: Amount.Price,
   discount: Rate.Share,
@@ -44,6 +46,14 @@ export const amountOf = ({
   return Amount.subtract(full, Rate.of(full, discount));
 };
 
+/** The part that is due as soon as a quote is accepted. The rest gets an invoice of its own. */
+export const Deposit = Schema.Struct({
+  share: Rate.Share.check(Schema.isBetween({ minimum: 1, maximum: Rate.whole - 1 })),
+  /** How many days after the deposit the rest is due. */
+  restAfter: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 3650 })),
+});
+export type Deposit = typeof Deposit.Type;
+
 /** For how many days a quote is valid if nobody says otherwise. */
 export const usualDays = 30;
 
@@ -56,11 +66,27 @@ export const QuoteInput = Schema.Struct({
   subject: Line,
   /** The last day on which it can be accepted. */
   validUntil: CalendarDate,
-  /** Are printed on the quote. */
-  notes: Notes,
+  /** The proposal in words, above the lines. */
+  introduction: Notes,
   lines: Schema.Array(QuoteLine).check(Schema.isMinLength(1), Schema.isMaxLength(200)),
+  deposit: Schema.NullOr(Deposit),
+  /** Are printed below the lines. */
+  notes: Notes,
+  /** Are for nobody but the staff. */
+  staffNotes: Notes,
 });
 export type QuoteInput = typeof QuoteInput.Type;
+
+/** How a quote is accepted for a customer. */
+export const QuoteAcceptance = Schema.Struct({
+  /** Whether the customer gets a mail about what is to be paid now. */
+  notify: Schema.Boolean,
+});
+export type QuoteAcceptance = typeof QuoteAcceptance.Type;
+
+/** What staff note about a quote that was sent and is not accepted. */
+export const QuoteSetback = Schema.Struct({ stage: QuoteStage.pick(["on_hold", "lost", "withdrawn"]) });
+export type QuoteSetback = typeof QuoteSetback.Type;
 
 /** A line in the list of a customer's quotes. */
 export const QuoteEntry = Schema.Struct({
@@ -78,6 +104,7 @@ export type QuoteEntry = typeof QuoteEntry.Type;
 export const QuoteView = Schema.Struct({
   ...QuoteEntry.fields,
   createdOn: CalendarDate,
+  introduction: Schema.String,
   notes: Schema.String,
   currency: Currency,
   lines: Schema.Array(Schema.Struct({ ...QuoteLine.fields, amount: Amount.Amount })),
@@ -86,7 +113,10 @@ export const QuoteView = Schema.Struct({
   taxes: Schema.Array(Tax.Charged),
   taxInclusive: Schema.Boolean,
   total: Amount.Amount,
-  invoice: Schema.NullOr(InvoiceName),
+  /** With what is due at once and what is due later. */
+  deposit: Schema.NullOr(Schema.Struct({ ...Deposit.fields, now: Amount.Amount, rest: Amount.Amount })),
+  /** What it has become, the one that is due first before the other. */
+  invoices: Schema.Array(InvoiceName),
 });
 export type QuoteView = typeof QuoteView.Type;
 
@@ -102,7 +132,7 @@ export const StaffQuoteEntry = Schema.Struct({
 export type StaffQuoteEntry = typeof StaffQuoteEntry.Type;
 
 /** A quote as staff see it. */
-export const StaffQuoteView = Schema.Struct({ ...QuoteView.fields, recipient: Recipient });
+export const StaffQuoteView = Schema.Struct({ ...QuoteView.fields, recipient: Recipient, staffNotes: Schema.String });
 export type StaffQuoteView = typeof StaffQuoteView.Type;
 
 export const QuoteFilter = Schema.Struct({

@@ -229,7 +229,7 @@ export const view = Effect.fn("Billables.view")(function* (id: BillableId) {
 export const offers = Effect.fn("Billables.offers")(function* (currency: CurrencyCode) {
   const { read } = yield* Database;
   const products = yield* read.query.products.findMany({
-    columns: { id: true, name: true, taxable: true },
+    columns: { id: true, name: true, description: true, taxable: true },
     with: { prices: { where: { currency }, columns: { cycle: true, price: true } } },
     orderBy: { position: "asc", id: "asc" },
   });

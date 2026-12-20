@@ -1,4 +1,7 @@
 import type { Messages } from "../../Messages.ts";
+import { pluralOf } from "../../Plural.ts";
+
+const plural = pluralOf("de");
 
 export const document: Messages["document"] = {
   invoice: "Rechnung",
@@ -32,6 +35,8 @@ export const document: Messages["document"] = {
   gross: "Bruttobetrag",
   taxIncluded: (name, rate, base) => `Enthaltene ${name} (${rate} auf ${base})`,
   total: "Gesamtbetrag",
+  deposit: (share) => `Anzahlung von ${share}, fällig bei Annahme`,
+  rest: (days) => `Restbetrag, fällig ${plural(days, { one: `${days.text} Tag`, other: `${days.text} Tage` })} später`,
   fromCredit: "Mit Guthaben verrechnet",
   toCredit: "Dem Guthaben gutgeschrieben",
   refunded: "Erstattet",

@@ -34,6 +34,8 @@ export const document: Messages["document"] = {
   gross: "合计（含税）",
   taxIncluded: (name, rate, base) => `其中${name}（${rate}，计税金额 ${base}）`,
   total: "合计",
+  deposit: (share) => `预付款 ${share}，接受报价时支付`,
+  rest: ({ text }) => `余款，${text} 天后支付`,
   fromCredit: "余额抵扣",
   toCredit: "转入余额",
   refunded: "已退款",

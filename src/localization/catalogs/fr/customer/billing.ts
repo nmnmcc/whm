@@ -87,6 +87,8 @@ export const billing: CustomerTexts["billing"] = {
     accept: "Accepter le devis",
     acceptQuestion: "Accepter ce devis ?",
     acceptConsequence: (total: string) => `Vous commandez ce qu’il contient et recevez une facture de ${total}.`,
+    acceptInTwo: (now, rest, day) =>
+      `Vous commandez ce qu’il contient. Vous recevez une facture de ${now}, à payer aujourd’hui, et une autre de ${rest}, à payer le ${day}.`,
     decline: "Refuser",
     declineQuestion: "Refuser ce devis ?",
     declineConsequence: "Vous ne pourrez plus l’accepter ensuite. Si vous changez d’avis, écrivez-nous.",
@@ -94,6 +96,7 @@ export const billing: CustomerTexts["billing"] = {
     expired: (day: string) => `Ce devis était valable jusqu’au ${day}. S’il vous intéresse toujours, écrivez-nous.`,
     accepted: "Vous avez accepté ce devis.",
     toInvoice: "Voir la facture",
+    onHold: "Ce devis est en attente. Vous pourrez l’accepter dès que nous vous l’aurons renvoyé.",
     lost: "Ce devis n’est plus ouvert.",
   },
   affiliate: {

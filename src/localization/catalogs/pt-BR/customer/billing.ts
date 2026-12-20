@@ -83,6 +83,8 @@ export const billing: CustomerTexts["billing"] = {
     accept: "Aceitar orçamento",
     acceptQuestion: "Aceitar este orçamento?",
     acceptConsequence: (total: string) => `Você encomenda o que está nele e recebe uma fatura de ${total}.`,
+    acceptInTwo: (now, rest, day) =>
+      `Você encomenda o que está nele. Recebe uma fatura de ${now}, com vencimento hoje, e outra de ${rest}, com vencimento em ${day}.`,
     decline: "Recusar",
     declineQuestion: "Recusar este orçamento?",
     declineConsequence: "Depois disso, você não poderá mais aceitá-lo. Se mudar de ideia, escreva para nós.",
@@ -90,6 +92,7 @@ export const billing: CustomerTexts["billing"] = {
     expired: (day: string) => `Este orçamento era válido até ${day}. Se ainda tiver interesse, escreva para nós.`,
     accepted: "Você aceitou este orçamento.",
     toInvoice: "Ver a fatura",
+    onHold: "Este orçamento está em espera. Você poderá aceitá-lo quando o enviarmos de novo.",
     lost: "Este orçamento não está mais aberto.",
   },
   affiliate: {

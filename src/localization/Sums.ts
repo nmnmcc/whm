@@ -6,6 +6,7 @@ import type { CorrectionView } from "#domain/Corrections";
 import type { InvoiceView } from "#domain/Invoices";
 import type { Currency } from "#domain/Money";
 import type { PaymentView } from "#domain/Payments";
+import type { QuoteView } from "#domain/Quotes";
 import type { Charged } from "#domain/Tax";
 
 import type { Messages } from "./Messages.ts";
@@ -44,6 +45,23 @@ export const sumsOf = (
   return taxInclusive
     ? [{ label: document.gross, ...sum }, ...charged]
     : [{ label: document.net, value: money(subtotal), isTotal: false }, ...charged, { label: document.gross, ...sum }];
+};
+
+/** Which part of a quote is due at once, and which one later. */
+export const depositOf = (
+  { currency, deposit }: Pick<QuoteView, "currency" | "deposit">,
+  { format, messages: { document } }: Wording,
+): ReadonlyArray<Sum> => {
+  if (deposit === null) return [];
+  const row = (label: string, amount: Amount.Amount) => ({
+    label,
+    value: format.money({ amount, currency }),
+    isTotal: false,
+  });
+  return [
+    row(document.deposit(format.rate(deposit.share)), deposit.now),
+    row(document.rest(format.count(deposit.restAfter)), deposit.rest),
+  ];
 };
 
 /**

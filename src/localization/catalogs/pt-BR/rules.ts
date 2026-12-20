@@ -109,6 +109,7 @@ export const rule: Messages["rule"] = {
   quote_accepted: "Este orçamento foi aceito e não pode mais ser alterado.",
   quote_expired: "Este orçamento expirou.",
   quote_not_open: "Este orçamento não está mais aberto.",
+  quote_not_sent: "Este orçamento ainda não foi enviado.",
   quote_without_account: "Este orçamento é para alguém sem conta. Escolha primeiro um cliente para ele.",
   registrant_required: "Informe para quem os domínios devem ser registrados.",
   registration_closed: "No momento, não é possível criar novas contas.",

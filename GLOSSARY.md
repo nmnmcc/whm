@@ -27,6 +27,7 @@ whichever place they are from, so a word that only one of them uses is not in it
 | late fee                             | Mahngebühr                  | frais de retard          | multa por atraso       | 延滞料         | 逾期费用   | 逾期費用   |
 | collection (by somebody else)        | Inkasso                     | recouvrement             | cobrança externa       | 回収委託       | 委托催收   | 委託催收   |
 | payment under way                    | Zahlung unterwegs           | paiement en cours        | pagamento em andamento | 入金待ち       | 付款处理中 | 付款處理中 |
+| deposit (part of a quote due first)  | Anzahlung                   | acompte                  | entrada                | 前払い金       | 预付款     | 預付款     |
 | ticket                               | Anfrage                     | demande                  | chamado                | お問い合わせ   | 工单       | 工單       |
 | affiliate programme                  | Partnerprogramm             | programme d’affiliation  | programa de afiliados  | アフィリエイト | 推广计划   | 推廣計畫   |
 

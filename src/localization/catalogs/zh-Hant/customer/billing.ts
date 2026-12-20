@@ -79,6 +79,8 @@ export const billing: CustomerTexts["billing"] = {
     accept: "接受報價",
     acceptQuestion: "要接受此報價嗎？",
     acceptConsequence: (total: string) => `您將訂購其中所列內容，並收到金額為 ${total} 的帳單。`,
+    acceptInTwo: (now, rest, day) =>
+      `您將訂購其中所列內容，並收到兩張帳單：一張 ${now}，今天到期；另一張 ${rest}，${day}到期。`,
     decline: "拒絕",
     declineQuestion: "要拒絕此報價嗎？",
     declineConsequence: "拒絕後將無法再接受。若您改變主意，請與我們聯絡。",
@@ -86,6 +88,7 @@ export const billing: CustomerTexts["billing"] = {
     expired: (day: string) => `此報價的有效期至 ${day}，現已過期。若仍有興趣，請與我們聯絡。`,
     accepted: "您已接受此報價。",
     toInvoice: "檢視帳單",
+    onHold: "此報價已擱置。我們重新寄送後，您即可接受。",
     lost: "此報價已關閉。",
   },
   affiliate: {

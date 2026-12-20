@@ -86,6 +86,8 @@ export const billing: CustomerTexts["billing"] = {
     accept: "Angebot annehmen",
     acceptQuestion: "Dieses Angebot annehmen?",
     acceptConsequence: (total: string) => `Sie bestellen, was darin steht, und erhalten eine Rechnung über ${total}.`,
+    acceptInTwo: (now, rest, day) =>
+      `Sie bestellen, was darin steht. Sie erhalten eine Rechnung über ${now}, die heute fällig ist, und eine über ${rest}, fällig am ${day}.`,
     decline: "Ablehnen",
     declineQuestion: "Dieses Angebot ablehnen?",
     declineConsequence:
@@ -95,6 +97,7 @@ export const billing: CustomerTexts["billing"] = {
       `Dieses Angebot war bis zum ${day} gültig. Wenn Sie noch interessiert sind, schreiben Sie uns.`,
     accepted: "Sie haben dieses Angebot angenommen.",
     toInvoice: "Zur Rechnung",
+    onHold: "Dieses Angebot ist zurückgestellt. Sie können es annehmen, sobald wir es Ihnen erneut gesendet haben.",
     lost: "Dieses Angebot ist nicht mehr offen.",
   },
   affiliate: {

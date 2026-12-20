@@ -22,6 +22,8 @@ export const invoice: Messages["invoice"] = {
   changedOptions: (name) => `Geänderte Optionen von ${name}`,
   quote: (number, subject) => `Angebot ${number}: ${subject}`,
   times: (count, what) => `${count} × ${what}`,
+  deposit: (share, what) => `Anzahlung (${share}): ${what}`,
+  rest: (share, what) => `Restbetrag (${share}): ${what}`,
   lateFee: "Gebühr für verspätete Zahlung",
   funds: "Kontoguthaben",
   refunded: "Zahlung erstattet",
@@ -183,6 +185,8 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDelivered: ({ quote }) => `Angebot ${quote} versandt`,
   QuoteAccepted: ({ quote, invoice: number }) => `Angebot ${quote} angenommen, Rechnung ${number}`,
   QuoteDeclined: ({ quote }) => `Angebot ${quote} abgelehnt`,
+  QuoteHeld: ({ quote }) => `Angebot ${quote} zurückgestellt`,
+  QuoteWithdrawn: ({ quote }) => `Angebot ${quote} zurückgezogen`,
   MessageSent: ({ subject, customers }) =>
     `Nachricht „${subject}“ an ${plural(format.count(customers), {
       one: `${format.number(customers)} Kundenkonto`,

@@ -9,13 +9,16 @@ import * as Form from "#components/Form";
 import { blankAddress, currencies, languages } from "#components/Profile";
 import type { Wording } from "#components/Words";
 import * as Amount from "#domain/Amount";
+import type { Language } from "#domain/Language";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
 import { amountOf, type QuoteInput, QuoteLine } from "#domain/Quotes";
 import type { SiteView } from "#domain/Site";
+import * as Translated from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { ChosenCustomer, CustomerField } from "../../CustomerField.ts";
+import { ProductField } from "../../ProductField.ts";
 
 interface Reads {
   readonly texts: StaffTexts;
@@ -29,6 +32,7 @@ type Prospect = Extract<Recipient, { readonly _tag: "Prospect" }>;
 
 export const blankLine: Written["lines"][number] = {
   description: "",
+  details: "",
   quantity: 1,
   unitPrice: noNumber,
   discount: 0,
@@ -52,6 +56,7 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
   const fields = Fields.of(h, words, form);
   const recipient = fields.cell("recipient");
   const lines = fields.cell("lines");
+  const deposit = fields.cell("deposit");
 
   const nobody = (tag: Recipient["_tag"]): Recipient =>
     tag === "Customer"
@@ -97,12 +102,13 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
   };
 
   /** The rest can only be written once it is known in which currency. */
-  const offer = (currency: Currency) => {
+  const offer = ({ currency, language: reader }: { readonly currency: Currency; readonly language: Language }) => {
     const money = (amount: Amount.Amount) => format.money({ amount, currency });
     const costs = Array.map(lines.value, costOf);
     return h.div.class("stack").children(
       fields.text(fields.cell("subject"), { label: own.subject }),
       fields.day(fields.cell("validUntil"), { label: document.validUntil, hint: own.validHint }),
+      fields.area(fields.cell("introduction"), { label: own.introduction, hint: own.introductionHint }),
       fields.entries(lines, {
         label: ownLines.title,
         add: ownLines.add,
@@ -110,6 +116,7 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
         entry: (line) =>
           h.div.class("stack").children(
             fields.text(Form.at(line, "description"), { label: document.description }),
+            fields.area(Form.at(line, "details"), { label: own.details, hint: own.detailsHint }),
             h.div
               .class("row")
               .children(
@@ -124,11 +131,42 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
             }),
           ),
       }),
+      ProductField(h, { texts, words }, form, currency, ({ description, name, price, taxable }) => {
+        const line = {
+          ...blankLine,
+          description: Translated.resolve(name, [reader]),
+          details: Translated.resolve(description, [reader]),
+          unitPrice: price,
+          taxable,
+        };
+        const written = Array.filter(
+          lines.value,
+          ({ description: text, unitPrice }) => text !== "" || !Number.isNaN(unitPrice),
+        );
+        return lines.set([...written, line]);
+      }),
       h.div(
         h.p(h.strong(ownLines.sum(money(pipe(costs, Array.getSomes, Amount.sumAll))))),
         h.p.class("faint small").children(ownLines.taxes),
       ),
+      fields.checkbox(
+        {
+          path: "hasDeposit",
+          value: deposit.value !== null,
+          set: (isAsked) => deposit.set(isAsked ? { share: noNumber, restAfter: noNumber } : null),
+        },
+        { label: own.withDeposit, hint: own.withDepositHint },
+      ),
+      deposit.value !== null &&
+        h.div.class("row").children(
+          fields.rate(Form.at({ ...deposit, value: deposit.value }, "share"), { label: own.deposit }),
+          fields.integer(Form.at({ ...deposit, value: deposit.value }, "restAfter"), {
+            label: own.restAfter,
+            hint: own.restAfterHint,
+          }),
+        ),
       fields.area(fields.cell("notes"), { label: document.notes, hint: billing.invoice.notesHint }),
+      fields.area(fields.cell("staffNotes"), { label: own.staffNotes, hint: billing.onlyStaff }),
     );
   };
 
@@ -151,8 +189,11 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
       view: ({ card }) =>
         pipe(
           value._tag === "Customer"
-            ? Option.map(AsyncResult.value(card), Struct.get("currency"))
-            : Array.findFirst(site.currencies, ({ code }) => code === value.currency),
+            ? AsyncResult.value(card)
+            : Option.map(
+                Array.findFirst(site.currencies, ({ code }) => code === value.currency),
+                (currency) => ({ currency, language: value.prospect.language }),
+              ),
           Option.match({ onNone: () => h.p.class("faint").children(own.chooseFirst), onSome: offer }),
         ),
     }),

@@ -3,7 +3,7 @@
  * customers. One that is accepted becomes an invoice, once.
  */
 import { and, eq, isNull } from "drizzle-orm";
-import { Array, DateTime, Effect, Predicate, Struct } from "effect";
+import { Array, DateTime, Effect, pipe, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -13,17 +13,21 @@ import type { Currency } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
 import {
   amountOf,
+  type Deposit,
   type Prospect,
+  type QuoteAcceptance,
   type QuoteEntry,
   type QuoteFilter,
   type QuoteInput,
   type QuoteLine,
+  type QuoteSetback,
   type QuoteView,
   type StaffQuoteEntry,
   type StaffQuoteFilter,
   type StaffQuoteView,
   usualDays,
 } from "#domain/Quotes";
+import * as Rate from "#domain/Rate";
 import type { CustomerName } from "#domain/Reference";
 import * as Tax from "#domain/Tax";
 import { QuoteStage } from "#domain/Vocabulary";
@@ -82,10 +86,14 @@ const addLines = Effect.fnUntraced(function* (quoteId: QuoteId, lines: ReadonlyA
   yield* writer.insert(quoteItems).values(Array.map(lines, (line) => ({ ...line, quoteId })));
 });
 
-const valuesOf = ({ notes, recipient, subject, validUntil }: QuoteInput) => ({
+const valuesOf = ({ deposit, introduction, notes, recipient, staffNotes, subject, validUntil }: QuoteInput) => ({
   subject,
   validUntil,
+  introduction,
   notes,
+  staffNotes,
+  depositShare: deposit?.share ?? null,
+  restAfter: deposit?.restAfter ?? null,
   ...(recipient._tag === "Customer"
     ? { customerId: recipient.id, prospect: null, currency: null }
     : { customerId: null, prospect: recipient.prospect, currency: recipient.currency }),
@@ -136,7 +144,17 @@ export const duplicate = Effect.fn("Quotes.duplicate")(function* (id: QuoteId) {
   const { items, ...quote } = yield* asked(
     read.query.quotes.findFirst({
       where: { id },
-      columns: { customerId: true, prospect: true, currency: true, subject: true, notes: true },
+      columns: {
+        customerId: true,
+        prospect: true,
+        currency: true,
+        subject: true,
+        introduction: true,
+        notes: true,
+        staffNotes: true,
+        depositShare: true,
+        restAfter: true,
+      },
       with: { items: { columns: { id: false, quoteId: false }, orderBy: { id: "asc" } } },
     }),
   );
@@ -174,50 +192,93 @@ export const send = Effect.fn("Quotes.send")((id: QuoteId) =>
   ),
 );
 
-/** Raises the invoice for a quote of the account. */
-const fulfil = Effect.fnUntraced(function* (quote: Quote) {
+/** The deposit that a quote asks for, if any. */
+const depositOf = ({ depositShare: share, restAfter }: Pick<Quote, "depositShare" | "restAfter">): Deposit | null =>
+  Predicate.isNull(share) || Predicate.isNull(restAfter) ? null : { share, restAfter };
+
+/** Divides each line, so that the deposit and the rest are together what it costs. */
+const divided = <Line extends Pick<Tax.Line, "amount">>(lines: ReadonlyArray<Line>, { share }: Deposit) => ({
+  now: Array.map(lines, (line) => ({ ...line, amount: Rate.of(line.amount, share) })),
+  rest: Array.map(lines, (line) => ({
+    ...line,
+    amount: Amount.subtract(line.amount, Rate.of(line.amount, share)),
+  })),
+});
+
+/** Raises what a quote of the account becomes: one invoice, or one for the deposit and one for the rest. */
+const fulfil = Effect.fnUntraced(function* (quote: Quote, { notify }: QuoteAcceptance) {
   const writer = yield* Writer;
   const { today } = yield* Office;
   const { format, messages } = yield* accountWording;
-  const lines = yield* writer.query.quoteItems.findMany({ where: { quoteId: quote.id }, orderBy: { id: "asc" } });
-  const invoice = yield* Invoices.raise({
-    lines: Array.map(lines, ({ description, quantity, taxable, ...price }) => ({
-      kind: "manual" as const,
-      description: quantity === 1 ? description : messages.invoice.times(format.number(quantity), description),
-      amount: amountOf({ ...price, quantity }),
-      taxable,
-    })),
-    due: today,
-    notes: messages.invoice.quote(quote.number, quote.subject),
-    announce: true,
+  const items = yield* writer.query.quoteItems.findMany({ where: { quoteId: quote.id }, orderBy: { id: "asc" } });
+  const lines = Array.map(items, ({ description, quantity, taxable, ...price }) => ({
+    kind: "manual" as const,
+    description: quantity === 1 ? description : messages.invoice.times(format.number(quantity), description),
+    amount: amountOf({ ...price, quantity }),
+    taxable,
+  }));
+  const raise = (part: typeof lines, due: CalendarDate.CalendarDate) =>
+    Invoices.raise({
+      lines: part,
+      due,
+      notes: messages.invoice.quote(quote.number, quote.subject),
+      announce: notify,
+    });
+  const deposit = depositOf(quote);
+  const raiseBoth = Effect.fnUntraced(function* (terms: Deposit) {
+    const { now, rest } = divided(lines, terms);
+    const named = (part: typeof lines, name: (share: string, what: string) => string, share: Rate.Rate) =>
+      Array.map(part, (line) => ({ ...line, description: name(format.rate(share), line.description) }));
+    const due = yield* raise(named(now, messages.invoice.deposit, terms.share), today);
+    const later = yield* raise(
+      named(rest, messages.invoice.rest, Rate.Rate.make(Rate.whole - terms.share)),
+      CalendarDate.addDays(today, terms.restAfter),
+    );
+    return { due, invoiceId: later.id, depositInvoiceId: due.id };
   });
-  yield* writer.update(quotes).set({ stage: "accepted", invoiceId: invoice.id }).where(eq(quotes.id, quote.id));
-  yield* audit({ _tag: "QuoteAccepted", ...nameOf(quote), ...Ledger.reference(invoice) }, quote.customerId);
-  return invoice.id;
+  const raiseOne = Effect.map(raise(lines, today), (invoice) => ({
+    due: invoice,
+    invoiceId: invoice.id,
+    depositInvoiceId: null,
+  }));
+  const { due, ...invoices } = yield* Predicate.isNull(deposit) ? raiseOne : raiseBoth(deposit);
+  yield* writer
+    .update(quotes)
+    .set({ stage: "accepted", ...invoices })
+    .where(eq(quotes.id, quote.id));
+  yield* audit({ _tag: "QuoteAccepted", ...nameOf(quote), ...Ledger.reference(due) }, quote.customerId);
+  return due.id;
 });
 
-const turnDown = Effect.fnUntraced(function* (quote: Quote) {
+const setbacks = { on_hold: "QuoteHeld", lost: "QuoteDeclined", withdrawn: "QuoteWithdrawn" } as const;
+
+/** Nobody can accept the quote any more, until it is sent again. */
+const close = Effect.fnUntraced(function* (quote: Quote, { stage }: QuoteSetback) {
   const writer = yield* Writer;
-  yield* writer.update(quotes).set({ stage: "lost" }).where(eq(quotes.id, quote.id));
-  yield* audit({ _tag: "QuoteDeclined", ...nameOf(quote) }, quote.customerId);
+  yield* writer.update(quotes).set({ stage }).where(eq(quotes.id, quote.id));
+  yield* audit({ _tag: setbacks[stage], ...nameOf(quote) }, quote.customerId);
 });
 
 /** Accepts a quote for its customer, such as after a call. Staff may do that also with one that has expired. */
-export const acceptFor = Effect.fn("Quotes.acceptFor")(function* (id: QuoteId) {
+export const acceptFor = Effect.fn("Quotes.acceptFor")(function* (id: QuoteId, acceptance: QuoteAcceptance) {
   const customerId = yield* ownerOf(id);
   if (Predicate.isNull(customerId)) return yield* Ledger.refuse("quote_without_account");
   return yield* withAccount(customerId)(
     Effect.gen(function* () {
       const quote = yield* locked(id, customerId);
       yield* unlessAccepted(quote);
-      return yield* fulfil(quote);
+      return yield* fulfil(quote, acceptance);
     }),
   );
 });
 
-/** Notes that nothing came of a quote. */
-export const giveUp = Effect.fn("Quotes.giveUp")((id: QuoteId) =>
-  withQuote(id, (quote) => Effect.andThen(unlessAccepted(quote), turnDown(quote))),
+/** Notes that a quote waits, was not wanted, or is not offered any more. What nobody has received is a draft, and stays one. */
+export const setBack = Effect.fn("Quotes.setBack")((id: QuoteId, setback: QuoteSetback) =>
+  withQuote(id, (quote) =>
+    quote.stage === "draft"
+      ? Ledger.refuse("quote_not_sent")
+      : Effect.andThen(unlessAccepted(quote), close(quote, setback)),
+  ),
 );
 
 /** A quote that the account has received and not answered yet. */
@@ -232,11 +293,13 @@ const open = Effect.fnUntraced(function* (id: QuoteId) {
 export const accept = Effect.fn("Quotes.accept")(function* (id: QuoteId) {
   const { today } = yield* Office;
   const quote = yield* open(id);
-  return CalendarDate.isBefore(quote.validUntil, today) ? yield* Ledger.refuse("quote_expired") : yield* fulfil(quote);
+  return CalendarDate.isBefore(quote.validUntil, today)
+    ? yield* Ledger.refuse("quote_expired")
+    : yield* fulfil(quote, { notify: true });
 });
 
 export const decline = Effect.fn("Quotes.decline")(function* (id: QuoteId) {
-  yield* turnDown(yield* open(id));
+  yield* close(yield* open(id), { stage: "lost" });
 });
 
 const ofMoney = { columns: { code: true, decimals: true } } as const;
@@ -307,7 +370,7 @@ export const staffList = Effect.fn("Quotes.staffList")(function* (filter: StaffQ
 });
 
 /** Customers do not see what is not sent yet. */
-const sent = QuoteStage.pick(["accepted", "delivered", "lost"]).literals;
+const sent = Array.filter(QuoteStage.literals, (stage) => stage !== "draft");
 
 /** The quotes that the account has received, the newest first. */
 export const list = Effect.fn("Quotes.list")(function* (filter: QuoteFilter) {
@@ -323,9 +386,9 @@ export const list = Effect.fn("Quotes.list")(function* (filter: QuoteFilter) {
 export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?: CustomerId) {
   const { read } = yield* Database;
   const { settings, today } = yield* Office;
-  const { createdAt, customer, invoice, items, money, prospect, ...quote } = yield* asked(
+  const { createdAt, customer, depositInvoice, invoice, items, money, prospect, ...quote } = yield* asked(
     read.query.quotes.findFirst({
-      where: { id, customerId: given(customerId), ...(customerId === undefined ? {} : { stage: { in: [...sent] } }) },
+      where: { id, customerId: given(customerId), ...(customerId === undefined ? {} : { stage: { in: sent } }) },
       with: {
         customer: {
           columns: {
@@ -342,6 +405,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
         },
         money: ofMoney,
         invoice: true,
+        depositInvoice: true,
         items: { columns: { id: false, quoteId: false }, orderBy: { id: "asc" } },
       },
     }),
@@ -352,6 +416,8 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
   const policy = Predicate.isNull(invoice) ? yield* Invoices.taxPolicy(buyer, wording) : Corrections.policyOf(invoice);
   const lines = Array.map(items, (line) => ({ ...line, amount: amountOf(line) }));
   const { subtotal, total } = Tax.compute(policy, lines);
+  const deposit = depositOf(quote);
+  const parts = Predicate.isNull(deposit) ? null : { ...deposit, ...divided(lines, deposit) };
   const own: QuoteView = {
     id,
     number: quote.number,
@@ -360,6 +426,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
     validUntil: quote.validUntil,
     isExpired: CalendarDate.isBefore(quote.validUntil, today),
     createdOn: CalendarDate.ofInstant(DateTime.setZone(createdAt, settings.timeZone)),
+    introduction: quote.introduction,
     notes: quote.notes,
     currency: side.currency,
     lines,
@@ -367,9 +434,18 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
     taxes: Tax.charges(policy, lines),
     taxInclusive: policy.inclusive,
     total,
-    invoice: Predicate.isNull(invoice) ? null : Struct.pick(invoice, ["id", "number", "status"]),
+    deposit: Predicate.isNull(parts)
+      ? null
+      : { ...parts, now: Tax.compute(policy, parts.now).total, rest: Tax.compute(policy, parts.rest).total },
+    // One invoice may have taken the place of both.
+    invoices: pipe(
+      [depositInvoice, invoice],
+      Array.filter(Predicate.isNotNull),
+      Array.dedupeWith((one, other) => one.id === other.id),
+      Array.map(Struct.pick(["id", "number", "status"])),
+    ),
   };
-  return { own, side, buyer, wording };
+  return { own, side, buyer, wording, staffNotes: quote.staffNotes };
 });
 
 /** A quote of the account as its customer sees it. */
@@ -380,6 +456,6 @@ export const view = Effect.fn("Quotes.view")(function* (id: QuoteId) {
 
 /** A quote as staff see it. */
 export const staffView = Effect.fn("Quotes.staffView")(function* (id: QuoteId) {
-  const { own, side } = yield* find(id);
-  return { ...own, recipient: recipientOf(side) } satisfies StaffQuoteView;
+  const { own, side, staffNotes } = yield* find(id);
+  return { ...own, recipient: recipientOf(side), staffNotes } satisfies StaffQuoteView;
 });

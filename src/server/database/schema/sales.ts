@@ -748,14 +748,23 @@ export const quotes = snakeCase.table(
     currency: text()
       .$type<CurrencyCode>()
       .references(() => currencies.code),
+    /** What it has become: all of it, or the rest if a deposit was due first. */
     invoiceId: uuid()
       .$type<InvoiceId>()
       .references(() => invoices.id),
+    depositInvoiceId: uuid()
+      .$type<InvoiceId>()
+      .references(() => invoices.id),
+    depositShare: bigint({ mode: "number" }).$type<Rate>(),
+    /** How many days after the deposit the rest is due. */
+    restAfter: integer(),
     number: text().notNull(),
     subject: text().notNull(),
     stage: quoteStage().notNull().default("draft"),
     validUntil: day().notNull(),
+    introduction: text().notNull().default(""),
     notes: text().notNull().default(""),
+    staffNotes: text().notNull().default(""),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -763,8 +772,16 @@ export const quotes = snakeCase.table(
   (t) => [
     unique().on(t.number),
     index().on(t.customerId),
-    unique().on(t.invoiceId),
+    index().on(t.invoiceId),
+    index().on(t.depositInvoiceId),
     check("quotes_invoice", sql`(${t.invoiceId} is not null) = (${t.stage} = 'accepted')`),
+    check("quotes_deposit", sql`(${t.depositShare} is null) = (${t.restAfter} is null)`),
+    check("quotes_deposit_share", sql`${t.depositShare} between 1 and 99999`),
+    check("quotes_rest_after", sql`${t.restAfter} > 0`),
+    check(
+      "quotes_deposit_invoice",
+      sql`(${t.depositInvoiceId} is not null) = (${t.stage} = 'accepted' and ${t.depositShare} is not null)`,
+    ),
     check(
       "quotes_recipient",
       sql`(${t.customerId} is null) = (${t.prospect} is not null) and (${t.customerId} is null) = (${t.currency} is not null)`,
@@ -781,6 +798,7 @@ export const quoteItems = snakeCase.table(
       .notNull()
       .references(() => quotes.id, { onDelete: "cascade" }),
     description: text().notNull(),
+    details: text().notNull().default(""),
     quantity: integer().notNull(),
     unitPrice: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     discount: bigint({ mode: "number" }).$type<Rate>().notNull(),

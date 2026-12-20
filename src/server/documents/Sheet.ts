@@ -37,6 +37,8 @@ export const Sheet = Schema.Struct({
   facts: Schema.Array(Fact),
   /** What it is about, if the lines do not say it. */
   subject: Schema.String,
+  /** What is said before the lines. */
+  introduction: Schema.String,
   items: Table,
   sums: Schema.Array(Schema.Struct({ ...Fact.fields, isTotal: Schema.Boolean })),
   payments: Schema.NullOr(Schema.Struct({ title: Schema.String, table: Table })),

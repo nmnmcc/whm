@@ -75,6 +75,9 @@ export interface InvoiceWords {
   readonly quote: (number: string, subject: string) => string;
   /** Several of the same. */
   readonly times: (count: string, what: string) => string;
+  /** The part of something that is due before the rest of it. */
+  readonly deposit: (share: string, what: string) => string;
+  readonly rest: (share: string, what: string) => string;
   readonly lateFee: string;
   readonly funds: string;
   /** Why a credit note or debit note was issued that nobody has written by hand. */
@@ -128,6 +131,9 @@ export interface DocumentWords {
   readonly taxIncluded: (name: string, rate: string, base: string) => string;
   /** The sum where there is no tax. */
   readonly total: string;
+  /** The part of a quote that is due when it is accepted, and what is due some days later. */
+  readonly deposit: (share: string) => string;
+  readonly rest: (days: Count) => string;
   /** What the credit of the account paid, and what was paid in excess and is credit now. */
   readonly fromCredit: string;
   readonly toCredit: string;

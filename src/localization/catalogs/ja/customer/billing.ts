@@ -83,6 +83,8 @@ export const billing: CustomerTexts["billing"] = {
     accept: "見積書を承認する",
     acceptQuestion: "この見積書を承認しますか？",
     acceptConsequence: (total: string) => `記載の内容をご注文いただいたことになり、${total} の請求書が発行されます。`,
+    acceptInTwo: (now, rest, day) =>
+      `記載の内容をご注文いただいたことになります。本日が期限の ${now} の請求書と、${day}が期限の ${rest} の請求書が発行されます。`,
     decline: "辞退する",
     declineQuestion: "この見積書を辞退しますか？",
     declineConsequence: "辞退後は承認できなくなります。お気持ちが変わった場合はお問い合わせください。",
@@ -90,6 +92,7 @@ export const billing: CustomerTexts["billing"] = {
     expired: (day: string) => `この見積書の有効期限は${day}でした。引き続きご検討の場合はお問い合わせください。`,
     accepted: "この見積書は承認済みです。",
     toInvoice: "請求書を見る",
+    onHold: "この見積書は保留中です。改めてお送りしたあとに承認いただけます。",
     lost: "この見積書は受付を終了しました。",
   },
   affiliate: {

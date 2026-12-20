@@ -32,6 +32,8 @@ export const document: Messages["document"] = {
   gross: "合計（税込）",
   taxIncluded: (name, rate, base) => `うち${name}（${rate}対象 ${base}）`,
   total: "合計",
+  deposit: (share) => `前払い金 ${share}（承諾時）`,
+  rest: ({ text }) => `残金（${text} 日後）`,
   fromCredit: "残高からの充当",
   toCredit: "残高への繰り入れ",
   refunded: "返金済み",

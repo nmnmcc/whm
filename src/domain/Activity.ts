@@ -149,6 +149,8 @@ export const Activity = Schema.TaggedUnion({
   QuoteDelivered: { quoteId: QuoteId, quote: Text },
   QuoteAccepted: { quoteId: QuoteId, quote: Text, ...Invoice },
   QuoteDeclined: { quoteId: QuoteId, quote: Text },
+  QuoteHeld: { quoteId: QuoteId, quote: Text },
+  QuoteWithdrawn: { quoteId: QuoteId, quote: Text },
 
   TicketOpened: Ticket,
   TicketReplied: Ticket,

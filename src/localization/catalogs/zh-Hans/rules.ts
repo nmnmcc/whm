@@ -104,6 +104,7 @@ export const rule: Messages["rule"] = {
   quote_accepted: "该报价单已被接受，不能再更改。",
   quote_expired: "该报价单已过期。",
   quote_not_open: "该报价单已结束，不能再答复。",
+  quote_not_sent: "该报价单尚未发送。",
   quote_without_account: "该报价单的对象还没有账户。请先为其选择客户。",
   registrant_required: "请填写域名的注册人信息。",
   registration_closed: "目前无法创建新账户。",
