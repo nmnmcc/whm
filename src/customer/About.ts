@@ -1,4 +1,7 @@
-/** What pages tell programs about what is on them, in the words of https://schema.org. Nothing that is not on the page as well. */
+/**
+ * What pages tell programs about what is on them, in the words of https://schema.org. Nothing that is not on the page
+ * as well.
+ */
 import { Array, DateTime, pipe } from "effect";
 
 import { beginningOf } from "#components/Prose";

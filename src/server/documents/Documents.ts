@@ -377,7 +377,10 @@ export const ownInvoicePdf = (id: InvoiceId) => Effect.flatMap(Account, ({ custo
 /** The document of a quote that the account has received. */
 export const ownQuotePdf = (id: QuoteId) => Effect.flatMap(Account, ({ customer }) => quotePdf(id, customer.id));
 
-/** Sends the document of an invoice or a quote with the messages about it, unless the operator wants mails without files. */
+/**
+ * Sends the document of an invoice or a quote with the messages about it, unless the operator wants mails without
+ * files.
+ */
 export const enclosures = Layer.effect(
   Enclosures,
   Effect.gen(function* () {

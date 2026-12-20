@@ -16,12 +16,13 @@ export const whole = at("material-symbols/material-symbols-outlined.woff2");
 const namesIn = (code: string): ReadonlyArray<string> =>
   Array.map(Array.fromIterable(String.matchAll(/["'`]([a-z][a-z0-9_]*)["'`]/g)(code)), ([, name = ""]) => name);
 
-const used = Effect.map(Effect.all([ownCode, libraryCode]), (code) =>
-  HashSet.fromIterable(Array.flatMap(Array.flatten(code), namesIn)),
-);
+const used = (folders: ReadonlyArray<string>) =>
+  Effect.map(Effect.all([ownCode(folders), libraryCode]), (code) =>
+    HashSet.fromIterable(Array.flatMap(Array.flatten(code), namesIn)),
+  );
 
-/** The font with the icons that are in use. A name becomes an icon as a ligature of its letters, which stay. */
-export const subset = Effect.gen(function* () {
+/** The font with the icons that some folders use. A name becomes an icon as a ligature of its letters, which stay. */
+export const subset = Effect.fnUntraced(function* (folders: ReadonlyArray<string>) {
   const files = yield* FileSystem.FileSystem;
   const font = yield* files.readFile(yield* whole);
   const read = fontkit.create(font);
@@ -34,7 +35,7 @@ export const subset = Effect.gen(function* () {
       ? Option.none()
       : Option.map(Option.fromUndefinedOr(characters.get(glyph.id)), (point) => globalThis.String.fromCodePoint(point));
   };
-  const icons = pipe(yield* used, Array.fromIterable, Array.map(iconOf), Array.getSomes);
+  const icons = pipe(yield* used(folders), Array.fromIterable, Array.map(iconOf), Array.getSomes);
   return yield* Effect.promise(() =>
     subsetFont(font, `${Array.join(icons, "")}abcdefghijklmnopqrstuvwxyz0123456789_`, {
       targetFormat: "woff2",

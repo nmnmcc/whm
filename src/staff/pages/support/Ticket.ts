@@ -100,12 +100,12 @@ export const Ticket = Html.component({
                               .class("small")
                               .children(words.messages.common.conversation.stars(words.format.number(rating))),
                           mail !== null &&
-                            visit.sees("IncomingMail") &&
+                            visit.sees("IncomingMails") &&
                             h.p
                               .class("small")
                               .children(
                                 h.a
-                                  .attr("href", StaffRoute.IncomingMail.href({ params: { id: mail } }))
+                                  .attr("href", StaffRoute.IncomingMails.href({ search: { open: mail } }))
                                   .children(own.whole),
                               ),
                           held && HeldMail(h, { props: { mail: { id, reply }, sender } }),

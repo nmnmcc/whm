@@ -1,4 +1,6 @@
-/** The first page for visitors, and what stands around the pages for customers, in the language of whoever reads them. */
+/**
+ * The first page for visitors, and what stands around the pages for customers, in the language of whoever reads them.
+ */
 import { Array, Effect } from "effect";
 
 import type { FrameView, MenuEntry, StartView } from "#domain/Front";

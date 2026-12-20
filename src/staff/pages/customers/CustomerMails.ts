@@ -1,17 +1,18 @@
 /** The mails that went to a customer and to the contacts of the account. */
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
-import { Pager } from "#components/Show";
+import { Empty, Pager } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
 
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { MailTable } from "../logs/MailParts.ts";
+import { Days, LogLine } from "../logs/Log.ts";
+import { mailLine } from "../logs/MailParts.ts";
 import { CustomerPage, GetCustomer } from "./Frame.ts";
 import { ListCustomerMails } from "./Records.ts";
 
@@ -45,9 +46,14 @@ export const CustomerMails = Html.component({
           ),
           Loaded(h, words, h.queries.mails, (mails) =>
             h.div.class("stack").children(
-              MailTable(h, h.reads, mails.entries, ({ id: mail }) =>
-                StaffRoute.CustomerMail.href({ params: { id, mail } }),
-              ),
+              Array.isReadonlyArrayNonEmpty(mails.entries)
+                ? Days(h, h.reads, mails.entries, (mail) =>
+                    LogLine(h, words, {
+                      ...mailLine(texts, mail),
+                      href: StaffRoute.CustomerMail.href({ params: { id, mail: mail.id } }),
+                    }),
+                  )
+                : Empty(h, { icon: "mail", text: words.messages.common.nothing }),
               Pager(h, words, h.props.route.search.before, nextOf(mails), (search) =>
                 StaffRoute.CustomerMails.href({ params: { id }, search }),
               ),

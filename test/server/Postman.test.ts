@@ -45,10 +45,6 @@ const write = (audience: Audience, body: string, templateId: TemplateId | null =
     return (yield* Post.letters)[0]?.text ?? "";
   });
 
-/** How many customers would get it. */
-const reached = (audience: Audience, body = "Hello", templateId: TemplateId | null = null) =>
-  inquiry(Mails.count({ audience, draft: { en: { subject: "Hello", body } }, templateId, isMarketing: false }));
-
 layer(Post.layer, { buildPerTest: true })("Postman", (test) => {
   test.effect("says what a mail by hand is about: a service, a domain, an invoice, or all of them", () =>
     Effect.gen(function* () {
@@ -80,13 +76,19 @@ layer(Post.layer, { buildPerTest: true })("Postman", (test) => {
       yield* World.addCustomer("Bob");
       const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
       const { invoice } = yield* World.order(id, { products: [World.cartProduct(productId)] });
-      assert.deepStrictEqual(yield* reached({ _tag: "Invoice", id: invoice.id }), { customers: 1 });
-      World.isWith(yield* Effect.flip(reached({ _tag: "Everyone" }, "{{#lines}}{{amount}}{{/lines}}")), {
+      assert.deepStrictEqual(
+        yield* inquiry(Mails.count({ audience: { _tag: "Invoice", id: invoice.id }, isMarketing: false })),
+        {
+          customers: 1,
+          names: ["Ada"],
+        },
+      );
+      World.isWith(yield* Effect.flip(write({ _tag: "Everyone" }, "{{#lines}}{{amount}}{{/lines}}")), {
         rule: "template_variable_unknown",
         detail: "lines",
       });
       const templateId = yield* addTemplate("Domain", "Domain", "{{domain}}");
-      World.isWith(yield* Effect.flip(reached({ _tag: "Everyone" }, "Hello", templateId)), { _tag: "NotFound" });
+      World.isWith(yield* Effect.flip(write({ _tag: "Everyone" }, "Hello", templateId)), { _tag: "NotFound" });
     }),
   );
 

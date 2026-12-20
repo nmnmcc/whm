@@ -31,6 +31,13 @@ export const code = (language: string, value: string): Markdown.Block => ({
   value,
 });
 
+/** Something with a form of its own, around other blocks. */
+export const island = (
+  kind: string,
+  attributes: Readonly<Record<string, string>>,
+  ...blocks: ReadonlyArray<Markdown.Block>
+): Markdown.Block => ({ _tag: "Island", name: kind, attributes, blocks });
+
 /** A table of two columns, for something and what is to be said of it. */
 export const table = (
   [first, second]: readonly [string, string],

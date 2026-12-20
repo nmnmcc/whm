@@ -1,24 +1,40 @@
-/** One report: its figures as a table, as a file, and where it says more, as a picture. */
-import { Array, Option, pipe, Record, Schema, Struct } from "effect";
+/** One report: what its figures add up to, a picture where it says more, all of them as a table, and as a file. */
+import { LinkButton } from "@nmnmcc/material/Button";
+import { BarChart } from "@nmnmcc/material/extended/BarChart";
+import { Icon } from "@nmnmcc/material/Icon";
+import { Array, Option, Record, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Filter, FilterDay } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { type Column, Table } from "#components/Table";
 import { Words } from "#components/Words";
-import * as CalendarDate from "#domain/CalendarDate";
-import { Cell, type ColumnName, mostRows, reports } from "#domain/Reports";
+import { addDays } from "#domain/CalendarDate";
+import { type Cell, type ColumnName, mostRows, periodOf, reports } from "#domain/Reports";
 import { addressIn } from "#domain/Site";
+import { before, type Span } from "#domain/Spans";
 import { cellText } from "#localization/Cells";
 
 import { addresses, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { isWorthDrawing, MonthChart, type MonthValue, type Picture } from "./MonthChart.ts";
+import {
+  asCell,
+  changeOf,
+  type Figure,
+  isUpright,
+  mostBars,
+  type Picture,
+  picturesOf,
+  type Row,
+  shapes,
+  sumsOf,
+} from "./Figures.ts";
+import { SpanChips } from "./SpanChips.ts";
 
 class GetReport extends UiHttpApi.QueryService<GetReport>()("staff/GetReport", {
   ...queries,
@@ -26,7 +42,6 @@ class GetReport extends UiHttpApi.QueryService<GetReport>()("staff/GetReport", {
   endpoint: "get",
 }) {}
 
-type Row = ReadonlyArray<Cell>;
 interface Numbered {
   readonly cells: Row;
   readonly index: number;
@@ -36,14 +51,6 @@ const numbered = (cells: Row, index: number): Numbered => ({ cells, index });
 
 /** Kinds of cells that are numbers. */
 const numeric: ReadonlyArray<string> = ["Count", "Decimal", "Money", "Rate"];
-
-/** A cell as a length, which is all that a picture needs to know. */
-const sizeOf = (cell: Cell): Option.Option<number> =>
-  Cell.guards.Count(cell)
-    ? Option.some(cell.value)
-    : Cell.guards.Money(cell)
-      ? Option.some(cell.value.amount / 10 ** cell.value.currency.decimals)
-      : Option.none();
 
 export const Report = Html.component({
   name: "Report",
@@ -55,6 +62,14 @@ export const Report = Html.component({
     report: {
       query: GetReport,
       args: ({ props: { route } }) => ({ params: route.params, query: route.search }),
+    },
+    /** The same about the time before, to compare its sums with. */
+    earlier: {
+      query: GetReport,
+      args: ({ props: { route }, reads: { words } }) =>
+        reports[route.params.name].isDated && Array.isReadonlyArrayNonEmpty(shapes[route.params.name].totals)
+          ? { params: route.params, query: before(periodOf(route.search, words.today)) }
+          : undefined,
     },
   },
 })
@@ -70,105 +85,138 @@ export const Report = Html.component({
       const { columns, isDated } = reports[name];
       const names: ReadonlyArray<ColumnName> = Struct.keys(columns);
       const reading = { ...words, messages: { ...words.messages, modules: texts.modules, report } };
+      const written = (cell: Cell) => cellText(cell, reading);
+      const period = ({ from, until }: Span) => format.period({ start: from, end: addDays(until, 1) });
 
-      const cellOf = (row: Row, column: ColumnName) =>
-        pipe(
-          Array.findFirstIndex(names, (each) => each === column),
-          Option.flatMap((index) => Array.get(row, index)),
-        );
-      const monthly = (rows: ReadonlyArray<Row>, column: ColumnName): ReadonlyArray<MonthValue> =>
-        pipe(
-          Array.map(rows, (row) =>
-            Option.gen(function* () {
-              const month = yield* Option.filter(cellOf(row, "month"), Cell.guards.Month);
-              const cell = yield* cellOf(row, column);
-              return { month: month.value, value: yield* sizeOf(cell), text: cellText(cell, reading) };
-            }),
-          ),
-          Array.getSomes,
-        );
-      const picturesOf = (rows: ReadonlyArray<Row>): ReadonlyArray<Picture> =>
-        Array.filter(
-          name === "income"
-            ? pipe(
-                rows,
-                Array.groupBy((row) =>
-                  Option.match(cellOf(row, "currency"), {
-                    onNone: () => "",
-                    onSome: (cell) => cellText(cell, reading),
-                  }),
+      /** A part of the figures would make wrong sums, and a wrong picture. */
+      const earlier = Option.filter(AsyncResult.value(h.queries.earlier), ({ isComplete }) => isComplete);
+
+      const change = (column: ColumnName, { currency, value }: Figure) =>
+        Option.match(earlier, {
+          onNone: () => null,
+          onSome: ({ rows }) => {
+            const was = Option.match(
+              Array.findFirst(sumsOf(name, rows, column), (sum) => sum.currency?.code === currency?.code),
+              { onNone: () => 0, onSome: (sum) => sum.value },
+            );
+            return h.span.class("change faint").children(
+              ...Option.match(changeOf(value, was), {
+                onNone: () => [Icon(h, "trending_flat"), value === was ? own.change.same : own.change.fromNothing],
+                onSome: ({ isMore, share }) => [
+                  Icon(h, isMore ? "trending_up" : "trending_down"),
+                  isMore ? own.change.more(format.rate(share)) : own.change.less(format.rate(share)),
+                ],
+              }),
+            );
+          },
+        });
+
+      const totals = (rows: ReadonlyArray<Row>) =>
+        h.ul.class("tiles").children(
+          ...Array.map(shapes[name].totals, (column) =>
+            h.li
+              .key(column)
+              .class("tile")
+              .children(
+                h.span.class("faint").children(report.column[column]),
+                ...Array.map(sumsOf(name, rows, column), (sum) =>
+                  h.div
+                    .key(sum.currency?.code ?? "")
+                    .children(h.div.class("figure").children(written(asCell(sum))), change(column, sum)),
                 ),
-                Record.toEntries,
-                Array.map(([currency, ofCurrency]) => ({
-                  title: own.chart.net(currency),
-                  values: monthly(ofCurrency, "net"),
-                })),
-              )
-            : name === "customers"
-              ? [
-                  { title: own.chart.newCustomers, values: monthly(rows, "newCustomers") },
-                  { title: own.chart.orders, values: monthly(rows, "orders") },
-                ]
-              : [],
-          isWorthDrawing,
+              ),
+          ),
         );
+
+      const drawn = (picture: Picture) => {
+        const { categories, currency, isCut, series } = picture;
+        const column = Array.join(
+          Array.map(series, (each) => report.column[each.column]),
+          " · ",
+        );
+        const title = currency === null ? column : own.chart.inCurrency(column, currency.code);
+        return h.section.class("card chart", series.length === 1 && "chart-one").children(
+          BarChart(h, {
+            key: title,
+            label: title,
+            title,
+            labels: Array.map(categories, (each) =>
+              each._tag === "Month" ? format.monthAndYear(each.value) : written(each),
+            ),
+            series: Array.map(series, (each) => ({ label: report.column[each.column], data: each.values })),
+            horizontal: !isUpright(picture),
+            height: isUpright(picture) ? 280 : 56 + 40 * categories.length,
+            format: (value) =>
+              written(asCell({ currency, value: Math.round(value * 10 ** (currency?.decimals ?? 0)) })),
+            locale: format.locale,
+            roleDescription: own.chart.role,
+            legendLabel: own.chart.legend,
+          }),
+          isCut && h.p.class("faint small").children(own.chart.largest(format.number(mostBars))),
+        );
+      };
+
       const shown = Array.map(
         Array.zip(names, Record.values<string, string>(columns)),
         ([column, kind], index): Column<Numbered, string> => ({
           name: report.column[column],
           isNumber: Array.contains(numeric, kind),
-          cell: ({ cells }) =>
-            Option.match(Array.get(cells, index), { onNone: () => "", onSome: (cell) => cellText(cell, reading) }),
+          cell: ({ cells }) => Option.match(Array.get(cells, index), { onNone: () => "", onSome: written }),
         }),
       );
 
       const { title, about } = report.report[name];
-      const asked = Option.getOrNull(Option.map(AsyncResult.value(h.queries.report), Struct.get("period")));
+      const span = periodOf(search, words.today);
       return Page(h, {
         props: { title },
         view: (page) =>
-          h.section.class("stack").children(
-            page.title(h.h1),
-            h.p(about),
-            isDated &&
-              Filter(
-                h,
-                FilterDay({ label: own.from, name: "from", value: search.from ?? asked?.from }),
-                FilterDay({ label: own.until, name: "until", value: search.until ?? asked?.until }),
-              ),
-            Loaded(h, words, h.queries.report, ({ isComplete, period, rows }) => {
-              const lines: ReadonlyArray<Numbered> = Array.map(rows, numbered);
-              // A part of the figures would make a wrong picture.
-              const pictures = isComplete ? picturesOf(rows) : [];
-              return h.div.class("stack").children(
-                h.div.class("row-apart").children(
-                  h.p(
-                    period === null
-                      ? own.present(format.day(words.today))
-                      : format.period({ start: period.from, end: CalendarDate.addDays(period.until, 1) }),
+          h.section.class("stack stack-l").children(
+            Head(h, {
+              title: page.title(h.h1),
+              about,
+              actions: [
+                LinkButton(h, {
+                  label: own.download,
+                  icon: "download",
+                  color: "outlined",
+                  href: addressIn(visit.site, addresses.reports.file({ params, query: search })),
+                }).attr("rel", "external"),
+              ],
+            }),
+            h.div
+              .class("stack stack-s")
+              .children(
+                isDated &&
+                  SpanChips(h, { props: { span, from: search.from, until: search.until, today: words.today } }),
+                h.p
+                  .class("faint")
+                  .children(
+                    isDated ? period(span) : own.present(format.day(words.today)),
+                    Option.isSome(earlier) && [" ", own.change.against(period(before(span)))],
                   ),
-                  h.a
-                    .class("button")
-                    .attrs({
-                      href: addressIn(visit.site, addresses.reports.file({ params, query: search })),
-                      rel: "external",
-                    })
-                    .children(own.download),
-                ),
+              ),
+            Loaded(h, words, h.queries.report, ({ isComplete, rows }) => {
+              const lines: ReadonlyArray<Numbered> = Array.map(rows, numbered);
+              const pictures = isComplete ? picturesOf(name, rows) : [];
+              return h.div.class("stack stack-l").children(
+                isComplete && Array.isReadonlyArrayNonEmpty(shapes[name].totals) && rows.length > 0 && totals(rows),
                 Array.isReadonlyArrayNonEmpty(pictures) &&
                   h.div
-                    .class("columns columns-l")
-                    .children(
-                      ...Array.map(pictures, (each) => h.div.key(each.title).children(MonthChart(h, words, each))),
-                    ),
-                Table(h, words, {
-                  rows: lines,
-                  key: ({ index }) => `${index}`,
-                  isFixed: true,
-                  columns: shown,
-                }),
-                !isComplete && h.p.class("notice").children(own.incomplete(format.number(mostRows))),
-                Array.contains(names, "currency") && h.p.class("faint small").children(report.perCurrency),
+                    .class(pictures.length > 1 ? "columns columns-l" : "stack")
+                    .children(...Array.map(pictures, drawn)),
+                h.div.class("stack").children(
+                  Table(h, words, {
+                    rows: lines,
+                    key: ({ index }) => `${index}`,
+                    empty: own.empty,
+                    isFixed: true,
+                    columns: shown,
+                  }),
+                  !isComplete && h.p.class("notice").children(own.incomplete(format.number(mostRows))),
+                  Array.contains(names, "currency") &&
+                    rows.length > 0 &&
+                    h.p.class("faint small").children(report.perCurrency),
+                ),
               );
             }),
           ),

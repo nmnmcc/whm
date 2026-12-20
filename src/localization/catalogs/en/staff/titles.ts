@@ -81,6 +81,8 @@ export const titles = {
   MailTemplates: "Mail templates",
   MailTemplate: "Mail template",
   OwnTemplates: "Templates of your own",
+  NewOwnTemplate: "New template",
+  OwnTemplate: "Template of your own",
   Admins: "Administrators",
   Roles: "Roles",
   ApiKeys: "API keys",
@@ -90,7 +92,5 @@ export const titles = {
   ModuleCalls: "Module calls",
   Mails: "Sent mails",
   IncomingMails: "Received mails",
-  IncomingMail: "Received mail",
-  Mail: "Mail",
   Failures: "Failed work",
 };

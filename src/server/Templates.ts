@@ -201,20 +201,22 @@ export const sendTest = Effect.fn("Templates.sendTest")(function* (words: Attemp
   yield* sendTrial(yield* outgoing, admin, words.language, yield* attempt(words, admin));
 });
 
-/** The templates of the operator's own, or only those about one topic. */
-export const own = Effect.fn("Templates.own")(function* (topic?: Topic) {
+const owned = Effect.fnUntraced(function* (wanted: { readonly id?: TemplateId; readonly topic?: Topic | undefined }) {
   const { read } = yield* Database;
   const found = yield* read.query.mailTemplates.findMany({
-    where: { name: { isNotNull: true }, topic: given(topic) },
+    where: { id: given(wanted.id), name: { isNotNull: true }, topic: given(wanted.topic) },
     with: { files },
     orderBy: { name: "asc" },
   });
-  return Array.flatMap(
-    found,
-    ({ delivery, drafts, files: along, id, name, topic: about }): ReadonlyArray<OwnTemplateView> =>
-      name === null || about === null ? [] : [{ id, name, topic: about, drafts, delivery, files: along }],
+  return Array.flatMap(found, ({ delivery, drafts, files: along, id, name, topic }): ReadonlyArray<OwnTemplateView> =>
+    name === null || topic === null ? [] : [{ id, name, topic, drafts, delivery, files: along }],
   );
 });
+
+/** The templates of the operator's own, or only those about one topic. */
+export const own = Effect.fn("Templates.own")((topic?: Topic) => owned({ topic }));
+
+export const viewOwn = Effect.fn("Templates.viewOwn")((id: TemplateId) => asked(first(owned({ id }))));
 
 /** Makes sure that a template of the operator's own is about a topic. */
 export const ownTemplate = Effect.fn("Templates.ownTemplate")(function* (id: TemplateId, topic: Topic) {

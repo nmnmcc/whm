@@ -9,7 +9,9 @@ export interface Admitted {
 
 export const nobody: Admitted = { hosts: [], isStyled: false };
 
-/** Only what comes from the site itself and from the hosts that are admitted, and nothing that is written into the page. */
+/**
+ * Only what comes from the site itself and from the hosts that are admitted, and nothing that is written into the page.
+ */
 export const policy = (vite: URL | null, { hosts, isStyled }: Admitted): string => {
   const own = vite === null ? "'self'" : `'self' ${vite.origin}`;
   const and = (sources: string) => Array.join([sources, ...hosts], " ");

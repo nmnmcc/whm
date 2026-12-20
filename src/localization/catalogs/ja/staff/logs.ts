@@ -3,12 +3,10 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const logs: StaffTexts["logs"] = {
   when: "日時",
   activities: {
-    what: "内容",
-    who: "操作した人",
-    customer: "顧客",
     ofOne: "1 件の顧客に関する履歴だけを表示しています。",
     ofAll: "すべての顧客の履歴を表示する",
-    admin: "操作したスタッフ",
+    by: "実行者",
+    about: (customer: string) => `対象：${customer}`,
   },
   calls: {
     intro:
@@ -19,6 +17,10 @@ export const logs: StaffTexts["logs"] = {
     succeeded: "成功",
     request: "リクエスト",
     response: "応答",
+    search: "やり取りを検索",
+    none: "記録を選ぶと、やり取りの内容が表示されます。",
+    advice:
+      "原因は応答に書かれています。登録したアクセス情報に誤りがあることがよくあります。関連する処理は再試行され、それでも失敗すると、失敗した処理に表示されます。",
   },
   mails: {
     intro: "パスワードやログイン用リンクなど、秘密の内容は除いて保存しています。",
@@ -26,11 +28,20 @@ export const logs: StaffTexts["logs"] = {
     to: "宛先",
     date: "日時",
     state: "状態",
-    sent: "送信済み",
-    failed: "送信失敗",
-    withheld: "送信せず",
-    error: "送信できなかった理由",
     toCustomer: "顧客のページへ",
+    states: {
+      sent: "送信済み",
+      failed: "送信失敗",
+      withheld: "送信保留",
+    },
+    search: "件名またはアドレス",
+    none: "メールを選ぶと、内容が表示されます。",
+    advice: {
+      failed:
+        "メールサーバーに受け付けられませんでした。wsctl が送信を断念した場合は、失敗した処理から再試行できます。",
+      withheld: "送信する時点でメールの送信が停止されていました。後から送信されることはありません。",
+    },
+    rules: "メールの設定",
   },
   incoming: {
     intro: "部署宛てに届いたすべてのメールと、その処理結果です。",
@@ -66,12 +77,28 @@ export const logs: StaffTexts["logs"] = {
   failures: {
     intro: "何度か試しても完了しなかった処理です。原因を取り除いてから、もう一度実行してください。",
     none: "失敗した処理はありません。",
-    task: "処理",
-    trouble: "失敗した理由",
     fault: "wsctl の内部エラー：",
     dismiss: "破棄する",
     question: "この処理を破棄しますか？",
     consequence: "再実行されなくなります。必要な作業は手動で行ってください。",
+    retryAll: "すべて再試行",
+    retried: "すべて再試行しています。失敗したものは、またここに表示されます。",
+    about: (task: string, subject: string) => `${task}：${subject}`,
+    advice: {
+      rule: "妨げになっているものを変更してから、再試行してください。",
+      fault:
+        "wsctl の内部でエラーが発生しました。再試行してください。繰り返し起こる場合は、下のテキストを添えて報告してください。",
+      panel: "サーバーからの応答です。稼働しているか、wsctl が接続できるか、アカウントがあるかを確認してください。",
+      registrar: "レジストラからの応答です。残高と、wsctl がアカウントを利用できるかを確認してください。",
+      processor: "決済サービスからの応答です。接続設定を確認してください。請求書は、ほかの方法でも支払えます。",
+      authority: "税務当局からの応答です。番号が確認されるまでは、番号がない場合と同じように課税されます。",
+      rates: "欧州連合のデータベースから応答がありませんでした。税率はそのままです。明日もう一度問い合わせます。",
+      mail: "メールサーバーからの応答です。宛先のアドレスと、wsctl が送信に使うアカウントを確認してください。",
+      mailbox:
+        "メールサーバーからの応答です。メールは、wsctl が読み込めるまでサーバーに残ります。アカウントを確認してください。",
+      wsctl:
+        "日次処理の一部が失敗しました。詳しくはプログラムのログを確認してください。完了した処理が二重に行われることはありません。",
+    },
   },
   daily: {
     title: "日次処理",
@@ -80,4 +107,7 @@ export const logs: StaffTexts["logs"] = {
     order: "今すぐ実行する",
     ordered: "実行を開始しました。失敗した処理は上の一覧に表示されます。",
   },
+  today: "今日",
+  yesterday: "昨日",
+  toList: "一覧に戻る",
 };

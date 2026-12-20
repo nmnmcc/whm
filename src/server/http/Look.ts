@@ -66,7 +66,9 @@ export const tags = (url: URL, settings: Settings): string => {
   );
 };
 
-/** The style sheet of the operator. It comes last, and the rules of the pages are in layers, so it has the last word. */
+/**
+ * The style sheet of the operator. It comes last, and the rules of the pages are in layers, so it has the last word.
+ */
 export const ownSheet = (url: URL, { ownStyles }: Settings): string =>
   String.isNonEmpty(ownStyles)
     ? `<link rel="stylesheet" href="${escaped(addressIn({ url: url.href }, versioned(paths.own, [ownStyles])))}">`

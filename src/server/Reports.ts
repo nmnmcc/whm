@@ -10,6 +10,7 @@ import {
   type Income,
   mostRows,
   type Overview,
+  periodOf,
   type ReportFilter,
   type ReportName,
   reports,
@@ -25,17 +26,10 @@ import { queries, type Question, within } from "./ReportQueries.ts";
 import * as Taxes from "./Taxes.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
 
-/**
- * The period that a report is about: without another wish a year that ends now
- * and begins with a month. Two days enclose one, whichever is named first.
- */
 const questionOf = Effect.fnUntraced(function* (name: ReportName, filter: ReportFilter) {
   const { settings, today } = yield* Office;
-  const until = filter.until ?? today;
-  const from = filter.from ?? CalendarDate.addMonths(until, -11, 1);
   return {
-    from: CalendarDate.min(from, until),
-    until: CalendarDate.max(from, until),
+    ...periodOf(filter, today),
     today,
     zone: DateTime.zoneToString(settings.timeZone),
     language: settings.language,

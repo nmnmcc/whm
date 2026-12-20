@@ -254,7 +254,10 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { accent, logo }: Stat
   const middle = margin + half;
   const sumsStart = margin + width * 0.45;
 
-  /** The logo, and beside it what the operator has at the top. The name of the seller follows, so nobody misses the picture. */
+  /**
+   * The logo, and beside it what the operator has at the top. The name of the seller follows, so nobody misses the
+   * picture.
+   */
   const opening = (): ReadonlyArray<Block> => {
     if (logo === null && sheet.header === "") return [];
     const lines = beside([

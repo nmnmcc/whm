@@ -1,9 +1,10 @@
 /**
- * Puts what the operator says in the place of texts of a catalog. A text has a key, which says where it stands there. One
- * that differs by a number has a key for each form that the language has, such as `invoice.renewal#one`. What a text is told
- * stands in it as `{{1}}`, `{{2}}` and so on.
+ * Puts what the operator says in the place of texts of a catalog. A text has a key, which says where it stands there.
+ * One that differs by a number has a key for each form that the language has, such as `invoice.renewal#one`. What a
+ * text is told stands in it as `{{1}}`, `{{2}}` and so on.
  *
- * Texts that hold others or choose between them by themselves, such as those for what is wrong in a field, stay as they are.
+ * Texts that hold others or choose between them by themselves, such as those for what is wrong in a field, stay as they
+ * are.
  */
 import { Array, Option, Predicate, Record, String } from "effect";
 

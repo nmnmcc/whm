@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Redacted, Schema } from "effect";
+import { Array, Effect, Option, Redacted, Ref, Schema } from "effect";
 
 import { GatewayView, RegistrarView } from "#domain/Modules";
 import { ServerInput, ServerView } from "#domain/Servers";
@@ -8,7 +8,9 @@ import { HostName } from "#domain/Text";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Modules from "#server/Modules";
+import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, known, Office, operation } from "#server/Operation";
+import * as Provisioning from "#server/Provisioning";
 import { Vault } from "#server/security/Vault";
 import * as Servers from "#server/Servers";
 import * as Settings from "#server/Settings";
@@ -77,6 +79,22 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
     }),
   );
 
+  test.effect("say whether wsctl gets in, and if not, whether it was refused or nobody answered", () =>
+    Effect.gen(function* () {
+      const { trouble } = yield* World.Outside;
+      const id = yield* operation(Servers.add(server));
+      assert.deepStrictEqual(yield* Provisioning.connection(id), { trouble: null });
+      yield* Ref.set(trouble, new ModuleError({ reason: "Unreachable", detail: "It is away." }));
+      assert.deepStrictEqual(yield* Provisioning.connection(id), {
+        trouble: { reason: "Unreachable", detail: "It is away." },
+      });
+      yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "Wrong token." }));
+      assert.deepStrictEqual(yield* Provisioning.connection(id), {
+        trouble: { reason: "Refused", detail: "Wrong token." },
+      });
+    }),
+  );
+
   test.effect("are opened by a user, except where a key is enough", () =>
     Effect.gen(function* () {
       const { module: _module, secret: _secret, ...edit } = server;
@@ -129,7 +147,7 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
   test.effect("keep the secrets that a form leaves out, and need each of them once", () =>
     Effect.gen(function* () {
       const settings = { saveCards: false, secretKey: Redacted.make("sk_new") };
-      yield* operation(Modules.saveGateway({ name: "stripe", enabled: false, settings }));
+      yield* Modules.saveGateway({ name: "stripe", enabled: false, settings });
       const stored = yield* inquiry(Modules.settingsOf("gateway:stripe"));
       assert.deepStrictEqual(Option.getOrNull(stored), {
         enabled: false,
@@ -142,8 +160,29 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
         enabled: true,
         settings: { apiUser: "ada", account: "", clientIp: "192.0.2.1", sandbox: false },
       } as const;
-      const refused = yield* Effect.flip(operation(Modules.saveRegistrar(namecheap)));
+      const refused = yield* Effect.flip(Modules.saveRegistrar(namecheap));
       World.isWith(refused, { rule: "module_settings_incomplete" });
+    }),
+  );
+
+  test.effect("are only saved if they work, unless nobody is to use them yet", () =>
+    Effect.gen(function* () {
+      const { calls, trouble } = yield* World.Outside;
+      const given = { name: "stripe", settings: { saveCards: false } } as const;
+      yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "Wrong key." }));
+      World.isWith(yield* Effect.flip(Modules.saveGateway({ ...given, enabled: true })), { detail: "Wrong key." });
+      const before = yield* inquiry(Modules.settingsOf("gateway:stripe"));
+      World.isWith(Option.getOrThrow(before).settings, { saveCards: true });
+
+      yield* Modules.saveGateway({ ...given, enabled: false });
+      const after = yield* inquiry(Modules.settingsOf("gateway:stripe"));
+      World.isWith(Option.getOrThrow(after).settings, { saveCards: false });
+
+      yield* Ref.set(trouble, undefined);
+      yield* Modules.saveGateway({ ...given, enabled: true });
+      const namesilo = { name: "namesilo", enabled: true, settings: { sandbox: true } } as const;
+      yield* Modules.saveRegistrar(namesilo);
+      assert.deepStrictEqual(yield* Ref.get(calls), ["trial", "check"]);
     }),
   );
 
@@ -171,7 +210,7 @@ layer(World.layer, { buildPerTest: true })("The rules of the operator", (test) =
       assert.deepStrictEqual(yield* lastActivity, {
         _tag: "RecordSaved",
         record: "settings",
-        name: "Company name, Invoice in advance (days) and Charge taxes",
+        name: "Company name, Invoice renewals and Charge taxes",
       });
     }),
   );

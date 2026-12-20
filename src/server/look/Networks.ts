@@ -1,6 +1,7 @@
 /**
- * The signs by which networks are known, each as the line of a drawing that is 24 wide and high. They are from Simple Icons
- * (https://simpleicons.org), which gives them to everyone (CC0). The package has thousands of them, and would be loaded whole.
+ * The signs by which networks are known, each as the line of a drawing that is 24 wide and high. They are from Simple
+ * Icons (https://simpleicons.org), which gives them to everyone (CC0). The package has thousands of them, and would be
+ * loaded whole.
  */
 import type { Network } from "#domain/Networks";
 

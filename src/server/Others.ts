@@ -1,4 +1,6 @@
-/** What other makers need on the pages for customers: the script of the statistics, and the hosts that the pages let in. */
+/**
+ * What other makers need on the pages for customers: the script of the statistics, and the hosts that the pages let in.
+ */
 import { Array, Effect, Schema } from "effect";
 
 import { Statistics, type StatisticsService } from "#domain/Others";

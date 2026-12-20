@@ -11,16 +11,16 @@ those on the pages in **Setup**. Days are days in your **Time zone**.
 
 With the settings of a new installation, this happens to a service that is paid until 1 July and is not paid for after that:
 
-| Day          | What happens                                                             | Setting                             |
-| ------------ | ------------------------------------------------------------------------ | ----------------------------------- |
-| 17 June      | The invoice for the time from 1 July is issued and mailed, due on 1 July | **Invoice in advance (days)**: 14   |
-| 24 June      | A reminder                                                               | **Payment reminder (days)**: 7      |
-| 1 July       | A stored card is charged                                                 | **Charge in advance (days)**: 0     |
-| 2, 4, 8 July | An overdue notice, and the stored card is charged again                  | **Overdue notices (days)**: 1, 3, 7 |
-| 4 July       | The service is suspended                                                 | **Suspend services (days)**: 3      |
-| never        | A late fee is added                                                      | **Late fee**: none                  |
-| never        | The service is deleted with all its data                                 | **Delete services (days)**: empty   |
-| any day      | The invoice is paid. The service runs again at once                      | **Reactivate after payment**: on    |
+| Day          | What happens                                                             | Setting                                   |
+| ------------ | ------------------------------------------------------------------------ | ----------------------------------------- |
+| 17 June      | The invoice for the time from 1 July is issued and mailed, due on 1 July | **Invoice renewals**: 14                  |
+| 24 June      | A reminder                                                               | **Remind before the due date**: 7         |
+| 1 July       | A stored card is charged                                                 | **Charge saved payment methods**: 0       |
+| 2, 4, 8 July | An overdue notice, and the stored card is charged again                  | **Overdue notices**: 1, 3, 7              |
+| 4 July       | The service is suspended                                                 | **Suspend unpaid services**: 3            |
+| never        | A late fee is added                                                      | **Charge a late fee**: off                |
+| never        | The service is deleted with all its data                                 | **Delete services that stay unpaid**: off |
+| any day      | The invoice is paid. The service runs again at once                      | **Reactivate after payment**: on          |
 
 All of this is done by the [daily work](operating.md#the-daily-work), at 3 in the morning unless you change **Hour of
 the daily tasks**. It looks at the state of the records and not at the calendar. If wsctl did not run for a week, the
@@ -58,7 +58,7 @@ first, payment accepts the order. Without it staff accept each order, which hold
 you want to look at every order before something happens, choose **When the order is accepted** for your products, switch
 this setting off, and bear in mind that domains do not wait.
 
-**Cancel unpaid orders (days)** cancels an order that is still unpaid so many days after its invoice was due. It is empty at
+**Cancel orders that stay unpaid** cancels an order that is still unpaid so many days after its invoice was due. It is off at
 first, so that unpaid orders stay. An order of which something runs already, because its product is set up **When ordered**,
 is not cancelled but reminded, suspended and ended like an unpaid renewal.
 
@@ -85,7 +85,7 @@ that run. To change what one customer pays, edit the service.
 
 ## Renewals
 
-Every day wsctl looks for what begins within **Invoice in advance (days)**: services, their add-ons, and domains with
+Every day wsctl looks for what begins within the days of **Invoice renewals**: services, their add-ons, and domains with
 automatic renewal. All of one customer comes on one invoice, which is due on the first day that one of them begins.
 
 Nothing is invoiced for a service whose end was asked for, and nothing for an account that is closed.
@@ -132,10 +132,10 @@ wsctl goes on asking for some hours. Then it shows that in **Reports → Failed 
 Some regions have rates of their own that are not published in a way that wsctl could follow, such as Madeira and the
 Azores. Monaco is taxed like France but is a country of its own in an address. If you sell there, add rules by hand.
 
-Two reports are for what you have to declare, and take a quarter as well as a month: **Taxes by country** has the taxable
-amount and the tax for each country and rate, for the one-stop shop of the European Union, and **Reverse charge** has the
-companies that owed the tax themselves, by their VAT number, for the recapitulative statement. Both count an invoice on the
-day on which it was paid, each currency by itself.
+Two reports are for what you have to declare. For the time that you need, such as the last quarter, press **Choose days**.
+**Taxes by country** has the taxable amount and the tax for each country and rate, for the one-stop shop of the European
+Union, and **Reverse charge** has the companies that owed the tax themselves, by their VAT number, for the recapitulative
+statement. Both count an invoice on the day on which it was paid, each currency by itself.
 
 ### Reverse charge
 
@@ -199,7 +199,7 @@ staff decide for each invoice. Credit cannot buy credit.
 Cards are stored at Stripe and never at wsctl, and only if **Save cards for renewals** is on there. wsctl charges the
 preferred one:
 
-- on the day when the invoice is due, or so many days before as **Charge in advance (days)** says,
+- on the day when the invoice is due, or so many days before as **Charge saved payment methods** says,
 - and again on each day of an overdue notice.
 
 It charges what a customer owes: renewals, and invoices that staff wrote. It does not charge the invoice of an order, of a
@@ -208,15 +208,15 @@ a mail. A payment that the bank wants the customer to confirm counts as declined
 
 ### Late fee
 
-**Late fee** is a percentage of the total of the invoice, or a fixed amount in your default currency that is converted for
-others. It is added once, so many days after the invoice was due, to invoices that a customer owes in the sense above. A
-customer with **Pays no late fees** is spared. If the debt is withdrawn, the fee goes with it.
+With **Charge a late fee**, it is a percentage of the total of the invoice, or a fixed amount in your default currency that is
+converted for others. It is added once, so many days after the invoice was due, to invoices that a customer owes in the sense
+above. A customer with **Pays no late fees** is spared. If the debt is withdrawn, the fee goes with it.
 
 ## Suspension and deletion
 
 A service is suspended when
 
-- its **Next due date** was at least so many days ago as **Suspend services (days)** says,
+- its **Next due date** was at least so many days ago as **Suspend unpaid services** says,
 - the customer was invoiced for that time and has not paid, and
 - neither the customer nor the group is marked as **Never suspended for not paying**, nor the service as **Never suspend it
   for not paying**.
@@ -225,7 +225,7 @@ All of this is looked at once more at the moment when the panel is asked, in cas
 everything due for the service is paid, it runs again, if **Reactivate after payment** is on. A suspension by staff is only
 lifted by staff.
 
-**Delete services (days)** deletes the account at the panel with all its data, so many days after the **Next due date**. It
+**Delete services that stay unpaid** deletes the account at the panel with all its data, so many days after the **Next due date**. It
 only touches services that wsctl suspended for late payment and that are still not paid. It has to be later than the
 suspension.
 
@@ -335,5 +335,5 @@ needs an account.
 
 With **Affiliate program** on, customers can get a link of their own. When someone orders through it, they earn a
 **Commission**: a share of the payment or a fixed amount, for the first payment of each service, or for renewals too if you
-allow it for that affiliate. It can be paid out after the **Waiting period (days)**. Staff pay it out, as credit or by
+allow it for that affiliate. It can be paid out after the **Waiting period**. Staff pay it out, as credit or by
 themselves, and note it.

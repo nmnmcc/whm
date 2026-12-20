@@ -14,7 +14,9 @@ const encode = Schema.encodeEffect(Settings);
 /** The rules as they are now. */
 export const view = Effect.map(Office, ({ settings }) => settings);
 
-/** The rules as they are at this moment, which the operation may have begun before. Nobody else changes them meanwhile. */
+/**
+ * The rules as they are at this moment, which the operation may have begun before. Nobody else changes them meanwhile.
+ */
 const locked = Effect.gen(function* () {
   const writer = yield* Writer;
   const { settings } = tables;

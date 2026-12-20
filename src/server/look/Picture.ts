@@ -103,7 +103,9 @@ const woff2 = (bytes: Uint8Array): Option.Option<Found> =>
 
 const drawing = "http://www.w3.org/2000/svg";
 
-/** What a drawing is made of. Whatever else there may be in one, such as a script or a part of a page, is turned down. */
+/**
+ * What a drawing is made of. Whatever else there may be in one, such as a script or a part of a page, is turned down.
+ */
 const elements = [
   "circle",
   "clipPath",
