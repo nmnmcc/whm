@@ -50,6 +50,11 @@ export const report: Messages["report"] = {
     cancellations: { title: "Résiliations", about: "Services dont la résiliation a été demandée, et pourquoi." },
     domains: { title: "Domaines arrivant à expiration", about: "Domaines qui expirent dans les 60 jours." },
     servers: { title: "Charge des serveurs", about: "Nombre de services sur chaque serveur." },
+    usage: {
+      title: "Comptes les plus remplis",
+      about:
+        "Ce que chaque service actif utilisait lors de la dernière interrogation de son panneau, au cours de la semaine passée. Tailles en mégaoctets, parts des limites.",
+    },
     support: {
       title: "Assistance par service",
       about: "Demandes ouvertes pendant la période, rapidité et qualité des réponses.",
@@ -105,6 +110,11 @@ export const report: Messages["report"] = {
     suspended: "Suspendus",
     pending: "En attente",
     limit: "Limite",
+    day: "Relevé le",
+    disk: "Disque (Mo)",
+    diskShare: "De la limite de disque",
+    traffic: "Trafic (Mo)",
+    trafficShare: "De la limite de trafic",
     department: "Service",
     tickets: "Demandes",
     stillOpen: "Encore ouverts",

@@ -82,6 +82,8 @@ export const sales: StaffTexts["sales"] = {
     disk: "儲存空間",
     traffic: "本月流量",
     ofLimit: (used: string, limit: string) => `${used}，共 ${limit}`,
+    mostDisk: "30 天內最大儲存",
+    mostTraffic: "30 天內最大流量",
     unlimited: (used: string) => `${used}（不限量）`,
     edit: "編輯服務",
     editHint: "這裡只變更登記的資料，不會更動伺服器。",

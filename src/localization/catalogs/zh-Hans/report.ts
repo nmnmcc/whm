@@ -27,6 +27,10 @@ export const report: Messages["report"] = {
     cancellations: { title: "取消申请", about: "客户申请取消的服务及其原因。" },
     domains: { title: "即将到期的域名", about: "60 天内到期的域名。" },
     servers: { title: "服务器负载", about: "每台服务器上的服务数量。" },
+    usage: {
+      title: "用量最高的账户",
+      about: "过去一周内，每个运行中的服务在最近一次查询其控制面板时的用量。大小以 MB 为单位，比例相对于限额。",
+    },
     support: { title: "按部门统计的支持", about: "期间内创建的工单，以及回复的速度和评分。" },
   },
   column: {
@@ -79,6 +83,11 @@ export const report: Messages["report"] = {
     suspended: "已暂停",
     pending: "待处理",
     limit: "上限",
+    day: "查询日期",
+    disk: "磁盘（MB）",
+    diskShare: "占磁盘限额",
+    traffic: "流量（MB）",
+    trafficShare: "占流量限额",
     department: "部门",
     tickets: "工单数",
     stillOpen: "仍未关闭",

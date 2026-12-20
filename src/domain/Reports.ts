@@ -155,6 +155,18 @@ export const reports = {
     pending: "Count",
     limit: "Count",
   }),
+  /** Sizes are in megabytes, as panels tell them; the shares are of the limits. */
+  usage: about(false, {
+    customer: "Text",
+    product: "Text",
+    domain: "Domain",
+    server: "Text",
+    day: "Day",
+    disk: "Count",
+    diskShare: "Rate",
+    traffic: "Count",
+    trafficShare: "Rate",
+  }),
   support: about(true, {
     department: "Text",
     tickets: "Count",

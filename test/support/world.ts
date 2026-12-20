@@ -214,6 +214,8 @@ const machines = (outside: Outer) =>
       const acting = (action: MachineAction) => (account: Panel.Account) => changeAccount(outside, action, account, {});
       return {
         ...played(outside, guest),
+        usage: () =>
+          Effect.succeed({ diskMegabytes: 1536.4, diskLimit: 20_480, trafficMegabytes: null, trafficLimit: null }),
         act: {
           start: acting("start"),
           shutdown: acting("shutdown"),
@@ -814,6 +816,46 @@ export const running = (customerId: CustomerId, productId: ProductId, cart: Part
     assert.strictEqual(service.status, "active");
     return service;
   });
+
+/** A running virtual machine of a new customer, on a server of its own. */
+export const runningMachine = Effect.gen(function* () {
+  yield* operation(
+    Effect.gen(function* () {
+      const vault = yield* Vault;
+      const writer = yield* Writer;
+      yield* writer.insert(tables.servers).values({
+        name: "Machines",
+        module: "proxmox",
+        hostname: HostName.make("pve.example.net"),
+        username: "root@pam!billing",
+        secret: yield* vault.seal("server", Redacted.make("token")),
+        nameservers: [],
+      });
+    }),
+  );
+  const { id: customerId } = yield* addCustomer();
+  const product = yield* addProduct({
+    prices: { monthly: 1000 },
+    values: {
+      module: "proxmox",
+      moduleSettings: {
+        node: "pve1",
+        guest: "lxc",
+        template: "local:vztmpl/debian-12.tar.zst",
+        clone: null,
+        cores: 2,
+        memoryMegabytes: 2048,
+        diskGigabytes: 20,
+        storage: "local-zfs",
+        bridge: "vmbr0",
+        cloudInit: false,
+        start: true,
+      },
+    },
+  });
+  const { id } = yield* running(customerId, product);
+  return { customerId, id };
+});
 
 /** Puts an add-on on sale for a product. */
 export const addAddon = (productId: ProductId, price: number, setupFee: number, cycle: PaidCycle = "monthly") =>

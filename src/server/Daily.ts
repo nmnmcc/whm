@@ -8,7 +8,7 @@
  * cause trouble does not stop the others.
  */
 import { and, eq, exists, lt, lte, ne, sql } from "drizzle-orm";
-import { Array, Cause, DateTime, Duration, Effect, HashMap, Number, Option, pipe, Predicate } from "effect";
+import { Array, Cause, DateTime, Duration, Effect, HashMap, Number, Option, pipe, Predicate, Result } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import type { CustomerId } from "#domain/Ids";
@@ -21,7 +21,7 @@ import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
-import { askAuthorityAll, askTaxRates, charge, mailCustomer, provision, registrar } from "./Jobs.ts";
+import { askAuthorityAll, askTaxRates, askUsage, charge, mailCustomer, provision, registrar } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
 import { audit, inquiry, Office, operation, withAccount } from "./Operation.ts";
@@ -368,6 +368,22 @@ const domainSyncs = part(
   ({ id }) => operation(registrar(id, "sync")),
 );
 
+/** Servers with running services, whose panels are asked what each of them uses today. */
+const usage = part(
+  "usage",
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { today } = yield* Office;
+    const { services } = tables;
+    const servers = yield* read
+      .selectDistinct({ id: services.serverId })
+      .from(services)
+      .where(eq(services.status, "active"));
+    return Array.filterMap(servers, ({ id }) => (id === null ? Result.failVoid : Result.succeed({ id, today })));
+  }),
+  ({ id, today }) => operation(askUsage(id, today)),
+);
+
 /** Numbers that were confirmed long ago, or that nobody could say anything about yet. */
 const taxIds = part("tax numbers", Effect.filter(AuthorityName.literals, Modules.isAsked), (authority) =>
   operation(askAuthorityAll(authority)),
@@ -430,6 +446,7 @@ export const run = Effect.gen(function* () {
     missedRenewals,
     domainSyncs,
     taxIds,
+    usage,
     staleTickets,
     leftovers,
     reported(Attachments.sweep, "attachments"),

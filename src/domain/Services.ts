@@ -80,6 +80,10 @@ export const Usage = Schema.Struct({
 });
 export type Usage = typeof Usage.Type;
 
+/** What a service used on a day. Traffic is what the panel counts for its current period, usually the month. */
+export const UsageDay = Schema.Struct({ day: CalendarDate, ...Usage.fields });
+export type UsageDay = typeof UsageDay.Type;
+
 /** A line in the list of a customer's services. */
 export const ServiceEntry = Schema.Struct({
   ...ServiceName.fields,

@@ -46,6 +46,11 @@ export const report: Messages["report"] = {
     cancellations: { title: "Cancelamentos", about: "Quais serviços os clientes pediram para encerrar e por quê." },
     domains: { title: "Domínios a expirar", about: "Domínios que expiram em até 60 dias." },
     servers: { title: "Carga dos servidores", about: "Quantos serviços há em cada servidor." },
+    usage: {
+      title: "Contas mais cheias",
+      about:
+        "O que cada serviço ativo usava na última consulta ao seu painel, na última semana. Tamanhos em megabytes; as porcentagens são dos limites.",
+    },
     support: {
       title: "Suporte por departamento",
       about: "Chamados abertos no período e a rapidez e a qualidade das respostas.",
@@ -101,6 +106,11 @@ export const report: Messages["report"] = {
     suspended: "Suspensos",
     pending: "Pendentes",
     limit: "Limite",
+    day: "Consultado em",
+    disk: "Disco (MB)",
+    diskShare: "Do limite de disco",
+    traffic: "Tráfego (MB)",
+    trafficShare: "Do limite de tráfego",
     department: "Departamento",
     tickets: "Chamados",
     stillOpen: "Ainda abertos",

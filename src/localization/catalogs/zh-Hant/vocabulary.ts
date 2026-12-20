@@ -166,6 +166,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxRates: "同步已公布的稅率",
     mail: "寄送郵件",
     mailbox: "讀取信箱",
+    usage: "讀取服務用量",
     daily: "每日工作",
   },
   machineAction: {

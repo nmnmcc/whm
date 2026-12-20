@@ -166,6 +166,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxRates: "公表された税率の反映",
     mail: "メールの送信",
     mailbox: "メールボックスの読み込み",
+    usage: "サービスの使用量を取得",
     daily: "日次処理",
   },
   machineAction: {

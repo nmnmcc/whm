@@ -35,6 +35,7 @@ const listed: Readonly<Record<ReportName, Listed>> = {
   cancellations: { area: "customers", icon: "event_busy" },
   domains: { area: "operations", icon: "language" },
   servers: { area: "operations", icon: "dns" },
+  usage: { area: "operations", icon: "data_usage" },
   support: { area: "operations", icon: "support_agent" },
 };
 

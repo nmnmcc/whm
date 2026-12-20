@@ -85,6 +85,8 @@ export const sales = {
     disk: "Storage",
     traffic: "Traffic this month",
     ofLimit: (used: string, limit: string) => `${used} of ${limit}`,
+    mostDisk: "Most storage in 30 days",
+    mostTraffic: "Most traffic in 30 days",
     unlimited: (used: string) => `${used}, without a limit`,
     edit: "Edit the service",
     editHint: "This changes only what is noted here, and nothing on the server.",

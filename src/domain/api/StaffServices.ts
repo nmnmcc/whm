@@ -19,6 +19,7 @@ import {
   StaffServiceFilter,
   StaffServiceView,
   Usage,
+  UsageDay,
 } from "../Services.ts";
 import { StaffUpgradeEntry, StaffUpgradeFilter } from "../Upgrades.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
@@ -41,6 +42,8 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
     /** Does to the machine what its module offers, such as restarting it. */
     HttpApiEndpoint.post("act", "/services/:id/actions/:action", { params: acting, error }),
     HttpApiEndpoint.get("usage", "/services/:id/usage", { params, success: Usage, error }),
+    /** What it used on each of the last 30 days on which its panel was asked. */
+    HttpApiEndpoint.get("usageDays", "/services/:id/usage-days", { params, success: Schema.Array(UsageDay), error }),
     /** Answers with a link that signs in to the panel, once. */
     HttpApiEndpoint.post("signIn", "/services/:id/sign-ins", { params, success: Schema.URLFromString, error }),
     /** Changes the password at the panel. */

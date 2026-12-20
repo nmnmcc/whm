@@ -85,6 +85,7 @@ const matterOf = Job.match({
   TaxIds: () => null,
   TaxRates: () => null,
   Mailbox: ({ accountId: id }): Matter => ({ _tag: "MailAccount", id }),
+  Usage: () => null,
   Daily: () => null,
 });
 

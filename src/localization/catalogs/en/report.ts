@@ -40,6 +40,11 @@ export const report: Messages["report"] = {
     cancellations: { title: "Cancellations", about: "Which services customers asked to end, and why." },
     domains: { title: "Expiring domains", about: "Domains that expire within 60 days." },
     servers: { title: "Server load", about: "How many services there are on each server." },
+    usage: {
+      title: "Fullest accounts",
+      about:
+        "What each running service used when its panel was last asked, in the past week. Sizes are in megabytes, the shares are of the limits.",
+    },
     support: {
       title: "Support by department",
       about: "Tickets that were opened in the period, and how soon and how well they were answered.",
@@ -95,6 +100,11 @@ export const report: Messages["report"] = {
     suspended: "Suspended",
     pending: "Pending",
     limit: "Limit",
+    day: "Asked on",
+    disk: "Disk (MB)",
+    diskShare: "Of the disk limit",
+    traffic: "Traffic (MB)",
+    trafficShare: "Of the traffic limit",
     department: "Department",
     tickets: "Tickets",
     stillOpen: "Still open",

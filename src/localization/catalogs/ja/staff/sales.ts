@@ -84,6 +84,8 @@ export const sales: StaffTexts["sales"] = {
     disk: "ディスク使用量",
     traffic: "今月の転送量",
     ofLimit: (used: string, limit: string) => `${used}／${limit}`,
+    mostDisk: "過去 30 日間の最大ストレージ",
+    mostTraffic: "過去 30 日間の最大転送量",
     unlimited: (used: string) => `${used}（上限なし）`,
     edit: "サービスの編集",
     editHint: "ここで変わるのは登録内容だけで、サーバー側は変わりません。",

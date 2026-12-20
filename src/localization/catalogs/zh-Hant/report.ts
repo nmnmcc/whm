@@ -27,6 +27,10 @@ export const report: Messages["report"] = {
     cancellations: { title: "取消申請", about: "客戶申請取消的服務及其原因。" },
     domains: { title: "即將到期的網域", about: "60 天內到期的網域。" },
     servers: { title: "伺服器負載", about: "每台伺服器上的服務數量。" },
+    usage: {
+      title: "用量最高的帳戶",
+      about: "過去一週內，每個運作中的服務在最近一次查詢其控制面板時的用量。大小以 MB 為單位，比例相對於限額。",
+    },
     support: { title: "按部門統計的支援", about: "期間內建立的工單，以及回覆的速度和評分。" },
   },
   column: {
@@ -79,6 +83,11 @@ export const report: Messages["report"] = {
     suspended: "已暫停",
     pending: "待處理",
     limit: "上限",
+    day: "查詢日期",
+    disk: "磁碟（MB）",
+    diskShare: "占磁碟限額",
+    traffic: "流量（MB）",
+    trafficShare: "占流量限額",
     department: "部門",
     tickets: "工單數",
     stillOpen: "仍未關閉",

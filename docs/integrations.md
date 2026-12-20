@@ -53,6 +53,11 @@ the welcome mail.
 | Start, shut down, restart, reinstall | no                 | no                             | no                | yes                                            |
 | Needs a domain                       | yes                | yes                            | yes               | no                                             |
 
+Once a day, wsctl asks each server what its running services use, and keeps the answer of each day. The page of a
+service shows what it uses now and the most of the last 30 days. **Reports → Fullest accounts** has every service that
+answered in the last week, those nearest to their limits first. A server that does not answer is written in the log of
+wsctl, and asked again the next day.
+
 If a server has a certificate that it made itself, switch off **Check its certificate** for it. Whoever sits between
 wsctl and the server can then read what wsctl sends, so give it a real certificate if you can.
 

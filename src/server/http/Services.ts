@@ -9,6 +9,7 @@ import { inquiry, operation } from "../Operation.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Services from "../Services.ts";
 import * as Upgrades from "../Upgrades.ts";
+import * as Usage from "../Usage.ts";
 import { changeOwn, own, readOwn } from "./Account.ts";
 import { explained, wished } from "./Elsewhere.ts";
 
@@ -59,6 +60,7 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
     act: ({ params }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Provisioning.act(subject, params.action))),
     usage: ({ params }) => explained(Effect.flatMap(subjectOf(params.id), Provisioning.usage)),
+    usageDays: ({ params }) => inquiry(Usage.lately(params.id)),
     signIn: ({ params }) => explained(Effect.flatMap(subjectOf(params.id), Provisioning.login)),
     setPassword: ({ params, payload }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Provisioning.setPassword(subject, payload.password))),

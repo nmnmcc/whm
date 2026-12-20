@@ -166,6 +166,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxRates: "Follow the published tax rates",
     mail: "Send a mail",
     mailbox: "Read a mailbox",
+    usage: "Read what services use",
     daily: "Daily work",
   },
   machineAction: {

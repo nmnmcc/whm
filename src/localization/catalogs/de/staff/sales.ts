@@ -87,6 +87,8 @@ export const sales: StaffTexts["sales"] = {
     disk: "Speicherplatz",
     traffic: "Datenverkehr in diesem Monat",
     ofLimit: (used: string, limit: string) => `${used} von ${limit}`,
+    mostDisk: "Höchster Speicher in 30 Tagen",
+    mostTraffic: "Höchster Datenverkehr in 30 Tagen",
     unlimited: (used: string) => `${used}, unbegrenzt`,
     edit: "Dienst bearbeiten",
     editHint: "Das ändert nur die Angaben hier und nichts auf dem Server.",
