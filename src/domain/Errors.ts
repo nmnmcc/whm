@@ -1,5 +1,5 @@
-/** What an operation answers when it is not carried out. */
-import { Schema } from "effect";
+/** What an operation answers when it is not carried out. None of it is a mistake of whm's, which would be reported. */
+import { ErrorReporter, Schema } from "effect";
 
 /**
  * Rules the database enforces, named as the constraints and triggers that do.
@@ -124,25 +124,33 @@ export class Refused extends Schema.TaggedError<Refused, { readonly brand: uniqu
     part: Schema.optionalKey(Schema.String),
   },
   { httpApiStatus: 409 },
-) {}
+) {
+  override readonly [ErrorReporter.ignore] = true;
+}
 
 /** What was asked for does not exist or belongs to someone else. Nobody can tell the two apart. */
 export class NotFound extends Schema.TaggedError<NotFound, { readonly brand: unique symbol }>()(
   "NotFound",
   {},
   { httpApiStatus: 404 },
-) {}
+) {
+  override readonly [ErrorReporter.ignore] = true;
+}
 
 /** Nobody is signed in, or not any more. */
 export class Unauthorized extends Schema.TaggedError<Unauthorized, { readonly brand: unique symbol }>()(
   "Unauthorized",
   {},
   { httpApiStatus: 401 },
-) {}
+) {
+  override readonly [ErrorReporter.ignore] = true;
+}
 
 /** Whoever is signed in may not do this. */
 export class Forbidden extends Schema.TaggedError<Forbidden, { readonly brand: unique symbol }>()(
   "Forbidden",
   {},
   { httpApiStatus: 403 },
-) {}
+) {
+  override readonly [ErrorReporter.ignore] = true;
+}

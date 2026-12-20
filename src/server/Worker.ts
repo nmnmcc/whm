@@ -3,7 +3,7 @@
  * hours. One that cannot succeed, or never did, is given up: it is written
  * down for the staff, who are told by mail.
  */
-import { Array, Cause, DateTime, Duration, Effect, Layer, Option, Schedule, Schema } from "effect";
+import { Array, Cause, DateTime, Duration, Effect, Exit, Layer, Option, Schedule, Schema } from "effect";
 
 import { NotFound, Refused, type Rule } from "#domain/Errors";
 import type { DomainId, InvoiceId, ServiceId } from "#domain/Ids";
@@ -14,6 +14,7 @@ import * as Daily from "./Daily.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { Jobs, type Lane, mailStaff, maxAttempts } from "./Jobs.ts";
+import { measured, tries } from "./Measures.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { asked, first, inquiry, known, ofAccount, office, operation } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
@@ -118,16 +119,19 @@ const giveUp = Effect.fnUntraced(function* (job: Job, trouble: Trouble) {
 /** Does a job. It fails only if it shall be tried again. */
 export const handle = (job: Job, attempt: number) =>
   perform(job).pipe(
+    Effect.as("done" as const),
     Effect.catchCauseIf(
       (cause) => !Cause.hasInterruptsOnly(cause),
       Effect.fnUntraced(function* (cause) {
         const verdict = judge(job, cause);
-        if (verdict._tag === "Settled") return undefined;
-        return verdict._tag === "Again" && attempt < maxAttempts
-          ? yield* Effect.failCause(cause)
-          : yield* giveUp(job, verdict.trouble);
+        if (verdict._tag === "Settled") return "done" as const;
+        if (verdict._tag === "Again" && attempt < maxAttempts) return yield* Effect.failCause(cause);
+        yield* giveUp(job, verdict.trouble);
+        return "given_up" as const;
       }),
     ),
+    measured(tries, (exit) => ({ job: job._tag, result: Exit.isSuccess(exit) ? exit.value : "again" })),
+    Effect.asVoid,
     Effect.provideService(Actor, system),
     Effect.withSpan("Worker.handle", { attributes: { job: job._tag, attempt } }),
   );

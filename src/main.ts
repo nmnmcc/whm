@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** The program `whm`: it serves the installation, and does what only whoever runs it may do. */
 import { NodeCrypto, NodeRuntime, NodeServices } from "@effect/platform-node";
-import { Array, Config, Console, Effect, Layer, Logger, Option, Redacted, Schema, Stdio } from "effect";
+import { Array, Config, Console, Effect, Layer, Option, Redacted, Schema, Stdio } from "effect";
 import { Argument, CliError, Command, Flag, Prompt } from "effect/cli";
 import { SecureRandom } from "effect/crypto";
 import { Base64 } from "effect/encoding";
@@ -25,6 +25,7 @@ import { Jobs } from "#server/Jobs";
 import { Mailer } from "#server/mail/Mailer";
 import * as Drivers from "#server/modules/Drivers";
 import { Http } from "#server/modules/Http";
+import * as Observability from "#server/Observability";
 import { operation } from "#server/Operation";
 import { Postman } from "#server/Postman";
 import { Passwords } from "#server/security/Passwords";
@@ -57,19 +58,10 @@ const outside = Postman.layer.pipe(
   Layer.provideMerge(core),
 );
 
-/** The log is for people in a terminal, and has one line for each event elsewhere, where programs read it. */
-const log = Layer.unwrap(
-  Stdio.Stdio.use(({ stdoutIsTerminal }) =>
-    Effect.map(stdoutIsTerminal, (isTerminal) =>
-      Logger.layer([isTerminal ? Logger.consolePretty() : Logger.consoleLogFmt, Logger.tracerLogger]),
-    ),
-  ),
-);
-
 const serve = Command.make("serve", {}, () =>
   Layer.mergeAll(Server.layer, Worker.layer, PersistedQueue.layerCleanup()).pipe(
     Layer.provide(outside),
-    Layer.provide(log),
+    Layer.provide(Observability.layer),
     Layer.launch,
   ),
 ).pipe(Command.withDescription("Serve the installation, and do its work in the background"));
