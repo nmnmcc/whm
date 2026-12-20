@@ -33,8 +33,8 @@
       align-items: center;
       gap: var(--gap-xs) var(--gap-l);
       padding: var(--gap-s) var(--gap-m);
-      border-block-end: 1px solid var(--line);
-      background: var(--band);
+      border-block-end: 1px solid var(--md-sys-color-outline-variant);
+      background: var(--md-sys-color-surface-container-low);
     }
     h1 {
       font-size: 1.125rem;
@@ -51,7 +51,7 @@
       cursor: pointer;
     }
     nav button[aria-pressed="true"] {
-      border-color: var(--accent);
+      border-color: var(--md-sys-color-primary);
       font-weight: 600;
     }
     .time {
@@ -95,8 +95,8 @@
     }
     .mails ul {
       overflow-y: auto;
-      border-inline-end: 1px solid var(--line);
-      border-block-end: 1px solid var(--line);
+      border-inline-end: 1px solid var(--md-sys-color-outline-variant);
+      border-block-end: 1px solid var(--md-sys-color-outline-variant);
       list-style: none;
     }
     .mails li button {
@@ -104,14 +104,14 @@
       inline-size: 100%;
       padding: var(--gap-s) var(--gap-m);
       border: 0;
-      border-block-end: 1px solid var(--line);
-      background: var(--sheet);
+      border-block-end: 1px solid var(--md-sys-color-outline-variant);
+      background: var(--md-sys-color-surface);
       text-align: start;
       cursor: pointer;
       overflow-wrap: anywhere;
     }
     .mails li button[aria-pressed="true"] {
-      background: var(--band);
+      background: var(--md-sys-color-surface-container-low);
       font-weight: 550;
     }
     .mails article {
@@ -125,7 +125,7 @@
     .mails article iframe {
       flex: 1;
       min-block-size: 20rem;
-      border: 1px solid var(--line);
+      border: 1px solid var(--md-sys-color-outline-variant);
       background: #fff;
     }
   }

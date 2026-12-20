@@ -3,7 +3,7 @@
 
 @layer base {
   :root {
-    --code-foreground: var(--ink);
+    --code-foreground: var(--md-sys-color-on-surface);
     --code-token-comment: var(--faint);
   }
 }
@@ -24,7 +24,7 @@
     color: var(--faint);
   }
   .languages a[aria-current] {
-    color: var(--ink);
+    color: var(--md-sys-color-on-surface);
     font-weight: 600;
     text-decoration: none;
   }
@@ -39,9 +39,9 @@
   pre {
     padding: var(--gap-m);
     overflow-x: auto;
-    border: 1px solid var(--line);
-    border-radius: var(--round);
-    background: var(--sheet);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-small);
+    background: var(--md-sys-color-surface);
     font-size: 0.8125rem;
     line-height: 1.6;
     white-space: pre;
@@ -55,10 +55,10 @@
     color: var(--faint);
   }
   code :is(.keyword, .function) {
-    color: var(--accent);
+    color: var(--md-sys-color-primary);
   }
   code :is(.string, .string-expression) {
-    color: var(--warn);
+    color: var(--color-warn);
   }
   code .constant {
     font-weight: 600;
@@ -94,18 +94,18 @@
     block-size: 0.875rem;
     border-start-end-radius: 0.25rem;
     border-end-end-radius: 0.25rem;
-    background: var(--edge);
+    background: var(--md-sys-color-outline);
   }
   .bars .number {
     inline-size: 9.5rem;
     color: var(--faint);
   }
   .bars .ours > * {
-    color: var(--ink);
+    color: var(--md-sys-color-on-surface);
     font-weight: 600;
   }
   .bars .ours span {
-    background: var(--accent);
+    background: var(--md-sys-color-primary);
   }
 
   /* The first page */
@@ -153,7 +153,7 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--gap-l) var(--gap-xl);
     padding-block: clamp(3rem, 2rem + 4vw, 5.5rem);
-    border-block-end: 1px solid var(--line);
+    border-block-end: 1px solid var(--md-sys-color-outline-variant);
   }
   .landing > section:last-child {
     border-block-end: 0;
@@ -182,15 +182,15 @@
     min-inline-size: 0;
   }
   .printout table {
-    --hole: radial-gradient(circle at center, var(--ground) 0.1875rem, transparent 0.21875rem);
+    --hole: radial-gradient(circle at center, var(--md-sys-color-surface) 0.1875rem, transparent 0.21875rem);
     inline-size: 100%;
     padding-inline: 1.5rem;
-    border: 1px solid var(--line);
+    border: 1px solid var(--md-sys-color-outline-variant);
     border-spacing: 0;
     background:
       var(--hole) left top / 1.5rem 1.25rem repeat-y,
       var(--hole) right top / 1.5rem 1.25rem repeat-y,
-      var(--band);
+      var(--md-sys-color-surface-container-low);
     font-family: var(--mono);
     font-size: 0.8125rem;
     font-variant-numeric: tabular-nums;
@@ -206,18 +206,18 @@
   .printout :is(th, td) {
     block-size: 2.5rem;
     padding: var(--gap-xs) 0.625rem;
-    background: var(--sheet);
+    background: var(--md-sys-color-surface);
     font-weight: 400;
     text-align: start;
   }
   .printout tr:nth-child(odd) > * {
-    background: var(--band);
+    background: var(--md-sys-color-surface-container-low);
   }
   .printout .number {
     text-align: end;
   }
   .printout tr:last-child > * {
-    border-block-start: 1px solid var(--edge);
+    border-block-start: 1px solid var(--md-sys-color-outline);
     font-weight: 700;
   }
   .printout figcaption {
@@ -228,7 +228,7 @@
   @media (width < 30rem) {
     .printout table {
       padding-inline: 0;
-      background: var(--band);
+      background: var(--md-sys-color-surface-container-low);
     }
     .printout :is(caption, figcaption) {
       padding-inline: 0.625rem;
@@ -243,7 +243,7 @@
   .pictures img {
     inline-size: 100%;
     block-size: auto;
-    border: 1px solid var(--line);
+    border: 1px solid var(--md-sys-color-outline-variant);
     border-radius: 0.5rem;
     box-shadow: 0 1.5rem 3rem -1.5rem light-dark(#17211c55, #000);
   }
@@ -262,7 +262,7 @@
     padding: 0.875rem var(--gap-m);
   }
   .landing .parts dl > div:nth-child(odd) {
-    background: var(--band);
+    background: var(--md-sys-color-surface-container-low);
   }
   .landing .parts dt {
     font-weight: 650;
@@ -282,11 +282,11 @@
     display: grid;
     grid-template-columns: 1.25rem minmax(0, 1fr);
     padding-block-end: var(--gap-s);
-    border-block-end: 1px solid var(--line);
+    border-block-end: 1px solid var(--md-sys-color-outline-variant);
   }
   .books li::before {
     content: "✕";
-    color: var(--bad);
+    color: var(--md-sys-color-error);
     font-weight: 700;
   }
 
@@ -301,7 +301,7 @@
     padding: var(--gap-s) var(--gap-m);
   }
   .tongues li:nth-child(odd) {
-    background: var(--band);
+    background: var(--md-sys-color-surface-container-low);
   }
 
   /* The manual */
@@ -317,8 +317,8 @@
   }
   .menus {
     padding: var(--gap-m);
-    border-block-end: 1px solid var(--line);
-    background: var(--band);
+    border-block-end: 1px solid var(--md-sys-color-outline-variant);
+    background: var(--md-sys-color-surface-container-low);
   }
   .menus ul {
     display: grid;
@@ -342,17 +342,17 @@
   .menus a {
     display: block;
     padding: 0.25rem 0.5rem;
-    border-radius: var(--round);
-    color: var(--ink);
+    border-radius: var(--md-sys-shape-corner-small);
+    color: var(--md-sys-color-on-surface);
     overflow-wrap: anywhere;
     text-decoration: none;
   }
   .menus a:hover {
-    background: var(--sheet);
+    background: var(--md-sys-color-surface);
   }
   .menus a[aria-current] {
-    background: var(--sheet);
-    color: var(--accent);
+    background: var(--md-sys-color-surface);
+    color: var(--md-sys-color-primary);
     font-weight: 600;
   }
   .menus .parts {
@@ -389,7 +389,7 @@
       max-block-size: 100dvb;
       overflow-y: auto;
       border-block-end: 0;
-      border-inline-end: 1px solid var(--line);
+      border-inline-end: 1px solid var(--md-sys-color-outline-variant);
     }
     .manual main {
       padding-inline: var(--gap-xl);
@@ -424,7 +424,7 @@
       text-decoration: none;
     }
     .contents a:hover {
-      color: var(--accent);
+      color: var(--md-sys-color-primary);
       text-decoration: underline;
     }
     .contents .level-3 {
@@ -454,7 +454,7 @@
     content: "#";
   }
   .writing .anchor {
-    color: var(--edge);
+    color: var(--md-sys-color-outline);
     font-weight: 400;
     text-decoration: none;
     opacity: 0;
@@ -471,14 +471,14 @@
   .writing :not(pre) > code {
     padding: 0.0625rem 0.25rem;
     border-radius: 0.1875rem;
-    background: var(--band);
+    background: var(--md-sys-color-surface-container-low);
     overflow-wrap: anywhere;
   }
   .writing blockquote {
     margin: var(--gap-m) 0 0;
     padding: var(--gap-s) var(--gap-m);
-    border-inline-start: 3px solid var(--accent);
-    background: var(--band);
+    border-inline-start: 3px solid var(--md-sys-color-primary);
+    background: var(--md-sys-color-surface-container-low);
   }
   .writing .scroll {
     overflow-x: auto;
@@ -500,11 +500,11 @@
     vertical-align: top;
   }
   .writing .scroll th {
-    border-block-end: 1px solid var(--edge);
+    border-block-end: 1px solid var(--md-sys-color-outline);
     font-weight: 600;
   }
   .writing .scroll tbody tr:nth-child(odd) {
-    background: var(--band);
+    background: var(--md-sys-color-surface-container-low);
   }
   .neighbours {
     display: flex;
@@ -512,7 +512,7 @@
     gap: var(--gap-m);
     margin-block: var(--gap-xl) var(--gap-m);
     padding-block-start: var(--gap-m);
-    border-block-start: 1px solid var(--line);
+    border-block-start: 1px solid var(--md-sys-color-outline-variant);
   }
   .neighbours .next {
     margin-inline-start: auto;
@@ -527,17 +527,17 @@
 
 /* The search brings its own looks in no layer, and takes the colours from here. */
 :root:root {
-  --pf-text: var(--ink);
+  --pf-text: var(--md-sys-color-on-surface);
   --pf-text-secondary: var(--faint);
   --pf-text-muted: var(--faint);
-  --pf-background: var(--sheet);
-  --pf-border: var(--line);
-  --pf-border-focus: var(--accent);
-  --pf-hover: var(--band);
-  --pf-mark: var(--accent);
-  --pf-skeleton: var(--band);
-  --pf-skeleton-shine: var(--sheet);
-  --pf-outline-focus: var(--accent);
-  --pf-font: var(--sans);
-  --pf-border-radius: var(--round);
+  --pf-background: var(--md-sys-color-surface);
+  --pf-border: var(--md-sys-color-outline-variant);
+  --pf-border-focus: var(--md-sys-color-primary);
+  --pf-hover: var(--md-sys-color-surface-container-low);
+  --pf-mark: var(--md-sys-color-primary);
+  --pf-skeleton: var(--md-sys-color-surface-container-low);
+  --pf-skeleton-shine: var(--md-sys-color-surface);
+  --pf-outline-focus: var(--md-sys-color-primary);
+  --pf-font: var(--md-ref-typeface-plain);
+  --pf-border-radius: var(--md-sys-shape-corner-small);
 }

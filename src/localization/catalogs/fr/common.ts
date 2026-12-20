@@ -48,6 +48,7 @@ export const common: Common = {
   menu: "Menu",
   language: "Langue",
   account: "Compte",
+  more: "Autres actions",
   /** Whether the pages are light or dark. */
   appearance: "Apparence",
   modes: { system: "Comme l’appareil", light: "Clair", dark: "Sombre" } satisfies Readonly<Record<Mode, string>>,

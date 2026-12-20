@@ -69,5 +69,6 @@ minimumReleaseAgeExclude:
   - "@effect/tsgo@0.78.3"
   - nodemailer@10.6.8
 
+# Its modules name each other without the ends of their files, which Node does not take.
 patchedDependencies:
   "@material/material-color-utilities@0.4.0": patches/@material__material-color-utilities@0.4.0.patch

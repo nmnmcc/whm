@@ -148,7 +148,8 @@ const follow = Effect.fn("follow")(function* (page: Page, address: string) {
 const fillCart = Effect.fn("fillCart")(function* (page: Page) {
   yield* follow(page, at("/store/web-hosting"));
   yield* follow(page, at("/store/web-hosting/starter"));
-  yield* asked(() => page.locator("[name='domain.source']").selectOption("own"));
+  yield* asked(() => page.getByRole("combobox", { name: /domain/i }).click());
+  yield* asked(() => page.getByRole("option").last().click());
   yield* send(page, { "domain.name": "flow.example" }, "**/cart");
 });
 

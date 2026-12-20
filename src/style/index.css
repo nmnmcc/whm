@@ -275,6 +275,35 @@
     max-inline-size: var(--measure);
   }
   /* Something to read or to write, and what one has to know of it at its side. */
+  /* A page about one thing: what it is, with what can be done, and the facts about it beside its parts. */
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    justify-content: space-between;
+    gap: var(--gap-m);
+  }
+  .head-text {
+    display: grid;
+    flex: 1 1 20rem;
+    gap: var(--gap-xs);
+  }
+  .head-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap-xs) var(--gap-m);
+  }
+  .head-about {
+    color: var(--faint);
+    font: var(--body-large);
+  }
+  .head-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap-s);
+  }
   .beside {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -285,13 +314,18 @@
     .beside {
       grid-template-columns: minmax(0, 1fr) 22.5rem;
     }
+    .beside > aside {
+      order: 1;
+    }
   }
   .beside .form {
     max-inline-size: none;
   }
-  .beside > aside .facts {
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: var(--gap-s) var(--gap-m);
+  @media (width >= 600px) {
+    .beside > aside .facts {
+      grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr);
+      gap: var(--gap-s) var(--gap-m);
+    }
   }
 
   .faint {

@@ -56,7 +56,15 @@ lists and names of countries are written by `words.format`. Styles use logical p
 
 A page is a component with the name of its route. What can be known from the address, the queries or the props is not in its
 state. Forms are made from the schema of what they send (`components/Form.ts`, `components/Fields.ts`), so the rules are never written
-twice. Every command makes everything on the page fresh (`Everything`). Start from a page that is like yours:
+twice. Every command makes everything on the page fresh (`Everything`).
+
+The pages follow [Material 3](https://m3.material.io), and their controls come from `@nmnmcc/material`; its docs are in
+`node_modules/@nmnmcc/material/docs`. Read there what a component is for before you use it, and do not draw one that it has.
+`components/Record.ts`, `Editing.ts`, `Front.ts`, `More.ts` and `Filter.ts` are how pages about one thing, short lists, forms in
+front of a page, menus and filters are made. Colours, fonts and corners are tokens of the library; `style/Colors.ts` makes them from
+one colour. The name of an icon stands in the code as a literal, as a build keeps only the glyphs that it finds.
+
+Start from a page that is like yours:
 `customer/pages/account/{Mails,Mail,Account,Contacts}.ts`, `staff/pages/content/Announcements.ts`.
 
 `test/browser/Pages.test.ts` follows every link as a visitor, a customer and an administrator, and fails on errors in the

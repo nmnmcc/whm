@@ -1,11 +1,11 @@
 /** A button that does one thing at the server. What cannot be taken back is asked for once more before. */
 import { Button } from "@nmnmcc/material/Button";
-import { Dialog } from "@nmnmcc/material/Dialog";
 import { Predicate, Schema } from "effect";
 import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
+import { Doubt, Doubting } from "./Doubt.ts";
 import { Failure } from "./Failure.ts";
 import type { Sender } from "./Form.ts";
 import { busy, done, failed, idle, Outcome, pending, Submission, told } from "./Submission.ts";
@@ -21,9 +21,6 @@ const looks = {
 } as const;
 
 const Look = Schema.Literals(["primary", "usual", "bad", "plain"]);
-
-/** What people are asked before it is done, and what follows from it. */
-const Doubt = Schema.Struct({ question: Schema.String, consequence: Schema.String });
 
 export const make = <Subject, SubjectCode, Args, Sent, R>(
   name: string,
@@ -85,27 +82,19 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
         ...looks[look],
         disabled: submission._tag === "Pending",
         softDisabled: true,
+        onPress: Predicate.isUndefined(doubt) ? Message.Pressed() : Message.Opened(),
       }).attr("aria-busy", busy(submission));
       return h.div.class("action", look === "bad" && "danger").children(
-        trigger.on("click", Predicate.isUndefined(doubt) ? Message.Pressed() : Message.Opened()),
+        trigger,
         Outcome(h, words, submission),
         Predicate.isNotUndefined(doubt) &&
-          Dialog(h, {
-            props: { open: isOpen, alert: true, headline: doubt.question, supportingText: doubt.consequence },
-            slots: {
-              content: [],
-              actions: [
-                Button(h, {
-                  label: words.messages.common.cancel,
-                  color: "text",
-                  onPress: Message.Closed(),
-                }).attr("autofocus", ""),
-                h.span
-                  .class(look === "bad" || look === "plain" ? "danger" : "as-is")
-                  .children(Button(h, { label, color: "text", onPress: Message.Pressed() })),
-              ],
-            },
-            onEmit: { RequestedClose: () => Message.Closed(), Settled: () => undefined },
+          Doubting(h, words, {
+            doubt,
+            isOpen,
+            isBad: look === "bad" || look === "plain",
+            label,
+            onClosed: Message.Closed(),
+            onConfirmed: Message.Pressed(),
           }),
       );
     },

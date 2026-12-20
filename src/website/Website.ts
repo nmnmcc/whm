@@ -5,6 +5,7 @@ import { OpenApi } from "effect/http-api";
 import * as Demo from "#demo/Demo";
 import { Api } from "#domain/api/Api";
 import { drawn } from "#server/http/Icon";
+import { sheetOf, usual } from "#style/Colors";
 
 import * as Colours from "./Colours.ts";
 import * as Comparison from "./Comparison.ts";
@@ -60,6 +61,7 @@ export const pages = Effect.fn("Website.pages")(function* (directory: string) {
     discard: true,
   });
   yield* style(directory);
+  yield* write("colors.css", sheetOf(usual));
   yield* write("icon.svg", drawn("whm"));
   yield* write("sitemap.xml", sitemap(sheets));
   yield* write("docs/api/openapi.json", yield* encode(OpenApi.fromApi(Api)));

@@ -45,6 +45,7 @@ export const common: Common = {
   menu: "選單",
   language: "語言",
   account: "帳戶",
+  more: "更多操作",
   /** Whether the pages are light or dark. */
   appearance: "外觀",
   modes: { system: "依裝置設定", light: "淺色", dark: "深色" } satisfies Readonly<Record<Mode, string>>,

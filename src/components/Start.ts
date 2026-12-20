@@ -1,5 +1,5 @@
 /** Takes over a page that the server has made, in the browser. */
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer, Logger, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { KeyValueStore } from "effect/persistence";
 
@@ -36,6 +36,9 @@ export const http = (base: string) =>
       ),
     ),
   ).pipe(Layer.provide(FetchHttpClient.layer));
+
+/** What goes wrong stands in the console as what it is, where browsers and tests look for it. */
+export const logging = Logger.layer([Logger.withLeveledConsole(Logger.formatSimple)]);
 
 /** What the browser keeps for this site. If it must not keep anything, that lasts as long as the page is open. */
 export const storage = KeyValueStore.layerStorage(() => window.localStorage).pipe(
