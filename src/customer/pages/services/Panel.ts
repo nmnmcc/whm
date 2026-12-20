@@ -129,7 +129,7 @@ export const Panel = Html.component({
                 h.details(
                   h.summary(own.changePassword),
                   PasswordForm(h, {
-                    props: { subject: id, initial: { password: Redacted.make("") } },
+                    props: { success: own.passwordDone, subject: id, initial: { password: Redacted.make("") } },
                     view: (form) => {
                       const fields = Fields.of(h, words, form);
                       return fields.form(
@@ -138,7 +138,7 @@ export const Panel = Html.component({
                           hint: own.passwordHint(words.format.number(minimumLength)),
                           autocomplete: "new-password",
                         }),
-                        fields.submit(own.passwordSave, own.passwordDone),
+                        fields.submit(own.passwordSave),
                       );
                     },
                   }),

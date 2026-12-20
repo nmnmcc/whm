@@ -1,21 +1,24 @@
 /** A button that does one thing at the server. What cannot be taken back is asked for once more before. */
+import { Button } from "@nmnmcc/material/Button";
+import { Dialog } from "@nmnmcc/material/Dialog";
 import { Predicate, Schema } from "effect";
 import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { AlertDialog } from "effect/ui/kit";
+import { ToastProvider } from "effect/ui/kit";
 
 import { Failure } from "./Failure.ts";
 import type { Sender } from "./Form.ts";
-import { done, failed, idle, Outcome, pending, Submission } from "./Submission.ts";
+import { busy, done, failed, idle, Outcome, pending, Submission, told } from "./Submission.ts";
 import { Words } from "./Words.ts";
 
-const classes = {
-  primary: "button button-primary",
-  usual: "button",
-  bad: "button button-bad",
+/** How each look is drawn. What destroys something is in the colour of errors. */
+const looks = {
+  primary: { color: "filled" },
+  usual: { color: "outlined" },
+  bad: { color: "outlined" },
   /** Within a line of a list. */
-  plain: "button button-plain",
-};
+  plain: { color: "text", size: "extraSmall" },
+} as const;
 
 const Look = Schema.Literals(["primary", "usual", "bad", "plain"]);
 
@@ -43,7 +46,7 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
       label: Schema.String,
       look: Schema.optionalKey(Look),
       doubt: Schema.optionalKey(Doubt),
-      /** What is said once it was done, unless the page shows that by itself. */
+      /** What is told once it was done, unless the page shows that by itself. */
       success: Schema.optionalKey(Schema.String),
     }),
     model: Schema.Struct({ isOpen: Schema.Boolean, submission: Submission }),
@@ -67,55 +70,44 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
                   }),
                 ),
               ),
-        Done: ({ result }) =>
-          $.set({ isOpen: false, submission: $.props.success === undefined ? idle : done }).emit(
-            Events.Done({ result }),
-          ),
+        Done: ({ result }) => {
+          const { success } = $.props;
+          const next = $.set({ isOpen: false, submission: done }).emit(Events.Done({ result }));
+          return success === undefined ? next : next.send(ToastProvider, told(success));
+        },
         Failed: ({ failure }) => ({ isOpen: false, submission: failed(failure) }),
       }),
     view: (h, { isOpen, submission }) => {
-      const { doubt, label, look = "usual", success } = h.props;
+      const { doubt, label, look = "usual" } = h.props;
       const { words } = h.reads;
-      const isBusy = submission._tag === "Pending" ? "true" : undefined;
-      const button = h.button
-        .class(classes[look])
-        .attrs({ type: "button", "aria-disabled": isBusy, "aria-busy": isBusy });
-      const outcome = Outcome(h, words, submission, success);
-      if (Predicate.isUndefined(doubt)) {
-        return h.div.class("action").children(button.on("click", Message.Pressed()).children(label), outcome);
-      }
-      return AlertDialog(h, {
-        props: { open: isOpen },
-        onEmit: {
-          RequestedOpen: () => Message.Opened(),
-          RequestedClose: () => Message.Closed(),
-          Settled: () => undefined,
-        },
-        view: (dialog) =>
-          h.div.class("action").children(
-            dialog.trigger(button).children(label),
-            outcome,
-            dialog.portal(h.div)?.children(
-              dialog.backdrop(h.div.class("backdrop")),
-              dialog.viewport(h.div.class("viewport")).children(
-                dialog.popup(h.div.class("dialog stack")).children(
-                  dialog.title(h.h2).children(doubt.question),
-                  dialog.description(h.p).children(doubt.consequence),
-                  h.div.class("row").children(
-                    h.button
-                      .class(look === "plain" ? classes.bad : classes[look])
-                      .attr("type", "button")
-                      .on("click", Message.Pressed())
-                      .children(label),
-                    dialog
-                      .initialFocus(dialog.close(h.button.class(classes.usual)))
-                      .children(words.messages.common.back),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      });
+      const trigger = Button(h, {
+        label,
+        ...looks[look],
+        disabled: submission._tag === "Pending",
+        softDisabled: true,
+      }).attr("aria-busy", busy(submission));
+      return h.div.class("action", look === "bad" && "danger").children(
+        trigger.on("click", Predicate.isUndefined(doubt) ? Message.Pressed() : Message.Opened()),
+        Outcome(h, words, submission),
+        Predicate.isNotUndefined(doubt) &&
+          Dialog(h, {
+            props: { open: isOpen, alert: true, headline: doubt.question, supportingText: doubt.consequence },
+            slots: {
+              content: [],
+              actions: [
+                Button(h, {
+                  label: words.messages.common.cancel,
+                  color: "text",
+                  onPress: Message.Closed(),
+                }).attr("autofocus", ""),
+                h.span
+                  .class(look === "bad" || look === "plain" ? "danger" : "as-is")
+                  .children(Button(h, { label, color: "text", onPress: Message.Pressed() })),
+              ],
+            },
+            onEmit: { RequestedClose: () => Message.Closed(), Settled: () => undefined },
+          }),
+      );
     },
   });
 };

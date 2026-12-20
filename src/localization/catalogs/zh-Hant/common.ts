@@ -1,4 +1,5 @@
 import type { Problem, Shape } from "#domain/Problem";
+import type { Mode } from "#domain/Site";
 
 import type { Format } from "../../Format.ts";
 import type { Cases } from "../../Messages.ts";
@@ -44,6 +45,10 @@ export const common: Common = {
   menu: "選單",
   language: "語言",
   account: "帳戶",
+  /** Whether the pages are light or dark. */
+  appearance: "外觀",
+  modes: { system: "依裝置設定", light: "淺色", dark: "深色" } satisfies Readonly<Record<Mode, string>>,
+  notifications: "通知",
   signIn: "登入",
   signOut: "登出",
   source: "原始碼 (AGPL)",
@@ -59,8 +64,9 @@ export const common: Common = {
   notCopied: "請手動選取並複製。",
   back: "返回",
   search: "搜尋",
-  filter: "顯示",
   any: "全部",
+  clear: "清除",
+  clearAll: "清除篩選",
   otherLanguages: "其他語言",
   pages: "清單分頁",
   newest: "最新",
@@ -73,6 +79,8 @@ export const common: Common = {
   optional: "選填",
   choose: "請選擇",
   stored: "已儲存，輸入新值即可取代",
+  error: "錯誤",
+  reveal: "顯示輸入的內容",
   nothing: "這裡還沒有內容。",
   notFound: "沒有找到任何內容。",
   missingPage: { title: "找不到頁面", text: "這個頁面不存在，或者屬於另一個帳戶。" },

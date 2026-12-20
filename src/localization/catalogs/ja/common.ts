@@ -1,4 +1,5 @@
 import type { Problem, Shape } from "#domain/Problem";
+import type { Mode } from "#domain/Site";
 
 import type { Format } from "../../Format.ts";
 import type { Cases } from "../../Messages.ts";
@@ -44,6 +45,10 @@ export const common: Common = {
   menu: "メニュー",
   language: "言語",
   account: "アカウント",
+  /** Whether the pages are light or dark. */
+  appearance: "表示",
+  modes: { system: "デバイスに合わせる", light: "ライト", dark: "ダーク" } satisfies Readonly<Record<Mode, string>>,
+  notifications: "お知らせ",
   signIn: "ログイン",
   signOut: "ログアウト",
   source: "ソースコード (AGPL)",
@@ -59,8 +64,9 @@ export const common: Common = {
   notCopied: "選択してコピーしてください。",
   back: "戻る",
   search: "検索",
-  filter: "表示する",
   any: "すべて",
+  clear: "消去",
+  clearAll: "絞り込みを解除",
   otherLanguages: "ほかの言語",
   pages: "一覧のページ",
   newest: "最新",
@@ -73,6 +79,8 @@ export const common: Common = {
   optional: "任意",
   choose: "選択してください",
   stored: "保存済み（変更する場合のみ入力）",
+  error: "エラー",
+  reveal: "入力内容を表示",
   nothing: "まだ何もありません。",
   notFound: "見つかりませんでした。",
   missingPage: {

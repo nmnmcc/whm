@@ -145,7 +145,7 @@ export const Mailings = Html.component({
       const languages = Array.dedupe([words.house, ...Language.literals]);
 
       const writing = MailingForm(h, {
-        props: { subject: null, initial },
+        props: { success: null, subject: null, initial },
         onEmit: { Sent: ({ result, values }) => Message.Counted({ customers: result.customers, values }) },
         view: (form) => {
           const fields = Fields.of(h, words, form);

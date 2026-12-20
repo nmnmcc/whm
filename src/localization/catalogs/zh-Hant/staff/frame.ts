@@ -3,7 +3,7 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const frame: StaffTexts["frame"] = {
   areas: {
     customers: "客戶",
-    sales: "訂單與服務",
+    sales: "銷售",
     billing: "帳務",
     support: "支援",
     content: "內容",
@@ -12,4 +12,6 @@ export const frame: StaffTexts["frame"] = {
     reports: "報表",
     logs: "紀錄",
   },
+  /** The button that leads to whatever staff make every day. */
+  create: "新增",
 };

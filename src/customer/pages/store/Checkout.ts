@@ -195,6 +195,7 @@ export const Checkout = Html.component({
       ) =>
         OrderForm(h, {
           props: {
+            success: null,
             subject: { cart, total: quote.total, referrer: contents.referral?.code ?? null },
             initial: {
               registrant: forWhom,

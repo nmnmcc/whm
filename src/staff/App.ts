@@ -1,15 +1,20 @@
 /** The pages for staff, with what stands around each of them. */
-import { Array, Schema } from "effect";
+import { ExtendedFab } from "@nmnmcc/material/Fab";
+import { IconButton } from "@nmnmcc/material/IconButton";
+import { Menu, MenuLinkItem } from "@nmnmcc/material/Menu";
+import { NavigationRail } from "@nmnmcc/material/NavigationRail";
+import { Array, Option, Schema } from "effect";
 import { Command, Component, Head, Router, UiSchema } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
 
+import { AccountMenu } from "#components/AccountMenu";
 import * as Address from "#components/Address";
+import { Tabs, Telling } from "#components/Frame";
 import { Languages } from "#components/Languages";
 import { Leave } from "#components/Leave";
 import { Page } from "#components/Page";
-import { SignOut } from "#components/SignOut";
 import { catalog, Words } from "#components/Words";
-import { StaffVisit } from "#domain/Site";
+import { Mode, StaffVisit } from "#domain/Site";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import type { SharedMessages } from "#localization/Messages";
 
@@ -21,7 +26,9 @@ import { Visit } from "./Visit.ts";
 
 const Message = UiSchema.TaggedEnum({
   ChangedRoute: { route: StaffRoute },
-  ToggledMenu: { isOpen: Schema.Boolean },
+  ToggledMenu: { isOpen: Schema.Boolean, isInFront: Schema.Boolean },
+  AskedToCreate: { isOpen: Schema.Boolean },
+  ChoseMode: { mode: Mode },
   SignedOut: {},
 });
 
@@ -35,109 +42,175 @@ const Frame = Html.component({
   }),
   model: Schema.Struct({
     route: StaffRoute,
-    /** The menu is folded up where there is no room beside the page. */
-    isMenuOpen: Schema.Boolean,
+    /** The menu of areas: folded up, beside the page, or in front of it where there is no room. */
+    menu: Schema.Literals(["folded", "beside", "before"]),
+    isCreating: Schema.Boolean,
+    mode: Mode,
   }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
 }).make({
-  init: ($) => ({ route: $.props.route, isMenuOpen: false }),
+  init: ($) => ({ route: $.props.route, menu: "folded", isCreating: false, mode: $.props.visit.reading.mode }),
   update: {
-    ChangedRoute: (_, { route }) => ({ route, isMenuOpen: false }),
-    ToggledMenu: ($, { isOpen }) => ({ ...$.model, isMenuOpen: isOpen }),
+    ChangedRoute: ($, { route }) => ({
+      ...$.model,
+      route,
+      menu: $.model.menu === "before" ? "folded" : $.model.menu,
+      isCreating: false,
+    }),
+    ToggledMenu: ($, { isInFront, isOpen }) => ({
+      ...$.model,
+      menu: !isOpen ? "folded" : isInFront ? "before" : "beside",
+    }),
+    AskedToCreate: ($, { isOpen }) => ({ ...$.model, isCreating: isOpen }),
+    ChoseMode: ($, { mode }) => ({ ...$.model, mode }),
     SignedOut: ($) => $.run(Leave.make({ to: StaffRoute.SignIn.href() }).pipe(Command.asNoop)),
   },
   subscriptions: ({ model }) => [
     Router.subscription(StaffRoute, model.route, (route) => Message.ChangedRoute({ route })),
   ],
-  head: ({ props: { visit } }) => [
+  head: ({ model: { mode }, props: { visit } }) => [
     Head.titleTemplate((title) => `${title} · ${visit.site.companyName}`),
     HtmlHead.lang(visit.reading.language),
+    HtmlHead.htmlData("data-mode", mode),
     HtmlHead.meta({ name: "robots", content: "noindex" }),
   ],
-  view: (h, { isMenuOpen, route }) => {
+  view: (h, { isCreating, menu, mode, route }) => {
     const { texts, visit, words } = h.reads;
     const { session, site } = visit;
     const { common } = words.messages;
     const { frame, titles } = texts;
     const path = StaffRoute.printPath(route);
-    const link = (entry: (typeof Navigation.own)[number]) =>
-      h.a
-        .key(entry.tag)
-        .attrs({ href: entry.href(), "aria-current": Navigation.currentFor(entry, path) })
-        .children(titles[entry.tag]);
     const skip = h.a.class("skip").attr("href", "#content").children(common.skip);
     const brand = h.a.class("brand").attr("href", StaffRoute.Overview.href()).children(site.companyName);
+    const main = h.main.class("content").id("content");
 
     if (session === null) {
-      return h.div.class("app").children(
-        skip,
-        h.header.class("top").children(h.div(brand)),
-        h.main
-          .class("content")
-          .id("content")
-          .children(show(h, words, route)),
-        h.footer
-          .class("foot")
+      return Telling(h, words, () =>
+        h.div
+          .class("app")
           .children(
-            h.div(
-              h.a.attr("href", site.sourceUrl).children(common.source),
-              Languages(h, words, StaffRoute.print(route)),
-            ),
+            skip,
+            h.header.class("bar").children(brand),
+            main.children(show(h, words, route)),
+            h.footer
+              .class("foot")
+              .children(
+                Languages(h, words, StaffRoute.print(route)),
+                h.a.attr("href", site.sourceUrl).children(common.source),
+              ),
           ),
       );
     }
-    return h.div.class("office").children(
-      skip,
-      h.header.class("side").children(
-        brand,
-        h.details
-          .class("menu")
-          .open(isMenuOpen)
-          .on("toggle", ({ open }) => Message.ToggledMenu({ isOpen: open }))
-          .children(
-            h.summary(common.menu),
-            h.nav.attr("aria-label", common.menu).children(
-              h.a
-                .key("Overview")
-                .attrs({
-                  href: StaffRoute.Overview.href(),
-                  "aria-current": route._tag === "Overview" ? "page" : undefined,
-                })
-                .children(titles.Overview),
-              ...Array.map(Navigation.sectionsFor(session), ({ area, entries }) =>
-                h.details
-                  .key(area)
-                  .attrs({
-                    open: Array.some(entries, (entry) => Navigation.currentFor(entry, path) !== undefined)
-                      ? ""
-                      : undefined,
-                  })
-                  .children(h.summary(frame.areas[area]), ...Array.map(entries, link)),
+
+    const sections = Navigation.sectionsFor(session);
+    const here = Option.getOrNull(
+      Array.findFirst(sections, ({ entries }) =>
+        Array.some(entries, (entry) => Navigation.currentFor(entry, path) !== undefined),
+      ),
+    );
+    const made = Navigation.madeBy(session);
+    const create = (isWide: boolean) =>
+      Menu(h, {
+        key: "create",
+        props: { open: isCreating, items: Array.map(made, ({ href, tag }) => ({ value: href(), label: titles[tag] })) },
+        onEmit: (event) =>
+          event._tag === "RequestedOpen" || event._tag === "RequestedClose"
+            ? Message.AskedToCreate({ isOpen: event._tag === "RequestedOpen" })
+            : undefined,
+        view: (parts) =>
+          h.div.class("create").children(
+            parts.trigger({ element: ExtendedFab(h, { icon: "add", label: frame.create, expanded: isWide }) }),
+            parts.positioner(h.div).children(
+              parts.popup(h.div.attr("aria-label", frame.create)).children(
+                ...Array.map(made, ({ href, icon, tag }) =>
+                  parts.linkItem({
+                    element: MenuLinkItem(h, { label: titles[tag], leadingIcon: icon, href: href() }),
+                    value: href(),
+                  }),
+                ),
               ),
             ),
-            h.nav
-              .attr("aria-label", common.account)
-              .children(h.p.class("faint small").children(session.name), ...Array.map(Navigation.own, link)),
-            SignOut(h, {
-              props: { subject: "staff", label: common.signOut, look: "plain" },
-              onEmit: { Done: () => Message.SignedOut() },
-            }),
-            h.a.class("small faint").attr("href", site.sourceUrl).children(common.source),
           ),
-      ),
-      h.main
-        .class("content")
-        .id("content")
-        .children(
-          Navigation.maySee(session, route._tag)
-            ? show(h, words, route)
-            : Page(h, {
-                key: "forbidden",
-                props: { title: common.forbiddenPage.title },
-                view: (page) => h.section.class("stack").children(page.title(h.h1), h.p(common.forbiddenPage.text)),
+      });
+
+    return Telling(h, words, () =>
+      h.div.class("office").children(
+        skip,
+        NavigationRail(h, {
+          label: common.menu,
+          value: route._tag === "Overview" ? "overview" : (here?.area ?? null),
+          expanded: menu !== "folded",
+          modal: menu === "before",
+          menu: { label: common.menu, onToggle: (isOpen) => Message.ToggledMenu({ isOpen, isInFront: false }) },
+          fab: (isWide) => [Array.isReadonlyArrayNonEmpty(made) && create(isWide)],
+          sections: [
+            {
+              destinations: [
+                {
+                  value: "overview",
+                  label: titles.Overview,
+                  icon: "space_dashboard",
+                  href: StaffRoute.Overview.href(),
+                },
+                ...Array.flatMap(sections, ({ area, entries, icon }) =>
+                  Option.match(Array.head(entries), {
+                    onNone: () => [],
+                    onSome: ({ href }) => [{ value: area, label: frame.areas[area], icon, href: href() }],
+                  }),
+                ),
+              ],
+            },
+          ],
+        }),
+        h.div.class("office-page").children(
+          h.header.class("bar").children(
+            h.div.class("only-narrow").children(
+              IconButton(h, {
+                icon: "menu",
+                ariaLabel: common.menu,
+                onPress: Message.ToggledMenu({ isOpen: true, isInFront: true }),
               }),
+            ),
+            brand,
+            AccountMenu(h, {
+              props: {
+                realm: "staff",
+                name: session.name,
+                email: session.email,
+                links: Array.map(Navigation.own, ({ href, icon, tag }) => ({ label: titles[tag], icon, href: href() })),
+                mode,
+                hasSignOut: true,
+              },
+              onEmit: {
+                ChoseMode: ({ mode: chosen }) => Message.ChoseMode({ mode: chosen }),
+                SignedOut: () => Message.SignedOut(),
+              },
+            }),
+          ),
+          here !== null &&
+            here.entries.length > 1 &&
+            Tabs(
+              h,
+              frame.areas[here.area],
+              Array.map(here.entries, (entry) => ({
+                href: entry.href(),
+                label: titles[entry.tag],
+                current: Navigation.currentFor(entry, path),
+              })),
+            ),
+          main.children(
+            Navigation.maySee(session, route._tag)
+              ? show(h, words, route)
+              : Page(h, {
+                  key: "forbidden",
+                  props: { title: common.forbiddenPage.title },
+                  view: (page) => h.section.class("stack").children(page.title(h.h1), h.p(common.forbiddenPage.text)),
+                }),
+          ),
+          h.footer.class("foot").children(h.a.attr("href", site.sourceUrl).children(common.source)),
         ),
+      ),
     );
   },
 });

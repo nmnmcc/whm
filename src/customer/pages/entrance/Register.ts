@@ -69,6 +69,7 @@ export const Register = Html.component({
             site.registration &&
               RegistrationForm(h, {
                 props: {
+                  success: null,
                   subject: null,
                   initial: {
                     name: "",

@@ -1,4 +1,5 @@
 import type { Problem, Shape } from "#domain/Problem";
+import type { Mode } from "#domain/Site";
 
 import type { Format } from "../../Format.ts";
 import type { Cases } from "../../Messages.ts";
@@ -47,6 +48,10 @@ export const common: Common = {
   menu: "Menü",
   language: "Sprache",
   account: "Konto",
+  /** Whether the pages are light or dark. */
+  appearance: "Darstellung",
+  modes: { system: "Wie das Gerät", light: "Hell", dark: "Dunkel" } satisfies Readonly<Record<Mode, string>>,
+  notifications: "Mitteilungen",
   signIn: "Anmelden",
   signOut: "Abmelden",
   source: "Quellcode (AGPL)",
@@ -62,8 +67,9 @@ export const common: Common = {
   notCopied: "Bitte markieren und selbst kopieren.",
   back: "Zurück",
   search: "Suchen",
-  filter: "Anzeigen",
   any: "Alle",
+  clear: "Leeren",
+  clearAll: "Filter zurücksetzen",
   otherLanguages: "Weitere Sprachen",
   pages: "Seiten dieser Liste",
   newest: "Neueste",
@@ -76,6 +82,8 @@ export const common: Common = {
   optional: "optional",
   choose: "Bitte wählen",
   stored: "Gespeichert – zum Ersetzen neu eingeben",
+  error: "Fehler",
+  reveal: "Eingabe anzeigen",
   nothing: "Hier gibt es noch nichts.",
   notFound: "Es wurde nichts gefunden.",
   missingPage: {

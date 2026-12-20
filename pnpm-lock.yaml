@@ -191,9 +191,18 @@ catalogs:
     '@electric-sql/pglite':
       specifier: ^0.5.17
       version: 0.5.17
+    '@fontsource-variable/roboto':
+      specifier: 5.3.1
+      version: 5.3.1
     '@formatjs/intl-localematcher':
       specifier: ^0.10.4
       version: 0.10.4
+    '@nmnmcc/material':
+      specifier: 0.4.0
+      version: 0.4.0
+    '@types/fontkit':
+      specifier: ^2.0.9
+      version: 2.0.9
     '@types/mustache':
       specifier: ^4.2.6
       version: 4.2.6
@@ -221,12 +230,18 @@ catalogs:
     effect:
       specifier: ^4.2.1
       version: 4.2.1
+    fontkit:
+      specifier: ^3.1.1
+      version: 3.1.1
     lib-address:
       specifier: ^0.7.0
       version: 0.7.0
     libphonenumber-js:
       specifier: ^1.13.19
       version: 1.13.19
+    material-symbols:
+      specifier: 0.51.0
+      version: 0.51.0
     mustache:
       specifier: ^4.2.0
       version: 4.2.0
@@ -263,6 +278,9 @@ catalogs:
     shiki:
       specifier: ^4.6.1
       version: 4.6.1
+    subset-font:
+      specifier: ^2.10.0
+      version: 2.10.0
     typescript:
       specifier: 7.1.2
       version: 7.1.2
@@ -275,6 +293,9 @@ catalogs:
     vitest:
       specifier: ^5.1.2
       version: 5.1.2
+
+patchedDependencies:
+  '@material/material-color-utilities@0.4.0': b1ce5dea9a31733ac3ddd4b236a80185e050df5f98e48bb7fd93f8ccf3f58378
 
 importers:
 
@@ -289,6 +310,9 @@ importers:
       '@formatjs/intl-localematcher':
         specifier: 'catalog:'
         version: 0.10.4
+      '@nmnmcc/material':
+        specifier: 'catalog:'
+        version: 0.4.0(effect@4.2.1)
       drizzle-orm:
         specifier: 'catalog:'
         version: 1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1)
@@ -344,6 +368,12 @@ importers:
       '@electric-sql/pglite':
         specifier: 'catalog:'
         version: 0.5.17
+      '@fontsource-variable/roboto':
+        specifier: 'catalog:'
+        version: 5.3.1
+      '@types/fontkit':
+        specifier: 'catalog:'
+        version: 2.0.9
       '@types/mustache':
         specifier: 'catalog:'
         version: 4.2.6
@@ -365,6 +395,12 @@ importers:
       drizzle-kit:
         specifier: 'catalog:'
         version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1))
+      fontkit:
+        specifier: 'catalog:'
+        version: 3.1.1
+      material-symbols:
+        specifier: 'catalog:'
+        version: 0.51.0
       oxfmt:
         specifier: 'catalog:'
         version: 0.83.0
@@ -383,6 +419,9 @@ importers:
       shiki:
         specifier: 'catalog:'
         version: 4.6.1
+      subset-font:
+        specifier: 'catalog:'
+        version: 2.10.0
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -654,6 +693,15 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@fontsource-variable/google-sans-flex@5.3.5':
+    resolution: {integrity: sha512-M+OUgwQEUT/v24G9hBqaBH0VmGjCiKZA7ecv3lMoaVXf4QXk7fjoIPmkIdWyascy/mGNCGeyAm7zqoPdzcxPIg==}
+
+  '@fontsource-variable/google-sans@5.3.4':
+    resolution: {integrity: sha512-42xJKmZtWjTXpU9Hs6VyMsI+G/94r8AES6TqTbeQnEMcrEaMT+bs5hLr1JrOk5ouoBbyDDdnXEOYES0iV3v0aA==}
+
+  '@fontsource-variable/roboto@5.3.1':
+    resolution: {integrity: sha512-EwmnbMFAw4WSkTuo6P2UFdOxW5EEN/A2dVMWy1w22/NXbH2yo0opHgaN95lbdKYoGsWBv11LbTesm8oX42DijQ==}
+
   '@formatjs/fast-memoize@3.1.8':
     resolution: {integrity: sha512-Y9YFFfeBDkAWmLWD3LVNHbHlyELsP2lYRNoY6+QhtPh1/ujCiX5QYBzAqe0cWdkCxKVezHLt0qjWz1veEUV7UA==}
 
@@ -672,6 +720,14 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@material/material-color-utilities@0.4.0':
+    resolution: {integrity: sha512-dlq6VExJReb8dhjj3a/yTigr3ncNwoFmL5Iy2ENtbDX03EmNeOEdZ+vsaGrj7RTuO+mB7L58II4LCsl4NpM8uw==}
+
+  '@nmnmcc/material@0.4.0':
+    resolution: {integrity: sha512-Hs7LJ+DlDkQlNwjV6iVOYxGIWdOLF11vzYN6ueCar9oePr4gRgOLrnJxZOcpnnP6kFnNSKRdxYu4qO9CpUJbyQ==}
+    peerDependencies:
+      effect: 4.2.1
 
   '@noble/ciphers@2.5.0':
     resolution: {integrity: sha512-8GB6VZwFrAex77/Mu3UBHhoTKxod8lc0yXxoGyhhyp9uXDLBVE4LoIQCJyOcQInmU7s7GcT0jqa3Vm7aTu7Xww==}
@@ -1176,6 +1232,9 @@ packages:
   '@types/estree@1.0.11':
     resolution: {integrity: sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==}
 
+  '@types/fontkit@2.0.9':
+    resolution: {integrity: sha512-qNYerFky3muCmZPq+R+B3cUDRA5OONw/oh6aGGFxx2LOBz6yu8eamKusrhkHnC6rc2fm76+G9z9QoWSB2SaQaw==}
+
   '@types/hast@3.0.5':
     resolution: {integrity: sha512-rp/ezSWaD1m44dPKICGhiskI13nVr7qTloFwDa/IYkhhf5nzwP+zIQcIJh3WIFSBOy/H1PzB40jPjMDksN4F+g==}
 
@@ -1351,6 +1410,9 @@ packages:
 
   argparse@1.0.10:
     resolution: {integrity: sha512-o5Roy6tNG4SL/FOkCAN6RzjiakZS25RLYFrcMttJqbdd8BWrnA+fGz57iN5Pb06pvBGvl5gQ0B48dJlslXvoTg==}
+
+  argparse@2.0.1:
+    resolution: {integrity: sha512-8+9WqebbFzpX9OR+Wa6O29asIogeRMzcGtAINdpMHHyAg10f05aSFVBbcEqGf/PXw1EjAZ+q2/bEBg3DvurK3Q==}
 
   assertion-error@2.0.1:
     resolution: {integrity: sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA==}
@@ -1652,6 +1714,9 @@ packages:
   fontkit@3.1.1:
     resolution: {integrity: sha512-ztxqBijRfmdAWqz2hNaPxQizUei5PiSBX/wuE9zbBpreOmyUMIyemE74PVjO7uxK5Dly4kTIpddC2fqIwqt+OA==}
 
+  fontverter@2.1.0:
+    resolution: {integrity: sha512-UhH5aYymXL1bM8V5CA88V+aUe5Ypxu810AYjepQpdk5mLb8SA3xs+HeSr/vUkhEBL9oLhWCx7ezuge6/mqpT0A==}
+
   for-in@1.0.2:
     resolution: {integrity: sha512-7EwmXrOjyL+ChxMhmG5lnW9MPt1aIeZEwKhQzoBUdTV0N3zuwWDZYVJatDvZ2OyzPUvdIAZDsCetk3coyMfcnQ==}
     engines: {node: '>=0.10.0'}
@@ -1672,6 +1737,9 @@ packages:
   gulp-header@1.8.12:
     resolution: {integrity: sha512-lh9HLdb53sC7XIZOYzTXM4lFuXElv3EVkSDhsd7DoJBj7hm+Ni7D3qYbb+Rr8DuM8nRanBvkVO9d7askreXGnQ==}
     deprecated: Removed event-stream from gulp-header
+
+  harfbuzzjs@1.6.4:
+    resolution: {integrity: sha512-T/PyfhVt1gGR2Tkf5KJUj1DQFkVBXHw552lS1iLEEDhV1Lukb3eq1pk2ov85kgbT2YUiZtJBTak9w+M7YgzUEQ==}
 
   hast-util-to-html@9.0.7:
     resolution: {integrity: sha512-HYNDA3qdnzUPitY/LcQm1nWs8z0cWFNH1Nz09jdI/tXifAqF7h3+jrLl4S/b9Mi4VSjn0Dsn54ctuTV6zhBthA==}
@@ -1852,6 +1920,9 @@ packages:
     resolution: {integrity: sha512-TurLymbyLyo+kAUUAV9ggR9EPcDjP/ctlv9QAFiqUH7c+t6FlsbivPo9OKTU8xdOx9oNd2drW/Fi5RRElQbUqA==}
     engines: {node: '>=0.10.0'}
 
+  material-symbols@0.51.0:
+    resolution: {integrity: sha512-zGDrLDNIZchjZVDHelmwJlqDLQgHH4Pff7h448fiBxJwSFvsVk7fmCJlREVNYlXKYH10FKvNDd0uH7ES+cCzHg==}
+
   math-random@1.0.4:
     resolution: {integrity: sha512-rUxjysqif/BZQH2yhd5Aaq7vXMSx9NdEsQcyA07uEzIvxgI7zIr33gGsh+RU0/XjmQpCW7RsVof1vlkvQVCK5A==}
 
@@ -1958,9 +2029,16 @@ packages:
       vite-plus:
         optional: true
 
+  p-limit@3.1.0:
+    resolution: {integrity: sha512-TYOanM3wGwNGsZN2cVTYPArw454xnXj5qmWF1bEoAc4+cU/ol7GVh7odevjp1FNHduHc3KZMcFduxU5Xc6uJRQ==}
+    engines: {node: '>=10'}
+
   pagefind@1.6.0:
     resolution: {integrity: sha512-yeOd9EA0TUE1PUfbQIluBxzPadBG5/0BV48FAxwMVLkhZcOvwCz6TX4/a/Ofz97pF9/FwwT7CVbTC97BfmI+LQ==}
     hasBin: true
+
+  pako@1.0.11:
+    resolution: {integrity: sha512-4hLB8Py4zZce5s4yd9XzopqwVv/yGNhV1Bl8NTmCq1763HeK2+EwVTv+leGeL13Dnh2wfbqowVPXCIO0z4taYw==}
 
   path-browserify@1.0.1:
     resolution: {integrity: sha512-b7uo2UCUOYZcnF/3ID0lulOJi/bafxa1xPe7ZPsammBSpjSWQkjNxlt635YGS2MiR9GjvuXCtz2emr3jbsz98g==}
@@ -2093,6 +2171,9 @@ packages:
   strip-color@0.1.0:
     resolution: {integrity: sha512-p9LsUieSjWNNAxVCXLeilaDlmuUOrDS5/dF9znM1nZc7EGX5+zEFC0bEevsNIaldjlks+2jns5Siz6F9iK6jwA==}
     engines: {node: '>=0.10.0'}
+
+  subset-font@2.10.0:
+    resolution: {integrity: sha512-aXgsM9K4JxDzZtCE7YaYsFGDaMwok6mwDi0yyAFelpA5UwX7DAAk/UgDVxIIHBf1mt3aGLf4EWtcetEHMl82Ww==}
 
   through2@2.0.5:
     resolution: {integrity: sha512-/mrRod8xqpA+IHSLyGCQ2s8SPHiCDEeQJSep1jqLYeEUClOFG2Qsh+4FU6G9VeqpZnGW/Su8LQGc4YKni5rYSQ==}
@@ -2272,10 +2353,17 @@ packages:
       jsdom:
         optional: true
 
+  wawoff2@2.0.1:
+    resolution: {integrity: sha512-r0CEmvpH63r4T15ebFqeOjGqU4+EgTx4I510NtK35EMciSdcTxCw3Byy3JnBonz7iyIFZ0AbVo0bbFpEVuhCYA==}
+    hasBin: true
+
   why-is-node-running@3.2.1:
     resolution: {integrity: sha512-Tb2FUhB4vUsGQlfSquQLYkApkuPAFQXGFzxWKHHumVz2dK+X1RUm/HnID4+TfIGYJ1kTcwOaCk/buYCEJr6YjQ==}
     engines: {node: '>=20.11'}
     hasBin: true
+
+  woff2sfnt-sfnt2woff@1.0.0:
+    resolution: {integrity: sha512-edK4COc1c1EpRfMqCZO1xJOvdUtM5dbVb9iz97rScvnTevqEB3GllnLWCmMVp1MfQBdF1DFg/11I0rSyAdS4qQ==}
 
   ws@8.23.4:
     resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
@@ -2292,6 +2380,10 @@ packages:
   xtend@4.0.2:
     resolution: {integrity: sha512-LKYU1iAXJXUgAXn9URjiu+MWhyUXHsvfp7mcuYm9dSUKK0/CjtrUwFAxD82/mCWbtLsGjFIad0wIsod4zrTAEQ==}
     engines: {node: '>=0.4'}
+
+  yocto-queue@0.1.0:
+    resolution: {integrity: sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q==}
+    engines: {node: '>=10'}
 
   zwitch@2.0.4:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
@@ -2495,6 +2587,12 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
+  '@fontsource-variable/google-sans-flex@5.3.5': {}
+
+  '@fontsource-variable/google-sans@5.3.4': {}
+
+  '@fontsource-variable/roboto@5.3.1': {}
+
   '@formatjs/fast-memoize@3.1.8': {}
 
   '@formatjs/intl-localematcher@0.10.4':
@@ -2511,6 +2609,17 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
+
+  '@material/material-color-utilities@0.4.0(patch_hash=b1ce5dea9a31733ac3ddd4b236a80185e050df5f98e48bb7fd93f8ccf3f58378)': {}
+
+  '@nmnmcc/material@0.4.0(effect@4.2.1)':
+    dependencies:
+      '@fontsource-variable/google-sans': 5.3.4
+      '@fontsource-variable/google-sans-flex': 5.3.5
+      '@fontsource-variable/roboto': 5.3.1
+      '@material/material-color-utilities': 0.4.0(patch_hash=b1ce5dea9a31733ac3ddd4b236a80185e050df5f98e48bb7fd93f8ccf3f58378)
+      effect: 4.2.1
+      material-symbols: 0.51.0
 
   '@noble/ciphers@2.5.0': {}
 
@@ -2796,6 +2905,10 @@ snapshots:
 
   '@types/estree@1.0.11': {}
 
+  '@types/fontkit@2.0.9':
+    dependencies:
+      '@types/node': 26.6.12
+
   '@types/hast@3.0.5':
     dependencies:
       '@types/unist': 3.0.3
@@ -2907,6 +3020,8 @@ snapshots:
   argparse@1.0.10:
     dependencies:
       sprintf-js: 1.0.3
+
+  argparse@2.0.1: {}
 
   assertion-error@2.0.1: {}
 
@@ -3056,6 +3171,11 @@ snapshots:
       unicode-properties: 2.0.2
       unicode-trie: 3.0.0
 
+  fontverter@2.1.0:
+    dependencies:
+      wawoff2: 2.0.1
+      woff2sfnt-sfnt2woff: 1.0.0
+
   for-in@1.0.2: {}
 
   fsevents@2.3.3:
@@ -3079,6 +3199,8 @@ snapshots:
       concat-with-sourcemaps: 1.1.0
       lodash.template: 4.18.1
       through2: 2.0.5
+
+  harfbuzzjs@1.6.4: {}
 
   hast-util-to-html@9.0.7:
     dependencies:
@@ -3230,6 +3352,8 @@ snapshots:
 
   markdown-link@0.1.1: {}
 
+  material-symbols@0.51.0: {}
+
   math-random@1.0.4: {}
 
   mdast-util-to-hast@13.2.2:
@@ -3358,6 +3482,10 @@ snapshots:
       '@oxlint/binding-win32-x64-msvc': 1.98.0
       oxlint-tsgolint: 7.1.2000
 
+  p-limit@3.1.0:
+    dependencies:
+      yocto-queue: 0.1.0
+
   pagefind@1.6.0:
     optionalDependencies:
       '@pagefind/darwin-arm64': 1.6.0
@@ -3367,6 +3495,8 @@ snapshots:
       '@pagefind/linux-x64': 1.6.0
       '@pagefind/windows-arm64': 1.6.0
       '@pagefind/windows-x64': 1.6.0
+
+  pako@1.0.11: {}
 
   path-browserify@1.0.1: {}
 
@@ -3520,6 +3650,12 @@ snapshots:
 
   strip-color@0.1.0: {}
 
+  subset-font@2.10.0:
+    dependencies:
+      fontverter: 2.1.0
+      harfbuzzjs: 1.6.4
+      p-limit: 3.1.0
+
   through2@2.0.5:
     dependencies:
       readable-stream: 2.3.8
@@ -3667,10 +3803,20 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
+  wawoff2@2.0.1:
+    dependencies:
+      argparse: 2.0.1
+
   why-is-node-running@3.2.1: {}
+
+  woff2sfnt-sfnt2woff@1.0.0:
+    dependencies:
+      pako: 1.0.11
 
   ws@8.23.4: {}
 
   xtend@4.0.2: {}
+
+  yocto-queue@0.1.0: {}
 
   zwitch@2.0.4: {}

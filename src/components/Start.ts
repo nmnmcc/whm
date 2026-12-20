@@ -5,6 +5,8 @@ import { KeyValueStore } from "effect/persistence";
 
 import type { SiteView } from "#domain/Site";
 
+import { tell } from "./Cookie.ts";
+
 /** What the server has put into the page under a name. It is as whole as the page is. */
 export const embedded = <A, I>(id: string, schema: Schema.Codec<A, I>) =>
   Effect.orDie(
@@ -52,7 +54,7 @@ export const replaceWhenOutdated = ({ adopted }: { readonly adopted: Effect.Effe
   );
 
 /** Tells the server what time it is here, for whoever has not chosen a time zone. */
-export const tellTimeZone = Effect.sync(() => {
+export const tellTimeZone = Effect.suspend(() => {
   const { timeZone } = new Intl.DateTimeFormat().resolvedOptions();
-  document.cookie = `whm_time_zone=${timeZone}; Path=/; SameSite=Lax; Max-Age=31536000`;
+  return tell("whm_time_zone", timeZone);
 });

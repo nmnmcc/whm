@@ -8,6 +8,10 @@ import { AttachmentLimits } from "./Support.ts";
 import { CountryCode, CurrencyCode } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 
+/** Whether the pages are light or dark, or as the device of the reader is. */
+export const Mode = Schema.Literals(["system", "light", "dark"]);
+export type Mode = typeof Mode.Type;
+
 /** How someone reads: the language, the conventions of a place, and the time that their clocks show. */
 export const Reading = Schema.Struct({
   language: Language,
@@ -15,6 +19,7 @@ export const Reading = Schema.Struct({
   timeZone: Schema.String,
   /** In which a visitor wants to see prices. Customers see them in the currency of their account. */
   currency: Schema.NullOr(CurrencyCode),
+  mode: Mode,
 });
 export type Reading = typeof Reading.Type;
 

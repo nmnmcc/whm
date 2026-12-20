@@ -3,7 +3,7 @@ import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Filter, FilterChoice, FilterKept, FilterText } from "#components/Filter";
+import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Day, Pager } from "#components/Show";
@@ -51,10 +51,8 @@ export const Services = Html.component({
             page.title(h.h1),
             Filter(
               h,
-              words,
-              StaffRoute.Services.href(),
-              FilterText(h, { label: own.services.search, name: "search", value: search.search }),
-              FilterChoice(h, words, {
+              FilterText({ label: own.services.search, name: "search", value: search.search }),
+              FilterChoice({
                 label: own.state,
                 name: "status",
                 value: search.status,
@@ -63,10 +61,6 @@ export const Services = Html.component({
                   label: vocabulary.serviceStatus[value],
                 })),
               }),
-              FilterKept(h, "customerId", customerId),
-              FilterKept(h, "orderId", orderId),
-              FilterKept(h, "productId", productId),
-              FilterKept(h, "serverId", serverId),
             ),
             Selection(h, texts, [customerId, orderId, productId, serverId], StaffRoute.Services.href()),
             Loaded(h, words, h.queries.services, (services) =>

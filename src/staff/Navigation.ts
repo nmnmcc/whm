@@ -15,6 +15,7 @@ interface Entry {
 
 interface Section {
   readonly area: Area;
+  readonly icon: string;
   readonly entries: ReadonlyArray<Entry>;
 }
 
@@ -26,6 +27,7 @@ const entry = (tag: Entry["tag"], route: { readonly href: () => string }): Entry
 const all: ReadonlyArray<Section> = [
   {
     area: "customers",
+    icon: "group",
     entries: [
       entry("Customers", StaffRoute.Customers),
       entry("CustomerGroups", StaffRoute.CustomerGroups),
@@ -34,6 +36,7 @@ const all: ReadonlyArray<Section> = [
   },
   {
     area: "sales",
+    icon: "shopping_bag",
     entries: [
       entry("Orders", StaffRoute.Orders),
       entry("Services", StaffRoute.Services),
@@ -44,6 +47,7 @@ const all: ReadonlyArray<Section> = [
   },
   {
     area: "billing",
+    icon: "receipt_long",
     entries: [
       entry("Invoices", StaffRoute.Invoices),
       entry("Transactions", StaffRoute.Transactions),
@@ -53,6 +57,7 @@ const all: ReadonlyArray<Section> = [
   },
   {
     area: "support",
+    icon: "support_agent",
     entries: [
       entry("Tickets", StaffRoute.Tickets),
       entry("CannedReplies", StaffRoute.CannedReplies),
@@ -61,6 +66,7 @@ const all: ReadonlyArray<Section> = [
   },
   {
     area: "content",
+    icon: "article",
     entries: [
       entry("Announcements", StaffRoute.Announcements),
       entry("Articles", StaffRoute.Articles),
@@ -70,6 +76,7 @@ const all: ReadonlyArray<Section> = [
   },
   {
     area: "catalog",
+    icon: "inventory_2",
     entries: [
       entry("Products", StaffRoute.Products),
       entry("ProductGroups", StaffRoute.ProductGroups),
@@ -81,6 +88,7 @@ const all: ReadonlyArray<Section> = [
   },
   {
     area: "setup",
+    icon: "settings",
     entries: [
       entry("Settings", StaffRoute.Settings),
       entry("Servers", StaffRoute.Servers),
@@ -95,9 +103,10 @@ const all: ReadonlyArray<Section> = [
       entry("ApiKeys", StaffRoute.ApiKeys),
     ],
   },
-  { area: "reports", entries: [entry("Reports", StaffRoute.Reports)] },
+  { area: "reports", icon: "monitoring", entries: [entry("Reports", StaffRoute.Reports)] },
   {
     area: "logs",
+    icon: "history",
     entries: [
       entry("Activities", StaffRoute.Activities),
       entry("ModuleCalls", StaffRoute.ModuleCalls),
@@ -116,18 +125,33 @@ export const maySee = ({ permissions }: StaffSession, tag: StaffRoute["_tag"]): 
 /** The places that an administrator gets to. */
 export const sectionsFor = (session: StaffSession): ReadonlyArray<Section> =>
   Array.filter(
-    Array.map(all, ({ area, entries }) => ({
-      area,
-      entries: Array.filter(entries, ({ tag }) => maySee(session, tag)),
+    Array.map(all, (section) => ({
+      ...section,
+      entries: Array.filter(section.entries, ({ tag }) => maySee(session, tag)),
     })),
     ({ entries }) => Array.isReadonlyArrayNonEmpty(entries),
   );
 
-export const own: ReadonlyArray<Entry> = [
-  entry("Profile", StaffRoute.Profile),
-  entry("Security", StaffRoute.Security),
-  entry("OwnKeys", StaffRoute.OwnKeys),
+interface Linked extends Entry {
+  readonly icon: string;
+}
+
+/** The pages about whoever is signed in. */
+export const own: ReadonlyArray<Linked> = [
+  { ...entry("Profile", StaffRoute.Profile), icon: "person" },
+  { ...entry("Security", StaffRoute.Security), icon: "lock" },
+  { ...entry("OwnKeys", StaffRoute.OwnKeys), icon: "key" },
 ];
+
+const made: ReadonlyArray<Linked> = [
+  { ...entry("NewCustomer", StaffRoute.NewCustomer), icon: "person_add" },
+  { ...entry("NewQuote", StaffRoute.NewQuote), icon: "request_quote" },
+  { ...entry("NewTicket", StaffRoute.NewTicket), icon: "support_agent" },
+];
+
+/** What staff make every day, wherever they are. */
+export const madeBy = (session: StaffSession): ReadonlyArray<Linked> =>
+  Array.filter(made, ({ tag }) => maySee(session, tag));
 
 /** Whether a link leads to the page that is shown, or to the list that it belongs to, unless it has a link of its own. */
 export const currentFor = ({ href }: Entry, path: string): "page" | "true" | undefined =>

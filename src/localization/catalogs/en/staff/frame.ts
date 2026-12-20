@@ -2,7 +2,7 @@
 export const frame = {
   areas: {
     customers: "Customers",
-    sales: "Orders and services",
+    sales: "Sales",
     billing: "Billing",
     support: "Support",
     content: "Content",
@@ -11,4 +11,6 @@ export const frame = {
     reports: "Reports",
     logs: "Logs",
   },
+  /** The button that leads to whatever staff make every day. */
+  create: "New",
 };

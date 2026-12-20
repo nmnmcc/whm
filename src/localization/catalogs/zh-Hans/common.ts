@@ -1,4 +1,5 @@
 import type { Problem, Shape } from "#domain/Problem";
+import type { Mode } from "#domain/Site";
 
 import type { Format } from "../../Format.ts";
 import type { Cases } from "../../Messages.ts";
@@ -44,6 +45,10 @@ export const common: Common = {
   menu: "菜单",
   language: "语言",
   account: "账户",
+  /** Whether the pages are light or dark. */
+  appearance: "外观",
+  modes: { system: "跟随设备", light: "浅色", dark: "深色" } satisfies Readonly<Record<Mode, string>>,
+  notifications: "通知",
   signIn: "登录",
   signOut: "退出登录",
   source: "源代码 (AGPL)",
@@ -59,8 +64,9 @@ export const common: Common = {
   notCopied: "请手动选中并复制。",
   back: "返回",
   search: "搜索",
-  filter: "显示",
   any: "全部",
+  clear: "清除",
+  clearAll: "清除筛选",
   otherLanguages: "其他语言",
   pages: "列表分页",
   newest: "最新",
@@ -73,6 +79,8 @@ export const common: Common = {
   optional: "选填",
   choose: "请选择",
   stored: "已保存，输入新值即可替换",
+  error: "错误",
+  reveal: "显示输入的内容",
   nothing: "这里还没有内容。",
   notFound: "没有找到任何内容。",
   missingPage: { title: "找不到页面", text: "这个页面不存在，或者属于另一个账户。" },

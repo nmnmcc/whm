@@ -48,15 +48,13 @@ export const ModuleCalls = Html.component({
             h.p(own.intro),
             Filter(
               h,
-              words,
-              StaffRoute.ModuleCalls.href(),
-              FilterChoice(h, words, {
+              FilterChoice({
                 label: own.module,
                 name: "module",
                 value: filter.module,
                 options: Array.map(modules, (value) => ({ value, label: moduleName(value, texts.modules) })),
               }),
-              FilterChoice(h, words, {
+              FilterChoice({
                 label: own.result,
                 name: "only",
                 value: filter.only,

@@ -1,6 +1,7 @@
 /** The words of what all pages have in common. The other languages have the same ones. */
 import type { PartName } from "#domain/Places";
 import type { Problem, Shape } from "#domain/Problem";
+import type { Mode } from "#domain/Site";
 
 import type { Format } from "../../Format.ts";
 import type { Cases } from "../../Messages.ts";
@@ -48,6 +49,10 @@ export const common = {
   menu: "Menu",
   language: "Language",
   account: "Account",
+  /** Whether the pages are light or dark. */
+  appearance: "Appearance",
+  modes: { system: "As the device", light: "Light", dark: "Dark" } satisfies Readonly<Record<Mode, string>>,
+  notifications: "Notifications",
   signIn: "Sign in",
   signOut: "Sign out",
   /** Of whm itself. */
@@ -64,9 +69,9 @@ export const common = {
   notCopied: "Please select it and copy it yourself.",
   back: "Back",
   search: "Search",
-  /** The button that narrows a list down to what was chosen. */
-  filter: "Show",
   any: "All",
+  clear: "Clear",
+  clearAll: "Clear filters",
   otherLanguages: "Other languages",
   pages: "Pages of this list",
   newest: "Newest",
@@ -81,6 +86,8 @@ export const common = {
   choose: "Please choose",
   /** Stands in the empty field for a secret that is stored and never shown. */
   stored: "Stored – type a new one to replace it",
+  error: "Error",
+  reveal: "Show what is typed",
   nothing: "There is nothing here yet.",
   notFound: "Nothing was found.",
   missingPage: { title: "Page not found", text: "This page does not exist, or it belongs to another account." },
