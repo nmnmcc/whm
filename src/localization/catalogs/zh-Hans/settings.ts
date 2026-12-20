@@ -167,6 +167,8 @@ export const modules: Messages["modules"] = {
     "directadmin.ip": "留空则使用服务器的 IP 地址。",
     "hmrc.clientId": "位于 HMRC Developer Hub 中您的应用，与密钥在一起。该应用需要“Check a UK VAT number”API 第 2 版。",
     "hmrc.sandbox": "使用 test-api.service.hmrc.gov.uk，其中只有虚构的税号。",
+    "interworx.ip": "留空则使用服务器的 IP 地址。",
+    "interworx.package": "NodeWorx 中 SiteWorx 套餐的名称。其限制会复制到账户中。",
     "namecheap.account": "用于注册域名的账户。如果与 API 用户的账户相同，请留空。",
     "namecheap.apiKey": "位于 Namecheap 账户的 Profile > Tools > API Access。",
     "namecheap.clientIp": "本服务器的公网 IPv4 地址。请同时将其加入 API Access 中的白名单。",

@@ -125,6 +125,30 @@ export const panels = {
     ],
     actions: [],
   },
+  interworx: {
+    label: "InterWorx",
+    lists: true,
+    plan: "package",
+    settings: Schema.Struct({ package: Line, ip: OptionalLine }),
+    options: [
+      "package",
+      "disk",
+      "traffic",
+      "domains",
+      "subdomains",
+      "parkedDomains",
+      "mailboxes",
+      "forwarders",
+      "autoresponders",
+      "databases",
+      "ftpAccounts",
+      "cgi",
+      "cron",
+      "ssl",
+      "dnsControl",
+    ],
+    actions: [],
+  },
   plesk: {
     label: "Plesk",
     lists: true,
@@ -191,6 +215,7 @@ export const planNamed = (panel: PanelName, name: string): PanelPlan | null => {
   const named: Readonly<Record<PanelName, PanelPlan | null>> = {
     cpanel: { name: "cpanel", settings: { package: name, dedicatedIp: false, reseller: false } },
     directadmin: { name: "directadmin", settings: { package: name, ip: "" } },
+    interworx: { name: "interworx", settings: { package: name, ip: "" } },
     plesk: { name: "plesk", settings: { plan: name, ip: "" } },
     proxmox: null,
   };
@@ -198,7 +223,7 @@ export const planNamed = (panel: PanelName, name: string): PanelPlan | null => {
 };
 
 /** Whether a secret key alone lets a program into a panel. Elsewhere it belongs to a user. */
-export const hasSecretKeys = (panel: PanelName): boolean => panel === "plesk";
+export const hasSecretKeys = (panel: PanelName): boolean => panel === "plesk" || panel === "interworx";
 
 /**
  * A system that the operator has an account at. A form is filled in with
@@ -268,7 +293,7 @@ export const notifications = {
 /** Where a processor sends them. */
 export const notificationsPath = (gateway: string): `/${string}` => `/api/gateways/${gateway}/notifications`;
 
-export const PanelName = Schema.Literals(["cpanel", "directadmin", "plesk", "proxmox"]);
+export const PanelName = Schema.Literals(["cpanel", "directadmin", "interworx", "plesk", "proxmox"]);
 export type PanelName = typeof PanelName.Type;
 export const RegistrarName = Schema.Literals(["namecheap", "namesilo", "resellerclub"]);
 export type RegistrarName = typeof RegistrarName.Type;
@@ -322,6 +347,8 @@ export type ExplainedSetting =
   | "directadmin.ip"
   | "hmrc.clientId"
   | "hmrc.sandbox"
+  | "interworx.ip"
+  | "interworx.package"
   | "namecheap.account"
   | "namecheap.apiKey"
   | "namecheap.clientIp"
@@ -346,7 +373,13 @@ const planOf = <Name extends PanelName>(name: Name) =>
   Schema.Struct({ name: Schema.Literal(name), settings: panels[name].settings });
 
 /** The panel that sets up a product, with what it is told about its accounts. */
-export const PanelPlan = Schema.Union([planOf("cpanel"), planOf("directadmin"), planOf("plesk"), planOf("proxmox")]);
+export const PanelPlan = Schema.Union([
+  planOf("cpanel"),
+  planOf("directadmin"),
+  planOf("interworx"),
+  planOf("plesk"),
+  planOf("proxmox"),
+]);
 export type PanelPlan = typeof PanelPlan.Type;
 
 /** An account of the operator, with all that its module needs, as a form sends it, and as it is shown. */

@@ -230,6 +230,8 @@ export const modules: Messages["modules"] = {
     "hmrc.clientId":
       "In the HMRC Developer Hub at your application, with the secret. It needs the API “Check a UK VAT number”, version 2.",
     "hmrc.sandbox": "Uses test-api.service.hmrc.gov.uk, which only knows invented numbers.",
+    "interworx.ip": "Leave it empty to use the IP address of the server.",
+    "interworx.package": "Name of a SiteWorx package in NodeWorx. Its limits are copied into the account.",
     "namecheap.account": "The account in which domains are registered. Leave it empty if it is that of the API user.",
     "namecheap.apiKey": "In your Namecheap account under Profile > Tools > API Access.",
     "namecheap.clientIp": "Public IPv4 address of this server. Add it to the whitelist under API Access as well.",

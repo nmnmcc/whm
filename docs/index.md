@@ -22,7 +22,7 @@ runs in your browser, with its database. What you do there reaches nobody.
 | Store         | Products with options and add-ons, domains to register and transfer, promotions, prices in several currencies                          |
 | Billing       | Invoices without gaps in their numbers, renewals, proration, taxes, credit, late fees, refunds, quotes, changes of plan, PDF documents |
 | Payments      | Stripe, PayPal and bank transfer, with stored cards through Stripe                                                                     |
-| Panels        | cPanel & WHM, DirectAdmin, Plesk, Proxmox VE                                                                                           |
+| Panels        | cPanel & WHM, DirectAdmin, InterWorx, Plesk, Proxmox VE                                                                                |
 | Registrars    | Namecheap, NameSilo, ResellerClub                                                                                                      |
 | Taxes         | Rules for each country and area, the published rates of the European Union, VAT numbers checked with VIES and HMRC, reverse charge     |
 | Support       | Tickets on the web and by mail, departments, canned replies, help articles, news, network status                                       |
@@ -34,8 +34,8 @@ runs in your browser, with its database. What you do there reaches nobody.
 
 If you come from another billing system, look here first.
 
-- **There is no importer from other billing systems.** wsctl takes over the accounts on cPanel, DirectAdmin and Plesk
-  servers, with their customers by e-mail address, but nothing from WHMCS or another system. Domains and other services
+- **There is no importer from other billing systems.** wsctl takes over the accounts of the panels that
+  [list them](integrations.md#panels), with their customers by e-mail address, but nothing from WHMCS or another system. Domains and other services
   can be entered [one by one](first-steps.md#customers-you-already-have), by hand or [through the API](api.md).
   Invoices of the past cannot.
 - **There are no plugins, themes or hooks.** A panel, a registrar or a payment provider that is missing has to be added to

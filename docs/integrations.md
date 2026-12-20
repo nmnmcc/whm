@@ -46,6 +46,7 @@ Each panel sets up, suspends, reactivates and deletes accounts, changes their pl
 | ------------ | ---------- | ------------------------------ | ------------------ | --------------------- | ------------------- | ------------------------------------ | ------------------ |
 | cPanel & WHM | 2087       | user and API token             | disk               | yes                   | 11                  | no                                   | yes                |
 | DirectAdmin  | 2222       | user and login key or password | disk and traffic   | no                    | 20                  | no                                   | yes                |
+| InterWorx    | 2443       | e-mail and password, or a key  | disk and traffic   | no                    | 14                  | no                                   | yes                |
 | Plesk        | 8443       | user and password, or a key    | no                 | no                    | add-on plans        | no                                   | yes                |
 | Proxmox VE   | 8006       | API token                      | disk of containers | no                    | cores, memory, disk | yes                                  | no                 |
 
@@ -72,6 +73,27 @@ create user sessions. **Package** is the name of the package in WHM, with the pr
 
 Make a login key for an administrator or a reseller. The account gets the **IP address** of the product, or that of the
 server if the product has none. One of them has to be there.
+
+### InterWorx
+
+wsctl speaks to NodeWorx, where administrators and resellers work. It signs in with the e-mail address and the password
+of a NodeWorx user, or with an API key from **NodeWorx › API Key**: leave the **E-mail address** empty and paste the key
+with its first and its last line. The key of a reseller lets wsctl do what that reseller may do.
+
+Each service is a SiteWorx account with the domain of the service as its master domain and the user name from wsctl as
+its Unix user. Its owner signs in to SiteWorx with the e-mail address of the customer. The account gets the **IP
+address** of the product, or that of the server, and the language of the customer where InterWorx has it.
+
+- **Package** is the name of a SiteWorx package. InterWorx copies the limits of a package into an account and keeps them
+  when the package changes. So wsctl reads the package and sends all its limits when it makes or changes an account, and
+  what was changed by hand in NodeWorx is then lost.
+- To suspend shows the reason to the customer at the sign-in of SiteWorx. After a reactivation, InterWorx needs up to
+  five minutes to let the customer in again.
+- A new password is also that of the account's own FTP account.
+- To delete means to delete all files and data of the account.
+- A limit of `unlimited` is 999999999 at InterWorx, as in its package Unlimited.
+
+wsctl cannot sign the customer in to SiteWorx: what InterWorx answers to that is not documented.
 
 ### Plesk
 
@@ -113,6 +135,8 @@ choice is the value. For a quantity, the panel is told the number.
 - **DirectAdmin**: the package, and as limits disk space, traffic, domains, subdomains, parked domains, mailboxes,
   forwarders, mailing lists, autoresponders, databases, FTP accounts, anonymous FTP, CGI, PHP, shell, cron jobs, SSL,
   spam filter, DNS records and system information.
+- **InterWorx**: the package, and as limits disk space, traffic, secondary domains, subdomains, pointer domains,
+  mailboxes, aliases, autoresponders, databases, FTP accounts, CGI, cron jobs, SSL and DNS records.
 - **Plesk**: the service plan and add-on plans.
 - **Proxmox VE**: the cores, the memory, the disk, the template or the machine to clone, the kind of guest, the node, the
   storage, the bridge, cloud-init and whether it starts.
@@ -127,16 +151,17 @@ and, for containers, the disk can change with it. Proxmox refuses to make a disk
 
 ### Accounts that wsctl did not make
 
-wsctl reads all accounts of a cPanel, DirectAdmin or Plesk server, compares them with its services, and [takes them
-over](first-steps.md#customers-you-already-have). It finds the account of a service by what the panel told it when the
+wsctl reads all accounts of a server whose panel lists them, as the table above says, compares them with its services,
+and [takes them over](first-steps.md#customers-you-already-have). It finds the account of a service by what the panel told it when the
 account was made or taken over, else by the user name, and then by the domain. A service entered by hand is found by its
-user name at cPanel and DirectAdmin, and by its domain at Plesk.
+user name at cPanel and DirectAdmin, and by its domain at InterWorx and Plesk.
 
 - Accounts that a reseller made are left out. At DirectAdmin and Plesk these are the accounts of the resellers' customers;
-  at cPanel, those that a reseller owns. With the token of a reseller, cPanel and DirectAdmin show only that reseller's
-  accounts.
+  at cPanel, those that a reseller owns; at InterWorx, those of every NodeWorx user but the one that wsctl signs in as.
+  With the token of a reseller, cPanel and DirectAdmin show only that reseller's accounts.
 - DirectAdmin calls the package of an account whose limits were changed `custom`. wsctl takes that as no plan, so these
   accounts need a product that is there already.
+- InterWorx tells the package of an account only if NodeWorx lists that package.
 - Plesk names the plan of a subscription only if it is one of the administrator's. The user name is the one of its files.
 - Guests of Proxmox VE that wsctl did not make cannot be compared or taken over: wsctl would not touch them.
 

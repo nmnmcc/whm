@@ -232,6 +232,8 @@ export const modules: Messages["modules"] = {
     "hmrc.clientId":
       "HMRC Developer Hub のアプリケーションに、シークレットとともに表示されます。API「Check a UK VAT number」のバージョン 2 が必要です。",
     "hmrc.sandbox": "test-api.service.hmrc.gov.uk を使います。架空の番号しか登録されていません。",
+    "interworx.ip": "空欄の場合は、サーバーの IP アドレスを使います。",
+    "interworx.package": "NodeWorx にある SiteWorx パッケージの名前です。その制限がアカウントにコピーされます。",
     "namecheap.account": "ドメインを登録するアカウントです。API ユーザーのものと同じ場合は空欄にしてください。",
     "namecheap.apiKey": "Namecheap のアカウントの Profile > Tools > API Access にあります。",
     "namecheap.clientIp":

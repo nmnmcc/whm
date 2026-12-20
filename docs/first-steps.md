@@ -85,7 +85,7 @@ Without a server, staff set up services by hand and note it in wsctl.
    - **Panel** and, below it, what the panel is told, such as the **Package** in cPanel. The package has to be there already.
    - **When it is set up**: **When ordered**, **When paid**, **When the order is accepted** or **By staff**. **When paid** is
      right for most. With **When ordered**, people get the account before you have their money.
-   - **Needs a domain**. cPanel, DirectAdmin and Plesk cannot make an account without one.
+   - **Needs a domain**. Panels of hosting accounts cannot make one without it.
 
 3. Add-ons and configurable options are in the same part of the menu. An option can change a setting of the product at the
    panel, such as the memory of a virtual machine: give it the **Name at the panel** that
@@ -128,7 +128,7 @@ When everything is as it should be, put in the real keys of the payment provider
 
 ## Customers you already have
 
-Their accounts on cPanel, DirectAdmin and Plesk bring them in. Add the server in **Setup → Servers**, open it and choose
+Their accounts on a panel that [lists them](integrations.md#panels) bring them in. Add the server in **Setup → Servers**, open it and choose
 **Compare accounts**. wsctl asks the server for all its accounts, and shows three lists:
 
 - **Only on the server** has the accounts that no service has. Choose those to take over and, for each plan of the panel,
@@ -162,8 +162,8 @@ the API](api.md) in the same steps:
 
 This changes only what wsctl knows, and nothing at the panel or the registrar. From then on the service is like any
 other: wsctl invoices it before the next due date, and can suspend, change and delete the account that has this name on
-the server. So check the user name twice. It works for cPanel, DirectAdmin and Plesk, but [not for guests of Proxmox
-VE](integrations.md#accounts-that-wsctl-did-not-make).
+the server. So check the user name twice. It works for the panels that list their accounts, but [not for guests of
+Proxmox VE](integrations.md#accounts-that-wsctl-did-not-make).
 
 Use a product that is set up **When paid**, **When the order is accepted** or **By staff** for this, as wsctl would
 otherwise make a new account at once.

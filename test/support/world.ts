@@ -434,7 +434,13 @@ const outer = Layer.mergeAll(
     Panel.Panels,
     Effect.map(Outside, (outside) => {
       const other = { ...absent, usernameLength: 8, reservedPrefixes: [], test: () => Effect.void };
-      return { cpanel: panel(outside), directadmin: other, plesk: other, proxmox: machines(outside) };
+      return {
+        cpanel: panel(outside),
+        directadmin: other,
+        interworx: other,
+        plesk: other,
+        proxmox: machines(outside),
+      };
     }),
   ),
   Layer.effect(
