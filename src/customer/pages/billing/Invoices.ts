@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterChoice } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Day, Pager } from "#components/Show";
+import { Badge, Day, Pager } from "#components/Show";
 import { InvoiceBadge } from "#components/Status";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -66,8 +66,13 @@ export const Invoices = Html.component({
                   columns: [
                     {
                       name: own.invoice,
-                      cell: ({ id, number }) =>
-                        h.a.attr("href", CustomerRoute.Invoice.href({ params: { id } })).children(number),
+                      cell: ({ id, isProforma, number }) =>
+                        h.div
+                          .class("row")
+                          .children(
+                            h.a.attr("href", CustomerRoute.Invoice.href({ params: { id } })).children(number),
+                            isProforma && Badge(h, "quiet", vocabulary.documentKind.proforma),
+                          ),
                     },
                     { name: own.status, cell: ({ status }) => InvoiceBadge(h, words, status) },
                     { name: document.invoicedOn, needsName: true, cell: ({ issuedOn }) => Day(h, words, issuedOn) },

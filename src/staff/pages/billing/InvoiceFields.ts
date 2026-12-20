@@ -13,11 +13,49 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 type Written = typeof InvoiceEdit.Encoded;
 
-const blank: Written["lines"][number] = { description: "", amount: noNumber, taxable: true };
+export interface WrittenLine {
+  readonly description: string;
+  readonly amount: number;
+  readonly taxable: boolean;
+}
+export const blank: WrittenLine = { description: "", amount: noNumber, taxable: true };
 
 /** Lines whose amount is not written yet, or cannot be read, do not count. */
-const sumOf = (lines: Written["lines"]) =>
+const sumOf = (lines: ReadonlyArray<WrittenLine>) =>
   pipe(lines, Array.map(Struct.get("amount")), Array.filter(Schema.is(Amount.Amount)), Amount.sumAll);
+
+/** The lines of an invoice or of what is added to one, with what they come to. */
+export const LineFields = <M, Whole extends object>(
+  h: Html.H<M>,
+  { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
+  form: Fields.Parts<Whole>,
+  lines: Form.Cell<ReadonlyArray<WrittenLine>, Whole>,
+  { currency, hint }: { readonly currency: Currency; readonly hint?: string | undefined },
+) => {
+  const { format, messages } = words;
+  const own = texts.billing.lines;
+  const fields = Fields.of(h, words, form);
+  return h.div.class("stack").children(
+    fields.entries(lines, {
+      label: own.title,
+      add: own.add,
+      blank,
+      hint,
+      entry: (line) =>
+        h.div
+          .class("stack")
+          .children(
+            fields.text(Form.at(line, "description"), { label: messages.document.description }),
+            fields.amount(Form.at(line, "amount"), currency, { label: messages.document.amount }),
+            fields.checkbox(Form.at(line, "taxable"), { label: own.taxable }),
+          ),
+    }),
+    h.div(
+      h.p(h.strong(own.sum(format.money({ amount: sumOf(lines.value), currency })))),
+      h.p.class("faint small").children(own.taxes),
+    ),
+  );
+};
 
 export const InvoiceFields = <M>(
   h: Html.H<M>,
@@ -32,31 +70,13 @@ export const InvoiceFields = <M>(
     readonly linesHint?: string;
   },
 ) => {
-  const { format, messages } = words;
-  const { document } = messages;
-  const { invoice: own, lines: ownLines } = texts.billing;
+  const { document } = words.messages;
   const fields = Fields.of(h, words, form);
-  const lines = fields.cell("lines");
-  return h.div.class("stack").children(
-    fields.day(fields.cell("due"), { label: document.dueOn }),
-    fields.entries(lines, {
-      label: ownLines.title,
-      add: ownLines.add,
-      blank,
-      ...(linesHint === undefined ? {} : { hint: linesHint }),
-      entry: (line) =>
-        h.div
-          .class("stack")
-          .children(
-            fields.text(Form.at(line, "description"), { label: document.description }),
-            fields.amount(Form.at(line, "amount"), currency, { label: document.amount }),
-            fields.checkbox(Form.at(line, "taxable"), { label: ownLines.taxable }),
-          ),
-    }),
-    h.div(
-      h.p(h.strong(ownLines.sum(format.money({ amount: sumOf(lines.value), currency })))),
-      h.p.class("faint small").children(ownLines.taxes),
-    ),
-    fields.area(fields.cell("notes"), { label: document.notes, hint: own.notesHint }),
-  );
+  return h.div
+    .class("stack")
+    .children(
+      fields.day(fields.cell("due"), { label: document.dueOn }),
+      LineFields(h, { texts, words }, form, fields.cell("lines"), { currency, hint: linesHint }),
+      fields.area(fields.cell("notes"), { label: document.notes, hint: texts.billing.invoice.notesHint }),
+    );
 };

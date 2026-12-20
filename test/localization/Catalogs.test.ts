@@ -2,6 +2,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { Array, DateTime, HashSet, Option, pipe, Predicate, Record, Schema, String, Struct } from "effect";
 
 import { Activity, DomainAction, RecordKind, ServiceAction } from "#domain/Activity";
+import { CalendarDate } from "#domain/CalendarDate";
 import { CreditReason } from "#domain/Credit";
 import { Rule } from "#domain/Errors";
 import { Task } from "#domain/Job";
@@ -9,7 +10,7 @@ import { Language } from "#domain/Language";
 import { Money } from "#domain/Money";
 import { Suspension } from "#domain/Suspension";
 import { HostName } from "#domain/Text";
-import { CancelKind } from "#domain/Vocabulary";
+import { CancelKind, DocumentKind } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 import * as Format from "#localization/Format";
 import { categories } from "#localization/Plural";
@@ -23,7 +24,9 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   addon: ["Backups"],
   amount: [money],
   customers: [1, 1200],
+  document: DocumentKind.literals,
   domain: ["xn--bcher-kva.example"],
+  due: ["2026-03-01"],
   email: ["ada@example.org"],
   failures: [0, 1, 7],
   fee: [money],
@@ -33,6 +36,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   label: ["Visa 4242"],
   name: ["Example"],
   note: ["Goodwill"],
+  number: ["CN-9"],
   on: [true, false],
   order: ["ORD-17"],
   payment: ["pi_1"],
@@ -73,7 +77,7 @@ const entries = <S extends Schema.Top & { readonly DecodingServices: never }>(
   );
 
 /** Fields that a text says in words of its own, or that only refer to a record. */
-const inWords = HashSet.make("_tag", "action", "kind", "record", "task");
+const inWords = HashSet.make("_tag", "action", "document", "kind", "record", "task");
 
 /** What a reader must find of an entry in its text. */
 const factsOf = (entry: object, format: Format.Format): ReadonlyArray<string> =>
@@ -85,9 +89,11 @@ const factsOf = (entry: object, format: Format.Format): ReadonlyArray<string> =>
         ? [format.money(value)]
         : field === "domain" && Schema.is(HostName)(value)
           ? [format.host(value)]
-          : Predicate.isString(value)
-            ? [value]
-            : [],
+          : Schema.is(CalendarDate)(value)
+            ? [format.day(value)]
+            : Predicate.isString(value)
+              ? [value]
+              : [],
     ),
   );
 

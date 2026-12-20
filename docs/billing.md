@@ -28,18 +28,42 @@ work does what is left, and a customer who missed several notices gets one mail.
 
 ## What an invoice is
 
-An invoice begins with staff as a **Draft**, which only staff see, or whm issues it at once. When it is issued it gets its
-number, and from then on:
+An invoice begins with staff as a **Draft**, which only staff see and can edit, or whm issues it at once. When it is issued
+it gets its number, and from then on **nothing on it changes**: not the number, the lines and the amounts, not your name and
+address or those of the customer, not the tax rates, the notes, the language or the day when it is due. It can never be
+deleted either. The database refuses all of that.
 
-- Its number never changes, and it can never be deleted. The database refuses both.
-- It keeps your name and address, those of the customer, the tax rates and the language as they were on that day.
-- While it is unpaid, staff can edit its lines, its notes and the day when it is due.
-- Once it is paid, refunded or cancelled, nothing on it can be changed.
-
-Numbers are the **Invoice number prefix** and a counter. A number is taken in the same transaction that issues the invoice,
-so there are no gaps. The counter does not begin anew with a year.
+What has to be different is said by another document, a [credit note or a debit note](#correcting-an-invoice). The invoice
+lists them below its total, with what is left to pay.
 
 An invoice over nothing is paid as soon as it is issued. No invoice is due before the day on which it is issued.
+
+### Numbers
+
+Invoices, credit notes, debit notes and pro forma invoices can each have a format of their own, in **Setup → Settings →
+Invoices**:
+
+| In the format              | Stands for                     |
+| -------------------------- | ------------------------------ |
+| `{NUMBER}`                 | The number. It has to be there |
+| `{YEAR}` `{MONTH}` `{DAY}` | The day on which it is issued  |
+
+- A number is taken in the same transaction that issues the document. So there are no gaps, whatever fails and however many
+  documents are issued at the same time.
+- The numbers can **Begin at 1 each year** or **each month**. The format needs the year then, or the year and the month, as a
+  number would be given twice otherwise.
+- With **Count with the invoices**, credit notes or debit notes take the next invoice number.
+- To go on from a higher number, such as after another system, choose it on **Setup → Numbers of documents**. Numbers never
+  go down. The database refuses a number that was given before.
+
+### Pro forma invoices
+
+In some countries an invoice that nobody pays is a burden, as its tax is due all the same. With **Pro forma invoices** on,
+customers get a pro forma invoice first, with a number of its own. It says what there is to pay, and it is in no books:
+staff can edit it, and cancel it without a credit note.
+
+As soon as all of it is paid, it becomes an invoice. It gets the next invoice number and the day of the payment as its date,
+and names the pro forma invoice. From then on it never changes.
 
 ## Orders
 
@@ -62,8 +86,8 @@ this setting off, and bear in mind that domains do not wait.
 first, so that unpaid orders stay. An order of which something runs already, because its product is set up **When ordered**,
 is not cancelled but reminded, suspended and ended like an unpaid renewal.
 
-When staff cancel an order or mark it as fraud, whatever was not set up yet goes, and what was unpaid for it. What runs
-already stays, with its lines on the invoice, and has to be ended by itself.
+When staff cancel an order or mark it as fraud, whatever was not set up yet goes, and a credit note takes back what was
+unpaid for it. What runs already stays, with its lines on the invoice, and has to be ended by itself.
 
 ## When a period begins and ends
 
@@ -101,6 +125,8 @@ one for the country before one for everywhere. Customers without an address get 
   rounded, and the taxes are exactly what is left, so that they always add up.
 - With **Apply the second tax to the first**, the second one is charged on the amount with the first.
 - Rates have up to three decimals.
+- A credit note takes back the taxes of what it takes back, at the rates of the invoice. Several of them together never take
+  back more or less than the invoice charged, to the last cent.
 - A rule with a rate of 0 % stands on the invoice with its name. That is a place for the reason why no tax is due.
 - Products and add-ons are taxed if they are marked as **Taxed**. Domains and late fees have settings of their own, **Tax
   domains** and **Tax late fees**, which are off at first.
@@ -116,8 +142,8 @@ half goes away from zero: 0.5 cents become 1 cent.
 
 ## Paying
 
-A customer can pay an invoice in parts. It is paid when the payments and the credit on it reach its total. Only then are
-services extended, set up or reactivated.
+A customer can pay an invoice in parts. It is paid when the payments and the credit on it reach what there is to pay: its
+total, less credit notes, plus debit notes. Only then are services extended, set up or reactivated.
 
 A payment has a reference, and the same reference of the same payment provider is booked only once, however often it is told.
 For money that comes without a payment provider, staff use **Enter a payment**. The same rule protects you from entering one
@@ -156,7 +182,8 @@ a mail. A payment that the bank wants the customer to confirm counts as declined
 
 **Late fee** is a percentage of the total of the invoice, or a fixed amount in your default currency that is converted for
 others. It is added once, so many days after the invoice was due, to invoices that a customer owes in the sense above. A
-customer with **Pays no late fees** is spared. If the debt is withdrawn, the fee goes with it.
+customer with **Pays no late fees** is spared. The fee comes with a debit note. If the invoice is cancelled, its credit note
+takes back the fee as well.
 
 ## Suspension and deletion
 
@@ -192,18 +219,51 @@ No more can be paid back than is left of the payment, nor more than the invoice 
 A refund that you make at Stripe or PayPal itself is booked as well, when they tell whm. If the customer has spent the credit
 meanwhile, the difference is noted as written off.
 
-When nothing is left on the invoice, it is **Refunded**. **A refund ends nothing**: the service goes on until you end it.
+Whether the customer gets a mail about it is yours to choose with **Tell the customer by mail**.
+
+What a refund does to the invoice depends on what was paid:
+
+- **Money beyond the invoice** became credit. It is taken from there, and the invoice stays as it is.
+- **Money for a paid invoice** takes a credit note over the same amount, which whm writes at once with its share of the
+  taxes. When nothing is left to pay, the invoice is **Refunded**.
+- **Money towards an invoice that is not paid yet** takes none. The invoice is still owed as a whole.
+
+**A refund ends nothing**: the service goes on until you end it.
+
+A payment that was none, such as one that was entered at the wrong invoice or that the bank has called back, is not a refund.
+**Take out of the books** books it out again, and the invoice is unpaid as it was before. The time that it paid for counts as
+unpaid.
 
 ## Correcting an invoice
 
-An invoice that is not paid yet can be edited. If you remove a line for a service or a domain, the time that it was for is
-invoiced again later, because otherwise nobody would ever pay for it. To give the time away, set the amount to 0.
+A draft or a pro forma invoice can be edited. An invoice cannot, as your customer may have it in their books already. Two
+documents correct it, with numbers, a reason, lines, taxes and a PDF, and they are as final as the invoice itself:
 
-For the same reason, **Cancel invoice** asks what becomes of the time: **Invoice it again**, or **Give it for free**. What
-was paid towards the invoice becomes credit.
+- A **credit note** takes back lines, or parts of their amounts. With an unpaid invoice, the customer owes less. With a paid
+  one, they get it as credit, from which you can pay it back.
+- A **debit note** adds lines. If the invoice was paid already, it is unpaid again for the difference, until the day that you
+  choose.
 
-An invoice that is paid stays as it is. Refund it, and write another one if needed. There are no credit notes as documents of
-their own.
+Staff issue both from the invoice, and find all of them under **Billing → Credit and debit notes**. Customers see those of
+their invoices. whm issues them by itself where something changes an invoice:
+
+| What happens                                                       | The document                              |
+| ------------------------------------------------------------------ | ----------------------------------------- |
+| Staff cancel an invoice                                            | A credit note over all that is left of it |
+| Money for a paid invoice goes back                                 | A credit note over the amount             |
+| A service is ended, a domain is not renewed or expires             | A credit note over its unpaid lines       |
+| An order is cancelled or marked as fraud, or a plan is not changed | A credit note over what was unpaid for it |
+| An account is closed                                               | A credit note over each unpaid invoice    |
+| A late fee                                                         | A debit note                              |
+
+Customers get these by mail, with the PDF. For those that staff write, staff choose.
+
+**Cancel invoice**, and a credit note over lines for a service or a domain, ask what becomes of the time that the lines were
+for: **Invoice it again**, because otherwise nobody would ever pay for it, or **Give it for free**. What was paid towards a
+cancelled invoice becomes credit.
+
+Only the day until which an invoice can be paid is yours to change without a document: **Give more time to pay** sets a later
+one. The invoice keeps the day that it says, and reminders, late fees and suspension go by the later one.
 
 ## Changing a plan
 
@@ -227,8 +287,8 @@ invoice as the service.
 ## The end of a service
 
 With **Customers can cancel services**, customers end a service by themselves, at once or at the end of the time that is
-paid. Staff can do that too with **End the service**. Nothing more is invoiced, and what is unpaid for it is taken off the
-invoices. Until the end comes, staff can press **Let it go on**. Nothing is paid back for the rest of the time.
+paid. Staff can do that too with **End the service**. Nothing more is invoiced, and a credit note takes back what is unpaid
+for it. Until the end comes, staff can press **Let it go on**. Nothing is paid back for the rest of the time.
 
 When the time comes, the account is deleted at the panel with everything in it.
 
@@ -270,6 +330,12 @@ missing, and to convert the late fee and the fixed commission, which are in your
 currency the default, those and the rates are converted, and prices stay.
 
 Reports show each currency by itself.
+
+## Reports
+
+Taxes and the sales of products count when they are paid, and in the period of the payment. A credit note or a debit note
+counts on its own day, and only if its invoice was paid. So the numbers of a month that is over stay as they were reported,
+and a refund lowers those of the month in which it was given.
 
 ## Quotes
 

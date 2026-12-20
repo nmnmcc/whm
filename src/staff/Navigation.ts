@@ -46,6 +46,7 @@ const all: ReadonlyArray<Section> = [
     area: "billing",
     entries: [
       entry("Invoices", StaffRoute.Invoices),
+      entry("Corrections", StaffRoute.Corrections),
       entry("Transactions", StaffRoute.Transactions),
       entry("Quotes", StaffRoute.Quotes),
       entry("Affiliates", StaffRoute.Affiliates),
@@ -87,6 +88,7 @@ const all: ReadonlyArray<Section> = [
       entry("Gateways", StaffRoute.Gateways),
       entry("Registrars", StaffRoute.Registrars),
       entry("Currencies", StaffRoute.Currencies),
+      entry("Numbers", StaffRoute.Numbers),
       entry("TaxRules", StaffRoute.TaxRules),
       entry("MailTemplates", StaffRoute.MailTemplates),
       entry("WelcomeTemplates", StaffRoute.WelcomeTemplates),

@@ -17,7 +17,7 @@ export const billing: CustomerTexts["billing"] = {
     overdue: (amount: string, day: string) => `${amount} waren am ${day} fällig.`,
     paid: "Diese Rechnung ist bezahlt. Vielen Dank.",
     cancelled: "Diese Rechnung ist storniert. Es ist nichts zu zahlen.",
-    refunded: "Die Zahlung für diese Rechnung wurde erstattet.",
+    refunded: "Die Zahlung für diese Rechnung wurde zurückgegeben. Es ist nichts zu zahlen.",
     pending: "Ihre Zahlung ist unterwegs. Sobald sie eingeht, sehen Sie das hier. Das kann einige Minuten dauern.",
     failed:
       "Die Zahlung hat nicht geklappt. Bitte versuchen Sie es noch einmal oder wählen Sie ein anderes Zahlungsmittel.",
@@ -55,6 +55,11 @@ export const billing: CustomerTexts["billing"] = {
     question: (method: string) => `${method} entfernen?`,
     consequence:
       "Dieses Zahlungsmittel wird nicht mehr belastet. Bezahlen Sie eine Rechnung damit, um es wieder hier zu haben.",
+  },
+  corrections: {
+    about: "Sie ändern den Betrag einer bereits ausgestellten Rechnung.",
+    reason: "Grund",
+    empty: "Zu Ihren Rechnungen gibt es keine.",
   },
   quotes: {
     subject: "Betreff",

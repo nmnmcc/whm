@@ -26,6 +26,7 @@ const tabs: Readonly<Record<Area, ReadonlyArray<Entry>>> = {
   domains: [{ tag: "Domains", href: CustomerRoute.Domains.href, needs: "domains" }],
   billing: [
     { tag: "Invoices", href: CustomerRoute.Invoices.href, needs: "billing" },
+    { tag: "Corrections", href: CustomerRoute.Corrections.href, needs: "billing" },
     { tag: "Credit", href: CustomerRoute.Credit.href, needs: "billing" },
     { tag: "PayMethods", href: CustomerRoute.PayMethods.href, needs: "billing" },
     { tag: "Quotes", href: CustomerRoute.Quotes.href, needs: "billing" },
@@ -60,6 +61,7 @@ const areaOf: Partial<Record<Tag, Area>> = {
   Domain: "domains",
   Invoices: "billing",
   Invoice: "billing",
+  Corrections: "billing",
   Credit: "billing",
   PayMethods: "billing",
   Quotes: "billing",

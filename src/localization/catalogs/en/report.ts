@@ -13,7 +13,10 @@ export const report: Messages["report"] = {
       title: "Monthly recurring revenue",
       about: "What active services, add-ons and domains bring in per month, whatever their billing cycle.",
     },
-    taxes: { title: "Taxes", about: "Taxes on paid invoices, by the day on which each was paid." },
+    taxes: {
+      title: "Taxes",
+      about: "Taxes on what was paid, by the day of the payment. What corrects a paid invoice counts on its own day.",
+    },
     aging: { title: "Unpaid invoices", about: "What is still to be paid, by how long it is overdue." },
     customers: {
       title: "New customers and orders",

@@ -28,6 +28,7 @@ import type { CustomerName } from "#domain/Reference";
 import * as Tax from "#domain/Tax";
 import { QuoteStage } from "#domain/Vocabulary";
 
+import * as Corrections from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching } from "./database/Search.ts";
@@ -348,7 +349,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
   const side = yield* sideOf({ customer, money, prospect });
   const buyer = side._tag === "Customer" ? side.customer : { ...side.prospect, taxExempt: false, timeZone: null };
   const wording = wordingFor({ ...buyer, region: buyer.address?.country ?? null }, settings);
-  const policy = Predicate.isNull(invoice) ? yield* Invoices.taxPolicy(buyer, wording) : Invoices.policyOf(invoice);
+  const policy = Predicate.isNull(invoice) ? yield* Invoices.taxPolicy(buyer, wording) : Corrections.policyOf(invoice);
   const lines = Array.map(items, (line) => ({ ...line, amount: amountOf(line) }));
   const { subtotal, total } = Tax.compute(policy, lines);
   const own: QuoteView = {

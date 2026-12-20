@@ -22,7 +22,16 @@ export const settings: Messages["settings"] = {
     timeZone: { label: "时区", help: "决定一天何时开始以及何时到期。" },
     termsUrl: { label: "服务条款", help: "客户下单时所同意的页面的地址。" },
 
-    invoicePrefix: { label: "账单编号前缀", help: "其后是连续的编号。" },
+    invoiceNumbers: { label: "账单编号", help: "{NUMBER} 代表连续递增的编号，{YEAR}、{MONTH} 和 {DAY} 代表账单日期。" },
+    proformaNumbers: {
+      label: "形式账单",
+      help: "启用后，客户先收到带有独立编号的形式账单。付款后，它会成为正式账单，使用下一个账单编号和付款日期。",
+    },
+    creditNoteNumbers: {
+      label: "贷项通知单编号",
+      help: "贷项通知单用于冲减账单的全部或部分金额。已开具的账单本身永不更改。",
+    },
+    debitNoteNumbers: { label: "借项通知单编号", help: "借项通知单用于向账单增加金额，例如逾期费用。" },
     invoiceDaysBefore: { label: "提前出账（天）", help: "在到期日前多少天为续费开具账单。" },
     remindDaysBefore: { label: "付款提醒（天）", help: "在到期日前多少天提醒客户支付未付账单。留空则不提醒。" },
     overdueNoticeDays: {

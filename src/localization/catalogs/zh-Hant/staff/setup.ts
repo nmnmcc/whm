@@ -18,6 +18,16 @@ export const setup: StaffTexts["setup"] = {
     linkText: "文字",
     linkUrl: "網址",
     addLink: "新增連結",
+    format: "格式",
+    noProforma: "不使用形式帳單",
+    withInvoices: "與帳單共用編號",
+  },
+  numbers: {
+    intro: "每份單據在開立時獲得下一個編號。格式在設定中修改。",
+    document: "單據",
+    next: "下一個編號",
+    edit: "修改下一個編號",
+    hint: "編號只能遞增，跳過的編號不會再使用。",
   },
   servers: {
     empty: "沒有伺服器時，所有服務都由員工自行開通。",

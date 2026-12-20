@@ -5,25 +5,28 @@ whichever place they are from, so a word that only one of them uses is not in it
 
 ## What customers have
 
-| en                                   | de                          | fr                       | pt-BR                 | ja             | zh-Hans  | zh-Hant    |
-| ------------------------------------ | --------------------------- | ------------------------ | --------------------- | -------------- | -------- | ---------- |
-| account                              | Konto                       | compte                   | conta                 | アカウント     | 账户     | 帳戶       |
-| contact                              | Kontakt                     | contact                  | contato               | 担当者         | 联系人   | 聯絡人     |
-| service                              | Dienst                      | service                  | serviço               | サービス       | 服务     | 服務       |
-| domain                               | Domain                      | nom de domaine           | domínio               | ドメイン       | 域名     | 網域       |
-| order                                | Bestellung                  | commande                 | pedido                | 注文           | 订单     | 訂單       |
-| invoice                              | Rechnung                    | facture                  | fatura                | 請求書         | 账单     | 帳單       |
-| quote                                | Angebot                     | devis                    | orçamento             | 見積書         | 报价单   | 報價單     |
-| credit (money that an account holds) | Guthaben                    | crédit                   | crédito               | 残高           | 余额     | 餘額       |
-| refund                               | Erstattung                  | remboursement            | reembolso             | 返金           | 退款     | 退款       |
-| payment method                       | Zahlungsmittel              | moyen de paiement        | forma de pagamento    | お支払い方法   | 付款方式 | 付款方式   |
-| currency                             | Währung                     | devise                   | moeda                 | 通貨           | 货币     | 貨幣       |
-| terms of service                     | Geschäftsbedingungen        | conditions générales     | termos de serviço     | 利用規約       | 服务条款 | 服務條款   |
-| two-step sign-in                     | Anmeldung in zwei Schritten | connexion en deux étapes | acesso em duas etapas | 2 段階認証     | 两步验证 | 兩步驟驗證 |
-| due                                  | fällig                      | à payer                  | com vencimento        | お支払い期限   | 到期付款 | 到期付款   |
-| late fee                             | Mahngebühr                  | frais de retard          | multa por atraso      | 延滞料         | 逾期费用 | 逾期費用   |
-| ticket                               | Anfrage                     | demande                  | chamado               | お問い合わせ   | 工单     | 工單       |
-| affiliate programme                  | Partnerprogramm             | programme d’affiliation  | programa de afiliados | アフィリエイト | 推广计划 | 推廣計畫   |
+| en                                   | de                          | fr                       | pt-BR                 | ja             | zh-Hans    | zh-Hant    |
+| ------------------------------------ | --------------------------- | ------------------------ | --------------------- | -------------- | ---------- | ---------- |
+| account                              | Konto                       | compte                   | conta                 | アカウント     | 账户       | 帳戶       |
+| contact                              | Kontakt                     | contact                  | contato               | 担当者         | 联系人     | 聯絡人     |
+| service                              | Dienst                      | service                  | serviço               | サービス       | 服务       | 服務       |
+| domain                               | Domain                      | nom de domaine           | domínio               | ドメイン       | 域名       | 網域       |
+| order                                | Bestellung                  | commande                 | pedido                | 注文           | 订单       | 訂單       |
+| invoice                              | Rechnung                    | facture                  | fatura                | 請求書         | 账单       | 帳單       |
+| pro forma invoice                    | Proformarechnung            | facture pro forma        | fatura pro forma      | 仮請求書       | 形式账单   | 形式帳單   |
+| credit note                          | Rechnungskorrektur          | avoir                    | nota de crédito       | 返還請求書     | 贷项通知单 | 貸項通知單 |
+| debit note                           | Nachbelastung               | note de débit            | nota de débito        | 追加請求書     | 借项通知单 | 借項通知單 |
+| quote                                | Angebot                     | devis                    | orçamento             | 見積書         | 报价单     | 報價單     |
+| credit (money that an account holds) | Guthaben                    | crédit                   | crédito               | 残高           | 余额       | 餘額       |
+| refund                               | Erstattung                  | remboursement            | reembolso             | 返金           | 退款       | 退款       |
+| payment method                       | Zahlungsmittel              | moyen de paiement        | forma de pagamento    | お支払い方法   | 付款方式   | 付款方式   |
+| currency                             | Währung                     | devise                   | moeda                 | 通貨           | 货币       | 貨幣       |
+| terms of service                     | Geschäftsbedingungen        | conditions générales     | termos de serviço     | 利用規約       | 服务条款   | 服務條款   |
+| two-step sign-in                     | Anmeldung in zwei Schritten | connexion en deux étapes | acesso em duas etapas | 2 段階認証     | 两步验证   | 兩步驟驗證 |
+| due                                  | fällig                      | à payer                  | com vencimento        | お支払い期限   | 到期付款   | 到期付款   |
+| late fee                             | Mahngebühr                  | frais de retard          | multa por atraso      | 延滞料         | 逾期费用   | 逾期費用   |
+| ticket                               | Anfrage                     | demande                  | chamado               | お問い合わせ   | 工单       | 工單       |
+| affiliate programme                  | Partnerprogramm             | programme d’affiliation  | programa de afiliados | アフィリエイト | 推广计划   | 推廣計畫   |
 
 ## What providers have
 

@@ -59,6 +59,26 @@ export const InvoiceItemKind = Schema.Literals([
 ]);
 export type InvoiceItemKind = typeof InvoiceItemKind.Type;
 
+/**
+ * Whether the line of an invoice is billed. One that was withdrawn can be
+ * billed again. One that was waived cannot: the customer has what it was for
+ * without paying.
+ */
+export const Standing = Schema.Literals(["billed", "withdrawn", "waived"]);
+export type Standing = typeof Standing.Type;
+
+/** What has a number, as the law wants it for documents that tell of money. */
+export const DocumentKind = Schema.Literals(["invoice", "proforma", "credit_note", "debit_note"]);
+export type DocumentKind = typeof DocumentKind.Type;
+
+/** What corrects an invoice that was issued: it takes something back, or adds something. */
+export const CorrectionKind = DocumentKind.pick(["credit_note", "debit_note"]);
+export type CorrectionKind = typeof CorrectionKind.Type;
+
+/** When numbers begin at 1 again. */
+export const Restart = Schema.Literals(["never", "yearly", "monthly"]);
+export type Restart = typeof Restart.Type;
+
 export const QuoteStage = Schema.Literals(["draft", "delivered", "accepted", "lost"]);
 export type QuoteStage = typeof QuoteStage.Type;
 

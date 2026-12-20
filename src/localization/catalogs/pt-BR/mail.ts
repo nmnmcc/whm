@@ -89,6 +89,37 @@ export const mail: Messages["mail"] = {
         "Verifique a forma de pagamento ou pague a fatura aqui:\n{{link}}",
       ),
     },
+    PaymentRefunded: {
+      subject: "Reembolso da fatura {{invoice}}",
+      body: letter(
+        "Reembolsamos {{amount}} do seu pagamento da fatura {{invoice}}. Pode levar alguns dias até o dinheiro chegar a você.",
+        "Você pode consultar a fatura aqui:\n{{link}}",
+      ),
+    },
+    PaymentCredited: {
+      subject: "Crédito da fatura {{invoice}}",
+      body: letter(
+        "Adicionamos {{amount}} do seu pagamento da fatura {{invoice}} ao crédito da sua conta. Você pode usá-lo em outras faturas.",
+        "Você pode consultar a fatura aqui:\n{{link}}",
+      ),
+    },
+    CreditNoteIssued: {
+      subject: "Nota de crédito {{note}} da fatura {{invoice}}",
+      body: letter(
+        "Esta é a nota de crédito {{note}}, no valor de {{total}}. Ela corrige a fatura {{invoice}}.",
+        "Motivo: {{reason}}",
+        "Você pode consultar a fatura aqui:\n{{link}}",
+      ),
+    },
+    DebitNoteIssued: {
+      subject: "Nota de débito {{note}} da fatura {{invoice}}",
+      body: letter(
+        "Esta é a nota de débito {{note}}, no valor de {{total}}. Ela se soma à fatura {{invoice}}.",
+        "Motivo: {{reason}}",
+        "Valor a pagar: {{balance}}\nVencimento: {{dueOn}}",
+        "Você pode consultá-la e pagá-la aqui:\n{{link}}",
+      ),
+    },
     ServiceWelcome: {
       subject: `Seu serviço está pronto: ${service}`,
       body: letter(

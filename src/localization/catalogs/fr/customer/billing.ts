@@ -17,7 +17,7 @@ export const billing: CustomerTexts["billing"] = {
     overdue: (amount: string, day: string) => `${amount} étaient à payer le ${day}.`,
     paid: "Cette facture est payée. Merci.",
     cancelled: "Cette facture est annulée. Il n’y a rien à payer.",
-    refunded: "Le paiement de cette facture a été remboursé.",
+    refunded: "Le paiement de cette facture a été rendu. Il n’y a rien à payer.",
     pending:
       "Votre paiement est en cours. Cette page l’affichera dès son arrivée, ce qui peut prendre quelques minutes.",
     failed: "Le paiement n’a pas abouti. Réessayez ou choisissez un autre moyen de paiement.",
@@ -55,6 +55,11 @@ export const billing: CustomerTexts["billing"] = {
     prefer: "Utiliser par défaut",
     question: (method: string) => `Supprimer ${method} ?`,
     consequence: "Il ne sera plus débité. Pour le retrouver ici, payez une facture avec.",
+  },
+  corrections: {
+    about: "Ils modifient le montant d’une facture déjà émise.",
+    reason: "Motif",
+    empty: "Il n’y en a pas pour vos factures.",
   },
   quotes: {
     subject: "Objet",

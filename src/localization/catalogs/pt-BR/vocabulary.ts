@@ -69,6 +69,14 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "Cancelada",
     refunded: "Reembolsada",
   },
+  documentKind: {
+    invoice: "Fatura",
+    proforma: "Fatura pro forma",
+    credit_note: "Nota de crédito",
+    debit_note: "Nota de débito",
+  },
+  standing: { billed: "Cobrado", withdrawn: "Retirado", waived: "Isento" },
+  restart: { never: "Contar sem recomeçar", yearly: "Recomeçar em 1 a cada ano", monthly: "Recomeçar em 1 a cada mês" },
   quoteStage: {
     draft: "Rascunho",
     delivered: "Enviado",

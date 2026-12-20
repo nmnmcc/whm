@@ -4,11 +4,12 @@
  */
 import { Schema } from "effect";
 
+import { CalendarDate } from "./CalendarDate.ts";
 import { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "./Ids.ts";
 import { Task } from "./Job.ts";
 import { Money } from "./Money.ts";
 import { HostName } from "./Text.ts";
-import { CancelKind } from "./Vocabulary.ts";
+import { CancelKind, DocumentKind } from "./Vocabulary.ts";
 
 /** What is done to the account of a service at its panel. */
 export const ServiceAction = Schema.Literals([
@@ -84,12 +85,17 @@ export const Activity = Schema.TaggedUnion({
   InvoiceEdited: Invoice,
   InvoiceReduced: Invoice,
   InvoiceCancelled: Invoice,
-  /** It was cancelled, and what it was for is free of charge. */
-  InvoiceWaived: Invoice,
+  InvoiceDeferred: { ...Invoice, due: CalendarDate },
+  /** It was paid, and something is to be paid again. */
+  InvoiceReopened: Invoice,
+  CreditNoteIssued: { ...Invoice, note: Text, total: Money },
+  DebitNoteIssued: { ...Invoice, note: Text, total: Money },
   InvoicePaid: Invoice,
   LateFeeAdded: { ...Invoice, fee: Money },
   PaymentReceived: { ...Invoice, amount: Money, gateway: Text, reference: Text },
   PaymentRefunded: { ...Invoice, amount: Money, reference: Text },
+  /** It was taken out of the books, as it never was one. */
+  PaymentStruck: { ...Invoice, amount: Money, reference: Text },
   PaymentCredited: { ...Invoice, amount: Money, reference: Text },
   ChargeFailed: { ...Invoice, gateway: Text, reason: Text },
   CreditAdjusted: { amount: Money, note: Text },
@@ -151,6 +157,8 @@ export const Activity = Schema.TaggedUnion({
   /** An administrator began to act for the customer. */
   ActingBegun: {},
 
+  /** Staff let the numbers of a kind of document go on from a higher one. */
+  NumberAdvanced: { document: DocumentKind, number: Text },
   RecordSaved: { record: RecordKind, name: Text },
   RecordDeleted: { record: RecordKind, name: Text },
   RecordsArranged: { record: RecordKind },

@@ -18,6 +18,16 @@ export const setup: StaffTexts["setup"] = {
     linkText: "Text",
     linkUrl: "Adresse",
     addLink: "Link hinzufügen",
+    format: "Format",
+    noProforma: "Keine Proformarechnungen",
+    withInvoices: "Mit den Rechnungen zählen",
+  },
+  numbers: {
+    intro: "Jedes Dokument bekommt beim Ausstellen die nächste Nummer. Die Formate stehen in den Einstellungen.",
+    document: "Dokument",
+    next: "Nächste Nummer",
+    edit: "Nächste Nummer ändern",
+    hint: "Nummern steigen nur. Übersprungene Nummern werden nie vergeben.",
   },
   servers: {
     empty: "Ohne Server richtet Ihr Team jeden Dienst selbst ein.",

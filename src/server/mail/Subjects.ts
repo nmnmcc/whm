@@ -7,9 +7,9 @@ import { Array, Effect, pipe, Predicate, Redacted, String, Struct } from "effect
 
 import type * as Amount from "#domain/Amount";
 import { NotFound } from "#domain/Errors";
-import type { DomainId, InvoiceId, OrderId, ServiceId, TicketReplyId } from "#domain/Ids";
+import type { CorrectionId, DomainId, InvoiceId, OrderId, ServiceId, TicketReplyId } from "#domain/Ids";
 import { taskOf, Trouble } from "#domain/Job";
-import { type Draft, Message } from "#domain/Message";
+import { type Draft, Message, type Returned } from "#domain/Message";
 import type { Currency } from "#domain/Money";
 import { Suspension } from "#domain/Suspension";
 import * as Tax from "#domain/Tax";
@@ -17,9 +17,9 @@ import type { TemplateName, VariableOf } from "#domain/Templates";
 import type { InEach } from "#domain/Translated";
 import { type InvoiceStatus, LiveServiceStatus, type ServiceStatus } from "#domain/Vocabulary";
 
+import { policyOf } from "../Corrections.ts";
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
-import { policyOf } from "../Invoices.ts";
 import { balanceOf, type Invoice } from "../Ledger.ts";
 import { asked } from "../Operation.ts";
 import * as Quotes from "../Quotes.ts";
@@ -71,12 +71,13 @@ const itemsOf = (
     Array.join("\n"),
   );
 
-const itemsOfInvoice = (invoice: Invoice, currency: Currency, wording: Wording): string => {
+const itemsOfInvoice = (invoice: Omit<Invoice, "corrections">, currency: Currency, wording: Wording): string => {
   const policy = policyOf(invoice);
   return itemsOf(invoice.items, Tax.charges(policy, invoice.items), policy.inclusive, currency, wording);
 };
 
-const withItems = { items: { orderBy: { id: "asc" } } } as const;
+/** What debit notes added is on them. */
+const withItems = { items: { where: { correctionId: { isNull: true } }, orderBy: { id: "asc" } } } as const;
 const withMoney = { customer: { with: { money: true } } } as const;
 
 const aboutInvoice = (status: InvoiceStatus) =>
@@ -91,13 +92,42 @@ const aboutInvoice = (status: InvoiceStatus) =>
       facts: (wording: Wording) => ({
         invoice: invoice.number ?? "",
         items: itemsOfInvoice(invoice, currency, wording),
-        total: wording.format.money(money(invoice.total, currency)),
+        total: wording.format.money(money(status === "paid" ? invoice.payable : invoice.total, currency)),
         balance: wording.format.money(money(balanceOf(invoice), currency)),
         dueOn: wording.format.day(invoice.dueOn),
         link: link.href,
       }),
     };
   });
+
+const aboutReturn = Effect.fnUntraced(function* ({ amount, invoiceId: id }: Returned) {
+  const { read } = yield* Database;
+  const invoice = yield* asked(read.query.invoices.findFirst({ where: { id } }));
+  const { href: link } = yield* Site.invoicePage(id);
+  return {
+    facts: ({ format }: Wording) => ({ invoice: invoice.number ?? "", amount: format.money(amount), link }),
+  };
+});
+
+const aboutCorrection = Effect.fnUntraced(function* ({ correctionId: id }: { readonly correctionId: CorrectionId }) {
+  const { read } = yield* Database;
+  const { invoice, number, reason, total } = yield* asked(
+    read.query.corrections.findFirst({ where: { id }, with: { invoice: { with: withMoney } } }),
+  );
+  const currency = invoice.customer.money;
+  const { href: link } = yield* Site.invoicePage(invoice.id);
+  return {
+    facts: ({ format }: Wording) => ({
+      note: number,
+      invoice: invoice.number ?? "",
+      reason,
+      total: format.money(money(total, currency)),
+      balance: format.money(money(balanceOf(invoice), currency)),
+      dueOn: format.day(invoice.dueOn),
+      link,
+    }),
+  };
+});
 
 const findOrder = Effect.fnUntraced(function* (id: OrderId) {
   const { read } = yield* Database;
@@ -229,6 +259,10 @@ const abouts = {
   InvoiceOverdue: aboutInvoice("unpaid"),
   InvoicePaid: aboutInvoice("paid"),
   PaymentFailed: aboutInvoice("unpaid"),
+  PaymentRefunded: aboutReturn,
+  PaymentCredited: aboutReturn,
+  CreditNoteIssued: aboutCorrection,
+  DebitNoteIssued: aboutCorrection,
   ServiceWelcome: Effect.fnUntraced(function* ({ serviceId }) {
     const vault = yield* Vault;
     const { service, factsOf } = yield* aboutService(...LiveServiceStatus.literals)(serviceId);

@@ -138,7 +138,12 @@ layer(World.layer, { buildPerTest: true })("Payment processors", (test) => {
       const payment = yield* read.query.transactions.findFirst({ where: { invoiceId: invoice.id } });
       assert(payment !== undefined);
       const refund = (amount: number) =>
-        Payments.refund(payment.id, { amount: Amount.Positive.make(amount), way: { _tag: "Gateway" } });
+        Payments.refund(payment.id, {
+          amount: Amount.Positive.make(amount),
+          way: { _tag: "Gateway" },
+          reason: "",
+          notify: false,
+        });
       assert.isTrue(yield* refund(400));
       World.isWith(yield* Effect.flip(refund(700)), { _tag: "Refused", rule: "transactions_refund_limit" });
       const before = (yield* Ref.get(calls)).length;
@@ -164,7 +169,9 @@ layer(World.layer, { buildPerTest: true })("Payment processors", (test) => {
       const payment = yield* read.query.transactions.findFirst({ where: { invoiceId: invoice.id } });
       assert(payment !== undefined);
       const amount = Amount.Positive.make(1000);
-      assert.isTrue(yield* Payments.refund(payment.id, { amount, way: { _tag: "Gateway" } }));
+      assert.isTrue(
+        yield* Payments.refund(payment.id, { amount, way: { _tag: "Gateway" }, reason: "", notify: false }),
+      );
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "refunded" });
     }),
   );

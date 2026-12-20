@@ -1,6 +1,17 @@
 /** The installation itself: its settings, its staff and its records of outside calls. */
 import { sql } from "drizzle-orm";
-import { bigint, boolean, check, customType, primaryKey, snakeCase, text, unique, uuid } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  boolean,
+  check,
+  customType,
+  pgEnum,
+  primaryKey,
+  snakeCase,
+  text,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
 import type { AdminId, ApiKeyId, FailureId, ModuleLogId, RoleId, WelcomeTemplateId } from "#domain/Ids";
@@ -8,9 +19,9 @@ import { Job, Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { Drafts, type MessageName, TranslatedDraft } from "#domain/Message";
 import type { Email } from "#domain/Text";
-import { Permission, StaffNotice } from "#domain/Vocabulary";
+import { DocumentKind, Permission, StaffNotice } from "#domain/Vocabulary";
 
-import { bytes, id, instant, json } from "../columns.ts";
+import { bytes, day, id, instant, json } from "../columns.ts";
 
 /** A group of settings as a JSON document, whose schema the code that reads it knows. */
 export const settings = snakeCase.table("settings", {
@@ -18,10 +29,17 @@ export const settings = snakeCase.table("settings", {
   value: json(Schema.Json).notNull(),
 });
 
-/** Gap-free numbers. The row stays locked until the transaction that took a number ends. */
+export const documentKind = pgEnum("document_kind", DocumentKind.literals);
+
+/**
+ * The last number of each kind of document, and the day on which it was
+ * given. The rows stay locked until the transaction that took a number ends,
+ * so that there are no gaps.
+ */
 export const counters = snakeCase.table("counters", {
-  name: text().primaryKey(),
-  last: bigint({ mode: "number" }).notNull().default(0),
+  document: documentKind().primaryKey(),
+  last: bigint({ mode: "number" }).notNull(),
+  lastOn: day(),
 });
 
 /**

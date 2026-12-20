@@ -19,7 +19,11 @@ export const report: Messages["report"] = {
       title: "Receita recorrente mensal",
       about: "Quanto os serviços, adicionais e domínios ativos rendem por mês, seja qual for o ciclo de cobrança.",
     },
-    taxes: { title: "Impostos", about: "Impostos sobre faturas pagas, pela data do pagamento." },
+    taxes: {
+      title: "Impostos",
+      about:
+        "Impostos sobre faturas pagas, pela data do pagamento. O que corrige uma fatura paga conta na sua própria data.",
+    },
     aging: { title: "Faturas em aberto", about: "O que ainda falta pagar, conforme o tempo de atraso." },
     customers: {
       title: "Novos clientes e pedidos",

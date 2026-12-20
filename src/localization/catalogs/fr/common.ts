@@ -25,6 +25,11 @@ const shape: Readonly<Record<Shape, string>> = {
   maximum_after_minimum: "Le maximum ne peut pas être inférieur au minimum.",
   network: "Saisissez une adresse IP ou un réseau, par exemple 203.0.113.0/24.",
   not_zero: "Saisissez un montant différent de zéro.",
+  number_format:
+    "Écrivez {NUMBER} une seule fois. Seuls {YEAR}, {MONTH} et {DAY} peuvent aussi figurer entre accolades.",
+  number_formats: "Deux types de documents auraient les mêmes numéros. Donnez à chacun son propre format.",
+  number_period:
+    "Une numérotation qui repart de 1 chaque année doit contenir {YEAR}, et aussi {MONTH} si elle repart chaque mois. Sinon, un numéro serait attribué deux fois.",
   phone: "Saisissez le numéro avec + et l’indicatif du pays, par exemple +81 3 1234 5678.",
   promotion_code: "Utilisez uniquement des lettres, des chiffres, des traits d’union et des tirets bas.",
   readable: "Ce texte contient des caractères illisibles.",

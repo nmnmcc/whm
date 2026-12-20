@@ -240,7 +240,7 @@ export const staffView = Effect.gen(function* () {
   const { passwordHash, totpSecret, verifiedAt, ...shown } = customer;
   const unpaid = yield* read.query.invoices.findMany({
     where: { customerId: customer.id, status: "unpaid" },
-    columns: { total: true, paid: true, credit: true },
+    columns: { payable: true, paid: true, credit: true },
   });
   return {
     ...shown,

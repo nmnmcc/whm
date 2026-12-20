@@ -11,7 +11,8 @@ import { TicketNumber } from "#domain/Support";
 import * as Tax from "#domain/Tax";
 import { CountryCode, CurrencyCode } from "#domain/Text";
 import { cellText } from "#localization/Cells";
-import { Writer } from "#server/database/Database";
+import * as Corrections from "#server/Corrections";
+import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Ledger from "#server/Ledger";
 import { first, inquiry, known, Office, operation } from "#server/Operation";
@@ -56,8 +57,7 @@ const invoiced = (
             .values({
               customerId,
               owed: true,
-              number,
-              status: "unpaid",
+              status: "draft",
               issuedOn: World.begin,
               dueOn,
               language: "en",
@@ -77,6 +77,10 @@ const invoiced = (
       yield* writer
         .insert(tables.invoiceItems)
         .values(Array.map(lines, (each) => ({ ...each, invoiceId: id, kind: "manual" as const, description: "Work" })));
+      yield* writer
+        .update(tables.invoices)
+        .set({ status: "unpaid", number, dueAsIssued: dueOn })
+        .where(eq(tables.invoices.id, id));
       if (paidAt !== undefined) {
         yield* writer.insert(tables.transactions).values({
           invoiceId: id,
@@ -242,6 +246,72 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
         "January 2025 | GST | 5% | USD | 2 | $20.00 | $1.00",
         "January 2025 | PST | 10% | USD | 2 | $20.50 | $2.05",
       ]);
+    }),
+  );
+
+  test.effect("count what corrects an invoice on its own day, and leave the months before as they were", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const policy = { ...untaxed, tax1: { name: "VAT", rate: Rate.Rate.make(20_000) } };
+      const paidAt = DateTime.makeUnsafe("2025-01-10T00:00:00Z");
+      const paid = yield* invoiced(id, [line(1000), line(500, false)], { paidAt, policy });
+      const unpaid = yield* invoiced(id, [line(3000)], { policy });
+      const credit = (invoiceId: InvoiceId, value: number) =>
+        World.onAccount(
+          id,
+          Effect.gen(function* () {
+            const invoice = yield* Ledger.invoiceOf(invoiceId);
+            const item = yield* known(Effect.succeed(invoice.items[0]));
+            yield* Corrections.credit(invoice, [{ item, amount: amount(value) }], "Mistake", "withdrawn");
+            yield* Ledger.settle(yield* Ledger.again(invoice), "InvoiceReduced");
+          }),
+        );
+      yield* World.setDay("2025-02-03");
+      yield* credit(paid, 250);
+      // Nobody has paid this one, so there is no tax to take back.
+      yield* credit(unpaid, 100);
+      yield* World.setDay("2025-03-05");
+      yield* World.onAccount(
+        id,
+        Effect.gen(function* () {
+          const invoice = yield* Ledger.invoiceOf(paid);
+          yield* Corrections.debit(invoice, [{ ...line(100), kind: "manual", description: "Travel" }], "Forgotten");
+          yield* Ledger.reopen(yield* Ledger.again(invoice), CalendarDate.make("2025-03-19"));
+        }),
+      );
+      const period = { from: CalendarDate.make("2025-01-01"), until: CalendarDate.make("2025-03-31") };
+      const months = [
+        "January 2025 | VAT | 20% | USD | 1 | $10.00 | $2.00",
+        "February 2025 | VAT | 20% | USD | 1 | -$2.50 | -$0.50",
+        "March 2025 | VAT | 20% | USD | 1 | $1.00 | $0.20",
+      ];
+      assert.deepStrictEqual(yield* tableOf("taxes", period), months);
+      const january = { from: period.from, until: CalendarDate.make("2025-01-31") };
+      assert.deepStrictEqual(yield* tableOf("taxes", january), months.slice(0, 1));
+      // What was taken back of the one that is unpaid is not owed any more: 36 less 1.20 dollars, and 1.20 of the other.
+      const ages = yield* tableOf("aging");
+      assert.deepStrictEqual(ages.slice(0, 1), ["Not due | USD | 1 | $1.20"]);
+      assert.deepStrictEqual(ages.slice(2, 3), ["31–60 days | USD | 1 | $34.80"]);
+    }),
+  );
+
+  test.effect("take back from a product what a credit note takes back of its price", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada");
+      yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const { read } = yield* Database;
+      const { id: invoiceId } = yield* known(read.query.invoices.findFirst());
+      yield* World.setDay("2025-01-16");
+      yield* World.onAccount(
+        id,
+        Effect.gen(function* () {
+          const invoice = yield* Ledger.invoiceOf(invoiceId);
+          yield* Corrections.creditAmount(invoice, amount(400), "Goodwill");
+          yield* Ledger.settle(yield* Ledger.again(invoice), "InvoiceReduced");
+        }),
+      );
+      const [row = ""] = yield* tableOf("products");
+      assert.match(row, /\| \$6\.00$/);
     }),
   );
 

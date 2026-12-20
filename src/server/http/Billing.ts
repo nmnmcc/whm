@@ -22,6 +22,7 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
   handlers.handleAll({
     invoices: ({ query }) => readOwn(Billing.list(query)),
     invoice: ({ params }) => readOwn(Billing.view(params.id)),
+    corrections: ({ query }) => readOwn(Billing.corrections(query)),
     checkOut: ({ params, payload }) =>
       Effect.flatMap(own(params.id), (subject) => summarized(Payments.checkout(subject, payload.gateway))),
     pay: ({ params, payload }) =>
@@ -52,6 +53,12 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
       operation(Billing.withOwnerOf(params.id)(Effect.asVoid(Invoices.publish(params.id, payload.announce)))),
     cancelInvoice: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Billing.cancel(params.id, payload))),
+    addCreditNote: ({ params, payload }) =>
+      operation(Billing.withOwnerOf(params.id)(Billing.credit(params.id, payload))),
+    addDebitNote: ({ params, payload }) => operation(Billing.withOwnerOf(params.id)(Billing.debit(params.id, payload))),
+    corrections: ({ query }) => inquiry(Billing.staffCorrections(query)),
+    deferInvoice: ({ params, payload }) =>
+      operation(Billing.withOwnerOf(params.id)(Invoices.defer(params.id, payload.due))),
     resendInvoice: ({ params }) => operation(Billing.withOwnerOf(params.id)(Billing.resend(params.id))),
     addPayment: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Billing.notePayment(params.id, payload))),
@@ -59,6 +66,7 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     payFromCredit: ({ params }) => operation(Billing.withOwnerOf(params.id)(Billing.payFromCredit(params.id))),
     transactions: ({ query }) => inquiry(Billing.transactions(query)),
     refund: ({ params, payload }) => Effect.map(explained(Payments.refund(params.id, payload)), outcome),
+    strikePayment: ({ params }) => explained(Payments.strike(params.id)),
     credit: (request) => read(Billing.staffCreditList(request.query))(request),
     adjustCredit: (request) => change(Billing.adjustCredit(request.payload))(request),
     payMethods: read(Payments.methods),

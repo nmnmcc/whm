@@ -22,6 +22,10 @@ const shape: Readonly<Record<Shape, string>> = {
   maximum_after_minimum: "最大値は最小値以上にしてください。",
   network: "IP アドレス、または 203.0.113.0/24 のようなネットワークを入力してください。",
   not_zero: "0 以外の金額を入力してください。",
+  number_format: "{NUMBER} を 1 回だけ入力してください。ほかに波かっこで使えるのは {YEAR}、{MONTH}、{DAY} のみです。",
+  number_formats: "2 種類の文書に同じ番号が付いてしまいます。それぞれ別の形式にしてください。",
+  number_period:
+    "毎年 1 から始める場合は {YEAR}、毎月の場合は {MONTH} も必要です。ないと、同じ番号が 2 回使われてしまいます。",
   phone: "＋と国番号から始まる電話番号を入力してください（例：+81 3 1234 5678）。",
   promotion_code: "文字、数字、ハイフン、アンダースコアだけが使えます。",
   readable: "読み取れない文字が含まれています。",

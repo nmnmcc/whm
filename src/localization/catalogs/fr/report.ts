@@ -20,7 +20,11 @@ export const report: Messages["report"] = {
       about:
         "Ce que les services, services complémentaires et domaines actifs rapportent par mois, quelle que soit leur période de facturation.",
     },
-    taxes: { title: "Taxes", about: "Taxes sur les factures payées, selon la date du paiement." },
+    taxes: {
+      title: "Taxes",
+      about:
+        "Taxes sur les factures payées, selon la date du paiement. Ce qui corrige une facture payée compte à sa propre date.",
+    },
     aging: { title: "Factures impayées", about: "Ce qu’il reste à payer, selon l’ancienneté du retard." },
     customers: {
       title: "Nouveaux clients et commandes",

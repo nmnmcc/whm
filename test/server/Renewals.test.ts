@@ -59,7 +59,7 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
       assert.strictEqual(yield* World.mailsOf("InvoiceReminder"), 1);
       yield* twice("2025-02-17");
       const [late] = yield* World.unpaid(id);
-      World.isWith(late, { total: 1250 });
+      World.isWith(late, { total: 1000, payable: 1250 });
       assert.strictEqual(yield* World.mailsOf("InvoiceOverdue"), 1);
       yield* twice("2025-02-19");
       World.isWith(yield* World.serviceNow(service.id), { status: "suspended" });
@@ -139,7 +139,13 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
       World.isWith(shared, { total: 5000 });
       yield* World.pay(shared, "part", 1500);
       yield* World.onAccount(id, Services.requestCancellation(big.id, { kind: "end_of_period", reason: "" }));
-      World.isWith(yield* World.invoiceNow(shared.id), { status: "paid", total: 1000, paid: 1500, credit: -500 });
+      World.isWith(yield* World.invoiceNow(shared.id), {
+        status: "paid",
+        total: 5000,
+        payable: 1000,
+        paid: 1500,
+        credit: -500,
+      });
       assert.strictEqual(yield* World.creditOf(id), 500);
       World.isWith(yield* World.serviceNow(small.id), { nextDue: "2025-03-15" });
 
@@ -209,7 +215,7 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
       yield* World.liveThrough("2025-01-17");
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "unpaid", total: 1000 });
       yield* World.onAccount(id, Orders.withdraw(mixed.order.id, "cancelled"));
-      World.isWith(yield* World.invoiceNow(mixed.invoice.id), { status: "unpaid", total: 1000 });
+      World.isWith(yield* World.invoiceNow(mixed.invoice.id), { status: "unpaid", total: 1500, payable: 1000 });
 
       const ofOrder = Database.use(({ read }) => read.query.services.findFirst({ where: { orderId: order.id } }));
       World.isWith(yield* ofOrder, { status: "active" });
@@ -221,8 +227,9 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
     }),
   );
 
-  test.effect("an invoice that is reduced below what was paid returns the difference", () =>
+  test.effect("a proforma that is reduced below what was paid returns the difference", () =>
     Effect.gen(function* () {
+      yield* World.setRules({ proformaNumbers: { format: "PF-{NUMBER}", restarts: "never" } });
       const { id } = yield* World.addCustomer();
       yield* World.onAccount(id, Ledger.grant(Amount.Amount.make(300), { _tag: "Adjusted", note: "Gift" }));
       const line: Invoices.Line = {

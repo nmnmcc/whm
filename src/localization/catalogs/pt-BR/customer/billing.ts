@@ -17,7 +17,7 @@ export const billing: CustomerTexts["billing"] = {
     overdue: (amount: string, day: string) => `${amount} venceu em ${day}.`,
     paid: "Esta fatura está paga. Agradecemos o pagamento.",
     cancelled: "Esta fatura foi cancelada. Não há nada a pagar.",
-    refunded: "O pagamento desta fatura foi reembolsado.",
+    refunded: "O pagamento desta fatura foi devolvido. Não há nada a pagar.",
     pending: "Seu pagamento está a caminho. Esta página o mostrará assim que chegar, o que pode levar alguns minutos.",
     failed: "O pagamento não foi concluído. Tente novamente ou escolha outra forma de pagamento.",
     gateway: {
@@ -52,6 +52,11 @@ export const billing: CustomerTexts["billing"] = {
     prefer: "Tornar padrão",
     question: (method: string) => `Remover ${method}?`,
     consequence: "Ela não será mais cobrada. Para tê-la aqui de novo, pague uma fatura com ela.",
+  },
+  corrections: {
+    about: "Elas alteram o valor de uma fatura já emitida.",
+    reason: "Motivo",
+    empty: "Não há nenhuma para as suas faturas.",
   },
   quotes: {
     subject: "Assunto",

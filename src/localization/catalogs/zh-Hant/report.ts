@@ -9,7 +9,7 @@ export const report: Messages["report"] = {
       about: "期間內訂購的服務，以及為該產品的服務（含附加服務和升級）支付的金額。不含在價格之外加收的稅。",
     },
     recurring: { title: "每月經常性收入", about: "使用中的服務、附加項目和網域折合每月帶來的收入，與計費週期無關。" },
-    taxes: { title: "稅款", about: "已付帳單上的稅款，按付款日期統計。" },
+    taxes: { title: "稅款", about: "已付帳單上的稅款，按付款日期統計。對已付帳單的更正按更正單據的日期計入。" },
     aging: { title: "未付帳單", about: "尚未付清的金額，按逾期時間統計。" },
     customers: { title: "新客戶與訂單", about: "新註冊的客戶數、其中目前有使用中服務的客戶數，以及訂單數。" },
     top_customers: { title: "付款最多的客戶", about: "付款最多的 100 位客戶。不同貨幣的金額按您設定的匯率比較。" },

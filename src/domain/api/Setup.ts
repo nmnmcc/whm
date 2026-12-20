@@ -6,10 +6,12 @@ import { CurrencyEdit, CurrencyInput, CurrencyView } from "../Currencies.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { ServerId, TaxRuleId } from "../Ids.ts";
 import { GatewayInput, GatewayView, RegistrarInput, RegistrarView } from "../Modules.ts";
+import { NextNumber, NumberChange } from "../Numbering.ts";
 import { ServerEdit, ServerInput, ServerView } from "../Servers.ts";
 import { Settings } from "../Settings.ts";
 import { TaxRuleInput, TaxRuleView } from "../TaxRules.ts";
 import { CurrencyCode } from "../Text.ts";
+import { DocumentKind } from "../Vocabulary.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -21,6 +23,15 @@ export class SetupApi extends HttpApiGroup.make("setup")
   .add(
     HttpApiEndpoint.get("settings", "/settings", { success: Settings, error }),
     HttpApiEndpoint.put("saveSettings", "/settings", { payload: Settings, error }),
+
+    /** The next number of each kind of document that has numbers of its own. */
+    HttpApiEndpoint.get("numbers", "/numbers", { success: Schema.Array(NextNumber), error }),
+    /** Lets the numbers go on from a higher one. */
+    HttpApiEndpoint.put("advanceNumber", "/numbers/:document", {
+      params: { document: DocumentKind },
+      payload: NumberChange,
+      error,
+    }),
 
     HttpApiEndpoint.get("servers", "/servers", { success: Schema.Array(ServerView), error }),
     HttpApiEndpoint.post("addServer", "/servers", { payload: ServerInput, success: ServerId, error }),

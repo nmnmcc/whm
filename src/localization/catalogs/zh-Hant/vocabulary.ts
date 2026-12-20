@@ -69,6 +69,9 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "已取消",
     refunded: "已退款",
   },
+  documentKind: { invoice: "帳單", proforma: "形式帳單", credit_note: "貸項通知單", debit_note: "借項通知單" },
+  standing: { billed: "已計費", withdrawn: "已撤回", waived: "已免除" },
+  restart: { never: "一直累計", yearly: "每年從 1 開始", monthly: "每月從 1 開始" },
   quoteStage: {
     draft: "草稿",
     delivered: "已寄送",

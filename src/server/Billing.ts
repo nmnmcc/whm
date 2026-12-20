@@ -1,8 +1,18 @@
 /** Invoices, payments and credit as customers and staff see them, and what staff do with them by hand. */
-import { Array, Effect, Order, Predicate, Struct } from "effect";
+import { Array, Effect, Order, pipe, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
+import {
+  type CorrectionFilter,
+  type CreditNoteInput,
+  type DebitNoteInput,
+  restOf,
+  type StaffCorrectionEntry,
+  type StaffCorrectionFilter,
+  type TimeLeft,
+} from "#domain/Corrections";
 import type { CreditChange, CreditFilter, CreditPurchase, CreditView, StaffCreditEntryView } from "#domain/Credit";
+import { NotFound } from "#domain/Errors";
 import type { CreditEntryId, CustomerId, InvoiceId } from "#domain/Ids";
 import type {
   InvoiceEdit,
@@ -18,6 +28,7 @@ import { pageOf, size } from "#domain/Page";
 import type { ReceivedPayment, TransactionEntry, TransactionFilter, WaysToPay } from "#domain/Payments";
 import * as Tax from "#domain/Tax";
 
+import * as Corrections from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { after, containing, given, matching } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
@@ -25,7 +36,7 @@ import * as Invoices from "./Invoices.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import { Account, accountMoney, asked, auditAccount, known, withAccount } from "./Operation.ts";
+import { Account, accountMoney, accountWording, asked, auditAccount, known, Office, withAccount } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import { ofCustomer, ofInvoice, ofOrder } from "./Reference.ts";
 import * as Services from "./Services.ts";
@@ -43,7 +54,7 @@ export const withOwnerOf =
     });
 
 /** What the customer is asked for, which is nothing once an invoice is settled. */
-const balanceOf = (invoice: Pick<Ledger.Invoice, "credit" | "paid" | "status" | "total">): Amount.Amount =>
+const balanceOf = (invoice: Pick<Ledger.Invoice, "credit" | "paid" | "payable" | "status">): Amount.Amount =>
   invoice.status === "unpaid" ? Ledger.balanceOf(invoice) : Amount.zero;
 
 /** Customers do not see what has no number yet, or never got one. */
@@ -51,7 +62,7 @@ const issued = { number: { isNotNull: true } } as const;
 
 const searched = (text: string) => {
   const like = { ilike: containing(text) };
-  return { OR: [{ number: like }, { customer: { name: like } }] };
+  return { OR: [{ number: like }, { proforma: like }, { customer: { name: like } }] };
 };
 
 const select = Effect.fnUntraced(function* (
@@ -74,7 +85,9 @@ const select = Effect.fnUntraced(function* (
       status: true,
       issuedOn: true,
       dueOn: true,
+      isFinal: true,
       total: true,
+      payable: true,
       paid: true,
       credit: true,
     },
@@ -90,6 +103,7 @@ const entryOf = (invoice: Effect.Success<ReturnType<typeof select>>[number]): St
     ...Struct.pick(invoice, ["id", "number", "status", "issuedOn", "dueOn"]),
     total: { amount: invoice.total, currency },
     balance: { amount: balanceOf(invoice), currency },
+    isProforma: Predicate.isNotNull(invoice.number) && !invoice.isFinal,
     customer,
   };
 };
@@ -113,8 +127,9 @@ const find = Effect.fnUntraced(function* (id: InvoiceId, customerId?: CustomerId
       where: { id, customerId: given(customerId), ...(customerId === undefined ? {} : issued) },
       with: {
         customer: { ...ofCustomer, columns: { ...ofCustomer.columns, credit: true } },
-        order: ofOrder,
+        orders: { ...ofOrder, orderBy: { id: "asc" } },
         items: { orderBy: { id: "asc" } },
+        corrections: { orderBy: { id: "asc" } },
         transactions: { orderBy: { id: "asc" }, with: { refunds: { columns: { amount: true } } } },
       },
     }),
@@ -135,13 +150,17 @@ const waysFor = Effect.fnUntraced(function* (invoice: Found) {
   } satisfies WaysToPay;
 });
 
+/** The lines that the invoice itself has. Those that a debit note added are on the note. */
+const own = ({ correctionId }: Invoices.Item) => Predicate.isNull(correctionId);
+
 const viewOf = Effect.fnUntraced(function* (invoice: Found) {
-  const policy = Invoices.policyOf(invoice);
+  const items = Array.filter(invoice.items, own);
   return {
     ...Struct.omit(entryOf(invoice), ["customer"]),
     ...Struct.pick(invoice, ["paidAt", "seller", "buyer", "subtotal", "taxInclusive", "paid", "credit", "notes"]),
-    lines: Array.map(invoice.items, Struct.pick(["id", "description", "amount"])),
-    taxes: Tax.charges(policy, invoice.items),
+    lines: Array.map(items, Struct.pick(["id", "description", "amount"])),
+    taxes: Tax.charges(Corrections.policyOf(invoice), items),
+    corrections: Array.map(invoice.corrections, Struct.pick(["id", "kind", "number", "issuedOn", "reason", "total"])),
     payments: Array.map(invoice.transactions, Struct.pick(["id", "gateway", "reference", "amount", "createdAt"])),
     ways: invoice.status === "unpaid" ? yield* waysFor(invoice) : null,
   } satisfies InvoiceView;
@@ -153,14 +172,11 @@ export const view = Effect.fn("Billing.view")(function* (id: InvoiceId) {
   return yield* viewOf(yield* find(id, customer.id));
 });
 
-/** The lines for a time of something that is billed regularly. */
-const covering = (invoice: Ledger.Invoice) =>
-  Array.filter(
-    invoice.items,
-    ({ kind, periodStart }) =>
-      Predicate.isNotNull(periodStart) &&
-      Array.contains(["service", "addon", "domain_register", "domain_transfer", "domain_renew"], kind),
-  );
+/** Whether a line is for a time of something that is billed regularly. */
+const coversTime = ({ kind, periodStart }: Pick<Invoices.Item, "kind" | "periodStart">) =>
+  Predicate.isNotNull(periodStart) &&
+  Array.contains(["service", "addon", "domain_register", "domain_transfer", "domain_renew"], kind);
+const covering = Array.filter<Invoices.Item>(coversTime);
 
 /** What can be paid back of a payment: no more than is left of it, nor than the invoice and the customer still have. */
 const refundableOf = ({ customer, ...invoice }: Found, { amount, refundOf, refunds }: Found["transactions"][number]) =>
@@ -177,17 +193,16 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
   return {
     ...(yield* viewOf(invoice)),
     customer: entryOf(invoice).customer,
-    order: invoice.order,
-    waived: invoice.waived,
-    lines: Array.map(
-      invoice.items,
-      Struct.pick(["id", "kind", "description", "amount", "taxable", "serviceId", "domainId"]),
-    ),
+    orders: invoice.orders,
+    lines: Array.map(invoice.items, (item) => ({
+      ...Struct.pick(item, ["id", "kind", "description", "amount", "taxable", "standing", "credited"]),
+      ...Struct.pick(item, ["serviceId", "domainId", "correctionId"]),
+      coversTime: coversTime(item),
+    })),
     payments: Array.map(invoice.transactions, (transaction) => ({
       ...Struct.omit(transaction, ["invoiceId", "refunds"]),
       refundable: refundableOf(invoice, transaction),
     })),
-    coversTime: Array.isReadonlyArrayNonEmpty(covering(invoice)),
   } satisfies StaffInvoiceView;
 });
 
@@ -215,18 +230,21 @@ const rebill = Effect.fnUntraced(function* (line: Invoices.Item) {
 });
 
 /**
- * Writes an invoice anew that is not paid yet. What a line was for that is
+ * Writes a draft or a proforma anew. What a line was for that is
  * taken off would otherwise never be invoiced, so it is billed again. Staff
  * who want to give it away let the line cost nothing.
  */
 export const edit = Effect.fn("Billing.edit")(function* (id: InvoiceId, input: InvoiceEdit) {
   const invoice = yield* Ledger.invoiceOf(id);
   yield* Invoices.edit({ id, ...input });
-  const removed = Array.filter(covering(invoice), (item) => !Array.some(input.lines, (line) => line.id === item.id));
+  const removed = Array.filter(
+    covering(invoice.items),
+    (item) => !Array.some(input.lines, (line) => line.id === item.id),
+  );
   yield* Effect.forEach(removed, rebill, { discard: true });
 });
 
-/** Gives the customer what a line was for, whose invoice was waived. */
+/** Gives the customer what a line was for that was waived. */
 const give = Effect.fnUntraced(function* ({ domainId, serviceAddonId, serviceId }: Invoices.Item) {
   if (Predicate.isNotNull(serviceId)) yield* Services.paid(serviceId);
   if (Predicate.isNotNull(serviceAddonId)) yield* Services.addonPaid(serviceAddonId);
@@ -234,20 +252,81 @@ const give = Effect.fnUntraced(function* ({ domainId, serviceAddonId, serviceId 
 });
 
 /**
- * Withdraws an invoice. What it was for would otherwise neither be paid nor
- * ever be invoiced again, so whoever does it decides about that time.
+ * What was billed for a time would neither be paid nor ever be invoiced again
+ * once it is taken back, so whoever does it decides about that time.
  */
-export const cancel = Effect.fn("Billing.cancel")(function* (id: InvoiceId, { time }: Withdrawal) {
+const fateOf = Effect.fnUntraced(function* (lines: ReadonlyArray<Invoices.Item>, time: TimeLeft) {
+  if (Array.isReadonlyArrayEmpty(covering(lines))) return "withdrawn";
+  if (Predicate.isNull(time)) return yield* Ledger.refuse("invoice_covers_time");
+  return time === "waived" ? "waived" : "withdrawn";
+});
+
+const decided = Effect.fnUntraced(function* (lines: ReadonlyArray<Invoices.Item>, fate: "waived" | "withdrawn") {
+  yield* Effect.forEach(covering(lines), fate === "waived" ? give : rebill, { discard: true });
+});
+
+/** Withdraws an invoice that is not paid. */
+export const cancel = Effect.fn("Billing.cancel")(function* (id: InvoiceId, { reason, time }: Withdrawal) {
   const invoice = yield* Ledger.invoiceOf(id);
-  const lines = covering(invoice);
-  const isForTime = Array.isReadonlyArrayNonEmpty(lines);
-  if (isForTime && Predicate.isNull(time)) return yield* Ledger.refuse("invoice_covers_time");
-  if (isForTime && time === "waived") {
-    yield* Invoices.waive(invoice);
-    return yield* Effect.forEach(lines, give, { discard: true });
+  const { messages } = yield* accountWording;
+  const lines = Corrections.billedOf(invoice);
+  const fate = yield* fateOf(lines, time);
+  yield* Invoices.withdraw(invoice, fate, reason === "" ? messages.invoice.withdrawn : reason);
+  yield* decided(lines, fate);
+});
+
+/** Takes back chosen lines of an invoice, or parts of them. What was paid for them becomes credit. */
+export const credit = Effect.fn("Billing.credit")(function* (
+  id: InvoiceId,
+  { lines, notify, reason, time }: CreditNoteInput,
+) {
+  const invoice = yield* Ledger.invoiceOf(id);
+  if (!invoice.isFinal) return yield* Ledger.refuse("invoice_not_final");
+  const billed = Corrections.billedOf(invoice);
+  const taken = yield* Effect.forEach(lines, ({ amount, id: itemId }) =>
+    Array.findFirst(billed, (item) => item.id === itemId).pipe(
+      Effect.fromOption,
+      Effect.mapBoth({ onFailure: () => new NotFound(), onSuccess: (item) => ({ item, amount }) }),
+    ),
+  );
+  const whole = pipe(
+    taken,
+    Array.filter(({ amount, item }) => amount === restOf(item)),
+    Array.map(Struct.get("item")),
+  );
+  const fate = yield* fateOf(whole, time);
+  const correctionId = yield* Corrections.credit(invoice, taken, reason, fate);
+  yield* Ledger.settle(yield* Ledger.again(invoice), "InvoiceReduced");
+  if (invoice.status === "paid" && fate === "withdrawn") {
+    const { retract } = yield* Ledger.Delivery;
+    yield* retract({ ...invoice, items: whole });
   }
-  yield* Invoices.cancel(invoice);
-  return yield* Effect.forEach(lines, rebill, { discard: true });
+  yield* decided(whole, fate);
+  if (notify) yield* Invoices.announce("CreditNoteIssued", correctionId);
+  return correctionId;
+});
+
+/** Adds something to an invoice that was issued, which has to be paid again as far as it is not covered. */
+export const debit = Effect.fn("Billing.debit")(function* (
+  id: InvoiceId,
+  { due, lines, notify, reason }: DebitNoteInput,
+) {
+  const { today } = yield* Office;
+  const invoice = yield* Ledger.invoiceOf(id);
+  if (!invoice.isFinal) return yield* Ledger.refuse("invoice_not_final");
+  if (invoice.status !== "unpaid" && invoice.status !== "paid") return yield* Ledger.refuse("invoice_not_unpaid");
+  if (Ledger.fundsOf(invoice) > 0) return yield* Ledger.refuse("invoice_sells_credit");
+  if (due < today) return yield* Ledger.refuse("due_too_early");
+  const correctionId = yield* Corrections.debit(
+    invoice,
+    Array.map(lines, (line) => ({ kind: "manual" as const, ...line })),
+    reason,
+  );
+  const changed = yield* Ledger.again(invoice);
+  const open = changed.status === "paid" ? yield* Ledger.reopen(changed, due) : yield* Ledger.extend(changed, due);
+  yield* Invoices.payFromCredit(open);
+  if (notify) yield* Invoices.announce("DebitNoteIssued", correctionId);
+  return correctionId;
 });
 
 /** Books money that has arrived without a processor telling so. */
@@ -323,6 +402,45 @@ export const creditList = Effect.fn("Billing.creditList")(function* ({ before }:
 export const adjustCredit = Effect.fn("Billing.adjustCredit")(function* ({ amount, note }: CreditChange) {
   yield* Ledger.grant(amount, { _tag: "Adjusted", note });
   yield* auditAccount({ _tag: "CreditAdjusted", amount: yield* accountMoney(amount), note });
+});
+
+const selectCorrections = Effect.fnUntraced(function* ({ before, customerId, kind, search }: StaffCorrectionFilter) {
+  const { read } = yield* Database;
+  const like = search === undefined || search === "" ? undefined : { ilike: containing(search) };
+  const found = yield* read.query.corrections.findMany({
+    where: {
+      id: after(before),
+      kind: given(kind),
+      invoice: { customerId: given(customerId) },
+      ...(like === undefined
+        ? {}
+        : { OR: [{ number: like }, { invoice: { OR: [{ number: like }, { customer: { name: like } }] } }] }),
+    },
+    columns: { id: true, kind: true, number: true, issuedOn: true, reason: true, total: true },
+    with: { invoice: { columns: { id: true, number: true }, with: { customer: ofCustomer } } },
+    orderBy: { id: "desc" },
+    limit: size + 1,
+  });
+  return Array.map(found, ({ invoice, total, ...correction }): StaffCorrectionEntry => {
+    const { money: currency, ...customer } = invoice.customer;
+    return {
+      ...correction,
+      total: { amount: total, currency },
+      invoice: { id: invoice.id, number: invoice.number ?? "" },
+      customer,
+    };
+  });
+});
+
+/** The credit notes and debit notes that match, the latest first. */
+export const staffCorrections = Effect.fn("Billing.staffCorrections")(function* (filter: StaffCorrectionFilter) {
+  return pageOf(yield* selectCorrections(filter));
+});
+
+/** The credit notes and debit notes of the account, the latest first. */
+export const corrections = Effect.fn("Billing.corrections")(function* (filter: CorrectionFilter) {
+  const { customer } = yield* Account;
+  return pageOf(Array.map(yield* selectCorrections({ ...filter, customerId: customer.id }), Struct.omit(["customer"])));
 });
 
 /** The payments and refunds that match, the latest first. */

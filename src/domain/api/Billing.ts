@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
+import { CorrectionEntry, CorrectionFilter } from "../Corrections.ts";
 import { CreditFilter, CreditPurchase, CreditView } from "../Credit.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { InvoiceId, PayMethodId } from "../Ids.ts";
@@ -19,6 +20,12 @@ export class BillingApi extends HttpApiGroup.make("billing")
   .add(
     HttpApiEndpoint.get("invoices", "/invoices", { query: InvoiceFilter, success: Page(InvoiceEntry), error }),
     HttpApiEndpoint.get("invoice", "/invoices/:id", { params: invoice, success: InvoiceView, error }),
+    /** The credit notes and debit notes to them. */
+    HttpApiEndpoint.get("corrections", "/corrections", {
+      query: CorrectionFilter,
+      success: Page(CorrectionEntry),
+      error,
+    }),
     /** Begins a payment with a processor. */
     HttpApiEndpoint.post("checkOut", "/invoices/:id/checkouts", {
       params: invoice,

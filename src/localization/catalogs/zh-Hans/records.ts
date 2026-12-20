@@ -19,6 +19,13 @@ export const invoice: Messages["invoice"] = {
   times: (count, what) => `${what} × ${count}`,
   lateFee: "逾期付款费用",
   funds: "账户余额充值",
+  refunded: "付款已退还",
+  withdrawn: "账单已取消",
+  paidLate: "付款逾期",
+  serviceEnds: "服务不再继续",
+  notRenewed: "域名不再续费",
+  changeWithdrawn: "变更已撤回",
+  orderWithdrawn: "订单已取消",
 };
 
 export const suspension: Messages["suspension"] = {
@@ -34,6 +41,7 @@ export const credit: Messages["credit"] = () => ({
   InvoiceReduced: ({ invoice: number }) => `账单 ${number} 减额后退回`,
   PaymentCredited: ({ payment }) => `付款 ${payment} 退至余额`,
   RefundTaken: ({ refund }) => `随退款 ${refund} 扣回`,
+  PaymentStruck: ({ payment }) => `付款 ${payment} 已从账目中撤销`,
   WrittenOff: ({ refund }) => `核销：退款 ${refund} 中含有已使用的余额`,
   Downgraded: ({ service }) => `${service} 未使用的时长`,
   Commission: () => "推广佣金",
@@ -79,9 +87,17 @@ export const activity: Messages["activity"] = (format) => ({
   InvoiceEdited: ({ invoice: number }) => `修改账单 ${number}`,
   InvoiceReduced: ({ invoice: number }) => `移除账单 ${number} 中的部分项目`,
   InvoiceCancelled: ({ invoice: number }) => `取消账单 ${number}`,
-  InvoiceWaived: ({ invoice: number }) => `取消账单 ${number}，并免除相应时段的费用`,
   InvoicePaid: ({ invoice: number }) => `账单 ${number} 已付清`,
   LateFeeAdded: ({ invoice: number, fee }) => `为账单 ${number} 加收逾期费用 ${format.money(fee)}`,
+  InvoiceDeferred: ({ invoice: number, due }) => `将账单 ${number} 的付款期限延至 ${format.day(due)}`,
+  InvoiceReopened: ({ invoice: number }) => `账单 ${number} 重新变为未付`,
+  CreditNoteIssued: ({ invoice: number, note, total }) =>
+    `针对账单 ${number} 开具贷项通知单 ${note}，金额 ${format.money(total)}`,
+  DebitNoteIssued: ({ invoice: number, note, total }) =>
+    `针对账单 ${number} 开具借项通知单 ${note}，金额 ${format.money(total)}`,
+  PaymentStruck: ({ invoice: number, amount, reference }) =>
+    `撤销账单 ${number} 的付款记录 ${reference}，金额 ${format.money(amount)}`,
+  NumberAdvanced: ({ document, number }) => `设置下一个编号：${vocabulary.documentKind[document]} ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
     `通过 ${gateway} 收到账单 ${number} 的付款 ${format.money(amount)}（${reference}）`,
   PaymentRefunded: ({ invoice: number, amount, reference }) =>

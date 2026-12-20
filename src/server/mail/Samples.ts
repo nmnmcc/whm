@@ -3,6 +3,7 @@ import { Array, Effect } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { addDays } from "#domain/CalendarDate";
+import { write } from "#domain/Numbering";
 import type { Variable } from "#domain/Templates";
 
 import { standard } from "../Currencies.ts";
@@ -28,12 +29,13 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     dueOn: format.day(addDays(today, 14)),
     email: "reader@example.com",
     expiresOn: format.day(addDays(today, 365)),
-    invoice: `${settings.invoicePrefix}1024`,
+    invoice: write(settings.invoiceNumbers, 1024, today),
     ip: "192.0.2.10",
     items: Array.join([item(sample.product, money(20)), item("example.com", money(12))], "\n"),
     link,
     message: sample.message,
     nameservers: "ns1.example.net\nns2.example.net",
+    note: write(settings.creditNoteNumbers ?? settings.invoiceNumbers, 1025, today),
     order: "4820175536",
     password: "Example-Password-1",
     product: sample.product,

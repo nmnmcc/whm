@@ -65,13 +65,13 @@ const note = (id: InvoiceId, amount: number, reference: string) =>
   );
 
 const cancel = (id: InvoiceId, time: "rebilled" | "waived" | null = null) =>
-  operation(Billing.withOwnerOf(id)(Billing.cancel(id, { time })));
+  operation(Billing.withOwnerOf(id)(Billing.cancel(id, { time, reason: "" })));
 
 const refund = (id: InvoiceId, amount: number, way: Way) =>
   Effect.gen(function* () {
     const { payments } = yield* staffView(id);
     const payment = yield* known(Effect.succeed(payments[0]));
-    return yield* Payments.refund(payment.id, { amount: positive(amount), way });
+    return yield* Payments.refund(payment.id, { amount: positive(amount), way, reason: "", notify: false });
   });
 
 const addMethod = (customerId: CustomerId, token: string, isDefault = false) =>
@@ -171,7 +171,7 @@ layer(World.layer, { buildPerTest: true })("Invoices", (test) => {
     }),
   );
 
-  test.effect("are written by staff, changed until they are paid, and sent again", () =>
+  test.effect("are written by staff, changed until they are issued, and sent again", () =>
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();
       const id = yield* draft(customerId, 1000);
@@ -197,7 +197,7 @@ layer(World.layer, { buildPerTest: true })("Invoices", (test) => {
       assert.deepStrictEqual(yield* telling(resend), ["InvoiceCreated to Customer"]);
       yield* note(id, 1050, "cheque-1");
       assert.deepStrictEqual(yield* telling(resend), ["InvoicePaid to Customer"]);
-      assert.strictEqual(yield* answerOf(edit([fresh])), "invoice_not_unpaid");
+      assert.strictEqual(yield* answerOf(edit([fresh])), "invoices_final");
       assert.strictEqual(yield* answerOf(cancel(id)), "invoice_not_unpaid");
     }),
   );
@@ -218,7 +218,7 @@ layer(World.layer, { buildPerTest: true })("An invoice for a time", (test) => {
   test.effect("is cancelled only with a word on what becomes of that time", () =>
     Effect.gen(function* () {
       const { invoice } = yield* renewed;
-      World.isWith(yield* staffView(invoice.id), { coversTime: true, waived: false });
+      World.isWith((yield* staffView(invoice.id)).lines[0], { coversTime: true, standing: "billed" });
       assert.strictEqual(yield* answerOf(cancel(invoice.id)), "invoice_covers_time");
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "unpaid" });
     }),
@@ -228,7 +228,9 @@ layer(World.layer, { buildPerTest: true })("An invoice for a time", (test) => {
     Effect.gen(function* () {
       const { customerId, invoice, service } = yield* renewed;
       yield* cancel(invoice.id, "waived");
-      World.isWith(yield* staffView(invoice.id), { status: "cancelled", waived: true });
+      const view = yield* staffView(invoice.id);
+      World.isWith(view, { status: "cancelled" });
+      World.isWith(view.lines[0], { standing: "waived", credited: 1000 });
       World.isWith(yield* World.serviceNow(service.id), { status: "active", nextDue: "2025-03-15" });
       yield* World.liveThrough("2025-02-28");
       assert.lengthOf(yield* World.unpaid(customerId), 0);
@@ -236,7 +238,7 @@ layer(World.layer, { buildPerTest: true })("An invoice for a time", (test) => {
       yield* World.liveThrough("2025-03-10");
       const [next] = yield* World.unpaid(customerId);
       World.isWith(next?.items[0], { periodStart: "2025-03-15", amount: 1000 });
-      assert.include(yield* activityTags, "InvoiceWaived");
+      assert.include(yield* activityTags, "CreditNoteIssued");
     }),
   );
 
@@ -285,8 +287,9 @@ layer(World.layer, { buildPerTest: true })("An invoice for a time", (test) => {
     }),
   );
 
-  test.effect("has the time billed again whose line is taken off", () =>
+  test.effect("has the time billed again whose line is taken off a proforma", () =>
     Effect.gen(function* () {
+      yield* World.setRules({ proformaNumbers: { format: "PF-{NUMBER}", restarts: "never" } });
       const { customerId, invoice } = yield* renewed;
       yield* operation(Billing.withOwnerOf(invoice.id)(Billing.edit(invoice.id, input(700))));
       yield* World.liveThrough("2025-02-09");
@@ -381,14 +384,9 @@ layer(World.layer, { buildPerTest: true })("Customers pay", (test) => {
       const { id: customerId } = yield* World.addCustomer();
       yield* grant(customerId, 5000);
       const id = yield* World.onAccount(customerId, Billing.buyCredit({ amount: positive(2000) }));
-      const taxed = Array.map((yield* staffView(id)).lines, ({ amount, description, id: line }) => ({
-        id: line,
-        description,
-        amount,
-        taxable: true,
-      }));
-      const edit = operation(Billing.withOwnerOf(id)(Billing.edit(id, { ...input(0), lines: taxed })));
-      assert.strictEqual(yield* answerOf(edit), "invoice_items_funds");
+      const debit = { lines: [{ description: "Work", amount: positive(100), taxable: true }], reason: "Work" };
+      const add = Billing.debit(id, { ...debit, due: CalendarDate.make("2025-02-01"), notify: false });
+      assert.strictEqual(yield* answerOf(operation(Billing.withOwnerOf(id)(add))), "invoice_sells_credit");
       World.isWith((yield* viewFor(customerId, id)).ways ?? undefined, { credit: 0 });
       assert.strictEqual(
         yield* answerOf(World.onAccount(customerId, Billing.payFromCredit(id))),

@@ -56,6 +56,9 @@ export const pages = {
     import("./pages/billing/NewInvoice.ts").then((file) => file.NewInvoice),
   ),
   Invoice: Component.lazy("Invoice", () => import("./pages/billing/Invoice.ts").then((file) => file.Invoice)),
+  Corrections: Component.lazy("Corrections", () =>
+    import("./pages/billing/Corrections.ts").then((file) => file.Corrections),
+  ),
   Transactions: Component.lazy("Transactions", () =>
     import("./pages/billing/Transactions.ts").then((file) => file.Transactions),
   ),
@@ -130,6 +133,7 @@ export const pages = {
   Gateways: Component.lazy("Gateways", () => import("./pages/setup/Gateways.ts").then((file) => file.Gateways)),
   Registrars: Component.lazy("Registrars", () => import("./pages/setup/Registrars.ts").then((file) => file.Registrars)),
   Currencies: Component.lazy("Currencies", () => import("./pages/setup/Currencies.ts").then((file) => file.Currencies)),
+  Numbers: Component.lazy("Numbers", () => import("./pages/setup/Numbers.ts").then((file) => file.Numbers)),
   TaxRules: Component.lazy("TaxRules", () => import("./pages/setup/TaxRules.ts").then((file) => file.TaxRules)),
   MailTemplates: Component.lazy("MailTemplates", () =>
     import("./pages/setup/MailTemplates.ts").then((file) => file.MailTemplates),
@@ -188,6 +192,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Invoices: (route) => pages.Invoices(h, of(route)),
     NewInvoice: (route) => pages.NewInvoice(h, of(route)),
     Invoice: (route) => pages.Invoice(h, of(route)),
+    Corrections: (route) => pages.Corrections(h, of(route)),
     Transactions: (route) => pages.Transactions(h, of(route)),
     Quotes: (route) => pages.Quotes(h, of(route)),
     NewQuote: (route) => pages.NewQuote(h, of(route)),
@@ -228,6 +233,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Gateways: (route) => pages.Gateways(h, of(route)),
     Registrars: (route) => pages.Registrars(h, of(route)),
     Currencies: (route) => pages.Currencies(h, of(route)),
+    Numbers: (route) => pages.Numbers(h, of(route)),
     TaxRules: (route) => pages.TaxRules(h, of(route)),
     MailTemplates: (route) => pages.MailTemplates(h, of(route)),
     MailTemplate: (route) => pages.MailTemplate(h, of(route)),

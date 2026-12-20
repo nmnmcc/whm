@@ -29,6 +29,7 @@ export const titles: CustomerTexts["titles"] = {
   Domain: "ドメイン",
   Invoices: "請求書",
   Invoice: "請求書",
+  Corrections: "返還請求書・追加請求書",
   Credit: "残高",
   PayMethods: "お支払い方法",
   Quotes: "見積書",

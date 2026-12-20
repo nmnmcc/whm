@@ -59,7 +59,7 @@ export const Invoice = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format } = words;
-      const { document } = words.messages;
+      const { document, vocabulary } = words.messages;
       const { invoice: own } = texts.billing;
       const { payment } = h.props.route.search;
 
@@ -80,10 +80,29 @@ export const Invoice = Html.component({
       };
 
       return LoadedPage(h, words, payment === "pending" ? h.queries.awaited : h.queries.invoice, (invoice) => {
-        const { buyer, id, issuedOn, dueOn, lines, notes, number, paidAt, payments, seller, status } = invoice;
+        const {
+          buyer,
+          corrections,
+          id,
+          issuedOn,
+          isProforma,
+          dueOn,
+          lines,
+          notes,
+          number,
+          paidAt,
+          payments,
+          seller,
+          status,
+        } = invoice;
         const { amount: total, currency } = invoice.total;
         return Page(h, {
-          props: { title: own.title(number ?? ""), isPrivate: true },
+          props: {
+            title: isProforma
+              ? document.numbered(vocabulary.documentKind.proforma, number ?? "")
+              : own.title(number ?? ""),
+            isPrivate: true,
+          },
           view: (page) =>
             h.section.class("stack stack-l").children(
               h.div.class("row-apart").children(
@@ -115,9 +134,39 @@ export const Invoice = Html.component({
                 ],
                 sums: [
                   ...sumsOf({ ...invoice, currency, total }, words),
-                  ...settlementOf({ ...invoice, currency, total: invoice.total.amount }, words),
+                  ...settlementOf({ ...invoice, currency, total }, words),
                 ],
               }),
+              Array.isReadonlyArrayNonEmpty(corrections) &&
+                h.section.class("stack").children(
+                  h.h2(texts.titles.Corrections),
+                  Table(h, words, {
+                    rows: corrections,
+                    key: (one) => one.id,
+                    columns: [
+                      {
+                        name: document.description,
+                        cell: ({ id: correction, kind, number: noted }) =>
+                          h.a
+                            .attrs({
+                              href: addressIn(
+                                visit.site,
+                                addresses.documents.correction({ params: { id: correction } }),
+                              ),
+                              rel: "external",
+                            })
+                            .children(document.numbered(vocabulary.documentKind[kind], noted)),
+                      },
+                      { name: document.issuedOn, cell: ({ issuedOn: day }) => Day(h, words, day) },
+                      { name: texts.billing.corrections.reason, cell: ({ reason }) => reason },
+                      {
+                        name: document.amount,
+                        cell: ({ total: amount }) => format.money({ amount, currency }),
+                        isNumber: true,
+                      },
+                    ],
+                  }),
+                ),
               Array.isReadonlyArrayNonEmpty(payments) &&
                 h.section.class("stack").children(
                   h.h2(document.payments),

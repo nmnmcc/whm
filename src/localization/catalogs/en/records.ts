@@ -24,6 +24,13 @@ export const invoice: Messages["invoice"] = {
   times: (count, what) => `${count} × ${what}`,
   lateFee: "Fee for late payment",
   funds: "Account credit",
+  refunded: "Payment refunded",
+  withdrawn: "Invoice cancelled",
+  paidLate: "Payment overdue",
+  serviceEnds: "Service not continued",
+  notRenewed: "Domain not renewed",
+  changeWithdrawn: "Change withdrawn",
+  orderWithdrawn: "Order cancelled",
 };
 
 export const suspension: Messages["suspension"] = {
@@ -39,6 +46,7 @@ export const credit: Messages["credit"] = () => ({
   InvoiceReduced: ({ invoice: number }) => `Returned from reduced invoice ${number}`,
   PaymentCredited: ({ payment }) => `Refund of payment ${payment}`,
   RefundTaken: ({ refund }) => `Paid back with refund ${refund}`,
+  PaymentStruck: ({ payment }) => `Payment ${payment} taken out of the books`,
   WrittenOff: ({ refund }) => `Written off: refund ${refund} included credit already spent`,
   Downgraded: ({ service }) => `Unused time of ${service}`,
   Commission: () => "Affiliate commission",
@@ -54,9 +62,17 @@ export const activity: Messages["activity"] = (format) => ({
   InvoiceEdited: ({ invoice: number }) => `Edited invoice ${number}`,
   InvoiceReduced: ({ invoice: number }) => `Removed items from invoice ${number}`,
   InvoiceCancelled: ({ invoice: number }) => `Cancelled invoice ${number}`,
-  InvoiceWaived: ({ invoice: number }) => `Waived invoice ${number}: what it was for is free of charge`,
   InvoicePaid: ({ invoice: number }) => `Invoice ${number} was paid`,
   LateFeeAdded: ({ invoice: number, fee }) => `Added a late fee of ${format.money(fee)} to invoice ${number}`,
+  InvoiceDeferred: ({ invoice: number, due }) => `Gave more time to pay invoice ${number}: until ${format.day(due)}`,
+  InvoiceReopened: ({ invoice: number }) => `Invoice ${number} is to be paid again`,
+  CreditNoteIssued: ({ invoice: number, note, total }) =>
+    `Issued credit note ${note} for ${format.money(total)} on invoice ${number}`,
+  DebitNoteIssued: ({ invoice: number, note, total }) =>
+    `Issued debit note ${note} for ${format.money(total)} on invoice ${number}`,
+  PaymentStruck: ({ invoice: number, amount, reference }) =>
+    `Took payment ${reference} of ${format.money(amount)} for invoice ${number} out of the books`,
+  NumberAdvanced: ({ document, number }) => `Set the next number: ${vocabulary.documentKind[document]} ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
     `Received ${format.money(amount)} for invoice ${number} through ${gateway} (${reference})`,
   PaymentRefunded: ({ invoice: number, amount, reference }) =>

@@ -4,6 +4,7 @@ export const document: Messages["document"] = {
   // “發票” is in some places only what the tax authority has numbered.
   invoice: "帳單",
   quote: "報價單",
+  proforma: "形式帳單",
   billTo: "付款方",
   quoteFor: "報價對象",
   addressed: (name) => name,
@@ -14,6 +15,9 @@ export const document: Messages["document"] = {
   },
   invoicedOn: "帳單日期",
   dueOn: "付款期限",
+  extendedTo: "延期至",
+  issuedOn: "日期",
+  corrects: "對應帳單",
   paidOn: "付款日期",
   quotedOn: "報價日期",
   validUntil: "有效期至",
@@ -39,4 +43,5 @@ export const document: Messages["document"] = {
   reference: "交易編號",
   notes: "備註",
   page: (page, pages) => `第 ${page} 頁，共 ${pages} 頁`,
+  numbered: (kind, number) => `${kind} ${number}`,
 };

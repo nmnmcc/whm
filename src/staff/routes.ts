@@ -5,6 +5,7 @@ import { Route } from "effect/ui";
 import { CustomerFilter } from "#domain/Accounts";
 import { AffiliateFilter } from "#domain/Affiliates";
 import { ArticleFilter } from "#domain/Content";
+import { StaffCorrectionFilter } from "#domain/Corrections";
 import { CreditFilter } from "#domain/Credit";
 import { StaffDomainFilter } from "#domain/Domains";
 import {
@@ -54,7 +55,7 @@ import { TicketFilter } from "#domain/Support";
 import { TemplateName } from "#domain/Templates";
 import { CurrencyCode, Extension } from "#domain/Text";
 import { StaffUpgradeFilter } from "#domain/Upgrades";
-import type { Permission } from "#domain/Vocabulary";
+import { DocumentKind, type Permission } from "#domain/Vocabulary";
 
 const text = Schema.optional(Schema.String);
 
@@ -114,11 +115,12 @@ export const StaffRoute = Route.union({
   Invoice: Route.make("/admin/invoices/:id", {
     params: { id: InvoiceId },
     search: {
-      form: Schema.optionalKey(Schema.Literals(["edit", "payment", "cancel"])),
+      form: Schema.optionalKey(Schema.Literals(["edit", "payment", "cancel", "defer", "credit", "debit"])),
       /** The payment that is paid back. */
       refund: Schema.optionalKey(TransactionId),
     },
   }),
+  Corrections: Route.make("/admin/corrections", { search: StaffCorrectionFilter.fields }),
   Transactions: Route.make("/admin/transactions", { search: TransactionFilter.fields }),
   Quotes: Route.make("/admin/quotes", { search: StaffQuoteFilter.fields }),
   NewQuote: Route.make("/admin/quotes/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
@@ -183,6 +185,7 @@ export const StaffRoute = Route.union({
   Currencies: Route.make("/admin/currencies", {
     search: { edit: Schema.optionalKey(Schema.Union([New, CurrencyCode])) },
   }),
+  Numbers: Route.make("/admin/numbers", { search: { edit: Schema.optionalKey(DocumentKind) } }),
   TaxRules: Route.make("/admin/tax-rules", { search: { edit: editing(TaxRuleId) } }),
   MailTemplates: Route.make("/admin/mail-templates"),
   MailTemplate: Route.make("/admin/mail-templates/:message", {
@@ -237,6 +240,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Invoices: "billing",
   NewInvoice: "billing",
   Invoice: "billing",
+  Corrections: "billing",
   Transactions: "billing",
   Quotes: "billing",
   NewQuote: "billing",
@@ -277,6 +281,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Gateways: "settings",
   Registrars: "settings",
   Currencies: "settings",
+  Numbers: "settings",
   TaxRules: "settings",
   MailTemplates: "settings",
   MailTemplate: "settings",

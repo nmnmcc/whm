@@ -30,7 +30,16 @@ import { after, given, matching } from "./database/Search.ts";
 import * as Invoices from "./Invoices.ts";
 import { provision } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
-import { Account, asked, auditAccount, known, Office, officeWording, withAccount } from "./Operation.ts";
+import {
+  Account,
+  accountWording,
+  asked,
+  auditAccount,
+  known,
+  Office,
+  officeWording,
+  withAccount,
+} from "./Operation.ts";
 import { ofName, ofOrder, ofPayer, ofProduct, payerFrom } from "./Reference.ts";
 import { Vault } from "./security/Vault.ts";
 
@@ -104,7 +113,7 @@ export const paid = Effect.fn("Services.paid")(function* (id: ServiceId) {
   const { nextDue, nextInvoice, ...service } = yield* serviceFrom(id);
   if (Predicate.isNotNull(nextDue) && Predicate.isNotNull(nextInvoice)) {
     const lines = yield* read.query.invoiceItems.findMany({
-      where: { serviceId: id, kind: "service", invoice: Invoices.settled },
+      where: { serviceId: id, kind: "service", ...Invoices.settled },
     });
     const days = Invoices.advance({ nextDue, nextInvoice }, lines);
     yield* update(id, days);
@@ -122,7 +131,7 @@ export const addonPaid = Effect.fn("Services.addonPaid")(function* (id: ServiceA
   if (status === "pending") yield* updateAddon(id, { status: "active" });
   if (Predicate.isNull(nextDue) || Predicate.isNull(nextInvoice)) return;
   const lines = yield* read.query.invoiceItems.findMany({
-    where: { serviceAddonId: id, invoice: Invoices.settled },
+    where: { serviceAddonId: id, ...Invoices.settled },
   });
   yield* updateAddon(id, Invoices.advance({ nextDue, nextInvoice }, lines));
 });
@@ -138,6 +147,7 @@ export const unpaidLines = Effect.fn("Services.unpaidLines")(function* (id: Serv
     .where(
       and(
         eq(invoices.status, "unpaid"),
+        eq(items.standing, "billed"),
         or(
           eq(items.serviceId, id),
           inArray(
@@ -149,6 +159,19 @@ export const unpaidLines = Effect.fn("Services.unpaidLines")(function* (id: Serv
       ),
     );
 });
+
+/** The day up to which something is paid for, if what lines have paid for turns out to be unpaid. */
+const dueAgain = (nextDue: CalendarDate.CalendarDate | null, lines: ReadonlyArray<Invoices.Item>) =>
+  Predicate.isNull(nextDue) ? {} : { nextDue: Invoices.resumeAt(nextDue, lines) };
+
+/** Takes back the time that lines were to pay for. */
+export const retract = ({ id, nextDue }: Pick<Service, "id" | "nextDue">, lines: ReadonlyArray<Invoices.Item>) =>
+  update(id, dueAgain(nextDue, lines));
+
+export const retractAddon = (
+  { id, nextDue }: Pick<typeof tables.serviceAddons.$inferSelect, "id" | "nextDue">,
+  lines: ReadonlyArray<Invoices.Item>,
+) => updateAddon(id, dueAgain(nextDue, lines));
 
 /** Has a service billed again from the first day of the lines that were withdrawn. */
 export const rebill = ({ id, nextInvoice }: Pick<Service, "id" | "nextInvoice">, lines: ReadonlyArray<Invoices.Item>) =>
@@ -163,8 +186,9 @@ export const rebillAddon = (
 /** Takes what is unpaid for a service off its invoices. Should it be billed again, that resumes where it stopped. */
 export const unbill = Effect.fn("Services.unbill")(function* (service: Service) {
   const { read } = yield* Database;
+  const { messages } = yield* accountWording;
   const lines = yield* unpaidLines(service.id);
-  yield* Invoices.unbill(lines);
+  yield* Invoices.unbill(lines, messages.invoice.serviceEnds);
   yield* rebill(
     service,
     Array.filter(lines, ({ kind }) => kind === "service"),

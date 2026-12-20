@@ -19,6 +19,13 @@ export const invoice: Messages["invoice"] = {
   times: (count, what) => `${what} × ${count}`,
   lateFee: "支払遅延手数料",
   funds: "アカウント残高のチャージ",
+  refunded: "お支払いの返金",
+  withdrawn: "請求書の取消",
+  paidLate: "お支払いの遅延",
+  serviceEnds: "サービスの終了",
+  notRenewed: "ドメインの更新なし",
+  changeWithdrawn: "変更の取下げ",
+  orderWithdrawn: "注文の取消",
 };
 
 export const suspension: Messages["suspension"] = {
@@ -34,6 +41,7 @@ export const credit: Messages["credit"] = () => ({
   InvoiceReduced: ({ invoice: number }) => `請求書 ${number} の減額による返還`,
   PaymentCredited: ({ payment }) => `支払い ${payment} の残高への返金`,
   RefundTaken: ({ refund }) => `返金 ${refund} に伴う差引き`,
+  PaymentStruck: ({ payment }) => `支払い ${payment} の記録取消`,
   WrittenOff: ({ refund }) => `償却：返金 ${refund} に使用済みの残高が含まれていたため`,
   Downgraded: ({ service }) => `${service} の未使用期間分`,
   Commission: () => "アフィリエイト報酬",
@@ -79,9 +87,17 @@ export const activity: Messages["activity"] = (format) => ({
   InvoiceEdited: ({ invoice: number }) => `請求書 ${number} を編集`,
   InvoiceReduced: ({ invoice: number }) => `請求書 ${number} から明細を削除`,
   InvoiceCancelled: ({ invoice: number }) => `請求書 ${number} を取消`,
-  InvoiceWaived: ({ invoice: number }) => `請求書 ${number} を取消（対象期間は無償）`,
   InvoicePaid: ({ invoice: number }) => `請求書 ${number} の支払いが完了`,
   LateFeeAdded: ({ invoice: number, fee }) => `請求書 ${number} に遅延手数料 ${format.money(fee)} を追加`,
+  InvoiceDeferred: ({ invoice: number, due }) => `請求書 ${number} の支払期限を ${format.day(due)} まで延長`,
+  InvoiceReopened: ({ invoice: number }) => `請求書 ${number} が再び未払いに`,
+  CreditNoteIssued: ({ invoice: number, note, total }) =>
+    `請求書 ${number} に対する返還請求書 ${note}（${format.money(total)}）を発行`,
+  DebitNoteIssued: ({ invoice: number, note, total }) =>
+    `請求書 ${number} に対する追加請求書 ${note}（${format.money(total)}）を発行`,
+  PaymentStruck: ({ invoice: number, amount, reference }) =>
+    `請求書 ${number} の支払い ${reference}（${format.money(amount)}）の記録を取消`,
+  NumberAdvanced: ({ document, number }) => `次の番号を設定：${vocabulary.documentKind[document]} ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
     `請求書 ${number} に対する ${format.money(amount)} を ${gateway} で受領（${reference}）`,
   PaymentRefunded: ({ invoice: number, amount, reference }) =>

@@ -3,6 +3,7 @@ import type { Messages } from "../../Messages.ts";
 export const document: Messages["document"] = {
   invoice: "請求書",
   quote: "見積書",
+  proforma: "仮請求書",
   billTo: "ご請求先",
   quoteFor: "お見積先",
   addressed: (name, kind) => (kind === "company" ? `${name}　御中` : `${name}　様`),
@@ -13,6 +14,9 @@ export const document: Messages["document"] = {
   },
   invoicedOn: "請求日",
   dueOn: "お支払い期限",
+  extendedTo: "延長後の期限",
+  issuedOn: "発行日",
+  corrects: "対象の請求書",
   paidOn: "お支払い日",
   quotedOn: "見積日",
   validUntil: "有効期限",
@@ -37,4 +41,5 @@ export const document: Messages["document"] = {
   reference: "取引番号",
   notes: "備考",
   page: (page, pages) => `${page} / ${pages} ページ`,
+  numbered: (kind, number) => `${kind} ${number}`,
 };

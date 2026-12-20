@@ -33,9 +33,14 @@ export const rule: Messages["rule"] = {
   cancel_requests_one_open: "La résiliation de ce service a déjà été demandée.",
   affiliates_one_per_customer: "Ce compte participe déjà au programme d’affiliation.",
   invoice_items_funds: "Le crédit vendu doit avoir un prix et n’est pas taxé.",
-  invoices_final: "Cette facture est close et ne peut plus être modifiée.",
+  invoices_final: "Une facture émise ne peut plus être modifiée. Corrigez-la par un avoir ou une note de débit.",
   invoices_total: "Le total d’une facture ne peut pas être négatif.",
   invoices_transition: "L’état de la facture ne permet pas cette opération.",
+  invoices_number_taken:
+    "Ce numéro est déjà celui d’une autre facture. Définissez un prochain numéro plus élevé dans les paramètres.",
+  corrections_number_taken:
+    "Ce numéro est déjà celui d’un autre document. Définissez un prochain numéro plus élevé dans les paramètres.",
+  invoice_items_credited: "On ne peut pas reprendre d’une ligne plus que ce qu’il en reste.",
   transactions_refund_limit: "Le remboursement ne peut pas dépasser le montant payé.",
   transactions_reference_taken: "Une transaction portant cette référence est déjà enregistrée.",
   account_closed: "Ce compte est fermé.",
@@ -52,9 +57,11 @@ export const rule: Messages["rule"] = {
   auth_code_required: "Le transfert de ce domaine nécessite son code de transfert.",
   cancellation_not_offered: "Les services ne peuvent pas être résiliés ici. Veuillez nous écrire.",
   credentials_wrong: "L’adresse ou le mot de passe est incorrect.",
+  correction_exceeds_invoice: "C’est plus que ce qu’il reste de la facture.",
   currency_not_offered: "Cette devise n’est pas disponible.",
   cycle_not_offered: "Cette périodicité de facturation n’est pas disponible.",
   department_closed: "Ce service ne prend pas en charge votre demande.",
+  due_too_early: "Choisissez aujourd’hui ou un jour ultérieur qui ne précède pas l’échéance indiquée sur la facture.",
   domain_not_active: "Le domaine n’est pas actif.",
   domain_not_available: "Ce domaine ne peut plus être enregistré.",
   domain_not_in_state: "L’état du domaine ne permet pas cette opération.",
@@ -67,8 +74,10 @@ export const rule: Messages["rule"] = {
   invoice_covers_time:
     "Cette facture porte sur une période d’un service ou d’un domaine. Veuillez choisir si cette période est offerte ou facturée à nouveau.",
   invoice_not_draft: "Seul un brouillon peut être émis.",
+  invoice_not_final: "Ce n’est pas encore une facture avec un numéro définitif. Modifiez-la plutôt.",
   invoice_not_unpaid: "Cette opération n’est possible que tant que la facture est impayée.",
   invoice_renewal_exists: "Veuillez d’abord payer la facture en attente de ce service.",
+  invoice_sells_credit: "Rien ne peut être ajouté à une facture d’achat de crédit.",
   link_expired: "Ce lien a expiré ou a déjà été utilisé.",
   module_refused:
     "Le panneau, le bureau d’enregistrement ou le prestataire de paiement n’a pas accepté cette opération.",
@@ -76,6 +85,7 @@ export const rule: Messages["rule"] = {
   module_unavailable: "Le panneau ou le bureau d’enregistrement ne permet pas cette opération.",
   module_unreachable:
     "Le panneau, le bureau d’enregistrement ou le prestataire de paiement est injoignable. Veuillez réessayer plus tard.",
+  number_given: "Ce numéro, ou un plus élevé, a déjà été attribué. Les numéros ne font qu’augmenter.",
   option_value_not_offered: "L’une des options choisies n’est pas disponible.",
   option_quantity_out_of_range: "L’une des quantités choisies est hors limites.",
   order_not_pending: "Cette commande a déjà été traitée.",

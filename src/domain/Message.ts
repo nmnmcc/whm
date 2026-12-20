@@ -4,7 +4,17 @@
  */
 import { Schema, Struct } from "effect";
 
-import { DomainId, FailureId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId, TicketReplyId } from "./Ids.ts";
+import {
+  CorrectionId,
+  DomainId,
+  FailureId,
+  InvoiceId,
+  OrderId,
+  QuoteId,
+  ServiceId,
+  TicketId,
+  TicketReplyId,
+} from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { Body, Line } from "./Text.ts";
 import { inEach, inSomeLanguage } from "./Translated.ts";
@@ -21,6 +31,8 @@ export type Drafts = typeof Drafts.Type;
 export const TranslatedDraft = Drafts.check(inSomeLanguage);
 
 const Link = Schema.String;
+const Returned = Schema.Struct({ invoiceId: InvoiceId, amount: Money, correctionId: Schema.NullOr(CorrectionId) });
+export type Returned = typeof Returned.Type;
 
 export const Message = Schema.TaggedUnion({
   Welcome: {},
@@ -36,6 +48,11 @@ export const Message = Schema.TaggedUnion({
   InvoiceOverdue: { invoiceId: InvoiceId },
   InvoicePaid: { invoiceId: InvoiceId },
   PaymentFailed: { invoiceId: InvoiceId },
+  /** A payment went back, or became credit, with the credit note if there had to be one. */
+  PaymentRefunded: Returned.fields,
+  PaymentCredited: Returned.fields,
+  CreditNoteIssued: { correctionId: CorrectionId },
+  DebitNoteIssued: { correctionId: CorrectionId },
   ServiceWelcome: { serviceId: ServiceId },
   ServiceSuspended: { serviceId: ServiceId },
   ServiceUnsuspended: { serviceId: ServiceId },
@@ -88,6 +105,10 @@ export const kinds: Record<MessageName, MailKind> = {
   InvoiceOverdue: "invoice",
   InvoicePaid: "invoice",
   PaymentFailed: "invoice",
+  PaymentRefunded: "invoice",
+  PaymentCredited: "invoice",
+  CreditNoteIssued: "invoice",
+  DebitNoteIssued: "invoice",
   ServiceWelcome: "product",
   ServiceSuspended: "product",
   ServiceUnsuspended: "product",

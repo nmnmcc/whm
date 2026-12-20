@@ -28,7 +28,19 @@ export const settings: Messages["settings"] = {
     timeZone: { label: "タイムゾーン", help: "一日の始まりと期限の基準になります。" },
     termsUrl: { label: "利用規約", help: "顧客が注文時に同意するページのアドレスです。" },
 
-    invoicePrefix: { label: "請求書番号の接頭辞", help: "この後に、欠番のない通し番号が続きます。" },
+    invoiceNumbers: {
+      label: "請求書番号",
+      help: "{NUMBER} は欠番のない通し番号、{YEAR}、{MONTH}、{DAY} は請求日に置き換わります。",
+    },
+    proformaNumbers: {
+      label: "仮請求書",
+      help: "有効にすると、顧客にはまず独自の番号の仮請求書が届きます。支払われると、次の請求書番号と支払日が付いた請求書になります。",
+    },
+    creditNoteNumbers: {
+      label: "返還請求書の番号",
+      help: "返還請求書は、請求書の全部または一部を取り消します。発行済みの請求書そのものは変わりません。",
+    },
+    debitNoteNumbers: { label: "追加請求書の番号", help: "追加請求書は、延滞料などを請求書に加えるものです。" },
     invoiceDaysBefore: {
       label: "請求書の発行（日前）",
       help: "更新の請求書を、期日の何日前に発行するかを指定します。",

@@ -34,7 +34,22 @@ export const settings: Messages["settings"] = {
     timeZone: { label: "Time zone", help: "Decides when a day begins and when something is due." },
     termsUrl: { label: "Terms of service", help: "Address of the page that customers agree to when they order." },
 
-    invoicePrefix: { label: "Invoice number prefix", help: "Followed by a number that counts up without gaps." },
+    invoiceNumbers: {
+      label: "Invoice numbers",
+      help: "{NUMBER} stands for a number that counts up without gaps, {YEAR}, {MONTH} and {DAY} for the day of the invoice.",
+    },
+    proformaNumbers: {
+      label: "Pro forma invoices",
+      help: "If they are on, customers get a pro forma invoice with a number of its own. Once it is paid, it becomes an invoice with the next invoice number and the date of the payment.",
+    },
+    creditNoteNumbers: {
+      label: "Credit note numbers",
+      help: "A credit note takes back an invoice or a part of it. Issued invoices themselves never change.",
+    },
+    debitNoteNumbers: {
+      label: "Debit note numbers",
+      help: "A debit note adds something to an invoice, such as a late fee.",
+    },
     invoiceDaysBefore: {
       label: "Invoice in advance (days)",
       help: "How many days before the due date a renewal is invoiced.",

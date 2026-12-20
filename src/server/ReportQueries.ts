@@ -17,6 +17,8 @@ const {
   affiliates,
   cancelRequests,
   commissions,
+  corrections,
+  creditedItems,
   currencies,
   customerGroups,
   customers,
@@ -102,6 +104,33 @@ const flows = {
   net: money(sql`sum(movements.amount - movements.fee)`),
 };
 
+/**
+ * The lines of what was paid in the period. What a debit note added or a
+ * credit note took back counts on its own day, but not before the invoice was
+ * paid. So what was reported for a month stays true whatever comes later.
+ */
+const entries = (question: Question) => {
+  const on = sql`greatest(${dayOf(invoices.paidAt, question)}, ${corrections.issuedOn})`;
+  const isMeant = sql`${invoices.paidAt} is not null and ${on} between ${question.from} and ${question.until}`;
+  const month = sql`date_trunc('month', ${on})::date`;
+  return sql`entries as (
+    select ${invoiceItems.id} as item_id, ${invoiceItems.invoiceId} as invoice_id, ${corrections.id} as correction_id,
+      ${invoiceItems.amount} as amount, ${invoiceItems.taxable} as taxable, ${month} as month
+    from ${invoiceItems}
+    join ${invoices} on ${invoices.id} = ${invoiceItems.invoiceId}
+    left join ${corrections} on ${corrections.id} = ${invoiceItems.correctionId}
+    where ${isMeant}
+    union all
+    select ${invoiceItems.id}, ${invoiceItems.invoiceId}, ${corrections.id},
+      -${creditedItems.amount}, ${invoiceItems.taxable}, ${month}
+    from ${creditedItems}
+    join ${corrections} on ${corrections.id} = ${creditedItems.correctionId}
+    join ${invoiceItems} on ${invoiceItems.id} = ${creditedItems.itemId}
+    join ${invoices} on ${invoices.id} = ${corrections.invoiceId}
+    where ${isMeant}
+  )`;
+};
+
 const currency = currencies.code;
 
 /** What a customer pays of what was agreed, after the discount of their group. */
@@ -140,7 +169,8 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       order by ${currencies.code}, sum(movements.amount) desc, movements.gateway`,
   }),
   products: (question) => ({
-    given: sql`sold as (
+    given: sql`${entries(question)},
+      sold as (
         select ${services.productId} as product_id, ${customers.currency} as currency, count(*) as sold,
           count(*) filter (where ${services.status} = 'active') as active, sum(${services.firstAmount}) as amount
         from ${services}
@@ -150,15 +180,14 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       ),
       invoiced as (
         select ${services.productId} as product_id, ${customers.currency} as currency,
-          sum(${invoiceItems.amount}) as amount
-        from ${invoices}
-        join ${customers} on ${customers.id} = ${invoices.customerId}
-        join ${invoiceItems} on ${invoiceItems.invoiceId} = ${invoices.id}
+          sum(entries.amount) as amount
+        from entries
+        join ${invoiceItems} on ${invoiceItems.id} = entries.item_id
         left join ${serviceAddons} on ${serviceAddons.id} = ${invoiceItems.serviceAddonId}
         left join ${upgrades} on ${upgrades.id} = ${invoiceItems.upgradeId}
         join ${services} on ${services.id}
           = coalesce(${invoiceItems.serviceId}, ${serviceAddons.serviceId}, ${upgrades.serviceId})
-        where ${invoices.status} = 'paid' and ${within(invoices.paidAt, question)}
+        join ${customers} on ${customers.id} = ${services.customerId}
         group by 1, 2
       )`,
     columns: {
@@ -212,36 +241,44 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       order by ${currencies.code}, sum(lines.amount) desc, lines.name`,
   }),
   taxes: (question) => ({
-    given: sql`charged as (
-      select ${monthOf(invoices.paidAt, question)} as month, ${customers.currency} as currency,
-        level.name, level.rate, level.amount, lines.amount + level.more
-          - case when ${invoices.taxInclusive} then ${invoices.tax1} + ${invoices.tax2} else 0 end as base
-      from ${invoices}
-      join ${customers} on ${customers.id} = ${invoices.customerId}
-      cross join lateral (
-        select coalesce(sum(${invoiceItems.amount}), 0) as amount
-        from ${invoiceItems}
-        where ${invoiceItems.invoiceId} = ${invoices.id} and ${invoiceItems.taxable}
-      ) as lines
-      cross join lateral (values
-        (${invoices.tax1Name}, ${invoices.tax1Rate}, ${invoices.tax1}, 0),
-        (${invoices.tax2Name}, ${invoices.tax2Rate}, ${invoices.tax2},
-          case when ${invoices.taxCompound} then ${invoices.tax1} else 0 end)
-      ) as level (name, rate, amount, more)
-      where ${invoices.status} = 'paid' and level.name <> '' and ${within(invoices.paidAt, question)}
-    )`,
+    given: sql`${entries(question)},
+      papers as (
+        select month, invoice_id, correction_id, coalesce(sum(amount) filter (where taxable), 0) as amount
+        from entries
+        group by month, invoice_id, correction_id
+      ),
+      charged as (
+        select papers.month, papers.invoice_id, ${customers.currency} as currency, level.name, level.rate, level.amount,
+          papers.amount + level.more - case when ${invoices.taxInclusive} then tax.one + tax.two else 0 end as base
+        from papers
+        join ${invoices} on ${invoices.id} = papers.invoice_id
+        join ${customers} on ${customers.id} = ${invoices.customerId}
+        left join ${corrections} on ${corrections.id} = papers.correction_id
+        cross join lateral (
+          select case ${corrections.kind} when 'credit_note' then -1 else 1 end as sign
+        ) as direction
+        cross join lateral (
+          select sign * coalesce(${corrections.tax1}, ${invoices.tax1}) as one,
+            sign * coalesce(${corrections.tax2}, ${invoices.tax2}) as two
+        ) as tax
+        cross join lateral (values
+          (${invoices.tax1Name}, ${invoices.tax1Rate}, tax.one, 0),
+          (${invoices.tax2Name}, ${invoices.tax2Rate}, tax.two, case when ${invoices.taxCompound} then tax.one else 0 end)
+        ) as level (name, rate, amount, more)
+        where level.name <> ''
+      )`,
     columns: {
       month: sql`charged.month`,
       tax: sql`charged.name`,
       rate: sql`charged.rate`,
       currency,
-      invoices: sql`count(*)`,
+      invoices: sql`count(distinct charged.invoice_id)`,
       base: money(sql`sum(charged.base)`),
       charged: money(sql`sum(charged.amount)`),
     },
     from: sql`from charged
       join ${currencies} on ${currencies.code} = charged.currency
-      where charged.base > 0
+      where charged.base <> 0
       group by charged.month, charged.name, charged.rate, ${currencies.code}
       order by charged.month, charged.name, charged.rate, ${currencies.code}`,
   }),
@@ -254,7 +291,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
         select case when days <= 0 then 0 when days <= 90 then (days + 29) / 30 else 4 end as place, currency, amount
         from (
           select ${today}::date - ${invoices.dueOn} as days, ${customers.currency} as currency,
-            ${invoices.total} - ${invoices.paid} - ${invoices.credit} as amount
+            ${invoices.payable} - ${invoices.paid} - ${invoices.credit} as amount
           from ${invoices}
           join ${customers} on ${customers.id} = ${invoices.customerId}
           where ${invoices.status} = 'unpaid'

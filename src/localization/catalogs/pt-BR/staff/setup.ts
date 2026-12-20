@@ -18,6 +18,16 @@ export const setup: StaffTexts["setup"] = {
     linkText: "Texto",
     linkUrl: "Endereço",
     addLink: "Adicionar um link",
+    format: "Formato",
+    noProforma: "Sem faturas pro forma",
+    withInvoices: "Contar junto com as faturas",
+  },
+  numbers: {
+    intro: "Cada documento recebe o próximo número ao ser emitido. Os formatos ficam nas configurações.",
+    document: "Documento",
+    next: "Próximo número",
+    edit: "Alterar o próximo número",
+    hint: "Os números só aumentam. Os que você pular nunca serão usados.",
   },
   servers: {
     empty: "Sem um servidor, a sua equipe configura cada serviço por conta própria.",

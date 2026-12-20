@@ -3,6 +3,7 @@ import type { Messages } from "../../Messages.ts";
 export const document: Messages["document"] = {
   invoice: "Rechnung",
   quote: "Angebot",
+  proforma: "Proformarechnung",
   billTo: "Rechnungsempfänger",
   quoteFor: "Angebot für",
   addressed: (name) => name,
@@ -13,6 +14,9 @@ export const document: Messages["document"] = {
   },
   invoicedOn: "Rechnungsdatum",
   dueOn: "Fällig am",
+  extendedTo: "Verlängert bis",
+  issuedOn: "Datum",
+  corrects: "Zu Rechnung",
   paidOn: "Bezahlt am",
   quotedOn: "Angebotsdatum",
   validUntil: "Gültig bis",
@@ -37,4 +41,5 @@ export const document: Messages["document"] = {
   reference: "Referenz",
   notes: "Anmerkungen",
   page: (page, pages) => `Seite ${page} von ${pages}`,
+  numbered: (kind, number) => `${kind} ${number}`,
 };

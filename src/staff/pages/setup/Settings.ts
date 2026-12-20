@@ -13,7 +13,8 @@ import { Words } from "#components/Words";
 import type { Charge } from "#domain/Charge";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
-import { Section, sectionOf, Settings as Rules, SettingsForm } from "#domain/Settings";
+import { Section, sectionOf, Settings as Rules, SettingsForm, usualSeries } from "#domain/Settings";
+import { Restart } from "#domain/Vocabulary";
 import { countries } from "#localization/Names";
 
 import { commands } from "../../Client.ts";
@@ -93,6 +94,32 @@ export const Settings = Html.component({
         ] as const;
         const of = (cells: Form.Cell<Off, Values>) => chargeFields(fields, cells, currency);
 
+        const restarts = Array.map(Restart.literals, (value) => ({
+          value,
+          label: words.messages.vocabulary.restart[value],
+        }));
+        const format = (series: Form.Cell<Values["invoiceNumbers"], Values>) =>
+          fields.text(Form.at(series, "format"), { label: own.format });
+        /** How documents are numbered that can do without numbers of their own. */
+        const numbers = (
+          name: "creditNoteNumbers" | "debitNoteNumbers" | "proformaNumbers",
+          usual: Values["invoiceNumbers"],
+          none: string,
+        ) => {
+          const { path, set, value } = cell(name);
+          return [
+            fields.optionalSelect(
+              {
+                path,
+                value: value === null ? null : value.restarts,
+                set: (chosen) => set(chosen === null ? null : { ...(value ?? usual), restarts: chosen }),
+              },
+              { ...said(name), none, options: restarts },
+            ),
+            value !== null && format({ path, set, value }),
+          ];
+        };
+
         return {
           company: () => [
             fields.text(cell("companyName"), said("companyName")),
@@ -124,7 +151,15 @@ export const Settings = Html.component({
             }),
           ],
           invoices: () => [
-            fields.text(cell("invoicePrefix"), said("invoicePrefix")),
+            fields.select(Form.at(cell("invoiceNumbers"), "restarts"), {
+              ...said("invoiceNumbers"),
+              options: restarts,
+            }),
+            format(cell("invoiceNumbers")),
+            ...numbers("proformaNumbers", usualSeries.proforma, own.noProforma),
+            ...numbers("creditNoteNumbers", usualSeries.credit_note, own.withInvoices),
+            ...numbers("debitNoteNumbers", usualSeries.debit_note, own.withInvoices),
+            h.p(h.a.attr("href", StaffRoute.Numbers.href()).children(titles.Numbers)),
             fields.integer(cell("invoiceDaysBefore"), said("invoiceDaysBefore")),
             fields.optionalInteger(cell("remindDaysBefore"), { ...said("remindDaysBefore"), none: setup.never }),
             fields.integers(cell("overdueNoticeDays"), { ...said("overdueNoticeDays"), none: setup.never }),

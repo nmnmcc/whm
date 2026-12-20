@@ -22,7 +22,7 @@ import * as tables from "./database/schema/index.ts";
 import { after, given, matching } from "./database/Search.ts";
 import * as Invoices from "./Invoices.ts";
 import { registrar } from "./Jobs.ts";
-import { Account, asked, auditAccount, known, withAccount } from "./Operation.ts";
+import { Account, accountWording, asked, auditAccount, known, withAccount } from "./Operation.ts";
 import { addressLines } from "./Places.ts";
 import { ofOrder, ofPayer, payerFrom } from "./Reference.ts";
 
@@ -107,12 +107,16 @@ export const expiring = (
 export const paid = Effect.fn("Domains.paid")(function* (id: DomainId) {
   const { read } = yield* Database;
   const domain = yield* domainFrom(id);
-  const lines = yield* read.query.invoiceItems.findMany({ where: { domainId: id, invoice: Invoices.settled } });
+  const lines = yield* read.query.invoiceItems.findMany({ where: { domainId: id, ...Invoices.settled } });
   const days = Invoices.advance(domain, lines);
   yield* update(id, days);
   if (domain.status === "pending") yield* registrar(id, domain.kind);
   if (awaitsRenewal({ ...domain, ...days })) yield* registrar(id, "renew");
 });
+
+/** Takes back the time that lines were to pay for. */
+export const retract = ({ id, nextDue }: Pick<Domain, "id" | "nextDue">, lines: ReadonlyArray<Invoices.Item>) =>
+  update(id, { nextDue: Invoices.resumeAt(nextDue, lines) });
 
 /** Has a domain billed again from the first day of the lines that were withdrawn. */
 export const rebill = ({ id, nextInvoice }: Pick<Domain, "id" | "nextInvoice">, lines: ReadonlyArray<Invoices.Item>) =>
@@ -122,9 +126,10 @@ export const rebill = ({ id, nextInvoice }: Pick<Domain, "id" | "nextInvoice">, 
 const unbill = Effect.fnUntraced(function* (domain: Domain) {
   const { read } = yield* Database;
   const lines = yield* read.query.invoiceItems.findMany({
-    where: { domainId: domain.id, kind: "domain_renew", invoice: { status: "unpaid" } },
+    where: { domainId: domain.id, kind: "domain_renew", ...Invoices.unpaid },
   });
-  yield* Invoices.unbill(lines);
+  const { messages } = yield* accountWording;
+  yield* Invoices.unbill(lines, messages.invoice.notRenewed);
   yield* rebill(domain, lines);
 });
 

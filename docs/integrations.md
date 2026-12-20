@@ -193,7 +193,7 @@ The clock of your server has to be right: a notification that is more than five 
 PayPal takes the money only when the customer comes back to whm. Who closes the window before that has not paid.
 
 PayPal refuses an invoice number that it has seen before. Two installations on one account, or an installation that was set
-up anew, need different prefixes for their invoices. It takes Hungarian forints, Japanese yen and Taiwan dollars in whole
+up anew, need different formats for their invoice numbers. It takes Hungarian forints, Japanese yen and Taiwan dollars in whole
 units only.
 
 ### Bank transfer

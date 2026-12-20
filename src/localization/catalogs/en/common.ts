@@ -26,6 +26,10 @@ const shape: Readonly<Record<Shape, string>> = {
   maximum_after_minimum: "The maximum must not be less than the minimum.",
   network: "Enter an IP address or a network, such as 203.0.113.0/24.",
   not_zero: "Enter an amount other than zero.",
+  number_format: "Write {NUMBER} exactly once. Besides it, only {YEAR}, {MONTH} and {DAY} can stand in braces.",
+  number_formats: "Two kinds of documents would get the same numbers. Give each its own format.",
+  number_period:
+    "Numbers that begin at 1 each year need {YEAR}, and those that do so each month also need {MONTH}. Otherwise a number would be given twice.",
   phone: "Enter the number with + and the country calling code, such as +81 3 1234 5678.",
   promotion_code: "Use only letters, digits, hyphens and underscores.",
   readable: "This contains characters that cannot be read.",

@@ -1,11 +1,10 @@
 /** The credit of a customer: how it changes, and why. */
 import { Schema } from "effect";
 
-import { Amount } from "./Amount.ts";
+import { Amount, NotZero } from "./Amount.ts";
 import { CreditEntryId, InvoiceId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { Page } from "./Page.ts";
-import { expects } from "./Problem.ts";
 import { Line } from "./Text.ts";
 
 const Invoice = { invoice: Schema.String };
@@ -23,6 +22,8 @@ export const CreditReason = Schema.TaggedUnion({
   PaymentCredited: { payment: Schema.String },
   /** Money was paid back that had become credit. */
   RefundTaken: { refund: Schema.String },
+  /** A payment whose money had become credit turned out to be none. */
+  PaymentStruck: { payment: Schema.String },
   /** Money was paid back whose credit was spent already. */
   WrittenOff: { refund: Schema.String },
   /** Time paid for that a cheaper plan does not need. */
@@ -62,7 +63,7 @@ export type CreditFilter = typeof CreditFilter.Type;
 
 /** What staff give to the customer, or take if it is negative, for a reason that the customer reads. */
 export const CreditChange = Schema.Struct({
-  amount: Amount.check(Schema.makeFilter((amount) => amount !== 0, expects("not_zero"))),
+  amount: NotZero,
   note: Line,
 });
 export type CreditChange = typeof CreditChange.Type;

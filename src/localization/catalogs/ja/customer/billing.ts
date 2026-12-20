@@ -17,7 +17,7 @@ export const billing: CustomerTexts["billing"] = {
     overdue: (amount: string, day: string) => `${amount} のお支払い期限は${day}でした。`,
     paid: "この請求書はお支払い済みです。ありがとうございます。",
     cancelled: "この請求書は取り消されました。お支払いは不要です。",
-    refunded: "この請求書のお支払いは返金されました。",
+    refunded: "この請求書のお支払いは返金されました。お支払いは不要です。",
     pending: "お支払いを処理しています。確認でき次第、このページに表示されます。数分かかることがあります。",
     failed: "お支払いは完了しませんでした。もう一度お試しいただくか、別のお支払い方法をお選びください。",
     gateway: {
@@ -52,6 +52,11 @@ export const billing: CustomerTexts["billing"] = {
     prefer: "既定にする",
     question: (method: string) => `${method} を削除しますか？`,
     consequence: "今後は請求されません。再び登録するには、これで請求書をお支払いください。",
+  },
+  corrections: {
+    about: "発行済みの請求書の金額を変更するものです。",
+    reason: "理由",
+    empty: "お客様の請求書に対するものはありません。",
   },
   quotes: {
     subject: "件名",

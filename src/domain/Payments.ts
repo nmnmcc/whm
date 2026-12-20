@@ -114,5 +114,12 @@ export const Way = Schema.TaggedUnion({
 });
 export type Way = typeof Way.Type;
 
-export const Refund = Schema.Struct({ amount: Positive, way: Way });
+export const Refund = Schema.Struct({
+  amount: Positive,
+  way: Way,
+  /** Is printed on the credit note, if the refund needs one. Without it, the note says only that money went back. */
+  reason: OptionalLine,
+  /** Whether the customer gets a mail about it. */
+  notify: Schema.Boolean,
+});
 export type Refund = typeof Refund.Type;

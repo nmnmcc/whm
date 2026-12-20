@@ -58,7 +58,9 @@ const Events = UiSchema.TaggedEnum(Charged);
 /** An invoice that is cancelled or whose money went back is over, and has no actions. */
 export const InvoiceActions = Html.component({
   name: "InvoiceActions",
-  props: Schema.Struct(Struct.pick(StaffInvoiceView.fields, ["balance", "dueOn", "id", "status", "ways"])),
+  props: Schema.Struct(
+    Struct.pick(StaffInvoiceView.fields, ["balance", "dueOn", "id", "isProforma", "status", "ways"]),
+  ),
   model: Schema.Null,
   message: Message,
   events: Events,
@@ -70,18 +72,26 @@ export const InvoiceActions = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { format, messages, today } = words;
-      const own = texts.billing.invoice;
-      const { balance, dueOn, id, status, ways } = h.props;
+      const { corrections, invoice: own } = texts.billing;
+      const { balance, dueOn, id, isProforma, status, ways } = h.props;
 
-      const opening = (form: "cancel" | "edit" | "payment", label: string, look = "button") =>
+      const opening = (
+        form: "cancel" | "credit" | "debit" | "defer" | "edit" | "payment",
+        label: string,
+        look = "button",
+      ) =>
         h.a
           .key(form)
           .class(look)
           .attr("href", StaffRoute.Invoice.href({ params: { id }, search: { form } }))
           .children(label);
       const resending = (label: string) => ResendButton(h, { props: { subject: id, label, success: own.resent } });
+      // What an invoice says is final as soon as it is issued.
+      const correcting = () => [opening("credit", corrections.credit), opening("debit", corrections.debit)];
       const changing = () => [
-        opening("edit", messages.common.edit),
+        ...(status === "draft" || isProforma
+          ? [opening("edit", messages.common.edit)]
+          : [opening("defer", own.defer), ...correcting()]),
         opening("cancel", own.cancel, "button button-bad"),
       ];
 
@@ -101,7 +111,7 @@ export const InvoiceActions = Html.component({
           ),
         );
       }
-      if (ways === null) return h.div.class("row").children(resending(own.receipt));
+      if (ways === null) return h.div.class("row").children(resending(own.receipt), ...correcting());
       const sum = format.money(balance);
       return h.section.class("card stack").children(
         h.h2(own.payment),

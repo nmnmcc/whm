@@ -23,7 +23,10 @@ import type {
   CustomerStatus,
   DomainKind,
   DomainStatus,
+  DocumentKind,
   InvoiceStatus,
+  Restart,
+  Standing,
   IssueKind,
   IssueStatus,
   MailKind,
@@ -70,12 +73,22 @@ export interface InvoiceWords {
   readonly times: (count: string, what: string) => string;
   readonly lateFee: string;
   readonly funds: string;
+  /** Why a credit note or debit note was issued that nobody has written by hand. */
+  readonly refunded: string;
+  readonly withdrawn: string;
+  readonly paidLate: string;
+  readonly serviceEnds: string;
+  readonly notRenewed: string;
+  readonly changeWithdrawn: string;
+  readonly orderWithdrawn: string;
 }
 
 /** The words that are printed on invoices and quotes around what they are about. */
 export interface DocumentWords {
   readonly invoice: string;
   readonly quote: string;
+  /** What is an invoice once it is paid. */
+  readonly proforma: string;
   /** Stands above who gets it. */
   readonly billTo: string;
   readonly quoteFor: string;
@@ -85,6 +98,11 @@ export interface DocumentWords {
   readonly taxId: Readonly<Record<"other" | "registration" | "vat", (id: string) => string>>;
   readonly invoicedOn: string;
   readonly dueOn: string;
+  /** The day until which staff gave more time. */
+  readonly extendedTo: string;
+  /** The day of a credit note or debit note, and the invoice that it is for. */
+  readonly issuedOn: string;
+  readonly corrects: string;
   readonly paidOn: string;
   readonly quotedOn: string;
   readonly validUntil: string;
@@ -113,6 +131,8 @@ export interface DocumentWords {
   readonly reference: string;
   readonly notes: string;
   readonly page: (page: number, pages: number) => string;
+  /** A document by its kind and number. */
+  readonly numbered: (kind: string, number: string) => string;
 }
 
 /** A name for each of the words that records use for their kinds and states. */
@@ -128,6 +148,9 @@ export interface Vocabulary {
   readonly setup: Names<Setup>;
   readonly optionKind: Names<OptionKind>;
   readonly invoiceStatus: Names<InvoiceStatus>;
+  readonly documentKind: Names<DocumentKind>;
+  readonly standing: Names<Standing>;
+  readonly restart: Names<Restart>;
   readonly quoteStage: Names<QuoteStage>;
   readonly orderStatus: Names<OrderStatus>;
   readonly serviceStatus: Names<ServiceStatus>;

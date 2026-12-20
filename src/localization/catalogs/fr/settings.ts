@@ -43,9 +43,21 @@ export const settings: Messages["settings"] = {
       help: "Adresse de la page que les clients acceptent en passant commande.",
     },
 
-    invoicePrefix: {
-      label: "Préfixe des numéros de facture",
-      help: "Il est suivi d’un numéro qui augmente sans interruption.",
+    invoiceNumbers: {
+      label: "Numéros des factures",
+      help: "{NUMBER} représente un numéro qui augmente sans trou, {YEAR}, {MONTH} et {DAY} le jour de la facture.",
+    },
+    proformaNumbers: {
+      label: "Factures pro forma",
+      help: "Si elles sont activées, les clients reçoivent une facture pro forma avec son propre numéro. Une fois payée, elle devient une facture avec le prochain numéro de facture et la date du paiement.",
+    },
+    creditNoteNumbers: {
+      label: "Numéros des avoirs",
+      help: "Un avoir reprend tout ou partie d’une facture. Les factures émises, elles, ne changent jamais.",
+    },
+    debitNoteNumbers: {
+      label: "Numéros des notes de débit",
+      help: "Une note de débit ajoute quelque chose à une facture, par exemple des frais de retard.",
     },
     invoiceDaysBefore: {
       label: "Facturation à l’avance (jours)",

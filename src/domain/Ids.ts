@@ -66,6 +66,9 @@ export type FailureId = typeof FailureId.Type;
 export const InvoiceId = id.pipe(Schema.brand("InvoiceId"));
 export type InvoiceId = typeof InvoiceId.Type;
 
+export const CorrectionId = id.pipe(Schema.brand("CorrectionId"));
+export type CorrectionId = typeof CorrectionId.Type;
+
 export const InvoiceItemId = id.pipe(Schema.brand("InvoiceItemId"));
 export type InvoiceItemId = typeof InvoiceItemId.Type;
 

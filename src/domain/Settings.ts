@@ -8,10 +8,12 @@ import * as Amount from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
 import { Language } from "./Language.ts";
+import { areDistinct, Series } from "./Numbering.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
 import { CountryCode, Email, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
+import type { DocumentKind } from "./Vocabulary.ts";
 
 const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
   Schema.withDecodingDefaultKey<S>(Effect.succeed(value))(schema);
@@ -27,6 +29,23 @@ const suspendsFirst = fitting<{ readonly suspendAfter: number | null; readonly t
   "termination_after_suspension",
   ({ suspendAfter, terminateAfter }) =>
     Predicate.isNull(terminateAfter) || (Predicate.isNotNull(suspendAfter) && terminateAfter > suspendAfter),
+);
+
+/** How the numbers of each kind of document look if the operator wants nothing else. */
+export const usualSeries: Readonly<Record<DocumentKind, typeof Series.Encoded>> = {
+  invoice: { format: "INV-{NUMBER}", restarts: "never" },
+  proforma: { format: "PF-{NUMBER}", restarts: "never" },
+  credit_note: { format: "CN-{NUMBER}", restarts: "never" },
+  debit_note: { format: "DN-{NUMBER}", restarts: "never" },
+};
+
+/** Two documents with the same number would be taken for one. */
+const numbersDiffer = fitting<
+  Readonly<Record<"creditNoteNumbers" | "debitNoteNumbers" | "proformaNumbers", Pick<Series, "format"> | null>> & {
+    readonly invoiceNumbers: Pick<Series, "format">;
+  }
+>("invoiceNumbers", "number_formats", ({ creditNoteNumbers, debitNoteNumbers, invoiceNumbers, proformaNumbers }) =>
+  areDistinct([invoiceNumbers, proformaNumbers, creditNoteNumbers, debitNoteNumbers]),
 );
 
 export const Settings = Schema.Struct({
@@ -48,7 +67,12 @@ export const Settings = Schema.Struct({
   timeZone: setting(Schema.TimeZoneNamedFromString, "UTC"),
   termsUrl: setting(Schema.NullOr(WebAddress), null),
 
-  invoicePrefix: setting(OptionalLine, "INV-"),
+  invoiceNumbers: setting(Series, usualSeries.invoice),
+  /** What is not paid is a proforma with such a number, and becomes an invoice with its payment. */
+  proformaNumbers: setting(Schema.NullOr(Series), null),
+  /** Without numbers of their own, corrections count on with the invoices. */
+  creditNoteNumbers: setting(Schema.NullOr(Series), usualSeries.credit_note),
+  debitNoteNumbers: setting(Schema.NullOr(Series), usualSeries.debit_note),
   invoiceDaysBefore: setting(Days, 14),
   remindDaysBefore: setting(Schema.NullOr(Days), 7),
   overdueNoticeDays: setting(Schema.Array(Days).check(Schema.isMaxLength(20)), [1, 3, 7]),
@@ -97,7 +121,7 @@ export const Settings = Schema.Struct({
   nameservers: setting(Nameservers, []),
   /** How many days the calls to panels, registrars and gateways stay in their log. */
   keepModuleLogs: setting(Days, 90),
-}).check(suspendsFirst);
+}).check(suspendsFirst, numbersDiffer);
 export type Settings = typeof Settings.Type;
 
 interface WithoutDefault extends Struct.Lambda {
@@ -108,7 +132,7 @@ interface WithoutDefault extends Struct.Lambda {
 /** The same rules in a form, where each of them has a value. */
 export const SettingsForm = Schema.Struct(
   Struct.map(Settings.fields, Struct.lambda<WithoutDefault>(Struct.get("to"))),
-).check(suspendsFirst);
+).check(suspendsFirst, numbersDiffer);
 
 /** The parts of the form in which the rules are edited. */
 export const Section = Schema.Literals([
@@ -134,7 +158,10 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   footerLinks: "company",
   timeZone: "company",
   termsUrl: "company",
-  invoicePrefix: "invoices",
+  invoiceNumbers: "invoices",
+  proformaNumbers: "invoices",
+  creditNoteNumbers: "invoices",
+  debitNoteNumbers: "invoices",
   invoiceDaysBefore: "invoices",
   remindDaysBefore: "invoices",
   overdueNoticeDays: "invoices",

@@ -13,22 +13,24 @@ for. whm does not sign mails itself.
 
 ## What is sent, and to whom
 
-| Mail                                                                      | When                                                             |
-| ------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Welcome to a new customer                                                 | Somebody has registered                                          |
-| Invitation to an account                                                  | Staff made an account, or somebody lets a contact sign in        |
-| Confirm the e-mail address, Reset the password, E-mail address changed    | As the names say                                                 |
-| Order confirmation                                                        | An order was placed                                              |
-| New invoice                                                               | An invoice was issued on which something is left to pay          |
-| Payment reminder, Overdue notice                                          | [By your rules](billing.md#a-renewal-from-invoice-to-suspension) |
-| Payment received, Automatic payment failed                                | An invoice was paid, or a stored card was declined               |
-| Service ready, Service suspended, Service active again                    | The panel has done it                                            |
-| Domain registered, Domain transferred, Domain renewed                     | The registrar has done it                                        |
-| Request received, Reply to a ticket                                       | A ticket was opened, staff answered                              |
-| Quote                                                                     | Staff sent it                                                    |
-| Commission paid out                                                       | A commission became credit                                       |
-| To staff: new order, To staff: message in a ticket, To staff: failed task | Somebody should look                                             |
-| To staff: ticket given to someone                                         | A colleague has chosen who looks after a ticket                  |
+| Mail                                                                      | When                                                              |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Welcome to a new customer                                                 | Somebody has registered                                           |
+| Invitation to an account                                                  | Staff made an account, or somebody lets a contact sign in         |
+| Confirm the e-mail address, Reset the password, E-mail address changed    | As the names say                                                  |
+| Order confirmation                                                        | An order was placed                                               |
+| New invoice                                                               | An invoice was issued on which something is left to pay           |
+| Payment reminder, Overdue notice                                          | [By your rules](billing.md#a-renewal-from-invoice-to-suspension)  |
+| Payment received, Automatic payment failed                                | An invoice was paid, or a stored card was declined                |
+| Credit note, Debit note                                                   | [Something corrects an invoice](billing.md#correcting-an-invoice) |
+| Payment refunded, Payment turned into credit                              | Money went back, and staff chose to tell the customer             |
+| Service ready, Service suspended, Service active again                    | The panel has done it                                             |
+| Domain registered, Domain transferred, Domain renewed                     | The registrar has done it                                         |
+| Request received, Reply to a ticket                                       | A ticket was opened, staff answered                               |
+| Quote                                                                     | Staff sent it                                                     |
+| Commission paid out                                                       | A commission became credit                                        |
+| To staff: new order, To staff: message in a ticket, To staff: failed task | Somebody should look                                              |
+| To staff: ticket given to someone                                         | A colleague has chosen who looks after a ticket                   |
 
 **Customers** get mails in their language. **Contacts** get copies of the kinds that are chosen for them: general, invoices,
 services, domains and support. Mails with a link to a password go to the person alone.
@@ -41,7 +43,7 @@ them in their own language, and only hears of what their [role](first-steps.md#9
 - The address of the department is told of each message too, for teams that share a mailbox.
 - What nobody among the staff would get goes to the **Company e-mail address**, so that nothing is missed.
 
-The mails about invoices and quotes have the document with them, as PDF. Every mail ends with the name and the address of
+The mails about invoices, credit notes, debit notes and quotes have the document with them, as PDF. Every mail ends with the name and the address of
 your company and the links of your pages. Mails have no pictures, and whm does not track who opens them.
 
 A mail is written at the moment when it goes out. What is no longer true by then is not sent, such as the reminder of an

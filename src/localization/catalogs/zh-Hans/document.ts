@@ -4,6 +4,7 @@ export const document: Messages["document"] = {
   // A “发票” is issued through the tax authority, which this is not.
   invoice: "账单",
   quote: "报价单",
+  proforma: "形式账单",
   billTo: "付款方",
   quoteFor: "报价对象",
   addressed: (name) => name,
@@ -14,6 +15,9 @@ export const document: Messages["document"] = {
   },
   invoicedOn: "账单日期",
   dueOn: "付款期限",
+  extendedTo: "延期至",
+  issuedOn: "日期",
+  corrects: "对应账单",
   paidOn: "付款日期",
   quotedOn: "报价日期",
   validUntil: "有效期至",
@@ -39,4 +43,5 @@ export const document: Messages["document"] = {
   reference: "交易号",
   notes: "备注",
   page: (page, pages) => `第 ${page} 页，共 ${pages} 页`,
+  numbered: (kind, number) => `${kind} ${number}`,
 };

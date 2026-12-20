@@ -75,11 +75,24 @@ export const relations = defineRelations(schema, (r) => ({
     customer: r.one.customers({ from: r.invoices.customerId, to: r.customers.id, optional: false }),
     items: r.many.invoiceItems(),
     transactions: r.many.transactions(),
-    order: r.one.orders({ from: r.invoices.orderId, to: r.orders.id }),
+    corrections: r.many.corrections(),
+    orders: r.many.orders(),
+  },
+  corrections: {
+    invoice: r.one.invoices({ from: r.corrections.invoiceId, to: r.invoices.id, optional: false }),
+    /** What a debit note added. */
+    added: r.many.invoiceItems(),
+    /** What a credit note took back. */
+    credited: r.many.creditedItems(),
+  },
+  creditedItems: {
+    correction: r.one.corrections({ from: r.creditedItems.correctionId, to: r.corrections.id, optional: false }),
+    item: r.one.invoiceItems({ from: r.creditedItems.itemId, to: r.invoiceItems.id, optional: false }),
   },
   invoiceItems: {
     invoice: r.one.invoices({ from: r.invoiceItems.invoiceId, to: r.invoices.id, optional: false }),
     upgrade: r.one.upgrades({ from: r.invoiceItems.upgradeId, to: r.upgrades.id }),
+    correction: r.one.corrections({ from: r.invoiceItems.correctionId, to: r.corrections.id }),
   },
   transactions: {
     invoice: r.one.invoices({ from: r.transactions.invoiceId, to: r.invoices.id, optional: false }),
@@ -95,7 +108,7 @@ export const relations = defineRelations(schema, (r) => ({
   },
   orders: {
     customer: r.one.customers({ from: r.orders.customerId, to: r.customers.id, optional: false }),
-    invoice: r.one.invoices(),
+    invoice: r.one.invoices({ from: r.orders.invoiceId, to: r.invoices.id }),
     promotion: r.one.promotions({ from: r.orders.promotionId, to: r.promotions.id }),
     services: r.many.services(),
     addons: r.many.serviceAddons(),

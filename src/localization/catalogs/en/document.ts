@@ -3,6 +3,7 @@ import type { Messages } from "../../Messages.ts";
 export const document: Messages["document"] = {
   invoice: "Invoice",
   quote: "Quote",
+  proforma: "Pro forma invoice",
   billTo: "Bill to",
   quoteFor: "Quote for",
   addressed: (name) => name,
@@ -13,6 +14,9 @@ export const document: Messages["document"] = {
   },
   invoicedOn: "Invoice date",
   dueOn: "Due date",
+  extendedTo: "Extended to",
+  issuedOn: "Date",
+  corrects: "For invoice",
   paidOn: "Paid on",
   quotedOn: "Quote date",
   validUntil: "Valid until",
@@ -37,4 +41,5 @@ export const document: Messages["document"] = {
   reference: "Reference",
   notes: "Notes",
   page: (page, pages) => `Page ${page} of ${pages}`,
+  numbered: (kind, number) => `${kind} ${number}`,
 };

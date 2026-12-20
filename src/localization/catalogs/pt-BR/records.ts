@@ -23,6 +23,13 @@ export const invoice: Messages["invoice"] = {
   times: (count, what) => `${count} × ${what}`,
   lateFee: "Taxa por atraso no pagamento",
   funds: "Crédito na conta",
+  refunded: "Pagamento reembolsado",
+  withdrawn: "Fatura cancelada",
+  paidLate: "Pagamento em atraso",
+  serviceEnds: "Serviço não continuado",
+  notRenewed: "Domínio não renovado",
+  changeWithdrawn: "Alteração retirada",
+  orderWithdrawn: "Pedido cancelado",
 };
 
 export const suspension: Messages["suspension"] = {
@@ -38,6 +45,7 @@ export const credit: Messages["credit"] = () => ({
   InvoiceReduced: ({ invoice: number }) => `Devolvido pela fatura reduzida ${number}`,
   PaymentCredited: ({ payment }) => `Reembolso do pagamento ${payment}`,
   RefundTaken: ({ refund }) => `Devolvido com o reembolso ${refund}`,
+  PaymentStruck: ({ payment }) => `Pagamento ${payment} retirado dos registros`,
   WrittenOff: ({ refund }) => `Baixa: o reembolso ${refund} incluía crédito já gasto`,
   Downgraded: ({ service }) => `Tempo não utilizado de ${service}`,
   Commission: () => "Comissão de afiliado",
@@ -83,9 +91,17 @@ export const activity: Messages["activity"] = (format) => ({
   InvoiceEdited: ({ invoice: number }) => `Fatura ${number} editada`,
   InvoiceReduced: ({ invoice: number }) => `Itens removidos da fatura ${number}`,
   InvoiceCancelled: ({ invoice: number }) => `Fatura ${number} cancelada`,
-  InvoiceWaived: ({ invoice: number }) => `Fatura ${number} cancelada; o período fica sem custo`,
   InvoicePaid: ({ invoice: number }) => `Fatura ${number} paga`,
   LateFeeAdded: ({ invoice: number, fee }) => `Taxa de atraso de ${format.money(fee)} adicionada à fatura ${number}`,
+  InvoiceDeferred: ({ invoice: number, due }) => `Vencimento da fatura ${number} prorrogado até ${format.day(due)}`,
+  InvoiceReopened: ({ invoice: number }) => `Fatura ${number} novamente em aberto`,
+  CreditNoteIssued: ({ invoice: number, note, total }) =>
+    `Nota de crédito ${note} de ${format.money(total)} emitida para a fatura ${number}`,
+  DebitNoteIssued: ({ invoice: number, note, total }) =>
+    `Nota de débito ${note} de ${format.money(total)} emitida para a fatura ${number}`,
+  PaymentStruck: ({ invoice: number, amount, reference }) =>
+    `Pagamento ${reference} de ${format.money(amount)} da fatura ${number} retirado dos registros`,
+  NumberAdvanced: ({ document, number }) => `Próximo número definido: ${vocabulary.documentKind[document]} ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
     `${format.money(amount)} recebido para a fatura ${number} via ${gateway} (${reference})`,
   PaymentRefunded: ({ invoice: number, amount, reference }) =>

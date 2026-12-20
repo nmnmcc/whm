@@ -92,6 +92,37 @@ export const mail: Messages["mail"] = {
         "お支払い方法をご確認いただくか、こちらからお支払いください。\n{{link}}",
       ),
     },
+    PaymentRefunded: {
+      subject: "請求書 {{invoice}} の返金のお知らせ",
+      body: letter(
+        "請求書 {{invoice}} のお支払いのうち {{amount}} を返金いたしました。お手元に届くまで数日かかる場合があります。",
+        "請求書はこちらでご確認いただけます。\n{{link}}",
+      ),
+    },
+    PaymentCredited: {
+      subject: "請求書 {{invoice}} から残高への振替のお知らせ",
+      body: letter(
+        "請求書 {{invoice}} のお支払いのうち {{amount}} をアカウントの残高に加えました。ほかの請求書のお支払いにご利用いただけます。",
+        "請求書はこちらでご確認いただけます。\n{{link}}",
+      ),
+    },
+    CreditNoteIssued: {
+      subject: "返還請求書 {{note}}（請求書 {{invoice}}）",
+      body: letter(
+        "請求書 {{invoice}} を訂正する返還請求書 {{note}}（{{total}}）をお送りします。",
+        "理由：{{reason}}",
+        "請求書はこちらでご確認いただけます。\n{{link}}",
+      ),
+    },
+    DebitNoteIssued: {
+      subject: "追加請求書 {{note}}（請求書 {{invoice}}）",
+      body: letter(
+        "請求書 {{invoice}} に加える追加請求書 {{note}}（{{total}}）をお送りします。",
+        "理由：{{reason}}",
+        "お支払い残額：{{balance}}\nお支払い期限：{{dueOn}}",
+        "ご確認とお支払いはこちらからお願いします。\n{{link}}",
+      ),
+    },
     ServiceWelcome: {
       subject: `サービスのご利用を開始できます：${service}`,
       body: letter(

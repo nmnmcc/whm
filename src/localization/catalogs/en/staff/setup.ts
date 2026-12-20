@@ -16,6 +16,16 @@ export const setup = {
     linkText: "Text",
     linkUrl: "Address",
     addLink: "Add a link",
+    format: "Format",
+    noProforma: "No pro forma invoices",
+    withInvoices: "Count with the invoices",
+  },
+  numbers: {
+    intro: "Each document gets the next number when it is issued. The formats are in the settings.",
+    document: "Document",
+    next: "Next number",
+    edit: "Change the next number",
+    hint: "Numbers only go up. Those that you skip are never given.",
   },
   servers: {
     empty: "Without a server, staff set up every service themselves.",

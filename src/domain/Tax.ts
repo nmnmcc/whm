@@ -67,9 +67,12 @@ export const compute = (policy: Policy, lines: ReadonlyArray<Line>): Totals => {
 export const Charged = Schema.Struct({ ...Level.fields, base: Amount.Amount, amount: Amount.Amount });
 export type Charged = typeof Charged.Type;
 
-/** The taxes on some lines, one by one. */
-export const charges = (policy: Policy, lines: ReadonlyArray<Line>): ReadonlyArray<Charged> => {
-  const { tax1, tax2 } = compute(policy, lines);
+/** The taxes on some lines, one by one. Those of a credit note may differ from what the lines alone come to. */
+export const charges = (
+  policy: Policy,
+  lines: ReadonlyArray<Line>,
+  { tax1, tax2 }: Pick<Totals, "tax1" | "tax2"> = compute(policy, lines),
+): ReadonlyArray<Charged> => {
   const taxable = pipe(lines, Array.filter(Struct.get("taxable")), amountOf);
   const net = policy.inclusive ? Amount.subtract(taxable, Amount.sum(tax1, tax2)) : taxable;
   return Array.filter(

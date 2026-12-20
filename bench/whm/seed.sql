@@ -27,10 +27,10 @@ select 5 * (service - 1) + month as number, (service + 1) / 2 as customer, servi
   current_date - 30 * (6 - month) as issued_on, now() - 30 * (6 - month) * interval '1 day' as issued_at
 from generate_series(1, 20000) service, generate_series(1, 5) month;
 
-insert into invoices (id, customer_id, owed, number, status, issued_on, due_on, paid_at, language, seller, buyer, subtotal,
+insert into invoices (id, customer_id, owed, number, status, issued_on, due_on, due_as_issued, paid_at, language, seller, buyer, subtotal,
   tax1, tax2, total, tax1_name, tax2_name, tax1_rate, tax2_rate, tax_compound, tax_inclusive, paid, gateway, created_at)
 select pg_temp.id(bills.number), pg_temp.id(customer), true, 'INV-' || (100000 + bills.number),
-  case when bills.paid then 'paid'::invoice_status else 'unpaid' end, bills.issued_on, bills.issued_on + 44,
+  case when bills.paid then 'paid'::invoice_status else 'unpaid' end, bills.issued_on, bills.issued_on + 44, bills.issued_on + 44,
   case when bills.paid then issued_at end, 'en', pattern.seller, pattern.buyer, 500, 95, 0, 595, 'VAT', '', 19000, 0, false, false,
   case when bills.paid then 595 else 0 end, 'banktransfer', issued_at
 from bills, invoices pattern where pattern.number = 'INV-1';
@@ -41,7 +41,7 @@ select pg_temp.id(number), 'service', pg_temp.id(service), 'Starter – site', 5
 insert into transactions (invoice_id, gateway, reference, amount, created_at)
 select pg_temp.id(number), 'banktransfer', 'bulk ' || number, 595, issued_at from bills where paid;
 
-update counters set last = 200000 where name = 'invoice';
+update counters set last = 200000 where document = 'invoice';
 
 insert into tickets (id, number, department_id, customer_id, copies, language, subject, status, last_reply_at, created_at)
 select pg_temp.id(n), translate('B' || lpad(n::text, 7, '0'), '0123456789B', 'ACDEFGHJKMN'), department.id, pg_temp.id(n), '[]',

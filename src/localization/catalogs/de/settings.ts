@@ -43,7 +43,22 @@ export const settings: Messages["settings"] = {
       help: "Adresse der Seite, deren Inhalt bei einer Bestellung zugestimmt wird.",
     },
 
-    invoicePrefix: { label: "Präfix der Rechnungsnummern", help: "Darauf folgt eine fortlaufende Nummer ohne Lücken." },
+    invoiceNumbers: {
+      label: "Rechnungsnummern",
+      help: "{NUMBER} steht für eine fortlaufende Nummer ohne Lücken, {YEAR}, {MONTH} und {DAY} für den Tag der Rechnung.",
+    },
+    proformaNumbers: {
+      label: "Proformarechnungen",
+      help: "Wenn eingeschaltet, erhält Ihre Kundschaft zunächst eine Proformarechnung mit eigener Nummer. Mit der Zahlung wird daraus eine Rechnung mit der nächsten Rechnungsnummer und dem Datum der Zahlung.",
+    },
+    creditNoteNumbers: {
+      label: "Nummern der Rechnungskorrekturen",
+      help: "Eine Rechnungskorrektur nimmt eine Rechnung ganz oder teilweise zurück. Ausgestellte Rechnungen selbst ändern sich nie.",
+    },
+    debitNoteNumbers: {
+      label: "Nummern der Nachbelastungen",
+      help: "Eine Nachbelastung fügt einer Rechnung etwas hinzu, etwa eine Mahngebühr.",
+    },
     invoiceDaysBefore: {
       label: "Rechnung im Voraus (Tage)",
       help: "Wie viele Tage vor der Fälligkeit eine Verlängerung in Rechnung gestellt wird.",

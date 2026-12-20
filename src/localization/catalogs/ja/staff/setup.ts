@@ -18,6 +18,16 @@ export const setup: StaffTexts["setup"] = {
     linkText: "表示する文字",
     linkUrl: "アドレス",
     addLink: "リンクを追加",
+    format: "形式",
+    noProforma: "仮請求書を使わない",
+    withInvoices: "請求書と通しで数える",
+  },
+  numbers: {
+    intro: "文書には発行時に次の番号が付きます。形式は設定にあります。",
+    document: "文書",
+    next: "次の番号",
+    edit: "次の番号を変更する",
+    hint: "番号は増やすことしかできません。飛ばした番号は使われません。",
   },
   servers: {
     empty: "サーバーがない場合、すべてのサービスをスタッフが設定します。",

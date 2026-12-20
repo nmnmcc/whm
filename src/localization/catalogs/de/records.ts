@@ -23,6 +23,13 @@ export const invoice: Messages["invoice"] = {
   times: (count, what) => `${count} × ${what}`,
   lateFee: "Gebühr für verspätete Zahlung",
   funds: "Kontoguthaben",
+  refunded: "Zahlung erstattet",
+  withdrawn: "Rechnung storniert",
+  paidLate: "Zahlung überfällig",
+  serviceEnds: "Dienst wird nicht fortgesetzt",
+  notRenewed: "Domain wird nicht verlängert",
+  changeWithdrawn: "Änderung zurückgenommen",
+  orderWithdrawn: "Bestellung storniert",
 };
 
 export const suspension: Messages["suspension"] = {
@@ -38,6 +45,7 @@ export const credit: Messages["credit"] = () => ({
   InvoiceReduced: ({ invoice: number }) => `Rückbuchung aus verringerter Rechnung ${number}`,
   PaymentCredited: ({ payment }) => `Gutschrift der Zahlung ${payment}`,
   RefundTaken: ({ refund }) => `Ausgezahlt mit Erstattung ${refund}`,
+  PaymentStruck: ({ payment }) => `Zahlung ${payment} ausgebucht`,
   WrittenOff: ({ refund }) => `Ausgebucht: Erstattung ${refund} enthielt bereits verbrauchtes Guthaben`,
   Downgraded: ({ service }) => `Nicht genutzte Laufzeit von ${service}`,
   Commission: () => "Partnerprovision",
@@ -83,10 +91,19 @@ export const activity: Messages["activity"] = (format) => ({
   InvoiceEdited: ({ invoice: number }) => `Rechnung ${number} bearbeitet`,
   InvoiceReduced: ({ invoice: number }) => `Posten aus Rechnung ${number} entfernt`,
   InvoiceCancelled: ({ invoice: number }) => `Rechnung ${number} storniert`,
-  InvoiceWaived: ({ invoice: number }) => `Rechnung ${number} erlassen; der Zeitraum ist kostenfrei`,
   InvoicePaid: ({ invoice: number }) => `Rechnung ${number} bezahlt`,
   LateFeeAdded: ({ invoice: number, fee }) =>
     `Verspätungsgebühr von ${format.money(fee)} auf Rechnung ${number} gesetzt`,
+  InvoiceDeferred: ({ invoice: number, due }) =>
+    `Zahlungsfrist von Rechnung ${number} bis ${format.day(due)} verlängert`,
+  InvoiceReopened: ({ invoice: number }) => `Rechnung ${number} ist wieder offen`,
+  CreditNoteIssued: ({ invoice: number, note, total }) =>
+    `Rechnungskorrektur ${note} über ${format.money(total)} zu Rechnung ${number} ausgestellt`,
+  DebitNoteIssued: ({ invoice: number, note, total }) =>
+    `Nachbelastung ${note} über ${format.money(total)} zu Rechnung ${number} ausgestellt`,
+  PaymentStruck: ({ invoice: number, amount, reference }) =>
+    `Zahlung ${reference} über ${format.money(amount)} für Rechnung ${number} ausgebucht`,
+  NumberAdvanced: ({ document, number }) => `Nächste Nummer gesetzt: ${vocabulary.documentKind[document]} ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
     `${format.money(amount)} für Rechnung ${number} über ${gateway} erhalten (${reference})`,
   PaymentRefunded: ({ invoice: number, amount, reference }) =>

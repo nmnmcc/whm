@@ -17,7 +17,7 @@ export const billing: CustomerTexts["billing"] = {
     overdue: (amount: string, day: string) => `${amount} 应于 ${day}付清，现已逾期。`,
     paid: "此账单已付清，谢谢。",
     cancelled: "此账单已取消，无需付款。",
-    refunded: "此账单的付款已退还。",
+    refunded: "此账单的付款已退还，无需再付款。",
     pending: "您的付款正在处理，到账后本页会立即显示，可能需要几分钟。",
     failed: "付款未成功。请重试，或选择其他付款方式。",
     gateway: {
@@ -53,6 +53,7 @@ export const billing: CustomerTexts["billing"] = {
     question: (method: string) => `要删除 ${method} 吗？`,
     consequence: "今后不再从中扣款。如需重新保存，请用它支付一张账单。",
   },
+  corrections: { about: "它们用于调整已开具账单的应付金额。", reason: "原因", empty: "您的账单没有此类单据。" },
   quotes: {
     subject: "主题",
     empty: "暂无报价单。",

@@ -20,7 +20,11 @@ export const report: Messages["report"] = {
       about:
         "Was aktive Dienste, Zusatzleistungen und Domains pro Monat einbringen, unabhängig vom Abrechnungszeitraum.",
     },
-    taxes: { title: "Steuern", about: "Steuern auf bezahlte Rechnungen, nach dem Tag der Zahlung." },
+    taxes: {
+      title: "Steuern",
+      about:
+        "Steuern auf Bezahltes, nach dem Tag der Zahlung. Was eine bezahlte Rechnung korrigiert, zählt an seinem eigenen Tag.",
+    },
     aging: {
       title: "Unbezahlte Rechnungen",
       about: "Was noch zu zahlen ist, danach geordnet, wie lange es überfällig ist.",

@@ -93,8 +93,13 @@ export const Invoices = Html.component({
                   columns: [
                     {
                       name: titles.Invoice,
-                      cell: ({ id, number }) =>
-                        h.a.attr("href", StaffRoute.Invoice.href({ params: { id } })).children(number ?? own.draft),
+                      cell: ({ id, isProforma, number }) =>
+                        h.div
+                          .class("row")
+                          .children(
+                            h.a.attr("href", StaffRoute.Invoice.href({ params: { id } })).children(number ?? own.draft),
+                            isProforma && Badge(h, "quiet", vocabulary.documentKind.proforma),
+                          ),
                     },
                     {
                       name: sales.state,

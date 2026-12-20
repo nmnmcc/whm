@@ -2,10 +2,12 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
+import { CreditNoteInput, DebitNoteInput, StaffCorrectionEntry, StaffCorrectionFilter } from "../Corrections.ts";
 import { CreditChange, CreditFilter, StaffCreditEntryView } from "../Credit.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { CustomerId, InvoiceId, PayMethodId, TransactionId } from "../Ids.ts";
+import { CorrectionId, CustomerId, InvoiceId, PayMethodId, TransactionId } from "../Ids.ts";
 import {
+  Deferral,
   InvoiceEdit,
   InvoiceInput,
   StaffInvoiceEntry,
@@ -48,6 +50,27 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       payload: Withdrawal,
       error,
     }),
+    /** Takes back chosen lines of an invoice that was issued, or parts of them. */
+    HttpApiEndpoint.post("addCreditNote", "/invoices/:id/credit-notes", {
+      params: invoice,
+      payload: CreditNoteInput,
+      success: CorrectionId,
+      error,
+    }),
+    /** Adds something to an invoice that was issued. */
+    HttpApiEndpoint.post("addDebitNote", "/invoices/:id/debit-notes", {
+      params: invoice,
+      payload: DebitNoteInput,
+      success: CorrectionId,
+      error,
+    }),
+    HttpApiEndpoint.get("corrections", "/corrections", {
+      query: StaffCorrectionFilter,
+      success: Page(StaffCorrectionEntry),
+      error,
+    }),
+    /** Gives the customer more time to pay. */
+    HttpApiEndpoint.put("deferInvoice", "/invoices/:id/due-day", { params: invoice, payload: Deferral, error }),
     HttpApiEndpoint.post("resendInvoice", "/invoices/:id/mails", { params: invoice, error }),
     HttpApiEndpoint.post("addPayment", "/invoices/:id/payments", {
       params: invoice,
@@ -70,6 +93,11 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       params: { id: TransactionId },
       payload: Refund,
       success: Outcome,
+      error,
+    }).annotate(NeedsOfStaff, "billing.refunds"),
+    /** Takes a payment out of the books that never was one. The invoice is owed again. */
+    HttpApiEndpoint.post("strikePayment", "/transactions/:id/strikes", {
+      params: { id: TransactionId },
       error,
     }).annotate(NeedsOfStaff, "billing.refunds"),
     HttpApiEndpoint.get("credit", "/customers/:id/credit", {

@@ -86,6 +86,37 @@ export const mail: Messages["mail"] = {
         "請檢查該付款方式，或在此支付帳單：\n{{link}}",
       ),
     },
+    PaymentRefunded: {
+      subject: "帳單 {{invoice}} 的退款",
+      body: letter(
+        "我們已退還您為帳單 {{invoice}} 支付的 {{amount}}。款項可能需要幾天才能到帳。",
+        "您可以在此查看帳單：\n{{link}}",
+      ),
+    },
+    PaymentCredited: {
+      subject: "帳單 {{invoice}} 的款項已轉為餘額",
+      body: letter(
+        "我們已將您為帳單 {{invoice}} 支付的 {{amount}} 轉入您的帳戶餘額，可用於支付其他帳單。",
+        "您可以在此查看帳單：\n{{link}}",
+      ),
+    },
+    CreditNoteIssued: {
+      subject: "帳單 {{invoice}} 的貸項通知單 {{note}}",
+      body: letter(
+        "這是金額為 {{total}} 的貸項通知單 {{note}}，用於更正帳單 {{invoice}}。",
+        "原因：{{reason}}",
+        "您可以在此查看帳單：\n{{link}}",
+      ),
+    },
+    DebitNoteIssued: {
+      subject: "帳單 {{invoice}} 的借項通知單 {{note}}",
+      body: letter(
+        "這是金額為 {{total}} 的借項通知單 {{note}}，計入帳單 {{invoice}}。",
+        "原因：{{reason}}",
+        "待付金額：{{balance}}\n付款期限：{{dueOn}}",
+        "您可以在此查看並支付帳單：\n{{link}}",
+      ),
+    },
     ServiceWelcome: {
       subject: `您的服務已開通：${service}`,
       body: letter(

@@ -37,9 +37,21 @@ export const settings: Messages["settings"] = {
       help: "Endereço da página com a qual os clientes concordam ao fazer um pedido.",
     },
 
-    invoicePrefix: {
-      label: "Prefixo do número da fatura",
-      help: "É seguido por um número sequencial, sem lacunas.",
+    invoiceNumbers: {
+      label: "Números das faturas",
+      help: "{NUMBER} representa um número que aumenta sem lacunas, e {YEAR}, {MONTH} e {DAY}, o dia da fatura.",
+    },
+    proformaNumbers: {
+      label: "Faturas pro forma",
+      help: "Se estiverem ativadas, os clientes recebem uma fatura pro forma com número próprio. Quando é paga, ela se torna uma fatura com o próximo número de fatura e a data do pagamento.",
+    },
+    creditNoteNumbers: {
+      label: "Números das notas de crédito",
+      help: "Uma nota de crédito retira uma fatura, inteira ou em parte. As faturas emitidas nunca mudam.",
+    },
+    debitNoteNumbers: {
+      label: "Números das notas de débito",
+      help: "Uma nota de débito acrescenta algo a uma fatura, como uma multa por atraso.",
     },
     invoiceDaysBefore: {
       label: "Faturar com antecedência (dias)",

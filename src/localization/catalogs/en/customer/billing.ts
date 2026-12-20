@@ -16,7 +16,7 @@ export const billing = {
     overdue: (amount: string, day: string) => `${amount} was due on ${day}.`,
     paid: "This invoice is paid. Thank you.",
     cancelled: "This invoice is cancelled. There is nothing to pay.",
-    refunded: "The payment for this invoice was returned.",
+    refunded: "The payment for this invoice was returned. There is nothing to pay.",
     pending: "Your payment is on its way. This page shows it as soon as it arrives, which can take a few minutes.",
     failed: "The payment did not go through. Please try again or choose another way to pay.",
     gateway: {
@@ -51,6 +51,11 @@ export const billing = {
     prefer: "Make default",
     question: (method: string) => `Remove ${method}?`,
     consequence: "It is not charged any more. Pay an invoice with it to have it here again.",
+  },
+  corrections: {
+    about: "They change what there is to pay for an invoice that was already issued.",
+    reason: "Reason",
+    empty: "There are none for your invoices.",
   },
   quotes: {
     subject: "Subject",

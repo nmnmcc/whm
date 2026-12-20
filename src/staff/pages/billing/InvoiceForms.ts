@@ -6,8 +6,9 @@ import { Html } from "effect/ui/html";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Words } from "#components/Words";
+import { addDays, max } from "#domain/CalendarDate";
 import { InvoiceId, TransactionId } from "#domain/Ids";
-import { InvoiceEdit, StaffInvoiceView, Withdrawal } from "#domain/Invoices";
+import { Deferral, InvoiceEdit, StaffInvoiceView, usualDays, Withdrawal } from "#domain/Invoices";
 import { GatewayName } from "#domain/Modules";
 import { ReceivedPayment, Refund, StaffPaymentView } from "#domain/Payments";
 import { moduleName } from "#localization/Cells";
@@ -16,6 +17,7 @@ import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { InvoiceFields } from "./InvoiceFields.ts";
+import { TimeField } from "./TimeField.ts";
 
 class EditInvoice extends UiHttpApi.CommandService<EditInvoice>()("staff/EditInvoice", {
   ...commands,
@@ -31,6 +33,11 @@ export class CancelInvoice extends UiHttpApi.CommandService<CancelInvoice>()("st
   ...commands,
   group: "staffBilling",
   endpoint: "cancelInvoice",
+}) {}
+class DeferInvoice extends UiHttpApi.CommandService<DeferInvoice>()("staff/DeferInvoice", {
+  ...commands,
+  group: "staffBilling",
+  endpoint: "deferInvoice",
 }) {}
 class PayBack extends UiHttpApi.CommandService<PayBack>()("staff/PayBack", {
   ...commands,
@@ -51,6 +58,11 @@ const PaymentForm = Form.about("PaymentForm", InvoiceId, {
 const CancelForm = Form.about("CancelForm", InvoiceId, {
   input: Withdrawal,
   command: CancelInvoice,
+  args: (payload, id) => ({ params: { id }, payload }),
+});
+const DeferForm = Form.about("DeferForm", InvoiceId, {
+  input: Deferral,
+  command: DeferInvoice,
   args: (payload, id) => ({ params: { id }, payload }),
 });
 const RefundForm = Form.about("RefundForm", TransactionId, {
@@ -78,7 +90,7 @@ export const InvoiceForms = Html.component({
   name: "InvoiceForms",
   props: Schema.Struct({
     invoice: StaffInvoiceView,
-    open: Schema.TaggedUnion({ edit: {}, payment: {}, cancel: {}, refund: { payment: StaffPaymentView } }),
+    open: Schema.TaggedUnion({ edit: {}, payment: {}, cancel: {}, defer: {}, refund: { payment: StaffPaymentView } }),
   }),
   model: Schema.Null,
   message: Message,
@@ -90,7 +102,8 @@ export const InvoiceForms = Html.component({
     update: { Finished: ($, { isBooked }) => $.emit(Events.Finished({ isBooked })) },
     view: (h) => {
       const { texts, words } = h.reads;
-      const { common, document } = words.messages;
+      const { messages, today } = words;
+      const { common, document } = messages;
       const { billing } = texts;
       const { invoice: own, refunding } = billing;
       const { invoice, open } = h.props;
@@ -98,6 +111,7 @@ export const InvoiceForms = Html.component({
       const { currency } = invoice.total;
       const back = StaffRoute.Invoice.href({ params: { id } });
       const onEmit = { Sent: () => Message.Finished({ isBooked: true }) };
+      const coversTime = Array.some(invoice.lines, (line) => line.coversTime && line.standing === "billed");
 
       const editing = () =>
         EditForm(h, {
@@ -120,7 +134,7 @@ export const InvoiceForms = Html.component({
             return fields.form(
               InvoiceFields(h, { texts, words }, form, {
                 currency,
-                ...(invoice.coversTime ? { linesHint: own.editHint } : {}),
+                ...(coversTime ? { linesHint: own.editHint } : {}),
               }),
               fields.finish(common.save, back),
             );
@@ -164,33 +178,39 @@ export const InvoiceForms = Html.component({
 
       const cancelling = () =>
         CancelForm(h, {
-          props: { subject: id, initial: { time: invoice.coversTime ? "rebilled" : null } },
+          props: { subject: id, initial: { time: coversTime ? "rebilled" : null, reason: "" } },
           onEmit,
           view: (form) => {
             const fields = Fields.of(h, words, form);
-            const time = fields.cell("time");
             return fields.form(
               h.p(own.cancelConsequence),
-              time.value !== null &&
-                fields.select(
-                  { ...time, value: time.value },
-                  {
-                    label: own.time,
-                    hint: own.timeHint,
-                    options: [
-                      { value: "rebilled", label: own.rebilled },
-                      { value: "waived", label: own.waivedTime },
-                    ],
-                  },
-                ),
+              // A draft or proforma needs no credit note.
+              invoice.status === "unpaid" &&
+                !invoice.isProforma &&
+                fields.text(fields.cell("reason"), { label: own.cancelReason, hint: own.cancelReasonHint }),
+              coversTime && TimeField(fields, texts, fields.cell("time"), { label: own.time, hint: own.timeHint }),
               fields.finish(own.cancel, back),
+            );
+          },
+        });
+
+      const deferring = () =>
+        DeferForm(h, {
+          props: { subject: id, initial: { due: addDays(max(invoice.dueOn, today), usualDays) } },
+          onEmit,
+          view: (form) => {
+            const fields = Fields.of(h, words, form);
+            return fields.form(
+              h.p(own.deferHint),
+              fields.day(fields.cell("due"), { label: own.deferUntil }),
+              fields.finish(common.save, back),
             );
           },
         });
 
       const payingBack = ({ gateway, id: payment, refundable }: StaffPaymentView) =>
         RefundForm(h, {
-          props: { subject: payment, initial: { amount: refundable, way: ways.Credit } },
+          props: { subject: payment, initial: { amount: refundable, way: ways.Credit, reason: "", notify: true } },
           onEmit: { Sent: ({ result }) => Message.Finished(result) },
           view: (form) => {
             const fields = Fields.of(h, words, form);
@@ -218,6 +238,8 @@ export const InvoiceForms = Html.component({
                   label: document.reference,
                   hint: refunding.externalHint,
                 }),
+              fields.text(fields.cell("reason"), { label: refunding.reason, hint: refunding.reasonHint }),
+              fields.checkbox(fields.cell("notify"), { label: refunding.notify }),
               fields.finish(refunding.title, back),
             );
           },
@@ -230,10 +252,13 @@ export const InvoiceForms = Html.component({
             edit: () => [h.h2(own.edit), editing()] as const,
             payment: () => [h.h2(own.enter), paying()] as const,
             cancel: () => [h.h2(own.cancel), cancelling()] as const,
+            defer: () => [h.h2(own.defer), deferring()] as const,
             refund: ({ payment }) => [h.h2(refunding.title), payingBack(payment)] as const,
           }),
         ),
       );
     },
   })
-  .pipe(Component.provide([EditInvoice.layer, AddPayment.layer, CancelInvoice.layer, PayBack.layer]));
+  .pipe(
+    Component.provide([EditInvoice.layer, AddPayment.layer, CancelInvoice.layer, DeferInvoice.layer, PayBack.layer]),
+  );
