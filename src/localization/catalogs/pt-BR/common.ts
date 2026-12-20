@@ -33,6 +33,7 @@ const shape: Readonly<Record<Shape, string>> = {
   slug: "Use apenas letras e números, com hifens entre eles.",
   some_action: "Escolha pelo menos uma ação.",
   some_language: "Preencha em pelo menos um idioma.",
+  some_product: "Escolha pelo menos um produto ou adicional.",
   some_text: "Escreva alguma coisa, por favor.",
   termination_after_suspension: "Um serviço só pode ser encerrado depois de suspenso.",
   terms_accepted: "Aceite os termos primeiro.",
@@ -141,6 +142,9 @@ export const common: Common = {
     remove: (name) => `Remover ${name}`,
     hint: (most, size, types) =>
       `Até ${most} arquivos de no máximo ${size} cada: ${types}. Você também pode arrastá-los para cá ou colar uma imagem no texto.`,
+    choose: "Escolher um arquivo",
+    one: (size) => `No máximo ${size}.`,
+    several: (most, size, types) => `Até ${most} arquivos de no máximo ${size} cada: ${types}.`,
   },
   failure: {
     title: "Algo deu errado",

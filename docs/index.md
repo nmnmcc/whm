@@ -23,7 +23,7 @@ database. What you do there reaches nobody.
 | Payments      | Stripe, PayPal and bank transfer, with stored cards through Stripe                                                                     |
 | Panels        | cPanel & WHM, DirectAdmin, Plesk, Proxmox VE                                                                                           |
 | Registrars    | Namecheap, NameSilo, ResellerClub                                                                                                      |
-| Support       | Tickets on the web and by mail, departments, canned replies, help articles, news, network status                                       |
+| Support       | Tickets on the web and by mail, departments, canned replies, help articles, files to download, news, network status                    |
 | People        | Customers and their contacts, groups with terms of their own, affiliates, staff with roles, a log of who did what                      |
 | Languages     | English, German, French, Brazilian Portuguese, Japanese, Chinese in simplified and in traditional characters                           |
 | [API](api.md) | What staff can do on the pages, a program can do over HTTP                                                                             |
@@ -64,7 +64,7 @@ To understand it:
 
 - [Billing](billing.md): the rules by which customers are charged, and the settings that change them.
 - [Panels, registrars and payments](integrations.md): what each can do and what it needs.
-- [Mail](mail.md), [support](support.md), and [languages and places](languages.md).
+- [Mail](mail.md), [support](support.md), [help and files](content.md), and [languages and places](languages.md).
 - [Operating whm](operating.md) and [Security](security.md).
 - [Performance](performance.md): how fast it is, and how that was measured.
 

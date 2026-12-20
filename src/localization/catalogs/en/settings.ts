@@ -9,6 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "Accounts",
     affiliates: "Affiliates",
     support: "Support",
+    content: "Help and news",
     automation: "Automation",
   },
   setting: {
@@ -143,6 +144,10 @@ export const settings: Messages["settings"] = {
     },
     attachmentMegabytes: { label: "Maximum file size (MB)", help: "Applies to each file attached to a ticket." },
 
+    downloadMegabytes: {
+      label: "Maximum size of files to download (MB)",
+      help: "For files that staff offer to customers. The web server in front of whm must let requests of this size through.",
+    },
     dailyHour: {
       label: "Hour of the daily tasks",
       help: "Renewals, reminders, suspensions and the like run once a day from this hour on, in your time zone.",

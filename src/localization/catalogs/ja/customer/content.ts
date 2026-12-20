@@ -17,6 +17,12 @@ export const content: CustomerTexts["content"] = {
     thanks: "ご協力ありがとうございます。",
     sorry: "お役に立てず申し訳ありません。どうぞお気軽にお問い合わせください。",
     ask: "お探しの情報が見つかりませんか？",
+    files: "ファイル",
+    elsewhere: "外部サイト",
+    tags: "タグ",
+    related: "関連記事",
+    tagged: (tag) => `「${tag}」タグの記事`,
+    votes: (useful, all) => `${all}人中${useful}人が「役に立った」と回答しています。`,
   },
   status: {
     kind: "種類",

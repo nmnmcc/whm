@@ -1,7 +1,7 @@
 ---
 title: Architecture
 description: How whm is built, for developers, from a request to the database and back, and where each part is in the source.
-order: 15
+order: 16
 ---
 
 whm is one program in TypeScript, written with [Effect 4](https://effect.website) from the database to the browser. It has

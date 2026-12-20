@@ -150,6 +150,11 @@ export const vocabulary: Messages["vocabulary"] = {
     medium: "Mittel",
     high: "Hoch",
   },
+  readers: {
+    everyone: "Alle",
+    customers: "Alle, die angemeldet sind",
+    nobody: "Nur das Team",
+  },
   issueKind: {
     outage: "Störung",
     maintenance: "Wartung",

@@ -150,6 +150,11 @@ export const vocabulary: Messages["vocabulary"] = {
     medium: "中",
     high: "高",
   },
+  readers: {
+    everyone: "所有人",
+    customers: "已登录的人",
+    nobody: "仅员工",
+  },
   issueKind: {
     outage: "故障",
     maintenance: "维护",

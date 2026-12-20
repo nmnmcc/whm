@@ -17,6 +17,12 @@ export const content: CustomerTexts["content"] = {
     thanks: "Vielen Dank für Ihre Rückmeldung.",
     sorry: "Das tut uns leid. Fragen Sie uns, wir helfen Ihnen gern.",
     ask: "Nicht gefunden, was Sie brauchen?",
+    files: "Dateien",
+    elsewhere: "auf einer anderen Website",
+    tags: "Schlagwörter",
+    related: "Verwandte Artikel",
+    tagged: (tag) => `Artikel mit dem Schlagwort „${tag}“`,
+    votes: (useful, all) => `Hat ${useful} von ${all} Lesenden geholfen.`,
   },
   status: {
     kind: "Art",

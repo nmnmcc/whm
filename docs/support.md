@@ -40,7 +40,7 @@ you do not see.
 
 ## Before somebody asks
 
-While somebody writes the subject of a new ticket, whm shows the help articles that may already have the answer.
+While somebody writes the subject of a new ticket, whm shows the [help articles](content.md) that may already have the answer.
 
 ## Writing
 

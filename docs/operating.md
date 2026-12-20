@@ -1,7 +1,7 @@
 ---
 title: Operating whm
 description: What whm does each day, how to watch, update, back up and restore it, and what to do when something has failed.
-order: 10
+order: 11
 ---
 
 ## The daily work
@@ -87,7 +87,7 @@ An alarm is worth having for three things: `/healthz`, jobs that were given up, 
 Three things belong together:
 
 1. **The database.** It has everything but the files.
-2. **The directory in `WHM_DATA_DIR`**, with the attachments of tickets.
+2. **The directory in `WHM_DATA_DIR`**, with the attachments of tickets, the files that customers can download, and pictures.
 3. **The secret key.** Keep it somewhere else than the other two, since with all three one can read the passwords of your
    panels.
 

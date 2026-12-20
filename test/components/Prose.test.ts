@@ -1,16 +1,20 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Effect, pipe, String } from "effect";
 
+import { PictureRoute } from "#components/Pictures";
 import { beginningOf, escaped } from "#domain/Markdown";
 import type { ReplyAuthor } from "#domain/Vocabulary";
 import { Passage, passageOf } from "#server/mail/Passage";
+import { Site } from "#server/Site";
 
 /** What somebody has written, as a page or a mail shows it. */
 const drawn = (message: string, author: ReplyAuthor = "staff") =>
   Effect.map(passageOf({ author, message, notation: "markdown" }), (passage) => {
     assert.instanceOf(passage, Passage);
     return pipe(passage.html, String.replace(/^<div class="prose">/, ""), String.replace(/<\/div>$/, ""));
-  });
+  }).pipe(
+    Effect.provideService(Site, { url: new URL("https://host.example/my/"), source: new URL("https://a.example") }),
+  );
 
 const p = (inner: string) => `<p class="written">${inner}</p>`;
 
@@ -59,6 +63,19 @@ describe("Prose", () => {
           "<span>Help (https://a.example/help)</span> and <span>https://b.example</span>, not <span>here (/admin)</span>",
         ),
       );
+    }),
+  );
+
+  it.effect("shows no picture in a mail, but a link to it if the operator has put it there", () =>
+    Effect.gen(function* () {
+      const id = "0199aaaa-bbbb-7ccc-8ddd-eeeeeeeeeeee";
+      const at = `https://host.example/my/api/pictures/${id}`;
+      const text = `![The panel](pictures/${id}) ![other](https://b.example/x.png) ![odd](pictures/../x)`;
+      const other = '<a href="https://b.example/x.png">other</a> <span>odd (pictures/../x)</span>';
+      PictureRoute.setBase("/my/");
+      assert.strictEqual(yield* drawn(text), p(`<a href="${at}">The panel</a> ${other}`));
+      PictureRoute.setBase("");
+      assert.notMatch(yield* drawn(text, "customer"), /href|<img/);
     }),
   );
 

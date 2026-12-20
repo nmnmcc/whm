@@ -217,6 +217,7 @@ export const Settings = Html.component({
             ),
             fields.integer(cell("attachmentMegabytes"), said("attachmentMegabytes")),
           ],
+          content: () => [fields.integer(cell("downloadMegabytes"), said("downloadMegabytes"))],
           automation: () => [
             fields.select(
               {

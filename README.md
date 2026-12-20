@@ -30,8 +30,8 @@ later” and see a month go by.
 - **Payments.** Stripe, PayPal and bank transfer. Stored cards are charged when an invoice is due.
 - **Automation.** Accounts at cPanel & WHM, DirectAdmin, Plesk and Proxmox VE; domains at Namecheap, NameSilo and
   ResellerClub; suspension, reactivation and termination by your rules.
-- **Support.** Tickets on the web and by mail, with attachments, departments, internal notes and canned replies; news,
-  knowledge base and network status.
+- **Support.** Tickets on the web and by mail, with attachments, departments, internal notes and canned replies; help
+  articles, files to download, news and network status.
 - **People.** Customers and the contacts that they let in, affiliates, staff with roles, two-step sign-in, API keys, and a log
   of who did what.
 - **API.** What staff can do on the pages, a program can do with the same typed HTTP API.

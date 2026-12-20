@@ -2,14 +2,26 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { AnnouncementView, ArticleEntry, ArticleView, NetworkIssueView, Section, Wanted } from "../Content.ts";
-import { NotFound, Refused } from "../Errors.ts";
-import { AnnouncementId, ArticleId, NetworkIssueId } from "../Ids.ts";
+import {
+  AnnouncementView,
+  ArticleTag,
+  ArticleView,
+  Findings,
+  HelpFilter,
+  NetworkIssueView,
+  Section,
+  SectionView,
+} from "../Content.ts";
+import { NotFound, Refused, Unauthorized } from "../Errors.ts";
+import { AnnouncementId, ArticleId, CategoryId, DownloadId, NetworkIssueId, PictureId } from "../Ids.ts";
 import { Language } from "../Language.ts";
 import { Page } from "../Page.ts";
 import { VisitorAccess } from "./Access.ts";
+import { Download } from "./Files.ts";
 
 const error = [Refused, NotFound];
+/** Some of it is only for whoever is signed in. */
+const guarded = [...error, Unauthorized];
 const query = { language: Language };
 const article = { id: ArticleId };
 
@@ -27,14 +39,33 @@ export class ContentApi extends HttpApiGroup.make("content")
       error,
     }),
     HttpApiEndpoint.get("sections", "/knowledge-base", { query, success: Schema.Array(Section), error }),
+    HttpApiEndpoint.get("section", "/knowledge-base/:id", {
+      params: { id: CategoryId },
+      query,
+      success: SectionView,
+      error: guarded,
+    }),
     HttpApiEndpoint.get("search", "/articles", {
-      query: { ...query, search: Wanted },
-      success: Schema.Array(ArticleEntry),
+      query: { ...query, ...HelpFilter.fields },
+      success: Findings,
       error,
     }),
-    HttpApiEndpoint.get("article", "/articles/:id", { params: article, query, success: ArticleView, error }),
-    HttpApiEndpoint.post("countView", "/articles/:id/views", { params: article, error }),
-    HttpApiEndpoint.post("countUseful", "/articles/:id/thanks", { params: article, error }),
+    HttpApiEndpoint.get("tags", "/article-tags", { success: Schema.Array(ArticleTag), error }),
+    HttpApiEndpoint.get("article", "/articles/:id", { params: article, query, success: ArticleView, error: guarded }),
+    HttpApiEndpoint.post("countView", "/articles/:id/views", { params: article, error: guarded }),
+    /** Says whether an article helped. */
+    HttpApiEndpoint.post("vote", "/articles/:id/votes", {
+      params: article,
+      payload: Schema.Struct({ isUseful: Schema.Boolean }),
+      error: guarded,
+    }),
+    /** Answers with the file, or leads to where it is. */
+    HttpApiEndpoint.get("download", "/downloads/:id/file", {
+      params: { id: DownloadId },
+      success: Download,
+      error: guarded,
+    }),
+    HttpApiEndpoint.get("picture", "/pictures/:id", { params: { id: PictureId }, success: Download, error }),
     HttpApiEndpoint.get("networkIssues", "/network-issues", {
       query: { ...query, before: Schema.optionalKey(NetworkIssueId) },
       success: Page(NetworkIssueView),

@@ -166,7 +166,7 @@ export const Ticket = Html.component({
                       ReplyForm(h, {
                         props: {
                           subject: reference,
-                          initial: { message: "", enclosures: { files: [], limits: visit.site.attachments } },
+                          initial: { message: "", enclosures: { files: [], limits: visit.site.files.messages } },
                         },
                         view: (form) => {
                           const fields = Fields.of(h, words, form);

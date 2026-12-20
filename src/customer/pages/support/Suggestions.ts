@@ -8,7 +8,7 @@ import { Words } from "#components/Words";
 
 import { Texts } from "../../Texts.ts";
 import { FindArticles } from "../content/Help.ts";
-import { ArticleLink } from "../content/Sections.ts";
+import { ArticleEntries } from "../content/Sections.ts";
 
 const most = 5;
 
@@ -34,7 +34,10 @@ export const Suggestions = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
-      const found = Option.getOrElse(AsyncResult.value(h.queries.found), Array.empty);
+      const found = Option.match(AsyncResult.value(h.queries.found), {
+        onNone: Array.empty,
+        onSome: ({ articles }) => Array.take(articles, most),
+      });
       return h.div
         .attr("role", "status")
         .children(
@@ -44,13 +47,7 @@ export const Suggestions = Html.component({
               .class("notice stack")
               .children(
                 h.p(texts.support.question.fitting),
-                h.ul
-                  .class("tree")
-                  .children(
-                    ...Array.map(Array.take(found, most), (article) =>
-                      h.li.key(article.id).children(ArticleLink(h, words, article)),
-                    ),
-                  ),
+                h.ul.class("tree").children(...ArticleEntries(h, words, found)),
               ),
         );
     },

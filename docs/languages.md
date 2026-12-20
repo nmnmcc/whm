@@ -1,7 +1,7 @@
 ---
 title: Languages and places
 description: How whm chooses languages, formats and time zones, how to write your own texts in several languages, and how addresses work.
-order: 9
+order: 10
 ---
 
 Pages, mails and documents are in English, German, French, Brazilian Portuguese, Japanese, and Chinese in simplified and in

@@ -8,8 +8,9 @@ import { CustomerEdit, GroupInput, Registration } from "#domain/Accounts";
 import { AddonInput } from "#domain/Addons";
 import { noAction, TicketPlanInput, TicketRuleInput } from "#domain/Automation";
 import * as CalendarDate from "#domain/CalendarDate";
-import { AnnouncementInput, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
+import { AnnouncementInput, ArticleCounts, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
 import { CurrencyInput } from "#domain/Currencies";
+import { DownloadInput } from "#domain/Downloads";
 import { ExtensionInput } from "#domain/Extensions";
 import { InvoiceInput } from "#domain/Invoices";
 import { GatewayInput } from "#domain/Modules";
@@ -378,18 +379,54 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
     payload: yield* given(CategoryInput, {
       parentId: null,
       name: { en: "First steps", de: "Erste Schritte" },
-      hidden: false,
+      readers: "everyone",
       position: 1,
     }),
   });
   yield* staffContent.addArticle({
     payload: yield* given(ArticleInput, {
       categoryId: basics,
-      hidden: false,
+      readers: "everyone",
+      position: 0,
+      tags: ["domains", "mail"],
       title: { en: "How to point a domain to us", de: "So leiten Sie eine Domain zu uns" },
       body: {
         en: "Enter our two name servers at your registrar.\n\nIt can take a day until everyone sees the change.",
       },
+    }),
+  });
+  const mail = yield* staffContent.addCategory({
+    payload: yield* given(CategoryInput, {
+      parentId: null,
+      name: { en: "Mail", de: "E-Mail", ja: "メール" },
+      readers: "everyone",
+      position: 2,
+    }),
+  });
+  const reading = yield* staffContent.addArticle({
+    payload: yield* given(ArticleInput, {
+      categoryId: mail,
+      readers: "everyone",
+      position: 0,
+      tags: ["mail", "computer"],
+      title: { en: "How to read your mail on a computer", de: "So lesen Sie Ihre E-Mails am Computer" },
+      body: {
+        en: "Enter these two servers in your mail program:\n\n- **IMAP**: port 993\n- **SMTP**: port 465\n\nBoth are named like your domain, such as `mail.example.com`.",
+      },
+    }),
+  });
+  yield* staffContent.setArticleCounts({
+    params: { id: reading },
+    payload: yield* given(ArticleCounts, { views: 214, useful: 38, useless: 4 }),
+  });
+  yield* staffContent.addDownload({
+    payload: yield* written(DownloadInput, {
+      categoryId: mail,
+      title: { en: "A free mail program", de: "Ein kostenloses E-Mail-Programm" },
+      body: { en: "Thunderbird runs on Windows, macOS and Linux." },
+      access: { _tag: "Everyone" },
+      position: 0,
+      url: "https://www.thunderbird.net/",
     }),
   });
   yield* staffContent.addNetworkIssue({

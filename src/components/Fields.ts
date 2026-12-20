@@ -8,13 +8,13 @@ import { endonyms, Language } from "#domain/Language";
 import type { Currency } from "#domain/Money";
 import { noNumber, type Problem, unreadableNumber } from "#domain/Problem";
 import * as Rate from "#domain/Rate";
-import { maxAttachments } from "#domain/Support";
 import type { InEach } from "#domain/Translated";
 
 import { type Enclosures, problemOf, problemOfAll } from "./Files.ts";
 import * as Form from "./Form.ts";
 import { Outcome, type Submission, Submit } from "./Submission.ts";
 import type { Wording } from "./Words.ts";
+import { type Ready, Writing } from "./Writing.ts";
 
 /** What a form gives to whoever draws it. */
 export interface Parts<Whole> {
@@ -196,60 +196,92 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     );
   };
 
+  /** Where files are added. If there is room for one only, the next one takes its place. */
+  const roomFor = (enclosures: Form.Cell<Enclosures, Whole>): Form.Cell<ReadonlyArray<File>, Whole> => {
+    const all = Form.at(enclosures, "files");
+    return enclosures.value.limits.most === 1
+      ? { ...all, value: [], set: (files) => all.set(Array.takeRight(files, 1)) }
+      : all;
+  };
+
+  /** The files that were chosen, with what is wrong with them, and the button for more. */
+  const choosing = (
+    enclosures: Form.Cell<Enclosures, Whole>,
+    { hint, label }: { readonly label: string; readonly hint: string },
+  ) => {
+    const { files: chosen, limits } = enclosures.value;
+    const all = Form.at(enclosures, "files");
+    const hintId = form.id(`${all.path}-hint`);
+    const tooMany = problemOfAll(chosen, limits);
+    const problems = Array.map(chosen, (file) => problemOf(file, limits));
+    const isWrong = tooMany !== undefined || Array.some(problems, Predicate.isNotUndefined);
+    return [
+      h.ul.class("files").children(
+        ...Array.map(chosen, (file, index) => {
+          const problem = problems[index];
+          return h.li
+            .key(`${index}`)
+            .children(
+              h.span(file.name, h.span.class("faint small").children(` ${format.fileSize(file.size)}`)),
+              form
+                .changes(h.button.class("button button-plain"), Form.removed(all, index))
+                .attr("aria-label", common.files.remove(file.name))
+                .children(common.remove),
+              problem !== undefined && h.p.class("field-problem").children(said(problem)),
+            );
+        }),
+      ),
+      tooMany !== undefined && h.p.class("field-problem").children(said(tooMany)),
+      h.div(
+        h.label.class("button").children(
+          label,
+          form.files(
+            h.input.class("hidden").attrs({
+              accept: limits.types === null ? undefined : Array.join(limits.types, ","),
+              "aria-describedby": hintId,
+              "aria-invalid": isWrong ? "true" : undefined,
+            }),
+            roomFor(enclosures),
+          ),
+        ),
+      ),
+      h.p.class("field-hint").id(hintId).children(hint),
+    ];
+  };
+
   /** What someone writes, with files. Those can also be dropped on it, and a picture can be pasted into the text. */
   const message = (
     cell: Form.Cell<string, Whole>,
     enclosures: Form.Cell<Enclosures, Whole>,
     options: Parameters<typeof area>[1],
   ) => {
-    const { files, limits } = enclosures.value;
-    const chosen = Form.at(enclosures, "files");
-    const idOf = (name: string) => form.id(`${chosen.path}-${name}`);
-    const tooMany = problemOfAll(files);
-    const problems = Array.map(files, (file) => problemOf(file, limits));
-    const isWrong = tooMany !== undefined || Array.some(problems, Predicate.isNotUndefined);
-    return form.receives(h.div.class("stack"), chosen).children(
+    const { megabytes, most, types } = enclosures.value.limits;
+    return form.receives(h.div.class("stack"), roomFor(enclosures)).children(
       area(cell, options),
       h.div.class("field").children(
-        h.ul.class("files").children(
-          ...Array.map(files, (file, index) => {
-            const problem = problems[index];
-            return h.li
-              .key(`${index}`)
-              .children(
-                h.span(file.name, h.span.class("faint small").children(` ${format.fileSize(file.size)}`)),
-                form
-                  .changes(h.button.class("button button-plain"), Form.removed(chosen, index))
-                  .attr("aria-label", common.files.remove(file.name))
-                  .children(common.remove),
-                problem !== undefined && h.p.class("field-problem").children(said(problem)),
-              );
-          }),
-        ),
-        tooMany !== undefined && h.p.class("field-problem").children(said(tooMany)),
-        h.div(
-          h.label.class("button").children(
-            common.files.add,
-            form.files(
-              h.input.class("hidden").attrs({
-                accept: Array.join(limits.types, ","),
-                "aria-describedby": idOf("hint"),
-                "aria-invalid": isWrong ? "true" : undefined,
-              }),
-              chosen,
-            ),
-          ),
-        ),
-        h.p
-          .class("field-hint")
-          .id(idOf("hint"))
-          .children(
-            common.files.hint(
-              format.number(maxAttachments),
-              format.fileSize(limits.megabytes * 2 ** 20),
-              format.list(limits.types),
-            ),
-          ),
+        ...choosing(enclosures, {
+          label: common.files.add,
+          hint: common.files.hint(format.number(most), format.fileSize(megabytes * 2 ** 20), format.list(types ?? [])),
+        }),
+      ),
+    );
+  };
+
+  /** Nothing but files. */
+  const files = (enclosures: Form.Cell<Enclosures, Whole>, options: Labelled) => {
+    const { megabytes, most, types } = enclosures.value.limits;
+    const largest = format.fileSize(megabytes * 2 ** 20);
+    const isOne = most === 1;
+    return form.receives(h.div, roomFor(enclosures)).children(
+      h.fieldset.class("field").children(
+        h.legend(options.label),
+        ...choosing(enclosures, {
+          label: isOne ? common.files.choose : common.files.add,
+          hint: isOne
+            ? common.files.one(largest)
+            : common.files.several(format.number(most), largest, format.list(types ?? [])),
+        }),
+        ...notes(enclosures.path, options),
       ),
     );
   };
@@ -314,7 +346,15 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
   /** A text that the operator writes in as many languages as wanted, first in the one that others get as well. */
   const translated = (
     cell: Form.Cell<InEach<string>, Whole>,
-    { rows, ...options }: Labelled & { readonly rows?: number },
+    {
+      markdown,
+      rows,
+      ...options
+    }: Labelled & {
+      readonly rows?: number;
+      /** Its marks of Markdown are drawn. These are the texts that can be put into it, besides the marks. */
+      readonly markdown?: ReadonlyArray<Ready>;
+    },
   ) => {
     const isRequired = form.isRequired(cell, {});
     const inLanguage = (language: Language) => {
@@ -333,7 +373,14 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
           h.label.class("field-language").attr("for", form.id(each.path)).children(endonyms[language]),
           rows === undefined
             ? form.text(h.input.attrs({ ...attributes, type: "text" }), each)
-            : form.lines(h.textarea.attrs({ ...attributes, rows: `${rows}` }), each),
+            : markdown === undefined
+              ? form.lines(h.textarea.attrs({ ...attributes, rows: `${rows}` }), each)
+              : Writing(h, words, form, each, {
+                  field: (control) => form.lines(control.attrs({ ...attributes, rows: `${rows}` }), each),
+                  isOwn: true,
+                  lang: language,
+                  ready: markdown,
+                }),
           ...notes(each.path, { label: "" }),
         );
     };
@@ -583,6 +630,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     optionalText,
     area,
     message,
+    files,
     lines,
     translated,
     entries,

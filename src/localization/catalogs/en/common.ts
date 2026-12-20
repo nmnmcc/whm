@@ -34,6 +34,7 @@ const shape: Readonly<Record<Shape, string>> = {
   slug: "Use only letters and digits, with hyphens between them.",
   some_action: "Please choose something to do.",
   some_language: "Enter this in at least one language.",
+  some_product: "Please choose at least one product or add-on.",
   some_text: "Please write something.",
   termination_after_suspension: "Services can only be ended after they were suspended.",
   terms_accepted: "Please accept the terms first.",
@@ -148,6 +149,10 @@ export const common = {
     remove: (name: string): string => `Remove ${name}`,
     hint: (most: string, size: string, types: string): string =>
       `Up to ${most} files with at most ${size} each: ${types}. You can also drop them here, or paste a picture into the text.`,
+    choose: "Choose a file",
+    one: (size: string): string => `At most ${size}.`,
+    several: (most: string, size: string, types: string): string =>
+      `Up to ${most} files with at most ${size} each: ${types}.`,
   },
   /** Why something could not be shown or done, apart from the rules. */
   failure: {

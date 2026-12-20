@@ -15,7 +15,7 @@ import { Words } from "#components/Words";
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { choicesOf, ListCategories, placesOf } from "./Sections.ts";
+import { choicesOf, ListCategories, placesOf, shareOf } from "./Sections.ts";
 
 class ListArticles extends UiHttpApi.QueryService<ListArticles>()("staff/ListArticles", {
   ...queries,
@@ -68,14 +68,14 @@ export const Articles = Html.component({
                   columns: [
                     {
                       name: announcements.title,
-                      cell: ({ hidden, id, title }) =>
+                      cell: ({ id, readers, title }) =>
                         h.div
                           .class("row")
                           .children(
                             h.a
                               .attr("href", StaffRoute.Article.href({ params: { id } }))
                               .children(words.translate(title)),
-                            hidden && Badge(h, "quiet", own.hidden),
+                            readers !== "everyone" && Badge(h, "quiet", words.messages.vocabulary.readers[readers]),
                           ),
                     },
                     {
@@ -95,9 +95,9 @@ export const Articles = Html.component({
                     },
                     {
                       name: own.useful,
-                      isNumber: true,
                       needsName: true,
-                      cell: ({ useful }) => words.format.number(useful),
+                      cell: ({ useful, useless }) =>
+                        useful + useless > 0 && own.ofVotes(...shareOf(words, useful, useful + useless)),
                     },
                   ],
                 }),

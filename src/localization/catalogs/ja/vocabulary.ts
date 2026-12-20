@@ -150,6 +150,11 @@ export const vocabulary: Messages["vocabulary"] = {
     medium: "中",
     high: "高",
   },
+  readers: {
+    everyone: "すべての人",
+    customers: "ログインしている人",
+    nobody: "スタッフのみ",
+  },
   issueKind: {
     outage: "障害",
     maintenance: "メンテナンス",

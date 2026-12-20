@@ -9,6 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "帳戶",
     affiliates: "推廣計畫",
     support: "支援",
+    content: "說明與最新消息",
     automation: "自動化",
   },
   setting: {
@@ -95,6 +96,10 @@ export const settings: Messages["settings"] = {
     attachmentTypes: { label: "允許的檔案類型", help: "可以附加到工單的檔案副檔名，例如 .pdf。" },
     attachmentMegabytes: { label: "檔案大小上限（MB）", help: "適用於附加到工單的每個檔案。" },
 
+    downloadMegabytes: {
+      label: "下載檔案的大小上限（MB）",
+      help: "適用於員工提供給客戶的檔案。whm 前端的網頁伺服器也必須允許這麼大的請求通過。",
+    },
     dailyHour: {
       label: "每日工作的時間（時）",
       help: "續約、提醒、暫停等工作每天執行一次，從您所在時區的這個鐘點開始。",

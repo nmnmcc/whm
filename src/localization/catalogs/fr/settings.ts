@@ -9,6 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "Comptes",
     affiliates: "Affiliation",
     support: "Assistance",
+    content: "Aide et actualités",
     automation: "Automatisation",
   },
   setting: {
@@ -167,6 +168,10 @@ export const settings: Messages["settings"] = {
       help: "S’applique à chaque fichier joint à un ticket.",
     },
 
+    downloadMegabytes: {
+      label: "Taille maximale des fichiers à télécharger (Mo)",
+      help: "Pour les fichiers que l’équipe met à la disposition des clients. Le serveur web placé devant whm doit laisser passer des requêtes de cette taille.",
+    },
     dailyHour: {
       label: "Heure des tâches quotidiennes",
       help: "Les renouvellements, rappels, suspensions et autres tâches sont exécutés une fois par jour à partir de cette heure, dans votre fuseau horaire.",

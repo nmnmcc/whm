@@ -15,6 +15,12 @@ export const content = {
     thanks: "Thank you for telling us.",
     sorry: "We are sorry. Please ask us, and we will help you.",
     ask: "You did not find what you need?",
+    files: "Files",
+    elsewhere: "on another site",
+    tags: "Tags",
+    related: "Related articles",
+    tagged: (tag: string): string => `Articles with the tag “${tag}”`,
+    votes: (useful: string, all: string): string => `It helped ${useful} of ${all} readers.`,
   },
   status: {
     kind: "Kind",

@@ -17,6 +17,12 @@ export const content: CustomerTexts["content"] = {
     thanks: "感谢您的反馈。",
     sorry: "很抱歉没能帮到您。请联系我们，我们很乐意为您解答。",
     ask: "没有找到您需要的内容？",
+    files: "文件",
+    elsewhere: "位于其他网站",
+    tags: "标签",
+    related: "相关文章",
+    tagged: (tag) => `带有“${tag}”标签的文章`,
+    votes: (useful, all) => `${all} 位读者中有 ${useful} 位认为有帮助。`,
   },
   status: {
     kind: "类型",

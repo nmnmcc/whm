@@ -9,12 +9,12 @@ pages at `/admin`. A change of a variable counts after the next start.
 
 ## Variables that are required
 
-| Variable           | Meaning                                                                                                       |
-| ------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `WHM_DATABASE_URL` | The database, such as `postgres://whm:secret@db.example.com/whm`                                              |
-| `WHM_SECRET_KEY`   | Seals the credentials that whm stores. One key or several, separated by commas. [More below](#the-secret-key) |
-| `WHM_URL`          | The public address, such as `https://my.example.com` or `https://example.com/billing`                         |
-| `WHM_DATA_DIR`     | The directory for the attachments of tickets. whm makes `attachments` in it, which only its own user can read |
+| Variable           | Meaning                                                                                                                |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `WHM_DATABASE_URL` | The database, such as `postgres://whm:secret@db.example.com/whm`                                                       |
+| `WHM_SECRET_KEY`   | Seals the credentials that whm stores. One key or several, separated by commas. [More below](#the-secret-key)          |
+| `WHM_URL`          | The public address, such as `https://my.example.com` or `https://example.com/billing`                                  |
+| `WHM_DATA_DIR`     | The directory for attachments, downloads and pictures. whm makes `attachments` in it, which only its own user can read |
 
 For a socket, the address of the database names the directory of the socket and the user:
 `postgres:///whm?host=/var/run/postgresql&user=whm`.

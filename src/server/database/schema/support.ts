@@ -17,8 +17,10 @@ import {
 } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
+import type { DownloadAccess } from "#domain/Downloads";
 import type {
   ActivityId,
+  AddonId,
   AdminId,
   AnnouncementId,
   ArticleId,
@@ -28,7 +30,10 @@ import type {
   ContactId,
   CustomerId,
   DepartmentId,
+  DownloadId,
   NetworkIssueId,
+  PictureId,
+  ProductId,
   ServerId,
   ServiceId,
   TicketId,
@@ -38,6 +43,7 @@ import type {
 } from "#domain/Ids";
 import { Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
+import type { PictureType } from "#domain/Pictures";
 import type { TicketNumber } from "#domain/Support";
 import { Email, Tag } from "#domain/Text";
 import type { TicketStatusId } from "#domain/TicketStatus";
@@ -51,16 +57,18 @@ import {
   PlanLimit,
   PlanState,
   Priority,
+  Readers,
   ReplyAuthor,
   TicketMeaning,
 } from "#domain/Vocabulary";
 
 import { id, instant, json } from "../columns.ts";
-import { servers } from "./catalog.ts";
+import { addons, products, servers } from "./catalog.ts";
 import { contacts, customers } from "./customers.ts";
 import { services } from "./sales.ts";
 import { admins } from "./system.ts";
 
+export const readers = pgEnum("readers", Readers.literals);
 export const issueKind = pgEnum("issue_kind", IssueKind.literals);
 export const issueStatus = pgEnum("issue_status", IssueStatus.literals);
 export const priority = pgEnum("priority", Priority.literals);
@@ -492,7 +500,7 @@ export const categories = snakeCase.table(
       .$type<CategoryId>()
       .references((): AnyPgColumn => categories.id, { onDelete: "cascade" }),
     name: json(TranslatedLine).notNull(),
-    hidden: boolean().notNull().default(false),
+    readers: readers().notNull().default("everyone"),
     position: integer().notNull().default(0),
   },
   (t) => [index().on(t.parentId)],
@@ -512,12 +520,96 @@ export const articles = snakeCase.table(
     searchable: text().notNull(),
     views: bigint({ mode: "number" }).notNull().default(0),
     useful: bigint({ mode: "number" }).notNull().default(0),
-    hidden: boolean().notNull().default(false),
+    useless: bigint({ mode: "number" }).notNull().default(0),
+    readers: readers().notNull().default("everyone"),
+    position: integer().notNull().default(0),
+    tags: json(Schema.Array(Tag)).notNull().default([]),
     updatedAt: instant()
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [index().on(t.categoryId)],
+  (t) => [index().on(t.categoryId), index().using("gin", t.tags)],
+);
+
+/** Files for customers. Each is either in the directory of files or elsewhere. */
+export const downloads = snakeCase.table(
+  "downloads",
+  {
+    id: id<DownloadId>(),
+    categoryId: uuid()
+      .$type<CategoryId>()
+      .notNull()
+      .references(() => categories.id, { onDelete: "cascade" }),
+    title: json(TranslatedLine).notNull(),
+    body: json(TranslatedNotes).notNull(),
+    /** The same as for an article. */
+    searchable: text().notNull(),
+    /** For `Owners` the two tables below say of what. */
+    access: text().$type<DownloadAccess["_tag"]>().notNull(),
+    position: integer().notNull().default(0),
+    url: text(),
+    name: text(),
+    size: bigint({ mode: "number" }),
+    storedAs: text(),
+    downloads: bigint({ mode: "number" }).notNull().default(0),
+    updatedAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index().on(t.categoryId),
+    unique().on(t.storedAs),
+    check("downloads_access", sql`${t.access} in ('Everyone', 'Customers', 'Owners', 'Nobody')`),
+    check("downloads_place", sql`num_nonnulls(${t.url}, ${t.storedAs}) = 1`),
+    check("downloads_file", sql`num_nonnulls(${t.name}, ${t.size}, ${t.storedAs}) in (0, 3)`),
+  ],
+);
+
+/** The products whose customers can have a file. A product is not deleted as long as there is one for it. */
+export const downloadProducts = snakeCase.table(
+  "download_products",
+  {
+    downloadId: uuid()
+      .$type<DownloadId>()
+      .notNull()
+      .references(() => downloads.id, { onDelete: "cascade" }),
+    productId: uuid()
+      .$type<ProductId>()
+      .notNull()
+      .references(() => products.id),
+  },
+  (t) => [primaryKey({ columns: [t.downloadId, t.productId] }), index().on(t.productId)],
+);
+
+export const downloadAddons = snakeCase.table(
+  "download_addons",
+  {
+    downloadId: uuid()
+      .$type<DownloadId>()
+      .notNull()
+      .references(() => downloads.id, { onDelete: "cascade" }),
+    addonId: uuid()
+      .$type<AddonId>()
+      .notNull()
+      .references(() => addons.id),
+  },
+  (t) => [primaryKey({ columns: [t.downloadId, t.addonId] }), index().on(t.addonId)],
+);
+
+/** Pictures that texts of the operator show. */
+export const pictures = snakeCase.table(
+  "pictures",
+  {
+    id: id<PictureId>(),
+    name: text().notNull(),
+    type: text().$type<PictureType>().notNull(),
+    size: bigint({ mode: "number" }).notNull(),
+    storedAs: text().notNull(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [unique().on(t.storedAs)],
 );
 
 /** Tells customers about an outage or maintenance. */

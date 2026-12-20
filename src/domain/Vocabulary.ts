@@ -153,6 +153,10 @@ export type AfterAnswer = typeof AfterAnswer.Type;
 export const ReplyAuthor = Schema.Literals(["staff", "customer", "guest"]);
 export type ReplyAuthor = typeof ReplyAuthor.Type;
 
+/** Who sees something that the operator publishes: everyone, whoever is signed in, or only staff. */
+export const Readers = Schema.Literals(["everyone", "customers", "nobody"]);
+export type Readers = typeof Readers.Type;
+
 export const IssueKind = Schema.Literals(["outage", "maintenance", "other"]);
 export type IssueKind = typeof IssueKind.Type;
 

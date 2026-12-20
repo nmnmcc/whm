@@ -30,6 +30,7 @@ const shape: Readonly<Record<Shape, string>> = {
   slug: "文字と数字、その間のハイフンだけが使えます。",
   some_action: "実行する内容を 1 つ以上選んでください。",
   some_language: "少なくとも1つの言語で入力してください。",
+  some_product: "商品またはオプションを 1 つ以上選んでください。",
   some_text: "内容を入力してください。",
   termination_after_suspension: "サービスを終了できるのは、停止した後だけです。",
   terms_accepted: "先に規約に同意してください。",
@@ -137,6 +138,9 @@ export const common: Common = {
     remove: (name) => `${name}を削除`,
     hint: (most, size, types) =>
       `${types}形式のファイルを最大${most}件、1件あたり${size}まで添付できます。ここにドラッグ＆ドロップしたり、画像を本文に貼り付けたりすることもできます。`,
+    choose: "ファイルを選択",
+    one: (size) => `${size}まで。`,
+    several: (most, size, types) => `${types}形式のファイルを最大${most}件、1件あたり${size}まで。`,
   },
   failure: {
     title: "エラーが発生しました",

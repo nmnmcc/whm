@@ -9,6 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "Konten",
     affiliates: "Partnerprogramm",
     support: "Support",
+    content: "Hilfe und Neuigkeiten",
     automation: "Automatisierung",
   },
   setting: {
@@ -164,6 +165,10 @@ export const settings: Messages["settings"] = {
       help: "Gilt für jede Datei, die an eine Anfrage angehängt wird.",
     },
 
+    downloadMegabytes: {
+      label: "Höchstgröße von Dateien zum Herunterladen (MB)",
+      help: "Für Dateien, die das Team für Kunden bereitstellt. Der Webserver vor whm muss Anfragen dieser Größe durchlassen.",
+    },
     dailyHour: {
       label: "Stunde der täglichen Aufgaben",
       help: "Verlängerungen, Erinnerungen, Sperren und Ähnliches laufen einmal am Tag ab dieser Stunde in Ihrer Zeitzone.",

@@ -7,6 +7,7 @@ import { AffiliateFilter } from "#domain/Affiliates";
 import { ArticleFilter } from "#domain/Content";
 import { CreditFilter } from "#domain/Credit";
 import { StaffDomainFilter } from "#domain/Domains";
+import { DownloadFilter } from "#domain/Downloads";
 import {
   AddonId,
   AdminId,
@@ -21,6 +22,7 @@ import {
   CustomerId,
   DepartmentId,
   DomainId,
+  DownloadId,
   EmailLogId,
   InvoiceId,
   NetworkIssueId,
@@ -28,6 +30,7 @@ import {
   OrderId,
   OwnTicketStatusId,
   PayoutId,
+  PictureId,
   ProductGroupId,
   ProductId,
   PromotionId,
@@ -167,6 +170,10 @@ export const StaffRoute = Route.union({
   NewArticle: Route.make("/admin/articles/new"),
   Article: Route.make("/admin/articles/:id", { params: { id: ArticleId } }),
   Categories: Route.make("/admin/categories", { search: { edit: editing(CategoryId) } }),
+  Downloads: Route.make("/admin/downloads", { search: DownloadFilter.fields }),
+  NewDownload: Route.make("/admin/downloads/new"),
+  Download: Route.make("/admin/downloads/:id", { params: { id: DownloadId } }),
+  Pictures: Route.make("/admin/pictures", { search: { before: Schema.optionalKey(PictureId) } }),
   NetworkIssues: Route.make("/admin/network-issues", {
     search: { before: Schema.optionalKey(NetworkIssueId), edit: editing(NetworkIssueId) },
   }),
@@ -274,6 +281,10 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   NewArticle: "content",
   Article: "content",
   Categories: "content",
+  Downloads: "content",
+  NewDownload: "content",
+  Download: "content",
+  Pictures: "content",
   NetworkIssues: "content",
   Products: "catalog",
   NewProduct: "catalog",

@@ -1,8 +1,9 @@
 /** Where people reach this installation, and the addresses that go out in mails and to payment processors. */
 import { Array, Config, Context, Effect, Layer, Redacted, Schema, SchemaTransformation, String } from "effect";
 
+import { PictureRoute } from "#components/Pictures";
 import { CustomerRoute } from "#customer/routes";
-import type { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "#domain/Ids";
+import type { DomainId, InvoiceId, OrderId, PictureId, QuoteId, ServiceId, TicketId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import { addressIn } from "#domain/Site";
 import type { TicketNumber } from "#domain/Support";
@@ -42,6 +43,7 @@ const lead = ({ pathname }: URL) =>
   Effect.sync(() => {
     CustomerRoute.setBase(pathname);
     StaffRoute.setBase(pathname);
+    PictureRoute.setBase(pathname);
   });
 
 export class Site extends Context.Service<Site, { readonly url: URL; readonly source: URL }>()("whm/server/Site") {
@@ -89,6 +91,14 @@ export const ticketPage = (number: TicketNumber, key: string | null) =>
 /** Where someone who gets news and offers ends that, and where the program does it with which they read mail. */
 export const unsubscribePage = (token: string) => link(() => CustomerRoute.Unsubscribe.href({ params: { token } }));
 export const unsubscribeCall = (token: string) => call(`/api/unsubscribe/${token}`);
+
+/** Where the pictures of texts are, for where those are read outside of any page. */
+export const pictureAddresses = Effect.map(
+  Site,
+  ({ url }) =>
+    (id: PictureId): string =>
+      new URL(PictureRoute.Picture.href({ params: { id } }), url).href,
+);
 
 export const staffOrderPage = (id: OrderId) => link(() => StaffRoute.Order.href({ params: { id } }));
 export const staffTicketPage = (id: TicketId) => link(() => StaffRoute.Ticket.href({ params: { id } }));

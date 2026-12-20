@@ -97,6 +97,9 @@ export const Settings = Schema.Struct({
   ]),
   attachmentMegabytes: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 })), 8),
 
+  /** How large a file can be that customers can download. */
+  downloadMegabytes: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 2000 })), 100),
+
   /** The hour of the day at which the daily work begins. */
   dailyHour: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 23 })), 3),
   syncDomainsEvery: setting(Hours, 24),
@@ -126,6 +129,7 @@ export const Section = Schema.Literals([
   "accounts",
   "affiliates",
   "support",
+  "content",
   "automation",
 ]);
 export type Section = typeof Section.Type;
@@ -172,6 +176,7 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   latestMessageFirst: "support",
   attachmentTypes: "support",
   attachmentMegabytes: "support",
+  downloadMegabytes: "content",
   dailyHour: "automation",
   syncDomainsEvery: "automation",
   nameservers: "automation",

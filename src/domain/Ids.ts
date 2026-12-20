@@ -57,6 +57,9 @@ export type DepartmentId = typeof DepartmentId.Type;
 export const DomainId = id.pipe(Schema.brand("DomainId"));
 export type DomainId = typeof DomainId.Type;
 
+export const DownloadId = id.pipe(Schema.brand("DownloadId"));
+export type DownloadId = typeof DownloadId.Type;
+
 export const EmailLogId = id.pipe(Schema.brand("EmailLogId"));
 export type EmailLogId = typeof EmailLogId.Type;
 
@@ -99,6 +102,9 @@ export type PayMethodId = typeof PayMethodId.Type;
 
 export const PayoutId = id.pipe(Schema.brand("PayoutId"));
 export type PayoutId = typeof PayoutId.Type;
+
+export const PictureId = id.pipe(Schema.brand("PictureId"));
+export type PictureId = typeof PictureId.Type;
 
 export const PriceId = id.pipe(Schema.brand("PriceId"));
 export type PriceId = typeof PriceId.Type;

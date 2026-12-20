@@ -17,6 +17,12 @@ export const content: CustomerTexts["content"] = {
     thanks: "Obrigado por nos contar.",
     sorry: "Sentimos muito. Pergunte para nós, teremos prazer em ajudar.",
     ask: "Não encontrou o que precisa?",
+    files: "Arquivos",
+    elsewhere: "em outro site",
+    tags: "Etiquetas",
+    related: "Artigos relacionados",
+    tagged: (tag) => `Artigos com a etiqueta “${tag}”`,
+    votes: (useful, all) => `Ajudou ${useful} de ${all} leitores.`,
   },
   status: {
     kind: "Tipo",

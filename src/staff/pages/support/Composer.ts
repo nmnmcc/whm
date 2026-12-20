@@ -103,7 +103,7 @@ export const Composer = Html.component({
             message: "",
             internal: false,
             status: null,
-            enclosures: { files: [], limits: visit.site.attachments },
+            enclosures: { files: [], limits: visit.site.files.messages },
           },
         },
         onEmit: { Sent: ({ result, values }) => Message.Sent({ latest: result, isNote: values.internal }) },

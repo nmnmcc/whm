@@ -1,7 +1,7 @@
 ---
 title: Performance
 description: How fast whm is beside two other open systems, how that was measured, and what it does not tell.
-order: 14
+order: 15
 ---
 
 whm was measured against [Paymenter](https://paymenter.org) and [FOSSBilling](https://fossbilling.org), the two open systems

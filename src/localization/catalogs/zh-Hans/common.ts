@@ -30,6 +30,7 @@ const shape: Readonly<Record<Shape, string>> = {
   slug: "只能使用文字和数字，中间可以用连字符。",
   some_action: "请至少选择一项操作。",
   some_language: "请至少用一种语言填写。",
+  some_product: "请至少选择一个产品或附加项。",
   some_text: "请写些内容。",
   termination_after_suspension: "服务只有在暂停之后才能终止。",
   terms_accepted: "请先同意条款。",
@@ -134,6 +135,9 @@ export const common: Common = {
     remove: (name) => `移除 ${name}`,
     hint: (most, size, types) =>
       `最多可添加 ${most} 个文件，每个不超过 ${size}（${types}）。您也可以将文件拖到此处，或在正文中粘贴图片。`,
+    choose: "选择文件",
+    one: (size) => `不超过 ${size}。`,
+    several: (most, size, types) => `最多 ${most} 个文件，每个不超过 ${size}（${types}）。`,
   },
   failure: {
     title: "出错了",

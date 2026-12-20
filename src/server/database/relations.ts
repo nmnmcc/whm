@@ -59,6 +59,16 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.products.id.through(r.promotionProducts.productId),
     }),
   },
+  downloads: {
+    products: r.many.products({
+      from: r.downloads.id.through(r.downloadProducts.downloadId),
+      to: r.products.id.through(r.downloadProducts.productId),
+    }),
+    addons: r.many.addons({
+      from: r.downloads.id.through(r.downloadAddons.downloadId),
+      to: r.addons.id.through(r.downloadAddons.addonId),
+    }),
+  },
   customers: {
     group: r.one.customerGroups({ from: r.customers.groupId, to: r.customerGroups.id }),
     money: r.one.currencies({ from: r.customers.currency, to: r.currencies.code, optional: false }),

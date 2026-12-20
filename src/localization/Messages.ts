@@ -37,6 +37,7 @@ import type {
   Priority,
   ProductKind,
   QuoteStage,
+  Readers,
   ServiceStatus,
   Setup,
   TicketField,
@@ -148,6 +149,8 @@ export interface Vocabulary {
   /** What staff can change about a ticket. */
   readonly ticketField: Names<TicketField>;
   readonly priority: Names<Priority>;
+  /** Who sees something that the operator publishes. */
+  readonly readers: Names<Readers>;
   readonly issueKind: Names<IssueKind>;
   readonly issueStatus: Names<IssueStatus>;
   readonly mailKind: Names<MailKind>;

@@ -1,5 +1,5 @@
 /** An article of the help, with the question whether it helped. */
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -12,23 +12,20 @@ import { Words } from "#components/Words";
 import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { Path } from "./Sections.ts";
+import { ArticleEntries, Path, TagLink } from "./Sections.ts";
 
 class ReadArticle extends UiHttpApi.QueryService<ReadArticle>()("customer/ReadArticle", {
   ...queries,
   group: "content",
   endpoint: "article",
 }) {}
-/** Nothing on the page shows the numbers, so nothing has to be asked for again. */
+/** The numbers on the page are those from before the reader came, so that nothing has to be asked for again. */
 const counting = { ...commands, group: "content", invalidates: () => [] } as const;
 class CountView extends UiHttpApi.CommandService<CountView>()("customer/CountView", {
   ...counting,
   endpoint: "countView",
 }) {}
-class CountUseful extends UiHttpApi.CommandService<CountUseful>()("customer/CountUseful", {
-  ...counting,
-  endpoint: "countUseful",
-}) {}
+class Vote extends UiHttpApi.CommandService<Vote>()("customer/Vote", { ...counting, endpoint: "vote" }) {}
 
 const Message = UiSchema.TaggedEnum({ Answered: { wasUseful: Schema.Boolean }, Counted: {} });
 
@@ -55,10 +52,10 @@ export const Article = Html.component({
         CountView.make({ params: $.props.route.params }).pipe(quietly, Command.skipOnRestore),
       ),
     update: {
-      Answered: ($, { wasUseful }) => {
-        const answered = $.set({ wasUseful });
-        return wasUseful ? answered.run(CountUseful.make({ params: $.props.route.params }).pipe(quietly)) : answered;
-      },
+      Answered: ($, { wasUseful }) =>
+        $.set({ wasUseful }).run(
+          Vote.make({ params: $.props.route.params, payload: { isUseful: wasUseful } }).pipe(quietly),
+        ),
       Counted: ($) => $.model,
     },
     view: (h, { wasUseful }) => {
@@ -72,7 +69,7 @@ export const Article = Html.component({
           .on("click", Message.Answered({ wasUseful: isUseful }))
           .children(label);
 
-      return LoadedPage(h, words, h.queries.article, ({ body, path, title, updatedAt }) =>
+      return LoadedPage(h, words, h.queries.article, ({ body, path, related, tags, title, updatedAt, votes }) =>
         Page(h, {
           props: { title: title.text, description: beginningOf(body.text) },
           view: (page) =>
@@ -80,6 +77,11 @@ export const Article = Html.component({
               Path(h, words, texts, path),
               page.title(h.h1.attr("lang", foreign(words, title))),
               h.div.attr("lang", foreign(words, body)).children(Prose(h, body.text)),
+              Array.isReadonlyArrayNonEmpty(tags) &&
+                h.ul
+                  .class("row choices")
+                  .attr("aria-label", own.tags)
+                  .children(...Array.map(tags, (tag) => h.li.key(tag).children(TagLink(h, tag)))),
               h.p.class("faint small").children(own.changed, " ", Moment(h, words, updatedAt)),
               h.section
                 .class("card stack narrow")
@@ -95,10 +97,18 @@ export const Article = Html.component({
                             own.sorry,
                             h.a.attr("href", CustomerRoute.NewTicket.href()).children(texts.titles.NewTicket),
                           ),
+                  votes.useful > 0 &&
+                    h.p
+                      .class("faint small")
+                      .children(own.votes(words.format.number(votes.useful), words.format.number(votes.all))),
                 ),
+              Array.isReadonlyArrayNonEmpty(related) &&
+                h.section
+                  .class("stack")
+                  .children(h.h2(own.related), h.ul.class("tree").children(...ArticleEntries(h, words, related))),
             ),
         }),
       );
     },
   })
-  .pipe(Component.provide([ReadArticle.layer, CountView.layer, CountUseful.layer]));
+  .pipe(Component.provide([ReadArticle.layer, CountView.layer, Vote.layer]));

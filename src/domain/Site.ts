@@ -2,9 +2,9 @@
 import { Schema } from "effect";
 
 import { CustomerSession, StaffSession } from "./Access.ts";
+import { FileLimits } from "./Files.ts";
 import { Language } from "./Language.ts";
 import { Currency } from "./Money.ts";
-import { AttachmentLimits } from "./Support.ts";
 import { CountryCode, CurrencyCode } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 
@@ -29,8 +29,8 @@ export const SiteView = Schema.Struct({
   /** The currencies on offer, the operator's own first. */
   currencies: Schema.Array(Currency),
   termsUrl: Schema.NullOr(Schema.String),
-  /** Which files can come with a message. */
-  attachments: AttachmentLimits,
+  /** Which files are accepted, by what they are for. */
+  files: Schema.Struct({ messages: FileLimits, downloads: FileLimits, pictures: FileLimits }),
   /** Where everyone can get the source of the program that they use here, as its license promises them. */
   sourceUrl: Schema.String,
   footerLinks: Schema.Array(Schema.Struct({ label: TranslatedLine, url: Schema.String })),

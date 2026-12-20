@@ -18,7 +18,7 @@ import {
 import { Language } from "./Language.ts";
 import { expects } from "./Problem.ts";
 import { GroupName, ServiceName } from "./Reference.ts";
-import { Body, Email, Line, Notes, OptionalLine, Tag } from "./Text.ts";
+import { Body, Email, Line, Notes, OptionalLine, Tag, Tags } from "./Text.ts";
 import { TicketStatus, TicketStatusId } from "./TicketStatus.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
 import { ActorKind, Closers, Notation, Priority, ReplyAuthor, TicketMeaning } from "./Vocabulary.ts";
@@ -95,23 +95,6 @@ export const withoutTags = (subject: string): string =>
 /** How many files a message can have. */
 export const maxAttachments = 10;
 
-/** Which files the operator accepts. */
-export const AttachmentLimits = Schema.Struct({
-  /** What their names may end in, such as `.pdf`. */
-  types: Schema.Array(Schema.String),
-  /** How large each can be. */
-  megabytes: Schema.Int,
-});
-export type AttachmentLimits = typeof AttachmentLimits.Type;
-
-/** Whether a file is of a type that is accepted, as far as its name shows it. */
-export const isAcceptedType = (name: string, types: AttachmentLimits["types"]): boolean =>
-  pipe(
-    String.toLowerCase(name),
-    String.match(/\.[^.]+$/u),
-    Option.exists(([extension]) => Array.contains(types, extension)),
-  );
-
 const subject = { departmentId: DepartmentId, subject: Line, message: Body, priority: Priority };
 
 /** A question of a customer, or one that staff ask a customer. */
@@ -173,7 +156,7 @@ export const TicketEdit = Schema.Struct({
   /** Whether it stands at the top of the list. */
   pinned: Schema.Boolean,
   /** Words by which staff find it again. */
-  tags: Schema.Array(Tag).check(Schema.isMaxLength(20), Schema.isUnique()),
+  tags: Tags,
   /** Who may close it, unless it is as the department says. */
   closedBy: Schema.NullOr(Closers),
   /** Who gets a copy of each answer and may answer by mail. */

@@ -17,6 +17,7 @@ import { pages as customerPages } from "#customer/Pages";
 import * as Customer from "#customer/routes";
 import * as CustomerTexts from "#customer/Texts";
 import { customerCookie, staffCookie } from "#domain/api/Access";
+import { limitsOf } from "#domain/Files";
 import { Language } from "#domain/Language";
 import type { Settings } from "#domain/Settings";
 import { CustomerVisit, type Reading, type SiteView, StaffVisit } from "#domain/Site";
@@ -45,7 +46,7 @@ const siteOf = (settings: Settings) =>
     timeZone: settings.timeZone,
     currencies: Array.map(currencies, ({ code, decimals }) => ({ code, decimals })),
     termsUrl: settings.termsUrl?.href ?? null,
-    attachments: { types: settings.attachmentTypes, megabytes: settings.attachmentMegabytes },
+    files: limitsOf(settings),
     sourceUrl: source.href,
     footerLinks: Array.map(settings.footerLinks, ({ label, url }) => ({ label, url: url.href })),
     registration: settings.registration,
@@ -182,6 +183,8 @@ const answerOf = <Session extends Preferences, Clients, R>(
       request,
       Effect.provideContext(side.render(visit), services),
     );
+    // Some of what strangers see is only for customers, which the page finds out when it asks for it.
+    if (session === null && status === 401) return elsewhere(side.signIn(here), 303);
     const { failures, model } = shown.rendered;
     yield* Effect.forEach(failures, ({ cause, path }) => Effect.logError(`A part of a page failed: ${path}`, cause), {
       discard: true,

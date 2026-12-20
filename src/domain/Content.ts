@@ -1,11 +1,12 @@
 /** What the operator publishes: announcements, the knowledge base, and the state of the network. */
-import { DateTime, Predicate, Schema } from "effect";
+import { DateTime, Predicate, Schema, Struct } from "effect";
 
+import { DownloadEntry } from "./Downloads.ts";
 import { AnnouncementId, ArticleId, CategoryId, NetworkIssueId, ServerId } from "./Ids.ts";
 import { fitting } from "./Problem.ts";
-import { OptionalLine } from "./Text.ts";
+import { OptionalLine, Tag, Tags } from "./Text.ts";
 import { FoundText, TranslatedBody, TranslatedLine } from "./Translated.ts";
-import { IssueKind, IssueStatus, Priority } from "./Vocabulary.ts";
+import { IssueKind, IssueStatus, Priority, Readers } from "./Vocabulary.ts";
 
 const text = { title: TranslatedLine, body: TranslatedBody };
 /** The same for a reader, in their language if there is one for it. */
@@ -32,30 +33,39 @@ export const CategoryInput = Schema.Struct({
   /** The section that it is in. */
   parentId: Schema.NullOr(CategoryId),
   name: TranslatedLine,
-  /** Hides everything that is in it, too. */
-  hidden: Schema.Boolean,
+  /** Nobody sees more of what is in it than of the section itself. */
+  readers: Readers,
   position: Schema.Int,
 });
 export type CategoryInput = typeof CategoryInput.Type;
 
 export const CategoryRecord = Schema.Struct({ ...CategoryInput.fields, id: CategoryId });
 
-export const ArticleInput = Schema.Struct({ ...text, categoryId: CategoryId, hidden: Schema.Boolean });
+export const ArticleInput = Schema.Struct({
+  ...text,
+  categoryId: CategoryId,
+  readers: Readers,
+  /** Those with small numbers come first in their section, and equal ones by their titles. */
+  position: Schema.Int,
+  tags: Tags,
+});
 export type ArticleInput = typeof ArticleInput.Type;
 
-/** A line in the list of articles that staff edit. */
-export const StaffArticleEntry = Schema.Struct({
+const Count = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1_000_000_000 }));
+
+/** How often an article was read, how often it helped, and how often it did not. */
+export const ArticleCounts = Schema.Struct({ views: Count, useful: Count, useless: Count });
+export type ArticleCounts = typeof ArticleCounts.Type;
+
+export const ArticleRecord = Schema.Struct({
+  ...ArticleInput.fields,
+  ...ArticleCounts.fields,
   id: ArticleId,
-  categoryId: CategoryId,
-  title: TranslatedLine,
-  hidden: Schema.Boolean,
   updatedAt: Schema.DateTimeUtc,
-  /** How often it was read, and how often it helped. */
-  views: Schema.Int,
-  useful: Schema.Int,
 });
 
-export const ArticleRecord = Schema.Struct({ ...StaffArticleEntry.fields, body: TranslatedBody });
+/** A line in the list of articles that staff edit. */
+export const StaffArticleEntry = ArticleRecord.mapFields(Struct.omit(["body"]));
 
 export const ArticleFilter = Schema.Struct({
   categoryId: Schema.optionalKey(CategoryId),
@@ -66,7 +76,19 @@ export type ArticleFilter = typeof ArticleFilter.Type;
 export const ArticleEntry = Schema.Struct({ id: ArticleId, title: FoundText });
 export type ArticleEntry = typeof ArticleEntry.Type;
 
-const section = { id: CategoryId, name: FoundText, articles: Schema.Array(ArticleEntry) };
+/** What somebody looked for. */
+export const Findings = Schema.Struct({ articles: Schema.Array(ArticleEntry), downloads: Schema.Array(DownloadEntry) });
+export type Findings = typeof Findings.Type;
+
+/** A word by which articles are found, and how many there are. */
+export const ArticleTag = Schema.Struct({ tag: Tag, articles: Schema.Int });
+
+const section = {
+  id: CategoryId,
+  name: FoundText,
+  articles: Schema.Array(ArticleEntry),
+  downloads: Schema.Array(DownloadEntry),
+};
 
 /** A section as readers see it, with what is in it. */
 export interface Section extends Schema.Struct.Type<typeof section> {
@@ -82,16 +104,30 @@ export const Section = Schema.Struct({
   sections: Schema.Array(Schema.suspend((): Schema.Codec<Section, SectionEncoded> => Section)),
 });
 
+/** The sections that lead to something, the outermost first. */
+const Path = Schema.Array(Schema.Struct({ id: CategoryId, name: FoundText }));
+
+/** One section, and where it is. */
+export const SectionView = Schema.Struct({ section: Section, path: Path });
+
 export const ArticleView = Schema.Struct({
   ...foundText,
   id: ArticleId,
   updatedAt: Schema.DateTimeUtc,
-  /** The sections that lead to it, the outermost first. */
-  path: Schema.Array(Schema.Struct({ id: CategoryId, name: FoundText })),
+  path: Path,
+  tags: Schema.Array(Tag),
+  /** Articles that have the most of its tags. */
+  related: Schema.Array(ArticleEntry),
+  /** How many readers have said whether it helped, and how many of them said yes. */
+  votes: Schema.Struct({ all: Schema.Int, useful: Schema.Int }),
 });
 
 /** What someone looks for in the knowledge base. */
 export const Wanted = OptionalLine.check(Schema.isMaxLength(100));
+
+/** Words of a question, or a tag. */
+export const HelpFilter = Schema.Struct({ search: Schema.optionalKey(Wanted), tag: Schema.optionalKey(Tag) });
+export type HelpFilter = typeof HelpFilter.Type;
 
 /** Tells about an outage or maintenance. */
 export const NetworkIssueInput = Schema.Struct({

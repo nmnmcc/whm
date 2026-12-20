@@ -141,7 +141,7 @@ export const NewTicket = Html.component({
                             message: "",
                             priority: "medium",
                             serviceId: null,
-                            enclosures: { files: [], limits: site.attachments },
+                            enclosures: { files: [], limits: site.files.messages },
                             guest: session === null ? { name: "", email: "", language: words.language } : null,
                           },
                         },

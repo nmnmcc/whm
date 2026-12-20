@@ -110,7 +110,7 @@ export const NewTicket = Html.component({
                     subject: "",
                     message: "",
                     priority: "medium",
-                    enclosures: { files: [], limits: visit.site.attachments },
+                    enclosures: { files: [], limits: visit.site.files.messages },
                     to: toCustomer(h.props.route.search.customer ?? ""),
                   },
                 },
