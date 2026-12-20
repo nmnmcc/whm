@@ -14,13 +14,12 @@ import type {
 } from "#domain/Domains";
 import type { CustomerId, DomainId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
-import { toAscii } from "#domain/Text";
 import { HandWork } from "#domain/Todos";
 import { isLiveDomain } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, given, matching } from "./database/Search.ts";
+import { after, given, matching, searchable } from "./database/Search.ts";
 import * as Invoices from "./Invoices.ts";
 import { registrar } from "./Jobs.ts";
 import { Account, asked, auditAccount, known, withAccount } from "./Operation.ts";
@@ -189,7 +188,7 @@ const select = Effect.fnUntraced(function* ({
           ? undefined
           : [{ status: "grace" }, { status: "active", autoRenew: false, expiresOn: { lt: endsBefore } }],
       ),
-      RAW: (domains) => given(matching(search === undefined ? undefined : toAscii(search), [domains.name])),
+      RAW: (domain) => given(matching(search, searchable.domain(domain))),
     },
     columns: {
       id: true,

@@ -24,6 +24,7 @@ import type { CurrencyCode, Email } from "#domain/Text";
 import { ActorKind, ContactMailKind, ContactPermission, CustomerStatus, TokenPurpose } from "#domain/Vocabulary";
 
 import { bytes, id, instant, json } from "../columns.ts";
+import { searchable } from "../Search.ts";
 import { currencies, customerGroups } from "./catalog.ts";
 import { admins } from "./system.ts";
 
@@ -77,6 +78,7 @@ export const customers = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [
+    index("customers_searchable").using("gin", sql`${searchable.customer(t)} gin_trgm_ops`),
     unique("customers_email_taken").on(t.email),
     index().on(t.groupId),
     check("customers_email_lower", sql`${t.email} = lower(${t.email})`),
@@ -110,6 +112,7 @@ export const contacts = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [
+    index("contacts_searchable").using("gin", sql`${searchable.contact(t)} gin_trgm_ops`),
     unique("contacts_email_taken").on(t.email),
     index().on(t.customerId),
     check("contacts_email_lower", sql`${t.email} = lower(${t.email})`),
@@ -139,6 +142,7 @@ export const payMethods = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [
+    index("pay_methods_searchable").using("gin", sql`${searchable.payMethod(t)} gin_trgm_ops`),
     unique().on(t.customerId, t.gateway, t.token),
     uniqueIndex("pay_methods_one_default")
       .on(t.customerId)

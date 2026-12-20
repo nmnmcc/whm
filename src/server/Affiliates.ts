@@ -25,7 +25,7 @@ import { Actor, columns } from "./Actor.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, containing, given } from "./database/Search.ts";
+import { after, given, matching, searchable } from "./database/Search.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
@@ -130,12 +130,14 @@ const select = Effect.fnUntraced(function* ({
   const { read } = yield* Database;
   const { today } = yield* Office;
   const { before, customerId, search } = filter;
-  const like = { ilike: containing(search ?? "") };
   return yield* read.query.affiliates.findMany({
     where: {
       AND: [{ id: given(id) }, { id: after(before) }],
       customerId: given(customerId),
-      OR: [{ code: like }, { customer: { name: like } }],
+      OR: [
+        { RAW: (affiliate) => given(matching(search, searchable.affiliate(affiliate))) },
+        { customer: { RAW: (customer) => given(matching(search, searchable.customer(customer))) } },
+      ],
     },
     with: { customer: ofCustomer },
     extras: sums(today),

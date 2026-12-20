@@ -118,6 +118,11 @@ curl "$WHM/api/staff/customers?before=$LAST" --header "Authorization: Bearer $KE
 Entries that are added meanwhile do not shift the pages. Most lists have filters, such as `?status=unpaid` for invoices and
 `?search=` for customers.
 
+`/api/staff/search?q=lovelace` looks in everything at once: customers, contacts, services, domains, invoices, orders, quotes,
+tickets, payments and cards. It answers with the best of each kind, and only with kinds that the key may see. Every word has
+to be in the record, capitals and accents do not matter, and one word must have at least three letters, or two in Chinese,
+Japanese and Korean. `each` is how many of each kind are wanted, 20 if it is left out.
+
 ## Errors
 
 | Status | Body                               | Meaning                                                                   |

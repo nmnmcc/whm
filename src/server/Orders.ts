@@ -22,7 +22,7 @@ import { Actor, columns } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, given, matching } from "./database/Search.ts";
+import { after, given, matching, searchable } from "./database/Search.ts";
 import * as Invoices from "./Invoices.ts";
 import { mailCustomer, mailStaff, provision } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
@@ -322,7 +322,7 @@ const select = Effect.fnUntraced(function* ({ before, customerId, search, status
       id: after(before),
       customerId: given(customerId),
       status: given(status),
-      RAW: ({ number }) => given(matching(search, [number])),
+      RAW: (order) => given(matching(search, searchable.order(order))),
     },
     columns: { id: true, number: true, status: true, total: true, placedOn: true },
     with: { customer: ofCustomer, invoice: ofInvoice },

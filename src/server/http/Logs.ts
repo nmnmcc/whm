@@ -7,6 +7,7 @@ import * as Health from "../Health.ts";
 import * as Logs from "../Logs.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Reports from "../Reports.ts";
+import * as Search from "../Search.ts";
 
 export const LogsLive = HttpApiBuilder.group(Api, "logs", (handlers) =>
   handlers.handleAll({
@@ -24,6 +25,7 @@ export const LogsLive = HttpApiBuilder.group(Api, "logs", (handlers) =>
 export const OverviewLive = HttpApiBuilder.group(Api, "overview", (handlers) =>
   handlers.handleAll({
     counts: () => inquiry(Reports.overview),
+    search: ({ query }) => inquiry(Search.find(query)),
     health: () => inquiry(Health.state),
     firstSteps: () => inquiry(Health.firstSteps),
     income: () => inquiry(Reports.income),

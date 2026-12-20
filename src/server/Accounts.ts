@@ -1,5 +1,5 @@
 /** The accounts of customers, and the contacts who may use them. */
-import { and, desc, eq, ilike, inArray, lt, or } from "drizzle-orm";
+import { and, desc, eq, inArray, lt } from "drizzle-orm";
 import { Array, Effect, Equal, Predicate, Struct } from "effect";
 
 import type {
@@ -24,7 +24,7 @@ import { Actor, columns } from "./Actor.ts";
 import * as Credentials from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { containing } from "./database/Search.ts";
+import { given, matching, searchable } from "./database/Search.ts";
 import { mailCustomer, mailStaff } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
@@ -284,7 +284,6 @@ export const contactList = Effect.gen(function* () {
 /** The customers that match, the newest first. */
 export const list = Effect.fn("Accounts.list")(function* ({ before, groupId, search, status }: CustomerFilter) {
   const { read } = yield* Database;
-  const pattern = search === undefined || search === "" ? undefined : containing(search);
   const found = yield* read
     .select({
       id: customers.id,
@@ -307,9 +306,7 @@ export const list = Effect.fn("Accounts.list")(function* ({ before, groupId, sea
         before === undefined ? undefined : lt(customers.id, before),
         status === undefined ? undefined : eq(customers.status, status),
         groupId === undefined ? undefined : eq(customers.groupId, groupId),
-        pattern === undefined
-          ? undefined
-          : or(ilike(customers.name, pattern), ilike(customers.company, pattern), ilike(customers.email, pattern)),
+        matching(search, searchable.customer(customers)),
       ),
     )
     .orderBy(desc(customers.id))
@@ -330,9 +327,8 @@ export const card = Effect.gen(function* () {
 /** The customers with an open account who match, the newest first. */
 export const cards = Effect.fn("Accounts.cards")(function* (search: string) {
   const { read } = yield* Database;
-  const like = { ilike: containing(search) };
   const found = yield* read.query.customers.findMany({
-    where: { status: { ne: "closed" }, OR: [{ name: like }, { company: like }, { email: like }] },
+    where: { status: { ne: "closed" }, RAW: (customer) => given(matching(search, searchable.customer(customer))) },
     orderBy: { id: "desc" },
     limit: 10,
     ...cardOf,

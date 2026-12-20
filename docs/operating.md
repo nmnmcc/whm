@@ -127,7 +127,7 @@ point in time.
 2. Restore the database into an empty one, and the files:
 
    ```bash
-   sudo -u postgres createdb --owner=whm whm
+   sudo -u postgres createdb --owner=whm --encoding=UTF8 --template=template0 whm
    sudo -u postgres pg_restore --dbname=whm /var/backups/whm.dump
    tar --extract --gzip --file=/var/backups/whm-files.tar.gz --directory=/var/lib/whm
    ```

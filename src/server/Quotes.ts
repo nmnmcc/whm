@@ -30,7 +30,7 @@ import { QuoteStage } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, given, matching } from "./database/Search.ts";
+import { after, given, matching, searchable } from "./database/Search.ts";
 import * as Invoices from "./Invoices.ts";
 import { mail, mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
@@ -279,7 +279,7 @@ const select = Effect.fnUntraced(function* (
       id: after(before),
       customerId: given(customerId),
       stage: { in: Array.filter(stages, (one) => stage === undefined || stage === one) },
-      RAW: ({ number, subject }) => given(matching(search, [number, subject])),
+      RAW: (quote) => given(matching(search, searchable.quote(quote))),
     },
     columns: { id: true, number: true, subject: true, stage: true, validUntil: true, prospect: true },
     with: {

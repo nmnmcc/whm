@@ -19,7 +19,7 @@ import type { ReceivedPayment, TransactionEntry, TransactionFilter, WaysToPay } 
 import * as Tax from "#domain/Tax";
 
 import { Database, Writer } from "./database/Database.ts";
-import { after, containing, given, matching } from "./database/Search.ts";
+import { after, given, matching, searchable } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
 import { mailCustomer } from "./Jobs.ts";
@@ -49,10 +49,17 @@ const balanceOf = (invoice: Pick<Ledger.Invoice, "credit" | "paid" | "status" | 
 /** Customers do not see what has no number yet, or never got one. */
 const issued = { number: { isNotNull: true } } as const;
 
-const searched = (text: string) => {
-  const like = { ilike: containing(text) };
-  return { OR: [{ number: like }, { customer: { name: like } }] };
-};
+const searched = (text: string) => ({
+  OR: [
+    { RAW: (invoice: Parameters<typeof searchable.invoice>[0]) => given(matching(text, searchable.invoice(invoice))) },
+    {
+      customer: {
+        RAW: (customer: Parameters<typeof searchable.customer>[0]) =>
+          given(matching(text, searchable.customer(customer))),
+      },
+    },
+  ],
+});
 
 const select = Effect.fnUntraced(function* (
   { before, customerId, dueBefore, search, status }: StaffInvoiceFilter,
@@ -338,7 +345,7 @@ export const transactions = Effect.fn("Billing.transactions")(function* ({
       id: after(before),
       invoiceId: given(invoiceId),
       invoice: { customerId: given(customerId) },
-      RAW: ({ reference }) => given(matching(search, [reference])),
+      RAW: (transaction) => given(matching(search, searchable.transaction(transaction))),
     },
     with: { invoice: { ...ofInvoice, with: { customer: ofCustomer } } },
     orderBy: { id: "desc" },

@@ -66,6 +66,7 @@ import {
 } from "#domain/Vocabulary";
 
 import { bytes, day, id, instant, json } from "../columns.ts";
+import { searchable } from "../Search.ts";
 import { addons, currencies, cycle, products, promotions, servers, tlds } from "./catalog.ts";
 import { customers } from "./customers.ts";
 import { admins } from "./system.ts";
@@ -102,6 +103,7 @@ export const orders = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [
+    index("orders_searchable").using("gin", sql`${searchable.order(t)} gin_trgm_ops`),
     unique().on(t.number),
     index().on(t.customerId),
     index().on(t.promotionId),
@@ -172,6 +174,7 @@ export const invoices = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [
+    index("invoices_searchable").using("gin", sql`${searchable.invoice(t)} gin_trgm_ops`),
     unique("invoices_number_taken").on(t.number),
     unique().on(t.orderId),
     index().on(t.customerId, t.id),
@@ -257,6 +260,7 @@ export const services = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [
+    index("services_searchable").using("gin", sql`${searchable.service(t)} gin_trgm_ops`),
     index().on(t.customerId),
     index().on(t.orderId),
     index().on(t.productId),
@@ -404,6 +408,7 @@ export const domains = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [
+    index("domains_searchable").using("gin", sql`${searchable.domain(t)} gin_trgm_ops`),
     index().on(t.customerId),
     index().on(t.orderId),
     uniqueIndex("domains_name_taken")
@@ -490,6 +495,7 @@ export const transactions = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [
+    index("transactions_searchable").using("gin", sql`${searchable.transaction(t)} gin_trgm_ops`),
     unique("transactions_reference_taken").on(t.gateway, t.reference),
     index().on(t.invoiceId),
     index().on(t.refundOf),
@@ -556,6 +562,7 @@ export const quotes = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [
+    index("quotes_searchable").using("gin", sql`${searchable.quote(t)} gin_trgm_ops`),
     unique().on(t.number),
     index().on(t.customerId),
     unique().on(t.invoiceId),

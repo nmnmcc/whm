@@ -1,0 +1,250 @@
+/** Finds what staff look for among all records, as far as they may see them. */
+import { and, type SQL, sql } from "drizzle-orm";
+import type { AnyPgTable, PgColumn } from "drizzle-orm/pg-core";
+import { Array, Effect, HashMap, Option, Order, Schema, Stream, String, Struct } from "effect";
+
+import { grants } from "#domain/Access";
+import {
+  ContactId,
+  CustomerId,
+  DomainId,
+  InvoiceId,
+  OrderId,
+  PayMethodId,
+  QuoteId,
+  ServiceId,
+  TicketId,
+  TransactionId,
+} from "#domain/Ids";
+import { type Found, type Hit, HitKind, isEnough, needsOfHit, type Search } from "#domain/Search";
+
+import { Database } from "./database/Database.ts";
+import * as tables from "./database/schema/index.ts";
+import { closeness, matching, searchable } from "./database/Search.ts";
+import { ofCustomer, ofInvoice, ofName, ofOrder, ofProduct } from "./Reference.ts";
+import { self } from "./Staff.ts";
+import * as Support from "./Support.ts";
+
+const { contacts, customers, domains, invoices, orders, payMethods, quotes, services, tickets, transactions } = tables;
+
+type Ids = ReadonlyArray<string>;
+type Hits = ReadonlyArray<readonly [id: string, hit: Hit]>;
+
+/** Where the records of a kind are, what they are found by, and how those that were found are read. */
+interface Place<E, R> {
+  readonly table: AnyPgTable & { readonly id: PgColumn };
+  readonly text: SQL;
+  readonly load: (ids: Ids) => Effect.Effect<Hits, E, R>;
+}
+const place = <E, R>(where: Place<E, R>) => where;
+
+/** Where each kind is looked for. */
+export const places = {
+  Customer: place({
+    table: customers,
+    text: searchable.customer(customers),
+    load: Effect.fnUntraced(function* (ids) {
+      const { read } = yield* Database;
+      const found = yield* read.query.customers.findMany({
+        where: { id: { in: Array.map(ids, (id) => CustomerId.make(id)) } },
+        columns: { ...ofName.columns, company: true, email: true, status: true },
+        with: ofName.with,
+      });
+      return Array.map(found, ({ company, email, status, ...customer }) => [
+        customer.id,
+        { _tag: "Customer", customer, company, email, status },
+      ]);
+    }),
+  }),
+  Contact: place({
+    table: contacts,
+    text: searchable.contact(contacts),
+    load: Effect.fnUntraced(function* (ids) {
+      const { read } = yield* Database;
+      const found = yield* read.query.contacts.findMany({
+        where: { id: { in: Array.map(ids, (id) => ContactId.make(id)) } },
+        columns: { id: true, name: true, email: true },
+        with: { customer: ofName },
+      });
+      return Array.map(found, (contact) => [contact.id, { _tag: "Contact", ...contact }]);
+    }),
+  }),
+  Service: place({
+    table: services,
+    text: searchable.service(services),
+    load: Effect.fnUntraced(function* (ids) {
+      const { read } = yield* Database;
+      const found = yield* read.query.services.findMany({
+        where: { id: { in: Array.map(ids, (id) => ServiceId.make(id)) } },
+        columns: { id: true, domain: true, status: true },
+        with: { product: ofProduct, customer: ofName },
+      });
+      return Array.map(found, ({ customer, domain, id, product, status }) => [
+        id,
+        { _tag: "Service", service: { id, product: product.name, domain }, status, customer },
+      ]);
+    }),
+  }),
+  Domain: place({
+    table: domains,
+    text: searchable.domain(domains),
+    load: Effect.fnUntraced(function* (ids) {
+      const { read } = yield* Database;
+      const found = yield* read.query.domains.findMany({
+        where: { id: { in: Array.map(ids, (id) => DomainId.make(id)) } },
+        columns: { id: true, name: true, status: true },
+        with: { customer: ofName },
+      });
+      return Array.map(found, (domain) => [domain.id, { _tag: "Domain", ...domain }]);
+    }),
+  }),
+  Invoice: place({
+    table: invoices,
+    text: searchable.invoice(invoices),
+    load: Effect.fnUntraced(function* (ids) {
+      const { read } = yield* Database;
+      const found = yield* read.query.invoices.findMany({
+        where: { id: { in: Array.map(ids, (id) => InvoiceId.make(id)) } },
+        columns: { ...ofInvoice.columns, total: true },
+        with: { customer: ofCustomer },
+      });
+      return Array.map(found, ({ customer: { money: currency, ...customer }, total, ...invoice }) => [
+        invoice.id,
+        { _tag: "Invoice", invoice, total: { amount: total, currency }, customer },
+      ]);
+    }),
+  }),
+  Order: place({
+    table: orders,
+    text: searchable.order(orders),
+    load: Effect.fnUntraced(function* (ids) {
+      const { read } = yield* Database;
+      const found = yield* read.query.orders.findMany({
+        where: { id: { in: Array.map(ids, (id) => OrderId.make(id)) } },
+        columns: { ...ofOrder.columns, status: true },
+        with: { customer: ofName },
+      });
+      return Array.map(found, ({ customer, status, ...order }) => [
+        order.id,
+        { _tag: "Order", order, status, customer },
+      ]);
+    }),
+  }),
+  Quote: place({
+    table: quotes,
+    text: searchable.quote(quotes),
+    load: Effect.fnUntraced(function* (ids) {
+      const { read } = yield* Database;
+      const found = yield* read.query.quotes.findMany({
+        where: { id: { in: Array.map(ids, (id) => QuoteId.make(id)) } },
+        columns: { id: true, number: true, subject: true, stage: true, prospect: true },
+        with: { customer: { columns: { name: true } } },
+      });
+      return Array.map(found, ({ customer, prospect, ...quote }) => [
+        quote.id,
+        { _tag: "Quote", ...quote, recipient: customer?.name ?? prospect?.name ?? "" },
+      ]);
+    }),
+  }),
+  Ticket: place({
+    table: tickets,
+    text: searchable.ticket(tickets),
+    load: Effect.fnUntraced(function* (ids) {
+      const { read } = yield* Database;
+      const found = yield* read.query.tickets.findMany({
+        where: { id: { in: Array.map(ids, (id) => TicketId.make(id)) } },
+        columns: { id: true, number: true, subject: true, status: true, guestName: true },
+        with: { customer: { columns: { name: true } } },
+      });
+      return Array.map(found, ({ customer, guestName, ...ticket }) => [
+        ticket.id,
+        { _tag: "Ticket", ...ticket, requester: customer?.name ?? guestName ?? "" },
+      ]);
+    }),
+  }),
+  Payment: place({
+    table: transactions,
+    text: searchable.transaction(transactions),
+    load: Effect.fnUntraced(function* (ids) {
+      const { read } = yield* Database;
+      const found = yield* read.query.transactions.findMany({
+        where: { id: { in: Array.map(ids, (id) => TransactionId.make(id)) } },
+        columns: { id: true, reference: true, amount: true },
+        with: { invoice: { ...ofInvoice, with: { customer: ofCustomer } } },
+      });
+      return Array.map(found, ({ amount, id, invoice: { customer: owner, ...invoice }, reference }) => {
+        const { money: currency, ...customer } = owner;
+        return [id, { _tag: "Payment", id, reference, amount: { amount, currency }, invoice, customer }];
+      });
+    }),
+  }),
+  Card: place({
+    table: payMethods,
+    text: searchable.payMethod(payMethods),
+    load: Effect.fnUntraced(function* (ids) {
+      const { read } = yield* Database;
+      const found = yield* read.query.payMethods.findMany({
+        where: { id: { in: Array.map(ids, (id) => PayMethodId.make(id)) } },
+        columns: { id: true, label: true },
+        with: { customer: ofName },
+      });
+      return Array.map(found, ({ id, ...card }) => [id, { _tag: "Card", ...card }]);
+    }),
+  }),
+};
+
+const Candidate = Schema.Struct({ kind: HitKind, id: Schema.String, closeness: Schema.Int });
+const decode = Schema.decodeUnknownEffect(Candidate);
+
+/** Whoever looks for what half of all records have does not need the best of them all, but an answer. */
+const most = 1000;
+
+/** The best of each kind, in one query, as it is asked again with every letter. */
+const best = Effect.fnUntraced(function* (search: string, each: number, kinds: ReadonlyArray<HitKind>) {
+  const { stream } = yield* Database;
+  const seen = Array.contains(kinds, "Ticket") ? yield* Support.isSeen : undefined;
+  const queries = Array.map(kinds, (kind) => {
+    const { table, text } = places[kind];
+    const isMeant = and(matching(search, text), kind === "Ticket" ? seen : undefined);
+    return sql`(select ${kind}::text as kind, id, closeness from (
+      select ${table.id} as id, ${closeness(search, text)} as closeness from ${table} where ${isMeant} limit ${most}
+    ) as candidates order by closeness, id desc limit ${each + 1})`;
+  });
+  const rows = yield* Stream.runCollect(stream(sql.join(queries, sql` union all `)));
+  return yield* Effect.orDie(Effect.forEach(rows, (row) => decode(row)));
+});
+
+/** The last four digits of a card are all that whm knows of its number. */
+const isCard = (search: string) => /^\d{4}$/.test(search);
+
+export const find = Effect.fn("Search.find")(function* ({ each = 20, q }: Search) {
+  const { permissions } = yield* self;
+  const search = String.trim(q);
+  if (!isEnough(search)) return [];
+  const kinds = Array.filter(
+    HitKind.literals,
+    (kind) => grants(permissions, needsOfHit[kind]) && (kind !== "Card" || isCard(search)),
+  );
+  if (Array.isReadonlyArrayEmpty(kinds)) return [];
+  const candidates = yield* best(search, each, kinds);
+  const groups = Array.flatMap(kinds, (kind) => {
+    const own = Array.filter(candidates, (one) => one.kind === kind);
+    return Option.match(Array.head(own), {
+      onNone: () => [],
+      onSome: ({ closeness: nearest }) => [{ kind, nearest, ids: Array.map(own, Struct.get("id")) }],
+    });
+  });
+  return yield* Effect.forEach(
+    Array.sort(
+      groups,
+      Order.mapInput(Order.Number, ({ nearest }: { readonly nearest: number }) => nearest),
+    ),
+    Effect.fnUntraced(function* ({ ids, kind }) {
+      const wanted = Array.take(ids, each);
+      const loaded = HashMap.fromIterable(yield* places[kind].load(wanted));
+      const entries = Array.getSomes(Array.map(wanted, (id) => HashMap.get(loaded, id)));
+      return { kind, entries, isLast: ids.length <= each };
+    }),
+    { concurrency: 3 },
+  ) satisfies Effect.Effect<Found, unknown, unknown>;
+});

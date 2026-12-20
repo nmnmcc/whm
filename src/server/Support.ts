@@ -53,7 +53,7 @@ import { sending, type StoredFile, type Upload, withFiles } from "./Attachments.
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import { isAfter } from "./database/Paging.ts";
 import * as tables from "./database/schema/index.ts";
-import { containing } from "./database/Search.ts";
+import { given, matching, searchable } from "./database/Search.ts";
 import { mail, mailAdmin, mailCustomer, mailStaff } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
@@ -303,14 +303,14 @@ export const asGuest = (key: Redacted.Redacted) =>
     Requester,
     Effect.gen(function* () {
       const { read } = yield* Database;
-      const given = encoder.encode(Redacted.value(key));
+      const shown = encoder.encode(Redacted.value(key));
       return Requester.of({
         author: { author: "guest", sender: null },
         find: (number) =>
           asked(read.query.tickets.findFirst({ where: { number, customerId: { isNull: true } } })).pipe(
             Effect.filterOrFail(
               ({ accessKey }) =>
-                Predicate.isNotNull(accessKey) && Mac.timingSafeEqual(encoder.encode(accessKey), given),
+                Predicate.isNotNull(accessKey) && Mac.timingSafeEqual(encoder.encode(accessKey), shown),
               () => new NotFound(),
             ),
           ),
@@ -494,6 +494,13 @@ const seenBy = ({ adminId, departmentIds }: Colleague) =>
     ? {}
     : { OR: [{ departmentId: { in: departmentIds } }, { assigneeId: adminId }] };
 
+/** The same as a condition on the table of tickets. Nothing is said if all of them are seen. */
+export const isSeen = Effect.map(colleague, ({ adminId, departmentIds }) =>
+  Array.isReadonlyArrayEmpty(departmentIds)
+    ? undefined
+    : or(inArray(tickets.departmentId, departmentIds), eq(tickets.assigneeId, adminId)),
+);
+
 /** Changes a ticket that the administrator sees, under the lock of its customer. */
 const asStaff = Effect.fnUntraced(function* <A, E, R>(
   id: TicketId,
@@ -583,18 +590,17 @@ const requesterOf = ({
         Effect.map((guest) => ({ _tag: "Guest", ...guest })),
       );
 
-const searched = (text: string) => {
-  const like = { ilike: containing(text) };
-  return {
-    OR: [
-      { number: like },
-      { subject: like },
-      { guestName: like },
-      { guestEmail: like },
-      { customer: { OR: [{ name: like }, { email: like }] } },
-    ],
-  };
-};
+const searched = (text: string) => ({
+  OR: [
+    { RAW: (ticket: Parameters<typeof searchable.ticket>[0]) => given(matching(text, searchable.ticket(ticket))) },
+    {
+      customer: {
+        RAW: (customer: Parameters<typeof searchable.customer>[0]) =>
+          given(matching(text, searchable.customer(customer))),
+      },
+    },
+  ],
+});
 
 const having = (status: NonNullable<TicketFilter["status"]>) =>
   status === "pending"

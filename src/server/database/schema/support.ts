@@ -40,6 +40,7 @@ import { TranslatedBody, TranslatedLine, TranslatedNotes } from "#domain/Transla
 import { IssueKind, IssueStatus, Priority, ReplyAuthor, TicketStatus } from "#domain/Vocabulary";
 
 import { id, instant, json } from "../columns.ts";
+import { searchable } from "../Search.ts";
 import { servers } from "./catalog.ts";
 import { contacts, customers } from "./customers.ts";
 import { services } from "./sales.ts";
@@ -124,6 +125,7 @@ export const tickets = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [
+    index("tickets_searchable").using("gin", sql`${searchable.ticket(t)} gin_trgm_ops`),
     unique().on(t.number),
     index().on(t.customerId, t.lastReplyAt),
     index().on(t.guestEmail),

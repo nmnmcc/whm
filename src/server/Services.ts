@@ -20,13 +20,12 @@ import {
   type StaffServiceFilter,
   type StaffServiceView,
 } from "#domain/Services";
-import { toAscii } from "#domain/Text";
 import { isLiveService, OpenServiceStatus, type ServiceStatus } from "#domain/Vocabulary";
 
 import { Actor } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, given, matching } from "./database/Search.ts";
+import { after, given, matching, searchable } from "./database/Search.ts";
 import * as Invoices from "./Invoices.ts";
 import { mailStaff, provision } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
@@ -273,8 +272,7 @@ const select = Effect.fnUntraced(function* (filter: StaffServiceFilter) {
       productId: given(productId),
       serverId: given(serverId),
       status: given(status),
-      RAW: ({ domain, username }) =>
-        given(or(matching(search, [username]), matching(search === undefined ? undefined : toAscii(search), [domain]))),
+      RAW: (service) => given(matching(search, searchable.service(service))),
     },
     columns: {
       id: true,
