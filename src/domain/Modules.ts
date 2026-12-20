@@ -14,6 +14,7 @@ export const Secret = Schema.Redacted(Schema.String).check(
 );
 
 const Whole = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1_000_000_000 }));
+const Count = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1_000_000_000 }));
 
 /** What is asked of Proxmox for one type of guest alone. */
 export const onlyFor = {
@@ -221,6 +222,89 @@ export const panels = {
       ),
     ),
   },
+  virtualizor: {
+    label: "Virtualizor",
+    lists: false,
+    plan: null,
+    options: ["planId", "osId", "serverId", "ips", "cores", "memoryMegabytes", "disk", "traffic"],
+    actions: ["start", "shutdown", "reboot", "reinstall"],
+    settings: Schema.Struct({
+      /** The plan gives a machine all that the product does not set. */
+      planId: Whole,
+      /** The template of the operating system. */
+      osId: Whole,
+      /** The server where machines are made. The master is 0. */
+      serverId: Count,
+      /** How many IPv4 addresses a machine gets. */
+      ips: Count,
+      cores: Schema.NullOr(Whole),
+      memoryMegabytes: Schema.NullOr(Whole),
+    }),
+  },
+  solusvm2: {
+    label: "SolusVM 2",
+    lists: false,
+    plan: null,
+    options: ["planId", "locationId", "osId"],
+    actions: ["start", "shutdown", "reboot", "reinstall"],
+    settings: Schema.Struct({
+      /** The project of the operator's user in which machines are made. */
+      projectId: Whole,
+      planId: Whole,
+      locationId: Whole,
+      /** The image of the operating system. */
+      osId: Whole,
+    }),
+  },
+  hetzner: {
+    label: "Hetzner Cloud",
+    lists: false,
+    plan: null,
+    options: ["serverType", "image", "location"],
+    actions: ["start", "shutdown", "reboot", "reinstall"],
+    settings: Schema.Struct({ serverType: Line, image: Line, location: Line }),
+  },
+  pterodactyl: {
+    label: "Pterodactyl",
+    lists: false,
+    plan: null,
+    options: [
+      "eggId",
+      "dockerImage",
+      "startup",
+      "locationId",
+      "memoryMegabytes",
+      "swapMegabytes",
+      "diskMegabytes",
+      "cpuPercent",
+      "io",
+      "databases",
+      "allocations",
+      "backups",
+    ],
+    actions: ["start", "shutdown", "reboot", "reinstall"],
+    settings: Schema.Struct({
+      eggId: Whole,
+      dockerImage: Line,
+      startup: Line,
+      /** The variables of the egg, as a JSON object. */
+      environment: OptionalLine,
+      /** Where a node is chosen for each server. */
+      locationId: Whole,
+      memoryMegabytes: Whole,
+      /** -1 is no limit, 0 no swap. */
+      swapMegabytes: Schema.Int.check(Schema.isBetween({ minimum: -1, maximum: 1_000_000_000 })),
+      /** 0 is no limit, as for the processor. */
+      diskMegabytes: Count,
+      /** 100 for each core. */
+      cpuPercent: Count,
+      io: Schema.Int.check(Schema.isBetween({ minimum: 10, maximum: 1000 })),
+      databases: Count,
+      /** Ports besides the first one. */
+      allocations: Count,
+      backups: Count,
+    }),
+  },
 } as const;
 
 /** The setting that names the plan of an account, at panels where the operator sets up plans. */
@@ -235,12 +319,17 @@ export const planNamed = (panel: PanelName, name: string): PanelPlan | null => {
     interworx: { name: "interworx", settings: { package: name, ip: "" } },
     plesk: { name: "plesk", settings: { plan: name, ip: "" } },
     proxmox: null,
+    virtualizor: null,
+    solusvm2: null,
+    hetzner: null,
+    pterodactyl: null,
   };
   return named[panel];
 };
 
 /** Whether a secret key alone lets a program into a panel. Elsewhere it belongs to a user. */
-export const hasSecretKeys = (panel: PanelName): boolean => panel === "plesk" || panel === "interworx";
+export const hasSecretKeys = (panel: PanelName): boolean =>
+  panel === "plesk" || panel === "interworx" || panel === "solusvm2" || panel === "hetzner" || panel === "pterodactyl";
 
 /**
  * A system that the operator has an account at. A form is filled in with
@@ -319,7 +408,18 @@ export const notifications = {
 /** Where a processor sends them. */
 export const notificationsPath = (gateway: string): `/${string}` => `/api/gateways/${gateway}/notifications`;
 
-export const PanelName = Schema.Literals(["cpanel", "directadmin", "hestiacp", "interworx", "plesk", "proxmox"]);
+export const PanelName = Schema.Literals([
+  "cpanel",
+  "directadmin",
+  "hestiacp",
+  "hetzner",
+  "interworx",
+  "plesk",
+  "proxmox",
+  "pterodactyl",
+  "solusvm2",
+  "virtualizor",
+]);
 export type PanelName = typeof PanelName.Type;
 export const RegistrarName = Schema.Literals(["namecheap", "namesilo", "resellerclub"]);
 export type RegistrarName = typeof RegistrarName.Type;
@@ -378,6 +478,9 @@ export type ExplainedSetting =
   | "directadmin.ip"
   | "hestiacp.ip"
   | "hestiacp.package"
+  | "hetzner.image"
+  | "hetzner.location"
+  | "hetzner.serverType"
   | "hmrc.clientId"
   | "hmrc.sandbox"
   | "interworx.ip"
@@ -394,13 +497,26 @@ export type ExplainedSetting =
   | "proxmox.clone"
   | "proxmox.cloudInit"
   | "proxmox.template"
+  | "pterodactyl.cpuPercent"
+  | "pterodactyl.diskMegabytes"
+  | "pterodactyl.environment"
+  | "pterodactyl.io"
+  | "pterodactyl.locationId"
+  | "pterodactyl.swapMegabytes"
   | "resellerclub.apiKey"
   | "resellerclub.customerId"
   | "resellerclub.resellerId"
   | "resellerclub.sandbox"
+  | "solusvm2.osId"
+  | "solusvm2.projectId"
   | "stripe.saveCards"
   | "stripe.secretKey"
-  | "stripe.webhookSecret";
+  | "stripe.webhookSecret"
+  | "virtualizor.cores"
+  | "virtualizor.memoryMegabytes"
+  | "virtualizor.osId"
+  | "virtualizor.planId"
+  | "virtualizor.serverId";
 
 const planOf = <Name extends PanelName>(name: Name) =>
   Schema.Struct({ name: Schema.Literal(name), settings: panels[name].settings });
@@ -410,9 +526,13 @@ export const PanelPlan = Schema.Union([
   planOf("cpanel"),
   planOf("directadmin"),
   planOf("hestiacp"),
+  planOf("hetzner"),
   planOf("interworx"),
   planOf("plesk"),
   planOf("proxmox"),
+  planOf("pterodactyl"),
+  planOf("solusvm2"),
+  planOf("virtualizor"),
 ]);
 export type PanelPlan = typeof PanelPlan.Type;
 

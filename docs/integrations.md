@@ -4,7 +4,7 @@ description: What each panel, registrar, payment provider and tax authority can 
 order: 6
 ---
 
-wsctl speaks to six panels, three registrars, two payment providers and two tax authorities, and it takes bank
+wsctl speaks to ten panels, three registrars, two payment providers and two tax authorities, and it takes bank
 transfers. There are no others, and no plugins to add some. [Contributing](contributing.md#add-a-panel) says what a new
 one takes.
 
@@ -51,17 +51,22 @@ badly. A suspension that staff give no reason for says that it is a decision of 
 
 Each panel sets up, suspends, reactivates and deletes accounts, changes their plan and their password. Beyond that:
 
-| Panel        | Usual port | Signs in with                  | Shows what is used | Signs the customer in | Limits from options | Start, shut down, restart, reinstall | Lists its accounts |
-| ------------ | ---------- | ------------------------------ | ------------------ | --------------------- | ------------------- | ------------------------------------ | ------------------ |
-| cPanel & WHM | 2087       | user and API token             | disk               | yes                   | 11                  | no                                   | yes                |
-| DirectAdmin  | 2222       | user and login key or password | disk and traffic   | no                    | 20                  | no                                   | yes                |
-| HestiaCP     | 8083       | access key and secret key      | disk and traffic   | no                    | no                  | no                                   | yes                |
-| InterWorx    | 2443       | e-mail and password, or a key  | disk and traffic   | no                    | 14                  | no                                   | yes                |
-| Plesk        | 8443       | user and password, or a key    | no                 | no                    | add-on plans        | no                                   | yes                |
-| Proxmox VE   | 8006       | API token                      | disk of containers | no                    | cores, memory, disk | yes                                  | no                 |
+| Panel         | Usual port | Signs in with                  | Shows what is used | Signs the customer in | Limits from options          | Start, shut down, restart, reinstall | Lists its accounts |
+| ------------- | ---------- | ------------------------------ | ------------------ | --------------------- | ---------------------------- | ------------------------------------ | ------------------ |
+| cPanel & WHM  | 2087       | user and API token             | disk               | yes                   | 11                           | no                                   | yes                |
+| DirectAdmin   | 2222       | user and login key or password | disk and traffic   | no                    | 20                           | no                                   | yes                |
+| HestiaCP      | 8083       | access key and secret key      | disk and traffic   | no                    | no                           | no                                   | yes                |
+| InterWorx     | 2443       | e-mail and password, or a key  | disk and traffic   | no                    | 14                           | no                                   | yes                |
+| Plesk         | 8443       | user and password, or a key    | no                 | no                    | add-on plans                 | no                                   | yes                |
+| Proxmox VE    | 8006       | API token                      | disk of containers | no                    | cores, memory, disk          | yes                                  | no                 |
+| Virtualizor   | 4085       | API key and API password       | disk and traffic   | no                    | cores, memory, disk, traffic | yes                                  | no                 |
+| SolusVM 2     | 443        | API token                      | disk and traffic   | no                    | plan                         | yes                                  | no                 |
+| Hetzner Cloud | 443        | API token                      | no                 | no                    | server type                  | yes                                  | no                 |
+| Pterodactyl   | 443        | API key                        | disk               | no                    | all of its settings          | yes                                  | no                 |
 
-All panels but HestiaCP and Proxmox VE need a domain. Proxmox VE changes cores and memory, and a larger disk for
-containers, and the password of virtual machines only if they have cloud-init, from their next start.
+cPanel & WHM, DirectAdmin, InterWorx and Plesk need a domain. Proxmox VE changes cores and memory, and a larger disk for
+containers, and the password of virtual machines only if they have cloud-init, from their next start. Virtualizor
+changes neither the plan nor the password of a machine, SolusVM 2 and Hetzner Cloud not its password.
 
 Once a day, wsctl asks each server what its running services use, and keeps the answer of each day. The page of a
 service shows what it uses now and the most of the last 30 days. **Reports → Fullest accounts** has every service that
@@ -162,6 +167,110 @@ those to make, change, start, stop and delete guests, on the storage as well.
 Staff start, shut down, restart and reinstall a guest on the page of its service. Customers can do on theirs what
 **What customers may do to their machines** in **Setup → Orders and services** allows. Each of these is in the log.
 
+### Virtualizor
+
+Make an API pair in Virtualizor under **API Credentials**, and enter its key as the **API key** and its password as the
+**API password**. If you restrict the pair to some addresses, allow the one of wsctl's server. wsctl speaks to the master,
+at port 4085, which has a certificate that it made itself until you give it another.
+
+A product names the **Plan ID**, the **Operating system ID** of the template, the **Server ID** where machines are made, of
+which the master is 0, and how many **IPv4 addresses** a machine gets. **CPU cores** and **Memory (MB)** count instead of
+those of the plan, if they are given.
+
+- A machine belongs to a user of Virtualizor, who signs in to its panel with the e-mail address of the customer. wsctl
+  makes the user with the first machine of a customer, with the password of that service, and all later machines of the
+  customer belong to the same user. Users stay when their machines are deleted.
+- The host name of a machine is the domain of its service, or else the user name that wsctl chose. If the answer to the
+  creation of a machine gets lost, wsctl takes the machine of the user with this host name. So give the machines of one
+  customer different domains.
+- wsctl keeps the ID of each machine and of its user, and does nothing to a machine that has another user now.
+- To suspend and to reactivate are those of Virtualizor, which stop a machine and keep its user from starting it.
+- To shut down asks the system of the machine to end. To reinstall installs the template anew, with the password of the
+  service; what was on the disk is lost.
+- What a machine uses is what Virtualizor counts on its active server.
+
+wsctl cannot set the password of a machine later, as Virtualizor changes it only together with settings that it would
+reset. A machine keeps the plan that it was made with: when the product or an option changes, only the cores, the memory,
+the disk and the traffic change with it. Virtualizor does not answer with what it made, so wsctl looks for a new machine
+in the list of all machines, and tries again later if it is not there yet.
+
+### SolusVM 2
+
+Make an API token of an administrator of SolusVM and enter it as the **API token**. The server is the one of SolusVM's
+management, at port 443; it needs no user name.
+
+A product names the **Project ID** of a project of that administrator, in which all machines are made, and the **Plan
+ID**, the **Location ID** and the **Operating system ID** of the image.
+
+- Customers have no user in SolusVM and do not sign in there, as with what SolusVM calls prepaid billing.
+- wsctl writes `wsctl-` and the ID of the service as the description of each machine, which is how it finds a machine
+  that an earlier attempt made. Leave the description as it is: wsctl does nothing to a machine that does not have it.
+- The host name of a machine is the domain of its service, or else the user name that wsctl chose. The root password is
+  the one of the service.
+- To suspend and to reactivate are those of SolusVM, which stop a machine and keep it from being started.
+- To shut down asks the system of the machine to end, and so does a restart. To reinstall installs the image of the
+  product anew; what was on the disk is lost, and SolusVM takes no password for it.
+- What a machine uses is its disk and the traffic in both directions. SolusVM does not document the units of its
+  traffic limits, so wsctl shows none.
+
+wsctl cannot set the password of a machine later, as SolusVM only makes a new one of its own. A change of the plan
+resizes the machine; SolusVM refuses to make a disk smaller. SolusVM does its work after it has answered, so a machine
+may still be being made, or deleted, for a while.
+
+### Hetzner Cloud
+
+In the Hetzner Console, choose the project where the machines shall be, and generate a token under **Security → API
+Tokens**. A token belongs to one project, so a server in wsctl is a project: its host name is `api.hetzner.cloud`, at port
+443, and it needs no user name.
+
+A product names the **Server type**, such as `cpx22`, the **Image**, such as `ubuntu-24.04`, and the **Location**, such
+as `nbg1`.
+
+- Customers have no access to Hetzner, as all machines are in the project of the operator.
+- wsctl gives each machine the label `wsctl-service` with the ID of its service, which is how it finds a machine that an
+  earlier attempt made. Leave the label there: wsctl does nothing to a machine that does not have it.
+- The name of a machine is the domain of its service, or else the user name that wsctl chose. Hetzner wants it to be
+  unique in the project, so give the machines of all customers different domains.
+- Hetzner takes no root password. wsctl gives the machine cloud-init user data that sets the password of the service for
+  `root` as it starts for the first time, and again when it is reinstalled. So the image needs cloud-init, and the
+  password is written in the user data, which Hetzner keeps with the machine. Customers should change it once they have
+  signed in.
+- To suspend means to turn the machine off, hard, and to reactivate to turn it on. Hetzner has nothing in between.
+- To shut down asks the system of the machine to end, and so does a restart. To reinstall makes the machine anew from the
+  image of the product; what was on its disk is lost.
+- To change the server type, wsctl shuts the machine down, waits until it is off, and lets Hetzner copy it to the new
+  type, which starts it again. The disk grows with the type, so a type with a smaller disk is refused later.
+
+wsctl cannot set the password of a machine later, as Hetzner only makes a new one of its own. It does not show what a
+machine uses: Hetzner tells its traffic, but not how full its disk is.
+
+### Pterodactyl
+
+wsctl speaks to Pterodactyl 1.x and 2.0. On 2.0, enter the Client API key of a root administrator, which opens both the
+Application API and the Client API. On 1.x, enter an Application API key: it makes, suspends, changes, reinstalls and
+deletes servers and changes passwords, but Pterodactyl refuses it for starting, stopping and restarting a server and for
+what a server uses, as those are in the Client API alone. The server needs no user name; its port is the one of the web
+server of the panel.
+
+A product names the **Egg ID**, the **Docker image** and the **Startup command** of the egg, its **Variables** as a JSON
+object such as `{"SERVER_JARFILE": "server.jar"}`, the **Location ID** where Pterodactyl chooses a node and free ports,
+and the limits: memory, swap, disk, processor, block I/O weight, databases, additional ports and backups.
+
+- A server belongs to the user of Pterodactyl with the e-mail address of the customer. wsctl makes the user with the
+  first server of a customer, with the password of that service, and all later servers of the customer belong to the same
+  user. Users stay when their servers are deleted. Pterodactyl 2.0 sends a new user a mail.
+- Pterodactyl wants the name of a user in two parts. wsctl proposes them from the name of the customer, as for domains; a
+  person with one name has it in both.
+- Each server has the ID of its service as its external ID, which is how wsctl finds it, also when an earlier attempt
+  made it. Leave the external ID as it is.
+- To suspend and to reactivate are those of Pterodactyl. To shut down sends the signal that stops a server gracefully,
+  and to restart one that stops it and starts it again.
+- A new password is that of the user, so it is the same for all servers of the customer.
+- What a server uses is its disk. Pterodactyl does not say for which time it counts traffic, so wsctl does not show it.
+
+When the product or an option changes, the limits change with it; the egg, the image, the startup command and the
+variables stay those that the server was made with.
+
 ### Options that change a setting
 
 A configurable option can change what the panel is told. Its **Name at the panel** is a setting of the product, a limit
@@ -179,6 +288,11 @@ choice is the value. For a quantity, the panel is told the number.
 - **Plesk**: the service plan and add-on plans.
 - **Proxmox VE**: the cores, the memory, the disk, the template or the machine to clone, the kind of guest, the node, the
   storage, the bridge, cloud-init and whether it starts.
+- **Virtualizor**: the plan, the operating system, the server, the number of IPv4 addresses, the cores and the memory, and
+  as limits disk space and traffic, in whole gigabytes.
+- **SolusVM 2**: the plan, the location and the operating system. The plan alone can change later.
+- **Hetzner Cloud**: the server type, the image and the location. The server type alone can change later.
+- **Pterodactyl**: all of its settings but the variables. Only the limits can change later.
 
 Disk space and traffic are in gigabytes; a value of `unlimited` lifts the limit. Counts are whole numbers. What can be
 switched on or off is `1` or `0`. A limit from an option counts instead of the one of the package, both when the account
@@ -203,7 +317,9 @@ user name at cPanel, DirectAdmin and HestiaCP, and by its domain at InterWorx an
   accounts need a product that is there already.
 - InterWorx tells the package of an account only if NodeWorx lists that package.
 - Plesk names the plan of a subscription only if it is one of the administrator's. The user name is the one of its files.
-- Guests of Proxmox VE that wsctl did not make cannot be compared or taken over: wsctl would not touch them.
+- Guests of Proxmox VE that wsctl did not make cannot be compared or taken over: wsctl would not touch them. Neither can
+  machines of Virtualizor, which tells neither their plan nor whether they are suspended, nor those of SolusVM 2 and
+  Hetzner Cloud, nor servers of Pterodactyl.
 
 ## Registrars
 

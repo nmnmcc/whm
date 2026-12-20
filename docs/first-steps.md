@@ -163,8 +163,8 @@ the API](api.md) in the same steps:
 
 This changes only what wsctl knows, and nothing at the panel or the registrar. From then on the service is like any
 other: wsctl invoices it before the next due date, and can suspend, change and delete the account that has this name on
-the server. So check the user name twice. It works for the panels that list their accounts, but [not for guests of
-Proxmox VE](integrations.md#accounts-that-wsctl-did-not-make).
+the server. So check the user name twice. It works for the panels that [list their accounts](integrations.md#panels), but
+not for machines and game servers, as [their panels do not](integrations.md#accounts-that-wsctl-did-not-make).
 
 Use a product that is set up **When paid**, **When the order is accepted** or **By staff** for this, as wsctl would
 otherwise make a new account at once.

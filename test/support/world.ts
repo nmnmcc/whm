@@ -455,9 +455,13 @@ const outer = Layer.mergeAll(
         cpanel: panel(outside),
         directadmin: other,
         hestiacp: other,
+        hetzner: other,
         interworx: other,
         plesk: other,
         proxmox: machines(outside),
+        pterodactyl: other,
+        solusvm2: other,
+        virtualizor: other,
       };
     }),
   ),

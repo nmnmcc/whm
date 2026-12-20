@@ -231,6 +231,34 @@ const panels = Effect.map(Effect.all([Elsewhere, Site]), ([{ accounts }, { url }
         act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
       }),
     }),
+    virtualizor: Panel.define("virtualizor", {
+      ...definition,
+      open: (_, settings) => ({
+        ...panelOf(`${settings.planId}`),
+        act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
+      }),
+    }),
+    solusvm2: Panel.define("solusvm2", {
+      ...definition,
+      open: (_, settings) => ({
+        ...panelOf(`${settings.planId}`),
+        act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
+      }),
+    }),
+    hetzner: Panel.define("hetzner", {
+      ...definition,
+      open: (_, settings) => ({
+        ...panelOf(settings.serverType),
+        act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
+      }),
+    }),
+    pterodactyl: Panel.define("pterodactyl", {
+      ...definition,
+      open: (_, settings) => ({
+        ...panelOf(`${settings.eggId}`),
+        act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
+      }),
+    }),
   });
 });
 
