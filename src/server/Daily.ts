@@ -261,6 +261,7 @@ const terminations = part(
   ({ id }) => operation(provision(id, "terminateOverdue")),
 );
 
+/** Orders that nobody paid for. One of which something runs already is owed for, as a renewal is. */
 const unpaidOrders = part(
   "unpaid orders",
   onlyIf(
@@ -272,6 +273,7 @@ const unpaidOrders = part(
           where: {
             status: "pending",
             invoice: { status: "unpaid", dueOn: { lte: CalendarDate.addDays(today, -after) } },
+            NOT: { services: { status: { in: [...LiveServiceStatus.literals] } } },
           },
         }),
       ),

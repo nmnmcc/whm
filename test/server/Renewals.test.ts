@@ -3,9 +3,11 @@ import { Array, Effect, pipe, Ref, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as Daily from "#server/Daily";
+import { Database } from "#server/database/Database";
 import * as Domains from "#server/Domains";
 import * as Invoices from "#server/Invoices";
 import * as Ledger from "#server/Ledger";
+import * as Orders from "#server/Orders";
 import * as Provisioning from "#server/Provisioning";
 import * as Renewals from "#server/Renewals";
 import * as Services from "#server/Services";
@@ -187,6 +189,32 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
       yield* World.liveThrough("2025-01-20");
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "cancelled" });
       assert.deepStrictEqual(yield* Ref.get(calls), []);
+    }),
+  );
+
+  test.effect("what was set up before it is paid for is not withdrawn with the rest of its order", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ cancelOrdersAfter: 2, suspendAfter: 3 });
+      const { id } = yield* World.addCustomer();
+      const prompt = yield* World.addProduct({ prices: { monthly: 1000 }, setup: "order" });
+      const patient = yield* World.addProduct({ prices: { monthly: 500 } });
+      const { invoice, order } = yield* World.order(id, { products: [World.cartProduct(prompt)] });
+      const mixed = yield* World.order(id, {
+        products: [World.cartProduct(prompt), World.cartProduct(patient)],
+      });
+      yield* World.work;
+      yield* World.liveThrough("2025-01-17");
+      World.isWith(yield* World.invoiceNow(invoice.id), { status: "unpaid", total: 1000 });
+      yield* World.onAccount(id, Orders.withdraw(mixed.order.id, "cancelled"));
+      World.isWith(yield* World.invoiceNow(mixed.invoice.id), { status: "unpaid", total: 1000 });
+
+      const ofOrder = Database.use(({ read }) => read.query.services.findFirst({ where: { orderId: order.id } }));
+      World.isWith(yield* ofOrder, { status: "active" });
+      yield* World.liveThrough("2025-01-18");
+      World.isWith(yield* ofOrder, { status: "suspended" });
+      yield* World.pay(invoice, "late");
+      yield* World.work;
+      World.isWith(yield* ofOrder, { status: "active", nextDue: "2025-02-15" });
     }),
   );
 

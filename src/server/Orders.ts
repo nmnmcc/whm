@@ -16,6 +16,7 @@ import type {
 } from "#domain/Orders";
 import { pageOf, size } from "#domain/Page";
 import type { Registrant } from "#domain/Registrant";
+import { isLiveService, type ServiceStatus } from "#domain/Vocabulary";
 
 import { Actor, columns } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
@@ -283,7 +284,9 @@ export const paid = Effect.fn("Orders.paid")(function* (id: OrderId) {
   if (settings.acceptPaidOrders && order.status === "pending") yield* activate(order);
 });
 
-/** Withdraws an order with its unpaid invoice, and whatever was not set up yet. */
+const isRunning = ({ status }: { readonly status: ServiceStatus }) => isLiveService(status);
+
+/** Withdraws an order: whatever was not set up yet, and what is unpaid for it. What runs already is owed for. */
 export const withdraw = Effect.fn("Orders.withdraw")(function* (id: OrderId, status: Withdrawal) {
   const writer = yield* Writer;
   const { orders, services, serviceAddons, domains } = tables;
@@ -305,7 +308,9 @@ export const withdraw = Effect.fn("Orders.withdraw")(function* (id: OrderId, sta
     .where(and(eq(domains.orderId, id), inArray(domains.status, ["pending", "pending_transfer"])));
   yield* takeStock(Array.map(ended, Struct.get("productId")), -1);
   if (Predicate.isNotNullish(order.invoice) && order.invoice.status === "unpaid") {
-    yield* Invoices.cancel(yield* Ledger.invoiceOf(order.invoice.id));
+    const running = new Set(Array.map(Array.filter(order.services, isRunning), Struct.get("id")));
+    const { items } = yield* Ledger.invoiceOf(order.invoice.id);
+    yield* Invoices.unbill(Array.filter(items, ({ serviceId }) => serviceId === null || !running.has(serviceId)));
   }
   return yield* auditAccount({ _tag: status === "fraud" ? "OrderMarkedFraud" : "OrderCancelled", ...reference(order) });
 });
