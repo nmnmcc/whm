@@ -113,6 +113,8 @@ export const store: CustomerTexts["store"] = {
     gateway: "您想如何付款？",
     gatewayLater: "稍后决定",
     notes: "订单备注",
+    awaitsTaxId: "您的增值税号尚未得到确认。在此之前，我们会收取税费。",
+    toProfile: "查看核验情况",
     agree: "我接受服务条款。",
     order: "提交订单并付款",
     orderFree: "提交订单",

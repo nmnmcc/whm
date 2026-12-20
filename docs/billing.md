@@ -5,7 +5,7 @@ order: 5
 ---
 
 These are the rules by which whm charges your customers, and the settings that change them. The names of settings are those
-on **Setup → Settings**. Days are days in your **Time zone**.
+on the pages in **Setup**. Days are days in your **Time zone**.
 
 ## A renewal from invoice to suspension
 
@@ -88,9 +88,9 @@ changes nothing but the status.
 **Delete order** is for orders that are cancelled or fraud. The services and domains in it that never ran disappear with it.
 Invoices stay, and so does everything that a paid one names.
 
-Under **Order statuses** you can make statuses of your own, such as “Waits for documents”, with a colour and a place in the
-list. Each counts as one of those that whm has. Only staff see them, and an order loses its own status when the other one
-changes.
+Under **Setup → Order statuses** you can make statuses of your own, such as “Waits for documents”, with a colour and a place
+in the list. Each counts as one of those that whm has. Only staff see them, and an order loses its own status when the other
+one changes.
 
 In the list of orders, several can be accepted, cancelled or deleted at once. Those for which a rule forbids it stay as they
 are, and you read why.
@@ -221,20 +221,74 @@ Nothing is invoiced for a service whose end was asked for, and nothing for an ac
 
 With **Charge taxes** on, whm looks for the [tax rules](first-steps.md#2-taxes) that fit the address of the customer. There
 are two levels, for countries where two taxes are due. On each level the most specific rule counts: one for the area before
-one for the country before one for everywhere. Customers without an address get the rules for everywhere.
+one for the country before one for everywhere. As long as the address of a customer is not known, they count as someone in
+your own country.
 
-- Taxes are charged on the sum of the taxed lines, and each tax is rounded once, not line by line.
+- Taxes are charged on the sum of the taxed lines, and each tax is rounded once. Where the law wants it, **Round taxes for
+  each line** rounds each tax on each line and adds up the results.
 - With **Prices include taxes**, the total is the sum of the prices, and the taxes are taken out of it. The net amount is
   rounded, and the taxes are exactly what is left, so that they always add up.
+- Prices that include taxes include those of your own country. Who pays no taxes does not pay them either: of 11.90 with 19 %
+  in it, they pay 10.00. This is so everywhere, in the shop, in renewals, changes of plan and fixed late fees, and in the
+  lists of what recurs. What you write on an invoice or a quote by hand for such a customer is charged as you write it.
 - With **Apply the second tax to the first**, the second one is charged on the amount with the first.
 - Rates have up to three decimals.
 - A rule with a rate of 0 % stands on the invoice with its name. That is a place for the reason why no tax is due.
 - Products and add-ons are taxed if they are marked as **Taxed**. Domains and late fees have settings of their own, **Tax
   domains** and **Tax late fees**, which are off at first.
+- A line that staff write on an invoice or a quote has a box **Taxed** too. **Tax lines written by hand** says whether it is
+  ticked at first.
 - Buying credit is never taxed. The invoice that is paid from it is.
 
-The rates are fixed when the invoice is written, for a draft on the day of the draft. A change of a rule counts for the
-invoices that follow.
+The rates and the names are fixed when the invoice is written, for a draft on the day of the draft. A change of a rule
+counts for the invoices that follow.
+
+### Rates of the European Union
+
+A company in the European Union that sells to consumers in other member states charges the tax of each of them, once it sells
+enough there. **Setup → Tax rules → Add the rules of the European Union** adds a rule on the first level for every member
+state that has none for the whole country. The rates come from TEDB, the database in which the European Commission publishes
+what the states report. Spain gets rules of 0 % for the Canary Islands, Ceuta and Melilla as well, which are outside of the
+common tax area.
+
+Such a rule **follows the published rate**, which you can switch on and off at each rule of a member state. whm asks for the
+rates each day before it issues invoices. A rate that has changed is in the **Activity log**, and counts for the invoices
+that are written from then on. If nobody answers, the invoices of the day have the rates of the day before, and whm goes on
+asking for some hours. Then it shows that in **Reports → Failed work**.
+
+Some regions have rates of their own that are not published in a way that whm could follow, such as Madeira and the Azores.
+Monaco is taxed like France but is a country of its own in an address. If you sell there, add rules by hand.
+
+Two reports are for what you have to declare, and take a quarter as well as a month: **Taxes by country** has the taxable
+amount and the tax for each country and rate, for the one-stop shop of the European Union, and **Reverse charge** has the
+companies that owed the tax themselves, by their VAT number, for the recapitulative statement. Both count an invoice on the
+day on which it was paid, each currency by itself.
+
+### Reverse charge
+
+A company in another country that buys from you owes the tax there itself, if it has a valid VAT number. Its invoice then has
+no tax and says why, in the words that the law wants in the language of the customer. whm does this when all of these are
+true:
+
+- Taxes are charged, and your own country is in the settings.
+- The address of the customer is in another country than yours.
+- A tax authority has confirmed their VAT number, and the number is not one of your country.
+
+whm asks the authorities that are switched on in **Setup → Tax authorities**. It asks as soon as a number is entered, and
+again when the last answer is older than 30 days. **Until a number is confirmed, taxes are charged.** A customer sees in the
+account and at the checkout what is known about the number. If an authority does not know it, they get a mail. Nobody is told
+anything while the authority does not answer: whm tries again for some hours, then shows it in **Reports → Failed work**, and
+asks again with the next daily work.
+
+Each answer is kept, with the name and address that the authority has for the number, and with a reference that proves your
+question if your own VAT number is in **Setup → Company**. You find them at the customer, under **VAT number**,
+where you can ask again as well. Nobody can change them.
+
+What is written already stays as it is: if a number is confirmed later, an invoice with taxes keeps them. Cancel it and write
+a new one if it is not paid.
+
+Whether your service falls under the reverse charge, and what you have to report about it, is for you and your tax adviser to
+decide. With the authorities switched off, whm never applies it.
 
 ## Rounding
 
@@ -250,7 +304,7 @@ A payment has a reference, and the same reference of the same payment provider i
 For money that comes without a payment provider, staff use **Enter a payment**. The same rule protects you from entering one
 transfer twice.
 
-A payment in another currency than that of the account is not booked. It is written down in **Logs → Module calls** as
+A payment in another currency than that of the account is not booked. It is written down in **Reports → Module calls** as
 `booking`, as the money has moved all the same.
 
 ### Credit

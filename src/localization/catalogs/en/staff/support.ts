@@ -63,6 +63,23 @@ export const support = {
     opened: "Opened",
     others: "Other open tickets",
     allOfCustomer: "All tickets of this customer",
+    held: {
+      role: "Not in the ticket",
+      about: "This came by mail. Its sender has no part in the ticket, or may be forged, so only staff see it.",
+      admit: "Let in",
+      admitWithCopies: "Let in and send copies",
+      dismiss: "Dismiss",
+      question: "Dismiss this mail?",
+      consequence:
+        "It disappears from the ticket, with its files. Its text stays among the received mails for a while.",
+    },
+    whole: "Whole mail",
+    block: {
+      label: "Block sender",
+      question: (sender: string): string => `Block ${sender}?`,
+      consequence: "Mails from this address are ignored from now on. You can take that back under “Unwanted mail”.",
+      blocked: "Blocked.",
+    },
   },
   cannedReplies: {
     add: "New canned reply",
@@ -72,6 +89,23 @@ export const support = {
     message: "Text",
     question: (name: string): string => `Remove “${name}”?`,
     consequence: "Answers that were sent with it stay as they are.",
+  },
+  mailFilters: {
+    intro:
+      "Mails that match one of these filters are ignored. The log of received mails has them. Answers of administrators are always taken.",
+    add: "New filter",
+    kind: "What it looks at",
+    value: "Address or words",
+    valueHint:
+      "An address such as spam@example.com, @example.com for everyone there, or words. Capital letters do not matter.",
+    kinds: {
+      sender: "Sender",
+      subject_start: "Beginning of the subject",
+      subject: "Subject",
+      text: "Text",
+    },
+    question: (value: string): string => `Remove the filter “${value}”?`,
+    consequence: "Such mails are taken in again from then on.",
   },
   departments: {
     add: "New department",

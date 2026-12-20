@@ -1,0 +1,67 @@
+/** What every bundle with pages of whm needs to know. */
+import * as zlib from "node:zlib";
+
+import { NodeServices } from "@effect/platform-node";
+import { Array, Effect, FileSystem, Path, Predicate, Record, Result } from "effect";
+import type { Plugin } from "vite";
+
+import * as Icons from "./Icons.ts";
+import * as Sheets from "./Sheets.ts";
+
+/** The first versions that have all that the pages use. A build for older ones would undo `light-dark()`. */
+export const browsers = ["chrome123", "edge123", "firefox128", "safari17.5", "ios17.5"];
+
+/** The icons and the styles of the library that are in use, as files. */
+const kept = Effect.gen(function* () {
+  const files = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const directory = yield* files.makeTempDirectory({ prefix: "whm-material-" });
+  const font = path.join(directory, "icons.woff2");
+  const sheet = path.join(directory, "material.css");
+  yield* files.writeFile(font, yield* Icons.subset);
+  yield* files.writeFileString(sheet, yield* Sheets.needed);
+  return { font, sheet };
+});
+
+const everything = Effect.all({ font: Icons.whole, sheet: Sheets.whole });
+
+/** Gives the styles what they need of the library: `#icons` and `#material`. While whm is developed, it is all of it. */
+export const material: Plugin = {
+  name: "whm:material",
+  config: (_, { command }) =>
+    (command === "serve" ? everything : kept).pipe(
+      Effect.map(({ font, sheet }) => ({ resolve: { alias: { "#icons": font, "#material": sheet } } })),
+      Effect.provide(NodeServices.layer),
+      Effect.runPromise,
+    ),
+};
+
+const brotli = (text: string) =>
+  Effect.callback<Uint8Array, Error>((resume) => {
+    zlib.brotliCompress(text, (error, smaller) => {
+      resume(error === null ? Effect.succeed(smaller) : Effect.fail(error));
+    });
+  });
+
+/** Adds each script and each style sheet once more below `br`, as small as they get. That takes too long for an answer. */
+export const smaller: Plugin = {
+  name: "whm:smaller",
+  generateBundle: {
+    order: "post",
+    handler(_, bundle) {
+      const texts = Array.filterMap(Record.toEntries(bundle), ([name, file]) => {
+        const text = file.type === "chunk" ? file.code : file.source;
+        return Predicate.isString(text) && /\.(js|css)$/.test(name) ? Result.succeed({ name, text }) : Result.failVoid;
+      });
+      return Effect.forEach(
+        texts,
+        ({ name, text }) =>
+          Effect.map(brotli(text), (source) => this.emitFile({ type: "asset", fileName: `br/${name}`, source })),
+        {
+          concurrency: "unbounded",
+          discard: true,
+        },
+      ).pipe(Effect.runPromise);
+    },
+  },
+};

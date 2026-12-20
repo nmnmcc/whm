@@ -14,39 +14,40 @@ export type Area = keyof CustomerTexts["frame"]["areas"];
 /** A page that is always there, so that a link can lead to it from anywhere. */
 interface Entry {
   readonly tag: keyof CustomerTexts["titles"];
+  readonly icon: string;
   readonly href: () => string;
   readonly needs: ContactPermission | "any" | "owner";
 }
 
 const tabs: Readonly<Record<Area, ReadonlyArray<Entry>>> = {
   services: [
-    { tag: "Services", href: CustomerRoute.Services.href, needs: "services" },
-    { tag: "Orders", href: CustomerRoute.Orders.href, needs: "orders" },
+    { tag: "Services", icon: "dns", href: CustomerRoute.Services.href, needs: "services" },
+    { tag: "Orders", icon: "receipt", href: CustomerRoute.Orders.href, needs: "orders" },
   ],
-  domains: [{ tag: "Domains", href: CustomerRoute.Domains.href, needs: "domains" }],
+  domains: [{ tag: "Domains", icon: "language", href: CustomerRoute.Domains.href, needs: "domains" }],
   billing: [
-    { tag: "Invoices", href: CustomerRoute.Invoices.href, needs: "billing" },
-    { tag: "Credit", href: CustomerRoute.Credit.href, needs: "billing" },
-    { tag: "PayMethods", href: CustomerRoute.PayMethods.href, needs: "billing" },
-    { tag: "Quotes", href: CustomerRoute.Quotes.href, needs: "billing" },
-    { tag: "Affiliate", href: CustomerRoute.Affiliate.href, needs: "billing" },
+    { tag: "Invoices", icon: "receipt_long", href: CustomerRoute.Invoices.href, needs: "billing" },
+    { tag: "Credit", icon: "savings", href: CustomerRoute.Credit.href, needs: "billing" },
+    { tag: "PayMethods", icon: "credit_card", href: CustomerRoute.PayMethods.href, needs: "billing" },
+    { tag: "Quotes", icon: "request_quote", href: CustomerRoute.Quotes.href, needs: "billing" },
+    { tag: "Affiliate", icon: "handshake", href: CustomerRoute.Affiliate.href, needs: "billing" },
   ],
-  support: [{ tag: "Tickets", href: CustomerRoute.Tickets.href, needs: "support" }],
+  support: [{ tag: "Tickets", icon: "support_agent", href: CustomerRoute.Tickets.href, needs: "support" }],
   account: [
-    { tag: "Account", href: CustomerRoute.Account.href, needs: "profile" },
-    { tag: "Security", href: CustomerRoute.Security.href, needs: "any" },
-    { tag: "Contacts", href: CustomerRoute.Contacts.href, needs: "owner" },
-    { tag: "Mails", href: CustomerRoute.Mails.href, needs: "owner" },
+    { tag: "Account", icon: "person", href: CustomerRoute.Account.href, needs: "profile" },
+    { tag: "Security", icon: "lock", href: CustomerRoute.Security.href, needs: "any" },
+    { tag: "Contacts", icon: "group", href: CustomerRoute.Contacts.href, needs: "owner" },
+    { tag: "Mails", icon: "mail", href: CustomerRoute.Mails.href, needs: "owner" },
   ],
 };
 
 /** The pages that everyone may see. */
 export const open: ReadonlyArray<Entry> = [
-  { tag: "Store", href: CustomerRoute.Store.href, needs: "any" },
-  { tag: "DomainSearch", href: CustomerRoute.DomainSearch.href, needs: "any" },
-  { tag: "Help", href: CustomerRoute.Help.href, needs: "any" },
-  { tag: "News", href: CustomerRoute.News.href, needs: "any" },
-  { tag: "Status", href: CustomerRoute.Status.href, needs: "any" },
+  { tag: "Store", icon: "storefront", href: CustomerRoute.Store.href, needs: "any" },
+  { tag: "DomainSearch", icon: "travel_explore", href: CustomerRoute.DomainSearch.href, needs: "any" },
+  { tag: "Help", icon: "help", href: CustomerRoute.Help.href, needs: "any" },
+  { tag: "News", icon: "campaign", href: CustomerRoute.News.href, needs: "any" },
+  { tag: "Status", icon: "network_check", href: CustomerRoute.Status.href, needs: "any" },
 ];
 
 /** The area of each page that is in one. */
@@ -76,24 +77,29 @@ const areaOf: Partial<Record<Tag, Area>> = {
   Mail: "account",
 };
 
-const areas: ReadonlyArray<Area> = ["services", "domains", "billing", "support", "account"];
+const areas: ReadonlyArray<Area> = ["services", "domains", "billing", "support"];
 
 export interface Place {
   readonly area: Area;
+  readonly icon: string;
   readonly href: string;
   readonly isCurrent: boolean;
   readonly entries: ReadonlyArray<Entry>;
 }
 
+const reach = (session: CustomerSession, site: SiteView, area: Area): ReadonlyArray<Entry> =>
+  Array.filter(tabs[area], ({ needs, tag }) => mayAccess(session, needs) && (tag !== "Affiliate" || site.affiliates));
+
 /** The areas that someone who is signed in gets to, each with its pages. */
 export const placesFor = (session: CustomerSession, site: SiteView, { _tag }: CustomerRoute): ReadonlyArray<Place> =>
   Array.flatMap(areas, (area) => {
-    const entries = Array.filter(
-      tabs[area],
-      ({ needs, tag }) => mayAccess(session, needs) && (tag !== "Affiliate" || site.affiliates),
-    );
+    const entries = reach(session, site, area);
     return Option.match(Array.head(entries), {
       onNone: () => [],
-      onSome: ({ href }) => [{ area, href: href(), isCurrent: areaOf[_tag] === area, entries }],
+      onSome: ({ href, icon }) => [{ area, icon, href: href(), isCurrent: areaOf[_tag] === area, entries }],
     });
   });
+
+/** The pages about the account itself. */
+export const ownFor = (session: CustomerSession, site: SiteView): ReadonlyArray<Entry> =>
+  reach(session, site, "account");

@@ -2,11 +2,13 @@
 import { Array, Schema, Struct } from "effect";
 import { Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { ToastProvider } from "effect/ui/kit";
 
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Day, Pager } from "#components/Show";
 import { DomainBadge, ServiceBadge } from "#components/Status";
+import { told } from "#components/Submission";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { HoldingsRefusals } from "#domain/Holdings";
@@ -54,7 +56,15 @@ export const CustomerHoldings = Html.component({
 })
   .make({
     init: () => ({ refused: { services: [], domains: [] } }),
-    update: { Handled: ($, { refused }) => ({ ...$.model, refused }) },
+    update: {
+      // What was not done stays in the page.
+      Handled: ($, { refused }) => {
+        const next = $.set({ refused });
+        return Array.isReadonlyArrayEmpty([...refused.services, ...refused.domains])
+          ? next.send(ToastProvider, told($.reads.texts.sales.several.done))
+          : next;
+      },
+    },
     view: (h, { refused }) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
@@ -62,7 +72,6 @@ export const CustomerHoldings = Html.component({
       const { customers, sales, titles } = texts;
       const own = customers.holdings;
       const { params, search } = h.props.route;
-      const isDone = Array.isReadonlyArrayEmpty([...refused.services, ...refused.domains]);
       const way = (gateway: Parameters<typeof moduleName>[0] | null) =>
         gateway === null ? null : moduleName(gateway, messages);
 
@@ -86,6 +95,7 @@ export const CustomerHoldings = Html.component({
                   domains: Array.map(domains.entries, Struct.get("id")),
                 },
                 initial: nothingChosen,
+                success: null,
               },
               onEmit: { Sent: ({ result }) => Message.Handled({ refused: result }) },
               view: (form) => {
@@ -172,11 +182,14 @@ export const CustomerHoldings = Html.component({
                     ),
                   ),
                   Array.isReadonlyArrayNonEmpty([...named.services, ...named.domains]) &&
-                    Handling(h, words, texts, form, {
-                      currency: customer.credit.currency,
-                      outcome: isDone ? sales.several.done : sales.several.refused,
-                    }),
-                  Refusals(h, words, [...refused.services, ...refused.domains], [...named.services, ...named.domains]),
+                    Handling(h, words, texts, form, customer.credit.currency),
+                  Refusals(
+                    h,
+                    words,
+                    texts,
+                    [...refused.services, ...refused.domains],
+                    [...named.services, ...named.domains],
+                  ),
                 );
               },
             });

@@ -1,4 +1,5 @@
 /** Work on several things of a list at once: the boxes by which they are chosen, and what was not done. */
+import { Checkbox } from "@nmnmcc/material/Checkbox";
 import { Array } from "effect";
 import type { Html } from "effect/ui/html";
 
@@ -16,11 +17,14 @@ export const Choice = <M, Whole extends object>(
   { path, set, value }: Form.Cell<ReadonlyArray<string>, Whole>,
   { id, label }: { readonly id: string; readonly label: string },
 ) =>
-  form.checked(h.input.attr("aria-label", label), {
-    path: `${path}.${id}`,
-    value: Array.contains(value, id),
-    set: (isChosen) => set(isChosen ? [...value, id] : Array.filter(value, (other) => other !== id)),
-  });
+  form.control(h, `${path}.${id}`, (within, tell) =>
+    Checkbox(within, {
+      checked: Array.contains(value, id),
+      ariaLabel: label,
+      name: `${path}.${id}`,
+      onToggle: (isChosen) => tell(set(isChosen ? [...value, id] : Array.filter(value, (other) => other !== id))),
+    }),
+  );
 
 /** The button that chooses all that are shown, or none of them once all are chosen. */
 export const ChooseAll = <M, Whole extends object>(
@@ -50,15 +54,22 @@ export const NothingChosen = <M, Whole extends object>(
 export const Refusals = <M>(
   h: Html.H<M>,
   words: Wording,
+  { sales: { several } }: StaffTexts,
   refused: ReadonlyArray<{ readonly id: string; readonly rule: Rule; readonly detail?: string }>,
   shown: ReadonlyArray<{ readonly id: string; readonly name: string }>,
 ) =>
   Array.isReadonlyArrayNonEmpty(refused) &&
-  h.ul.children(
-    ...Array.flatMap(shown, ({ id, name }) =>
-      Array.map(
-        Array.filter(refused, (refusal) => refusal.id === id),
-        (refusal) => h.li.key(id).children(h.strong(name), " – ", explain(new Refused(refusal), words)),
+  h.div
+    .class("stack")
+    .attr("role", "status")
+    .children(
+      h.p(several.refused),
+      h.ul.children(
+        ...Array.flatMap(shown, ({ id, name }) =>
+          Array.map(
+            Array.filter(refused, (refusal) => refusal.id === id),
+            (refusal) => h.li.key(id).children(h.strong(name), " – ", explain(new Refused(refusal), words)),
+          ),
+        ),
       ),
-    ),
-  );
+    );

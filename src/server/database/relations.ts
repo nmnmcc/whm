@@ -15,14 +15,14 @@ export const relations = defineRelations(schema, (r) => ({
   productGroups: { products: r.many.products() },
   products: {
     group: r.one.productGroups({ from: r.products.groupId, to: r.productGroups.id }),
-    welcome: r.one.welcomeTemplates({
+    welcome: r.one.mailTemplates({
       from: r.products.welcomeTemplateId,
-      to: r.welcomeTemplates.id,
+      to: r.mailTemplates.id,
       alias: "welcome",
     }),
-    farewell: r.one.welcomeTemplates({
+    farewell: r.one.mailTemplates({
       from: r.products.farewellTemplateId,
-      to: r.welcomeTemplates.id,
+      to: r.mailTemplates.id,
       alias: "farewell",
     }),
     prices: r.many.prices(),
@@ -67,11 +67,19 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.products.id.through(r.promotionProducts.productId),
     }),
   },
+  mailTemplates: { files: r.many.templateFiles() },
+  templateFiles: {
+    template: r.one.mailTemplates({ from: r.templateFiles.templateId, to: r.mailTemplates.id, optional: false }),
+  },
   customers: {
     group: r.one.customerGroups({ from: r.customers.groupId, to: r.customerGroups.id }),
     money: r.one.currencies({ from: r.customers.currency, to: r.currencies.code, optional: false }),
     contacts: r.many.contacts(),
     payMethods: r.many.payMethods(),
+    taxIdChecks: r.many.taxIdChecks(),
+  },
+  taxIdChecks: {
+    customer: r.one.customers({ from: r.taxIdChecks.customerId, to: r.customers.id, optional: false }),
   },
   payMethods: {
     customer: r.one.customers({ from: r.payMethods.customerId, to: r.customers.id, optional: false }),
@@ -172,7 +180,9 @@ export const relations = defineRelations(schema, (r) => ({
     admin: r.one.admins({ from: r.ticketReplies.adminId, to: r.admins.id }),
     contact: r.one.contacts({ from: r.ticketReplies.contactId, to: r.contacts.id }),
     attachments: r.many.attachments(),
+    mail: r.one.incomingMails({ from: r.ticketReplies.id, to: r.incomingMails.replyId }),
   },
+  incomingMails: { ticket: r.one.tickets({ from: r.incomingMails.ticketId, to: r.tickets.id }) },
   attachments: {
     reply: r.one.ticketReplies({ from: r.attachments.replyId, to: r.ticketReplies.id, optional: false }),
   },

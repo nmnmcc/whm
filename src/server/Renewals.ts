@@ -18,7 +18,7 @@ import * as Invoices from "./Invoices.ts";
 import { refuse } from "./Ledger.ts";
 import { Account, accountWording, known, ofAccount, Office } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
-import { itemName, ofService, serviceName } from "./Reference.ts";
+import { itemName, itemTaxable, ofService, serviceName } from "./Reference.ts";
 import * as Services from "./Services.ts";
 import { termsOf } from "./Terms.ts";
 import * as Upgrades from "./Upgrades.ts";
@@ -82,10 +82,12 @@ const priced = Effect.fnUntraced(function* (
   const product = yield* productOf(service, buyer);
   const endsOn = yield* Services.lastDayOf(service);
   const first = yield* Upgrades.nextRenewal(service.id);
-  const name = Pricing.named(wording, wording.translate(itemName({ custom, product: product ?? null })), service);
+  const item = { custom, product: product ?? null };
+  const name = Pricing.named(wording, wording.translate(itemName(item)), service);
+  const { taxable } = itemTaxable(item);
   return yield* Effect.forEach(periods, (period, index) =>
     Effect.map(agreedPrice(service, product, buyer, first + index), ({ isNew, price }): Renewal => {
-      const full = due(price, buyer.discount);
+      const full = due(price, buyer.terms, { taxable });
       // Nobody pays for days on which there is no service any more.
       const isCut = Predicate.isNotNull(endsOn) && endsOn < period.end;
       const paidFor = isCut ? { start: period.start, end: endsOn } : period;
@@ -98,7 +100,7 @@ const priced = Effect.fnUntraced(function* (
           serviceId: service.id,
           description: Pricing.during(wording, name, paidFor),
           amount: isCut ? Proration.until(full, period, endsOn) : full,
-          taxable: product?.taxable ?? custom?.taxable ?? true,
+          taxable,
           period: paidFor,
         },
       };
@@ -309,6 +311,7 @@ export const invoice = Effect.gen(function* () {
       })),
   );
 
+  const taxed = { taxable: settings.taxDomains };
   const domains = yield* read.query.domains.findMany({
     where: {
       customerId: customer.id,
@@ -328,8 +331,8 @@ export const invoice = Effect.gen(function* () {
         kind: "domain_renew",
         domainId: id,
         description: wording.messages.invoice.renewal(wording.format.host(name), wording.format.count(years)),
-        amount: due(recurringAmount, buyer.discount),
-        taxable: settings.taxDomains,
+        amount: due(recurringAmount, buyer.terms, taxed),
+        ...taxed,
         period,
       }));
       return { about: id, gateway, lines };

@@ -11,8 +11,8 @@ payments, sets up accounts at your panels, registers domains, sends the mails, a
 It is one program and one PostgreSQL database. It is free software under the
 [GNU AGPL, version 3](https://github.com/nmnmcc/whm/blob/main/LICENSE).
 
-You can look at it without installing anything. The [demo](https://nmnmcc.github.io/whm/demo/) is a whole whm that runs in your browser, with its
-database. What you do there reaches nobody.
+You can look at it without installing anything. The [demo](https://nmnmcc.github.io/whm/demo/) is a whole whm that runs in your
+browser, with its database. What you do there reaches nobody.
 
 ## What it does
 
@@ -23,6 +23,7 @@ database. What you do there reaches nobody.
 | Payments      | Stripe, PayPal and bank transfer, with stored cards through Stripe                                                                     |
 | Panels        | cPanel & WHM, DirectAdmin, Plesk, Proxmox VE                                                                                           |
 | Registrars    | Namecheap, NameSilo, ResellerClub                                                                                                      |
+| Taxes         | Rules for each country and area, the published rates of the European Union, VAT numbers checked with VIES and HMRC, reverse charge     |
 | Support       | Tickets on the web and by mail, departments, canned replies, help articles, news, network status                                       |
 | People        | Customers and their contacts, groups with terms of their own, affiliates, staff with roles, a log of who did what                      |
 | Languages     | English, German, French, Brazilian Portuguese, Japanese, Chinese in simplified and in traditional characters                           |
@@ -36,18 +37,20 @@ If you come from another billing system, look here first.
   that run already can be entered [one by one](first-steps.md#customers-you-already-have), by hand or
   [through the API](api.md). Invoices of the past cannot.
 - **There are no plugins, themes or hooks.** A panel, a registrar or a payment provider that is missing has to be added to
-  the source. [Contributing](contributing.md) says how. The texts of mails can be changed on the pages, the look of the pages
-  cannot.
+  the source. [Contributing](contributing.md) says how. The texts of mails, and what stands above and below
+  them, can be changed on the pages. They are plain texts without pictures. The look of mails and pages cannot be changed.
+- **It reads mailboxes by IMAP, not by POP3**, and sends through SMTP alone, also at Google, Microsoft, Mailgun, SendGrid and
+  SparkPost.
 - **It sends no webhooks.** A program that wants to know what has changed has to ask the API.
 - **There is no release, no package and no container image.** You run it from the source.
 - **It is no accounting software.** It exports reports as CSV files. It does not know ledgers, electronic invoices such as
-  those of EN 16931, or the tax return of any country, and it does not check tax numbers with an authority.
+  those of EN 16931, or the tax return of any country.
 
 ## How far along it is
 
 whm is complete in scope and young in use. What these pages describe is implemented and tested, the connections to panels,
-registrars and payment providers against simulated systems and not against live accounts. No provider runs it in production
-yet.
+registrars, payment providers and mailboxes against simulated systems and not against live accounts. No provider runs it in
+production yet.
 
 So try it with your own test accounts first: Stripe, PayPal, Namecheap, NameSilo and ResellerClub each have an environment
 for tests, and a panel can have a package that nobody buys.

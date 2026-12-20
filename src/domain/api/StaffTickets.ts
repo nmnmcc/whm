@@ -3,14 +3,25 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
-import { AttachmentId, CannedReplyId, CustomerId, DepartmentId, TicketId } from "../Ids.ts";
+import {
+  AttachmentId,
+  CannedReplyId,
+  CustomerId,
+  DepartmentId,
+  MailFilterId,
+  TicketId,
+  TicketReplyId,
+} from "../Ids.ts";
 import { Page } from "../Page.ts";
 import {
+  Admission,
   CannedReplyInput,
   CannedReplyView,
   DepartmentInput,
   DepartmentView,
   GuestTicketInput,
+  MailFilterInput,
+  MailFilterView,
   OpenedTicket,
   StaffReplyInput,
   StaffTicketEntry,
@@ -25,8 +36,11 @@ import { Download, UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
 const params = { id: TicketId };
+/** A mail whose sender has no part in the ticket. */
+const held = { ...params, reply: TicketReplyId };
 const department = { id: DepartmentId };
 const cannedReply = { id: CannedReplyId };
+const mailFilter = { id: MailFilterId };
 
 export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
   .add(
@@ -50,6 +64,8 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       payload: withFiles(StaffReplyInput),
       error,
     }).middleware(UploadLimit),
+    HttpApiEndpoint.post("admit", "/tickets/:id/held-mails/:reply", { params: held, payload: Admission, error }),
+    HttpApiEndpoint.delete("dismissMail", "/tickets/:id/held-mails/:reply", { params: held, error }),
     HttpApiEndpoint.get("download", "/attachments/:id", { params: { id: AttachmentId }, success: Download, error }),
   )
   .annotate(NeedsOfStaff, "support")
@@ -57,7 +73,7 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
   .middleware(StaffIdentity)
   .prefix("/staff") {}
 
-/** The departments, and the answers that are ready to be inserted. */
+/** The departments, the answers that are ready to be inserted, and the mails that nobody wants. */
 export class DeskApi extends HttpApiGroup.make("desk")
   .add(
     // Whoever edits the staff or the departments needs the list as well as whoever answers tickets.
@@ -91,6 +107,13 @@ export class DeskApi extends HttpApiGroup.make("desk")
       error,
     }),
     HttpApiEndpoint.delete("removeCannedReply", "/canned-replies/:id", { params: cannedReply, error }),
+    HttpApiEndpoint.get("mailFilters", "/mail-filters", { success: Schema.Array(MailFilterView), error }),
+    HttpApiEndpoint.post("addMailFilter", "/mail-filters", {
+      payload: MailFilterInput,
+      success: MailFilterId,
+      error,
+    }),
+    HttpApiEndpoint.delete("removeMailFilter", "/mail-filters/:id", { params: mailFilter, error }),
   )
   .annotate(NeedsOfStaff, "support")
   .middleware(StaffAccess)

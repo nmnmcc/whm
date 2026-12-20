@@ -127,6 +127,11 @@ export const Domain = Html.component({
             h.div.class("row").children(
               opening("edit", common.edit),
               isLiveDomain(domain.status) && opening("handover", sales.handover.link),
+              visit.sees("Mailings") &&
+                h.a
+                  .class("button")
+                  .attr("href", StaffRoute.Mailings.href({ search: { domain: id } }))
+                  .children(texts.customers.customer.write),
               !isLiveDomain(domain.status) &&
                 domain.status !== "pending" &&
                 RemoveButton(h, {

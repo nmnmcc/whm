@@ -19,6 +19,7 @@ import * as Thread from "#server/documents/Thread";
 import * as Server from "#server/http/Server";
 import * as Inbound from "#server/Inbound";
 import * as Installations from "#server/Installations";
+import * as Imap from "#server/mail/Imap";
 import * as Smtp from "#server/mail/Smtp";
 import * as Drivers from "#server/modules/Drivers";
 import * as Undici from "#server/modules/Undici";
@@ -36,9 +37,9 @@ const core = Program.core.pipe(
   Layer.provideMerge(Postgres.layerClient),
 );
 
-/** What only the server does: it speaks to other systems, prints documents and sends mails. */
+/** What only the server does: it speaks to other systems, prints documents, and fetches and sends mails. */
 const outside = Layer.merge(Program.mails, Drivers.layer).pipe(
-  Layer.provideMerge(Layer.mergeAll(Smtp.layer, Thread.layer, Undici.layer)),
+  Layer.provideMerge(Layer.mergeAll(Imap.layer, Smtp.layer, Thread.layer, Undici.layer)),
   Layer.provideMerge(core),
 );
 

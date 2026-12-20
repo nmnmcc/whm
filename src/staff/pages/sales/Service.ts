@@ -147,6 +147,11 @@ export const Service = Html.component({
                   .children(sales.enter.addon),
               isLiveService(status) && parent === null && opening("handover", sales.handover.link),
               isLiveService(status) && cancellation === null && opening("cancel", own.cancel),
+              visit.sees("Mailings") &&
+                h.a
+                  .class("button")
+                  .attr("href", StaffRoute.Mailings.href({ search: { service: id } }))
+                  .children(texts.customers.customer.write),
               !isOpenService(status) &&
                 RemoveButton(h, {
                   props: {

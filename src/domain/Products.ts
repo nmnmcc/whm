@@ -1,7 +1,7 @@
 /** The products on sale, as staff edit them. */
 import { Schema } from "effect";
 
-import { OptionGroupId, ProductGroupId, ProductId, WelcomeTemplateId } from "./Ids.ts";
+import { OptionGroupId, ProductGroupId, ProductId, TemplateId } from "./Ids.ts";
 import { PanelName, PanelPlan } from "./Modules.ts";
 import { OnetimePrices, RecurringPrices } from "./Prices.ts";
 import { DaysAhead } from "./Renewals.ts";
@@ -74,11 +74,11 @@ export const ProductInput = Schema.Struct({
   /** Whether nobody can order it any more. Who has it keeps it. */
   retired: Schema.Boolean,
   /** What welcomes the customer to it, if not the usual message. */
-  welcomeTemplateId: Schema.NullOr(WelcomeTemplateId),
+  welcomeTemplateId: Schema.NullOr(TemplateId),
   /** After how many days it ends by itself; without a number never. */
   termDays: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 3650 }))),
   /** What the customer reads when it has ended, if not the usual message. */
-  farewellTemplateId: Schema.NullOr(WelcomeTemplateId),
+  farewellTemplateId: Schema.NullOr(TemplateId),
   /** The products that a service can be changed to. */
   upgrades: Schema.UniqueArray(ProductId),
   /** The products that can be had with it, and those with which it can be had. */

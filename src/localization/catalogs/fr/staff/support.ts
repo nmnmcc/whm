@@ -65,6 +65,25 @@ export const support: StaffTexts["support"] = {
     opened: "Ouverte",
     others: "Autres demandes en cours",
     allOfCustomer: "Toutes les demandes de ce client",
+    held: {
+      role: "Hors de la demande",
+      about:
+        "Ce message est arrivé par e-mail. Son expéditeur ne participe pas à la demande ou a pu être falsifié : seule l’équipe le voit.",
+      admit: "Admettre",
+      admitWithCopies: "Admettre et envoyer des copies",
+      dismiss: "Écarter",
+      question: "Écarter cet e-mail ?",
+      consequence:
+        "Il disparaît de la demande avec ses fichiers. Son texte reste quelque temps parmi les e-mails reçus.",
+    },
+    whole: "E-mail complet",
+    block: {
+      label: "Bloquer l’expéditeur",
+      question: (sender) => `Bloquer ${sender} ?`,
+      consequence:
+        "Les e-mails de cette adresse seront désormais ignorés. Vous pouvez revenir en arrière sous « E-mails indésirables ».",
+      blocked: "Bloqué.",
+    },
   },
   cannedReplies: {
     add: "Nouvelle réponse type",
@@ -74,6 +93,23 @@ export const support: StaffTexts["support"] = {
     message: "Texte",
     question: (name) => `Supprimer « ${name} » ?`,
     consequence: "Les réponses déjà envoyées restent telles quelles.",
+  },
+  mailFilters: {
+    intro:
+      "Les e-mails qui correspondent à l’un de ces filtres sont ignorés. Ils figurent dans le journal des e-mails reçus. Les réponses de l’équipe sont toujours acceptées.",
+    add: "Nouveau filtre",
+    kind: "Ce qu’il examine",
+    value: "Adresse ou mots",
+    valueHint:
+      "Une adresse comme spam@example.com, @example.com pour tout le domaine, ou des mots. Les majuscules ne comptent pas.",
+    kinds: {
+      sender: "Expéditeur",
+      subject_start: "Début de l’objet",
+      subject: "Objet",
+      text: "Texte",
+    },
+    question: (value) => `Supprimer le filtre « ${value} » ?`,
+    consequence: "Ces e-mails seront de nouveau acceptés.",
   },
   departments: {
     add: "Nouveau service",

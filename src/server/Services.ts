@@ -23,6 +23,7 @@ import {
   type StaffServiceFilter,
   type StaffServiceView,
 } from "#domain/Services";
+import type { Taxation } from "#domain/TaxRules";
 import { toAscii } from "#domain/Text";
 import {
   isBilledService,
@@ -45,9 +46,20 @@ import { mailCustomer, provision } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Newcomers from "./Newcomers.ts";
 import { Account, asked, auditAccount, first, known, Office, officeWording, withAccount } from "./Operation.ts";
-import { itemName, ofName, ofOrder, ofPayer, ofProduct, ofService, payerFrom, serviceName } from "./Reference.ts";
+import {
+  itemName,
+  itemTaxable,
+  ofName,
+  ofOrder,
+  ofPayer,
+  ofProduct,
+  ofService,
+  payerFrom,
+  serviceName,
+} from "./Reference.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Stock from "./Stock.ts";
+import * as Taxes from "./Taxes.ts";
 
 export type Service = typeof tables.services.$inferSelect;
 
@@ -425,10 +437,12 @@ const ofEntry = {
     completesOn: true,
     endsOn: true,
   },
-  with: ofService.with,
+  with: { product: { columns: { ...ofProduct.columns, taxable: true } } },
 } as const;
 
-type Listed = Pick<Service, keyof typeof ofEntry.columns> & Parameters<typeof serviceName>[0];
+type Listed = Pick<Service, keyof typeof ofEntry.columns> &
+  Parameters<typeof serviceName>[0] &
+  Parameters<typeof itemTaxable>[0];
 
 /** The first day that is not paid for, if it will ever be due. */
 const nextPayment = (service: Dates & Pick<Service, "status">) => {
@@ -440,7 +454,7 @@ const nextPayment = (service: Dates & Pick<Service, "status">) => {
 const entryOf = (service: Listed, { due }: Pick<ReturnType<typeof payerFrom>, "due">): ServiceEntry => ({
   ...Struct.pick(service, ["parentId", "status", "quantity", "cycle"]),
   ...serviceName(service),
-  recurring: due(service.recurringAmount),
+  recurring: due(service.recurringAmount, itemTaxable(service)),
   nextDue: nextPayment(service),
 });
 
@@ -469,30 +483,31 @@ const select = Effect.fnUntraced(function* (
   });
 });
 
-const staffEntryOf = ({
-  customer: payer,
-  gateway,
-  spareUntil,
-  username,
-  ...service
-}: Effect.Success<ReturnType<typeof select>>[number]): StaffServiceEntry => {
-  const { customer, ...paying } = payerFrom(payer);
-  return { ...entryOf(service, paying), username, gateway, spareUntil, customer };
-};
+const staffEntryOf =
+  (taxation: Taxation) =>
+  ({
+    customer: payer,
+    gateway,
+    spareUntil,
+    username,
+    ...service
+  }: Effect.Success<ReturnType<typeof select>>[number]): StaffServiceEntry => {
+    const { customer, ...paying } = payerFrom(payer, taxation);
+    return { ...entryOf(service, paying), username, gateway, spareUntil, customer };
+  };
 
 /** The services that match, the newest first. */
 export const staffList = Effect.fn("Services.staffList")(function* (filter: StaffServiceFilter) {
-  return pageOf(Array.map(yield* select(filter), staffEntryOf));
+  return pageOf(Array.map(yield* select(filter), staffEntryOf(yield* Taxes.now)));
 });
 
 /** The services of the account, the newest first. Add-ons are shown with the service that they are for. */
 export const list = Effect.fn("Services.list")(function* (filter: ServiceFilter) {
   const { customer } = yield* Account;
   const found = yield* select({ ...filter, customerId: customer.id }, { parentId: { isNull: true } });
+  const entryIn = staffEntryOf(yield* Taxes.now);
   return pageOf(
-    Array.map(found, (service) =>
-      Struct.omit(staffEntryOf(service), ["customer", "gateway", "spareUntil", "username"]),
-    ),
+    Array.map(found, (service) => Struct.omit(entryIn(service), ["customer", "gateway", "spareUntil", "username"])),
   );
 });
 
@@ -541,7 +556,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       where: { id, customerId: given(customerId) },
       columns: { customerId: false, orderId: false, promotionId: false, moduleData: false },
       with: {
-        product: { columns: { ...ofProduct.columns, module: true, quantities: true } },
+        product: { columns: { ...ofProduct.columns, module: true, quantities: true, taxable: true } },
         customer: ofPayer,
         order: ofOrder,
         server: { columns: { hostname: true, nameservers: true } },
@@ -553,7 +568,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
     }),
   );
   const { customer: payer, firstAmount, addons, cancelRequests, parent, ...rest } = service;
-  const { customer, money, ...paying } = payerFrom(payer);
+  const { customer, money, ...paying } = payerFrom(payer, yield* Taxes.now);
   const own: ServiceView = {
     ...entryOf(rest, paying),
     ...Struct.pick(rest, [

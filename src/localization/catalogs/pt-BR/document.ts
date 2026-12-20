@@ -26,6 +26,8 @@ export const document: Messages["document"] = {
   gross: "Total",
   taxIncluded: (name, rate, base) => `Inclui ${name} (${rate} sobre ${base})`,
   times: (count, what) => `${count} × ${what}`,
+  valueAddedTax: "IVA",
+  reverseCharge: "Autoliquidação do IVA (reverse charge)",
   total: "Total",
   fromCredit: "Pago com crédito",
   toCredit: "Adicionado ao crédito",

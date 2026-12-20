@@ -37,7 +37,15 @@ export const assortment = Effect.gen(function* () {
   const { customer } = yield* Account;
   const { buyer, currency } = yield* sellingTo;
   const products = yield* read.query.products.findMany({
-    columns: { id: true, name: true, hidden: true, payType: true, quantities: true, requireDomain: true },
+    columns: {
+      id: true,
+      name: true,
+      hidden: true,
+      payType: true,
+      quantities: true,
+      requireDomain: true,
+      taxable: true,
+    },
     where: { retired: false, groupId: { isNotNull: true } },
     with: {
       group: { columns: { name: true } },
@@ -48,7 +56,7 @@ export const assortment = Effect.gen(function* () {
   const money = (amount: Pricing.PricedService["firstAmount"]) => ({ amount, currency });
   return {
     currency,
-    products: Array.map(products, ({ group, hidden: isHidden, prices, ...product }): SellableProduct => ({
+    products: Array.map(products, ({ group, hidden: isHidden, prices, taxable, ...product }): SellableProduct => ({
       ...product,
       isHidden,
       group: group?.name ?? null,
@@ -57,7 +65,7 @@ export const assortment = Effect.gen(function* () {
         Array.map((wanted) => Pricing.offerIn({ payType: product.payType, prices }, wanted)),
         Array.getSomes,
         Array.map(({ cycle, fees }) => {
-          const { price, setup } = Pricing.charged(fees, buyer);
+          const { price, setup } = Pricing.charged(fees, buyer, { taxable });
           return { cycle, price: money(price), setup: money(setup) };
         }),
       ),
@@ -80,7 +88,7 @@ export const choosable = Effect.fn("Selling.choosable")(function* (id: ProductId
       ...Struct.pick(addon, ["id", "name", "quantities"]),
       price: pipe(
         Pricing.offerIn(addon, cycle),
-        Option.map(({ fees }) => ({ amount: Pricing.charged(fees, buyer).price, currency })),
+        Option.map(({ fees }) => ({ amount: Pricing.charged(fees, buyer, addon).price, currency })),
         Option.getOrNull,
       ),
     })),
@@ -105,7 +113,7 @@ const reducing = Effect.fnUntraced(function* (reduction: Reduction | null, buyer
 export const quote = Effect.fn("Selling.quote")(function* ({ reduction, ...cart }: SoldCart) {
   const { buyer, currency } = yield* sellingTo;
   const promotion = yield* reducing(reduction, buyer);
-  return Store.quoteOf(yield* Renewals.cart({ ...cart, renewals: [], promotion }, buyer), buyer, currency);
+  return yield* Store.quoteOf(yield* Renewals.cart({ ...cart, renewals: [], promotion }, buyer), buyer, currency);
 });
 
 /** Records what was agreed for one order as a promotion that nobody can use again, and gives its code. */

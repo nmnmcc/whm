@@ -1,0 +1,428 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "28cc39b2-682d-4519-be92-719db2aa27aa",
+  "prevIds": [
+    "371fb378-f6ec-4942-8312-875a95d0ce90"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "mail_templates"
+      ],
+      "writes": [
+        "s|tbl|public.mail_templates",
+        "n|tbl|public.mail_templates",
+        "e|tbl|public.mail_templates",
+        "n|rel|public.mail_templates",
+        "n|type|public.mail_templates",
+        "n|rel|public.mail_templates_pkey",
+        "n|rel|public.mail_templates_message_once",
+        "n|rel|public.mail_templates_name_taken"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "template_files"
+      ],
+      "writes": [
+        "s|tbl|public.template_files",
+        "n|tbl|public.template_files",
+        "e|tbl|public.template_files",
+        "n|rel|public.template_files",
+        "n|type|public.template_files",
+        "n|rel|public.template_files_pkey",
+        "n|rel|public.template_files_stored_as_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "template_files",
+        "template_files_template_id_index"
+      ],
+      "writes": [
+        "s|idx|public.template_files_template_id_index",
+        "n|idx|public.template_files_template_id_index",
+        "e|idx|public.template_files_template_id_index",
+        "n|rel|public.template_files_template_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.template_files",
+        "n|sch|public",
+        "n|col|public.template_files.template_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "template_files"
+      ],
+      "writes": [
+        "s|fk|public.template_files.template_files_template_id_mail_templates_id_fkey",
+        "n|fk|public.template_files.template_files_template_id_mail_templates_id_fkey",
+        "e|fk|public.template_files.template_files_template_id_mail_templates_id_fkey",
+        "n|con|public.template_files.template_files_template_id_mail_templates_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.template_files",
+        "n|sch|public",
+        "n|tbl|public.mail_templates",
+        "n|sch|public",
+        "n|col|public.template_files.template_id",
+        "n|col|public.mail_templates.id",
+        "e|uniqueness|public.mail_templates.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "mail_templates",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "template_files",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_templates",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_templates",
+        "name": "message",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_templates",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_templates",
+        "name": "topic",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_templates",
+        "name": "drafts",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_templates",
+        "name": "disabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_templates",
+        "name": "delivery",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{\"senderName\":null,\"senderAddress\":null,\"copies\":[],\"blindCopies\":[]}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "template_files",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "template_files",
+        "name": "template_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "template_files",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "template_files",
+        "name": "size",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "template_files",
+        "name": "stored_as",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "template_files",
+        "name": "template_files_template_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "template_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "template_files",
+        "name": "template_files_template_id_mail_templates_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "template_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "mail_templates",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_templates",
+        "name": "mail_templates_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "template_files",
+        "name": "template_files_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_templates",
+        "name": "mail_templates_message_once",
+        "nameExplicit": true,
+        "columns": [
+          "message"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_templates",
+        "name": "mail_templates_name_taken",
+        "nameExplicit": true,
+        "columns": [
+          "name"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "template_files",
+        "name": "template_files_stored_as_unique",
+        "nameExplicit": false,
+        "columns": [
+          "stored_as"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_templates",
+        "name": "mail_templates_either",
+        "value": "case when \"message\" is null\n        then \"name\" is not null and \"topic\" is not null and \"drafts\" <> '{}' and not \"disabled\"\n        else \"name\" is null and \"topic\" is null end",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

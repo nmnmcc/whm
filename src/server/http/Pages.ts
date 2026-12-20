@@ -16,6 +16,7 @@ import { CustomerClient } from "#customer/Client";
 import { pages as customerPages } from "#customer/Pages";
 import * as Customer from "#customer/routes";
 import * as CustomerTexts from "#customer/Texts";
+import type { StaffSession } from "#domain/Access";
 import { customerCookie, staffCookie } from "#domain/api/Access";
 import { Language } from "#domain/Language";
 import type { Settings } from "#domain/Settings";
@@ -26,35 +27,16 @@ import { pages as staffPages } from "#staff/Pages";
 import * as Staff from "#staff/routes";
 import * as StaffTexts from "#staff/Texts";
 
-import * as Currencies from "../Currencies.ts";
 import { escaped } from "../Markup.ts";
 import { office } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
 import { Site } from "../Site.ts";
+import { siteView } from "../Surroundings.ts";
 import { Assets } from "./Assets.ts";
 import * as Backend from "./Backend.ts";
 import * as Icon from "./Icon.ts";
+import * as Look from "./Look.ts";
 import { type Preferences, readingOf, remembering } from "./Reader.ts";
-
-const siteOf = (settings: Settings) =>
-  Effect.map(Effect.all([Currencies.list, Site]), ([currencies, { source, url: address }]): SiteView => ({
-    url: address.href,
-    companyName: settings.companyName,
-    companyCountry: settings.companyCountry,
-    language: settings.language,
-    timeZone: settings.timeZone,
-    currencies: Array.map(currencies, ({ code, decimals }) => ({ code, decimals })),
-    termsUrl: settings.termsUrl?.href ?? null,
-    attachments: { types: settings.attachmentTypes, megabytes: settings.attachmentMegabytes },
-    sourceUrl: source.href,
-    footerLinks: Array.map(settings.footerLinks, ({ label, url }) => ({ label, url: url.href })),
-    registration: settings.registration,
-    affiliates: settings.affiliates,
-    cancellation: settings.cancellation,
-    afterOrder: settings.afterOrder,
-    renewAhead: settings.renewAhead,
-    verification: settings.verifyEmail,
-  }));
 
 interface Visit<Session> {
   readonly site: SiteView;
@@ -95,6 +77,7 @@ interface Side<Session, Clients, R> {
   readonly folder: string;
   readonly render: (
     visit: Visit<Session>,
+    settings: Settings,
   ) => Effect.Effect<Page, never, Clients | KeyValueStore.KeyValueStore | Router.Services>;
 }
 
@@ -178,11 +161,11 @@ const answerOf = <Session extends Preferences, Clients, R>(
 
     const { settings } = yield* office;
     const reading = readingOf(request, settings, session);
-    const visit = { site: yield* siteOf(settings), reading, openedAt: yield* DateTime.now, session };
+    const visit = { site: yield* siteView(settings), reading, openedAt: yield* DateTime.now, session };
     const services = Context.merge(clients, yield* Layer.build(own(side.routes, here)));
     const { made: shown, status } = yield* Backend.inTheNameOf(
       request,
-      Effect.provideContext(side.render(visit), services),
+      Effect.provideContext(side.render(visit, settings), services),
     );
     const { failures, model } = shown.rendered;
     yield* Effect.forEach(failures, ({ cause, path }) => Effect.logError(`A part of a page failed: ${path}`, cause), {
@@ -193,6 +176,7 @@ const answerOf = <Session extends Preferences, Clients, R>(
     const head = [
       tags(`${side.folder}/main.ts`, (source) => Array.some(wanted, (end) => String.endsWith(end)(source))),
       isOpen && isKnown ? alternates(new URL(here, url)) : "",
+      Look.tag(url),
       Icon.tag(url),
     ];
     const response = HttpServerResponse.text(documentOf(shown, Array.join(head, "")), {
@@ -268,8 +252,9 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
     signIn: (next) => StaffRoute.SignIn.href({ search: { next } }),
     home: StaffRoute.Overview.href(),
     folder: "staff",
-    render: (visit: StaffVisit) =>
-      Effect.all({
+    render: (seen: Visit<StaffSession>, { taxWrittenLines }) => {
+      const visit: StaffVisit = { ...seen, taxWrittenLines };
+      return Effect.all({
         rendered: HtmlServer.renderToHtml(
           StaffApp,
           Effect.map(Router.props(StaffRoute), ({ route }) => ({
@@ -280,7 +265,8 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
           whole,
         ),
         visit: Effect.orDie(encodeStaffVisit(visit)),
-      }),
+      });
+    },
   }),
 );
 

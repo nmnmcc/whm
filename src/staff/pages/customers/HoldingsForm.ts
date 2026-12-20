@@ -98,7 +98,7 @@ export const Handling = <M>(
   words: Wording,
   texts: StaffTexts,
   form: Fields.Parts<Values>,
-  { currency, outcome }: { readonly currency: Currency; readonly outcome: string },
+  currency: Currency,
 ) => {
   const { vocabulary } = words.messages;
   const { sales } = texts;
@@ -197,6 +197,6 @@ export const Handling = <M>(
     ),
     ...details,
     NothingChosen(h, texts, form, fields.cell("services")),
-    fields.submit(sales.orders.go, outcome),
+    fields.submit(sales.orders.go),
   );
 };

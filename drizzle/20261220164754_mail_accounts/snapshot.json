@@ -1,0 +1,530 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9df8cfc6-356c-4d58-83bc-68da48b63c73",
+  "prevIds": [
+    "0d378d0f-f4a8-4610-be26-5eab7bbd096d"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "mail_accounts"
+      ],
+      "writes": [
+        "s|tbl|public.mail_accounts",
+        "n|tbl|public.mail_accounts",
+        "e|tbl|public.mail_accounts",
+        "n|rel|public.mail_accounts",
+        "n|type|public.mail_accounts",
+        "n|rel|public.mail_accounts_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "taken_mails"
+      ],
+      "writes": [
+        "s|tbl|public.taken_mails",
+        "n|tbl|public.taken_mails",
+        "e|tbl|public.taken_mails",
+        "n|rel|public.taken_mails",
+        "n|type|public.taken_mails",
+        "n|rel|public.taken_mails_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "mail_accounts",
+        "mail_accounts_read_once"
+      ],
+      "writes": [
+        "s|idx|public.mail_accounts_read_once",
+        "n|idx|public.mail_accounts_read_once",
+        "e|idx|public.mail_accounts_read_once",
+        "n|rel|public.mail_accounts_read_once"
+      ],
+      "reads": [
+        "n|tbl|public.mail_accounts",
+        "n|sch|public",
+        "n|col|public.mail_accounts.address"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "mail_accounts",
+        "mail_accounts_one_sends"
+      ],
+      "writes": [
+        "s|idx|public.mail_accounts_one_sends",
+        "n|idx|public.mail_accounts_one_sends",
+        "e|idx|public.mail_accounts_one_sends",
+        "n|rel|public.mail_accounts_one_sends"
+      ],
+      "reads": [
+        "n|tbl|public.mail_accounts",
+        "n|sch|public",
+        "n|col|public.mail_accounts.sends"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "mail_accounts"
+      ],
+      "writes": [
+        "s|fk|public.mail_accounts.mail_accounts_department_id_departments_id_fkey",
+        "n|fk|public.mail_accounts.mail_accounts_department_id_departments_id_fkey",
+        "e|fk|public.mail_accounts.mail_accounts_department_id_departments_id_fkey",
+        "n|con|public.mail_accounts.mail_accounts_department_id_departments_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.mail_accounts",
+        "n|sch|public",
+        "n|tbl|public.departments",
+        "n|sch|public",
+        "n|col|public.mail_accounts.department_id",
+        "n|col|public.departments.id",
+        "e|uniqueness|public.departments.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "taken_mails"
+      ],
+      "writes": [
+        "s|fk|public.taken_mails.taken_mails_account_id_mail_accounts_id_fkey",
+        "n|fk|public.taken_mails.taken_mails_account_id_mail_accounts_id_fkey",
+        "e|fk|public.taken_mails.taken_mails_account_id_mail_accounts_id_fkey",
+        "n|con|public.taken_mails.taken_mails_account_id_mail_accounts_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.taken_mails",
+        "n|sch|public",
+        "n|tbl|public.mail_accounts",
+        "n|sch|public",
+        "n|col|public.taken_mails.account_id",
+        "n|col|public.mail_accounts.id",
+        "e|uniqueness|public.mail_accounts.id"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "email_logs"
+      ],
+      "writes": [
+        "s|ck|public.email_logs.email_logs_outcome"
+      ],
+      "reads": [
+        "n|tbl|public.email_logs",
+        "n|sch|public",
+        "n|col|public.email_logs.sent_at",
+        "n|col|public.email_logs.error",
+        "e|col|public.email_logs.sent_at",
+        "e|col|public.email_logs.error"
+      ],
+      "sqlHash": "cf17ada460ec52a9"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "mail_accounts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "taken_mails",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_accounts",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_accounts",
+        "name": "address",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_accounts",
+        "name": "service",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_accounts",
+        "name": "secret",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_accounts",
+        "name": "grant",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_accounts",
+        "name": "department_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_accounts",
+        "name": "sends",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_accounts",
+        "name": "due_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_accounts",
+        "name": "read_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_accounts",
+        "name": "trouble",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_accounts",
+        "name": "failures",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "taken_mails",
+        "name": "account_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "taken_mails",
+        "name": "validity",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "taken_mails",
+        "name": "uid",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_accounts",
+        "name": "mail_accounts_read_once",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "address",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"department_id\" is not null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_accounts",
+        "name": "mail_accounts_one_sends",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "sends",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"sends\"",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_accounts",
+        "name": "mail_accounts_department_id_departments_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "department_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "departments",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "taken_mails",
+        "name": "taken_mails_account_id_mail_accounts_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "account_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "mail_accounts",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "taken_mails",
+        "name": "taken_mails_pkey",
+        "columns": [
+          "account_id",
+          "validity",
+          "uid"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_accounts",
+        "name": "mail_accounts_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_accounts",
+        "name": "mail_accounts_address_lower",
+        "value": "\"address\" = lower(\"address\")",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"email_logs\",\"email_logs_outcome\"]",
+      "set": {
+        "value": "\"sent_at\" is null or \"error\" is null"
+      }
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 /** What a mail says in one language: the fields for it, and beside them how it arrives. */
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Record, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { UiHttpApi, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -12,7 +12,7 @@ import { Loaded } from "#components/Loaded";
 import { Words } from "#components/Words";
 import type { Language } from "#domain/Language";
 import type { Draft } from "#domain/Message";
-import { Attempt, TemplateName, variablesOf } from "#domain/Templates";
+import { Attempt, lists, type Variable, variablesOf } from "#domain/Templates";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
@@ -32,23 +32,21 @@ class TestTemplate extends UiHttpApi.CommandService<TestTemplate>()("staff/TestT
 /** Pages with such fields provide this. */
 export const draftLayers = [PreviewTemplate.layer, TestTemplate.layer] as const;
 
-const Tried = Schema.Struct({ message: TemplateName, attempt: Attempt });
-
-const TestButton = Action.make("TestButton", Tried, {
+const TestButton = Action.make("TestButton", Attempt, {
   command: TestTemplate,
-  args: ({ attempt, message }) => ({ params: { message }, payload: attempt }),
+  args: (payload) => ({ payload }),
 });
 
 const Preview = Html.component({
   name: "Preview",
-  props: Tried,
+  props: Schema.Struct({ attempt: Attempt }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts },
   queries: {
     rendition: {
       query: PreviewTemplate,
-      args: ({ props: { attempt, message } }) => ({ params: { message }, payload: attempt }),
+      args: ({ props: { attempt } }) => ({ payload: attempt }),
       debounce: "400 millis",
     },
   },
@@ -73,20 +71,56 @@ const Preview = Html.component({
   },
 });
 
+/** What a new mail begins with. */
+export const blankDraft = { subject: "", body: "{{greeting}}\n\n\n\n{{signature}}" };
+
 const read = Schema.decodeOption(Attempt);
+
+const entriesOf: Readonly<Record<string, ReadonlyArray<Variable>>> = lists;
+
+/** What a text can refer to. A list has a beginning and an end, and in between its entries say what they have. */
+const Insertable = <M>(h: Html.H<M>, { setup, templates }: StaffTexts, purpose: Attempt["purpose"]) => {
+  const { mails: own } = setup;
+  const variables = variablesOf(purpose);
+  return h.details(
+    h.summary(own.variables),
+    h.div.class("stack").children(
+      h.dl.class("facts").children(
+        ...Array.flatMap(variables, (variable) => {
+          const entries = Record.get(entriesOf, variable);
+          return [
+            h.dt
+              .key(`${variable} name`)
+              .children(h.code(Option.isSome(entries) ? `{{#${variable}}} {{/${variable}}}` : `{{${variable}}}`)),
+            h.dd.key(variable).children(
+              templates.variable[variable],
+              ...Option.match(entries, {
+                onNone: () => [],
+                onSome: (names) => [
+                  h.p.class("field-hint").children(own.within),
+                  h.ul(...Array.map(names, (name) => h.li(h.code(`{{${name}}}`), ` ${templates.variable[name]}`))),
+                ],
+              }),
+            ),
+          ];
+        }),
+      ),
+      Array.contains(variables, "domain") && h.p.class("field-hint").children(own.variablesHint),
+    ),
+  );
+};
 
 export const DraftFields = <M, Whole extends object, C extends View.Content<M, any>>(
   h: Html.H<M>,
-  { setup, templates }: StaffTexts,
+  texts: StaffTexts,
   fields: Fields<M, Whole>,
   draft: Form.Cell<typeof Draft.Encoded, Whole>,
-  { language, message }: { readonly language: Language; readonly message: TemplateName },
+  { language, purpose }: { readonly language: Language; readonly purpose: Attempt["purpose"] },
   /** The button that saves it. */
   finish: C,
 ) => {
-  const { mails: own } = setup;
-  const attempt = read({ language, draft: draft.value });
-  const variables = variablesOf(message);
+  const { mails: own } = texts.setup;
+  const attempt = read({ purpose, language, draft: draft.value });
   return h.div
     .key(language)
     .class("columns columns-l")
@@ -96,22 +130,7 @@ export const DraftFields = <M, Whole extends object, C extends View.Content<M, a
         .children(
           fields.text(Form.at(draft, "subject"), { label: own.subject }),
           fields.area(Form.at(draft, "body"), { label: own.text, rows: 16 }),
-          h.details(
-            h.summary(own.variables),
-            h.div
-              .class("stack")
-              .children(
-                h.dl
-                  .class("facts")
-                  .children(
-                    ...Array.flatMap(variables, (variable) => [
-                      h.dt.key(`${variable} name`).children(h.code(`{{${variable}}}`)),
-                      h.dd.key(variable).children(templates.variable[variable]),
-                    ]),
-                  ),
-                Array.contains(variables, "domain") && h.p.class("field-hint").children(own.variablesHint),
-              ),
-          ),
+          Insertable(h, texts, purpose),
           finish,
         ),
       h.section.class("stack").children(
@@ -120,9 +139,9 @@ export const DraftFields = <M, Whole extends object, C extends View.Content<M, a
           onNone: () => [h.p.class("faint small").key("waits").children(own.previewWaits)],
           onSome: (tried) => [
             h.p.class("faint small").key("hint").children(own.previewHint),
-            Preview(h, { props: { message, attempt: tried } }),
+            Preview(h, { props: { attempt: tried } }),
             TestButton(h, {
-              props: { subject: { message, attempt: tried }, label: own.test, success: own.tested },
+              props: { subject: tried, label: own.test, success: own.tested },
             }),
           ],
         }),

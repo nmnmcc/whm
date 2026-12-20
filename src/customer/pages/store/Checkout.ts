@@ -210,6 +210,7 @@ export const Checkout = Html.component({
           quote.total > 0 || Array.some([...quote.products, ...quote.domains], ({ renewal }) => (renewal ?? 0) > 0);
         return OrderForm(h, {
           props: {
+            success: null,
             subject: { cart, total: quote.total, referrer: contents.referral?.code ?? null },
             initial: {
               registrant: forWhom,
@@ -234,6 +235,14 @@ export const Checkout = Html.component({
               fields.area(fields.cell("notes"), { label: own.notes }),
               h.h2(store.cart.sum),
               Summary(h, words, quote),
+              quote.awaitsTaxId &&
+                h.p
+                  .class("notice")
+                  .children(
+                    own.awaitsTaxId,
+                    " ",
+                    h.a.attr("href", CustomerRoute.Account.href()).children(own.toProfile),
+                  ),
               site.termsUrl !== null &&
                 h.div
                   .class("stack")

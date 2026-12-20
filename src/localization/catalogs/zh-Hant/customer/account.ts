@@ -8,7 +8,12 @@ export const account: CustomerTexts["account"] = {
     phone: "電話",
     phoneHint: "請以 + 和國家／地區代碼開頭。",
     taxId: "稅號",
-    taxIdHint: "貴公司繳納營業稅或加值稅所用的號碼（如有）。",
+    taxIdHint: "貴公司繳納銷售稅或增值稅所用的號碼（如有）。歐洲的增值稅號以國家代碼開頭，例如 DE 或 GB。",
+    taxIdState: {
+      awaited: "我們正在向稅務機關核驗此稅號。在得到確認之前，我們會像對沒有稅號的客戶一樣收取稅項。",
+      confirmed: "稅務機關已確認此稅號。",
+      unknown: "稅務機關查無此稅號，請檢查。在得到確認之前，我們會像對沒有稅號的客戶一樣收取稅項。",
+    },
     language: "語言",
     languageHint: "用於這些頁面和我們寄給您的郵件。",
     timeZone: "時區",

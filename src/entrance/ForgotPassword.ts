@@ -43,12 +43,16 @@ export const ForgotPassword = Html.component({
             page.title(h.h1),
             h.p(texts.intro),
             AddressForm(h, {
-              props: { subject: h.props.realm, initial: { email: "" } },
+              props: { success: null, subject: h.props.realm, initial: { email: "" } },
               view: (form) => {
+                // It stays, as people read it again while they wait for the mail.
+                if (form.submission._tag === "Done") {
+                  return h.p.class("notice notice-good").attr("role", "status").children(texts.sent);
+                }
                 const fields = Fields.of(h, words, form);
                 return fields.form(
                   fields.text(fields.cell("email"), { label: signIn.email, type: "email", autocomplete: "username" }),
-                  fields.submit(texts.send, texts.sent),
+                  fields.submit(texts.send),
                 );
               },
             }),

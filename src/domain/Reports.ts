@@ -4,7 +4,7 @@ import { Schema, Struct } from "effect";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Money } from "./Money.ts";
 import * as Rate from "./Rate.ts";
-import { HostName } from "./Text.ts";
+import { CountryCode, HostName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import { CancelKind } from "./Vocabulary.ts";
 
@@ -28,6 +28,7 @@ export const Cell = Schema.TaggedUnion({
   /** A name, or what someone wrote. */
   Text: { value: Schema.Union([Schema.String, TranslatedLine]) },
   Domain: { value: HostName },
+  Country: { value: CountryCode },
   /** The name by which whm knows a panel, a registrar or a processor. */
   Module: { value: Schema.String },
   Age: { value: Age },
@@ -90,6 +91,24 @@ export const reports = {
     invoices: "Count",
     base: "Money",
     charged: "Money",
+  }),
+  /** For those who declare in one place what they sold to each state of the European Union. */
+  tax_by_country: about(true, {
+    country: "Country",
+    rate: "Rate",
+    currency: "Text",
+    invoices: "Count",
+    base: "Money",
+    charged: "Money",
+  }),
+  /** For the summary of sales to companies that owe the tax themselves. */
+  reverse_charge: about(true, {
+    customer: "Text",
+    vatNumber: "Text",
+    country: "Country",
+    currency: "Text",
+    invoices: "Count",
+    base: "Money",
   }),
   aging: about(false, { age: "Age", currency: "Text", invoices: "Count", outstanding: "Money" }),
   /** Months in which nobody came are in it too. */

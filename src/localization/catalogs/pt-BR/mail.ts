@@ -172,6 +172,10 @@ export const mail: Messages["mail"] = {
         given("link", "Você pode responder aqui:\n{{link}}"),
       ),
     },
+    MailRefused: {
+      subject: "Sua mensagem não foi aceita",
+      body: letter("Sua mensagem{{#subject}} “{{subject}}”{{/subject}} não foi aceita, e ninguém a leu.", "{{reason}}"),
+    },
     QuoteDelivered: {
       subject: "Orçamento {{quote}}: {{subject}}",
       body: letter(
@@ -187,6 +191,14 @@ export const mail: Messages["mail"] = {
         "Adicionamos {{amount}} de comissão de afiliado ao crédito da sua conta. Agradecemos pelas indicações.",
       ),
     },
+    TaxIdUnknown: {
+      subject: "Não foi possível confirmar seu número de IVA",
+      body: letter(
+        "A autoridade fiscal não conhece o número de IVA {{taxId}} que está na sua conta.",
+        "Enquanto seu número não for confirmado, cobramos impostos como de quem não tem um.",
+        "Verifique o número aqui:\n{{link}}",
+      ),
+    },
     StaffNewOrder: {
       subject: "Novo pedido {{order}}",
       body: paragraphs("Pedido {{order}} de {{customer}}:", "{{items}}", "Total: {{total}}", "{{link}}"),
@@ -194,6 +206,14 @@ export const mail: Messages["mail"] = {
     StaffTicket: {
       subject: "{{subject}}",
       body: paragraphs("{{customer}} escreveu no chamado {{ticket}}:", "{{message}}", "{{link}}"),
+    },
+    StaffHeldMail: {
+      subject: "{{subject}}",
+      body: paragraphs(
+        "{{customer}} enviou um e-mail para o chamado {{ticket}}, mas não participa dele. Só a equipe vê a mensagem até que alguém a aceite:",
+        "{{message}}",
+        "{{link}}",
+      ),
     },
     StaffAssignment: {
       subject: "{{subject}}",
@@ -214,6 +234,20 @@ export const mail: Messages["mail"] = {
   },
   greeting: (name) => (name === null ? "Olá!" : `Olá, ${name}!`),
   signature: (company) => `Atenciosamente,\n${company}`,
+  border: "Escreva sua resposta acima desta linha",
+  refusal: {
+    unreadable: "Não é possível ler esta mensagem.",
+    too_large: "Esta mensagem é grande demais.",
+    no_sender: "Esta mensagem não diz quem a enviou.",
+    empty: "Esta mensagem está vazia.",
+    no_department: "Este endereço não existe aqui.",
+    customers_only: "Este endereço só aceita mensagens de clientes.",
+    ticket_closed: "Este chamado está encerrado. Escreva uma nova mensagem, sem o número dele no assunto.",
+  },
+  trial: {
+    subject: "Um e-mail do whm",
+    body: letter("Este e-mail foi enviado pela conta de e-mail {{account}}. Está funcionando."),
+  },
   item: (description, amount) => `${description}: ${amount}`,
   unsubscribe: "Você recebe esta mensagem porque pediu novidades e ofertas. Você pode cancelar a inscrição aqui:",
   sample: {

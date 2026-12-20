@@ -20,6 +20,7 @@ import type { Currency } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
 import * as Proration from "#domain/Proration";
 import * as Tax from "#domain/Tax";
+import type { Taxation } from "#domain/TaxRules";
 import type {
   AddonOffer,
   ChangeQuote,
@@ -43,6 +44,7 @@ import * as Pricing from "./Pricing.ts";
 import { ofInvoice, ofPayer, ofProduct, ofService, payerFrom, serviceName } from "./Reference.ts";
 import * as Services from "./Services.ts";
 import * as Stock from "./Stock.ts";
+import * as Taxes from "./Taxes.ts";
 
 /** The number of the next renewal of a service: its lines so far, of which the first one paid for its beginning. */
 export const nextRenewal = Effect.fn("Upgrades.nextRenewal")(function* (id: ServiceId) {
@@ -82,7 +84,6 @@ interface Situation {
   /** The service that it is an add-on for. */
   readonly parent: Services.Service | undefined;
   readonly buyer: Pricing.Buyer;
-  readonly taxes: Tax.Policy;
   readonly renewal: number;
 }
 
@@ -97,13 +98,11 @@ const productOf = Effect.fnUntraced(function* ({ productId }: Services.Service) 
 const situationOf = Effect.fnUntraced(function* (service: Services.Service) {
   const { customer } = yield* Account;
   yield* Services.requireChangeable(service);
-  const buyer = yield* Pricing.buyerOf(customer);
   return {
     service,
     product: yield* productOf(service),
     parent: Predicate.isNull(service.parentId) ? undefined : yield* Services.serviceFrom(service.parentId),
-    buyer,
-    taxes: yield* Invoices.taxPolicy(buyer, buyer.wording),
+    buyer: yield* Pricing.buyerOf(customer),
     renewal: yield* nextRenewal(service.id),
   } satisfies Situation;
 });
@@ -178,8 +177,8 @@ const price = Effect.fn("Upgrades.price")(function* (
   }
 
   const { price: full } = yield* Pricing.renewalOf(service.promotionId, product, listed, renewal);
-  const recurring = charged(full, buyer.discount);
-  const before = due(service.recurringAmount, buyer.discount);
+  const recurring = charged(full, buyer.terms, product);
+  const before = due(service.recurringAmount, buyer.terms, old);
   const remaining = (amount: Amount.Amount): Amount.Amount =>
     Cycle.isRecurring(service.cycle) && Predicate.isNotNull(service.nextDue)
       ? Proration.remaining(amount, service.cycle, service.nextDue, service.anchorDay, today)
@@ -190,8 +189,11 @@ const price = Effect.fn("Upgrades.price")(function* (
       ? { credit: remaining(before), ...settled(begun.first(recurring)) }
       : cycle === "onetime"
         ? {
-            credit: Pricing.charged((yield* Pricing.list(old, buyer, { ...service, has: service.choices })).fees, buyer)
-              .price,
+            credit: Pricing.charged(
+              (yield* Pricing.list(old, buyer, { ...service, has: service.choices })).fees,
+              buyer,
+              old,
+            ).price,
             charge: recurring,
             period: undefined,
           }
@@ -226,15 +228,15 @@ const price = Effect.fn("Upgrades.price")(function* (
 type Priced = Effect.Success<ReturnType<typeof price>>;
 
 /** What an invoice for it would come to. */
-const invoiced = ({ taxes }: Situation, amount: Amount.Amount, { taxable }: { readonly taxable: boolean }) =>
-  accountMoney(Tax.compute(taxes, [{ amount, taxable }]).total);
+const invoiced = ({ buyer }: Situation, amount: Amount.Amount, { taxable }: { readonly taxable: boolean }) =>
+  accountMoney(Tax.compute(buyer.taxes, [{ amount, taxable }]).total);
 
 /** What a customer sees of a change. */
 const shown = Effect.fnUntraced(function* (situation: Situation, priced: Priced) {
   return {
     ...Struct.pick(priced, ["cycle", "quantity", "choices", "labels"]),
     product: Struct.pick(priced.product, ["id", "name"]),
-    recurring: yield* accountMoney(due(priced.recurringAmount, situation.buyer.discount)),
+    recurring: yield* accountMoney(due(priced.recurringAmount, situation.buyer.terms, priced.product)),
     credit: yield* accountMoney(priced.credit),
     charge: yield* accountMoney(priced.charge),
     due: yield* invoiced(situation, priced.due, priced.product),
@@ -271,8 +273,8 @@ export const optionsIn = (
         Array.filter(values, (value) => buyer.seesHidden || HashSet.has(has, value.id) || !(hidden || value.hidden)),
         ({ name, prices, ...value }) => {
           const fees = Option.getOrElse(Pricing.feesIn(prices, cycle), () => Pricing.free);
-          const { price: amount } = Pricing.charged(fees, buyer);
-          return { id: value.id, name, price: { amount, currency } };
+          const { price: amount } = Pricing.charged(fees, buyer, product);
+          return { id: value.id, name, price: { amount, currency: Struct.pick(currency, ["code", "decimals"]) } };
         },
       );
       return Array.isReadonlyArrayNonEmpty(offered)
@@ -447,7 +449,7 @@ export const addonOffers = Effect.fn("Upgrades.addonOffers")(function* (id: Serv
   const offered = Array.flatMap(yield* Pricing.addonsFor(service, product, buyer), (addon) =>
     Option.match(Pricing.offerIn(addon, service.cycle), {
       onNone: () => [],
-      onSome: ({ cycle, fees }) => [{ addon, cycle, fees: Pricing.charged(fees, buyer) }],
+      onSome: ({ cycle, fees }) => [{ addon, cycle, fees: Pricing.charged(fees, buyer, addon) }],
     }),
   );
   return yield* Effect.forEach(offered, ({ addon, cycle, fees }) =>
@@ -474,7 +476,7 @@ const select = Effect.fnUntraced(function* ({ before, customerId, serviceId }: S
     },
     columns: { id: true, cycle: true, recurringAmount: true, applied: true, createdAt: true },
     with: {
-      product: ofProduct,
+      product: { columns: { ...ofProduct.columns, taxable: true } },
       service: { ...ofService, with: { ...ofService.with, customer: ofPayer } },
       // A customer who has taken over the service does not see what another one was billed.
       lines: {
@@ -489,30 +491,36 @@ const select = Effect.fnUntraced(function* ({ before, customerId, serviceId }: S
   });
 });
 
-const entryOf = ({
-  recurringAmount,
-  lines,
-  service: { customer: payer, ...service },
-  ...upgrade
-}: Effect.Success<ReturnType<typeof select>>[number]): StaffUpgradeEntry => {
-  const { customer, due: dueOf } = payerFrom(payer);
-  return {
-    ...upgrade,
-    service: serviceName(service),
-    recurring: dueOf(recurringAmount),
-    invoice: lines[0]?.invoice ?? null,
-    customer,
+type Found = Effect.Success<ReturnType<typeof select>>[number];
+
+const entryOf =
+  (taxation: Taxation) =>
+  ({
+    product,
+    recurringAmount,
+    lines,
+    service: { customer: payer, ...service },
+    ...upgrade
+  }: Found): StaffUpgradeEntry => {
+    const { customer, due: dueOf } = payerFrom(payer, taxation);
+    return {
+      ...upgrade,
+      product: Struct.pick(product, ["id", "name"]),
+      service: serviceName(service),
+      recurring: dueOf(recurringAmount, product),
+      invoice: lines[0]?.invoice ?? null,
+      customer,
+    };
   };
-};
 
 /** The changes that were ordered, the newest first. */
 export const staffList = Effect.fn("Upgrades.staffList")(function* (filter: StaffUpgradeFilter) {
-  return pageOf(Array.map(yield* select(filter), entryOf));
+  return pageOf(Array.map(yield* select(filter), entryOf(yield* Taxes.now)));
 });
 
 /** The changes that were ordered in the account, the newest first. */
 export const list = Effect.fn("Upgrades.list")(function* (filter: UpgradeFilter) {
   const { customer } = yield* Account;
-  const found = yield* select({ ...filter, customerId: customer.id });
-  return pageOf(Array.map(found, (upgrade) => Struct.omit(entryOf(upgrade), ["customer"])));
+  const entries = Array.map(yield* select({ ...filter, customerId: customer.id }), entryOf(yield* Taxes.now));
+  return pageOf(Array.map(entries, Struct.omit(["customer"])));
 });

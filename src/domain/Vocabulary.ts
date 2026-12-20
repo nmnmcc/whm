@@ -158,6 +158,34 @@ export type MailKind = typeof MailKind.Type;
 export const ContactMailKind = MailKind.pick(["general", "invoice", "product", "domain", "support"]);
 export type ContactMailKind = typeof ContactMailKind.Type;
 
+/**
+ * What became of a mail that came in. One that is `held` waits in a ticket for
+ * the staff, as its sender has no part there. One that is `ignored` is of no
+ * use, and the sender of a `refused` one should know that nobody reads it.
+ */
+export const MailOutcome = Schema.Literals(["opened", "answered", "held", "ignored", "refused"]);
+export type MailOutcome = typeof MailOutcome.Type;
+
+/** Why a mail is of no use. */
+export const IgnoredMail = Schema.Literals(["automatic", "own", "filtered", "too_many", "dismissed"]);
+export type IgnoredMail = typeof IgnoredMail.Type;
+
+/** Why a mail is not accepted. */
+export const RefusedMail = Schema.Literals([
+  "unreadable",
+  "too_large",
+  "no_sender",
+  "empty",
+  "no_department",
+  "customers_only",
+  "ticket_closed",
+]);
+export type RefusedMail = typeof RefusedMail.Type;
+
+/** What tells that a mail is not wanted: who sends it, or words in it. The marks of programs against spam begin a subject. */
+export const MailFilterKind = Schema.Literals(["sender", "subject_start", "subject", "text"]);
+export type MailFilterKind = typeof MailFilterKind.Type;
+
 /** What administrators can have mails about. */
 export const StaffNotice = Schema.Literals(["tickets", "orders", "failures"]);
 export type StaffNotice = typeof StaffNotice.Type;

@@ -17,6 +17,7 @@ import type {
 import { pageOf, size } from "#domain/Page";
 import type { ReceivedPayment, TransactionEntry, TransactionFilter, WaysToPay } from "#domain/Payments";
 import * as Tax from "#domain/Tax";
+import { resolve, type Translated } from "#domain/Translated";
 
 import { Database, Writer } from "./database/Database.ts";
 import { after, containing, given, matching } from "./database/Search.ts";
@@ -25,7 +26,7 @@ import * as Invoices from "./Invoices.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import { Account, accountMoney, asked, auditAccount, withAccount } from "./Operation.ts";
+import { Account, accountMoney, asked, auditAccount, Office, withAccount } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import { ofCustomer, ofInvoice, ofOrder } from "./Reference.ts";
 import * as Services from "./Services.ts";
@@ -136,12 +137,14 @@ const waysFor = Effect.fnUntraced(function* (invoice: Found) {
 });
 
 const viewOf = Effect.fnUntraced(function* (invoice: Found) {
-  const policy = Invoices.policyOf(invoice);
+  const { settings } = yield* Office;
+  // The names of the taxes are in the language of the invoice, as they are in print.
+  const translate = (name: Translated) => resolve(name, [invoice.language, settings.language]);
   return {
     ...Struct.omit(entryOf(invoice), ["customer"]),
     ...Struct.pick(invoice, ["paidAt", "seller", "buyer", "subtotal", "taxInclusive", "paid", "credit", "notes"]),
     lines: Array.map(invoice.items, Struct.pick(["id", "description", "amount"])),
-    taxes: Tax.charges(policy, invoice.items),
+    taxes: Tax.charges(Invoices.policyOf(invoice), invoice.items, translate),
     payments: Array.map(invoice.transactions, Struct.pick(["id", "gateway", "reference", "amount", "createdAt"])),
     ways: invoice.status === "unpaid" ? yield* waysFor(invoice) : null,
   } satisfies InvoiceView;

@@ -26,6 +26,8 @@ export const document: Messages["document"] = {
   gross: "Bruttobetrag",
   taxIncluded: (name, rate, base) => `Enthaltene ${name} (${rate} auf ${base})`,
   times: (count, what) => `${count} × ${what}`,
+  valueAddedTax: "USt.",
+  reverseCharge: "Steuerschuldnerschaft des Leistungsempfängers",
   total: "Gesamtbetrag",
   fromCredit: "Mit Guthaben verrechnet",
   toCredit: "Dem Guthaben gutgeschrieben",

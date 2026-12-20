@@ -13,6 +13,7 @@ import { last, logged, placeIn, savePrices, shownPrice } from "./Catalog.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { optionGroupProducts, productAddons, products, productUpgrades, services } from "./database/schema/index.ts";
 import { asked, audit, first, known } from "./Operation.ts";
+import { ownTemplate } from "./Templates.ts";
 
 /** Where a product stands in the store, unless it is an add-on. */
 const placeOf = ({ groupId, slug }: Pick<typeof products.$inferSelect, "groupId" | "slug">): Place | null =>
@@ -104,6 +105,9 @@ const columnsOf = Effect.fnUntraced(function* (input: ProductInput) {
     place,
     ...columns
   } = input;
+  const { farewellTemplateId, welcomeTemplateId } = columns;
+  if (welcomeTemplateId !== null) yield* ownTemplate(welcomeTemplateId, "Service");
+  if (farewellTemplateId !== null) yield* ownTemplate(farewellTemplateId, "Service");
   return {
     ...columns,
     ...(place ?? { groupId: null, slug: null }),

@@ -26,6 +26,13 @@ const isOwn = ({ subject }: Letter) => subject === "Votre serveur example.com";
 const refusal = (subject: string, body: string) =>
   Effect.flip(operation(Templates.save("ResetPassword", "en", draft(subject, body))));
 
+/** What a text about an invoice looks like. */
+const lookOf = (body: string) =>
+  Effect.map(
+    inquiry(Templates.preview({ purpose: "Invoice", language: "en", draft: draft("{{invoice}}", body) })),
+    ({ text }) => text,
+  );
+
 layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
   test.effect("of the operator replace those of whm in one language, until they are reset", () =>
     Effect.gen(function* () {
@@ -67,6 +74,19 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
     }),
   );
 
+  test.effect("say something about each entry of a list, and are refused if they take it for a text", () =>
+    Effect.gen(function* () {
+      const text = yield* lookOf("{{#lines}}\n- {{description}} ({{amount}}) of {{invoice}}\n{{/lines}}\nThat is all.");
+      assert.match(text, /^- .+ \(US\$20\.00\) of INV-1024\n- example\.com \(US\$12\.00\) of INV-1024\nThat is all\./);
+      assert.match(yield* lookOf("{{#lines}}{{/lines}}{{^lines}}Nothing{{/lines}}Something"), /^Something/);
+      const refused = (body: string) => Effect.flip(lookOf(body));
+      World.isWith(yield* refused("{{lines}}"), { rule: "template_list_alone", detail: "lines" });
+      World.isWith(yield* refused("{{description}}"), { rule: "template_variable_unknown", detail: "description" });
+      World.isWith(yield* refused("{{^lines}}{{description}}{{/lines}}"), { detail: "description" });
+      World.isWith(yield* refused("{{#lines}}{{dueDay}}{{/lines}}"), { detail: "dueDay" });
+    }),
+  );
+
   test.effect("that are switched off send nothing, and keep their words", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
@@ -91,7 +111,7 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
           const { drafts } = yield* view(name);
           yield* Effect.forEach(Language.literals, (language) =>
             Effect.gen(function* () {
-              const seen = yield* inquiry(Templates.preview(name, { language, draft: drafts[language] }));
+              const seen = yield* inquiry(Templates.preview({ purpose: name, language, draft: drafts[language] }));
               const at = `${language} ${name}`;
               assert.notMatch(seen.subject + seen.text, /\{\{|\}\}|undefined|\[object/, at);
               assert.notMatch(seen.subject, /\n|^\s|\s$/, at);
@@ -101,8 +121,8 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
           );
         }),
       );
-      const words = { language: "en", draft: draft("News", "{{invoice}}") } as const;
-      World.isWith(yield* Effect.flip(inquiry(Templates.preview("Custom", words))), { detail: "invoice" });
+      const words = { purpose: "Customer", language: "en", draft: draft("News", "{{invoice}}") } as const;
+      World.isWith(yield* Effect.flip(inquiry(Templates.preview(words))), { detail: "invoice" });
     }),
   );
 
@@ -110,7 +130,11 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
     Effect.gen(function* () {
       const { id } = yield* Post.addAdmin({ email: Email.make("grace@example.com") });
       const trial = inquiry(
-        Templates.sendTest("TicketReplied", { language: "pt-BR", draft: draft("{{ticket}}", "{{greeting}}") }),
+        Templates.sendTest({
+          purpose: "TicketReplied",
+          language: "pt-BR",
+          draft: draft("{{ticket}}", "{{greeting}}"),
+        }),
       ).pipe(Effect.provideService(Actor, { _tag: "Admin", id, ip: "" }));
       yield* trial;
       const letter = yield* Post.onlyLetter;
@@ -126,7 +150,8 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
   test.effect("welcome the customers of some products in another way, and take leave of them", () =>
     Effect.gen(function* () {
       const drafts = { fr: draft("Votre serveur {{domain}}", "{{greeting}}\n{{username}}") };
-      const welcomeTemplateId = yield* operation(Templates.addWelcome({ name: Line.make("Servers"), drafts }));
+      const servers = { name: Line.make("Servers"), topic: "Service", drafts } as const;
+      const welcomeTemplateId = yield* operation(Templates.add(servers));
       const { id } = yield* World.addCustomer("Ada", { language: "ja" });
       const productId = yield* World.addProduct({
         prices: { monthly: 1000 },
@@ -141,11 +166,10 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
       yield* World.work;
       assert.lengthOf(Array.filter(yield* Post.letters, isOwn), 2);
 
-      World.isWith(yield* Effect.flip(operation(Templates.removeWelcome(welcomeTemplateId))), { rule: "in_use" });
-      const again = operation(Templates.addWelcome({ name: Line.make("Servers"), drafts }));
-      World.isWith(yield* Effect.flip(again), { rule: "welcome_templates_name_taken" });
+      World.isWith(yield* Effect.flip(operation(Templates.remove(welcomeTemplateId))), { rule: "in_use" });
+      World.isWith(yield* Effect.flip(operation(Templates.add(servers))), { rule: "mail_templates_name_taken" });
       const broken = { name: Line.make("Servers"), drafts: { en: draft("Hello", "{{invoice}}") } };
-      const edit = operation(Templates.editWelcome(welcomeTemplateId, broken));
+      const edit = operation(Templates.edit(welcomeTemplateId, broken));
       World.isWith(yield* Effect.flip(edit), { rule: "template_variable_unknown" });
     }),
   );

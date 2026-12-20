@@ -2,11 +2,12 @@
 import { Struct } from "effect";
 
 import type { Amount } from "#domain/Amount";
-import { type Agreed, due } from "#domain/Discount";
+import { type Agreed, due, type Taxable, type Terms } from "#domain/Discount";
 import type { Currency, Money } from "#domain/Money";
 import * as Rate from "#domain/Rate";
 import type { CustomerName, GroupName, ProductName, ServiceName } from "#domain/Reference";
 import type { CustomItem } from "#domain/Services";
+import type { Taxation, Taxed } from "#domain/TaxRules";
 import type { Translated } from "#domain/Translated";
 
 /** A customer by name and group. */
@@ -21,22 +22,28 @@ export const ofCustomer = {
   with: { ...ofName.with, money: { columns: { code: true, decimals: true } } },
 } as const;
 
-/** A customer with what they pay for what was agreed. */
+/** A customer with everything that decides what they pay for what was agreed. */
 export const ofPayer = {
   ...ofCustomer,
+  columns: { ...ofCustomer.columns, address: true, taxExempt: true, taxId: true, confirmedTaxId: true },
   with: { ...ofCustomer.with, group: { columns: { name: true, hue: true, discount: true } } },
 } as const;
 
-interface Payer extends Omit<typeof CustomerName.Type, "group"> {
+interface Payer extends Omit<typeof CustomerName.Type, "group">, Taxed {
   readonly money: Currency;
   readonly group: (typeof GroupName.Type & { readonly discount: Rate.Rate }) | null;
 }
 
-export const payerFrom = ({ group, money: currency, ...customer }: Payer) => ({
-  customer: { ...customer, group: group === null ? null : Struct.pick(group, ["name", "hue"]) },
-  money: (amount: Amount): Money => ({ amount, currency }),
-  due: (agreed: Agreed): Money => ({ amount: due(agreed, group?.discount ?? Rate.zero), currency }),
-});
+/** Who pays, and how what was agreed becomes what they pay now. */
+export const payerFrom = ({ group, id, money: currency, name, ...taxed }: Payer, taxation: Taxation) => {
+  const relief = taxation.reliefFor(taxation.policyFor(taxed));
+  const terms: Terms = { discount: group?.discount ?? Rate.zero, relief };
+  return {
+    customer: { id, name, group: group === null ? null : Struct.pick(group, ["name", "hue"]) },
+    money: (amount: Amount): Money => ({ amount, currency }),
+    due: (agreed: Agreed, what: Taxable): Money => ({ amount: due(agreed, terms, what), currency }),
+  };
+};
 
 export const ofInvoice = { columns: { id: true, number: true, status: true } } as const;
 export const ofOrder = { columns: { id: true, number: true } } as const;
@@ -49,6 +56,15 @@ interface Item {
   readonly custom: CustomItem | null;
   readonly product: Pick<typeof ProductName.Type, "name"> | null;
 }
+
+/** Whether a service is taxed: as its product is, or as staff have written it. */
+export const itemTaxable = ({
+  custom,
+  product,
+}: {
+  readonly custom: CustomItem | null;
+  readonly product: Taxable | null;
+}) => custom ?? product ?? { taxable: true };
 
 /** What a service is called. It is one of the products or something else, and the database sees to that. */
 export const itemName = ({ custom, product }: Item): Translated => (custom ?? product)?.name ?? {};

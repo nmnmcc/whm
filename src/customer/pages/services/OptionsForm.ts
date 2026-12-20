@@ -85,7 +85,7 @@ export const OptionsForm = Html.component({
       const { id, ...current } = subject;
       const initial = { quantity, settings: settingsOf(options, choices) };
       return ChoiceForm(h, {
-        props: { subject, initial },
+        props: { success: null, subject, initial },
         onEmit: { Sent: ({ result }) => Events.Ordered({ invoice: result }) },
         view: (form) => {
           const fields = Fields.of(h, words, form);

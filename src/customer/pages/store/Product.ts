@@ -87,6 +87,7 @@ export const Product = Html.component({
                   : ConfigurationForm(h, {
                       key: id,
                       props: {
+                        success: null,
                         subject: { productId: id, shelf: { group: group.slug, product: slug }, name, look },
                         initial: usual(product),
                       },

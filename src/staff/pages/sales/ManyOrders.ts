@@ -60,7 +60,6 @@ export const Handling = <M>(
   words: Wording,
   texts: StaffTexts,
   form: Fields.Parts<typeof Chosen.Encoded>,
-  outcome: string,
 ) => {
   const fields = Fields.of(h, words, form);
   const { orders: own } = texts.sales;
@@ -73,7 +72,7 @@ export const Handling = <M>(
       options: Array.map(Deed.literals, (value) => ({ value, label: own.deeds[value] })),
     }),
     NothingChosen(h, texts, form, fields.cell("orders")),
-    fields.submit(own.go, outcome),
+    fields.submit(own.go),
   );
 };
 

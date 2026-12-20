@@ -160,6 +160,8 @@ export const ticketReplies = snakeCase.table(
     message: text().notNull(),
     /** A note among staff. */
     internal: boolean().notNull().default(false),
+    /** It came by mail from someone who has no part in the ticket, and waits for staff to let it in. */
+    held: boolean().notNull().default(false),
     rating: integer(),
     createdAt: instant()
       .notNull()
@@ -175,6 +177,7 @@ export const ticketReplies = snakeCase.table(
         else num_nonnulls(${t.adminId}, ${t.contactId}) = 0 end`,
     ),
     check("ticket_replies_internal", sql`not ${t.internal} or ${t.author} = 'staff'`),
+    check("ticket_replies_held", sql`not ${t.held} or (${t.author} = 'guest' and ${t.sender} is not null)`),
     check("ticket_replies_rating", sql`${t.rating} is null or (${t.author} = 'staff' and ${t.rating} between 1 and 5)`),
   ],
 );

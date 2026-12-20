@@ -2,13 +2,15 @@
 import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { ToastProvider } from "effect/ui/kit";
 
-import { Filter, FilterChoice, FilterKept, FilterText } from "#components/Filter";
+import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Day, Pager } from "#components/Show";
 import { OrderBadge } from "#components/Status";
+import { told } from "#components/Submission";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { OrderStatus } from "#domain/Vocabulary";
@@ -44,45 +46,57 @@ export const Orders = Html.component({
 })
   .make({
     init: () => ({ refused: [] }),
-    update: { Handled: ($, { refused }) => ({ ...$.model, refused }) },
+    update: {
+      // What was not done stays in the page.
+      Handled: ($, { refused }) => {
+        const next = $.set({ refused });
+        return Array.isReadonlyArrayEmpty(refused)
+          ? next.send(ToastProvider, told($.reads.texts.sales.several.done))
+          : next;
+      },
+    },
     view: (h, { refused }) => {
       const { texts, visit, words } = h.reads;
       const { document, vocabulary } = words.messages;
       const { sales: own, titles } = texts;
       const { search } = h.props.route;
-      const outcome = Array.isReadonlyArrayEmpty(refused) ? own.several.done : own.several.refused;
 
       return Page(h, {
         props: { title: titles.Orders },
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            Filter(
-              h,
-              words,
-              StaffRoute.Orders.href(),
-              FilterText(h, { label: own.orders.search, name: "search", value: search.search }),
-              FilterChoice(h, words, {
-                label: own.state,
-                name: "status",
-                value: search.status,
-                options: Array.map(OrderStatus.literals, (value) => ({ value, label: vocabulary.orderStatus[value] })),
-              }),
-              Loaded(h, words, h.queries.labels, (labels) =>
-                FilterChoice(h, words, {
-                  label: own.order.label,
-                  name: "labelId",
-                  value: search.labelId,
-                  options: Array.map(labels, ({ id, name }) => ({ value: id, label: name })),
+            Loaded(h, words, h.queries.labels, (labels) =>
+              Filter(
+                h,
+                FilterText({ label: own.orders.search, name: "search", value: search.search }),
+                FilterChoice({
+                  label: own.state,
+                  name: "status",
+                  value: search.status,
+                  options: Array.map(OrderStatus.literals, (value) => ({
+                    value,
+                    label: vocabulary.orderStatus[value],
+                  })),
                 }),
+                Array.isReadonlyArrayNonEmpty(labels) &&
+                  FilterChoice({
+                    label: own.order.label,
+                    name: "labelId",
+                    value: search.labelId,
+                    options: Array.map(labels, ({ id, name }) => ({ value: id, label: name })),
+                  }),
               ),
-              FilterKept(h, "customerId", search.customerId),
             ),
             Selection(h, texts, [search.customerId], StaffRoute.Orders.href()),
             Loaded(h, words, h.queries.orders, (orders) =>
               h.div.class("stack").children(
                 ManyForm(h, {
-                  props: { subject: Array.map(orders.entries, ({ id }) => id), initial: nothingChosen },
+                  props: {
+                    subject: Array.map(orders.entries, ({ id }) => id),
+                    initial: nothingChosen,
+                    success: null,
+                  },
                   onEmit: { Sent: ({ result }) => Message.Handled({ refused: result }) },
                   view: (form) =>
                     form.root(h.form.class("stack")).children(
@@ -122,11 +136,12 @@ export const Orders = Html.component({
                           { name: document.total, isNumber: true, cell: ({ total }) => words.format.money(total) },
                         ],
                       }),
-                      Array.isReadonlyArrayNonEmpty(orders.entries) && Handling(h, words, texts, form, outcome),
+                      Array.isReadonlyArrayNonEmpty(orders.entries) && Handling(h, words, texts, form),
                       // What was refused was left as it was, so it is still in the list.
                       Refusals(
                         h,
                         words,
+                        texts,
                         refused,
                         Array.map(orders.entries, ({ id, number }) => ({ id, name: number })),
                       ),
