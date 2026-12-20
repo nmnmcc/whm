@@ -11,6 +11,9 @@ is made.
 
 ::Conditions{}
 
+This run was a short one, on a machine that had other work as well, so a quiet one would give all three a little more. The
+change to whm was that it finishes each page before it sends it, as it does now.
+
 Anyone can do it again: `pnpm bench` installs all three, fills them, measures them and takes them away. How it works is in
 [its own description](https://github.com/nmnmcc/whm/blob/main/bench/README.md).
 

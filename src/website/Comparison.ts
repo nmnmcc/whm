@@ -96,6 +96,10 @@ export const islands = {
 
 const english = new Intl.NumberFormat("en", { maximumSignificantDigits: 3 });
 
+/** A commit as people write it, and whether there was something in the tree that it does not have. */
+const shortened = (commit: string): string =>
+  `${String.slice(0, 7)(commit)}${String.endsWith("-dirty")(commit) ? " with changes" : ""}`;
+
 export const views = <M>(results: Results): Markdown.Islands<M> =>
   Markdown.islandsFor(islands, {
     Comparison: (h: Html.H<M>, { cores, tests: wanted }) =>
@@ -121,11 +125,9 @@ export const views = <M>(results: Results): Markdown.Islands<M> =>
           `${english.format(settings.customers)} customers, ${english.format(settings.services)} services and ` +
             `${english.format(settings.invoices)} invoices, the same for all.`,
         ),
-        h.li(`The median of ${settings.rounds} rounds.`),
+        h.li(settings.rounds === 1 ? "One round." : `The median of ${settings.rounds} rounds.`),
         ...Array.map(sides, ({ database, runtime, side, version }) =>
-          h.li(
-            `${names[side]} ${side === "whm" ? String.slice(0, 7)(commit) : version}, on ${runtime} and ${database}.`,
-          ),
+          h.li(`${names[side]} ${side === "whm" ? shortened(commit) : version}, on ${runtime} and ${database}.`),
         ),
       );
     },
