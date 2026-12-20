@@ -142,16 +142,49 @@ export const settings: Messages["settings"] = {
       help: "否则邮件只包含通往账单或报价单页面的链接。",
     },
 
-    invoicePrefix: { label: "账单编号前缀", help: "其后是连续的编号。" },
+    invoiceNumbers: { label: "账单编号", help: "{NUMBER} 代表连续递增的编号，{YEAR}、{MONTH} 和 {DAY} 代表账单日期。" },
+    proformaNumbers: {
+      label: "形式账单",
+      help: "启用后，客户先收到带有独立编号的形式账单。付款后，它会成为正式账单，使用下一个账单编号和付款日期。",
+    },
+    creditNoteNumbers: {
+      label: "贷项通知单编号",
+      help: "贷项通知单用于冲减账单的全部或部分金额。已开具的账单本身永不更改。",
+    },
+    debitNoteNumbers: { label: "借项通知单编号", help: "借项通知单用于向账单增加金额，例如逾期费用。" },
     invoiceDaysBefore: { label: "为续费开具账单", help: "以便客户有时间付款。" },
+    invoiceDaysFor: { label: "按周期提前出账", help: "留空则采用上面的天数。按年付款的客户往往希望有更多时间。" },
+    onlyOneUnpaid: {
+      label: "每次仅一张未付账单",
+      help: "服务仍有未付账单时，不再为其开具新账单。漏开的周期随后每天补开一个。关闭后，每个周期都会按时开具账单。",
+    },
     remindDaysBefore: { label: "在到期日前提醒", help: "用邮件提醒尚未支付的账单。" },
     overdueNoticeDays: {
       label: "逾期通知",
       help: "在这些日子（例如 1、3、7）发送通知，并再次从已保存的付款方式扣款。不填则不发送。",
     },
     applyCredit: { label: "使用余额支付", help: "新账单优先从客户的余额中支付，直至余额用完。" },
+    creditMinimum: { label: "单次充值最低金额", help: "客户单次充值的最低金额，以默认货币计。留空则不限制。" },
+    creditMaximum: { label: "单次充值最高金额", help: "客户单次充值的最高金额，以默认货币计。留空则不限制。" },
+    creditLimit: {
+      label: "充值后的余额上限",
+      help: "客户充值后的余额不能超过此金额。退款和多付款项计入余额，但不会被拒绝。留空则不限制。",
+    },
+    creditNeedsOrder: { label: "仅允许有生效订单的客户充值", help: "这样可防止陌生人用它试用盗来的银行卡。" },
+    groupLines: {
+      label: "合并相同的明细",
+      help: "账单上显示“虚拟主机 × 5”，而不是五条明细。可以对个别客户或客户组关闭。",
+    },
+    jointPayments: {
+      label: "允许客户合并支付账单",
+      help: "客户可选择未付账单并一次付清总额。每张账单保持不变，并分得各自的款项。员工始终可以发起合并付款。",
+    },
     chargeDaysBefore: { label: "从已保存的付款方式扣款", help: "填 0 则在到期日当天扣款。" },
     lateFee: { label: "收取逾期费用", help: "对仍未支付的账单加收一次。" },
+    cancelInvoicesAfter: {
+      label: "取消未付账单",
+      help: "仅限分文未付的账单。仍然存在的服务和域名的账单会保留。",
+    },
 
     suspendAfter: { label: "暂停未付费的服务", help: "暂停的服务无法使用，但数据仍会保留。" },
     unsuspendWhenPaid: { label: "付款后恢复服务", help: "因逾期而暂停的服务在付款后立即恢复。" },

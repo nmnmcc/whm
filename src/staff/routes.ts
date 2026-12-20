@@ -4,7 +4,9 @@ import { Route } from "effect/ui";
 
 import { CustomerFilter } from "#domain/Accounts";
 import { AffiliateFilter } from "#domain/Affiliates";
+import { BillableFilter } from "#domain/Billables";
 import { ArticleFilter } from "#domain/Content";
+import { StaffCorrectionFilter } from "#domain/Corrections";
 import { CreditFilter } from "#domain/Credit";
 import { InvoicesInFile } from "#domain/Documents";
 import { StaffDomainFilter } from "#domain/Domains";
@@ -18,6 +20,7 @@ import {
   CannedReplyId,
   CategoryId,
   CommissionId,
+  BillableId,
   ContactId,
   CustomerGroupId,
   CustomerId,
@@ -68,7 +71,7 @@ import { TemplateName } from "#domain/Templates";
 import { CurrencyCode, Extension } from "#domain/Text";
 import { TicketStatusId } from "#domain/TicketStatus";
 import { StaffUpgradeFilter } from "#domain/Upgrades";
-import type { Permission } from "#domain/Vocabulary";
+import { DocumentKind, type Permission } from "#domain/Vocabulary";
 
 const text = Schema.optional(Schema.String);
 
@@ -125,7 +128,7 @@ export const StaffRoute = Route.union({
   Services: Route.make("/admin/services", { search: StaffServiceFilter.fields }),
   Service: Route.make("/admin/services/:id", {
     params: { id: ServiceId },
-    search: { form: Schema.optionalKey(Schema.Literals(["edit", "suspend", "password", "cancel"])) },
+    search: { form: Schema.optionalKey(Schema.Literals(["edit", "suspend", "password", "cancel", "move"])) },
   }),
   CancelRequests: Route.make("/admin/cancellations", { search: CancelRequestFilter.fields }),
   Upgrades: Route.make("/admin/upgrades", { search: StaffUpgradeFilter.fields }),
@@ -138,20 +141,51 @@ export const StaffRoute = Route.union({
   Invoices: Route.make("/admin/invoices", { search: StaffInvoiceFilter.fields }),
   InvoicesFile: Route.make("/admin/invoices/file", { search: InvoicesInFile.fields }),
   NewInvoice: Route.make("/admin/customers/:id/new-invoice", { params: { id: CustomerId } }),
+  Billables: Route.make("/admin/billables", { search: BillableFilter.fields }),
+  NewBillable: Route.make("/admin/customers/:id/new-billable", { params: { id: CustomerId } }),
+  Billable: Route.make("/admin/billables/:id", {
+    params: { id: BillableId },
+    search: { form: Schema.optionalKey(Schema.Literal("edit")) },
+  }),
+  Renewals: Route.make("/admin/customers/:id/renewals", { params: { id: CustomerId } }),
+  MergeInvoices: Route.make("/admin/customers/:id/merged-invoices", {
+    params: { id: CustomerId },
+    /** The invoice from which one comes. */
+    search: { chosen: Schema.optionalKey(InvoiceId) },
+  }),
+  GatherInvoices: Route.make("/admin/customers/:id/joint-payments", {
+    params: { id: CustomerId },
+    search: { chosen: Schema.optionalKey(InvoiceId) },
+  }),
   Invoice: Route.make("/admin/invoices/:id", {
     params: { id: InvoiceId },
     search: {
-      form: Schema.optionalKey(Schema.Literals(["edit", "payment", "cancel"])),
+      form: Schema.optionalKey(
+        Schema.Literals(["edit", "payment", "cancel", "defer", "await", "credit", "debit", "replace", "split"]),
+      ),
       /** The payment that is paid back. */
       refund: Schema.optionalKey(TransactionId),
     },
   }),
+  Corrections: Route.make("/admin/corrections", { search: StaffCorrectionFilter.fields }),
   Transactions: Route.make("/admin/transactions", { search: TransactionFilter.fields }),
+  NewTransaction: Route.make("/admin/customers/:id/new-transaction", {
+    params: { id: CustomerId },
+    search: {
+      kind: Schema.optionalKey(Schema.Literal("payout")),
+      /** One that was taken out of the books, to be noted again. */
+      from: Schema.optionalKey(TransactionId),
+    },
+  }),
+  Transaction: Route.make("/admin/transactions/:id", {
+    params: { id: TransactionId },
+    search: { form: Schema.optionalKey(Schema.Literals(["edit", "refund"])) },
+  }),
   Quotes: Route.make("/admin/quotes", { search: StaffQuoteFilter.fields }),
   NewQuote: Route.make("/admin/quotes/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
   Quote: Route.make("/admin/quotes/:id", {
     params: { id: QuoteId },
-    search: { form: Schema.optionalKey(Schema.Literal("edit")) },
+    search: { form: Schema.optionalKey(Schema.Literals(["accept", "edit"])) },
   }),
   Affiliates: Route.make("/admin/affiliates", { search: AffiliateFilter.fields }),
   Affiliate: Route.make("/admin/affiliates/:id", {
@@ -245,6 +279,7 @@ export const StaffRoute = Route.union({
   Currencies: Route.make("/admin/currencies", {
     search: { edit: Schema.optionalKey(Schema.Union([New, CurrencyCode])) },
   }),
+  Numbers: Route.make("/admin/numbers", { search: { edit: Schema.optionalKey(DocumentKind) } }),
   UnionTaxRules: Route.make("/admin/tax-rules/european-union"),
   Authorities: Route.make("/admin/tax-authorities", { search: { edit: Schema.optionalKey(AuthorityName) } }),
   TaxRules: Route.make("/admin/tax-rules", { search: { edit: editing(TaxRuleId) } }),
@@ -310,8 +345,17 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Invoices: "billing",
   InvoicesFile: "billing",
   NewInvoice: "billing",
+  Billables: "billing",
+  NewBillable: "billing",
+  Billable: "billing",
+  Renewals: "billing",
+  MergeInvoices: "billing",
+  GatherInvoices: "billing",
   Invoice: "billing",
+  Corrections: "billing",
   Transactions: "billing",
+  NewTransaction: "billing",
+  Transaction: "billing",
   Quotes: "billing",
   NewQuote: "billing",
   Quote: "billing",
@@ -366,6 +410,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Gateways: "settings",
   Registrars: "settings",
   Currencies: "settings",
+  Numbers: "settings",
   TaxRules: "settings",
   UnionTaxRules: "settings",
   Authorities: "settings",

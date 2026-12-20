@@ -39,6 +39,7 @@ export const siteView = (settings: Settings) =>
     affiliates: settings.affiliates,
     cancellation: settings.cancellation,
     verification: settings.verifyEmail,
+    jointPayments: settings.jointPayments,
   }));
 
 /** The same for a page that is already open, and what has come of whoever looks at it. */

@@ -7,6 +7,7 @@ import { Array, DateTime, Effect, Redacted, Schema, Struct } from "effect";
 import { CustomerEdit, GroupInput, Registration } from "#domain/Accounts";
 import { AddonInput } from "#domain/Addons";
 import { noAction, TicketPlanInput, TicketRuleInput } from "#domain/Automation";
+import { BillableInput } from "#domain/Billables";
 import * as CalendarDate from "#domain/CalendarDate";
 import { AnnouncementInput, ArticleCounts, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
 import { CurrencyInput } from "#domain/Currencies";
@@ -563,6 +564,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       discount: 10_000,
       overdueExempt: true,
       separateInvoices: false,
+      separateLines: false,
     }),
   });
   const id = yield* idOf(lena);
@@ -599,6 +601,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   yield* office.staff.staffBilling.addPayment({
     params: { id: placed.invoice.id },
     payload: yield* given(ReceivedPayment, {
+      paidOn: invoice.issuedOn,
       gateway: "banktransfer",
       reference: "SEPA 4711",
       amount: invoice.total.amount,
@@ -607,7 +610,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     }),
   });
   // A second order waits for its money.
-  yield* visitor.customer.orders.place({
+  const waiting = yield* visitor.customer.orders.place({
     payload: yield* given(Placement, {
       ...placement,
       cart: {
@@ -693,7 +696,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   });
 
   const today = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
-  yield* office.staff.staffBilling.addInvoice({
+  const advice = yield* office.staff.staffBilling.addInvoice({
     params: { id },
     payload: yield* given(InvoiceInput, {
       due: CalendarDate.addDays(today, 14),
@@ -701,13 +704,42 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       lines: [{ description: "Beratung, 2 Stunden", amount: 18_000, taxable: true }],
     }),
   });
+  yield* office.staff.staffBilling.issueInvoice({ params: { id: advice }, payload: { announce: true } });
+  // Work by the hour comes with the next invoice that Lena gets anyway.
+  yield* office.staff.staffBilling.addBillable({
+    params: { id },
+    payload: yield* given(BillableInput, {
+      description: "Pflege der Websites",
+      worth: { _tag: "Hours", hours: 1.5, rate: 9000 },
+      taxable: true,
+      plan: { _tag: "NextInvoice" },
+    }),
+  });
+  // Lena is asked to pay all that is open with one payment.
+  yield* office.staff.staffBilling.gatherInvoices({
+    params: { id },
+    payload: { invoices: [waiting.invoice.id, advice], announce: true },
+  });
   const quote = yield* office.staff.staffQuotes.add({
     payload: yield* given(QuoteInput, {
       recipient: { _tag: "Customer", id },
       subject: "Umzug von drei Websites",
       validUntil: CalendarDate.addDays(today, 30),
+      introduction:
+        "Gern übernehmen wir den Umzug Ihrer drei Websites. Vorher richten wir bei uns eine Kopie ein, die Sie in Ruhe prüfen können.",
+      lines: [
+        {
+          description: "Umzug einer Website",
+          details: "Mit Datenbank, Postfächern und Weiterleitungen",
+          quantity: 3,
+          unitPrice: 4900,
+          discount: 10_000,
+          taxable: true,
+        },
+      ],
+      deposit: { share: 30_000, restAfter: 14 },
       notes: "Der Umzug findet an einem Wochenende statt.",
-      lines: [{ description: "Umzug einer Website", quantity: 3, unitPrice: 4900, discount: 10_000, taxable: true }],
+      staffNotes: "Die Zugangsdaten schickt uns die bisherige Agentur.",
     }),
   });
   yield* office.staff.staffQuotes.send({ params: { id: quote } });

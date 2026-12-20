@@ -9,6 +9,7 @@ import * as Downloads from "../Downloads.ts";
 import * as Network from "../Network.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Provisioning from "../Provisioning.ts";
+import * as Renewals from "../Renewals.ts";
 import * as Services from "../Services.ts";
 import * as Upgrades from "../Upgrades.ts";
 import { changeOwn, own, readOwn } from "./Account.ts";
@@ -71,6 +72,8 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
         password,
       })),
 
+    moveDueDay: ({ params, payload }) =>
+      operation(Services.withOwnerOf(params.id)(Renewals.moveDueDay(params.id, payload))),
     cancelRequests: ({ query }) => inquiry(Services.cancelRequests(query)),
     cancel: ({ params, payload }) =>
       operation(Services.withOwnerOf(params.id)(Services.requestCancellation(params.id, payload))),

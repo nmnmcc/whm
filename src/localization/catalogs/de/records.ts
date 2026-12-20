@@ -14,6 +14,7 @@ export const invoice: Messages["invoice"] = {
   payment: (number, company) => `Rechnung ${number} – ${company}`,
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what} (${period})`,
+  worked: (what, hours, rate) => `${what} (${hours} Std. zu ${rate})`,
   option: (name, choice) => `${name}: ${choice}`,
   setupFee: (name) => `${name} – Einrichtungsgebühr`,
   promotion: (code, name) => `Aktion ${code} – ${name}`,
@@ -24,8 +25,19 @@ export const invoice: Messages["invoice"] = {
   changedOptions: (name) => `Geänderte Optionen von ${name}`,
   quote: (number, subject) => `Angebot ${number}: ${subject}`,
   times: (count, what) => `${count} × ${what}`,
+  deposit: (share, what) => `Anzahlung (${share}): ${what}`,
+  rest: (share, what) => `Restbetrag (${share}): ${what}`,
   lateFee: "Gebühr für verspätete Zahlung",
   funds: "Kontoguthaben",
+  refunded: "Zahlung erstattet",
+  withdrawn: "Rechnung storniert",
+  replaced: "Durch eine andere Rechnung ersetzt",
+  paidLate: "Zahlung überfällig",
+  neverPaid: "Nicht bezahlt",
+  serviceEnds: "Dienst wird nicht fortgesetzt",
+  notRenewed: "Domain wird nicht verlängert",
+  changeWithdrawn: "Änderung zurückgenommen",
+  orderWithdrawn: "Bestellung storniert",
 };
 
 export const suspension: Messages["suspension"] = {
@@ -37,10 +49,13 @@ export const credit: Messages["credit"] = () => ({
   Applied: ({ invoice: number }) => `Verrechnet mit Rechnung ${number}`,
   Overpaid: ({ invoice: number }) => `Überzahlung der Rechnung ${number}`,
   FundsAdded: ({ invoice: number }) => `Aufgeladen mit Rechnung ${number}`,
+  Received: ({ payment }) => `Zahlung ${payment}`,
+  PaidOut: ({ payment }) => `Auszahlung ${payment}`,
   InvoiceCancelled: ({ invoice: number }) => `Rückbuchung aus stornierter Rechnung ${number}`,
   InvoiceReduced: ({ invoice: number }) => `Rückbuchung aus verringerter Rechnung ${number}`,
   PaymentCredited: ({ payment }) => `Gutschrift der Zahlung ${payment}`,
   RefundTaken: ({ refund }) => `Ausgezahlt mit Erstattung ${refund}`,
+  PaymentStruck: ({ payment }) => `Zahlung ${payment} ausgebucht`,
   WrittenOff: ({ refund }) => `Ausgebucht: Erstattung ${refund} enthielt bereits verbrauchtes Guthaben`,
   Downgraded: ({ service }) => `Nicht genutzte Laufzeit von ${service}`,
   Commission: () => "Partnerprovision",
@@ -59,6 +74,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   apiKey: "API-Schlüssel",
   article: "Artikel",
   authority: "Steuerbehörde",
+  billable: "Abrechnungsposten",
   cannedReply: "Textbaustein",
   category: "Kategorie",
   contact: "Kontakt",
@@ -97,10 +113,22 @@ export const activity: Messages["activity"] = (format) => ({
   InvoiceEdited: ({ invoice: number }) => `Rechnung ${number} bearbeitet`,
   InvoiceReduced: ({ invoice: number }) => `Posten aus Rechnung ${number} entfernt`,
   InvoiceCancelled: ({ invoice: number }) => `Rechnung ${number} storniert`,
-  InvoiceWaived: ({ invoice: number }) => `Rechnung ${number} erlassen; der Zeitraum ist kostenfrei`,
   InvoicePaid: ({ invoice: number }) => `Rechnung ${number} bezahlt`,
   LateFeeAdded: ({ invoice: number, fee }) =>
     `Verspätungsgebühr von ${format.money(fee)} auf Rechnung ${number} gesetzt`,
+  InvoiceDeferred: ({ invoice: number, due }) =>
+    `Zahlungsfrist von Rechnung ${number} bis ${format.day(due)} verlängert`,
+  InvoiceReplaced: ({ invoice: number, by }) => `Rechnung ${number} durch ${by} ersetzt`,
+  InvoiceHeld: ({ invoice: number, hold }) => `Rechnung ${number} zurückgestellt: ${vocabulary.hold[hold]}`,
+  InvoiceReleased: ({ invoice: number }) => `Rechnung ${number} wird wieder angemahnt`,
+  InvoiceReopened: ({ invoice: number }) => `Rechnung ${number} ist wieder offen`,
+  CreditNoteIssued: ({ invoice: number, note, total }) =>
+    `Rechnungskorrektur ${note} über ${format.money(total)} zu Rechnung ${number} ausgestellt`,
+  DebitNoteIssued: ({ invoice: number, note, total }) =>
+    `Nachbelastung ${note} über ${format.money(total)} zu Rechnung ${number} ausgestellt`,
+  PaymentStruck: ({ invoice: number, amount, reference }) =>
+    `Zahlung ${reference} über ${format.money(amount)} für Rechnung ${number} ausgebucht`,
+  NumberAdvanced: ({ document, number }) => `Nächste Nummer gesetzt: ${vocabulary.documentKind[document]} ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
     `${format.money(amount)} für Rechnung ${number} über ${gateway} erhalten (${reference})`,
   PaymentRefunded: ({ invoice: number, amount, reference }) =>
@@ -109,6 +137,15 @@ export const activity: Messages["activity"] = (format) => ({
     `${format.money(amount)} der Zahlung ${reference} für Rechnung ${number} in Guthaben umgewandelt`,
   ChargeFailed: ({ invoice: number, gateway, reason }) =>
     `Einzug der Rechnung ${number} über ${gateway} fehlgeschlagen: ${reason}`,
+  MoneyReceived: ({ amount, gateway, reference }) =>
+    `${format.money(amount)} ohne Rechnung über ${gateway} erhalten (${reference})`,
+  MoneyPaidOut: ({ amount, gateway, reference }) => `${format.money(amount)} über ${gateway} ausgezahlt (${reference})`,
+  MoneyReturned: ({ amount, reference }) => `${format.money(amount)} der Zahlung ${reference} ohne Rechnung erstattet`,
+  MoneyStruck: ({ amount, reference }) => `${format.money(amount)} des Zahlungsvorgangs ${reference} ausgebucht`,
+  TransactionEdited: ({ reference }) => `Zahlungsvorgang ${reference} bearbeitet`,
+  InvoicesGathered: ({ amount, invoices }) =>
+    `${invoices} für eine Zahlung über ${format.money(amount)} zusammengestellt`,
+  PaymentMissing: ({ invoice: number }) => `Die erwartete Zahlung für Rechnung ${number} ist nicht eingetroffen`,
   CreditAdjusted: ({ amount, note }) => `Guthaben um ${format.money(amount)} geändert: ${note}`,
   PayMethodKept: ({ label }) => `Zahlungsmittel ${label} gespeichert`,
   PayMethodPreferred: ({ label }) => `Zahlungsmittel ${label} für automatische Zahlungen gewählt`,
@@ -135,6 +172,8 @@ export const activity: Messages["activity"] = (format) => ({
       end_of_period: `Kündigung des Dienstes ${service} zum Ende der Laufzeit beantragt`,
     })[kind],
   CancellationDismissed: ({ service }) => `Kündigung des Dienstes ${service} zurückgenommen`,
+  DueDayMoved: ({ service, due }) =>
+    `Tage des Dienstes ${service} bis zur neuen Fälligkeit am ${format.day(due)} in Rechnung gestellt`,
   UpgradeApplied: ({ service }) => `Tarif des Dienstes ${service} geändert`,
   AddonOrdered: ({ service, addon }) => `Zusatzleistung ${addon} für Dienst ${service} bestellt`,
   DomainEdited: ({ domain }) => `Domain ${format.host(domain)} bearbeitet`,
@@ -160,6 +199,8 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDelivered: ({ quote }) => `Angebot ${quote} versandt`,
   QuoteAccepted: ({ quote, invoice: number }) => `Angebot ${quote} angenommen, Rechnung ${number}`,
   QuoteDeclined: ({ quote }) => `Angebot ${quote} abgelehnt`,
+  QuoteHeld: ({ quote }) => `Angebot ${quote} zurückgestellt`,
+  QuoteWithdrawn: ({ quote }) => `Angebot ${quote} zurückgezogen`,
   MessageSent: ({ subject, customers }) =>
     `Nachricht „${subject}“ an ${plural(format.count(customers), {
       one: `${format.number(customers)} Kundenkonto`,

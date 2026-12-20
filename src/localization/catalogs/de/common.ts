@@ -31,6 +31,11 @@ const shape: Readonly<Record<Shape, string>> = {
   maximum_after_minimum: "Der Höchstwert darf nicht kleiner als der Mindestwert sein.",
   network: "Geben Sie eine IP-Adresse oder ein Netz ein, etwa 203.0.113.0/24.",
   not_zero: "Geben Sie einen anderen Betrag als null ein.",
+  number_format:
+    "Schreiben Sie {NUMBER} genau einmal. Daneben sind in geschweiften Klammern nur {YEAR}, {MONTH} und {DAY} möglich.",
+  number_formats: "Zwei Arten von Dokumenten bekämen dieselben Nummern. Geben Sie jeder ein eigenes Format.",
+  number_period:
+    "Nummern, die jedes Jahr bei 1 beginnen, brauchen {YEAR}, und bei monatlichem Beginn auch {MONTH}. Sonst würde eine Nummer zweimal vergeben.",
   phone: "Geben Sie die Nummer mit + und der Landesvorwahl ein, etwa +81 3 1234 5678.",
   promotion_code: "Verwenden Sie nur Buchstaben, Ziffern, Bindestriche und Unterstriche.",
   readable: "Der Text enthält unlesbare Zeichen.",
@@ -45,6 +50,7 @@ const shape: Readonly<Record<Shape, string>> = {
   terms_accepted: "Bitte stimmen Sie erst den Bedingungen zu.",
   totp_code: "Geben Sie die sechs Ziffern aus Ihrer Authenticator-App ein.",
   totp_secret: "Dieser Schlüssel gilt nicht mehr. Bitte beginnen Sie von vorn.",
+  two_decimals: "Geben Sie eine Zahl mit höchstens zwei Nachkommastellen ein.",
   unique: "Nichts darf doppelt vorkommen.",
   word: "Verwenden Sie ein einzelnes Wort ohne Leerzeichen und Kommas.",
   number_pattern:

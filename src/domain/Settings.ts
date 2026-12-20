@@ -7,10 +7,12 @@ import { Effect, Predicate, Schema, Struct } from "effect";
 import * as Amount from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
+import { Recurring } from "./Cycle.ts";
 import { FileNamePattern, PaperChoice } from "./Documents.ts";
 import { MaybeLine, Menu, OwnLink, SocialAccount, StartPanel, StartPart } from "./Front.ts";
 import { Language } from "./Language.ts";
 import { Color, Corners, forEachFile, LookFile, Palette, usualColor } from "./Look.ts";
+import { areDistinct, Series } from "./Numbering.ts";
 import { OwnScript, Statistics } from "./Others.ts";
 import { OwnWords } from "./OwnWords.ts";
 import { expects, fitting } from "./Problem.ts";
@@ -19,13 +21,28 @@ import { ShareNetwork } from "./Sharing.ts";
 import { NumberPattern } from "./Support.ts";
 import { CountryCode, Email, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { inEach, TranslatedNotes } from "./Translated.ts";
-import { Readers } from "./Vocabulary.ts";
+import { type DocumentKind, Readers } from "./Vocabulary.ts";
 
 const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
   Schema.withDecodingDefaultKey<S>(Effect.succeed(value))(schema);
 
 const Days = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }));
 const Hours = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 8760 }));
+
+/** What is renewed, as far as it can be invoiced earlier or later than the rest. */
+export const Renewed = Schema.Literals([...Recurring.literals, "domains"]);
+export type Renewed = typeof Renewed.Type;
+
+const OwnDays = Schema.Record(Renewed, Schema.NullOr(Days));
+const noOwnDays = {
+  monthly: null,
+  quarterly: null,
+  semiannually: null,
+  annually: null,
+  biennially: null,
+  triennially: null,
+  domains: null,
+};
 
 const FileExtension = Schema.String.check(Schema.isPattern(/^\.[a-z0-9]{1,10}$/, expects("file_extension")));
 
@@ -38,6 +55,23 @@ interface Ending {
 export const warnsFirst = ({ suspendAfter, terminateAfter }: Ending): boolean =>
   Predicate.isNull(terminateAfter) || (Predicate.isNotNull(suspendAfter) && terminateAfter > suspendAfter);
 const suspendsFirst = fitting<Ending>("terminateAfter", "termination_after_suspension", warnsFirst);
+
+/** How the numbers of each kind of document look if the operator wants nothing else. */
+export const usualSeries: Readonly<Record<DocumentKind, typeof Series.Encoded>> = {
+  invoice: { format: "INV-{NUMBER}", restarts: "never" },
+  proforma: { format: "PF-{NUMBER}", restarts: "never" },
+  credit_note: { format: "CN-{NUMBER}", restarts: "never" },
+  debit_note: { format: "DN-{NUMBER}", restarts: "never" },
+};
+
+/** Two documents with the same number would be taken for one. */
+const numbersDiffer = fitting<
+  Readonly<Record<"creditNoteNumbers" | "debitNoteNumbers" | "proformaNumbers", Pick<Series, "format"> | null>> & {
+    readonly invoiceNumbers: Pick<Series, "format">;
+  }
+>("invoiceNumbers", "number_formats", ({ creditNoteNumbers, debitNoteNumbers, invoiceNumbers, proformaNumbers }) =>
+  areDistinct([invoiceNumbers, proformaNumbers, creditNoteNumbers, debitNoteNumbers]),
+);
 
 const rules = {
   companyName: setting(Line, "wsctl"),
@@ -109,13 +143,35 @@ const rules = {
   documentFileName: setting(FileNamePattern, "{{title}}-{{number}}"),
   mailsCarryDocuments: setting(Schema.Boolean, true),
 
-  invoicePrefix: setting(OptionalLine, "INV-"),
+  invoiceNumbers: setting(Series, usualSeries.invoice),
+  /** What is not paid is a proforma with such a number, and becomes an invoice with its payment. */
+  proformaNumbers: setting(Schema.NullOr(Series), null),
+  /** Without numbers of their own, corrections count on with the invoices. */
+  creditNoteNumbers: setting(Schema.NullOr(Series), usualSeries.credit_note),
+  debitNoteNumbers: setting(Schema.NullOr(Series), usualSeries.debit_note),
   invoiceDaysBefore: setting(Days, 14),
+  invoiceDaysFor: setting(OwnDays, noOwnDays),
+  /** A service has no second unpaid invoice. What was missed is invoiced later, one period a day. */
+  onlyOneUnpaid: setting(Schema.Boolean, false),
   remindDaysBefore: setting(Schema.NullOr(Days), 7),
   overdueNoticeDays: setting(Schema.Array(Days).check(Schema.isMaxLength(20)), [1, 3, 7]),
   applyCredit: setting(Schema.Boolean, true),
+  /** How much credit customers can buy at once, and up to which balance, in the currency of the operator. */
+  creditMinimum: setting(Schema.NullOr(Amount.Price), null),
+  creditMaximum: setting(Schema.NullOr(Amount.Price), null),
+  creditLimit: setting(Schema.NullOr(Amount.Price), null),
+  creditNeedsOrder: setting(Schema.Boolean, false),
+  groupLines: setting(Schema.Boolean, true),
+  /** Whether customers can pay several invoices at once. Staff can always ask them to. */
+  jointPayments: setting(Schema.Boolean, true),
   chargeDaysBefore: setting(Days, 0),
-  lateFee: setting(Schema.NullOr(Schema.Struct({ after: Days, fee: Charge })), null),
+  lateFee: setting(
+    /** The minimum is in the currency of the operator, as a fixed fee is. */
+    Schema.NullOr(Schema.Struct({ after: Days, fee: Charge, minimum: Schema.NullOr(Amount.Price) })),
+    null,
+  ),
+  /** Nothing was paid for them, and they are for nothing that goes on. */
+  cancelInvoicesAfter: setting(Schema.NullOr(Days), null),
   suspendAfter: setting(Schema.NullOr(Days), 3),
   unsuspendWhenPaid: setting(Schema.Boolean, true),
   terminateAfter: setting(Schema.NullOr(Days), null),
@@ -211,7 +267,7 @@ export const Settings = Schema.Struct({
     icon: null,
     typeface: null,
   }),
-}).check(suspendsFirst);
+}).check(suspendsFirst, numbersDiffer);
 export type Settings = typeof Settings.Type;
 
 interface WithoutDefault extends Struct.Lambda {
@@ -221,7 +277,7 @@ interface WithoutDefault extends Struct.Lambda {
 const written = Struct.map(rules, Struct.lambda<WithoutDefault>(Struct.get("to")));
 
 /** The rules in a form, where each of them has a value. */
-export const SettingsForm = Schema.Struct(written).check(suspendsFirst);
+export const SettingsForm = Schema.Struct(written).check(suspendsFirst, numbersDiffer);
 export type SettingsForm = typeof SettingsForm.Type;
 
 /** Some of the rules. Those that are not among them stay as they are. */
@@ -288,13 +344,25 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   payTo: "documents",
   documentFileName: "documents",
   mailsCarryDocuments: "documents",
-  invoicePrefix: "invoices",
+  invoiceNumbers: "invoices",
+  proformaNumbers: "invoices",
+  creditNoteNumbers: "invoices",
+  debitNoteNumbers: "invoices",
   invoiceDaysBefore: "invoices",
+  invoiceDaysFor: "invoices",
+  onlyOneUnpaid: "invoices",
   remindDaysBefore: "invoices",
   overdueNoticeDays: "invoices",
   applyCredit: "invoices",
+  creditMinimum: "invoices",
+  creditMaximum: "invoices",
+  creditLimit: "invoices",
+  creditNeedsOrder: "invoices",
+  groupLines: "invoices",
+  jointPayments: "invoices",
   chargeDaysBefore: "invoices",
   lateFee: "invoices",
+  cancelInvoicesAfter: "invoices",
   suspendAfter: "services",
   unsuspendWhenPaid: "services",
   terminateAfter: "services",

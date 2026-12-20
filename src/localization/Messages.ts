@@ -9,6 +9,7 @@ import type { Activity } from "#domain/Activity";
 import type { CreditReason } from "#domain/Credit";
 import type { Cycle } from "#domain/Cycle";
 import type { Rule } from "#domain/Errors";
+import type { HoldKind } from "#domain/Hold";
 import type { Task } from "#domain/Job";
 import type { LookFileKind } from "#domain/Look";
 import type { Draft, MessageName } from "#domain/Message";
@@ -25,7 +26,11 @@ import type {
   CustomerStatus,
   DomainKind,
   DomainStatus,
+  DocumentKind,
   InvoiceStatus,
+  Restart,
+  Standing,
+  TransactionKind,
   IssueKind,
   IssueStatus,
   MailKind,
@@ -65,6 +70,8 @@ export interface InvoiceWords {
   /** A service or add-on together with the domain it is for. */
   readonly named: (name: string, domain: string) => string;
   readonly during: (what: string, period: string) => string;
+  /** Work that is paid by the hour. */
+  readonly worked: (what: string, hours: string, rate: string) => string;
   /** A configurable option and what was chosen. */
   readonly option: (name: string, choice: string) => string;
   readonly setupFee: (name: string) => string;
@@ -77,8 +84,21 @@ export interface InvoiceWords {
   readonly quote: (number: string, subject: string) => string;
   /** Several of the same. */
   readonly times: (count: string, what: string) => string;
+  /** The part of something that is due before the rest of it. */
+  readonly deposit: (share: string, what: string) => string;
+  readonly rest: (share: string, what: string) => string;
   readonly lateFee: string;
   readonly funds: string;
+  /** Why a credit note or debit note was issued that nobody has written by hand. */
+  readonly refunded: string;
+  readonly withdrawn: string;
+  readonly replaced: string;
+  readonly paidLate: string;
+  readonly neverPaid: string;
+  readonly serviceEnds: string;
+  readonly notRenewed: string;
+  readonly changeWithdrawn: string;
+  readonly orderWithdrawn: string;
 }
 
 /** The words that are printed on invoices and quotes around what they are about. */
@@ -87,6 +107,8 @@ export interface DocumentWords {
   /** Several of them, as the name of their file. */
   readonly invoices: string;
   readonly quote: string;
+  /** What is an invoice once it is paid. */
+  readonly proforma: string;
   /** Stands above who gets it. */
   readonly billTo: string;
   readonly quoteFor: string;
@@ -96,6 +118,14 @@ export interface DocumentWords {
   readonly taxId: Readonly<Record<"other" | "registration" | "vat", (id: string) => string>>;
   readonly invoicedOn: string;
   readonly dueOn: string;
+  /** The day until which staff gave more time. */
+  readonly extendedTo: string;
+  /** The day of a credit note or debit note, and the invoice that it is for. */
+  readonly issuedOn: string;
+  readonly corrects: string;
+  /** The invoices whose place one took, and the one that took its place. */
+  readonly replaces: string;
+  readonly replacedBy: string;
   readonly paidOn: string;
   readonly quotedOn: string;
   readonly validUntil: string;
@@ -116,6 +146,9 @@ export interface DocumentWords {
   readonly reverseCharge: string;
   /** The sum where there is no tax. */
   readonly total: string;
+  /** The part of a quote that is due when it is accepted, and what is due some days later. */
+  readonly deposit: (share: string) => string;
+  readonly rest: (days: Count) => string;
   /** What the credit of the account paid, and what was paid in excess and is credit now. */
   readonly fromCredit: string;
   readonly toCredit: string;
@@ -125,11 +158,15 @@ export interface DocumentWords {
   readonly payments: string;
   readonly day: string;
   readonly method: string;
+  /** How money moved, with what that was. */
+  readonly moved: (kind: string, way: string) => string;
   readonly reference: string;
   readonly notes: string;
   /** Stands above the account to which the money goes. */
   readonly payTo: string;
   readonly page: (page: number, pages: number) => string;
+  /** A document by its kind and number. */
+  readonly numbered: (kind: string, number: string) => string;
 }
 
 /** A name for each of the words that records use for their kinds and states. */
@@ -145,6 +182,11 @@ export interface Vocabulary {
   readonly setup: Names<Setup>;
   readonly optionKind: Names<OptionKind>;
   readonly invoiceStatus: Names<InvoiceStatus>;
+  readonly documentKind: Names<DocumentKind>;
+  readonly transactionKind: Names<TransactionKind>;
+  readonly standing: Names<Standing>;
+  readonly hold: Names<HoldKind>;
+  readonly restart: Names<Restart>;
   readonly quoteStage: Names<QuoteStage>;
   readonly orderStatus: Names<OrderStatus>;
   readonly serviceStatus: Names<ServiceStatus>;

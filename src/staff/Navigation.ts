@@ -85,6 +85,7 @@ const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly place
     group: "money",
     places: [
       rules("invoices", "receipt_long"),
+      place("Numbers", StaffRoute.Numbers, "pin"),
       place("Gateways", StaffRoute.Gateways, "credit_card"),
       place("Currencies", StaffRoute.Currencies, "currency_exchange"),
       rules("taxes", "percent"),
@@ -157,7 +158,9 @@ const all: ReadonlyArray<Section> = [
     icon: "receipt_long",
     entries: [
       entry("Invoices", StaffRoute.Invoices),
+      entry("Corrections", StaffRoute.Corrections),
       entry("Transactions", StaffRoute.Transactions),
+      entry("Billables", StaffRoute.Billables),
       entry("Quotes", StaffRoute.Quotes),
       entry("Affiliates", StaffRoute.Affiliates),
     ],

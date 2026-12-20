@@ -1,10 +1,10 @@
-/** Invoices and quotes as files to keep or to print. */
+/** Invoices, what corrects them, and quotes as files to keep or to print. */
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { InvoicesInFile } from "../Documents.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { InvoiceId, QuoteId } from "../Ids.ts";
+import { CorrectionId, InvoiceId, QuoteId } from "../Ids.ts";
 import { Language } from "../Language.ts";
 import { CustomerAccess, NeedsOfCustomer, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
@@ -16,16 +16,22 @@ const ofInvoice = HttpApiEndpoint.get("invoice", "/invoices/:id/document", {
   success,
   error,
 });
+const ofCorrection = HttpApiEndpoint.get("correction", "/corrections/:id/document", {
+  params: { id: CorrectionId },
+  success,
+  error,
+});
 const ofQuote = HttpApiEndpoint.get("quote", "/quotes/:id/document", { params: { id: QuoteId }, success, error });
 
 export class DocumentsApi extends HttpApiGroup.make("documents")
-  .add(ofInvoice, ofQuote)
+  .add(ofInvoice, ofCorrection, ofQuote)
   .annotate(NeedsOfCustomer, "billing")
   .middleware(CustomerAccess) {}
 
 export class StaffDocumentsApi extends HttpApiGroup.make("staffDocuments")
   .add(
     ofInvoice,
+    ofCorrection,
     ofQuote,
     /** Many invoices in one file. */
     HttpApiEndpoint.get("invoices", "/documents/invoices", { query: InvoicesInFile, success, error }),

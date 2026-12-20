@@ -13,16 +13,19 @@ export const report: Messages["report"] = {
       title: "Monthly recurring revenue",
       about: "What active services, add-ons and domains bring in per month, whatever their billing cycle.",
     },
-    taxes: { title: "Taxes", about: "Taxes on paid invoices, by the day on which each was paid." },
+    taxes: {
+      title: "Taxes",
+      about: "Taxes on what was paid, by the day of the payment. What corrects a paid invoice counts on its own day.",
+    },
     tax_by_country: {
       title: "Taxes by country",
       about:
-        "Taxes on invoices paid in the period, by the country of the buyer and the rate, as the one-stop shop of the European Union wants them. Reverse charge is in a report of its own.",
+        "Taxes on invoices paid in the period, by the country of the buyer and the rate, as the one-stop shop of the European Union wants them. Reverse charge is in a report of its own. What corrects a paid invoice counts on its own day.",
     },
     reverse_charge: {
       title: "Reverse charge",
       about:
-        "What companies in other countries paid in the period and owe the tax for themselves, by VAT number, as the recapitulative statement wants it.",
+        "What companies in other countries paid in the period and owe the tax for themselves, by VAT number, as the recapitulative statement wants it. What corrects a paid invoice counts on its own day.",
     },
     aging: { title: "Unpaid invoices", about: "What is still to be paid, by how long it is overdue." },
     customers: {

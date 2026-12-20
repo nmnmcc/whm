@@ -74,8 +74,8 @@ system. It does not know invoices or rules, and it must cope with being asked tw
 ## Rules in the database
 
 The migration named `ledger` in `drizzle` has what must hold whatever the code above does: entries of money are never
-changed, sums are what their entries say, and an invoice that was issued stays. They are triggers and constraints. A
-violation comes back as `Refused`, with the name of the constraint as its rule, where somebody can do something about it.
+changed, sums are what their entries say, and an invoice that was issued says the same for ever. `corrected` adds the rules of
+credit and debit notes, which are the only way to change what there is to pay. They are triggers and constraints. A violation comes back as `Refused`, with the name of the constraint as its rule, where somebody can do something about it.
 
 [Security](security.md#what-the-database-refuses) lists these rules.
 

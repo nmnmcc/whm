@@ -82,11 +82,50 @@ export const mail: Messages["mail"] = {
       ),
     },
     PaymentFailed: {
-      subject: "Payment failed for invoice {{invoice}}",
+      subject: "Payment failed: {{invoice}}",
       body: letter(
-        "We could not charge your saved payment method for invoice {{invoice}}.",
+        "Your payment for {{invoice}} did not go through.",
         "Still to pay: {{balance}}\nDue date: {{dueOn}}",
-        "Please check the payment method, or pay the invoice here:\n{{link}}",
+        "Please check the payment method, or pay here:\n{{link}}",
+      ),
+    },
+    PaymentRequested: {
+      subject: "Pay {{invoice}} together",
+      body: letter(
+        "You can pay these invoices with one payment: {{invoice}}.",
+        "To pay for all of them: {{balance}}\nFirst due date: {{dueOn}}",
+        "You can pay them here:\n{{link}}",
+      ),
+    },
+    PaymentRefunded: {
+      subject: "Refund for invoice {{invoice}}",
+      body: letter(
+        "We have paid back {{amount}} of your payment for invoice {{invoice}}. It may take a few days until the money reaches you.",
+        "You can see the invoice here:\n{{link}}",
+      ),
+    },
+    PaymentCredited: {
+      subject: "Credit from invoice {{invoice}}",
+      body: letter(
+        "We have added {{amount}} of your payment for invoice {{invoice}} to your account credit. You can use it for other invoices.",
+        "You can see the invoice here:\n{{link}}",
+      ),
+    },
+    CreditNoteIssued: {
+      subject: "Credit note {{note}} for invoice {{invoice}}",
+      body: letter(
+        "Here is credit note {{note}} for {{total}}. It corrects invoice {{invoice}}.",
+        "Reason: {{reason}}",
+        "You can see the invoice here:\n{{link}}",
+      ),
+    },
+    DebitNoteIssued: {
+      subject: "Debit note {{note}} for invoice {{invoice}}",
+      body: letter(
+        "Here is debit note {{note}} for {{total}}. It adds to invoice {{invoice}}.",
+        "Reason: {{reason}}",
+        "Still to pay: {{balance}}\nDue date: {{dueOn}}",
+        "You can see and pay it here:\n{{link}}",
       ),
     },
     ServiceWelcome: {

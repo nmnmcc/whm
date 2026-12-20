@@ -70,11 +70,18 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "取消",
     refunded: "返金済み",
   },
+  documentKind: { invoice: "請求書", proforma: "仮請求書", credit_note: "返還請求書", debit_note: "追加請求書" },
+  transactionKind: { payment: "入金", payout: "出金", refund: "返金", strike: "取消" },
+  standing: { billed: "請求中", withdrawn: "取下げ", waived: "無償" },
+  hold: { Payment: "入金待ち", Collections: "回収委託中" },
+  restart: { never: "ずっと通し番号", yearly: "毎年 1 から開始", monthly: "毎月 1 から開始" },
   quoteStage: {
     draft: "下書き",
     delivered: "送付済み",
+    on_hold: "保留中",
     accepted: "承諾済み",
     lost: "不成立",
+    withdrawn: "取り下げ",
   },
   orderStatus: {
     pending: "処理待ち",

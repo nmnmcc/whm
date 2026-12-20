@@ -27,6 +27,9 @@ sent later. The links to reset a password are held back as well.
 | New invoice                                                               | An invoice was issued on which something is left to pay                            |
 | Payment reminder, Overdue notice                                          | [By your rules](billing.md#a-renewal-from-invoice-to-suspension)                   |
 | Payment received, Automatic payment failed                                | An invoice was paid, or a stored card was declined                                 |
+| Several invoices to be paid at once                                       | Staff ask for one payment of several invoices                                      |
+| Credit note, Debit note                                                   | [Something corrects an invoice](billing.md#correcting-an-invoice)                  |
+| Payment refunded, Payment turned into credit                              | Money went back, and staff chose to tell the customer                              |
 | Service ready, Service suspended, Service active again                    | The panel has done it                                                              |
 | Domain registered, Domain transferred, Domain renewed                     | The registrar has done it                                                          |
 | Request received, Reply to a ticket                                       | A ticket was opened, staff answered                                                |
@@ -53,10 +56,10 @@ them in their own language, and only hears of what their [role](first-steps.md#9
 - The address of the department is told of each message too, for teams that share a mailbox.
 - What nobody among the staff would get goes to the **Company e-mail address**, so that nothing is missed.
 
-The mails about invoices and quotes have the document with them, as PDF, unless you [switch that
-off](customizing.md#invoices-and-quotes-as-pdf). Every mail ends with the name and the address of your company and the
-links of your pages. Your [logo](customizing.md#mails) is the only picture in them, and wsctl does not track who opens
-them.
+The mails about invoices, credit notes, debit notes and quotes have the document with them, as PDF, unless you [switch
+that off](customizing.md#invoices-and-quotes-as-pdf). Every mail ends with the name and the address of your company and
+the links of your pages. Your [logo](customizing.md#mails) is the only picture in them, and wsctl does not track who
+opens them.
 
 A mail is written at the moment when it goes out. What is no longer true by then is not sent, such as the reminder of an
 invoice that was paid a minute ago.

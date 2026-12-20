@@ -8,9 +8,11 @@ import { Api } from "#domain/api/Api";
 
 import { dispositionOf } from "../Attachments.ts";
 import {
+  correctionPdf,
   invoicePdf,
   invoicesInFile,
   invoicesPdf,
+  ownCorrectionPdf,
   ownInvoicePdf,
   ownQuotePdf,
   quotePdf,
@@ -40,6 +42,7 @@ const send = Effect.fnUntraced(function* ({ content, name, type }: Enclosure) {
 export const DocumentsLive = HttpApiBuilder.group(Api, "documents", (handlers) =>
   handlers.handleAll({
     invoice: ({ params }) => Effect.flatMap(readOwn(ownInvoicePdf(params.id)), send),
+    correction: ({ params }) => Effect.flatMap(readOwn(ownCorrectionPdf(params.id)), send),
     quote: ({ params }) => Effect.flatMap(readOwn(ownQuotePdf(params.id)), send),
   }),
 );
@@ -47,6 +50,7 @@ export const DocumentsLive = HttpApiBuilder.group(Api, "documents", (handlers) =
 export const StaffDocumentsLive = HttpApiBuilder.group(Api, "staffDocuments", (handlers) =>
   handlers.handleAll({
     invoice: ({ params }) => Effect.flatMap(inquiry(invoicePdf(params.id)), send),
+    correction: ({ params }) => Effect.flatMap(inquiry(correctionPdf(params.id)), send),
     quote: ({ params }) => Effect.flatMap(inquiry(quotePdf(params.id)), send),
     invoices: ({ query }) => Effect.flatMap(inquiry(invoicesPdf(query)), send),
     invoicesInFile: ({ query }) => inquiry(invoicesInFile(query)),

@@ -59,6 +59,8 @@ export const SiteView = Schema.Struct({
   cancellation: Schema.Boolean,
   /** Whether customers have to show that their address is theirs before they can order. */
   verification: Schema.Boolean,
+  /** Whether customers can pay several invoices at once. */
+  jointPayments: Schema.Boolean,
 });
 export type SiteView = typeof SiteView.Type;
 

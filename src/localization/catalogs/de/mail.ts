@@ -87,11 +87,50 @@ export const mail: Messages["mail"] = {
       ),
     },
     PaymentFailed: {
-      subject: "Zahlung für Rechnung {{invoice}} fehlgeschlagen",
+      subject: "Zahlung fehlgeschlagen: {{invoice}}",
       body: letter(
-        "die Rechnung {{invoice}} konnte nicht mit Ihrem gespeicherten Zahlungsmittel bezahlt werden.",
+        "Ihre Zahlung für {{invoice}} ist fehlgeschlagen.",
         "Noch zu zahlen: {{balance}}\nFällig am: {{dueOn}}",
-        "Bitte prüfen Sie das Zahlungsmittel oder bezahlen Sie die Rechnung hier:\n{{link}}",
+        "Bitte prüfen Sie das Zahlungsmittel oder bezahlen Sie hier:\n{{link}}",
+      ),
+    },
+    PaymentRequested: {
+      subject: "Gemeinsam bezahlen: {{invoice}}",
+      body: letter(
+        "Sie können diese Rechnungen mit einer einzigen Zahlung begleichen: {{invoice}}.",
+        "Zusammen zu zahlen: {{balance}}\nZuerst fällig am: {{dueOn}}",
+        "Hier können Sie bezahlen:\n{{link}}",
+      ),
+    },
+    PaymentRefunded: {
+      subject: "Erstattung zu Rechnung {{invoice}}",
+      body: letter(
+        "wir haben Ihnen {{amount}} Ihrer Zahlung für Rechnung {{invoice}} erstattet. Es kann einige Tage dauern, bis das Geld bei Ihnen eingeht.",
+        "Sie finden die Rechnung hier:\n{{link}}",
+      ),
+    },
+    PaymentCredited: {
+      subject: "Guthaben aus Rechnung {{invoice}}",
+      body: letter(
+        "wir haben Ihrem Guthaben {{amount}} Ihrer Zahlung für Rechnung {{invoice}} gutgeschrieben. Sie können damit andere Rechnungen bezahlen.",
+        "Sie finden die Rechnung hier:\n{{link}}",
+      ),
+    },
+    CreditNoteIssued: {
+      subject: "Rechnungskorrektur {{note}} zu Rechnung {{invoice}}",
+      body: letter(
+        "hier ist die Rechnungskorrektur {{note}} über {{total}}. Sie berichtigt die Rechnung {{invoice}}.",
+        "Grund: {{reason}}",
+        "Sie finden die Rechnung hier:\n{{link}}",
+      ),
+    },
+    DebitNoteIssued: {
+      subject: "Nachbelastung {{note}} zu Rechnung {{invoice}}",
+      body: letter(
+        "hier ist die Nachbelastung {{note}} über {{total}}. Sie ergänzt die Rechnung {{invoice}}.",
+        "Grund: {{reason}}",
+        "Noch zu zahlen: {{balance}}\nFällig am: {{dueOn}}",
+        "Hier können Sie die Rechnung ansehen und bezahlen:\n{{link}}",
       ),
     },
     ServiceWelcome: {

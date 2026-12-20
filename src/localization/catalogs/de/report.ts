@@ -20,16 +20,20 @@ export const report: Messages["report"] = {
       about:
         "Was aktive Dienste, Zusatzleistungen und Domains pro Monat einbringen, unabhängig vom Abrechnungszeitraum.",
     },
-    taxes: { title: "Steuern", about: "Steuern auf bezahlte Rechnungen, nach dem Tag der Zahlung." },
+    taxes: {
+      title: "Steuern",
+      about:
+        "Steuern auf Bezahltes, nach dem Tag der Zahlung. Was eine bezahlte Rechnung korrigiert, zählt an seinem eigenen Tag.",
+    },
     tax_by_country: {
       title: "Steuern nach Land",
       about:
-        "Steuern auf Rechnungen, die im Zeitraum bezahlt wurden, nach Land und Steuersatz, wie sie die einzige Anlaufstelle (OSS) der Europäischen Union verlangt. Die Umkehrung der Steuerschuld hat einen eigenen Bericht.",
+        "Steuern auf Rechnungen, die im Zeitraum bezahlt wurden, nach Land und Steuersatz, wie sie die einzige Anlaufstelle (OSS) der Europäischen Union verlangt. Die Umkehrung der Steuerschuld hat einen eigenen Bericht. Was eine bezahlte Rechnung korrigiert, zählt an seinem eigenen Tag.",
     },
     reverse_charge: {
       title: "Umkehrung der Steuerschuld",
       about:
-        "Was Unternehmen in anderen Ländern im Zeitraum bezahlt haben und selbst versteuern, nach USt-IdNr., wie es die Zusammenfassende Meldung verlangt.",
+        "Was Unternehmen in anderen Ländern im Zeitraum bezahlt haben und selbst versteuern, nach USt-IdNr., wie es die Zusammenfassende Meldung verlangt. Was eine bezahlte Rechnung korrigiert, zählt an seinem eigenen Tag.",
     },
     aging: {
       title: "Unbezahlte Rechnungen",

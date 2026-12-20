@@ -30,7 +30,7 @@ import * as Invoices from "./Invoices.ts";
 import { mailCustomer, mailStaff, provision } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import { Account, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
+import { Account, accountWording, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
 import { ofCustomer, ofInvoice, ofProduct } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
@@ -245,7 +245,7 @@ export const tellPaid = Effect.gen(function* () {
   const paid = writer
     .select({ id: invoices.id })
     .from(invoices)
-    .where(and(eq(invoices.orderId, orders.id), eq(invoices.status, "paid")));
+    .where(and(eq(invoices.id, orders.invoiceId), eq(invoices.status, "paid")));
   const told = yield* writer
     .update(orders)
     .set({ toTell: false })
@@ -295,6 +295,8 @@ const find = (id: OrderId) =>
       with: {
         invoice: { columns: { id: true, status: true } },
         services: { columns: { id: true, productId: true, status: true }, with: { product: true } },
+        addons: { columns: { id: true } },
+        domains: { columns: { id: true } },
       },
     });
   });
@@ -366,9 +368,20 @@ export const withdraw = Effect.fn("Orders.withdraw")(function* (id: OrderId, sta
     .where(and(eq(domains.orderId, id), inArray(domains.status, ["pending", "pending_transfer"])));
   yield* takeStock(Array.map(ended, Struct.get("productId")), -1);
   if (Predicate.isNotNullish(order.invoice) && order.invoice.status === "unpaid") {
-    const running = new Set(Array.map(Array.filter(order.services, isRunning), Struct.get("id")));
+    const idle = Array.filter(order.services, (service) => !isRunning(service));
+    const withdrawn = new Set<string | null>(
+      Array.map([...idle, ...order.addons, ...order.domains], ({ id: each }) => each),
+    );
     const { items } = yield* Ledger.invoiceOf(order.invoice.id);
-    yield* Invoices.unbill(Array.filter(items, ({ serviceId }) => serviceId === null || !running.has(serviceId)));
+    const { messages } = yield* accountWording;
+    yield* Invoices.unbill(
+      Array.filter(
+        items,
+        ({ domainId, serviceAddonId, serviceId, standing }) =>
+          standing === "billed" && withdrawn.has(serviceId ?? serviceAddonId ?? domainId),
+      ),
+      messages.invoice.orderWithdrawn,
+    );
   }
   return yield* auditAccount({ _tag: status === "fraud" ? "OrderMarkedFraud" : "OrderCancelled", ...reference(order) });
 });

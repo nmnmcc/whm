@@ -13,6 +13,7 @@ export const invoice: Messages["invoice"] = {
   payment: (number, company) => `Invoice ${number} – ${company}`,
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what} (${period})`,
+  worked: (what, hours, rate) => `${what} (${hours} h at ${rate})`,
   option: (name, choice) => `${name}: ${choice}`,
   setupFee: (name) => `${name} – setup fee`,
   promotion: (code, name) => `Promotion ${code} – ${name}`,
@@ -25,8 +26,19 @@ export const invoice: Messages["invoice"] = {
   changedOptions: (name) => `Changed options of ${name}`,
   quote: (number, subject) => `Quote ${number}: ${subject}`,
   times: (count, what) => `${count} × ${what}`,
+  deposit: (share, what) => `Deposit (${share}): ${what}`,
+  rest: (share, what) => `Rest (${share}): ${what}`,
   lateFee: "Fee for late payment",
   funds: "Account credit",
+  refunded: "Payment refunded",
+  withdrawn: "Invoice cancelled",
+  replaced: "Replaced by another invoice",
+  paidLate: "Payment overdue",
+  neverPaid: "Not paid",
+  serviceEnds: "Service not continued",
+  notRenewed: "Domain not renewed",
+  changeWithdrawn: "Change withdrawn",
+  orderWithdrawn: "Order cancelled",
 };
 
 export const suspension: Messages["suspension"] = {
@@ -38,10 +50,13 @@ export const credit: Messages["credit"] = () => ({
   Applied: ({ invoice: number }) => `Used for invoice ${number}`,
   Overpaid: ({ invoice: number }) => `Overpayment of invoice ${number}`,
   FundsAdded: ({ invoice: number }) => `Bought with invoice ${number}`,
+  Received: ({ payment }) => `Payment ${payment}`,
+  PaidOut: ({ payment }) => `Paid out: ${payment}`,
   InvoiceCancelled: ({ invoice: number }) => `Returned from cancelled invoice ${number}`,
   InvoiceReduced: ({ invoice: number }) => `Returned from reduced invoice ${number}`,
   PaymentCredited: ({ payment }) => `Refund of payment ${payment}`,
   RefundTaken: ({ refund }) => `Paid back with refund ${refund}`,
+  PaymentStruck: ({ payment }) => `Payment ${payment} taken out of the books`,
   WrittenOff: ({ refund }) => `Written off: refund ${refund} included credit already spent`,
   Downgraded: ({ service }) => `Unused time of ${service}`,
   Commission: () => "Affiliate commission",
@@ -57,9 +72,20 @@ export const activity: Messages["activity"] = (format) => ({
   InvoiceEdited: ({ invoice: number }) => `Edited invoice ${number}`,
   InvoiceReduced: ({ invoice: number }) => `Removed items from invoice ${number}`,
   InvoiceCancelled: ({ invoice: number }) => `Cancelled invoice ${number}`,
-  InvoiceWaived: ({ invoice: number }) => `Waived invoice ${number}: what it was for is free of charge`,
   InvoicePaid: ({ invoice: number }) => `Invoice ${number} was paid`,
   LateFeeAdded: ({ invoice: number, fee }) => `Added a late fee of ${format.money(fee)} to invoice ${number}`,
+  InvoiceDeferred: ({ invoice: number, due }) => `Gave more time to pay invoice ${number}: until ${format.day(due)}`,
+  InvoiceReplaced: ({ invoice: number, by }) => `Replaced invoice ${number} with ${by}`,
+  InvoiceHeld: ({ invoice: number, hold }) => `Put invoice ${number} on hold: ${vocabulary.hold[hold]}`,
+  InvoiceReleased: ({ invoice: number }) => `Took invoice ${number} off hold`,
+  InvoiceReopened: ({ invoice: number }) => `Invoice ${number} is to be paid again`,
+  CreditNoteIssued: ({ invoice: number, note, total }) =>
+    `Issued credit note ${note} for ${format.money(total)} on invoice ${number}`,
+  DebitNoteIssued: ({ invoice: number, note, total }) =>
+    `Issued debit note ${note} for ${format.money(total)} on invoice ${number}`,
+  PaymentStruck: ({ invoice: number, amount, reference }) =>
+    `Took payment ${reference} of ${format.money(amount)} for invoice ${number} out of the books`,
+  NumberAdvanced: ({ document, number }) => `Set the next number: ${vocabulary.documentKind[document]} ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
     `Received ${format.money(amount)} for invoice ${number} through ${gateway} (${reference})`,
   PaymentRefunded: ({ invoice: number, amount, reference }) =>
@@ -68,6 +94,16 @@ export const activity: Messages["activity"] = (format) => ({
     `Turned ${format.money(amount)} of payment ${reference} for invoice ${number} into credit`,
   ChargeFailed: ({ invoice: number, gateway, reason }) =>
     `Could not charge invoice ${number} through ${gateway}: ${reason}`,
+  MoneyReceived: ({ amount, gateway, reference }) =>
+    `Received ${format.money(amount)} for no invoice through ${gateway} (${reference})`,
+  MoneyPaidOut: ({ amount, gateway, reference }) =>
+    `Paid ${format.money(amount)} to the customer through ${gateway} (${reference})`,
+  MoneyReturned: ({ amount, reference }) =>
+    `Paid back ${format.money(amount)} of payment ${reference} that was for no invoice`,
+  MoneyStruck: ({ amount, reference }) => `Took ${format.money(amount)} of transaction ${reference} out of the books`,
+  TransactionEdited: ({ reference }) => `Edited transaction ${reference}`,
+  InvoicesGathered: ({ amount, invoices }) => `Put ${invoices} together for one payment of ${format.money(amount)}`,
+  PaymentMissing: ({ invoice: number }) => `The payment for invoice ${number} did not arrive in time`,
   CreditAdjusted: ({ amount, note }) => `Changed the credit by ${format.money(amount)}: ${note}`,
   PayMethodKept: ({ label }) => `Saved the payment method ${label}`,
   PayMethodPreferred: ({ label }) => `Chose the payment method ${label} for automatic payments`,
@@ -94,6 +130,8 @@ export const activity: Messages["activity"] = (format) => ({
       end_of_period: `Requested the cancellation of service ${service} at the end of its term`,
     })[kind],
   CancellationDismissed: ({ service }) => `Dismissed the cancellation of service ${service}`,
+  DueDayMoved: ({ service, due }) =>
+    `Invoiced the days of service ${service} until its new due date, ${format.day(due)}`,
   UpgradeApplied: ({ service }) => `Changed the plan of service ${service}`,
   AddonOrdered: ({ service, addon }) => `Ordered the add-on ${addon} for service ${service}`,
   DomainEdited: ({ domain }) => `Edited domain ${format.host(domain)}`,
@@ -121,6 +159,8 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDelivered: ({ quote }) => `Sent quote ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `Accepted quote ${quote}, invoiced as ${number}`,
   QuoteDeclined: ({ quote }) => `Declined quote ${quote}`,
+  QuoteHeld: ({ quote }) => `Put quote ${quote} on hold`,
+  QuoteWithdrawn: ({ quote }) => `Withdrew quote ${quote}`,
   MessageSent: ({ subject, customers }) =>
     `Sent the message “${subject}” to ${plural(format.count(customers), {
       one: `${format.number(customers)} customer`,
@@ -193,6 +233,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   apiKey: "API key",
   article: "article",
   authority: "tax authority",
+  billable: "billable item",
   cannedReply: "canned reply",
   category: "category",
   contact: "contact",

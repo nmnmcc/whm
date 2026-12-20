@@ -60,7 +60,39 @@ export const InvoiceItemKind = Schema.Literals([
 ]);
 export type InvoiceItemKind = typeof InvoiceItemKind.Type;
 
-export const QuoteStage = Schema.Literals(["draft", "delivered", "accepted", "lost"]);
+/**
+ * Whether the line of an invoice is billed. One that was withdrawn can be
+ * billed again. One that was waived cannot: the customer has what it was for
+ * without paying.
+ */
+export const Standing = Schema.Literals(["billed", "withdrawn", "waived"]);
+export type Standing = typeof Standing.Type;
+
+/** What has a number, as the law wants it for documents that tell of money. */
+export const DocumentKind = Schema.Literals(["invoice", "proforma", "credit_note", "debit_note"]);
+export type DocumentKind = typeof DocumentKind.Type;
+
+/** What counts up without gaps: each kind of document by its sequence, and the tickets. */
+export const Counter = Schema.Literals([...DocumentKind.literals, "ticket"]);
+export type Counter = typeof Counter.Type;
+
+/** What moved money, or took a movement out of the books that never was one. */
+export const TransactionKind = Schema.Literals(["payment", "payout", "refund", "strike"]);
+export type TransactionKind = typeof TransactionKind.Type;
+
+/** What corrects an invoice that was issued: it takes something back, or adds something. */
+export const CorrectionKind = DocumentKind.pick(["credit_note", "debit_note"]);
+export type CorrectionKind = typeof CorrectionKind.Type;
+
+/** When numbers begin at 1 again. */
+export const Restart = Schema.Literals(["never", "yearly", "monthly"]);
+export type Restart = typeof Restart.Type;
+
+/**
+ * One on hold is offered again later. Nobody offers one any more that was withdrawn, and one that is lost was not
+ * wanted.
+ */
+export const QuoteStage = Schema.Literals(["draft", "delivered", "on_hold", "accepted", "lost", "withdrawn"]);
 export type QuoteStage = typeof QuoteStage.Type;
 
 export const OrderStatus = Schema.Literals(["pending", "active", "cancelled", "fraud"]);

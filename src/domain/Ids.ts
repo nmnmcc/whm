@@ -72,6 +72,9 @@ export type IncomingMailId = typeof IncomingMailId.Type;
 export const InvoiceId = id.pipe(Schema.brand("InvoiceId"));
 export type InvoiceId = typeof InvoiceId.Type;
 
+export const CorrectionId = id.pipe(Schema.brand("CorrectionId"));
+export type CorrectionId = typeof CorrectionId.Type;
+
 export const InvoiceItemId = id.pipe(Schema.brand("InvoiceItemId"));
 export type InvoiceItemId = typeof InvoiceItemId.Type;
 
@@ -82,6 +85,9 @@ export const MailFilterId = id.pipe(Schema.brand("MailFilterId"));
 export type MailFilterId = typeof MailFilterId.Type;
 
 /** A mail as it was ordered, for however many recipients. */
+export const JointPaymentId = id.pipe(Schema.brand("JointPaymentId"));
+export type JointPaymentId = typeof JointPaymentId.Type;
+
 export const MailId = id.pipe(Schema.brand("MailId"));
 export type MailId = typeof MailId.Type;
 
@@ -126,6 +132,9 @@ export type ProductId = typeof ProductId.Type;
 
 export const PromotionId = id.pipe(Schema.brand("PromotionId"));
 export type PromotionId = typeof PromotionId.Type;
+
+export const BillableId = id.pipe(Schema.brand("BillableId"));
+export type BillableId = typeof BillableId.Type;
 
 export const QuoteId = id.pipe(Schema.brand("QuoteId"));
 export type QuoteId = typeof QuoteId.Type;
@@ -179,3 +188,10 @@ export const TemplateFileId = id.pipe(Schema.brand("TemplateFileId"));
 export type TemplateFileId = typeof TemplateFileId.Type;
 export const TemplateId = id.pipe(Schema.brand("TemplateId"));
 export type TemplateId = typeof TemplateId.Type;
+
+export const WelcomeTemplateId = id.pipe(Schema.brand("WelcomeTemplateId"));
+export type WelcomeTemplateId = typeof WelcomeTemplateId.Type;
+
+/** What a customer pays at once: an invoice, or several of them together. */
+export const PayableId = Schema.Union([InvoiceId, JointPaymentId]);
+export type PayableId = typeof PayableId.Type;

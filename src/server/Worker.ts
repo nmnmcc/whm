@@ -75,6 +75,7 @@ const settled: ReadonlyArray<Rule> = [
   "domain_not_in_state",
   "gateway_disabled",
   "invoice_not_unpaid",
+  "payment_under_way",
   "service_not_in_state",
 ];
 

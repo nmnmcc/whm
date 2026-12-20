@@ -17,8 +17,9 @@ import type { Charge } from "#domain/Charge";
 import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
 import { noNumber } from "#domain/Problem";
-import { Section, sectionOf, type Settings as Rules, SettingsForm } from "#domain/Settings";
+import { Renewed, Section, sectionOf, type Settings as Rules, SettingsForm, usualSeries } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
+import { Restart } from "#domain/Vocabulary";
 import { countries } from "#localization/Names";
 
 import { commands } from "../../Client.ts";
@@ -101,7 +102,13 @@ export const Settings = Html.component({
 
         /** The same for what can be switched off. */
         const possibly = (
-          name: "cancelOrdersAfter" | "closeTicketsAfter" | "remindDaysBefore" | "suspendAfter" | "terminateAfter",
+          name:
+            | "cancelInvoicesAfter"
+            | "cancelOrdersAfter"
+            | "closeTicketsAfter"
+            | "remindDaysBefore"
+            | "suspendAfter"
+            | "terminateAfter",
           start: number,
           unit: keyof typeof own.units,
         ) => fields.switched(cell(name), { ...said(name), start }, (counts) => counted(counts, unit));
@@ -129,6 +136,33 @@ export const Settings = Html.component({
                 fields.amount(Form.at({ ...cells, value: fixed }, "amount"), currency, { label: own.amount }),
             }),
           );
+
+        const restarts = Array.map(Restart.literals, (value) => ({
+          value,
+          label: words.messages.vocabulary.restart[value],
+        }));
+        const format = (series: Form.Cell<Values["invoiceNumbers"], Values>) =>
+          fields.text(Form.at(series, "format"), { label: own.format });
+        /** How documents are numbered that can do without numbers of their own. */
+        const numbers = (
+          name: "creditNoteNumbers" | "debitNoteNumbers" | "proformaNumbers",
+          usual: Values["invoiceNumbers"],
+          none: string,
+        ) => {
+          const { path, set, value } = cell(name);
+          return [
+            fields.optionalSelect(
+              {
+                path,
+                value: value === null ? null : value.restarts,
+                set: (chosen) => set(chosen === null ? null : { ...(value ?? usual), restarts: chosen }),
+              },
+              { ...said(name), none, options: restarts },
+            ),
+            value !== null && format({ path, set, value }),
+          ];
+        };
+        const daysFor = cell("invoiceDaysFor");
 
         return {
           company: () => [
@@ -173,15 +207,47 @@ export const Settings = Html.component({
           documents: () => documentFields(texts, fields, said),
           invoices: () => [
             group(
+              "numbers",
+              fields.select(Form.at(cell("invoiceNumbers"), "restarts"), {
+                ...said("invoiceNumbers"),
+                options: restarts,
+              }),
+              format(cell("invoiceNumbers")),
+              ...numbers("proformaNumbers", usualSeries.proforma, own.noProforma),
+              ...numbers("creditNoteNumbers", usualSeries.credit_note, own.withInvoices),
+              ...numbers("debitNoteNumbers", usualSeries.debit_note, own.withInvoices),
+              h.p(h.a.attr("href", StaffRoute.Numbers.href()).children(titles.Numbers)),
+            ),
+            group(
               "issue",
-              fields.text(cell("invoicePrefix"), said("invoicePrefix")),
               counted(cell("invoiceDaysBefore"), "beforeDue", said("invoiceDaysBefore")),
+              // Most operators invoice every cycle alike. Days of their own are seen.
+              h.details
+                .class("unfold")
+                .attr("open", Array.some(Renewed.literals, (kind) => daysFor.value[kind] !== null) ? "" : undefined)
+                .children(
+                  h.summary(said("invoiceDaysFor").label),
+                  h.div.class("stack").children(
+                    h.p(said("invoiceDaysFor").hint),
+                    ...Array.map(Renewed.literals, (kind) => {
+                      const days = Form.at(daysFor, kind);
+                      return fields.optionalInteger(days, {
+                        label: kind === "domains" ? titles.Domains : words.messages.vocabulary.cycle[kind],
+                        none: own.asAbove,
+                        unit: unitOf("beforeDue", days.value ?? noNumber),
+                      });
+                    }),
+                  ),
+                ),
+              fields.checkbox(cell("onlyOneUnpaid"), said("onlyOneUnpaid")),
+              fields.checkbox(cell("groupLines"), said("groupLines")),
               fields.checkbox(cell("applyCredit"), said("applyCredit")),
             ),
             group(
               "collect",
               possibly("remindDaysBefore", 7, "beforeDue"),
               counted(cell("chargeDaysBefore"), "beforeDue", said("chargeDaysBefore")),
+              fields.checkbox(cell("jointPayments"), said("jointPayments")),
             ),
             group(
               "late",
@@ -193,12 +259,27 @@ export const Settings = Html.component({
               }),
               fields.switched(
                 cell("lateFee"),
-                { ...said("lateFee"), start: { after: noNumber, fee: blank.Share } },
+                { ...said("lateFee"), start: { after: noNumber, fee: blank.Share, minimum: null } },
                 (fee) =>
-                  h.div
-                    .class("stack")
-                    .children(charge(Form.at(fee, "fee")), counted(Form.at(fee, "after"), "afterDue")),
+                  h.div.class("stack").children(
+                    charge(Form.at(fee, "fee")),
+                    // A share of a small invoice may be less than what it costs to ask for it.
+                    fee.value.fee._tag === "Share" &&
+                      fields.optionalAmount(Form.at(fee, "minimum"), currency, {
+                        label: own.lateFeeMinimum,
+                        hint: own.lateFeeMinimumHint,
+                      }),
+                    counted(Form.at(fee, "after"), "afterDue"),
+                  ),
               ),
+              possibly("cancelInvoicesAfter", 30, "afterDue"),
+            ),
+            group(
+              "credit",
+              fields.optionalAmount(cell("creditMinimum"), currency, said("creditMinimum")),
+              fields.optionalAmount(cell("creditMaximum"), currency, said("creditMaximum")),
+              fields.optionalAmount(cell("creditLimit"), currency, said("creditLimit")),
+              fields.checkbox(cell("creditNeedsOrder"), said("creditNeedsOrder")),
             ),
           ],
           services: () => [

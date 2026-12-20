@@ -6,11 +6,13 @@ import { Array, Schema, Struct } from "effect";
 
 import {
   ActivityId,
+  CorrectionId,
   CustomerId,
   DomainId,
   FailureId,
   InvoiceId,
   OrderId,
+  PayableId,
   QuoteId,
   ServiceId,
   TaxIdCheckId,
@@ -49,6 +51,8 @@ export const Topic = Schema.Literals(Struct.keys(Matter.cases));
 export type Topic = typeof Topic.Type;
 
 const Link = Schema.String;
+const Returned = Schema.Struct({ invoiceId: InvoiceId, amount: Money, correctionId: Schema.NullOr(CorrectionId) });
+export type Returned = typeof Returned.Type;
 
 export const Message = Schema.TaggedUnion({
   Welcome: {},
@@ -63,7 +67,14 @@ export const Message = Schema.TaggedUnion({
   InvoiceReminder: { invoiceId: InvoiceId },
   InvoiceOverdue: { invoiceId: InvoiceId },
   InvoicePaid: { invoiceId: InvoiceId },
-  PaymentFailed: { invoiceId: InvoiceId },
+  PaymentFailed: { payableId: PayableId },
+  /** Asks for the payment of several invoices at once. */
+  PaymentRequested: { payableId: PayableId },
+  /** A payment went back, or became credit, with the credit note if there had to be one. */
+  PaymentRefunded: Returned.fields,
+  PaymentCredited: Returned.fields,
+  CreditNoteIssued: { correctionId: CorrectionId },
+  DebitNoteIssued: { correctionId: CorrectionId },
   ServiceWelcome: { serviceId: ServiceId },
   ServiceSuspended: { serviceId: ServiceId },
   ServiceUnsuspended: { serviceId: ServiceId },
@@ -141,6 +152,11 @@ export const kinds: Record<Purpose, MailKind> = {
   InvoiceOverdue: "invoice",
   InvoicePaid: "invoice",
   PaymentFailed: "invoice",
+  PaymentRequested: "invoice",
+  PaymentRefunded: "invoice",
+  PaymentCredited: "invoice",
+  CreditNoteIssued: "invoice",
+  DebitNoteIssued: "invoice",
   ServiceWelcome: "product",
   ServiceSuspended: "product",
   ServiceUnsuspended: "product",

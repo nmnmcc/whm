@@ -157,11 +157,31 @@ export const settings: Messages["settings"] = {
       help: "Caso contrário, levam apenas à página da fatura ou do orçamento.",
     },
 
-    invoicePrefix: {
-      label: "Prefixo do número da fatura",
-      help: "É seguido por um número sequencial, sem lacunas.",
+    invoiceNumbers: {
+      label: "Números das faturas",
+      help: "{NUMBER} representa um número que aumenta sem lacunas, e {YEAR}, {MONTH} e {DAY}, o dia da fatura.",
+    },
+    proformaNumbers: {
+      label: "Faturas pro forma",
+      help: "Se estiverem ativadas, os clientes recebem uma fatura pro forma com número próprio. Quando é paga, ela se torna uma fatura com o próximo número de fatura e a data do pagamento.",
+    },
+    creditNoteNumbers: {
+      label: "Números das notas de crédito",
+      help: "Uma nota de crédito retira uma fatura, inteira ou em parte. As faturas emitidas nunca mudam.",
+    },
+    debitNoteNumbers: {
+      label: "Números das notas de débito",
+      help: "Uma nota de débito acrescenta algo a uma fatura, como uma multa por atraso.",
     },
     invoiceDaysBefore: { label: "Faturar renovações", help: "Para que haja tempo de pagar." },
+    invoiceDaysFor: {
+      label: "Faturar com antecedência, por ciclo",
+      help: "Deixe um campo em branco para usar o número de dias acima. Quem paga por ano costuma querer mais tempo.",
+    },
+    onlyOneUnpaid: {
+      label: "Uma fatura não paga por vez",
+      help: "Um serviço não é faturado de novo enquanto uma fatura anterior dele não for paga. Os períodos que ficaram para trás vêm depois, um por dia. Caso contrário, cada período é faturado no seu vencimento.",
+    },
     remindDaysBefore: {
       label: "Lembrar antes do vencimento",
       help: "Um e-mail lembra de uma fatura que ainda não foi paga.",
@@ -174,6 +194,30 @@ export const settings: Messages["settings"] = {
       label: "Pagar com crédito",
       help: "As novas faturas são pagas com o crédito do cliente, até onde ele for suficiente.",
     },
+    creditMinimum: {
+      label: "Menor compra de crédito",
+      help: "O mínimo que um cliente pode adicionar de uma vez, na moeda padrão. Deixe vazio para não limitar.",
+    },
+    creditMaximum: {
+      label: "Maior compra de crédito",
+      help: "O máximo que um cliente pode adicionar de uma vez, na moeda padrão. Deixe vazio para não limitar.",
+    },
+    creditLimit: {
+      label: "Saldo máximo ao comprar crédito",
+      help: "Os clientes só podem adicionar crédito até este saldo. Reembolsos e pagamentos a mais contam, mas nunca são recusados. Deixe vazio para não limitar.",
+    },
+    creditNeedsOrder: {
+      label: "Só clientes com um pedido ativo podem adicionar crédito",
+      help: "Isso evita que desconhecidos testem cartões roubados.",
+    },
+    groupLines: {
+      label: "Agrupar linhas iguais",
+      help: "A fatura mostra “5 × Hospedagem” em vez de cinco linhas. Você pode desativar isso para um cliente ou um grupo.",
+    },
+    jointPayments: {
+      label: "Permitir pagar várias faturas juntas",
+      help: "Os clientes escolhem faturas em aberto e pagam a soma de uma só vez. Cada fatura continua e recebe a sua parte. A equipe pode pedir isso em qualquer caso.",
+    },
     chargeDaysBefore: {
       label: "Cobrar formas de pagamento salvas",
       help: "Com 0, elas são cobradas no dia do vencimento.",
@@ -181,6 +225,10 @@ export const settings: Messages["settings"] = {
     lateFee: {
       label: "Cobrar multa por atraso",
       help: "É acrescentada uma vez a uma fatura que continua sem pagamento.",
+    },
+    cancelInvoicesAfter: {
+      label: "Cancelar faturas não pagas",
+      help: "Se nada foi pago. Faturas de serviços e domínios que ainda existem são mantidas.",
     },
 
     suspendAfter: {

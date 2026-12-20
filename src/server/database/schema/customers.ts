@@ -72,6 +72,7 @@ export const customers = snakeCase.table(
     overdueExempt: boolean().notNull().default(false),
     /** Whether each service and each domain is renewed with an invoice of its own. */
     separateInvoices: boolean().notNull().default(false),
+    separateLines: boolean().notNull().default(false),
     marketing: boolean().notNull().default(false),
     notes: text().notNull().default(""),
     verifiedAt: instant(),

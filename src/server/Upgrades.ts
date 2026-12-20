@@ -7,7 +7,7 @@
  * So nothing changes while a renewal is unpaid, and raising a renewal
  * withdraws a change that nobody has paid for.
  */
-import { and, eq, gt, inArray } from "drizzle-orm";
+import { and, eq, gt, inArray, sql } from "drizzle-orm";
 import { Array, Effect, Equal, HashSet, Option, pipe, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -44,7 +44,7 @@ import * as Services from "./Services.ts";
 import * as Taxes from "./Taxes.ts";
 
 /** Refuses a change of a service that is not running, about to end or not paid for. */
-const requireChangeable = Effect.fnUntraced(function* (service: Services.Service) {
+export const requireChangeable = Effect.fnUntraced(function* (service: Services.Service) {
   const { read } = yield* Database;
   if (service.status !== "active") return yield* Ledger.refuse("service_not_active");
   const request = yield* read.query.cancelRequests.findFirst({ where: { serviceId: service.id, done: false } });
@@ -55,12 +55,15 @@ const requireChangeable = Effect.fnUntraced(function* (service: Services.Service
     : undefined;
 });
 
-/** The number of the next renewal of a service: its lines so far, of which the first one paid for its beginning. */
+/**
+ * The number of the next renewal of a service: its lines so far, of which the
+ * first one paid for its beginning. Days until another due day are no renewal.
+ */
 export const nextRenewal = Effect.fn("Upgrades.nextRenewal")(function* (id: ServiceId) {
   const { read } = yield* Database;
   const lines = yield* read.query.invoiceItems.findMany({
     columns: { id: true },
-    where: { serviceId: id, kind: "service", invoice: { status: { ne: "cancelled" } } },
+    where: { serviceId: id, kind: "service", moves: false, standing: { ne: "withdrawn" } },
   });
   return Math.max(1, lines.length);
 });
@@ -75,10 +78,14 @@ const paidAhead = Effect.fnUntraced(function* (id: ServiceId, today: CalendarDat
   ];
   const lines = yield* Effect.forEach(isOf, (condition) =>
     read
-      .select({ amount: items.amount, start: items.periodStart, end: items.periodEnd })
+      .select({
+        amount: sql<Amount.Amount>`${items.amount} - ${items.credited}`.mapWith(items.amount),
+        start: items.periodStart,
+        end: items.periodEnd,
+      })
       .from(items)
       .innerJoin(invoices, eq(invoices.id, items.invoiceId))
-      .where(and(eq(invoices.status, "paid"), gt(items.periodEnd, today), condition)),
+      .where(and(eq(invoices.status, "paid"), eq(items.standing, "billed"), gt(items.periodEnd, today), condition)),
   );
   return Amount.sumAll(
     Array.map(Array.flatten(lines), ({ amount, start, end }) =>
@@ -281,7 +288,11 @@ export const offers = Effect.fn("Upgrades.offers")(function* (id: ServiceId) {
 /** Withdraws the changes of a service that wait for payment. */
 export const withdraw = Effect.fn("Upgrades.withdraw")(function* (id: ServiceId) {
   const lines = yield* Services.unpaidLines(id);
-  yield* Invoices.unbill(Array.filter(lines, ({ kind }) => kind === "upgrade"));
+  const { messages } = yield* accountWording;
+  yield* Invoices.unbill(
+    Array.filter(lines, ({ kind }) => kind === "upgrade"),
+    messages.invoice.changeWithdrawn,
+  );
 });
 
 /** Makes a change, once. */

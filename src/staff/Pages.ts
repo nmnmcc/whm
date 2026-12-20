@@ -61,7 +61,28 @@ export const pages = {
   NewInvoice: Component.lazy("NewInvoice", () =>
     import("./pages/billing/NewInvoice.ts").then((file) => file.NewInvoice),
   ),
+  Billables: Component.lazy("Billables", () => import("./pages/billing/Billables.ts").then((file) => file.Billables)),
+  NewBillable: Component.lazy("NewBillable", () =>
+    import("./pages/billing/NewBillable.ts").then((file) => file.NewBillable),
+  ),
+  Billable: Component.lazy("Billable", () => import("./pages/billing/Billable.ts").then((file) => file.Billable)),
+  Renewals: Component.lazy("Renewals", () => import("./pages/billing/Renewals.ts").then((file) => file.Renewals)),
+  MergeInvoices: Component.lazy("MergeInvoices", () =>
+    import("./pages/billing/MergeInvoices.ts").then((file) => file.MergeInvoices),
+  ),
+  GatherInvoices: Component.lazy("GatherInvoices", () =>
+    import("./pages/billing/GatherInvoices.ts").then((file) => file.GatherInvoices),
+  ),
   Invoice: Component.lazy("Invoice", () => import("./pages/billing/Invoice.ts").then((file) => file.Invoice)),
+  Corrections: Component.lazy("Corrections", () =>
+    import("./pages/billing/Corrections.ts").then((file) => file.Corrections),
+  ),
+  NewTransaction: Component.lazy("NewTransaction", () =>
+    import("./pages/billing/NewTransaction.ts").then((file) => file.NewTransaction),
+  ),
+  Transaction: Component.lazy("Transaction", () =>
+    import("./pages/billing/Transaction.ts").then((file) => file.Transaction),
+  ),
   Transactions: Component.lazy("Transactions", () =>
     import("./pages/billing/Transactions.ts").then((file) => file.Transactions),
   ),
@@ -166,6 +187,7 @@ export const pages = {
   Gateways: Component.lazy("Gateways", () => import("./pages/setup/Gateways.ts").then((file) => file.Gateways)),
   Registrars: Component.lazy("Registrars", () => import("./pages/setup/Registrars.ts").then((file) => file.Registrars)),
   Currencies: Component.lazy("Currencies", () => import("./pages/setup/Currencies.ts").then((file) => file.Currencies)),
+  Numbers: Component.lazy("Numbers", () => import("./pages/setup/Numbers.ts").then((file) => file.Numbers)),
   UnionTaxRules: Component.lazy("UnionTaxRules", () =>
     import("./pages/setup/UnionTaxRules.ts").then((file) => file.UnionTaxRules),
   ),
@@ -239,7 +261,16 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Invoices: (route) => pages.Invoices(h, of(route)),
     InvoicesFile: (route) => pages.InvoicesFile(h, of(route)),
     NewInvoice: (route) => pages.NewInvoice(h, of(route)),
+    Billables: (route) => pages.Billables(h, of(route)),
+    NewBillable: (route) => pages.NewBillable(h, of(route)),
+    Billable: (route) => pages.Billable(h, of(route)),
+    Renewals: (route) => pages.Renewals(h, of(route)),
+    MergeInvoices: (route) => pages.MergeInvoices(h, of(route)),
+    GatherInvoices: (route) => pages.GatherInvoices(h, of(route)),
     Invoice: (route) => pages.Invoice(h, of(route)),
+    Corrections: (route) => pages.Corrections(h, of(route)),
+    NewTransaction: (route) => pages.NewTransaction(h, of(route)),
+    Transaction: (route) => pages.Transaction(h, of(route)),
     Transactions: (route) => pages.Transactions(h, of(route)),
     Quotes: (route) => pages.Quotes(h, of(route)),
     NewQuote: (route) => pages.NewQuote(h, of(route)),
@@ -294,6 +325,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Gateways: (route) => pages.Gateways(h, of(route)),
     Registrars: (route) => pages.Registrars(h, of(route)),
     Currencies: (route) => pages.Currencies(h, of(route)),
+    Numbers: (route) => pages.Numbers(h, of(route)),
     TaxRules: (route) => pages.TaxRules(h, of(route)),
     UnionTaxRules: (route) => pages.UnionTaxRules(h, of(route)),
     Authorities: (route) => pages.Authorities(h, of(route)),

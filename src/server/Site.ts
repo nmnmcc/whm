@@ -9,8 +9,10 @@ import type {
   AnnouncementId,
   DomainId,
   InvoiceId,
+  JointPaymentId,
   MailAccountId,
   OrderId,
+  PayableId,
   PictureId,
   QuoteId,
   ServiceId,
@@ -88,8 +90,11 @@ const call = (path: string) => Effect.map(Site, ({ url }) => new URL(addressIn({
 
 export const invoicePage = (id: InvoiceId) => link(() => CustomerRoute.Invoice.href({ params: { id } }));
 
+/** Where several invoices are paid at once. */
+export const jointPaymentPage = (id: JointPaymentId) => link(() => CustomerRoute.JointPayment.href({ params: { id } }));
+
 /** Where a customer comes back to from the page of a payment processor, which is told of what came of it. */
-export const returnPage = (id: InvoiceId, gateway: GatewayName) => call(`/api/invoices/${id}/return/${gateway}`);
+export const returnPage = (id: PayableId, gateway: GatewayName) => call(`/api/payables/${id}/return/${gateway}`);
 
 /** Where customers sign in. */
 export const signInPage = link(() => CustomerRoute.SignIn.href());

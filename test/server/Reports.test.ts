@@ -13,7 +13,8 @@ import { CountryCode, CurrencyCode, Tag } from "#domain/Text";
 import type { TicketStatusId } from "#domain/TicketStatus";
 import type { Translated } from "#domain/Translated";
 import { cellText } from "#localization/Cells";
-import { Writer } from "#server/database/Database";
+import * as Corrections from "#server/Corrections";
+import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Ledger from "#server/Ledger";
 import { first, inquiry, known, Office, operation } from "#server/Operation";
@@ -47,6 +48,14 @@ const buyerIn = (country: string, taxId = "", company = "") => ({
 
 const line = (value: number, taxable = true): Tax.Line => ({ amount: amount(value), taxable });
 
+/** Enters money that an invoice got as a whole. */
+const book = Effect.fnUntraced(function* (values: typeof tables.transactions.$inferInsert, invoiceId: InvoiceId) {
+  const writer = yield* Writer;
+  const { amount: got, id } = yield* known(first(writer.insert(tables.transactions).values(values).returning()));
+  yield* writer.insert(tables.allocations).values({ transactionId: id, invoiceId, amount: got });
+  return id;
+});
+
 /** Writes an invoice into the books, which was paid as a whole if it was. */
 const invoiced = (
   customerId: CustomerId,
@@ -54,12 +63,12 @@ const invoiced = (
   {
     buyer = party,
     dueOn = World.begin,
-    paidAt,
+    paidOn,
     policy = untaxed,
   }: {
     readonly buyer?: typeof tables.invoices.$inferInsert.buyer;
     readonly dueOn?: CalendarDate;
-    readonly paidAt?: DateTime.Utc;
+    readonly paidOn?: CalendarDate;
     readonly policy?: Tax.Policy;
   } = {},
 ) =>
@@ -75,8 +84,7 @@ const invoiced = (
             .values({
               customerId,
               owed: true,
-              number,
-              status: "unpaid",
+              status: "draft",
               issuedOn: World.begin,
               dueOn,
               language: "en",
@@ -89,6 +97,7 @@ const invoiced = (
               tax2Rate: policy.tax2.rate,
               taxCompound: policy.compound,
               taxInclusive: policy.inclusive,
+              groupsLines: true,
               taxPerLine: policy.perLine,
               reverseCharge: policy.reverseCharge,
             })
@@ -98,43 +107,39 @@ const invoiced = (
       yield* writer
         .insert(tables.invoiceItems)
         .values(Array.map(lines, (each) => ({ ...each, invoiceId: id, kind: "manual" as const, description: "Work" })));
-      if (paidAt !== undefined) {
-        yield* writer.insert(tables.transactions).values({
-          invoiceId: id,
-          gateway: "stripe",
-          reference: number,
-          amount: totals.total,
-          createdAt: paidAt,
-        });
-        yield* writer.update(tables.invoices).set({ status: "paid", paidAt }).where(eq(tables.invoices.id, id));
+      yield* writer
+        .update(tables.invoices)
+        .set({ status: "unpaid", number, dueAsIssued: dueOn })
+        .where(eq(tables.invoices.id, id));
+      if (paidOn !== undefined) {
+        yield* book(
+          {
+            customerId,
+            gateway: "stripe",
+            reference: number,
+            amount: totals.total,
+            paidOn,
+          },
+          id,
+        );
+        yield* writer.update(tables.invoices).set({ status: "paid", paidOn }).where(eq(tables.invoices.id, id));
       }
       return id;
     }),
   );
 
-/** Books money that moved at some moment. */
-const moved = (invoiceId: InvoiceId, at: string, value: number, fee = 0) =>
+/** Books money that moved on some day. */
+const moved = (invoiceId: InvoiceId, on: string, value: number, fee = 0) =>
   operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
-      const values = { invoiceId, gateway: "stripe", createdAt: DateTime.makeUnsafe(at) };
+      const { customerId } = yield* known(writer.query.invoices.findFirst({ where: { id: invoiceId } }));
+      const values = { customerId, gateway: "stripe", paidOn: CalendarDate.make(on) };
       const reference = `${yield* writer.$count(tables.transactions)}`;
-      const paid = yield* known(
-        first(
-          writer
-            .insert(tables.transactions)
-            .values({ ...values, reference, amount: amount(Math.abs(value)), fee: amount(fee) })
-            .returning(),
-        ),
-      );
+      const paid = yield* book({ ...values, reference, amount: amount(Math.abs(value)), fee: amount(fee) }, invoiceId);
       if (value > 0) return;
       // What is paid back was paid before.
-      yield* writer.insert(tables.transactions).values({
-        ...values,
-        reference: `back ${reference}`,
-        amount: amount(value),
-        refundOf: paid.id,
-      });
+      yield* book({ ...values, reference: `back ${reference}`, amount: amount(value), refundOf: paid }, invoiceId);
     }),
   );
 
@@ -170,13 +175,12 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
       const { id: ada } = yield* World.addCustomer();
       const { id: aiko } = yield* World.addCustomer("青木 愛子", { currency: yen });
       const [dollars, yens] = [yield* invoiced(ada, [line(1_000_000)]), yield* invoiced(aiko, [line(1_000_000)])];
-      yield* moved(dollars, "2024-10-31T14:59:59Z", 1000, 30);
-      // It is already November in Tokyo.
-      yield* moved(dollars, "2024-10-31T15:00:00Z", 2000);
-      yield* moved(yens, "2025-01-15T00:00:00Z", 500);
-      yield* moved(yens, "2025-01-15T00:00:00Z", -300);
+      yield* moved(dollars, "2024-10-31", 1000, 30);
+      yield* moved(dollars, "2024-11-01", 2000);
+      yield* moved(yens, "2025-01-15", 500);
+      yield* moved(yens, "2025-01-15", -300);
       // Outside of the period.
-      yield* moved(yens, "2025-01-31T15:00:00Z", 9999);
+      yield* moved(yens, "2025-02-01", 9999);
 
       const period = { from: CalendarDate.make("2024-10-01"), until: CalendarDate.make("2025-01-31") };
       assert.deepStrictEqual(yield* tableOf("income", period), [
@@ -208,10 +212,10 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
       const { id: ada } = yield* World.addCustomer();
       const { id: aiko } = yield* World.addCustomer("青木 愛子", { currency: yen });
       const [dollars, yens] = [yield* invoiced(ada, [line(1_000_000)]), yield* invoiced(aiko, [line(1_000_000)])];
-      yield* moved(dollars, "2025-01-15T08:00:00Z", 1000);
-      yield* moved(dollars, "2025-01-01T00:00:00Z", 200);
-      yield* moved(dollars, "2024-12-31T23:59:59Z", 5000);
-      yield* moved(yens, "2025-01-14T08:00:00Z", 300);
+      yield* moved(dollars, "2025-01-15", 1000);
+      yield* moved(dollars, "2025-01-01", 200);
+      yield* moved(dollars, "2024-12-31", 5000);
+      yield* moved(yens, "2025-01-14", 300);
       const income = yield* inquiry(Reports.income);
       const inYen = (value: number) => ({ amount: amount(value), currency: { code: yen, decimals: 0 } });
       assert.deepStrictEqual(income, {
@@ -248,7 +252,7 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
   test.effect("say on which amount each tax was charged", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
-      const paidAt = DateTime.makeUnsafe("2025-01-10T00:00:00Z");
+      const paidOn = CalendarDate.make("2025-01-10");
       const policy = {
         tax1: { name: { en: "GST" }, rate: Rate.Rate.make(5000) },
         tax2: { name: { en: "PST" }, rate: Rate.Rate.make(10_000) },
@@ -257,9 +261,9 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
         perLine: false,
         reverseCharge: false,
       };
-      yield* invoiced(id, [line(1000), line(400, false)], { paidAt, policy: { ...policy, compound: true } });
-      yield* invoiced(id, [line(1150)], { paidAt, policy: { ...policy, inclusive: true } });
-      yield* invoiced(id, [line(700, false)], { paidAt, policy });
+      yield* invoiced(id, [line(1000), line(400, false)], { paidOn, policy: { ...policy, compound: true } });
+      yield* invoiced(id, [line(1150)], { paidOn, policy: { ...policy, inclusive: true } });
+      yield* invoiced(id, [line(700, false)], { paidOn, policy });
       yield* invoiced(id, [line(9999)], { policy });
       assert.deepStrictEqual(yield* tableOf("taxes"), [
         "January 2025 | GST | 5% | USD | 2 | $20.00 | $1.00",
@@ -268,12 +272,79 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
     }),
   );
 
+  test.effect("count what corrects an invoice on its own day, and leave the months before as they were", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const policy = { ...untaxed, tax1: { name: { en: "VAT" }, rate: Rate.Rate.make(20_000) } };
+      const paidOn = CalendarDate.make("2025-01-10");
+      const paid = yield* invoiced(id, [line(1000), line(500, false)], { paidOn, policy });
+      const unpaid = yield* invoiced(id, [line(3000)], { policy });
+      const credit = (invoiceId: InvoiceId, value: number) =>
+        World.onAccount(
+          id,
+          Effect.gen(function* () {
+            const invoice = yield* Ledger.invoiceOf(invoiceId);
+            const item = yield* known(Effect.succeed(invoice.items[0]));
+            yield* Corrections.credit(invoice, [{ item, amount: amount(value) }], "Mistake", "withdrawn");
+            yield* Ledger.settle(yield* Ledger.again(invoice), "InvoiceReduced");
+          }),
+        );
+      yield* World.setDay("2025-02-03");
+      yield* credit(paid, 250);
+      // Nobody has paid this one, so there is no tax to take back.
+      yield* credit(unpaid, 100);
+      yield* World.setDay("2025-03-05");
+      yield* World.onAccount(
+        id,
+        Effect.gen(function* () {
+          const invoice = yield* Ledger.invoiceOf(paid);
+          yield* Corrections.debit(invoice, [{ ...line(100), kind: "manual", description: "Travel" }], "Forgotten");
+          yield* Ledger.reopen(yield* Ledger.again(invoice), CalendarDate.make("2025-03-19"));
+        }),
+      );
+      const period = { from: CalendarDate.make("2025-01-01"), until: CalendarDate.make("2025-03-31") };
+      const months = [
+        "January 2025 | VAT | 20% | USD | 1 | $10.00 | $2.00",
+        "February 2025 | VAT | 20% | USD | 1 | -$2.50 | -$0.50",
+        "March 2025 | VAT | 20% | USD | 1 | $1.00 | $0.20",
+      ];
+      assert.deepStrictEqual(yield* tableOf("taxes", period), months);
+      const january = { from: period.from, until: CalendarDate.make("2025-01-31") };
+      assert.deepStrictEqual(yield* tableOf("taxes", january), months.slice(0, 1));
+      // What was taken back of the one that is unpaid is not owed any more: 36 less 1.20 dollars, and 1.20 of the
+      // other.
+      const ages = yield* tableOf("aging");
+      assert.deepStrictEqual(ages.slice(0, 1), ["Not due | USD | 1 | $1.20"]);
+      assert.deepStrictEqual(ages.slice(2, 3), ["31–60 days | USD | 1 | $34.80"]);
+    }),
+  );
+
+  test.effect("take back from a product what a credit note takes back of its price", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada");
+      yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const { read } = yield* Database;
+      const { id: invoiceId } = yield* known(read.query.invoices.findFirst());
+      yield* World.setDay("2025-01-16");
+      yield* World.onAccount(
+        id,
+        Effect.gen(function* () {
+          const invoice = yield* Ledger.invoiceOf(invoiceId);
+          yield* Corrections.creditAmount(invoice, amount(400), "Goodwill");
+          yield* Ledger.settle(yield* Ledger.again(invoice), "InvoiceReduced");
+        }),
+      );
+      const [row = ""] = yield* tableOf("products");
+      assert.match(row, /\| \$6\.00$/);
+    }),
+  );
+
   test.effect("know one tax by all the names that it had", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
-      const paidAt = DateTime.makeUnsafe("2025-01-10T00:00:00Z");
+      const paidOn = CalendarDate.make("2025-01-10");
       const named = (name: Translated) => ({
-        paidAt,
+        paidOn,
         policy: { ...untaxed, tax1: { name, rate: Rate.Rate.make(19_000) } },
       });
       yield* invoiced(id, [line(1000)], named({ en: "VAT", de: "MwSt." }));
@@ -285,24 +356,24 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
 
   test.effect("say what was charged for each country, and who owes the tax themselves", () =>
     Effect.gen(function* () {
-      const paidAt = DateTime.makeUnsafe("2025-01-10T00:00:00Z");
+      const paidOn = CalendarDate.make("2025-01-10");
       const { id: ada } = yield* World.addCustomer();
       const { id: grace } = yield* World.addCustomer("Grace");
       const vat = (rate: number) => ({ ...untaxed, tax1: { name: { en: "VAT" }, rate: Rate.Rate.make(rate) } });
       const reversed = { ...untaxed, tax1: { name: { en: "Reverse charge" }, rate: Rate.zero }, reverseCharge: true };
-      yield* invoiced(ada, [line(1000)], { paidAt, policy: vat(20_000), buyer: buyerIn("AT") });
-      yield* invoiced(grace, [line(2000), line(700, false)], { paidAt, policy: vat(20_000), buyer: buyerIn("AT") });
-      yield* invoiced(grace, [line(1000)], { paidAt, policy: vat(10_000), buyer: buyerIn("AT") });
-      yield* invoiced(ada, [line(1000)], { paidAt, policy: vat(21_000), buyer: buyerIn("ES") });
-      yield* invoiced(ada, [line(500)], { paidAt, buyer: buyerIn("US") });
+      yield* invoiced(ada, [line(1000)], { paidOn, policy: vat(20_000), buyer: buyerIn("AT") });
+      yield* invoiced(grace, [line(2000), line(700, false)], { paidOn, policy: vat(20_000), buyer: buyerIn("AT") });
+      yield* invoiced(grace, [line(1000)], { paidOn, policy: vat(10_000), buyer: buyerIn("AT") });
+      yield* invoiced(ada, [line(1000)], { paidOn, policy: vat(21_000), buyer: buyerIn("ES") });
+      yield* invoiced(ada, [line(500)], { paidOn, buyer: buyerIn("US") });
       yield* invoiced(ada, [line(1000)], { policy: vat(21_000), buyer: buyerIn("ES") });
       yield* invoiced(ada, [line(3000)], {
-        paidAt,
+        paidOn,
         policy: reversed,
         buyer: buyerIn("AT", "ATU 123 456 78", "Ada OG"),
       });
-      yield* invoiced(ada, [line(1000)], { paidAt, policy: reversed, buyer: buyerIn("AT", "atu12345678", "Ada GmbH") });
-      yield* invoiced(grace, [line(50)], { paidAt, policy: reversed, buyer: buyerIn("FR", "FR00123456789") });
+      yield* invoiced(ada, [line(1000)], { paidOn, policy: reversed, buyer: buyerIn("AT", "atu12345678", "Ada GmbH") });
+      yield* invoiced(grace, [line(50)], { paidOn, policy: reversed, buyer: buyerIn("FR", "FR00123456789") });
       assert.deepStrictEqual(yield* tableOf("tax_by_country"), [
         "Austria | 20% | USD | 2 | $30.00 | $6.00",
         "Austria | 10% | USD | 1 | $10.00 | $1.00",

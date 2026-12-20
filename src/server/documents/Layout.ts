@@ -284,7 +284,7 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { accent, logo }: Stat
   };
 
   // Elements are read in the order in which they are made here.
-  const above = opening();
+  const masthead = opening();
   const name = element("H1");
   const letterhead = beside([
     {
@@ -305,16 +305,24 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { accent, logo }: Stat
   const addressee = write(sheet.addressee, small, half - gutter, element("P"));
   const buyer = party(sheet.buyer, body, half - gutter);
   const dates = element("Table");
-  const introduction = beside([
+  const parties = beside([
     { x: margin, width: half - gutter, entries: [...addressee, ...buyer] },
     ...facts(sheet.facts, middle, dates, { label: quiet, value: body }),
   ]);
+
+  /** Text of any length, whose first line stays with what is above it. */
+  const told = (text: string, before: ReadonlyArray<Block>): ReadonlyArray<Block> => {
+    const lines = beside([{ x: margin, width, entries: write(text, body, width, element("P")) }]);
+    return [joined([...before, ...Array.take(lines, 1)]), ...Array.drop(lines, 1)];
+  };
 
   const subject =
     sheet.subject === ""
       ? []
       : beside([{ x: margin, width, entries: write(sheet.subject, heading, width, element("H2")) }]);
-  const items = table(sheet.items, [space(22), ...subject]);
+  const above = [space(22), ...subject];
+  const introduction = sheet.introduction === "" ? [] : told(sheet.introduction, [...above, space(4)]);
+  const items = table(sheet.items, Array.isReadonlyArrayEmpty(introduction) ? above : [space(14)]);
 
   const sumsTable = element("Table");
   const sums = Array.flatMap(sheet.sums, (sum) =>
@@ -328,11 +336,6 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { accent, logo }: Stat
   );
 
   const payments = sheet.payments === null ? [] : table(sheet.payments.table, titled(sheet.payments.title));
-  const notes = (label: string, text: string): ReadonlyArray<Block> => {
-    const heads = titled(label);
-    const lines = beside([{ x: margin, width, entries: write(text, body, width, element("P")) }]);
-    return [joined([...heads, ...Array.take(lines, 1)]), ...Array.drop(lines, 1)];
-  };
 
   const closing = (into: Element | undefined): ReadonlyArray<Block> =>
     sheet.footer === ""
@@ -342,16 +345,18 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { accent, logo }: Stat
 
   const placed = paginate(
     [
-      ...Array.map([...above, ...letterhead, space(26), ...introduction], (block) => ({ blocks: [block] })),
+      ...Array.map([...masthead, ...letterhead, space(26), ...parties, ...introduction], (block) => ({
+        blocks: [block],
+      })),
       ...items,
       { blocks: [space(4), ...sums] },
-      ...Array.map(sheet.payTo === null ? [] : notes(sheet.payTo.title, sheet.payTo.text), (block) => ({
+      ...Array.map(sheet.payTo === null ? [] : told(sheet.payTo.text, titled(sheet.payTo.title)), (block) => ({
         blocks: [block],
       })),
       ...payments,
       ...(sheet.notes === null
         ? []
-        : Array.map(notes(sheet.notes.title, sheet.notes.text), (block) => ({ blocks: [block] }))),
+        : Array.map(told(sheet.notes.text, titled(sheet.notes.title)), (block) => ({ blocks: [block] }))),
     ],
     paper.height - 2 * margin - footer - below,
   );

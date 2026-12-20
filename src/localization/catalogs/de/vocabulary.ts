@@ -70,11 +70,23 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "Storniert",
     refunded: "Erstattet",
   },
+  documentKind: {
+    invoice: "Rechnung",
+    proforma: "Proformarechnung",
+    credit_note: "Rechnungskorrektur",
+    debit_note: "Nachbelastung",
+  },
+  transactionKind: { payment: "Zahlung", payout: "Auszahlung", refund: "Erstattung", strike: "Storno" },
+  standing: { billed: "Berechnet", withdrawn: "Zurückgenommen", waived: "Erlassen" },
+  hold: { Payment: "Zahlung unterwegs", Collections: "Im Inkasso" },
+  restart: { never: "Immer weiterzählen", yearly: "Jedes Jahr bei 1 beginnen", monthly: "Jeden Monat bei 1 beginnen" },
   quoteStage: {
     draft: "Entwurf",
     delivered: "Versandt",
+    on_hold: "Zurückgestellt",
     accepted: "Angenommen",
     lost: "Nicht angenommen",
+    withdrawn: "Zurückgezogen",
   },
   orderStatus: {
     pending: "Ausstehend",

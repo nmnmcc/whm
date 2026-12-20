@@ -8,10 +8,20 @@ import { Array, Effect, Option, Predicate, Redacted, String, Struct } from "effe
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
 import { NotFound } from "#domain/Errors";
-import type { CustomerId, DomainId, InvoiceId, OrderId, ServiceId, TicketId, TicketReplyId } from "#domain/Ids";
+import type {
+  CorrectionId,
+  CustomerId,
+  DomainId,
+  InvoiceId,
+  OrderId,
+  PayableId,
+  ServiceId,
+  TicketId,
+  TicketReplyId,
+} from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
 import { taskOf, Trouble } from "#domain/Job";
-import { Matter, Message, type Purpose } from "#domain/Message";
+import { Matter, Message, type Purpose, type Returned } from "#domain/Message";
 import type { Currency } from "#domain/Money";
 import { Suspension } from "#domain/Suspension";
 import * as Tax from "#domain/Tax";
@@ -26,12 +36,14 @@ import {
 } from "#domain/Vocabulary";
 
 import type { StoredFile } from "../Attachments.ts";
+import { policyOf } from "../Corrections.ts";
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
-import { policyOf } from "../Invoices.ts";
-import { balanceOf, type Invoice } from "../Ledger.ts";
-import { nameOf, whoActed } from "../Logs.ts";
+import { shown } from "../Invoices.ts";
+import { balanceOf, type Invoice, nameOf } from "../Ledger.ts";
+import * as Logs from "../Logs.ts";
 import { asked, Office } from "../Operation.ts";
+import * as Payables from "../Payables.ts";
 import * as Quotes from "../Quotes.ts";
 import { Vault } from "../security/Vault.ts";
 import * as Site from "../Site.ts";
@@ -98,13 +110,14 @@ const costOf = (
   };
 };
 
-const costOfInvoice = (invoice: Invoice, currency: Currency, wording: Wording) => {
+const costOfInvoice = (invoice: Omit<Invoice, "corrections">, currency: Currency, wording: Wording) => {
   const policy = policyOf(invoice);
   const taxes = Tax.charges(policy, invoice.items, wording.translate);
-  return costOf(invoice.items, taxes, policy.inclusive, currency, wording);
+  return costOf(shown(invoice, invoice.items, wording), taxes, policy.inclusive, currency, wording);
 };
 
-const withItems = { items: { orderBy: { id: "asc" } } } as const;
+/** What debit notes added is on them. */
+const withItems = { items: { where: { correctionId: { isNull: true } }, orderBy: { id: "asc" } } } as const;
 const withMoney = { customer: { with: { money: true } } } as const;
 
 const aboutInvoice = (...statuses: ReadonlyArray<InvoiceStatus>) =>
@@ -122,13 +135,64 @@ const aboutInvoice = (...statuses: ReadonlyArray<InvoiceStatus>) =>
       facts: (wording: Wording) => ({
         invoice: invoice.number ?? "",
         ...costOfInvoice(invoice, currency, wording),
-        total: wording.format.money(money(invoice.total, currency)),
+        total: wording.format.money(money(invoice.status === "paid" ? invoice.payable : invoice.total, currency)),
         balance: wording.format.money(money(balanceOf(invoice), currency)),
         dueOn: wording.format.day(invoice.dueOn),
         link: link.href,
       }),
     };
   });
+
+const aboutPayable = Effect.fnUntraced(function* ({ payableId: id }: { readonly payableId: PayableId }) {
+  const invoices = Array.filter(
+    yield* Payables.invoicesOf(id, yield* Payables.ownerOf(id)),
+    ({ status }) => status === "unpaid",
+  );
+  if (!Array.isReadonlyArrayNonEmpty(invoices)) return yield* new NotFound();
+  const { read } = yield* Database;
+  const { customerId, dueOn } = invoices[0];
+  const { money: currency } = yield* asked(
+    read.query.customers.findFirst({ where: { id: customerId }, with: { money: true } }),
+  );
+  const { href: link } = yield* Payables.pageOf(id);
+  return {
+    facts: ({ format }: Wording) => ({
+      invoice: format.list(Array.map(invoices, nameOf)),
+      balance: format.money(money(Payables.balanceOf(invoices), currency)),
+      dueOn: format.day(dueOn),
+      link,
+    }),
+  };
+});
+
+const aboutReturn = Effect.fnUntraced(function* ({ amount, invoiceId: id }: Returned) {
+  const { read } = yield* Database;
+  const invoice = yield* asked(read.query.invoices.findFirst({ where: { id } }));
+  const { href: link } = yield* Site.invoicePage(id);
+  return {
+    facts: ({ format }: Wording) => ({ invoice: invoice.number ?? "", amount: format.money(amount), link }),
+  };
+});
+
+const aboutCorrection = Effect.fnUntraced(function* ({ correctionId: id }: { readonly correctionId: CorrectionId }) {
+  const { read } = yield* Database;
+  const { invoice, number, reason, total } = yield* asked(
+    read.query.corrections.findFirst({ where: { id }, with: { invoice: { with: withMoney } } }),
+  );
+  const currency = invoice.customer.money;
+  const { href: link } = yield* Site.invoicePage(invoice.id);
+  return {
+    facts: ({ format }: Wording) => ({
+      note: number,
+      invoice: invoice.number ?? "",
+      reason,
+      total: format.money(money(total, currency)),
+      balance: format.money(money(balanceOf(invoice), currency)),
+      dueOn: format.day(invoice.dueOn),
+      link,
+    }),
+  };
+});
 
 const findOrder = Effect.fnUntraced(function* (id: OrderId) {
   const { read } = yield* Database;
@@ -376,7 +440,12 @@ const abouts = {
   InvoiceReminder: aboutInvoice("unpaid"),
   InvoiceOverdue: aboutInvoice("unpaid"),
   InvoicePaid: aboutInvoice("paid"),
-  PaymentFailed: aboutInvoice("unpaid"),
+  PaymentFailed: aboutPayable,
+  PaymentRequested: aboutPayable,
+  PaymentRefunded: aboutReturn,
+  PaymentCredited: aboutReturn,
+  CreditNoteIssued: aboutCorrection,
+  DebitNoteIssued: aboutCorrection,
   ServiceWelcome: ({ serviceId }) => aboutAccess(...LiveServiceStatus.literals)(serviceId),
   ServiceSuspended: Effect.fnUntraced(function* ({ serviceId }) {
     const { service, factsOf } = yield* aboutService("suspended")(serviceId);
@@ -460,13 +529,13 @@ const abouts = {
     const { department, number, subject, ...ticket } = yield* asked(
       read.query.tickets.findFirst({ where: { id: ticketId }, with: { department: true } }),
     );
-    const event = yield* asked(read.query.activities.findFirst({ where: { id }, with: whoActed }));
+    const event = yield* asked(read.query.activities.findFirst({ where: { id }, with: Logs.whoActed }));
     const { href: link } = yield* Site.staffTicketPage(ticketId);
     const message = Predicate.isNull(replyId) ? "" : yield* passageOf((yield* findReply(replyId, "for staff")).reply);
     return {
       ticket: subjectFrom({ ...ticket, department, number, subject }, replyId),
       facts: ({ format, messages }) => ({
-        actor: nameOf(event) ?? messages.vocabulary.actorKind[event.actor],
+        actor: Logs.nameOf(event) ?? messages.vocabulary.actorKind[event.actor],
         event: Activity.match(event.activity, messages.activity(format)),
         ticket: number,
         subject,

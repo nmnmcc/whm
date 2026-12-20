@@ -85,11 +85,50 @@ export const mail: Messages["mail"] = {
       ),
     },
     PaymentFailed: {
-      subject: "Échec du paiement de la facture {{invoice}}",
+      subject: "Échec du paiement : {{invoice}}",
       body: letter(
-        "Nous n’avons pas pu débiter votre moyen de paiement enregistré pour la facture {{invoice}}.",
-        "Reste à payer : {{balance}}\nÉchéance : {{dueOn}}",
-        "Veuillez vérifier le moyen de paiement ou payer la facture ici :\n{{link}}",
+        "Votre paiement pour {{invoice}} n’a pas abouti.",
+        "Reste à payer : {{balance}}\nÉchéance : {{dueOn}}",
+        "Veuillez vérifier le moyen de paiement ou payer ici :\n{{link}}",
+      ),
+    },
+    PaymentRequested: {
+      subject: "Payer ensemble : {{invoice}}",
+      body: letter(
+        "Vous pouvez régler ces factures en un seul paiement : {{invoice}}.",
+        "Total à payer : {{balance}}\nPremière échéance : {{dueOn}}",
+        "Vous pouvez payer ici :\n{{link}}",
+      ),
+    },
+    PaymentRefunded: {
+      subject: "Remboursement de la facture {{invoice}}",
+      body: letter(
+        "Nous vous avons remboursé {{amount}} de votre paiement de la facture {{invoice}}. Quelques jours peuvent s’écouler avant que vous ne receviez l’argent.",
+        "Vous pouvez consulter la facture ici :\n{{link}}",
+      ),
+    },
+    PaymentCredited: {
+      subject: "Crédit issu de la facture {{invoice}}",
+      body: letter(
+        "Nous avons porté {{amount}} de votre paiement de la facture {{invoice}} au crédit de votre compte. Vous pouvez l’utiliser pour d’autres factures.",
+        "Vous pouvez consulter la facture ici :\n{{link}}",
+      ),
+    },
+    CreditNoteIssued: {
+      subject: "Avoir {{note}} sur la facture {{invoice}}",
+      body: letter(
+        "Voici l’avoir {{note}} d’un montant de {{total}}. Il rectifie la facture {{invoice}}.",
+        "Motif : {{reason}}",
+        "Vous pouvez consulter la facture ici :\n{{link}}",
+      ),
+    },
+    DebitNoteIssued: {
+      subject: "Note de débit {{note}} sur la facture {{invoice}}",
+      body: letter(
+        "Voici la note de débit {{note}} d’un montant de {{total}}. Elle s’ajoute à la facture {{invoice}}.",
+        "Motif : {{reason}}",
+        "Reste à payer : {{balance}}\nÉchéance : {{dueOn}}",
+        "Vous pouvez la consulter et la payer ici :\n{{link}}",
       ),
     },
     ServiceWelcome: {

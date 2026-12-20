@@ -154,8 +154,31 @@ export const settings: Messages["settings"] = {
       help: "Otherwise they only lead to the page with the invoice or the quote.",
     },
 
-    invoicePrefix: { label: "Invoice number prefix", help: "Followed by a number that counts up without gaps." },
+    invoiceNumbers: {
+      label: "Invoice numbers",
+      help: "{NUMBER} stands for a number that counts up without gaps, {YEAR}, {MONTH} and {DAY} for the day of the invoice.",
+    },
+    proformaNumbers: {
+      label: "Pro forma invoices",
+      help: "If they are on, customers get a pro forma invoice with a number of its own. Once it is paid, it becomes an invoice with the next invoice number and the date of the payment.",
+    },
+    creditNoteNumbers: {
+      label: "Credit note numbers",
+      help: "A credit note takes back an invoice or a part of it. Issued invoices themselves never change.",
+    },
+    debitNoteNumbers: {
+      label: "Debit note numbers",
+      help: "A debit note adds something to an invoice, such as a late fee.",
+    },
     invoiceDaysBefore: { label: "Invoice renewals", help: "So that there is time to pay them." },
+    invoiceDaysFor: {
+      label: "Invoice in advance, by cycle",
+      help: "Leave a field empty to use the number of days above. Customers who pay yearly often want more time.",
+    },
+    onlyOneUnpaid: {
+      label: "One unpaid invoice at a time",
+      help: "A service is not invoiced again while an earlier invoice for it is unpaid. What was missed follows one period a day. Otherwise, each period is invoiced when it is due.",
+    },
     remindDaysBefore: {
       label: "Remind before the due date",
       help: "A mail reminds of an invoice that is still unpaid.",
@@ -168,8 +191,36 @@ export const settings: Messages["settings"] = {
       label: "Pay with credit",
       help: "New invoices are paid from the customer’s credit as far as it goes.",
     },
+    creditMinimum: {
+      label: "Smallest purchase of credit",
+      help: "The least that a customer can add at once, in the default currency. Leave it empty for no limit.",
+    },
+    creditMaximum: {
+      label: "Largest purchase of credit",
+      help: "The most that a customer can add at once, in the default currency. Leave it empty for no limit.",
+    },
+    creditLimit: {
+      label: "Highest credit that can be bought up to",
+      help: "Customers can add credit only as long as they have less than this. Refunds and overpayments count, but are never refused. Leave it empty for no limit.",
+    },
+    creditNeedsOrder: {
+      label: "Only customers with an active order can add credit",
+      help: "This keeps strangers from trying stolen cards with it.",
+    },
+    groupLines: {
+      label: "Group lines that are alike",
+      help: "An invoice says “5 × Web hosting” instead of five lines. You can switch it off for a customer or a group.",
+    },
+    jointPayments: {
+      label: "Let customers pay several invoices at once",
+      help: "They choose unpaid invoices and pay the sum once. Each invoice stays and gets its part. Staff can ask for it in any case.",
+    },
     chargeDaysBefore: { label: "Charge saved payment methods", help: "With 0, they are charged on the due date." },
     lateFee: { label: "Charge a late fee", help: "It is added once to an invoice that stays unpaid." },
+    cancelInvoicesAfter: {
+      label: "Cancel unpaid invoices",
+      help: "If nothing was paid for them. Invoices for services and domains that still exist stay.",
+    },
 
     suspendAfter: { label: "Suspend unpaid services", help: "A suspended service stops working and keeps its data." },
     unsuspendWhenPaid: {

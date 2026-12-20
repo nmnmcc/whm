@@ -70,11 +70,23 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "Annulée",
     refunded: "Remboursée",
   },
+  documentKind: {
+    invoice: "Facture",
+    proforma: "Facture pro forma",
+    credit_note: "Avoir",
+    debit_note: "Note de débit",
+  },
+  transactionKind: { payment: "Paiement", payout: "Versement", refund: "Remboursement", strike: "Annulation" },
+  standing: { billed: "Facturé", withdrawn: "Retiré", waived: "Offert" },
+  hold: { Payment: "Paiement en cours", Collections: "En recouvrement" },
+  restart: { never: "Compter sans fin", yearly: "Repartir de 1 chaque année", monthly: "Repartir de 1 chaque mois" },
   quoteStage: {
     draft: "Brouillon",
     delivered: "Envoyé",
+    on_hold: "En attente",
     accepted: "Accepté",
     lost: "Non accepté",
+    withdrawn: "Retiré",
   },
   orderStatus: {
     pending: "En attente",

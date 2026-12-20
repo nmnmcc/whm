@@ -10,7 +10,7 @@ import { Words } from "#components/Words";
 import type { Wording } from "#components/Words";
 import { Amount } from "#domain/Amount";
 import { Currency } from "#domain/Money";
-import type { SettingsForm } from "#domain/Settings";
+import { Renewed, type SettingsForm } from "#domain/Settings";
 import { charges, compute, isFree } from "#domain/Tax";
 import { taxation } from "#domain/TaxRules";
 import { CountryCode } from "#domain/Text";
@@ -48,15 +48,28 @@ const on = (day: number | null, icon: string, text: string) =>
 /** What becomes of a renewal that stays unpaid, day by day around the day on which it is due. */
 export const DueDates = <M>(
   h: Html.H<M>,
-  { format }: Wording,
-  { settings, setup }: StaffTexts,
+  { format, messages }: Wording,
+  { settings, setup, titles }: StaffTexts,
   values: Values,
   /** The page with the other rules that take part in it. */
   other: "invoices" | "services",
 ) => {
   const own = setup.settings.timeline;
+  // Cycles with days of their own are invoiced on those, and are named.
+  const ownDays = Array.flatMap(Renewed.literals, (kind) => {
+    const days = values.invoiceDaysFor[kind];
+    const name = kind === "domains" ? titles.Domains : messages.vocabulary.cycle[kind];
+    const text = values.applyCredit ? own.invoicedWithCreditFor(name) : own.invoicedFor(name);
+    return on(days === null ? null : 0 - days, "receipt_long", text);
+  });
+  const othersAlike = Array.some(Renewed.literals, (kind) => values.invoiceDaysFor[kind] === null);
   const events = [
-    ...on(0 - values.invoiceDaysBefore, "receipt_long", values.applyCredit ? own.invoicedWithCredit : own.invoiced),
+    ...on(
+      othersAlike ? 0 - values.invoiceDaysBefore : null,
+      "receipt_long",
+      values.applyCredit ? own.invoicedWithCredit : own.invoiced,
+    ),
+    ...ownDays,
     ...on(values.remindDaysBefore === null ? null : 0 - values.remindDaysBefore, "mail", own.reminded),
     ...on(0 - values.chargeDaysBefore, "credit_card", own.charged),
     ...Array.flatMap(values.overdueNoticeDays, (day) => on(day, "notifications", own.noticed)),

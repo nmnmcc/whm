@@ -42,6 +42,7 @@ const site: SiteView = {
   affiliates: true,
   cancellation: true,
   verification: false,
+  jointPayments: true,
 };
 
 /** Who looks at the pages reads German. */

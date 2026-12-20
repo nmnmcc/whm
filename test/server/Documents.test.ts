@@ -8,6 +8,7 @@ import { CalendarDate } from "#domain/CalendarDate";
 import type { InvoiceId } from "#domain/Ids";
 import * as Rate from "#domain/Rate";
 import { CountryCode, CurrencyCode } from "#domain/Text";
+import * as Billing from "#server/Billing";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import {
@@ -57,6 +58,9 @@ const line = (description: string, amount: number, taxable = true) => ({
   amount: Amount.Amount.make(amount),
   taxable,
 });
+
+const rowsOf = (invoiceId: InvoiceId) =>
+  Effect.map(sheetOf(invoicePdf(invoiceId)), ({ items }) => Array.map(items.rows, Array.join(": ")));
 
 const missing = <A, E extends object, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.map(Effect.flip(effect), (error) => World.isWith(error, { _tag: "NotFound" }));
@@ -166,6 +170,30 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
     }),
   );
 
+  test.effect("an invoice tells lines that are alike in one, if it was to when it was issued", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const twice = line("Hosting", 1000);
+      const bill = {
+        lines: [twice, line("Help", 1000), twice, line("Hosting", 1000, false), line("Hosting", 900)],
+        due: World.begin,
+      };
+      const invoice = yield* World.onAccount(id, Invoices.raise(bill));
+      const grouped = ["2 × Hosting: US$20.00", "Help: US$10.00", "Hosting: US$10.00", "Hosting: US$9.00"];
+      assert.deepStrictEqual(yield* rowsOf(invoice.id), grouped);
+      const { lines } = yield* inquiry(ofAccount(id)(Billing.view(invoice.id)));
+      assert.deepStrictEqual(Array.map(lines, Struct.get("amount")), [2000, 1000, 1000, 900]);
+
+      yield* operation(Writer.use((writer) => writer.update(tables.customers).set({ separateLines: true })));
+      assert.deepStrictEqual(yield* rowsOf(invoice.id), grouped);
+      const separate = yield* World.onAccount(id, Invoices.raise(bill));
+      assert.lengthOf(yield* rowsOf(separate.id), 5);
+      yield* operation(Writer.use((writer) => writer.update(tables.customers).set({ separateLines: false })));
+      yield* World.setRules({ groupLines: false });
+      assert.lengthOf(yield* rowsOf((yield* World.onAccount(id, Invoices.raise(bill))).id), 5);
+    }),
+  );
+
   test.effect("an invoice is only for its customer, and only once it is issued", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
@@ -201,10 +229,14 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
           },
           subject: "新しいウェブサイト",
           validUntil: CalendarDate.make("2025-02-14"),
+          introduction: "ご提案いたします。",
+          deposit: { share: Rate.Rate.make(30_000), restAfter: 14 },
           notes: "",
+          staffNotes: "値引き済み",
           lines: [
             {
               description: "デザイン",
+              details: "三案まで",
               quantity: 3,
               unitPrice: Amount.Amount.make(10_000),
               discount: Rate.Rate.make(10_000),
@@ -222,7 +254,12 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
         payments: null,
       });
       World.isWith(sheet.buyer, { name: "青木商店　御中" });
-      assert.deepStrictEqual(Array.map(sheet.items.rows, Array.drop(1)), [["3", "￥10,000", "10%", "￥27,000"]]);
+      assert.deepStrictEqual(sheet.items.rows, [["デザイン\n三案まで", "3", "￥10,000", "10%", "￥27,000"]]);
+      assert.strictEqual(sheet.introduction, "ご提案いたします。");
+      assert.deepStrictEqual(Array.takeRight(sheet.sums, 2), [
+        { label: "前払い金 30%（承諾時）", value: "￥9,639", isTotal: false },
+        { label: "残金（14 日後）", value: "￥22,491", isTotal: false },
+      ]);
 
       const { id } = yield* World.addCustomer();
       yield* missing(inquiry(ofAccount(id)(ownQuotePdf(quote))));
@@ -297,6 +334,7 @@ const sample: Sheet = {
   buyer: { han: "jp", name: "Ada", lines: ["直接門骨"] },
   facts: [{ label: "Date", value: "15 Jan 2025" }],
   subject: "",
+  introduction: "",
   items: {
     columns: [
       { title: "Description", kind: "text" },

@@ -1,14 +1,19 @@
 /** A quote, which the customer accepts or declines. */
-import { Schema } from "effect";
+import { LinkButton } from "@nmnmcc/material/Button";
+import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Prose } from "#components/Prose";
 import { QuoteLines } from "#components/QuoteLines";
+import { Head } from "#components/Record";
 import { Day, Facts } from "#components/Show";
 import { Words } from "#components/Words";
+import type { Amount } from "#domain/Amount";
+import * as CalendarDate from "#domain/CalendarDate";
 import { InvoiceId, QuoteId } from "#domain/Ids";
 import type { QuoteView } from "#domain/Quotes";
 import { addressIn } from "#domain/Site";
@@ -68,17 +73,21 @@ export const Quote = Html.component({
       const { quotes: own } = texts.billing;
 
       /** What the customer can still do about it, or what they have done. */
-      const answer = ({ currency, id, invoice, isExpired, stage, total, validUntil }: QuoteView) => {
+      const answer = ({ currency, deposit, id, invoices, isExpired, stage, total, validUntil }: QuoteView) => {
         const day = format.day(validUntil);
+        const money = (amount: Amount) => format.money({ amount, currency });
         if (stage === "accepted") {
-          return h.div
-            .class("notice notice-good row")
-            .children(
-              h.p(own.accepted),
-              invoice !== null &&
-                h.a.attr("href", CustomerRoute.Invoice.href({ params: { id: invoice.id } })).children(own.toInvoice),
-            );
+          return h.div.class("notice notice-good row").children(
+            h.p(own.accepted),
+            ...Array.map(invoices, ({ id: invoice, number }) =>
+              h.a
+                .key(invoice)
+                .attr("href", CustomerRoute.Invoice.href({ params: { id: invoice } }))
+                .children(invoices.length === 1 || number === null ? own.toInvoice : number),
+            ),
+          );
         }
+        if (stage === "on_hold") return h.p.class("notice").children(own.onHold);
         if (stage !== "delivered") return h.p.class("notice").children(own.lost);
         if (isExpired) return h.p.class("notice").children(own.expired(day));
         return h.div.class("card stack").children(
@@ -91,7 +100,14 @@ export const Quote = Html.component({
                 look: "primary",
                 doubt: {
                   question: own.acceptQuestion,
-                  consequence: own.acceptConsequence(format.money({ amount: total, currency })),
+                  consequence:
+                    deposit === null
+                      ? own.acceptConsequence(money(total))
+                      : own.acceptInTwo(
+                          money(deposit.now),
+                          money(deposit.rest),
+                          format.day(CalendarDate.addDays(words.today, deposit.restAfter)),
+                        ),
                 },
               },
               onEmit: { Done: ({ result }) => Message.Accepted({ invoice: result }) },
@@ -108,27 +124,29 @@ export const Quote = Html.component({
       };
 
       return LoadedPage(h, words, h.queries.quote, (quote) => {
-        const { createdOn, id, notes, number, subject, validUntil } = quote;
+        const { createdOn, id, introduction, notes, number, subject, validUntil } = quote;
         return Page(h, {
           props: { title: subject, isPrivate: true },
           view: (page) =>
             h.section.class("stack stack-l").children(
-              h.div.class("row-apart").children(
-                h.div.class("row").children(page.title(h.h1), QuoteState(h, words, own, quote)),
-                h.a
-                  .class("button")
-                  .attrs({
+              Head(h, {
+                title: page.title(h.h1),
+                state: QuoteState(h, words, own, quote),
+                actions: [
+                  LinkButton(h, {
+                    label: texts.billing.invoice.pdf,
                     href: addressIn(visit.site, addresses.documents.quote({ params: { id } })),
-                    rel: "external",
-                  })
-                  .children(texts.billing.invoice.pdf),
-              ),
+                    color: "outlined",
+                  }).attr("rel", "external"),
+                ],
+              }),
               h.div.attr("role", "status").children(answer(quote)),
               Facts(h, [
                 [own.number, number],
                 [document.quotedOn, Day(h, words, createdOn)],
                 [document.validUntil, Day(h, words, validUntil)],
               ]),
+              introduction !== "" && Prose(h, introduction),
               QuoteLines(h, words, quote),
               notes !== "" &&
                 h.section.class("stack").children(h.h2(document.notes), h.p.class("written").children(notes)),

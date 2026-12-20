@@ -78,6 +78,16 @@ export const first = <A, E, R>(query: Effect.Effect<ReadonlyArray<A>, E, R>): Ef
 export const asked = <A, E, R>(query: Effect.Effect<A | undefined, E, R>): Effect.Effect<A, E | NotFound, R> =>
   Effect.filterOrFail(query, Predicate.isNotUndefined, () => new NotFound());
 
+/** One of the records that were found, for someone who asked for it by its ID. */
+export const among = <A extends { readonly id: string }>(
+  records: ReadonlyArray<A>,
+  id: A["id"],
+): Effect.Effect<A, NotFound> =>
+  Array.findFirst(records, (record) => record.id === id).pipe(
+    Effect.fromOption,
+    Effect.mapError(() => new NotFound()),
+  );
+
 /** What a query finds because another record refers to it, or because it was just written. */
 export const known = <A, E, R>(query: Effect.Effect<A | undefined, E, R>): Effect.Effect<A, E, R> =>
   Effect.filterOrElse(query, Predicate.isNotUndefined, () => Effect.die(new NotFound()));

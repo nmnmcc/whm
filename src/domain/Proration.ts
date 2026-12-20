@@ -12,6 +12,25 @@ export const since = (price: Amount.Amount, period: Cycle.Period, from: Calendar
 };
 
 /**
+ * The days from `due` until a later day that is wanted instead, at `price` for
+ * each cycle. That day is at most one cycle away.
+ */
+export const until = (
+  price: Amount.Amount,
+  cycle: Cycle.Cycle,
+  due: CalendarDate.CalendarDate,
+  anchor: number,
+  day: CalendarDate.CalendarDate,
+): Option.Option<Part> =>
+  Cycle.next(cycle, due, anchor).pipe(
+    Option.filter((end) => CalendarDate.isAfter(day, due) && !CalendarDate.isAfter(day, end)),
+    Option.map((end) => ({
+      amount: Amount.scale(price, CalendarDate.daysUntil(due, day), Cycle.daysOf({ start: due, end })),
+      period: { start: due, end: day },
+    })),
+  );
+
+/**
  * What the time from `today` to `due` costs at `price` for each cycle. It is
  * several cycles long if renewals were paid in advance.
  */
@@ -30,7 +49,8 @@ export const remaining = (
     }),
   );
 
-export interface First {
+/** A period, and what it costs. */
+export interface Part {
   readonly amount: Amount.Amount;
   readonly period: Cycle.Period;
 }
@@ -65,7 +85,7 @@ export const first = (
   start: CalendarDate.CalendarDate,
   billingDay: number,
   chargeNext: number,
-): First => {
+): Part => {
   const months = Cycle.monthsOf(cycle);
   const after = (day: CalendarDate.CalendarDate) => CalendarDate.addMonths(day, months, billingDay);
   const thisMonth = CalendarDate.addMonths(start, 0, billingDay);

@@ -163,11 +163,31 @@ export const settings: Messages["settings"] = {
       help: "Sinon, ils mènent seulement à la page de la facture ou du devis.",
     },
 
-    invoicePrefix: {
-      label: "Préfixe des numéros de facture",
-      help: "Il est suivi d’un numéro qui augmente sans interruption.",
+    invoiceNumbers: {
+      label: "Numéros des factures",
+      help: "{NUMBER} représente un numéro qui augmente sans trou, {YEAR}, {MONTH} et {DAY} le jour de la facture.",
+    },
+    proformaNumbers: {
+      label: "Factures pro forma",
+      help: "Si elles sont activées, les clients reçoivent une facture pro forma avec son propre numéro. Une fois payée, elle devient une facture avec le prochain numéro de facture et la date du paiement.",
+    },
+    creditNoteNumbers: {
+      label: "Numéros des avoirs",
+      help: "Un avoir reprend tout ou partie d’une facture. Les factures émises, elles, ne changent jamais.",
+    },
+    debitNoteNumbers: {
+      label: "Numéros des notes de débit",
+      help: "Une note de débit ajoute quelque chose à une facture, par exemple des frais de retard.",
     },
     invoiceDaysBefore: { label: "Facturer les renouvellements", help: "Pour laisser le temps de les régler." },
+    invoiceDaysFor: {
+      label: "Facturation à l’avance, par période",
+      help: "Laissez un champ vide pour appliquer le nombre de jours ci-dessus. Les clients qui paient à l’année souhaitent souvent plus de temps.",
+    },
+    onlyOneUnpaid: {
+      label: "Une seule facture impayée à la fois",
+      help: "Un service n’est pas facturé de nouveau tant qu’une facture antérieure reste impayée. Les périodes manquées suivent ensuite, une par jour. Sinon, chaque période est facturée à son échéance.",
+    },
     remindDaysBefore: { label: "Rappeler avant l’échéance", help: "Un e-mail rappelle une facture encore impayée." },
     overdueNoticeDays: {
       label: "Relances",
@@ -177,9 +197,37 @@ export const settings: Messages["settings"] = {
       label: "Payer avec le crédit",
       help: "Les nouvelles factures sont réglées avec le crédit du client, dans la limite disponible.",
     },
+    creditMinimum: {
+      label: "Achat de crédit minimal",
+      help: "Le moins qu’un client puisse ajouter en une fois, dans la devise par défaut. Laissez vide pour ne fixer aucune limite.",
+    },
+    creditMaximum: {
+      label: "Achat de crédit maximal",
+      help: "Le plus qu’un client puisse ajouter en une fois, dans la devise par défaut. Laissez vide pour ne fixer aucune limite.",
+    },
+    creditLimit: {
+      label: "Crédit maximal par achat",
+      help: "Les clients ne peuvent ajouter du crédit que jusqu’à ce solde. Les remboursements et les trop-perçus comptent, mais ne sont jamais refusés. Laissez vide pour ne fixer aucune limite.",
+    },
+    creditNeedsOrder: {
+      label: "Réserver l’ajout de crédit aux clients ayant une commande active",
+      help: "Cela évite que des inconnus s’en servent pour essayer des cartes volées.",
+    },
+    groupLines: {
+      label: "Regrouper les lignes identiques",
+      help: "Une facture indique « 5 × Hébergement web » au lieu de cinq lignes. Vous pouvez le désactiver pour un client ou un groupe.",
+    },
+    jointPayments: {
+      label: "Permettre de payer plusieurs factures ensemble",
+      help: "Les clients choisissent des factures impayées et paient la somme en une fois. Chaque facture reste et reçoit sa part. Votre équipe peut toujours le proposer.",
+    },
     chargeDaysBefore: {
       label: "Débiter les moyens de paiement enregistrés",
       help: "Avec 0, ils sont débités le jour de l’échéance.",
+    },
+    cancelInvoicesAfter: {
+      label: "Annuler les factures impayées",
+      help: "Si rien n’a été payé. Les factures de services et de domaines qui existent encore sont conservées.",
     },
     lateFee: { label: "Facturer des frais de retard", help: "Ils s’ajoutent une fois à une facture restée impayée." },
 

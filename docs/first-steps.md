@@ -19,8 +19,9 @@ Two pages in **Setup** should be right before the first invoice:
 - **Company**: name, address, tax number and country are printed on each invoice as they are on the day when it is issued.
   Replies from customers go to the **Company e-mail address**, and notices for the staff that nobody else would get. The
   **Time zone** decides when a day begins and when something is due.
-- **Invoices**: the **Invoice number prefix** stands before a number that counts up from 1. You can change it later, but the
-  numbers go on from where they are.
+- **Invoices**: the format of the [numbers of your invoices](billing.md#numbers), and whether customers get a
+  [pro forma invoice](billing.md#pro-forma-invoices) until they have paid. You can change both later, but numbers that were
+  given stay, and the next ones go on from there.
 
 Read through **Orders and services** and **Invoices** once, with [Billing](billing.md) beside it. wsctl reminds, charges
 and suspends by these rules from the first day, and it deletes only what you tell it to: **Delete services that stay
