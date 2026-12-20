@@ -23,6 +23,7 @@ import {
   DepartmentId,
   DomainId,
   EmailLogId,
+  IdentityProviderId,
   InvoiceId,
   NetworkIssueId,
   OptionGroupId,
@@ -192,6 +193,7 @@ export const StaffRoute = Route.union({
   TaxRules: Route.make("/admin/tax-rules", { search: { edit: editing(TaxRuleId) } }),
   Blocks: Route.make("/admin/blocked-networks", { search: { edit: editing(BlockId) } }),
   MailDomains: Route.make("/admin/refused-mail-domains"),
+  IdentityProviders: Route.make("/admin/sign-in-services", { search: { edit: editing(IdentityProviderId) } }),
   MailTemplates: Route.make("/admin/mail-templates"),
   MailTemplate: Route.make("/admin/mail-templates/:message", {
     params: { message: TemplateName },
@@ -290,6 +292,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   TaxRules: "settings",
   Blocks: "settings",
   MailDomains: "settings",
+  IdentityProviders: "settings",
   MailTemplates: "settings",
   MailTemplate: "settings",
   WelcomeTemplates: "settings",

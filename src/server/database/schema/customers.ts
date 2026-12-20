@@ -8,6 +8,7 @@ import {
   index,
   integer,
   pgEnum,
+  primaryKey,
   snakeCase,
   text,
   unique,
@@ -28,6 +29,7 @@ import type {
   EmailLogId,
   MailId,
   FormerPasswordId,
+  IdentityProviderId,
   PasskeyId,
   PayMethodId,
   UserId,
@@ -37,13 +39,14 @@ import type { MessageName } from "#domain/Message";
 import type { GatewayName } from "#domain/Modules";
 import type { PasskeyAlgorithm } from "#domain/Passkeys";
 import type { Phone } from "#domain/Phone";
-import type { CurrencyCode, Email } from "#domain/Text";
+import type { CurrencyCode, Email, Slug } from "#domain/Text";
 import {
   AccountMailKind,
   ActorKind,
   ContactMailKind,
   ContactPermission,
   CustomerStatus,
+  ProviderKind,
   TokenPurpose,
 } from "#domain/Vocabulary";
 
@@ -54,6 +57,7 @@ import { admins } from "./system.ts";
 export const actorKind = pgEnum("actor_kind", ActorKind.literals);
 export const customerStatus = pgEnum("customer_status", CustomerStatus.literals);
 export const tokenPurpose = pgEnum("token_purpose", TokenPurpose.literals);
+export const providerKind = pgEnum("provider_kind", ProviderKind.literals);
 
 /** Someone who signs in to accounts: to their own, and to those whose owners let them in. */
 export const users = snakeCase.table(
@@ -218,6 +222,54 @@ export const payMethods = snakeCase.table(
     uniqueIndex("pay_methods_one_default")
       .on(t.customerId)
       .where(sql`${t.isDefault}`),
+  ],
+);
+
+/** A service with which customers can sign in. Its secret is sealed. */
+export const identityProviders = snakeCase.table(
+  "identity_providers",
+  {
+    id: id<IdentityProviderId>(),
+    kind: providerKind().notNull(),
+    name: text().notNull(),
+    slug: text().$type<Slug>().notNull(),
+    issuer: text(),
+    clientId: text().notNull(),
+    secret: bytes().notNull(),
+    enabled: boolean().notNull(),
+  },
+  (t) => [
+    unique("identity_providers_slug_taken").on(t.slug),
+    check("identity_providers_issuer", sql`${t.kind} <> 'oidc' or ${t.issuer} is not null`),
+  ],
+);
+
+/** An account at such a service that someone has connected to themselves. */
+export const identities = snakeCase.table(
+  "identities",
+  {
+    providerId: uuid()
+      .$type<IdentityProviderId>()
+      .notNull()
+      .references(() => identityProviders.id, { onDelete: "cascade" }),
+    /** Who the account is there: the subject that never changes, at the issuer that gave it. */
+    issuer: text().notNull(),
+    subject: text().notNull(),
+    userId: uuid()
+      .$type<UserId>()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** The address that the service knew of, so that they can tell which account it is. */
+    email: text().$type<Email>(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+    lastUsedAt: instant(),
+  },
+  (t) => [
+    primaryKey({ name: "identities_taken", columns: [t.providerId, t.issuer, t.subject] }),
+    unique("identities_one_each").on(t.providerId, t.userId),
+    index().on(t.userId),
   ],
 );
 

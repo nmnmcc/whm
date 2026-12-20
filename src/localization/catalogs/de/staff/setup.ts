@@ -123,6 +123,34 @@ export const setup: StaffTexts["setup"] = {
     automatic: "Zu viele fehlgeschlagene Anmeldungen. Gesperrt ist nur die Anmeldung beim Team.",
     remove: "Sperre aufheben",
   },
+  identityProviders: {
+    intro:
+      "Kundinnen und Kunden melden sich mit ihrem Konto bei einem dieser Dienste an, sobald sie es hier verbunden haben. Registrieren Sie whm bei dem Dienst mit der angezeigten Rücksprungadresse und tragen Sie ein, was Sie dort erhalten.",
+    add: "Dienst hinzufügen",
+    edit: "Dienst bearbeiten",
+    none: "Kundinnen und Kunden melden sich nur mit Passwort und Passkeys an.",
+    kind: "Art",
+    name: "Name",
+    nameHint: "Was auf der Schaltfläche steht.",
+    slug: "In der Adresse",
+    slugHint:
+      "Die Rücksprungadresse endet damit. Der Dienst muss diese Adresse kennen; ändern Sie sie also nur zusammen mit dem Dienst.",
+    issuer: "Aussteller (Issuer)",
+    issuerHint: "Die Adresse, unter der sich der Dienst beschreibt, ohne „/.well-known/openid-configuration“.",
+    directoryHint:
+      "Leer lässt alle mit einem Microsoft-Konto zu. Um nur die Personen Ihrer Organisation zuzulassen, geben Sie https://login.microsoftonline.com/ mit der ID Ihres Verzeichnisses und /v2.0 ein.",
+    clientId: "Client-ID",
+    secret: "Client-Geheimnis",
+    enabled: "Angeboten",
+    enabledHint: "Ohne dies meldet sich niemand über den Dienst an; die verbundenen Konten bleiben bestehen.",
+    returnUrl: "Rücksprungadresse",
+    people: "Personen",
+    state: "Status",
+    on: "Angeboten",
+    off: "Nicht angeboten",
+    question: (name: string) => `${name} löschen?`,
+    consequence: "Alle, die sich darüber angemeldet haben, melden sich danach anders an.",
+  },
   mailDomains: {
     intro:
       "Mit einer E-Mail-Adresse bei diesen Domains oder einer darunter kann niemand ein Konto anlegen. Das Team kann es weiterhin, und bestehende Konten sind nicht betroffen.",

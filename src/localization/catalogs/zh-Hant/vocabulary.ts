@@ -37,9 +37,17 @@ export const vocabulary: Messages["vocabulary"] = {
     authenticator_removed: "驗證器已移除。",
     passkey_added: "已新增一個通行金鑰。",
     passkey_removed: "已移除一個通行金鑰。",
+    identity_added: "已連結另一項服務的帳戶，您可以用它登入。",
+    identity_removed: "已解除另一項服務帳戶的連結。",
     recovery_codes: "已產生新的復原碼，舊的復原碼不再有效。",
     recovery_code_used: "有人使用您的一個復原碼登入。",
     second_steps_removed: "您的兩步驟驗證已被取消，現在僅憑密碼即可登入。",
+  },
+  providerKind: {
+    google: "Google",
+    microsoft: "Microsoft",
+    github: "GitHub",
+    oidc: "其他服務（OpenID Connect）",
   },
   contactState: { member: "可以登入", invited: "已邀請", missed: "邀請已過期", copies: "僅接收副本" },
   productKind: {

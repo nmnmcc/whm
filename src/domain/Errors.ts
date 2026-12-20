@@ -45,6 +45,9 @@ export const StoredRule = Schema.Literals([
   "invoices_transition",
   "transactions_refund_limit",
   "transactions_reference_taken",
+  "identity_providers_slug_taken",
+  "identities_taken",
+  "identities_one_each",
   "in_use",
 ]);
 
@@ -83,6 +86,8 @@ export const ProgramRule = Schema.Literals([
   "invoice_renewal_exists",
   "link_expired",
   "entry_links_off",
+  "elsewhere_expired",
+  "elsewhere_failed",
   "phone_pin_off",
   "module_refused",
   "module_settings_incomplete",

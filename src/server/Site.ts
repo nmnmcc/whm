@@ -6,6 +6,7 @@ import type { CustomerId, DomainId, InvoiceId, OrderId, QuoteId, ServiceId, Tick
 import type { GatewayName } from "#domain/Modules";
 import { addressIn } from "#domain/Site";
 import type { TicketNumber } from "#domain/Support";
+import type { Slug } from "#domain/Text";
 import { StaffRoute } from "#staff/routes";
 
 import packageJson from "../../package.json" with { type: "json" };
@@ -97,6 +98,9 @@ export const staffFailuresPage = link(() => StaffRoute.Failures.href());
 export const staffBlocksPage = link(() => StaffRoute.Blocks.href());
 
 const tokenPages = { invite: "Invitation", reset: "ChoosePassword", verify: "VerifyEmail" } as const;
+
+/** Where a service with which customers sign in sends them back to. */
+export const signInReturnPage = (slug: Slug) => link(() => CustomerRoute.SignInWith.href({ params: { slug } }));
 
 /** Where a link leads that lets someone into an account, choose a password, or verify an address. */
 export const tokenPage = (purpose: keyof typeof tokenPages, token: Redacted.Redacted) =>

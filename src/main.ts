@@ -26,6 +26,7 @@ import * as Observability from "#server/Observability";
 import { operation } from "#server/Operation";
 import * as Program from "#server/Program";
 import { Leaks } from "#server/security/Leaks";
+import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
 import { Site } from "#server/Site";
 
@@ -33,7 +34,7 @@ import packageJson from "../package.json" with { type: "json" };
 
 /** What every command works with that touches the installation. */
 const core = Program.core.pipe(
-  Layer.provideMerge(Layer.mergeAll(Passwords.layer, Leaks.layer, Storage.layer, Postgres.layer)),
+  Layer.provideMerge(Layer.mergeAll(Passwords.layer, Leaks.layer, OpenId.layer, Storage.layer, Postgres.layer)),
   Layer.provideMerge(Undici.layer),
   Layer.provideMerge(Postgres.layerClient),
 );

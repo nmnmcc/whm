@@ -45,6 +45,7 @@ export const RecordKind = Schema.Literals([
   "article",
   "block",
   "mail_domain",
+  "identity_provider",
   "cannedReply",
   "category",
   "contact",
@@ -174,6 +175,9 @@ export const Activity = Schema.TaggedUnion({
   SignInFailed: {},
   /** Someone can come into the account with a link, for some minutes. */
   EntryLinkMade: { name: Text },
+  /** An account at another service with which they sign in. */
+  IdentityConnected: { name: Text },
+  IdentityDisconnected: { name: Text },
   PhonePinMade: {},
   /** Staff compared what somebody said on the phone with the PIN of this person. */
   PhonePinCompared: { isRight: Schema.Boolean },

@@ -9,6 +9,18 @@ export const entrance: CustomerTexts["entrance"] = {
     currency: "Moeda",
     currencyHint: "Seus preços e faturas usam esta moeda. Ela não pode ser alterada depois.",
     create: "Criar a conta",
+    elsewhere: (provider: string) => `Você entra com ${provider}. Confira o que recebemos e preencha o restante.`,
+    emailHint: "Se você escolher outro endereço além do que o serviço conhece, pediremos que o confirme.",
+  },
+  elsewhere: {
+    or: "Ou com uma conta que você tem em outro lugar:",
+    with: (name: string) => `Com ${name}`,
+    working: "Um momento, por favor…",
+    cancelled: "Você não entrou no serviço.",
+    again: "Voltar para o acesso",
+    unknown: "Nenhuma conta aqui está vinculada a esta conta do serviço ainda.",
+    register: "Criar uma nova conta com ela",
+    connectLater: "Já tem uma conta aqui? Entre com sua senha e vincule o serviço em “Acesso e segurança”.",
   },
   verify: {
     intro: "Com isto, você confirma que o endereço é seu.",

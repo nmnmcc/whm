@@ -131,6 +131,41 @@ invitation.
 **Staff can act for a customer**, with **Act for this customer**. They see what the customer sees, and the log names the
 administrator for all that is done that way. It ends when they sign out as staff.
 
+### With other services
+
+Customers can sign in with an account that they have at Google, Microsoft, GitHub, or any other service that speaks
+[OpenID Connect](https://openid.net/developers/how-connect-works/). You set each one up in **Setup → Sign-in with other
+services**:
+
+1. Add the service. The page shows its **return address**, which ends with what you enter under **In the address**.
+2. Register whm at the service with that return address:
+   - At Google, in the Google Cloud console under **APIs & Services → Credentials**, as an OAuth client ID of the type _Web
+     application_, with the return address as an _authorised redirect URI_.
+   - At Microsoft, in the Microsoft Entra admin center under **App registrations**, with the return address as a redirect URI of
+     the platform _Web_, and a client secret under **Certificates & secrets**. Without an issuer, whm lets in everybody with a
+     Microsoft account; with `https://login.microsoftonline.com/<ID of your directory>/v2.0`, only the people of your
+     directory.
+   - At GitHub, under **Settings → Developer settings → OAuth Apps**, with the return address as the _Authorization callback
+     URL_.
+   - Any other service needs its issuer, the address under which it describes itself at
+     `/.well-known/openid-configuration`. whm looks for it there when you save, and only over HTTPS.
+3. Enter the client ID and the secret that the service gives you. whm keeps the secret sealed.
+
+Buttons for the services then stand under the forms to sign in and to make an account. Whoever comes back from one with an
+account there that nobody has connected yet can make a new account with it, without a password. If the service has made sure
+that the address is theirs, whm takes it as confirmed. Microsoft does not do that for every directory, so its addresses are
+always confirmed by mail. Who has an account already signs in with the password and connects the service in **Sign-in and
+security**, where they also disconnect it. whm never connects two accounts because their addresses are the same: an address
+at a service that does not make sure of it would let anybody in.
+
+A second step is asked for as after a password. The browser goes to the service with a random state, a nonce and a PKCE
+challenge, and the note that binds them to it lives for 15 minutes in a cookie that no other site gets. whm keeps who
+somebody is at the service, the issuer and the address it told, and nothing else. A mail goes to the person when a service is
+connected or disconnected. If you remove a service, everybody who signed in with it signs in otherwise from then on; whoever
+has no password gets a link to choose one in **Sign-in and security**.
+
+Staff do not sign in with other services.
+
 ### On the phone
 
 With **Telephone PIN** in the settings, everybody who signs in as a customer can have a PIN of six digits, which they see

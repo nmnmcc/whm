@@ -41,6 +41,9 @@ export const rule: Messages["rule"] = {
   invoices_transition: "L’état de la facture ne permet pas cette opération.",
   transactions_refund_limit: "Le remboursement ne peut pas dépasser le montant payé.",
   transactions_reference_taken: "Une transaction portant cette référence est déjà enregistrée.",
+  identity_providers_slug_taken: "Un autre service utilise déjà ce nom dans son adresse.",
+  identities_taken: "Ce compte du service est déjà associé à une autre personne ici.",
+  identities_one_each: "Vous avez déjà associé un compte de ce service. Veuillez d’abord le dissocier.",
   account_closed: "Ce compte est fermé.",
   account_in_use:
     "Ce compte a encore des services, des domaines ou des factures impayées. Veuillez d’abord y mettre fin.",
@@ -78,6 +81,9 @@ export const rule: Messages["rule"] = {
   invoice_renewal_exists: "Veuillez d’abord payer la facture en attente de ce service.",
   link_expired: "Ce lien a expiré ou a déjà été utilisé.",
   entry_links_off: "Les liens de connexion sont désactivés pour ce compte.",
+  elsewhere_expired: "Cela a pris trop de temps, ou a commencé dans un autre navigateur. Veuillez réessayer.",
+  elsewhere_failed:
+    "Le service n’a pas confirmé votre identité. Veuillez réessayer plus tard ou vous connecter autrement.",
   phone_pin_off: "Il n’y a pas de code téléphonique ici.",
   module_refused:
     "Le panneau, le bureau d’enregistrement ou le prestataire de paiement n’a pas accepté cette opération.",

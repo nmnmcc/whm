@@ -111,6 +111,7 @@ export const customers: StaffTexts["customers"] = {
       wrong: "Le code est inexact.",
     },
     twoStep: "Connexion en deux étapes",
+    signInWith: "Se connecte avec",
     on: "Activée",
     off: "Désactivée",
     since: "Présence depuis",

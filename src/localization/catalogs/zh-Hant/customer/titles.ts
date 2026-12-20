@@ -11,6 +11,7 @@ export const titles: CustomerTexts["titles"] = {
   Checkout: "結帳",
   SignIn: "登入",
   Register: "建立帳戶",
+  SignInWith: "登入",
   ForgotPassword: "忘記密碼",
   ChoosePassword: "設定密碼",
   VerifyEmail: "驗證電子郵件地址",

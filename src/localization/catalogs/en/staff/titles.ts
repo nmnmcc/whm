@@ -72,6 +72,7 @@ export const titles = {
   TaxRules: "Tax rules",
   Blocks: "Blocked networks",
   MailDomains: "Refused e-mail domains",
+  IdentityProviders: "Sign-in with other services",
   MailTemplates: "Mail templates",
   MailTemplate: "Mail template",
   WelcomeTemplates: "Welcome mails",

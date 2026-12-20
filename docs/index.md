@@ -40,6 +40,8 @@ If you come from another billing system, look here first.
   cannot.
 - **It sends no webhooks.** A program that wants to know what has changed has to ask the API.
 - **There is no release, no package and no container image.** You run it from the source.
+- **Staff sign in only with their password and a second step.** Customers can also sign in with Google, Microsoft, GitHub
+  or another service of [OpenID Connect](security.md#with-other-services), but not with SAML or LDAP.
 - **It is no accounting software.** It exports reports as CSV files. It does not know ledgers, electronic invoices such as
   those of EN 16931, or the tax return of any country, and it does not check tax numbers with an authority.
 

@@ -105,6 +105,11 @@ describe("The contract", () => {
       "store.extensions",
       "store.findDomains",
       "store.quote",
+      "elsewhere.setOut",
+      "elsewhere.arrive",
+      "elsewhere.prove",
+      "elsewhere.newcomer",
+      "elsewhere.register",
     ]);
   });
 

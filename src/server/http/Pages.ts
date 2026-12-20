@@ -27,6 +27,7 @@ import * as Staff from "#staff/routes";
 import * as StaffTexts from "#staff/Texts";
 
 import * as Currencies from "../Currencies.ts";
+import * as Identities from "../Identities.ts";
 import { escaped } from "../Markup.ts";
 import { office } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
@@ -37,27 +38,31 @@ import * as Icon from "./Icon.ts";
 import { type Preferences, readingOf, remembering } from "./Reader.ts";
 
 const siteOf = (settings: Settings) =>
-  Effect.map(Effect.all([Currencies.list, Site]), ([currencies, { source, url: address }]): SiteView => ({
-    url: address.href,
-    companyName: settings.companyName,
-    companyCountry: settings.companyCountry,
-    language: settings.language,
-    timeZone: settings.timeZone,
-    currencies: Array.map(currencies, ({ code, decimals }) => ({ code, decimals })),
-    termsUrl: settings.termsUrl?.href ?? null,
-    attachments: { types: settings.attachmentTypes, megabytes: settings.attachmentMegabytes },
-    sourceUrl: source.href,
-    footerLinks: Array.map(settings.footerLinks, ({ label, url }) => ({ label, url: url.href })),
-    registration: settings.registration,
-    requiredFields: settings.requiredFields,
-    consent: { box: settings.consentBox, text: settings.consentText },
-    affiliates: settings.affiliates,
-    cancellation: settings.cancellation,
-    verification: settings.verifyEmail,
-    passwordLength: settings.passwordLength,
-    phonePin: settings.phonePin,
-    staffReset: settings.staffReset,
-  }));
+  Effect.map(
+    Effect.all([Currencies.list, Site, Identities.offered]),
+    ([currencies, { source, url: address }, signInWith]): SiteView => ({
+      url: address.href,
+      companyName: settings.companyName,
+      companyCountry: settings.companyCountry,
+      language: settings.language,
+      timeZone: settings.timeZone,
+      currencies: Array.map(currencies, ({ code, decimals }) => ({ code, decimals })),
+      termsUrl: settings.termsUrl?.href ?? null,
+      attachments: { types: settings.attachmentTypes, megabytes: settings.attachmentMegabytes },
+      sourceUrl: source.href,
+      footerLinks: Array.map(settings.footerLinks, ({ label, url }) => ({ label, url: url.href })),
+      registration: settings.registration,
+      requiredFields: settings.requiredFields,
+      consent: { box: settings.consentBox, text: settings.consentText },
+      affiliates: settings.affiliates,
+      cancellation: settings.cancellation,
+      verification: settings.verifyEmail,
+      passwordLength: settings.passwordLength,
+      phonePin: settings.phonePin,
+      signInWith,
+      staffReset: settings.staffReset,
+    }),
+  );
 
 interface Visit {
   readonly site: SiteView;

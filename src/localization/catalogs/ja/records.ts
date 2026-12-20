@@ -49,6 +49,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   article: "記事",
   block: "ブロックしたネットワーク",
   mail_domain: "拒否するメールドメイン",
+  identity_provider: "ログイン用サービス",
   cannedReply: "定型文",
   category: "カテゴリー",
   contact: "連絡先",
@@ -176,6 +177,8 @@ export const activity: Messages["activity"] = (format) => ({
   SignInFailed: () => "ログインに失敗",
   EntryLinkMade: ({ name }) => `${name} を自動でログインさせるリンクを作成しました`,
   PhonePinMade: () => "電話用 PIN を作成しました",
+  IdentityConnected: ({ name }) => `${name} のアカウントを連携しました`,
+  IdentityDisconnected: ({ name }) => `${name} のアカウントの連携を解除しました`,
   PhonePinCompared: ({ isRight }) =>
     isRight ? "正しい電話用 PIN が伝えられました" : "誤った電話用 PIN が伝えられました",
   EntryLinksAllowed: ({ on }) =>

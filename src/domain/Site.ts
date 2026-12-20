@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 
 import { CustomerSession, StaffSession, UserSession } from "./Access.ts";
+import { OtherSignIn } from "./Identities.ts";
 import { Language } from "./Language.ts";
 import { Currency } from "./Money.ts";
 import { AttachmentLimits } from "./Support.ts";
@@ -48,6 +49,8 @@ export const SiteView = Schema.Struct({
   passwordLength: Schema.Int,
   /** Whether people show on the phone with a PIN who they are. */
   phonePin: Schema.Boolean,
+  /** The other services with which customers sign in. */
+  signInWith: Schema.Array(OtherSignIn),
   /** Whether staff who have forgotten their password can have a link sent by themselves. */
   staffReset: Schema.Boolean,
 });

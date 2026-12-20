@@ -11,6 +11,7 @@ export const titles: CustomerTexts["titles"] = {
   Checkout: "ご注文手続き",
   SignIn: "ログイン",
   Register: "アカウント作成",
+  SignInWith: "ログイン",
   ForgotPassword: "パスワードをお忘れの場合",
   ChoosePassword: "パスワードの設定",
   VerifyEmail: "メールアドレスの確認",

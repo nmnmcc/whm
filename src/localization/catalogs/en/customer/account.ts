@@ -31,6 +31,26 @@ export const account = {
     save: "Change address",
     done: "The address is changed. We told whoever reads the old one.",
   },
+  identities: {
+    title: "Other services",
+    intro:
+      "Sign in here with an account that you have at one of these services. If you have set up a second step, we still ask for it.",
+    none: "You have connected none yet.",
+    service: "Service",
+    account: "Your account there",
+    lastUsed: "Last used",
+    never: "Never",
+    disconnect: "Disconnect",
+    question: (name: string) => `Disconnect ${name}?`,
+    consequence: "You can then no longer sign in with it. Your password and your passkeys stay as they are.",
+    passwordHint: "The service then asks you to sign in there and to agree.",
+    connect: "Connect",
+    noPassword: "No password yet",
+    noPasswordHint:
+      "You signed in with another service and have no password here. Some changes on this page ask for one. We send you a link with which you choose it.",
+    sendLink: "Send me the link",
+    linkSent: "We have sent you the link.",
+  },
   phonePin: {
     title: "Telephone PIN",
     intro:

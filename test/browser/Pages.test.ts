@@ -194,7 +194,7 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp), {
       Effect.gen(function* () {
         const { url } = yield* Installation;
         const browser = yield* browsers;
-        // Links in mails lead to these, and to the last one the links of affiliates.
+        // Links in mails lead to these, panels and other services to the next two, and to the last one the links of affiliates.
         const { code } = yield* affiliateOf(browser, url);
         const strangers = yield* walk(yield* visitor(browser, { baseURL: url, locale: "fr" }), CustomerRoute, [
           at("/"),
@@ -202,6 +202,8 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp), {
           at("/verify/token"),
           at("/invitation/token"),
           at("/unsubscribe/token"),
+          at("/enter/token"),
+          at("/login/with/google?error=access_denied"),
           at(`/a/${code}`),
         ]);
         const context = yield* visitor(browser, { baseURL: url, locale: "de" });

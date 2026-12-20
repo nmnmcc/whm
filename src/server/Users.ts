@@ -216,8 +216,17 @@ export const list = Effect.fn("Users.list")(function* ({ before, search = "" }: 
 /** Someone, with the open accounts that they get into. */
 export const view = Effect.fn("Users.view")(function* (id: UserId) {
   const { read } = yield* Database;
-  const user = yield* asked(read.query.users.findFirst({ where: { id }, with: devices }));
-  return { ...shown(user), accounts: yield* Sessions.memberships(id) };
+  const { identities, ...user } = yield* asked(
+    read.query.users.findFirst({
+      where: { id },
+      with: { ...devices, identities: { columns: {}, with: { provider: { columns: { name: true } } } } },
+    }),
+  );
+  return {
+    ...shown(user),
+    accounts: yield* Sessions.memberships(id),
+    signInWith: Array.map(identities, ({ provider }) => provider.name),
+  };
 });
 
 /** Changes someone as staff see them. */

@@ -39,6 +39,9 @@ export const rule: Messages["rule"] = {
   invoices_transition: "請求書の現在の状態では、この操作はできません。",
   transactions_refund_limit: "支払われた金額を超えて返金することはできません。",
   transactions_reference_taken: "この参照番号の取引はすでに記録されています。",
+  identity_providers_slug_taken: "この名前は、すでに別のサービスのアドレスに使われています。",
+  identities_taken: "このサービスのアカウントは、すでに別の方と連携されています。",
+  identities_one_each: "このサービスのアカウントはすでに連携済みです。先に連携を解除してください。",
   account_closed: "このアカウントは閉鎖されています。",
   account_in_use:
     "このアカウントには、サービス、ドメイン、または未払いの請求書が残っています。先にそれらを終了してください。",
@@ -77,6 +80,9 @@ export const rule: Messages["rule"] = {
   invoice_renewal_exists: "先にこのサービスの未払い請求書をお支払いください。",
   link_expired: "このリンクは期限切れか、すでに使用されています。",
   entry_links_off: "このアカウントでは、自動でログインするリンクが無効になっています。",
+  elsewhere_expired: "時間がかかりすぎたか、別のブラウザーで開始されました。もう一度お試しください。",
+  elsewhere_failed:
+    "サービスで本人確認ができませんでした。後でもう一度お試しいただくか、別の方法でログインしてください。",
   phone_pin_off: "電話用 PIN は利用できません。",
   module_refused: "コントロールパネル、レジストラまたは決済サービスがこの操作を受け付けませんでした。",
   module_settings_incomplete: "秘密の値を含め、すべての設定を入力してください。",

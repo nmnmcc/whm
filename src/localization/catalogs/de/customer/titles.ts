@@ -11,6 +11,7 @@ export const titles: CustomerTexts["titles"] = {
   Checkout: "Kasse",
   SignIn: "Anmelden",
   Register: "Konto erstellen",
+  SignInWith: "Anmeldung",
   ForgotPassword: "Passwort vergessen",
   ChoosePassword: "Passwort festlegen",
   VerifyEmail: "Adresse bestätigen",

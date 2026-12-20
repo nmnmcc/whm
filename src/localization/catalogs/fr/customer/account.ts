@@ -33,6 +33,26 @@ export const account: CustomerTexts["account"] = {
     save: "Changer l’adresse",
     done: "L’adresse est changée. Nous en avons informé l’ancienne.",
   },
+  identities: {
+    title: "Autres services",
+    intro:
+      "Connectez-vous ici avec un compte que vous avez auprès de l’un de ces services. Si vous avez configuré une seconde étape, nous vous la demanderons toujours.",
+    none: "Vous n’en avez encore associé aucun.",
+    service: "Service",
+    account: "Votre compte",
+    lastUsed: "Dernière utilisation",
+    never: "Jamais",
+    disconnect: "Dissocier",
+    question: (name: string) => `Dissocier ${name}?`,
+    consequence: "Vous ne pourrez plus vous connecter avec. Votre mot de passe et vos passkeys restent inchangés.",
+    passwordHint: "Le service vous demandera ensuite de vous y connecter et de donner votre accord.",
+    connect: "Associer",
+    noPassword: "Pas encore de mot de passe",
+    noPasswordHint:
+      "Vous vous êtes connecté avec un autre service et n’avez pas de mot de passe ici. Certaines modifications sur cette page en demandent un. Nous vous envoyons un lien pour le choisir.",
+    sendLink: "M’envoyer le lien",
+    linkSent: "Nous vous avons envoyé le lien.",
+  },
   phonePin: {
     title: "Code téléphonique",
     intro:

@@ -10,6 +10,21 @@ export const entrance: CustomerTexts["entrance"] = {
     currency: "Devise",
     currencyHint: "Vos prix et vos factures sont dans cette devise. Elle ne peut plus être changée ensuite.",
     create: "Créer le compte",
+    elsewhere: (provider: string) =>
+      `Vous vous connectez avec ${provider}. Vérifiez ce qu’il nous a transmis et complétez le reste.`,
+    emailHint:
+      "Si vous choisissez une autre adresse que celle connue du service, nous vous demanderons de la confirmer.",
+  },
+  elsewhere: {
+    or: "Ou avec un compte que vous avez ailleurs :",
+    with: (name: string) => `Avec ${name}`,
+    working: "Un instant, s’il vous plaît…",
+    cancelled: "Vous ne vous êtes pas connecté auprès du service.",
+    again: "Retour à la connexion",
+    unknown: "Aucun compte ici n’est encore associé à ce compte du service.",
+    register: "Créer un nouveau compte avec",
+    connectLater:
+      "Vous avez déjà un compte ici ? Connectez-vous avec votre mot de passe, puis associez le service dans « Connexion et sécurité ».",
   },
   verify: {
     intro: "Vous confirmez ainsi que cette adresse est la vôtre.",

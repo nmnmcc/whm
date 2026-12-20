@@ -52,6 +52,8 @@ export const needOfCustomer = (method: string, annotations: Context.Context<neve
 /** Browsers take these cookies only over an encrypted connection, and only for this host. */
 export const customerCookie = HttpApiSecurity.apiKey({ in: "cookie", key: "__Host-whm-customer" });
 export const staffCookie = HttpApiSecurity.apiKey({ in: "cookie", key: "__Host-whm-staff" });
+/** What a browser keeps while it signs in at another service. */
+export const elsewhereCookie = HttpApiSecurity.apiKey({ in: "cookie", key: "__Host-whm-elsewhere" });
 
 interface Call {
   /** The address that the call comes from. */

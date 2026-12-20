@@ -36,8 +36,13 @@ const { contacts, customers, tokens, users } = tables;
 /** How someone signs in. */
 export const view = (person: Person) =>
   Effect.gen(function* () {
-    const { email, totpSecret } = yield* Logins.byPerson(person);
-    return { email, hasTotp: Predicate.isNotNull(totpSecret), ...(yield* SecondSteps.view(person)) };
+    const { email, passwordHash, totpSecret } = yield* Logins.byPerson(person);
+    return {
+      email,
+      hasPassword: Predicate.isNotNull(passwordHash),
+      hasTotp: Predicate.isNotNull(totpSecret),
+      ...(yield* SecondSteps.view(person)),
+    };
   });
 
 /** Refuses strangers who may not sign in from where they are. */

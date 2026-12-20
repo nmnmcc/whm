@@ -71,7 +71,12 @@ export const UserEntry = Schema.Struct({
 });
 export type UserEntry = typeof UserEntry.Type;
 
-export const UserView = Schema.Struct({ ...UserEntry.fields, accounts: Schema.Array(Membership) });
+export const UserView = Schema.Struct({
+  ...UserEntry.fields,
+  accounts: Schema.Array(Membership),
+  /** The services with which they sign in. */
+  signInWith: Schema.Array(Schema.String),
+});
 export type UserView = typeof UserView.Type;
 
 export const UserFilter = Schema.Struct({

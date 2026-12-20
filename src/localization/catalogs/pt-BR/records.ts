@@ -53,6 +53,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   article: "artigo",
   block: "rede bloqueada",
   mail_domain: "domínio de e-mail recusado",
+  identity_provider: "serviço de acesso",
   cannedReply: "resposta pronta",
   category: "categoria",
   contact: "contato",
@@ -189,6 +190,8 @@ export const activity: Messages["activity"] = (format) => ({
   SignInFailed: () => "Falha no acesso à conta",
   EntryLinkMade: ({ name }) => `Criou um link que conecta ${name}`,
   PhonePinMade: () => "Criou um PIN de telefone",
+  IdentityConnected: ({ name }) => `Vinculou uma conta de ${name}`,
+  IdentityDisconnected: ({ name }) => `Desvinculou a conta de ${name}`,
   PhonePinCompared: ({ isRight }) =>
     isRight ? "O PIN de telefone informado estava certo" : "O PIN de telefone informado estava errado",
   EntryLinksAllowed: ({ on }) => (on ? "Permitiu links que conectam" : "Recusou links que conectam"),

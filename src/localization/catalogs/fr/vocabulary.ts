@@ -37,10 +37,18 @@ export const vocabulary: Messages["vocabulary"] = {
     authenticator_removed: "L’application d’authentification a été retirée.",
     passkey_added: "Une clé d’accès a été ajoutée.",
     passkey_removed: "Une clé d’accès a été retirée.",
+    identity_added: "Un compte d’un autre service a été associé. Vous pouvez vous connecter avec.",
+    identity_removed: "Un compte d’un autre service a été dissocié.",
     recovery_codes: "De nouveaux codes de récupération ont été créés. Les anciens ne sont plus valables.",
     recovery_code_used: "Une connexion a eu lieu avec l’un de vos codes de récupération.",
     second_steps_removed:
       "La connexion en deux étapes a été retirée pour vous : votre mot de passe seul suffit désormais.",
+  },
+  providerKind: {
+    google: "Google",
+    microsoft: "Microsoft",
+    github: "GitHub",
+    oidc: "Autre service (OpenID Connect)",
   },
   contactState: {
     member: "Se connecte",

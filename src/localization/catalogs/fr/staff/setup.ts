@@ -123,6 +123,34 @@ export const setup: StaffTexts["setup"] = {
     automatic: "Trop de connexions échouées. Seule la connexion à l’espace de l’équipe est bloquée.",
     remove: "Débloquer",
   },
+  identityProviders: {
+    intro:
+      "Les clients se connectent avec leur compte auprès de l’un de ces services, une fois qu’ils l’ont associé ici. Enregistrez whm auprès du service avec l’adresse de retour indiquée, puis saisissez ce qu’il vous donne.",
+    add: "Ajouter un service",
+    edit: "Modifier le service",
+    none: "Les clients se connectent uniquement avec leur mot de passe et leurs passkeys.",
+    kind: "Type",
+    name: "Nom",
+    nameHint: "Ce qu’indique le bouton.",
+    slug: "Dans l’adresse",
+    slugHint:
+      "L’adresse de retour se termine par ce nom. Le service doit connaître cette adresse : ne la modifiez qu’en même temps que le service.",
+    issuer: "Émetteur (issuer)",
+    issuerHint: "L’adresse à laquelle le service se décrit, sans « /.well-known/openid-configuration ».",
+    directoryHint:
+      "Vide, tout titulaire d’un compte Microsoft est admis. Pour n’admettre que les personnes de votre organisation, saisissez https://login.microsoftonline.com/ suivi de l’ID de votre annuaire et de /v2.0.",
+    clientId: "ID client",
+    secret: "Secret client",
+    enabled: "Proposé",
+    enabledHint: "Sinon, personne ne se connecte avec le service, et les comptes associés sont conservés.",
+    returnUrl: "Adresse de retour",
+    people: "Personnes",
+    state: "État",
+    on: "Proposé",
+    off: "Non proposé",
+    question: (name: string) => `Supprimer ${name}?`,
+    consequence: "Tous ceux qui se connectaient avec doivent ensuite se connecter autrement.",
+  },
   mailDomains: {
     intro:
       "Personne ne peut créer de compte avec une adresse e-mail de ces domaines ou de leurs sous-domaines. L’équipe le peut toujours, et les clients existants ne sont pas concernés.",

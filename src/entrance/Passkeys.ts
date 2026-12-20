@@ -105,6 +105,9 @@ export const adding =
 /** What the command of each side for this has in common. */
 export const addition = { args: { input: Schema.toType(PasskeyInput) }, success: RecoveryCodes, error: Failure };
 
+/** Has a device show a passkey, besides what someone has shown already. */
+export const showBesides = (request: PasskeyRequest) => shown(request, "preferred");
+
 /** What the server said to someone, and with what they tried to sign in. That is needed again for a second step. */
 export const Answer = Schema.Struct({ answer: Schema.toType(SignInAnswer), credentials: Schema.toType(SignIn) });
 

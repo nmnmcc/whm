@@ -45,7 +45,13 @@ export const CustomerRoute = Route.union({
   Checkout: Route.make("/checkout"),
 
   SignIn: Route.make("/login", { search: { next: text } }),
-  Register: Route.make("/register", { search: { next: text } }),
+  /** Whoever comes back from another service with which they sign in may make an account with it. */
+  Register: Route.make("/register", { search: { next: text, with: Schema.optionalKey(Schema.Literal("elsewhere")) } }),
+  /** Where another service sends back whoever signs in there. */
+  SignInWith: Route.make("/login/with/:slug", {
+    params: { slug: Slug },
+    search: { code: text, state: text, error: text },
+  }),
   ForgotPassword: Route.make("/password"),
   ChoosePassword: Route.make("/password/:token", { params: { token: Schema.String } }),
   VerifyEmail: Route.make("/verify/:token", { params: { token: Schema.String } }),
@@ -114,6 +120,7 @@ const open: ReadonlyArray<Tag> = [
   "Checkout",
   "SignIn",
   "Register",
+  "SignInWith",
   "ForgotPassword",
   "ChoosePassword",
   "VerifyEmail",

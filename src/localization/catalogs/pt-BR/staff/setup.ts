@@ -123,6 +123,34 @@ export const setup: StaffTexts["setup"] = {
     automatic: "Tentativas de acesso demais sem sucesso. Só o acesso da equipe está bloqueado.",
     remove: "Desbloquear",
   },
+  identityProviders: {
+    intro:
+      "Os clientes entram com a conta de um destes serviços depois de vinculá-la aqui. Registre o whm no serviço com o endereço de retorno mostrado e informe o que ele fornecer.",
+    add: "Adicionar serviço",
+    edit: "Editar serviço",
+    none: "Os clientes entram apenas com senha e chaves de acesso.",
+    kind: "Tipo",
+    name: "Nome",
+    nameHint: "O que o botão mostra.",
+    slug: "No endereço",
+    slugHint:
+      "O endereço de retorno termina com ele. O serviço precisa conhecer esse endereço, então altere-o apenas junto com o serviço.",
+    issuer: "Emissor (issuer)",
+    issuerHint: "O endereço em que o serviço se descreve, sem “/.well-known/openid-configuration”.",
+    directoryHint:
+      "Vazio, todos com conta Microsoft são aceitos. Para aceitar apenas as pessoas da sua organização, informe https://login.microsoftonline.com/ com o ID do seu diretório e /v2.0.",
+    clientId: "ID do cliente",
+    secret: "Segredo do cliente",
+    enabled: "Oferecido",
+    enabledHint: "Sem isso, ninguém entra com o serviço, e as contas vinculadas permanecem.",
+    returnUrl: "Endereço de retorno",
+    people: "Pessoas",
+    state: "Situação",
+    on: "Oferecido",
+    off: "Não oferecido",
+    question: (name: string) => `Excluir ${name}?`,
+    consequence: "Todos que entravam com ele passarão a entrar de outra forma.",
+  },
   mailDomains: {
     intro:
       "Ninguém pode criar uma conta com um endereço de e-mail nestes domínios ou em subdomínios deles. A equipe ainda pode, e os clientes existentes não são afetados.",

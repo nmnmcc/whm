@@ -37,9 +37,17 @@ export const vocabulary: Messages["vocabulary"] = {
     authenticator_removed: "The authenticator was removed.",
     passkey_added: "A passkey was added.",
     passkey_removed: "A passkey was removed.",
+    identity_added: "An account at another service was connected. You can sign in with it.",
+    identity_removed: "An account at another service was disconnected.",
     recovery_codes: "New recovery codes were made. The old ones no longer work.",
     recovery_code_used: "Someone signed in with one of your recovery codes.",
     second_steps_removed: "Two-step sign-in was removed for you, so that your password alone is enough.",
+  },
+  providerKind: {
+    google: "Google",
+    microsoft: "Microsoft",
+    github: "GitHub",
+    oidc: "Another service (OpenID Connect)",
   },
   contactState: {
     member: "Signs in",

@@ -67,6 +67,7 @@ import { known, first, operation, withAccount } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import { Postman } from "#server/Postman";
 import { Leaks } from "#server/security/Leaks";
+import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
 import { Vault } from "#server/security/Vault";
 import { Site } from "#server/Site";
@@ -447,7 +448,7 @@ const printer = Layer.succeed(
 const leaks = Layer.unwrap(
   Effect.map(
     simulate(() => ({ status: 503, body: "" })),
-    ({ http }) => Layer.provide(Leaks.layer, http),
+    ({ http }) => Layer.provide(Layer.merge(Leaks.layer, OpenId.layer), http),
   ),
 ).pipe(Layer.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)));
 

@@ -8,6 +8,19 @@ export const entrance = {
     currency: "Currency",
     currencyHint: "Your prices and invoices are in this currency. It cannot be changed later.",
     create: "Create the account",
+    elsewhere: (provider: string) => `You sign in with ${provider}. Check what it has told us, and fill in the rest.`,
+    emailHint: "If you choose another address than the one the service knows, we ask you to confirm it.",
+  },
+  elsewhere: {
+    or: "Or with an account that you have elsewhere:",
+    with: (name: string) => `With ${name}`,
+    working: "One moment, please …",
+    cancelled: "You did not sign in at the service.",
+    again: "Back to signing in",
+    unknown: "No account here is connected to this account at the service yet.",
+    register: "Create a new account with it",
+    connectLater:
+      "Do you have an account here already? Sign in with your password, and connect the service under “Sign-in and security”.",
   },
   verify: {
     intro: "With this you confirm that the address is yours.",

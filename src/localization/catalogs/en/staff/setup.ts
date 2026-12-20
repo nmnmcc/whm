@@ -121,6 +121,34 @@ export const setup = {
     automatic: "Too many failed sign-ins. Only signing in as staff is blocked.",
     remove: "Unblock",
   },
+  identityProviders: {
+    intro:
+      "Customers sign in with their account at one of these services, once they have connected it here. Register whm at the service with the return address shown, and enter what it gives you.",
+    add: "Add a service",
+    edit: "Edit the service",
+    none: "Customers sign in only with their password and passkeys.",
+    kind: "Kind",
+    name: "Name",
+    nameHint: "What the button says.",
+    slug: "In the address",
+    slugHint:
+      "The return address ends with it. The service has to know that address, so change it only together with the service.",
+    issuer: "Issuer",
+    issuerHint: "The address under which the service describes itself, without “/.well-known/openid-configuration”.",
+    directoryHint:
+      "Empty lets in everybody with a Microsoft account. To let in only the people of your organization, enter https://login.microsoftonline.com/ with the ID of your directory and /v2.0.",
+    clientId: "Client ID",
+    secret: "Client secret",
+    enabled: "Offered",
+    enabledHint: "Without it, nobody signs in with the service, and the connected accounts stay.",
+    returnUrl: "Return address",
+    people: "People",
+    state: "State",
+    on: "Offered",
+    off: "Not offered",
+    question: (name: string) => `Delete ${name}?`,
+    consequence: "Everybody who signed in with it signs in otherwise from then on.",
+  },
   mailDomains: {
     intro:
       "Nobody can make an account with an e-mail address at these domains, or at one below them. Staff still can, and existing customers are not affected.",

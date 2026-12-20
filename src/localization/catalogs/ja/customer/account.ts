@@ -33,6 +33,26 @@ export const account: CustomerTexts["account"] = {
     save: "アドレスを変更する",
     done: "アドレスを変更しました。以前のアドレスにもお知らせをお送りしました。",
   },
+  identities: {
+    title: "他のサービス",
+    intro:
+      "これらのサービスのアカウントでログインできます。2 段階認証を設定している場合は、引き続きその確認も行います。",
+    none: "まだ連携していません。",
+    service: "サービス",
+    account: "サービスのアカウント",
+    lastUsed: "最終使用",
+    never: "なし",
+    disconnect: "連携を解除",
+    question: (name: string) => `${name}との連携を解除しますか？`,
+    consequence: "以後このサービスではログインできなくなります。パスワードとパスキーはそのまま使えます。",
+    passwordHint: "その後、サービス側でログインと同意を求められます。",
+    connect: "連携する",
+    noPassword: "パスワード未設定",
+    noPasswordHint:
+      "他のサービスでログインしたため、ここではパスワードがありません。このページの一部の変更にはパスワードが必要です。設定用のリンクをお送りします。",
+    sendLink: "リンクを送信",
+    linkSent: "リンクを送信しました。",
+  },
   phonePin: {
     title: "電話用 PIN",
     intro:

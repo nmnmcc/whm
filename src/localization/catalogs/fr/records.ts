@@ -53,6 +53,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   article: "article",
   block: "réseau bloqué",
   mail_domain: "domaine e-mail refusé",
+  identity_provider: "service de connexion",
   cannedReply: "réponse type",
   category: "catégorie",
   contact: "contact",
@@ -193,6 +194,8 @@ export const activity: Messages["activity"] = (format) => ({
   SignInFailed: () => "Échec de la connexion",
   EntryLinkMade: ({ name }) => `A créé un lien qui connecte ${name}`,
   PhonePinMade: () => "A créé un code téléphonique",
+  IdentityConnected: ({ name }) => `A associé un compte ${name}`,
+  IdentityDisconnected: ({ name }) => `A dissocié le compte ${name}`,
   PhonePinCompared: ({ isRight }) =>
     isRight ? "Le bon code téléphonique a été donné" : "Un mauvais code téléphonique a été donné",
   EntryLinksAllowed: ({ on }) => (on ? "A autorisé les liens de connexion" : "A refusé les liens de connexion"),

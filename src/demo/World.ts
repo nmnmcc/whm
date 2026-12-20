@@ -30,6 +30,7 @@ import {
   HttpServerResponse,
 } from "effect/http";
 
+import { Refused } from "#domain/Errors";
 import { Storage } from "#server/Attachments";
 import { Changes } from "#server/database/Changes";
 import { Database, Queries } from "#server/database/Database";
@@ -38,6 +39,7 @@ import * as Answers from "#server/http/Answers";
 import { Backend } from "#server/http/Backend";
 import * as Program from "#server/Program";
 import { Leaks } from "#server/security/Leaks";
+import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
 
 import * as Counter from "./Counter.ts";
@@ -58,6 +60,13 @@ const passwords = Passwords.layerOf(Kdf.pbkdf2({ hash: Digest.sha256, iterations
 const leaks = Layer.succeed(
   Leaks,
   Leaks.of({ isKnown: () => Effect.succeed(false), isReported: () => Effect.succeed(false) }),
+);
+
+/** The demo speaks to no other service, so nobody signs in with one. */
+const elsewhere = Effect.fail(new Refused({ rule: "elsewhere_failed" }));
+const openId = Layer.succeed(
+  OpenId,
+  OpenId.of({ depart: () => elsewhere, redeem: () => elsewhere, check: () => elsewhere }),
 );
 
 /** Keeps files for as long as the world is open. */
@@ -157,7 +166,7 @@ export const layer = (url: URL) =>
     Layer.provideMerge(Program.mails),
     Layer.provideMerge(Elsewhere.layer),
     Layer.provideMerge(Program.core),
-    Layer.provideMerge(Layer.mergeAll(passwords, leaks, storage, database)),
+    Layer.provideMerge(Layer.mergeAll(passwords, leaks, openId, storage, database)),
     Layer.provide(uploads),
     Layer.provide(HttpServer.layerServices),
     Layer.provide(configuration(url)),

@@ -30,6 +30,9 @@ export type AttachmentId = typeof AttachmentId.Type;
 export const BlockId = id.pipe(Schema.brand("BlockId"));
 export type BlockId = typeof BlockId.Type;
 
+export const IdentityProviderId = id.pipe(Schema.brand("IdentityProviderId"));
+export type IdentityProviderId = typeof IdentityProviderId.Type;
+
 export const CancelRequestId = id.pipe(Schema.brand("CancelRequestId"));
 export type CancelRequestId = typeof CancelRequestId.Type;
 

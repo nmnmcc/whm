@@ -109,6 +109,7 @@ export const customers: StaffTexts["customers"] = {
       wrong: "PIN が違います。",
     },
     twoStep: "2 段階認証",
+    signInWith: "ログイン手段",
     on: "有効",
     off: "無効",
     since: "登録日時",

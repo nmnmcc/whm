@@ -37,9 +37,17 @@ export const vocabulary: Messages["vocabulary"] = {
     authenticator_removed: "認証アプリが解除されました。",
     passkey_added: "パスキーが追加されました。",
     passkey_removed: "パスキーが削除されました。",
+    identity_added: "別のサービスのアカウントが連携されました。そのアカウントでログインできます。",
+    identity_removed: "別のサービスのアカウントの連携が解除されました。",
     recovery_codes: "新しいリカバリーコードが作成されました。以前のコードは使えません。",
     recovery_code_used: "リカバリーコードを使ったログインがありました。",
     second_steps_removed: "2 段階認証が解除され、パスワードだけでログインできるようになりました。",
+  },
+  providerKind: {
+    google: "Google",
+    microsoft: "Microsoft",
+    github: "GitHub",
+    oidc: "その他のサービス (OpenID Connect)",
   },
   contactState: { member: "ログイン可", invited: "招待中", missed: "招待の期限切れ", copies: "控えの受け取りのみ" },
   productKind: {

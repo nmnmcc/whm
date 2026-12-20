@@ -9,6 +9,18 @@ export const entrance: CustomerTexts["entrance"] = {
     currency: "货币",
     currencyHint: "您的价格和账单将使用此货币，之后无法更改。",
     create: "创建账户",
+    elsewhere: (provider: string) => `您将通过 ${provider} 登录。请核对我们收到的信息，并填写其余内容。`,
+    emailHint: "如果您选择的地址与该服务已知的不同，我们会请您确认。",
+  },
+  elsewhere: {
+    or: "或使用您在其他服务的账户：",
+    with: (name: string) => `使用 ${name}`,
+    working: "请稍候……",
+    cancelled: "您未在该服务完成登录。",
+    again: "返回登录",
+    unknown: "此处尚无账户与该服务的这个账户关联。",
+    register: "用它创建新账户",
+    connectLater: "已有账户？请用密码登录，然后在“登录与安全”中关联该服务。",
   },
   verify: {
     intro: "这将确认该地址属于您。",

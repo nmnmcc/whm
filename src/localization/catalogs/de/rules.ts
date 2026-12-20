@@ -41,6 +41,9 @@ export const rule: Messages["rule"] = {
   invoices_transition: "Der Status der Rechnung lässt das nicht zu.",
   transactions_refund_limit: "Es kann nicht mehr erstattet werden, als gezahlt wurde.",
   transactions_reference_taken: "Eine Buchung mit dieser Referenz ist bereits erfasst.",
+  identity_providers_slug_taken: "Ein anderer Dienst hat diesen Namen bereits in seiner Adresse.",
+  identities_taken: "Dieses Konto bei dem Dienst ist hier bereits mit jemand anderem verbunden.",
+  identities_one_each: "Sie haben bereits ein Konto bei diesem Dienst verbunden. Bitte trennen Sie es zuerst.",
   account_closed: "Dieses Konto ist geschlossen.",
   account_in_use:
     "Zu diesem Konto gibt es noch Dienste, Domains oder unbezahlte Rechnungen. Bitte beenden Sie diese zuerst.",
@@ -79,6 +82,10 @@ export const rule: Messages["rule"] = {
   invoice_renewal_exists: "Bitte bezahlen Sie zuerst die offene Rechnung für diesen Dienst.",
   link_expired: "Dieser Link ist abgelaufen oder wurde bereits verwendet.",
   entry_links_off: "Links, die jemanden anmelden, sind für dieses Konto abgeschaltet.",
+  elsewhere_expired:
+    "Das hat zu lange gedauert oder wurde in einem anderen Browser begonnen. Bitte versuchen Sie es noch einmal.",
+  elsewhere_failed:
+    "Der Dienst hat nicht bestätigt, wer Sie sind. Bitte versuchen Sie es später noch einmal oder melden Sie sich anders an.",
   phone_pin_off: "Hier gibt es keine Telefon-PIN.",
   module_refused: "Das Panel, der Registrar oder der Zahlungsanbieter hat das nicht angenommen.",
   module_settings_incomplete: "Bitte füllen Sie alle Einstellungen aus, auch die geheimen.",

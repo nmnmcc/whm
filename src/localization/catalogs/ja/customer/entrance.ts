@@ -9,6 +9,20 @@ export const entrance: CustomerTexts["entrance"] = {
     currency: "通貨",
     currencyHint: "料金と請求書はこの通貨で表示されます。後から変更することはできません。",
     create: "アカウントを作成する",
+    elsewhere: (provider: string) =>
+      `${provider}でログインします。受け取った内容をご確認のうえ、残りの項目を入力してください。`,
+    emailHint: "サービスに登録されているものと異なるアドレスを選んだ場合は、確認をお願いします。",
+  },
+  elsewhere: {
+    or: "または、他のサービスのアカウントで:",
+    with: (name: string) => `${name}で続ける`,
+    working: "少々お待ちください…",
+    cancelled: "サービスでのログインが完了しませんでした。",
+    again: "ログインに戻る",
+    unknown: "このサービスのアカウントと連携しているアカウントはまだありません。",
+    register: "このアカウントで新規作成する",
+    connectLater:
+      "すでにアカウントをお持ちの場合は、パスワードでログインし、「ログインとセキュリティ」でサービスを連携してください。",
   },
   verify: {
     intro: "このアドレスがご本人のものであることを確認します。",

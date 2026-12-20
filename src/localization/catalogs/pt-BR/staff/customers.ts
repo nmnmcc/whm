@@ -111,6 +111,7 @@ export const customers: StaffTexts["customers"] = {
       wrong: "O PIN está errado.",
     },
     twoStep: "Acesso em duas etapas",
+    signInWith: "Entra com",
     on: "Ativado",
     off: "Desativado",
     since: "Desde",

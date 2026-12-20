@@ -109,6 +109,7 @@ export const customers = {
       wrong: "This is not the PIN.",
     },
     twoStep: "Two-step sign-in",
+    signInWith: "Signs in with",
     on: "On",
     off: "Off",
     since: "Known since",

@@ -33,6 +33,27 @@ export const account: CustomerTexts["account"] = {
     save: "Adresse ändern",
     done: "Die Adresse ist geändert. Wir haben das auch an die bisherige Adresse geschrieben.",
   },
+  identities: {
+    title: "Andere Dienste",
+    intro:
+      "Melden Sie sich hier mit einem Konto an, das Sie bei einem dieser Dienste haben. Wenn Sie einen zweiten Schritt eingerichtet haben, fragen wir weiterhin danach.",
+    none: "Sie haben noch keinen verbunden.",
+    service: "Dienst",
+    account: "Ihr Konto dort",
+    lastUsed: "Zuletzt verwendet",
+    never: "Noch nie",
+    disconnect: "Trennen",
+    question: (name: string) => `Verbindung mit ${name} trennen?`,
+    consequence:
+      "Sie können sich dann nicht mehr damit anmelden. Ihr Passwort und Ihre Passkeys bleiben, wie sie sind.",
+    passwordHint: "Der Dienst bittet Sie dann, sich dort anzumelden und zuzustimmen.",
+    connect: "Verbinden",
+    noPassword: "Noch kein Passwort",
+    noPasswordHint:
+      "Sie haben sich über einen anderen Dienst angemeldet und hier kein Passwort. Einige Änderungen auf dieser Seite verlangen eines. Wir schicken Ihnen einen Link, mit dem Sie es festlegen.",
+    sendLink: "Link zusenden",
+    linkSent: "Wir haben Ihnen den Link geschickt.",
+  },
   phonePin: {
     title: "Telefon-PIN",
     intro:

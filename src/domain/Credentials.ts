@@ -29,6 +29,8 @@ export type SignInAnswer = typeof SignInAnswer.Type;
 /** How someone signs in. */
 export const SignInView = Schema.Struct({
   email: Email,
+  /** Someone who came in another way may have none yet. */
+  hasPassword: Schema.Boolean,
   hasTotp: Schema.Boolean,
   passkeys: Schema.Array(PasskeyView),
   /** How many of the recovery codes were not used yet. */

@@ -112,6 +112,7 @@ export const customers: StaffTexts["customers"] = {
       wrong: "Die PIN stimmt nicht.",
     },
     twoStep: "Anmeldung in zwei Schritten",
+    signInWith: "Meldet sich an über",
     on: "Ein",
     off: "Aus",
     since: "Bekannt seit",

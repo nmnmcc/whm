@@ -108,6 +108,7 @@ export const customers: StaffTexts["customers"] = {
       wrong: "PIN 碼不正確。",
     },
     twoStep: "兩步驟驗證",
+    signInWith: "登入方式",
     on: "已啟用",
     off: "未啟用",
     since: "註冊時間",

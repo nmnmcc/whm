@@ -10,6 +10,7 @@ export const titles = {
   Checkout: "Checkout",
   SignIn: "Sign in",
   Register: "Create an account",
+  SignInWith: "Signing in",
   ForgotPassword: "Forgot password",
   ChoosePassword: "Choose a password",
   VerifyEmail: "Confirm your address",

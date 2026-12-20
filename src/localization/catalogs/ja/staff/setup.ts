@@ -121,6 +121,34 @@ export const setup: StaffTexts["setup"] = {
     automatic: "ログイン失敗の多発によるものです。スタッフとしてのログインだけが停止されています。",
     remove: "解除",
   },
+  identityProviders: {
+    intro:
+      "顧客は、ここで連携したこれらのサービスのアカウントでログインできます。表示されているリダイレクト先アドレスで whm をサービスに登録し、発行された情報を入力してください。",
+    add: "サービスを追加",
+    edit: "サービスを編集",
+    none: "顧客はパスワードとパスキーでのみログインします。",
+    kind: "種類",
+    name: "名前",
+    nameHint: "ボタンに表示される名前です。",
+    slug: "アドレス内の名前",
+    slugHint:
+      "リダイレクト先アドレスの末尾になります。サービス側にも登録が必要なため、変更する場合はサービス側も合わせて変更してください。",
+    issuer: "発行者 (Issuer)",
+    issuerHint: "サービスが自身の情報を公開しているアドレスです。「/.well-known/openid-configuration」は含めません。",
+    directoryHint:
+      "空欄の場合、Microsoft アカウントを持つすべての人がログインできます。組織内の人だけに限定するには、https://login.microsoftonline.com/ にディレクトリ ID と /v2.0 を続けて入力してください。",
+    clientId: "クライアント ID",
+    secret: "クライアント シークレット",
+    enabled: "提供する",
+    enabledHint: "オフにすると誰もこのサービスでログインできなくなりますが、連携済みのアカウントは残ります。",
+    returnUrl: "リダイレクト先アドレス",
+    people: "人数",
+    state: "状態",
+    on: "提供中",
+    off: "停止中",
+    question: (name: string) => `${name}を削除しますか？`,
+    consequence: "このサービスでログインしていた人は、以後ほかの方法でログインする必要があります。",
+  },
   mailDomains: {
     intro:
       "これらのドメインとそのサブドメインのメールアドレスでは、アカウントを作成できません。スタッフは引き続き作成でき、既存の顧客には影響しません。",

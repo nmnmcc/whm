@@ -118,6 +118,10 @@ export const User = Html.component({
                     ),
                 ],
                 [own.twoStep, isTwoStep ? Badge(h, "good", own.on) : Badge(h, "quiet", own.off)],
+                [
+                  own.signInWith,
+                  Array.isReadonlyArrayEmpty(user.signInWith) ? null : words.format.list(user.signInWith),
+                ],
                 [own.since, Moment(h, words, user.createdAt)],
                 [fields.lastLogin, user.lastLoginAt === null ? fields.never : Moment(h, words, user.lastLoginAt)],
                 [own.lastLoginIp, user.lastLoginIp],

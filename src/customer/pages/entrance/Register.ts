@@ -1,17 +1,21 @@
 /** How a visitor becomes a customer. */
-import { Option, Redacted, Result, Schema, Struct } from "effect";
+import { Array, Option, Redacted, Result, Schema, Struct } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Leave, within } from "#components/Leave";
+import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { shared } from "#components/SharedClient";
 import { Words } from "#components/Words";
 import { Registration } from "#domain/Accounts";
+import { NewcomerRegistration } from "#domain/Identities";
 
 import { Basket } from "../../Basket.ts";
+import { commands, queries } from "../../Client.ts";
+import { Elsewhere } from "../../Elsewhere.ts";
 import { AccountFields, beginningOf } from "../../Opening.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -30,7 +34,27 @@ const RegistrationForm = Form.about("RegistrationForm", Schema.Struct({ cart: Re
   args: (payload, { cart }) => ({ payload: cart === undefined ? payload : { ...payload, cart } }),
 });
 
-const Message = UiSchema.TaggedEnum({ Registered: {} });
+class GetNewcomer extends UiHttpApi.QueryService<GetNewcomer>()("customer/GetNewcomer", {
+  ...queries,
+  group: "elsewhere",
+  endpoint: "newcomer",
+}) {}
+class RegisterNewcomer extends UiHttpApi.CommandService<RegisterNewcomer>()("customer/RegisterNewcomer", {
+  ...commands,
+  group: "elsewhere",
+  endpoint: "register",
+  // The page goes away.
+  invalidates: () => [],
+}) {}
+
+/** For whoever has come back from another service, and signs in with it from now on. */
+const NewcomerForm = Form.about("NewcomerForm", Schema.Struct({ cart: Registration.fields.cart }), {
+  input: Schema.Struct(Struct.omit(NewcomerRegistration.fields, ["cart"])),
+  command: RegisterNewcomer,
+  args: (payload, { cart }) => ({ payload: cart === undefined ? payload : { ...payload, cart } }),
+});
+
+const Message = UiSchema.TaggedEnum({ Registered: {}, Arrived: { next: Schema.String } });
 
 export const Register = Html.component({
   name: "Register",
@@ -38,12 +62,16 @@ export const Register = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit, basket: Basket },
+  queries: {
+    newcomer: { query: GetNewcomer, args: ({ props }) => (props.route.search.with === "elsewhere" ? {} : undefined) },
+  },
 })
   .make({
     init: () => null,
     update: {
       Registered: ($) =>
         $.run(Leave.make({ to: within($.props.route.search.next, CustomerRoute.Home.href()) }).pipe(Command.asNoop)),
+      Arrived: ($, { next }) => $.run(Leave.make({ to: within(next, CustomerRoute.Home.href()) }).pipe(Command.asNoop)),
     },
     view: (h) => {
       const {
@@ -69,41 +97,90 @@ export const Register = Html.component({
             h.p(h.a.attr("href", CustomerRoute.SignIn.href({ search: h.props.route.search })).children(texts.known)),
             site.registration !== "closed" &&
               !needsOrder &&
-              RegistrationForm(h, {
-                props: {
-                  subject: cart === undefined ? {} : { cart },
-                  initial: {
-                    name: "",
-                    email: "",
-                    password: Redacted.make(""),
-                    ...beginningOf(visit),
+              h.props.route.search.with === "elsewhere" &&
+              Loaded(h, words, h.queries.newcomer, ({ email, name, provider }) =>
+                h.div.class("stack").children(
+                  h.p(texts.elsewhere(provider)),
+                  NewcomerForm(h, {
+                    props: {
+                      subject: cart === undefined ? {} : { cart },
+                      initial: { name, email: email ?? "", ...beginningOf(visit) },
+                    },
+                    onEmit: { Sent: ({ result }) => Message.Arrived(result) },
+                    view: (form) => {
+                      const fields = Fields.of(h, words, form);
+                      return fields.form(
+                        fields.text(fields.cell("name"), {
+                          label: account.profile.name,
+                          hint: account.profile.nameHint,
+                          autocomplete: "name",
+                        }),
+                        fields.text(fields.cell("email"), {
+                          label: signIn.email,
+                          hint: texts.emailHint,
+                          type: "email",
+                          autocomplete: "email",
+                        }),
+                        AccountFields(h, words, h.reads.texts, visit, fields, {
+                          address: fields.cell("address"),
+                          company: fields.cell("company"),
+                          phone: fields.cell("phone"),
+                          taxId: fields.cell("taxId"),
+                          currency: fields.cell("currency"),
+                          marketing: fields.cell("marketing"),
+                        }),
+                        fields.submit(texts.create),
+                      );
+                    },
+                  }),
+                ),
+              ),
+            site.registration !== "closed" &&
+              !needsOrder &&
+              h.props.route.search.with === undefined &&
+              h.div.class("stack").children(
+                Array.isReadonlyArrayNonEmpty(site.signInWith) &&
+                  Elsewhere(h, { props: { next: within(h.props.route.search.next, CustomerRoute.Home.href()) } }),
+                RegistrationForm(h, {
+                  props: {
+                    subject: cart === undefined ? {} : { cart },
+                    initial: {
+                      name: "",
+                      email: "",
+                      password: Redacted.make(""),
+                      ...beginningOf(visit),
+                    },
                   },
-                },
-                onEmit: { Sent: () => Message.Registered() },
-                view: (form) => {
-                  const fields = Fields.of(h, words, form);
-                  return fields.form(
-                    fields.text(fields.cell("name"), {
-                      label: account.profile.name,
-                      hint: account.profile.nameHint,
-                      autocomplete: "name",
-                    }),
-                    fields.text(fields.cell("email"), { label: signIn.email, type: "email", autocomplete: "username" }),
-                    fields.newPassword(fields.cell("password"), signIn.password),
-                    AccountFields(h, words, h.reads.texts, visit, fields, {
-                      address: fields.cell("address"),
-                      company: fields.cell("company"),
-                      phone: fields.cell("phone"),
-                      taxId: fields.cell("taxId"),
-                      currency: fields.cell("currency"),
-                      marketing: fields.cell("marketing"),
-                    }),
-                    fields.submit(texts.create),
-                  );
-                },
-              }),
+                  onEmit: { Sent: () => Message.Registered() },
+                  view: (form) => {
+                    const fields = Fields.of(h, words, form);
+                    return fields.form(
+                      fields.text(fields.cell("name"), {
+                        label: account.profile.name,
+                        hint: account.profile.nameHint,
+                        autocomplete: "name",
+                      }),
+                      fields.text(fields.cell("email"), {
+                        label: signIn.email,
+                        type: "email",
+                        autocomplete: "username",
+                      }),
+                      fields.newPassword(fields.cell("password"), signIn.password),
+                      AccountFields(h, words, h.reads.texts, visit, fields, {
+                        address: fields.cell("address"),
+                        company: fields.cell("company"),
+                        phone: fields.cell("phone"),
+                        taxId: fields.cell("taxId"),
+                        currency: fields.cell("currency"),
+                        marketing: fields.cell("marketing"),
+                      }),
+                      fields.submit(texts.create),
+                    );
+                  },
+                }),
+              ),
           ),
       });
     },
   })
-  .pipe(Component.provide(SignUp.layer));
+  .pipe(Component.provide([SignUp.layer, GetNewcomer.layer, RegisterNewcomer.layer]));

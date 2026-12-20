@@ -37,9 +37,17 @@ export const vocabulary: Messages["vocabulary"] = {
     authenticator_removed: "Die Authenticator-App wurde entfernt.",
     passkey_added: "Ein Passkey wurde hinzugefügt.",
     passkey_removed: "Ein Passkey wurde entfernt.",
+    identity_added: "Ein Konto bei einem anderen Dienst wurde verbunden. Sie können sich damit anmelden.",
+    identity_removed: "Ein Konto bei einem anderen Dienst wurde getrennt.",
     recovery_codes: "Neue Wiederherstellungscodes wurden erzeugt. Die bisherigen gelten nicht mehr.",
     recovery_code_used: "Mit einem Ihrer Wiederherstellungscodes wurde eine Anmeldung vorgenommen.",
     second_steps_removed: "Die Anmeldung in zwei Schritten wurde für Sie aufgehoben. Jetzt genügt Ihr Passwort allein.",
+  },
+  providerKind: {
+    google: "Google",
+    microsoft: "Microsoft",
+    github: "GitHub",
+    oidc: "Anderer Dienst (OpenID Connect)",
   },
   contactState: {
     member: "Meldet sich an",

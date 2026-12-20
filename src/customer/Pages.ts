@@ -23,6 +23,9 @@ export const pages = {
   Checkout: Component.lazy("Checkout", () => import("./pages/store/Checkout.ts").then((file) => file.Checkout)),
   SignIn: Component.lazy("SignIn", () => import("./pages/entrance/SignIn.ts").then((file) => file.SignIn)),
   Register: Component.lazy("Register", () => import("./pages/entrance/Register.ts").then((file) => file.Register)),
+  SignInWith: Component.lazy("SignInWith", () =>
+    import("./pages/entrance/SignInWith.ts").then((file) => file.SignInWith),
+  ),
   ForgotPassword: Component.lazy("ForgotPassword", () =>
     import("./pages/entrance/ForgotPassword.ts").then((file) => file.ForgotPassword),
   ),
@@ -98,6 +101,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute) => {
     Checkout: (route) => pages.Checkout(h, of(route)),
     SignIn: (route) => pages.SignIn(h, of(route)),
     Register: (route) => pages.Register(h, of(route)),
+    SignInWith: (route) => pages.SignInWith(h, of(route)),
     ForgotPassword: (route) => pages.ForgotPassword(h, of(route)),
     ChoosePassword: (route) => pages.ChoosePassword(h, of(route)),
     VerifyEmail: (route) => pages.VerifyEmail(h, of(route)),

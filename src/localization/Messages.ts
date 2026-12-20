@@ -35,6 +35,7 @@ import type {
   ProductKind,
   QuoteStage,
   ServiceStatus,
+  ProviderKind,
   SignInChange,
   Setup,
   TicketStatus,
@@ -126,6 +127,7 @@ export interface Vocabulary {
   readonly contactState: Names<ContactState>;
   /** Whole sentences, as they stand in a mail. */
   readonly signInChange: Names<SignInChange>;
+  readonly providerKind: Names<ProviderKind>;
   readonly contactPermission: Names<ContactPermission>;
   readonly productKind: Names<ProductKind>;
   readonly payType: Names<PayType>;

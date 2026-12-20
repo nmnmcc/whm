@@ -139,6 +139,10 @@ export type ContactMailKind = typeof ContactMailKind.Type;
 export const RegistrationMode = Schema.Literals(["open", "order", "closed"]);
 export type RegistrationMode = typeof RegistrationMode.Type;
 
+/** The services with which people can sign in: three that whm knows, and any other that speaks OpenID Connect. */
+export const ProviderKind = Schema.Literals(["google", "microsoft", "github", "oidc"]);
+export type ProviderKind = typeof ProviderKind.Type;
+
 /** What customers may have to fill in, besides their name and address for mails. */
 export const ProfileField = Schema.Literals(["company", "address", "phone", "taxId"]);
 export type ProfileField = typeof ProfileField.Type;
@@ -163,6 +167,8 @@ export const SignInChange = Schema.Literals([
   "authenticator_removed",
   "passkey_added",
   "passkey_removed",
+  "identity_added",
+  "identity_removed",
   "recovery_codes",
   "recovery_code_used",
   "second_steps_removed",
