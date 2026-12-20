@@ -1,4 +1,5 @@
 /** The board on which the staff leave notes for each other. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
@@ -154,10 +155,11 @@ export const Board = Html.component({
                         .children(author !== null && own.by(author), " ", Moment(h, words, changedAt)),
                       mayChange &&
                         h.div.class("row").children(
-                          h.a
-                            .class("button")
-                            .attr("href", StaffRoute.Board.href({ search: { edit: id } }))
-                            .children(common.edit),
+                          LinkButton(h, {
+                            label: common.edit,
+                            color: "text",
+                            href: StaffRoute.Board.href({ search: { edit: id } }),
+                          }),
                           RemoveButton(h, {
                             key: id,
                             props: {

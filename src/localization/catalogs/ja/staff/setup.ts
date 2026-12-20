@@ -13,7 +13,7 @@ export const setup: StaffTexts["setup"] = {
       contact: "メールとサポート",
     },
     about: {
-      FirstSteps: "お客様が注文できるようになるまでに残っている作業。",
+      FirstSteps: "顧客が注文できるようになるまでに残っている作業。",
       company: "会社名、住所、言語、タイムゾーン、各ページ下部のリンク。",
       accounts: "誰が登録できるか、アドレスの確認が必要かどうか。",
       Admins: "ここで働く人と、それぞれが受け取るメール。",

@@ -1,4 +1,6 @@
 /** What is due on the days of a month, a week or one day, and the events of the operator. */
+import { LinkButton } from "@nmnmcc/material/Button";
+import { LinkIconButton } from "@nmnmcc/material/IconButton";
 import { Array, DateTime, Option, pipe, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
@@ -9,6 +11,7 @@ import { Editing, Heading } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import { Filter, FilterChoice } from "#components/Filter";
 import * as Form from "#components/Form";
+import { Tabs } from "#components/Frame";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { type Wording, Words } from "#components/Words";
@@ -273,28 +276,36 @@ export const Calendar = Html.component({
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), { label: texts.titles.NewEvent, href: linkTo({ edit: "new" }) }),
             h.p(own.intro),
-            h.nav
-              .class("tabs")
-              .attr("aria-label", own.shows)
-              .children(
-                ...Array.map(CalendarView.literals, (each) =>
-                  h.a
-                    .key(each)
-                    .attrs({ href: linkTo({ view: each }), "aria-current": each === view ? "page" : undefined })
-                    .children(own.views[each]),
-                ),
-              ),
+            Tabs(
+              h,
+              own.shows,
+              Array.map(CalendarView.literals, (each) => ({
+                href: linkTo({ view: each }),
+                label: own.views[each],
+                current: each === view ? "page" : undefined,
+              })),
+            ),
             h.div.class("row-apart").children(
               h.h2.attr("aria-live", "polite").children(title),
               h.nav
                 .class("row")
                 .attr("aria-label", title)
                 .children(
-                  h.a.attr("href", linkTo({ day: moved(view, day, -1) })).children(own.before),
-                  h.a
-                    .attr("href", StaffRoute.Calendar.href({ search: Struct.omit(shown, ["day"]) }))
-                    .children(own.today),
-                  h.a.attr("href", linkTo({ day: moved(view, day, 1) })).children(own.after),
+                  LinkIconButton(h, {
+                    icon: "chevron_backward",
+                    ariaLabel: own.before,
+                    href: linkTo({ day: moved(view, day, -1) }),
+                  }),
+                  LinkButton(h, {
+                    label: own.today,
+                    color: "outlined",
+                    href: StaffRoute.Calendar.href({ search: Struct.omit(shown, ["day"]) }),
+                  }),
+                  LinkIconButton(h, {
+                    icon: "chevron_forward",
+                    ariaLabel: own.after,
+                    href: linkTo({ day: moved(view, day, 1) }),
+                  }),
                 ),
             ),
             Filter(

@@ -67,6 +67,7 @@ export const health = {
   first: {
     intro:
       "From an empty installation to the first order. A step is done once there is what it is about, and you can come back to any of them later.",
+    all: "All steps",
     done: "Done",
     optional: "Optional",
     open: "Still to do",

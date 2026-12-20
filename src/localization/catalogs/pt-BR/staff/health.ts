@@ -75,6 +75,7 @@ export const health: StaffTexts["health"] = {
   first: {
     intro:
       "De uma instalação vazia ao primeiro pedido. Um passo está concluído quando existe aquilo de que ele trata, e você pode voltar a qualquer um mais tarde.",
+    all: "Todas as etapas",
     done: "Concluído",
     optional: "Opcional",
     open: "A fazer",

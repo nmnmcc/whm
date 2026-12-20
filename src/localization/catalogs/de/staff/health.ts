@@ -67,6 +67,7 @@ export const health: StaffTexts["health"] = {
   first: {
     intro:
       "Von der leeren Installation zur ersten Bestellung. Ein Schritt ist erledigt, sobald es das gibt, worum es geht. Sie können später zu jedem zurückkehren.",
+    all: "Alle Schritte",
     done: "Erledigt",
     optional: "Optional",
     open: "Noch zu tun",

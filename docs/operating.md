@@ -34,10 +34,10 @@ The records decide and not the calendar. So it does no harm to have it done twic
 **Do it now**. The trouble of one customer does not stop the others. The whole is tried again then, and does only what is
 missing.
 
-**Reports → Daily work** also keeps what was done on each day: which invoices were issued and reminded of, which cards were
-charged, which services were suspended or deleted, and what could not be done and why, with links to all of them. The days
-stay for as long as **Keep the module log for** says. Who chooses **A summary of the daily work** in their
-profile gets the numbers by mail every day.
+**Reports → Daily work** also keeps what was done on each day. A day opens beside the list: which invoices were issued and
+reminded of, which cards were charged, which services were suspended or deleted, and what could not be done and why, with
+links to all of them. The days stay for as long as **Keep the module log for** says. Who chooses **A summary of the daily
+work** in their profile gets the numbers by mail every day.
 
 If the work has not been done two hours after its time, the first page of the staff says so. Nothing is invoiced then, so look
 whether wsctl was running.
@@ -72,8 +72,9 @@ rates of now. wsctl does not show what your payment providers owe you, as each o
 
 ## Finding things
 
-The field **Search everything** is on every page of the staff. The key `/` leads to it, and so does Ctrl+K, or ⌘K on a Mac.
-It shows what it finds while you type, the arrows choose, and Enter opens. It knows
+The field **Search everything** stands in the bar at the top of every page of the staff, and in a narrow window it is the
+magnifying glass there. The key `/` opens it, and so does Ctrl+K, or ⌘K on a Mac. It shows what it finds while you type,
+the arrows choose, and Enter opens. It knows
 
 - customers and their contacts by name, company, e-mail address, phone or tax number,
 - services by domain, user name or IP address, and domains by name,

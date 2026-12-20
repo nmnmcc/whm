@@ -1,4 +1,5 @@
 /** A hook: where it leads, what it tells of, and what has become of that. */
+import { Button } from "@nmnmcc/material/Button";
 import { Array, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
@@ -132,12 +133,7 @@ export const Hook = Html.component({
           h.h2(own.signature),
           h.p(own.signatureHint),
           fresh !== null &&
-            FreshSecret(
-              h,
-              texts,
-              fresh.secret,
-              h.button.class("button").attr("type", "button").on("click", Message.Kept()).children(own.onward),
-            ),
+            FreshSecret(h, texts, fresh.secret, Button(h, { label: own.onward, onPress: Message.Kept() })),
           hook.hasFormerSecret
             ? h.div.class("stack").children(h.p(own.former), ForgetButton(h, { props: { subject, label: own.forget } }))
             : h.div.class("stack").children(

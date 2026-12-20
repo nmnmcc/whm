@@ -1,4 +1,5 @@
 /** A campaign: whom it is for, what it says, and how far it has got. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
@@ -128,10 +129,11 @@ export const Campaign = Html.component({
               }),
             ),
             isChangeable &&
-              h.a
-                .class("button")
-                .attr("href", StaffRoute.EditCampaign.href({ params: { id } }))
-                .children(common.edit),
+              LinkButton(h, {
+                label: common.edit,
+                color: "outlined",
+                href: StaffRoute.EditCampaign.href({ params: { id } }),
+              }),
             CopyButton(h, {
               props: { subject: id, label: own.copy },
               onEmit: { Done: ({ result }) => Message.Copied({ id: result }) },

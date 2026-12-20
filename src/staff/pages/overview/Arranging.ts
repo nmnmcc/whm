@@ -39,12 +39,13 @@ export const arranging = <M>(
     h.ol.class("stack").children(
       ...Array.map(Form.entriesOf(parts), (cell, index) => {
         const name = names[cell.value.part];
-        const move = (by: -1 | 1, label: string, sign: string) =>
-          form
-            .changes(h.button.class("button button-plain"), Form.moved(parts, index, by))
-            .attr("aria-label", label)
-            .disabled(index + by < 0 || index + by >= parts.value.length)
-            .children(sign);
+        const move = (by: -1 | 1, label: string, icon: string) =>
+          fields.changesBeside(
+            icon,
+            label,
+            Form.moved(parts, index, by),
+            index + by >= 0 && index + by < parts.value.length,
+          );
         return h.li
           .key(cell.value.part)
           .class("row-apart")
@@ -53,7 +54,12 @@ export const arranging = <M>(
               label: name,
               options: Array.map(PartLook.literals, (value) => ({ value, label: own.look[value] })),
             }),
-            h.div.class("row").children(move(-1, catalog.order.up(name), "↑"), move(1, catalog.order.down(name), "↓")),
+            h.div
+              .class("row")
+              .children(
+                move(-1, catalog.order.up(name), "arrow_upward"),
+                move(1, catalog.order.down(name), "arrow_downward"),
+              ),
           );
       }),
     ),

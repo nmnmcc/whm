@@ -32,6 +32,7 @@ export type PartLook = typeof PartLook.Type;
 export const Arrangement = Schema.Array(Schema.Struct({ part: Part, look: PartLook })).check(
   Schema.makeFilter((all) => Array.dedupe(Array.map(all, ({ part }) => part)).length === all.length, {
     expected: "each part once",
+    problem: { _tag: "Misshapen", shape: "unique" },
   }),
 );
 export type Arrangement = typeof Arrangement.Type;

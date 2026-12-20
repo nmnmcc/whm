@@ -4,6 +4,7 @@ import { Array, Option, Schema, String, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Tabs } from "#components/Frame";
 import { Loaded } from "#components/Loaded";
 import { Words } from "#components/Words";
 import { Amount } from "#domain/Amount";
@@ -35,20 +36,15 @@ export const Trend = Html.component({
       const { format } = words;
       const { overview: own, report, reports } = texts;
       return h.div.class("stack").children(
-        h.nav
-          .class("tabs")
-          .attr("aria-label", own.parts.trend)
-          .children(
-            ...Array.map(Step.literals, (step) =>
-              h.a
-                .key(step)
-                .attrs({
-                  href: StaffRoute.Overview.href({ search: { step } }),
-                  "aria-current": step === h.props.step ? "page" : undefined,
-                })
-                .children(own.steps[step]),
-            ),
-          ),
+        Tabs(
+          h,
+          own.parts.trend,
+          Array.map(Step.literals, (step) => ({
+            href: StaffRoute.Overview.href({ search: { step } }),
+            label: own.steps[step],
+            current: step === h.props.step ? "page" : undefined,
+          })),
+        ),
         Loaded(h, words, h.queries.trend, ({ isConverted, points, step }) => {
           const currency = Option.map(Array.head(points), ({ income }) => income.currency);
           const named = { day: format.day, month: format.monthAndYear, year: String.slice(0, 4) }[step];

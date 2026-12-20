@@ -1,3 +1,4 @@
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Schema } from "effect";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -46,12 +47,7 @@ export const NewHook = Html.component({
                   h,
                   texts,
                   made.secret,
-                  h.p(
-                    h.a
-                      .class("button button-primary")
-                      .attr("href", StaffRoute.Hook.href({ params: { id: made.id } }))
-                      .children(own.onward),
-                  ),
+                  h.div(LinkButton(h, { label: own.onward, href: StaffRoute.Hook.href({ params: { id: made.id } }) })),
                 )
               : Loaded(h, words, h.queries.choices, (choices) =>
                   AddForm(h, {

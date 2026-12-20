@@ -45,6 +45,7 @@ export const health: StaffTexts["health"] = {
   },
   first: {
     intro: "从空白安装到第一笔订单。所需内容就绪后，该步骤即完成，您以后可以随时返回任一步骤。",
+    all: "所有步骤",
     done: "已完成",
     optional: "可选",
     open: "待完成",
