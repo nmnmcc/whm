@@ -80,6 +80,8 @@ export const titles: StaffTexts["titles"] = {
   MailTemplates: "メールテンプレート",
   MailTemplate: "メールテンプレート",
   OwnTemplates: "独自のメールテンプレート",
+  NewOwnTemplate: "テンプレートの追加",
+  OwnTemplate: "独自のテンプレート",
   Admins: "管理者",
   Roles: "役割",
   ApiKeys: "API キー",
@@ -89,7 +91,5 @@ export const titles: StaffTexts["titles"] = {
   ModuleCalls: "モジュール呼び出し",
   Mails: "送信メール",
   IncomingMails: "受信メール",
-  IncomingMail: "受信メール",
-  Mail: "メール",
   Failures: "失敗した処理",
 };

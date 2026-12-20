@@ -5,7 +5,8 @@ import { Base64Url } from "effect/encoding";
 
 import { type CustomerId, CustomerId as CustomerIds, type EmailLogId } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
-import { Audience, type Mailing, topicOf } from "#domain/Mailings";
+import type { StaffMailFilter } from "#domain/Mail";
+import { Audience, type Mailing, type Meant, topicOf } from "#domain/Mailings";
 import { Matter } from "#domain/Message";
 import { pageOf, size } from "#domain/Page";
 import { variablesOf } from "#domain/Templates";
@@ -14,7 +15,7 @@ import { LiveServiceStatus } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, given } from "./database/Search.ts";
+import { after, containing, given } from "./database/Search.ts";
 import { mailCustomer } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { checkAll } from "./mail/Template.ts";
@@ -24,12 +25,9 @@ import { ownTemplate } from "./Templates.ts";
 
 const { customers, domains, invoices, services } = tables;
 
-/** Whom something goes to that staff have written, if it can be sent at all. */
-const readersOf = Effect.fnUntraced(function* ({ audience, draft, isMarketing, templateId }: Mailing) {
+/** Whom something goes to that staff write. */
+const readersOf = Effect.fnUntraced(function* ({ audience, isMarketing }: Meant) {
   const { read } = yield* Database;
-  const topic = topicOf(audience._tag);
-  yield* checkAll(draft, variablesOf(topic));
-  if (templateId !== null) yield* ownTemplate(templateId, topic);
   const having = (condition: SQL) =>
     inArray(
       customers.id,
@@ -58,15 +56,19 @@ const readersOf = Effect.fnUntraced(function* ({ audience, draft, isMarketing, t
       ),
   });
   return yield* read
-    .select({ id: customers.id })
+    .select({ id: customers.id, name: customers.name })
     .from(customers)
     .where(and(ne(customers.status, "closed"), isMarketing ? eq(customers.marketing, true) : undefined, isMeant))
     .orderBy(customers.id);
 });
 
-/** How many customers would get what staff have written. */
-export const count = Effect.fn("Mails.count")(function* (mailing: Mailing) {
-  return { customers: (yield* readersOf(mailing)).length };
+/** So many are named to whoever is about to write to them. */
+const named = 3;
+
+/** Who would get what staff write. */
+export const count = Effect.fn("Mails.count")(function* (meant: Meant) {
+  const readers = yield* readersOf(meant);
+  return { customers: readers.length, names: Array.map(Array.take(readers, named), ({ name }) => name) };
 });
 
 const isMatter = Schema.is(Matter);
@@ -75,6 +77,9 @@ const isMatter = Schema.is(Matter);
 export const send = Effect.fn("Mails.send")(function* (mailing: Mailing) {
   const { audience, ...written } = mailing;
   const { settings } = yield* Office;
+  const topic = topicOf(audience._tag);
+  yield* checkAll(written.draft, variablesOf(topic));
+  if (written.templateId !== null) yield* ownTemplate(written.templateId, topic);
   const readers = yield* readersOf(mailing);
   yield* Effect.forEach(
     readers,
@@ -129,12 +134,22 @@ export const ownMail = Effect.fn("Mails.ownMail")(function* (id: EmailLogId) {
 });
 
 /** All mails, or those about one customer, also if they could not be sent. */
-export const log = Effect.fn("Mails.log")(function* (customerId: CustomerId | undefined, before?: EmailLogId) {
+export const log = Effect.fn("Mails.log")(function* (
+  { before, search, state }: StaffMailFilter,
+  customerId?: CustomerId,
+) {
   const { read } = yield* Database;
+  const like = { ilike: containing(search ?? "") };
   return pageOf(
     yield* read.query.emailLogs.findMany({
       columns: staffEntry,
-      where: { id: after(before), customerId: given(customerId) },
+      where: {
+        id: after(before),
+        customerId: given(customerId),
+        ...(search === undefined || search === "" ? {} : { OR: [{ subject: like }, { recipient: like }] }),
+        sentAt: given(state === undefined ? undefined : state === "sent" ? { isNotNull: true } : { isNull: true }),
+        error: given(state === "failed" ? { isNotNull: true } : state === "withheld" ? { isNull: true } : undefined),
+      },
       orderBy: { id: "desc" },
       limit: size + 1,
     }),

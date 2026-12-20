@@ -165,6 +165,12 @@ export const pages = {
   OwnTemplates: Component.lazy("OwnTemplates", () =>
     import("./pages/setup/OwnTemplates.ts").then((file) => file.OwnTemplates),
   ),
+  NewOwnTemplate: Component.lazy("NewOwnTemplate", () =>
+    import("./pages/setup/NewOwnTemplate.ts").then((file) => file.NewOwnTemplate),
+  ),
+  OwnTemplate: Component.lazy("OwnTemplate", () =>
+    import("./pages/setup/OwnTemplate.ts").then((file) => file.OwnTemplate),
+  ),
   Admins: Component.lazy("Admins", () => import("./pages/setup/Admins.ts").then((file) => file.Admins)),
   Roles: Component.lazy("Roles", () => import("./pages/setup/Roles.ts").then((file) => file.Roles)),
   ApiKeys: Component.lazy("ApiKeys", () => import("./pages/setup/ApiKeys.ts").then((file) => file.ApiKeys)),
@@ -175,12 +181,8 @@ export const pages = {
     import("./pages/logs/ModuleCalls.ts").then((file) => file.ModuleCalls),
   ),
   Mails: Component.lazy("Mails", () => import("./pages/logs/Mails.ts").then((file) => file.Mails)),
-  Mail: Component.lazy("Mail", () => import("./pages/logs/Mail.ts").then((file) => file.Mail)),
   IncomingMails: Component.lazy("IncomingMails", () =>
     import("./pages/logs/IncomingMails.ts").then((file) => file.IncomingMails),
-  ),
-  IncomingMail: Component.lazy("IncomingMail", () =>
-    import("./pages/logs/IncomingMail.ts").then((file) => file.IncomingMail),
   ),
   Failures: Component.lazy("Failures", () => import("./pages/logs/Failures.ts").then((file) => file.Failures)),
 };
@@ -272,6 +274,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     MailTemplates: (route) => pages.MailTemplates(h, of(route)),
     MailTemplate: (route) => pages.MailTemplate(h, of(route)),
     OwnTemplates: (route) => pages.OwnTemplates(h, of(route)),
+    NewOwnTemplate: (route) => pages.NewOwnTemplate(h, of(route)),
+    OwnTemplate: (route) => pages.OwnTemplate(h, of(route)),
     Admins: (route) => pages.Admins(h, of(route)),
     Roles: (route) => pages.Roles(h, of(route)),
     ApiKeys: (route) => pages.ApiKeys(h, of(route)),
@@ -280,9 +284,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Activities: (route) => pages.Activities(h, of(route)),
     ModuleCalls: (route) => pages.ModuleCalls(h, of(route)),
     Mails: (route) => pages.Mails(h, of(route)),
-    Mail: (route) => pages.Mail(h, of(route)),
     IncomingMails: (route) => pages.IncomingMails(h, of(route)),
-    IncomingMail: (route) => pages.IncomingMail(h, of(route)),
     Failures: (route) => pages.Failures(h, of(route)),
     NotFound: () =>
       Page(h, {

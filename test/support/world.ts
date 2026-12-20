@@ -310,6 +310,7 @@ export const Reported = Schema.fromJsonString(
 
 const gateway = (outside: Outer) =>
   Gateway.define("stripe", () => ({
+    trial: called(outside, "trial"),
     checkout: ({ number }) =>
       Effect.as(called(outside, `checkout ${number}`), {
         _tag: "Redirect",
@@ -500,18 +501,20 @@ const furnish = Effect.gen(function* () {
         transfer: price,
         renew: price,
       });
-      yield* Modules.saveGateway({
-        name: "stripe",
-        enabled: true,
-        settings: { secretKey: Redacted.make("sk"), webhookSecret: Redacted.make("whsec"), saveCards: true },
-      });
-      yield* Modules.saveRegistrar({
-        name: "namesilo",
-        enabled: true,
-        settings: { apiKey: Redacted.make("key"), sandbox: false },
-      });
     }),
   );
+  yield* Modules.saveGateway({
+    name: "stripe",
+    enabled: true,
+    settings: { secretKey: Redacted.make("sk"), webhookSecret: Redacted.make("whsec"), saveCards: true },
+  });
+  yield* Modules.saveRegistrar({
+    name: "namesilo",
+    enabled: true,
+    settings: { apiKey: Redacted.make("key"), sandbox: false },
+  });
+  // Both were tried, which is no concern of any test.
+  yield* Outside.use(({ calls }) => Ref.set(calls, []));
 });
 
 /**

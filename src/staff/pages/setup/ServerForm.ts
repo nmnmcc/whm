@@ -13,6 +13,7 @@ import { hasUser, ServerEdit, ServerInput, type ServerView } from "#domain/Serve
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
+import { StaffRoute } from "../../routes.ts";
 
 export class AddServer extends UiHttpApi.CommandService<AddServer>()("staff/AddServer", {
   ...commands,
@@ -92,15 +93,16 @@ export const ServerInputs = <M>(
     proxmox: { username: { label: own.tokenName, hint: own.tokenNameHint }, secret: { label: own.token } },
   }[module];
 
-  return form.root(h.form.class("stack stack-l")).children(
-    h.section.class("form").children(
+  return fields.sheet(
+    fields.group(
+      "access",
+      { label: own.access, hint: own.accessHint },
       isNew &&
-        fields.select(fields.cell("module"), {
+        fields.radios(fields.cell("module"), {
           label: own.panel,
           hint: own.panelHint,
           options: Array.map(PanelName.literals, (value) => ({ value, label: panels[value].label })),
         }),
-      fields.text(fields.cell("name"), { label: setup.name }),
       fields.text(fields.cell("hostname"), { label: own.hostname }),
       fields.optionalInteger(fields.cell("port"), { label: own.port, none: own.usualPort }),
       fields.text(fields.cell("username"), access.username),
@@ -115,21 +117,24 @@ export const ServerInputs = <M>(
       ),
       fields.checkbox(fields.cell("verified"), { label: own.verified, hint: own.verifiedHint }),
     ),
-    h.section
-      .class("form")
-      .children(
-        h.h2(own.room),
-        fields.optionalInteger(fields.cell("maxAccounts"), { label: own.maxAccounts, none: setup.unlimited }),
-        fields.text(fields.cell("groupName"), { label: own.group, hint: own.groupHint }),
-        fields.checkbox(fields.cell("disabled"), { label: own.disabled, hint: own.disabledHint }),
+    fields.group(
+      "room",
+      { label: own.room },
+      fields.text(fields.cell("name"), { label: setup.name, hint: own.nameHint }),
+      fields.text(fields.cell("groupName"), { label: own.group, hint: own.groupHint }),
+      fields.switched(fields.cell("maxAccounts"), { label: own.limited, start: 200 }, (cell) =>
+        fields.integer(cell, { label: own.maxAccounts }),
       ),
-    h.section
-      .class("form")
-      .children(
-        h.h2(own.forCustomers),
-        fields.text(fields.cell("ip"), { label: own.ip, hint: own.ipHint }),
-        fields.lines(fields.cell("nameservers"), { label: own.nameservers, hint: own.nameserversHint, rows: 3 }),
-      ),
-    fields.submit(words.messages.common.save),
+      fields.checkbox(fields.cell("disabled"), { label: own.disabled, hint: own.disabledHint }),
+    ),
+    fields.group(
+      "customers",
+      { label: own.forCustomers },
+      fields.text(fields.cell("ip"), { label: own.ip, hint: own.ipHint }),
+      fields.lines(fields.cell("nameservers"), { label: own.nameservers, hint: own.nameserversHint, rows: 3 }),
+    ),
+    isNew
+      ? fields.finish(words.messages.common.save, StaffRoute.Servers.href())
+      : fields.submit(words.messages.common.save),
   );
 };

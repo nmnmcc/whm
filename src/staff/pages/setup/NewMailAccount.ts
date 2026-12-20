@@ -4,6 +4,7 @@ import { Html } from "effect/ui/html";
 
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 import { MailAccountId } from "#domain/Ids";
 
@@ -35,8 +36,8 @@ export const NewMailAccount = Html.component({
         Page(h, {
           props: { title: texts.titles.NewMailAccount },
           view: (page) =>
-            h.section.class("stack").children(
-              page.title(h.h1),
+            h.section.class("stack stack-l").children(
+              Head(h, { title: page.title(h.h1), about: texts.setup.hub.about.MailAccounts }),
               AddForm(h, {
                 props: { subject: null, initial: blank },
                 onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },

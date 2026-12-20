@@ -80,6 +80,8 @@ export const titles: StaffTexts["titles"] = {
   MailTemplates: "邮件模板",
   MailTemplate: "邮件模板",
   OwnTemplates: "自定义邮件模板",
+  NewOwnTemplate: "新建模板",
+  OwnTemplate: "自定义模板",
   Admins: "管理员",
   Roles: "角色",
   ApiKeys: "API 密钥",
@@ -89,7 +91,5 @@ export const titles: StaffTexts["titles"] = {
   ModuleCalls: "模块调用",
   Mails: "已发邮件",
   IncomingMails: "收到的邮件",
-  IncomingMail: "收到的邮件",
-  Mail: "邮件",
   Failures: "失败的任务",
 };

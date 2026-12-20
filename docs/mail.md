@@ -56,9 +56,10 @@ invoice that was paid a minute ago.
 
 ## Change a text
 
-**Setup → Mail templates** lists every mail. Each has a text for each language. Until you change one, it has the text
-that comes with wsctl, and **Back to the text of wsctl** leads back to it. **Send me a test** sends what is in the form
-to your own address. **Switch it off** stops a mail for everyone, so think twice about the one that resets passwords.
+**Setup → Mail templates** lists every mail. Each has a text for each language, and beside it stands what the mail looks
+like, with made-up names and numbers. Until you change a text, it is the one that comes with wsctl. **Send me a test**
+sends what is in the form to your own address. The menu at the top has **Back to the text of wsctl**, and **Switch it
+off**, which stops a mail for everyone, so think twice about the one that resets passwords.
 
 Texts are plain, without HTML. Words in double braces are replaced. This is the whole of it:
 
@@ -70,7 +71,8 @@ Your service {{product}}{{#domain}} for {{domain}}{{/domain}} is ready.
 {{signature}}
 ```
 
-- `{{product}}` becomes the name of the product. The page lists what each mail knows.
+- `{{product}}` becomes the name of the product. What else the mail knows is above the text: press it to insert it, or type `{`
+  in the text and choose.
 - What stands between `{{#domain}}` and `{{/domain}}` is only sent if there is a domain, and between `{{^domain}}` and
   `{{/domain}}` only if there is none.
 - Every mail knows `{{greeting}}`, `{{name}}`, `{{company}}` and `{{signature}}`.
@@ -87,7 +89,8 @@ A text with a word that the mail does not know is refused, so a typing error nev
 
 ### Sender, copies and files
 
-Each mail can have its own sender, people who get a copy, and up to ten files that go along. They are below its text.
+Each mail can have its own sender, people who get a copy, and up to ten files that go along. They are below its text, under
+**Sender, copies and files**.
 
 - Your mail server has to accept another **Address of the sender**. Answers go to that address as well, except for mails about
   tickets.
@@ -109,7 +112,7 @@ your pages, are always below.
 - **Write a mail** on the page of a customer is for one of them. The same on the page of a service, a domain or an invoice
   is for its customer, and the text can insert what there is to say about it.
 - **Customers → Mailing** is for all, for a group, for those with a product, or for those on a server. Use it for news of
-  works on one server. **Check who gets it** counts before you send.
+  works on one server. Before you send it, the page says how many get it, and who some of them are.
 
 The text can insert the same words as a template. In a mail to a customer these are lists of their services, their domains and
 the invoices that they still have to pay.
@@ -141,7 +144,7 @@ mailbox.
 
 | Provider                      | What you enter                                                                                                                                           |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A mail server with a password | Its servers for reading (IMAP) and for sending (SMTP), or one of them, and the password                                                                  |
+| A mail server with a password | Its servers under **Read its mailbox (IMAP)** and **Send through it (SMTP)**, or one of them, and the password                                           |
 | Google                        | The client ID and the client secret of an OAuth client. Its type is web application                                                                      |
 | Microsoft 365                 | The tenant, the client ID and the client secret of an app registration                                                                                   |
 | Another provider with OAuth 2 | Its servers, its addresses for the consent and for tokens, the scopes, the client ID and the client secret                                               |
@@ -272,7 +275,7 @@ The exit code tells the mail server what became of the message:
   written ten mails within 15 minutes already.
 - **Refused**: the mail server has told its sender why, or a mail has. The files of such a mail are not kept.
 
-Mails leave the log after **Keep received mails (days)**, except those that still wait. What is in a ticket stays there.
+Mails leave the log after **Keep received mails for**, except those that still wait. What is in a ticket stays there.
 
 ### Mails from others
 

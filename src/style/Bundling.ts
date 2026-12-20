@@ -18,22 +18,27 @@ const kept = Effect.fnUntraced(function* (folders: ReadonlyArray<string>) {
   const directory = yield* files.makeTempDirectory({ prefix: "wsctl-material-" });
   const font = path.join(directory, "icons.woff2");
   const sheet = path.join(directory, "material.css");
+  const extended = path.join(directory, "extended.css");
+  const sheets = yield* Sheets.needed(folders);
   yield* files.writeFile(font, yield* Icons.subset(folders));
-  yield* files.writeFileString(sheet, yield* Sheets.needed(folders));
-  return { font, sheet };
+  yield* files.writeFileString(sheet, sheets.material);
+  yield* files.writeFileString(extended, sheets.extended);
+  return { font, sheet, extended };
 });
 
-const everything = Effect.all({ font: Icons.whole, sheet: Sheets.whole });
+const everything = Effect.all({ font: Icons.whole, sheet: Sheets.whole, extended: Sheets.wholeExtended });
 
 /**
  * Gives the styles what the code in some folders needs of the library:
- * `#icons` and `#material`. While wsctl is developed, it is all of it.
+ * `#icons`, `#material` and `#extended`. While wsctl is developed, it is all of it.
  */
 export const material = (...folders: ReadonlyArray<string>): Plugin => ({
   name: "wsctl:material",
   config: (_, { command }) =>
     (command === "serve" ? everything : kept(folders)).pipe(
-      Effect.map(({ font, sheet }) => ({ resolve: { alias: { "#icons": font, "#material": sheet } } })),
+      Effect.map(({ extended, font, sheet }) => ({
+        resolve: { alias: { "#icons": font, "#material": sheet, "#extended": extended } },
+      })),
       Effect.provide(NodeServices.layer),
       Effect.runPromise,
     ),

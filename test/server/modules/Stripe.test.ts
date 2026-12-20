@@ -248,6 +248,21 @@ describe("Stripe", () => {
     }),
   );
 
+  it.effect("is tried without changing anything", () =>
+    Effect.gen(function* () {
+      const { calls, gateway } = yield* play(stripe, settings, { "GET /v1/checkout/sessions": listOf() });
+      yield* gateway.trial;
+      assert.deepStrictEqual(
+        Array.map(yield* calls, ([command]) => command),
+        ["GET /v1/checkout/sessions"],
+      );
+      const { gateway: strange } = yield* play(stripe, settings, {
+        "GET /v1/checkout/sessions": refusal(401, "Invalid API Key provided"),
+      });
+      assert.deepInclude(yield* Effect.flip(strange.trial), { reason: "Refused" });
+    }),
+  );
+
   it.effect("says why Stripe refuses, and never with the key", () =>
     Effect.gen(function* () {
       assert.deepStrictEqual(yield* checkoutInVain(refusal(400, "Invalid currency: xts")), {
