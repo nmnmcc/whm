@@ -141,7 +141,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       { country: "DE", rate: 19_000, name: { en: "VAT", de: "USt." } },
     ],
     (rule) =>
-      Effect.flatMap(given(TaxRuleInput, { level: 1, area: null, ...rule }), (payload) =>
+      Effect.flatMap(given(TaxRuleInput, { level: 1, area: null, follows: false, ...rule }), (payload) =>
         setup.addTaxRule({ payload }),
       ),
   );

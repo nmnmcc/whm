@@ -12,7 +12,6 @@ import { Words } from "#components/Words";
 import * as CalendarDate from "#domain/CalendarDate";
 import { CustomerId, InvoiceId } from "#domain/Ids";
 import { InvoiceEdit, usualDays } from "#domain/Invoices";
-import { noNumber } from "#domain/Problem";
 
 import { commands } from "../../Client.ts";
 import { ChosenCustomer, customerQueries } from "../../CustomerField.ts";
@@ -20,7 +19,7 @@ import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { InvoiceFields } from "./InvoiceFields.ts";
+import { blankLine, InvoiceFields } from "./InvoiceFields.ts";
 
 class AddInvoice extends UiHttpApi.CommandService<AddInvoice>()("staff/AddInvoice", {
   ...commands,
@@ -72,14 +71,14 @@ export const NewInvoice = Html.component({
                       initial: {
                         due,
                         notes: "",
-                        lines: [{ description: "", amount: noNumber, taxable: true }],
+                        lines: [blankLine(visit.taxWrittenLines)],
                       },
                     },
                     onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
                     view: (form) => {
                       const fields = Fields.of(h, words, form);
                       return fields.form(
-                        InvoiceFields(h, { texts, words }, form, { currency: customer.currency }),
+                        InvoiceFields(h, { texts, visit, words }, form, { currency: customer.currency }),
                         fields.submit(own.save),
                       );
                     },

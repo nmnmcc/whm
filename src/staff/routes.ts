@@ -42,7 +42,7 @@ import {
 import { StaffInvoiceFilter } from "#domain/Invoices";
 import { Language } from "#domain/Language";
 import { ActivityFilter, FailureFilter, ModuleLogFilter } from "#domain/Logs";
-import { GatewayName, RegistrarName } from "#domain/Modules";
+import { AuthorityName, GatewayName, RegistrarName } from "#domain/Modules";
 import { StaffOrderFilter } from "#domain/Orders";
 import { TransactionFilter } from "#domain/Payments";
 import { PromotionFilter } from "#domain/Promotions";
@@ -51,6 +51,7 @@ import { ReportFilter, ReportName } from "#domain/Reports";
 import { CancelRequestFilter, StaffServiceFilter } from "#domain/Services";
 import { Section } from "#domain/Settings";
 import { TicketFilter } from "#domain/Support";
+import { TaxIdCheckFilter } from "#domain/TaxId";
 import { TemplateName } from "#domain/Templates";
 import { CurrencyCode, Extension } from "#domain/Text";
 import { StaffUpgradeFilter } from "#domain/Upgrades";
@@ -84,6 +85,10 @@ export const StaffRoute = Route.union({
   CustomerCredit: Route.make("/admin/customers/:id/credit", {
     params: { id: CustomerId },
     search: CreditFilter.fields,
+  }),
+  CustomerTaxId: Route.make("/admin/customers/:id/tax-id", {
+    params: { id: CustomerId },
+    search: TaxIdCheckFilter.fields,
   }),
   CustomerMails: Route.make("/admin/customers/:id/mails", {
     params: { id: CustomerId },
@@ -183,6 +188,8 @@ export const StaffRoute = Route.union({
   Currencies: Route.make("/admin/currencies", {
     search: { edit: Schema.optionalKey(Schema.Union([New, CurrencyCode])) },
   }),
+  UnionTaxRules: Route.make("/admin/tax-rules/european-union"),
+  Authorities: Route.make("/admin/tax-authorities", { search: { edit: Schema.optionalKey(AuthorityName) } }),
   TaxRules: Route.make("/admin/tax-rules", { search: { edit: editing(TaxRuleId) } }),
   MailTemplates: Route.make("/admin/mail-templates"),
   MailTemplate: Route.make("/admin/mail-templates/:message", {
@@ -222,6 +229,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   CustomerProfile: "customers",
   CustomerContacts: "customers",
   CustomerCredit: ["customers", "billing"],
+  CustomerTaxId: "customers",
   CustomerMails: "customers",
   CustomerMail: "customers",
   CustomerGroups: "customers",
@@ -278,6 +286,8 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Registrars: "settings",
   Currencies: "settings",
   TaxRules: "settings",
+  UnionTaxRules: "settings",
+  Authorities: "settings",
   MailTemplates: "settings",
   MailTemplate: "settings",
   WelcomeTemplates: "settings",

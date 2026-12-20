@@ -166,6 +166,14 @@ export const mail: Messages["mail"] = {
         "We have added {{amount}} of affiliate commission to the credit of your account. Thank you for recommending us.",
       ),
     },
+    TaxIdUnknown: {
+      subject: "We could not confirm your VAT number",
+      body: letter(
+        "The tax authority does not know the VAT number {{taxId}} that is in your account.",
+        "As long as your number is not confirmed, we charge taxes as for everyone without one.",
+        "Please check the number here:\n{{link}}",
+      ),
+    },
     StaffNewOrder: {
       subject: "New order {{order}}",
       body: paragraphs("{{customer}} placed order {{order}}:", "{{items}}", "Total: {{total}}", "{{link}}"),

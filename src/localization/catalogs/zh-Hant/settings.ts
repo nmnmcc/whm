@@ -60,10 +60,15 @@ export const settings: Messages["settings"] = {
     },
 
     taxes: { label: "收取稅項", help: "依稅務規則計算。" },
-    taxInclusive: { label: "價格含稅", help: "關閉後，稅項會另外加到價格上。" },
+    taxInclusive: { label: "價格含稅", help: "不繳稅的客戶按扣除貴國稅項後的價格付款。關閉後，稅項會另外加到價格上。" },
     taxCompound: { label: "第二種稅按含第一種稅的金額計算", help: "計算第二種稅時，金額中包含第一種稅。" },
+    taxPerLine: { label: "按明細逐行捨入稅額", help: "每種稅先按明細逐行捨入，再相加。關閉後，每張帳單只捨入一次。" },
     taxDomains: { label: "對網域徵稅", help: "對網域的註冊、轉入及續約徵稅。" },
     taxLateFees: { label: "對逾期費用徵稅", help: "是否需要徵稅，視乎適用於您的法律。" },
+    taxWrittenLines: {
+      label: "對手動填寫的明細徵稅",
+      help: "您在帳單或報價單上填寫的明細是否預設計稅。每條明細都可以單獨更改。",
+    },
 
     registration: { label: "開放註冊", help: "關閉後，只有員工可以建立客戶帳戶。" },
     verifyEmail: { label: "要求驗證電子郵件地址", help: "客戶開啟寄至其電子郵件地址的連結後，才能下單。" },
@@ -104,6 +109,7 @@ export const modules: Messages["modules"] = {
     apiUser: "API 使用者",
     bridge: "網路橋接器",
     clientId: "用戶端 ID",
+    clientSecret: "用戶端密鑰",
     clientIp: "此伺服器的 IP 位址",
     clone: "要複製的虛擬機器",
     cloudInit: "使用 cloud-init",
@@ -136,6 +142,9 @@ export const modules: Messages["modules"] = {
     "cpanel.package": "WHM 中的套裝方案名稱，如有經銷商字首也請寫上，例如 reseller_basic。",
     "cpanel.reseller": "客戶可以建立並管理自己的帳戶。",
     "directadmin.ip": "留空則使用伺服器的 IP 位址。",
+    "hmrc.clientId":
+      "位於 HMRC Developer Hub 中您的應用程式，與密鑰在一起。該應用程式需要「Check a UK VAT number」API 第 2 版。",
+    "hmrc.sandbox": "使用 test-api.service.hmrc.gov.uk，其中只有虛構的稅號。",
     "namecheap.account": "用於註冊網域的帳戶。如與 API 使用者的帳戶相同，請留空。",
     "namecheap.apiKey": "位於 Namecheap 帳戶的 Profile > Tools > API Access。",
     "namecheap.clientIp": "此伺服器的公開 IPv4 位址。請同時將其加入 API Access 中的白名單。",

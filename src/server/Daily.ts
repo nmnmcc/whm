@@ -12,6 +12,7 @@ import { Array, Cause, DateTime, Duration, Effect, HashMap, Number, Option, pipe
 
 import * as CalendarDate from "#domain/CalendarDate";
 import type { CustomerId } from "#domain/Ids";
+import { AuthorityName } from "#domain/Modules";
 import { extensionOf } from "#domain/Text";
 import { LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
 
@@ -20,11 +21,13 @@ import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
-import { charge, mailCustomer, provision, registrar } from "./Jobs.ts";
+import { askAuthorityAll, askTaxRates, charge, mailCustomer, provision, registrar } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
+import * as Modules from "./Modules.ts";
 import { audit, inquiry, Office, operation, withAccount } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
 import * as Renewals from "./Renewals.ts";
+import * as TaxRules from "./TaxRules.ts";
 
 /** How often something went wrong. */
 type Failures = number;
@@ -65,6 +68,15 @@ const onlyIf = <A, E, R>(
 
 const onAccount = <A, E, R>(customerId: CustomerId, effect: Effect.Effect<A, E, R>) =>
   operation(withAccount(customerId)(effect));
+
+/**
+ * What is renewed today has the rates of today. If nobody can tell them, the
+ * rest does not wait for that: a job goes on asking.
+ */
+const taxRates = reported(
+  Effect.catchTag(TaxRules.follow, "ModuleError", () => operation(askTaxRates)),
+  "tax rates",
+);
 
 const renewals = part(
   "renewals",
@@ -356,6 +368,11 @@ const domainSyncs = part(
   ({ id }) => operation(registrar(id, "sync")),
 );
 
+/** Numbers that were confirmed long ago, or that nobody could say anything about yet. */
+const taxIds = part("tax numbers", Effect.filter(AuthorityName.literals, Modules.isAsked), (authority) =>
+  operation(askAuthorityAll(authority)),
+);
+
 const changeAll = (name: string, change: Effect.Effect<unknown, Failure, Writer | Office>) =>
   reported(operation(change), name).pipe(Effect.withSpan(`Daily.${name}`));
 
@@ -395,6 +412,7 @@ const leftovers = changeAll(
 export const run = Effect.gen(function* () {
   // What is raised first can be charged on the same day.
   const failures = yield* Effect.all([
+    taxRates,
     renewals,
     charges,
     reminders,
@@ -406,6 +424,7 @@ export const run = Effect.gen(function* () {
     expiries,
     missedRenewals,
     domainSyncs,
+    taxIds,
     staleTickets,
     leftovers,
     reported(Attachments.sweep, "attachments"),

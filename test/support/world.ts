@@ -14,6 +14,7 @@ import {
   Effect,
   FileSystem,
   HashMap,
+  HashSet,
   Layer,
   Option,
   Redacted,
@@ -53,11 +54,13 @@ import { Jobs, make as makeJobs } from "#server/Jobs";
 import * as Ledger from "#server/Ledger";
 import { type Letter, Mailer } from "#server/mail/Mailer";
 import * as Modules from "#server/Modules";
+import * as Authority from "#server/modules/Authority";
 import * as Gateway from "#server/modules/Gateway";
 import { banktransfer } from "#server/modules/gateways/BankTransfer";
 import { ModuleError, refused } from "#server/modules/ModuleError";
 import * as Panel from "#server/modules/Panel";
 import * as Registrar from "#server/modules/Registrar";
+import { StandardRates } from "#server/modules/StandardRates";
 import { known, first, operation, withAccount } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import { Postman } from "#server/Postman";
@@ -99,6 +102,10 @@ export class Outside extends Context.Service<
   {
     readonly accounts: Ref.Ref<HashMap.HashMap<string, PanelAccount>>;
     readonly domains: Ref.Ref<HashMap.HashMap<HostName, RegisteredDomain>>;
+    /** The tax numbers that the authority knows. */
+    readonly taxIds: Ref.Ref<HashSet.HashSet<string>>;
+    /** The tax rates that are published. */
+    readonly rates: Ref.Ref<HashMap.HashMap<CountryCode, Rate.Rate>>;
     /** What every other system answers as long as it is set. */
     readonly trouble: Ref.Ref<ModuleError | undefined>;
     /** The calls that cost money or change something, in their order. */
@@ -116,6 +123,8 @@ export class Outside extends Context.Service<
     Effect.all({
       accounts: Ref.make(HashMap.empty<string, PanelAccount>()),
       domains: Ref.make(HashMap.empty<HostName, RegisteredDomain>()),
+      taxIds: Ref.make(HashSet.empty<string>()),
+      rates: Ref.make(HashMap.empty<CountryCode, Rate.Rate>()),
       trouble: Ref.make<ModuleError | undefined>(undefined),
       calls: Ref.make<ReadonlyArray<string>>([]),
       waiting: Ref.make<ReadonlyArray<Waiting>>([]),
@@ -283,6 +292,17 @@ const gateway = (outside: Outer) =>
     forget: (token) => called(outside, `forget ${Redacted.value(token)}`),
   }));
 
+const authority = (outside: Outer) =>
+  Authority.define("vies", () => ({
+    check: ({ text }, asker) =>
+      Effect.gen(function* () {
+        yield* called(outside, `check ${text}`);
+        return HashSet.has(yield* Ref.get(outside.taxIds), text)
+          ? { isValid: true, name: "Ada Ltd", address: "Main street 1", reference: asker === null ? "" : asker.text }
+          : Authority.notFound;
+      }),
+  }));
+
 const mailer = ({ letters, returned }: Outer) =>
   Mailer.of({
     send: (letter) =>
@@ -324,6 +344,16 @@ const outer = Layer.mergeAll(
       stripe: gateway(outside),
       paypal: absent,
       banktransfer: transfer,
+    })),
+  ),
+  Layer.effect(
+    Authority.Authorities,
+    Effect.map(Outside, (outside) => ({ vies: authority(outside), hmrc: absent })),
+  ),
+  Layer.effect(
+    StandardRates,
+    Effect.map(Outside, (outside) => ({
+      on: (day) => Effect.andThen(called(outside, `rates ${day}`), Ref.get(outside.rates)),
     })),
   ),
   Layer.effect(Jobs, Effect.flatMap(Outside, jobs)),

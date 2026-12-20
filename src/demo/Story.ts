@@ -33,6 +33,7 @@ type Place = readonly [
 interface Newcomer {
   readonly name: string;
   readonly company?: string;
+  readonly taxId?: string;
   readonly email: string;
   readonly language: "de" | "en" | "fr" | "ja" | "pt-BR" | "zh-Hans" | "zh-Hant";
   readonly currency: "EUR" | "JPY" | "USD";
@@ -48,6 +49,7 @@ const newcomers: ReadonlyArray<Newcomer> = [
   {
     name: "Amélie Laurent",
     company: "Atelier Laurent",
+    taxId: "FR 00 123456789",
     email: "amelie.laurent@example.com",
     language: "fr",
     currency: "EUR",
@@ -163,6 +165,7 @@ const newcomers: ReadonlyArray<Newcomer> = [
   {
     name: "Greta Lindqvist",
     company: "Norrsken Books",
+    taxId: "SE 123456789000",
     email: "greta@example.com",
     language: "en",
     currency: "EUR",
@@ -181,7 +184,7 @@ export const days = 110;
 /** How many days lie between two customers. */
 const pause = 8;
 
-/** Connects what the sample leaves unconnected: a registrar, payments by card, and the panel for all hosting. */
+/** Connects what the sample leaves unconnected: a registrar, payments by card, a tax authority, and the panel for all hosting. */
 const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Browser) {
   yield* setup.saveSettings({ payload: Settings.make({ ...(yield* setup.settings()), dailyHour: 0 }) });
   yield* setup.saveRegistrar({
@@ -198,6 +201,8 @@ const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Brow
       settings: { saveCards: true, secretKey: Redacted.make("played"), webhookSecret: Redacted.make("played") },
     }),
   });
+  yield* setup.saveAuthority({ payload: { name: "vies", enabled: true, settings: {} } });
+  yield* setup.addUnionTaxRules({ payload: { name: (yield* setup.unionTaxRules()).name } });
   yield* Effect.forEach(yield* catalog.extensions(), ({ extension }) =>
     Effect.gen(function* () {
       const params = { extension };
@@ -239,9 +244,9 @@ const arrive = Effect.fnUntraced(function* (newcomer: Newcomer) {
   yield* shared.entrance.register({
     payload: yield* given(Registration, {
       company: "",
+      taxId: "",
       ...person,
       phone: null,
-      taxId: "",
       timeZone: null,
       marketing: true,
       address: { country, area, locality, district, postcode, sortingCode: "", lines: [line] },

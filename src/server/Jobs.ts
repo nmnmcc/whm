@@ -18,6 +18,7 @@ import {
 } from "#domain/Ids";
 import { type DomainJob, Job, type Recipient, type ServiceJob } from "#domain/Job";
 import { type Message, noticeOf, type OpenMessage, type StaffMessage } from "#domain/Message";
+import type { AuthorityName } from "#domain/Modules";
 
 /** Jobs of one lane do not wait for those of another: a mail does not wait until all domains are looked up. */
 export type Lane = "mail" | "upkeep" | "work";
@@ -27,6 +28,9 @@ const laneOf = Job.match({
   Registrar: ({ work }): Lane => (work === "sync" ? "upkeep" : "work"),
   Charge: (): Lane => "work",
   Mail: (): Lane => "mail",
+  TaxId: (): Lane => "work",
+  TaxIds: (): Lane => "upkeep",
+  TaxRates: (): Lane => "upkeep",
   Daily: (): Lane => "upkeep",
 });
 
@@ -107,6 +111,17 @@ export const registrar = (domainId: DomainId, work: DomainJob) =>
 
 export const charge = (invoiceId: InvoiceId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Charge", invoiceId }, { id: `charge:${invoiceId}` }));
+
+/** Asks an authority about the number of a customer. */
+export const askAuthority = (customerId: CustomerId, number: string) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "TaxId", customerId, number }, { id: `taxId:${customerId}:${number}` }));
+
+/** Asks an authority about every number that waits for an answer. */
+export const askAuthorityAll = (authority: AuthorityName) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "TaxIds", authority }, { id: `taxIds:${authority}` }));
+
+/** Has the tax rules follow the rates that are published. */
+export const askTaxRates = Jobs.use((jobs) => jobs.offer({ _tag: "TaxRates" }, { id: "taxRates" }));
 
 /** Sends a message. One that lets its reader into an account can only go to a person. */
 export const mail: {

@@ -171,6 +171,14 @@ export const mail: Messages["mail"] = {
         "wir haben Ihrem Kontoguthaben {{amount}} Partnerprovision gutgeschrieben. Vielen Dank für Ihre Empfehlungen.",
       ),
     },
+    TaxIdUnknown: {
+      subject: "Ihre USt-IdNr. konnte nicht bestätigt werden",
+      body: letter(
+        "die Steuerbehörde kennt die USt-IdNr. {{taxId}} nicht, die in Ihrem Konto steht.",
+        "Solange keine Nummer bestätigt ist, berechnen wir Steuern wie bei allen, die keine haben.",
+        "Bitte prüfen Sie die Nummer hier:\n{{link}}",
+      ),
+    },
     StaffNewOrder: {
       subject: "Neue Bestellung {{order}}",
       body: paragraphs("Bestellung {{order}} von {{customer}}:", "{{items}}", "Gesamtbetrag: {{total}}", "{{link}}"),

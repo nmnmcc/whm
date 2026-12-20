@@ -97,6 +97,28 @@ export const setup: StaffTexts["setup"] = {
     first: "Primeiro imposto",
     second: "Segundo imposto",
     levelHint: "Onde há dois impostos, como um do país e um da província, cada um tem o seu nível.",
+    follows: "Acompanhar a alíquota publicada",
+    followsHint:
+      "A Comissão Europeia publica a alíquota normal de cada Estado-membro. O whm a consulta todos os dias antes de emitir faturas e altera a alíquota desta regra no dia em que o Estado muda a dele.",
+    isFollowing: "Acompanha a alíquota publicada",
+    union: "Adicionar as regras da União Europeia",
+    unionIntro:
+      "Uma empresa da União Europeia que vende a consumidores em outros Estados-membros cobra o imposto de cada um deles assim que vende o suficiente. Aqui você adiciona uma regra para cada Estado que ainda não tem uma, com a alíquota que ele publica hoje. A partir daí, cada regra acompanha essa alíquota.",
+    unionAreas:
+      "A Espanha recebe regras de 0% para as Ilhas Canárias, Ceuta e Melilla, que ficam fora do território fiscal comum.",
+    unionMissing: (countries: string) => `Ainda não há regra para ${countries}.`,
+    unionAdd: "Adicionar estas regras",
+    unionComplete: "Há uma regra para cada Estado-membro.",
+  },
+  authorities: {
+    intro:
+      "Informam se o número de IVA de um cliente é válido. Uma empresa de outro país com número confirmado não paga imposto a você, porque ela mesma deve recolhê-lo. Isso consta nas faturas dela.",
+    use: "Consultar números de IVA",
+    useHint: "Números novos são verificados na hora, e todos novamente a cada 30 dias.",
+    about: {
+      hmrc: "Conhece os números do Reino Unido, que começam com GB. É preciso registrar sua instalação lá como aplicativo.",
+      vies: "Conhece os números de todos os Estados-membros da União Europeia e os da Irlanda do Norte, que começam com XI. Não é preciso ter conta. Se o seu próprio número de IVA estiver nas configurações, cada resposta traz uma referência que comprova a consulta.",
+    },
   },
   mails: {
     about: "Sobre",

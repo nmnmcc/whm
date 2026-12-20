@@ -23,6 +23,7 @@ database. What you do there reaches nobody.
 | Payments      | Stripe, PayPal and bank transfer, with stored cards through Stripe                                                                     |
 | Panels        | cPanel & WHM, DirectAdmin, Plesk, Proxmox VE                                                                                           |
 | Registrars    | Namecheap, NameSilo, ResellerClub                                                                                                      |
+| Taxes         | Rules for each country and area, the published rates of the European Union, VAT numbers checked with VIES and HMRC, reverse charge     |
 | Support       | Tickets on the web and by mail, departments, canned replies, help articles, news, network status                                       |
 | People        | Customers and their contacts, groups with terms of their own, affiliates, staff with roles, a log of who did what                      |
 | Languages     | English, German, French, Brazilian Portuguese, Japanese, Chinese in simplified and in traditional characters                           |
@@ -41,7 +42,7 @@ If you come from another billing system, look here first.
 - **It sends no webhooks.** A program that wants to know what has changed has to ask the API.
 - **There is no release, no package and no container image.** You run it from the source.
 - **It is no accounting software.** It exports reports as CSV files. It does not know ledgers, electronic invoices such as
-  those of EN 16931, or the tax return of any country, and it does not check tax numbers with an authority.
+  those of EN 16931, or the tax return of any country.
 
 ## How far along it is
 

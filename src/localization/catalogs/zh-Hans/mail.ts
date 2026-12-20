@@ -150,6 +150,14 @@ export const mail: Messages["mail"] = {
       subject: "您的佣金：{{amount}}",
       body: letter("我们已将推广佣金 {{amount}} 计入您的账户余额。感谢您的推荐。"),
     },
+    TaxIdUnknown: {
+      subject: "无法确认您的增值税号",
+      body: letter(
+        "税务机关查无您账户中的增值税号 {{taxId}}。",
+        "在税号得到确认之前，我们会像对没有税号的客户一样收取税费。",
+        "请在此检查税号：\n{{link}}",
+      ),
+    },
     StaffNewOrder: {
       subject: "新订单 {{order}}",
       body: paragraphs("{{customer}} 提交了订单 {{order}}：", "{{items}}", "合计：{{total}}", "{{link}}"),

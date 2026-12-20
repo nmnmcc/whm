@@ -90,13 +90,24 @@ export const settings: Messages["settings"] = {
     },
 
     taxes: { label: "Charge taxes", help: "Taxes are calculated with the tax rules." },
-    taxInclusive: { label: "Prices include taxes", help: "Otherwise, taxes are added to the prices." },
+    taxInclusive: {
+      label: "Prices include taxes",
+      help: "Whoever pays no taxes is charged the price without the tax of your country. If this is off, taxes are added to the prices.",
+    },
     taxCompound: {
       label: "Apply the second tax to the first",
       help: "The second tax is calculated on the amount including the first tax.",
     },
+    taxPerLine: {
+      label: "Round taxes for each line",
+      help: "Each tax is rounded for each line and then added up. Otherwise, it is rounded once for the whole invoice.",
+    },
     taxDomains: { label: "Tax domains", help: "Registrations, transfers and renewals of domains are taxed." },
     taxLateFees: { label: "Tax late fees", help: "Whether this is required depends on the law that applies to you." },
+    taxWrittenLines: {
+      label: "Tax lines written by hand",
+      help: "Whether a line that you write on an invoice or a quote is taxed at first. You can change it at each line.",
+    },
 
     registration: { label: "Open registration", help: "Otherwise, only staff can create customer accounts." },
     verifyEmail: {
@@ -158,6 +169,7 @@ export const modules: Messages["modules"] = {
     apiUser: "API user",
     bridge: "Network bridge",
     clientId: "Client ID",
+    clientSecret: "Client secret",
     clientIp: "IP address of this server",
     clone: "Virtual machine to clone",
     cloudInit: "Use cloud-init",
@@ -192,6 +204,9 @@ export const modules: Messages["modules"] = {
       "Name of the package in WHM, including the prefix of the reseller if there is one, such as reseller_basic.",
     "cpanel.reseller": "Customers can create and manage accounts of their own.",
     "directadmin.ip": "Leave it empty to use the IP address of the server.",
+    "hmrc.clientId":
+      "In the HMRC Developer Hub at your application, with the secret. It needs the API “Check a UK VAT number”, version 2.",
+    "hmrc.sandbox": "Uses test-api.service.hmrc.gov.uk, which only knows invented numbers.",
     "namecheap.account": "The account in which domains are registered. Leave it empty if it is that of the API user.",
     "namecheap.apiKey": "In your Namecheap account under Profile > Tools > API Access.",
     "namecheap.clientIp": "Public IPv4 address of this server. Add it to the whitelist under API Access as well.",

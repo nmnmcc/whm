@@ -94,6 +94,28 @@ export const setup = {
     second: "Second tax",
     levelHint:
       "Where two taxes are due, such as one of the country and one of the province, each has a level of its own.",
+    follows: "Follow the published rate",
+    followsHint:
+      "The European Commission publishes the usual rate of each member state. whm asks for it every day before it issues invoices, and changes the rate of this rule on the day on which the state changes its own.",
+    isFollowing: "Follows the published rate",
+    union: "Add the rules of the European Union",
+    unionIntro:
+      "A company in the European Union that sells to consumers in other member states charges the tax of each of them, once it sells enough there. This adds one rule for each state that has none yet, with the rate that it publishes today. From then on each rule follows that rate.",
+    unionAreas:
+      "Spain gets rules of 0% for the Canary Islands, Ceuta and Melilla, which are outside of the common tax area.",
+    unionMissing: (countries: string) => `There is no rule yet for ${countries}.`,
+    unionAdd: "Add these rules",
+    unionComplete: "There is a rule for every member state.",
+  },
+  authorities: {
+    intro:
+      "They say whether the VAT number of a customer is valid. A company in another country whose number is confirmed pays no tax to you, because it owes the tax itself. Its invoices say so.",
+    use: "Ask it about VAT numbers",
+    useHint: "New numbers are checked at once, and all of them again every 30 days.",
+    about: {
+      hmrc: "Knows the numbers of the United Kingdom, which begin with GB. You have to register your installation there as an application.",
+      vies: "Knows the numbers of all member states of the European Union, and those of Northern Ireland, which begin with XI. You need no account. If your own VAT number is in the settings, each answer comes with a reference that proves your question.",
+    },
   },
   mails: {
     about: "About",

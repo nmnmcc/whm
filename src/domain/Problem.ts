@@ -37,6 +37,7 @@ const shapes = {
   totp_code: "a code of six digits",
   totp_secret: "a secret that whm proposed",
   unique: "each only once",
+  whole_member_state: "a member state of the European Union, without an area",
   web_address: "a web address such as https://example.com",
   zone: "the name of a time zone",
 } as const;

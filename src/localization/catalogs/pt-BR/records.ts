@@ -51,6 +51,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   announcement: "aviso",
   apiKey: "chave de API",
   article: "artigo",
+  authority: "autoridade fiscal",
   cannedReply: "resposta pronta",
   category: "categoria",
   contact: "contato",
@@ -161,6 +162,8 @@ export const activity: Messages["activity"] = (format) => ({
   ProfileChanged: () => "Dados da conta alterados",
   EmailChanged: ({ email }) => `Endereço de e-mail alterado para ${email}`,
   EmailVerified: () => "Endereço de e-mail confirmado",
+  TaxIdConfirmed: ({ taxId }) => `Número ${taxId} confirmado pela autoridade fiscal`,
+  TaxIdUnknown: ({ taxId }) => `Número ${taxId} desconhecido pela autoridade fiscal`,
   PasswordChanged: () => "Senha alterada",
   PasswordResetRequested: () => "Redefinição de senha solicitada",
   TotpEnabled: () => "Acesso em duas etapas ativado",
@@ -171,6 +174,10 @@ export const activity: Messages["activity"] = (format) => ({
   RecordSaved: ({ record, name }) => `Registro salvo: ${records[record]} “${name}”`,
   RecordDeleted: ({ record, name }) => `Registro excluído: ${records[record]} “${name}”`,
   RecordsArranged: ({ record }) => `Ordem alterada: ${records[record]}`,
+  UnionRulesAdded: ({ rules }) =>
+    `${plural(format.count(rules), { one: `${format.number(rules)} regra de imposto adicionada`, many: `${format.number(rules)} de regras de imposto adicionadas`, other: `${format.number(rules)} regras de imposto adicionadas` })} para a União Europeia`,
+  TaxRateChanged: ({ before, country, rate }) =>
+    `Alíquota alterada de ${format.rate(before)} para ${format.rate(rate)} (${format.country(country)})`,
   JobRetried: ({ task, subject }) => `Nova tentativa de tarefa com falha: ${vocabulary.task[task]} (${subject})`,
   JobDismissed: ({ task, subject }) => `Tarefa com falha descartada: ${vocabulary.task[task]} (${subject})`,
   DailyWorkOrdered: () => "Tarefas diárias iniciadas manualmente",

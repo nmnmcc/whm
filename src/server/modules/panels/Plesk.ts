@@ -6,13 +6,14 @@
  * Plesk checks requests against a schema in which the order of the elements
  * counts, so they are written here in that order.
  */
-import { Array, Effect, Option, pipe, Predicate, Record, Redacted, Schema, Stream, String } from "effect";
-import { Xml } from "effect/encoding";
+import { Array, Effect, Option, pipe, Record, Redacted, Schema, String } from "effect";
+import type { Xml } from "effect/encoding";
 import { HttpClientRequest } from "effect/http";
 
 import type { ServiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 
+import { contentOf, element, elementsAt, elementsIn, write } from "../Elements.ts";
 import { type Answer, exchange, Http, isSuccess } from "../Http.ts";
 import { isRefusal, type ModuleError, refused, unreachable } from "../ModuleError.ts";
 import { type Account, define, type PanelDriver, type Server } from "../Panel.ts";
@@ -50,12 +51,6 @@ const Failed = Schema.Struct({
 
 const Outcomes = Schema.Array(Schema.Union([Done, Failed]));
 
-const element = (name: string, ...children: Xml.Element["children"]): Xml.Element => ({
-  name,
-  attributes: {},
-  children,
-});
-
 /** An element for each text that is not empty. */
 const texts = (values: Readonly<Record<string, string>>): ReadonlyArray<Xml.Element> =>
   pipe(
@@ -70,26 +65,8 @@ const property = (name: string, value: string): Xml.Element => element("property
 const having = (rule: "external-id" | "id" | "name", value: string): Xml.Element =>
   element("filter", element(rule, value));
 
-const write = (packet: Xml.Element): Effect.Effect<string, ModuleError> =>
-  Stream.make<ReadonlyArray<Xml.Event>>(
-    { _tag: "Declaration", version: "1.0", encoding: "UTF-8" },
-    ...Xml.toEvents(packet),
-  ).pipe(
-    Stream.pipeThroughChannel(Xml.encodeString()),
-    Stream.mkString,
-    Effect.catchTag("XmlError", () => refused("The account has characters that Plesk cannot be told.")),
-  );
-
-const elementsIn = ({ children }: Xml.Element): ReadonlyArray<Xml.Element> =>
-  Array.filter(children, (child): child is Xml.Element => !Predicate.isString(child));
-
-/** The text of an element, or its elements by their names. */
-const contentOf = (parent: Xml.Element): Schema.Json => {
-  const elements = elementsIn(parent);
-  return Array.isReadonlyArrayNonEmpty(elements)
-    ? Record.fromEntries(Array.map(elements, (child) => [child.name, contentOf(child)]))
-    : String.trim(Array.join(Array.filter(parent.children, Predicate.isString), ""));
-};
+const written = (packet: Xml.Element): Effect.Effect<string, ModuleError> =>
+  Effect.catchTag(write(packet), "XmlError", () => refused("The account has characters that Plesk cannot be told."));
 
 /** The outcomes in a packet. What is wrong with the request as a whole is said in `system`. */
 const outcomesIn = (packet: Xml.Element): ReadonlyArray<Xml.Element> =>
@@ -100,10 +77,8 @@ const outcomesIn = (packet: Xml.Element): ReadonlyArray<Xml.Element> =>
   );
 
 const read = ({ text }: Answer): Effect.Effect<typeof Outcomes.Type, ModuleError> =>
-  Stream.make(text).pipe(
-    Stream.pipeThroughChannel(Xml.decodeString()),
-    Stream.pipeThroughChannel(Xml.elements(["packet"])),
-    Stream.runHead,
+  elementsAt(["packet"], text).pipe(
+    Effect.map(Array.head),
     Effect.flatMap(Effect.fromOption),
     Effect.flatMap((packet) => Schema.decodeUnknownEffect(Outcomes)(Array.map(outcomesIn(packet), contentOf))),
     Effect.catch(() => unreachable("The answer makes no sense.")),
@@ -120,7 +95,7 @@ const connect = (http: Http["Service"], server: Server) => {
 
   /** Does something, and tells what came of it for each thing it was done to. */
   const run = Effect.fn("Plesk.run")(function* (operator: string, operation: Xml.Element) {
-    const packet = yield* write(element("packet", element(operator, operation)));
+    const packet = yield* written(element("packet", element(operator, operation)));
     const answer = yield* exchange(
       client,
       HttpClientRequest.post(`${base}/enterprise/control/agent.php`).pipe(

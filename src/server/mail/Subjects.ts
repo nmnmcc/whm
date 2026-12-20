@@ -3,7 +3,7 @@
  * out. What is gone, or is not so any more, is not found: nobody is reminded
  * of an invoice that is paid by now.
  */
-import { Array, Effect, pipe, Predicate, Redacted, String, Struct } from "effect";
+import { Array, Effect, Option, pipe, Predicate, Redacted, String, Struct } from "effect";
 
 import type * as Amount from "#domain/Amount";
 import { NotFound } from "#domain/Errors";
@@ -13,6 +13,7 @@ import { type Draft, Message } from "#domain/Message";
 import type { Currency } from "#domain/Money";
 import { Suspension } from "#domain/Suspension";
 import * as Tax from "#domain/Tax";
+import { confirmed, read as readTaxId } from "#domain/TaxId";
 import type { TemplateName, VariableOf } from "#domain/Templates";
 import type { InEach } from "#domain/Translated";
 import { type InvoiceStatus, LiveServiceStatus, type ServiceStatus } from "#domain/Vocabulary";
@@ -73,7 +74,8 @@ const itemsOf = (
 
 const itemsOfInvoice = (invoice: Invoice, currency: Currency, wording: Wording): string => {
   const policy = policyOf(invoice);
-  return itemsOf(invoice.items, Tax.charges(policy, invoice.items), policy.inclusive, currency, wording);
+  const taxes = Tax.charges(policy, invoice.items, wording.translate);
+  return itemsOf(invoice.items, taxes, policy.inclusive, currency, wording);
 };
 
 const withItems = { items: { orderBy: { id: "asc" } } } as const;
@@ -287,6 +289,17 @@ const abouts = {
     };
   }),
   CommissionPaid: ({ amount }) => Effect.succeed({ facts: ({ format }) => ({ amount: format.money(amount) }) }),
+  TaxIdUnknown: Effect.fnUntraced(function* ({ checkId: id }) {
+    const { read } = yield* Database;
+    const { customer, number } = yield* asked(
+      read.query.taxIdChecks.findFirst({ where: { id }, with: { customer: true } }),
+    );
+    const isStill =
+      Option.isNone(confirmed(customer)) && Option.exists(readTaxId(customer.taxId), ({ text }) => text === number);
+    if (!isStill) return yield* new NotFound();
+    const { href: link } = yield* Site.profilePage;
+    return { facts: () => ({ taxId: customer.taxId, link }) };
+  }),
   StaffNewOrder: Effect.fnUntraced(function* ({ orderId }) {
     const { factsOf } = yield* findOrder(orderId);
     const { href: link } = yield* Site.staffOrderPage(orderId);

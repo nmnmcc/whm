@@ -169,6 +169,14 @@ export const mail: Messages["mail"] = {
         "Nous avons ajouté {{amount}} de commission d’affiliation au crédit de votre compte. Merci pour vos recommandations.",
       ),
     },
+    TaxIdUnknown: {
+      subject: "Votre numéro de TVA n’a pas pu être confirmé",
+      body: letter(
+        "L’administration fiscale ne connaît pas le numéro de TVA {{taxId}} qui figure dans votre compte.",
+        "Tant que votre numéro n’est pas confirmé, nous appliquons les taxes comme pour tous ceux qui n’en ont pas.",
+        "Veuillez vérifier le numéro ici :\n{{link}}",
+      ),
+    },
     StaffNewOrder: {
       subject: "Nouvelle commande {{order}}",
       body: paragraphs("Commande {{order}} de {{customer}} :", "{{items}}", "Total : {{total}}", "{{link}}"),

@@ -79,6 +79,9 @@ export const servicePage = (id: ServiceId) => link(() => CustomerRoute.Service.h
 export const domainPage = (id: DomainId) => link(() => CustomerRoute.Domain.href({ params: { id } }));
 export const quotePage = (id: QuoteId) => link(() => CustomerRoute.Quote.href({ params: { id } }));
 
+/** What customers say about themselves. */
+export const profilePage = link(() => CustomerRoute.Account.href());
+
 /** What affiliates give to others. */
 export const affiliateLink = (code: string) => link(() => CustomerRoute.Referral.href({ params: { code } }));
 

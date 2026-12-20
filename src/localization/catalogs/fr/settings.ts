@@ -102,10 +102,17 @@ export const settings: Messages["settings"] = {
     },
 
     taxes: { label: "Appliquer les taxes", help: "Elles sont calculées d’après les règles de taxation." },
-    taxInclusive: { label: "Prix taxes comprises", help: "Sinon, les taxes s’ajoutent aux prix." },
+    taxInclusive: {
+      label: "Prix taxes comprises",
+      help: "Les clients qui ne paient pas de taxes paient le prix sans la taxe de votre pays. Si l’option est désactivée, les taxes s’ajoutent aux prix.",
+    },
     taxCompound: {
       label: "Appliquer la seconde taxe à la première",
       help: "La seconde taxe est calculée sur le montant qui comprend déjà la première.",
+    },
+    taxPerLine: {
+      label: "Arrondir les taxes ligne par ligne",
+      help: "Chaque taxe est arrondie pour chaque ligne, puis additionnée. Sinon, elle est arrondie une seule fois pour toute la facture.",
     },
     taxDomains: {
       label: "Taxer les domaines",
@@ -114,6 +121,10 @@ export const settings: Messages["settings"] = {
     taxLateFees: {
       label: "Taxer les frais de retard",
       help: "Cette obligation dépend du droit qui s’applique à votre entreprise.",
+    },
+    taxWrittenLines: {
+      label: "Taxer les lignes saisies à la main",
+      help: "Indique si une ligne que vous saisissez dans une facture ou un devis est d’abord soumise à la taxe. Vous pouvez le changer pour chaque ligne.",
     },
 
     registration: {
@@ -182,6 +193,7 @@ export const modules: Messages["modules"] = {
     apiUser: "Utilisateur de l’API",
     bridge: "Pont réseau",
     clientId: "Identifiant client",
+    clientSecret: "Secret client",
     clientIp: "Adresse IP de ce serveur",
     clone: "Machine virtuelle à cloner",
     cloudInit: "Utiliser cloud-init",
@@ -216,6 +228,9 @@ export const modules: Messages["modules"] = {
       "Nom du forfait dans WHM, avec le préfixe du revendeur s’il y en a un, par exemple reseller_basic.",
     "cpanel.reseller": "Les clients peuvent créer et gérer leurs propres comptes.",
     "directadmin.ip": "Laissez ce champ vide pour utiliser l’adresse IP du serveur.",
+    "hmrc.clientId":
+      "Dans le Developer Hub de HMRC, dans votre application, avec le secret. Elle a besoin de l’API « Check a UK VAT number », version 2.",
+    "hmrc.sandbox": "Utilise test-api.service.hmrc.gov.uk, qui ne connaît que des numéros fictifs.",
     "namecheap.account":
       "Le compte dans lequel les domaines sont enregistrés. Laissez ce champ vide s’il s’agit de celui de l’utilisateur de l’API.",
     "namecheap.apiKey": "Dans votre compte Namecheap, sous Profile > Tools > API Access.",

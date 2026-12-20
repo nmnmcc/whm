@@ -79,6 +79,10 @@ export const Account = Html.component({
                       autocomplete: "tel",
                     }),
                     fields.text(fields.cell("taxId"), { label: profile.taxId, hint: profile.taxIdHint }),
+                    account.taxIdState !== null &&
+                      h.p
+                        .class(account.taxIdState === "unknown" ? "notice notice-bad" : "notice")
+                        .children(profile.taxIdState[account.taxIdState]),
                     fields.select(fields.cell("language"), {
                       label: profile.language,
                       hint: profile.languageHint,

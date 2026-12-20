@@ -34,8 +34,16 @@ If you charge taxes:
 2. Add a rule for each tax in **Setup → Tax rules**: its name on the invoice, its **Rate**, and where it applies. The rule
    for an area comes before the one for its country, and that before the one for everywhere.
 
-A customer who pays no taxes, such as a company in another country under the reverse charge, gets **Pays no taxes** in their
-account. whm does not decide that by itself, and it does not check tax numbers.
+If you are in the European Union, whm can do the second step: **Add the rules of the European Union** on that page makes a
+rule for each member state with the rate that it publishes, and [keeps it up to date](billing.md#rates-of-the-european-union).
+
+Companies in another country can buy without your taxes, because they owe the tax themselves: the reverse charge. For that,
+switch on the authorities that know their numbers in **Setup → Tax authorities**. **VIES** knows those of the European Union
+and Northern Ireland and needs nothing but the switch. **HMRC** knows those of the United Kingdom and needs an
+[application of yours](integrations.md#tax-authorities) there. [Billing](billing.md#reverse-charge) says what follows.
+
+Who pays no taxes for another reason, such as a charity, gets **Pays no taxes** in their account. whm does not decide that by
+itself.
 
 ## 3. Currencies
 

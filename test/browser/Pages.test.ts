@@ -248,6 +248,28 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp), {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("tick at a line by hand what the operator has decided about taxes", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "staff", staffEmail);
+      const page = yield* opened(context);
+      const taxed = page.getByLabel("Taxed", { exact: true });
+      yield* asked(() => page.goto(at("/admin/quotes/new")));
+      yield* asked(() => page.locator("main form select").first().selectOption("Prospect"));
+      assert.isTrue(yield* asked(() => taxed.isChecked()));
+      yield* asked(() => page.goto(at("/admin/settings?section=taxes")));
+      yield* asked(() => page.getByLabel("Tax lines written by hand").uncheck());
+      yield* asked(() => page.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => page.getByText("Saved").waitFor());
+      yield* asked(() => page.goto(at("/admin/quotes/new")));
+      yield* asked(() => page.locator("main form select").first().selectOption("Prospect"));
+      assert.isFalse(yield* asked(() => taxed.isChecked()));
+      yield* asked(() => page.getByRole("button", { name: "Add a line" }).click());
+      assert.isFalse(yield* asked(() => taxed.last().isChecked()));
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("are asked for as a whole when an update has replaced their scripts", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

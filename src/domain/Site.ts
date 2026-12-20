@@ -63,5 +63,10 @@ export const CustomerVisit = Schema.Struct({ ...visit, session: Schema.NullOr(Cu
 export type CustomerVisit = typeof CustomerVisit.Type;
 
 /** Someone looks at a page for staff. */
-export const StaffVisit = Schema.Struct({ ...visit, session: Schema.NullOr(StaffSession) });
+export const StaffVisit = Schema.Struct({
+  ...visit,
+  session: Schema.NullOr(StaffSession),
+  /** Whether a line that they write by hand is taxed at first. */
+  taxWrittenLines: Schema.Boolean,
+});
 export type StaffVisit = typeof StaffVisit.Type;

@@ -16,6 +16,7 @@ import { CustomerClient } from "#customer/Client";
 import { pages as customerPages } from "#customer/Pages";
 import * as Customer from "#customer/routes";
 import * as CustomerTexts from "#customer/Texts";
+import type { StaffSession } from "#domain/Access";
 import { customerCookie, staffCookie } from "#domain/api/Access";
 import { Language } from "#domain/Language";
 import type { Settings } from "#domain/Settings";
@@ -94,6 +95,7 @@ interface Side<Session, Clients, R> {
   readonly folder: string;
   readonly render: (
     visit: Visit<Session>,
+    settings: Settings,
   ) => Effect.Effect<Page, never, Clients | KeyValueStore.KeyValueStore | Router.Services>;
 }
 
@@ -181,7 +183,7 @@ const answerOf = <Session extends Preferences, Clients, R>(
     const services = Context.merge(clients, yield* Layer.build(own(side.routes, here)));
     const { made: shown, status } = yield* Backend.inTheNameOf(
       request,
-      Effect.provideContext(side.render(visit), services),
+      Effect.provideContext(side.render(visit, settings), services),
     );
     const { failures, model } = shown.rendered;
     yield* Effect.forEach(failures, ({ cause, path }) => Effect.logError(`A part of a page failed: ${path}`, cause), {
@@ -268,8 +270,9 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
     signIn: (next) => StaffRoute.SignIn.href({ search: { next } }),
     home: StaffRoute.Overview.href(),
     folder: "staff",
-    render: (visit: StaffVisit) =>
-      Effect.all({
+    render: (seen: Visit<StaffSession>, { taxWrittenLines }) => {
+      const visit: StaffVisit = { ...seen, taxWrittenLines };
+      return Effect.all({
         rendered: HtmlServer.renderToHtml(
           StaffApp,
           Effect.map(Router.props(StaffRoute), ({ route }) => ({
@@ -280,7 +283,8 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
           whole,
         ),
         visit: Effect.orDie(encodeStaffVisit(visit)),
-      }),
+      });
+    },
   }),
 );
 

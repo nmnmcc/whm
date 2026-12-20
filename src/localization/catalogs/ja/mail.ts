@@ -165,6 +165,14 @@ export const mail: Messages["mail"] = {
         "アフィリエイト報酬 {{amount}} をアカウント残高に加算しました。ご紹介いただき、ありがとうございます。",
       ),
     },
+    TaxIdUnknown: {
+      subject: "VAT 番号を確認できませんでした",
+      body: letter(
+        "アカウントにご登録の VAT 番号 {{taxId}} は、税務当局に登録がないとの回答でした。",
+        "番号が確認されるまでは、番号をお持ちでない場合と同じく税金を請求いたします。",
+        "こちらで番号をご確認ください。\n{{link}}",
+      ),
+    },
     StaffNewOrder: {
       subject: "新規注文 {{order}}",
       body: paragraphs("{{customer}} 様からの注文 {{order}}", "{{items}}", "合計：{{total}}", "{{link}}"),

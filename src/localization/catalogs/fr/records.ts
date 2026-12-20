@@ -51,6 +51,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   announcement: "annonce",
   apiKey: "clé d’API",
   article: "article",
+  authority: "administration fiscale",
   cannedReply: "réponse type",
   category: "catégorie",
   contact: "contact",
@@ -161,6 +162,8 @@ export const activity: Messages["activity"] = (format) => ({
   ProfileChanged: () => "Modification des informations du compte",
   EmailChanged: ({ email }) => `Remplacement de l’adresse e-mail par ${email}`,
   EmailVerified: () => "Confirmation de l’adresse e-mail",
+  TaxIdConfirmed: ({ taxId }) => `Confirmation du numéro ${taxId} par l’administration fiscale`,
+  TaxIdUnknown: ({ taxId }) => `Numéro ${taxId} inconnu de l’administration fiscale`,
   PasswordChanged: () => "Changement du mot de passe",
   PasswordResetRequested: () => "Demande de réinitialisation du mot de passe",
   TotpEnabled: () => "Activation de la connexion en deux étapes",
@@ -171,6 +174,10 @@ export const activity: Messages["activity"] = (format) => ({
   RecordSaved: ({ record, name }) => `Enregistrement : ${records[record]} « ${name} »`,
   RecordDeleted: ({ record, name }) => `Suppression : ${records[record]} « ${name} »`,
   RecordsArranged: ({ record }) => `Modification de l’ordre : ${records[record]}`,
+  UnionRulesAdded: ({ rules }) =>
+    `Ajout de ${format.number(rules)} ${plural(format.count(rules), { one: "règle de taxe", many: "de règles de taxe", other: "règles de taxe" })} pour l’Union européenne`,
+  TaxRateChanged: ({ before, country, rate }) =>
+    `Taux de taxe passé de ${format.rate(before)} à ${format.rate(rate)} (${format.country(country)})`,
   JobRetried: ({ task, subject }) => `Nouvelle tentative : ${vocabulary.task[task]} (${subject})`,
   JobDismissed: ({ task, subject }) => `Abandon d’une tâche en échec : ${vocabulary.task[task]} (${subject})`,
   DailyWorkOrdered: () => "Lancement manuel des travaux quotidiens",

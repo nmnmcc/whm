@@ -65,8 +65,12 @@ export const Settings = Schema.Struct({
   taxes: setting(Schema.Boolean, false),
   taxInclusive: setting(Schema.Boolean, false),
   taxCompound: setting(Schema.Boolean, false),
+  /** Some countries want each tax rounded for each line, and others once for the whole invoice. */
+  taxPerLine: setting(Schema.Boolean, false),
   taxDomains: setting(Schema.Boolean, false),
   taxLateFees: setting(Schema.Boolean, false),
+  /** Whether a line that staff write by hand is taxed, until they say otherwise at the line. */
+  taxWrittenLines: setting(Schema.Boolean, true),
 
   registration: setting(Schema.Boolean, true),
   verifyEmail: setting(Schema.Boolean, false),
@@ -151,8 +155,10 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   taxes: "taxes",
   taxInclusive: "taxes",
   taxCompound: "taxes",
+  taxPerLine: "taxes",
   taxDomains: "taxes",
   taxLateFees: "taxes",
+  taxWrittenLines: "taxes",
   registration: "accounts",
   verifyEmail: "accounts",
   affiliates: "affiliates",

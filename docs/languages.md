@@ -55,7 +55,8 @@ An address has the parts that are usual in its country, under the names that peo
 prefecture in Japan, a state in India, no postcode in Hong Kong. Nothing but the country and one line is demanded, since whm
 cannot know every place.
 
-A tax number is stored as it was entered, and whm does not check it.
+A tax number is stored as it was entered. If it is a VAT number of a European country and you have switched on the
+[authority](billing.md#reverse-charge) that knows it, whm asks that one whether it is valid.
 
 ## Documents
 

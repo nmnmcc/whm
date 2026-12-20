@@ -84,13 +84,24 @@ export const settings: Messages["settings"] = {
     },
 
     taxes: { label: "税金を請求する", help: "税率ルールに従って計算されます。" },
-    taxInclusive: { label: "税込価格", help: "オフにすると、価格に税金が加算されます。" },
+    taxInclusive: {
+      label: "税込価格",
+      help: "税金を支払わない顧客には、自社の国の税を除いた金額を請求します。オフにすると、価格に税金が加算されます。",
+    },
     taxCompound: {
       label: "二つ目の税を一つ目の税にも課す",
       help: "二つ目の税を、一つ目の税を含む金額に対して計算します。",
     },
+    taxPerLine: {
+      label: "税額を明細ごとに端数処理する",
+      help: "税ごとに明細単位で端数を処理してから合計します。オフにすると、請求書ごとに1回だけ端数を処理します。",
+    },
     taxDomains: { label: "ドメインに課税する", help: "ドメインの登録、移管、更新に課税します。" },
     taxLateFees: { label: "延滞料に課税する", help: "課税が必要かどうかは、適用される法律によって異なります。" },
+    taxWrittenLines: {
+      label: "手入力の明細に課税する",
+      help: "請求書や見積書に手入力する明細を、最初から課税対象にするかどうかを決めます。明細ごとに変更できます。",
+    },
 
     registration: {
       label: "新規登録を受け付ける",
@@ -155,6 +166,7 @@ export const modules: Messages["modules"] = {
     apiUser: "API ユーザー",
     bridge: "ネットワークブリッジ",
     clientId: "クライアント ID",
+    clientSecret: "クライアントシークレット",
     clientIp: "このサーバーの IP アドレス",
     clone: "複製元の仮想マシン",
     cloudInit: "cloud-init を使う",
@@ -188,6 +200,9 @@ export const modules: Messages["modules"] = {
     "cpanel.package": "WHM でのパッケージ名です。リセラーの接頭辞がある場合は、それも含めます（例：reseller_basic）。",
     "cpanel.reseller": "顧客が自分でアカウントを作成し、管理できるようになります。",
     "directadmin.ip": "空欄の場合は、サーバーの IP アドレスを使います。",
+    "hmrc.clientId":
+      "HMRC Developer Hub のアプリケーションに、シークレットとともに表示されます。API「Check a UK VAT number」のバージョン 2 が必要です。",
+    "hmrc.sandbox": "test-api.service.hmrc.gov.uk を使います。架空の番号しか登録されていません。",
     "namecheap.account": "ドメインを登録するアカウントです。API ユーザーのものと同じ場合は空欄にしてください。",
     "namecheap.apiKey": "Namecheap のアカウントの Profile > Tools > API Access にあります。",
     "namecheap.clientIp":

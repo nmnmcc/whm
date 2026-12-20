@@ -1,11 +1,11 @@
 ---
 title: Panels, registrars and payments
-description: What each panel, registrar and payment provider can do, what to set up on its side, and what happens when one does not answer.
+description: What each panel, registrar, payment provider and tax authority can do, what to set up on its side, and what happens when one does not answer.
 order: 6
 ---
 
-whm speaks to four panels, three registrars and two payment providers, and it takes bank transfers. There are no others, and
-no plugins to add some. [Contributing](contributing.md#add-a-panel) says what a new one takes.
+whm speaks to four panels, three registrars, two payment providers and two tax authorities, and it takes bank transfers.
+There are no others, and no plugins to add some. [Contributing](contributing.md#add-a-panel) says what a new one takes.
 
 All of these connections are tested against simulated systems and not against live accounts so far. Try yours in its test
 environment first, with each thing that you will need: set up, suspend, reactivate, change, delete.
@@ -207,3 +207,25 @@ the invoice and choose **Enter a payment**. whm does not read statements of acco
 A notification that whm turns away, mostly because a secret is wrong, is written into **Logs → Module calls** as
 `notification`, at most once an hour. If nothing is there either, the provider does not reach you: look at its own list of
 deliveries, and whether your web server lets the address through without a sign-in of its own.
+
+## Tax authorities
+
+They say whether the VAT number of a customer is valid. [Billing](billing.md#reverse-charge) says what whm makes of the
+answer. Switch them on in **Setup → Tax authorities**.
+
+|                      | VIES                                                               | HMRC                                  |
+| -------------------- | ------------------------------------------------------------------ | ------------------------------------- |
+| Knows the numbers of | the member states of the European Union, and Northern Ireland (XI) | the United Kingdom (GB)               |
+| Needs                | nothing                                                            | an application, which is free         |
+| Proves a question to | operators with a VAT number of the European Union or with XI       | operators with a VAT number of the UK |
+
+VIES passes each question on to the member state. Some of them are away for hours now and then, and some do not tell the
+name and the address that belong to a number.
+
+The rates of the member states come from a third place, TEDB of the European Commission, which needs no account. whm asks it
+only if a [tax rule follows them](billing.md#rates-of-the-european-union).
+
+For HMRC, register at the [Developer Hub](https://developer.service.hmrc.gov.uk), add an application for production,
+subscribe it to the API **Check a UK VAT number**, version 2, and enter its **Client ID** and **Client secret**. HMRC looks at
+each application before it opens production to it. The **Test environment** only knows
+invented numbers.

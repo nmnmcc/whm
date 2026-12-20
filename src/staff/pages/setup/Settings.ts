@@ -174,8 +174,10 @@ export const Settings = Html.component({
               ? [
                   fields.checkbox(cell("taxInclusive"), said("taxInclusive")),
                   fields.checkbox(cell("taxCompound"), said("taxCompound")),
+                  fields.checkbox(cell("taxPerLine"), said("taxPerLine")),
                   fields.checkbox(cell("taxDomains"), said("taxDomains")),
                   fields.checkbox(cell("taxLateFees"), said("taxLateFees")),
+                  fields.checkbox(cell("taxWrittenLines"), said("taxWrittenLines")),
                 ]
               : []),
           ],

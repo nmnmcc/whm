@@ -7,6 +7,7 @@ import type { Common } from "../en/common.ts";
 
 const shape: Readonly<Record<Shape, string>> = {
   area_with_country: "请为这个省或州选择国家或地区。",
+  whole_member_state: "仅公布欧盟成员国全国统一的税率。",
   cart_filled: "还没有要订购的内容。",
   cart_small: "超过了一份订单的上限，请分开下单。",
   country: "请选择国家或地区。",

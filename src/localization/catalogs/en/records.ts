@@ -133,6 +133,8 @@ export const activity: Messages["activity"] = (format) => ({
   ProfileChanged: () => "Changed the account details",
   EmailChanged: ({ email }) => `Changed the e-mail address to ${email}`,
   EmailVerified: () => "Confirmed the e-mail address",
+  TaxIdConfirmed: ({ taxId }) => `The tax authority confirmed the number ${taxId}`,
+  TaxIdUnknown: ({ taxId }) => `The tax authority does not know the number ${taxId}`,
   PasswordChanged: () => "Changed the password",
   PasswordResetRequested: () => "Asked to reset the password",
   TotpEnabled: () => "Turned on two-step sign-in",
@@ -143,6 +145,10 @@ export const activity: Messages["activity"] = (format) => ({
   RecordSaved: ({ record, name }) => `Saved ${records[record]} ${name}`,
   RecordDeleted: ({ record, name }) => `Deleted ${records[record]} ${name}`,
   RecordsArranged: ({ record }) => `Changed the order: ${records[record]}`,
+  UnionRulesAdded: ({ rules }) =>
+    `Added ${plural(format.count(rules), { one: `${format.number(rules)} tax rule`, other: `${format.number(rules)} tax rules` })} for the European Union`,
+  TaxRateChanged: ({ before, country, rate }) =>
+    `The tax rate of ${format.country(country)} went from ${format.rate(before)} to ${format.rate(rate)}`,
   JobRetried: ({ task, subject }) => `Had a failed task done again: ${vocabulary.task[task]} (${subject})`,
   JobDismissed: ({ task, subject }) => `Dismissed a failed task: ${vocabulary.task[task]} (${subject})`,
   DailyWorkOrdered: () => "Started the daily work by hand",
@@ -162,6 +168,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   announcement: "announcement",
   apiKey: "API key",
   article: "article",
+  authority: "tax authority",
   cannedReply: "canned reply",
   category: "category",
   contact: "contact",
