@@ -25,6 +25,8 @@ import { Kdf } from "effect/crypto";
 import { RateLimiter } from "effect/persistence";
 import { TestClock } from "effect/testing";
 
+import * as Internet from "#demo/Internet";
+import type { Websites } from "#demo/Internet";
 import { play, type RegisteredDomain, registrarsOf, registriesOf } from "#demo/Registry";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -105,6 +107,8 @@ export class Outside extends Context.Service<
     readonly letters: Ref.Ref<ReadonlyArray<Letter>>;
     /** What the mail server answers to letters for some addresses. */
     readonly returned: Ref.Ref<HashMap.HashMap<string, ModuleError>>;
+    /** Websites other than those on the server of the world. */
+    readonly websites: Ref.Ref<Websites>;
   }
 >()("whm/test/Outside") {
   static readonly layer = Layer.effect(
@@ -118,6 +122,7 @@ export class Outside extends Context.Service<
       mails: Ref.make<ReadonlyArray<Message>>([]),
       letters: Ref.make<ReadonlyArray<Letter>>([]),
       returned: Ref.make(HashMap.empty<string, ModuleError>()),
+      websites: Ref.make<Websites>({}),
     }),
   );
 }
@@ -280,6 +285,7 @@ const outer = Layer.mergeAll(
       banktransfer: transfer,
     })),
   ),
+  Layer.unwrap(Effect.map(Outside, ({ websites }) => Internet.layer(Ref.get(websites)))),
   Layer.effect(Jobs, Effect.flatMap(Outside, jobs)),
   Layer.effect(Mailer, Effect.map(Outside, mailer)),
   Layer.effect(

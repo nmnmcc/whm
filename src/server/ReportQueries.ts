@@ -25,6 +25,7 @@ const {
   domainNotices,
   domains,
   emailLogs,
+  hostedLooks,
   invoiceItems,
   invoices,
   orders,
@@ -411,6 +412,25 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       left join ${emailLogs} on ${emailLogs.mailId} = ${domainNotices.mailId}
       where ${within(domainNotices.createdAt, question)}
       order by ${domainNotices.id}, ${emailLogs.recipient}`,
+  }),
+  hosted_domains: (question) => ({
+    columns: {
+      domain: hostedLooks.domain,
+      customer: customers.name,
+      server: servers.name,
+      leading: hostedLooks.leading,
+      addresses: sql`array_to_string(array(select jsonb_array_elements_text(${hostedLooks.addresses})), ' ')`,
+      certificate: hostedLooks.certificateState,
+      issuer: sql`${hostedLooks.certificate}->>'issuer'`,
+      validUntil: dayOf(sql`(${hostedLooks.certificate}->>'validUntil')::timestamptz`, question),
+      checkedOn: dayOf(hostedLooks.checkedAt, question),
+    },
+    // What leads elsewhere comes first, then the certificates that need care.
+    from: sql`from ${hostedLooks}
+      join ${services} on ${services.id} = ${hostedLooks.serviceId}
+      join ${customers} on ${customers.id} = ${services.customerId}
+      left join ${servers} on ${servers.id} = ${services.serverId}
+      order by ${hostedLooks.leading} = 'here', ${hostedLooks.certificateState} = 'valid', ${hostedLooks.domain}`,
   }),
   servers: () => ({
     columns: {

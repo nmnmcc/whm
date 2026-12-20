@@ -22,6 +22,10 @@ export const report: Messages["report"] = {
       title: "到期通知",
       about: "何時向誰通知了網域即將到期或已到期，可作為提供給註冊局的證明。到期前的天數為負數。",
     },
+    hosted_domains: {
+      title: "代管的網域",
+      about: "上次檢查時代管網域的指向，以及其網站提供的憑證。需要處理的排在前面。",
+    },
     servers: { title: "伺服器負載", about: "每台伺服器上的服務數量。" },
     support: { title: "按部門統計的支援", about: "期間內建立的工單，以及回覆的速度和評分。" },
   },
@@ -81,6 +85,12 @@ export const report: Messages["report"] = {
     stillOpen: "仍未關閉",
     firstReplyHours: "首次回覆時間中位數（小時）",
     rating: "平均評分",
+    leading: "指向",
+    addresses: "位址",
+    certificate: "憑證",
+    issuer: "簽發者",
+    validUntil: "有效期限",
+    checkedOn: "檢查日期",
   },
   age: {
     not_due: "未到期",

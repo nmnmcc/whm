@@ -48,6 +48,11 @@ export const report: Messages["report"] = {
       about:
         "Wer wann darüber benachrichtigt wurde, dass eine Domain abläuft oder abgelaufen ist, als Nachweis für Registries. Tage vor dem Ablauf sind negativ.",
     },
+    hosted_domains: {
+      title: "Gehostete Domains",
+      about:
+        "Wohin die Namen gehosteter Domains bei der letzten Prüfung führten und welche Zertifikate ihre Websites zeigten – die, die Aufmerksamkeit brauchen, zuerst.",
+    },
     servers: { title: "Serverauslastung", about: "Wie viele Dienste auf jedem Server laufen." },
     support: {
       title: "Support nach Abteilung",
@@ -110,6 +115,12 @@ export const report: Messages["report"] = {
     stillOpen: "Noch offen",
     firstReplyHours: "Zeit bis zur ersten Antwort (Median, Stunden)",
     rating: "Durchschnittliche Bewertung",
+    leading: "Führt zu",
+    addresses: "Adressen",
+    certificate: "Zertifikat",
+    issuer: "Ausgestellt von",
+    validUntil: "Gültig bis",
+    checkedOn: "Geprüft am",
   },
   age: {
     not_due: "Nicht fällig",

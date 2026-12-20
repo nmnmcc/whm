@@ -23,6 +23,7 @@ import { PremiumCosts } from "#domain/Costs";
 import { CreditReason } from "#domain/Credit";
 import type { Agreed } from "#domain/Discount";
 import { DomainFacts } from "#domain/Domains";
+import { Certificate, CertificateState, Leading } from "#domain/Hosted";
 import type {
   AddonId,
   AdminId,
@@ -86,6 +87,8 @@ export const domainStatus = pgEnum("domain_status", DomainStatus.literals);
 export const extraStatus = pgEnum("extra_status", ExtraStatus.literals);
 export const invoiceItemKind = pgEnum("invoice_item_kind", InvoiceItemKind.literals);
 export const invoiceStatus = pgEnum("invoice_status", InvoiceStatus.literals);
+export const leading = pgEnum("leading", Leading.literals);
+export const certificateState = pgEnum("certificate_state", CertificateState.literals);
 export const orderStatus = pgEnum("order_status", OrderStatus.literals);
 export const quoteStage = pgEnum("quote_stage", QuoteStage.literals);
 export const serviceStatus = pgEnum("service_status", ServiceStatus.literals);
@@ -464,6 +467,21 @@ export const domainFindings = snakeCase.table(
     index().on(t.toldOn),
   ],
 );
+
+/** What was seen of the domain of a hosting service when it was looked at last. */
+export const hostedLooks = snakeCase.table("hosted_looks", {
+  serviceId: uuid()
+    .$type<ServiceId>()
+    .primaryKey()
+    .references(() => services.id, { onDelete: "cascade" }),
+  /** The name that was looked at. The service may have another one since. */
+  domain: text().$type<HostName>().notNull(),
+  checkedAt: instant().notNull(),
+  addresses: json(Schema.Array(Schema.String)).notNull(),
+  leading: leading().notNull(),
+  certificate: json(Certificate).notNull(),
+  certificateState: certificateState().notNull(),
+});
 
 /**
  * Names for which registries want more than for others, with what a registrar

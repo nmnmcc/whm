@@ -182,6 +182,7 @@ export const activity: Messages["activity"] = (format) => ({
   DailyWorkOrdered: () => "手动启动每日任务",
   DailyWorkDone: ({ failures }) =>
     failures === 0 ? "完成每日任务" : `完成每日任务，其中 ${format.number(failures)} 项失败`,
+  HostedLooksOrdered: ({ services }) => `重新检查了 ${format.number(services)} 个托管服务的域名`,
 });
 
 export const installation: Messages["installation"] = {

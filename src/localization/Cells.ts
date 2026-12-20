@@ -56,5 +56,7 @@ export const cellText = (
     Cancellation: ({ value }) => messages.vocabulary.cancelKind[value],
     Source: ({ value }) => messages.report.source[value],
     Answer: ({ value }) => messages.report.answer[value ? "yes" : "no"],
+    Leading: ({ value }) => messages.vocabulary.leading[value],
+    Certificate: ({ value }) => messages.vocabulary.certificateState[value],
     Nothing: () => "",
   });

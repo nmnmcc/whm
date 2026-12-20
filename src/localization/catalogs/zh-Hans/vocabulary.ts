@@ -184,5 +184,26 @@ export const vocabulary: Messages["vocabulary"] = {
     charge: "自动扣款",
     mail: "发送邮件",
     daily: "每日任务",
+    look: "检查托管的域名",
+  },
+  leading: {
+    here: "指向其服务器",
+    elsewhere: "指向别处",
+    nowhere: "未指向任何地址",
+    unknown: "未知",
+  },
+  certificateState: {
+    valid: "有效",
+    expiring: "即将过期",
+    invalid: "不受信任",
+    missing: "无",
+  },
+  unread: {
+    no_address: "该名称没有地址。",
+    not_public: "该名称指向的地址不在互联网上。",
+    no_answer: "网站未及时响应。",
+    no_certificate: "网站未提供证书。",
+    no_end: "证书未注明有效期至何时。",
+    failed: "连接网站失败。",
   },
 };

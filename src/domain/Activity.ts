@@ -175,5 +175,7 @@ export const Activity = Schema.TaggedUnion({
   JobDismissed: { task: Task, subject: Text },
   DailyWorkOrdered: {},
   DailyWorkDone: { failures: Schema.Int },
+  /** Staff had the hosted domains looked at before their day. */
+  HostedLooksOrdered: { services: Schema.Int },
 });
 export type Activity = typeof Activity.Type;

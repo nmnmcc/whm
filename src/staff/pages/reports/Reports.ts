@@ -25,6 +25,7 @@ const areaOf: Readonly<Record<ReportName, (typeof areas)[number]>> = {
   cancellations: "customers",
   domains: "operations",
   domain_notices: "operations",
+  hosted_domains: "operations",
   servers: "operations",
   support: "operations",
 };

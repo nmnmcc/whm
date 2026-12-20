@@ -13,6 +13,7 @@ import { Actor, system } from "./Actor.ts";
 import * as Daily from "./Daily.ts";
 import { Database } from "./database/Database.ts";
 import * as Failures from "./Failures.ts";
+import * as Hosted from "./Hosted.ts";
 import { Jobs, type Lane, maxAttempts } from "./Jobs.ts";
 import { measured, tries } from "./Measures.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
@@ -55,6 +56,7 @@ const perform = Job.match({
   Mail: (mail) => Postman.use((postman) => postman.deliver(mail)),
   Daily: () =>
     Effect.flatMap(Daily.run, (failures) => (failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })))),
+  Look: ({ serviceIds }) => operation(Hosted.look(serviceIds)),
 });
 
 /** Rules that say there is nothing to do any more. */
@@ -99,6 +101,22 @@ const subjectOf = Job.match({
   Charge: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
   Mail: ({ message }) => Effect.succeed(message._tag),
   Daily: ({ day }) => Effect.succeed(day),
+  Look: ({ serviceIds }) =>
+    Effect.map(
+      inquiry(
+        Database.use(({ read }) =>
+          read.query.services.findMany({ where: { id: { in: [...serviceIds] } }, columns: { domain: true } }),
+        ),
+      ),
+      (services) =>
+        Array.join(
+          Array.filter(
+            Array.map(services, ({ domain }) => domain ?? ""),
+            (name) => name !== "",
+          ),
+          " ",
+        ),
+    ),
 });
 
 const giveUp = Effect.fnUntraced(function* (job: Job, trouble: Trouble) {

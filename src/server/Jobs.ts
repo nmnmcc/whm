@@ -28,6 +28,7 @@ const laneOf = Job.match({
   Charge: (): Lane => "work",
   Mail: (): Lane => "mail",
   Daily: (): Lane => "upkeep",
+  Look: (): Lane => "upkeep",
 });
 
 export const maxAttempts = 8;

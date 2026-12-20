@@ -199,6 +199,8 @@ export const activity: Messages["activity"] = (format) => ({
     failures === 0
       ? "Tägliche Arbeiten abgeschlossen"
       : `Tägliche Arbeiten mit ${format.number(failures)} Fehlern abgeschlossen`,
+  HostedLooksOrdered: ({ services }) =>
+    `Erneute Prüfung ${plural(format.count(services), { one: `der Domain von ${format.number(services)} Hosting-Dienst`, other: `der Domains von ${format.number(services)} Hosting-Diensten` })} angestoßen`,
 });
 
 export const installation: Messages["installation"] = {

@@ -20,6 +20,7 @@ import * as tables from "./database/schema/index.ts";
 import * as DomainExtras from "./DomainExtras.ts";
 import * as Domains from "./Domains.ts";
 import * as Findings from "./Findings.ts";
+import * as Hosted from "./Hosted.ts";
 import * as Invoices from "./Invoices.ts";
 import { charge, mailCustomer, provision, registrar } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
@@ -398,6 +399,11 @@ const changeAll = <R>(name: string, change: Effect.Effect<unknown, Failure, R>) 
 
 const domainFindings = changeAll("findings about domains", Findings.sumUp);
 
+const hostedLooks = changeAll(
+  "looks at hosted domains",
+  Effect.flatMap(Office, ({ today }) => Hosted.orderLooks(today)),
+);
+
 const staleTickets = changeAll(
   "stale tickets",
   Effect.gen(function* () {
@@ -450,6 +456,7 @@ export const run = Effect.gen(function* () {
     expiryNotices,
     missedRenewals,
     domainFindings,
+    hostedLooks,
     staleTickets,
     leftovers,
     reported(Attachments.sweep, "attachments"),

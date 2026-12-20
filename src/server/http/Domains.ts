@@ -11,6 +11,7 @@ import type { ForwardsInput, HostInput, HostLabel, RegistryTag, ZoneInput } from
 import * as DomainExtras from "../DomainExtras.ts";
 import * as Domains from "../Domains.ts";
 import * as Findings from "../Findings.ts";
+import * as Hosted from "../Hosted.ts";
 import * as Management from "../Management.ts";
 import type { ModuleError } from "../modules/ModuleError.ts";
 import { inquiry, operation } from "../Operation.ts";
@@ -111,5 +112,19 @@ export const StaffDomainsLive = HttpApiBuilder.group(Api, "staffDomains", (handl
       ),
     setAutoRenew: ({ params, payload }) =>
       operation(Domains.withOwnerOf(params.id)(Domains.setAutoRenew(params.id, payload.isAutomatic))),
+  }),
+);
+
+export const HostedLive = HttpApiBuilder.group(Api, "hosted", (handlers) =>
+  handlers.handleAll({
+    look: ({ params }) => readOwn(Hosted.ofService(params.id)),
+  }),
+);
+
+export const StaffHostedLive = HttpApiBuilder.group(Api, "staffHosted", (handlers) =>
+  handlers.handleAll({
+    look: ({ params }) => inquiry(Hosted.staffOfService(params.id)),
+    list: ({ query }) => inquiry(Hosted.list(query)),
+    lookAgain: () => operation(Hosted.lookAgain),
   }),
 );

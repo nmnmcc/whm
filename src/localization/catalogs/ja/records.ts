@@ -185,6 +185,7 @@ export const activity: Messages["activity"] = (format) => ({
   DailyWorkOrdered: () => "日次処理を手動で開始",
   DailyWorkDone: ({ failures }) =>
     failures === 0 ? "日次処理を完了" : `日次処理を完了（${format.number(failures)} 件失敗）`,
+  HostedLooksOrdered: ({ services }) => `${format.number(services)} 件のホスティングサービスのドメインを再確認`,
 });
 
 export const installation: Messages["installation"] = {

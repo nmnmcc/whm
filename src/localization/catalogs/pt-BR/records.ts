@@ -203,6 +203,8 @@ export const activity: Messages["activity"] = (format) => ({
           many: `${format.number(failures)} de falhas`,
           other: `${format.number(failures)} falhas`,
         })}`,
+  HostedLooksOrdered: ({ services }) =>
+    `Nova verificação ${plural(format.count(services), { one: `do domínio de ${format.number(services)} serviço de hospedagem`, many: `dos domínios de ${format.number(services)} de serviços de hospedagem`, other: `dos domínios de ${format.number(services)} serviços de hospedagem` })} solicitada`,
 });
 
 export const installation: Messages["installation"] = {

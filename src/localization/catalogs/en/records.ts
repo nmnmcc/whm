@@ -172,6 +172,8 @@ export const activity: Messages["activity"] = (format) => ({
           one: `${format.number(failures)} failure`,
           other: `${format.number(failures)} failures`,
         })}`,
+  HostedLooksOrdered: ({ services }) =>
+    `Had ${plural(format.count(services), { one: `the domain of ${format.number(services)} hosting service`, other: `the domains of ${format.number(services)} hosting services` })} looked at again`,
 });
 
 const records: Readonly<Record<RecordKind, string>> = {

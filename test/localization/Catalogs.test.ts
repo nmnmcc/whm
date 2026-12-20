@@ -47,6 +47,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   refund: ["re_5"],
   registrar: ["Namecheap"],
   service: ["example.org"],
+  services: [1, 75],
   subject: ["Maintenance"],
   task: Task.literals,
   ticket: ["TCK-8"],

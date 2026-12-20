@@ -184,5 +184,26 @@ export const vocabulary: Messages["vocabulary"] = {
     charge: "自動扣款",
     mail: "寄送郵件",
     daily: "每日工作",
+    look: "檢查代管的網域",
+  },
+  leading: {
+    here: "指向其伺服器",
+    elsewhere: "指向別處",
+    nowhere: "未指向任何位址",
+    unknown: "未知",
+  },
+  certificateState: {
+    valid: "有效",
+    expiring: "即將到期",
+    invalid: "不受信任",
+    missing: "無",
+  },
+  unread: {
+    no_address: "該名稱沒有位址。",
+    not_public: "該名稱指向的位址不在網際網路上。",
+    no_answer: "網站未及時回應。",
+    no_certificate: "網站未提供憑證。",
+    no_end: "憑證未註明有效期限。",
+    failed: "連線至網站失敗。",
   },
 };

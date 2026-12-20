@@ -44,6 +44,11 @@ export const report: Messages["report"] = {
       about:
         "Qui a été prévenu, et quand, qu’un domaine expire ou a expiré, comme preuve pour les registres. Les jours avant l’expiration sont négatifs.",
     },
+    hosted_domains: {
+      title: "Domaines hébergés",
+      about:
+        "Où menaient les noms des domaines hébergés et quels certificats présentaient leurs sites web lors du dernier examen, en commençant par ceux qui demandent une intervention.",
+    },
     servers: { title: "Charge des serveurs", about: "Nombre de services sur chaque serveur." },
     support: {
       title: "Assistance par service",
@@ -106,6 +111,12 @@ export const report: Messages["report"] = {
     stillOpen: "Encore ouverts",
     firstReplyHours: "Délai médian de première réponse (heures)",
     rating: "Note moyenne",
+    leading: "Mène vers",
+    addresses: "Adresses",
+    certificate: "Certificat",
+    issuer: "Émis par",
+    validUntil: "Valide jusqu’au",
+    checkedOn: "Examiné le",
   },
   age: {
     not_due: "Non échu",

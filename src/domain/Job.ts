@@ -61,11 +61,13 @@ export const Job = Schema.TaggedUnion({
   /** By its ID a repeated attempt knows who has got the mail already. */
   Mail: { id: MailId, recipient: Recipient, message: Message },
   Daily: { day: CalendarDate },
+  /** Looks at where the domains of some hosting services lead, and at their certificates. */
+  Look: { serviceIds: Schema.Array(ServiceId).check(Schema.isMaxLength(50)) },
 });
 export type Job = typeof Job.Type;
 
 /** Every kind of work, by the name under which people read about it. */
-export const Task = Schema.Literals([...ServiceJob.literals, ...DomainJob.literals, "charge", "mail", "daily"]);
+export const Task = Schema.Literals([...ServiceJob.literals, ...DomainJob.literals, "charge", "mail", "daily", "look"]);
 export type Task = typeof Task.Type;
 
 export const taskOf = Job.match({
@@ -74,6 +76,7 @@ export const taskOf = Job.match({
   Charge: (): Task => "charge",
   Mail: (): Task => "mail",
   Daily: (): Task => "daily",
+  Look: (): Task => "look",
 });
 
 /** Why a job was given up. */

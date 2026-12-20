@@ -22,6 +22,10 @@ export const report: Messages["report"] = {
       title: "到期通知",
       about: "何时向谁通知了域名即将到期或已到期，可作为提供给注册局的证明。到期前的天数为负数。",
     },
+    hosted_domains: {
+      title: "托管的域名",
+      about: "上次检查时托管域名的指向，以及其网站提供的证书。需要处理的排在前面。",
+    },
     servers: { title: "服务器负载", about: "每台服务器上的服务数量。" },
     support: { title: "按部门统计的支持", about: "期间内创建的工单，以及回复的速度和评分。" },
   },
@@ -81,6 +85,12 @@ export const report: Messages["report"] = {
     stillOpen: "仍未关闭",
     firstReplyHours: "首次回复时间中位数（小时）",
     rating: "平均评分",
+    leading: "指向",
+    addresses: "地址",
+    certificate: "证书",
+    issuer: "颁发者",
+    validUntil: "有效期至",
+    checkedOn: "检查日期",
   },
   age: {
     not_due: "未到期",

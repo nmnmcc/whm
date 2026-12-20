@@ -184,5 +184,26 @@ export const vocabulary: Messages["vocabulary"] = {
     charge: "自動決済",
     mail: "メールの送信",
     daily: "日次処理",
+    look: "ホスティング中のドメインを確認",
+  },
+  leading: {
+    here: "自社サーバー",
+    elsewhere: "他のサーバー",
+    nowhere: "どこにも向いていない",
+    unknown: "不明",
+  },
+  certificateState: {
+    valid: "有効",
+    expiring: "まもなく期限切れ",
+    invalid: "信頼されていません",
+    missing: "なし",
+  },
+  unread: {
+    no_address: "この名前にはアドレスがありません。",
+    not_public: "この名前はインターネット上にないアドレスを指しています。",
+    no_answer: "ウェブサイトが時間内に応答しませんでした。",
+    no_certificate: "ウェブサイトが証明書を提示していません。",
+    no_end: "証明書に有効期限が記載されていません。",
+    failed: "ウェブサイトへの接続に失敗しました。",
   },
 };

@@ -1,21 +1,25 @@
 /**
- * Registries as whm reaches them on the internet. Staff enter where to ask,
- * so every connection made here goes only to addresses on the internet:
- * nobody can use these questions to look into the network of whm itself.
+ * Registries and websites as whm reaches them on the internet. Staff and
+ * customers enter where to ask, so every connection made here goes only to
+ * addresses on the internet: nobody can use these questions to look into the
+ * network of whm itself.
  */
 import { lookup as resolve, type LookupAddress } from "node:dns";
 import type { LookupFunction } from "node:net";
+import { connect } from "node:tls";
 
 import { NodeHttpClient, NodeSocket } from "@effect/platform-node";
-import { Array, Context, Effect, Exit, HashMap, Layer, Option, Result, Schema, Stream, String } from "effect";
+import { Array, Context, Duration, Effect, Exit, HashMap, Layer, Option, Result, Schema, Stream, String } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import * as IpNetwork from "effect/net/IpNetwork";
 import * as NetAddress from "effect/net/NetAddress";
 import * as Socket from "effect/socket/Socket";
 
+import type { Certificate } from "#domain/Hosted";
 import type { HostName } from "#domain/Text";
 
 import { beyond } from "../database/Changes.ts";
+import { certificateOf, Certificates, missing } from "./Certificates.ts";
 import { exchange, isSuccess, json } from "./Http.ts";
 import { unreachable } from "./ModuleError.ts";
 import { rdapAddress, Registries } from "./Registries.ts";
@@ -144,4 +148,35 @@ const make = Effect.gen(function* () {
   });
 });
 
-export const layer = Layer.effect(Registries, make);
+/** One field of the name of an issuer. A certificate may repeat a field, which is then a list. */
+const fieldOf = (value: string | ReadonlyArray<string> | undefined): string =>
+  value === undefined ? "" : typeof value === "string" ? value : Array.join(value, ", ");
+
+/** Reads the certificate that the server at an address on the internet shows for a name. */
+export const readCertificate = (name: HostName, address: string): Effect.Effect<Certificate> =>
+  isPublic(address)
+    ? Effect.callback<Certificate>((resume) => {
+        const socket = connect({ host: address, port: 443, servername: name, rejectUnauthorized: false });
+        socket.setTimeout(Duration.toMillis(patience), () => {
+          socket.destroy();
+          resume(Effect.succeed(missing("no_answer")));
+        });
+        socket.on("error", ({ message }) => resume(Effect.succeed(missing("failed", message))));
+        socket.on("secureConnect", () => {
+          const peer = socket.getPeerCertificate();
+          socket.end();
+          // Without a certificate, the peer is an empty object.
+          if (!("valid_to" in peer)) return resume(Effect.succeed(missing("no_certificate")));
+          const issuer = fieldOf(peer.issuer.O) || fieldOf(peer.issuer.CN);
+          // Node checks the name as well, and says in a code why it does not trust a certificate.
+          const problem = socket.authorized ? null : `${socket.authorizationError}`;
+          return resume(Effect.succeed(certificateOf({ issuer, validTo: peer.valid_to }, problem)));
+        });
+        return Effect.sync(() => socket.destroy());
+      })
+    : Effect.succeed(missing("not_public"));
+
+export const layer = Layer.merge(
+  Layer.effect(Registries, make),
+  Layer.succeed(Certificates, Certificates.of({ read: readCertificate })),
+);

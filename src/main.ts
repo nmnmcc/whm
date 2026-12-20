@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** The program `whm`: it serves the installation, and does what only whoever runs it may do. */
-import { NodeCrypto, NodeRuntime, NodeServices } from "@effect/platform-node";
+import { NodeCrypto, NodeDns, NodeRuntime, NodeServices } from "@effect/platform-node";
 import { Array, Config, Console, Effect, Layer, Option, Redacted, Schema, Stdio } from "effect";
 import { Argument, CliError, Command, Flag, Prompt } from "effect/cli";
 import { SecureRandom } from "effect/crypto";
@@ -39,7 +39,7 @@ const core = Program.core.pipe(
 
 /** What only the server does: it speaks to other systems, prints documents and sends mails. */
 const outside = Layer.merge(Program.mails, Drivers.layer).pipe(
-  Layer.provideMerge(Layer.mergeAll(Smtp.layer, Thread.layer, Undici.layer, Internet.layer)),
+  Layer.provideMerge(Layer.mergeAll(Smtp.layer, Thread.layer, Undici.layer, Internet.layer, NodeDns.layer)),
   Layer.provideMerge(core),
 );
 

@@ -34,6 +34,11 @@ export const report: Messages["report"] = {
       about:
         "ドメインの期限が近いこと、または切れたことを、いつ誰に知らせたかの記録です。レジストリへの証明に使えます。期限前の日数は負の数で示します。",
     },
+    hosted_domains: {
+      title: "ホスティング中のドメイン",
+      about:
+        "前回の確認時に、ホスティング中のドメイン名がどこを指していたか、またウェブサイトがどの証明書を提示していたかを示します。対応が必要なものが先頭に表示されます。",
+    },
     servers: { title: "サーバーの利用状況", about: "各サーバー上のサービス数です。" },
     support: { title: "部署別サポート", about: "期間内に受け付けたお問い合わせの件数と、返信の速さおよび評価です。" },
   },
@@ -93,6 +98,12 @@ export const report: Messages["report"] = {
     stillOpen: "未解決",
     firstReplyHours: "初回返信までの時間（中央値・時間）",
     rating: "平均評価",
+    leading: "向き先",
+    addresses: "アドレス",
+    certificate: "証明書",
+    issuer: "発行者",
+    validUntil: "有効期限",
+    checkedOn: "確認日",
   },
   age: {
     not_due: "期限前",

@@ -184,5 +184,26 @@ export const vocabulary: Messages["vocabulary"] = {
     charge: "Charge an invoice",
     mail: "Send a mail",
     daily: "Daily work",
+    look: "Look at hosted domains",
+  },
+  leading: {
+    here: "To its server",
+    elsewhere: "Elsewhere",
+    nowhere: "Nowhere",
+    unknown: "Unknown",
+  },
+  certificateState: {
+    valid: "Valid",
+    expiring: "Expires soon",
+    invalid: "Not trusted",
+    missing: "None",
+  },
+  unread: {
+    no_address: "The name has no address.",
+    not_public: "The name leads to an address that is not on the internet.",
+    no_answer: "The website did not answer in time.",
+    no_certificate: "The website shows no certificate.",
+    no_end: "The certificate does not say until when it is valid.",
+    failed: "The connection to the website failed.",
   },
 };

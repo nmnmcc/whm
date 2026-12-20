@@ -11,6 +11,7 @@ import type { Cycle } from "#domain/Cycle";
 import type { Ideas } from "#domain/DomainIdeas";
 import type { Rule } from "#domain/Errors";
 import type { LateStage } from "#domain/Extensions";
+import type { CertificateState, Leading, Unread } from "#domain/Hosted";
 import type { Task } from "#domain/Job";
 import type { Draft, MessageName } from "#domain/Message";
 import type { ExplainedSetting, SettingName } from "#domain/Modules";
@@ -152,6 +153,9 @@ export interface Vocabulary {
   readonly mailKind: Names<MailKind>;
   readonly actorKind: Names<ActorKind>;
   readonly task: Names<Task>;
+  readonly leading: Names<Leading>;
+  readonly certificateState: Names<CertificateState>;
+  readonly unread: Names<Unread>;
 }
 
 /** The words of mails, and of the pages on which operators change them. */
