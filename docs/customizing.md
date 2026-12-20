@@ -109,7 +109,9 @@ Matomo an e-commerce order, and Plausible the goal "Purchase" with revenue, whic
 
 **A script of another maker**, such as that of a chat, takes the code that the maker gives you, without `<script>` around it, and
 the hosts that it loads from and talks to, one per line. The pages let it use exactly these hosts and nothing else. If it writes
-styles into the page, as many chats do, say so: the pages otherwise do not allow that.
+styles into the page, as many chats do, say so: the pages otherwise do not allow that. With **Tell it who is signed in**, a chat
+can greet customers by name: its code finds the name in `document.currentScript.dataset.wsctlName` and the e-mail address
+of the account in `document.currentScript.dataset.wsctlEmail`. It learns nothing while staff act for a customer.
 
 Both run on the pages for customers, and never on those of staff. With **Ask visitors first**, they run only once a visitor has
 agreed, in a sheet at the bottom of the page that names them and links to your privacy policy. **Privacy choices** in the foot of
@@ -125,7 +127,8 @@ sign in and to create an account.
 
 The script asks the store from the browser, so only the addresses that you name under **Setup → Search, statistics,
 scripts → Your websites** get its answers. It writes text only, never markup, in the language of the page as far as
-wsctl has it, and the currency is the usual one unless `data-wsctl-currency` names another. The form and the links are
+wsctl has it, and the currency is the usual one unless `data-wsctl-currency` names another. The block of a product can show its name or
+its description as well, with `data-wsctl-name` or `data-wsctl-description` in place of `data-wsctl-price`. The form and the links are
 plain HTML and need no script.
 
 ## Mails

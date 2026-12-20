@@ -79,6 +79,9 @@ export const setup: StaffTexts["setup"] = {
       styles: "Il écrit des styles dans la page",
       stylesHint:
         "C’est le cas de nombreux chats. Sinon, laissez cette option désactivée : les pages sont plus sûres sans.",
+      identifies: "Lui dire qui est connecté",
+      identifiesHint:
+        "Son code trouve le nom dans document.currentScript.dataset.wsctlName et l’adresse e-mail du compte dans dataset.wsctlEmail. Jamais quand l’équipe agit pour un client.",
     },
     share: "Un pourcentage",
     fixed: "Un montant fixe",
@@ -230,7 +233,7 @@ export const setup: StaffTexts["setup"] = {
     scriptHint: "Une fois dans chaque page, de préférence dans son en-tête.",
     prices: "Prix des produits",
     pricesHint:
-      'Chacun affiche le prix pour la période la plus courte. data-wsctl-cycle="annually" en affiche une autre, data-wsctl-currency="USD" une autre devise.',
+      'Chacun affiche le prix pour la période la plus courte. data-wsctl-cycle="annually" en affiche une autre, data-wsctl-currency="USD" une autre devise. Avec data-wsctl-name ou data-wsctl-description à la place de data-wsctl-price, il affiche le nom ou la description.',
     extensions: "Prix des domaines",
     extensionsHint:
       "Le script ajoute une ligne par extension : enregistrement, transfert et renouvellement pour un an.",

@@ -18,7 +18,7 @@ const blank: { readonly [K in StatisticsService]: Extract<Statistics, { readonly
   Plausible: { _tag: "Plausible", url: "https://plausible.io", domain: "" },
 };
 
-const blankScript: Script = { name: "", code: "", hosts: [], asks: true, styles: false };
+const blankScript: Script = { name: "", code: "", hosts: [], asks: true, styles: false, identifies: false };
 
 const statisticsFields = <M>(
   fields: Fields.Fields<M, Values>,
@@ -46,6 +46,7 @@ const scriptFields = <M>(fields: Fields.Fields<M, Values>, own: Texts, cell: For
   fields.lines(Form.at(cell, "hosts"), { label: own.hosts, hint: own.hostsHint, rows: 3 }),
   fields.checkbox(Form.at(cell, "asks"), { label: own.asks }),
   fields.checkbox(Form.at(cell, "styles"), { label: own.styles, hint: own.stylesHint }),
+  fields.checkbox(Form.at(cell, "identifies"), { label: own.identifies, hint: own.identifiesHint }),
 ];
 
 export const webFields = <M>(

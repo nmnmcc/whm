@@ -200,7 +200,14 @@ layer(services)("What visitors find", (test) => {
     Effect.gen(function* () {
       yield* World.setRules({
         statistics: { _tag: "Matomo", url: "https://stats.example/matomo", site: 3 },
-        ownScript: { name: "Chat", code: "window.chat = 1;", hosts: ["*.chat.example"], asks: true, styles: true },
+        ownScript: {
+          name: "Chat",
+          code: "window.chat = 1;",
+          hosts: ["*.chat.example"],
+          asks: true,
+          styles: true,
+          identifies: true,
+        },
       });
       const page = yield* answered("/store");
       const policy = page.headers.get("content-security-policy") ?? "";
@@ -208,6 +215,9 @@ layer(services)("What visitors find", (test) => {
       assert.include(policy, "style-src 'self' 'unsafe-inline' https://stats.example https://*.chat.example;");
       assert.include(page.text, "/look/statistics.js?v=");
       assert.include(page.text, "/look/own.js?v=");
+      // Only the script of the operator learns who is signed in, and only if the operator says so.
+      assert.include(page.text, '"identifies":true');
+      assert.include(page.text, '"identifies":false');
       assert.include(yield* asked("/look/statistics.js"), '"url":"https://stats.example/matomo"');
       assert.strictEqual(yield* asked("/look/own.js"), "window.chat = 1;");
       const forStaff = yield* answered("/admin/login");

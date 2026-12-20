@@ -75,6 +75,9 @@ export const setup: StaffTexts["setup"] = {
       asks: "先徵得訪客同意",
       styles: "它會向頁面寫入樣式",
       stylesHint: "許多線上聊天會這樣做。否則請保持關閉：關閉時頁面更安全。",
+      identifies: "告知目前登入的人",
+      identifiesHint:
+        "程式碼可從 document.currentScript.dataset.wsctlName 讀取姓名，從 dataset.wsctlEmail 讀取帳戶的電子郵件地址。員工代客戶操作時不會提供。",
     },
     share: "百分比",
     fixed: "固定金額",
@@ -200,7 +203,7 @@ export const setup: StaffTexts["setup"] = {
     scriptHint: "每個頁面放一次，最好放在 head 中。",
     prices: "產品價格",
     pricesHint:
-      '每個元件顯示最短週期的價格。data-wsctl-cycle="annually" 顯示其他週期，data-wsctl-currency="USD" 顯示其他貨幣。',
+      '每個元件顯示最短週期的價格。data-wsctl-cycle="annually" 顯示其他週期，data-wsctl-currency="USD" 顯示其他貨幣。將 data-wsctl-price 換成 data-wsctl-name 或 data-wsctl-description，即顯示名稱或說明。',
     extensions: "網域價格",
     extensionsHint: "指令碼會為每個網域後綴新增一列：一年的註冊、轉入和續約價格。",
     search: "網域搜尋",

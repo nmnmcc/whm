@@ -75,6 +75,9 @@ export const setup: StaffTexts["setup"] = {
       asks: "先征得访客同意",
       styles: "它会向页面写入样式",
       stylesHint: "许多在线聊天会这样做。否则请保持关闭：关闭时页面更安全。",
+      identifies: "告知当前登录的人",
+      identifiesHint:
+        "代码可从 document.currentScript.dataset.wsctlName 读取姓名，从 dataset.wsctlEmail 读取账户的电子邮件地址。员工代客户操作时不会提供。",
     },
     share: "百分比",
     fixed: "固定金额",
@@ -200,7 +203,7 @@ export const setup: StaffTexts["setup"] = {
     scriptHint: "每个页面放一次，最好放在 head 中。",
     prices: "产品价格",
     pricesHint:
-      '每个组件显示最短周期的价格。data-wsctl-cycle="annually" 显示其他周期，data-wsctl-currency="USD" 显示其他货币。',
+      '每个组件显示最短周期的价格。data-wsctl-cycle="annually" 显示其他周期，data-wsctl-currency="USD" 显示其他货币。将 data-wsctl-price 换成 data-wsctl-name 或 data-wsctl-description，即显示名称或说明。',
     extensions: "域名价格",
     extensionsHint: "脚本会为每个后缀添加一行：一年的注册、转入和续费价格。",
     search: "域名搜索",

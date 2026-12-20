@@ -75,6 +75,9 @@ export const setup = {
       asks: "Ask visitors first",
       styles: "It writes styles into the page",
       stylesHint: "Many chats do. Leave it off otherwise: the pages are safer without.",
+      identifies: "Tell it who is signed in",
+      identifiesHint:
+        "Its code finds the name in document.currentScript.dataset.wsctlName and the e-mail address of the account in dataset.wsctlEmail. Never while staff act for a customer.",
     },
     share: "A percentage",
     fixed: "A fixed amount",
@@ -201,7 +204,7 @@ export const setup = {
     scriptHint: "Once in each page, best in its head.",
     prices: "Prices of products",
     pricesHint:
-      'Each shows the price for the shortest period. data-wsctl-cycle="annually" shows another, data-wsctl-currency="USD" another currency.',
+      'Each shows the price for the shortest period. data-wsctl-cycle="annually" shows another, data-wsctl-currency="USD" another currency. With data-wsctl-name or data-wsctl-description in place of data-wsctl-price, it shows the name or the description.',
     extensions: "Prices of domains",
     extensionsHint: "The script adds a row for each extension: registration, transfer and renewal for one year.",
     search: "Domain search",

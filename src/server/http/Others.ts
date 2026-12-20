@@ -1,5 +1,5 @@
 /** The scripts of other makers, from the address of the pages, where the policy lets them in. */
-import { Effect } from "effect";
+import { Effect, Struct } from "effect";
 import { HttpRouter } from "effect/http";
 
 import { nameOfStatistics, type OthersView } from "#domain/Others";
@@ -30,11 +30,18 @@ export const othersOf = Effect.fnUntraced(function* (
               name: nameOfStatistics[statistics._tag],
               asks: statisticsAsks,
               counts: true,
+              identifies: false,
             },
           ]),
       ...(ownScript === null
         ? []
-        : [{ src: at(paths.own, ownScript.code), name: ownScript.name, asks: ownScript.asks, counts: false }]),
+        : [
+            {
+              ...Struct.pick(ownScript, ["name", "asks", "identifies"]),
+              src: at(paths.own, ownScript.code),
+              counts: false,
+            },
+          ]),
     ],
   };
 });

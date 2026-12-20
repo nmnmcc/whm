@@ -1,7 +1,8 @@
 /**
  * What the own websites of the operator get from wsctl: a script that shows
- * prices of the store on their pages, and answers of the store to the
- * browsers that show them. Other sites do not get these answers.
+ * names, descriptions and prices of the store on their pages, and answers of
+ * the store to the browsers that show them. Other sites do not get these
+ * answers.
  */
 import { Array, Effect, Schema, String } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
@@ -46,13 +47,21 @@ const languageOf = (element) => {
     settings.language
   );
 };
-const ask = async (path, element) => {
+const answers = new Map();
+const ask = (path, element) => {
   const url = new URL(path, settings.store);
   url.searchParams.set("language", languageOf(element));
   if (element.dataset.wsctlCurrency) url.searchParams.set("currency", element.dataset.wsctlCurrency);
-  const answer = await fetch(url);
-  if (!answer.ok) throw new Error(url + " answered " + answer.status);
-  return answer.json();
+  if (!answers.has(url.href)) {
+    answers.set(
+      url.href,
+      fetch(url).then((answer) => {
+        if (!answer.ok) throw new Error(url + " answered " + answer.status);
+        return answer.json();
+      }),
+    );
+  }
+  return answers.get(url.href);
 };
 const money = (element, amount, { code, decimals }) =>
   new Intl.NumberFormat(languageOf(element), {
@@ -61,11 +70,25 @@ const money = (element, amount, { code, decimals }) =>
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(amount / 10 ** decimals);
-for (const element of document.querySelectorAll("[data-wsctl-price]")) {
-  ask("products/" + encodeURIComponent(element.dataset.wsctlPrice), element).then(({ currency, offers }) => {
+const said = (element, { language, text }) => {
+  if (language !== languageOf(element)) element.lang = language;
+  return text;
+};
+const ofProducts = {
+  price: (element, { currency, offers }) => {
     const offer = offers.find(({ cycle }) => cycle === element.dataset.wsctlCycle) ?? offers[0];
-    element.textContent = money(element, offer.price, currency);
-  }, console.error);
+    return money(element, offer.price, currency);
+  },
+  name: (element, { name }) => said(element, name),
+  description: (element, { description }) => said(element, description),
+};
+for (const [what, fill] of Object.entries(ofProducts)) {
+  for (const element of document.querySelectorAll("[data-wsctl-" + what + "]")) {
+    const slug = element.getAttribute("data-wsctl-" + what);
+    ask("products/" + encodeURIComponent(slug), element).then((product) => {
+      element.textContent = fill(element, product);
+    }, console.error);
+  }
 }
 for (const table of document.querySelectorAll("table[data-wsctl-extensions]")) {
   ask("extensions", table).then(({ currency, extensions }) => {

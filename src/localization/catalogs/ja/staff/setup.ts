@@ -75,6 +75,9 @@ export const setup: StaffTexts["setup"] = {
       asks: "先に訪問者の同意を得る",
       styles: "ページにスタイルを書き込む",
       stylesHint: "多くのチャットが該当します。それ以外はオフのままにしてください。オフのほうがページは安全です。",
+      identifies: "ログイン中の人を知らせる",
+      identifiesHint:
+        "コードは document.currentScript.dataset.wsctlName で名前を、dataset.wsctlEmail でアカウントのメールアドレスを取得できます。スタッフが顧客の代わりに操作しているときは渡しません。",
     },
     share: "割合",
     fixed: "定額",
@@ -200,7 +203,7 @@ export const setup: StaffTexts["setup"] = {
     scriptHint: "各ページに一度だけ、できれば head 内に入れます。",
     prices: "商品の価格",
     pricesHint:
-      'それぞれ最短期間の価格を表示します。data-wsctl-cycle="annually" で別の期間、data-wsctl-currency="USD" で別の通貨になります。',
+      'それぞれ最短期間の価格を表示します。data-wsctl-cycle="annually" で別の期間、data-wsctl-currency="USD" で別の通貨になります。data-wsctl-price の代わりに data-wsctl-name または data-wsctl-description を使うと、名前または説明を表示します。',
     extensions: "ドメインの価格",
     extensionsHint: "スクリプトが拡張子ごとに 1 行を追加します：1 年分の登録、移管、更新。",
     search: "ドメイン検索",

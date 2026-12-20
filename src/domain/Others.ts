@@ -46,6 +46,8 @@ export const OwnScript = Schema.Struct({
   asks: Schema.Boolean,
   /** Whether it writes styles into the page, which nothing else may. */
   styles: Schema.Boolean,
+  /** Whether it learns who is signed in, such as a chat that greets them by name. */
+  identifies: Schema.Boolean,
 });
 export type OwnScript = typeof OwnScript.Type;
 
@@ -58,6 +60,7 @@ export const OthersView = Schema.Struct({
       asks: Schema.Boolean,
       /** Whether it counts visits, and so learns of paid orders. */
       counts: Schema.Boolean,
+      identifies: Schema.Boolean,
     }),
   ),
 });

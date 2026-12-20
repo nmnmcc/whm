@@ -11,6 +11,7 @@ import { Command, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Words } from "#components/Words";
+import type { CustomerSession } from "#domain/Access";
 import { OthersView, PaidOrder } from "#domain/Others";
 
 import { commands } from "./Client.ts";
@@ -60,15 +61,23 @@ const Keep = Command.make("Keep", { args: { answer: Schema.String } }, ({ answer
   Effect.try({ try: () => window.localStorage.setItem(kept, answer), catch: () => null }).pipe(Effect.ignore),
 );
 
+const Person = Schema.Struct({ name: Schema.String, email: Schema.String });
+
 /** Loads the scripts in the order of the operator, as one may need another. One that does not load is left out. */
 const Load = Command.make(
   "Load",
-  { args: { scripts: Schema.Array(Schema.Struct({ src: Schema.String, counts: Schema.Boolean })) } },
+  {
+    args: {
+      scripts: Schema.Array(Schema.Struct({ src: Schema.String, counts: Schema.Boolean, who: Schema.NullOr(Person) })),
+    },
+  },
   ({ scripts }) =>
-    Effect.forEach(scripts, ({ counts, src }) =>
+    Effect.forEach(scripts, ({ counts, src, who }) =>
       Effect.callback<boolean>((resume) => {
         const script = document.createElement("script");
         script.src = src;
+        // The script finds them in document.currentScript.dataset.
+        if (who !== null) Object.assign(script.dataset, { wsctlName: who.name, wsctlEmail: who.email });
         script.addEventListener("load", () => resume(Effect.succeed(counts)));
         script.addEventListener("error", () => resume(Effect.succeed(false)));
         document.head.append(script);
@@ -76,8 +85,20 @@ const Load = Command.make(
     ).pipe(Effect.map((loaded) => Message.Loaded({ counts: Array.some(loaded, (counts) => counts) }))),
 );
 
-const load = (scripts: ReadonlyArray<Script>) =>
-  Load.make({ scripts: Array.map(scripts, ({ counts, src }) => ({ counts, src })) });
+/** The customer who is signed in. Staff who act for one are nobody to other makers. */
+const customerOf = (session: CustomerSession | null) =>
+  session === null || session.as._tag === "Staff"
+    ? null
+    : { name: session.as._tag === "Contact" ? session.as.name : session.name, email: session.email };
+
+const load = (scripts: ReadonlyArray<Script>, session: CustomerSession | null) =>
+  Load.make({
+    scripts: Array.map(scripts, ({ counts, identifies, src }) => ({
+      counts,
+      src,
+      who: identifies ? customerOf(session) : null,
+    })),
+  });
 
 /** What runs already cannot be stopped. The page comes again without it. */
 const Reload = Command.make("Reload", {}, () => Effect.sync(() => window.location.reload()));
@@ -113,28 +134,25 @@ export const OtherMakers = Html.component({
   },
   update: {
     Recalled: ($, { answer }) => {
-      const { others } = $.reads.visit;
+      const { others, session } = $.reads.visit;
       const running = Array.filter(others.scripts, ({ asks }) => !asks || answer === "granted");
       const recalled = $.set({ answer, isOpen: answer === "none" && Array.isReadonlyArrayNonEmpty(askingOf(others)) });
-      return Array.isReadonlyArrayNonEmpty(running) ? recalled.run(load(running)) : recalled;
+      return Array.isReadonlyArrayNonEmpty(running) ? recalled.run(load(running, session)) : recalled;
     },
     Answered: ($, { isGranted }) => {
-      const { others } = $.reads.visit;
+      const { others, session } = $.reads.visit;
       const answer = isGranted ? "granted" : "denied";
       const answered = $.set({ answer, isOpen: false }).run(
         Keep.make({ answer: `${answer}: ${questionOf(others)}` }).pipe(Command.asNoop),
       );
       const wasGranted = $.model.answer === "granted";
       if (wasGranted && !isGranted) return answered.run(Reload.make({}).pipe(Command.asNoop));
-      return !wasGranted && isGranted ? answered.run(load(askingOf(others))) : answered;
+      return !wasGranted && isGranted ? answered.run(load(askingOf(others), session)) : answered;
     },
     Opened: ($) => ({ ...$.model, isOpen: true }),
     Closed: ($) => ({ ...$.model, isOpen: false }),
     Loaded: ($, { counts }) => {
-      const { session } = $.reads.visit;
-      // Staff who act for a customer buy nothing.
-      const isBuyer = session !== null && session.as._tag !== "Staff";
-      return counts && isBuyer
+      return counts && customerOf($.reads.visit.session) !== null
         ? $.run(
             TellPaid.make({}).pipe(
               Command.match({ onSuccess: (orders) => Message.Paid({ orders }), onFailure: () => Message.Done() }),

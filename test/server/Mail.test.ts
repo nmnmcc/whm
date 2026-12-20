@@ -349,7 +349,8 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       });
       const { html, text } = yield* shown;
       assert.include(html, "Use <strong>port 465</strong>.");
-      assert.include(html, '<a href="https://a.example/help">Help</a> &lt;b&gt;');
+      // Links have the colour of the operator as well.
+      assert.match(html, /<a href="https:\/\/a\.example\/help"[^>]*>Help<\/a> &lt;b&gt;/u);
       assert.include(text, message);
       yield* operation(Writer.use((writer) => writer.update(tables.ticketReplies).set({ notation: "plain" })));
       const plain = yield* shown;
