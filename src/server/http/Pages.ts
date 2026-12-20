@@ -2,7 +2,7 @@
  * The pages. Each is rendered here with what it shows, so that it can be read
  * before any script has run, and the browser goes on from there.
  */
-import { Array, Context, DateTime, Effect, Layer, Option, Record, Schema, String } from "effect";
+import { Array, Context, DateTime, Duration, Effect, Layer, Option, Record, Schema, String } from "effect";
 import { HttpClient, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 import { KeyValueStore } from "effect/persistence";
@@ -150,7 +150,7 @@ const elsewhere = (to: string, status: 302 | 303) =>
 const notFound = HttpServerResponse.text("Not found", { status: 404 });
 
 /** What was asked for, with the path that the installation has on its host. The router has taken that off. */
-const whole = ({ pathname }: URL, request: HttpServerRequest.HttpServerRequest) =>
+const asked = ({ pathname }: URL, request: HttpServerRequest.HttpServerRequest) =>
   `${pathname}${String.slice(1)(request.url)}`;
 
 /** What one page has for itself. It reads what the browser keeps only when it has arrived there. */
@@ -164,7 +164,7 @@ const answerOf = <Session extends Preferences, Clients, R>(
   Effect.gen(function* () {
     const request = yield* HttpServerRequest.HttpServerRequest;
     const { url } = yield* Site;
-    const here = whole(url, request);
+    const here = asked(url, request);
     const sight = side.look(here);
     if (Option.isNone(sight)) return notFound;
     const { isEntrance, isKnown, isOpen, moved, page } = sight.value;
@@ -219,6 +219,12 @@ const encodeStaffVisit = Schema.encodeEffect(Schema.fromJsonString(Schema.toCode
 const { CustomerRoute } = Customer;
 const { StaffRoute } = Staff;
 
+/**
+ * A page asks nobody but the database here, so that everything on it comes. If
+ * that takes long, half a page would not help: it would be shown to others.
+ */
+const whole = { budget: Duration.infinity };
+
 /** The texts of a side in every language. Here they are all in memory. */
 const inMemory = <A>(load: Readonly<Record<Language, () => Promise<A>>>) =>
   Effect.all(Record.map(load, (catalog) => Effect.promise(catalog)));
@@ -244,6 +250,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
             visit,
             ...catalogs[visit.reading.language],
           })),
+          whole,
         ),
         visit: Effect.orDie(encodeCustomerVisit(visit)),
       }),
@@ -268,6 +275,7 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
             visit,
             ...catalogs[visit.reading.language],
           })),
+          whole,
         ),
         visit: Effect.orDie(encodeStaffVisit(visit)),
       }),
@@ -288,6 +296,6 @@ export const layer = HttpRouter.use((router) =>
     yield* router.add("GET", "/admin/*", forStaff);
     // A form was sent before the script of the page ran. Its page comes again.
     const { url } = yield* Site;
-    yield* router.add("POST", "/*", (request) => Effect.succeed(elsewhere(within(whole(url, request), "/"), 303)));
+    yield* router.add("POST", "/*", (request) => Effect.succeed(elsewhere(within(asked(url, request), "/"), 303)));
   }),
 );
