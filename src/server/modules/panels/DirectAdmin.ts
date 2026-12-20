@@ -4,7 +4,7 @@
  * Answers are written like the fields of a form. One whose `error` is not 0
  * is a refusal. Lists and settings have no `error`.
  */
-import { Array, DateTime, Effect, Option, pipe, Predicate, Schema, String } from "effect";
+import { Array, DateTime, Effect, Option, pipe, Predicate, Record, Schema, String, Struct } from "effect";
 import { HttpClientRequest, type UrlParams } from "effect/http";
 
 import { CalendarDate } from "#domain/CalendarDate";
@@ -13,6 +13,7 @@ import { type Answer, exchange, Http, isSuccess } from "../Http.ts";
 import { isRefusal, ModuleError, refused, unreachable } from "../ModuleError.ts";
 import { type Account, define, type Listed, type PanelDriver, type Server } from "../Panel.ts";
 import { endpoint } from "./Endpoint.ts";
+import { type Limits, limitsOf } from "./Limits.ts";
 import { once } from "./Once.ts";
 import { emailIn, hostIn } from "./Reading.ts";
 
@@ -56,6 +57,70 @@ const Used = Schema.Struct({ quota: Size, bandwidth: Size });
 const Limits = Schema.Struct({ quota: Limit, bandwidth: Limit });
 
 const limitOf = (limit: typeof Limit.Type): number | null => (limit === "unlimited" ? null : Math.round(limit));
+
+/**
+ * What DirectAdmin calls the limits that it counts, in its configuration of a
+ * user and where it customizes one. Each has a switch for no limit, such as
+ * `uquota` for `quota`.
+ */
+const counted = {
+  disk: "quota",
+  traffic: "bandwidth",
+  domains: "vdomains",
+  subdomains: "nsubdomains",
+  parkedDomains: "domainptr",
+  mailboxes: "nemails",
+  forwarders: "nemailf",
+  mailingLists: "nemailml",
+  autoresponders: "nemailr",
+  databases: "mysql",
+  ftpAccounts: "ftp",
+} as const;
+
+/** The same of what a user may do or not, which is ON or OFF. */
+const allowed = {
+  anonymousFtp: "aftp",
+  cgi: "cgi",
+  php: "php",
+  shell: "ssh",
+  cron: "cron",
+  ssl: "ssl",
+  spamFilter: "spam",
+  dnsControl: "dnscontrol",
+  systemInfo: "sysinfo",
+} as const;
+
+const Configuration = Schema.Record(Schema.String, Schema.String);
+
+/**
+ * All limits of a user as customizing one sets them: those that options set,
+ * and the rest as the user has them, as what is left out may be taken away.
+ */
+const customization = (limited: Limits, configuration: typeof Configuration.Type): Readonly<Record<string, string>> => {
+  type Fields = ReadonlyArray<readonly [string, string]>;
+  const count = (name: keyof typeof counted): Fields => {
+    const field = counted[name];
+    const value = limited[name];
+    const text = value === undefined ? configuration[field] : value === null ? "unlimited" : `${value}`;
+    if (text === undefined) return [];
+    return text === "unlimited"
+      ? [[`u${field}`, "ON"]]
+      : [
+          [field, text],
+          [`u${field}`, "OFF"],
+        ];
+  };
+  const allow = (name: keyof typeof allowed): Fields => {
+    const field = allowed[name];
+    const value = limited[name];
+    const text = value === undefined ? configuration[field] : value === true ? "ON" : "OFF";
+    return text === undefined ? [] : [[field, text]];
+  };
+  return Record.fromEntries([
+    ...Array.flatMap(Struct.keys(counted), count),
+    ...Array.flatMap(Struct.keys(allowed), allow),
+  ]);
+};
 
 const fields =
   <S extends Schema.Constraint>(schema: S) =>
@@ -151,11 +216,22 @@ export const directadmin: Effect.Effect<PanelDriver, never, Http> = Effect.map(H
       const packageOf = ({ options }: Account): string => options["package"] || settings.package;
       const setSuspended = ({ username }: Account, suspend: "Suspend" | "Unsuspend") =>
         run("CMD_API_SELECT_USERS", { location: "CMD_SELECT_USERS", suspend, select0: username });
+      /** Gives an account the limits that its options set instead of those of its package, which it then no longer has. */
+      const limit = Effect.fn("DirectAdmin.limit")(function* (username: string, limited: Limits) {
+        if (Array.isReadonlyArrayEmpty(Struct.keys(limited))) return;
+        const configuration = yield* read("CMD_API_SHOW_USER_CONFIG", { user: username }, Configuration);
+        yield* run("CMD_API_MODIFY_USER", {
+          action: "customize",
+          user: username,
+          ...customization(limited, configuration),
+        });
+      });
       return {
         create: Effect.fn("DirectAdmin.create")(function* (account) {
           const { domain, owner, password, username } = account;
           if (Predicate.isNull(domain)) return yield* refused("An account of DirectAdmin needs a domain.");
           if (ip === "") return yield* refused("Neither the product nor the server has an IP address.");
+          const limited = yield* limitsOf(account.options);
           const request = run("CMD_API_ACCOUNT_USER", {
             action: "create",
             add: "Submit",
@@ -174,6 +250,7 @@ export const directadmin: Effect.Effect<PanelDriver, never, Http> = Effect.map(H
             (found) => found.domain === domain && found.email === owner.email,
           );
           yield* once(request, isCreated);
+          yield* limit(username, limited);
           return { username, data: {} };
         }),
         // There is no place for the reason.
@@ -184,8 +261,12 @@ export const directadmin: Effect.Effect<PanelDriver, never, Http> = Effect.map(H
             run("CMD_API_SELECT_USERS", { confirmed: "Confirm", delete: "yes", select0: username }),
             Effect.map(users("CMD_API_SHOW_USERS"), (names) => !Array.contains(names, username)),
           ),
-        change: (account) =>
-          run("CMD_API_MODIFY_USER", { action: "package", user: account.username, package: packageOf(account) }),
+        // The package brings its own limits, and the options then set theirs.
+        change: Effect.fn("DirectAdmin.change")(function* (account) {
+          const limited = yield* limitsOf(account.options);
+          yield* run("CMD_API_MODIFY_USER", { action: "package", user: account.username, package: packageOf(account) });
+          yield* limit(account.username, limited);
+        }),
         setPassword: ({ password, username }) =>
           run("CMD_API_USER_PASSWD", { username, passwd: password, passwd2: password }),
         usage: ({ username }) =>

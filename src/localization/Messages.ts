@@ -11,7 +11,7 @@ import type { Cycle } from "#domain/Cycle";
 import type { Rule } from "#domain/Errors";
 import type { Task } from "#domain/Job";
 import type { Draft, MessageName } from "#domain/Message";
-import type { ExplainedSetting, SettingName } from "#domain/Modules";
+import type { ExplainedSetting, Limit, MachineAction, SettingName } from "#domain/Modules";
 import type { Age, ColumnName, ReportName, Source } from "#domain/Reports";
 import type { Section, Settings } from "#domain/Settings";
 import type { Suspension } from "#domain/Suspension";
@@ -146,6 +146,9 @@ export interface Vocabulary {
   readonly mailKind: Names<MailKind>;
   readonly actorKind: Names<ActorKind>;
   readonly task: Names<Task>;
+  readonly machineAction: Names<MachineAction>;
+  /** What is said when it has been done. */
+  readonly machineActed: Names<MachineAction>;
 }
 
 /** The words of mails, and of the pages on which operators change them. */
@@ -187,6 +190,10 @@ export interface ModuleWords {
   readonly help: Names<ExplainedSetting>;
   /** The kinds of guests of a hypervisor. */
   readonly guest: Names<"lxc" | "qemu">;
+  /** What options can limit at panels, with the unit in which they tell it. */
+  readonly limit: Names<Limit>;
+  /** Options whose name at the panel begins with this give a subscription add-on plans. */
+  readonly addons: string;
 }
 
 /** The words of reports, which only staff read. */
@@ -233,4 +240,10 @@ export interface SharedMessages
     Pick<ModuleWords, "bankTransfer"> {
   readonly common: Common;
   readonly entrance: Entrance;
+  /** What can be done to a virtual machine. */
+  readonly machine: {
+    readonly title: string;
+    readonly reinstallQuestion: (name: string) => string;
+    readonly reinstallConsequence: string;
+  };
 }

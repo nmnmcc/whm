@@ -92,7 +92,8 @@ export const catalog: StaffTexts["catalog"] = {
     unnamedValue: "Neuer Wert",
     key: "Name im Panel",
     keyHint:
-      "Die Einstellung des Produkts, die sie ändert, zum Beispiel package oder cores. Leer lassen, wenn das Team sich darum kümmert.",
+      "Was sie im Panel ändert: eine Einstellung des Produkts, ein Limit oder einen Add-on-Tarif. Angeboten wird, was die Module ihrer Produkte kennen.",
+    keyNone: "Nichts, das Team kümmert sich darum",
     values: "Werte zur Auswahl",
     addValue: "Wert hinzufügen",
     value: "Wert im Panel",

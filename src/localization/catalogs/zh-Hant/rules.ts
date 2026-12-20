@@ -38,6 +38,7 @@ export const rule: Messages["rule"] = {
   transactions_refund_limit: "退款金額不能超過付款金額。",
   transactions_reference_taken: "已有使用此參考編號的交易紀錄。",
   account_closed: "此帳戶已關閉。",
+  action_not_offered: "此處無法對該機器執行此操作，請與我們聯絡。",
   account_in_use: "此帳戶仍有服務、網域或未付帳單，請先終止或處理。",
   action_in_progress: "此項正在處理中，請幾分鐘後再試。",
   address_unknown: "此帳戶既沒有電子郵件地址也沒有網域，因此無法對應到客戶。",

@@ -23,6 +23,7 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
     signIn: ({ params: { id } }) => wished((customerId) => Provisioning.login({ customerId, id })),
     setPassword: ({ params: { id }, payload }) =>
       wished((customerId) => Provisioning.setPassword({ customerId, id }, payload.password)),
+    act: ({ params: { action, id } }) => wished((customerId) => Provisioning.act({ customerId, id }, action)),
 
     upgrades: ({ query }) => readOwn(Upgrades.list(query)),
     changes: ({ params }) => readOwn(Upgrades.offers(params.id)),
@@ -55,6 +56,8 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
 
     work: ({ params, payload }) => explained(Effect.flatMap(subjectOf(params.id), (subject) => work(subject)(payload))),
     abilities: ({ params }) => Effect.flatMap(subjectOf(params.id), Provisioning.abilities),
+    act: ({ params }) =>
+      explained(Effect.flatMap(subjectOf(params.id), (subject) => Provisioning.act(subject, params.action))),
     usage: ({ params }) => explained(Effect.flatMap(subjectOf(params.id), Provisioning.usage)),
     signIn: ({ params }) => explained(Effect.flatMap(subjectOf(params.id), Provisioning.login)),
     setPassword: ({ params, payload }) =>

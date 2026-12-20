@@ -4,6 +4,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
 import { AddonId, ServiceId } from "../Ids.ts";
+import { MachineAction } from "../Modules.ts";
 import { Page } from "../Page.ts";
 import { NewPassword } from "../Password.ts";
 import { InvoiceName } from "../Reference.ts";
@@ -21,6 +22,11 @@ export class ServicesApi extends HttpApiGroup.make("services")
     HttpApiEndpoint.post("cancel", "/services/:id/cancellation", { params, payload: Cancellation, error }),
 
     HttpApiEndpoint.get("abilities", "/services/:id/abilities", { params, success: PanelAbilities, error }),
+    /** Does to the machine what the operator lets customers do, such as restarting it. */
+    HttpApiEndpoint.post("act", "/services/:id/actions/:action", {
+      params: { ...params, action: MachineAction },
+      error,
+    }),
     HttpApiEndpoint.get("usage", "/services/:id/usage", { params, success: Usage, error }),
     /** Answers with a link that signs the customer in to the panel, once. */
     HttpApiEndpoint.post("signIn", "/services/:id/sign-ins", { params, success: Schema.URLFromString, error }),

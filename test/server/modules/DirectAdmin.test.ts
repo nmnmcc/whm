@@ -197,6 +197,50 @@ describe("DirectAdmin", () => {
     }),
   );
 
+  it.effect("customizes the limits that options set, and keeps the others as the user has them", () =>
+    Effect.gen(function* () {
+      const { calls, panel } = yield* open({
+        CMD_API_MODIFY_USER: done,
+        CMD_API_SHOW_USER_CONFIG: {
+          body: "quota=1000&bandwidth=unlimited&vdomains=1&nemails=10&mysql=2&ssh=OFF&cgi=ON&domain=example.com",
+        },
+      });
+      yield* panel.change({
+        ...account,
+        options: { package: "pro", traffic: "50", nemails: "x", mailboxes: "unlimited", ssh: "1", shell: "on" },
+      });
+      const [packaged, read, customized] = yield* calls;
+      assert.deepStrictEqual(packaged, ["CMD_API_MODIFY_USER", { action: "package", user: "joshop", package: "pro" }]);
+      assert.deepStrictEqual(read, ["CMD_API_SHOW_USER_CONFIG", { user: "joshop" }]);
+      assert.deepStrictEqual(customized, [
+        "CMD_API_MODIFY_USER",
+        {
+          action: "customize",
+          user: "joshop",
+          quota: "1000",
+          uquota: "OFF",
+          bandwidth: "51200",
+          ubandwidth: "OFF",
+          vdomains: "1",
+          uvdomains: "OFF",
+          unemails: "ON",
+          mysql: "2",
+          umysql: "OFF",
+          cgi: "ON",
+          ssh: "ON",
+        },
+      ]);
+    }),
+  );
+
+  it.effect("changes only the package if no option sets a limit", () =>
+    Effect.gen(function* () {
+      const { calls, panel } = yield* open({ CMD_API_MODIFY_USER: done });
+      yield* panel.change({ ...account, options: { package: "pro", ip: "1.2.3.4" } });
+      assert.strictEqual((yield* calls).length, 1);
+    }),
+  );
+
   it.effect("sets a password", () =>
     Effect.gen(function* () {
       const { calls, panel } = yield* open({ CMD_API_USER_PASSWD: done });

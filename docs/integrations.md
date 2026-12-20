@@ -40,16 +40,18 @@ says so.
 wsctl chooses the user name, from the domain and four random characters, and a password of 20 characters. Both are in
 the welcome mail.
 
-| What wsctl does there               | cPanel & WHM       | DirectAdmin                    | Plesk             | Proxmox VE                                     |
-| ----------------------------------- | ------------------ | ------------------------------ | ----------------- | ---------------------------------------------- |
-| Usual port                          | 2087               | 2222                           | 8443              | 8006                                           |
-| Signs in with                       | user and API token | user and login key or password | user and password | API token                                      |
-| Set up, suspend, reactivate, delete | yes                | yes                            | yes               | yes                                            |
-| Change the plan                     | yes                | yes                            | yes               | cores and memory, a larger disk for containers |
-| Change the password                 | yes                | yes                            | yes               | machines with cloud-init, from the next start  |
-| Show what is used                   | disk               | disk and traffic               | no                | disk of containers                             |
-| Sign the customer in                | yes                | no                             | no                | no                                             |
-| Needs a domain                      | yes                | yes                            | yes               | no                                             |
+| What wsctl does there                | cPanel & WHM       | DirectAdmin                    | Plesk             | Proxmox VE                                     |
+| ------------------------------------ | ------------------ | ------------------------------ | ----------------- | ---------------------------------------------- |
+| Usual port                           | 2087               | 2222                           | 8443              | 8006                                           |
+| Signs in with                        | user and API token | user and login key or password | user and password | API token                                      |
+| Set up, suspend, reactivate, delete  | yes                | yes                            | yes               | yes                                            |
+| Change the plan                      | yes                | yes                            | yes               | cores and memory, a larger disk for containers |
+| Change the password                  | yes                | yes                            | yes               | machines with cloud-init, from the next start  |
+| Show what is used                    | disk               | disk and traffic               | no                | disk of containers                             |
+| Sign the customer in                 | yes                | no                             | no                | no                                             |
+| Limits from options                  | 11                 | 20                             | add-on plans      | cores, memory, disk                            |
+| Start, shut down, restart, reinstall | no                 | no                             | no                | yes                                            |
+| Needs a domain                       | yes                | yes                            | yes               | no                                             |
 
 If a server has a certificate that it made itself, switch off **Check its certificate** for it. Whoever sits between
 wsctl and the server can then read what wsctl sends, so give it a real certificate if you can.
@@ -90,21 +92,34 @@ those to make, change, start, stop and delete guests, on the storage as well.
 - To delete means to delete its disks too, and to take it off the lists of backup jobs and replication. Backups themselves
   stay.
 - If making a guest fails for good, look for one that was left behind.
+- To reinstall means to stop the guest and make it anew from the template, with the same ID and the same settings. A
+  virtual machine is deleted and cloned again. What was on its disks is lost.
+
+Staff start, shut down, restart and reinstall a guest on the page of its service. Customers can do on theirs what
+**What customers may do to their machines** in **Setup → Orders and services** allows. Each of these is in the log.
 
 ### Options that change a setting
 
-A configurable option can change what the panel is told. Its **Name at the panel** is the name of the setting, and the
-**Value at the panel** of each choice is the value. For a quantity, the panel is told the number.
+A configurable option can change what the panel is told. Its **Name at the panel** is a setting of the product, a limit
+or an add-on plan, and the form offers those that the modules of its products know. The **Value at the panel** of each
+choice is the value. For a quantity, the panel is told the number.
 
-| Panel        | Names                                                                                                                        |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| cPanel & WHM | `package`                                                                                                                    |
-| DirectAdmin  | `package`                                                                                                                    |
-| Plesk        | `plan`                                                                                                                       |
-| Proxmox VE   | `cores`, `memoryMegabytes`, `diskGigabytes`, `template`, `clone`, `guest`, `node`, `storage`, `bridge`, `cloudInit`, `start` |
+- **cPanel & WHM**: the package, and as limits disk space, traffic, domains, subdomains, parked domains, mailboxes,
+  mailing lists, databases, FTP accounts, CGI and shell.
+- **DirectAdmin**: the package, and as limits disk space, traffic, domains, subdomains, parked domains, mailboxes,
+  forwarders, mailing lists, autoresponders, databases, FTP accounts, anonymous FTP, CGI, PHP, shell, cron jobs, SSL,
+  spam filter, DNS records and system information.
+- **Plesk**: the service plan and add-on plans.
+- **Proxmox VE**: the cores, the memory, the disk, the template or the machine to clone, the kind of guest, the node, the
+  storage, the bridge, cloud-init and whether it starts.
 
-If the customer changes an option later, only `package`, `plan`, `cores`, `memoryMegabytes` and, for containers,
-`diskGigabytes` can change with it. Proxmox refuses to make a disk smaller.
+Disk space and traffic are in gigabytes; a value of `unlimited` lifts the limit. Counts are whole numbers. What can be
+switched on or off is `1` or `0`. A limit from an option counts instead of the one of the package, both when the account
+is made and when it changes. DirectAdmin then calls the package `custom`. An **Add-on plan** is named by its value as in
+Plesk; each option can give one, and Plesk takes away those that no option gives any more.
+
+If the customer changes an option later, only the package or plan, the limits, the add-on plans, the cores, the memory
+and, for containers, the disk can change with it. Proxmox refuses to make a disk smaller.
 
 ### Accounts that wsctl did not make
 

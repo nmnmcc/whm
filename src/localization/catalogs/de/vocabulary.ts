@@ -168,4 +168,16 @@ export const vocabulary: Messages["vocabulary"] = {
     mailbox: "Postfach lesen",
     daily: "Tägliche Arbeiten",
   },
+  machineAction: {
+    start: "Starten",
+    shutdown: "Herunterfahren",
+    reboot: "Neu starten",
+    reinstall: "Neu installieren",
+  },
+  machineActed: {
+    start: "Die Maschine läuft.",
+    shutdown: "Die Maschine ist heruntergefahren.",
+    reboot: "Die Maschine wurde neu gestartet.",
+    reinstall: "Die Maschine wurde neu aufgesetzt.",
+  },
 };

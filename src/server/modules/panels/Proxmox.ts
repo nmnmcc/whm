@@ -99,13 +99,15 @@ const { bodyUrlParams, delete: del, get, post, put } = HttpClientRequest;
 
 /**
  * What makes a guest. A virtual machine cannot have a tag while it is cloned,
- * so the tag is its name until then.
+ * so the tag is its name until then. A container is made anew over one that
+ * has the ID already if `isAnew`.
  */
 const creation = (
   account: Account,
   { bridge, cores, diskGigabytes, guest, memoryMegabytes, node, storage }: Settings,
   source: number | string,
   vmid: number,
+  isAnew = false,
 ): HttpClientRequest.HttpClientRequest =>
   guest === "lxc"
     ? post(pathOf("nodes", node, guest)).pipe(
@@ -120,6 +122,7 @@ const creation = (
           rootfs: `${storage}:${diskGigabytes}`,
           net0: `name=eth0,bridge=${bridge},ip=dhcp`,
           unprivileged: 1,
+          ...(isAnew ? { force: 1 } : {}),
         }),
       )
     : post(pathOf("nodes", node, guest, source, "clone")).pipe(
@@ -188,6 +191,16 @@ const connect = (http: Http["Service"], server: Server) => {
   /** Turns a guest off, without asking it. */
   const stop = Effect.fn("Proxmox.stop")(function* (guest: Guest) {
     if (yield* isRunning(guest)) yield* perform(guest.node, post(pathTo(guest, "status", "stop")));
+  });
+
+  /** Asks the system of a guest to end, as the power button of a computer does, and waits until it has. */
+  const shutdown = Effect.fn("Proxmox.shutdown")(function* (guest: Guest) {
+    if (yield* isRunning(guest)) yield* perform(guest.node, post(pathTo(guest, "status", "shutdown")));
+  });
+
+  /** Ends the system of a guest and starts it again. One that is off is only started. */
+  const reboot = Effect.fn("Proxmox.reboot")(function* (guest: Guest) {
+    yield* (yield* isRunning(guest)) ? perform(guest.node, post(pathTo(guest, "status", "reboot"))) : start(guest);
   });
 
   /** Deletes a guest with its disks, and takes it off the lists of what is backed up and replicated. */
@@ -267,7 +280,17 @@ const connect = (http: Http["Service"], server: Server) => {
     return vmid;
   });
 
-  return { ask, configure, existing, find, findMade, make, remove, resize, start, stop };
+  return { ask, configure, existing, find, findMade, make, perform, reboot, remove, resize, shutdown, start, stop };
+};
+
+/** What the product says the guests are made from, if it says it for this type of guest. */
+const sourceOf = (wanted: Settings) => {
+  const source = wanted.guest === "lxc" ? wanted.template : wanted.clone;
+  // The customer may have chosen a container where the product describes a machine.
+  const isDescribed = wanted.guest === "qemu" || (wanted.diskGigabytes !== null && wanted.bridge !== "");
+  return source === "" || source === null || !isDescribed
+    ? refused("The product does not say what its guests are made from.")
+    : Effect.succeed(source);
 };
 
 export const proxmox: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, (http) =>
@@ -275,7 +298,42 @@ export const proxmox: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http,
     usernameLength: 32,
     test: (server) => Effect.asVoid(connect(http, server).ask(get("/version"), Version)),
     open: (server, settings) => {
-      const { ask, configure, existing, find, findMade, make, remove, resize, start, stop } = connect(http, server);
+      const { ask, configure, existing, find, findMade, make, perform, reboot, remove, resize, shutdown, start, stop } =
+        connect(http, server);
+
+      /** Gives a virtual machine what it cannot have while it is cloned, and starts a guest if it is to. */
+      const finish = Effect.fn("Proxmox.finish")(function* (account: Account, wanted: Settings, guest: Guest) {
+        if (guest.type === "qemu") {
+          yield* configure(guest, {
+            name: hostNameOf(account, guest.vmid),
+            tags: tagOf(account.id),
+            cores: wanted.cores,
+            memory: wanted.memoryMegabytes,
+            ...(wanted.cloudInit
+              ? { ciuser: account.username, cipassword: account.password, ipconfig0: "ip=dhcp" }
+              : {}),
+          });
+        }
+        if (wanted.start) yield* start(guest);
+      });
+
+      /**
+       * Makes a guest anew from what it was made from, with the same ID. What
+       * was on its disks is lost. A virtual machine is deleted and cloned again.
+       */
+      const reinstall = Effect.fn("Proxmox.reinstall")(function* (account: Account) {
+        const guest = yield* existing(account);
+        const wanted = { ...(yield* settingsFor(account, settings)), guest: guest.type };
+        const source = yield* sourceOf(wanted);
+        yield* stop(guest);
+        if (guest.type === "lxc") {
+          yield* perform(guest.node, creation(account, { ...wanted, node: guest.node }, source, guest.vmid, true));
+        } else {
+          yield* perform(guest.node, del(pathTo(guest), { urlParams: { purge: 1 } }));
+          yield* perform(wanted.node, creation(account, wanted, source, guest.vmid));
+        }
+        yield* finish(account, wanted, { ...guest, node: guest.type === "lxc" ? guest.node : wanted.node });
+      });
 
       const usage = Effect.fn("Proxmox.usage")(function* (account: Account) {
         const guest = yield* existing(account);
@@ -292,29 +350,12 @@ export const proxmox: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http,
       return {
         create: Effect.fn("Proxmox.create")(function* (account) {
           const wanted = yield* settingsFor(account, settings);
-          const { cloudInit, cores, guest: type, memoryMegabytes, node } = wanted;
-          const source = type === "lxc" ? wanted.template : wanted.clone;
-          // The customer may have chosen a container where the product describes a machine.
-          const isDescribed = type === "qemu" || (wanted.diskGigabytes !== null && wanted.bridge !== "");
-          if (source === "" || source === null || !isDescribed) {
-            return yield* refused("The product does not say what its guests are made from.");
-          }
+          const { guest: type, node } = wanted;
+          const source = yield* sourceOf(wanted);
           const made = yield* findMade(account.id, wanted);
           const vmid = Option.isSome(made) ? made.value : yield* make(account, wanted, source);
           const guest = { node, type, vmid };
-          const finish = Effect.gen(function* () {
-            if (type === "qemu") {
-              yield* configure(guest, {
-                name: hostNameOf(account, vmid),
-                tags: tagOf(account.id),
-                cores,
-                memory: memoryMegabytes,
-                ...(cloudInit ? { ciuser: account.username, cipassword: account.password, ipconfig0: "ip=dhcp" } : {}),
-              });
-            }
-            if (wanted.start) yield* start(guest);
-          });
-          yield* finish.pipe(
+          yield* finish(account, wanted, guest).pipe(
             Effect.tapError((error) =>
               isRefusal(error) && Option.isNone(made) ? Effect.ignore(remove(guest)) : Effect.void,
             ),
@@ -342,6 +383,12 @@ export const proxmox: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http,
         }),
         // Proxmox does not know how much of its disk a virtual machine uses.
         ...(settings.guest === "lxc" ? { usage } : {}),
+        act: {
+          start: (account) => Effect.flatMap(existing(account), start),
+          shutdown: (account) => Effect.flatMap(existing(account), shutdown),
+          reboot: (account) => Effect.flatMap(existing(account), reboot),
+          reinstall,
+        },
       };
     },
   }),

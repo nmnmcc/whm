@@ -8,7 +8,7 @@ import { Context, Effect, type Redacted, Schema } from "effect";
 import type { PanelAccount } from "#domain/Comparison";
 import type { ServiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import { type PanelName, panels, type PanelSettings } from "#domain/Modules";
+import { type MachineAction, type PanelName, panels, type PanelSettings } from "#domain/Modules";
 import type { Usage } from "#domain/Services";
 import type { CountryCode, Email, HostName } from "#domain/Text";
 
@@ -81,6 +81,8 @@ export interface Panel {
   readonly usage?: (account: Account) => Effect.Effect<Usage, ModuleError>;
   /** A link that signs the customer in, once. */
   readonly login?: (account: Account) => Effect.Effect<URL, ModuleError>;
+  /** What can be done to a machine, as the description of its panel says. */
+  readonly act?: Readonly<Partial<Record<MachineAction, (account: Account) => Effect.Effect<void, ModuleError>>>>;
 }
 
 /** How the core reaches a panel of any kind. */
@@ -101,10 +103,21 @@ type Listing<Name extends PanelName> = (typeof panels)[Name]["lists"] extends tr
   ? Required<Pick<PanelDriver, "accounts">>
   : { readonly accounts?: never };
 
+/** A panel does what its description says can be done to its machines. */
+type Acting<Name extends PanelName> = (typeof panels)[Name]["actions"] extends readonly []
+  ? Omit<Panel, "act">
+  : Omit<Panel, "act"> & {
+      readonly act: {
+        readonly [Action in (typeof panels)[Name]["actions"][number]]: (
+          account: Account,
+        ) => Effect.Effect<void, ModuleError>;
+      };
+    };
+
 export type PanelDefinition<Name extends PanelName> = Pick<PanelDriver, "test" | "usernameLength"> &
   Listing<Name> & {
     readonly reservedPrefixes?: ReadonlyArray<string>;
-    readonly open: (server: Server, settings: PanelSettings<Name>) => Panel;
+    readonly open: (server: Server, settings: PanelSettings<Name>) => Acting<Name>;
   };
 
 /** Makes a driver whose settings are checked before it sees them. */

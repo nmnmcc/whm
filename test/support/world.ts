@@ -36,6 +36,7 @@ import type { Information } from "#domain/Domains";
 import { type AddonId, type CustomerId, type DomainId, InvoiceId, type ProductId, type ServiceId } from "#domain/Ids";
 import { type Job, taskOf } from "#domain/Job";
 import type { Message } from "#domain/Message";
+import type { MachineAction } from "#domain/Modules";
 import { Money } from "#domain/Money";
 import { Phone } from "#domain/Phone";
 import { PaidCycle } from "#domain/Prices";
@@ -179,6 +180,50 @@ const changeAccount = Effect.fnUntraced(function* (
   return yield* putAccount(outside, account.username, { ...before.value, ...values });
 });
 
+/** A panel that keeps its accounts outside, with the plan of the product unless an option chooses another. */
+const played = (outside: Outer, plan: string): Panel.Panel => ({
+  create: (account) =>
+    Effect.gen(function* () {
+      yield* called(outside, `create ${account.domain}`);
+      yield* putAccount(outside, account.username, {
+        domain: account.domain,
+        package: account.options["package"] ?? plan,
+        password: Redacted.value(account.password),
+        isSuspended: false,
+      });
+      return { username: account.username, data: { home: `/home/${account.username}` } };
+    }),
+  suspend: (account) => changeAccount(outside, "suspend", account, { isSuspended: true }),
+  unsuspend: (account) => changeAccount(outside, "unsuspend", account, { isSuspended: false }),
+  terminate: (account) =>
+    Effect.andThen(
+      called(outside, `terminate ${account.domain}`),
+      Ref.update(outside.accounts, HashMap.remove(account.username)),
+    ),
+  change: (account) => changeAccount(outside, "change", account, { package: account.options["package"] ?? plan }),
+  setPassword: (account) => changeAccount(outside, "password", account, { password: Redacted.value(account.password) }),
+});
+
+/** Virtual machines, which can also be started, shut down, restarted and reinstalled. */
+const machines = (outside: Outer) =>
+  Panel.define("proxmox", {
+    usernameLength: 8,
+    reservedPrefixes: [],
+    test: () => called(outside, "test"),
+    open: (_, { guest }) => {
+      const acting = (action: MachineAction) => (account: Panel.Account) => changeAccount(outside, action, account, {});
+      return {
+        ...played(outside, guest),
+        act: {
+          start: acting("start"),
+          shutdown: acting("shutdown"),
+          reboot: acting("reboot"),
+          reinstall: acting("reinstall"),
+        },
+      };
+    },
+  });
+
 const panel = (outside: Outer) =>
   Panel.define("cpanel", {
     usernameLength: 8,
@@ -204,29 +249,7 @@ const panel = (outside: Outer) =>
           })),
         ),
       ),
-    open: (_, { package: plan }) => ({
-      create: (account) =>
-        Effect.gen(function* () {
-          yield* called(outside, `create ${account.domain}`);
-          yield* putAccount(outside, account.username, {
-            domain: account.domain,
-            package: account.options["package"] ?? plan,
-            password: Redacted.value(account.password),
-            isSuspended: false,
-          });
-          return { username: account.username, data: { home: `/home/${account.username}` } };
-        }),
-      suspend: (account) => changeAccount(outside, "suspend", account, { isSuspended: true }),
-      unsuspend: (account) => changeAccount(outside, "unsuspend", account, { isSuspended: false }),
-      terminate: (account) =>
-        Effect.andThen(
-          called(outside, `terminate ${account.domain}`),
-          Ref.update(outside.accounts, HashMap.remove(account.username)),
-        ),
-      change: (account) => changeAccount(outside, "change", account, { package: account.options["package"] ?? plan }),
-      setPassword: (account) =>
-        changeAccount(outside, "password", account, { password: Redacted.value(account.password) }),
-    }),
+    open: (_, { package: plan }) => played(outside, plan),
   });
 
 const inYears = (day: CalendarDate, years: number) =>
@@ -409,7 +432,7 @@ const outer = Layer.mergeAll(
     Panel.Panels,
     Effect.map(Outside, (outside) => {
       const other = { ...absent, usernameLength: 8, reservedPrefixes: [], test: () => Effect.void };
-      return { cpanel: panel(outside), directadmin: other, plesk: other, proxmox: other };
+      return { cpanel: panel(outside), directadmin: other, plesk: other, proxmox: machines(outside) };
     }),
   ),
   Layer.effect(

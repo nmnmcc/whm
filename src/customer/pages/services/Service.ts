@@ -133,7 +133,9 @@ export const Service = Html.component({
                     .attr("href", CustomerRoute.ServiceUpgrade.href({ params: { id } }))
                     .children(upgrade.link),
               ),
-              isActive && server !== null && Panel(h, { props: { id } }),
+              isActive &&
+                server !== null &&
+                Panel(h, { props: { id, title: domain === null ? name : format.host(domain) } }),
               isLiveService(status) &&
                 (server !== null || ip !== "" || username !== "") &&
                 h.section.class("stack").children(

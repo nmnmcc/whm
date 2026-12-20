@@ -2,7 +2,7 @@
  * The outside systems wsctl speaks to, and what each of them has to be told.
  * Forms are drawn from these schemas, and what is stored is checked by them.
  */
-import { Array, Option, pipe, Schema, SchemaAST, SchemaIssue, Struct } from "effect";
+import { Array, Option, pipe, Schema, SchemaAST, SchemaIssue, String, Struct } from "effect";
 
 import { secretly } from "./Problem.ts";
 import { Line, OptionalLine } from "./Text.ts";
@@ -30,9 +30,48 @@ const absent = (setting: keyof typeof onlyFor) => ({
 });
 
 /**
+ * What an option can limit at a panel besides the plan, and in which unit an
+ * option tells it: gigabytes, a number, or whether it is allowed. An option
+ * that tells `unlimited` lifts the limit.
+ */
+export const limits = {
+  disk: "gigabytes",
+  traffic: "gigabytes",
+  domains: "count",
+  subdomains: "count",
+  parkedDomains: "count",
+  mailboxes: "count",
+  forwarders: "count",
+  mailingLists: "count",
+  autoresponders: "count",
+  databases: "count",
+  ftpAccounts: "count",
+  anonymousFtp: "switch",
+  cgi: "switch",
+  php: "switch",
+  shell: "switch",
+  cron: "switch",
+  ssl: "switch",
+  spamFilter: "switch",
+  dnsControl: "switch",
+  systemInfo: "switch",
+} as const;
+export type Limit = keyof typeof limits;
+
+/** What can be done to a virtual machine besides making, changing and ending it. */
+export const MachineAction = Schema.Literals(["start", "shutdown", "reboot", "reinstall"]);
+export type MachineAction = typeof MachineAction.Type;
+
+/** The name under which options give a panel its add-on plans: every option whose name at the panel begins with it. */
+export const addonPrefix = "addon";
+
+/**
  * Panels and hypervisors, with what a product tells them about its accounts.
  * Where `lists` is true, all accounts of a server can be read and compared
  * with the services; `plan` is the setting that names the plan of an account.
+ * Options of a product may set what `options` names: settings, which they
+ * override, and `limits`. `actions` is what staff, and customers where the
+ * operator allows it, can do to a machine.
  */
 export const panels = {
   cpanel: {
@@ -40,18 +79,78 @@ export const panels = {
     lists: true,
     plan: "package",
     settings: Schema.Struct({ package: Line, dedicatedIp: Schema.Boolean, reseller: Schema.Boolean }),
+    options: [
+      "package",
+      "disk",
+      "traffic",
+      "domains",
+      "subdomains",
+      "parkedDomains",
+      "mailboxes",
+      "mailingLists",
+      "databases",
+      "ftpAccounts",
+      "cgi",
+      "shell",
+    ],
+    actions: [],
   },
   directadmin: {
     label: "DirectAdmin",
     lists: true,
     plan: "package",
     settings: Schema.Struct({ package: Line, ip: OptionalLine }),
+    options: [
+      "package",
+      "disk",
+      "traffic",
+      "domains",
+      "subdomains",
+      "parkedDomains",
+      "mailboxes",
+      "forwarders",
+      "mailingLists",
+      "autoresponders",
+      "databases",
+      "ftpAccounts",
+      "anonymousFtp",
+      "cgi",
+      "php",
+      "shell",
+      "cron",
+      "ssl",
+      "spamFilter",
+      "dnsControl",
+      "systemInfo",
+    ],
+    actions: [],
   },
-  plesk: { label: "Plesk", lists: true, plan: "plan", settings: Schema.Struct({ plan: Line, ip: OptionalLine }) },
+  plesk: {
+    label: "Plesk",
+    lists: true,
+    plan: "plan",
+    settings: Schema.Struct({ plan: Line, ip: OptionalLine }),
+    options: ["plan", addonPrefix],
+    actions: [],
+  },
   proxmox: {
     label: "Proxmox VE",
     lists: false,
     plan: null,
+    options: [
+      "node",
+      "guest",
+      "template",
+      "clone",
+      "cores",
+      "memoryMegabytes",
+      "diskGigabytes",
+      "storage",
+      "bridge",
+      "cloudInit",
+      "start",
+    ],
+    actions: ["start", "shutdown", "reboot", "reinstall"],
     settings: Schema.Struct({
       node: Line,
       guest: Schema.Literals(["lxc", "qemu"]),
@@ -179,6 +278,26 @@ export const AuthorityName = Schema.Literals(["hmrc", "vies"]);
 export type AuthorityName = typeof AuthorityName.Type;
 
 export type PanelSettings<Name extends PanelName> = (typeof panels)[Name]["settings"]["Type"];
+
+/** What options may give a panel is one of its settings, a limit or its add-on plans, and its actions are those of machines. */
+const described: {
+  readonly [Name in PanelName]: {
+    readonly options: ReadonlyArray<keyof PanelSettings<Name> | Limit | typeof addonPrefix>;
+    readonly actions: ReadonlyArray<MachineAction>;
+  };
+} = panels;
+
+/** Whether a panel does something with an option that it is given under this name. */
+export const understands = (panel: PanelName, name: string): boolean =>
+  Array.contains(described[panel].options, name) ||
+  (String.startsWith(addonPrefix)(name) && Array.contains(described[panel].options, addonPrefix));
+
+export const actionsOf = (panel: PanelName): ReadonlyArray<MachineAction> => described[panel].actions;
+
+/** The names under which a panel takes options. Add-on plans take any name that begins with `addon`. */
+export const optionNamesOf = (panel: PanelName) => described[panel].options;
+
+export const isLimit = (name: string): name is Limit => Array.contains(Struct.keys(limits), name);
 export type RegistrarSettings<Name extends RegistrarName> = (typeof registrars)[Name]["settings"]["Type"];
 export type GatewaySettings<Name extends GatewayName> = (typeof gateways)[Name]["settings"]["Type"];
 export type AuthoritySettings<Name extends AuthorityName> = (typeof authorities)[Name]["settings"]["Type"];

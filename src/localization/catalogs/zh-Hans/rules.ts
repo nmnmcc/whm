@@ -38,6 +38,7 @@ export const rule: Messages["rule"] = {
   transactions_refund_limit: "退款金额不能超过付款金额。",
   transactions_reference_taken: "已存在使用该流水号的交易记录。",
   account_closed: "该账户已关闭。",
+  action_not_offered: "此处无法对该机器执行此操作，请与我们联系。",
   account_in_use: "该账户仍有服务、域名或未付账单，请先终止或处理。",
   action_in_progress: "此项正在处理中，请几分钟后再试。",
   address_unknown: "此账户既没有电子邮件地址也没有域名，因此无法对应到客户。",

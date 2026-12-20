@@ -44,6 +44,8 @@ If you come from another billing system, look here first.
 - **It reads mailboxes by IMAP, not by POP3**, and sends through SMTP alone, also at Google, Microsoft, Mailgun, SendGrid and
   SparkPost.
 - **It sends no webhooks.** A program that wants to know what has changed has to ask the API.
+- **There is no console for virtual machines.** Staff and customers can start, shut down, restart and reinstall them, but
+  they reach a machine itself by its own means, such as SSH.
 - **There is no release, no package and no container image.** You run it from the source.
 - **It is no accounting software.** It exports reports as CSV files. It does not know ledgers, electronic invoices such as
   those of EN 16931, or the tax return of any country.

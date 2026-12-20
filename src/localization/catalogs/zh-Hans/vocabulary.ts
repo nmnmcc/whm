@@ -168,4 +168,16 @@ export const vocabulary: Messages["vocabulary"] = {
     mailbox: "读取邮箱",
     daily: "每日任务",
   },
+  machineAction: {
+    start: "启动",
+    shutdown: "关机",
+    reboot: "重启",
+    reinstall: "重装",
+  },
+  machineActed: {
+    start: "机器已启动。",
+    shutdown: "机器已关机。",
+    reboot: "机器已重启。",
+    reinstall: "机器已重装。",
+  },
 };

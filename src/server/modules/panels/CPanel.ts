@@ -3,7 +3,18 @@
  * the body, so that no password is part of an address. An answer tells in
  * `metadata` whether WHM did what it was asked to, and if not, why.
  */
-import { Array, DateTime, Effect, Option, Predicate, Redacted, Schema, SchemaTransformation, Struct } from "effect";
+import {
+  Array,
+  DateTime,
+  Effect,
+  Option,
+  Predicate,
+  Record,
+  Redacted,
+  Schema,
+  SchemaTransformation,
+  Struct,
+} from "effect";
 import { HttpClientRequest, type UrlParams } from "effect/http";
 
 import * as CalendarDate from "#domain/CalendarDate";
@@ -12,6 +23,7 @@ import { exchange, Http, json } from "../Http.ts";
 import { refused } from "../ModuleError.ts";
 import { type Account, define, type PanelDriver, type Server } from "../Panel.ts";
 import { endpoint } from "./Endpoint.ts";
+import { type Limits, limitsOf } from "./Limits.ts";
 import { once } from "./Once.ts";
 import { emailIn, hostIn } from "./Reading.ts";
 
@@ -86,6 +98,23 @@ const Session = Schema.Struct({
   }),
 });
 
+/** What `modifyacct` calls the limits that are not sizes. */
+const counted = {
+  domains: "MAXADDON",
+  subdomains: "MAXSUB",
+  parkedDomains: "MAXPARK",
+  mailboxes: "MAXPOP",
+  mailingLists: "MAXLST",
+  databases: "MAXSQL",
+  ftpAccounts: "MAXFTP",
+  cgi: "HASCGI",
+  shell: "HASSHELL",
+} as const;
+
+/** A limit as WHM writes it. */
+const said = (value: number | boolean | null): string =>
+  value === null ? "unlimited" : typeof value === "boolean" ? (value ? "1" : "0") : `${value}`;
+
 const connect = (http: Http["Service"], server: Server) => {
   const { base, client } = endpoint(http, server, usualPort);
 
@@ -117,7 +146,20 @@ const connect = (http: Http["Service"], server: Server) => {
       Accounts,
     ).pipe(Effect.map(({ data }) => Array.findFirst(data.acct, ({ user }) => user === username)));
 
-  return { run, ask, find };
+  /** Gives an account the limits that its options set instead of those of its package. */
+  const limit = Effect.fn("CPanel.limit")(function* (username: string, { disk, traffic, ...others }: Limits) {
+    if (disk !== undefined) yield* run("editquota", { user: username, quota: said(disk) });
+    if (traffic !== undefined) yield* run("limitbw", { user: username, bwlimit: said(traffic) });
+    const changes = Array.flatMap(Struct.keys(counted), (name) => {
+      const value = others[name];
+      return value === undefined ? [] : [[counted[name], said(value)] as const];
+    });
+    if (Array.isReadonlyArrayNonEmpty(changes)) {
+      yield* run("modifyacct", { user: username, ...Record.fromEntries(changes) });
+    }
+  });
+
+  return { run, ask, find, limit };
 };
 
 export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, (http) =>
@@ -149,12 +191,13 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
           ),
         ),
     open: (server, settings) => {
-      const { ask, find, run } = connect(http, server);
+      const { ask, find, limit, run } = connect(http, server);
       const packageOf = ({ options }: Account): string => options["package"] || settings.package;
       return {
         create: Effect.fn("CPanel.create")(function* (account) {
           const { domain, owner, password, username } = account;
           if (Predicate.isNull(domain)) return yield* refused("An account of cPanel needs a domain.");
+          const limited = yield* limitsOf(account.options);
           const request = run("createacct", {
             username,
             domain,
@@ -171,6 +214,7 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
             Option.exists((found) => found.domain === domain && found.email === owner.email),
           );
           yield* once(request, isCreated);
+          yield* limit(username, limited);
           return { username, data: {} };
         }),
         suspend: ({ username }, reason) =>
@@ -190,7 +234,12 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
             ),
           ),
         terminate: ({ username }) => once(run("removeacct", { username }), Effect.map(find(username), Option.isNone)),
-        change: (account) => Effect.asVoid(run("changepackage", { user: account.username, pkg: packageOf(account) })),
+        // The package brings its own limits, and the options then set theirs.
+        change: Effect.fn("CPanel.change")(function* (account) {
+          const limited = yield* limitsOf(account.options);
+          yield* run("changepackage", { user: account.username, pkg: packageOf(account) });
+          yield* limit(account.username, limited);
+        }),
         setPassword: ({ password, username }) => Effect.asVoid(run("passwd", { user: username, password })),
         usage: ({ username }) =>
           Effect.map(ask("accountsummary", { user: username }, Summary), ({ data }) => {

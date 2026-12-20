@@ -111,6 +111,10 @@ export const activity: Messages["activity"] = (format) => ({
       change: `在控制面板变更服务 ${service} 的套餐`,
       password: `修改服务 ${service} 的密码`,
       login: `登录服务 ${service} 的控制面板`,
+      start: `启动服务 ${service} 的机器`,
+      shutdown: `关闭服务 ${service} 的机器`,
+      reboot: `重启服务 ${service} 的机器`,
+      reinstall: `重装服务 ${service} 的机器`,
     })[action],
   CancellationRequested: ({ service, kind }) =>
     ({

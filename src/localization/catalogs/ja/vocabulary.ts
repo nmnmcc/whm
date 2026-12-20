@@ -168,4 +168,16 @@ export const vocabulary: Messages["vocabulary"] = {
     mailbox: "メールボックスの読み込み",
     daily: "日次処理",
   },
+  machineAction: {
+    start: "起動",
+    shutdown: "シャットダウン",
+    reboot: "再起動",
+    reinstall: "再インストール",
+  },
+  machineActed: {
+    start: "マシンが起動しました。",
+    shutdown: "マシンをシャットダウンしました。",
+    reboot: "マシンを再起動しました。",
+    reinstall: "マシンを再インストールしました。",
+  },
 };

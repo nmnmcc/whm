@@ -14,11 +14,13 @@ import type { ServiceAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Choices } from "#domain/Choice";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
-import type { PanelName } from "#domain/Modules";
+import type { MachineAction, PanelName } from "#domain/Modules";
 import type { ServerConnection, ServerTrouble } from "#domain/Servers";
+import type { PanelAbilities } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
 import { isLiveService, OpenServiceStatus } from "#domain/Vocabulary";
 
+import { Actor } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { mailCustomer, provision } from "./Jobs.ts";
@@ -371,16 +373,46 @@ export const setPassword = Effect.fn("Provisioning.setPassword")(function* (
   });
 });
 
-/** What a customer can do with the panel of a service. */
+/** Whether whoever acts may do this to a machine. Staff may do all that its panel can, customers what the operator allows. */
+const mayDo = Effect.fnUntraced(function* (action: MachineAction) {
+  const actor = yield* Actor;
+  const { settings } = yield* inquiry(Office.use(Effect.succeed));
+  return actor._tag !== "Customer" || Array.contains(settings.customerActions, action);
+});
+
+/** What can be done with the panel of a service, by whoever asks. */
 export const abilities = Effect.fn("Provisioning.abilities")(function* (subject: Subject) {
   return yield* running(subject).pipe(
-    Effect.map(({ panel }) => ({
-      login: panel.login !== undefined,
-      usage: panel.usage !== undefined,
-      password: true,
-    })),
-    Effect.catchTag(["ModuleError", "Refused"], () => Effect.succeed({ login: false, usage: false, password: false })),
+    Effect.flatMap(({ panel }) =>
+      Effect.map(Effect.filter(Struct.keys(panel.act ?? {}), mayDo), (actions): PanelAbilities => ({
+        login: panel.login !== undefined,
+        usage: panel.usage !== undefined,
+        password: true,
+        actions,
+      })),
+    ),
+    Effect.catchTag(["ModuleError", "Refused"], () =>
+      Effect.succeed({ login: false, usage: false, password: false, actions: [] }),
+    ),
   );
+});
+
+/** Does to a machine what its module offers, such as restarting it. */
+export const act = Effect.fn("Provisioning.act")(function* (subject: Subject, action: MachineAction) {
+  const { panel } = yield* running(subject);
+  const run = panel.act?.[action];
+  if (run === undefined) return yield* refuse("module_unavailable");
+  return yield* perform(subject, {
+    name: action,
+    begin: (service) =>
+      Effect.andThen(
+        allowFor(action)(service),
+        Effect.flatMap(mayDo(action), (isAllowed) => (isAllowed ? Effect.void : refuse("action_not_offered"))),
+      ),
+    ask: (_, account) => run(account),
+    otherwise: undefined,
+    record: () => Effect.void,
+  });
 });
 
 /** A link that signs someone in to the panel of a service. */

@@ -495,6 +495,54 @@ describe("An account of Plesk", () => {
     }),
   );
 
+  it.effect("has the add-on plans that its options name, and no others", () =>
+    Effect.gen(function* () {
+      const { operations, packets, panel } = yield* open({
+        "service-plan get": done("<id>3</id><name>Unlimited</name><guid>main</guid>"),
+        "webspace switch-subscription": done("<id>12</id>"),
+        "service-plan-addon get":
+          done("<id>20</id><name>Extra disk</name><guid>disk</guid>") +
+          done("<id>21</id><name>Old backup</name><guid>backup</guid>"),
+        "webspace get": done(
+          "<id>12</id><data><subscriptions>" +
+            "<subscription><locked>false</locked><synchronized>true</synchronized><plan><plan-guid>main</plan-guid></plan></subscription>" +
+            "<subscription><locked>false</locked><synchronized>true</synchronized><plan><plan-guid>backup</plan-guid></plan></subscription>" +
+            "</subscriptions></data>",
+        ),
+        "webspace add-subscription": done(),
+        "webspace remove-subscription": done(),
+      });
+      yield* panel.change({ ...account, options: { plan: "Unlimited", addon1: "Extra disk", addon2: "" } });
+      assert.deepStrictEqual(yield* operations, [
+        "service-plan get",
+        "webspace switch-subscription",
+        "service-plan-addon get",
+        "webspace get",
+        "webspace add-subscription",
+        "webspace remove-subscription",
+      ]);
+      const changed = Array.takeRight(yield* packets, 2);
+      assert.deepStrictEqual(changed, [
+        "<webspace><add-subscription><filter><id>12</id></filter><plan-guid>disk</plan-guid></add-subscription></webspace>",
+        "<webspace><remove-subscription><filter><id>12</id></filter><plan-guid>backup</plan-guid></remove-subscription></webspace>",
+      ]);
+    }),
+  );
+
+  it.effect("refuses an add-on plan that Plesk does not have", () =>
+    Effect.gen(function* () {
+      const { panel } = yield* open({
+        "service-plan get": done("<id>3</id><name>Unlimited</name><guid>main</guid>"),
+        "webspace switch-subscription": done("<id>12</id>"),
+        "service-plan-addon get": done("<id>20</id><name>Extra disk</name><guid>disk</guid>"),
+      });
+      assert.deepStrictEqual(yield* failureOf(panel.change({ ...account, options: { addon: "Unknown" } })), {
+        reason: "Refused",
+        detail: "Plesk has no add-on plan Unknown.",
+      });
+    }),
+  );
+
   it.effect("keeps its plan if the new one does not exist", () =>
     Effect.gen(function* () {
       const { operations, panel } = yield* open({ "service-plan get": failed(1013, "Service plan does not exist") });

@@ -91,7 +91,9 @@ export const catalog: StaffTexts["catalog"] = {
     unnamed: "新しいオプション",
     unnamedValue: "新しい値",
     key: "パネルでの名前",
-    keyHint: "変更する商品の設定名です（例：package、cores）。スタッフが対応する場合は空欄にしてください。",
+    keyHint:
+      "コントロールパネルで変更する内容です。商品の設定、制限、アドオンプランのいずれかで、対象商品のモジュールが対応しているものが表示されます。",
+    keyNone: "なし（スタッフが対応）",
     values: "選択肢",
     addValue: "選択肢を追加",
     value: "パネルでの値",

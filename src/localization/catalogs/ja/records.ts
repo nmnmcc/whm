@@ -112,6 +112,10 @@ export const activity: Messages["activity"] = (format) => ({
       change: `コントロールパネルでサービス ${service} のプランを変更`,
       password: `サービス ${service} のパスワードを変更`,
       login: `サービス ${service} のコントロールパネルにログイン`,
+      start: `サービス ${service} のマシンを起動`,
+      shutdown: `サービス ${service} のマシンをシャットダウン`,
+      reboot: `サービス ${service} のマシンを再起動`,
+      reinstall: `サービス ${service} のマシンを再インストール`,
     })[action],
   CancellationRequested: ({ service, kind }) =>
     ({

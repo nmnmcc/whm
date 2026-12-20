@@ -84,6 +84,10 @@ export const activity: Messages["activity"] = (format) => ({
       change: `Changed the plan of service ${service} at its panel`,
       password: `Changed the password of service ${service}`,
       login: `Signed in to the panel of service ${service}`,
+      start: `Started the machine of service ${service}`,
+      shutdown: `Shut down the machine of service ${service}`,
+      reboot: `Restarted the machine of service ${service}`,
+      reinstall: `Reinstalled the machine of service ${service}`,
     })[action],
   CancellationRequested: ({ service, kind }) =>
     ({

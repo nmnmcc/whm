@@ -40,6 +40,7 @@ export const rule: Messages["rule"] = {
   transactions_refund_limit: "Le remboursement ne peut pas dépasser le montant payé.",
   transactions_reference_taken: "Une transaction portant cette référence est déjà enregistrée.",
   account_closed: "Ce compte est fermé.",
+  action_not_offered: "Cela ne peut pas se faire ici pour la machine. Veuillez nous écrire.",
   account_in_use:
     "Ce compte a encore des services, des domaines ou des factures impayées. Veuillez d’abord y mettre fin.",
   action_in_progress: "Cette opération est en cours. Veuillez réessayer dans quelques minutes.",

@@ -40,6 +40,7 @@ export const rule: Messages["rule"] = {
   transactions_refund_limit: "Es kann nicht mehr erstattet werden, als gezahlt wurde.",
   transactions_reference_taken: "Eine Buchung mit dieser Referenz ist bereits erfasst.",
   account_closed: "Dieses Konto ist geschlossen.",
+  action_not_offered: "Das ist mit der Maschine hier nicht möglich. Bitte schreiben Sie uns.",
   account_in_use:
     "Zu diesem Konto gibt es noch Dienste, Domains oder unbezahlte Rechnungen. Bitte beenden Sie diese zuerst.",
   action_in_progress: "Das wird gerade bearbeitet. Bitte versuchen Sie es in einigen Minuten erneut.",

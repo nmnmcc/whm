@@ -3,7 +3,7 @@
  * not answer at all, so each part comes by itself, and the page is there
  * without them.
  */
-import { Option, Redacted, Schema } from "effect";
+import { Array, Option, Redacted, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -19,6 +19,7 @@ import { minimumLength, NewPassword } from "#domain/Password";
 
 import { commands, outside } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
+import { Machine } from "./Machine.ts";
 
 class GetAbilities extends UiHttpApi.QueryService<GetAbilities>()("customer/GetAbilities", {
   ...outside,
@@ -94,7 +95,11 @@ const Message = UiSchema.TaggedEnum({ SignedIn: { url: Schema.URL } });
 
 export const Panel = Html.component({
   name: "Panel",
-  props: Schema.Struct({ id: ServiceId }),
+  props: Schema.Struct({
+    id: ServiceId,
+    /** What the service is called, where reinstalling its machine is asked for once more. */
+    title: Schema.String,
+  }),
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts },
@@ -106,9 +111,13 @@ export const Panel = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { panel: own } = texts.services;
-      const { id } = h.props;
+      const { id, title } = h.props;
       const found = AsyncResult.value(h.queries.abilities);
-      const hasNone = Option.exists(found, ({ login, password, usage }) => !(login || password || usage));
+      const hasNone = Option.exists(
+        found,
+        ({ actions, login, password, usage }) =>
+          !(login || password || usage || Array.isReadonlyArrayNonEmpty(actions)),
+      );
       if (hasNone) return h.section.attr("hidden", "");
       return h.section.class("stack").children(
         h.h2(own.title),
@@ -117,7 +126,7 @@ export const Panel = Html.component({
             AsyncResult.isFailure(h.queries.abilities)
               ? h.p.class("faint").children(own.unreachable)
               : h.p.class("loading").attr("role", "status").children(words.messages.common.loading),
-          onSome: ({ login, password, usage }) =>
+          onSome: ({ actions, login, password, usage }) =>
             h.div.class("stack").children(
               login &&
                 OpenButton(h, {
@@ -125,6 +134,7 @@ export const Panel = Html.component({
                   onEmit: { Done: ({ result }) => Message.SignedIn({ url: result }) },
                 }),
               usage && Usage(h, { props: { id } }),
+              Array.isReadonlyArrayNonEmpty(actions) && Machine(h, { props: { id, title, actions } }),
               password &&
                 h.details(
                   h.summary(own.changePassword),

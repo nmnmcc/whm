@@ -12,6 +12,7 @@ import { HttpClientRequest } from "effect/http";
 
 import type { ServiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
+import { addonPrefix } from "#domain/Modules";
 
 import { contentOf, element, elementsAt, elementsIn, write } from "../Elements.ts";
 import { type Answer, exchange, Http, isSuccess } from "../Http.ts";
@@ -182,7 +183,17 @@ const connect = (http: Http["Service"], server: Server) => {
         : "",
     );
 
-  return { add, all, localeOf, one, remove };
+  /** What Plesk answers about one thing, if it did what it was asked. */
+  const read = Effect.fn("Plesk.read")(function* (operator: string, operation: Xml.Element) {
+    const results = yield* send(operator, operation);
+    const outcomes = yield* understood(results);
+    yield* Effect.forEach(outcomes, (outcome) => (outcome.status === "ok" ? Effect.void : explain(outcome)), {
+      discard: true,
+    });
+    return results;
+  });
+
+  return { add, all, localeOf, one, read, remove };
 };
 
 /** The elements at a path within another one. */
@@ -253,6 +264,24 @@ const accountsOf = Effect.fn("Plesk.accounts")(function* (http: Http["Service"],
   });
 });
 
+/**
+ * The add-on plans that the options of an account name, each under a name that
+ * begins with `addon`. Where no option is about them, they are left as they are.
+ */
+const addonsOf = ({ options }: Account): Option.Option<ReadonlyArray<string>> => {
+  const given = Array.filter(Record.toEntries(options), ([name]) => String.startsWith(addonPrefix)(name));
+  return Array.isReadonlyArrayEmpty(given)
+    ? Option.none()
+    : Option.some(
+        Array.dedupe(
+          Array.filter(
+            Array.map(given, ([, value]) => value),
+            String.isNonEmpty,
+          ),
+        ),
+      );
+};
+
 /** The subscription of a service. One that wsctl did not create is known by its domain. */
 const webspaceOf = ({ data: { webspaceId }, domain }: Account): Effect.Effect<Xml.Element, ModuleError> => {
   if (webspaceId !== undefined) return Effect.succeed(having("id", webspaceId));
@@ -275,7 +304,7 @@ export const plesk: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, (
     test: (server) => Effect.asVoid(connect(http, server).one("server", element("get", element("gen_info")))),
     accounts: (server) => accountsOf(http, server),
     open: (server, settings) => {
-      const { add, localeOf, one, remove } = connect(http, server);
+      const { add, all, localeOf, one, read, remove } = connect(http, server);
       const ip = settings.ip || server.ip;
       const planOf = ({ options }: Account): string => options["plan"] || settings.plan;
 
@@ -284,6 +313,32 @@ export const plesk: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, (
       });
       const setStatus = (account: Account, status: string) =>
         change(account, element("gen_setup", ...texts({ status })));
+
+      /** Gives a subscription the add-on plans that the options name, and takes away the others. */
+      const addOns = Effect.fn("Plesk.addOns")(function* (account: Account, webspace: Xml.Element) {
+        const named = addonsOf(account);
+        if (Option.isNone(named)) return;
+        const plans = Array.map(yield* all("service-plan-addon"), (plan) => textsAt(plan));
+        const guidOf = new Map(Array.map(plans, ({ guid = "", name = "" }) => [name, guid] as const));
+        const isAddon = isOneOf(...Array.map(plans, ({ guid = "" }) => guid));
+        const wanted = yield* Effect.forEach(named.value, (name) => {
+          const guid = guidOf.get(name);
+          return guid === undefined ? refused(`Plesk has no add-on plan ${name}.`) : Effect.succeed(guid);
+        });
+        const subscriptions = yield* read(
+          "webspace",
+          element("get", webspace, element("dataset", element("subscriptions"))),
+        );
+        const current = pipe(
+          Array.flatMap(subscriptions, (result) => within(result, "data", "subscriptions", "subscription", "plan")),
+          Array.map((plan) => textsAt(plan)["plan-guid"] ?? ""),
+          Array.filter(isAddon),
+        );
+        const subscribe = (operation: string) => (guid: string) =>
+          one("webspace", element(operation, webspace, element("plan-guid", guid)));
+        yield* Effect.forEach(Array.difference(wanted, current), subscribe("add-subscription"), { discard: true });
+        yield* Effect.forEach(Array.difference(current, wanted), subscribe("remove-subscription"), { discard: true });
+      });
 
       return {
         create: Effect.fn("Plesk.create")(function* (account) {
@@ -346,6 +401,7 @@ export const plesk: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, (
                 : Effect.void,
             ),
           );
+          yield* addOns(account, having("id", webspace.id));
           return { username, data: { customerId: customer.id, webspaceId: webspace.id } };
         }),
         // There is no place for the reason.
@@ -361,6 +417,7 @@ export const plesk: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, (
           yield* guid === undefined
             ? unreachable("Plesk does not say which plan it is.")
             : one("webspace", element("switch-subscription", webspace, element("plan-guid", guid)));
+          yield* addOns(account, webspace);
         }),
         setPassword: Effect.fn("Plesk.setPassword")(function* (account) {
           const password = Redacted.value(account.password);

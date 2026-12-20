@@ -13,6 +13,7 @@ import { languages, OwnZoneField } from "#components/Profile";
 import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 import type { Charge } from "#domain/Charge";
+import { MachineAction } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
 import { Section, sectionOf, Settings as Rules, SettingsForm } from "#domain/Settings";
@@ -211,6 +212,13 @@ export const Settings = Html.component({
               "customers",
               fields.checkbox(cell("cancellation"), said("cancellation")),
               fields.checkbox(cell("creditDowngrades"), said("creditDowngrades")),
+              fields.checks(cell("customerActions"), {
+                ...said("customerActions"),
+                options: Array.map(MachineAction.literals, (value) => ({
+                  value,
+                  label: words.messages.vocabulary.machineAction[value],
+                })),
+              }),
             ),
           ],
           taxes: () => [

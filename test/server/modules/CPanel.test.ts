@@ -110,6 +110,44 @@ describe("cPanel", () => {
     }),
   );
 
+  it.effect("gives an account the limits of its options instead of those of its package", () =>
+    Effect.gen(function* () {
+      const { calls, panel } = yield* open({
+        createacct: accepted(),
+        editquota: accepted(),
+        limitbw: accepted(),
+        modifyacct: accepted(),
+        changepackage: accepted(),
+      });
+      const limited: Account = {
+        ...account,
+        options: { disk: "2.5", traffic: "unlimited", mailboxes: "25", shell: "0", cgi: "1", cores: "4" },
+      };
+      yield* panel.create(limited);
+      yield* panel.change(limited);
+      const [, ...after] = yield* calls;
+      const limits = [
+        ["editquota", { user: "joshop", quota: "2560" }],
+        ["limitbw", { user: "joshop", bwlimit: "unlimited" }],
+        ["modifyacct", { user: "joshop", MAXPOP: "25", HASCGI: "1", HASSHELL: "0" }],
+      ] as const;
+      assert.deepStrictEqual(after, [
+        ...limits,
+        ["changepackage", { user: "joshop", pkg: "reseller_basic" }],
+        ...limits,
+      ]);
+    }),
+  );
+
+  it.effect("refuses a limit that it cannot read, before it makes anything", () =>
+    Effect.gen(function* () {
+      const { calls, panel } = yield* open({ createacct: accepted(), modifyacct: accepted() });
+      const failure = yield* failureOf(panel.create({ ...account, options: { mailboxes: "many" } }));
+      assert.strictEqual(failure.reason, "Refused");
+      assert.deepStrictEqual(yield* calls, []);
+    }),
+  );
+
   it.effect("creates nothing without a domain", () =>
     Effect.gen(function* () {
       const { calls, panel } = yield* open({ createacct: accepted() });

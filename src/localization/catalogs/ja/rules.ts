@@ -38,6 +38,7 @@ export const rule: Messages["rule"] = {
   transactions_refund_limit: "支払われた金額を超えて返金することはできません。",
   transactions_reference_taken: "この参照番号の取引はすでに記録されています。",
   account_closed: "このアカウントは閉鎖されています。",
+  action_not_offered: "この操作はこちらではマシンに対して行えません。お問い合わせください。",
   account_in_use:
     "このアカウントには、サービス、ドメイン、または未払いの請求書が残っています。先にそれらを終了してください。",
   action_in_progress: "現在処理中です。数分後にもう一度お試しください。",

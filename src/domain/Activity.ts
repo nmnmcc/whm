@@ -6,12 +6,13 @@ import { Schema } from "effect";
 
 import { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "./Ids.ts";
 import { Task } from "./Job.ts";
+import { MachineAction } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { Rate } from "./Rate.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import { CancelKind } from "./Vocabulary.ts";
 
-/** What is done to the account of a service at its panel. */
+/** What is done to the account of a service at its panel, including what its module offers for machines. */
 export const ServiceAction = Schema.Literals([
   "create",
   "suspend",
@@ -20,6 +21,7 @@ export const ServiceAction = Schema.Literals([
   "change",
   "password",
   "login",
+  ...MachineAction.literals,
 ]);
 export type ServiceAction = typeof ServiceAction.Type;
 

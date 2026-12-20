@@ -4,6 +4,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
 import { ServiceId } from "../Ids.ts";
+import { MachineAction } from "../Modules.ts";
 import { Page } from "../Page.ts";
 import { NewPassword } from "../Password.ts";
 import {
@@ -24,6 +25,7 @@ import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const params = { id: ServiceId };
+const acting = { ...params, action: MachineAction };
 const password = Schema.Struct({ password: NewPassword });
 
 export class StaffServicesApi extends HttpApiGroup.make("staffServices")
@@ -36,6 +38,8 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
 
     HttpApiEndpoint.post("work", "/services/:id/work", { params, payload: PanelWork, error }),
     HttpApiEndpoint.get("abilities", "/services/:id/abilities", { params, success: PanelAbilities, error }),
+    /** Does to the machine what its module offers, such as restarting it. */
+    HttpApiEndpoint.post("act", "/services/:id/actions/:action", { params: acting, error }),
     HttpApiEndpoint.get("usage", "/services/:id/usage", { params, success: Usage, error }),
     /** Answers with a link that signs in to the panel, once. */
     HttpApiEndpoint.post("signIn", "/services/:id/sign-ins", { params, success: Schema.URLFromString, error }),

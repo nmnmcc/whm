@@ -14,6 +14,12 @@ export const shared: SharedMessages = {
   credit,
   document,
   entrance,
+  machine: {
+    title: "Machine",
+    reinstallQuestion: (name) => `Reinstall ${name}?`,
+    reinstallConsequence:
+      "Everything on its disks is deleted, and it is set up anew as when it was made. Its address stays.",
+  },
   rule,
   suspension,
   vocabulary,

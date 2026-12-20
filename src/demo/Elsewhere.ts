@@ -151,6 +151,8 @@ const panels = Effect.map(Effect.all([Elsewhere, Site]), ([{ accounts }, { url }
     Effect.flatMap(known(accounts.get(username)), (account) =>
       Effect.orDie(accounts.set(username, { ...account, ...values })),
     );
+  // A machine here does nothing that one could see, so it only has to be there.
+  const exists = ({ username }: Panel.Account) => Effect.asVoid(known(accounts.get(username)));
   const panelOf = (plan: string): Panel.Panel => ({
     create: ({ domain, options, username }) =>
       accounts
@@ -206,7 +208,13 @@ const panels = Effect.map(Effect.all([Elsewhere, Site]), ([{ accounts }, { url }
       open: (_, settings) => panelOf(settings.package),
     }),
     plesk: Panel.define("plesk", { ...definition, ...listing, open: (_, settings) => panelOf(settings.plan) }),
-    proxmox: Panel.define("proxmox", { ...definition, open: (_, settings) => panelOf(settings.guest) }),
+    proxmox: Panel.define("proxmox", {
+      ...definition,
+      open: (_, settings) => ({
+        ...panelOf(settings.guest),
+        act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
+      }),
+    }),
   });
 });
 

@@ -8,6 +8,7 @@ import * as Amount from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
 import { Language } from "./Language.ts";
+import { MachineAction } from "./Modules.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
 import { CountryCode, Email, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
@@ -60,6 +61,8 @@ export const Settings = Schema.Struct({
   terminateAfter: setting(Schema.NullOr(Days), null),
   cancelOrdersAfter: setting(Schema.NullOr(Days), null),
   creditDowngrades: setting(Schema.Boolean, false),
+  /** What customers may do to their machines themselves, where the panel can. */
+  customerActions: setting(Schema.UniqueArray(MachineAction), []),
   acceptPaidOrders: setting(Schema.Boolean, true),
 
   taxes: setting(Schema.Boolean, false),
@@ -170,6 +173,7 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   terminateAfter: "services",
   cancelOrdersAfter: "services",
   creditDowngrades: "services",
+  customerActions: "services",
   acceptPaidOrders: "services",
   cancellation: "services",
   taxes: "taxes",

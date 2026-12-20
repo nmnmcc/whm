@@ -7,7 +7,7 @@ import { Choices } from "./Choice.ts";
 import { Cycle, Recurring } from "./Cycle.ts";
 import { Agreed } from "./Discount.ts";
 import { CancelRequestId, CustomerId, OrderId, ProductId, ServerId, ServiceAddonId, ServiceId } from "./Ids.ts";
-import { PanelName, Secret } from "./Modules.ts";
+import { MachineAction, PanelName, Secret } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { CustomerName, OrderName, ProductName, ServiceName } from "./Reference.ts";
 import { Suspension } from "./Suspension.ts";
@@ -57,11 +57,13 @@ export const PanelWork = Schema.TaggedUnion({
 });
 export type PanelWork = typeof PanelWork.Type;
 
-/** What can be done at the panel of a service besides changing its password. */
+/** What can be done at the panel of a service, by whoever asks. */
 export const PanelAbilities = Schema.Struct({
   login: Schema.Boolean,
   usage: Schema.Boolean,
   password: Schema.Boolean,
+  /** What its module can do to a machine, and the reader may. */
+  actions: Schema.Array(MachineAction),
 });
 export type PanelAbilities = typeof PanelAbilities.Type;
 
