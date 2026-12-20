@@ -134,6 +134,11 @@ export const activity: Messages["activity"] = (format) => ({
       lock: `Domain ${format.host(domain)} gegen Transfer gesperrt`,
       unlock: `Transfersperre der Domain ${format.host(domain)} aufgehoben`,
       authCode: `Transfercode der Domain ${format.host(domain)} abgerufen`,
+      contacts: `Kontakte der Domain ${format.host(domain)} geändert`,
+      verification: `Inhaber der Domain ${format.host(domain)} um Bestätigung der E-Mail-Adresse gebeten`,
+      hosts: `Nameserver unterhalb der Domain ${format.host(domain)} geändert`,
+      release: `Domain ${format.host(domain)} an einen anderen Registrar übergeben`,
+      removal: `Domain ${format.host(domain)} löschen lassen`,
     })[action],
   AutoRenewChanged: ({ domain, on }) =>
     `Automatische Verlängerung der Domain ${format.host(domain)} ${on ? "eingeschaltet" : "ausgeschaltet"}`,

@@ -7,6 +7,7 @@ import { Array, Match, Option, pipe, Redacted, Schema, type SchemaAST, type Sche
 
 /** Shapes that a check expects, with the words for programs that call the API. */
 const shapes = {
+  alias_alone: "an alias (CNAME) without other records for the same name",
   area_with_country: "a country for the area",
   cart_filled: "something to order",
   cart_small: "at most 50 items",
@@ -21,6 +22,10 @@ const shapes = {
   file_type: "a file of a type that is accepted",
   host: "a name such as example.com",
   ip_address: "an IP address such as 203.0.113.10",
+  ipv4_address: "an IPv4 address such as 203.0.113.10",
+  ipv6_address: "an IPv6 address such as 2001:db8::10",
+  mailbox: "what stands before the @ of an e-mail address, or *",
+  registry_tag: "a tag such as EXAMPLE-TAG",
   maximum_after_minimum: "a maximum that is not less than the minimum",
   network: "an IP address or a network such as 203.0.113.0/24",
   not_zero: "an amount other than zero",

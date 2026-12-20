@@ -3,7 +3,7 @@ import { Array, Schema } from "effect";
 import { Route } from "effect/ui";
 
 import { CreditFilter } from "#domain/Credit";
-import { DomainFilter } from "#domain/Domains";
+import { DomainFilter, DomainPart } from "#domain/Domains";
 import {
   AnnouncementId,
   ArticleId,
@@ -66,6 +66,7 @@ export const CustomerRoute = Route.union({
   ServiceUpgrade: Route.make("/services/:id/upgrade", { params: { id: ServiceId } }),
   Domains: Route.make("/domains", { search: DomainFilter.fields }),
   Domain: Route.make("/domains/:id", { params: { id: DomainId } }),
+  DomainPart: Route.make("/domains/:id/:part", { params: { id: DomainId, part: DomainPart } }),
   Orders: Route.make("/orders", { search: OrderFilter.fields }),
   Order: Route.make("/orders/:id", { params: { id: OrderId } }),
 

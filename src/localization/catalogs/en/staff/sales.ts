@@ -131,11 +131,6 @@ export const sales = {
     nameserversHint:
       "At least two, one in each line. It can take some hours until the whole internet knows the new ones.",
     registrant: "Registrant",
-    givenName: "Given name",
-    familyName: "Family name",
-    organization: "Organisation",
-    phone: "Phone",
-    email: "E-mail address",
     syncedAt: "Last compared with the registrar",
     notices: {
       title: "Notices of expiry",

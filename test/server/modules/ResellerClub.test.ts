@@ -1,12 +1,25 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, Formatter, Redacted, type Schema, String } from "effect";
+import { Array, Effect, Formatter, Record, Redacted, type Schema, String, Struct } from "effect";
 
-import { CountryCode, HostName } from "#domain/Text";
+import { CountryCode, Extension, HostName } from "#domain/Text";
+import { Ipv4, Ipv6, type ZoneRecord } from "#domain/Zone";
 import { resellerclub } from "#server/modules/registrars/ResellerClub";
 
 import type { Reply } from "../../support/http.ts";
 import { failureOf } from "../../support/panels.ts";
-import { ada, expiresOn, name, parametersOf, play, registration, transfer } from "../../support/registrars.ts";
+import {
+  ada,
+  dollars,
+  everyRole,
+  expiresOn,
+  extra,
+  grace,
+  name,
+  parametersOf,
+  play,
+  registration,
+  transfer,
+} from "../../support/registrars.ts";
 
 const key = "s3cr3t-key";
 
@@ -17,7 +30,13 @@ const open = (answers: Readonly<Record<string, Reply>>, changed: Fields = {}) =>
     {
       driver: resellerclub,
       settings: { resellerId: "4242", apiKey: key, customerId: "1001", sandbox: false, ...changed },
-      commandOf: ({ url }) => String.replace(/^\/api\/(.*)\.json$/, "$1")(url.pathname),
+      // Records are asked for by kinds and pages, each of which has an answer of its own.
+      commandOf: ({ url }) => {
+        const command = String.replace(/^\/api\/(.*)\.json$/, "$1")(url.pathname);
+        return command === "dns/manage/search-records"
+          ? `${url.searchParams.get("type")} ${url.searchParams.get("page-no")}`
+          : command;
+      },
       usual: ["auth-userid", "api-key"],
     },
     answers,
@@ -27,6 +46,12 @@ const told = (body: Schema.Json, status = 200): Reply => ({
   status,
   body: Formatter.formatJson(body),
 });
+
+/** Answers one after another, of which the last stays. */
+const inTurn = (...replies: Array.NonEmptyReadonlyArray<Reply>): (() => Reply) => {
+  const coming = replies.values();
+  return () => coming.next().value ?? Array.lastNonEmpty(replies);
+};
 
 const unknown = told({ status: "ERROR", message: "Website doesn't exist for example.co.uk" }, 500);
 
@@ -66,9 +91,25 @@ const action = (status: string, actionstatusdesc: string) =>
 const done = action("Success", "Completed Successfully");
 
 /** The account has nothing of the domain, and takes contacts. */
-const nothing = { "domains/details-by-name": unknown, "contacts/add": told(58471234) };
+const nothing = {
+  "domains/details-by-name": unknown,
+  "contacts/search": told({ recsonpage: "0", recsindb: "0" }),
+  "contacts/add": told(58471234),
+};
 
 const lookup = ["domains/details-by-name", { "domain-name": name, options: "All" }] as const;
+
+const searched = [
+  "contacts/search",
+  {
+    "customer-id": "1001",
+    email: "ada@example.org",
+    type: "Contact",
+    status: "Active",
+    "no-of-records": "50",
+    "page-no": "1",
+  },
+] as const;
 
 const contact = {
   "customer-id": "1001",
@@ -89,15 +130,109 @@ const ordered = {
   "domain-name": name,
   "customer-id": "1001",
   "reg-contact-id": "58471234",
-  "admin-contact-id": "58471234",
-  "tech-contact-id": "58471234",
-  "billing-contact-id": "58471234",
+  // The registry of the United Kingdom has no other contacts.
+  "admin-contact-id": "-1",
+  "tech-contact-id": "-1",
+  "billing-contact-id": "-1",
   "invoice-option": "NoInvoice",
   "purchase-privacy": "true",
   "protect-privacy": "true",
   "auto-renew": "false",
   ns: Array.make("ns1.example.net", "ns2.example.net"),
 };
+
+/** Ada and Grace as the details of a domain have them. */
+const adaThere = {
+  contactid: "58471234",
+  name: "Ada Lovelace",
+  company: "Analytical Engines Ltd",
+  emailaddr: "Ada@Example.org",
+  address1: "12 St James's Square",
+  city: "London",
+  state: "London",
+  country: "GB",
+  zip: "SW1Y 4JH",
+  telnocc: "44",
+  telno: "2071234567",
+};
+const graceThere = {
+  ...adaThere,
+  contactid: "58471235",
+  name: "Grace Hopper",
+  company: "N/A",
+  emailaddr: "grace@example.net",
+};
+const withPeople = details({
+  registrantcontact: adaThere,
+  admincontactid: "58471234",
+  admincontact: adaThere,
+  techcontactid: "58471235",
+  techcontact: graceThere,
+  billingcontactid: "58471234",
+  billingcontact: adaThere,
+});
+
+const row = (host: string, type: string, value: string, more: Fields = {}) => ({
+  host,
+  type,
+  value,
+  timetolive: "14400",
+  status: "Active",
+  ...more,
+});
+const rows = (...found: ReadonlyArray<Fields>) =>
+  told({
+    recsonpage: `${found.length}`,
+    recsindb: `${found.length}`,
+    ...Record.fromEntries(Array.map(found, (one, index) => [`${index + 1}`, one])),
+  });
+
+/** A domain that uses the DNS service, with one record of each kind and some that whm does not know. */
+const zone = {
+  "domains/details-by-name": details({ ns1: "ns1.dns.example", ns2: "ns2.dns.example" }),
+  "NS 1": rows(
+    row("example.co.uk", "NS", "ns1.dns.example."),
+    row("@", "NS", "ns2.dns.example"),
+    row("lab", "NS", "ns.lab.example"),
+  ),
+  "A 1": rows(row("@", "A", "192.0.2.1"), row("www", "A", "not an address")),
+  "AAAA 1": rows(row("@", "AAAA", "2001:0db8:0:0:0:0:0:1")),
+  "CNAME 1": rows(row("shop", "CNAME", "shops.example.net.")),
+  "MX 1": rows(row("", "MX", "mail.example.net", { priority: "10" })),
+  "TXT 1": rows(row("@", "TXT", "v=spf1 -all")),
+  "SRV 1": rows(row("_sip._tcp.example.co.uk", "SRV", "sip.example.net", { priority: "5", weight: "1", port: "5060" })),
+};
+const kept = {
+  a: { _tag: "A", host: "@", ttl: 14_400, address: Ipv4.make("192.0.2.1") },
+  aaaa: { _tag: "AAAA", host: "@", ttl: 14_400, address: Ipv6.make("2001:db8::1") },
+  cname: { _tag: "CNAME", host: "shop", ttl: 14_400, target: HostName.make("shops.example.net") },
+  mx: { _tag: "MX", host: "@", ttl: 14_400, target: HostName.make("mail.example.net"), priority: 10 },
+  txt: { _tag: "TXT", host: "@", ttl: 14_400, text: "v=spf1 -all" },
+  srv: {
+    _tag: "SRV",
+    host: "_sip._tcp",
+    ttl: 14_400,
+    target: HostName.make("sip.example.net"),
+    priority: 5,
+    weight: 1,
+    port: 5060,
+  },
+} satisfies Record<string, ZoneRecord>;
+const recordDone = told({ status: "Success", msg: "Record added successfully" });
+const changing = {
+  ...zone,
+  ...Record.fromEntries(
+    Array.flatMap(["add", "update", "delete"], (change) =>
+      Array.map(["ipv4", "ipv6", "cname", "mx", "txt", "srv"], (kind) => [
+        `dns/manage/${change}-${kind}-record`,
+        recordDone,
+      ]),
+    ),
+  ),
+};
+/** What was asked of the DNS service apart from what is there. */
+const changesIn = <A extends readonly [command: string, parameters: unknown]>(calls: ReadonlyArray<A>) =>
+  Array.filter(calls, ([command]) => String.startsWith("dns/")(command));
 
 const reasonOf = Effect.fnUntraced(function* (reply: Reply) {
   const { registrar } = yield* open({ "domains/details-by-name": reply });
@@ -127,7 +262,7 @@ describe("ResellerClub", () => {
   it.effect("posts what changes something, with nothing in the address, and goes to the sandbox if told to", () =>
     Effect.gen(function* () {
       const { received, registrar } = yield* open(
-        { "domains/details-by-name": details(), "domains/modify-ns": done },
+        { "domains/details-by-name": details({ ns2: "ns3.example.net" }), "domains/modify-ns": done },
         { sandbox: true },
       );
       yield* registrar.setNameservers(name, registration.nameservers);
@@ -150,7 +285,17 @@ describe("ResellerClub", () => {
           "example.com": { classkey: "domcno", status: "available" },
           "example.co.uk": { classkey: "thirdleveldotuk", status: "regthroughothers" },
           "example.net": { classkey: "dotnet", status: "unknown" },
-          "other.io": { classkey: "dotio", status: "available", costHash: { create: "1500.00" } },
+          "other.io": {
+            classkey: "dotio",
+            status: "available",
+            costHash: { create: "1500.00", sellingCurrencySymbol: "USD" },
+          },
+          "odd.com": "busy",
+        }),
+        "domains/premium-check": told({
+          premium: "true",
+          costHash: { create: "1500.00", renew: "1500.00", sellingCurrencySymbol: "USD" },
+          resellerCostPriceHash: { create: "1200.50", renew: "1100", sellingCurrencySymbol: "USD" },
         }),
       });
       const [com, uk, io, net] = [
@@ -160,16 +305,48 @@ describe("ResellerClub", () => {
         HostName.make("example.net"),
       ];
       assert.deepStrictEqual(yield* registrar.check([com, uk, io, net, com]), [
-        { name: com, isAvailable: true, isPremium: false },
-        { name: uk, isAvailable: false, isPremium: false },
-        { name: io, isAvailable: true, isPremium: true },
-        { name: net, isAvailable: false, isPremium: false },
-        { name: com, isAvailable: true, isPremium: false },
+        { name: com, isAvailable: true, premium: null },
+        { name: uk, isAvailable: false, premium: null },
+        {
+          name: io,
+          isAvailable: true,
+          premium: { register: dollars("1200.50"), renew: dollars("1100") },
+        },
+        { name: net, isAvailable: false, premium: null },
+        { name: com, isAvailable: true, premium: null },
       ]);
       assert.deepStrictEqual(yield* calls, [
         ["domains/available", { "domain-name": "example", tlds: ["com", "co.uk", "net"] }],
         ["domains/available", { "domain-name": "other", tlds: "io" }],
+        ["domains/premium-check", { "domain-name": "other.io" }],
       ]);
+    }),
+  );
+
+  it.effect("asks for few extensions at once, and offers no name at a price that nobody tells", () =>
+    Effect.gen(function* () {
+      const names = Array.map(["com", "net", "org", "info", "biz", "club"], (extension) =>
+        HostName.make(`example.${extension}`),
+      );
+      const { calls, registrar } = yield* open({
+        "domains/available": told({
+          "example.com": { status: "available", costHash: { create: "99" } },
+          "example.club": { status: "available", costHash: { early_access_fee: { "1": "500" } } },
+        }),
+        "domains/premium-check": told({ status: "ERROR", message: "Try later" }),
+      });
+      const checked = yield* registrar.check(names);
+      assert.deepStrictEqual(checked[0], {
+        name: HostName.make("example.com"),
+        isAvailable: true,
+        premium: { register: null, renew: null },
+      });
+      assert.strictEqual(checked[5]?.isAvailable, false);
+      const asked = Array.filter(yield* calls, ([command]) => command === "domains/available");
+      assert.deepStrictEqual(
+        Array.map(asked, ([, { tlds }]) => tlds),
+        [["com", "net", "org", "info", "biz"], "club"],
+      );
     }),
   );
 
@@ -179,9 +356,89 @@ describe("ResellerClub", () => {
       yield* registrar.register(registration);
       assert.deepStrictEqual(yield* calls, [
         lookup,
+        searched,
         ["contacts/add", contact],
         ["domains/register", { ...ordered, years: "2" }],
       ]);
+    }),
+  );
+
+  it.effect("takes contacts that are there already, and one for the same person in many roles", () =>
+    Effect.gen(function* () {
+      const { calls, registrar } = yield* open({
+        ...nothing,
+        "contacts/search": told({
+          recsonpage: "2",
+          recsindb: "2",
+          "1": { "entity.entityid": "7", "contact.name": "Ada Lovelace", "contact.emailaddr": "ada@example.org" },
+          "2": {
+            "entity.entityid": "58470000",
+            "entity.currentstatus": "Active",
+            ...Record.fromEntries(
+              Array.map(Record.toEntries(Struct.omit(adaThere, ["contactid"])), ([field, value]) => [
+                `contact.${field}`,
+                value,
+              ]),
+            ),
+          },
+        }),
+        "domains/register": done,
+      });
+      yield* registrar.register({ ...registration, name: HostName.make("example.com") });
+      const all = yield* calls;
+      assert.deepStrictEqual(
+        Array.map(all, ([command]) => command),
+        ["domains/details-by-name", "contacts/search", "contacts/search", "contacts/add", "domains/register"],
+      );
+      assert.deepInclude(all[4]?.[1], {
+        "reg-contact-id": "58470000",
+        "admin-contact-id": "58470000",
+        "tech-contact-id": "58471234",
+        "billing-contact-id": "58470000",
+      });
+    }),
+  );
+
+  it.effect("tells the language of a name as its registry calls it", () =>
+    Effect.gen(function* () {
+      const { lastCall, registrar } = yield* open({ ...nothing, "domains/register": done });
+      const languageOf = Effect.fnUntraced(function* (domain: string, language: string) {
+        yield* registrar.register({ ...registration, name: HostName.make(domain), language });
+        const [, { "attr-name1": attribute, "attr-value1": value }] = yield* lastCall;
+        assert.strictEqual(attribute, "idnLanguageCode");
+        return value;
+      });
+      assert.strictEqual(yield* languageOf("xn--bcher-kva.com", "de"), "ger");
+      assert.strictEqual(yield* languageOf("xn--bcher-kva.de", "de"), "de");
+      assert.strictEqual(yield* languageOf("xn--bcher-kva.biz", "ja"), "jp");
+      assert.strictEqual(yield* languageOf("xn--bcher-kva.org", "zh"), "zh-cn");
+      assert.strictEqual(yield* languageOf("xn--bcher-kva.us.com", "ru"), "cyr");
+      assert.strictEqual(yield* languageOf("xn--bcher-kva.us.com", "de"), "lat");
+      assert.strictEqual(yield* languageOf("xn--bcher-kva.eu", "fr"), "latin");
+    }),
+  );
+
+  it.effect("buys a premium name for no more than was accepted", () =>
+    Effect.gen(function* () {
+      const { calls, lastCall, registrar } = yield* open({
+        ...nothing,
+        "domains/premium-check": told({ premium: "true", resellerCostPriceHash: { create: "1200.50", renew: "90" } }),
+        "resellers/details": told({ resellerid: "4242", parentsellingcurrencysymbol: "USD" }),
+        "domains/register": done,
+      });
+      const buy = (amount: string) => registrar.register({ ...registration, premium: dollars(amount), language: "en" });
+      assert.strictEqual((yield* failureOf(buy("1200.49"))).reason, "Refused");
+      assert.notInclude(
+        Array.map(yield* calls, ([command]) => command),
+        "contacts/add",
+      );
+      yield* buy("1200.50");
+      assert.deepInclude((yield* lastCall)[1], {
+        "attr-name1": "idnLanguageCode",
+        "attr-value1": "en",
+        "attr-name2": "premium",
+        "attr-value2": "true",
+      });
     }),
   );
 
@@ -202,13 +459,13 @@ describe("ResellerClub", () => {
       const { calls, registrar } = yield* open({ ...nothing, "domains/register": done });
       yield* registrar.register({
         ...registration,
-        registrant: {
+        contacts: everyRole({
           ...ada,
           givenName: "太郎",
           familyName: "山田",
           organization: "",
           address: { ...ada.address, country: CountryCode.make("JP"), area: "13", locality: "", postcode: "" },
-        },
+        }),
       });
       const added = Array.filter(yield* calls, ([command]) => command === "contacts/add");
       const fields = Array.map(added, ([, { name: called, company, state, city, zipcode }]) => ({
@@ -296,7 +553,8 @@ describe("ResellerClub", () => {
   it.effect("renews a domain once", () =>
     Effect.gen(function* () {
       const before = yield* open({ "domains/details-by-name": details(), "domains/renew": done });
-      yield* before.registrar.renew(name, 3, expiresOn);
+      const renewal = { name, years: 3, expiresOn, premium: null };
+      yield* before.registrar.renew(renewal);
       assert.deepStrictEqual(yield* before.lastCall, [
         "domains/renew",
         {
@@ -304,12 +562,34 @@ describe("ResellerClub", () => {
           years: "3",
           "exp-date": "1803895200",
           "invoice-option": "NoInvoice",
+          "purchase-privacy": "false",
           "auto-renew": "false",
         },
       ]);
       const after = yield* open({ "domains/details-by-name": details({ endtime: 1898589600 }) });
-      yield* after.registrar.renew(name, 3, expiresOn);
+      yield* after.registrar.renew(renewal);
       assert.deepStrictEqual(yield* after.calls, [lookup]);
+    }),
+  );
+
+  it.effect("renews a premium name for no more than was accepted, and what hides its registrant", () =>
+    Effect.gen(function* () {
+      const { lastCall, registrar } = yield* open({
+        "domains/details-by-name": details({ isprivacyprotected: "true" }),
+        "domains/premium-check": told({
+          premium: "true",
+          resellerCostPriceHash: { create: "1200.50", renew: "90", sellingCurrencySymbol: "USD" },
+        }),
+        "domains/renew": done,
+      });
+      const renew = (amount: string) => registrar.renew({ name, years: 1, expiresOn, premium: dollars(amount) });
+      assert.strictEqual((yield* failureOf(renew("89.99"))).reason, "Refused");
+      yield* renew("90");
+      assert.deepInclude((yield* lastCall)[1], {
+        "purchase-privacy": "true",
+        "attr-name1": "premium",
+        "attr-value1": "true",
+      });
     }),
   );
 
@@ -364,10 +644,436 @@ describe("ResellerClub", () => {
   it.effect("tells the code for a transfer to another registrar", () =>
     Effect.gen(function* () {
       const known = yield* open({ "domains/details-by-name": details() });
-      const code = yield* known.registrar.authCode(name);
+      const code = yield* extra(known.registrar.authCode)(name);
       assert.strictEqual(code && Redacted.value(code), "Xy9&k#2");
       const secretive = yield* open({ "domains/details-by-name": told({ orderid: "1", currentstatus: "Active" }) });
-      assert.strictEqual((yield* failureOf(secretive.registrar.authCode(name))).reason, "Refused");
+      assert.strictEqual((yield* failureOf(extra(secretive.registrar.authCode)(name))).reason, "Refused");
+    }),
+  );
+
+  it.effect("leads a domain back to the name servers of the customer, and nowhere twice", () =>
+    Effect.gen(function* () {
+      const known = yield* open({
+        "domains/details-by-name": details(),
+        "domains/customer-default-ns": told(["ns1.parked.example", "ns2.parked.example"]),
+        "domains/modify-ns": done,
+      });
+      yield* known.registrar.setNameservers(name, Array.reverse(registration.nameservers));
+      assert.deepStrictEqual(yield* known.calls, [lookup]);
+      yield* known.registrar.setNameservers(name, []);
+      assert.deepStrictEqual(Array.drop(yield* known.calls, 2), [
+        ["domains/customer-default-ns", { "customer-id": "1001" }],
+        ["domains/modify-ns", { "order-id": "62000001", ns: ["ns1.parked.example", "ns2.parked.example"] }],
+      ]);
+      const none = yield* open({ "domains/details-by-name": details(), "domains/customer-default-ns": told([]) });
+      assert.strictEqual((yield* failureOf(none.registrar.setNameservers(name, []))).reason, "Refused");
+    }),
+  );
+
+  it.effect("tells the contacts in the form of whm, and changes them once", () =>
+    Effect.gen(function* () {
+      const { calls, lastCall, registrar } = yield* open({
+        ...nothing,
+        "domains/details-by-name": withPeople,
+        "contacts/add": told(58471299),
+        "domains/modify-contact": done,
+      });
+      const contacts = extra(registrar.contacts);
+      const recorded = yield* contacts.get(name);
+      assert.deepStrictEqual(recorded.registrant, { ...ada, email: "Ada@Example.org" });
+      assert.deepStrictEqual(recorded.tech, { ...grace });
+      assert.deepStrictEqual(recorded.billing, recorded.registrant);
+      yield* contacts.set(name, registration.contacts);
+      assert.deepStrictEqual(yield* calls, [lookup, lookup]);
+      yield* contacts.set(name, { ...registration.contacts, tech: { ...grace, familyName: "Murray" } });
+      assert.deepStrictEqual(yield* lastCall, [
+        "domains/modify-contact",
+        {
+          "order-id": "62000001",
+          "reg-contact-id": "58471234",
+          "admin-contact-id": "58471234",
+          "tech-contact-id": "58471299",
+          "billing-contact-id": "58471234",
+        },
+      ]);
+    }),
+  );
+
+  it.effect("leaves the roles empty that a registry does not have", () =>
+    Effect.gen(function* () {
+      const { lastCall, registrar } = yield* open({
+        ...nothing,
+        "domains/details-by-name": details({ registrantcontact: adaThere, admincontactid: "-1" }),
+        "contacts/add": told(58471299),
+        "domains/modify-contact": done,
+      });
+      const contacts = extra(registrar.contacts);
+      const recorded = yield* contacts.get(name);
+      assert.deepStrictEqual(recorded.admin, recorded.registrant);
+      yield* contacts.set(name, everyRole(grace));
+      assert.deepStrictEqual((yield* lastCall)[1], {
+        "order-id": "62000001",
+        "reg-contact-id": "58471299",
+        "admin-contact-id": "-1",
+        "tech-contact-id": "-1",
+        "billing-contact-id": "-1",
+      });
+    }),
+  );
+
+  it.effect("tells whether the registrant is verified, and asks once more", () =>
+    Effect.gen(function* () {
+      const verificationOf = Effect.fnUntraced(function* (status: string, change: Reply) {
+        const { registrar } = yield* open({
+          "domains/details-by-name": details({ raaVerificationStatus: status }),
+          "domains/irtp/verification/details": change,
+        });
+        return yield* extra(registrar.verification).get(name);
+      });
+      const none = told({ status: "ERROR", message: "No verification found" });
+      assert.deepStrictEqual(yield* verificationOf("Verified", none), { isVerified: true, isChanging: false });
+      assert.deepStrictEqual(yield* verificationOf("Suspended", none), { isVerified: false, isChanging: false });
+      assert.deepStrictEqual(yield* verificationOf("NA", told({ "task-status": "APPROVED" })), {
+        isVerified: null,
+        isChanging: false,
+      });
+      assert.deepStrictEqual(yield* verificationOf("Pending", told({ "task-status": "PENDING" })), {
+        isVerified: false,
+        isChanging: true,
+      });
+      const sent = yield* open({
+        "domains/details-by-name": details(),
+        "domains/raa/resend-verification": told(true),
+      });
+      yield* extra(sent.registrar.verification).resend(name);
+      assert.deepStrictEqual(yield* sent.lastCall, ["domains/raa/resend-verification", { "order-id": "62000001" }]);
+      const not = yield* open({
+        "domains/details-by-name": details(),
+        "domains/raa/resend-verification": told(false),
+      });
+      assert.strictEqual((yield* failureOf(extra(not.registrar.verification).resend(name))).reason, "Refused");
+    }),
+  );
+
+  it.effect("tells the records of a domain, with those that it does not know among the others", () =>
+    Effect.gen(function* () {
+      const { registrar } = yield* open(zone);
+      assert.deepStrictEqual(yield* extra(registrar.records).get(name), {
+        isServed: true,
+        records: [kept.a, kept.aaaa, kept.cname, kept.mx, kept.txt, kept.srv],
+        others: ["@ NS ns1.dns.example.", "@ NS ns2.dns.example", "lab NS ns.lab.example", "www A not an address"],
+      });
+      const elsewhere = yield* open({ ...zone, "domains/details-by-name": details() });
+      assert.isFalse((yield* extra(elsewhere.registrar.records).get(name)).isServed);
+      const bare = yield* open({
+        ...zone,
+        "NS 1": rows(),
+        "domains/customer-default-ns": told(["ns1.dns.example", "ns2.dns.example"]),
+      });
+      assert.isTrue((yield* extra(bare.registrar.records).get(name)).isServed);
+    }),
+  );
+
+  it.effect("reads all pages of the records", () =>
+    Effect.gen(function* () {
+      const { calls, registrar } = yield* open({
+        ...zone,
+        "TXT 1": told({ recsonpage: "1", recsindb: "51", "1": row("@", "TXT", "one") }),
+        "TXT 2": told({ recsonpage: "1", recsindb: "51", "51": row("@", "TXT", "two") }),
+      });
+      const { records } = yield* extra(registrar.records).get(name);
+      assert.deepStrictEqual(
+        Array.flatMap(records, (record) => (record._tag === "TXT" ? [record.text] : [])),
+        ["one", "two"],
+      );
+      assert.notInclude(
+        Array.map(yield* calls, ([command]) => command),
+        "TXT 3",
+      );
+    }),
+  );
+
+  it.effect("activates the DNS service when it does not know the domain", () =>
+    Effect.gen(function* () {
+      const authorities = inTurn(told({ error: "You are not allowed to perform this action" }), zone["NS 1"]);
+      const { calls, registrar } = yield* open({
+        ...zone,
+        "dns/activate": told({ status: "Success" }),
+        get "NS 1"() {
+          return authorities();
+        },
+      });
+      assert.lengthOf((yield* extra(registrar.records).get(name)).records, 6);
+      assert.deepStrictEqual(changesIn(yield* calls), [["dns/activate", { "order-id": "62000001" }]]);
+    }),
+  );
+
+  it.effect("changes only the records that differ, and deletes last", () =>
+    Effect.gen(function* () {
+      const same = yield* open(changing);
+      const all = [kept.a, kept.aaaa, kept.cname, kept.mx, kept.txt, kept.srv];
+      yield* extra(same.registrar.records).set(name, all);
+      assert.deepStrictEqual(changesIn(yield* same.calls), []);
+
+      const { calls, registrar } = yield* open(changing);
+      yield* extra(registrar.records).set(name, [
+        { ...kept.a, address: Ipv4.make("192.0.2.2"), ttl: 60 },
+        kept.aaaa,
+        { ...kept.cname, target: HostName.make("new.example.net") },
+        { ...kept.mx, priority: 20 },
+        kept.txt,
+        { ...kept.srv, port: 5061 },
+      ]);
+      const domain = { "domain-name": name };
+      const service = { ...domain, host: "_sip._tcp.example.co.uk", value: "sip.example.net", weight: "1" };
+      assert.deepStrictEqual(changesIn(yield* calls), [
+        [
+          "dns/manage/update-cname-record",
+          {
+            ...domain,
+            host: "shop",
+            "current-value": "shops.example.net.",
+            "new-value": "new.example.net",
+            ttl: "14400",
+          },
+        ],
+        [
+          "dns/manage/update-mx-record",
+          {
+            ...domain,
+            host: "@",
+            "current-value": "mail.example.net",
+            "new-value": "mail.example.net",
+            ttl: "14400",
+            priority: "20",
+          },
+        ],
+        // No time below two hours is possible.
+        ["dns/manage/add-ipv4-record", { ...domain, host: "@", value: "192.0.2.2", ttl: "7200" }],
+        ["dns/manage/add-srv-record", { ...service, port: "5061", ttl: "14400", priority: "5" }],
+        ["dns/manage/delete-ipv4-record", { ...domain, host: "@", value: "192.0.2.1" }],
+        ["dns/manage/delete-srv-record", { ...service, port: "5060" }],
+      ]);
+    }),
+  );
+
+  it.effect("makes room for an alias before it adds it", () =>
+    Effect.gen(function* () {
+      const { calls, registrar } = yield* open({
+        ...changing,
+        "A 1": rows(row("www", "A", "192.0.2.1"), row("old", "A", "192.0.2.1")),
+      });
+      yield* extra(registrar.records).set(name, [
+        { ...kept.cname, host: "www" },
+        kept.aaaa,
+        kept.cname,
+        kept.mx,
+        kept.txt,
+        kept.srv,
+      ]);
+      assert.deepStrictEqual(
+        Array.map(changesIn(yield* calls), ([command]) => command),
+        ["dns/manage/delete-ipv4-record", "dns/manage/add-cname-record", "dns/manage/delete-ipv4-record"],
+      );
+    }),
+  );
+
+  it.effect("changes no records if it cannot keep one of them, and says why one was refused", () =>
+    Effect.gen(function* () {
+      const { calls, registrar } = yield* open(changing);
+      const redirect: ZoneRecord = {
+        _tag: "Redirect",
+        host: "@",
+        ttl: 14_400,
+        url: new URL("https://example.org/"),
+        isPermanent: true,
+      };
+      assert.strictEqual((yield* failureOf(extra(registrar.records).set(name, [redirect]))).reason, "Unsupported");
+      assert.deepStrictEqual(yield* calls, []);
+      const strict = yield* open({
+        ...changing,
+        "dns/manage/add-ipv4-record": told({ status: "Failed", msg: "Invalid IP" }),
+      });
+      const another = { ...kept.a, host: "www" };
+      assert.deepStrictEqual(yield* failureOf(extra(strict.registrar.records).set(name, [another])), {
+        reason: "Refused",
+        detail: "Invalid IP",
+      });
+      assert.notInclude(
+        Array.map(yield* strict.calls, ([command]) => command),
+        "dns/manage/delete-ipv4-record",
+      );
+    }),
+  );
+
+  it.effect("hides the registrant, and buys what is needed for it", () =>
+    Effect.gen(function* () {
+      const shown = yield* open({
+        "domains/details-by-name": details(),
+        "domains/modify-privacy-protection": done,
+      });
+      const hide = extra(shown.registrar.idProtection);
+      yield* hide(name, false);
+      assert.deepStrictEqual(yield* shown.calls, [lookup]);
+      yield* hide(name, true);
+      assert.deepStrictEqual(yield* shown.lastCall, [
+        "domains/modify-privacy-protection",
+        { "order-id": "62000001", "protect-privacy": "true", reason: "The registrant wants to be hidden." },
+      ]);
+      const modified = inTurn(told({ status: "ERROR", message: "Privacy Protection is not purchased" }), done);
+      const bare = yield* open({
+        "domains/details-by-name": details(),
+        "domains/purchase-privacy": done,
+        get "domains/modify-privacy-protection"() {
+          return modified();
+        },
+      });
+      yield* extra(bare.registrar.idProtection)(name, true);
+      assert.deepStrictEqual(
+        Array.map(yield* bare.calls, ([command]) => command),
+        [
+          "domains/details-by-name",
+          "domains/modify-privacy-protection",
+          "domains/purchase-privacy",
+          "domains/details-by-name",
+          "domains/modify-privacy-protection",
+        ],
+      );
+    }),
+  );
+
+  it.effect("keeps the name servers below a domain, changing only what differs", () =>
+    Effect.gen(function* () {
+      const ns1 = HostName.make("ns1.example.co.uk");
+      const { calls, registrar } = yield* open({
+        "domains/details-by-name": details({
+          cns: { "ns1.example.co.uk": ["192.0.2.1", "192.0.2.2"], "ns2.example.co.uk": [], "not a name": ["x"] },
+        }),
+        "domains/add-cns": done,
+        "domains/modify-cns-ip": done,
+        "domains/delete-cns-ip": done,
+      });
+      const hosts = extra(registrar.hosts);
+      const [one, two, three, four] = [
+        Ipv4.make("192.0.2.1"),
+        Ipv4.make("192.0.2.2"),
+        Ipv4.make("192.0.2.3"),
+        Ipv6.make("2001:db8::4"),
+      ];
+      assert.deepStrictEqual(yield* hosts.list(name), [{ name: ns1, addresses: [one, two] }]);
+      yield* hosts.put(name, { name: ns1, addresses: [two, one] });
+      yield* hosts.put(name, { name: ns1, addresses: [one, three, four] });
+      yield* hosts.put(name, { name: ns1, addresses: [two] });
+      yield* hosts.remove(name, ns1);
+      yield* hosts.remove(name, HostName.make("ns2.example.co.uk"));
+      const host = { "order-id": "62000001", cns: ns1 };
+      assert.deepStrictEqual(
+        Array.filter(yield* calls, ([command]) => command !== "domains/details-by-name"),
+        [
+          ["domains/modify-cns-ip", { ...host, "old-ip": two, "new-ip": three }],
+          ["domains/add-cns", { ...host, ip: four }],
+          ["domains/delete-cns-ip", { ...host, ip: one }],
+          ["domains/delete-cns-ip", { ...host, ip: [one, two] }],
+        ],
+      );
+    }),
+  );
+
+  it.effect("releases a domain to the tag of another registrar", () =>
+    Effect.gen(function* () {
+      const { lastCall, registrar } = yield* open({
+        "domains/details-by-name": details(),
+        "domains/uk/release": done,
+      });
+      const release = extra(registrar.release);
+      yield* release(name, "EXAMPLE");
+      assert.deepStrictEqual(yield* lastCall, ["domains/uk/release", { "order-id": "62000001", "new-tag": "EXAMPLE" }]);
+      yield* release(name, "AB");
+      assert.strictEqual((yield* lastCall)[1]["new-tag"], "#AB");
+    }),
+  );
+
+  it.effect("gives a domain up and gets it back, each once", () =>
+    Effect.gen(function* () {
+      const active = yield* open({ "domains/details-by-name": details(), "domains/delete": done });
+      yield* extra(active.registrar.restore)(name, null);
+      yield* extra(active.registrar.removal)(name);
+      assert.deepStrictEqual(yield* active.calls, [lookup, lookup, ["domains/delete", { "order-id": "62000001" }]]);
+      const gone = yield* open({
+        "domains/details-by-name": details({ currentstatus: "Pending Delete Restorable" }),
+        "domains/restore": done,
+      });
+      yield* extra(gone.registrar.removal)(name);
+      const failure = yield* failureOf(extra(gone.registrar.restore)(name, dollars("80")));
+      assert.strictEqual(failure.reason, "Unsupported");
+      yield* extra(gone.registrar.restore)(name, null);
+      assert.deepStrictEqual(yield* gone.calls, [
+        lookup,
+        lookup,
+        lookup,
+        ["domains/restore", { "order-id": "62000001", "invoice-option": "NoInvoice" }],
+      ]);
+    }),
+  );
+
+  it.effect("tells the prices of the extensions that it knows by their products", () =>
+    Effect.gen(function* () {
+      const { registrar } = yield* open({
+        "resellers/details": told({ resellerid: "4242", parentsellingcurrencysymbol: "USD", pin: "1234" }),
+        "products/reseller-cost-price": told({
+          domcno: {
+            addnewdomain: { "1": "9.1", "2": "18.2" },
+            addtransferdomain: { "1": "9.05" },
+            renewdomain: { "1": 10 },
+            restoredomain: { "1": "0.0" },
+          },
+          thirdleveldotnz: { addnewdomain: { "1": "20" } },
+          dotclub: "free",
+          webhosting: { "1": "3" },
+        }),
+      });
+      const newZealand = { register: dollars("20"), transfer: null, renew: null, restore: null };
+      assert.deepStrictEqual(yield* extra(registrar.prices), [
+        {
+          extension: Extension.make(".com"),
+          register: dollars("9.1"),
+          transfer: dollars("9.05"),
+          renew: dollars("10"),
+          restore: null,
+        },
+        { extension: Extension.make(".co.nz"), ...newZealand },
+        { extension: Extension.make(".net.nz"), ...newZealand },
+        { extension: Extension.make(".org.nz"), ...newZealand },
+      ]);
+    }),
+  );
+
+  it.effect("suggests names that are free", () =>
+    Effect.gen(function* () {
+      const { calls, registrar } = yield* open({
+        "domains/v5/suggest-names": told({
+          "blue-cafe.com": { status: "available" },
+          "bluecafe.com": { status: "regthroughothers" },
+          "bluecafe.org": { status: "available" },
+          "not a name": { status: "available" },
+          "mybluecafe.com": { status: "available" },
+          "bluecafes.net": { status: "available" },
+        }),
+      });
+      const suggest = extra(registrar.suggestions);
+      const extensions = [Extension.make(".com"), Extension.make(".net")];
+      assert.deepStrictEqual(yield* suggest("  Blue & Café!", extensions, 2), [
+        HostName.make("blue-cafe.com"),
+        HostName.make("mybluecafe.com"),
+      ]);
+      const asked = [
+        "domains/v5/suggest-names",
+        { keyword: "Blue Cafe", "tld-only": Array.make("com", "net"), "exact-match": "false", adult: "false" },
+      ] as const;
+      assert.deepStrictEqual(yield* calls, [asked]);
+      assert.deepStrictEqual(yield* suggest("カフェ", extensions, 2), []);
+      assert.deepStrictEqual(yield* suggest("cafe", [], 2), []);
+      assert.deepStrictEqual(yield* calls, [asked]);
     }),
   );
 

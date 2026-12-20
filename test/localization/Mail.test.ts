@@ -1,8 +1,8 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, Record, String, Struct } from "effect";
+import { Array, Effect, Record, Schema, String, Struct } from "effect";
 
 import { Language } from "#domain/Language";
-import { kinds } from "#domain/Message";
+import { ExpiryMessage, kinds } from "#domain/Message";
 import { facts, TemplateName, Variable, variablesOf } from "#domain/Templates";
 import { catalogs } from "#localization/Catalogs";
 import { check, fill } from "#server/mail/Template";
@@ -23,6 +23,7 @@ const marks = Record.map(catalogs.en.mail.variable, (_, variable) => `<${variabl
 const optional = (name: TemplateName): ReadonlyArray<Variable> => {
   if (name === "StaffFailure") return ["subject"];
   if (name === "OrderConfirmation" || name === "QuoteDelivered" || kinds[name] === "support") return ["link"];
+  if (Schema.is(ExpiryMessage)(name)) return ["link"];
   if (kinds[name] === "domain") return ["expiresOn"];
   return kinds[name] === "product" ? ["domain", "ip", "nameservers", "password", "server", "username"] : [];
 };

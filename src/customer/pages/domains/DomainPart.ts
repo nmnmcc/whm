@@ -1,0 +1,56 @@
+/** One part of what a registrar does for a domain, on a page of its own. */
+import { Schema } from "effect";
+import { Component, UiHttpApi } from "effect/ui";
+import { Html } from "effect/ui/html";
+
+import { Contacts } from "#components/domain/Contacts";
+import { Hosts } from "#components/domain/Hosts";
+import { LoadedPage } from "#components/Loaded";
+import { Page } from "#components/Page";
+import { Words } from "#components/Words";
+
+import { queries } from "../../Client.ts";
+import { CustomerRoute } from "../../routes.ts";
+
+class GetDomain extends UiHttpApi.QueryService<GetDomain>()("customer/GetDomain", {
+  ...queries,
+  group: "domains",
+  endpoint: "get",
+}) {}
+
+export const DomainPart = Html.component({
+  name: "DomainPart",
+  props: Schema.Struct({ route: CustomerRoute.subset(["DomainPart"]) }),
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { words: Words },
+  queries: { domain: { query: GetDomain, args: ({ props }) => ({ params: { id: props.route.params.id } }) } },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => {
+      const { words } = h.reads;
+      const { part } = h.props.route.params;
+      return LoadedPage(h, words, h.queries.domain, ({ id, name }) => {
+        const host = words.format.host(name);
+        return Page(h, {
+          props: { title: words.messages.registry.title[part](host), isPrivate: true },
+          view: (page) =>
+            h.section.class("stack stack-l").children(
+              page.title(h.h1),
+              h.p(
+                h.a
+                  .attr("href", CustomerRoute.Domain.href({ params: { id } }))
+                  .children(words.messages.registry.back(host)),
+              ),
+              {
+                contacts: () => Contacts(h, { key: part, props: { id } }),
+                hosts: () => Hosts(h, { key: part, props: { id, name } }),
+              }[part](),
+            ),
+        });
+      });
+    },
+  })
+  .pipe(Component.provide(GetDomain.layer));

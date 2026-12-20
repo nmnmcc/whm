@@ -8,12 +8,14 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { languages, OwnZoneField } from "#components/Profile";
+import { blankAddress, languages, OwnZoneField } from "#components/Profile";
+import { RegistrantFields } from "#components/Registrant";
 import { Words } from "#components/Words";
 import type { Charge } from "#domain/Charge";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
 import { Section, sectionOf, Settings as Rules, SettingsForm } from "#domain/Settings";
+import { CountryCode } from "#domain/Text";
 import { countries } from "#localization/Names";
 
 import { commands } from "../../Client.ts";
@@ -82,7 +84,17 @@ export const Settings = Html.component({
           label: labels.setting[name].label,
           hint: labels.setting[name].help,
         });
-        const { affiliates, commission, lateFee, taxes } = form.whole.value;
+        const { affiliates, commission, companyCountry, companyEmail, companyName, domainContact, lateFee, taxes } =
+          form.whole.value;
+        /** Most operators look after the domains as a company. */
+        const nobody: NonNullable<Values["domainContact"]> = {
+          givenName: "",
+          familyName: "",
+          organization: companyName,
+          email: companyEmail ?? "",
+          phone: "",
+          address: blankAddress(Option.getOrNull(Schema.decodeOption(Schema.NullOr(CountryCode))(companyCountry))),
+        };
         const blank: Readonly<Record<Off["_tag"], Off>> = {
           Share: { _tag: "Share", rate: noNumber },
           Fixed: { _tag: "Fixed", amount: noNumber },
@@ -171,6 +183,22 @@ export const Settings = Html.component({
             fields.integers(cell("domainNoticesAfter"), { ...said("domainNoticesAfter"), none: setup.never }),
             fields.integer(cell("syncDomainsEvery"), said("syncDomainsEvery")),
             fields.lines(cell("nameservers"), { ...said("nameservers"), rows: 3 }),
+            fields.checkbox(
+              {
+                path: "domainContact.isSomebody",
+                value: domainContact !== null,
+                set: (is) => ({ ...form.whole.value, domainContact: is ? nobody : null }),
+              },
+              said("domainContact"),
+            ),
+            domainContact !== null &&
+              RegistrantFields(h, words, fields, {
+                path: "domainContact",
+                value: domainContact,
+                set: (next) => ({ ...form.whole.value, domainContact: next }),
+              }),
+            fields.checkbox(cell("customersRelease"), said("customersRelease")),
+            fields.checkbox(cell("customersRemove"), said("customersRemove")),
           ],
           taxes: () => [
             fields.checkbox(cell("taxes"), said("taxes")),

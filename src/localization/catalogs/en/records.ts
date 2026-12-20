@@ -104,6 +104,11 @@ export const activity: Messages["activity"] = (format) => ({
       lock: `Locked ${format.host(domain)} against transfers`,
       unlock: `Unlocked ${format.host(domain)} for transfers`,
       authCode: `Requested the transfer code of ${format.host(domain)}`,
+      contacts: `Changed the contacts of ${format.host(domain)}`,
+      verification: `Asked the registrant of ${format.host(domain)} to confirm their e-mail address`,
+      hosts: `Changed the name servers below ${format.host(domain)}`,
+      release: `Handed ${format.host(domain)} over to another registrar`,
+      removal: `Had ${format.host(domain)} deleted`,
     })[action],
   AutoRenewChanged: ({ domain, on }) =>
     on

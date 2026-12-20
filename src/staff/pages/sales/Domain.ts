@@ -4,6 +4,7 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Verification } from "#components/domain/Verification";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
@@ -123,6 +124,7 @@ export const Domain = Html.component({
               .attr("href", StaffRoute.Domain.href({ params: { id }, search: { form: "edit" } }))
               .children(common.edit),
           ),
+          Array.contains(actions, "verification") && Verification(h, { props: { id, email: registrant.email } }),
           Array.isReadonlyArrayNonEmpty(actions) && Registrar(h, { props: { id, name: domain.name, actions } }),
           h.section.class("stack").children(
             h.h2(own.registrant),
@@ -134,8 +136,14 @@ export const Domain = Html.component({
               taxId: "",
             }),
             Facts(h, [
-              [own.email, h.a.attr("href", `mailto:${registrant.email}`).children(registrant.email)],
-              [own.phone, h.a.attr("href", `tel:${registrant.phone}`).children(format.phone(registrant.phone))],
+              [
+                words.messages.registry.person.email,
+                h.a.attr("href", `mailto:${registrant.email}`).children(registrant.email),
+              ],
+              [
+                words.messages.registry.person.phone,
+                h.a.attr("href", `tel:${registrant.phone}`).children(format.phone(registrant.phone)),
+              ],
             ]),
           ),
           h.section.class("stack").children(

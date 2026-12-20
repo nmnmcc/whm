@@ -70,6 +70,7 @@ export const rule: Messages["rule"] = {
   module_settings_incomplete: "請填寫所有設定，包括金鑰。",
   module_unavailable: "控制面板或註冊商不支援此操作。",
   module_unreachable: "無法連線至控制面板、註冊商或付款平台，請稍後再試。",
+  only_staff: "此操作只能由我們為您辦理，請與我們聯絡。",
   option_value_not_offered: "所選的某個選項無法使用。",
   option_quantity_out_of_range: "所選的某個數量超出範圍。",
   order_not_pending: "此訂單已處理。",

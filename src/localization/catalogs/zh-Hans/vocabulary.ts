@@ -160,6 +160,8 @@ export const vocabulary: Messages["vocabulary"] = {
     transfer: "转入域名",
     renew: "续费域名",
     sync: "查询域名状态",
+    nameservers: "设置域名的域名服务器",
+    contacts: "设置域名的联系信息",
     charge: "自动扣款",
     mail: "发送邮件",
     daily: "每日任务",

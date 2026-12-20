@@ -103,10 +103,6 @@ export const store: CustomerTexts["store"] = {
     registrant: {
       title: "ドメインの登録者",
       hint: "ドメインはこの情報で登録されます。あらかじめ入力された内容をご確認ください。",
-      givenName: "名",
-      givenNameHint: "姓と名に分かれていない場合は、こちらにご入力ください。",
-      familyName: "姓",
-      email: "メールアドレス",
     },
     gateway: "お支払い方法",
     gatewayLater: "後で選ぶ",

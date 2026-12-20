@@ -39,6 +39,8 @@ whichever place they are from, so a word that only one of them uses is not in it
 | promotion           | Aktion (code: Aktionscode) | promotion               | promoção               | プロモーション              | 优惠活动 (code: 优惠码) | 優惠活動 (code: 優惠碼) |
 | domain extension    | Domainendung               | extension de domaine    | extensão de domínio    | ドメイン拡張子              | 域名后缀                | 網域後綴                |
 | registrar           | Registrar                  | bureau d’enregistrement | registrador            | レジストラ                  | 注册商                  | 註冊商                  |
+| registry            | Registrierungsstelle       | registre                | registro               | レジストリ                  | 注册局                  | 註冊局                  |
+| name server         | Nameserver                 | serveur de noms         | servidor de nomes      | ネームサーバー              | 域名服务器              | 名稱伺服器              |
 | server              | Server                     | serveur                 | servidor               | サーバー                    | 服务器                  | 伺服器                  |
 | payment provider    | Zahlungsanbieter           | prestataire de paiement | provedor de pagamento  | 決済サービス                | 支付平台                | 付款平台                |
 | tax rule            | Steuerregel                | règle de taxation       | regra de impostos      | 税率ルール                  | 税务规则                | 稅務規則                |

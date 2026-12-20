@@ -76,6 +76,7 @@ export const rule: Messages["rule"] = {
   module_unavailable: "Das Panel oder der Registrar unterstützt das nicht.",
   module_unreachable:
     "Das Panel, der Registrar oder der Zahlungsanbieter ist nicht erreichbar. Bitte versuchen Sie es später erneut.",
+  only_staff: "Das können nur wir für Sie tun. Bitte schreiben Sie uns.",
   option_value_not_offered: "Eine der gewählten Optionen ist nicht verfügbar.",
   option_quantity_out_of_range: "Eine der gewählten Mengen liegt außerhalb des zulässigen Bereichs.",
   order_not_pending: "Diese Bestellung wurde bereits bearbeitet.",

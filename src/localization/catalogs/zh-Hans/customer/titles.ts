@@ -27,6 +27,7 @@ export const titles: CustomerTexts["titles"] = {
   Order: "订单",
   Domains: "域名",
   Domain: "域名",
+  DomainPart: "域名",
   Invoices: "账单",
   Invoice: "账单",
   Credit: "余额",

@@ -32,6 +32,11 @@ export const DomainAction = Schema.Literals([
   "lock",
   "unlock",
   "authCode",
+  "contacts",
+  "verification",
+  "hosts",
+  "release",
+  "removal",
 ]);
 export type DomainAction = typeof DomainAction.Type;
 

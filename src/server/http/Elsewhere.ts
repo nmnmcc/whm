@@ -28,6 +28,9 @@ export const summarized = <A, E, R>(effect: Effect.Effect<A, E | ModuleError, R>
 
 const wishes = { limit: 60, window: "10 minutes" } as const;
 
-/** Has a panel or a registrar do something for the customer who is signed in, as often as people would want that. */
+/** The customer who is signed in and wants something of a panel or a registrar, as often as people would want that. */
+export const wisher = own((id) => Effect.as(Limits.allow(["elsewhere", id], wishes), id));
+
+/** Has a panel or a registrar do something for the customer who is signed in. */
 export const wished = <A, E, R>(run: (id: CustomerId) => Effect.Effect<A, E | ModuleError, R>) =>
-  own((id) => Effect.andThen(Limits.allow(["elsewhere", id], wishes), summarized(run(id))));
+  Effect.flatMap(wisher, (id) => summarized(run(id)));

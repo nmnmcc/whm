@@ -2,9 +2,11 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint } from "effect/http-api";
 
-import { Delegation, Information } from "../Domains.ts";
+import { Delegation, Information, Verification } from "../Domains.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { DomainId } from "../Ids.ts";
+import { ContactsInput, DomainContacts } from "../Registrant.ts";
+import { HostInput, HostLabel, OwnHosts, RegistryTag } from "../Zone.ts";
 
 const error = [Refused, NotFound];
 const params = { id: DomainId };
@@ -12,9 +14,10 @@ const params = { id: DomainId };
 export const registrarEndpoints = [
   /** What the registrar knows of it at this moment. */
   HttpApiEndpoint.get("information", "/domains/:id/information", { params, success: Information, error }),
+  /** Leads it to these name servers, or to those of the registrar if there are none. */
   HttpApiEndpoint.put("setNameservers", "/domains/:id/nameservers", {
     params,
-    payload: Schema.Struct({ nameservers: Delegation }),
+    payload: Schema.Struct({ nameservers: Schema.NullOr(Delegation) }),
     error,
   }),
   /** Locks it against transfers to other registrars, or unlocks it. */
@@ -34,4 +37,27 @@ export const registrarEndpoints = [
     payload: Schema.Struct({ isAutomatic: Schema.Boolean }),
     error,
   }),
+  /** The contacts as the registry has them. */
+  HttpApiEndpoint.get("contacts", "/domains/:id/contacts", { params, success: DomainContacts, error }),
+  /** Where the operator looks after all domains, customers only change the registrant. */
+  HttpApiEndpoint.put("setContacts", "/domains/:id/contacts", { params, payload: ContactsInput, error }),
+  /** Whether the registrant has confirmed their e-mail address, as ICANN demands. */
+  HttpApiEndpoint.get("verification", "/domains/:id/verification", { params, success: Verification, error }),
+  HttpApiEndpoint.post("resendVerification", "/domains/:id/verification", { params, error }),
+  /** The name servers below the domain, whose addresses the registry tells. */
+  HttpApiEndpoint.get("hosts", "/domains/:id/hosts", { params, success: OwnHosts, error }),
+  /** Registers one, or gives it other addresses. */
+  HttpApiEndpoint.put("setHost", "/domains/:id/hosts", { params, payload: HostInput, error }),
+  HttpApiEndpoint.delete("removeHost", "/domains/:id/hosts/:label", {
+    params: { ...params, label: HostLabel },
+    error,
+  }),
+  /** Gives a domain of the United Kingdom to the registrar that has this tag. */
+  HttpApiEndpoint.post("release", "/domains/:id/release", {
+    params,
+    payload: Schema.Struct({ tag: RegistryTag }),
+    error,
+  }),
+  /** Has the registry delete it before it expires. */
+  HttpApiEndpoint.post("remove", "/domains/:id/removal", { params, error }),
 ] as const;

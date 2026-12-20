@@ -18,6 +18,10 @@ import { DomainKind, DomainStatus } from "./Vocabulary.ts";
 export const Delegation = Nameservers.check(Schema.isMinLength(2));
 export type Delegation = typeof Delegation.Type;
 
+/** What a page of its own is about, of a domain at its registrar. */
+export const DomainPart = DomainAction.pick(["contacts", "hosts"]);
+export type DomainPart = typeof DomainPart.Type;
+
 /** What staff change in the records of a domain. */
 export const DomainEdit = Schema.Struct({
   /** The registrar that manages it; staff do if there is none. */
@@ -46,6 +50,15 @@ export const Information = Schema.Struct({
   reason: Schema.optionalKey(Schema.String),
 });
 export type Information = typeof Information.Type;
+
+/** Whether the registrant has proven that they read their mail. */
+export const Verification = Schema.Struct({
+  /** Nothing if the registry does not ask for it. */
+  isVerified: Schema.NullOr(Schema.Boolean),
+  /** Whether the registrant has been changed, and someone still has to agree. */
+  isChanging: Schema.Boolean,
+});
+export type Verification = typeof Verification.Type;
 
 /** A line in the list of a customer's domains. */
 export const DomainEntry = Schema.Struct({

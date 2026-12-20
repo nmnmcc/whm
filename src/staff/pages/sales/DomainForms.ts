@@ -3,15 +3,14 @@ import { Array, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { AddressFields } from "#components/Address";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { RegistrantFields } from "#components/Registrant";
 import { Words } from "#components/Words";
 import { CalendarDate } from "#domain/CalendarDate";
 import { Delegation, DomainEdit, StaffDomainView } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
 import { RegistrarName } from "#domain/Modules";
-import type { Registrant } from "#domain/Registrant";
 import { DomainStatus } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
 
@@ -72,23 +71,6 @@ export const DomainForms = Html.component({
       const back = StaffRoute.Domain.href({ params: { id } });
       const onEmit = { Sent: () => Message.Finished() };
 
-      const registrantFields = <M, Whole extends object>(
-        fields: Fields.Fields<M, Whole>,
-        registrant: Form.Cell<typeof Registrant.Encoded, Whole>,
-        at: Html.H<M>,
-      ) =>
-        at.fieldset
-          .class("stack")
-          .children(
-            at.legend(own.registrant),
-            fields.text(Form.at(registrant, "givenName"), { label: own.givenName }),
-            fields.text(Form.at(registrant, "familyName"), { label: own.familyName, isExpected: true }),
-            fields.text(Form.at(registrant, "organization"), { label: own.organization }),
-            fields.text(Form.at(registrant, "email"), { label: own.email, type: "email" }),
-            fields.text(Form.at(registrant, "phone"), { label: own.phone, type: "tel" }),
-            AddressFields(at, words, fields, Form.at(registrant, "address")),
-          );
-
       const editing = () =>
         EditForm(h, {
           props: { subject: { id, nextDue: domain.nextDue }, initial: filled(domain) },
@@ -121,7 +103,9 @@ export const DomainForms = Html.component({
               }),
               fields.checkbox(fields.cell("idProtection"), { label: own.idProtection }),
               fields.area(fields.cell("notes"), { label: sales.notes, hint: sales.notesHint }),
-              registrantFields(fields, fields.cell("registrant"), h),
+              h.fieldset
+                .class("stack")
+                .children(h.legend(own.registrant), RegistrantFields(h, words, fields, fields.cell("registrant"))),
               fields.finish(common.save, back),
             );
           },

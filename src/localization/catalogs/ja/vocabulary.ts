@@ -160,6 +160,8 @@ export const vocabulary: Messages["vocabulary"] = {
     transfer: "ドメインの移管",
     renew: "ドメインの更新",
     sync: "ドメイン情報の照会",
+    nameservers: "ドメインのネームサーバーの設定",
+    contacts: "ドメインの連絡先の設定",
     charge: "自動決済",
     mail: "メールの送信",
     daily: "日次処理",

@@ -73,6 +73,7 @@ export const rule: Messages["rule"] = {
   module_unavailable: "コントロールパネルまたはレジストラがこの操作に対応していません。",
   module_unreachable:
     "コントロールパネル、レジストラまたは決済サービスに接続できません。しばらくしてからもう一度お試しください。",
+  only_staff: "この操作は当社でのみ承ります。お問い合わせください。",
   option_value_not_offered: "選択されたオプションに利用できないものがあります。",
   option_quantity_out_of_range: "選択された数量に範囲外のものがあります。",
   order_not_pending: "この注文はすでに処理されています。",

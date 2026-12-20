@@ -27,6 +27,7 @@ export const titles: CustomerTexts["titles"] = {
   Order: "Bestellung",
   Domains: "Domains",
   Domain: "Domain",
+  DomainPart: "Domain",
   Invoices: "Rechnungen",
   Invoice: "Rechnung",
   Credit: "Guthaben",

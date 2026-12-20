@@ -160,6 +160,8 @@ export const vocabulary: Messages["vocabulary"] = {
     transfer: "Transfer a domain",
     renew: "Renew a domain",
     sync: "Look up a domain",
+    nameservers: "Set the name servers of a domain",
+    contacts: "Set the contacts of a domain",
     charge: "Charge an invoice",
     mail: "Send a mail",
     daily: "Daily work",

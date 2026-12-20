@@ -134,11 +134,6 @@ export const sales: StaffTexts["sales"] = {
     nameserversHint:
       "Mindestens zwei, je Zeile einer. Es kann einige Stunden dauern, bis die neuen überall bekannt sind.",
     registrant: "Domaininhaber",
-    givenName: "Vorname",
-    familyName: "Nachname",
-    organization: "Organisation",
-    phone: "Telefon",
-    email: "E-Mail-Adresse",
     syncedAt: "Zuletzt mit dem Registrar abgeglichen",
     notices: {
       title: "Ablaufhinweise",

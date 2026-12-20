@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, HashMap, pipe, Ref, Struct } from "effect";
+import { Array, Effect, pipe, Ref, Struct } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { Email, HostName } from "#domain/Text";
@@ -16,18 +16,6 @@ import * as World from "../support/world.ts";
 
 const name = HostName.make("example.com");
 
-/** Orders a domain for a year, pays for it, and has it registered or its transfer begun. */
-const holding = Effect.fnUntraced(function* (kind: "register" | "transfer" = "register") {
-  yield* operation(Writer.use((writer) => writer.update(tables.tlds).set({ graceDays: 30 })));
-  const customer = yield* World.addCustomer();
-  const { invoice } = yield* World.order(customer.id, {
-    domains: [World.cartDomain(name, { kind, authCode: "code" })],
-  });
-  yield* World.pay(invoice, "domain");
-  yield* World.work;
-  return { customer, domain: yield* World.onlyDomain };
-});
-
 const setAutoRenew = (domain: Domains.Domain, isOn: boolean) =>
   World.onAccount(domain.customerId, Domains.setAutoRenew(domain.id, isOn));
 
@@ -39,19 +27,10 @@ const notices = Database.use(({ read }) =>
   ),
 );
 
-/** Changes what the registrar knows of the domain. */
-const atRegistrar = (values: Partial<World.RegisteredDomain>) =>
-  World.Outside.use(({ domains }) =>
-    Ref.update(
-      domains,
-      HashMap.modify(name, (known) => ({ ...known, ...values })),
-    ),
-  );
-
 layer(Post.layer, { buildPerTest: true })("The expiry of a domain", (test) => {
   test.effect("is told before and after, on each day once, and when nobody can renew the domain any more", () =>
     Effect.gen(function* () {
-      const { customer, domain } = yield* holding();
+      const { customer, domain } = yield* World.holding();
       yield* setAutoRenew(domain, false);
       yield* Post.clear;
       for (const day of ["2025-12-15", "2025-12-16", "2025-12-17", "2026-01-08", "2026-01-15", "2026-01-18"]) {
@@ -82,7 +61,7 @@ layer(Post.layer, { buildPerTest: true })("The expiry of a domain", (test) => {
 
   test.effect("is told with the latest notice alone after some days without the daily work", () =>
     Effect.gen(function* () {
-      yield* holding();
+      yield* World.holding();
       yield* World.liveThrough("2026-01-10");
       assert.deepStrictEqual(yield* notices, ["DomainExpiring -7 2026-01-15"]);
     }),
@@ -90,7 +69,7 @@ layer(Post.layer, { buildPerTest: true })("The expiry of a domain", (test) => {
 
   test.effect("is told although the domain renews by itself, and begins anew after it was renewed", () =>
     Effect.gen(function* () {
-      const { customer } = yield* holding();
+      const { customer } = yield* World.holding();
       yield* Post.clear;
       yield* World.liveThrough("2025-12-16");
       assert.include((yield* Post.letterTo(customer.email)).text, "The renewal costs US$12.00.");
@@ -107,7 +86,7 @@ layer(Post.layer, { buildPerTest: true })("The expiry of a domain", (test) => {
 
   test.effect("is told to the registrant as well, who sees no page of the account, and the proof names both", () =>
     Effect.gen(function* () {
-      const { customer, domain } = yield* holding();
+      const { customer, domain } = yield* World.holding();
       const holder = Email.make("holder@example.net");
       yield* operation(
         Writer.use((writer) =>
@@ -137,7 +116,7 @@ layer(Post.layer, { buildPerTest: true })("The expiry of a domain", (test) => {
 
   test.effect("is not written down as told while staff do not want the message to be sent", () =>
     Effect.gen(function* () {
-      yield* holding();
+      yield* World.holding();
       yield* operation(Templates.mark("DomainExpiring", true));
       yield* World.liveThrough("2025-12-16");
       assert.deepStrictEqual(yield* notices, []);
@@ -151,10 +130,10 @@ layer(Post.layer, { buildPerTest: true })("The expiry of a domain", (test) => {
 layer(World.layer, { buildPerTest: true })("The transfer of a domain", (test) => {
   test.effect("is told when it begins and when the domain has come", () =>
     Effect.gen(function* () {
-      const { domain } = yield* holding("transfer");
+      const { domain } = yield* World.holding({ kind: "transfer" });
       assert.strictEqual(yield* World.mailsOf("DomainTransferBegun"), 1);
       assert.strictEqual(yield* World.mailsOf("DomainTransferred"), 0);
-      yield* atRegistrar({ status: "active" });
+      yield* World.atRegistrar(name, { status: "active" });
       yield* Registration.sync(domain);
       yield* Registration.sync(domain);
       yield* World.work;
@@ -166,9 +145,9 @@ layer(World.layer, { buildPerTest: true })("The transfer of a domain", (test) =>
   test.effect("that came to nothing is told with its reason, and staff can begin it again", () =>
     Effect.gen(function* () {
       const { calls, mails } = yield* World.Outside;
-      const { domain } = yield* holding("transfer");
+      const { domain } = yield* World.holding({ kind: "transfer" });
       const reason = "The code was rejected.";
-      yield* atRegistrar({ status: "cancelled", reason });
+      yield* World.atRegistrar(name, { status: "cancelled", reason });
       yield* Registration.sync(domain);
       yield* World.work;
       World.isWith(yield* World.domainNow(domain.id), { status: "pending" });

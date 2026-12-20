@@ -117,10 +117,6 @@ export const store: CustomerTexts["store"] = {
     registrant: {
       title: "À qui appartiennent les noms de domaine",
       hint: "Le nom de domaine est enregistré avec ces données. Veuillez vérifier ce que nous avons rempli.",
-      givenName: "Prénom",
-      givenNameHint: "Si vous n’avez qu’un seul nom, indiquez-le ici.",
-      familyName: "Nom de famille",
-      email: "Adresse e-mail",
     },
     gateway: "Comment souhaitez-vous payer ?",
     gatewayLater: "Je déciderai plus tard",

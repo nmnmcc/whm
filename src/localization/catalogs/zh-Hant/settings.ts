@@ -101,6 +101,18 @@ export const settings: Messages["settings"] = {
       label: "預設名稱伺服器",
       help: "客戶沒有填寫時用於新的網域。如留空，則使用註冊商的名稱伺服器。",
     },
+    domainContact: {
+      label: "所有網域的聯絡人",
+      help: "在註冊局負責所有網域的管理、技術和付款事宜的人。如留空，則由各網域的註冊人負責。",
+    },
+    customersRelease: {
+      label: "允許客戶自行移交網域",
+      help: "將英國的網域移交至其他註冊商的標籤。關閉後只有員工可以操作。",
+    },
+    customersRemove: {
+      label: "允許客戶自行刪除網域",
+      help: "在註冊商支援的情況下，由註冊局在網域到期前將其刪除。關閉後只有員工可以操作。",
+    },
     keepModuleLogs: { label: "保留模組紀錄（天）", help: "對控制面板、註冊商及付款平台的呼叫紀錄保留多久。" },
   },
 };

@@ -1,15 +1,19 @@
 /** Registrars, played by what they answer, and what is asked of them. */
-import { Array, Effect, Layer, Record, Redacted, type Schema } from "effect";
+import { assert } from "@effect/vitest";
+import { Array, BigDecimal, Effect, Layer, Record, Redacted, type Schema, Struct } from "effect";
 import { UrlParams } from "effect/http";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { Phone } from "#domain/Phone";
-import type { Registrant } from "#domain/Registrant";
-import { CountryCode, Email, HostName } from "#domain/Text";
+import { inRoles, onlyRegistrant, type Registrant } from "#domain/Registrant";
+import { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
 import type { Http } from "#server/modules/Http";
-import type { RegistrarDriver, Registration, Transfer } from "#server/modules/Registrar";
+import type { Cost, RegistrarDriver, Registration, Transfer } from "#server/modules/Registrar";
 
 import { type Received, type Reply, simulate } from "./http.ts";
+
+/** The same person in every role. */
+export const everyRole = (registrant: Registrant) => inRoles(onlyRegistrant(registrant), null);
 
 export const ada: Registrant = {
   givenName: "Ada",
@@ -28,6 +32,15 @@ export const ada: Registrant = {
   },
 };
 
+/** Looks after the domain for its registrant. */
+export const grace: Registrant = {
+  ...ada,
+  givenName: "Grace",
+  familyName: "Hopper",
+  organization: "",
+  email: Email.make("grace@example.net"),
+};
+
 export const name = HostName.make("example.co.uk");
 export const expiresOn = CalendarDate.make("2027-03-01");
 
@@ -35,11 +48,16 @@ export const registration: Registration = {
   name,
   years: 2,
   nameservers: [HostName.make("ns1.example.net"), HostName.make("ns2.example.net")],
-  registrant: ada,
+  contacts: { ...everyRole(ada), tech: grace },
   idProtection: true,
+  premium: null,
+  language: null,
 };
 
-export const transfer: Transfer = { ...registration, authCode: Redacted.make("a&b=c+d") };
+export const transfer: Transfer = {
+  ...Struct.omit(registration, ["language", "premium"]),
+  authCode: Redacted.make("a&b=c+d"),
+};
 
 /** The parameters of a request. Those that come more than once are lists. */
 export const parametersOf = ({ body, method, url }: Received) =>
@@ -77,4 +95,15 @@ export const play = Effect.fnUntraced(function* (
     calls,
     lastCall: Effect.flatMap(calls, (all) => Effect.fromOption(Array.last(all))),
   };
+});
+
+/** What a driver offers beyond what all of them do. */
+export const extra = <A>(offered: A | undefined): A => {
+  assert.isDefined(offered);
+  return offered;
+};
+
+export const dollars = (amount: string): Cost => ({
+  amount: BigDecimal.fromStringUnsafe(amount),
+  currency: CurrencyCode.make("USD"),
 });

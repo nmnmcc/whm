@@ -173,6 +173,18 @@ export const settings: Messages["settings"] = {
       label: "Servidores de nomes padrão",
       help: "Para novos domínios, se o cliente não informar nenhum. Se estiver em branco, o registrador usa os próprios.",
     },
+    domainContact: {
+      label: "Contato de todos os domínios",
+      help: "Quem cuida da administração, da parte técnica e da cobrança de todos os domínios perante os registros. Se ninguém for informado, é o titular de cada domínio.",
+    },
+    customersRelease: {
+      label: "Clientes entregam domínios por conta própria",
+      help: "Os domínios do Reino Unido vão para a tag de outro registrador. Caso contrário, só a equipe faz isso.",
+    },
+    customersRemove: {
+      label: "Clientes excluem domínios por conta própria",
+      help: "O registro exclui o domínio antes de expirar, se o registrador permitir. Caso contrário, só a equipe pode pedir isso.",
+    },
     keepModuleLogs: {
       label: "Manter o registro dos módulos (dias)",
       help: "Por quanto tempo as chamadas a painéis, registradores e serviços de pagamento ficam registradas.",

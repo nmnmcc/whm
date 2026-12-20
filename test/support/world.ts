@@ -25,12 +25,11 @@ import { Kdf } from "effect/crypto";
 import { RateLimiter } from "effect/persistence";
 import { TestClock } from "effect/testing";
 
+import { play, type RegisteredDomain, registrarsOf } from "#demo/Registry";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import * as CalendarDates from "#domain/CalendarDate";
 import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
 import type { Recurring } from "#domain/Cycle";
-import type { Information } from "#domain/Domains";
 import { type AddonId, type CustomerId, type DomainId, InvoiceId, type ProductId, type ServiceId } from "#domain/Ids";
 import { type Job, taskOf } from "#domain/Job";
 import type { Message } from "#domain/Message";
@@ -38,7 +37,7 @@ import { Money } from "#domain/Money";
 import { Phone } from "#domain/Phone";
 import { PaidCycle } from "#domain/Prices";
 import * as Rate from "#domain/Rate";
-import type { Registrant } from "#domain/Registrant";
+import { inRoles, onlyRegistrant, type Registrant } from "#domain/Registrant";
 import type { Settings } from "#domain/Settings";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
 import { Actor, system } from "#server/Actor";
@@ -79,14 +78,6 @@ interface PanelAccount {
   readonly package: string;
   readonly password: string;
   readonly isSuspended: boolean;
-}
-
-export interface RegisteredDomain {
-  readonly expiresOn: CalendarDate;
-  readonly nameservers: ReadonlyArray<HostName>;
-  readonly isLocked: boolean;
-  readonly status: Information["status"];
-  readonly reason?: string;
 }
 
 interface Waiting {
@@ -182,59 +173,16 @@ const panel = (outside: Outer) =>
     }),
   });
 
-const inYears = (day: CalendarDate, years: number) =>
-  CalendarDates.addMonths(day, 12 * years, CalendarDates.dayOfMonth(day));
-
-const putDomain = ({ domains }: Outer, name: HostName, domain: RegisteredDomain) =>
-  Ref.update(domains, HashMap.set(name, domain));
-
-const findDomain = ({ domains }: Outer, name: HostName) =>
-  Effect.flatMap(Ref.get(domains), (all) =>
-    Option.match(HashMap.get(all, name), {
-      onNone: () => refused("There is no such domain."),
-      onSome: Effect.succeed,
+const registrars = (outside: Outer) =>
+  registrarsOf(
+    play({
+      get: (name) => Effect.map(Ref.get(outside.domains), HashMap.get(name)),
+      put: (name, domain) => Ref.update(outside.domains, HashMap.set(name, domain)),
+      heard: (call) => called(outside, call),
+      journey: null,
+      isTaken: () => false,
     }),
   );
-
-const changeDomain = Effect.fnUntraced(function* (
-  outside: Outer,
-  call: string,
-  name: HostName,
-  values: Partial<RegisteredDomain>,
-) {
-  yield* called(outside, `${call} ${name}`);
-  yield* putDomain(outside, name, { ...(yield* findDomain(outside, name)), ...values });
-});
-
-const beginDomain = Effect.fnUntraced(function* (
-  outside: Outer,
-  call: string,
-  { name, nameservers, years }: Registrar.Registration,
-  status: RegisteredDomain["status"],
-) {
-  yield* called(outside, `${call} ${name}`);
-  const now = yield* DateTime.now;
-  const today = CalendarDates.ofInstant(DateTime.setZone(now, DateTime.zoneMakeNamedUnsafe("UTC")));
-  yield* putDomain(outside, name, { expiresOn: inYears(today, years), nameservers, isLocked: true, status });
-});
-
-const registrar = (outside: Outer) =>
-  Registrar.define("namesilo", () => ({
-    check: (names) =>
-      Effect.gen(function* () {
-        yield* called(outside, "check");
-        const all = yield* Ref.get(outside.domains);
-        return Array.map(names, (name) => ({ name, isAvailable: !HashMap.has(all, name), isPremium: false }));
-      }),
-    register: (registration) => beginDomain(outside, "register", registration, "active"),
-    transfer: (registration) => beginDomain(outside, "transfer", registration, "pending_transfer"),
-    renew: (name, years, expiresOn) =>
-      changeDomain(outside, `renew ${years}`, name, { expiresOn: inYears(expiresOn, years) }),
-    find: (name) => findDomain(outside, name),
-    setNameservers: (name, nameservers) => changeDomain(outside, "nameservers", name, { nameservers }),
-    setLock: (name, isLocked) => changeDomain(outside, "lock", name, { isLocked }),
-    authCode: (name) => Effect.as(findDomain(outside, name), Redacted.make("secret")),
-  }));
 
 const paidAt = ({ invoiceId, amount }: Gateway.Payable, reference: string): Gateway.Event => ({
   _tag: "Paid",
@@ -315,10 +263,7 @@ const outer = Layer.mergeAll(
       return { cpanel: panel(outside), directadmin: other, plesk: other, proxmox: other };
     }),
   ),
-  Layer.effect(
-    Registrar.Registrars,
-    Effect.map(Outside, (outside) => ({ namesilo: registrar(outside), namecheap: absent, resellerclub: absent })),
-  ),
+  Layer.effect(Registrar.Registrars, Effect.map(Outside, registrars)),
   Layer.effect(
     Gateway.Gateways,
     Effect.map(Effect.all([Outside, banktransfer]), ([outside, transfer]) => ({
@@ -363,6 +308,20 @@ export const setRules = (rules: Partial<typeof Settings.Encoded>) =>
     ),
   );
 
+/** An extension whose domains cost 12.00 a year. */
+export const addExtension = Effect.fnUntraced(function* (
+  extension: string,
+  values: Omit<typeof tables.tlds.$inferInsert, "tld">,
+) {
+  const writer = yield* Writer;
+  const tld = Extension.make(extension);
+  const price = Amount.Amount.make(1200);
+  yield* writer.insert(tables.tlds).values({ ...values, tld });
+  yield* writer
+    .insert(tables.tldPrices)
+    .values({ tld, currency: usd, years: 1, register: price, transfer: price, renew: price });
+});
+
 const furnish = Effect.gen(function* () {
   yield* setDay(begin);
   const vault = yield* Vault;
@@ -382,16 +341,7 @@ const furnish = Effect.gen(function* () {
         secret: yield* vault.seal("server", Redacted.make("token")),
         nameservers: [],
       });
-      yield* writer.insert(tables.tlds).values({ tld: Extension.make(".com"), registrar: "namesilo" });
-      const price = Amount.Amount.make(1200);
-      yield* writer.insert(tables.tldPrices).values({
-        tld: Extension.make(".com"),
-        currency: usd,
-        years: 1,
-        register: price,
-        transfer: price,
-        renew: price,
-      });
+      yield* addExtension(".com", { registrar: "namesilo" });
       yield* Modules.saveGateway({
         name: "stripe",
         enabled: true,
@@ -401,6 +351,11 @@ const furnish = Effect.gen(function* () {
         name: "namesilo",
         enabled: true,
         settings: { apiKey: Redacted.make("key"), sandbox: false },
+      });
+      yield* Modules.saveRegistrar({
+        name: "resellerclub",
+        enabled: true,
+        settings: { resellerId: "1", customerId: "2", apiKey: Redacted.make("key"), sandbox: false },
       });
     }),
   );
@@ -568,6 +523,22 @@ export const registrant: Registrant = {
   },
 };
 
+/** A domain as the registrar knows it, such as one that somebody else has. */
+export const registered = (values: Partial<RegisteredDomain> = {}): RegisteredDomain => ({
+  status: "active",
+  arrivesOn: null,
+  expiresOn: begin,
+  nameservers: [],
+  isLocked: true,
+  contacts: inRoles(onlyRegistrant(registrant), null),
+  isVerified: true,
+  idProtection: false,
+  records: [],
+  forwards: [],
+  hosts: [],
+  ...values,
+});
+
 export const cartProduct = (productId: ProductId, cycle: Recurring = "monthly"): CartProduct => ({
   productId,
   cycle,
@@ -718,6 +689,32 @@ export const addPayMethod = (customerId: CustomerId) =>
 
 /** The domain of a test that has one. */
 export const onlyDomain = Database.use(({ read }) => known(read.query.domains.findFirst()));
+
+/** A customer with the domain example.com, or another one, that is paid for and runs, or whose transfer has begun. */
+export const holding = Effect.fnUntraced(function* (
+  { name = "example.com", ...cart }: Partial<Omit<CartDomain, "name">> & { readonly name?: string } = {},
+  extension: Partial<typeof tables.tlds.$inferInsert> = {},
+) {
+  yield* operation(Writer.use((writer) => writer.update(tables.tlds).set({ graceDays: 30, ...extension })));
+  const customer = yield* addCustomer();
+  const { invoice } = yield* order(customer.id, { domains: [cartDomain(name, { authCode: "code", ...cart })] });
+  yield* pay(invoice, "domain");
+  yield* work;
+  return { customer, domain: yield* onlyDomain };
+});
+
+/** Changes what the registrar knows of a domain. */
+export const atRegistrar = (name: HostName, values: Partial<RegisteredDomain>) =>
+  Outside.use(({ domains }) =>
+    Ref.update(
+      domains,
+      HashMap.modify(name, (domain) => ({ ...domain, ...values })),
+    ),
+  );
+
+/** What the registrar knows of a domain. */
+export const knownAt = (name: HostName) =>
+  Outside.use(({ domains }) => Effect.map(Ref.get(domains), (all) => Option.getOrThrow(HashMap.get(all, name))));
 
 export const unreachable = new ModuleError({ reason: "Unreachable", detail: "No answer." });
 

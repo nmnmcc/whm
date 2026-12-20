@@ -73,6 +73,7 @@ export const rule: Messages["rule"] = {
   module_unavailable: "O painel ou o registrador não oferece esta operação.",
   module_unreachable:
     "Não foi possível acessar o painel, o registrador ou o serviço de pagamento. Tente novamente mais tarde.",
+  only_staff: "Só nós podemos fazer isso por você. Escreva para nós.",
   option_value_not_offered: "Uma das opções escolhidas não está disponível.",
   option_quantity_out_of_range: "Uma das quantidades escolhidas está fora do limite.",
   order_not_pending: "Este pedido já foi tratado.",

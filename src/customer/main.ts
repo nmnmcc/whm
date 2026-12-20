@@ -3,6 +3,7 @@ import { Effect, Layer, Schema } from "effect";
 import { Router } from "effect/ui";
 import { BrowserRouter, HtmlHydrate } from "effect/ui/html";
 
+import { RegistrarClient } from "#components/RegistrarClient";
 import { SharedClient } from "#components/SharedClient";
 import { baseOf, container, embedded, http, replaceWhenOutdated, storage, tellTimeZone } from "#components/Start";
 import { CustomerVisit } from "#domain/Site";
@@ -27,7 +28,9 @@ const page = Effect.gen(function* () {
     const props = Effect.map(Router.props(CustomerRoute), ({ route }) => ({ route, visit, ...catalog }));
     yield* replaceWhenOutdated(yield* HtmlHydrate.hydrateEffect(App, props, yield* container, state));
   });
-  const clients = Layer.mergeAll(CustomerClient.layer, SharedClient.layer).pipe(Layer.provide(http(base)));
+  const clients = Layer.mergeAll(CustomerClient.layer, RegistrarClient.forCustomers, SharedClient.layer).pipe(
+    Layer.provide(http(base)),
+  );
   return Layer.effectDiscard(taken).pipe(
     Layer.provide([BrowserRouter.layer({ routes: CustomerRoute, base }), clients, storage]),
   );

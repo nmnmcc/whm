@@ -173,6 +173,18 @@ export const settings: Messages["settings"] = {
       label: "Standard-Nameserver",
       help: "Für neue Domains, wenn bei der Bestellung keine angegeben werden. Ist das Feld leer, verwendet der Registrar seine eigenen.",
     },
+    domainContact: {
+      label: "Kontakt für alle Domains",
+      help: "Wer sich für die Registrierungsstellen um Verwaltung, Technik und Rechnungen aller Domains kümmert. Ist niemand eingetragen, ist das der Inhaber der jeweiligen Domain.",
+    },
+    customersRelease: {
+      label: "Kundenkonten dürfen Domains übergeben",
+      help: "Britische Domains gehen an das Tag eines anderen Registrars. Sonst kann das nur das Team.",
+    },
+    customersRemove: {
+      label: "Kundenkonten dürfen Domains löschen",
+      help: "Die Registrierungsstelle löscht die Domain vor ihrem Ablauf, sofern der Registrar das anbietet. Sonst kann das nur das Team veranlassen.",
+    },
     keepModuleLogs: {
       label: "Modulprotokoll aufbewahren (Tage)",
       help: "Wie lange Aufrufe von Panels, Registraren und Zahlungsanbietern im Protokoll bleiben.",

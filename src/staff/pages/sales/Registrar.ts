@@ -4,12 +4,13 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Leaving } from "#components/domain/Leaving";
 import { Loaded } from "#components/Loaded";
 import * as Revealed from "#components/Revealed";
 import { Day, Facts } from "#components/Show";
 import { DomainBadge } from "#components/Status";
 import { Words } from "#components/Words";
-import { StaffDomainView } from "#domain/Domains";
+import { DomainPart, StaffDomainView } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
 import { DomainJob } from "#domain/Job";
 
@@ -123,6 +124,16 @@ export const Registrar = Html.component({
               .class("button")
               .attr("href", StaffRoute.Domain.href({ params: { id }, search: { form: "nameservers" } }))
               .children(own.nameservers),
+          ...Array.map(
+            DomainPart.literals,
+            (part) =>
+              may.has(part) &&
+              h.a
+                .key(part)
+                .class("button")
+                .attr("href", StaffRoute.DomainPart.href({ params: { id, part } }))
+                .children(words.messages.registry.part[part]),
+          ),
         ),
         may.has("sync") && h.p.class("faint small").children(own.syncHint),
         may.has("sync") &&
@@ -149,6 +160,7 @@ export const Registrar = Html.component({
               TransferCode(h, { props: { id, label: own.showAuthCode, hint: shownHint, nothing: own.mailed } }),
             ],
           ]),
+        (may.has("release") || may.has("removal")) && Leaving(h, { props: { id, name: h.props.name, actions } }),
       );
     },
   })

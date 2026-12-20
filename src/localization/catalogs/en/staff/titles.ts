@@ -24,6 +24,7 @@ export const titles = {
   Upgrades: "Service changes",
   Domains: "Domains",
   Domain: "Domain",
+  DomainPart: "Domain",
   Invoices: "Invoices",
   NewInvoice: "New invoice",
   Invoice: "Invoice",

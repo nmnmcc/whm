@@ -152,6 +152,18 @@ export const settings: Messages["settings"] = {
       label: "Default name servers",
       help: "For new domains if the customer enters none. If this is empty, the registrar uses its own.",
     },
+    domainContact: {
+      label: "Contact for all domains",
+      help: "Whoever looks after the administration, the technology and the bills of all domains, for registries. If nobody is entered, the registrant of each domain does so.",
+    },
+    customersRelease: {
+      label: "Customers hand over domains by themselves",
+      help: "Domains of the United Kingdom go to the tag of another registrar. Otherwise only staff do that.",
+    },
+    customersRemove: {
+      label: "Customers delete domains by themselves",
+      help: "The registry deletes the domain before it expires, where the registrar offers that. Otherwise only staff have it done.",
+    },
     keepModuleLogs: {
       label: "Keep the module log (days)",
       help: "How long calls to panels, registrars and payment providers stay in the log.",

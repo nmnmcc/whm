@@ -72,6 +72,7 @@ export const rule: Messages["rule"] = {
   module_settings_incomplete: "Please fill in every setting, including the secrets.",
   module_unavailable: "The panel or registrar cannot do this.",
   module_unreachable: "The panel, registrar or payment provider cannot be reached. Please try again later.",
+  only_staff: "Only we can do this for you. Please write to us.",
   option_value_not_offered: "One of the chosen options is not available.",
   option_quantity_out_of_range: "One of the chosen quantities is out of range.",
   order_not_pending: "This order was already dealt with.",

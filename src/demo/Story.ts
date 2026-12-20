@@ -219,12 +219,14 @@ const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Brow
 /** The domain that Lena ordered before there was a registrar is registered now. */
 const catchUp = Effect.fnUntraced(function* ({ staff: { logs, staffDomains } }: Browser) {
   const { entries } = yield* staffDomains.list({ query: {} });
-  yield* Effect.forEach(entries, ({ id }) =>
-    Effect.gen(function* () {
-      const params = { id };
-      const domain = yield* staffDomains.get({ params });
-      yield* staffDomains.edit({ params, payload: { ...domain, registrar: "namesilo" } });
-    }),
+  yield* Effect.forEach(
+    Array.filter(entries, ({ status }) => status === "pending"),
+    ({ id }) =>
+      Effect.gen(function* () {
+        const params = { id };
+        const domain = yield* staffDomains.get({ params });
+        yield* staffDomains.edit({ params, payload: { ...domain, registrar: "namesilo" } });
+      }),
   );
   const { entries: failures } = yield* logs.failures({ query: {} });
   yield* Effect.forEach(failures, ({ id }) => logs.retry({ params: { id } }));

@@ -133,6 +133,11 @@ export const activity: Messages["activity"] = (format) => ({
       lock: `Domínio ${format.host(domain)} bloqueado contra transferência`,
       unlock: `Domínio ${format.host(domain)} desbloqueado para transferência`,
       authCode: `Código de transferência do domínio ${format.host(domain)} obtido`,
+      contacts: `Contatos do domínio ${format.host(domain)} alterados`,
+      verification: `Titular do domínio ${format.host(domain)} chamado a confirmar o e-mail`,
+      hosts: `Servidores de nomes abaixo do domínio ${format.host(domain)} alterados`,
+      release: `Domínio ${format.host(domain)} entregue a outro registrador`,
+      removal: `Exclusão do domínio ${format.host(domain)} solicitada`,
     })[action],
   AutoRenewChanged: ({ domain, on }) =>
     `Renovação automática do domínio ${format.host(domain)} ${on ? "ativada" : "desativada"}`,

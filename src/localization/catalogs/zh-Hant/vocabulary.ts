@@ -160,6 +160,8 @@ export const vocabulary: Messages["vocabulary"] = {
     transfer: "轉入網域",
     renew: "續約網域",
     sync: "查詢網域狀態",
+    nameservers: "設定網域的名稱伺服器",
+    contacts: "設定網域的聯絡資料",
     charge: "自動扣款",
     mail: "寄送郵件",
     daily: "每日工作",

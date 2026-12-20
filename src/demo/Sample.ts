@@ -461,6 +461,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     payload: { ...Struct.pick(account, Struct.keys(CustomerEdit.fields)), groupId },
   });
 
+  const today = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
   const registrant = {
     givenName: "Lena",
     familyName: "Schmidt",
@@ -477,9 +478,14 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       notes: "Please start on Monday.",
       cart: {
         products: [{ productId: starter, cycle: "monthly", domain: "toechter.example", choices: [], addons: [] }],
-        domains: [
-          { name: "toechter.de", kind: "register", years: 1, authCode: null, idProtection: false, nameservers: [] },
-        ],
+        domains: Array.map(["toechter.de", "schmidt-und-toechter.org"], (name) => ({
+          name,
+          kind: "register" as const,
+          years: 1,
+          authCode: null,
+          idProtection: false,
+          nameservers: [],
+        })),
         promotion: "WELCOME",
       },
     }),
@@ -495,6 +501,18 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       note: "",
     }),
   });
+  // One of the domains is registered by hand, the other is still to be.
+  const { staffDomains } = office.staff;
+  const domains = yield* staffDomains.list({ query: {} });
+  yield* Effect.forEach(
+    Array.filter(domains.entries, ({ name }) => name === "schmidt-und-toechter.org"),
+    Effect.fnUntraced(function* ({ id: domainId }) {
+      const params = { id: domainId };
+      const domain = yield* staffDomains.get({ params });
+      const expiresOn = CalendarDate.addYears(today, domain.years);
+      yield* staffDomains.edit({ params, payload: { ...domain, status: "active", expiresOn, nextDue: expiresOn } });
+    }),
+  );
   // A second order waits for its money.
   yield* visitor.customer.orders.place({
     payload: yield* given(Placement, {
@@ -541,7 +559,6 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     }),
   });
 
-  const today = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
   yield* office.staff.staffBilling.addInvoice({
     params: { id },
     payload: yield* given(InvoiceInput, {

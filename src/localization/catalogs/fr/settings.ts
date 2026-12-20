@@ -176,6 +176,18 @@ export const settings: Messages["settings"] = {
       label: "Serveurs de noms par défaut",
       help: "Pour les nouveaux domaines si le client n’en indique pas. Si ce champ est vide, le bureau d’enregistrement utilise les siens.",
     },
+    domainContact: {
+      label: "Contact pour tous les domaines",
+      help: "La personne qui s’occupe, auprès des registres, de l’administration, de la technique et de la facturation de tous les domaines. Si personne n’est indiqué, c’est le titulaire de chaque domaine.",
+    },
+    customersRelease: {
+      label: "Les clients remettent eux-mêmes leurs domaines",
+      help: "Les domaines du Royaume-Uni sont remis au tag d’un autre bureau d’enregistrement. Sinon, seule l’équipe peut le faire.",
+    },
+    customersRemove: {
+      label: "Les clients suppriment eux-mêmes leurs domaines",
+      help: "Le registre supprime le domaine avant son expiration, si le bureau d’enregistrement le permet. Sinon, seule l’équipe peut le demander.",
+    },
     keepModuleLogs: {
       label: "Conserver le journal des modules (jours)",
       help: "Durée de conservation des appels aux panneaux, aux bureaux d’enregistrement et aux prestataires de paiement.",

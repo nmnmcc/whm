@@ -76,6 +76,7 @@ export const rule: Messages["rule"] = {
   module_unavailable: "Le panneau ou le bureau d’enregistrement ne permet pas cette opération.",
   module_unreachable:
     "Le panneau, le bureau d’enregistrement ou le prestataire de paiement est injoignable. Veuillez réessayer plus tard.",
+  only_staff: "Nous seuls pouvons faire cela pour vous. Veuillez nous écrire.",
   option_value_not_offered: "L’une des options choisies n’est pas disponible.",
   option_quantity_out_of_range: "L’une des quantités choisies est hors limites.",
   order_not_pending: "Cette commande a déjà été traitée.",

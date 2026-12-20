@@ -10,6 +10,7 @@ import { Charge } from "./Charge.ts";
 import { Language } from "./Language.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
+import { Registrant } from "./Registrant.ts";
 import { CountryCode, Email, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 
@@ -97,6 +98,11 @@ export const Settings = Schema.Struct({
   syncDomainsEvery: setting(Hours, 24),
   /** Where a new domain leads if its customer does not say. Without any the registrar decides. */
   nameservers: setting(Nameservers, []),
+  /** Who looks after all domains for their registrants. Without anyone the registrants do so themselves. */
+  domainContact: setting(Schema.NullOr(Registrant), null),
+  /** What customers may have done by themselves: give a domain to another registrar by its tag, and delete it. */
+  customersRelease: setting(Schema.Boolean, true),
+  customersRemove: setting(Schema.Boolean, false),
 
   /** The hour of the day at which the daily work begins. */
   dailyHour: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 23 })), 3),
@@ -172,6 +178,9 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   domainNoticesAfter: "domains",
   syncDomainsEvery: "domains",
   nameservers: "domains",
+  domainContact: "domains",
+  customersRelease: "domains",
+  customersRemove: "domains",
   dailyHour: "automation",
   keepModuleLogs: "automation",
 };

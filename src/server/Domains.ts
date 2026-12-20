@@ -1,6 +1,6 @@
 /** The records of domains. The registrars are spoken to by jobs. */
 import { eq } from "drizzle-orm";
-import { Array, Effect, Predicate, Struct } from "effect";
+import { Array, Effect, Predicate, Schema, String, Struct } from "effect";
 
 import { DomainAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -14,7 +14,9 @@ import type {
 } from "#domain/Domains";
 import type { CustomerId, DomainId } from "#domain/Ids";
 import type { ExpiryMessage } from "#domain/Message";
+import { Ability, isAble, type RegistrarName } from "#domain/Modules";
 import { pageOf, size } from "#domain/Page";
+import type { Settings } from "#domain/Settings";
 import { toAscii } from "#domain/Text";
 import { isLiveDomain } from "#domain/Vocabulary";
 
@@ -73,11 +75,11 @@ export const withOwnerOf =
     Effect.flatMap(subjectOf(id), ({ customerId }) => withAccount(customerId)(effect));
 
 /** Whether an action makes sense for a domain as it is now. */
-export const isPossible = (
+export const isInState = (
   action: DomainAction,
-  domain: Pick<Domain, "expiresOn" | "kind" | "nextDue" | "status">,
+  domain: Pick<Domain, "expiresOn" | "kind" | "name" | "nextDue" | "status">,
 ): boolean => {
-  const { kind, status } = domain;
+  const { kind, name, status } = domain;
   const isLive = isLiveDomain(status);
   return {
     register: status === "pending" && kind === "register",
@@ -88,8 +90,26 @@ export const isPossible = (
     lock: isLive,
     unlock: isLive,
     authCode: isLive,
+    contacts: isLive,
+    verification: isLive,
+    hosts: isLive,
+    release: isLive && String.endsWith(".uk")(name),
+    removal: isLive,
   }[action];
 };
+
+/** What customers do with their domains by themselves, as far as the operator lets them. */
+export const forCustomers = ({ customersRelease, customersRemove }: Settings): ReadonlyArray<DomainAction> => [
+  ...DomainAction.pick(["nameservers", "lock", "unlock", "authCode", "contacts", "verification", "hosts"]).literals,
+  ...(customersRelease ? ["release" as const] : []),
+  ...(customersRemove ? ["removal" as const] : []),
+];
+
+/** What can be changed of a domain without a registrar. Staff then do it by hand. */
+const recorded: ReadonlyArray<DomainAction> = ["nameservers", "contacts"];
+
+const isOffered = (action: DomainAction, at: RegistrarName | null): boolean =>
+  at === null ? Array.contains(recorded, action) : !Schema.is(Ability)(action) || isAble(at, action);
 
 /**
  * The days of a domain whose registrar says when it expires. That day counts
@@ -247,9 +267,6 @@ export const list = Effect.fn("Domains.list")(function* (filter: DomainFilter) {
   return pageOf(Array.map(found, (domain) => Struct.omit(entryOf(domain), ["customer", "registrar"])));
 });
 
-/** What customers do with their domains by themselves. */
-const forCustomers = DomainAction.pick(["nameservers", "lock", "unlock", "authCode"]);
-
 const details = Effect.fnUntraced(function* (
   id: DomainId,
   actions: ReadonlyArray<DomainAction>,
@@ -290,7 +307,7 @@ const details = Effect.fnUntraced(function* (
     ]),
     postal: addressLines(domain.registrant.address),
     recurring: due(domain.recurringAmount),
-    actions: Predicate.isNull(domain.registrar) ? [] : Array.filter(actions, (action) => isPossible(action, domain)),
+    actions: Array.filter(actions, (action) => isOffered(action, domain.registrar) && isInState(action, domain)),
   };
   return { own, domain, customer, first: money(domain.firstAmount) };
 });
@@ -298,7 +315,8 @@ const details = Effect.fnUntraced(function* (
 /** A domain of the account as its customer sees it. */
 export const view = Effect.fn("Domains.view")(function* (id: DomainId) {
   const { customer } = yield* Account;
-  return (yield* details(id, forCustomers.literals, customer.id)).own;
+  const { settings } = yield* Office;
+  return (yield* details(id, forCustomers(settings), customer.id)).own;
 });
 
 /** A domain as staff see it. */

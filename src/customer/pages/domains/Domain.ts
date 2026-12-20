@@ -4,6 +4,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Verification } from "#components/domain/Verification";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
@@ -114,14 +115,26 @@ export const Domain = Html.component({
         );
 
       return LoadedPage(h, words, h.queries.domain, (domain) => {
-        const { actions, expiresOn, idProtection, name, nameservers, order, postal, registeredOn, registrant, status } =
-          domain;
+        const {
+          actions,
+          expiresOn,
+          id,
+          idProtection,
+          name,
+          nameservers,
+          order,
+          postal,
+          registeredOn,
+          registrant,
+          status,
+        } = domain;
         return Page(h, {
           props: { title: format.host(name), isPrivate: true },
           view: (page) =>
             h.section.class("stack stack-l").children(
               h.div.class("row").children(page.title(h.h1), DomainBadge(h, words, status)),
               state(domain),
+              Array.contains(actions, "verification") && Verification(h, { props: { id, email: registrant.email } }),
               Facts(h, [
                 [list.expires, expiresOn === null ? null : Day(h, words, expiresOn)],
                 [own.since, Day(h, words, registeredOn)],
@@ -156,7 +169,14 @@ export const Domain = Html.component({
                   taxId: "",
                 }),
                 h.div.children(h.div(registrant.email), h.div(format.phone(registrant.phone))),
-                h.p.class("faint small").children(ownRegistrant.hint),
+                Array.contains(actions, "contacts")
+                  ? h.p(
+                      h.a
+                        .class("button")
+                        .attr("href", CustomerRoute.DomainPart.href({ params: { id, part: "contacts" } }))
+                        .children(words.messages.registry.part.contacts),
+                    )
+                  : h.p.class("faint small").children(ownRegistrant.hint),
               ),
             ),
         });

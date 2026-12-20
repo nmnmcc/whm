@@ -101,6 +101,18 @@ export const settings: Messages["settings"] = {
       label: "默认域名服务器",
       help: "客户未填写时用于新域名。如果留空，则使用注册商的域名服务器。",
     },
+    domainContact: {
+      label: "所有域名的联系人",
+      help: "在注册局负责所有域名的管理、技术和付款事宜的人。如果留空，则由各域名的注册人负责。",
+    },
+    customersRelease: {
+      label: "允许客户自行移交域名",
+      help: "将英国的域名移交到其他注册商的标签。关闭后只有员工可以操作。",
+    },
+    customersRemove: {
+      label: "允许客户自行删除域名",
+      help: "在注册商支持的情况下，由注册局在域名到期前将其删除。关闭后只有员工可以操作。",
+    },
     keepModuleLogs: { label: "保留模块日志（天）", help: "对控制面板、注册商和支付平台的调用记录保留多久。" },
   },
 };

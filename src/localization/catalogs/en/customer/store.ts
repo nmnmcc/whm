@@ -106,10 +106,6 @@ export const store = {
     registrant: {
       title: "Who the domains are for",
       hint: "The registry enters these details. Please check what we have filled in.",
-      givenName: "Given name",
-      givenNameHint: "Whoever has only one name enters it here.",
-      familyName: "Family name",
-      email: "E-mail address",
     },
     gateway: "How would you like to pay?",
     gatewayLater: "I will decide later",

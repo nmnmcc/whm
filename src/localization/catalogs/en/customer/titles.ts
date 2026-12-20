@@ -26,6 +26,7 @@ export const titles = {
   Order: "Order",
   Domains: "Domains",
   Domain: "Domain",
+  DomainPart: "Domain",
   Invoices: "Invoices",
   Invoice: "Invoice",
   Credit: "Credit",

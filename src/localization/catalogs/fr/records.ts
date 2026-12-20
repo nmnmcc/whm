@@ -133,6 +133,11 @@ export const activity: Messages["activity"] = (format) => ({
       lock: `Verrouillage du domaine ${format.host(domain)} contre les transferts`,
       unlock: `Déverrouillage du domaine ${format.host(domain)} pour un transfert`,
       authCode: `Obtention du code de transfert du domaine ${format.host(domain)}`,
+      contacts: `Modification des contacts du domaine ${format.host(domain)}`,
+      verification: `Demande au titulaire du domaine ${format.host(domain)} de confirmer son adresse e-mail`,
+      hosts: `Modification des serveurs de noms sous le domaine ${format.host(domain)}`,
+      release: `Remise du domaine ${format.host(domain)} à un autre bureau d’enregistrement`,
+      removal: `Suppression du domaine ${format.host(domain)} demandée`,
     })[action],
   AutoRenewChanged: ({ domain, on }) =>
     `${on ? "Activation" : "Désactivation"} du renouvellement automatique du domaine ${format.host(domain)}`,

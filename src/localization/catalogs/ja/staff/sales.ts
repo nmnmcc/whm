@@ -130,11 +130,6 @@ export const sales: StaffTexts["sales"] = {
     nameserversHint:
       "2 つ以上を 1 行に 1 つずつ入力してください。インターネット全体に反映されるまで数時間かかることがあります。",
     registrant: "登録者",
-    givenName: "名",
-    familyName: "姓",
-    organization: "組織名",
-    phone: "電話番号",
-    email: "メールアドレス",
     syncedAt: "最終同期",
     notices: {
       title: "有効期限のお知らせ",

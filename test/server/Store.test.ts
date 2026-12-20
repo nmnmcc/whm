@@ -277,14 +277,7 @@ layer(World.layer, { buildPerTest: true })("The search for a domain", (test) => 
     Effect.gen(function* () {
       yield* sell(".co.uk", "namesilo");
       const { domains } = yield* World.Outside;
-      yield* Ref.update(domains, (all) =>
-        HashMap.set(all, HostName.make("ada.com"), {
-          expiresOn: World.begin,
-          nameservers: [],
-          isLocked: true,
-          status: "active",
-        }),
-      );
+      yield* Ref.update(domains, (all) => HashMap.set(all, HostName.make("ada.com"), World.registered()));
 
       const both = [
         ["ada.com", "taken"],

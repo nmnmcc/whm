@@ -10,6 +10,7 @@ import { type Route, Router } from "effect/ui";
 import { HtmlServer } from "effect/ui/html";
 
 import { within } from "#components/Leave";
+import { RegistrarClient } from "#components/RegistrarClient";
 import { SharedClient } from "#components/SharedClient";
 import { App } from "#customer/App";
 import { CustomerClient } from "#customer/Client";
@@ -236,7 +237,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
   answer({
     look: sightOf(CustomerRoute, Customer),
     routes: CustomerRoute,
-    clients: Layer.merge(CustomerClient.layer, SharedClient.layer),
+    clients: Layer.mergeAll(CustomerClient.layer, RegistrarClient.forCustomers, SharedClient.layer),
     session: Effect.flatMap(HttpApiBuilder.securityDecode(customerCookie), Sessions.customerOf),
     signIn: (next) => CustomerRoute.SignIn.href({ search: { next } }),
     home: CustomerRoute.Home.href(),
@@ -261,7 +262,7 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
   answer({
     look: sightOf(StaffRoute, Staff),
     routes: StaffRoute,
-    clients: Layer.merge(StaffClient.layer, SharedClient.layer),
+    clients: Layer.mergeAll(StaffClient.layer, RegistrarClient.forStaff, SharedClient.layer),
     session: Effect.flatMap(HttpApiBuilder.securityDecode(staffCookie), Sessions.staffOf),
     signIn: (next) => StaffRoute.SignIn.href({ search: { next } }),
     home: StaffRoute.Overview.href(),

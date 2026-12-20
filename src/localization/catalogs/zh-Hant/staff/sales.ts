@@ -127,11 +127,6 @@ export const sales: StaffTexts["sales"] = {
     nameservers: "名稱伺服器",
     nameserversHint: "至少兩個，每行一個。全網生效可能需要幾個小時。",
     registrant: "註冊人",
-    givenName: "名字",
-    familyName: "姓氏",
-    organization: "組織",
-    phone: "電話",
-    email: "電子郵件地址",
     syncedAt: "上次同步",
     notices: {
       title: "到期通知",

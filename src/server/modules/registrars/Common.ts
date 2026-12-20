@@ -1,13 +1,14 @@
 /** What the drivers of registrars have in common. */
-import { Array, Effect, type Option, pipe, Predicate, String } from "effect";
+import { Array, Effect, Equal, Option, pipe, Predicate, Schema, String } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Information } from "#domain/Domains";
 import * as Phone from "#domain/Phone";
-import type { Registrant } from "#domain/Registrant";
-import type { HostName } from "#domain/Text";
+import type { RecordedContacts, Registrant } from "#domain/Registrant";
+import { CountryCode, type HostName } from "#domain/Text";
+import type { ZoneRecord } from "#domain/Zone";
 
-import { addressLines } from "../../Places.ts";
+import { addressLines, placeOf } from "../../Places.ts";
 import { isRefusal, type ModuleError } from "../ModuleError.ts";
 
 /** The first label of a domain and what follows it: `example` and `co.uk`. */
@@ -51,6 +52,39 @@ export const contactOf = ({ address, email, familyName, givenName, organization,
     country: address.country,
   };
 };
+
+/** A contact as `contactOf` writes it, in the form of whm and without what was only filled in. */
+export const recordedOf = (
+  contact: Readonly<Record<keyof ReturnType<typeof contactOf>, string>>,
+): RecordedContacts["registrant"] => {
+  const { city, country, email, familyName, givenName, organization, phone, postcode, state, street, streetMore } =
+    contact;
+  const areas = Option.match(Schema.decodeOption(CountryCode)(country), {
+    onNone: () => [],
+    onSome: (code) => placeOf(code, "en").areas,
+  });
+  const area = Array.findFirst(areas, ({ code, name }) => code === state || name === state);
+  return {
+    givenName,
+    familyName: familyName === givenName ? "" : familyName,
+    organization,
+    email,
+    phone: String.startsWith("+")(phone) ? `+${String.replaceAll(/\D/g, "")(phone)}` : phone,
+    address: {
+      country,
+      area: Option.match(area, { onNone: () => (state === city ? "" : state), onSome: ({ code }) => code }),
+      locality: city,
+      district: "",
+      postcode: postcode === noPostcode ? "" : postcode,
+      sortingCode: "",
+      lines: Array.filter([street, streetMore], String.isNonEmpty),
+    },
+  };
+};
+
+/** Whether two lists have the same entries in any order. */
+export const haveSame = <A>(some: ReadonlyArray<A>, others: ReadonlyArray<A>): boolean =>
+  Array.isReadonlyArrayEmpty([...Array.difference(some, others), ...Array.difference(others, some)]);
 
 /** What is known of a domain that is on its way to the operator's account. */
 export const onItsWay: Information = {
@@ -103,3 +137,17 @@ export const isRenewed = (
   expiresOn: CalendarDate.CalendarDate,
   expiresNow: CalendarDate.CalendarDate | null,
 ): boolean => Predicate.isNotNull(expiresNow) && CalendarDate.daysUntil(expiresOn, expiresNow) > 180;
+
+const isAlias = ({ _tag }: ZoneRecord): boolean => _tag === "CNAME";
+
+/** Whether two records differ in nothing but their time or their priority, so that a name cannot have both. */
+export const isAlike = (one: ZoneRecord, other: ZoneRecord): boolean =>
+  Equal.equals({ ...one, ttl: 0, priority: 0 }, { ...other, ttl: 0, priority: 0 });
+
+/** Whether a record can only be had by changing one that is there. A name has one alias. */
+export const replaces = (wanted: ZoneRecord, present: ZoneRecord): boolean =>
+  isAlias(wanted) ? isAlias(present) && present.host === wanted.host : isAlike(wanted, present);
+
+/** Whether two records cannot be there together, as whoever asks for an alias is told of nothing else. */
+export const excludes = (wanted: ZoneRecord, present: ZoneRecord): boolean =>
+  wanted.host === present.host && (isAlias(wanted) || isAlias(present));

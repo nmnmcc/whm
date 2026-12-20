@@ -102,10 +102,6 @@ export const store: CustomerTexts["store"] = {
     registrant: {
       title: "域名注册人",
       hint: "域名将以这些信息注册。请核对我们预先填写的内容。",
-      givenName: "名",
-      givenNameHint: "如果只有一个名字，请填写在这里。",
-      familyName: "姓",
-      email: "电子邮箱",
     },
     gateway: "您想如何付款？",
     gatewayLater: "稍后决定",

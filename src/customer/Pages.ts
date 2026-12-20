@@ -49,6 +49,9 @@ export const pages = {
   Order: Component.lazy("Order", () => import("./pages/services/Order.ts").then((file) => file.Order)),
   Domains: Component.lazy("Domains", () => import("./pages/domains/Domains.ts").then((file) => file.Domains)),
   Domain: Component.lazy("Domain", () => import("./pages/domains/Domain.ts").then((file) => file.Domain)),
+  DomainPart: Component.lazy("DomainPart", () =>
+    import("./pages/domains/DomainPart.ts").then((file) => file.DomainPart),
+  ),
   Invoices: Component.lazy("Invoices", () => import("./pages/billing/Invoices.ts").then((file) => file.Invoices)),
   Invoice: Component.lazy("Invoice", () => import("./pages/billing/Invoice.ts").then((file) => file.Invoice)),
   Credit: Component.lazy("Credit", () => import("./pages/billing/Credit.ts").then((file) => file.Credit)),
@@ -106,6 +109,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute) => {
     Order: (route) => pages.Order(h, of(route)),
     Domains: (route) => pages.Domains(h, of(route)),
     Domain: (route) => pages.Domain(h, of(route)),
+    DomainPart: (route) => pages.DomainPart(h, of(route)),
     Invoices: (route) => pages.Invoices(h, of(route)),
     Invoice: (route) => pages.Invoice(h, of(route)),
     Credit: (route) => pages.Credit(h, of(route)),

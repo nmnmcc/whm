@@ -114,12 +114,19 @@ and by its domain at Plesk. Guests of Proxmox VE that whm did not make cannot be
 
 A registrar is entered in **Setup → Registrars**, and chosen for each extension in **Catalog → Domain extensions**.
 
-| What whm does there                                    | Namecheap               | NameSilo                 | ResellerClub   |
-| ------------------------------------------------------ | ----------------------- | ------------------------ | -------------- |
-| Look up, register, transfer, renew                     | yes                     | yes                      | yes            |
-| Name servers, transfer lock, private registration data | yes                     | yes                      | yes            |
-| Transfer code                                          | only on its own website | mailed to the registrant | shown in whm   |
-| Test environment                                       | an account of its own   | a key of its own         | a demo account |
+| What whm does there                      | Namecheap               | NameSilo                 | ResellerClub   |
+| ---------------------------------------- | ----------------------- | ------------------------ | -------------- |
+| Look up, register, transfer, renew       | yes                     | yes                      | yes            |
+| Name servers, transfer lock              | yes                     | yes                      | yes            |
+| Contacts                                 | yes                     | yes                      | yes            |
+| Confirmation of the registrant’s address | no                      | yes                      | yes            |
+| Name servers of its own below a domain   | one IPv4 address each   | yes                      | yes            |
+| Handing over domains of the UK           | no                      | no                       | yes            |
+| Deleting a domain                        | no                      | no                       | yes            |
+| Transfer code                            | only on its own website | mailed to the registrant | shown in whm   |
+| Test environment                         | an account of its own   | a key of its own         | a demo account |
+
+Pages and [the API](api.md) offer nothing at a domain that its registrar cannot do.
 
 **All three let in only addresses that they know.** Allow the public IPv4 address of your server there: in Namecheap's
 whitelist under API Access, at the key in NameSilo's API Manager, and in ResellerClub's settings for the API. For Namecheap,
@@ -139,6 +146,27 @@ was paid and did not happen is ordered again with each daily work.
 
 If a transfer comes to nothing, the customer gets a mail with the reason that the registrar gives, and **Logs → Failed work**
 has an entry. Remove the cause with the customer, such as a lock at the previous registrar, and choose **Try again** there.
+
+### Contacts
+
+A registry keeps four contacts of a domain: the registrant, and those who look after its administration, its technology and its
+bills. Customers enter the registrant when they order, and change all of them at the domain later. What they see there is what
+the registry has at that moment.
+
+If you would rather look after the domains yourself, enter **Setup → Settings → Domains → Contact for all domains**. Then you
+are the other three contacts of every domain that is registered or transferred from then on, and customers only see and change
+the registrant. Staff can still enter someone else for a single domain.
+
+Registries of generic domains want registrants to confirm their e-mail address, and take a domain out of service if they do
+not within 15 days. The page of a domain says so as long as it is open, and can have the mail sent once more.
+
+### Leaving
+
+A domain of the United Kingdom goes to another provider without a transfer code: whoever has it hands it over to the tag of
+the new one. Customers can do that by themselves, unless you switch off **Customers hand over domains by themselves**.
+
+Some registrars delete a domain before it expires. At first only staff can do that, as nobody gets it back for sure. **Customers
+delete domains by themselves** allows it to customers as well.
 
 ### Notices of expiry
 
@@ -160,6 +188,9 @@ takes the order all the same.
 When such a domain is paid, **Logs → Failed work** has an entry that says that the registrar cannot do this, and the staff
 get a mail. Register the domain, then choose **Edit the domain**, enter the status and the day when it expires, and dismiss
 the entry. For a renewal that was paid, the entry comes back every day until the new day is entered.
+
+Customers can change the registrant and the name servers of such a domain as well. whm notes what they want, and the entry
+that staff get is for them to have it done.
 
 ## Payment providers
 
