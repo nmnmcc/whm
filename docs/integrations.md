@@ -46,12 +46,13 @@ Each panel sets up, suspends, reactivates and deletes accounts, changes their pl
 | ------------ | ---------- | ------------------------------ | ------------------ | --------------------- | ------------------- | ------------------------------------ | ------------------ |
 | cPanel & WHM | 2087       | user and API token             | disk               | yes                   | 11                  | no                                   | yes                |
 | DirectAdmin  | 2222       | user and login key or password | disk and traffic   | no                    | 20                  | no                                   | yes                |
+| HestiaCP     | 8083       | access key and secret key      | disk and traffic   | no                    | no                  | no                                   | yes                |
 | InterWorx    | 2443       | e-mail and password, or a key  | disk and traffic   | no                    | 14                  | no                                   | yes                |
 | Plesk        | 8443       | user and password, or a key    | no                 | no                    | add-on plans        | no                                   | yes                |
 | Proxmox VE   | 8006       | API token                      | disk of containers | no                    | cores, memory, disk | yes                                  | no                 |
 
-All panels but Proxmox VE need a domain. Proxmox VE changes cores and memory, and a larger disk for containers, and the
-password of virtual machines only if they have cloud-init, from their next start.
+All panels but HestiaCP and Proxmox VE need a domain. Proxmox VE changes cores and memory, and a larger disk for
+containers, and the password of virtual machines only if they have cloud-init, from their next start.
 
 Once a day, wsctl asks each server what its running services use, and keeps the answer of each day. The page of a
 service shows what it uses now and the most of the last 30 days. **Reports → Fullest accounts** has every service that
@@ -73,6 +74,26 @@ create user sessions. **Package** is the name of the package in WHM, with the pr
 
 Make a login key for an administrator or a reseller. The account gets the **IP address** of the product, or that of the
 server if the product has none. One of them has to be there.
+
+### HestiaCP
+
+Make an access key as the first administrator of HestiaCP, under **Access Keys** with all permissions, or on the server
+with `v-add-access-key admin '*' wsctl json`, where `admin` is the name of that administrator. Enter the access key and
+its secret key. In the settings of the server, the API has to be on and to allow the address of wsctl's server.
+
+Each service is a user of its own, with the user name from wsctl and the e-mail address and the language of the
+customer. Its domain gets a website, a DNS zone and mail, as far as the package allows, at the **IP address** of the
+product, or at one that HestiaCP chooses.
+
+- **Package** is the name of a package in HestiaCP. It holds all limits of a user, so an option can only choose another
+  package. HestiaCP refuses a package that is smaller than what the user uses already.
+- HestiaCP keeps no reason for a suspension, and changes no password while a user is suspended.
+- To delete means to delete the user with all its domains, databases and cron jobs. Its backups stay on the server.
+- A name loses its quotes and angle brackets, which HestiaCP does not take. A password that begins with `/tmp/` is
+  refused, as HestiaCP would read it from a file of that name.
+- HestiaCP counts what a user uses from time to time, so a new user shows nothing at first.
+
+wsctl cannot sign the customer in to HestiaCP: it has no documented way.
 
 ### InterWorx
 
@@ -135,6 +156,7 @@ choice is the value. For a quantity, the panel is told the number.
 - **DirectAdmin**: the package, and as limits disk space, traffic, domains, subdomains, parked domains, mailboxes,
   forwarders, mailing lists, autoresponders, databases, FTP accounts, anonymous FTP, CGI, PHP, shell, cron jobs, SSL,
   spam filter, DNS records and system information.
+- **HestiaCP**: the package.
 - **InterWorx**: the package, and as limits disk space, traffic, secondary domains, subdomains, pointer domains,
   mailboxes, aliases, autoresponders, databases, FTP accounts, CGI, cron jobs, SSL and DNS records.
 - **Plesk**: the service plan and add-on plans.
@@ -154,11 +176,12 @@ and, for containers, the disk can change with it. Proxmox refuses to make a disk
 wsctl reads all accounts of a server whose panel lists them, as the table above says, compares them with its services,
 and [takes them over](first-steps.md#customers-you-already-have). It finds the account of a service by what the panel told it when the
 account was made or taken over, else by the user name, and then by the domain. A service entered by hand is found by its
-user name at cPanel and DirectAdmin, and by its domain at InterWorx and Plesk.
+user name at cPanel, DirectAdmin and HestiaCP, and by its domain at InterWorx and Plesk.
 
 - Accounts that a reseller made are left out. At DirectAdmin and Plesk these are the accounts of the resellers' customers;
   at cPanel, those that a reseller owns; at InterWorx, those of every NodeWorx user but the one that wsctl signs in as.
   With the token of a reseller, cPanel and DirectAdmin show only that reseller's accounts.
+- HestiaCP has no resellers. Its administrators and the servers of a DNS cluster are users too, and are left out.
 - DirectAdmin calls the package of an account whose limits were changed `custom`. wsctl takes that as no plan, so these
   accounts need a product that is there already.
 - InterWorx tells the package of an account only if NodeWorx lists that package.

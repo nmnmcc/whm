@@ -437,6 +437,7 @@ const outer = Layer.mergeAll(
       return {
         cpanel: panel(outside),
         directadmin: other,
+        hestiacp: other,
         interworx: other,
         plesk: other,
         proxmox: machines(outside),

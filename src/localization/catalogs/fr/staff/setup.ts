@@ -160,6 +160,8 @@ export const setup: StaffTexts["setup"] = {
     apiKeyInstead: "Laissez ce champ vide pour utiliser une clé API.",
     apiKey: "Clé API",
     interworxKeyHint: "Créée dans NodeWorx sous NodeWorx › API Key, avec sa première et sa dernière ligne.",
+    accessKey: "Clé d’accès",
+    hestiaKeyHint: "Créée par le premier administrateur sous « Access Keys », pour toutes les commandes.",
     verified: "Vérifier son certificat",
     verifiedHint: "Ne désactivez cela que si le serveur a créé lui-même son certificat.",
     forCustomers: "Ce que les clients reçoivent",

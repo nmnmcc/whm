@@ -253,6 +253,8 @@ export const modules: Messages["modules"] = {
     "cpanel.package": "Nome do pacote no WHM, com o prefixo da revenda, se houver, por exemplo reseller_basic.",
     "cpanel.reseller": "Os clientes podem criar e administrar as próprias contas.",
     "directadmin.ip": "Deixe em branco para usar o endereço IP do servidor.",
+    "hestiacp.ip": "Deixe em branco para que o HestiaCP escolha o endereço.",
+    "hestiacp.package": "Nome de um pacote no HestiaCP. Ele define todos os limites da conta.",
     "hmrc.clientId":
       "No Developer Hub do HMRC, no seu aplicativo, junto com o segredo. Ele precisa da API “Check a UK VAT number”, versão 2.",
     "hmrc.sandbox": "Usa test-api.service.hmrc.gov.uk, que só conhece números fictícios.",

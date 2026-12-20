@@ -207,6 +207,11 @@ const panels = Effect.map(Effect.all([Elsewhere, Site]), ([{ accounts }, { url }
       ...listing,
       open: (_, settings) => panelOf(settings.package),
     }),
+    hestiacp: Panel.define("hestiacp", {
+      ...definition,
+      ...listing,
+      open: (_, settings) => panelOf(settings.package),
+    }),
     interworx: Panel.define("interworx", {
       ...definition,
       ...listing,

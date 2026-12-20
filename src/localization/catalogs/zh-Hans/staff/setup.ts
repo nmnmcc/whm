@@ -132,6 +132,8 @@ export const setup: StaffTexts["setup"] = {
     apiKeyInstead: "留空则使用 API 密钥登录。",
     apiKey: "API 密钥",
     interworxKeyHint: "在 NodeWorx 的“NodeWorx › API Key”中生成，请连同第一行和最后一行一起填写。",
+    accessKey: "访问密钥",
+    hestiaKeyHint: "由首个管理员在“Access Keys”中生成，并允许所有命令。",
     verified: "验证证书",
     verifiedHint: "仅当服务器使用自签名证书时才关闭。",
     forCustomers: "客户会得到的信息",

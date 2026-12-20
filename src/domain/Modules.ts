@@ -125,6 +125,14 @@ export const panels = {
     ],
     actions: [],
   },
+  hestiacp: {
+    label: "HestiaCP",
+    lists: true,
+    plan: "package",
+    settings: Schema.Struct({ package: Line, ip: OptionalLine }),
+    options: ["package"],
+    actions: [],
+  },
   interworx: {
     label: "InterWorx",
     lists: true,
@@ -215,6 +223,7 @@ export const planNamed = (panel: PanelName, name: string): PanelPlan | null => {
   const named: Readonly<Record<PanelName, PanelPlan | null>> = {
     cpanel: { name: "cpanel", settings: { package: name, dedicatedIp: false, reseller: false } },
     directadmin: { name: "directadmin", settings: { package: name, ip: "" } },
+    hestiacp: { name: "hestiacp", settings: { package: name, ip: "" } },
     interworx: { name: "interworx", settings: { package: name, ip: "" } },
     plesk: { name: "plesk", settings: { plan: name, ip: "" } },
     proxmox: null,
@@ -293,7 +302,7 @@ export const notifications = {
 /** Where a processor sends them. */
 export const notificationsPath = (gateway: string): `/${string}` => `/api/gateways/${gateway}/notifications`;
 
-export const PanelName = Schema.Literals(["cpanel", "directadmin", "interworx", "plesk", "proxmox"]);
+export const PanelName = Schema.Literals(["cpanel", "directadmin", "hestiacp", "interworx", "plesk", "proxmox"]);
 export type PanelName = typeof PanelName.Type;
 export const RegistrarName = Schema.Literals(["namecheap", "namesilo", "resellerclub"]);
 export type RegistrarName = typeof RegistrarName.Type;
@@ -345,6 +354,8 @@ export type ExplainedSetting =
   | "cpanel.package"
   | "cpanel.reseller"
   | "directadmin.ip"
+  | "hestiacp.ip"
+  | "hestiacp.package"
   | "hmrc.clientId"
   | "hmrc.sandbox"
   | "interworx.ip"
@@ -376,6 +387,7 @@ const planOf = <Name extends PanelName>(name: Name) =>
 export const PanelPlan = Schema.Union([
   planOf("cpanel"),
   planOf("directadmin"),
+  planOf("hestiacp"),
   planOf("interworx"),
   planOf("plesk"),
   planOf("proxmox"),

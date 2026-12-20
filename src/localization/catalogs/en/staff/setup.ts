@@ -132,6 +132,8 @@ export const setup = {
     apiKeyInstead: "Leave it empty to use an API key.",
     apiKey: "API key",
     interworxKeyHint: "Made in NodeWorx under NodeWorx › API Key, with its first and last line.",
+    accessKey: "Access key",
+    hestiaKeyHint: "Made by the first administrator under Access Keys, for all commands.",
     verified: "Check its certificate",
     verifiedHint: "Switch this off only for a certificate that the server made itself.",
     forCustomers: "What customers get",
