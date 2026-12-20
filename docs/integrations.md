@@ -49,10 +49,11 @@ Each panel sets up, suspends, reactivates and deletes accounts, changes their pl
 | Plesk        | 8443       | user and password, or a key    | no                 | no                    | add-on plans                 | no                                   | yes                |
 | Proxmox VE   | 8006       | API token                      | disk of containers | no                    | cores, memory, disk          | yes                                  | no                 |
 | Virtualizor  | 4085       | API key and API password       | disk and traffic   | no                    | cores, memory, disk, traffic | yes                                  | no                 |
+| SolusVM 2    | 443        | API token                      | disk and traffic   | no                    | plan                         | yes                                  | no                 |
 
-All panels but Proxmox VE and Virtualizor need a domain. Proxmox VE changes cores and memory, and a larger disk for
-containers, and the password of virtual machines only if they have cloud-init, from their next start. Virtualizor
-changes neither the plan nor the password of a machine.
+All panels but Proxmox VE, Virtualizor and SolusVM 2 need a domain. Proxmox VE changes cores and memory, and a larger
+disk for containers, and the password of virtual machines only if they have cloud-init, from their next start.
+Virtualizor changes neither the plan nor the password of a machine, SolusVM 2 not its password.
 
 Once a day, wsctl asks each server what its running services use, and keeps the answer of each day. The page of a
 service shows what it uses now and the most of the last 30 days. **Reports → Fullest accounts** has every service that
@@ -131,6 +132,29 @@ reset. A machine keeps the plan that it was made with: when the product or an op
 the disk and the traffic change with it. Virtualizor does not answer with what it made, so wsctl looks for a new machine
 in the list of all machines, and tries again later if it is not there yet.
 
+### SolusVM 2
+
+Make an API token of an administrator of SolusVM and enter it as the **API token**. The server is the one of SolusVM's
+management, at port 443; it needs no user name.
+
+A product names the **Project ID** of a project of that administrator, in which all machines are made, and the **Plan
+ID**, the **Location ID** and the **Operating system ID** of the image.
+
+- Customers have no user in SolusVM and do not sign in there, as with what SolusVM calls prepaid billing.
+- wsctl writes `wsctl-` and the ID of the service as the description of each machine, which is how it finds a machine
+  that an earlier attempt made. Leave the description as it is: wsctl does nothing to a machine that does not have it.
+- The host name of a machine is the domain of its service, or else the user name that wsctl chose. The root password is
+  the one of the service.
+- To suspend and to reactivate are those of SolusVM, which stop a machine and keep it from being started.
+- To shut down asks the system of the machine to end, and so does a restart. To reinstall installs the image of the
+  product anew; what was on the disk is lost, and SolusVM takes no password for it.
+- What a machine uses is its disk and the traffic in both directions. SolusVM does not document the units of its
+  traffic limits, so wsctl shows none.
+
+wsctl cannot set the password of a machine later, as SolusVM only makes a new one of its own. A change of the plan
+resizes the machine; SolusVM refuses to make a disk smaller. SolusVM does its work after it has answered, so a machine
+may still be being made, or deleted, for a while.
+
 ### Options that change a setting
 
 A configurable option can change what the panel is told. Its **Name at the panel** is a setting of the product, a limit
@@ -147,6 +171,7 @@ choice is the value. For a quantity, the panel is told the number.
   storage, the bridge, cloud-init and whether it starts.
 - **Virtualizor**: the plan, the operating system, the server, the number of IPv4 addresses, the cores and the memory, and
   as limits disk space and traffic, in whole gigabytes.
+- **SolusVM 2**: the plan, the location and the operating system. The plan alone can change later.
 
 Disk space and traffic are in gigabytes; a value of `unlimited` lifts the limit. Counts are whole numbers. What can be
 switched on or off is `1` or `0`. A limit from an option counts instead of the one of the package, both when the account
@@ -170,7 +195,7 @@ user name at cPanel and DirectAdmin, and by its domain at Plesk.
   accounts need a product that is there already.
 - Plesk names the plan of a subscription only if it is one of the administrator's. The user name is the one of its files.
 - Guests of Proxmox VE that wsctl did not make cannot be compared or taken over: wsctl would not touch them. Neither can
-  machines of Virtualizor, which tells neither their plan nor whether they are suspended.
+  machines of Virtualizor, which tells neither their plan nor whether they are suspended, nor those of SolusVM 2.
 
 ## Registrars
 

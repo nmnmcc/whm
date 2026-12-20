@@ -222,6 +222,13 @@ const panels = Effect.map(Effect.all([Elsewhere, Site]), ([{ accounts }, { url }
         act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
       }),
     }),
+    solusvm2: Panel.define("solusvm2", {
+      ...definition,
+      open: (_, settings) => ({
+        ...panelOf(`${settings.planId}`),
+        act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
+      }),
+    }),
   });
 });
 

@@ -201,6 +201,21 @@ export const panels = {
       memoryMegabytes: Schema.NullOr(Whole),
     }),
   },
+  solusvm2: {
+    label: "SolusVM 2",
+    lists: false,
+    plan: null,
+    options: ["planId", "locationId", "osId"],
+    actions: ["start", "shutdown", "reboot", "reinstall"],
+    settings: Schema.Struct({
+      /** The project of the operator's user in which machines are made. */
+      projectId: Whole,
+      planId: Whole,
+      locationId: Whole,
+      /** The image of the operating system. */
+      osId: Whole,
+    }),
+  },
 } as const;
 
 /** The setting that names the plan of an account, at panels where the operator sets up plans. */
@@ -214,12 +229,13 @@ export const planNamed = (panel: PanelName, name: string): PanelPlan | null => {
     plesk: { name: "plesk", settings: { plan: name, ip: "" } },
     proxmox: null,
     virtualizor: null,
+    solusvm2: null,
   };
   return named[panel];
 };
 
 /** Whether a secret key alone lets a program into a panel. Elsewhere it belongs to a user. */
-export const hasSecretKeys = (panel: PanelName): boolean => panel === "plesk";
+export const hasSecretKeys = (panel: PanelName): boolean => panel === "plesk" || panel === "solusvm2";
 
 /**
  * A system that the operator has an account at. A form is filled in with
@@ -289,7 +305,7 @@ export const notifications = {
 /** Where a processor sends them. */
 export const notificationsPath = (gateway: string): `/${string}` => `/api/gateways/${gateway}/notifications`;
 
-export const PanelName = Schema.Literals(["cpanel", "directadmin", "plesk", "proxmox", "virtualizor"]);
+export const PanelName = Schema.Literals(["cpanel", "directadmin", "plesk", "proxmox", "virtualizor", "solusvm2"]);
 export type PanelName = typeof PanelName.Type;
 export const RegistrarName = Schema.Literals(["namecheap", "namesilo", "resellerclub"]);
 export type RegistrarName = typeof RegistrarName.Type;
@@ -359,6 +375,8 @@ export type ExplainedSetting =
   | "resellerclub.customerId"
   | "resellerclub.resellerId"
   | "resellerclub.sandbox"
+  | "solusvm2.osId"
+  | "solusvm2.projectId"
   | "stripe.saveCards"
   | "stripe.secretKey"
   | "stripe.webhookSecret"
@@ -378,6 +396,7 @@ export const PanelPlan = Schema.Union([
   planOf("plesk"),
   planOf("proxmox"),
   planOf("virtualizor"),
+  planOf("solusvm2"),
 ]);
 export type PanelPlan = typeof PanelPlan.Type;
 

@@ -133,6 +133,7 @@ const inputs: Readonly<Record<PanelName, Inputs>> = {
   plesk: fieldsOf(panels.plesk.settings),
   proxmox: fieldsOf(panels.proxmox.settings),
   virtualizor: fieldsOf(panels.virtualizor.settings),
+  solusvm2: fieldsOf(panels.solusvm2.settings),
 };
 
 const named = <A extends string>(names: Readonly<Record<A, string>>, values: ReadonlyArray<A>) =>
