@@ -12,7 +12,7 @@ import { Html, HtmlHead } from "effect/ui/html";
 
 import { AccountMenu } from "#components/AccountMenu";
 import * as Address from "#components/Address";
-import { Tabs, Telling } from "#components/Frame";
+import { Brand, Tabs, Telling } from "#components/Frame";
 import { Languages } from "#components/Languages";
 import { Leave } from "#components/Leave";
 import { Page } from "#components/Page";
@@ -91,6 +91,7 @@ const Frame = Html.component({
     Head.titleTemplate((title) => `${title} · ${visit.site.companyName}`),
     HtmlHead.lang(visit.reading.language),
     HtmlHead.htmlData("data-mode", mode),
+    HtmlHead.htmlData("data-corners", visit.site.corners),
     HtmlHead.meta({ name: "robots", content: "noindex" }),
   ],
   view: (h, { isCreating, menu, mode, route }) => {
@@ -100,7 +101,7 @@ const Frame = Html.component({
     const { frame, titles } = texts;
     const path = StaffRoute.printPath(route);
     const skip = h.a.class("skip").attr("href", "#content").children(common.skip);
-    const brand = h.a.class("brand").attr("href", StaffRoute.Overview.href()).children(site.companyName);
+    const brand = Brand(h, site, StaffRoute.Overview.href());
     const main = h.main.class("content").id("content");
 
     if (session === null) {
@@ -235,6 +236,21 @@ const Frame = Html.component({
                 current: Navigation.currentFor(entry, path),
                 ...marked([entry]),
               })),
+            ),
+          h.div
+            .class("above")
+            .children(
+              site.isClosed &&
+                h.p
+                  .class("notice notice-warn")
+                  .children(
+                    frame.closed,
+                    " ",
+                    Navigation.maySee(session, "Settings") &&
+                      h.a
+                        .attr("href", StaffRoute.Settings.href({ params: { section: "maintenance" } }))
+                        .children(texts.settings.section.maintenance),
+                  ),
             ),
           main.children(
             here?.home !== undefined &&

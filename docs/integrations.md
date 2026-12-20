@@ -212,7 +212,10 @@ notification, or because wsctl asked. If a payment cannot be booked, for example
    ```text
    checkout.session.completed
    checkout.session.async_payment_succeeded
+   checkout.session.async_payment_failed
+   payment_intent.processing
    payment_intent.succeeded
+   payment_intent.payment_failed
    charge.refunded
    refund.created
    refund.updated
@@ -229,19 +232,21 @@ The clock of your server has to be right: a notification that is more than five 
 
 1. In PayPal's developer dashboard, create an app and enter its **Client ID** and **Secret**.
 2. In the same app, create a webhook with the address `https://my.example.com/api/gateways/paypal/notifications` and the
-   events `PAYMENT.CAPTURE.COMPLETED` and `PAYMENT.CAPTURE.REFUNDED`. Enter its **Webhook ID**.
+   events `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.PENDING`, `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.DECLINED`
+   and `PAYMENT.CAPTURE.REFUNDED`. Enter its **Webhook ID**.
 
 PayPal takes the money only when the customer comes back to wsctl. Who closes the window before that has not paid.
 
 PayPal refuses an invoice number that it has seen before. Two installations on one account, or an installation that was set
-up anew, need different prefixes for their invoices. It takes Hungarian forints, Japanese yen and Taiwan dollars in whole
+up anew, need different formats for their invoice numbers. It takes Hungarian forints, Japanese yen and Taiwan dollars in whole
 units only.
 
 ### Bank transfer
 
 Write the instructions in every language that your customers read: bank, account holder, account number. The customer sees
 them with the amount and the number of the invoice, which they give with the transfer. When the money is there, staff open
-the invoice and choose **Enter a payment**. wsctl does not read statements of accounts.
+the invoice and choose **Enter a payment**. If one transfer is for several invoices, note it from the page of the customer with
+**Note a payment**. wsctl does not read statements of accounts.
 
 ### If notifications do not arrive
 

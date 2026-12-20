@@ -14,6 +14,8 @@ const shape: Readonly<Record<Shape, string>> = {
   whole_member_state: "Only the rates of whole member states of the European Union are published.",
   cart_filled: "There is nothing to order yet.",
   cart_small: "This is more than one order can hold. Please split it.",
+  color: "Enter a colour such as #0a6549.",
+  document_name: "Use {{number}} in the name, and otherwise only {{title}}, {{date}} and {{company}}.",
   country: "Choose a country or region.",
   currency: "Enter the three letters of a currency, such as EUR or JPY.",
   date: "Enter a date.",
@@ -30,20 +32,33 @@ const shape: Readonly<Record<Shape, string>> = {
   maximum_after_minimum: "The maximum must not be less than the minimum.",
   network: "Enter an IP address or a network, such as 203.0.113.0/24.",
   not_zero: "Enter an amount other than zero.",
+  number_format: "Write {NUMBER} exactly once. Besides it, only {YEAR}, {MONTH} and {DAY} can stand in braces.",
+  number_formats: "Two kinds of documents would get the same numbers. Give each its own format.",
+  number_period:
+    "Numbers that begin at 1 each year need {YEAR}, and those that do so each month also need {MONTH}. Otherwise a number would be given twice.",
   phone: "Enter the number with + and the country calling code, such as +81 3 1234 5678.",
   promotion_code: "Use only letters, digits, hyphens and underscores.",
   readable: "This contains characters that cannot be read.",
   share: "Enter a percentage from 0 to 100.",
   single_line: "This must be a single line.",
   slug: "Use only letters and digits, with hyphens between them.",
+  some_action: "Please choose something to do.",
   some_language: "Enter this in at least one language.",
+  some_product: "Please choose at least one product or add-on.",
   some_text: "Please write something.",
   termination_after_suspension: "Services can only be ended after they were suspended.",
   terms_accepted: "Please accept the terms first.",
   totp_code: "Enter the six digits that your authenticator shows.",
   totp_secret: "This key does not work any more. Please start again.",
+  two_decimals: "Enter a number with at most two decimals.",
   unique: "Nothing may appear twice.",
+  word: "Use a single word without spaces and commas.",
+  number_pattern:
+    "Use capital letters, digits and hyphens, and {{number}} or {{code}}. Numbers can have up to 20 characters.",
   web_address: "Enter a web address, such as https://example.com.",
+  one_file: "Choose exactly one file.",
+  measurement_id: "Enter a measurement ID, such as G-ABC123DEF4.",
+  script: "Enter only the code, without <script> and </script>.",
   zone: "Choose a time zone.",
 };
 
@@ -68,6 +83,8 @@ export const common = {
   add: "Add",
   edit: "Edit",
   remove: "Remove",
+  moveUp: "Move up",
+  moveDown: "Move down",
   copy: "Copy",
   copied: "Copied.",
   notCopied: "Please select it and copy it yourself.",
@@ -133,6 +150,21 @@ export const common = {
     earlier: (count: string): string => `Earlier messages (${count})`,
     stale: "New messages cannot be loaded at the moment. We keep trying.",
     stars: (count: string): string => `${count} of 5 stars`,
+    edited: "Edited",
+    formerNumbers: "Former numbers",
+  },
+  /** The field for a text with Markdown. */
+  writing: {
+    seek: "Search by name",
+    marks: "Formatting",
+    bold: "Bold",
+    italic: "Italic",
+    code: "Code",
+    link: "Link",
+    list: "List",
+    quote: "Quote",
+    preview: "Preview",
+    quoteFrom: "Quote a message",
   },
   /** Files that come with a message. There can always be several. */
   files: {
@@ -141,6 +173,8 @@ export const common = {
     hint: (most: string, size: string, types: string): string =>
       `Up to ${most} files with at most ${size} each: ${types}.`,
     drop: "You can also drop them here, or paste a picture into the text.",
+    choose: "Choose a file",
+    one: (size: string): string => `At most ${size}.`,
   },
   /** Why something could not be shown or done, apart from the rules. */
   failure: {

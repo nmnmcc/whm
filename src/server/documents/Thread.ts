@@ -32,10 +32,13 @@ export const layer = Layer.effect(
   Effect.gen(function* () {
     const press = yield* RpcClient.make(Press);
     return Printer.of({
-      print: Effect.fn("Printer.print")(function* (sheet) {
-        const { pdf, unknown } = yield* Effect.orDie(press.Print(sheet));
+      print: Effect.fn("Printer.print")(function* (printable) {
+        const { pdf, unknown } = yield* Effect.orDie(press.Print(printable));
         if (Array.isReadonlyArrayNonEmpty(unknown)) {
-          yield* Effect.logWarning("No font has some characters of a document", { document: sheet.number, unknown });
+          yield* Effect.logWarning("No font has some characters of a document", {
+            document: printable.sheets[0].number,
+            unknown,
+          });
         }
         return pdf;
       }),

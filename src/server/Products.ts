@@ -154,6 +154,7 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
       "name",
       "slug",
       "description",
+      "searchTexts",
       "kind",
       "serverGroup",
       "setup",

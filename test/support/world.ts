@@ -23,7 +23,7 @@ import {
   Schema,
 } from "effect";
 import { Kdf } from "effect/crypto";
-import { HttpClient } from "effect/http";
+import { Headers, HttpClient } from "effect/http";
 import { RateLimiter } from "effect/persistence";
 import { TestClock } from "effect/testing";
 
@@ -33,7 +33,15 @@ import * as CalendarDates from "#domain/CalendarDate";
 import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
 import type { Recurring } from "#domain/Cycle";
 import type { Information } from "#domain/Domains";
-import { type AddonId, type CustomerId, type DomainId, InvoiceId, type ProductId, type ServiceId } from "#domain/Ids";
+import {
+  type AddonId,
+  type CustomerId,
+  type DomainId,
+  type InvoiceId,
+  PayableId,
+  type ProductId,
+  type ServiceId,
+} from "#domain/Ids";
 import { type Job, taskOf } from "#domain/Job";
 import type { Message } from "#domain/Message";
 import type { MachineAction } from "#domain/Modules";
@@ -50,7 +58,7 @@ import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Printer } from "#server/documents/Printer";
-import { Sheet } from "#server/documents/Sheet";
+import { Printable } from "#server/documents/Sheet";
 import * as Fulfilment from "#server/Fulfilment";
 import { Jobs, make as makeJobs } from "#server/Jobs";
 import * as Ledger from "#server/Ledger";
@@ -67,6 +75,7 @@ import * as Registrar from "#server/modules/Registrar";
 import { StandardRates } from "#server/modules/StandardRates";
 import { known, first, operation, withAccount } from "#server/Operation";
 import * as Orders from "#server/Orders";
+import * as Payments from "#server/Payments";
 import { Postman } from "#server/Postman";
 import { Passwords } from "#server/security/Passwords";
 import { Vault } from "#server/security/Vault";
@@ -308,9 +317,9 @@ const registrar = (outside: Outer) =>
     authCode: (name) => Effect.as(findDomain(outside, name), Redacted.make("secret")),
   }));
 
-const paidAt = ({ invoiceId, amount }: Gateway.Payable, reference: string): Gateway.Event => ({
+const paidAt = ({ payableId, amount }: Gateway.Payable, reference: string): Gateway.Event => ({
   _tag: "Paid",
-  invoiceId,
+  payableId,
   reference,
   amount,
   fee: null,
@@ -322,12 +331,14 @@ export const Reported = Schema.fromJsonString(
   Schema.Array(
     Schema.Union([
       Schema.TaggedStruct("Paid", {
-        invoiceId: InvoiceId,
+        payableId: PayableId,
         reference: Schema.String,
         amount: Money,
         fee: Schema.NullOr(Money),
         kept: Schema.Null,
       }),
+      Schema.TaggedStruct("Pending", { payableId: PayableId, reference: Schema.String }),
+      Schema.TaggedStruct("Failed", { payableId: PayableId, reference: Schema.String, reason: Schema.String }),
       Schema.TaggedStruct("Refunded", { payment: Schema.String, reference: Schema.String, amount: Money }),
     ]),
   ),
@@ -348,8 +359,13 @@ const gateway = (outside: Outer) =>
       headers["signature"] === "right"
         ? Effect.orDie(Schema.decodeEffect(Reported)(body))
         : refused("The signature is wrong."),
-    charge: (payable) =>
-      Effect.as(called(outside, `charge ${payable.number}`), [paidAt(payable, `charge-${payable.number}`)]),
+    // A bank takes some days for what it is asked.
+    charge: (payable, token) =>
+      Effect.as(called(outside, `charge ${payable.number}`), [
+        Redacted.value(token) === "bank"
+          ? { _tag: "Pending", payableId: payable.payableId, reference: `charge-${payable.number}` }
+          : paidAt(payable, `charge-${payable.number}`),
+      ]),
     refund: (payment, amount, key) =>
       Effect.as(called(outside, `refund ${payment}`), [
         { _tag: "Refunded", payment, reference: `back-${key}`, amount },
@@ -561,14 +577,14 @@ const storage = Layer.unwrap(
   }),
 ).pipe(Layer.provide(NodeServices.layer));
 
-export const PrintedSheet = Schema.fromJsonString(Sheet);
+export const Printed = Schema.fromJsonString(Printable);
 
-/** Leaves a sheet as it is, so that a test can read what would be on the paper. */
+/** Leaves sheets as they are, so that a test can read what would be on the paper. */
 const printer = Layer.succeed(
   Printer,
   Printer.of({
-    print: (sheet) =>
-      Effect.map(Effect.orDie(Schema.encodeEffect(PrintedSheet)(sheet)), (json) => new TextEncoder().encode(json)),
+    print: (printable) =>
+      Effect.map(Effect.orDie(Schema.encodeEffect(Printed)(printable)), (json) => new TextEncoder().encode(json)),
   }),
 );
 
@@ -749,6 +765,12 @@ export const pay = (invoice: Pick<Ledger.Invoice, "customerId" | "id">, referenc
     }),
   );
 
+/** What the processor says in a notification. */
+export const tell = Effect.fnUntraced(function* (...events: typeof Reported.Type) {
+  const body = yield* Schema.encodeEffect(Reported)(events);
+  yield* Payments.notified("stripe", { headers: Headers.fromInput({ signature: "right" }), body }, "192.0.2.1");
+});
+
 export const invoiceNow = (id: InvoiceId) =>
   Database.use(({ read }) => known(read.query.invoices.findFirst({ where: { id }, with: { items: true } })));
 
@@ -883,12 +905,10 @@ export const addAddon = (productId: ProductId, price: number, setupFee: number, 
     }),
   );
 
-export const addPayMethod = (customerId: CustomerId) =>
+export const addPayMethod = (customerId: CustomerId, token = "card") =>
   operation(
     Writer.use((writer) =>
-      writer
-        .insert(tables.payMethods)
-        .values({ customerId, gateway: "stripe", token: "card", label: "4242", isDefault: true }),
+      writer.insert(tables.payMethods).values({ customerId, gateway: "stripe", token, label: "4242", isDefault: true }),
     ),
   );
 

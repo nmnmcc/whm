@@ -17,6 +17,7 @@ export const support = {
     message: "Message",
     priority: "Priority",
     send: "Send",
+    fitting: "These articles may already have the answer:",
     nobody: "Nobody takes messages here at the moment.",
   },
   ticket: {
@@ -30,5 +31,14 @@ export const support = {
     solved: "Is everything answered? Then you can close the ticket. A new message opens it again.",
     close: "Close ticket",
     rate: "How good was this answer?",
+    opinion: {
+      title: "How good was our help?",
+      hint: "You can change it for as long as the ticket is closed.",
+      score: (name: string): string => `How good was the help of ${name}?`,
+      none: "No answer",
+      comment: "What else do you want to tell us?",
+      send: "Send",
+      sent: "Thank you for telling us.",
+    },
   },
 };

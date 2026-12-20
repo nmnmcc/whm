@@ -118,6 +118,23 @@ layer(World.layer, { buildPerTest: true })("Inbound", (test) => {
     }),
   );
 
+  test.effect("opens no ticket for a department that takes new ones only on the pages, but adds answers", () =>
+    Effect.gen(function* () {
+      const departmentId = yield* addDepartment("Desk", { email: desk });
+      yield* receive(letter({}));
+      const { number } = yield* last;
+      yield* operation(
+        Writer.use((writer) =>
+          writer.update(tables.departments).set({ opensByMail: false }).where(eq(tables.departments.id, departmentId)),
+        ),
+      );
+      assert.strictEqual(yield* outcome(letter({ Subject: "Another one" })), "replies_only");
+      assert.strictEqual(yield* outcome(letter({ Subject: `Re: ${ticketTag(number)} No mail` }, "Still down")), "done");
+      assert.lengthOf(yield* all, 1);
+      World.isWith(yield* lastMessage, { message: "Still down" });
+    }),
+  );
+
   test.effect("adds to a ticket what its members answer, and only what they do", () =>
     Effect.gen(function* () {
       yield* addDepartment("Desk", { email: desk });

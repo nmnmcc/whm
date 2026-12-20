@@ -9,6 +9,7 @@ import {
   DepartmentChoice,
   GuestTicketInput,
   OpenedTicket,
+  OpinionInput,
   Rating,
   ReplyInput,
   TicketEntry,
@@ -49,6 +50,8 @@ export class TicketsApi extends HttpApiGroup.make("tickets")
       error,
     }),
     HttpApiEndpoint.post("close", "/tickets/:number/closure", { params, error }),
+    /** Says how good the help was in a ticket that is closed, if its department wants to know. */
+    HttpApiEndpoint.put("judge", "/tickets/:number/opinion", { params, payload: OpinionInput, error }),
     HttpApiEndpoint.get("download", "/tickets/:number/attachments/:id", { params: ofFile, success: Download, error }),
   )
   .annotate(NeedsOfCustomer, "support")
@@ -81,6 +84,7 @@ export class GuestTicketsApi extends HttpApiGroup.make("guestTickets")
       error,
     }),
     HttpApiEndpoint.post("close", "/guest-tickets/:number/closure", { params, query, error }),
+    HttpApiEndpoint.put("judge", "/guest-tickets/:number/opinion", { params, query, payload: OpinionInput, error }),
     HttpApiEndpoint.get("download", "/guest-tickets/:number/attachments/:id", {
       params: ofFile,
       query,

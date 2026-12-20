@@ -16,7 +16,7 @@ import {
   Struct,
   SubscriptionRef,
 } from "effect";
-import { Cookies, FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import { Cookies, FetchHttpClient, Headers, HttpClient, HttpClientRequest } from "effect/http";
 import { RpcServer } from "effect/rpc";
 import { SqlClient } from "effect/sql";
 
@@ -206,7 +206,8 @@ const play = Effect.gen(function* () {
       const response = yield* asked.execute(request);
       return {
         status: response.status,
-        headers: response.headers,
+        // The demo shows the pages in frames of its own, which their policy forbids everywhere else.
+        headers: Headers.remove(response.headers, "content-security-policy"),
         body: new Uint8Array(yield* response.arrayBuffer),
       };
     }, Effect.orDie),

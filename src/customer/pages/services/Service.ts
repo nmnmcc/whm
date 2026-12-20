@@ -19,6 +19,8 @@ import { Visit } from "../../Visit.ts";
 import { Addons } from "./Addons.ts";
 import { CancelForm } from "./CancelForm.ts";
 import { Panel } from "./Panel.ts";
+import { ServiceFiles } from "./ServiceFiles.ts";
+import { ServiceIssues } from "./ServiceIssues.ts";
 
 export class GetService extends UiHttpApi.QueryService<GetService>()("customer/GetService", {
   ...queries,
@@ -101,6 +103,7 @@ export const Service = Html.component({
             h.section.class("stack stack-l").children(
               h.div.class("row").children(page.title(h.h1), ServiceBadge(h, words, status)),
               ...state(service),
+              isLiveService(status) && ServiceIssues(h, { props: { id } }),
               h.section.class("stack").children(
                 Facts(h, [
                   [
@@ -154,6 +157,7 @@ export const Service = Html.component({
                     ],
                   ]),
                 ),
+              isActive && ServiceFiles(h, { props: { id } }),
               Addons(h, { props: { id, addons, canAdd: canChange } }),
               isLiveService(status) &&
                 cancellation === null &&

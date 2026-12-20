@@ -17,6 +17,12 @@ export const catalog: StaffTexts["catalog"] = {
   forProducts: "適用產品",
   address: "頁面網址",
   addressHint: "商店中頁面網址的最後一部分。",
+  searchTexts: {
+    about: "搜尋結果中的顯示",
+    hint: "留空時顯示名稱和內文開頭。",
+    title: "標題",
+    description: "說明",
+  },
   view: "在商店中檢視",
   question: (name: string) => `要刪除「${name}」嗎？`,
   consequence: "此操作無法復原。",

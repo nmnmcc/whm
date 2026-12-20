@@ -13,6 +13,7 @@ import { Array, Effect, Option, Order, pipe, Predicate, Record, Redacted, Schema
 import { HandAction, type ServiceAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Choices } from "#domain/Choice";
+import { isPaying } from "#domain/Hold";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
 import type { MachineAction, PanelName } from "#domain/Modules";
 import type { Filling, ServerConnection, ServerTrouble } from "#domain/Servers";
@@ -297,13 +298,20 @@ export const create = (subject: Subject) =>
       }),
   });
 
-/** Whether the customer was billed for the time that the service runs in, has not paid, and is not to be spared. */
+/**
+ * Whether the customer was billed for a time of the service that has begun,
+ * has not paid, and is not to be spared. Who has begun to pay is not late.
+ */
 const isOverdue = Effect.fnUntraced(function* ({ id, nextDue, overdueExempt }: Services.Service) {
   const { today } = yield* Office;
   const { customer } = yield* Account;
   const isLate = Predicate.isNotNull(nextDue) && CalendarDate.isBefore(nextDue, today);
   if (!isLate || overdueExempt || (yield* termsOf(customer)).overdueExempt) return false;
-  return Array.some(yield* Services.unpaidLines(id), ({ kind }) => kind === "service");
+  return Array.some(
+    yield* Services.unpaidLines(id),
+    ({ hold, kind, periodStart }) =>
+      kind === "service" && Predicate.isNotNull(periodStart) && periodStart < today && !isPaying(hold),
+  );
 });
 
 export const suspend = (subject: Subject, suspension: Suspension) =>

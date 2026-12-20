@@ -12,7 +12,6 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { GatewayInput, RegistrarInput } from "#domain/Modules";
 import { Placement } from "#domain/Orders";
 import { ReceivedPayment } from "#domain/Payments";
-import { Settings } from "#domain/Settings";
 import { Slug } from "#domain/Text";
 import * as Inbound from "#server/Inbound";
 
@@ -192,7 +191,7 @@ const pause = 8;
  */
 const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Browser) {
   yield* putEarlier;
-  yield* setup.saveSettings({ payload: Settings.make({ ...(yield* setup.settings()), dailyHour: 0 }) });
+  yield* setup.saveSettings({ payload: { dailyHour: 0 } });
   yield* setup.saveRegistrar({
     payload: yield* given(RegistrarInput, {
       name: "namesilo",
@@ -297,12 +296,14 @@ const transferring = [
 
 /** Books the transfers for what is due. */
 const bookTransfers = Effect.fnUntraced(function* ({ staff: { staffBilling } }: Browser) {
-  const tomorrow = CalendarDate.addDays(yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0), 1);
-  const { entries } = yield* staffBilling.invoices({ query: { status: "unpaid", dueBefore: tomorrow } });
+  const today = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
+  const query = { status: "unpaid", dueBefore: CalendarDate.addDays(today, 1) } as const;
+  const { entries } = yield* staffBilling.invoices({ query });
   yield* Effect.forEach(entries, ({ balance, customer, id, number }) =>
     Array.contains(transferring, customer.name)
       ? Effect.flatMap(
           given(ReceivedPayment, {
+            paidOn: today,
             gateway: "banktransfer",
             reference: `SEPA ${number}`,
             amount: balance.amount,

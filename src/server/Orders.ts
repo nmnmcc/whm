@@ -1,7 +1,8 @@
 /** From a cart to services, domains and the invoice that pays for them. */
-import { and, eq, inArray, sql } from "drizzle-orm";
-import { Array, Effect, Order, Predicate, Record, Redacted, Struct } from "effect";
+import { and, eq, exists, inArray, sql } from "drizzle-orm";
+import { Array, Effect, Order, Predicate, Record, Redacted, Result, Struct } from "effect";
 
+import * as Amount from "#domain/Amount";
 import type { CartDomain } from "#domain/Cart";
 import { isRecurring } from "#domain/Cycle";
 import type { CustomerId, OrderId, ProductId } from "#domain/Ids";
@@ -14,8 +15,10 @@ import type {
   StaffOrderView,
   Withdrawal,
 } from "#domain/Orders";
+import type { PaidOrder } from "#domain/Others";
 import { pageOf, size } from "#domain/Page";
 import type { Registrant } from "#domain/Registrant";
+import { resolve } from "#domain/Translated";
 import { isLiveService, type ServiceStatus } from "#domain/Vocabulary";
 
 import { Actor, columns } from "./Actor.ts";
@@ -27,7 +30,7 @@ import * as Invoices from "./Invoices.ts";
 import { mailCustomer, mailStaff, provision } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import { Account, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
+import { Account, accountWording, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
 import { ofCustomer, ofInvoice, ofProduct } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
@@ -201,6 +204,7 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
           placedOn: today,
           ip: columns(actor).ip,
           notes,
+          toTell: settings.statistics !== null,
         })
         .returning(),
     ),
@@ -228,6 +232,60 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   return { order, invoice };
 });
 
+/**
+ * The paid orders that the statistics of the operator have yet to learn of,
+ * which they learn of now. A browser that fails to tell them does not try
+ * again, as an order counted twice is worse than one not counted.
+ */
+export const tellPaid = Effect.gen(function* () {
+  const writer = yield* Writer;
+  const { currency, customer } = yield* Account;
+  const { settings } = yield* Office;
+  const { invoices, orders } = tables;
+  const paid = writer
+    .select({ id: invoices.id })
+    .from(invoices)
+    .where(and(eq(invoices.id, orders.invoiceId), eq(invoices.status, "paid")));
+  const told = yield* writer
+    .update(orders)
+    .set({ toTell: false })
+    .where(and(eq(orders.customerId, customer.id), eq(orders.toTell, true), exists(paid)))
+    .returning({ id: orders.id, number: orders.number, total: orders.total });
+  const ids = Array.map(told, Struct.get("id"));
+  const services = yield* writer.query.services.findMany({
+    columns: { orderId: true, firstAmount: true },
+    where: { orderId: { in: ids } },
+    with: { product: { columns: { slug: true, name: true, kind: true } } },
+  });
+  const domains = yield* writer.query.domains.findMany({
+    columns: { orderId: true, extension: true, firstAmount: true },
+    where: { orderId: { in: ids } },
+  });
+  const shown = (amount: Amount.Amount) => Amount.format(amount, currency.decimals);
+  return Array.map(told, ({ id, number, total }): PaidOrder => ({
+    number,
+    value: shown(total),
+    currency: currency.code,
+    items: [
+      ...Array.filterMap(services, ({ firstAmount, orderId, product }) =>
+        orderId === id
+          ? Result.succeed({
+              id: product.slug,
+              name: resolve(product.name, [settings.language]),
+              category: product.kind,
+              price: shown(firstAmount),
+            })
+          : Result.failVoid,
+      ),
+      ...Array.filterMap(domains, ({ extension, firstAmount, orderId }) =>
+        orderId === id && extension !== null
+          ? Result.succeed({ id: extension, name: extension, category: "domain", price: shown(firstAmount) })
+          : Result.failVoid,
+      ),
+    ],
+  }));
+});
+
 const find = (id: OrderId) =>
   Effect.gen(function* () {
     const { read } = yield* Database;
@@ -237,6 +295,8 @@ const find = (id: OrderId) =>
       with: {
         invoice: { columns: { id: true, status: true } },
         services: { columns: { id: true, productId: true, status: true }, with: { product: true } },
+        addons: { columns: { id: true } },
+        domains: { columns: { id: true } },
       },
     });
   });
@@ -308,9 +368,20 @@ export const withdraw = Effect.fn("Orders.withdraw")(function* (id: OrderId, sta
     .where(and(eq(domains.orderId, id), inArray(domains.status, ["pending", "pending_transfer"])));
   yield* takeStock(Array.map(ended, Struct.get("productId")), -1);
   if (Predicate.isNotNullish(order.invoice) && order.invoice.status === "unpaid") {
-    const running = new Set(Array.map(Array.filter(order.services, isRunning), Struct.get("id")));
+    const idle = Array.filter(order.services, (service) => !isRunning(service));
+    const withdrawn = new Set<string | null>(
+      Array.map([...idle, ...order.addons, ...order.domains], ({ id: each }) => each),
+    );
     const { items } = yield* Ledger.invoiceOf(order.invoice.id);
-    yield* Invoices.unbill(Array.filter(items, ({ serviceId }) => serviceId === null || !running.has(serviceId)));
+    const { messages } = yield* accountWording;
+    yield* Invoices.unbill(
+      Array.filter(
+        items,
+        ({ domainId, serviceAddonId, serviceId, standing }) =>
+          standing === "billed" && withdrawn.has(serviceId ?? serviceAddonId ?? domainId),
+      ),
+      messages.invoice.orderWithdrawn,
+    );
   }
   return yield* auditAccount({ _tag: status === "fraud" ? "OrderMarkedFraud" : "OrderCancelled", ...reference(order) });
 });

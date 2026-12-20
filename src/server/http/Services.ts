@@ -5,8 +5,11 @@ import { Api } from "#domain/api/Api";
 import type { ServiceId } from "#domain/Ids";
 import { PanelWork } from "#domain/Services";
 
+import * as Downloads from "../Downloads.ts";
+import * as Network from "../Network.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Provisioning from "../Provisioning.ts";
+import * as Renewals from "../Renewals.ts";
 import * as Services from "../Services.ts";
 import * as Upgrades from "../Upgrades.ts";
 import * as Usage from "../Usage.ts";
@@ -17,6 +20,11 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => readOwn(Services.list(query)),
     get: ({ params }) => readOwn(Services.view(params.id)),
+    issues: ({ query }) => readOwn(Network.issuesOfServices(query.language)),
+    downloads: ({ params, query }) =>
+      own((id) =>
+        inquiry(Downloads.ofService(params.id, { language: query.language, customer: { id, seesServices: true } })),
+      ),
     cancel: ({ params, payload }) => changeOwn(Services.requestCancellation(params.id, payload)),
 
     abilities: ({ params: { id } }) => own((customerId) => Provisioning.abilities({ customerId, id })),
@@ -69,6 +77,8 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
         password,
       })),
 
+    moveDueDay: ({ params, payload }) =>
+      operation(Services.withOwnerOf(params.id)(Renewals.moveDueDay(params.id, payload))),
     cancelRequests: ({ query }) => inquiry(Services.cancelRequests(query)),
     cancel: ({ params, payload }) =>
       operation(Services.withOwnerOf(params.id)(Services.requestCancellation(params.id, payload))),

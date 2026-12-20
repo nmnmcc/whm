@@ -1,5 +1,5 @@
 /** Reports about the business as tables and as files, and the numbers that the staff see first. */
-import { and, eq, lt, sql, type SQLWrapper } from "drizzle-orm";
+import { and, between, eq, lt, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect, Record, Schema, Stream, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -22,7 +22,7 @@ import * as Currencies from "./Currencies.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { Office } from "./Operation.ts";
-import { queries, type Question, within } from "./ReportQueries.ts";
+import { queries, type Question } from "./ReportQueries.ts";
 import * as Taxes from "./Taxes.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
 
@@ -120,11 +120,10 @@ const earned = ({ code, decimals }: Quoted, today: Amount.Amount, month: Amount.
 /** The money of today and of this month. */
 export const income = Effect.gen(function* () {
   const { read } = yield* Database;
-  const { settings, today } = yield* Office;
-  const { currencies, customers, invoices, transactions } = tables;
+  const { today } = yield* Office;
+  const { currencies, customers, transactions } = tables;
   const own = yield* Currencies.standard;
-  const since = (from: CalendarDate.CalendarDate) =>
-    within(transactions.createdAt, { from, until: today, zone: DateTime.zoneToString(settings.timeZone) });
+  const since = (from: CalendarDate.CalendarDate) => between(transactions.paidOn, from, today);
   const thisMonth = since(CalendarDate.addMonths(today, 0, 1));
   const found = yield* read
     .select({
@@ -133,8 +132,7 @@ export const income = Effect.gen(function* () {
       month: sql`sum(${transactions.amount})`.mapWith(transactions.amount),
     })
     .from(transactions)
-    .innerJoin(invoices, eq(invoices.id, transactions.invoiceId))
-    .innerJoin(customers, eq(customers.id, invoices.customerId))
+    .innerJoin(customers, eq(customers.id, transactions.customerId))
     .innerJoin(currencies, eq(currencies.code, customers.currency))
     .where(thisMonth)
     .groupBy(currencies.code)

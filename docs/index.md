@@ -17,30 +17,30 @@ runs in your browser, with its database. What you do there reaches nobody.
 
 ## What it does
 
-| Area          | What there is                                                                                                                          |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Store         | Products with options and add-ons, domains to register and transfer, promotions, prices in several currencies                          |
-| Billing       | Invoices without gaps in their numbers, renewals, proration, taxes, credit, late fees, refunds, quotes, changes of plan, PDF documents |
-| Payments      | Stripe, PayPal and bank transfer, with stored cards through Stripe                                                                     |
-| Panels        | cPanel & WHM, DirectAdmin, Plesk, Proxmox VE                                                                                           |
-| Registrars    | Namecheap, NameSilo, ResellerClub                                                                                                      |
-| Taxes         | Rules for each country and area, the published rates of the European Union, VAT numbers checked with VIES and HMRC, reverse charge     |
-| Support       | Tickets on the web and by mail, departments, canned replies, help articles, news, network status                                       |
-| People        | Customers and their contacts, groups with terms of their own, affiliates, staff with roles, a log of who did what                      |
-| Languages     | English, German, French, Brazilian Portuguese, Japanese, Chinese in simplified and in traditional characters                           |
-| [API](api.md) | What staff can do on the pages, a program can do over HTTP                                                                             |
+| Area          | What there is                                                                                                                                                                                   |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Store         | Products with options and add-ons, domains to register and transfer, promotions, prices in several currencies                                                                                   |
+| Billing       | Invoices and pro forma invoices, credit and debit notes, numbers without gaps, renewals, proration, taxes, credit, late fees, refunds, work by the hour, quotes, changes of plan, PDF documents |
+| Payments      | Stripe, PayPal and bank transfer, with stored cards through Stripe                                                                                                                              |
+| Panels        | cPanel & WHM, DirectAdmin, Plesk, Proxmox VE                                                                                                                                                    |
+| Registrars    | Namecheap, NameSilo, ResellerClub                                                                                                                                                               |
+| Support       | Tickets on the web and by mail, departments, canned replies, help articles, files to download, news, network status, watching servers                                                           |
+| Taxes         | Rules for each country and area, the published rates of the European Union, VAT numbers checked with VIES and HMRC, reverse charge                                                              |
+| People        | Customers and their contacts, groups with terms of their own, affiliates, staff with roles, a log of who did what                                                                               |
+| Languages     | English, German, French, Brazilian Portuguese, Japanese, Chinese in simplified and in traditional characters                                                                                    |
+| [API](api.md) | What staff can do on the pages, a program can do over HTTP                                                                                                                                      |
 
 ## What it does not do
 
 If you come from another billing system, look here first.
 
 - **There is no importer from other billing systems.** wsctl takes over the accounts on cPanel, DirectAdmin and Plesk
-  servers, with their customers by e-mail address, but nothing from WHMCS or another system. Domains and other services
-  can be entered [one by one](first-steps.md#customers-you-already-have), by hand or [through the API](api.md).
-  Invoices of the past cannot.
-- **There are no plugins, themes or hooks.** A panel, a registrar or a payment provider that is missing has to be added to
-  the source. [Contributing](contributing.md) says how. The texts of mails, and what stands above and below
-  them, can be changed on the pages. They are plain texts without pictures. The look of mails and pages cannot be changed.
+  servers, with their customers by e-mail address, but no customers, services or invoices from WHMCS or any other system.
+  Services that run already can be entered [one by one](first-steps.md#customers-you-already-have), by hand or [through
+  the API](api.md). Invoices of the past cannot.
+- **There are no plugins, templates or hooks.** A panel, a registrar or a payment provider that is missing has to be added to
+  the source. [Contributing](contributing.md) says how. The [look, the words, the menu and the start page](customizing.md) are
+  set up on the pages. The order of what is on any other page cannot be changed.
 - **It reads mailboxes by IMAP, not by POP3**, and sends through SMTP alone, also at Google, Microsoft, Mailgun, SendGrid and
   SparkPost.
 - **It sends no webhooks.** A program that wants to know what has changed has to ask the API.
@@ -71,7 +71,8 @@ To understand it:
 
 - [Billing](billing.md): the rules by which customers are charged, and the settings that change them.
 - [Panels, registrars and payments](integrations.md): what each can do and what it needs.
-- [Mail](mail.md), and [languages and places](languages.md).
+- [Mail](mail.md), [support](support.md), [help, news and network status](content.md), [your look](customizing.md), and [languages and
+  places](languages.md).
 - [Operating wsctl](operating.md) and [Security](security.md).
 - [Performance](performance.md): how fast it is, and how that was measured.
 

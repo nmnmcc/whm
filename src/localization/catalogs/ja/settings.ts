@@ -3,12 +3,19 @@ import type { Messages } from "../../Messages.ts";
 export const settings: Messages["settings"] = {
   section: {
     company: "会社",
+    look: "外観",
+    front: "トップページ",
+    frame: "メニューとフッター",
+    web: "検索・統計・スクリプト",
+    documents: "書類",
+    maintenance: "メンテナンス",
     invoices: "請求書",
     services: "注文とサービス",
     taxes: "税金",
     accounts: "アカウント",
     affiliates: "アフィリエイト",
     support: "サポート",
+    content: "ヘルプ・お知らせ・ネットワーク",
     mails: "メール",
     automation: "自動処理",
   },
@@ -28,9 +35,141 @@ export const settings: Messages["settings"] = {
     footerLinks: { label: "各ページ下部のリンク", help: "法律で必要とされる事業者の表示などに使います。" },
     timeZone: { label: "タイムゾーン", help: "一日の始まりと期限の基準になります。" },
     termsUrl: { label: "利用規約", help: "顧客が注文時に同意するページのアドレスです。" },
+    privacyUrl: {
+      label: "プライバシーポリシーのアドレス",
+      help: "各ページの下部と、訪問者に同意を求める場所に表示されます。",
+    },
+    brandColor: {
+      label: "色",
+      help: "ページとメールのほかの色はすべてこの色から作られるため、昼も夜も読みやすくなります。",
+    },
+    brandPalette: {
+      label: "色合い",
+      help: "ほかの色をどのように作るか。",
+    },
+    brandCorners: {
+      label: "角",
+      help: "ボタン、カード、入力欄の角の形。",
+    },
+    ownStyles: {
+      label: "独自のスタイルシート",
+      help: "顧客向けページに最後に適用される CSS です。スタッフのページには適用されないので、誤りがあっても操作できなくなることはありません。",
+    },
+    startHeadline: {
+      label: "見出し",
+      help: "空欄の場合は、会社名での歓迎の言葉が表示されます。",
+    },
+    startText: {
+      label: "本文",
+      help: "最初に伝えたいことを書きます。",
+    },
+    startParts: {
+      label: "ページの構成",
+      help: "上から順に表示されます。",
+    },
+    startPanels: {
+      label: "独自のパネル",
+      help: "選ばれる理由などを書けます。それぞれにリンクも付けられます。",
+    },
+    menu: {
+      label: "メニュー",
+      help: "ページの上部に、この順番で表示されます。",
+    },
+    socialAccounts: {
+      label: "SNS のアカウント",
+      help: "それぞれ、各ページの下部にアイコンで表示されます。",
+    },
+    pageHeader: {
+      label: "各ページの上のテキスト",
+      help: "顧客と訪問者に表示されます。キャンペーンのお知らせなどに使えます。",
+    },
+    pageFooter: {
+      label: "各ページの下のテキスト",
+      help: "フッターのリンクの上に表示されます。",
+    },
+    indexed: {
+      label: "検索エンジンへの掲載を許可する",
+      help: "誰でも読めるページだけが対象です。wsctl が検索エンジン用のサイトマップを作ります。",
+    },
+    statistics: {
+      label: "アクセス解析",
+      help: "訪問数を数えるサービスです。スクリプトは wsctl が作成し、支払い済みの注文を、注文者を伏せて伝えます。",
+    },
+    statisticsAsks: {
+      label: "先に訪問者の同意を得る",
+      help: "同意した人だけが数えられます。顧客の居住地でこのサービスに同意が不要な場合を除き、オンのままにしてください。",
+    },
+    ownScript: {
+      label: "外部サービスのスクリプト",
+      help: "チャットのスクリプトなど。顧客向けのページでのみ動作し、スタッフのページでは動作しません。",
+    },
+    websites: {
+      label: "自社のウェブサイト",
+      help: "https://example.com のように 1 行に 1 つずつ入力します。これらのサイトのページにストアの価格を表示できます。",
+    },
+    maintenance: {
+      label: "顧客向けページを閉じる",
+      help: "ログイン中のスタッフには引き続き表示されます。API、メール、ジョブ、支払いは止まりません。",
+    },
+    maintenanceText: {
+      label: "その間に表示する文章",
+      help: "空欄の場合は、後でもう一度アクセスするよう案内します。",
+    },
+    maintenanceUrl: {
+      label: "別のアドレスに転送する",
+      help: "ステータスページなどのアドレスです。入力すると、上の文章は表示されません。",
+    },
+    documentPaper: {
+      label: "用紙",
+      help: "PDF の請求書と見積書の用紙サイズです。",
+    },
+    documentLogoWidth: {
+      label: "ロゴの幅",
+      help: "10～120 ミリメートル。高さが 30 を超えるロゴは、幅が狭くなります。",
+    },
+    documentHeader: {
+      label: "上部のテキスト",
+      help: "1 ページ目のロゴの横に表示されます。",
+    },
+    documentFooter: {
+      label: "下部のテキスト",
+      help: "各ページに最大 8 行。法令で必要な会社情報などを書けます。",
+    },
+    payTo: {
+      label: "お支払い先",
+      help: "銀行口座など。まだ支払われていない請求書に表示されます。",
+    },
+    documentFileName: {
+      label: "ファイル名",
+      help: "{{number}} は必須です。{{title}}、{{date}}、{{company}} も使えます。",
+    },
+    mailsCarryDocuments: {
+      label: "メールに PDF を添付する",
+      help: "オフの場合は、請求書や見積書のページへのリンクだけを送ります。",
+    },
 
-    invoicePrefix: { label: "請求書番号の接頭辞", help: "この後に、欠番のない通し番号が続きます。" },
+    invoiceNumbers: {
+      label: "請求書番号",
+      help: "{NUMBER} は欠番のない通し番号、{YEAR}、{MONTH}、{DAY} は請求日に置き換わります。",
+    },
+    proformaNumbers: {
+      label: "仮請求書",
+      help: "有効にすると、顧客にはまず独自の番号の仮請求書が届きます。支払われると、次の請求書番号と支払日が付いた請求書になります。",
+    },
+    creditNoteNumbers: {
+      label: "返還請求書の番号",
+      help: "返還請求書は、請求書の全部または一部を取り消します。発行済みの請求書そのものは変わりません。",
+    },
+    debitNoteNumbers: { label: "追加請求書の番号", help: "追加請求書は、延滞料などを請求書に加えるものです。" },
     invoiceDaysBefore: { label: "更新の請求書を発行する時期", help: "支払いの時間を確保するためです。" },
+    invoiceDaysFor: {
+      label: "支払周期ごとの請求書の発行",
+      help: "空欄の場合は上の日数を使います。年払いの顧客には、より早い発行が喜ばれます。",
+    },
+    onlyOneUnpaid: {
+      label: "未払いの請求書は 1 件まで",
+      help: "以前の請求書が未払いの間は、同じサービスの新しい請求書を発行しません。未請求の期間は、その後 1 日に 1 期間ずつ請求します。オフの場合は、期間ごとに通常どおり請求します。",
+    },
     remindDaysBefore: { label: "支払い期限の前にお知らせする", help: "未払いの請求書をメールでお知らせします。" },
     overdueNoticeDays: {
       label: "督促",
@@ -40,9 +179,37 @@ export const settings: Messages["settings"] = {
       label: "クレジット残高で支払う",
       help: "新しい請求書を、顧客のクレジット残高の範囲で支払います。",
     },
+    creditMinimum: {
+      label: "残高追加の最低額",
+      help: "顧客が 1 回に追加できる最低額です（既定の通貨）。空欄にすると制限しません。",
+    },
+    creditMaximum: {
+      label: "残高追加の上限額",
+      help: "顧客が 1 回に追加できる上限額です（既定の通貨）。空欄にすると制限しません。",
+    },
+    creditLimit: {
+      label: "購入できる残高の上限",
+      help: "顧客はこの金額まで残高を追加できます。返金や過払いによる残高も含めて数えますが、それらが拒否されることはありません。空欄にすると制限しません。",
+    },
+    creditNeedsOrder: {
+      label: "有効な注文のある顧客だけが残高を追加できる",
+      help: "見知らぬ人が盗難カードを試すことを防ぎます。",
+    },
+    groupLines: {
+      label: "同じ明細をまとめる",
+      help: "請求書には同じ明細を 5 行並べる代わりに「ウェブホスティング × 5」のように記載します。顧客やグループごとにオフにできます。",
+    },
+    jointPayments: {
+      label: "請求書のまとめ払いを許可する",
+      help: "顧客は未払いの請求書を選び、合計額を 1 回で支払えます。請求書はそれぞれ残り、入金が割り当てられます。スタッフはこの設定に関係なく案内できます。",
+    },
     chargeDaysBefore: {
       label: "登録済みのお支払い方法で決済する時期",
       help: "0 の場合は支払い期限の当日に決済します。",
+    },
+    cancelInvoicesAfter: {
+      label: "未払いの請求書を取り消す",
+      help: "入金がまったくない請求書が対象です。継続中のサービスやドメインの請求書は残ります。",
     },
     lateFee: { label: "延滞料を請求する", help: "未払いのままの請求書に一度だけ加算します。" },
 
@@ -130,8 +297,20 @@ export const settings: Messages["settings"] = {
     },
 
     closeTicketsAfter: {
-      label: "回答済みのお問い合わせを自動で終了する",
-      help: "顧客から返信がない場合に終了します。",
+      label: "返信のないお問い合わせを自動で終了する",
+      help: "顧客の返信待ちを表すステータスのお問い合わせに返信がない場合、終了します。終了すると顧客にメールが届きます。",
+    },
+    ticketNumbers: {
+      label: "お問い合わせ番号",
+      help: "{{code}} は推測できないコード、{{number}} は連番です。{{year}}、{{month}}、{{day}} のほか、英大文字、数字、ハイフンを組み合わせられます（例：HELP-{{year}}-{{number}}）。既存のお問い合わせの番号は変わりません。",
+    },
+    keepPlaceInQueue: {
+      label: "順番を保持する",
+      help: "対応待ちのお問い合わせを、まだ返信していない最初のメッセージの順に並べます。続けて書いても順番は後ろになりません。オフの場合は最後のメッセージの順になります。",
+    },
+    latestMessageFirst: {
+      label: "新しいメッセージを上に表示",
+      help: "お問い合わせのメッセージを、スタッフと顧客の両方で新しい順に表示します。オフの場合は書かれた順に表示します。",
     },
     reopenByMail: {
       label: "メールが届いたら終了したお問い合わせを再開する",
@@ -143,10 +322,22 @@ export const settings: Messages["settings"] = {
     },
     attachmentTypes: {
       label: "添付できるファイルの種類",
-      help: "チケットに添付できるファイルの拡張子です（例：.pdf）。",
+      help: "お問い合わせに添付できるファイルの拡張子です（例：.pdf）。",
     },
     attachmentMegabytes: { label: "ファイルの最大サイズ", help: "お問い合わせに添付するファイルごとの上限です。" },
 
+    networkReaders: {
+      label: "ネットワーク状況の公開範囲",
+      help: "顧客が利用中のサーバーに関する情報は、この設定にかかわらず顧客のアカウントに表示されます。",
+    },
+    shareOn: {
+      label: "お知らせの共有先",
+      help: "お知らせの下に、選んだサービスへのリンクが表示されます。リンクが開かれるまで、閲覧者の情報が渡ることはありません。",
+    },
+    downloadMegabytes: {
+      label: "ダウンロード用ファイルの最大サイズ",
+      help: "スタッフがお客様向けに用意するファイルの上限です。wsctlの前段にあるウェブサーバーも、このサイズのリクエストを通すように設定してください。",
+    },
     sendMails: {
       label: "メールを送信する",
       help: "オフにすると、wsctl はメールを記録するだけで送信しません。顧客データの移行中などに便利です。",
@@ -187,6 +378,28 @@ export const settings: Messages["settings"] = {
     keepIncomingMails: {
       label: "受信メールの保存期間",
       help: "部署に届いたメールです。お問い合わせの内容はそのまま残ります。",
+    },
+  },
+  lookFile: {
+    logo: {
+      label: "ロゴ",
+      help: "各ページの上部に、会社名の代わりに表示されます。SVG、PNG、JPEG。",
+    },
+    darkLogo: {
+      label: "暗い画面用のロゴ",
+      help: "ない場合は、もう一方のロゴが表示されます。",
+    },
+    paperLogo: {
+      label: "メールと書類のロゴ",
+      help: "メールソフトは SVG を表示しないため、PNG か JPEG を使います。ない場合、ページのロゴがこの形式であればそれを使います。",
+    },
+    icon: {
+      label: "アイコン",
+      help: "ブラウザーのタブと、アプリとして追加したときに表示されます。正方形の SVG、または 192 ピクセル以上の PNG。ない場合は会社名の最初の文字になります。",
+    },
+    typeface: {
+      label: "書体",
+      help: "すべてのページで使う WOFF2 ファイル。すべての太さを含むものが最適です。含まれない文字は別の書体で表示されます。",
     },
   },
 };

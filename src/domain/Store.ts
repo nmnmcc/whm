@@ -12,6 +12,7 @@ import { Language } from "./Language.ts";
 import { Currency } from "./Money.ts";
 import { expects } from "./Problem.ts";
 import { PromotionCode } from "./Promotions.ts";
+import { SearchTextsView } from "./SearchTexts.ts";
 import { Charged } from "./Tax.ts";
 import { CurrencyCode, Extension, HostName, Slug, toAscii } from "./Text.ts";
 import { FoundText } from "./Translated.ts";
@@ -46,6 +47,7 @@ export const StoreGroup = Schema.Struct({
   slug: Slug,
   name: FoundText,
   headline: FoundText,
+  searchTexts: SearchTextsView,
   products: Schema.Array(Schema.Struct(product)),
 });
 export type StoreGroup = typeof StoreGroup.Type;
@@ -82,6 +84,7 @@ export const StoreProduct = Schema.Struct({
   ...product,
   currency: Currency,
   group: Schema.Struct({ slug: Slug, name: FoundText }),
+  searchTexts: SearchTextsView,
   requireDomain: Schema.Boolean,
   options: Schema.Array(StoreOption),
   addons: Schema.Array(StoreAddon),

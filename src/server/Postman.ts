@@ -9,7 +9,7 @@ import { Base64Url } from "effect/encoding";
 
 import type { Refused } from "#domain/Errors";
 import type { Job } from "#domain/Job";
-import { kinds, type Message, purposeOf } from "#domain/Message";
+import { isAnswerable, kinds, type Message, purposeOf } from "#domain/Message";
 import type { Settings } from "#domain/Settings";
 import { type Delivery, usualDelivery } from "#domain/Templates";
 import type { Email } from "#domain/Text";
@@ -31,7 +31,7 @@ import type { Http } from "./modules/Http.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { inquiry, Office } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
-import { type Site, unsubscribeCall, unsubscribePage } from "./Site.ts";
+import { Site, unsubscribeCall, unsubscribePage } from "./Site.ts";
 import { wordingFor } from "./Wording.ts";
 
 /** A message and who is to get it. */
@@ -61,12 +61,9 @@ const draftFor = Effect.fnUntraced(function* ({ mail, subject, template }: Work,
     : ({ language, text: inUse(message._tag, template.drafts, language) } satisfies Found<unknown>);
 });
 
-/**
- * Whether an answer by mail gets to the side that wrote. That of a mail which
- * waits in a ticket has no part there, so it would get to somebody else.
- */
-const isAnswerable = ({ message }: Mail, { ticket }: Subject): boolean =>
-  ticket !== undefined && ticket.department.email !== null && message._tag !== "StaffHeldMail";
+/** Whether an answer by mail can get into the ticket. It goes to the address of the department. */
+const reachesTicket = ({ message }: Mail, { ticket }: Subject): boolean =>
+  ticket !== undefined && ticket.department.email !== null && isAnswerable(purposeOf(message));
 
 /**
  * The ID of a mail, and the conversation that it belongs to. An answer of
@@ -79,7 +76,7 @@ const namesOf = Effect.fnUntraced(function* ({ mail, subject }: Work, address: E
   const usual = `${id}.${Base64Url.encode(address)}`;
   if (ticket === undefined) return { id: usual, references: [] };
   const thread = Notices.threadOf(ticket.id);
-  if (isCopy || kinds[purposeOf(message)] !== "staff" || !isAnswerable(mail, subject)) {
+  if (isCopy || kinds[purposeOf(message)] !== "staff" || !reachesTicket(mail, subject)) {
     return { id: usual, references: [thread] };
   }
   const own = yield* Notices.idOf(ticket.id, id, address);
@@ -129,6 +126,7 @@ const senderOf = (
 const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader, address: Email) {
   const { transaction } = yield* Database;
   const { settings } = yield* Office;
+  const { url } = yield* Site;
   const mailer = yield* Mailer;
   const { copies, enclosures, mail, subject, template, way: taken } = work;
   const { id, message, recipient } = mail;
@@ -146,11 +144,12 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
       facts: isCopy ? concealed(facts) : facts,
       reader: reader.name,
       ticket: ticket?.number,
-      isAnswerable: !isCopy && isAnswerable(mail, subject),
+      isAnswerable: !isCopy && reachesTicket(mail, subject),
       unsubscribe: unsubscribe.page?.href ?? null,
     },
     wording,
     settings,
+    url,
   );
   const letter = {
     ...rendition,
@@ -183,6 +182,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
           customerId,
           isOwn: !isCopy && customerId !== null && reader.customerId === customerId,
           mailId: id,
+          replyId: ticket?.replyId ?? null,
           message: message._tag,
           recipient: address,
         })

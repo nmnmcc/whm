@@ -6,9 +6,12 @@ import { Array, DateTime, Effect, Redacted, Schema, Struct } from "effect";
 
 import { CustomerEdit, GroupInput, Registration } from "#domain/Accounts";
 import { AddonInput } from "#domain/Addons";
+import { noAction, TicketPlanInput, TicketRuleInput } from "#domain/Automation";
+import { BillableInput } from "#domain/Billables";
 import * as CalendarDate from "#domain/CalendarDate";
-import { AnnouncementInput, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
+import { AnnouncementInput, ArticleCounts, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
 import { CurrencyInput } from "#domain/Currencies";
+import { DownloadInput } from "#domain/Downloads";
 import { ExtensionInput } from "#domain/Extensions";
 import { InvoiceInput } from "#domain/Invoices";
 import { MailAccountInput } from "#domain/MailAccounts";
@@ -21,7 +24,7 @@ import { ProductInput } from "#domain/Products";
 import { PromotionInput } from "#domain/Promotions";
 import { QuoteInput } from "#domain/Quotes";
 import { ServerInput } from "#domain/Servers";
-import { Settings } from "#domain/Settings";
+import { SettingsChange } from "#domain/Settings";
 import {
   CannedReplyInput,
   DepartmentInput,
@@ -29,6 +32,7 @@ import {
   MailFilterInput,
   ReplyInput,
   StaffReplyInput,
+  TicketEdit,
   TicketInput,
   type TicketNumber,
   ticketTag,
@@ -149,19 +153,15 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   const { catalog, mailTemplates, setup } = staff;
   yield* setup.addCurrency({ payload: yield* given(CurrencyInput, { code: "USD", decimals: 2, rate: 1.1 }) });
   yield* setup.addCurrency({ payload: yield* given(CurrencyInput, { code: "JPY", decimals: 0, rate: 160 }) });
-  const settings = yield* setup.settings();
   yield* setup.saveSettings({
-    payload: {
-      ...settings,
-      ...(yield* given(Settings, {
-        ...(yield* Effect.orDie(Schema.encodeEffect(Settings)(settings))),
-        companyEmail: "hello@example.com",
-        companyAddress: "千代田区丸の内1-1-1",
-        affiliates: true,
-        taxes: true,
-        nameservers: ["ns1.example.net", "ns2.example.net"],
-      })),
-    },
+    payload: yield* given(SettingsChange, {
+      shareOn: ["facebook", "linkedin", "line"],
+      companyEmail: "hello@example.com",
+      companyAddress: "千代田区丸の内1-1-1",
+      affiliates: true,
+      taxes: true,
+      nameservers: ["ns1.example.net", "ns2.example.net"],
+    }),
   });
   yield* Effect.forEach(
     [
@@ -198,6 +198,9 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       maxAccounts: 200,
       disabled: false,
       groupName: "shared",
+      publicName: "Tokyo 1",
+      checks: ["web", "mail", "ftp"],
+      statusUrl: "https://tokyo1.example.net/status.json",
       module: "cpanel",
       secret: Redacted.make("not a token"),
     }),
@@ -442,18 +445,54 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
     payload: yield* given(CategoryInput, {
       parentId: null,
       name: { en: "First steps", de: "Erste Schritte" },
-      hidden: false,
+      readers: "everyone",
       position: 1,
     }),
   });
   yield* staffContent.addArticle({
     payload: yield* given(ArticleInput, {
       categoryId: basics,
-      hidden: false,
+      readers: "everyone",
+      position: 0,
+      tags: ["domains", "mail"],
       title: { en: "How to point a domain to us", de: "So leiten Sie eine Domain zu uns" },
       body: {
         en: "Enter our two name servers at your registrar.\n\nIt can take a day until everyone sees the change.",
       },
+    }),
+  });
+  const mail = yield* staffContent.addCategory({
+    payload: yield* given(CategoryInput, {
+      parentId: null,
+      name: { en: "Mail", de: "E-Mail", ja: "メール" },
+      readers: "everyone",
+      position: 2,
+    }),
+  });
+  const reading = yield* staffContent.addArticle({
+    payload: yield* given(ArticleInput, {
+      categoryId: mail,
+      readers: "everyone",
+      position: 0,
+      tags: ["mail", "computer"],
+      title: { en: "How to read your mail on a computer", de: "So lesen Sie Ihre E-Mails am Computer" },
+      body: {
+        en: "Enter these two servers in your mail program:\n\n- **IMAP**: port 993\n- **SMTP**: port 465\n\nBoth are named like your domain, such as `mail.example.com`.",
+      },
+    }),
+  });
+  yield* staffContent.setArticleCounts({
+    params: { id: reading },
+    payload: yield* given(ArticleCounts, { views: 214, useful: 38, useless: 4 }),
+  });
+  yield* staffContent.addDownload({
+    payload: yield* written(DownloadInput, {
+      categoryId: mail,
+      title: { en: "A free mail program", de: "Ein kostenloses E-Mail-Programm" },
+      body: { en: "Thunderbird runs on Windows, macOS and Linux." },
+      access: { _tag: "Everyone" },
+      position: 0,
+      url: "https://www.thunderbird.net/",
     }),
   });
   yield* staffContent.addNetworkIssue({
@@ -471,6 +510,7 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
   yield* desk.addMailFilter({ payload: yield* given(MailFilterInput, { kind: "subject_start", value: "[SPAM]" }) });
   yield* desk.addCannedReply({
     payload: yield* given(CannedReplyInput, {
+      category: "Websites",
       name: "Ask for the address",
       message: "Could you tell us the address of the page that does not work?",
     }),
@@ -481,7 +521,11 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
       email: helpAddress,
       description: { en: "Everything about your servers and sites." },
       customersOnly: false,
+      opensByMail: true,
       hidden: false,
+      confirms: true,
+      closedBy: "requester",
+      asksOpinion: true,
       position: 1,
     }),
   });
@@ -520,6 +564,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       discount: 10_000,
       overdueExempt: true,
       separateInvoices: false,
+      separateLines: false,
     }),
   });
   const id = yield* idOf(lena);
@@ -556,6 +601,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   yield* office.staff.staffBilling.addPayment({
     params: { id: placed.invoice.id },
     payload: yield* given(ReceivedPayment, {
+      paidOn: invoice.issuedOn,
       gateway: "banktransfer",
       reference: "SEPA 4711",
       amount: invoice.total.amount,
@@ -564,7 +610,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     }),
   });
   // A second order waits for its money.
-  yield* visitor.customer.orders.place({
+  const waiting = yield* visitor.customer.orders.place({
     payload: yield* given(Placement, {
       ...placement,
       cart: {
@@ -576,6 +622,14 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   });
   yield* visitor.customer.affiliate.join();
 
+  yield* office.staff.desk.addRule({
+    payload: yield* given(TicketRuleInput, {
+      name: "Nobody has answered for four hours",
+      when: { departmentIds: [], statuses: ["open", "customer_reply"], priorities: [], silentMinutes: 240 },
+      does: { ...noAction, priority: "high", note: "This one has waited **too long**." },
+      tells: { adminIds: [], department: true },
+    }),
+  });
   const ticket = yield* visitor.customer.tickets.open({
     payload: yield* written(TicketInput, {
       departmentId,
@@ -587,7 +641,10 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   });
   yield* office.staff.staffTickets.answer({
     params: { id: ticket.id },
-    payload: yield* written(StaffReplyInput, { message: "Ja, gern. Suchen Sie einfach danach im Shop." }),
+    payload: yield* written(StaffReplyInput, {
+      message:
+        "Ja, gern. Suchen Sie einfach im Shop danach:\n\n- `töchter.de` ist noch frei,\n- `toechter.de` ist **vergeben**.",
+    }),
   });
   yield* office.staff.staffTickets.answer({
     params: { id: ticket.id },
@@ -597,7 +654,19 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     params: { number: ticket.number },
     payload: yield* written(ReplyInput, { message: "Vielen Dank!" }),
   });
-  yield* office.staff.staffTickets.openForGuest({
+  const filed = yield* office.staff.staffTickets.get({ params: { id: ticket.id } });
+  yield* office.staff.staffTickets.edit({
+    params: { id: ticket.id },
+    payload: yield* given(TicketEdit, {
+      ...Struct.pick(filed, ["subject", "departmentId", "priority", "pinned", "closedBy", "copies"]),
+      status: filed.status.id,
+      assigneeId: null,
+      serviceId: null,
+      tags: ["umlaut", "registrar"],
+    }),
+  });
+  yield* office.staff.staffTickets.watch({ params: { id: ticket.id }, payload: { watches: true } });
+  const asked = yield* office.staff.staffTickets.openForGuest({
     payload: yield* written(GuestTicketInput, {
       departmentId,
       subject: "Can I pay by invoice?",
@@ -608,9 +677,26 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       language: "fr",
     }),
   });
+  yield* office.staff.staffTickets.answer({
+    params: { id: asked.id },
+    payload: yield* written(StaffReplyInput, {
+      message: "Oui, bien sûr. Choisissez « Virement bancaire » lors de la commande : la facture arrive par e-mail.",
+    }),
+  });
+  yield* office.staff.staffTickets.plan({
+    params: { id: asked.id },
+    payload: yield* given(TicketPlanInput, {
+      due: { _tag: "After", hours: 48 },
+      limit: "until_reply",
+      does: {
+        ...noAction,
+        answer: "Avez-vous pu passer commande ? Si quelque chose vous manque encore, répondez simplement à ce message.",
+      },
+    }),
+  });
 
   const today = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
-  yield* office.staff.staffBilling.addInvoice({
+  const advice = yield* office.staff.staffBilling.addInvoice({
     params: { id },
     payload: yield* given(InvoiceInput, {
       due: CalendarDate.addDays(today, 14),
@@ -618,13 +704,42 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       lines: [{ description: "Beratung, 2 Stunden", amount: 18_000, taxable: true }],
     }),
   });
+  yield* office.staff.staffBilling.issueInvoice({ params: { id: advice }, payload: { announce: true } });
+  // Work by the hour comes with the next invoice that Lena gets anyway.
+  yield* office.staff.staffBilling.addBillable({
+    params: { id },
+    payload: yield* given(BillableInput, {
+      description: "Pflege der Websites",
+      worth: { _tag: "Hours", hours: 1.5, rate: 9000 },
+      taxable: true,
+      plan: { _tag: "NextInvoice" },
+    }),
+  });
+  // Lena is asked to pay all that is open with one payment.
+  yield* office.staff.staffBilling.gatherInvoices({
+    params: { id },
+    payload: { invoices: [waiting.invoice.id, advice], announce: true },
+  });
   const quote = yield* office.staff.staffQuotes.add({
     payload: yield* given(QuoteInput, {
       recipient: { _tag: "Customer", id },
       subject: "Umzug von drei Websites",
       validUntil: CalendarDate.addDays(today, 30),
+      introduction:
+        "Gern übernehmen wir den Umzug Ihrer drei Websites. Vorher richten wir bei uns eine Kopie ein, die Sie in Ruhe prüfen können.",
+      lines: [
+        {
+          description: "Umzug einer Website",
+          details: "Mit Datenbank, Postfächern und Weiterleitungen",
+          quantity: 3,
+          unitPrice: 4900,
+          discount: 10_000,
+          taxable: true,
+        },
+      ],
+      deposit: { share: 30_000, restAfter: 14 },
       notes: "Der Umzug findet an einem Wochenende statt.",
-      lines: [{ description: "Umzug einer Website", quantity: 3, unitPrice: 4900, discount: 10_000, taxable: true }],
+      staffNotes: "Die Zugangsdaten schickt uns die bisherige Agentur.",
     }),
   });
   yield* office.staff.staffQuotes.send({ params: { id: quote } });

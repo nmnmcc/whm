@@ -1,7 +1,7 @@
 ---
 title: Operating wsctl
 description: What wsctl does each day, how to watch, update, back up and restore it, and what to do when something has failed.
-order: 9
+order: 11
 ---
 
 ## The daily work
@@ -21,8 +21,7 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 11. orders renewals of domains again that were paid and did not happen,
 12. compares domains with their registrars,
 13. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
-14. closes tickets that were answered long ago,
-15. deletes old entries of the log of calls, old sessions, and files that belong to nothing.
+14. deletes old entries of the log of calls, old sessions, and files that belong to nothing.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. If wsctl was not running at that hour, it begins as soon as it runs again on that day. After several days
@@ -33,6 +32,12 @@ it now** under **Daily work**. When it ends, it writes a line into the **Activit
 trouble of one customer does not stop the others. The whole is tried again then, and does only what is missing.
 
 [Billing](billing.md) has the rules for each step.
+
+## What is done every minute
+
+Tickets do not wait for the daily work. Once a minute wsctl follows your [rules for
+tickets](support.md#tickets-left-waiting), does what [was planned](support.md#planning-something), and
+[closes](support.md#silent-tickets) those in which nobody answers any more.
 
 ## Work in the background
 
@@ -88,7 +93,8 @@ An alarm is worth having for three things: `/healthz`, jobs that were given up, 
 Three things belong together:
 
 1. **The database.** It has everything but the files.
-2. **The directory in `WSCTL_DATA_DIR`**, with the attachments of tickets.
+2. **The directory in `WSCTL_DATA_DIR`**, with the attachments of tickets, the files that customers can download, and
+   pictures.
 3. **The secret key.** Keep it somewhere else than the other two, since with all three one can read the passwords of your
    panels.
 
@@ -113,8 +119,8 @@ point in time.
    ```
 
 3. Before you start wsctl, think of what happened after the backup. wsctl does not know it any more:
-   - Invoices that were issued since then are gone, and their numbers would be given again. Choose another **Invoice number
-     prefix** as soon as wsctl runs. PayPal refuses numbers that it has seen before anyway.
+   - Invoices that were issued since then are gone, and their numbers would be given again. Choose higher ones on **Setup →
+     Numbers of documents** as soon as wsctl runs. PayPal refuses numbers that it has seen before anyway.
    - Payments that Stripe or PayPal took since then are missing. Enter them by hand, with the same provider and its
      reference: if the provider tells wsctl as well, the payment is booked only once.
    - Accounts and domains that were made since then exist at the panel and the registrar, but not in wsctl.

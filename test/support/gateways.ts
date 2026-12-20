@@ -20,7 +20,7 @@ export const invoiceId = InvoiceId.make("019b3a5e-0000-7000-8000-00000000002a");
 export const otherInvoiceId = InvoiceId.make("019b3a5e-0000-7000-8000-00000000002b");
 
 export const payable: Payable = {
-  invoiceId,
+  payableId: invoiceId,
   number: "2026-0042",
   amount: money(123_45, "USD", 2),
   description: "Invoice 2026-0042",

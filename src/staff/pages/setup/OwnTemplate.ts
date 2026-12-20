@@ -117,7 +117,7 @@ export const OwnTemplate = Html.component({
                 template: id,
                 delivery,
                 files,
-                limits: visit.site.attachments,
+                limits: visit.site.files.messages,
                 isOpen: files.length > 0 || !Equal.equals(delivery, usualDelivery),
               }),
             ),

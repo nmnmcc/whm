@@ -5,6 +5,7 @@ import { Api } from "#domain/api/Api";
 import * as Currencies from "../Currencies.ts";
 import * as MailAccounts from "../MailAccounts.ts";
 import * as Modules from "../Modules.ts";
+import * as Numbers from "../Numbers.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Servers from "../Servers.ts";
@@ -16,6 +17,9 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
   handlers.handleAll({
     settings: () => inquiry(Settings.view),
     saveSettings: ({ payload }) => operation(Settings.save(payload)),
+
+    numbers: () => inquiry(Numbers.list()),
+    advanceNumber: ({ params, payload }) => operation(Numbers.advance(params.document, payload)),
 
     servers: () => inquiry(Servers.list),
     addServer: ({ payload }) => operation(Servers.add(payload)),

@@ -17,6 +17,12 @@ export const catalog: StaffTexts["catalog"] = {
   forProducts: "対象の商品",
   address: "ページのアドレス",
   addressHint: "ストアでのアドレスの末尾です。",
+  searchTexts: {
+    about: "検索結果での表示",
+    hint: "空欄の場合は、名前と本文の冒頭が表示されます。",
+    title: "タイトル",
+    description: "説明",
+  },
   view: "ストアで見る",
   question: (name: string) => `「${name}」を削除しますか？`,
   consequence: "この操作は元に戻せません。",

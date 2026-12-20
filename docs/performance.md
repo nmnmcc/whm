@@ -1,7 +1,7 @@
 ---
 title: Performance
 description: How fast wsctl is beside two other open systems, how that was measured, and what it does not tell.
-order: 13
+order: 15
 ---
 
 wsctl was measured against [Paymenter](https://paymenter.org) and [FOSSBilling](https://fossbilling.org), the two open

@@ -9,13 +9,16 @@ import type { List, lists, Rendition, Variable } from "#domain/Templates";
 
 import { escaped } from "../Markup.ts";
 import type { Wording } from "../Wording.ts";
-import { framed } from "./Frame.ts";
+import { framed, lookOf } from "./Frame.ts";
+import { Passage } from "./Passage.ts";
 import { borderOf } from "./Quoted.ts";
 import { fill, type Texts } from "./Template.ts";
 
 /** What is said for a variable. The log does not repeat what is `Redacted`. */
-export type Fact = string | Redacted.Redacted;
-export type Facts = Readonly<Record<string, Fact | ReadonlyArray<Readonly<Record<string, Fact>>>>>;
+export type Fact = string | Redacted.Redacted | Passage;
+/** What is said for some variables, and for lists what each of their entries says. */
+type Told<A> = Readonly<Record<string, A | ReadonlyArray<Readonly<Record<string, A>>>>>;
+export type Facts = Told<Fact>;
 
 /** What is said for some variables: a fact for each, or for a list those of every entry. */
 export type FactsFor<Name extends Variable> = {
@@ -24,16 +27,22 @@ export type FactsFor<Name extends Variable> = {
     : Fact;
 };
 
-const reveal = (fact: Fact): string => (Redacted.isRedacted(fact) ? Redacted.value(fact) : fact);
-const conceal = (fact: Fact): string => (Redacted.isRedacted(fact) ? "••••••••" : fact);
+const isFact = (told: Facts[string]): told is Fact =>
+  Predicate.isString(told) || Redacted.isRedacted(told) || told instanceof Passage;
+const textOf = (fact: Fact): string => {
+  if (Redacted.isRedacted(fact)) return Redacted.value(fact);
+  return Predicate.isString(fact) ? fact : fact.text;
+};
+const hidden = (fact: Fact): Fact => (Redacted.isRedacted(fact) ? "••••••••" : fact);
 
-const textsOf = (facts: Facts, say: (fact: Fact) => string): Texts =>
-  Record.map(facts, (told) =>
-    Predicate.isString(told) || Redacted.isRedacted(told) ? say(told) : Array.map(told, Record.map(say)),
-  );
+const each = <A>(facts: Facts, say: (fact: Fact) => A): Told<A> =>
+  Record.map(facts, (told) => (isFact(told) ? say(told) : Array.map(told, Record.map(say))));
 
 /** The same facts for somebody else, without what only the reader may know. */
-export const concealed = (facts: Facts): Facts => textsOf(facts, conceal);
+export const concealed = (facts: Facts): Facts => each(facts, hidden);
+
+/** What stands for a passage until its HTML is put there. No text has this character, as PostgreSQL does not take it. */
+const placeOf = (name: string): string => `\u0000${name}\u0000`;
 
 /** The addresses to which the facts lead. */
 const linksIn = ({ link, ...texts }: Texts): ReadonlyArray<string> => [
@@ -52,9 +61,14 @@ const write = ({ subject, body }: Draft, texts: Texts) => ({
 /**
  * Makes paragraphs of a text in which nothing is markup. Only the given
  * addresses become links, so that nobody gets one of their own into a mail by
- * the name of an account.
+ * the name of an account. A passage that is a paragraph of its own is shown as
+ * it is drawn, and within another one as it was written.
  */
-const toHtml = (text: string, addresses: ReadonlyArray<string>): string => {
+const toHtml = (
+  text: string,
+  addresses: ReadonlyArray<string>,
+  passages: Readonly<Record<string, Passage>> = {},
+): string => {
   if (text === "") return "";
   const longestFirst = Array.sort(
     Array.map(addresses, escaped),
@@ -72,9 +86,22 @@ const toHtml = (text: string, addresses: ReadonlyArray<string>): string => {
         '<a href="$&">$&</a>',
       )
     : Function.identity<string>;
+  const all = Record.toEntries(passages);
+  const inWords = (paragraph: string): string =>
+    Array.reduce(all, paragraph, (rest, [name, passage]) =>
+      Array.join(String.split(rest, placeOf(name)), passage.text),
+    );
   return pipe(
-    String.split(escaped(text), "\n\n"),
-    Array.map((paragraph) => `<p>${String.replaceAll("\n", "<br>")(linked(paragraph))}</p>`),
+    String.split(text, "\n\n"),
+    Array.map((paragraph) =>
+      Option.match(
+        Array.findFirst(all, ([name]) => paragraph === placeOf(name)),
+        {
+          onNone: () => `<p>${String.replaceAll("\n", "<br>")(linked(escaped(inWords(paragraph))))}</p>`,
+          onSome: ([, { html }]) => html,
+        },
+      ),
+    ),
     Array.join("\n"),
   );
 };
@@ -122,6 +149,8 @@ export const compose = (
   { purpose, draft, facts, isAnswerable, reader, ticket, unsubscribe }: Words,
   wording: Wording,
   settings: Settings,
+  /** Where the installation is, from which mails get the logo. */
+  url: URL,
 ): { readonly rendition: Rendition; readonly record: Pick<Rendition, "subject" | "text"> } => {
   const { language, messages, translate } = wording;
   const signature = translate(settings.mailSignature);
@@ -132,9 +161,14 @@ export const compose = (
     company: settings.companyName,
     signature: signature === "" ? messages.mail.signature(settings.companyName) : signature,
   };
-  const texts = textsOf(all, reveal);
+  const texts = each(all, textOf);
+  const passages = Record.filter(all, (told) => told instanceof Passage);
+  const places = Record.map(passages, (_, name) => placeOf(name));
   const written = write(draft, texts);
-  const logged = write(draft, textsOf(all, conceal));
+  const logged = write(
+    draft,
+    each(all, (fact) => textOf(hidden(fact))),
+  );
   const subject = withTag(written.subject, ticket);
   const isForStaff = kinds[purpose] === "staff";
   const header = isForStaff ? "" : translate(settings.mailHeader);
@@ -154,10 +188,11 @@ export const compose = (
           subject,
           border: toHtml(border, []),
           header: toHtml(header, addressesIn(header)),
-          content: toHtml(written.body, links),
+          content: toHtml(write(draft, { ...texts, ...places }).body, links, passages),
           footer: toHtml(footer, addressesIn(footer)),
         },
         language,
+        lookOf(settings, url),
       ),
     },
   };

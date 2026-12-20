@@ -17,6 +17,12 @@ export const catalog: StaffTexts["catalog"] = {
   forProducts: "适用产品",
   address: "页面地址",
   addressHint: "商店中页面地址的最后一部分。",
+  searchTexts: {
+    about: "搜索结果中的显示",
+    hint: "留空时显示名称和正文开头。",
+    title: "标题",
+    description: "说明",
+  },
   view: "在商店中查看",
   question: (name: string) => `要删除“${name}”吗？`,
   consequence: "此操作无法撤销。",

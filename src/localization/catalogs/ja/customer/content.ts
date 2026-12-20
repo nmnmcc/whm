@@ -4,6 +4,9 @@ export const content: CustomerTexts["content"] = {
   news: {
     empty: "お知らせはまだありません。",
     all: "お知らせ一覧",
+    archive: "月別",
+    share: "共有",
+    feed: "フィード",
   },
   help: {
     search: "お探しの内容を入力してください",
@@ -17,6 +20,12 @@ export const content: CustomerTexts["content"] = {
     thanks: "ご協力ありがとうございます。",
     sorry: "お役に立てず申し訳ありません。どうぞお気軽にお問い合わせください。",
     ask: "お探しの情報が見つかりませんか？",
+    files: "ファイル",
+    elsewhere: "外部サイト",
+    tags: "タグ",
+    related: "関連記事",
+    tagged: (tag) => `「${tag}」タグの記事`,
+    votes: (useful, all) => `${all}人中${useful}人が「役に立った」と回答しています。`,
   },
   status: {
     kind: "種類",
@@ -25,5 +34,14 @@ export const content: CustomerTexts["content"] = {
     past: "過去の情報",
     begin: "開始",
     end: "終了",
+    servers: "サーバー",
+    server: "サーバー",
+    answers: "正常",
+    silent: "応答なし",
+    since: (moment: string) => `${moment} から`,
+    load: "負荷（ロードアベレージ）",
+    running: "稼働開始",
+    feed: "ネットワーク状況のフィード",
+    own: "ご利用中のサービスに影響",
   },
 };

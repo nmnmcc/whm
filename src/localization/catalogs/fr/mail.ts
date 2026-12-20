@@ -85,11 +85,50 @@ export const mail: Messages["mail"] = {
       ),
     },
     PaymentFailed: {
-      subject: "Échec du paiement de la facture {{invoice}}",
+      subject: "Échec du paiement : {{invoice}}",
       body: letter(
-        "Nous n’avons pas pu débiter votre moyen de paiement enregistré pour la facture {{invoice}}.",
-        "Reste à payer : {{balance}}\nÉchéance : {{dueOn}}",
-        "Veuillez vérifier le moyen de paiement ou payer la facture ici :\n{{link}}",
+        "Votre paiement pour {{invoice}} n’a pas abouti.",
+        "Reste à payer : {{balance}}\nÉchéance : {{dueOn}}",
+        "Veuillez vérifier le moyen de paiement ou payer ici :\n{{link}}",
+      ),
+    },
+    PaymentRequested: {
+      subject: "Payer ensemble : {{invoice}}",
+      body: letter(
+        "Vous pouvez régler ces factures en un seul paiement : {{invoice}}.",
+        "Total à payer : {{balance}}\nPremière échéance : {{dueOn}}",
+        "Vous pouvez payer ici :\n{{link}}",
+      ),
+    },
+    PaymentRefunded: {
+      subject: "Remboursement de la facture {{invoice}}",
+      body: letter(
+        "Nous vous avons remboursé {{amount}} de votre paiement de la facture {{invoice}}. Quelques jours peuvent s’écouler avant que vous ne receviez l’argent.",
+        "Vous pouvez consulter la facture ici :\n{{link}}",
+      ),
+    },
+    PaymentCredited: {
+      subject: "Crédit issu de la facture {{invoice}}",
+      body: letter(
+        "Nous avons porté {{amount}} de votre paiement de la facture {{invoice}} au crédit de votre compte. Vous pouvez l’utiliser pour d’autres factures.",
+        "Vous pouvez consulter la facture ici :\n{{link}}",
+      ),
+    },
+    CreditNoteIssued: {
+      subject: "Avoir {{note}} sur la facture {{invoice}}",
+      body: letter(
+        "Voici l’avoir {{note}} d’un montant de {{total}}. Il rectifie la facture {{invoice}}.",
+        "Motif : {{reason}}",
+        "Vous pouvez consulter la facture ici :\n{{link}}",
+      ),
+    },
+    DebitNoteIssued: {
+      subject: "Note de débit {{note}} sur la facture {{invoice}}",
+      body: letter(
+        "Voici la note de débit {{note}} d’un montant de {{total}}. Elle s’ajoute à la facture {{invoice}}.",
+        "Motif : {{reason}}",
+        "Reste à payer : {{balance}}\nÉchéance : {{dueOn}}",
+        "Vous pouvez la consulter et la payer ici :\n{{link}}",
       ),
     },
     ServiceWelcome: {
@@ -154,6 +193,21 @@ export const mail: Messages["mail"] = {
         given("link", "Vous pouvez y répondre ici :\n{{link}}"),
       ),
     },
+    TicketClosed: {
+      subject: "{{subject}}",
+      body: letter(
+        "Sans nouvelles de votre part depuis quelque temps, nous avons fermé votre demande {{ticket}}. S’il reste un point à régler, répondez simplement à cet e-mail : la demande sera rouverte.",
+        given("link", "Vous retrouverez tous les messages ici :\n{{link}}"),
+        given("opinion", "Notre aide vous a-t-elle été utile ? Dites-le-nous ici :\n{{opinion}}"),
+      ),
+    },
+    TicketOpinion: {
+      subject: "Votre avis sur notre aide : {{subject}}",
+      body: letter(
+        "Nous avons fermé votre demande {{ticket}}. Notre aide vous a-t-elle été utile ?",
+        given("link", "Une minute suffit pour nous le dire :\n{{link}}"),
+      ),
+    },
     MailRefused: {
       subject: "Votre message n’a pas été accepté",
       body: letter(
@@ -190,7 +244,7 @@ export const mail: Messages["mail"] = {
     },
     StaffTicket: {
       subject: "{{subject}}",
-      body: paragraphs("{{customer}} a écrit dans le ticket {{ticket}} :", "{{message}}", "{{link}}"),
+      body: paragraphs("{{customer}} a écrit dans la demande {{ticket}} :", "{{message}}", "{{link}}"),
     },
     StaffHeldMail: {
       subject: "{{subject}}",
@@ -207,6 +261,27 @@ export const mail: Messages["mail"] = {
         "{{message}}",
         "{{link}}",
       ),
+    },
+    StaffTicketRule: {
+      subject: "Demande en attente : {{subject}} ({{rule}})",
+      body: paragraphs(
+        "La demande {{ticket}} attend depuis trop longtemps, selon la règle « {{rule}} ». Le dernier message, de {{customer}} :",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffTicketNews: {
+      subject: "Du nouveau : {{subject}}",
+      body: paragraphs(
+        "{{actor}} est intervenu dans la demande {{ticket}}, que vous suivez :",
+        "{{event}}",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffMention: {
+      subject: "{{actor}} vous cite : {{subject}}",
+      body: paragraphs("{{actor}} vous cite dans une note de la demande {{ticket}} :", "{{message}}", "{{link}}"),
     },
     StaffFailure: {
       subject: "Échec : {{task}}{{#subject}} – {{subject}}{{/subject}}",
@@ -227,6 +302,8 @@ export const mail: Messages["mail"] = {
     empty: "Ce message est vide.",
     no_department: "Cette adresse n’existe pas ici.",
     customers_only: "Cette adresse n’accepte que les messages de nos clients.",
+    replies_only:
+      "Cette adresse n’accepte que les réponses à des demandes existantes. Veuillez plutôt nous écrire depuis notre site.",
     ticket_closed: "Cette demande est close. Veuillez écrire un nouveau message, sans son numéro dans l’objet.",
   },
   trial: {
@@ -242,6 +319,8 @@ export const mail: Messages["mail"] = {
     name: "Camille Martin",
     product: "Hébergement web M",
     reason: "Paiement en retard",
+    event: "Priorité : moyenne → haute",
+    rule: "Sans réponse depuis un jour",
     subject: "Question sur mon site",
   },
 };

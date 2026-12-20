@@ -2,6 +2,9 @@
 import { type AnyColumn, type SQL, sql } from "drizzle-orm";
 import { Array, Number, Option, Order, pipe, String } from "effect";
 
+import { Language } from "#domain/Language";
+import type { Translated } from "#domain/Translated";
+
 /** A text in the form in which texts are compared: without case, accents of letters, and differences of width. */
 export const folded = (text: string): string =>
   pipe(
@@ -11,6 +14,13 @@ export const folded = (text: string): string =>
     String.normalize("NFKC"),
     String.toUpperCase,
   );
+
+const inEvery = (text: Translated) =>
+  Array.flatMap(Language.literals, (language) => Array.fromNullishOr(text[language]));
+
+/** A title and a text as a search compares them, in every language. Titles come first, because what is found there counts most. */
+export const searchableOf = ({ body, title }: { readonly title: Translated; readonly body: Translated }): string =>
+  folded(Array.join([...inEvery(title), ...inEvery(body)], "\n"));
 
 /** Finds words in every language, also in those that write without spaces. */
 const segmenter = new Intl.Segmenter(undefined, { granularity: "word" });

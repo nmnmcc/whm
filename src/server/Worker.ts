@@ -12,6 +12,7 @@ import { Job, type ServiceJob, type Trouble } from "#domain/Job";
 import { authorities } from "#domain/Modules";
 
 import { Actor, system } from "./Actor.ts";
+import * as Automation from "./Automation.ts";
 import * as Collecting from "./Collecting.ts";
 import * as Daily from "./Daily.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -20,7 +21,7 @@ import { Jobs, type Lane, mailStaff, maxAttempts } from "./Jobs.ts";
 import { view } from "./MailAccounts.ts";
 import { measured, tries } from "./Measures.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
-import { asked, first, inquiry, known, ofAccount, office, operation } from "./Operation.ts";
+import { asked, first, inquiry, known, ofAccount, office, onItsOwn, operation } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import { Postman } from "./Postman.ts";
 import * as Provisioning from "./Provisioning.ts";
@@ -28,7 +29,9 @@ import * as Registration from "./Registration.ts";
 import * as Services from "./Services.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as TaxRules from "./TaxRules.ts";
+import { troubleOf } from "./Trouble.ts";
 import * as Usage from "./Usage.ts";
+import * as Watching from "./Watching.ts";
 
 /** Parts of the daily work failed. The whole may run again. */
 class Unfinished extends Schema.TaggedError<Unfinished, { readonly brand: unique symbol }>()("Unfinished", {
@@ -74,6 +77,7 @@ const settled: ReadonlyArray<Rule> = [
   "domain_not_in_state",
   "gateway_disabled",
   "invoice_not_unpaid",
+  "payment_under_way",
   "service_not_in_state",
 ];
 
@@ -86,17 +90,16 @@ type Verdict =
 const judge = (job: Job, cause: Cause.Cause<unknown>): Verdict => {
   const error = Option.getOrUndefined(Cause.findErrorOption(cause));
   if (Schema.is(NotFound)(error)) return { _tag: "Settled" };
+  const trouble = troubleOf(cause);
   if (Schema.is(Refused)(error)) {
-    const { rule, detail = null } = error;
-    const trouble: Trouble = { _tag: "Rule", rule, detail };
+    const { rule } = error;
     const isSettled = Array.contains(settled, rule) && (rule !== "gateway_disabled" || job._tag === "Charge");
     return isSettled ? { _tag: "Settled" } : { _tag: rule === "action_in_progress" ? "Again" : "GivenUp", trouble };
   }
   if (Schema.is(ModuleError)(error)) {
-    const trouble: Trouble = { _tag: "Elsewhere", detail: error.detail };
     return { _tag: error.reason === "Unreachable" ? "Again" : "GivenUp", trouble };
   }
-  return { _tag: "Again", trouble: { _tag: "Fault", detail: Cause.pretty(cause) } };
+  return { _tag: "Again", trouble };
 };
 
 /** What a job is about, in a word that staff know it by. */
@@ -187,6 +190,9 @@ export const orderDaily = Effect.gen(function* () {
   yield* jobs.offer({ _tag: "Daily", day }, { id: `daily:${day}`, once: true });
 });
 
+const everyMinute = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  effect.pipe(Effect.repeat(Schedule.spaced(Duration.minutes(1))), Effect.forkScoped);
+
 /** Does jobs as long as the program runs. */
 export const layer = Layer.effectDiscard(
   Effect.gen(function* () {
@@ -195,9 +201,9 @@ export const layer = Layer.effectDiscard(
       (lane) => Effect.forkScoped(work(lane)),
       { discard: true },
     );
-    yield* Effect.all([
-      orderDaily.pipe(Effect.catchCause((cause) => Effect.logError("The daily work was not ordered", cause))),
-      Collecting.order.pipe(Effect.catchCause((cause) => Effect.logError("No mailbox was ordered to be read", cause))),
-    ]).pipe(Effect.repeat(Schedule.spaced(Duration.minutes(1))), Effect.forkScoped);
+    yield* everyMinute(onItsOwn(orderDaily, "The daily work was not ordered"));
+    yield* everyMinute(onItsOwn(Collecting.order, "No mailbox was ordered to be read"));
+    yield* everyMinute(Automation.run);
+    yield* everyMinute(Watching.run);
   }),
 );

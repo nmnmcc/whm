@@ -3,12 +3,19 @@ import type { Messages } from "../../Messages.ts";
 export const settings: Messages["settings"] = {
   section: {
     company: "Unternehmen",
+    look: "Aussehen",
+    front: "Startseite",
+    frame: "Menü und Fuß",
+    web: "Suche, Statistik, Skripte",
+    documents: "Dokumente",
+    maintenance: "Wartung",
     invoices: "Rechnungen",
     services: "Bestellungen und Dienste",
     taxes: "Steuern",
     accounts: "Konten",
     affiliates: "Partnerprogramm",
     support: "Support",
+    content: "Hilfe, Neuigkeiten und Netzwerk",
     mails: "E-Mails",
     automation: "Automatisierung",
   },
@@ -43,9 +50,144 @@ export const settings: Messages["settings"] = {
       label: "Geschäftsbedingungen",
       help: "Adresse der Seite, deren Inhalt bei einer Bestellung zugestimmt wird.",
     },
+    privacyUrl: {
+      label: "Adresse Ihrer Datenschutzerklärung",
+      help: "Steht am Fuß jeder Seite und überall, wo Besuchende um ihre Einwilligung gebeten werden.",
+    },
+    brandColor: {
+      label: "Farbe",
+      help: "Alle anderen Farben der Seiten und E-Mails ergeben sich daraus, sodass alles bei Tag und bei Nacht lesbar ist.",
+    },
+    brandPalette: {
+      label: "Farbtöne",
+      help: "Wie die anderen Farben daraus entstehen.",
+    },
+    brandCorners: {
+      label: "Ecken",
+      help: "Von Knöpfen, Karten und Feldern.",
+    },
+    ownStyles: {
+      label: "Eigenes Stylesheet",
+      help: "CSS für die Seiten der Kundschaft, das das letzte Wort hat. Das Team bekommt es nie, ein Fehler sperrt also niemanden aus.",
+    },
+    startHeadline: {
+      label: "Überschrift",
+      help: "Ohne sie werden Besuchende im Namen Ihres Unternehmens begrüßt.",
+    },
+    startText: {
+      label: "Text",
+      help: "Was Sie als Erstes sagen möchten.",
+    },
+    startParts: {
+      label: "Was die Seite enthält",
+      help: "Von oben nach unten.",
+    },
+    startPanels: {
+      label: "Ihre Kästen",
+      help: "Etwa warum man zu Ihnen kommen sollte, auf Wunsch jeweils mit einem Link.",
+    },
+    menu: {
+      label: "Menü",
+      help: "Was alle oben auf den Seiten sehen, in dieser Reihenfolge.",
+    },
+    socialAccounts: {
+      label: "Ihre Konten in Netzwerken",
+      help: "Jedes steht als Zeichen am Fuß jeder Seite.",
+    },
+    pageHeader: {
+      label: "Text über jeder Seite",
+      help: "Für Kundschaft und Besuchende, etwa ein Hinweis auf ein Angebot.",
+    },
+    pageFooter: {
+      label: "Text unter jeder Seite",
+      help: "Über den Links am Fuß.",
+    },
+    indexed: {
+      label: "Suchmaschinen dürfen die Seiten aufnehmen",
+      help: "Nur die, die jeder lesen kann. wsctl erstellt dafür eine Übersicht für Suchmaschinen.",
+    },
+    statistics: {
+      label: "Statistik",
+      help: "Ein Dienst, der Besuche zählt. wsctl schreibt das Skript dafür und meldet jede bezahlte Bestellung, ohne zu sagen, wer bestellt hat.",
+    },
+    statisticsAsks: {
+      label: "Besucher zuerst fragen",
+      help: "Gezählt wird nur, wer zustimmt. Lassen Sie es eingeschaltet, sofern der Dienst dort, wo Ihre Kunden leben, keine Einwilligung braucht.",
+    },
+    ownScript: {
+      label: "Ein Skript eines anderen Anbieters",
+      help: "Zum Beispiel das eines Chats. Es läuft auf den Seiten für Kunden, nie auf denen des Teams.",
+    },
+    websites: {
+      label: "Ihre Websites",
+      help: "Zum Beispiel https://example.com, eine pro Zeile. Ihre Seiten dürfen Preise aus dem Shop zeigen.",
+    },
+    maintenance: {
+      label: "Seiten für die Kundschaft schließen",
+      help: "Wer als Teammitglied angemeldet ist, sieht sie weiter. API, Mails, Aufgaben und Zahlungen laufen weiter.",
+    },
+    maintenanceText: {
+      label: "Was die Seiten dann sagen",
+      help: "Ohne Text bittet wsctl, später wiederzukommen.",
+    },
+    maintenanceUrl: {
+      label: "Alle woandershin schicken",
+      help: "Eine Adresse, etwa die Ihrer Statusseite. Den Text sieht dann niemand.",
+    },
+    documentPaper: {
+      label: "Papier",
+      help: "Für Rechnungen und Angebote als PDF.",
+    },
+    documentLogoWidth: {
+      label: "Breite des Logos",
+      help: "In Millimetern, von 10 bis 120. Ein Logo, das höher als 30 würde, wird schmaler.",
+    },
+    documentHeader: {
+      label: "Text oben",
+      help: "Neben dem Logo, auf der ersten Seite.",
+    },
+    documentFooter: {
+      label: "Text unten",
+      help: "Auf jeder Seite, höchstens acht Zeilen. Etwa die gesetzlichen Angaben auf Geschäftsbriefen.",
+    },
+    payTo: {
+      label: "Zahlbar an",
+      help: "Zum Beispiel Ihre Bankverbindung. Steht auf Rechnungen, die noch nicht bezahlt sind.",
+    },
+    documentFileName: {
+      label: "Name der Datei",
+      help: "{{number}} muss vorkommen. Möglich sind auch {{title}}, {{date}} und {{company}}.",
+    },
+    mailsCarryDocuments: {
+      label: "E-Mails enthalten das PDF",
+      help: "Sonst führen sie nur zur Seite mit der Rechnung oder dem Angebot.",
+    },
 
-    invoicePrefix: { label: "Präfix der Rechnungsnummern", help: "Darauf folgt eine fortlaufende Nummer ohne Lücken." },
+    invoiceNumbers: {
+      label: "Rechnungsnummern",
+      help: "{NUMBER} steht für eine fortlaufende Nummer ohne Lücken, {YEAR}, {MONTH} und {DAY} für den Tag der Rechnung.",
+    },
+    proformaNumbers: {
+      label: "Proformarechnungen",
+      help: "Wenn eingeschaltet, erhält Ihre Kundschaft zunächst eine Proformarechnung mit eigener Nummer. Mit der Zahlung wird daraus eine Rechnung mit der nächsten Rechnungsnummer und dem Datum der Zahlung.",
+    },
+    creditNoteNumbers: {
+      label: "Nummern der Rechnungskorrekturen",
+      help: "Eine Rechnungskorrektur nimmt eine Rechnung ganz oder teilweise zurück. Ausgestellte Rechnungen selbst ändern sich nie.",
+    },
+    debitNoteNumbers: {
+      label: "Nummern der Nachbelastungen",
+      help: "Eine Nachbelastung fügt einer Rechnung etwas hinzu, etwa eine Mahngebühr.",
+    },
     invoiceDaysBefore: { label: "Verlängerungen berechnen", help: "Damit Zeit bleibt, sie zu bezahlen." },
+    invoiceDaysFor: {
+      label: "Rechnung im Voraus je Zeitraum",
+      help: "Lassen Sie ein Feld leer, damit die Zahl der Tage oben gilt. Wer jährlich zahlt, möchte oft mehr Zeit haben.",
+    },
+    onlyOneUnpaid: {
+      label: "Nur eine unbezahlte Rechnung",
+      help: "Ein Dienst wird nicht erneut in Rechnung gestellt, solange eine frühere Rechnung dafür unbezahlt ist. Versäumte Zeiträume folgen danach einzeln, einer pro Tag. Andernfalls wird jeder Zeitraum zu seiner Zeit in Rechnung gestellt.",
+    },
     remindDaysBefore: {
       label: "Vor der Fälligkeit erinnern",
       help: "Eine E-Mail erinnert an eine Rechnung, die noch offen ist.",
@@ -58,8 +200,36 @@ export const settings: Messages["settings"] = {
       label: "Mit Guthaben bezahlen",
       help: "Neue Rechnungen werden aus dem Guthaben des Kundenkontos bezahlt, soweit es reicht.",
     },
+    creditMinimum: {
+      label: "Guthaben: kleinster Betrag",
+      help: "So viel müssen Kunden mindestens auf einmal aufladen, in der Standardwährung. Leer lassen für keine Grenze.",
+    },
+    creditMaximum: {
+      label: "Guthaben: größter Betrag",
+      help: "So viel können Kunden höchstens auf einmal aufladen, in der Standardwährung. Leer lassen für keine Grenze.",
+    },
+    creditLimit: {
+      label: "Guthaben: Höchststand beim Aufladen",
+      help: "Kunden können Guthaben nur bis zu diesem Stand aufladen. Erstattungen und Überzahlungen zählen mit, werden aber nie abgelehnt. Leer lassen für keine Grenze.",
+    },
+    creditNeedsOrder: {
+      label: "Guthaben nur mit aktiver Bestellung aufladen lassen",
+      help: "So kann niemand, den Sie nicht kennen, gestohlene Karten damit ausprobieren.",
+    },
+    groupLines: {
+      label: "Gleiche Posten zusammenfassen",
+      help: "Auf einer Rechnung steht „5 × Webhosting“ statt fünf einzelner Posten. Für Kunden und Gruppen lässt es sich abschalten.",
+    },
+    jointPayments: {
+      label: "Mehrere Rechnungen gemeinsam bezahlen lassen",
+      help: "Offene Rechnungen lassen sich auswählen und in einer Summe bezahlen. Jede Rechnung bleibt bestehen und erhält ihren Anteil. Ihr Team kann das in jedem Fall anbieten.",
+    },
     chargeDaysBefore: { label: "Hinterlegte Zahlungsmittel belasten", help: "Bei 0 geschieht das am Fälligkeitstag." },
     lateFee: { label: "Mahngebühr berechnen", help: "Sie kommt einmal zu einer überfälligen Rechnung hinzu." },
+    cancelInvoicesAfter: {
+      label: "Unbezahlte Rechnungen stornieren",
+      help: "Wenn nichts darauf bezahlt wurde. Rechnungen für Dienste und Domains, die es noch gibt, bleiben.",
+    },
 
     suspendAfter: {
       label: "Unbezahlte Dienste sperren",
@@ -150,7 +320,22 @@ export const settings: Messages["settings"] = {
       help: "Ab welchem Stand in der Standardwährung Provisionen ausgezahlt werden können.",
     },
 
-    closeTicketsAfter: { label: "Beantwortete Anfragen schließen", help: "Wenn keine Rückmeldung kommt." },
+    closeTicketsAfter: {
+      label: "Anfragen ohne Rückmeldung schließen",
+      help: "Wenn auf eine Anfrage, deren Status auf die Kundschaft wartet, keine Rückmeldung kommt. Darüber geht eine E-Mail an die Kundschaft.",
+    },
+    ticketNumbers: {
+      label: "Nummern der Anfragen",
+      help: "{{code}} ist ein Code, den niemand erraten kann, und {{number}} zählt hoch. Dazu können {{year}}, {{month}}, {{day}}, Großbuchstaben, Ziffern und Bindestriche kommen, zum Beispiel HILFE-{{year}}-{{number}}. Bestehende Anfragen behalten ihre Nummer.",
+    },
+    keepPlaceInQueue: {
+      label: "Platz in der Warteschlange behalten",
+      help: "Wartende Anfragen stehen in der Reihenfolge der ersten unbeantworteten Nachricht. Wer noch einmal schreibt, rutscht nicht ans Ende. Sonst zählt die letzte Nachricht.",
+    },
+    latestMessageFirst: {
+      label: "Neueste Nachricht zuerst",
+      help: "Die neueste Nachricht einer Anfrage steht ganz oben, für das Team und für die Kundschaft. Sonst stehen die Nachrichten in der Reihenfolge, in der sie geschrieben wurden.",
+    },
     reopenByMail: {
       label: "Eine E-Mail öffnet eine geschlossene Anfrage wieder",
       help: "Sonst wird die E-Mail abgewiesen, mit der Bitte, eine neue zu schreiben.",
@@ -168,6 +353,18 @@ export const settings: Messages["settings"] = {
       help: "Gilt für jede Datei, die an eine Anfrage angehängt wird.",
     },
 
+    networkReaders: {
+      label: "Wer den Netzwerkstatus sieht",
+      help: "Was einen Server mit eigenen Diensten betrifft, erfährt die Kundschaft in jedem Fall in ihrem Konto.",
+    },
+    shareOn: {
+      label: "Neuigkeiten teilen auf",
+      help: "Unter jeder Neuigkeit steht ein Link zu diesen Netzwerken. Sie erfahren von Lesenden erst, wenn jemand ihm folgt.",
+    },
+    downloadMegabytes: {
+      label: "Höchstgröße von Dateien zum Herunterladen",
+      help: "Für Dateien, die das Team für Kunden bereitstellt. Der Webserver vor wsctl muss Anfragen dieser Größe durchlassen.",
+    },
     sendMails: {
       label: "E-Mails senden",
       help: "Andernfalls schreibt wsctl sie nur ins Protokoll, zum Beispiel während Sie Ihre Kundschaft hierher umziehen.",
@@ -211,6 +408,28 @@ export const settings: Messages["settings"] = {
     keepIncomingMails: {
       label: "Empfangene E-Mails aufbewahren",
       help: "Was an die Abteilungen geschrieben wird. Was in einer Anfrage steht, bleibt dort.",
+    },
+  },
+  lookFile: {
+    logo: {
+      label: "Logo",
+      help: "Oben auf jeder Seite anstelle des Namens. SVG, PNG oder JPEG.",
+    },
+    darkLogo: {
+      label: "Logo auf dunklen Seiten",
+      help: "Ohne dieses steht auch dort das andere.",
+    },
+    paperLogo: {
+      label: "Logo in E-Mails und Dokumenten",
+      help: "PNG oder JPEG, denn E-Mail-Programme zeigen kein SVG. Ohne dieses wird das Logo der Seiten verwendet, falls es eine solche Datei ist.",
+    },
+    icon: {
+      label: "Symbol",
+      help: "Im Tab des Browsers und für alle, die die Seiten als App installieren. Ein quadratisches SVG oder ein PNG mit mindestens 192 Pixeln. Ohne dieses ist es der erste Buchstabe Ihres Unternehmens.",
+    },
+    typeface: {
+      label: "Schrift",
+      help: "Eine Datei in WOFF2 für alle Seiten, am besten mit allen Schriftstärken. Fehlende Zeichen kommen aus einer anderen Schrift.",
     },
   },
 };

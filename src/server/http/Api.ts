@@ -18,6 +18,7 @@ import { DomainsLive, StaffDomainsLive } from "./Domains.ts";
 import { EntranceLive } from "./Entrance.ts";
 import * as Files from "./Files.ts";
 import { LogsLive, OverviewLive } from "./Logs.ts";
+import { LookLive } from "./Looks.ts";
 import { MailingsLive, MailLogLive, MailTemplatesLive, NewsLive, OwnMailsLive } from "./Mails.ts";
 import { OrdersLive, StaffOrdersLive } from "./Orders.ts";
 import { PlacesLive } from "./Places.ts";
@@ -73,6 +74,7 @@ export const layer = HttpApiBuilder.layer(Api, { openapiPath }).pipe(
     CatalogLive,
     SetupLive,
     ComparisonLive,
+    LookLive,
   ]),
   Layer.provide([Access.layer, Files.layer, HttpApiMiddleware.layerProblemDetails({ includeDetails: true })]),
 );

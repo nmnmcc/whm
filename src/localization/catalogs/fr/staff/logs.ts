@@ -72,6 +72,7 @@ export const logs: StaffTexts["logs"] = {
       empty: "Il ne contient rien d’autre que ce qu’il cite.",
       no_department: "Aucun service d’assistance n’a l’adresse à laquelle il a été envoyé.",
       customers_only: "Ce service d’assistance n’accepte que les e-mails des clients.",
+      replies_only: "Ce service d’assistance n’accepte les nouvelles demandes que sur le site.",
       ticket_closed: "La demande est fermée et les e-mails ne la rouvrent pas.",
     },
   },

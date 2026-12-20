@@ -8,7 +8,7 @@ export interface Refusal {
 export const refusals: ReadonlyArray<Refusal> = [
   {
     statement: "UPDATE invoices SET total = 1 WHERE number = 'INV-1';",
-    answer: "an invoice that is paid cannot change",
+    answer: "what an invoice says cannot change once it is issued",
   },
   {
     statement: "DELETE FROM invoices WHERE number = 'INV-1';",

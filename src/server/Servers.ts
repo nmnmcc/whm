@@ -1,38 +1,81 @@
 /** The servers on which services are set up. Their secrets are sealed and never come out again. */
-import { and, count, eq, getColumns, inArray, ne, type SQL, sql } from "drizzle-orm";
-import { Effect, Struct } from "effect";
+import { and, eq, inArray, ne, notInArray, sql } from "drizzle-orm";
+import { Array, Effect, Predicate, Result, Struct } from "effect";
 
 import type { ServerId } from "#domain/Ids";
-import type { Filling, ServerEdit, ServerGroup, ServerInput } from "#domain/Servers";
-import { OpenServiceStatus } from "#domain/Vocabulary";
+import type { Filling, ServerEdit, ServerGroup, ServerHealth, ServerInput, ServerView, Vitals } from "#domain/Servers";
+import { OpenServiceStatus, type ServerCheck } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
-import { serverGroups, servers, services } from "./database/schema/index.ts";
+import { serverChecks, serverGroups, servers, services } from "./database/schema/index.ts";
 import { asked, audit, first, known } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
 
-const shown = Struct.omit(getColumns(servers), ["createdAt", "secret"]);
+/** How a server is, as far as that is known. */
+export const health = {
+  answers: { columns: { serverId: false }, orderBy: { check: "asc" } },
+  vitals: { columns: { serverId: false } },
+} as const;
 
-const views = (filter?: SQL) =>
-  Database.use(({ read }) =>
-    read
-      .select({ ...shown, accounts: count(services.id) })
-      .from(servers)
-      .leftJoin(
-        services,
-        and(eq(services.serverId, servers.id), inArray(services.status, [...OpenServiceStatus.literals])),
-      )
-      .where(filter)
-      .groupBy(servers.id)
-      .orderBy(servers.groupName, servers.name, servers.id),
-  );
+type Answer = Pick<typeof serverChecks.$inferSelect, "check" | "isAnswering" | "since">;
+
+/** What is asked but not known yet is not among the answers. */
+export const healthOf = ({
+  answers,
+  vitals,
+}: {
+  readonly answers: ReadonlyArray<Answer>;
+  readonly vitals: Vitals | null;
+}): ServerHealth => ({
+  answers: Array.filterMap(answers, ({ check, isAnswering, since }) =>
+    Predicate.isNull(isAnswering) || Predicate.isNull(since)
+      ? Result.failVoid
+      : Result.succeed({ check, isAnswering, since }),
+  ),
+  vitals,
+});
+
+const views = Effect.fnUntraced(function* (where: { readonly id?: ServerId }) {
+  const { read } = yield* Database;
+  const found = yield* read.query.servers.findMany({
+    where,
+    columns: { createdAt: false, secret: false },
+    extras: {
+      accounts: ({ id }) =>
+        read.$count(
+          services,
+          and(eq(services.serverId, id), inArray(services.status, [...OpenServiceStatus.literals])),
+        ),
+    },
+    with: health,
+    orderBy: { groupName: "asc", name: "asc", id: "asc" },
+  });
+  return Array.map(found, (server): ServerView => ({
+    ...server,
+    ...healthOf(server),
+    checks: Array.map(server.answers, Struct.get("check")),
+  }));
+});
 
 /** All servers with how full they are, those of a group together. */
-export const list = views().pipe(Effect.withSpan("Servers.list"));
+export const list = views({}).pipe(Effect.withSpan("Servers.list"));
 
-export const view = Effect.fn("Servers.view")((id: ServerId) => asked(first(views(eq(servers.id, id)))));
+export const view = Effect.fn("Servers.view")((id: ServerId) => asked(first(views({ id }))));
 
-export const add = Effect.fn("Servers.add")(function* ({ secret, ...input }: ServerInput) {
+/** Says what is asked of a server. What is known of the rest stays. */
+const saveChecks = Effect.fnUntraced(function* (serverId: ServerId, checks: ReadonlyArray<ServerCheck>) {
+  const writer = yield* Writer;
+  yield* writer
+    .delete(serverChecks)
+    .where(and(eq(serverChecks.serverId, serverId), notInArray(serverChecks.check, [...checks])));
+  if (!Array.isReadonlyArrayNonEmpty(checks)) return;
+  yield* writer
+    .insert(serverChecks)
+    .values(Array.map(checks, (check) => ({ serverId, check })))
+    .onConflictDoNothing();
+});
+
+export const add = Effect.fn("Servers.add")(function* ({ checks, secret, ...input }: ServerInput) {
   const writer = yield* Writer;
   const sealed = yield* Vault.use((vault) => vault.seal("server", secret));
   const { id } = yield* known(
@@ -43,11 +86,12 @@ export const add = Effect.fn("Servers.add")(function* ({ secret, ...input }: Ser
         .returning({ id: servers.id }),
     ),
   );
+  yield* saveChecks(id, checks);
   yield* audit({ _tag: "RecordSaved", record: "server", name: input.name });
   return id;
 });
 
-export const edit = Effect.fn("Servers.edit")(function* (id: ServerId, { secret, ...input }: ServerEdit) {
+export const edit = Effect.fn("Servers.edit")(function* (id: ServerId, { checks, secret, ...input }: ServerEdit) {
   const writer = yield* Writer;
   const changed = secret === undefined ? {} : { secret: yield* Vault.use((vault) => vault.seal("server", secret)) };
   yield* asked(
@@ -59,6 +103,7 @@ export const edit = Effect.fn("Servers.edit")(function* (id: ServerId, { secret,
         .returning({ id: servers.id }),
     ),
   );
+  yield* saveChecks(id, checks);
   yield* audit({ _tag: "RecordSaved", record: "server", name: input.name });
 });
 

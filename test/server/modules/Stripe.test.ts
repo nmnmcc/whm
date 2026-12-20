@@ -66,7 +66,7 @@ const refund = (id: string, status: string, key = "", amount = 1000): string =>
 
 const paid: Event = {
   _tag: "Paid",
-  invoiceId,
+  payableId: invoiceId,
   reference: "pi_1",
   amount: money(123_45, "USD", 2),
   fee: money(3_88, "USD", 2),
@@ -356,9 +356,42 @@ describe("Notifications of Stripe", () => {
     }),
   );
 
-  it.effect("report nothing before the money is there, and nothing that is not ours", () =>
+  it.effect("report a debit that takes some days, and one that did not go through", () =>
     Effect.gen(function* () {
-      const payments = [intent({ status: '"processing"', amount_received: "0" }), intent(foreign)];
+      const payment = { payableId: payable.payableId, reference: "pi_1" };
+      const states = [
+        [{ status: '"processing"' }, { _tag: "Pending", ...payment }],
+        [
+          { status: '"requires_payment_method"', last_payment_error: '{"message":"The account is closed."}' },
+          { _tag: "Failed", ...payment, reason: "The account is closed." },
+        ],
+        [
+          { status: '"canceled"', last_payment_error: "null" },
+          { _tag: "Failed", ...payment, reason: "canceled" },
+        ],
+      ] as const;
+      const bodies = [
+        ofSession("checkout.session.completed"),
+        ofSession("checkout.session.async_payment_failed"),
+        about("payment_intent.processing", '{"id":"pi_1"}'),
+        about("payment_intent.payment_failed", '{"id":"pi_1"}'),
+      ];
+      yield* Effect.forEach(states, ([state, event]) =>
+        Effect.forEach(bodies, (body) =>
+          Effect.gen(function* () {
+            const { events } = yield* notify(body, {
+              "GET /v1/payment_intents/pi_1": ok(intent({ ...state, amount_received: "0" })),
+            });
+            assert.deepStrictEqual(events, [event]);
+          }),
+        ),
+      );
+    }),
+  );
+
+  it.effect("report nothing before the customer has paid, and nothing that is not ours", () =>
+    Effect.gen(function* () {
+      const payments = [intent({ status: '"requires_action"', amount_received: "0" }), intent(foreign)];
       yield* Effect.forEach(payments, (payment) =>
         Effect.gen(function* () {
           const { events } = yield* notify(ofSession("checkout.session.completed"), {
@@ -484,14 +517,14 @@ describe("Coming back from Stripe", () => {
     }),
   );
 
-  it.effect("is refused with the payment of another invoice, or with a name that is none", () =>
+  it.effect("is refused with the payment for something else, or with a name that is none", () =>
     Effect.gen(function* () {
       const { calls, gateway } = yield* play(stripe, settings, {
         "GET /v1/checkout/sessions/cs_test_1": session("pi_1", otherInvoiceId),
       });
       assert.deepStrictEqual(yield* failureOf(gateway.returned(payable, { session_id: "cs_test_1" })), {
         reason: "Refused",
-        detail: "The payment is for another invoice.",
+        detail: "The payment is for something else.",
       });
       const names = [{}, { session_id: "" }, { session_id: "cs_1/../../customers" }, { session_id: "cs_1?expand=x" }];
       yield* Effect.forEach(names, (parameters) =>
@@ -587,13 +620,15 @@ describe("Charging a card that Stripe keeps", () => {
     }),
   );
 
-  it.effect("reports nothing while the bank thinks", () =>
+  it.effect("tells that the bank needs some days", () =>
     Effect.gen(function* () {
       const { gateway } = yield* play(stripe, settings, {
         ...none,
         "POST /v1/payment_intents": ok(intent({ status: '"processing"', amount_received: "0" })),
       });
-      assert.deepStrictEqual(yield* gateway.charge(payable, token), []);
+      assert.deepStrictEqual(yield* gateway.charge(payable, token), [
+        { _tag: "Pending", payableId: payable.payableId, reference: "pi_1" },
+      ]);
     }),
   );
 

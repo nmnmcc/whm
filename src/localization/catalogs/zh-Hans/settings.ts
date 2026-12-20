@@ -3,12 +3,19 @@ import type { Messages } from "../../Messages.ts";
 export const settings: Messages["settings"] = {
   section: {
     company: "公司",
+    look: "外观",
+    front: "首页",
+    frame: "菜单与页脚",
+    web: "搜索、统计与脚本",
+    documents: "单据",
+    maintenance: "维护",
     invoices: "账单",
     services: "订单与服务",
     taxes: "税费",
     accounts: "账户",
     affiliates: "推广计划",
     support: "支持",
+    content: "帮助、新闻与网络",
     mails: "邮件",
     automation: "自动化",
   },
@@ -22,17 +29,162 @@ export const settings: Messages["settings"] = {
     footerLinks: { label: "页面底部的链接", help: "例如法律要求公示的经营者信息。" },
     timeZone: { label: "时区", help: "决定一天何时开始以及何时到期。" },
     termsUrl: { label: "服务条款", help: "客户下单时所同意的页面的地址。" },
+    privacyUrl: {
+      label: "隐私政策的网址",
+      help: "显示在每个页面的底部，以及征求访客同意的地方。",
+    },
+    brandColor: {
+      label: "颜色",
+      help: "页面和邮件的其他颜色都由它推导而来，因此白天和夜间都清晰易读。",
+    },
+    brandPalette: {
+      label: "色调",
+      help: "如何由它生成其他颜色。",
+    },
+    brandCorners: {
+      label: "边角",
+      help: "按钮、卡片和输入框的边角。",
+    },
+    ownStyles: {
+      label: "自定义样式表",
+      help: "用于客户页面的 CSS，优先级最高。员工的页面不会使用它，因此即使出错也不会把任何人挡在外面。",
+    },
+    startHeadline: {
+      label: "标题",
+      help: "留空时，以贵公司的名义欢迎访客。",
+    },
+    startText: {
+      label: "正文",
+      help: "您最想先说的话。",
+    },
+    startParts: {
+      label: "页面内容",
+      help: "从上到下排列。",
+    },
+    startPanels: {
+      label: "您的板块",
+      help: "例如选择您的理由，每个板块都可以带一个链接。",
+    },
+    menu: {
+      label: "菜单",
+      help: "所有人在页面顶部看到的内容，按此顺序排列。",
+    },
+    socialAccounts: {
+      label: "您的社交账号",
+      help: "每个账号以图标形式显示在页面底部。",
+    },
+    pageHeader: {
+      label: "每页上方的文字",
+      help: "客户和访客都能看到，例如优惠通知。",
+    },
+    pageFooter: {
+      label: "每页下方的文字",
+      help: "位于页脚链接之上。",
+    },
+    indexed: {
+      label: "允许搜索引擎收录页面",
+      help: "仅限所有人都能阅读的页面。wsctl 会为搜索引擎生成站点地图。",
+    },
+    statistics: {
+      label: "访问统计",
+      help: "统计访问量的服务。wsctl 会生成其脚本，并告知每笔已付款的订单，但不透露下单人。",
+    },
+    statisticsAsks: {
+      label: "先征得访客同意",
+      help: "只统计同意的访客。除非在您的客户所在地使用该服务无需征得同意，否则请保持开启。",
+    },
+    ownScript: {
+      label: "其他厂商的脚本",
+      help: "例如在线聊天的脚本。它只在面向客户的页面上运行，绝不会在员工页面上运行。",
+    },
+    websites: {
+      label: "您的网站",
+      help: "例如 https://example.com，每行一个。这些网站的页面可以显示商店中的价格。",
+    },
+    maintenance: {
+      label: "关闭客户页面",
+      help: "已登录的员工仍可看到。API、邮件、任务和付款照常进行。",
+    },
+    maintenanceText: {
+      label: "关闭期间显示的内容",
+      help: "留空时，wsctl 会请访客稍后再来。",
+    },
+    maintenanceUrl: {
+      label: "将所有人转到其他网址",
+      help: "例如您的状态页网址。填写后不再显示上面的文字。",
+    },
+    documentPaper: {
+      label: "纸张",
+      help: "PDF 账单和报价单的纸张大小。",
+    },
+    documentLogoWidth: {
+      label: "徽标宽度",
+      help: "单位为毫米，10 到 120。高度会超过 30 的徽标会相应变窄。",
+    },
+    documentHeader: {
+      label: "页首文字",
+      help: "位于首页的徽标旁边。",
+    },
+    documentFooter: {
+      label: "页脚文字",
+      help: "每一页都有，最多八行。例如法律要求公司信函注明的内容。",
+    },
+    payTo: {
+      label: "收款信息",
+      help: "例如您的银行账户。显示在尚未付款的账单上。",
+    },
+    documentFileName: {
+      label: "文件名",
+      help: "必须包含 {{number}}，还可以使用 {{title}}、{{date}} 和 {{company}}。",
+    },
+    mailsCarryDocuments: {
+      label: "邮件附上 PDF",
+      help: "否则邮件只包含通往账单或报价单页面的链接。",
+    },
 
-    invoicePrefix: { label: "账单编号前缀", help: "其后是连续的编号。" },
+    invoiceNumbers: { label: "账单编号", help: "{NUMBER} 代表连续递增的编号，{YEAR}、{MONTH} 和 {DAY} 代表账单日期。" },
+    proformaNumbers: {
+      label: "形式账单",
+      help: "启用后，客户先收到带有独立编号的形式账单。付款后，它会成为正式账单，使用下一个账单编号和付款日期。",
+    },
+    creditNoteNumbers: {
+      label: "贷项通知单编号",
+      help: "贷项通知单用于冲减账单的全部或部分金额。已开具的账单本身永不更改。",
+    },
+    debitNoteNumbers: { label: "借项通知单编号", help: "借项通知单用于向账单增加金额，例如逾期费用。" },
     invoiceDaysBefore: { label: "为续费开具账单", help: "以便客户有时间付款。" },
+    invoiceDaysFor: { label: "按周期提前出账", help: "留空则采用上面的天数。按年付款的客户往往希望有更多时间。" },
+    onlyOneUnpaid: {
+      label: "每次仅一张未付账单",
+      help: "服务仍有未付账单时，不再为其开具新账单。漏开的周期随后每天补开一个。关闭后，每个周期都会按时开具账单。",
+    },
     remindDaysBefore: { label: "在到期日前提醒", help: "用邮件提醒尚未支付的账单。" },
     overdueNoticeDays: {
       label: "逾期通知",
       help: "在这些日子（例如 1、3、7）发送通知，并再次从已保存的付款方式扣款。不填则不发送。",
     },
     applyCredit: { label: "使用余额支付", help: "新账单优先从客户的余额中支付，直至余额用完。" },
+    creditMinimum: { label: "单次充值最低金额", help: "客户单次充值的最低金额，以默认货币计。留空则不限制。" },
+    creditMaximum: { label: "单次充值最高金额", help: "客户单次充值的最高金额，以默认货币计。留空则不限制。" },
+    creditLimit: {
+      label: "充值后的余额上限",
+      help: "客户充值后的余额不能超过此金额。退款和多付款项计入余额，但不会被拒绝。留空则不限制。",
+    },
+    creditNeedsOrder: { label: "仅允许有生效订单的客户充值", help: "这样可防止陌生人用它试用盗来的银行卡。" },
+    groupLines: {
+      label: "合并相同的明细",
+      help: "账单上显示“虚拟主机 × 5”，而不是五条明细。可以对个别客户或客户组关闭。",
+    },
+    jointPayments: {
+      label: "允许客户合并支付账单",
+      help: "客户可选择未付账单并一次付清总额。每张账单保持不变，并分得各自的款项。员工始终可以发起合并付款。",
+    },
     chargeDaysBefore: { label: "从已保存的付款方式扣款", help: "填 0 则在到期日当天扣款。" },
     lateFee: { label: "收取逾期费用", help: "对仍未支付的账单加收一次。" },
+    cancelInvoicesAfter: {
+      label: "取消未付账单",
+      help: "仅限分文未付的账单。仍然存在的服务和域名的账单会保留。",
+    },
 
     suspendAfter: { label: "暂停未付费的服务", help: "暂停的服务无法使用，但数据仍会保留。" },
     unsuspendWhenPaid: { label: "付款后恢复服务", help: "因逾期而暂停的服务在付款后立即恢复。" },
@@ -81,7 +233,22 @@ export const settings: Messages["settings"] = {
     commissionMaturesAfter: { label: "等待期", help: "付款有时会被退款，因此佣金在等待期之后才能提取。" },
     minimumPayout: { label: "最低提取金额", help: "佣金达到该金额后，客户才能提取。以默认货币计。" },
 
-    closeTicketsAfter: { label: "关闭已回复的工单", help: "在客户没有回复时关闭。" },
+    closeTicketsAfter: {
+      label: "关闭无回应的工单",
+      help: "状态表示等待客户的工单，在客户没有回应时关闭，并邮件通知客户。",
+    },
+    ticketNumbers: {
+      label: "工单编号",
+      help: "{{code}} 是无法猜测的代码，{{number}} 依次递增。还可以加入 {{year}}、{{month}}、{{day}}、大写字母、数字和连字符，例如 HELP-{{year}}-{{number}}。现有工单的编号不变。",
+    },
+    keepPlaceInQueue: {
+      label: "保留排队位置",
+      help: "等待处理的工单按最早一条未回复的消息排序，客户再次留言不会排到末尾。否则按最后一条消息排序。",
+    },
+    latestMessageFirst: {
+      label: "最新消息在前",
+      help: "工单消息按从新到旧排列，员工和客户看到的顺序相同。否则按书写顺序排列。",
+    },
     reopenByMail: {
       label: "收到邮件时重新打开已关闭的工单",
       help: "关闭此项后，邮件会被拒收，并提示发件人另写一封新邮件。",
@@ -93,6 +260,18 @@ export const settings: Messages["settings"] = {
     attachmentTypes: { label: "允许的文件类型", help: "可以附加到工单的文件扩展名，例如 .pdf。" },
     attachmentMegabytes: { label: "文件大小上限", help: "适用于附加到工单的每个文件。" },
 
+    networkReaders: {
+      label: "谁可以查看网络状态",
+      help: "无论如何设置，客户都会在账户中得知其服务所在服务器的问题。",
+    },
+    shareOn: {
+      label: "新闻分享到",
+      help: "每条新闻下方会显示这些网络的链接。只有读者点击后，对方才会得知。",
+    },
+    downloadMegabytes: {
+      label: "下载文件的大小上限",
+      help: "适用于员工提供给客户的文件。wsctl 前面的 Web 服务器也必须允许这么大的请求通过。",
+    },
     sendMails: { label: "发送邮件", help: "关闭后，wsctl 只把邮件写入日志而不发送，例如在您迁移客户期间。" },
     copyOfAll: {
       label: "所有邮件的副本",
@@ -125,6 +304,28 @@ export const settings: Messages["settings"] = {
     },
     keepModuleLogs: { label: "保留模块日志", help: "对控制面板、注册商和支付平台的调用。" },
     keepIncomingMails: { label: "保留收到的邮件", help: "人们写给各部门的邮件。工单中的内容会一直保留。" },
+  },
+  lookFile: {
+    logo: {
+      label: "徽标",
+      help: "显示在每个页面顶部，代替公司名称。支持 SVG、PNG 或 JPEG。",
+    },
+    darkLogo: {
+      label: "深色页面的徽标",
+      help: "如未提供，则同样使用普通徽标。",
+    },
+    paperLogo: {
+      label: "邮件和单据中的徽标",
+      help: "请使用 PNG 或 JPEG，因为邮件程序不显示 SVG。如未提供，且页面徽标属于这类格式，则使用页面徽标。",
+    },
+    icon: {
+      label: "图标",
+      help: "显示在浏览器标签页中，以及将页面安装为应用时。请使用正方形的 SVG，或至少 192 像素的 PNG。如未提供，则显示公司名称的第一个字。",
+    },
+    typeface: {
+      label: "字体",
+      help: "用于所有页面的 WOFF2 文件，最好包含所有字重。其中缺少的文字使用其他字体显示。",
+    },
   },
 };
 

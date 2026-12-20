@@ -1,0 +1,125 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "dfd871c5-7758-445a-8872-5156d6f0dba9",
+  "prevIds": [
+    "1a4793da-ebd4-4a42-8918-6862a2950cda"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoices"
+      ],
+      "writes": [
+        "s|ck|public.invoices.invoices_paid_at",
+        "n|ck|public.invoices.invoices_paid_at",
+        "e|ck|public.invoices.invoices_paid_at",
+        "n|con|public.invoices.invoices_paid_at"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "e|col|public.invoices.paid_at",
+        "e|col|public.invoices.status",
+        "e|col|public.invoices.paid"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "paid_on"
+      ],
+      "writes": [
+        "s|col|public.invoices.paid_on",
+        "n|col|public.invoices.paid_on",
+        "e|col|public.invoices.paid_on"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "paid_at"
+      ],
+      "writes": [
+        "s|col|public.invoices.paid_at",
+        "n|col|public.invoices.paid_at",
+        "e|col|public.invoices.paid_at"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoices"
+      ],
+      "writes": [
+        "s|ck|public.invoices.invoices_paid_on",
+        "n|ck|public.invoices.invoices_paid_on",
+        "e|ck|public.invoices.invoices_paid_on",
+        "n|con|public.invoices.invoices_paid_on"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.invoices.paid_on",
+        "n|col|public.invoices.status",
+        "n|col|public.invoices.paid"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "paid_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "invoices_paid_on",
+        "value": "\"paid_on\" is not null or \"status\" not in ('paid', 'refunded')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"invoices\",\"paid_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"invoices\",\"invoices_paid_at\"]"
+    }
+  ]
+}

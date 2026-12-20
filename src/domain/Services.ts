@@ -9,7 +9,7 @@ import { Agreed } from "./Discount.ts";
 import { CancelRequestId, CustomerId, OrderId, ProductId, ServerId, ServiceAddonId, ServiceId } from "./Ids.ts";
 import { MachineAction, PanelName, Secret } from "./Modules.ts";
 import { Money } from "./Money.ts";
-import { CustomerName, OrderName, ProductName, ServiceName } from "./Reference.ts";
+import { CustomerName, InvoiceName, OrderName, ProductName, ServiceName } from "./Reference.ts";
 import { Suspension } from "./Suspension.ts";
 import { HostName, Notes, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
@@ -154,6 +154,10 @@ export const StaffServiceView = Schema.Struct({
   hasPassword: Schema.Boolean,
   overdueExempt: Schema.Boolean,
   notes: Schema.String,
+  /** The day of the month on which it is due. */
+  anchorDay: Schema.Int,
+  /** The day that it will be due on once an invoice for the days until then is paid. */
+  move: Schema.NullOr(Schema.Struct({ day: CalendarDate, invoice: InvoiceName })),
   /** The panel that its product is for. Staff do the work themselves if there is none. */
   panel: Schema.NullOr(PanelName),
   /** What can be done as it is now, at its panel or without one. */
