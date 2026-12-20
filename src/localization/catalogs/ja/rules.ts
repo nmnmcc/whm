@@ -22,6 +22,7 @@ export const rule: Messages["rule"] = {
   promotions_dates: "プロモーションの終了日は開始日以降にしてください。",
   tax_rules_area_needs_country: "都道府県や州の税規則には、国・地域の指定が必要です。",
   tax_rules_region_taken: "この地域の同じ階層の税規則はすでにあります。",
+  servers_username: "このパネルにはユーザー名が必要です。",
   tlds_pkey: "このドメイン拡張子はすでに登録されています。",
   welcome_templates_name_taken: "同じ名前の開設案内メールがすでにあります。",
   categories_tree: "カテゴリーをそれ自身の中に置くことはできません。",

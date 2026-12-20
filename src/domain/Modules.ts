@@ -71,6 +71,9 @@ export const panels = {
   },
 } as const;
 
+/** Whether a secret key alone lets a program into a panel. Elsewhere it belongs to a user. */
+export const hasSecretKeys = (panel: PanelName): boolean => panel === "plesk";
+
 /**
  * A system that the operator has an account at. A form is filled in with
  * `shown`, which has no secrets, and sends `given`, from which a secret is

@@ -1,0 +1,43 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e7875aa9-75ef-4a7c-bdf9-3e474997f0e0",
+  "prevIds": [
+    "d85cb8c9-24c3-42ea-9ca2-7688dd5489ab"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "servers"
+      ],
+      "writes": [
+        "s|ck|public.servers.servers_username",
+        "n|ck|public.servers.servers_username",
+        "e|ck|public.servers.servers_username",
+        "n|con|public.servers.servers_username"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.servers.username",
+        "n|col|public.servers.module"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "servers_username",
+        "value": "\"username\" <> '' or \"module\" = 'plesk'",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

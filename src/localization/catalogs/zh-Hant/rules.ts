@@ -22,6 +22,7 @@ export const rule: Messages["rule"] = {
   promotions_dates: "優惠的結束日期不得早於開始日期。",
   tax_rules_area_needs_country: "針對州、省或縣市的稅務規則必須指定國家或地區。",
   tax_rules_region_taken: "此地區在該級別已有稅務規則。",
+  servers_username: "此面板需要使用者名稱。",
   tlds_pkey: "此網域後綴已存在。",
   welcome_templates_name_taken: "已有同名的開通通知。",
   categories_tree: "分類不能位於其自身之內。",

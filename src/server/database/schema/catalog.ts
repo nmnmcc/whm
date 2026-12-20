@@ -103,6 +103,7 @@ export const servers = snakeCase.table(
     port: integer(),
     /** Whether its certificate must be valid. */
     verified: boolean().notNull().default(true),
+    /** Empty if the secret is a key that lets whm in by itself. */
     username: text().notNull(),
     secret: bytes().notNull(),
     nameservers: json(Schema.Array(HostName)).notNull(),
@@ -115,6 +116,7 @@ export const servers = snakeCase.table(
   },
   (t) => [
     index().on(t.module),
+    check("servers_username", sql`${t.username} <> '' or ${t.module} = 'plesk'`),
     check("servers_port", sql`${t.port} between 1 and 65535`),
     check("servers_max_accounts", sql`${t.maxAccounts} >= 0`),
   ],

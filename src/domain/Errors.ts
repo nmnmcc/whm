@@ -28,6 +28,7 @@ export const StoredRule = Schema.Literals([
   "promotions_dates",
   "tax_rules_area_needs_country",
   "tax_rules_region_taken",
+  "servers_username",
   "tlds_pkey",
   "categories_tree",
   "departments_email_taken",

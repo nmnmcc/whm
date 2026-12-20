@@ -2,7 +2,7 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Option, Redacted, Schema } from "effect";
 
 import { GatewayView, RegistrarView } from "#domain/Modules";
-import { type ServerInput, ServerView } from "#domain/Servers";
+import { ServerInput, ServerView } from "#domain/Servers";
 import { type Settings as Rules } from "#domain/Settings";
 import { HostName } from "#domain/Text";
 import { Database, Writer } from "#server/database/Database";
@@ -74,6 +74,22 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
 
       yield* operation(Servers.remove(id));
       assert.strictEqual((yield* Effect.flip(inquiry(Servers.view(id))))._tag, "NotFound");
+    }),
+  );
+
+  test.effect("are opened by a user, except where a key is enough", () =>
+    Effect.gen(function* () {
+      const { module: _module, secret: _secret, ...edit } = server;
+      const plesk = yield* operation(Servers.add({ ...server, module: "plesk" }));
+      yield* operation(Servers.edit(plesk, { ...edit, username: "" }));
+      const cpanel = yield* operation(Servers.add(server));
+      const kept = yield* Effect.flip(operation(Servers.edit(cpanel, { ...edit, username: "" })));
+      World.isWith(kept, { _tag: "Refused", rule: "servers_username" });
+      const isInput = Schema.is(ServerInput);
+      assert.deepStrictEqual(
+        Array.map(["plesk", "cpanel"] as const, (module) => isInput({ ...server, username: "", module })),
+        [true, false],
+      );
     }),
   );
 

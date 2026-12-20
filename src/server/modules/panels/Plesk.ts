@@ -113,7 +113,10 @@ const explain = ({ errcode, errtext }: typeof Failed.Type) => refused(`${errtext
 
 const connect = (http: Http["Service"], server: Server) => {
   const { base, client } = endpoint(http, server, usualPort);
-  const credentials = { HTTP_AUTH_LOGIN: server.username, HTTP_AUTH_PASSWD: Redacted.value(server.secret) };
+  const secret = Redacted.value(server.secret);
+  const credentials = String.isEmpty(server.username)
+    ? { KEY: secret }
+    : { HTTP_AUTH_LOGIN: server.username, HTTP_AUTH_PASSWD: secret };
 
   /** Does something, and tells what came of it for each thing it was done to. */
   const run = Effect.fn("Plesk.run")(function* (operator: string, operation: Xml.Element) {

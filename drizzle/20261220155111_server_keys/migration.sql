@@ -1,0 +1,1 @@
+ALTER TABLE "servers" ADD CONSTRAINT "servers_username" CHECK ("username" <> '' or "module" = 'plesk');

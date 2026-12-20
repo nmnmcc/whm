@@ -22,8 +22,9 @@ export interface Server {
   readonly port: number | null;
   /** Whether the certificate of the panel must be valid. Fresh panels have one that they signed themselves. */
   readonly verified: boolean;
+  /** Empty if the secret lets whm in by itself. */
   readonly username: string;
-  /** A password or an API token. */
+  /** A password, an API token, or a secret key. */
   readonly secret: Redacted.Redacted;
   readonly nameservers: ReadonlyArray<HostName>;
 }

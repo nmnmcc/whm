@@ -9,7 +9,7 @@ import { Badge } from "#components/Show";
 import type { Wording } from "#components/Words";
 import { ServerId } from "#domain/Ids";
 import { PanelName, panels } from "#domain/Modules";
-import { ServerEdit, ServerInput, type ServerView } from "#domain/Servers";
+import { hasUser, ServerEdit, ServerInput, type ServerView } from "#domain/Servers";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
@@ -26,7 +26,7 @@ export class EditServer extends UiHttpApi.CommandService<EditServer>()("staff/Ed
 }) {}
 
 /** Both forms hold the same. They differ in whether there has to be a secret, and in the panel, which is chosen once. */
-const ServerValues = Schema.Struct({ ...ServerEdit.fields, module: PanelName });
+const ServerValues = Schema.Struct({ ...ServerEdit.fields, module: PanelName }).check(hasUser);
 type Values = typeof ServerValues.Encoded;
 
 export const AddForm = Form.make("AddForm", {
@@ -80,12 +80,15 @@ export const ServerInputs = <M>(
 ) => {
   const fields = Fields.of(h, words, form);
   const own = setup.servers;
-  const { module, secret } = form.whole.value;
+  const { module, secret, username } = form.whole.value;
   /** What each panel lets a program in with. */
   const access = {
     cpanel: { username: { label: own.username }, secret: { label: own.token } },
     directadmin: { username: { label: own.username }, secret: { label: own.password, hint: own.passwordHint } },
-    plesk: { username: { label: own.username }, secret: { label: own.password } },
+    plesk: {
+      username: { label: own.username, hint: own.keyInstead },
+      secret: username === "" ? { label: own.secretKey, hint: own.secretKeyHint } : { label: own.password },
+    },
     proxmox: { username: { label: own.tokenName, hint: own.tokenNameHint }, secret: { label: own.token } },
   }[module];
 

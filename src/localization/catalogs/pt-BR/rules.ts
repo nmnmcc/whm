@@ -23,6 +23,7 @@ export const rule: Messages["rule"] = {
   promotions_dates: "A promoção não pode terminar antes de começar.",
   tax_rules_area_needs_country: "Uma regra de imposto para um estado ou província precisa de um país.",
   tax_rules_region_taken: "Já existe uma regra de imposto para esta região neste nível.",
+  servers_username: "Este painel precisa de um nome de usuário.",
   tlds_pkey: "Esta extensão de domínio já está disponível.",
   welcome_templates_name_taken: "Já existe uma mensagem de boas-vindas com este nome.",
   categories_tree: "Uma categoria não pode ficar dentro dela mesma.",

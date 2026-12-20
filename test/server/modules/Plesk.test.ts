@@ -106,6 +106,17 @@ describe("Plesk", () => {
     }),
   );
 
+  it.effect("lets whm in with a secret key alone", () =>
+    Effect.gen(function* () {
+      const { driver, received } = yield* answering({ body: `<packet><server><get>${done()}</get></server></packet>` });
+      yield* driver.test({ ...server, username: "" });
+      const [request] = yield* received;
+      assert.strictEqual(request?.headers["key"], "TOKEN123");
+      assert.isUndefined(request?.headers["http_auth_login"]);
+      assert.isUndefined(request?.headers["http_auth_passwd"]);
+    }),
+  );
+
   it.effect("finds it at another port, and with any certificate", () =>
     Effect.gen(function* () {
       const { driver, received } = yield* answering({ body: `<packet><server><get>${done()}</get></server></packet>` });

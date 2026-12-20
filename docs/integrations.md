@@ -68,6 +68,10 @@ server if the product has none. One of them has to be there.
 
 ### Plesk
 
+whm signs in with a user and a password, or with a secret key. For a key, run `plesk bin secret_key --create` on the server
+and leave the **User name** empty. With `-ip-address` and the address of whm's server after it, Plesk refuses the key from
+anywhere else.
+
 Each service becomes a customer of its own in Plesk, with one subscription to the **Service plan**. When the service is
 deleted, so is this customer, if whm made it. An IP address is needed as with DirectAdmin.
 
