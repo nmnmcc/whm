@@ -95,7 +95,7 @@ export const texts: Texts = {
     first: "An invoice that nobody has opened yet",
     again: "The same invoice, opened again",
     day: "A busy day: all kinds of pages, while invoices change",
-    how: "How this was measured, and what it does not tell",
+    how: "How it was measured, and its limits",
   },
   api: {
     title: "Whatever you can click, a program can call",

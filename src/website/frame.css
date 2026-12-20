@@ -60,6 +60,11 @@
     gap: var(--gap-s);
     margin-inline-start: auto;
   }
+  @media (width < 360px) {
+    :is(.top, .top-end) {
+      gap: 0;
+    }
+  }
   @media (width >= 840px) {
     .top-ways {
       display: flex;

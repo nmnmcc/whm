@@ -95,7 +95,7 @@ export const texts: Texts = {
     first: "Eine Rechnung, die noch niemand geöffnet hat",
     again: "Dieselbe Rechnung, noch einmal geöffnet",
     day: "Ein voller Tag: Seiten aller Art, während sich Rechnungen ändern",
-    how: "Wie gemessen wurde, und was es nicht aussagt",
+    how: "Wie gemessen wurde, und die Grenzen",
   },
   api: {
     title: "Was sich anklicken lässt, lässt sich auch aufrufen",

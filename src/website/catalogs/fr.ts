@@ -95,7 +95,7 @@ export const texts: Texts = {
     first: "Une facture que personne n’a encore ouverte",
     again: "La même facture, ouverte à nouveau",
     day: "Une journée chargée : toutes sortes de pages, pendant que des factures changent",
-    how: "Comment cela a été mesuré, et ce que cela ne dit pas",
+    how: "La mesure et ses limites",
   },
   api: {
     title: "Ce que vous cliquez, un programme peut l’appeler",
