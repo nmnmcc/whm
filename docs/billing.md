@@ -164,8 +164,8 @@ A service is suspended when
 
 - its **Next due date** was at least so many days ago as **Suspend services (days)** says,
 - the customer was invoiced for that time and has not paid, and
-- neither the customer is marked as **Never suspended for not paying** nor the service as **Never suspend it for not
-  paying**.
+- neither the customer nor the group is marked as **Never suspended for not paying**, nor the service as **Never suspend it
+  for not paying**.
 
 All of this is looked at once more at the moment when the panel is asked, in case the payment came in between. As soon as
 everything due for the service is paid, it runs again, if **Reactivate after payment** is on. A suspension by staff is only
@@ -234,13 +234,31 @@ When the time comes, the account is deleted at the panel with everything in it.
 
 ## Discounts
 
-- **Customer groups** give a percentage off the price and the setup fee of products with their options. Add-ons and domains
-  cost the same for everyone.
+- **Customer groups** give a percentage off everything that their customers order and renew: products with their options,
+  setup fees, add-ons and domains. It is taken off when something is invoiced. Whoever joins a group pays less from the next
+  invoice on, and whoever leaves it pays the full price again.
 - **Promotions** are codes for an order. They lower the price of products by a percentage or an amount, replace it by a lower
   one, or waive the setup fee. They do not lower add-ons and domains. They can be limited to some days, to a number of
   orders, to one for each customer, to first orders, to products and to cycles.
 - With **Also for renewals**, the lower price stays for as many renewals as you say, or for all. After that, the regular
   price of that day is agreed.
+
+Staff see and change the price that was agreed, before the discount of the group. The customer sees what is left of it.
+
+## Customer groups
+
+A group in **Customers → Customer groups** says what holds for all customers in it:
+
+- **Discount**, as above.
+- **Never suspended for not paying**: their services are neither suspended nor ended, and they still get their reminders.
+- **Each service and domain is renewed with an invoice of its own**. Otherwise everything that is to be renewed on one day is
+  on one invoice. A service keeps its add-ons on its invoice.
+- **Colour**, by which staff recognise its customers in lists and tickets.
+
+The second and the third can also be switched on for one customer alone.
+
+A domain extension can have prices for a group, below those for everyone in **Catalog → Domain extensions**. Where a field is
+empty, the group pays what everyone pays. A domain keeps the price to renew it that was agreed when it was ordered.
 
 ## Several currencies
 

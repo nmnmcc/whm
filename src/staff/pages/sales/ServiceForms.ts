@@ -43,11 +43,11 @@ class CancelService extends UiHttpApi.CommandService<CancelService>()("staff/Can
 }) {}
 
 /** How a service is billed until someone changes it. */
-const billingOf = ({ cycle, nextDue, recurring }: StaffServiceView): Billing | undefined =>
+const billingOf = ({ agreed, cycle, nextDue }: StaffServiceView): Billing | undefined =>
   isRecurring(cycle)
     ? nextDue === null
       ? undefined
-      : { _tag: "Recurring", cycle, amount: recurring.amount, nextDue }
+      : { _tag: "Recurring", cycle, amount: agreed, nextDue }
     : { _tag: "Once", cycle };
 
 const EditForm = Form.about("EditForm", Schema.Struct({ id: ServiceId, billing: Schema.UndefinedOr(Billing) }), {
@@ -142,7 +142,8 @@ export const ServiceForms = Html.component({
             label: own.cycle,
             options: Array.map(Cycle.literals, (each) => ({ value: each, label: vocabulary.cycle[each] })),
           }),
-          recurring !== null && fields.amount(Form.at(recurring, "amount"), currency, { label: sales.price }),
+          recurring !== null &&
+            fields.amount(Form.at(recurring, "amount"), currency, { label: sales.price, hint: sales.agreedHint }),
           recurring !== null &&
             fields.day(Form.at(recurring, "nextDue"), { label: sales.nextDue, hint: sales.nextDueHint }),
         ];

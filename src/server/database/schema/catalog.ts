@@ -22,6 +22,7 @@ import { Cycle } from "#domain/Cycle";
 import { Discount } from "#domain/Discount";
 import type {
   AddonId,
+  CustomerGroupId,
   OptionGroupId,
   OptionId,
   OptionValueId,
@@ -41,7 +42,7 @@ import type { Rate } from "#domain/Rate";
 import type { TaxLevel } from "#domain/TaxRules";
 import { type CountryCode, type CurrencyCode, type Extension, HostName, type Slug } from "#domain/Text";
 import { TranslatedLine, TranslatedNotes } from "#domain/Translated";
-import { OptionKind, PayType, ProductKind, Setup } from "#domain/Vocabulary";
+import { type Hue, OptionKind, PayType, ProductKind, Setup } from "#domain/Vocabulary";
 
 import { bytes, day, id, instant, json } from "../columns.ts";
 import { welcomeTemplates } from "./system.ts";
@@ -303,6 +304,23 @@ export const prices = snakeCase.table(
   ],
 );
 
+/** What holds for several customers alike, such as a discount. */
+export const customerGroups = snakeCase.table(
+  "customer_groups",
+  {
+    id: id<CustomerGroupId>(),
+    name: text().notNull(),
+    hue: text().$type<Hue>(),
+    discount: bigint({ mode: "number" }).$type<Rate>().notNull(),
+    overdueExempt: boolean().notNull().default(false),
+    separateInvoices: boolean().notNull().default(false),
+  },
+  (t) => [
+    unique("customer_groups_name_taken").on(t.name),
+    check("customer_groups_discount", sql`${t.discount} between 0 and 100000`),
+  ],
+);
+
 /** A domain extension on sale. */
 export const tlds = snakeCase.table(
   "tlds",
@@ -333,12 +351,17 @@ export const tldPrices = snakeCase.table(
       .notNull()
       .references(() => currencies.code),
     years: integer().notNull(),
+    /** The group whose customers it is for; everyone if there is none. */
+    groupId: uuid()
+      .$type<CustomerGroupId>()
+      .references(() => customerGroups.id, { onDelete: "cascade" }),
     register: bigint({ mode: "number" }).$type<Amount>(),
     transfer: bigint({ mode: "number" }).$type<Amount>(),
     renew: bigint({ mode: "number" }).$type<Amount>(),
   },
   (t) => [
-    unique().on(t.tld, t.currency, t.years),
+    unique().on(t.tld, t.currency, t.years, t.groupId).nullsNotDistinct(),
+    index().on(t.groupId),
     check("tld_prices_years", sql`${t.years} between 1 and 10`),
     check("tld_prices_not_negative", sql`least(${t.register}, ${t.transfer}, ${t.renew}) >= 0`),
   ],

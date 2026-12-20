@@ -20,31 +20,16 @@ import type { Language } from "#domain/Language";
 import type { MessageName } from "#domain/Message";
 import type { GatewayName } from "#domain/Modules";
 import type { Phone } from "#domain/Phone";
-import type { Rate } from "#domain/Rate";
 import type { CurrencyCode, Email } from "#domain/Text";
 import { ActorKind, ContactMailKind, ContactPermission, CustomerStatus, TokenPurpose } from "#domain/Vocabulary";
 
 import { bytes, id, instant, json } from "../columns.ts";
-import { currencies } from "./catalog.ts";
+import { currencies, customerGroups } from "./catalog.ts";
 import { admins } from "./system.ts";
 
 export const actorKind = pgEnum("actor_kind", ActorKind.literals);
 export const customerStatus = pgEnum("customer_status", CustomerStatus.literals);
 export const tokenPurpose = pgEnum("token_purpose", TokenPurpose.literals);
-
-/** Gives its customers a discount. */
-export const customerGroups = snakeCase.table(
-  "customer_groups",
-  {
-    id: id<CustomerGroupId>(),
-    name: text().notNull(),
-    discount: bigint({ mode: "number" }).$type<Rate>().notNull(),
-  },
-  (t) => [
-    unique("customer_groups_name_taken").on(t.name),
-    check("customer_groups_discount", sql`${t.discount} between 0 and 100000`),
-  ],
-);
 
 /**
  * The account that everything bought belongs to, and the login of its owner.
@@ -79,8 +64,10 @@ export const customers = snakeCase.table(
     credit: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     taxExempt: boolean().notNull().default(false),
     lateFeeExempt: boolean().notNull().default(false),
-    /** Never suspended for not paying. */
+    /** Never suspended or ended for not paying. */
     overdueExempt: boolean().notNull().default(false),
+    /** Whether each service and each domain is renewed with an invoice of its own. */
+    separateInvoices: boolean().notNull().default(false),
     marketing: boolean().notNull().default(false),
     notes: text().notNull().default(""),
     verifiedAt: instant(),

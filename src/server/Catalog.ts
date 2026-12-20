@@ -89,5 +89,9 @@ export const choices = Effect.gen(function* () {
       orderBy: { name: "asc" },
     }),
     registrars: pipe(registrars, Array.filter(Struct.get("enabled")), Array.map(Struct.get("name"))),
+    customerGroups: yield* read.query.customerGroups.findMany({
+      columns: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
   } satisfies CatalogChoices;
 }).pipe(Effect.withSpan("Catalog.choices"));

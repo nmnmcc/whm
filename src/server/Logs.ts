@@ -19,6 +19,7 @@ import * as tables from "./database/schema/index.ts";
 import { after, given } from "./database/Search.ts";
 import { Jobs } from "./Jobs.ts";
 import { asked, audit, first, Office } from "./Operation.ts";
+import { ofName } from "./Reference.ts";
 
 /** What was done, the latest first. */
 export const activities = Effect.fn("Logs.activities")(function* ({ adminId, before, customerId }: ActivityFilter) {
@@ -34,7 +35,7 @@ export const activities = Effect.fn("Logs.activities")(function* ({ adminId, bef
       admin: { columns: { name: true } },
       owner: { columns: { name: true } },
       contact: { columns: { name: true } },
-      customer: { columns: { id: true, name: true } },
+      customer: ofName,
     },
     orderBy: { id: "desc" },
     limit: size + 1,

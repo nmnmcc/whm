@@ -14,7 +14,7 @@ import {
 } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { expects } from "./Problem.ts";
-import { ServiceName } from "./Reference.ts";
+import { GroupName, ServiceName } from "./Reference.ts";
 import { Body, Email, Line, OptionalLine } from "./Text.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
 import { Priority, ReplyAuthor, TicketStatus } from "./Vocabulary.ts";
@@ -165,6 +165,7 @@ export const Requester = Schema.TaggedUnion({
     id: CustomerId,
     name: Schema.String,
     email: Email,
+    group: Schema.NullOr(GroupName),
     /** The contact who opened the ticket for the customer. */
     contact: Schema.NullOr(Schema.Struct({ id: ContactId, name: Schema.String, email: Email })),
   },

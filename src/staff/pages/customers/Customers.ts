@@ -14,8 +14,10 @@ import { Words } from "#components/Words";
 import { CustomerStatus } from "#domain/Vocabulary";
 
 import { queries } from "../../Client.ts";
+import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { ListGroups } from "./Groups.ts";
 
 class ListCustomers extends UiHttpApi.QueryService<ListCustomers>()("staff/ListCustomers", {
@@ -29,7 +31,7 @@ export const Customers = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["Customers"]) }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     customers: { query: ListCustomers, args: ({ props }) => ({ query: props.route.search }) },
     groups: { query: ListGroups, args: () => ({}) },
@@ -39,7 +41,7 @@ export const Customers = Html.component({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { common, vocabulary } = words.messages;
       const { fields, list } = texts.customers;
       const { before, ...filter } = h.props.route.search;
@@ -85,9 +87,9 @@ export const Customers = Html.component({
                   columns: [
                     {
                       name: fields.name,
-                      cell: ({ company, id, name }) =>
+                      cell: ({ company, ...customer }) =>
                         h.div(
-                          h.a.attr("href", StaffRoute.Customer.href({ params: { id } })).children(name),
+                          CustomerLink(h, visit, customer),
                           String.isNonEmpty(company) && h.div.class("small faint").children(company),
                         ),
                     },

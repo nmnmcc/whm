@@ -2,10 +2,10 @@
 import { Schema } from "effect";
 
 import { ServiceAction } from "./Activity.ts";
-import { Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Choices } from "./Choice.ts";
 import { Cycle, Recurring } from "./Cycle.ts";
+import { Agreed } from "./Discount.ts";
 import { CancelRequestId, CustomerId, OrderId, ProductId, ServerId, ServiceAddonId, ServiceId } from "./Ids.ts";
 import { PanelName, Secret } from "./Modules.ts";
 import { Money } from "./Money.ts";
@@ -22,7 +22,8 @@ export type Cancellation = typeof Cancellation.Type;
 /** How something is billed. Only what recurs has a day on which it is due. */
 export const Billing = Schema.TaggedUnion({
   Once: { cycle: Schema.Literals(["free", "onetime"]) },
-  Recurring: { cycle: Recurring, amount: Price, nextDue: CalendarDate },
+  /** The amount is the one before the discount of the customer's group. */
+  Recurring: { cycle: Recurring, amount: Agreed, nextDue: CalendarDate },
 });
 export type Billing = typeof Billing.Type;
 
@@ -139,6 +140,8 @@ export const StaffServiceView = Schema.Struct({
   serverId: Schema.NullOr(ServerId),
   /** What the first period cost. */
   first: Money,
+  /** What each period costs before the discount of the customer's group. */
+  agreed: Agreed,
   /** The code of the promotion that lowers what each period costs. */
   promotion: Schema.NullOr(Schema.String),
   terminatedOn: Schema.NullOr(CalendarDate),

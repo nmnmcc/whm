@@ -160,6 +160,8 @@ export const catalog: StaffTexts["catalog"] = {
     renew: "續約",
     years: (count: Count) => plural(count, { other: `${count.text} 年` }),
     pricesHint: "沒有價格的不提供。每個價格為全部年數的總價。",
+    groupPrices: (name: string) => `${name} 的價格`,
+    groupPricesHint: "留空則按所有人的價格付費。該群組的折扣也適用於這些價格。",
     perYear: "一年的價格，以預設貨幣計",
     idProtection: "可隱藏持有者資料",
     idProtectionHint: "僅當註冊商對此後綴提供該服務時選擇。",

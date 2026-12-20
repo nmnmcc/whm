@@ -115,6 +115,10 @@ export const DomainForms = Html.component({
               fields.optionalDay(fields.cell("expiresOn"), { label: domains.expiresOn }),
               fields.day(fields.cell("nextDue"), { label: sales.nextDue, hint: sales.nextDueHint }),
               fields.integer(fields.cell("years"), { label: own.years }),
+              fields.amount(fields.cell("agreed"), domain.recurring.currency, {
+                label: sales.price,
+                hint: sales.agreedHint,
+              }),
               fields.checkbox(fields.cell("idProtection"), { label: own.idProtection }),
               fields.area(fields.cell("notes"), { label: sales.notes, hint: sales.notesHint }),
               registrantFields(fields, fields.cell("registrant"), h),

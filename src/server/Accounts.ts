@@ -41,6 +41,7 @@ import {
   withAccount,
 } from "./Operation.ts";
 import { addressLines } from "./Places.ts";
+import { ofCustomer } from "./Reference.ts";
 import { Passwords } from "./security/Passwords.ts";
 import * as Sessions from "./Sessions.ts";
 
@@ -275,6 +276,7 @@ export const list = Effect.fn("Accounts.list")(function* ({ before, groupId, sea
       company: customers.company,
       email: customers.email,
       address: customers.address,
+      group: { name: customerGroups.name, hue: customerGroups.hue },
       status: customers.status,
       createdAt: customers.createdAt,
       services: read.$count(
@@ -283,6 +285,7 @@ export const list = Effect.fn("Accounts.list")(function* ({ before, groupId, sea
       ),
     })
     .from(customers)
+    .leftJoin(customerGroups, eq(customerGroups.id, customers.groupId))
     .where(
       and(
         before === undefined ? undefined : lt(customers.id, before),
@@ -298,10 +301,7 @@ export const list = Effect.fn("Accounts.list")(function* ({ before, groupId, sea
   return pageOf(Array.map(found, ({ address, ...entry }) => ({ ...entry, country: address?.country ?? null })));
 });
 
-const cardOf = {
-  columns: { id: true, name: true, company: true, email: true },
-  with: { money: { columns: { code: true, decimals: true } } },
-} as const;
+const cardOf = { ...ofCustomer, columns: { ...ofCustomer.columns, company: true, email: true } } as const;
 
 /** What a customer is recognised by. */
 export const card = Effect.gen(function* () {

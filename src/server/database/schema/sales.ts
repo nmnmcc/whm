@@ -20,6 +20,7 @@ import * as Amount from "#domain/Amount";
 import { Charge } from "#domain/Charge";
 import { Choices } from "#domain/Choice";
 import { CreditReason } from "#domain/Credit";
+import type { Agreed } from "#domain/Discount";
 import type {
   AddonId,
   AdminId,
@@ -235,7 +236,7 @@ export const services = snakeCase.table(
     ip: text().notNull().default(""),
     cycle: cycle().notNull(),
     firstAmount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
-    recurringAmount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
     anchorDay: integer().notNull(),
     registeredOn: day().notNull(),
     /** The first day that is not paid for. */
@@ -291,7 +292,7 @@ export const serviceAddons = snakeCase.table(
     status: serviceStatus().notNull().default("pending"),
     cycle: cycle().notNull(),
     firstAmount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
-    recurringAmount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
     taxable: boolean().notNull(),
     anchorDay: integer().notNull(),
     registeredOn: day().notNull(),
@@ -327,7 +328,7 @@ export const upgrades = snakeCase.table(
       .references(() => products.id),
     cycle: cycle().notNull(),
     choices: json(Choices).notNull(),
-    recurringAmount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
     /** The day of the month on which the service is billed then. */
     anchorDay: integer().notNull(),
     applied: boolean().notNull().default(false),
@@ -384,7 +385,7 @@ export const domains = snakeCase.table(
     status: domainStatus().notNull().default("pending"),
     years: integer().notNull(),
     firstAmount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
-    recurringAmount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
     registeredOn: day().notNull(),
     expiresOn: day(),
     /** The first day that is not paid for. */

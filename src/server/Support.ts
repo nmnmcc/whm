@@ -58,6 +58,7 @@ import { mail, mailAdmin, mailCustomer, mailStaff } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { Account, asked, audit, first, known, Office, officeWording, operation, withAccount } from "./Operation.ts";
+import { ofName } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { serviceOf } from "./Services.ts";
 
@@ -393,7 +394,7 @@ const load = Effect.fnUntraced(function* (id: TicketId, notes: "with notes" | "w
       where: { id },
       with: {
         department: named,
-        customer: person,
+        customer: { ...person, with: ofName.with },
         contact: person,
         assignee: { columns: { id: true, name: true } },
         service: { columns: { id: true, domain: true }, with: { product: named } },
@@ -610,7 +611,7 @@ export const staffList = Effect.fn("Support.staffList")(function* ({
     },
     with: {
       department: { columns: { name: true } },
-      customer: person,
+      customer: { ...person, with: ofName.with },
       contact: person,
       assignee: { columns: { id: true, name: true } },
     },

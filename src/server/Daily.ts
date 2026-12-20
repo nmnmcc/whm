@@ -235,7 +235,10 @@ const suspensions = part(
             status: "active",
             nextDue: { lt: today, lte: CalendarDate.addDays(today, -after) },
             overdueExempt: false,
-            customer: { overdueExempt: false },
+            customer: {
+              overdueExempt: false,
+              OR: [{ groupId: { isNull: true } }, { group: { overdueExempt: false } }],
+            },
           },
         }),
       ),

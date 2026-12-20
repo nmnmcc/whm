@@ -615,6 +615,44 @@
     color: var(--bad);
   }
 
+  /* The colour is beside the name and not behind it, so that every name can be read on every ground. */
+  .tag {
+    white-space: nowrap;
+  }
+  .tag[class*="tag-"]::before {
+    content: "";
+    display: inline-block;
+    width: 0.625rem;
+    height: 0.625rem;
+    margin-inline-end: 0.375rem;
+    border-radius: 50%;
+    background: var(--hue);
+  }
+  .tag-red {
+    --hue: light-dark(#c92a2a, #ff8787);
+  }
+  .tag-orange {
+    --hue: light-dark(#d9480f, #ffa94d);
+  }
+  .tag-yellow {
+    --hue: light-dark(#c99700, #ffe066);
+  }
+  .tag-green {
+    --hue: light-dark(#2b8a3e, #8ce99a);
+  }
+  .tag-teal {
+    --hue: light-dark(#0b7285, #66d9e8);
+  }
+  .tag-blue {
+    --hue: light-dark(#1864ab, #74c0fc);
+  }
+  .tag-violet {
+    --hue: light-dark(#6741d9, #b197fc);
+  }
+  .tag-pink {
+    --hue: light-dark(#c2255c, #faa2c1);
+  }
+
   .card {
     padding: var(--gap-m);
     border: 1px solid var(--line);

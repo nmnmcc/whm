@@ -10,10 +10,10 @@
  */
 import { Array, Effect, HashMap, Option, pipe, Predicate, Schema, String, Struct } from "effect";
 
-import { sumAll } from "#domain/Amount";
+import { type Amount, sumAll } from "#domain/Amount";
 import type { Cart } from "#domain/Cart";
 import * as Cycle from "#domain/Cycle";
-import type { Fees } from "#domain/Discount";
+import { charged, due, type Fees } from "#domain/Discount";
 import type { CustomerId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import * as Rate from "#domain/Rate";
@@ -77,6 +77,7 @@ const shopperOf = Effect.fn("Store.shopperOf")(function* ({ customerId, language
       id: null,
       currency: currency.code,
       wording: wordingFor({ language, region: null, timeZone: null }, settings),
+      groupId: null,
       discount: Rate.zero,
       address: null,
       taxExempt: false,
@@ -96,16 +97,14 @@ const offerIn = (cycle: Cycle.Cycle, { price, setup }: Fees): Offer => ({ cycle,
 /** The cycles in which a product can be ordered, the shortest first, with what it costs the buyer. */
 const offersOf = (
   { payType, prices }: Pick<Pricing.Product, "payType" | "prices">,
-  { discount }: Pricing.Buyer,
+  buyer: Pricing.Buyer,
 ): ReadonlyArray<Offer> =>
   payType === "free"
     ? [offerIn("free", Pricing.free)]
     : pipe(
         payType === "onetime" ? [payType] : Cycle.Recurring.literals,
         Array.map((cycle) =>
-          Option.map(Pricing.feesIn(prices, cycle), (fees) =>
-            offerIn(cycle, Pricing.lessGroupDiscount(fees, discount)),
-          ),
+          Option.map(Pricing.feesIn(prices, cycle), (fees) => offerIn(cycle, Pricing.charged(fees, buyer))),
         ),
         Array.getSomes,
       );
@@ -185,7 +184,7 @@ const optionOf = (
       name: textOf(name),
       offers: Array.map(offers, ({ cycle }) => {
         const fees = Option.getOrElse(Pricing.feesIn(prices, cycle), () => Pricing.free);
-        return offerIn(cycle, Pricing.lessGroupDiscount(fees, buyer.discount));
+        return offerIn(cycle, Pricing.charged(fees, buyer));
       }),
     }),
   );
@@ -210,7 +209,7 @@ const addonOf = (
     Array.map(({ cycle }) =>
       Option.map(Pricing.addonPrice({ prices }, cycle), ({ cycle: billed, fees }) => ({
         with: cycle,
-        ...offerIn(billed, fees),
+        ...offerIn(billed, Pricing.charged(fees, buyer)),
       })),
     ),
     Array.getSomes,
@@ -240,15 +239,21 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
   } satisfies StoreProduct;
 });
 
-const extensionsFor = Effect.fnUntraced(function* ({ currency }: Pricing.Buyer) {
-  const found = yield* Pricing.findExtensions(currency);
+const extensionsFor = Effect.fnUntraced(function* (buyer: Pricing.Buyer) {
+  const found = yield* Pricing.findExtensions(buyer);
+  const shown = (price: Amount | null) => (Predicate.isNull(price) ? null : charged(price, buyer.discount));
   return pipe(
     found,
     Array.map(({ tld, authCodeRequired, idProtection, prices }): StoreExtension => ({
       extension: tld,
       authCodeRequired,
       idProtection,
-      prices: Array.map(prices, Struct.pick(["years", "register", "transfer", "renew"])),
+      prices: Array.map(prices, ({ register, renew, transfer, years }) => ({
+        years,
+        register: shown(register),
+        transfer: shown(transfer),
+        renew: shown(renew),
+      })),
     })),
     Array.filter(({ prices }) => prices.length > 0),
   );
@@ -321,14 +326,17 @@ export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Vi
       lines: Array.map([...lines, ...Array.map(addons, Struct.get("line"))], shownLine),
       period: period ?? null,
       renewal: Cycle.isRecurring(cycle)
-        ? sumAll([recurringAmount, ...Array.map(addons, Struct.get("recurringAmount"))])
+        ? sumAll([
+            due(recurringAmount, buyer.discount),
+            ...Array.map(addons, (addon) => due(addon.recurringAmount, buyer.discount)),
+          ])
         : null,
     })),
     domains: Array.map(domains, ({ item, line, recurringAmount }) => ({
       name: item.name,
       kind: item.kind,
       lines: [shownLine(line)],
-      renewal: recurringAmount,
+      renewal: due(recurringAmount, buyer.discount),
     })),
     promotion: promotion?.code ?? null,
     subtotal: totals.subtotal,

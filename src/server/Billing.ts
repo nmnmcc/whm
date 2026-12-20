@@ -112,7 +112,7 @@ const find = Effect.fnUntraced(function* (id: InvoiceId, customerId?: CustomerId
     read.query.invoices.findFirst({
       where: { id, customerId: given(customerId), ...(customerId === undefined ? {} : issued) },
       with: {
-        customer: { columns: { id: true, name: true, credit: true }, with: { money: ofCustomer.with.money } },
+        customer: { ...ofCustomer, columns: { ...ofCustomer.columns, credit: true } },
         order: ofOrder,
         items: { orderBy: { id: "asc" } },
         transactions: { orderBy: { id: "asc" }, with: { refunds: { columns: { amount: true } } } },

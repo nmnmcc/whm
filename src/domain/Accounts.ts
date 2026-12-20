@@ -9,8 +9,9 @@ import { Currency, Money } from "./Money.ts";
 import { NewPassword } from "./Password.ts";
 import { Phone } from "./Phone.ts";
 import { Share } from "./Rate.ts";
+import { CustomerName, GroupName } from "./Reference.ts";
 import { CountryCode, CurrencyCode, Email, Line, Notes, OptionalCode, OptionalLine, ZoneName } from "./Text.ts";
-import { ContactMailKind, ContactPermission, CustomerStatus } from "./Vocabulary.ts";
+import { ContactMailKind, ContactPermission, CustomerStatus, Hue } from "./Vocabulary.ts";
 
 const profile = {
   /** The whole name, written as its bearer writes it. */
@@ -52,8 +53,10 @@ export const CustomerEdit = Schema.Struct({
   groupId: Schema.NullOr(CustomerGroupId),
   taxExempt: Schema.Boolean,
   lateFeeExempt: Schema.Boolean,
-  /** Never suspended for not paying. */
+  /** Never suspended or ended for not paying. */
   overdueExempt: Schema.Boolean,
+  /** Whether each service and each domain is renewed with an invoice of its own. */
+  separateInvoices: Schema.Boolean,
   notes: Notes,
 });
 export type CustomerEdit = typeof CustomerEdit.Type;
@@ -95,6 +98,7 @@ export const CustomerEntry = Schema.Struct({
   company: Schema.String,
   email: Email,
   country: Schema.NullOr(CountryCode),
+  group: Schema.NullOr(GroupName),
   status: CustomerStatus,
   /** How many services run. */
   services: Schema.Int,
@@ -103,8 +107,7 @@ export const CustomerEntry = Schema.Struct({
 
 /** What staff need to know of a customer to whom they write an invoice, a quote or a ticket. */
 export const CustomerCard = Schema.Struct({
-  id: CustomerId,
-  name: Schema.String,
+  ...CustomerName.fields,
   company: Schema.String,
   email: Email,
   currency: Currency,
@@ -140,7 +143,16 @@ export const ContactView = Schema.Struct({
   lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
 });
 
-export const GroupInput = Schema.Struct({ name: Line, discount: Share });
+export const GroupInput = Schema.Struct({
+  name: Line,
+  /** By which staff recognise its customers. */
+  hue: Schema.NullOr(Hue),
+  /** Is taken off everything that its customers order and renew. */
+  discount: Share,
+  /** What holds for all customers in the group, whatever their own account says. */
+  overdueExempt: Schema.Boolean,
+  separateInvoices: Schema.Boolean,
+});
 export type GroupInput = typeof GroupInput.Type;
 
 export const GroupView = Schema.Struct({ ...GroupInput.fields, id: CustomerGroupId });

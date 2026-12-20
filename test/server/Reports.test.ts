@@ -245,6 +245,19 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
     }),
   );
 
+  test.effect("count on what a customer pays after the discount of the group", () =>
+    Effect.gen(function* () {
+      const { id: groupId } = yield* World.addGroup("Friends", { discount: Rate.Rate.make(50_000) });
+      const { id } = yield* World.addCustomer("Ada", { groupId });
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      yield* World.running(id, product, { domains: [World.cartDomain("example.com")] });
+      assert.deepStrictEqual(yield* tableOf("recurring"), [
+        "Product | Plan 1 | USD | 1 | $5.00",
+        "Domain | .com | USD | 1 | $0.50",
+      ]);
+    }),
+  );
+
   test.effect("answer every question about a business that is running", () =>
     Effect.gen(function* () {
       yield* World.setRules({ affiliates: true });

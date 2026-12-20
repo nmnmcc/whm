@@ -22,6 +22,7 @@ export const sales = {
   first: "First payment",
   nextDue: "Next due date",
   nextDueHint: "The first day that is not paid for.",
+  agreedHint: "Before the discount of the customer’s group.",
   orderedOn: "Ordered on",
   endedOn: "Ended on",
   username: "User name",

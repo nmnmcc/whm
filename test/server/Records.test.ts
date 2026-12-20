@@ -106,7 +106,7 @@ layer(World.layer, { buildPerTest: true })("Services, domains and orders", (test
 
       const staff = yield* inquiry(Services.staffView(service.id));
       yield* Schema.decodeEffect(Schema.toType(StaffServiceView), exact)(staff);
-      World.isWith(staff, { notes: "Late before", hasPassword: true, customer: { id, name: "Ada" } });
+      World.isWith(staff, { notes: "Late before", hasPassword: true, customer: { id, name: "Ada", group: null } });
     }),
   );
 
@@ -149,7 +149,7 @@ layer(World.layer, { buildPerTest: true })("Services, domains and orders", (test
       yield* World.onAccount(id, Services.requestCancellation(service.id, { kind: "end_of_period", reason: "Moving" }));
       const { entries } = yield* inquiry(Services.cancelRequests({}));
       assert.strictEqual(entries.length, 1);
-      World.isWith(entries[0], { kind: "end_of_period", reason: "Moving", customer: { id, name: "Ada" } });
+      World.isWith(entries[0], { kind: "end_of_period", reason: "Moving", customer: { id, name: "Ada", group: null } });
       World.isWith(yield* reading(id, Services.view(service.id)), { cancellation: "end_of_period" });
 
       yield* World.onAccount(id, Services.dismissCancellation(service.id));

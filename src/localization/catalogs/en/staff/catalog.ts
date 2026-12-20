@@ -161,6 +161,9 @@ export const catalog = {
     renew: "Renew",
     years: (count: Count) => plural(count, { one: `${count.text} year`, other: `${count.text} years` }),
     pricesHint: "What has no price is not offered. Each price is for all the years together.",
+    groupPrices: (name: string) => `Prices for ${name}`,
+    groupPricesHint:
+      "Where a field is empty, the group pays what everyone pays. Its discount comes off these prices too.",
     perYear: "For one year, in your default currency",
     idProtection: "Can hide the owner",
     idProtectionHint: "Only if the registrar offers that for this extension.",

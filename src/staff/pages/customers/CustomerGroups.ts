@@ -1,5 +1,5 @@
 /** Groups of customers who get the same discount. */
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -13,9 +13,10 @@ import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { GroupInput } from "#domain/Accounts";
 import { CustomerGroupId } from "#domain/Ids";
-import { noNumber } from "#domain/Problem";
+import { Hue } from "#domain/Vocabulary";
 
 import { commands } from "../../Client.ts";
+import { GroupTag } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { ListGroups } from "./Groups.ts";
@@ -72,7 +73,14 @@ export const CustomerGroups = Html.component({
       const inputs = (fields: Fields.Fields<typeof Message.Type, typeof GroupInput.Encoded>) =>
         fields.form(
           fields.text(fields.cell("name"), { label: own.name }),
-          fields.rate(fields.cell("discount"), { label: own.discount }),
+          fields.optionalSelect(fields.cell("hue"), {
+            label: own.hue,
+            hint: own.hueHint,
+            options: Array.map(Hue.literals, (value) => ({ value, label: own.hues[value] })),
+          }),
+          fields.rate(fields.cell("discount"), { label: own.discount, hint: own.discountHint }),
+          fields.checkbox(fields.cell("overdueExempt"), { label: texts.customers.fields.overdueExempt }),
+          fields.checkbox(fields.cell("separateInvoices"), { label: texts.customers.fields.separateInvoices }),
           fields.finish(common.save, StaffRoute.CustomerGroups.href()),
         );
 
@@ -92,7 +100,16 @@ export const CustomerGroups = Html.component({
                     title: own.add,
                     form: () =>
                       AddForm(h, {
-                        props: { subject: null, initial: { name: "", discount: noNumber } },
+                        props: {
+                          subject: null,
+                          initial: {
+                            name: "",
+                            hue: null,
+                            discount: 0,
+                            overdueExempt: false,
+                            separateInvoices: false,
+                          },
+                        },
                         onEmit: { Sent: () => Message.Saved() },
                         view: (form) => inputs(Fields.of(h, words, form)),
                       }),
@@ -113,8 +130,10 @@ export const CustomerGroups = Html.component({
                   columns: [
                     {
                       name: own.name,
-                      cell: ({ id, name }) =>
-                        h.a.attr("href", StaffRoute.CustomerGroups.href({ search: { edit: id } })).children(name),
+                      cell: (group) =>
+                        h.a
+                          .attr("href", StaffRoute.CustomerGroups.href({ search: { edit: group.id } }))
+                          .children(GroupTag(h, group)),
                     },
                     { name: own.discount, cell: ({ discount }) => words.format.rate(discount), isNumber: true },
                     {

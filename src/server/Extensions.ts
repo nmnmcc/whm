@@ -1,5 +1,5 @@
 /** The domain extensions on sale: what staff see and change of them. */
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { Array, Effect, Struct } from "effect";
 
 import type { ExtensionEdit, ExtensionInput } from "#domain/Extensions";
@@ -24,7 +24,10 @@ export const list = Effect.gen(function* () {
       renew: tldPrices.renew,
     })
     .from(tlds)
-    .leftJoin(tldPrices, and(eq(tldPrices.tld, tlds.tld), eq(tldPrices.years, 1), eq(tldPrices.currency, code)))
+    .leftJoin(
+      tldPrices,
+      and(eq(tldPrices.tld, tlds.tld), eq(tldPrices.years, 1), eq(tldPrices.currency, code), isNull(tldPrices.groupId)),
+    )
     .orderBy(asc(tlds.position), asc(tlds.tld));
 }).pipe(Effect.withSpan("Extensions.list"));
 
@@ -39,13 +42,13 @@ export const view = Effect.fn("Extensions.view")(function* (extension: Extension
   } = yield* asked(
     read.query.tlds.findFirst({
       where: { tld: extension },
-      with: { prices: { orderBy: { currency: "asc", years: "asc" } } },
+      with: { prices: { orderBy: { currency: "asc", groupId: "asc", years: "asc" } } },
     }),
   );
   return {
     ...columns,
     extension: tld,
-    prices: Array.map(prices, Struct.pick(["currency", "years", "register", "transfer", "renew"])),
+    prices: Array.map(prices, Struct.pick(["currency", "groupId", "years", "register", "transfer", "renew"])),
   } satisfies ExtensionInput;
 });
 

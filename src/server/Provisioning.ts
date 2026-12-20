@@ -41,6 +41,7 @@ import {
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Services from "./Services.ts";
+import { termsOf } from "./Terms.ts";
 
 /** A service and whose it is. One that belongs to someone else is not found. */
 export interface Subject {
@@ -259,7 +260,7 @@ const isOverdue = Effect.fnUntraced(function* ({ id, nextDue, overdueExempt }: S
   const { today } = yield* Office;
   const { customer } = yield* Account;
   const isLate = Predicate.isNotNull(nextDue) && CalendarDate.isBefore(nextDue, today);
-  if (!isLate || overdueExempt || customer.overdueExempt) return false;
+  if (!isLate || overdueExempt || (yield* termsOf(customer)).overdueExempt) return false;
   return Array.some(yield* Services.unpaidLines(id), ({ kind }) => kind === "service");
 });
 

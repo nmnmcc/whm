@@ -3,6 +3,7 @@ import { Array, Schema } from "effect";
 
 import { Price } from "./Amount.ts";
 import { Years } from "./Cart.ts";
+import { CustomerGroupId } from "./Ids.ts";
 import { RegistrarName } from "./Modules.ts";
 import { expects } from "./Problem.ts";
 import { CurrencyCode, Extension } from "./Text.ts";
@@ -23,10 +24,15 @@ export const ExtensionEdit = Schema.Struct({
   idProtection: Schema.Boolean,
   /** How long an expired domain can still be renewed. */
   graceDays: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 365 })),
-  prices: Schema.Array(Schema.Struct({ currency: CurrencyCode, ...DomainPrices.fields })).check(
-    Schema.isMaxLength(500),
+  /** A group can have prices of its own. Where it has none, it pays those for everyone. */
+  prices: Schema.Array(
+    Schema.Struct({ currency: CurrencyCode, groupId: Schema.NullOr(CustomerGroupId), ...DomainPrices.fields }),
+  ).check(
+    Schema.isMaxLength(5000),
     Schema.makeFilter(
-      (prices) => new Set(Array.map(prices, ({ currency, years }) => `${currency} ${years}`)).size === prices.length,
+      (prices) =>
+        new Set(Array.map(prices, ({ currency, groupId, years }) => `${currency} ${years} ${groupId}`)).size ===
+        prices.length,
       expects("unique"),
     ),
   ),

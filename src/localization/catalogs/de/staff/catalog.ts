@@ -162,6 +162,8 @@ export const catalog: StaffTexts["catalog"] = {
     renew: "Verlängerung",
     years: (count: Count) => plural(count, { one: `${count.text} Jahr`, other: `${count.text} Jahre` }),
     pricesHint: "Was keinen Preis hat, wird nicht angeboten. Jeder Preis gilt für alle Jahre zusammen.",
+    groupPrices: (name: string) => `Preise für ${name}`,
+    groupPricesHint: "Wo ein Feld leer ist, zahlt die Gruppe, was alle zahlen. Ihr Rabatt gilt auch für diese Preise.",
     perYear: "Für ein Jahr, in Ihrer Standardwährung",
     idProtection: "Inhaberdaten können verborgen werden",
     idProtectionHint: "Nur, wenn der Registrar das für diese Endung anbietet.",

@@ -234,7 +234,10 @@ export const PriceFields = cyclePrices(PaidCycle.literals);
 
 type ExtensionPrice = (typeof ExtensionEdit.Encoded)["prices"][number];
 
-/** What domains with an extension cost, by the years that are paid for at once. */
+/**
+ * What domains with an extension cost, by the years that are paid for at
+ * once: for everyone, or for the customers of a group.
+ */
 export const ExtensionPriceFields = <M, Whole extends object>(
   h: Html.H<M>,
   words: Wording,
@@ -242,7 +245,10 @@ export const ExtensionPriceFields = <M, Whole extends object>(
   form: Parts<Whole>,
   cell: Form.Cell<ReadonlyArray<ExtensionPrice>, Whole>,
   currencies: ReadonlyArray<CurrencyView>,
+  group: { readonly id: string; readonly name: string } | null,
 ) => {
+  const groupId = group?.id ?? null;
+  const termOf = (price: Pick<ExtensionPrice, "groupId" | "years">) => `${price.groupId ?? "all"}-${price.years}`;
   const own = texts.catalog.extensions;
   const amount = (name: "register" | "renew" | "transfer"): Amounts<ExtensionPrice> => ({
     name,
@@ -254,16 +260,17 @@ export const ExtensionPriceFields = <M, Whole extends object>(
     },
   });
   return PriceTable(h, words, texts, form, cell, {
-    label: texts.catalog.prices.label,
-    hint: own.pricesHint,
+    label: group === null ? texts.catalog.prices.label : own.groupPrices(group.name),
+    hint: group === null ? own.pricesHint : own.groupPricesHint,
     currencies,
     terms: Array.makeBy(10, (index) => {
       const years = index + 1;
       return {
-        name: `${years}`,
+        name: termOf({ groupId, years }),
         label: own.years(words.format.count(years)),
         blank: (currency: CurrencyCode): ExtensionPrice => ({
           currency,
+          groupId,
           years,
           register: null,
           transfer: null,
@@ -271,7 +278,7 @@ export const ExtensionPriceFields = <M, Whole extends object>(
         }),
       };
     }),
-    termOf: ({ years }) => `${years}`,
+    termOf,
     amounts: [amount("register"), amount("transfer"), amount("renew")],
   });
 };

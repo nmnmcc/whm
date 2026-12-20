@@ -161,6 +161,8 @@ export const catalog: StaffTexts["catalog"] = {
     renew: "更新",
     years: (count: Count) => plural(count, { other: `${count.text} 年` }),
     pricesHint: "空欄の場合は提供されません。料金は年数分の合計です。",
+    groupPrices: (name: string) => `${name} 向けの料金`,
+    groupPricesHint: "空欄の場合は、通常の料金が適用されます。グループの割引は、この料金にも適用されます。",
     perYear: "1 年分、既定の通貨での料金です",
     idProtection: "登録者情報を非公開にできる",
     idProtectionHint: "レジストラがこの拡張子で対応している場合のみ選んでください。",

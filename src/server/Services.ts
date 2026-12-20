@@ -31,7 +31,7 @@ import * as Invoices from "./Invoices.ts";
 import { provision } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { Account, asked, auditAccount, known, Office, officeWording, withAccount } from "./Operation.ts";
-import { ofCustomer, ofOrder, ofProduct } from "./Reference.ts";
+import { ofName, ofOrder, ofPayer, ofProduct, payerFrom } from "./Reference.ts";
 import { Vault } from "./security/Vault.ts";
 
 export type Service = typeof tables.services.$inferSelect;
@@ -284,23 +284,21 @@ const select = Effect.fnUntraced(function* (filter: StaffServiceFilter) {
       nextDue: true,
       username: true,
     },
-    with: { product: ofProduct, customer: ofCustomer },
+    with: { product: ofProduct, customer: ofPayer },
     orderBy: { id: "desc" },
     limit: size + 1,
   });
 });
 
 const entryOf = ({
-  recurringAmount: amount,
+  recurringAmount,
   product,
-  customer: { money: currency, ...customer },
+  customer: payer,
   ...service
-}: Effect.Success<ReturnType<typeof select>>[number]): StaffServiceEntry => ({
-  ...service,
-  product: product.name,
-  recurring: { amount, currency },
-  customer,
-});
+}: Effect.Success<ReturnType<typeof select>>[number]): StaffServiceEntry => {
+  const { customer, due } = payerFrom(payer);
+  return { ...service, product: product.name, recurring: due(recurringAmount), customer };
+};
 
 /** The services that match, the newest first. */
 export const staffList = Effect.fn("Services.staffList")(function* (filter: StaffServiceFilter) {
@@ -340,7 +338,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       columns: { customerId: false, orderId: false, promotionId: false, moduleData: false },
       with: {
         product: { columns: { ...ofProduct.columns, module: true } },
-        customer: ofCustomer,
+        customer: ofPayer,
         order: ofOrder,
         server: { columns: { hostname: true, nameservers: true } },
         promotion: { columns: { code: true } },
@@ -349,8 +347,8 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       },
     }),
   );
-  const { product, customer, recurringAmount, firstAmount, addons, cancelRequests, ...rest } = service;
-  const { money: currency, ...owner } = customer;
+  const { product, customer: payer, firstAmount, addons, cancelRequests, ...rest } = service;
+  const { customer, due, money } = payerFrom(payer);
   const own: ServiceView = {
     ...Struct.pick(rest, [
       "id",
@@ -368,15 +366,15 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       "choices",
     ]),
     product: product.name,
-    recurring: { amount: recurringAmount, currency },
+    recurring: due(rest.recurringAmount),
     options: yield* chosen(rest.choices),
-    addons: Array.map(addons, ({ recurringAmount: amount, ...addon }) => ({
+    addons: Array.map(addons, ({ recurringAmount, ...addon }) => ({
       ...Struct.pick(addon, ["id", "name", "status", "cycle", "nextDue"]),
-      recurring: { amount, currency },
+      recurring: due(recurringAmount),
     })),
     cancellation: cancelRequests[0]?.kind ?? null,
   };
-  return { own, rest, customer: owner, first: { amount: firstAmount, currency }, panel: product.module };
+  return { own, rest, customer, first: money(firstAmount), panel: product.module };
 });
 
 /** A service of the account as its customer sees it. */
@@ -393,6 +391,7 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
     ...Struct.pick(rest, ["serverId", "terminatedOn", "overdueExempt", "notes"]),
     customer,
     first,
+    agreed: rest.recurringAmount,
     promotion: rest.promotion?.code ?? null,
     hasPassword: Predicate.isNotNull(rest.password),
     panel,
@@ -429,7 +428,7 @@ export const cancelRequests = Effect.fn("Services.cancelRequests")(function* ({ 
     with: {
       service: {
         columns: { id: true, domain: true, nextDue: true },
-        with: { product: ofProduct, customer: { columns: { id: true, name: true } } },
+        with: { product: ofProduct, customer: ofName },
       },
     },
     orderBy: { id: "desc" },

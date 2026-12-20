@@ -27,6 +27,7 @@ export const sales: StaffTexts["sales"] = {
   first: "Premier paiement",
   nextDue: "Prochaine échéance",
   nextDueHint: "Le premier jour qui n’est pas encore payé.",
+  agreedHint: "Avant la remise du groupe du client.",
   orderedOn: "Date de commande",
   endedOn: "Date de fin",
   username: "Nom d’utilisateur",

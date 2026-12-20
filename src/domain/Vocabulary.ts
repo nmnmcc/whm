@@ -118,6 +118,10 @@ export type IssueKind = typeof IssueKind.Type;
 export const IssueStatus = Schema.Literals(["reported", "investigating", "in_progress", "scheduled", "resolved"]);
 export type IssueStatus = typeof IssueStatus.Type;
 
+/** The colours by which staff recognise groups of customers. */
+export const Hue = Schema.Literals(["red", "orange", "yellow", "green", "teal", "blue", "violet", "pink"]);
+export type Hue = typeof Hue.Type;
+
 /** What a message is about. Contacts choose by kind what they get copies of. */
 export const MailKind = Schema.Literals(["general", "invoice", "product", "domain", "support", "affiliate", "staff"]);
 export type MailKind = typeof MailKind.Type;

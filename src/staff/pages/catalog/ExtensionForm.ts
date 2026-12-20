@@ -62,6 +62,11 @@ export const ExtensionInputs = <M, Whole extends Values>(
   const own = texts.catalog.extensions;
   const { whole } = form;
   const { authCodeRequired, graceDays, idProtection, prices, registrar } = whole.value;
+  const priced: Form.Cell<Values["prices"], Whole> = {
+    path: "prices",
+    value: prices,
+    set: (next) => ({ ...whole.value, prices: next }),
+  };
   const choices = registrar === null ? others.registrars : Array.union(others.registrars, [registrar]);
   return [
     h.div
@@ -82,14 +87,17 @@ export const ExtensionInputs = <M, Whole extends Values>(
       ),
     h.div
       .key("prices")
+      .class("stack")
       .children(
-        ExtensionPriceFields(
-          h,
-          words,
-          texts,
-          form,
-          { path: "prices", value: prices, set: (next) => ({ ...whole.value, prices: next }) },
-          currencies,
+        ExtensionPriceFields(h, words, texts, form, priced, currencies, null),
+        // Only what differs is worth the room, as most groups pay what everyone pays.
+        ...Array.map(others.customerGroups, (group) =>
+          h.details
+            .key(group.id)
+            .children(
+              h.summary(own.groupPrices(group.name)),
+              ExtensionPriceFields(h, words, texts, form, priced, currencies, group),
+            ),
         ),
       ),
     h.div

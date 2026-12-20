@@ -22,6 +22,7 @@ export const sales: StaffTexts["sales"] = {
   first: "首期费用",
   nextDue: "下次付款期限",
   nextDueHint: "尚未付费的第一天。",
+  agreedHint: "未扣除客户组折扣的金额。",
   orderedOn: "下单日期",
   endedOn: "终止日期",
   username: "用户名",

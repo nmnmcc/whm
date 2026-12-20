@@ -15,7 +15,7 @@ import { CustomerId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
 
 import { commands } from "../../Client.ts";
-import { DomainLink, InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
+import { DomainLink, GroupTag, InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Tile } from "../../Tile.ts";
@@ -145,13 +145,14 @@ export const Customer = Html.component({
             found.taxExempt && labels.taxExempt,
             found.lateFeeExempt && labels.lateFeeExempt,
             found.overdueExempt && labels.overdueExempt,
+            found.separateInvoices && labels.separateInvoices,
           ],
           Predicate.isString,
         );
         const group = pipe(
           AsyncResult.value(groups),
           Option.flatMap(Array.findFirst(({ id }) => id === groupId)),
-          Option.match({ onNone: () => null, onSome: ({ name }) => name }),
+          Option.match({ onNone: () => null, onSome: (one) => GroupTag(h, one) }),
         );
         return Facts(h, [
           [

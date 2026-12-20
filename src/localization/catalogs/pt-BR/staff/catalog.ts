@@ -162,6 +162,9 @@ export const catalog: StaffTexts["catalog"] = {
     years: (count: Count) =>
       plural(count, { one: `${count.text} ano`, many: `${count.text} anos`, other: `${count.text} anos` }),
     pricesHint: "O que não tem preço não é oferecido. Cada preço vale para todos os anos juntos.",
+    groupPrices: (name: string) => `Preços para ${name}`,
+    groupPricesHint:
+      "Onde um campo está vazio, o grupo paga o preço de todos. O desconto do grupo também vale para estes preços.",
     perYear: "Por um ano, na sua moeda padrão",
     idProtection: "Pode ocultar o titular",
     idProtectionHint: "Só se o registrador oferecer isso para esta extensão.",

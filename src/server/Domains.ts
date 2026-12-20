@@ -24,7 +24,7 @@ import * as Invoices from "./Invoices.ts";
 import { registrar } from "./Jobs.ts";
 import { Account, asked, auditAccount, known, withAccount } from "./Operation.ts";
 import { addressLines } from "./Places.ts";
-import { ofCustomer, ofOrder } from "./Reference.ts";
+import { ofOrder, ofPayer, payerFrom } from "./Reference.ts";
 
 export type Domain = typeof tables.domains.$inferSelect;
 
@@ -147,9 +147,13 @@ export const setAutoRenew = Effect.fn("Domains.setAutoRenew")(function* (id: Dom
 });
 
 /** Changes the record of a domain, and nothing at its registrar. */
-export const edit = Effect.fn("Domains.edit")(function* (id: DomainId, { nextDue, ...values }: DomainEdit) {
+export const edit = Effect.fn("Domains.edit")(function* (id: DomainId, { agreed, nextDue, ...values }: DomainEdit) {
   const domain = yield* domainOf(id);
-  yield* update(id, { ...values, ...(nextDue === undefined ? {} : { nextDue, nextInvoice: nextDue }) });
+  yield* update(id, {
+    ...values,
+    recurringAmount: agreed,
+    ...(nextDue === undefined ? {} : { nextDue, nextInvoice: nextDue }),
+  });
   yield* auditAccount({ _tag: "DomainEdited", ...reference(domain) });
 });
 
@@ -186,21 +190,20 @@ const select = Effect.fnUntraced(function* ({
       recurringAmount: true,
       registrar: true,
     },
-    with: { customer: ofCustomer },
+    with: { customer: ofPayer },
     orderBy: { id: "desc" },
     limit: size + 1,
   });
 });
 
 const entryOf = ({
-  recurringAmount: amount,
-  customer: { money: currency, ...customer },
+  recurringAmount,
+  customer: payer,
   ...domain
-}: Effect.Success<ReturnType<typeof select>>[number]): StaffDomainEntry => ({
-  ...domain,
-  recurring: { amount, currency },
-  customer,
-});
+}: Effect.Success<ReturnType<typeof select>>[number]): StaffDomainEntry => {
+  const { customer, due } = payerFrom(payer);
+  return { ...domain, recurring: due(recurringAmount), customer };
+};
 
 /** The domains that match, the newest first. */
 export const staffList = Effect.fn("Domains.staffList")(function* (filter: StaffDomainFilter) {
@@ -227,10 +230,10 @@ const details = Effect.fnUntraced(function* (
     read.query.domains.findFirst({
       where: { id, customerId: given(customerId) },
       columns: { authCode: false, customerId: false, orderId: false },
-      with: { customer: ofCustomer, order: ofOrder },
+      with: { customer: ofPayer, order: ofOrder },
     }),
   );
-  const { money: currency, ...customer } = domain.customer;
+  const { customer, due, money } = payerFrom(domain.customer);
   const own: DomainView = {
     ...Struct.pick(domain, [
       "id",
@@ -248,10 +251,10 @@ const details = Effect.fnUntraced(function* (
       "idProtection",
     ]),
     postal: addressLines(domain.registrant.address),
-    recurring: { amount: domain.recurringAmount, currency },
+    recurring: due(domain.recurringAmount),
     actions: Predicate.isNull(domain.registrar) ? [] : Array.filter(actions, (action) => isPossible(action, domain)),
   };
-  return { own, domain, customer, first: { amount: domain.firstAmount, currency } };
+  return { own, domain, customer, first: money(domain.firstAmount) };
 });
 
 /** A domain of the account as its customer sees it. */
@@ -268,5 +271,6 @@ export const staffView = Effect.fn("Domains.staffView")(function* (id: DomainId)
     ...Struct.pick(domain, ["registrar", "syncedAt", "notes"]),
     customer,
     first,
+    agreed: domain.recurringAmount,
   } satisfies StaffDomainView;
 });

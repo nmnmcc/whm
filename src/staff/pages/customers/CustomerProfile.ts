@@ -72,6 +72,7 @@ export const CustomerProfile = Html.component({
                   fields.checkbox(fields.cell("taxExempt"), { label: own.taxExempt }),
                   fields.checkbox(fields.cell("lateFeeExempt"), { label: own.lateFeeExempt }),
                   fields.checkbox(fields.cell("overdueExempt"), { label: own.overdueExempt }),
+                  fields.checkbox(fields.cell("separateInvoices"), { label: own.separateInvoices }),
                 ),
               fields.area(fields.cell("notes"), { label: own.notes, hint: own.notesHint }),
               fields.submit(words.messages.common.save),

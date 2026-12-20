@@ -40,7 +40,7 @@ import {
   operation,
   withAccount,
 } from "./Operation.ts";
-import { ofCustomer, ofInvoice, ofProduct } from "./Reference.ts";
+import { ofCustomer, ofInvoice, ofName, ofProduct } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { affiliateLink } from "./Site.ts";
 
@@ -196,7 +196,7 @@ const selectCommissions = Effect.fnUntraced(function* (
     where: { id: after(before), affiliate: { id: given(affiliate.id), customerId: given(affiliate.customerId) } },
     with: {
       affiliate: { columns: {}, with: { customer: ofCustomer } },
-      invoice: { ...ofInvoice, with: { customer: { columns: { id: true, name: true } } } },
+      invoice: { ...ofInvoice, with: { customer: ofName } },
       referral: {
         columns: {},
         with: { service: { columns: { id: true, domain: true }, with: { product: ofProduct } } },

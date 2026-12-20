@@ -183,17 +183,10 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
   test.effect("change options, and add-ons are renewed and cancelled with their service", () =>
     Effect.gen(function* () {
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
-      const { addresses, groupId } = yield* operation(
+      const { id: groupId } = yield* World.addGroup("Friends", { discount: Rate.Rate.make(10_000) });
+      const addresses = yield* operation(
         Effect.gen(function* () {
           const writer = yield* Writer;
-          const friends = yield* known(
-            first(
-              writer
-                .insert(tables.customerGroups)
-                .values({ name: "Friends", discount: Rate.Rate.make(10_000) })
-                .returning(),
-            ),
-          );
           const extras = yield* known(
             first(
               writer
@@ -226,7 +219,7 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
             price: Amount.Amount.make(200),
             setupFee: Amount.zero,
           });
-          return { addresses: value.id, groupId: friends.id };
+          return value.id;
         }),
       );
       const backups = yield* World.addAddon(plan, 310, 50);
@@ -235,7 +228,7 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       const service = yield* World.running(id, plan, {
         products: [{ ...World.cartProduct(plan), choices: choose(1) }],
       });
-      World.isWith(service, { recurringAmount: 1080 });
+      World.isWith(service, { firstAmount: 1080, recurringAmount: 1200 });
       const offered = Effect.map(
         World.onAccount(id, Upgrades.options(service.id)),
         Array.flatMap(({ values }) => values),
@@ -248,12 +241,12 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       assert(order !== undefined);
       World.isWith(order, { total: 360 });
       yield* World.pay(order, "options");
-      World.isWith(yield* World.serviceNow(service.id), { recurringAmount: 1440, choices: choose(3) });
+      World.isWith(yield* World.serviceNow(service.id), { recurringAmount: 1600, choices: choose(3) });
 
       yield* World.setRules({ invoiceDaysBefore: 5 });
       yield* World.setDay("2025-02-05");
       const added = yield* World.onAccount(id, Upgrades.orderAddon(service.id, backups));
-      World.isWith(added, { total: 100 + 50 });
+      World.isWith(added, { total: 90 + 45 });
       yield* refusal(World.onAccount(id, Upgrades.orderAddon(service.id, backups)), "addon_not_offered");
       yield* World.pay(added, "backups");
       yield* World.setDay("2025-02-10");
@@ -261,11 +254,11 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
         yield* World.onAccount(id, Renewals.invoice);
         return Array.map(yield* World.unpaid(id), ({ total }): number => total);
       });
-      assert.deepStrictEqual(yield* billed, [1440 + 310]);
+      assert.deepStrictEqual(yield* billed, [1440 + 279]);
       yield* World.onAccount(id, Services.requestCancellation(service.id, { kind: "end_of_period", reason: "" }));
       assert.deepStrictEqual(yield* billed, []);
       yield* World.onAccount(id, Services.dismissCancellation(service.id));
-      assert.deepStrictEqual(yield* billed, [1440 + 310]);
+      assert.deepStrictEqual(yield* billed, [1440 + 279]);
     }),
   );
 });

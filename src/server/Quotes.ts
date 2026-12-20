@@ -263,7 +263,7 @@ const sideOf = <Owner extends { readonly money: Currency }>({
 
 const recipientOf = (side: Side<typeof CustomerName.Type>): StaffQuoteEntry["recipient"] =>
   side._tag === "Customer"
-    ? { _tag: side._tag, id: side.customer.id, name: side.customer.name }
+    ? { _tag: side._tag, ...Struct.pick(side.customer, ["id", "name", "group"]) }
     : { _tag: side._tag, prospect: side.prospect };
 
 const sumOf = (lines: ReadonlyArray<Parameters<typeof amountOf>[0]>) => Amount.sumAll(Array.map(lines, amountOf));
@@ -337,7 +337,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
             language: true,
             timeZone: true,
           },
-          with: { money: ofMoney },
+          with: ofCustomer.with,
         },
         money: ofMoney,
         invoice: true,

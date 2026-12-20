@@ -7,6 +7,7 @@ import { Array } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import { monthsOf, Recurring } from "#domain/Cycle";
+import * as Rate from "#domain/Rate";
 import { Age, type ColumnName, type ReportName } from "#domain/Reports";
 import { LiveDomainStatus } from "#domain/Vocabulary";
 
@@ -17,6 +18,7 @@ const {
   cancelRequests,
   commissions,
   currencies,
+  customerGroups,
   customers,
   departments,
   domains,
@@ -102,9 +104,15 @@ const flows = {
 
 const currency = currencies.code;
 
+/** What a customer pays of what was agreed, after the discount of their group. */
+const due = (agreed: AnyColumn) =>
+  sql`(${agreed} - round(${agreed}::numeric * coalesce(${customerGroups.discount}, 0) / ${Rate.whole}::int))`;
+
+const theirGroup = sql`left join ${customerGroups} on ${customerGroups.id} = ${customers.groupId}`;
+
 /** What something that recurs costs in a month. */
 const monthly = ({ cycle, recurringAmount }: Readonly<Record<"cycle" | "recurringAmount", AnyColumn>>) =>
-  sql`${recurringAmount}::numeric / case ${cycle} ${sql.join(
+  sql`${due(recurringAmount)} / case ${cycle} ${sql.join(
     Array.map(Recurring.literals, (each) => sql`when ${each} then ${monthsOf(each)}::int`),
     sql` `,
   )} end`;
@@ -174,18 +182,21 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       from ${services}
       join ${products} on ${products.id} = ${services.productId}
       join ${customers} on ${customers.id} = ${services.customerId}
+      ${theirGroup}
       where ${isRecurring(services)}
       union all
       select 'addon', ${serviceAddons.name}, ${customers.currency}, ${monthly(serviceAddons)}
       from ${serviceAddons}
       join ${services} on ${services.id} = ${serviceAddons.serviceId}
       join ${customers} on ${customers.id} = ${services.customerId}
+      ${theirGroup}
       where ${isRecurring(serviceAddons)}
       union all
       select 'domain', to_jsonb(${domains.extension}), ${customers.currency},
-        ${domains.recurringAmount}::numeric / (12 * ${domains.years})
+        ${due(domains.recurringAmount)} / (12 * ${domains.years})
       from ${domains}
       join ${customers} on ${customers.id} = ${domains.customerId}
+      ${theirGroup}
       where ${domains.status} = 'active' and ${domains.autoRenew}
     )`,
     columns: {

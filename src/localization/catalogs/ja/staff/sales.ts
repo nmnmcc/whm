@@ -22,6 +22,7 @@ export const sales: StaffTexts["sales"] = {
   first: "初回のお支払い",
   nextDue: "次回のお支払い期限",
   nextDueHint: "まだお支払いのない最初の日です。",
+  agreedHint: "顧客グループの割引前の金額です。",
   orderedOn: "注文日",
   endedOn: "終了日",
   username: "ユーザー名",

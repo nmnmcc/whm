@@ -273,7 +273,7 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
         authCodeRequired: true,
         idProtection: false,
         graceDays: 30,
-        prices: [{ currency: World.usd, ...year }],
+        prices: [{ currency: World.usd, groupId: null, ...year }],
       };
       yield* operation(Extensions.add({ extension, ...input }));
       const same = yield* Schema.decodeEffect(Extension)(".ПРИМЕР");
@@ -337,6 +337,7 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
         ],
         welcomeTemplates: [{ id: welcome, name: "Servers" }],
         registrars: ["namesilo"],
+        customerGroups: [],
       });
     }),
   );

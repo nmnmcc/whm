@@ -4,9 +4,16 @@ import { Schema } from "effect";
 import { CustomerId, InvoiceId, OrderId, ProductId, ServiceId } from "./Ids.ts";
 import { HostName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
-import { InvoiceStatus } from "./Vocabulary.ts";
+import { Hue, InvoiceStatus } from "./Vocabulary.ts";
 
-export const CustomerName = Schema.Struct({ id: CustomerId, name: Schema.String });
+/** The group that a customer belongs to, with the colour by which staff recognise it. */
+export const GroupName = Schema.Struct({ name: Schema.String, hue: Schema.NullOr(Hue) });
+
+export const CustomerName = Schema.Struct({
+  id: CustomerId,
+  name: Schema.String,
+  group: Schema.NullOr(GroupName),
+});
 export const OrderName = Schema.Struct({ id: OrderId, number: Schema.String });
 export const ProductName = Schema.Struct({ id: ProductId, name: TranslatedLine });
 

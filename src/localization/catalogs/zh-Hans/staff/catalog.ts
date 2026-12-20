@@ -160,6 +160,8 @@ export const catalog: StaffTexts["catalog"] = {
     renew: "续费",
     years: (count: Count) => plural(count, { other: `${count.text} 年` }),
     pricesHint: "没有价格的不提供。每个价格为全部年数的总价。",
+    groupPrices: (name: string) => `${name} 的价格`,
+    groupPricesHint: "留空则按所有人的价格付费。该组的折扣也适用于这些价格。",
     perYear: "一年的价格，以默认货币计",
     idProtection: "可隐藏持有者信息",
     idProtectionHint: "仅当注册商对此后缀提供该服务时选择。",

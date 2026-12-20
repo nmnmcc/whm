@@ -37,6 +37,7 @@ import type { Message } from "#domain/Message";
 import { Money } from "#domain/Money";
 import { Phone } from "#domain/Phone";
 import { PaidCycle } from "#domain/Prices";
+import * as Rate from "#domain/Rate";
 import type { Registrant } from "#domain/Registrant";
 import type { Settings } from "#domain/Settings";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
@@ -479,6 +480,20 @@ export const addCustomer = (name = "Ada Lovelace", values: Partial<typeof tables
     }),
   );
 
+export const addGroup = (name: string, values: Partial<typeof tables.customerGroups.$inferInsert>) =>
+  operation(
+    Writer.use((writer) =>
+      known(
+        first(
+          writer
+            .insert(tables.customerGroups)
+            .values({ name, discount: Rate.zero, ...values })
+            .returning({ id: tables.customerGroups.id }),
+        ),
+      ),
+    ),
+  );
+
 export interface Plan {
   readonly prices: Readonly<Partial<Record<PaidCycle, number>>>;
   readonly setup?: typeof tables.products.$inferInsert.setup;
@@ -666,7 +681,7 @@ export const running = (customerId: CustomerId, productId: ProductId, cart: Part
   });
 
 /** Puts an add-on on sale for a product. */
-export const addAddon = (productId: ProductId, price: number, setupFee: number) =>
+export const addAddon = (productId: ProductId, price: number, setupFee: number, cycle: PaidCycle = "monthly") =>
   operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
@@ -683,7 +698,7 @@ export const addAddon = (productId: ProductId, price: number, setupFee: number) 
       yield* writer.insert(tables.prices).values({
         addonId,
         currency: usd,
-        cycle: "monthly",
+        cycle,
         price: Amount.Amount.make(price),
         setupFee: Amount.Amount.make(setupFee),
       });

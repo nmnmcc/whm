@@ -2,9 +2,9 @@
  * Fills a fresh installation through its API, as people would, so that there
  * is something to see on every page.
  */
-import { Array, DateTime, Effect, Redacted, Schema } from "effect";
+import { Array, DateTime, Effect, Redacted, Schema, Struct } from "effect";
 
-import { Registration } from "#domain/Accounts";
+import { CustomerEdit, GroupInput, Registration } from "#domain/Accounts";
 import { AddonInput } from "#domain/Addons";
 import * as CalendarDate from "#domain/CalendarDate";
 import { AnnouncementInput, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
@@ -329,7 +329,14 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         prices: Array.flatMap([1, 2, 5], (years) =>
           Array.map(["EUR", "USD", "JPY"], (currency) => {
             const price = (1000 + index * 300) * years;
-            return { currency, years, register: price, transfer: years === 1 ? price : null, renew: price };
+            return {
+              currency,
+              groupId: null,
+              years,
+              register: price,
+              transfer: years === 1 ? price : null,
+              renew: price,
+            };
           }),
         ),
       }),
@@ -436,6 +443,24 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   const [visitor] = visitors;
   if (visitor === undefined) return;
 
+  // Who builds sites for others orders more, and pays less.
+  const { customers: accounts } = office.staff;
+  const groupId = yield* accounts.addGroup({
+    payload: yield* given(GroupInput, {
+      name: "Agencies",
+      hue: "teal",
+      discount: 10_000,
+      overdueExempt: true,
+      separateInvoices: false,
+    }),
+  });
+  const id = yield* idOf(lena);
+  const account = yield* accounts.get({ params: { id } });
+  yield* accounts.edit({
+    params: { id },
+    payload: { ...Struct.pick(account, Struct.keys(CustomerEdit.fields)), groupId },
+  });
+
   const registrant = {
     givenName: "Lena",
     familyName: "Schmidt",
@@ -483,7 +508,6 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   });
   yield* visitor.customer.affiliate.join();
 
-  const id = yield* idOf(lena);
   const ticket = yield* visitor.customer.tickets.open({
     payload: yield* written(TicketInput, {
       departmentId,

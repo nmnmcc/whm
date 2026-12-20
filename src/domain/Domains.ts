@@ -4,6 +4,7 @@ import { Schema } from "effect";
 import { DomainAction } from "./Activity.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Nameservers, Years } from "./Cart.ts";
+import { Agreed } from "./Discount.ts";
 import { CustomerId, DomainId, OrderId } from "./Ids.ts";
 import { RegistrarName } from "./Modules.ts";
 import { Money } from "./Money.ts";
@@ -22,6 +23,8 @@ export const DomainEdit = Schema.Struct({
   registrar: Schema.NullOr(RegistrarName),
   status: DomainStatus,
   years: Years,
+  /** What each renewal costs before the discount of the customer's group. */
+  agreed: Agreed,
   expiresOn: Schema.NullOr(CalendarDate),
   /** Left out if it shall stay. */
   nextDue: Schema.optionalKey(CalendarDate),
@@ -87,6 +90,8 @@ export const StaffDomainView = Schema.Struct({
   registrar: Schema.NullOr(RegistrarName),
   /** What the first years cost. */
   first: Money,
+  /** What each renewal costs before the discount of the customer's group. */
+  agreed: Agreed,
   /** When its records were last brought up to date with the registrar. */
   syncedAt: Schema.NullOr(Schema.DateTimeUtc),
   notes: Schema.String,

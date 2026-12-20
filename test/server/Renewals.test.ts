@@ -2,11 +2,14 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, pipe, Ref, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
+import { Rate } from "#domain/Rate";
 import * as Daily from "#server/Daily";
-import { Database } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
 import * as Domains from "#server/Domains";
 import * as Invoices from "#server/Invoices";
 import * as Ledger from "#server/Ledger";
+import { operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Provisioning from "#server/Provisioning";
 import * as Renewals from "#server/Renewals";
@@ -247,6 +250,77 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
       World.isWith(after, { status: "paid" });
       assert.strictEqual(Ledger.heldBy(after), Amount.Amount.make(500));
       assert.strictEqual(yield* World.creditOf(id), 200);
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("A group of customers", (test) => {
+  /** A customer with a service, an add-on of it, and a domain, which all end on the same day. */
+  const addMember = Effect.fnUntraced(function* (terms: Parameters<typeof World.addGroup>[1]) {
+    const { id: groupId } = yield* World.addGroup("Resellers", terms);
+    const { id } = yield* World.addCustomer("Ada", { groupId });
+    const product = yield* World.addProduct({ prices: { annually: 10_000 } });
+    const addon = yield* World.addAddon(product, 1000, 0, "annually");
+    const service = yield* World.running(
+      id,
+      product,
+      {
+        products: [{ ...World.cartProduct(product, "annually"), addons: [addon] }],
+        domains: [World.cartDomain("example.com")],
+      },
+      "annually",
+    );
+    return { id, service };
+  });
+
+  test.effect("pays less for all that it renews, from the day that a customer joins until the customer leaves", () =>
+    Effect.gen(function* () {
+      const { id } = yield* addMember({ discount: Rate.make(10_000) });
+      yield* World.liveThrough("2026-01-05");
+      const [renewal, ...more] = yield* World.unpaid(id);
+      assert(renewal !== undefined);
+      assert.lengthOf(more, 0);
+      assert.deepStrictEqual<unknown>(Array.map(renewal.items, Struct.pick(["kind", "amount"])), [
+        { kind: "service", amount: 9000 },
+        { kind: "addon", amount: 900 },
+        { kind: "domain_renew", amount: 1080 },
+      ]);
+      yield* World.pay(renewal, "renewal");
+      yield* World.work;
+
+      yield* operation(Writer.use((writer) => writer.update(tables.customers).set({ groupId: null })));
+      yield* World.liveThrough("2027-01-05");
+      const [next] = yield* World.unpaid(id);
+      World.isWith(next, { subtotal: 12_200 });
+    }),
+  );
+
+  test.effect("can have an invoice for each service and each domain", () =>
+    Effect.gen(function* () {
+      const { id } = yield* addMember({ separateInvoices: true });
+      yield* World.liveThrough("2026-01-05");
+      const invoices = yield* World.unpaid(id);
+      assert.sameDeepMembers(
+        Array.map(invoices, ({ items }) => Array.map(items, Struct.get("kind"))),
+        [["service", "addon"], ["domain_renew"]],
+      );
+      yield* World.liveThrough("2026-01-06");
+      assert.lengthOf(yield* World.unpaid(id), 2);
+    }),
+  );
+
+  test.effect("can keep what it has not paid for", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ terminateAfter: 10 });
+      const { id, service } = yield* addMember({ overdueExempt: true });
+      yield* World.liveThrough("2026-01-05");
+      yield* World.liveThrough("2026-03-01");
+      World.isWith(yield* World.serviceNow(service.id), { status: "active" });
+
+      yield* operation(Writer.use((writer) => writer.update(tables.customers).set({ groupId: null })));
+      yield* World.liveThrough("2026-03-02");
+      World.isWith(yield* World.serviceNow(service.id), { status: "suspended" });
+      assert.isAbove((yield* World.unpaid(id)).length, 0);
     }),
   );
 });

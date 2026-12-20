@@ -4,6 +4,7 @@ import { Array, Effect, HashMap, Ref, Schema, Struct } from "effect";
 import { Amount, zero } from "#domain/Amount";
 import type { Cart } from "#domain/Cart";
 import type { Cycle } from "#domain/Cycle";
+import { due } from "#domain/Discount";
 import type { CustomerId } from "#domain/Ids";
 import { PromotionCode } from "#domain/Promotions";
 import { Rate } from "#domain/Rate";
@@ -12,7 +13,7 @@ import { CurrencyCode, Extension, HostName, Slug } from "#domain/Text";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Extensions from "#server/Extensions";
-import { first, inquiry, known, operation } from "#server/Operation";
+import { inquiry, operation } from "#server/Operation";
 import * as Options from "#server/Options";
 import * as Promotions from "#server/Promotions";
 import * as Store from "#server/Store";
@@ -41,19 +42,8 @@ const offer = (cycle: Cycle, price: number): Offer => ({ cycle, price: Amount.ma
 
 /** Puts a customer into a group that pays a fifth less. */
 const addReseller = Effect.gen(function* () {
-  const group = yield* operation(
-    Writer.use((writer) =>
-      known(
-        first(
-          writer
-            .insert(tables.customerGroups)
-            .values({ name: "Resellers", discount: Rate.make(20_000) })
-            .returning({ id: tables.customerGroups.id }),
-        ),
-      ),
-    ),
-  );
-  return yield* World.addCustomer("Ada", { groupId: group.id });
+  const { id: groupId } = yield* World.addGroup("Resellers", { discount: Rate.make(20_000) });
+  return yield* World.addCustomer("Ada", { groupId });
 });
 
 const search = (text: string, visitor = guest) =>
@@ -95,6 +85,40 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
       const { currency, groups } = yield* inquiry(Store.front({ ...as(id), currency: jpy }));
       assert.strictEqual(currency.code, World.usd);
       assert.deepStrictEqual(groups[0]?.products[0]?.offers, [offer("monthly", 800)]);
+    }),
+  );
+
+  test.effect("has prices for the domains of a group, and those for everyone where it has none", () =>
+    Effect.gen(function* () {
+      const { groupId, id } = yield* addReseller;
+      const price = { currency: World.usd, years: 1, register: Amount.make(1000), transfer: null, renew: null };
+      yield* operation(
+        Extensions.add({
+          extension: Extension.make(".net"),
+          registrar: null,
+          authCodeRequired: false,
+          idProtection: false,
+          graceDays: 0,
+          prices: [
+            { ...price, groupId, years: 2, renew: Amount.make(1500) },
+            { ...price, groupId: null, transfer: Amount.make(900), renew: Amount.make(1100) },
+            { ...price, groupId, register: Amount.make(500) },
+          ],
+        }),
+      );
+      const pricesOf = Effect.fnUntraced(function* (visitor: Store.Visitor) {
+        const { extensions } = yield* inquiry(Store.extensions(visitor));
+        return Array.flatMap(extensions, ({ extension, prices }) => (extension === ".net" ? prices : []));
+      });
+      assert.deepStrictEqual<unknown>(yield* pricesOf(guest), [
+        { years: 1, register: 1000, transfer: 900, renew: 1100 },
+      ]);
+      assert.deepStrictEqual<unknown>(yield* pricesOf(as(id)), [
+        { years: 1, register: 400, transfer: 720, renew: 880 },
+        { years: 2, register: 800, transfer: null, renew: 1200 },
+      ]);
+      yield* World.order(id, { domains: [World.cartDomain("ada.net")] });
+      World.isWith(yield* World.onlyDomain, { firstAmount: 400, recurringAmount: 1100 });
     }),
   );
 
@@ -201,7 +225,11 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
       assert.strictEqual(order.total, quoted.total);
       const [service] = yield* operation(Writer.use((writer) => writer.select().from(tables.services)));
       const [extra] = yield* operation(Writer.use((writer) => writer.select().from(tables.serviceAddons)));
-      assert.strictEqual(quoted.products[0]?.renewal, (service?.recurringAmount ?? 0) + (extra?.recurringAmount ?? 0));
+      assert(service !== undefined && extra !== undefined);
+      assert.strictEqual(
+        quoted.products[0]?.renewal,
+        due(service.recurringAmount, Rate.make(20_000)) + due(extra.recurringAmount, Rate.make(20_000)),
+      );
     }),
   );
 
@@ -238,7 +266,9 @@ const sell = (extension: string, registrar: "namecheap" | "namesilo" | null) =>
       authCodeRequired: true,
       idProtection: false,
       graceDays: 0,
-      prices: [{ currency: World.usd, years: 1, register: Amount.make(900), transfer: null, renew: null }],
+      prices: [
+        { currency: World.usd, groupId: null, years: 1, register: Amount.make(900), transfer: null, renew: null },
+      ],
     }),
   );
 
