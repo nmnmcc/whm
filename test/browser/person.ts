@@ -40,7 +40,8 @@ export const wide = { width: 1280, height: 900 };
 
 /** What keeps people from using a page: what is not accessible, and what does not fit on a small screen. It stays narrow. */
 export const obstacles = Effect.fn("obstacles")(function* (page: Page) {
-  const { violations } = yield* asked(() => new AxeBuilder({ page }).analyze());
+  // What a frame shows is looked at as a page of its own, or is a mail, in which no script runs.
+  const { violations } = yield* asked(() => new AxeBuilder({ page }).options({ iframes: false }).analyze());
   // The name of an icon that the font lacks is drawn as a word, which is wider than any icon.
   const words = yield* asked(() =>
     page

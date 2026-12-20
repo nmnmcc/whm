@@ -95,7 +95,6 @@ export const support: StaffTexts["support"] = {
     add: "新增过滤条件",
     kind: "检查内容",
     value: "地址或词语",
-    valueHint: "例如 spam@example.com，或用 @example.com 表示该域名下的所有人，也可以是词语。不区分大小写。",
     kinds: {
       sender: "发件人",
       subject_start: "主题开头",
@@ -104,6 +103,11 @@ export const support: StaffTexts["support"] = {
     },
     question: (value) => `要移除过滤条件“${value}”吗？`,
     consequence: "此后将重新接收此类邮件。",
+    empty: "目前接收所有邮件。您可以按发件人，或按只在垃圾邮件中出现的词语添加过滤器。",
+    address: "地址",
+    addressHint: "例如 spam@example.com；填写 @example.com 则包括该域名的所有地址。",
+    words: "词语",
+    wordsHint: "不区分大小写。",
   },
   departments: {
     add: "新建部门",

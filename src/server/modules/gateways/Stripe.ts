@@ -323,6 +323,7 @@ export const stripe: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = Effec
     });
 
     return {
+      trial: Effect.asVoid(get(listOf(Schema.Struct({})), "/checkout/sessions", { limit: 1 })),
       checkout: Effect.fn("Stripe.checkout")(function* (payable) {
         const { amount, cancelUrl, customer, description, payableId, returnUrl } = payable;
         const units = yield* toStripe(amount);

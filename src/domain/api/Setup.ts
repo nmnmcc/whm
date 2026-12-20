@@ -8,7 +8,7 @@ import { MailAccountId, ServerId, TaxRuleId } from "../Ids.ts";
 import { MailAccountEdit, MailAccountInput, MailAccountView } from "../MailAccounts.ts";
 import { AuthorityInput, AuthorityView, GatewayInput, GatewayView, RegistrarInput, RegistrarView } from "../Modules.ts";
 import { NextNumber, NumberChange } from "../Numbering.ts";
-import { ServerEdit, ServerInput, ServerView } from "../Servers.ts";
+import { ServerConnection, ServerEdit, ServerInput, ServerView } from "../Servers.ts";
 import { Settings } from "../Settings.ts";
 import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRules.ts";
 import { CurrencyCode } from "../Text.ts";
@@ -41,7 +41,11 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.put("editServer", "/servers/:id", { params: server, payload: ServerEdit, error }),
     HttpApiEndpoint.delete("removeServer", "/servers/:id", { params: server, error }),
     /** Finds out whether the panel can be reached and lets wsctl in. */
-    HttpApiEndpoint.post("testServer", "/servers/:id/tests", { params: server, error }),
+    HttpApiEndpoint.get("serverConnection", "/servers/:id/connection", {
+      params: server,
+      success: ServerConnection,
+      error,
+    }),
 
     /** The accounts at mail servers. One is only saved if it works, unless somebody has to consent first. */
     HttpApiEndpoint.get("mailAccounts", "/mail-accounts", { success: Schema.Array(MailAccountView), error }),
@@ -66,7 +70,10 @@ export class SetupApi extends HttpApiGroup.make("setup")
     /** Signs in once more, and sends a mail to whoever asks if wsctl sends from there. */
     HttpApiEndpoint.post("testMailAccount", "/mail-accounts/:id/tests", { params: mailAccount, error }),
 
-    /** All processors, registrars and tax authorities that there are, whether or not they are in use. Their secrets are only named. */
+    /**
+     * All processors, registrars and tax authorities that there are, whether or not they are in use. Their secrets
+     * are only named. One that is to be used is only saved if it works.
+     */
     HttpApiEndpoint.get("gateways", "/gateways", { success: Schema.Array(GatewayView), error }),
     HttpApiEndpoint.put("saveGateway", "/gateways", { payload: GatewayInput, error }),
     HttpApiEndpoint.get("registrars", "/registrars", { success: Schema.Array(RegistrarView), error }),

@@ -160,7 +160,7 @@ layer(World.layer, { buildPerTest: true })("Payment processors", (test) => {
       const { invoice } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
       const { invoice: next } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
       yield* Payments.checkout({ customerId, id: invoice.id }, "stripe");
-      yield* operation(Modules.saveGateway({ name: "stripe", enabled: false, settings: { saveCards: true } }));
+      yield* Modules.saveGateway({ name: "stripe", enabled: false, settings: { saveCards: true } });
       const begin = Payments.checkout({ customerId, id: next.id }, "stripe");
       World.isWith(yield* Effect.flip(begin), { rule: "gateway_disabled" });
       yield* Payments.returned(invoice.id, "stripe", { session: "session-1" });

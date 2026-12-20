@@ -40,12 +40,14 @@ Mails, calls to panels and registrars, and charges are jobs in the database. Eac
 requests. A job that fails is tried 8 times within about three hours. Then it is in **Reports → Failed work**, and the first
 page of the staff shows how many there are.
 
-For each entry, find out why it failed: the entry says it, and **Reports → Module calls** has the question and the answer. Then
+Each entry says why it failed and what to look at, and leads there. **Reports → Module calls** has the question and the
+answer. Then
 
-- press **Try again** once the cause is gone, such as a full server or a wrong password,
+- press **Try again** once the cause is gone, such as a full server or a wrong password, or **Try all again** after a system was
+  away for a while,
 - or press **Dismiss** if you did it by hand or it is not needed any more.
 
-An entry that is not touched stays for as many days as **Keep the module log (days)** says.
+An entry that is not touched stays for as many days as **Keep the module log for** says.
 
 ## Watching it
 
@@ -180,4 +182,4 @@ works for an hour. Other administrators can be helped on the pages, in **Setup �
 | Messages to the support address make no tickets       | **Setup → Mail accounts** says whether the mailbox can be read. **Reports → Received mails** has what came in   |
 | A paid service is not set up                          | **Reports → Failed work**. Is the product set up **When paid**?                                                 |
 | A payment is at the provider and not in wsctl         | **Reports → Module calls**, and [the notifications](integrations.md#if-notifications-do-not-arrive)             |
-| A customer was not invoiced                           | Is the day within **Invoice in advance (days)**? Is there an open cancellation? Did the daily work run?         |
+| A customer was not invoiced                           | Is the day within the days of **Invoice renewals**? Is there an open cancellation? Did the daily work run?      |

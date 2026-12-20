@@ -130,7 +130,7 @@ If a customer asks for their data or for its deletion, you have to know this:
 - **There is no deletion of a customer.** **Close the account** ends the sign-in and keeps the records. In most countries
   invoices have to be kept for years anyway. What you have to remove before that can be overwritten in the account by hand.
   The invoices keep what they were issued with.
-- The activity log and the sent mails are kept without an end. Calls to other systems are deleted after **Keep the module log
-  (days)**, and the log of the mails that came in after **Keep received mails (days)**.
+- The activity log and the sent mails are kept without an end. Calls to other systems are deleted after **Keep the module log for**,
+  and the log of the mails that came in after **Keep received mails for**.
 
 Which law applies to you, and what your privacy notice has to say, wsctl does not know.

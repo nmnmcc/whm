@@ -26,7 +26,7 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     server: ({ params }) => inquiry(Servers.view(params.id)),
     editServer: ({ params, payload }) => operation(Servers.edit(params.id, payload)),
     removeServer: ({ params }) => operation(Servers.remove(params.id)),
-    testServer: ({ params }) => explained(Provisioning.test(params.id)),
+    serverConnection: ({ params }) => Provisioning.connection(params.id),
 
     mailAccounts: () => inquiry(MailAccounts.list),
     addMailAccount: ({ payload }) => explained(MailAccounts.add(payload)),
@@ -37,12 +37,12 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     testMailAccount: ({ params }) => explained(inquiry(MailAccounts.test(params.id))),
 
     gateways: () => inquiry(Modules.gatewayList),
-    saveGateway: ({ payload }) => operation(Modules.saveGateway(payload)),
+    saveGateway: ({ payload }) => explained(Modules.saveGateway(payload)),
     registrars: () => inquiry(Modules.registrarList),
-    saveRegistrar: ({ payload }) => operation(Modules.saveRegistrar(payload)),
+    saveRegistrar: ({ payload }) => explained(Modules.saveRegistrar(payload)),
 
     authorities: () => inquiry(Modules.authorityList),
-    saveAuthority: ({ payload }) => operation(Modules.saveAuthority(payload)),
+    saveAuthority: ({ payload }) => explained(Modules.saveAuthority(payload)),
 
     currencies: () => inquiry(Currencies.list),
     addCurrency: ({ payload }) => operation(Currencies.add(payload)),

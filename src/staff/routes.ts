@@ -28,6 +28,7 @@ import {
   IncomingMailId,
   InvoiceId,
   MailAccountId,
+  ModuleLogId,
   NetworkIssueId,
   OptionGroupId,
   OrderId,
@@ -48,6 +49,7 @@ import { IncomingFilter } from "#domain/Incoming";
 import { StaffInvoiceFilter } from "#domain/Invoices";
 import { Language } from "#domain/Language";
 import { ActivityFilter, FailureFilter, ModuleLogFilter } from "#domain/Logs";
+import { StaffMailFilter } from "#domain/Mail";
 import { AuthorityName, GatewayName, RegistrarName } from "#domain/Modules";
 import { StaffOrderFilter } from "#domain/Orders";
 import { TransactionFilter } from "#domain/Payments";
@@ -247,7 +249,9 @@ export const StaffRoute = Route.union({
     params: { message: TemplateName },
     search: { language: Schema.optionalKey(Language) },
   }),
-  OwnTemplates: Route.make("/admin/own-mail-templates", { search: { edit: editing(TemplateId) } }),
+  OwnTemplates: Route.make("/admin/own-mail-templates"),
+  NewOwnTemplate: Route.make("/admin/own-mail-templates/new"),
+  OwnTemplate: Route.make("/admin/own-mail-templates/:id", { params: { id: TemplateId } }),
   Admins: Route.make("/admin/admins", { search: { edit: editing(AdminId) } }),
   Roles: Route.make("/admin/roles", { search: { edit: editing(RoleId) } }),
   ApiKeys: Route.make("/admin/keys"),
@@ -256,11 +260,15 @@ export const StaffRoute = Route.union({
   Report: Route.make("/admin/reports/:name", { params: { name: ReportName }, search: ReportFilter.fields }),
 
   Activities: Route.make("/admin/activities", { search: ActivityFilter.fields }),
-  ModuleCalls: Route.make("/admin/module-calls", { search: ModuleLogFilter.fields }),
-  Mails: Route.make("/admin/mails", { search: { before: Schema.optionalKey(EmailLogId) } }),
-  Mail: Route.make("/admin/mails/:id", { params: { id: EmailLogId } }),
-  IncomingMails: Route.make("/admin/incoming-mails", { search: IncomingFilter.fields }),
-  IncomingMail: Route.make("/admin/incoming-mails/:id", { params: { id: IncomingMailId } }),
+  ModuleCalls: Route.make("/admin/module-calls", {
+    search: { ...ModuleLogFilter.fields, open: Schema.optionalKey(ModuleLogId) },
+  }),
+  Mails: Route.make("/admin/mails", {
+    search: { ...StaffMailFilter.fields, open: Schema.optionalKey(EmailLogId) },
+  }),
+  IncomingMails: Route.make("/admin/incoming-mails", {
+    search: { ...IncomingFilter.fields, open: Schema.optionalKey(IncomingMailId) },
+  }),
   Failures: Route.make("/admin/failures", { search: FailureFilter.fields }),
 
   NotFound: Route.make("/admin/*"),
@@ -360,6 +368,8 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   MailTemplates: "settings",
   MailTemplate: "settings",
   OwnTemplates: "settings",
+  NewOwnTemplate: "settings",
+  OwnTemplate: "settings",
   Admins: "admins",
   Roles: "admins",
   ApiKeys: "admins",
@@ -368,9 +378,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Activities: "logs",
   ModuleCalls: "logs",
   Mails: "logs",
-  Mail: "logs",
   IncomingMails: "logs",
-  IncomingMail: "logs",
   Failures: "logs",
   NotFound: "any",
 };

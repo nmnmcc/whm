@@ -12,6 +12,7 @@
 
 @import "@fontsource-variable/roboto/wght.css";
 @import "#material" layer(material);
+@import "#extended" layer(material);
 
 @font-face {
   font-family: "Material Symbols Outlined";
@@ -230,6 +231,9 @@
     gap: var(--gap-m);
     align-content: start;
   }
+  .stack-s {
+    gap: var(--gap-s);
+  }
   .stack-l {
     gap: var(--gap-l);
   }
@@ -253,13 +257,6 @@
     gap: var(--gap-s);
   }
   .row-apart,
-  .heading {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--gap-s) var(--gap-m);
-  }
   .columns {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
@@ -287,6 +284,10 @@
     display: grid;
     flex: 1 1 20rem;
     gap: var(--gap-xs);
+  }
+  /* A menu alone stays beside the title in a narrow window too. */
+  .head:has(> .head-actions > .more:only-child) > .head-text {
+    flex-basis: 12rem;
   }
   .head-title {
     display: flex;
@@ -318,6 +319,18 @@
       order: 1;
     }
   }
+  /* What one looks at while one goes through the other side. */
+  @media (width >= 1200px) {
+    .stays {
+      position: sticky;
+      inset-block-start: var(--gap-l);
+      max-block-size: calc(100dvh - 2 * var(--gap-l));
+      overflow-y: auto;
+    }
+  }
+  .stays h2 {
+    font: var(--title-medium);
+  }
   .beside .form {
     max-inline-size: none;
   }
@@ -328,6 +341,74 @@
     }
   }
 
+  /* A list, and the entry that is open. Each is a page of its own until both have room. */
+  .panes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap-l);
+    align-items: start;
+  }
+  .pane-none {
+    display: none;
+  }
+  .pane-back {
+    margin-block-end: var(--gap-s);
+  }
+  @media (width < 1200px) {
+    .panes-open > .pane-list {
+      display: none;
+    }
+  }
+  @media (width >= 1200px) {
+    .panes {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .pane-entry {
+      position: sticky;
+      inset-block-start: var(--gap-l);
+      max-block-size: calc(100dvh - 2 * var(--gap-l));
+      overflow-y: auto;
+    }
+    .pane-none {
+      display: block;
+    }
+    .pane-back {
+      display: none;
+    }
+  }
+  .log-day {
+    max-inline-size: 60rem;
+  }
+  .log-day > h2 {
+    padding-block-end: var(--gap-s);
+    color: var(--faint);
+    font: var(--title-small);
+  }
+  .log-bad {
+    --md-sys-color-on-surface-variant: var(--md-sys-color-error);
+  }
+
+  /* A step of something that is done in an order. */
+  .step {
+    padding: var(--gap-l);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-large);
+  }
+  .step-number {
+    display: grid;
+    place-items: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    font: var(--label-large);
+  }
+  .with-icon {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-s);
+  }
   .faint {
     color: var(--faint);
   }
@@ -385,6 +466,26 @@
     gap: var(--gap-m);
     max-inline-size: 35rem;
   }
+  /* Its groups are cards. The name of a group is a line of the card, which a legend only is when it floats. */
+  .form-sheet {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+    align-items: start;
+    max-inline-size: 72rem;
+  }
+  .form-sheet > :not(.group) {
+    grid-column: 1 / -1;
+  }
+  .form-sheet > :is(.check, .group) {
+    gap: 1.25rem;
+    padding: var(--gap-l);
+    border-radius: var(--md-sys-shape-corner-large);
+    background: var(--md-sys-color-surface-container-low);
+  }
+  .form-sheet > .group > legend {
+    float: inline-start;
+    margin: 0;
+    font: var(--title-medium);
+  }
   .finish {
     display: flex;
     flex-wrap: wrap;
@@ -398,9 +499,12 @@
     gap: var(--gap-s);
     align-content: start;
   }
+  .group > legend,
+  .group-label {
+    font: var(--title-small);
+  }
   .group > legend {
     margin-block-end: var(--gap-xs);
-    font: var(--title-small);
   }
   .group-hint,
   .group-problem {
@@ -423,8 +527,12 @@
   textarea:is([rows="10"], [rows="12"], [rows="16"]) {
     min-block-size: 11lh;
   }
-  .check > p {
+  .check > p,
+  .switched-needs {
     padding-inline-start: 3rem;
+  }
+  .switched-needs {
+    padding-block-start: 0.75rem;
   }
   .entry {
     display: grid;
@@ -661,6 +769,111 @@
     opacity: 1;
   }
 
+  /* A mail to write: the line of its subject, and below it the text, on one sheet. */
+  /* A dot at a language says that it has a text, which is no trouble. */
+  .languages-right > :first-child {
+    --md-sys-color-error: var(--md-sys-color-primary);
+  }
+  .letter {
+    position: relative;
+    display: grid;
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: var(--md-sys-shape-corner-medium);
+  }
+  .letter:focus-within {
+    border-color: var(--md-sys-color-primary);
+    box-shadow: inset 0 0 0 2px var(--md-sys-color-primary);
+  }
+  .letter:has([aria-invalid]) {
+    border-color: var(--md-sys-color-error);
+  }
+  .letter-subject {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-s);
+    padding-inline: var(--gap-m);
+    border-block-end: 1px solid var(--line);
+    color: var(--faint);
+    font: var(--body-medium);
+  }
+  .letter :is(input, textarea) {
+    inline-size: 100%;
+    border: 0;
+    background: none;
+    color: var(--md-sys-color-on-surface);
+    font: var(--body-large);
+    outline: none;
+  }
+  .letter input {
+    min-block-size: 3rem;
+    font-weight: 500;
+  }
+  .letter textarea {
+    padding: var(--gap-m);
+    resize: vertical;
+    field-sizing: content;
+  }
+  .letter ::placeholder {
+    color: var(--faint);
+    opacity: 1;
+  }
+  /* What can be inserted, over what is below so that nothing moves. */
+  .offers {
+    position: absolute;
+    z-index: 2;
+    inset-inline: var(--gap-s);
+    inset-block-start: calc(100% - var(--gap-s));
+    padding-block: var(--gap-s);
+    border-radius: var(--md-sys-shape-corner-medium);
+    background: var(--md-sys-color-surface-container);
+    box-shadow: var(--md-sys-elevation-level2);
+    list-style: none;
+  }
+  .offers-above {
+    inset-block-start: 3rem;
+  }
+  .offers > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--gap-s);
+    padding: var(--gap-s) var(--gap-m);
+    cursor: pointer;
+  }
+  .offers > [aria-selected="true"],
+  .offers > li:hover {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+  /* A mail as it arrives. Mail programs show it on white, whatever colours the page has. */
+  .arrived {
+    display: grid;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--md-sys-shape-corner-medium);
+  }
+  .arrived > strong {
+    padding: var(--gap-m);
+    border-block-end: 1px solid var(--line);
+  }
+  .arrived > iframe {
+    inline-size: 100%;
+    block-size: 28rem;
+    border: 0;
+    background: white;
+  }
+  /* What most do not need opens by its title. */
+  .folded > summary {
+    cursor: pointer;
+  }
+  .folded > summary > * {
+    display: inline-block;
+    margin-inline-end: var(--gap-s);
+  }
+  .folded[open] > summary {
+    margin-block-end: var(--gap-m);
+  }
+
   .attach {
     position: relative;
     display: inline-flex;
@@ -887,26 +1100,29 @@
   .notice.stack {
     display: grid;
   }
-  .notice > :is(span, p) {
+  .notice > :is(span:not([aria-hidden]), p) {
     flex: 1 1 12rem;
   }
   .notice ul {
     padding-inline-start: var(--gap-m);
   }
   .notice-good {
-    background: var(--color-good-container);
-    color: var(--color-on-good-container);
+    --ground: var(--color-good-container);
+    --ink: var(--color-on-good-container);
   }
   .notice-warn {
-    background: var(--color-warn-container);
-    color: var(--color-on-warn-container);
+    --ground: var(--color-warn-container);
+    --ink: var(--color-on-warn-container);
   }
   .notice-bad {
-    background: var(--md-sys-color-error-container);
-    color: var(--md-sys-color-on-error-container);
+    --ground: var(--md-sys-color-error-container);
+    --ink: var(--md-sys-color-on-error-container);
   }
   .notice:is(.notice-good, .notice-warn, .notice-bad) {
-    --md-sys-color-primary: currentColor;
+    background: var(--ground);
+    color: var(--ink);
+    --md-sys-color-primary: var(--ink);
+    --md-sys-color-on-primary: var(--ground);
     --md-sys-color-on-surface-variant: currentColor;
     --md-sys-color-outline-variant: currentColor;
     --faint: currentColor;
@@ -915,6 +1131,7 @@
   /* The state of something. */
   .badge {
     display: inline-block;
+    justify-self: start;
     padding: 0.125rem var(--gap-s);
     border-radius: var(--md-sys-shape-corner-small);
     background: var(--md-sys-color-surface-container-highest);
@@ -1057,6 +1274,12 @@
   .list .action {
     vertical-align: middle;
   }
+  /* How much of something is in use, as a number and as a line below it. */
+  .load {
+    display: inline-grid;
+    gap: var(--gap-xs);
+    min-inline-size: 6rem;
+  }
   /* Words stay whole where the columns stay beside each other. */
   .list-fixed :is(th, td) {
     overflow-wrap: break-word;
@@ -1193,6 +1416,37 @@
     max-inline-size: var(--measure);
   }
 
+  /* What happens one after the other. */
+  .timeline {
+    list-style: none;
+  }
+  .timeline > li {
+    display: grid;
+    gap: var(--gap-xs);
+    padding-block-end: var(--gap-m);
+    padding-inline-start: var(--gap-m);
+    border-inline-start: 2px solid var(--line);
+  }
+  .timeline > li[data-due] {
+    border-inline-start-color: var(--md-sys-color-primary);
+  }
+  .timeline-day {
+    color: var(--faint);
+    font: var(--label-medium);
+  }
+  .timeline > [data-due] .timeline-day {
+    color: var(--md-sys-color-primary);
+  }
+  .timeline-event {
+    display: flex;
+    gap: var(--gap-s);
+  }
+  .timeline-event > .md-icon {
+    flex: none;
+    color: var(--faint);
+    font-size: 1.25rem;
+  }
+
   .empty {
     padding: var(--gap-xl) var(--gap-m);
     border-radius: var(--md-sys-shape-corner-large);
@@ -1200,6 +1454,17 @@
     color: var(--faint);
     font: var(--body-large);
     text-align: center;
+  }
+  div.empty {
+    display: grid;
+    justify-items: center;
+    gap: var(--gap-m);
+  }
+  .empty > p {
+    max-inline-size: 32rem;
+  }
+  .empty > .md-icon {
+    font-size: 3rem;
   }
 
   /* The newest of something, in a few lines. */
@@ -1224,27 +1489,6 @@
   .brief > li > :last-child {
     flex: none;
     text-align: end;
-  }
-
-  /* Lines that open to tell more. */
-  .unfold {
-    list-style: none;
-  }
-  .unfold > li + li {
-    border-block-start: 1px solid var(--line);
-  }
-  .unfold summary {
-    padding-block: var(--gap-m);
-    cursor: pointer;
-  }
-  .unfold summary > * {
-    margin-inline-start: var(--gap-s);
-  }
-  .unfold h2 {
-    font: var(--title-medium);
-  }
-  .unfold .columns {
-    padding-block-end: var(--gap-m);
   }
 
   /* Places to go to, in columns that the groups fill one after the other. */
@@ -1357,49 +1601,21 @@
     overflow-wrap: anywhere;
   }
 
-  /* Bars that the page draws itself. The names of their parts are those of SVG. */
+  /* One kind of bar has the colour of the operator. Several are told apart by those of the library. */
   .chart {
-    display: grid;
-    gap: var(--gap-s);
-    max-inline-size: 40rem;
+    --md-chart-surface: var(--md-sys-color-surface-container-low);
   }
-  .chart figcaption {
-    font: var(--title-medium);
+  .chart-one {
+    --md-chart-color-1: var(--md-sys-color-primary);
   }
-  .chart > svg {
-    inline-size: 100%;
+  /* How much more or less it is than before. */
+  .change {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-xs);
+    font-size: 0.875rem;
+    --md-icon-size: 1.125rem;
   }
-  .chart text {
-    fill: var(--faint);
-    font-size: 0.75rem;
-  }
-  .chart-line {
-    stroke: var(--line);
-  }
-  .chart-zero {
-    stroke: var(--md-sys-color-outline);
-  }
-  .chart-bar {
-    fill: var(--md-sys-color-primary);
-    print-color-adjust: exact;
-  }
-  .chart-room {
-    fill: transparent;
-  }
-  .chart-month:hover .chart-room {
-    fill: var(--md-sys-color-surface-container);
-  }
-  /* Without every second month the others have room. */
-  @media (width < 600px) {
-    .chart-spare {
-      display: none;
-    }
-  }
-  /* What the bar below the pointer stands for. The table says it to everyone else. */
-  .chart-month:not(:hover) .chart-told {
-    visibility: hidden;
-  }
-
   /* One click selects the whole of what can be copied. */
   .copyable {
     display: inline-flex;
