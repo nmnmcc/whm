@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/@effect/docgen/schema.json",
-  "projectHomepage": "https://nmnmcc.github.io/whm/",
-  "srcLink": "https://github.com/nmnmcc/whm/blob/main/src/",
+  "projectHomepage": "https://nmnmcc.github.io/wsctl/",
+  "srcLink": "https://github.com/nmnmcc/wsctl/blob/main/src/",
   "srcDir": "src",
   "outDir": "dist/docgen",
   "enforceVersion": false,

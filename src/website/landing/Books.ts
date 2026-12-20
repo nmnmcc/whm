@@ -22,7 +22,7 @@ export const Books: Section = (h, _to, { words: { books } }) =>
             .children(
               h.code.children(
                 ...Array.flatMap(refusals, ({ answer, statement }) => [
-                  h.span.class("faint").children("whm=# "),
+                  h.span.class("faint").children("wsctl=# "),
                   `${statement}\n`,
                   h.strong("ERROR:"),
                   `  ${answer}\n`,

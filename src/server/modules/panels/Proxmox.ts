@@ -79,7 +79,7 @@ const settingsFor = ({ options }: Account, settings: Settings): Effect.Effect<Se
     Effect.map((choices) => ({ ...settings, ...choices })),
   );
 
-const tagOf = (service: ServiceId): string => `whm-${service}`;
+const tagOf = (service: ServiceId): string => `wsctl-${service}`;
 
 const isTagged = (service: ServiceId, tags = ""): boolean =>
   Array.contains(String.split(/[;, ]/)(tags), tagOf(service));

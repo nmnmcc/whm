@@ -13,7 +13,7 @@ import Thread from "./worker.ts?worker";
 export class Theatre extends Context.Service<
   Theatre,
   RpcClient.FromGroup<typeof Stage, RpcClientError.RpcClientError>
->()("whm/demo/Theatre") {
+>()("wsctl/demo/Theatre") {
   static readonly layer = (opening: Opening) =>
     Layer.effect(this, RpcClient.make(Stage)).pipe(
       // One world for everyone, who need not wait for each other.

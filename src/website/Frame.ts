@@ -77,10 +77,10 @@ export const framed = (h: Markup, to: To, place: Place, content: Shown): Shown =
       h.a
         .class("top-brand")
         .attr("href", to(homeIn(language)))
-        .children("whm"),
+        .children("wsctl"),
       h.nav
         .class("top-ways")
-        .attr("aria-label", "whm")
+        .attr("aria-label", "wsctl")
         .children(
           ...Array.map(ways(to, place), ({ href, isHere, label }) =>
             h.a.attrs({ href, "aria-current": isHere ? "true" : undefined }).children(label),

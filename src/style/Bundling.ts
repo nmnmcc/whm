@@ -1,4 +1,4 @@
-/** What every bundle with pages of whm needs to know. */
+/** What every bundle with pages of wsctl needs to know. */
 import * as zlib from "node:zlib";
 
 import { NodeServices } from "@effect/platform-node";
@@ -15,7 +15,7 @@ export const browsers = ["chrome123", "edge123", "firefox128", "safari17.5", "io
 const kept = Effect.fnUntraced(function* (folders: ReadonlyArray<string>) {
   const files = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const directory = yield* files.makeTempDirectory({ prefix: "whm-material-" });
+  const directory = yield* files.makeTempDirectory({ prefix: "wsctl-material-" });
   const font = path.join(directory, "icons.woff2");
   const sheet = path.join(directory, "material.css");
   yield* files.writeFile(font, yield* Icons.subset(folders));
@@ -27,10 +27,10 @@ const everything = Effect.all({ font: Icons.whole, sheet: Sheets.whole });
 
 /**
  * Gives the styles what the code in some folders needs of the library:
- * `#icons` and `#material`. While whm is developed, it is all of it.
+ * `#icons` and `#material`. While wsctl is developed, it is all of it.
  */
 export const material = (...folders: ReadonlyArray<string>): Plugin => ({
-  name: "whm:material",
+  name: "wsctl:material",
   config: (_, { command }) =>
     (command === "serve" ? everything : kept(folders)).pipe(
       Effect.map(({ font, sheet }) => ({ resolve: { alias: { "#icons": font, "#material": sheet } } })),
@@ -48,7 +48,7 @@ const brotli = (text: string) =>
 
 /** Adds each script and each style sheet once more below `br`, as small as they get. That takes too long for an answer. */
 export const smaller: Plugin = {
-  name: "whm:smaller",
+  name: "wsctl:smaller",
   generateBundle: {
     order: "post",
     handler(_, bundle) {

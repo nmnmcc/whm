@@ -57,7 +57,7 @@ const inText = (lines: ReadonlyArray<string>): Option.Option<string> =>
   Option.liftPredicate(String.trim(Array.join(lines, "\n")), String.isNonEmpty);
 
 /**
- * The part of a text that answers a mail of whm. There is none if somebody
+ * The part of a text that answers a mail of wsctl. There is none if somebody
  * has only sent the mail back. The senders are the names and addresses by
  * which programs may call whoever wrote the mail.
  */

@@ -40,7 +40,7 @@ const known = Effect.gen(function* () {
 
 const container = Effect.orDie(Effect.fromNullishOr(document.querySelector("#demo")));
 
-/** Says that there will be nothing to see. The name of whm stands there already. */
+/** Says that there will be nothing to see. The name of wsctl stands there already. */
 const say = (text: string) =>
   Effect.map(container, (element) => {
     const paragraph = document.createElement("p");

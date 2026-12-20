@@ -5,11 +5,11 @@ import { repository } from "../Project.ts";
 import type { Section } from "./Reader.ts";
 
 const commands = `git clone ${repository}
-cd whm
+cd wsctl
 pnpm install --frozen-lockfile
 pnpm build
-pnpm whm install
-pnpm whm serve`;
+pnpm wsctl install
+pnpm wsctl serve`;
 
 export const Start: Section = (h, to, { words: { freedom, start } }) =>
   h.section

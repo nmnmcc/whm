@@ -1,4 +1,4 @@
-/** What whm does in a night, while the hands of a clock go round. Nothing is left to do by hand. */
+/** What wsctl does in a night, while the hands of a clock go round. Nothing is left to do by hand. */
 import { Icon } from "@nmnmcc/material/Icon";
 import { path } from "@nmnmcc/material/Shapes";
 import { Array } from "effect";

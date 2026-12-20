@@ -52,7 +52,7 @@ export const landings = (results: Results): ReadonlyArray<Sheet> => {
 export const missingPage: Sheet = {
   path: missing,
   language: "en",
-  title: `${texts.en.missing.title} · whm`,
+  title: `${texts.en.missing.title} · wsctl`,
   description: texts.en.missing.about,
   view: (h, to) =>
     framed(
@@ -68,7 +68,7 @@ export const missingPage: Sheet = {
           Array.map(Language.literals, (language) =>
             h.p
               .attr("lang", language)
-              .children(texts[language].missing.about, " ", h.a.attr("href", to(homeIn(language))).children("whm")),
+              .children(texts[language].missing.about, " ", h.a.attr("href", to(homeIn(language))).children("wsctl")),
           ),
         ),
     ),

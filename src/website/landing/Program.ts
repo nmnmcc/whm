@@ -10,7 +10,7 @@ import type { Section } from "./Reader.ts";
 const steps = [
   [
     "write",
-    `curl "$WHM/api/staff/customers/$CUSTOMER/invoices" \\
+    `curl "$WSCTL/api/staff/customers/$CUSTOMER/invoices" \\
   --header "Authorization: Bearer $KEY" \\
   --json '{
     "due": "2027-01-31", "notes": "",
@@ -20,13 +20,13 @@ const steps = [
   ],
   [
     "issue",
-    `curl "$WHM/api/staff/invoices/$INVOICE/issue" \\
+    `curl "$WSCTL/api/staff/invoices/$INVOICE/issue" \\
   --header "Authorization: Bearer $KEY" \\
   --json '{ "announce": true }'`,
   ],
   [
     "print",
-    `curl "$WHM/api/staff/invoices/$INVOICE/document" \\
+    `curl "$WSCTL/api/staff/invoices/$INVOICE/document" \\
   --header "Authorization: Bearer $KEY" --output invoice.pdf`,
   ],
 ] as const;

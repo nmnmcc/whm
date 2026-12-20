@@ -34,7 +34,7 @@ import * as Time from "./Time.ts";
 import * as World from "./World.ts";
 
 /** What the page around the demo has said when it started this thread. */
-class Visitor extends Context.Service<Visitor, Opening>()("whm/demo/Visitor") {
+class Visitor extends Context.Service<Visitor, Opening>()("wsctl/demo/Visitor") {
   static readonly layer = Layer.effect(this, Effect.orDie(Schema.decodeEffect(Opening)(self.name)));
 }
 
@@ -48,7 +48,9 @@ const fetched = Effect.fnUntraced(function* (path: string) {
 const bytes = (path: string) => Effect.orDie(Effect.flatMap(fetched(path), ({ arrayBuffer }) => arrayBuffer));
 
 /** How far the world is, for whoever waits. */
-class Beginning extends Context.Service<Beginning, SubscriptionRef.SubscriptionRef<Progress>>()("whm/demo/Beginning") {
+class Beginning extends Context.Service<Beginning, SubscriptionRef.SubscriptionRef<Progress>>()(
+  "wsctl/demo/Beginning",
+) {
   static readonly layer = Layer.effect(this, SubscriptionRef.make<Progress>({ _tag: "Underway", step: "files" }));
 }
 
@@ -102,7 +104,7 @@ const room = 50;
 
 /** The mails that were sent, the latest first. */
 class Mailbox extends Context.Service<Mailbox, SubscriptionRef.SubscriptionRef<ReadonlyArray<Sent>>>()(
-  "whm/demo/Mailbox",
+  "wsctl/demo/Mailbox",
 ) {
   static readonly layer = Layer.effect(this, SubscriptionRef.make<ReadonlyArray<Sent>>([]));
 }
@@ -217,7 +219,7 @@ const play = Effect.gen(function* () {
 });
 
 /** What can be asked for once the world is open. */
-class Scene extends Context.Service<Scene, Effect.Success<typeof play>>()("whm/demo/Scene") {}
+class Scene extends Context.Service<Scene, Effect.Success<typeof play>>()("wsctl/demo/Scene") {}
 
 const handlers = Stage.toLayer(
   Effect.gen(function* () {

@@ -10,12 +10,12 @@ export const texts: Texts = {
     languages: "語言",
     license: "自由軟體，以 AGPL 3.0 發布",
   },
-  title: "Web System Control（whm）：主機服務商的計費、開通與客服系統",
+  title: "Web System Control（wsctl）：主機服務商的計費、開通與客服系統",
   description:
-    "Web System Control（whm）是為主機服務商而寫的自由軟體：給客戶開帳單、開通伺服器、續費網域、處理工單。打開瀏覽器就能完整試用。",
+    "Web System Control（wsctl）是為主機服務商而寫的自由軟體：給客戶開帳單、開通伺服器、續費網域、處理工單。打開瀏覽器就能完整試用。",
   opening: {
     kind: "主機服務商的計費、開通與客服系統",
-    title: "主機公司的夜班，交給 whm",
+    title: "主機公司的夜班，交給 wsctl",
     about: "開帳單、扣款、開通伺服器、續費網域，順便提醒忘了付款的人。早上醒來，帳目分毫不差。",
     tryIt: "在瀏覽器裡試用",
     read: "閱讀文件",
@@ -23,7 +23,7 @@ export const texts: Texts = {
   },
   night: {
     title: "在您熟睡時",
-    about: "每天夜裡，whm 會檢查所有帳戶、網域和帳單，把該做的事做完。",
+    about: "每天夜裡，wsctl 會檢查所有帳戶、網域和帳單，把該做的事做完。",
     invoices: "為即將續費的服務開立帳單",
     payments: "信用卡扣款，並寄出收據",
     reminders: "溫和地提醒忘了付款的客戶",
@@ -60,7 +60,7 @@ export const texts: Texts = {
   },
   books: {
     title: "錯帳，進不來",
-    about: "多數軟體在程式碼裡檢查金額，然後祈禱沒有漏掉哪條路徑。whm 把規則寫進資料庫本身，沒有任何路徑能繞過去。",
+    about: "多數軟體在程式碼裡檢查金額，然後祈禱沒有漏掉哪條路徑。wsctl 把規則寫進資料庫本身，沒有任何路徑能繞過去。",
     refused: "以下這些，PostgreSQL 一概拒絕",
     sum: "總額與明細之和不符的帳單",
     final: "對已付帳單的修改",
@@ -94,10 +94,10 @@ export const texts: Texts = {
   },
   demo: {
     title: "不用約業務，直接打開",
-    about: "示範不是影片，也不是別人的伺服器，而是完整的 whm 連同它的 PostgreSQL 資料庫，一起在您的瀏覽器裡執行。",
+    about: "示範不是影片，也不是別人的伺服器，而是完整的 wsctl 連同它的 PostgreSQL 資料庫，一起在您的瀏覽器裡執行。",
     shop: "下一張訂單並付款，用一張不存在的信用卡就行。",
     office: "回覆工單，查看帳目，任何設定都可以改。",
-    mails: "閱讀 whm 寫的郵件，與收件人看到的一模一樣。",
+    mails: "閱讀 wsctl 寫的郵件，與收件人看到的一模一樣。",
     time: "讓一個月過去，看看誰付了款。",
     open: "打開示範",
     note: "無需註冊。您在裡面做的一切都留在自己的電腦上。",
@@ -105,12 +105,12 @@ export const texts: Texts = {
   freedom: {
     title: "永遠屬於您",
     about:
-      "whm 是自由軟體。您可以閱讀它、修改它，給十個客戶用，也可以給一百萬個客戶用。沒有能把您關停的授權伺服器，沒有加密過的檔案，也沒有每年一月就漲價的價目表。",
+      "wsctl 是自由軟體。您可以閱讀它、修改它，給十個客戶用，也可以給一百萬個客戶用。沒有能把您關停的授權伺服器，沒有加密過的檔案，也沒有每年一月就漲價的價目表。",
   },
   start: {
     title: "今晚就開始",
     about: "一個程式，一個 PostgreSQL 資料庫。不需要 Redis，也不需要 cron。",
-    young: "whm 還很年輕：功能齊全，也經過測試，但還沒有人在正式環境中執行它。您可以成為第一個。",
+    young: "wsctl 還很年輕：功能齊全，也經過測試，但還沒有人在正式環境中執行它。您可以成為第一個。",
     install: "安裝方法",
     source: "閱讀原始碼",
   },

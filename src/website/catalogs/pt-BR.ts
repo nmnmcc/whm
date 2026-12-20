@@ -10,21 +10,21 @@ export const texts: Texts = {
     languages: "Idioma",
     license: "Software livre sob a AGPL 3.0",
   },
-  title: "Web System Control (whm): faturamento, ativação e suporte para provedores de hospedagem",
+  title: "Web System Control (wsctl): faturamento, ativação e suporte para provedores de hospedagem",
   description:
-    "O Web System Control (whm) é um software livre que emite as faturas dos seus clientes, ativa os servidores, renova os domínios e recebe os chamados. Experimente tudo no navegador.",
+    "O Web System Control (wsctl) é um software livre que emite as faturas dos seus clientes, ativa os servidores, renova os domínios e recebe os chamados. Experimente tudo no navegador.",
   opening: {
     kind: "Faturamento, ativação e suporte para provedores de hospedagem",
     title: "O turno da noite da sua empresa de hospedagem",
     about:
-      "O whm emite as faturas, cobra os cartões, ativa os servidores, renova os domínios e lembra quem esqueceu. De manhã, as contas fecham, até o último centavo.",
+      "O wsctl emite as faturas, cobra os cartões, ativa os servidores, renova os domínios e lembra quem esqueceu. De manhã, as contas fecham, até o último centavo.",
     tryIt: "Experimentar no navegador",
     read: "Ler o manual",
     promise: "Software livre. Sem chave de licença, sem preço por cliente, e nada é enviado a ninguém.",
   },
   night: {
     title: "Enquanto você dorme",
-    about: "Toda noite, o whm passa por todas as contas, domínios e faturas, e faz o que é preciso.",
+    about: "Toda noite, o wsctl passa por todas as contas, domínios e faturas, e faz o que é preciso.",
     invoices: "Faturas emitidas para as renovações",
     payments: "Cartões cobrados, recibos enviados",
     reminders: "Lembretes gentis para quem esqueceu",
@@ -78,7 +78,7 @@ export const texts: Texts = {
   books: {
     title: "Número errado não entra",
     about:
-      "A maioria dos programas confere o dinheiro no código e torce para não ter esquecido nenhum caminho. No whm, as regras ficam no próprio banco de dados, e não há como contorná-las.",
+      "A maioria dos programas confere o dinheiro no código e torce para não ter esquecido nenhum caminho. No wsctl, as regras ficam no próprio banco de dados, e não há como contorná-las.",
     refused: "O PostgreSQL recusa",
     sum: "uma fatura cujo total não é a soma dos itens",
     final: "a alteração de uma fatura paga",
@@ -114,10 +114,10 @@ export const texts: Texts = {
   demo: {
     title: "Sem reunião de vendas. É só abrir.",
     about:
-      "A demonstração não é um vídeo nem o servidor de outra pessoa. É o whm inteiro, com o seu banco de dados PostgreSQL, rodando no seu navegador.",
+      "A demonstração não é um vídeo nem o servidor de outra pessoa. É o wsctl inteiro, com o seu banco de dados PostgreSQL, rodando no seu navegador.",
     shop: "Peça alguma coisa e pague, com um cartão que não existe.",
     office: "Responda a um chamado, confira as contas, mude qualquer configuração.",
-    mails: "Leia o que o whm escreve, exatamente como chega.",
+    mails: "Leia o que o wsctl escreve, exatamente como chega.",
     time: "Deixe passar um mês e veja quem pagou.",
     open: "Abrir a demonstração",
     note: "Sem cadastro. O que você faz ali fica no seu computador.",
@@ -125,12 +125,13 @@ export const texts: Texts = {
   freedom: {
     title: "Seu, para sempre",
     about:
-      "O whm é software livre. Leia, modifique, use para dez clientes ou para um milhão. Não há servidor de licenças que possa desligar você, nem arquivo criptografado, nem tabela de preços que sobe todo janeiro.",
+      "O wsctl é software livre. Leia, modifique, use para dez clientes ou para um milhão. Não há servidor de licenças que possa desligar você, nem arquivo criptografado, nem tabela de preços que sobe todo janeiro.",
   },
   start: {
     title: "Comece hoje à noite",
     about: "Um programa, um banco de dados PostgreSQL. Sem Redis, sem cron.",
-    young: "O whm é jovem: tudo está pronto e testado, mas ninguém o usa em produção ainda. O primeiro pode ser você.",
+    young:
+      "O wsctl é jovem: tudo está pronto e testado, mas ninguém o usa em produção ainda. O primeiro pode ser você.",
     install: "Como instalar",
     source: "Ler o código-fonte",
   },

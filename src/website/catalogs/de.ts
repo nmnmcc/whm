@@ -10,21 +10,21 @@ export const texts: Texts = {
     languages: "Sprache",
     license: "Freie Software unter der AGPL 3.0",
   },
-  title: "Web System Control (whm): Abrechnung, Bereitstellung und Support für Webhoster",
+  title: "Web System Control (wsctl): Abrechnung, Bereitstellung und Support für Webhoster",
   description:
-    "Web System Control (whm) ist freie Software, die für Ihr Hosting Rechnungen schreibt, Server einrichtet, Domains verlängert und Anfragen annimmt. Alles davon lässt sich im Browser ausprobieren.",
+    "Web System Control (wsctl) ist freie Software, die für Ihr Hosting Rechnungen schreibt, Server einrichtet, Domains verlängert und Anfragen annimmt. Alles davon lässt sich im Browser ausprobieren.",
   opening: {
     kind: "Abrechnung, Bereitstellung und Support für Webhoster",
     title: "Die Nachtschicht Ihres Hostings",
     about:
-      "whm schreibt die Rechnungen, belastet die Karten, richtet Server ein, verlängert Domains und erinnert alle, die es vergessen haben. Am Morgen stimmen die Bücher auf den Cent.",
+      "wsctl schreibt die Rechnungen, belastet die Karten, richtet Server ein, verlängert Domains und erinnert alle, die es vergessen haben. Am Morgen stimmen die Bücher auf den Cent.",
     tryIt: "Im Browser ausprobieren",
     read: "Handbuch lesen",
     promise: "Freie Software. Kein Lizenzschlüssel, kein Preis pro Konto, und nichts telefoniert nach Hause.",
   },
   night: {
     title: "Während Sie schlafen",
-    about: "Jede Nacht geht whm alle Konten, Domains und Rechnungen durch und erledigt, was ansteht.",
+    about: "Jede Nacht geht wsctl alle Konten, Domains und Rechnungen durch und erledigt, was ansteht.",
     invoices: "Rechnungen für anstehende Verlängerungen",
     payments: "Karten belastet, Belege verschickt",
     reminders: "Freundliche Erinnerungen an Vergessliche",
@@ -78,7 +78,7 @@ export const texts: Texts = {
   books: {
     title: "Falsche Zahlen kommen nicht hinein",
     about:
-      "Die meiste Software prüft das Geld in ihrem Code und hofft, dass kein Weg vergessen wurde. Bei whm stehen die Regeln in der Datenbank selbst, und an ihr führt kein Weg vorbei.",
+      "Die meiste Software prüft das Geld in ihrem Code und hofft, dass kein Weg vergessen wurde. Bei wsctl stehen die Regeln in der Datenbank selbst, und an ihr führt kein Weg vorbei.",
     refused: "PostgreSQL weist zurück",
     sum: "eine Rechnung, deren Summe nicht die ihrer Posten ist",
     final: "eine Änderung an einer bezahlten Rechnung",
@@ -114,10 +114,10 @@ export const texts: Texts = {
   demo: {
     title: "Kein Verkaufsgespräch. Einfach öffnen.",
     about:
-      "Die Demo ist kein Video und auch kein fremder Server. Das ganze whm läuft samt seiner PostgreSQL-Datenbank in Ihrem Browser.",
+      "Die Demo ist kein Video und auch kein fremder Server. Das ganze wsctl läuft samt seiner PostgreSQL-Datenbank in Ihrem Browser.",
     shop: "Bestellen Sie etwas und bezahlen Sie es, mit einer Karte, die es nicht gibt.",
     office: "Beantworten Sie eine Anfrage, sehen Sie in die Bücher, ändern Sie jede Einstellung.",
-    mails: "Lesen Sie, was whm schreibt, genau so, wie es ankommt.",
+    mails: "Lesen Sie, was wsctl schreibt, genau so, wie es ankommt.",
     time: "Lassen Sie einen Monat vergehen, und sehen Sie nach, wer bezahlt hat.",
     open: "Demo öffnen",
     note: "Ohne Registrierung. Was Sie dort tun, bleibt auf Ihrem Computer.",
@@ -125,13 +125,13 @@ export const texts: Texts = {
   freedom: {
     title: "Ihres, für immer",
     about:
-      "whm ist freie Software. Lesen Sie es, ändern Sie es, betreiben Sie es für zehn Konten oder für eine Million. Es gibt keinen Lizenzserver, der Sie abschalten könnte, keine verschlüsselte Datei und keine Preisliste, die jeden Januar wächst.",
+      "wsctl ist freie Software. Lesen Sie es, ändern Sie es, betreiben Sie es für zehn Konten oder für eine Million. Es gibt keinen Lizenzserver, der Sie abschalten könnte, keine verschlüsselte Datei und keine Preisliste, die jeden Januar wächst.",
   },
   start: {
     title: "Fangen Sie heute Abend an",
     about: "Ein Programm, eine PostgreSQL-Datenbank, kein Redis, kein Cron.",
     young:
-      "whm ist jung: Alles ist da und getestet, aber noch läuft es nirgends im Alltagsbetrieb. Sie könnten die Ersten sein.",
+      "wsctl ist jung: Alles ist da und getestet, aber noch läuft es nirgends im Alltagsbetrieb. Sie könnten die Ersten sein.",
     install: "So wird es installiert",
     source: "Quelltext lesen",
   },

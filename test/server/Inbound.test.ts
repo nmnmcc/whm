@@ -164,7 +164,7 @@ layer(World.layer, { buildPerTest: true })("Inbound", (test) => {
         { "Return-Path": "<>" },
         { "Content-Type": "multipart/report; boundary=x" },
         { From: desk },
-        { From: "whm <billing@host.example>" },
+        { From: "wsctl <billing@host.example>" },
       ];
       const results = yield* Effect.forEach(automatic, (headers) => outcome(letter(headers)));
       assert.deepStrictEqual(Array.dedupe(results), ["done"]);

@@ -1,4 +1,7 @@
-/** Everything that whm does between an order and its renewal. Each part has a card, and what is most to look at has the most room. */
+/**
+ * Everything that wsctl does between an order and its renewal. Each part has a card, and what is most to look at has
+ * the most room.
+ */
 import { Icon } from "@nmnmcc/material/Icon";
 import { Array, Record } from "effect";
 
@@ -16,7 +19,7 @@ const Card = (h: Markup, place: string, icon: string, { about, name }: Named, ..
     .class(`part part-${place}`)
     .children(h.div.class("part-words").children(Icon(h, icon), h.h3(name), h.p(about)), ...shown);
 
-/** The systems that whm speaks to, by the names that they have in the program. */
+/** The systems that wsctl speaks to, by the names that they have in the program. */
 const Names = (h: Markup, names: ReadonlyArray<string>) =>
   h.ul.class("names").children(Array.map(names, (name) => h.li(name)));
 

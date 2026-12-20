@@ -67,7 +67,7 @@ const Window = Mount.make(
     ),
 );
 
-/** Follows the links of a mail that lead to whm. All others open in a window of their own. */
+/** Follows the links of a mail that lead to wsctl. All others open in a window of their own. */
 const Links = Mount.makeStream("Links", { args: { url: Schema.String } }, (node: HTMLIFrameElement, { url }) =>
   Stream.callback<string>((queue) =>
     Effect.sync(() => {
@@ -100,13 +100,13 @@ const nextDay = () =>
   );
 
 const Props = Schema.Struct({
-  /** Where the pages of whm are. */
+  /** Where the pages of wsctl are. */
   url: Schema.String,
   language: Language,
   region: Schema.NullOr(CountryCode),
 });
 
-/** What whm has done since time was last let pass. */
+/** What wsctl has done since time was last let pass. */
 const Done = Day.mapFields(Struct.pick(["invoices", "payments", "mails"]));
 const nothing: typeof Done.Type = { invoices: 0, payments: 0, mails: 0 };
 
@@ -226,7 +226,7 @@ const Shell = Html.component({
     }));
     if (place === null || progress._tag !== "Open") {
       return AsyncResult.isFailure(h.queries.opened)
-        ? h.main.class("start").children(h.p.class("start-brand").children("whm"), h.p(words.failed))
+        ? h.main.class("start").children(h.p.class("start-brand").children("wsctl"), h.p(words.failed))
         : Start(h, words, { progress, chosen: place, onChose: (chosen) => Message.Chose({ place: chosen }) });
     }
 
@@ -263,7 +263,7 @@ const Shell = Html.component({
         .class("stage-places")
         .attr("aria-label", words.title)
         .children(
-          h.h1("whm"),
+          h.h1("wsctl"),
           Tabs(h, {
             label: words.title,
             value: place,
@@ -298,7 +298,7 @@ const Shell = Html.component({
             .class("about-ways")
             .children(
               LinkButton(h, { label: words.startOver, color: "text", href: "" }),
-              LinkButton(h, { label: "GitHub", color: "text", href: "https://github.com/nmnmcc/whm" }),
+              LinkButton(h, { label: "GitHub", color: "text", href: "https://github.com/nmnmcc/wsctl" }),
               LinkButton(h, { label: words.website, color: "tonal", href: `../${homeIn(language)}` }),
             ),
         ),

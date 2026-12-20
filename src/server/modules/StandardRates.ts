@@ -13,4 +13,4 @@ export class StandardRates extends Context.Service<
     /** Those of a day. A state for which it is not clear which rate is the usual one is left out. */
     readonly on: (day: CalendarDate) => Effect.Effect<HashMap.HashMap<CountryCode, Rate>, ModuleError>;
   }
->()("whm/server/modules/StandardRates") {}
+>()("wsctl/server/modules/StandardRates") {}

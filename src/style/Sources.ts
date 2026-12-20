@@ -28,7 +28,7 @@ export const library = Effect.gen(function* () {
   return path.dirname(yield* at("@nmnmcc/material"));
 });
 
-/** The texts in some folders of whm, such as `components`. */
+/** The texts in some folders of wsctl, such as `components`. */
 export const ownCode = Effect.fnUntraced(function* (folders: ReadonlyArray<string>) {
   const path = yield* Path.Path;
   const own = yield* Effect.orDie(path.fromFileUrl(new URL("..", import.meta.url)));

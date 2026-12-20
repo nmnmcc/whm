@@ -1,4 +1,7 @@
-/** Makes the scripts of the demo: its page with the thread for the world, the service worker, and the pages of whm in it. */
+/**
+ * Makes the scripts of the demo: its page with the thread for the world, the service worker, and the pages of wsctl in
+ * it.
+ */
 import { gzipSync } from "node:zlib";
 
 import { Effect, Path, Record, String } from "effect";
@@ -11,7 +14,7 @@ const made = (config: InlineConfig) =>
 
 /** Packs the files of PostgreSQL, which the thread unpacks: hosts for files do so only with the kinds that they know. */
 const packed = (): Plugin => ({
-  name: "whm:packed",
+  name: "wsctl:packed",
   generateBundle: (_, files) => {
     for (const file of Record.values(files)) {
       if (file.type === "asset" && String.endsWith(".data")(file.fileName)) file.source = gzipSync(file.source);

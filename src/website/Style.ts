@@ -1,4 +1,7 @@
-/** Puts the style of the site together with that of whm, from which it takes its colours and its parts, and its one script. */
+/**
+ * Puts the style of the site together with that of wsctl, from which it takes its colours and its parts, and its one
+ * script.
+ */
 import { Array, Effect, HashSet, Path, pipe, String } from "effect";
 import { build, type CSSOptions } from "vite";
 

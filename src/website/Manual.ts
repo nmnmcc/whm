@@ -141,7 +141,7 @@ export const labels: Labels = {
 };
 
 /** Said where someone chooses a language. */
-const hint = "The manual is in English. The first page and whm itself speak all of these:";
+const hint = "The manual is in English. The first page and wsctl itself speak all of these:";
 
 export const manual = (
   pages: ReadonlyArray<Page>,
@@ -156,7 +156,7 @@ export const manual = (
       scripts: ["pagefind/pagefind-component-ui.js", "copy.js"],
       styles: ["pagefind/pagefind-component-ui.css"],
       language: "en",
-      title: `${page.title} · whm`,
+      title: `${page.title} · wsctl`,
       description: page.description,
       view: (h, to) => {
         const inside = contents(h, page);

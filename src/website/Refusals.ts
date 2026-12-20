@@ -1,4 +1,4 @@
-/** What PostgreSQL says to whoever changes the books behind the back of whm. A test asks it. */
+/** What PostgreSQL says to whoever changes the books behind the back of wsctl. A test asks it. */
 export interface Refusal {
   readonly statement: string;
   readonly answer: string;

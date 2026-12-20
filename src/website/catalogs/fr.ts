@@ -10,14 +10,14 @@ export const texts: Texts = {
     languages: "Langue",
     license: "Logiciel libre sous AGPL 3.0",
   },
-  title: "Web System Control (whm) : facturation, mise en service et assistance pour hébergeurs",
+  title: "Web System Control (wsctl) : facturation, mise en service et assistance pour hébergeurs",
   description:
-    "Web System Control (whm) est un logiciel libre qui facture vos clients, met leurs serveurs en service, renouvelle leurs noms de domaine et reçoit leurs demandes. Essayez-le en entier dans votre navigateur.",
+    "Web System Control (wsctl) est un logiciel libre qui facture vos clients, met leurs serveurs en service, renouvelle leurs noms de domaine et reçoit leurs demandes. Essayez-le en entier dans votre navigateur.",
   opening: {
     kind: "Facturation, mise en service et assistance pour hébergeurs",
     title: "L’équipe de nuit de votre hébergement",
     about:
-      "whm établit les factures, débite les cartes, met les serveurs en service, renouvelle les noms de domaine et relance les personnes qui ont oublié. Au matin, les comptes sont justes, au centime près.",
+      "wsctl établit les factures, débite les cartes, met les serveurs en service, renouvelle les noms de domaine et relance les personnes qui ont oublié. Au matin, les comptes sont justes, au centime près.",
     tryIt: "Essayer dans le navigateur",
     read: "Lire le manuel",
     promise: "Logiciel libre. Pas de clé de licence, pas de prix par client, et rien n’est transmis à personne.",
@@ -25,7 +25,7 @@ export const texts: Texts = {
   night: {
     title: "Pendant que vous dormez",
     about:
-      "Chaque nuit, whm passe en revue tous les comptes, noms de domaine et factures, et fait ce qu’il y a à faire.",
+      "Chaque nuit, wsctl passe en revue tous les comptes, noms de domaine et factures, et fait ce qu’il y a à faire.",
     invoices: "Factures établies pour les renouvellements",
     payments: "Cartes débitées, reçus envoyés",
     reminders: "Rappels aimables en cas d’oubli",
@@ -78,7 +78,7 @@ export const texts: Texts = {
   books: {
     title: "Les chiffres faux n’entrent pas",
     about:
-      "La plupart des logiciels vérifient l’argent dans leur code en espérant n’avoir oublié aucun chemin. Chez whm, les règles sont dans la base de données elle-même, et rien ne la contourne.",
+      "La plupart des logiciels vérifient l’argent dans leur code en espérant n’avoir oublié aucun chemin. Chez wsctl, les règles sont dans la base de données elle-même, et rien ne la contourne.",
     refused: "PostgreSQL refuse",
     sum: "une facture dont le total n’est pas la somme de ses lignes",
     final: "la modification d’une facture payée",
@@ -114,10 +114,10 @@ export const texts: Texts = {
   demo: {
     title: "Pas de rendez-vous commercial. Ouvrez-la.",
     about:
-      "La démo n’est ni une vidéo, ni le serveur de quelqu’un d’autre. C’est whm tout entier, avec sa base de données PostgreSQL, qui tourne dans votre navigateur.",
+      "La démo n’est ni une vidéo, ni le serveur de quelqu’un d’autre. C’est wsctl tout entier, avec sa base de données PostgreSQL, qui tourne dans votre navigateur.",
     shop: "Commandez quelque chose et payez, avec une carte qui n’existe pas.",
     office: "Répondez à une demande, consultez les comptes, changez n’importe quel paramètre.",
-    mails: "Lisez ce que whm écrit, exactement comme cela arrive.",
+    mails: "Lisez ce que wsctl écrit, exactement comme cela arrive.",
     time: "Laissez passer un mois, et voyez qui a payé.",
     open: "Ouvrir la démo",
     note: "Sans inscription. Ce que vous y faites reste sur votre ordinateur.",
@@ -125,13 +125,13 @@ export const texts: Texts = {
   freedom: {
     title: "À vous, pour de bon",
     about:
-      "whm est un logiciel libre. Lisez-le, modifiez-le, faites-le tourner pour dix clients ou pour un million. Aucun serveur de licences ne peut vous couper, aucun fichier n’est chiffré, et aucune grille tarifaire n’augmente chaque mois de janvier.",
+      "wsctl est un logiciel libre. Lisez-le, modifiez-le, faites-le tourner pour dix clients ou pour un million. Aucun serveur de licences ne peut vous couper, aucun fichier n’est chiffré, et aucune grille tarifaire n’augmente chaque mois de janvier.",
   },
   start: {
     title: "Commencez ce soir",
     about: "Un programme, une base de données PostgreSQL. Ni Redis, ni cron.",
     young:
-      "whm est jeune : tout est là et testé, mais personne ne l’utilise encore en production. Vous pourriez être les premiers.",
+      "wsctl est jeune : tout est là et testé, mais personne ne l’utilise encore en production. Vous pourriez être les premiers.",
     install: "Comment l’installer",
     source: "Lire le code source",
   },

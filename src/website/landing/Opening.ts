@@ -1,4 +1,4 @@
-/** What whm is, the way into it, and what it looks like. */
+/** What wsctl is, the way into it, and what it looks like. */
 import { LinkButton } from "@nmnmcc/material/Button";
 import { Shape } from "@nmnmcc/material/Shapes";
 

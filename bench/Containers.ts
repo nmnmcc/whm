@@ -35,7 +35,7 @@ export const start = Effect.fn("Containers.start")(function* (
     readonly options?: ReadonlyArray<string>;
   },
 ) {
-  const name = `whm-bench-${title}`;
+  const name = `wsctl-bench-${title}`;
   yield* fetched(image);
   yield* Effect.acquireRelease(
     run(

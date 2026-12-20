@@ -40,7 +40,7 @@ export const Start = <M>(
         h.p(opening.places[place]),
       );
   return h.main.class("start").children(
-    h.p.class("start-brand").children("whm"),
+    h.p.class("start-brand").children("wsctl"),
     h.h1(opening.title),
     h.p.class("start-about").children(opening.about),
     h.div.class("start-progress").children(

@@ -1,4 +1,4 @@
-/** What the demo says, apart from what whm says in it. */
+/** What the demo says, apart from what wsctl says in it. */
 import { Array } from "effect";
 
 import type { Language } from "#domain/Language";
@@ -36,7 +36,7 @@ export interface Texts {
   readonly nextMonth: string;
   /** Said while days pass. */
   readonly passing: string;
-  /** What whm has done in the days that have passed. Its numbers come as they are written. */
+  /** What wsctl has done in the days that have passed. Its numbers come as they are written. */
   readonly meanwhile: (done: Readonly<Record<"invoices" | "payments" | "mails", string>>) => string;
   readonly startOver: string;
   readonly noMails: string;
@@ -55,12 +55,12 @@ export const homeIn = (language: Language): string => (language === "en" ? "" : 
 
 export const texts: Record<Language, Texts> = {
   en: {
-    title: "whm demo",
+    title: "wsctl demo",
     shop: "Customer",
     office: "Staff",
     mails: "Mails",
     about:
-      "This is the server of whm with a PostgreSQL database, and both run in this tab. Nothing you do leaves your computer. The panel, the registrar and the payment provider are only played.",
+      "This is the server of wsctl with a PostgreSQL database, and both run in this tab. Nothing you do leaves your computer. The panel, the registrar and the payment provider are only played.",
     people: (password) =>
       `You are signed in as the customer Lena and as Ada from the staff. A link in a mail is opened by whoever the mail is for. Everyone has the password “${password}”.`,
     opening: {
@@ -70,13 +70,13 @@ export const texts: Record<Language, Texts> = {
       places: {
         shop: "You are Lena, a customer. Order something, pay a bill, ask for help.",
         office: "You are Ada from the staff. Answer a ticket, look at the books, change any setting.",
-        mails: "Read everything that whm writes, exactly as it arrives.",
+        mails: "Read everything that wsctl writes, exactly as it arrives.",
       },
-      time: "Time is yours too: let a day or a month pass, and whm does what is due meanwhile.",
+      time: "Time is yours too: let a day or a month pass, and wsctl does what is due meanwhile.",
       steps: {
         files: "Loading the files",
         database: "Starting PostgreSQL",
-        server: "Starting whm",
+        server: "Starting wsctl",
         guests: "Signing you in",
       },
       where: "Where would you like to begin?",
@@ -92,8 +92,8 @@ export const texts: Record<Language, Texts> = {
     meanwhile: ({ invoices, mails, payments }) =>
       `Meanwhile – invoices: ${invoices}, payments: ${payments}, mails: ${mails}`,
     startOver: "Start over",
-    noMails: "The mails that whm sends from now on arrive here. Place an order, or let some days pass.",
-    website: "About whm",
+    noMails: "The mails that wsctl sends from now on arrive here. Place an order, or let some days pass.",
+    website: "About wsctl",
     bill: {
       title: "Payment provider of the demo",
       about: "Here a customer would enter a card. In the demo no card is needed, and no money moves.",
@@ -106,12 +106,12 @@ export const texts: Record<Language, Texts> = {
     },
   },
   de: {
-    title: "whm-Demo",
+    title: "wsctl-Demo",
     shop: "Kundschaft",
     office: "Team",
     mails: "E-Mails",
     about:
-      "Das ist der Server von whm mit einer PostgreSQL-Datenbank, und beide laufen in diesem Tab. Nichts, was Sie tun, verlässt Ihren Computer. Panel, Registrar und Zahlungsanbieter werden nur gespielt.",
+      "Das ist der Server von wsctl mit einer PostgreSQL-Datenbank, und beide laufen in diesem Tab. Nichts, was Sie tun, verlässt Ihren Computer. Panel, Registrar und Zahlungsanbieter werden nur gespielt.",
     people: (password) =>
       `Angemeldet sind Sie als Lena aus der Kundschaft und als Ada aus dem Team. Einen Link in einer E-Mail öffnet, wer die E-Mail bekommen hat. Alle haben das Passwort „${password}“.`,
     opening: {
@@ -121,10 +121,15 @@ export const texts: Record<Language, Texts> = {
         shop: "Sie sind Lena und haben hier ein Kundenkonto. Bestellen Sie etwas, bezahlen Sie eine Rechnung, bitten Sie um Hilfe.",
         office:
           "Sie sind Ada aus dem Team. Beantworten Sie eine Anfrage, sehen Sie in die Bücher, ändern Sie jede Einstellung.",
-        mails: "Lesen Sie alles, was whm schreibt, genau so, wie es ankommt.",
+        mails: "Lesen Sie alles, was wsctl schreibt, genau so, wie es ankommt.",
       },
-      time: "Auch die Zeit gehört Ihnen: Lassen Sie einen Tag oder einen Monat vergehen, und whm erledigt, was inzwischen ansteht.",
-      steps: { files: "Dateien laden", database: "PostgreSQL starten", server: "whm starten", guests: "Sie anmelden" },
+      time: "Auch die Zeit gehört Ihnen: Lassen Sie einen Tag oder einen Monat vergehen, und wsctl erledigt, was inzwischen ansteht.",
+      steps: {
+        files: "Dateien laden",
+        database: "PostgreSQL starten",
+        server: "wsctl starten",
+        guests: "Sie anmelden",
+      },
       where: "Wo möchten Sie beginnen?",
     },
     failed:
@@ -140,8 +145,8 @@ export const texts: Record<Language, Texts> = {
       `Inzwischen – Rechnungen: ${invoices}, Zahlungen: ${payments}, E-Mails: ${mails}`,
     startOver: "Von vorn beginnen",
     noMails:
-      "Hier kommen die E-Mails an, die whm von jetzt an sendet. Bestellen Sie etwas, oder lassen Sie ein paar Tage vergehen.",
-    website: "Über whm",
+      "Hier kommen die E-Mails an, die wsctl von jetzt an sendet. Bestellen Sie etwas, oder lassen Sie ein paar Tage vergehen.",
+    website: "Über wsctl",
     bill: {
       title: "Zahlungsanbieter der Demo",
       about: "Hier würde eine Karte angegeben. In der Demo ist keine nötig, und es fließt kein Geld.",
@@ -154,12 +159,12 @@ export const texts: Record<Language, Texts> = {
     },
   },
   fr: {
-    title: "Démo de whm",
+    title: "Démo de wsctl",
     shop: "Client",
     office: "Équipe",
     mails: "E-mails",
     about:
-      "Voici le serveur de whm avec une base de données PostgreSQL, et les deux fonctionnent dans cet onglet. Rien de ce que vous faites ne quitte votre ordinateur. Le panneau, le bureau d’enregistrement et le prestataire de paiement sont simulés.",
+      "Voici le serveur de wsctl avec une base de données PostgreSQL, et les deux fonctionnent dans cet onglet. Rien de ce que vous faites ne quitte votre ordinateur. Le panneau, le bureau d’enregistrement et le prestataire de paiement sont simulés.",
     people: (password) =>
       `La session ouverte est celle de Lena côté client et celle d’Ada côté équipe. Un lien dans un e-mail s’ouvre au nom de son destinataire. Tout le monde a le mot de passe « ${password} ».`,
     opening: {
@@ -169,13 +174,13 @@ export const texts: Record<Language, Texts> = {
         shop: "Vous êtes Lena, une cliente. Commandez, réglez une facture, demandez de l’aide.",
         office:
           "Vous êtes Ada, de l’équipe. Répondez à une demande, consultez les comptes, changez n’importe quel paramètre.",
-        mails: "Lisez tout ce que whm écrit, exactement comme cela arrive.",
+        mails: "Lisez tout ce que wsctl écrit, exactement comme cela arrive.",
       },
-      time: "Le temps est aussi à vous : laissez passer un jour ou un mois, et whm fait entre-temps ce qu’il y a à faire.",
+      time: "Le temps est aussi à vous : laissez passer un jour ou un mois, et wsctl fait entre-temps ce qu’il y a à faire.",
       steps: {
         files: "Chargement des fichiers",
         database: "Démarrage de PostgreSQL",
-        server: "Démarrage de whm",
+        server: "Démarrage de wsctl",
         guests: "Ouverture de vos sessions",
       },
       where: "Par où voulez-vous commencer ?",
@@ -193,8 +198,8 @@ export const texts: Record<Language, Texts> = {
       `Entre-temps – factures : ${invoices}, paiements : ${payments}, e-mails : ${mails}`,
     startOver: "Recommencer",
     noMails:
-      "Les e-mails que whm envoie à partir de maintenant arrivent ici. Passez une commande, ou laissez passer quelques jours.",
-    website: "À propos de whm",
+      "Les e-mails que wsctl envoie à partir de maintenant arrivent ici. Passez une commande, ou laissez passer quelques jours.",
+    website: "À propos de wsctl",
     bill: {
       title: "Prestataire de paiement de la démo",
       about: "Ici, on saisirait une carte. Dans la démo, aucune carte n’est nécessaire et aucun argent ne circule.",
@@ -207,12 +212,12 @@ export const texts: Record<Language, Texts> = {
     },
   },
   "pt-BR": {
-    title: "Demonstração do whm",
+    title: "Demonstração do wsctl",
     shop: "Cliente",
     office: "Equipe",
     mails: "E-mails",
     about:
-      "Este é o servidor do whm com um banco de dados PostgreSQL, e os dois rodam nesta aba. Nada do que você faz sai do seu computador. O painel, o registrador e o provedor de pagamento são apenas simulados.",
+      "Este é o servidor do wsctl com um banco de dados PostgreSQL, e os dois rodam nesta aba. Nada do que você faz sai do seu computador. O painel, o registrador e o provedor de pagamento são apenas simulados.",
     people: (password) =>
       `A sessão aberta é a de Lena, do lado do cliente, e a de Ada, da equipe. Um link em um e-mail é aberto em nome de quem o recebeu. A senha de todos é “${password}”.`,
     opening: {
@@ -221,13 +226,13 @@ export const texts: Record<Language, Texts> = {
       places: {
         shop: "Você é Lena, uma cliente. Faça um pedido, pague uma fatura, peça ajuda.",
         office: "Você é Ada, da equipe. Responda a um chamado, confira as contas, mude qualquer configuração.",
-        mails: "Leia tudo o que o whm escreve, exatamente como chega.",
+        mails: "Leia tudo o que o wsctl escreve, exatamente como chega.",
       },
-      time: "O tempo também é seu: deixe passar um dia ou um mês, e o whm faz o que for preciso nesse meio-tempo.",
+      time: "O tempo também é seu: deixe passar um dia ou um mês, e o wsctl faz o que for preciso nesse meio-tempo.",
       steps: {
         files: "Carregando os arquivos",
         database: "Iniciando o PostgreSQL",
-        server: "Iniciando o whm",
+        server: "Iniciando o wsctl",
         guests: "Entrando nas suas contas",
       },
       where: "Por onde você quer começar?",
@@ -244,8 +249,8 @@ export const texts: Record<Language, Texts> = {
     meanwhile: ({ invoices, mails, payments }) =>
       `Nesse meio-tempo – faturas: ${invoices}, pagamentos: ${payments}, e-mails: ${mails}`,
     startOver: "Recomeçar",
-    noMails: "Os e-mails que o whm enviar a partir de agora chegam aqui. Faça um pedido ou deixe passar alguns dias.",
-    website: "Sobre o whm",
+    noMails: "Os e-mails que o wsctl enviar a partir de agora chegam aqui. Faça um pedido ou deixe passar alguns dias.",
+    website: "Sobre o wsctl",
     bill: {
       title: "Provedor de pagamento da demonstração",
       about: "Aqui o cliente informaria um cartão. Na demonstração não é preciso, e nenhum dinheiro é movimentado.",
@@ -258,12 +263,12 @@ export const texts: Record<Language, Texts> = {
     },
   },
   ja: {
-    title: "whm デモ",
+    title: "wsctl デモ",
     shop: "お客様",
     office: "スタッフ",
     mails: "メール",
     about:
-      "whm のサーバーと PostgreSQL データベースが、どちらもこのタブの中で動いています。操作の内容がお使いのコンピューターの外に出ることはありません。コントロールパネル、レジストラ、決済サービスは模擬のものです。",
+      "wsctl のサーバーと PostgreSQL データベースが、どちらもこのタブの中で動いています。操作の内容がお使いのコンピューターの外に出ることはありません。コントロールパネル、レジストラ、決済サービスは模擬のものです。",
     people: (password) =>
       `お客様の Lena とスタッフの Ada としてログインしています。メール内のリンクは、そのメールの受信者として開きます。パスワードは全員「${password}」です。`,
     opening: {
@@ -272,13 +277,13 @@ export const texts: Record<Language, Texts> = {
       places: {
         shop: "あなたは顧客の Lena です。注文や支払い、お問い合わせを試せます。",
         office: "あなたはスタッフの Ada です。お問い合わせに返信し、帳簿を見て、どの設定も変えられます。",
-        mails: "whm が書いたメールを、届いたままの姿で読めます。",
+        mails: "wsctl が書いたメールを、届いたままの姿で読めます。",
       },
-      time: "時間も思いのままです。1 日でも 1 か月でも進めると、その間に必要な処理を whm が済ませます。",
+      time: "時間も思いのままです。1 日でも 1 か月でも進めると、その間に必要な処理を wsctl が済ませます。",
       steps: {
         files: "ファイルを読み込んでいます",
         database: "PostgreSQL を起動しています",
-        server: "whm を起動しています",
+        server: "wsctl を起動しています",
         guests: "ログインしています",
       },
       where: "どこから始めますか？",
@@ -295,8 +300,8 @@ export const texts: Record<Language, Texts> = {
     meanwhile: ({ invoices, mails, payments }) =>
       `この間の件数：請求書 ${invoices}、お支払い ${payments}、メール ${mails}`,
     startOver: "最初からやり直す",
-    noMails: "これから whm が送るメールがここに届きます。注文するか、日付を進めてみてください。",
-    website: "whm について",
+    noMails: "これから wsctl が送るメールがここに届きます。注文するか、日付を進めてみてください。",
+    website: "wsctl について",
     bill: {
       title: "デモ用の決済サービス",
       about: "本来はここでカードを入力します。デモではカードは不要で、お金も動きません。",
@@ -309,12 +314,12 @@ export const texts: Record<Language, Texts> = {
     },
   },
   "zh-Hans": {
-    title: "whm 演示",
+    title: "wsctl 演示",
     shop: "客户",
     office: "员工",
     mails: "邮件",
     about:
-      "whm 的服务端和 PostgreSQL 数据库都在这个标签页里运行，您的任何操作都不会离开您的电脑。控制面板、注册商和支付平台是模拟的。",
+      "wsctl 的服务端和 PostgreSQL 数据库都在这个标签页里运行，您的任何操作都不会离开您的电脑。控制面板、注册商和支付平台是模拟的。",
     people: (password) =>
       `您已分别以客户 Lena 和员工 Ada 的身份登录。点击邮件中的链接，会以该邮件收件人的身份打开。所有人的密码都是“${password}”。`,
     opening: {
@@ -323,10 +328,15 @@ export const texts: Record<Language, Texts> = {
       places: {
         shop: "您是客户 Lena。下个订单，付张账单，提个问题。",
         office: "您是员工 Ada。回复工单，查看账目，任何设置都可以改。",
-        mails: "阅读 whm 写的每一封邮件，与收件人看到的一模一样。",
+        mails: "阅读 wsctl 写的每一封邮件，与收件人看到的一模一样。",
       },
-      time: "时间也由您掌握：让一天或一个月过去，whm 会把这期间该做的事做完。",
-      steps: { files: "正在加载文件", database: "正在启动 PostgreSQL", server: "正在启动 whm", guests: "正在为您登录" },
+      time: "时间也由您掌握：让一天或一个月过去，wsctl 会把这期间该做的事做完。",
+      steps: {
+        files: "正在加载文件",
+        database: "正在启动 PostgreSQL",
+        server: "正在启动 wsctl",
+        guests: "正在为您登录",
+      },
       where: "您想从哪里开始？",
     },
     failed: "此浏览器无法运行演示。演示需要 Service Worker，而无痕窗口中可能没有。",
@@ -339,8 +349,8 @@ export const texts: Record<Language, Texts> = {
     passing: "时间正在过去",
     meanwhile: ({ invoices, mails, payments }) => `在此期间：账单 ${invoices}，付款 ${payments}，邮件 ${mails}`,
     startOver: "重新开始",
-    noMails: "whm 从现在起发出的邮件会出现在这里。请下一个订单，或让时间过去几天。",
-    website: "关于 whm",
+    noMails: "wsctl 从现在起发出的邮件会出现在这里。请下一个订单，或让时间过去几天。",
+    website: "关于 wsctl",
     bill: {
       title: "演示用支付平台",
       about: "客户本应在这里填写银行卡。演示中不需要银行卡，也不会有资金往来。",
@@ -353,12 +363,12 @@ export const texts: Record<Language, Texts> = {
     },
   },
   "zh-Hant": {
-    title: "whm 示範",
+    title: "wsctl 示範",
     shop: "客戶",
     office: "員工",
     mails: "郵件",
     about:
-      "whm 的伺服器和 PostgreSQL 資料庫都在這個分頁裡執行，您的任何操作都不會離開您的電腦。控制面板、註冊商和付款平台是模擬的。",
+      "wsctl 的伺服器和 PostgreSQL 資料庫都在這個分頁裡執行，您的任何操作都不會離開您的電腦。控制面板、註冊商和付款平台是模擬的。",
     people: (password) =>
       `您已分別以客戶 Lena 和員工 Ada 的身分登入。點選郵件中的連結，會以該郵件收件人的身分開啟。所有人的密碼都是「${password}」。`,
     opening: {
@@ -367,10 +377,15 @@ export const texts: Record<Language, Texts> = {
       places: {
         shop: "您是客戶 Lena。下一張訂單，付一張帳單，提一個問題。",
         office: "您是員工 Ada。回覆工單，查看帳目，任何設定都可以改。",
-        mails: "閱讀 whm 寫的每一封郵件，與收件人看到的一模一樣。",
+        mails: "閱讀 wsctl 寫的每一封郵件，與收件人看到的一模一樣。",
       },
-      time: "時間也由您掌握：讓一天或一個月過去，whm 會把這段期間該做的事做完。",
-      steps: { files: "正在載入檔案", database: "正在啟動 PostgreSQL", server: "正在啟動 whm", guests: "正在為您登入" },
+      time: "時間也由您掌握：讓一天或一個月過去，wsctl 會把這段期間該做的事做完。",
+      steps: {
+        files: "正在載入檔案",
+        database: "正在啟動 PostgreSQL",
+        server: "正在啟動 wsctl",
+        guests: "正在為您登入",
+      },
       where: "您想從哪裡開始？",
     },
     failed: "此瀏覽器無法執行示範。示範需要 Service Worker，而無痕視窗中可能沒有。",
@@ -383,8 +398,8 @@ export const texts: Record<Language, Texts> = {
     passing: "時間正在過去",
     meanwhile: ({ invoices, mails, payments }) => `在此期間：帳單 ${invoices}，付款 ${payments}，郵件 ${mails}`,
     startOver: "重新開始",
-    noMails: "whm 從現在起寄出的郵件會出現在這裡。請下一張訂單，或讓時間過去幾天。",
-    website: "關於 whm",
+    noMails: "wsctl 從現在起寄出的郵件會出現在這裡。請下一張訂單，或讓時間過去幾天。",
+    website: "關於 wsctl",
     bill: {
       title: "示範用付款平台",
       about: "客戶本應在這裡填寫信用卡。示範中不需要信用卡，也不會有資金往來。",

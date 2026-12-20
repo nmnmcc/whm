@@ -1,5 +1,5 @@
 /**
- * Pictures of whm as it is now, in the language of the reader. A browser opens
+ * Pictures of wsctl as it is now, in the language of the reader. A browser opens
  * the demo for them whenever the site is made, so that they never grow old.
  */
 import { Array, Effect, FileSystem, Path } from "effect";

@@ -10,12 +10,12 @@ export const texts: Texts = {
     languages: "语言",
     license: "自由软件，以 AGPL 3.0 发布",
   },
-  title: "Web System Control（whm）：主机服务商的计费、开通与客服系统",
+  title: "Web System Control（wsctl）：主机服务商的计费、开通与客服系统",
   description:
-    "Web System Control（whm）是为主机服务商而写的自由软件：给客户出账单、开通服务器、续费域名、处理工单。打开浏览器就能完整试用。",
+    "Web System Control（wsctl）是为主机服务商而写的自由软件：给客户出账单、开通服务器、续费域名、处理工单。打开浏览器就能完整试用。",
   opening: {
     kind: "主机服务商的计费、开通与客服系统",
-    title: "主机公司的夜班，交给 whm",
+    title: "主机公司的夜班，交给 wsctl",
     about: "出账单、扣款、开通服务器、续费域名，顺便提醒忘了付款的人。早上醒来，账目分毫不差。",
     tryIt: "在浏览器里试用",
     read: "阅读文档",
@@ -23,7 +23,7 @@ export const texts: Texts = {
   },
   night: {
     title: "在您熟睡时",
-    about: "每天夜里，whm 会检查所有账户、域名和账单，把该做的事做完。",
+    about: "每天夜里，wsctl 会检查所有账户、域名和账单，把该做的事做完。",
     invoices: "为即将续费的服务生成账单",
     payments: "银行卡扣款，并寄出收据",
     reminders: "温和地提醒忘了付款的客户",
@@ -60,7 +60,7 @@ export const texts: Texts = {
   },
   books: {
     title: "错账，进不来",
-    about: "多数软件在代码里检查金额，然后祈祷没有漏掉哪条路径。whm 把规则写进数据库本身，没有任何路径能绕过去。",
+    about: "多数软件在代码里检查金额，然后祈祷没有漏掉哪条路径。wsctl 把规则写进数据库本身，没有任何路径能绕过去。",
     refused: "以下这些，PostgreSQL 一概拒绝",
     sum: "总额与明细之和不符的账单",
     final: "对已付账单的修改",
@@ -94,10 +94,10 @@ export const texts: Texts = {
   },
   demo: {
     title: "不用约销售，直接打开",
-    about: "演示不是视频，也不是别人的服务器，而是完整的 whm 连同它的 PostgreSQL 数据库，一起在您的浏览器里运行。",
+    about: "演示不是视频，也不是别人的服务器，而是完整的 wsctl 连同它的 PostgreSQL 数据库，一起在您的浏览器里运行。",
     shop: "下个订单并付款，用一张不存在的银行卡就行。",
     office: "回复工单，查看账目，任何设置都可以改。",
-    mails: "阅读 whm 写的邮件，与收件人看到的一模一样。",
+    mails: "阅读 wsctl 写的邮件，与收件人看到的一模一样。",
     time: "让一个月过去，看看谁付了款。",
     open: "打开演示",
     note: "无需注册。您在里面做的一切都留在自己的电脑上。",
@@ -105,12 +105,12 @@ export const texts: Texts = {
   freedom: {
     title: "永远属于您",
     about:
-      "whm 是自由软件。您可以阅读它、修改它，给十个客户用，也可以给一百万个客户用。没有能把您关停的授权服务器，没有加密过的文件，也没有每年一月就涨价的价目表。",
+      "wsctl 是自由软件。您可以阅读它、修改它，给十个客户用，也可以给一百万个客户用。没有能把您关停的授权服务器，没有加密过的文件，也没有每年一月就涨价的价目表。",
   },
   start: {
     title: "今晚就开始",
     about: "一个程序，一个 PostgreSQL 数据库。不需要 Redis，也不需要 cron。",
-    young: "whm 还很年轻：功能齐全，也经过测试，但还没有人在生产环境中运行它。您可以成为第一个。",
+    young: "wsctl 还很年轻：功能齐全，也经过测试，但还没有人在生产环境中运行它。您可以成为第一个。",
     install: "安装方法",
     source: "阅读源代码",
   },

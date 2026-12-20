@@ -32,7 +32,7 @@ const Events = UiSchema.TaggedEnum({
 });
 
 /** The browser keeps it, as it belongs to the device and not to the account. */
-const KeepMode = Command.make("KeepMode", { args: { mode: Mode } }, ({ mode }) => tell("whm_mode", mode));
+const KeepMode = Command.make("KeepMode", { args: { mode: Mode } }, ({ mode }) => tell("wsctl_mode", mode));
 
 const signOut = "sign-out";
 

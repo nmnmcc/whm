@@ -23,7 +23,7 @@ export interface Texts {
   readonly title: string;
   readonly description: string;
   readonly opening: {
-    /** What whm is, in one line. */
+    /** What wsctl is, in one line. */
     readonly kind: string;
     readonly title: string;
     readonly about: string;
@@ -31,7 +31,7 @@ export interface Texts {
     readonly read: string;
     readonly promise: string;
   };
-  /** What whm does in a night. */
+  /** What wsctl does in a night. */
   readonly night: {
     readonly title: string;
     readonly about: string;

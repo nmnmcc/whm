@@ -80,7 +80,7 @@ layer(Keep.layer.pipe(Layer.provideMerge(KeyValueStore.layerMemory)), { buildPer
     Effect.gen(function* () {
       const storage = yield* KeyValueStore.KeyValueStore;
       yield* storage.set(
-        "whm-cart",
+        "wsctl-cart",
         `{
           "items": [{ "product": "of an earlier version" }, ${encoded}],
           "domains": [7],
@@ -89,7 +89,7 @@ layer(Keep.layer.pipe(Layer.provideMerge(KeyValueStore.layerMemory)), { buildPer
         }`,
       );
       assert.deepStrictEqual(yield* keep(null), { ...empty, items: [plan] });
-      yield* storage.set("whm-cart", "nothing that anyone can read");
+      yield* storage.set("wsctl-cart", "nothing that anyone can read");
       assert.deepStrictEqual(yield* keep(null), empty);
     }),
   );
