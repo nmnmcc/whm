@@ -54,7 +54,7 @@ export const Forwards = Html.component({
             !isServed && OwnServers(h, { props: { id, name } }),
             forwards !== null &&
               ForwardsForm(h, {
-                props: { subject: id, initial: filled({ forwards }) },
+                props: { subject: id, initial: filled({ forwards }), success: own.saved },
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
                   return fields.form(
@@ -71,7 +71,7 @@ export const Forwards = Html.component({
                             fields.text(Form.at(line, "target"), { label: own.target, type: "email" }),
                           ),
                     }),
-                    fields.submit(common.save, own.saved),
+                    fields.submit(common.save),
                   );
                 },
               }),

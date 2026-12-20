@@ -143,10 +143,17 @@ export const Domain = Html.component({
               ],
               [sales.notes, domain.notes === "" ? null : h.span.class("written").children(domain.notes)],
             ]),
-            h.a
-              .class("button")
-              .attr("href", StaffRoute.Domain.href({ params: { id }, search: { form: "edit" } }))
-              .children(common.edit),
+            h.div.class("row").children(
+              h.a
+                .class("button")
+                .attr("href", StaffRoute.Domain.href({ params: { id }, search: { form: "edit" } }))
+                .children(common.edit),
+              visit.sees("Mailings") &&
+                h.a
+                  .class("button")
+                  .attr("href", StaffRoute.Mailings.href({ search: { domain: id } }))
+                  .children(texts.customers.customer.write),
+            ),
           ),
           Array.contains(actions, "verification") && Verification(h, { props: { id, email: registrant.email } }),
           Array.isReadonlyArrayNonEmpty(actions) && Registrar(h, { props: { id, name: domain.name, actions } }),

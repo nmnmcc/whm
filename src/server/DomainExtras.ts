@@ -52,6 +52,7 @@ const offered = Effect.fnUntraced(function* (domain: Domains.Domain) {
   if (domain.status !== "active") return [];
   const extension = yield* Pricing.findExtension(buyer, domain.extension);
   const period = { start: today, end: domain.nextDue };
+  const taxed = { taxable: settings.taxDomains };
   return yield* Effect.forEach(
     Array.filter(
       Pricing.extrasAt(domain.registrar, extension),
@@ -59,16 +60,15 @@ const offered = Effect.fnUntraced(function* (domain: Domains.Domain) {
     ),
     Effect.fnUntraced(function* ({ extra, price }) {
       const held = Array.findFirst(domain.extras, (one) => one.extra === extra);
-      const yearly = charged(price, buyer.discount);
+      const yearly = charged(price, buyer.terms, taxed);
       // What is about to end is paid until then. The domain may be invoiced for longer.
       const now = Option.isSome(held)
         ? Amount.times(
-            due(held.value.recurringAmount, buyer.discount),
+            due(held.value.recurringAmount, buyer.terms, taxed),
             Math.max(0, Domains.yearsOwed(held.value.endsOn ?? domain.nextDue, domain.nextInvoice)),
           )
         : Proration.remaining(yearly, "annually", domain.nextDue, CalendarDate.dayOfMonth(domain.nextDue), today);
       const line = yield* Pricing.extraLine(buyer.wording, { extra, name: domain.name, period }, now);
-      const taxes = yield* Invoices.taxPolicy(buyer, buyer.wording);
       return {
         extra,
         price,
@@ -76,9 +76,9 @@ const offered = Effect.fnUntraced(function* (domain: Domains.Domain) {
         line,
         yearly: Option.match(held, {
           onNone: () => yearly,
-          onSome: ({ recurringAmount }) => due(recurringAmount, buyer.discount),
+          onSome: ({ recurringAmount }) => due(recurringAmount, buyer.terms, taxed),
         }),
-        due: Tax.compute(taxes, [{ amount: now, taxable: settings.taxDomains }]).total,
+        due: Tax.compute(buyer.taxes, [{ amount: now, ...taxed }]).total,
       };
     }),
   );
@@ -107,9 +107,10 @@ const catchUp = Effect.fnUntraced(function* (
   const years = Domains.yearsOwed(from, domain.nextInvoice);
   if (years <= 0 || recurringAmount === 0) return undefined;
   const { customer } = yield* Account;
-  const { discount, wording } = yield* Pricing.buyerOf(customer);
+  const { settings } = yield* Office;
+  const { terms, wording } = yield* Pricing.buyerOf(customer);
   const period = { start: from, end: domain.nextInvoice };
-  const amount = Amount.times(due(recurringAmount, discount), years);
+  const amount = Amount.times(due(recurringAmount, terms, { taxable: settings.taxDomains }), years);
   const line = yield* Pricing.extraLine(wording, { extra, name: domain.name, period }, amount);
   return yield* Invoices.raise({
     lines: [{ ...line, domainExtraId: id }],

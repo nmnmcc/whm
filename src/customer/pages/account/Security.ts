@@ -90,7 +90,11 @@ export const Security = Html.component({
                   h.p(email),
                   isOwner &&
                     EmailForm(h, {
-                      props: { subject: null, initial: { email: "", password: Redacted.make("") } },
+                      props: {
+                        success: emailTexts.done,
+                        subject: null,
+                        initial: { email: "", password: Redacted.make("") },
+                      },
                       view: (form) => {
                         const fields = Fields.of(h, words, form);
                         return fields.form(
@@ -104,7 +108,7 @@ export const Security = Html.component({
                             label: emailTexts.password,
                             autocomplete: "current-password",
                           }),
-                          fields.submit(emailTexts.save, emailTexts.done),
+                          fields.submit(emailTexts.save),
                         );
                       },
                     }),

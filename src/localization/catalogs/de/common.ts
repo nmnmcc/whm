@@ -1,4 +1,5 @@
 import type { Problem, Shape } from "#domain/Problem";
+import type { Mode } from "#domain/Site";
 
 import type { Format } from "../../Format.ts";
 import type { Cases } from "../../Messages.ts";
@@ -9,6 +10,7 @@ const plural = pluralOf("de");
 
 const shape: Readonly<Record<Shape, string>> = {
   area_with_country: "Wählen Sie ein Land für diese Region.",
+  whole_member_state: "Veröffentlicht werden nur die Sätze ganzer Mitgliedstaaten der Europäischen Union.",
   cart_filled: "Es gibt noch nichts zu bestellen.",
   cart_small: "Das ist mehr, als eine Bestellung fassen kann. Bitte teilen Sie sie auf.",
   country: "Wählen Sie ein Land oder eine Region.",
@@ -28,6 +30,8 @@ const shape: Readonly<Record<Shape, string>> = {
   ipv6_address: "Geben Sie eine IPv6-Adresse ein, etwa 2001:db8::10.",
   mailbox: "Geben Sie ein, was vor dem @ einer Adresse steht, oder * für alle Adressen.",
   registry_tag: "Geben Sie ein Tag aus Buchstaben, Ziffern und Bindestrichen ein, etwa BEISPIEL-TAG.",
+  mail_read: "Dort lässt sich nichts lesen. Geben Sie zuerst einen Server zum Lesen an.",
+  mail_sent: "Von dort lässt sich nichts senden. Geben Sie zuerst einen Server zum Senden an.",
   maximum_after_minimum: "Der Höchstwert darf nicht kleiner als der Mindestwert sein.",
   network: "Geben Sie eine IP-Adresse oder ein Netz ein, etwa 203.0.113.0/24.",
   not_zero: "Geben Sie einen anderen Betrag als null ein.",
@@ -54,6 +58,11 @@ export const common: Common = {
   menu: "Menü",
   language: "Sprache",
   account: "Konto",
+  more: "Weitere Aktionen",
+  /** Whether the pages are light or dark. */
+  appearance: "Darstellung",
+  modes: { system: "Wie das Gerät", light: "Hell", dark: "Dunkel" } satisfies Readonly<Record<Mode, string>>,
+  notifications: "Mitteilungen",
   signIn: "Anmelden",
   signOut: "Abmelden",
   source: "Quellcode (AGPL)",
@@ -69,8 +78,9 @@ export const common: Common = {
   notCopied: "Bitte markieren und selbst kopieren.",
   back: "Zurück",
   search: "Suchen",
-  filter: "Anzeigen",
   any: "Alle",
+  clear: "Leeren",
+  clearAll: "Filter zurücksetzen",
   otherLanguages: "Weitere Sprachen",
   pages: "Seiten dieser Liste",
   newest: "Neueste",
@@ -83,6 +93,8 @@ export const common: Common = {
   optional: "optional",
   choose: "Bitte wählen",
   stored: "Gespeichert – zum Ersetzen neu eingeben",
+  error: "Fehler",
+  reveal: "Eingabe anzeigen",
   nothing: "Hier gibt es noch nichts.",
   notFound: "Es wurde nichts gefunden.",
   missingPage: {
@@ -128,8 +140,8 @@ export const common: Common = {
   files: {
     add: "Dateien hinzufügen",
     remove: (name) => `${name} entfernen`,
-    hint: (most, size, types) =>
-      `Bis zu ${most} Dateien mit je höchstens ${size}: ${types}. Sie können sie auch hierher ziehen oder ein Bild in den Text einfügen.`,
+    hint: (most, size, types) => `Bis zu ${most} Dateien mit je höchstens ${size}: ${types}.`,
+    drop: "Sie können sie auch hierher ziehen oder ein Bild in den Text einfügen.",
   },
   failure: {
     title: "Etwas ist schiefgegangen",

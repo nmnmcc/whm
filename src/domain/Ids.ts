@@ -72,11 +72,20 @@ export type EmailLogId = typeof EmailLogId.Type;
 export const FailureId = id.pipe(Schema.brand("FailureId"));
 export type FailureId = typeof FailureId.Type;
 
+export const IncomingMailId = id.pipe(Schema.brand("IncomingMailId"));
+export type IncomingMailId = typeof IncomingMailId.Type;
+
 export const InvoiceId = id.pipe(Schema.brand("InvoiceId"));
 export type InvoiceId = typeof InvoiceId.Type;
 
 export const InvoiceItemId = id.pipe(Schema.brand("InvoiceItemId"));
 export type InvoiceItemId = typeof InvoiceItemId.Type;
+
+export const MailAccountId = id.pipe(Schema.brand("MailAccountId"));
+export type MailAccountId = typeof MailAccountId.Type;
+
+export const MailFilterId = id.pipe(Schema.brand("MailFilterId"));
+export type MailFilterId = typeof MailFilterId.Type;
 
 /** A mail as it was ordered, for however many recipients. */
 export const MailId = id.pipe(Schema.brand("MailId"));
@@ -139,6 +148,9 @@ export type ServiceAddonId = typeof ServiceAddonId.Type;
 export const ServiceId = id.pipe(Schema.brand("ServiceId"));
 export type ServiceId = typeof ServiceId.Type;
 
+export const TaxIdCheckId = id.pipe(Schema.brand("TaxIdCheckId"));
+export type TaxIdCheckId = typeof TaxIdCheckId.Type;
+
 export const TaxRuleId = id.pipe(Schema.brand("TaxRuleId"));
 export type TaxRuleId = typeof TaxRuleId.Type;
 
@@ -163,5 +175,7 @@ export type TransactionId = typeof TransactionId.Type;
 export const UpgradeId = id.pipe(Schema.brand("UpgradeId"));
 export type UpgradeId = typeof UpgradeId.Type;
 
-export const WelcomeTemplateId = id.pipe(Schema.brand("WelcomeTemplateId"));
-export type WelcomeTemplateId = typeof WelcomeTemplateId.Type;
+export const TemplateFileId = id.pipe(Schema.brand("TemplateFileId"));
+export type TemplateFileId = typeof TemplateFileId.Type;
+export const TemplateId = id.pipe(Schema.brand("TemplateId"));
+export type TemplateId = typeof TemplateId.Type;

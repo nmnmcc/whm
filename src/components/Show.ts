@@ -1,4 +1,5 @@
 /** How single values are shown, the same on every page. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, DateTime } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
@@ -46,13 +47,11 @@ export const Pager = <M, Id extends string>(
   current === undefined && next === undefined
     ? null
     : h.nav
-        .class("row")
+        .class("pager")
         .attr("aria-label", common.pages)
         .children(
-          current !== undefined && h.a.class("button").attr("href", href({})).children(common.newest),
+          current !== undefined &&
+            LinkButton(h, { label: common.newest, icon: "first_page", color: "text", href: href({}) }),
           next !== undefined &&
-            h.a
-              .class("button")
-              .attr("href", href({ before: next }))
-              .children(common.older),
+            LinkButton(h, { label: common.older, icon: "chevron_right", color: "tonal", href: href({ before: next }) }),
         );

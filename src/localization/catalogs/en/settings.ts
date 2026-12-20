@@ -10,6 +10,7 @@ export const settings: Messages["settings"] = {
     accounts: "Accounts",
     affiliates: "Affiliates",
     support: "Support",
+    mails: "Mails",
     automation: "Automation",
   },
   setting: {
@@ -91,13 +92,24 @@ export const settings: Messages["settings"] = {
     },
 
     taxes: { label: "Charge taxes", help: "Taxes are calculated with the tax rules." },
-    taxInclusive: { label: "Prices include taxes", help: "Otherwise, taxes are added to the prices." },
+    taxInclusive: {
+      label: "Prices include taxes",
+      help: "Whoever pays no taxes is charged the price without the tax of your country. If this is off, taxes are added to the prices.",
+    },
     taxCompound: {
       label: "Apply the second tax to the first",
       help: "The second tax is calculated on the amount including the first tax.",
     },
+    taxPerLine: {
+      label: "Round taxes for each line",
+      help: "Each tax is rounded for each line and then added up. Otherwise, it is rounded once for the whole invoice.",
+    },
     taxDomains: { label: "Tax domains", help: "Registrations, transfers and renewals of domains are taxed." },
     taxLateFees: { label: "Tax late fees", help: "Whether this is required depends on the law that applies to you." },
+    taxWrittenLines: {
+      label: "Tax lines written by hand",
+      help: "Whether a line that you write on an invoice or a quote is taxed at first. You can change it at each line.",
+    },
 
     registration: { label: "Open registration", help: "Otherwise, only staff can create customer accounts." },
     verifyEmail: {
@@ -126,12 +138,44 @@ export const settings: Messages["settings"] = {
       label: "Close answered tickets (hours)",
       help: "How many hours after your answer a ticket is closed if the customer does not reply. Leave it empty to keep tickets open.",
     },
+    reopenByMail: {
+      label: "A mail opens a closed ticket again",
+      help: "Otherwise the mail is refused, and its sender is asked to write a new one.",
+    },
+    copiesByMail: {
+      label: "Copies to those whom a mail names in Cc",
+      help: "They get all answers in the ticket from then on, and can write to it. Switch this on only if your mail server checks who a message is from.",
+    },
     attachmentTypes: {
       label: "Allowed file types",
       help: "Extensions of files that can be attached to tickets, such as .pdf.",
     },
     attachmentMegabytes: { label: "Maximum file size (MB)", help: "Applies to each file attached to a ticket." },
 
+    sendMails: {
+      label: "Send mails",
+      help: "Otherwise whm only writes them down in the log, for example while you are moving your customers here.",
+    },
+    copyOfAll: {
+      label: "Copy of every mail",
+      help: "Every mail also goes to this address, and its readers do not see that. Passwords, and links with which someone gets into an account, are left out.",
+    },
+    staffSender: {
+      label: "Sender of mails to your colleagues",
+      help: "Otherwise they come from the name of your company.",
+    },
+    mailHeader: {
+      label: "Above every mail",
+      help: "Stands above the text of every mail to customers. Addresses of pages become links.",
+    },
+    mailSignature: {
+      label: "Signature",
+      help: "Is what {{signature}} becomes in all mails. Without a text it is a short closing with the name of your company.",
+    },
+    mailFooter: {
+      label: "Below every mail",
+      help: "Stands below every mail to customers, after the name and the address of your company, such as what the law demands in business letters.",
+    },
     dailyHour: {
       label: "Hour of the daily tasks",
       help: "Renewals, reminders, suspensions and the like run once a day from this hour on, in your time zone.",
@@ -204,6 +248,10 @@ export const settings: Messages["settings"] = {
       label: "Keep the module log (days)",
       help: "How long calls to panels, registrars and payment providers stay in the log.",
     },
+    keepIncomingMails: {
+      label: "Keep received mails (days)",
+      help: "How long the log keeps the mails that people write to the departments. What is in a ticket stays there.",
+    },
   },
 };
 
@@ -215,6 +263,7 @@ export const modules: Messages["modules"] = {
     apiUser: "API user",
     bridge: "Network bridge",
     clientId: "Client ID",
+    clientSecret: "Client secret",
     clientIp: "IP address of this server",
     clone: "Virtual machine to clone",
     cloudInit: "Use cloud-init",
@@ -249,6 +298,9 @@ export const modules: Messages["modules"] = {
       "Name of the package in WHM, including the prefix of the reseller if there is one, such as reseller_basic.",
     "cpanel.reseller": "Customers can create and manage accounts of their own.",
     "directadmin.ip": "Leave it empty to use the IP address of the server.",
+    "hmrc.clientId":
+      "In the HMRC Developer Hub at your application, with the secret. It needs the API “Check a UK VAT number”, version 2.",
+    "hmrc.sandbox": "Uses test-api.service.hmrc.gov.uk, which only knows invented numbers.",
     "namecheap.account": "The account in which domains are registered. Leave it empty if it is that of the API user.",
     "namecheap.apiKey": "In your Namecheap account under Profile > Tools > API Access.",
     "namecheap.clientIp": "Public IPv4 address of this server. Add it to the whitelist under API Access as well.",

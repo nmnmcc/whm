@@ -1,22 +1,43 @@
 /**
  * The other systems that whm speaks to, as the demo plays them: a panel, a
- * registrar and a payment processor. They remember what they were told in the
- * same database, so that a world that was put away comes back as a whole.
+ * registrar, a payment processor, mailboxes and tax authorities. They remember
+ * what they were told in the same database, so that a world that was put away
+ * comes back as a whole.
  */
-import { Context, DateTime, Effect, Hash, Layer, Option, Redacted, Schema, String, Struct } from "effect";
+import {
+  Array,
+  Context,
+  DateTime,
+  Effect,
+  Hash,
+  HashMap,
+  Layer,
+  Option,
+  Record,
+  Redacted,
+  Schema,
+  String,
+  Struct,
+} from "effect";
+import { HttpClient, HttpClientError } from "effect/http";
 import { KeyValueStore } from "effect/persistence";
 
 import { Amount } from "#domain/Amount";
 import { InvoiceId } from "#domain/Ids";
 import { Money } from "#domain/Money";
+import { Rate } from "#domain/Rate";
 import { addressIn } from "#domain/Site";
-import type { HostName } from "#domain/Text";
+import { CountryCode, type HostName } from "#domain/Text";
+import { Mailboxes } from "#server/mail/Mailboxes";
+import * as Authority from "#server/modules/Authority";
 import * as Gateway from "#server/modules/Gateway";
 import { banktransfer } from "#server/modules/gateways/BankTransfer";
+import { Http } from "#server/modules/Http";
 import { type ModuleError, refused } from "#server/modules/ModuleError";
 import * as Panel from "#server/modules/Panel";
 import * as Registrar from "#server/modules/Registrar";
 import { Registries } from "#server/modules/Registries";
+import { StandardRates } from "#server/modules/StandardRates";
 import { Site } from "#server/Site";
 
 import { play, RegisteredDomain, registrarsOf, registriesOf } from "./Registry.ts";
@@ -171,8 +192,79 @@ const gateways = Effect.map(Effect.all([Elsewhere, Site, banktransfer]), ([{ bil
   });
 });
 
+/** The authorities of the demo know every number but those that end with two zeros. */
+const authority: Authority.Authority = {
+  check: ({ text }, asker) =>
+    Effect.succeed(
+      String.endsWith("00")(text)
+        ? Authority.notFound
+        : { isValid: true, name: "", address: "", reference: asker === null ? "" : `DEMO-${text}` },
+    ),
+};
+
+const authorities = Authority.Authorities.of({
+  hmrc: Authority.define("hmrc", () => authority),
+  vies: Authority.define("vies", () => authority),
+});
+
+/** The usual rates of the European Union, as if no state ever changed its own. */
+const percentages = {
+  AT: 20,
+  BE: 21,
+  BG: 20,
+  CY: 19,
+  CZ: 21,
+  DE: 19,
+  DK: 25,
+  EE: 24,
+  ES: 21,
+  FI: 25.5,
+  FR: 20,
+  GR: 24,
+  HR: 25,
+  HU: 27,
+  IE: 23,
+  IT: 22,
+  LT: 21,
+  LU: 17,
+  LV: 21,
+  MT: 18,
+  NL: 21,
+  PL: 23,
+  PT: 23,
+  RO: 21,
+  SE: 25,
+  SI: 22,
+  SK: 23,
+};
+const rates = HashMap.fromIterable(
+  Array.map(Record.toEntries(percentages), ([country, percent]) => [
+    CountryCode.make(country),
+    Rate.make(percent * 1000),
+  ]),
+);
+
+/** Nobody writes to the demo. */
+const mailboxes = Mailboxes.of({
+  open: () =>
+    Effect.succeed({
+      validity: 1n,
+      waiting: [],
+      isMore: false,
+      read: () => refused("There is no such mail here."),
+      remove: () => Effect.void,
+    }),
+});
+
+/** Whatever is not played here is out of reach. */
+const nowhere = HttpClient.make((request) =>
+  Effect.fail(new HttpClientError.HttpClientError({ reason: new HttpClientError.TransportError({ request }) })),
+);
+
 /** Every system that whm knows how to speak to. */
 export const layer = Layer.mergeAll(
+  Layer.succeed(Mailboxes, mailboxes),
+  Layer.succeed(Http, Http.of({ verifying: nowhere, trusting: nowhere })),
   Layer.effect(Panel.Panels, panels),
   Layer.effect(
     Registrar.Registrars,
@@ -180,4 +272,6 @@ export const layer = Layer.mergeAll(
   ),
   Layer.effect(Registries, Effect.map(registry, registriesOf)),
   Layer.effect(Gateway.Gateways, gateways),
+  Layer.succeed(Authority.Authorities, authorities),
+  Layer.succeed(StandardRates, { on: () => Effect.succeed(rates) }),
 ).pipe(Layer.provideMerge(Elsewhere.layer));

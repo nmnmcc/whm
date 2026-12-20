@@ -131,6 +131,8 @@ export const store = {
     gateway: "How would you like to pay?",
     gatewayLater: "I will decide later",
     notes: "Notes about your order",
+    awaitsTaxId: "Your VAT number is not confirmed yet. Until it is, we charge taxes.",
+    toProfile: "See what is known about it",
     agree: "I accept the terms of service.",
     order: "Order and pay",
     orderFree: "Order",

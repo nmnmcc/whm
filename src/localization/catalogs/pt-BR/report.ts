@@ -20,6 +20,16 @@ export const report: Messages["report"] = {
       about: "Quanto os serviços, adicionais e domínios ativos rendem por mês, seja qual for o ciclo de cobrança.",
     },
     taxes: { title: "Impostos", about: "Impostos sobre faturas pagas, pela data do pagamento." },
+    tax_by_country: {
+      title: "Impostos por país",
+      about:
+        "Impostos sobre faturas pagas no período, por país do comprador e alíquota, como pede o balcão único (OSS) da União Europeia. A autoliquidação tem um relatório próprio.",
+    },
+    reverse_charge: {
+      title: "Autoliquidação do IVA",
+      about:
+        "O que empresas de outros países pagaram no período e cujo imposto elas mesmas devem, por número de IVA, como pede a declaração recapitulativa.",
+    },
     aging: { title: "Faturas em aberto", about: "O que ainda falta pagar, conforme o tempo de atraso." },
     customers: {
       title: "Novos clientes e pedidos",
@@ -69,6 +79,8 @@ export const report: Messages["report"] = {
     active: "Ativos",
     monthly: "Por mês",
     tax: "Imposto",
+    country: "País",
+    vatNumber: "Número de IVA",
     rate: "Alíquota",
     invoices: "Faturas",
     base: "Base de cálculo",

@@ -6,15 +6,19 @@
 import { Array, Cause, DateTime, Duration, Effect, Exit, Layer, Option, Schedule, Schema } from "effect";
 
 import { NotFound, Refused, type Rule } from "#domain/Errors";
+import * as EuropeanUnion from "#domain/EuropeanUnion";
 import type { DomainId, InvoiceId, ServiceId } from "#domain/Ids";
 import { Job, type ServiceJob, type Trouble } from "#domain/Job";
+import { authorities } from "#domain/Modules";
 
 import { Actor, system } from "./Actor.ts";
+import * as Collecting from "./Collecting.ts";
 import * as Daily from "./Daily.ts";
 import { Database } from "./database/Database.ts";
 import * as Failures from "./Failures.ts";
 import * as Hosted from "./Hosted.ts";
 import { Jobs, type Lane, maxAttempts } from "./Jobs.ts";
+import { view } from "./MailAccounts.ts";
 import { measured, tries } from "./Measures.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { asked, inquiry, ofAccount, office, operation } from "./Operation.ts";
@@ -23,6 +27,8 @@ import { Postman } from "./Postman.ts";
 import * as Provisioning from "./Provisioning.ts";
 import * as Registration from "./Registration.ts";
 import * as Services from "./Services.ts";
+import * as TaxIds from "./TaxIds.ts";
+import * as TaxRules from "./TaxRules.ts";
 
 /** Parts of the daily work failed. The whole may run again. */
 class Unfinished extends Schema.TaggedError<Unfinished, { readonly brand: unique symbol }>()("Unfinished", {
@@ -54,6 +60,10 @@ const perform = Job.match({
   Registrar: ({ domainId, work }) => Effect.flatMap(findDomain(domainId), (domain) => Registration.run(domain, work)),
   Charge: ({ invoiceId }) => Effect.flatMap(findInvoice(invoiceId), Payments.charge),
   Mail: (mail) => Postman.use((postman) => postman.deliver(mail)),
+  TaxId: ({ customerId, number }) => TaxIds.check(customerId, number),
+  TaxIds: ({ authority }) => TaxIds.checkAll(authority),
+  TaxRates: () => TaxRules.follow,
+  Mailbox: ({ accountId }) => Collecting.collect(accountId),
   Daily: () =>
     Effect.flatMap(Daily.run, (failures) => (failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })))),
   Look: ({ serviceIds }) => operation(Hosted.look(serviceIds)),
@@ -100,6 +110,10 @@ const subjectOf = Job.match({
   Registrar: ({ domainId }) => Effect.map(findDomain(domainId), ({ name }) => name),
   Charge: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
   Mail: ({ message }) => Effect.succeed(message._tag),
+  TaxId: ({ number }) => Effect.succeed(number),
+  TaxIds: ({ authority }) => Effect.succeed(authorities[authority].label),
+  TaxRates: () => Effect.succeed(EuropeanUnion.database),
+  Mailbox: ({ accountId }) => Effect.map(inquiry(view(accountId)), ({ address }) => address),
   Daily: ({ day }) => Effect.succeed(day),
   Look: ({ serviceIds }) =>
     Effect.map(
@@ -146,6 +160,7 @@ export const handle = (job: Job, attempt: number) =>
   );
 
 const workers: ReadonlyArray<readonly [Lane, number]> = [
+  ["intake", 2],
   ["mail", 4],
   ["upkeep", 2],
   ["work", 8],
@@ -175,7 +190,7 @@ export const orderDaily = Effect.gen(function* () {
 
 /** What has to be looked at all the time, as the hour of the day says nothing about it. */
 export const orderAll = Effect.forEach(
-  [orderDaily, Registration.orderSyncs],
+  [orderDaily, Registration.orderSyncs, Collecting.order],
   Effect.catchCause((cause) => Effect.logError("Some work was not ordered", cause)),
   { discard: true },
 );

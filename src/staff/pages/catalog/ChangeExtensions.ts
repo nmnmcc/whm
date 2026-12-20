@@ -198,15 +198,13 @@ export const ChangeExtensions = Html.component({
               return h.div.class("stack").children(
                 Filter(
                   h,
-                  words,
-                  StaffRoute.ChangeExtensions.href(),
-                  FilterChoice(h, words, {
+                  FilterChoice({
                     label: extensionTexts.registrar,
                     name: "registrar",
                     value: registrar,
                     options: Array.map(choices.registrars, (value) => ({ value, label: registrars[value].label })),
                   }),
-                  FilterChoice(h, words, {
+                  FilterChoice({
                     label: extensionTexts.categories,
                     name: "category",
                     value: category,

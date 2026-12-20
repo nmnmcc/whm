@@ -40,11 +40,13 @@ import type { Translated } from "#domain/Translated";
 import { Actor, columns } from "./Actor.ts";
 import { Database } from "./database/Database.ts";
 import * as Limits from "./Limits.ts";
-import { asked, first, inquiry, known, Office } from "./Operation.ts";
+import { asked, first, inquiry, known, ofAccount, Office } from "./Operation.ts";
 import * as Premiums from "./Premiums.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Registration from "./Registration.ts";
 import * as Renewals from "./Renewals.ts";
+import * as Taxes from "./Taxes.ts";
+import * as TaxIds from "./TaxIds.ts";
 import * as Whois from "./Whois.ts";
 import { wordingFor } from "./Wording.ts";
 
@@ -79,15 +81,15 @@ const shopperOf = Effect.fn("Store.shopperOf")(function* ({ customerId, language
       orderBy: { isDefault: "asc" },
     }),
   );
+  const { relief, taxes } = yield* Taxes.of({ address: null, taxId: "", confirmedTaxId: null, taxExempt: false });
   return {
     buyer: {
       id: null,
       currency: currency.code,
       wording: wordingFor({ language, region: null, timeZone: null }, settings),
       groupId: null,
-      discount: Rate.zero,
-      address: null,
-      taxExempt: false,
+      terms: { discount: Rate.zero, relief },
+      taxes,
     },
     currency,
   } satisfies Shopper;
@@ -103,7 +105,7 @@ const offerIn = (cycle: Cycle.Cycle, { price, setup }: Fees): Offer => ({ cycle,
 
 /** The cycles in which a product can be ordered, the shortest first, with what it costs the buyer. */
 const offersOf = (
-  { payType, prices }: Pick<Pricing.Product, "payType" | "prices">,
+  { payType, prices, taxable }: Pick<Pricing.Product, "payType" | "prices" | "taxable">,
   buyer: Pricing.Buyer,
 ): ReadonlyArray<Offer> =>
   payType === "free"
@@ -111,13 +113,15 @@ const offersOf = (
     : pipe(
         payType === "onetime" ? [payType] : Cycle.Recurring.literals,
         Array.map((cycle) =>
-          Option.map(Pricing.feesIn(prices, cycle), (fees) => offerIn(cycle, Pricing.charged(fees, buyer))),
+          Option.map(Pricing.feesIn(prices, cycle), (fees) =>
+            offerIn(cycle, Pricing.charged(fees, buyer, { taxable })),
+          ),
         ),
         Array.getSomes,
       );
 
 const entryOf = (
-  product: Pick<Pricing.Product, "description" | "id" | "name" | "payType" | "prices" | "slug" | "stock">,
+  product: Pick<Pricing.Product, "description" | "id" | "name" | "payType" | "prices" | "slug" | "stock" | "taxable">,
   buyer: Pricing.Buyer,
 ) => {
   const textOf = textsFor(buyer);
@@ -146,7 +150,7 @@ const sections = Effect.fnUntraced(function* (
     orderBy: { position: "asc", id: "asc" },
     with: {
       products: {
-        columns: { id: true, slug: true, name: true, description: true, payType: true, stock: true },
+        columns: { id: true, slug: true, name: true, description: true, payType: true, stock: true, taxable: true },
         where: { hidden: false, retired: false },
         orderBy: { position: "asc", id: "asc" },
         with: { prices: { where: { currency: buyer.currency } } },
@@ -181,6 +185,7 @@ type Offers = StoreProduct["offers"];
 const optionOf = (
   { hidden, values, ...option }: Pricing.Product["optionGroups"][number]["options"][number],
   offers: Offers,
+  product: Pick<Pricing.Product, "taxable">,
   buyer: Pricing.Buyer,
 ) => {
   const textOf = textsFor(buyer);
@@ -191,7 +196,7 @@ const optionOf = (
       name: textOf(name),
       offers: Array.map(offers, ({ cycle }) => {
         const fees = Option.getOrElse(Pricing.feesIn(prices, cycle), () => Pricing.free);
-        return offerIn(cycle, Pricing.charged(fees, buyer));
+        return offerIn(cycle, Pricing.charged(fees, buyer, product));
       }),
     }),
   );
@@ -206,7 +211,7 @@ const optionOf = (
 
 /** An add-on with the cycles of the product that it can be had in, if there are any. */
 const addonOf = (
-  { id, name, description, prices }: Pricing.Product["addons"][number],
+  { id, name, description, prices, taxable }: Pricing.Product["addons"][number],
   offers: Offers,
   buyer: Pricing.Buyer,
 ) => {
@@ -216,7 +221,7 @@ const addonOf = (
     Array.map(({ cycle }) =>
       Option.map(Pricing.addonPrice({ prices }, cycle), ({ cycle: billed, fees }) => ({
         with: cycle,
-        ...offerIn(billed, Pricing.charged(fees, buyer)),
+        ...offerIn(billed, Pricing.charged(fees, buyer, { taxable })),
       })),
     ),
     Array.getSomes,
@@ -239,7 +244,7 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
     requireDomain: found.requireDomain,
     options: pipe(
       Array.flatMap(found.optionGroups, Struct.get("options")),
-      Array.map((option) => optionOf(option, entry.offers, buyer)),
+      Array.map((option) => optionOf(option, entry.offers, found, buyer)),
       Array.getSomes,
     ),
     addons: Array.getSomes(Array.map(found.addons, (addon) => addonOf(addon, entry.offers, buyer))),
@@ -251,9 +256,10 @@ const hindrance = (name: HostName, extension: StoreExtension): DomainState | nul
   !fits(name, extension) ? "misfit" : isInternational(name) && !extension.international ? "ascii_only" : null;
 
 const extensionsFor = Effect.fnUntraced(function* (buyer: Pricing.Buyer) {
-  const found = yield* Pricing.findExtensions(buyer);
   const { settings } = yield* Office;
-  const shown = (price: Amount | null) => (Predicate.isNull(price) ? null : charged(price, buyer.discount));
+  const found = yield* Pricing.findExtensions(buyer);
+  const taxed = { taxable: settings.taxDomains };
+  const shown = (price: Amount | null) => (Predicate.isNull(price) ? null : charged(price, buyer.terms, taxed));
   return pipe(
     found,
     Array.map(({ late, prices, ...extension }): StoreExtension => ({
@@ -263,9 +269,9 @@ const extensionsFor = Effect.fnUntraced(function* (buyer: Pricing.Buyer) {
       categories: Array.map(extension.categories, Struct.get("id")),
       extras: Array.map(Pricing.extrasAt(extension.registrar, extension), ({ extra, price }) => ({
         extra,
-        price: charged(price, buyer.discount),
+        price: charged(price, buyer.terms, taxed),
       })),
-      late: Array.map(late, (term) => ({ ...term, fee: charged(term.fee, buyer.discount) })),
+      late: Array.map(late, (term) => ({ ...term, fee: charged(term.fee, buyer.terms, taxed) })),
       prices: Array.map(prices, ({ register, renew, transfer, years }) => ({
         years,
         register: shown(register),
@@ -339,9 +345,13 @@ const counterFor = (visitor: Visitor) =>
       const pricesOf = yield* Premiums.pricer;
       const premiumOf = (costs: PremiumCosts | null): FoundDomain["premium"] => {
         const prices = Predicate.isNull(costs) ? null : pricesOf(costs, to);
+        const taxed = { taxable: settings.taxDomains };
         return Predicate.isNull(prices)
           ? null
-          : { register: charged(prices.register, buyer.discount), renew: charged(prices.renew, buyer.discount) };
+          : {
+              register: charged(prices.register, buyer.terms, taxed),
+              renew: charged(prices.renew, buyer.terms, taxed),
+            };
       };
       const extensionFor = (name: HostName) =>
         Option.getOrNull(Array.findFirst(offered, (one) => Option.contains(extensionOf(name), one.extension)));
@@ -485,15 +495,15 @@ export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Vi
   const { products, domains, promotion, totals, taxes, taxInclusive } = yield* Pricing.cart(cart, buyer, renewals);
   return {
     currency,
-    products: Array.map(products, ({ product: { id }, cycle, lines, addons, period, recurringAmount }) => ({
-      productId: id,
+    products: Array.map(products, ({ product: sold, cycle, lines, addons, period, recurringAmount }) => ({
+      productId: sold.id,
       cycle,
       lines: Array.map([...lines, ...Array.map(addons, Struct.get("line"))], shownLine),
       period: period ?? null,
       renewal: Cycle.isRecurring(cycle)
         ? sumAll([
-            due(recurringAmount, buyer.discount),
-            ...Array.map(addons, (addon) => due(addon.recurringAmount, buyer.discount)),
+            due(recurringAmount, buyer.terms, sold),
+            ...Array.map(addons, ({ addon, recurringAmount: each }) => due(each, buyer.terms, addon)),
           ])
         : null,
     })),
@@ -503,8 +513,8 @@ export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Vi
       premium: Predicate.isNotNull(premium),
       lines: Array.map([line, ...Array.map(extras, Struct.get("line"))], shownLine),
       renewal: sumAll([
-        due(recurringAmount, buyer.discount),
-        ...Array.map(extras, (extra) => times(due(extra.recurringAmount, buyer.discount), item.years)),
+        due(recurringAmount, buyer.terms, line),
+        ...Array.map(extras, (extra) => times(due(extra.recurringAmount, buyer.terms, extra.line), item.years)),
       ]),
     })),
     renewals: Array.map(renewals, ({ domain, lines }) => ({ domainId: domain.id, lines: Array.map(lines, shownLine) })),
@@ -512,6 +522,7 @@ export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Vi
     subtotal: totals.subtotal,
     taxes,
     taxInclusive,
+    awaitsTaxId: Predicate.isNotNull(buyer.id) && (yield* ofAccount(buyer.id)(TaxIds.isAwaited)),
     total: totals.total,
   } satisfies CartQuote;
 });

@@ -12,21 +12,27 @@ import {
   type CustomerId,
   type DomainId,
   type InvoiceId,
+  type MailAccountId,
   MailId,
   type ServiceId,
   type UpgradeId,
 } from "#domain/Ids";
 import { type DomainJob, Job, type Recipient, type ServiceJob } from "#domain/Job";
 import { type Message, noticeOf, type OpenMessage, type StaffMessage } from "#domain/Message";
+import type { AuthorityName } from "#domain/Modules";
 
 /** Jobs of one lane do not wait for those of another: a mail does not wait until all domains are looked up. */
-export type Lane = "mail" | "upkeep" | "work";
+export type Lane = "intake" | "mail" | "upkeep" | "work";
 
 const laneOf = Job.match({
   Provision: (): Lane => "work",
   Registrar: ({ work }): Lane => (work === "sync" ? "upkeep" : "work"),
   Charge: (): Lane => "work",
   Mail: (): Lane => "mail",
+  TaxId: (): Lane => "work",
+  TaxIds: (): Lane => "upkeep",
+  TaxRates: (): Lane => "upkeep",
+  Mailbox: (): Lane => "intake",
   Daily: (): Lane => "upkeep",
   Look: (): Lane => "upkeep",
 });
@@ -66,6 +72,7 @@ export class Jobs extends Context.Service<
     this,
     Effect.gen(function* () {
       const queues = yield* Effect.all({
+        intake: laneQueue("intake"),
         mail: laneQueue("mail"),
         upkeep: laneQueue("upkeep"),
         work: laneQueue("work"),
@@ -111,6 +118,20 @@ export const registrar = (domainId: DomainId, work: DomainJob) =>
 
 export const charge = (invoiceId: InvoiceId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Charge", invoiceId }, { id: `charge:${invoiceId}` }));
+
+/** Asks an authority about the number of a customer. */
+export const askAuthority = (customerId: CustomerId, number: string) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "TaxId", customerId, number }, { id: `taxId:${customerId}:${number}` }));
+
+/** Asks an authority about every number that waits for an answer. */
+export const askAuthorityAll = (authority: AuthorityName) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "TaxIds", authority }, { id: `taxIds:${authority}` }));
+
+/** Has the tax rules follow the rates that are published. */
+export const askTaxRates = Jobs.use((jobs) => jobs.offer({ _tag: "TaxRates" }, { id: "taxRates" }));
+/** Reads a mailbox, unless that is about to happen already. */
+export const readMailbox = (accountId: MailAccountId) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Mailbox", accountId }, { id: `mailbox:${accountId}` }));
 
 /** Sends a message. One that lets its reader into an account can only go to a person. */
 export const mail: {

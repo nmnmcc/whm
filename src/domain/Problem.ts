@@ -25,6 +25,8 @@ const shapes = {
   ip_address: "an IP address such as 203.0.113.10",
   ipv4_address: "an IPv4 address such as 203.0.113.10",
   ipv6_address: "an IPv6 address such as 2001:db8::10",
+  mail_read: "an account from which mails can be read",
+  mail_sent: "an account through which mails can be sent",
   mailbox: "what stands before the @ of an e-mail address, or *",
   registry_tag: "a tag such as EXAMPLE-TAG",
   secure_address: "a web address that begins with https://",
@@ -44,6 +46,7 @@ const shapes = {
   totp_code: "a code of six digits",
   totp_secret: "a secret that whm proposed",
   unique: "each only once",
+  whole_member_state: "a member state of the European Union, without an area",
   web_address: "a web address such as https://example.com",
   zone: "the name of a time zone",
 } as const;

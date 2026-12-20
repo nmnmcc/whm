@@ -26,9 +26,10 @@ export const rule: Messages["rule"] = {
   tax_rules_region_taken: "Il existe déjà une règle de taxe pour cette région à ce niveau.",
   servers_username: "Ce panneau a besoin d’un nom d’utilisateur.",
   tlds_pkey: "Cette extension de domaine est déjà proposée.",
-  welcome_templates_name_taken: "Un message de bienvenue porte déjà ce nom.",
   categories_tree: "Une catégorie ne peut pas se trouver à l’intérieur d’elle-même.",
   departments_email_taken: "Un autre service reçoit déjà les e-mails à cette adresse.",
+  mail_accounts_read_once: "Un autre compte relève déjà cette boîte aux lettres.",
+  mail_filters_taken: "Ce filtre existe déjà.",
   domains_name_taken: "Ce domaine figure déjà dans notre système.",
   cancel_requests_one_open: "La résiliation de ce service a déjà été demandée.",
   affiliates_one_per_customer: "Ce compte participe déjà au programme d’affiliation.",
@@ -82,11 +83,12 @@ export const rule: Messages["rule"] = {
   invoice_renewal_exists: "Veuillez d’abord payer la facture en attente de ce service.",
   link_expired: "Ce lien a expiré ou a déjà été utilisé.",
   module_refused:
-    "Le panneau, le bureau d’enregistrement ou le prestataire de paiement n’a pas accepté cette opération.",
+    "Le panneau, le bureau d’enregistrement, le prestataire de paiement ou le serveur de messagerie n’a pas accepté cette opération.",
   module_settings_incomplete: "Veuillez renseigner tous les paramètres, y compris les clés secrètes.",
-  module_unavailable: "Le panneau ou le bureau d’enregistrement ne permet pas cette opération.",
+  module_unavailable:
+    "Le panneau, le bureau d’enregistrement ou le serveur de messagerie ne permet pas cette opération.",
   module_unreachable:
-    "Le panneau, le bureau d’enregistrement ou le prestataire de paiement est injoignable. Veuillez réessayer plus tard.",
+    "Le panneau, le bureau d’enregistrement, le prestataire de paiement ou le serveur de messagerie est injoignable. Veuillez réessayer plus tard.",
   only_staff: "Nous seuls pouvons faire cela pour vous. Veuillez nous écrire.",
   option_value_not_offered: "L’une des options choisies n’est pas disponible.",
   option_quantity_out_of_range: "L’une des quantités choisies est hors limites.",
@@ -109,7 +111,10 @@ export const rule: Messages["rule"] = {
   service_not_active: "Le service n’est pas actif.",
   service_not_in_state: "L’état du service ne permet pas cette opération.",
   template_unreadable: "Le modèle est illisible : une balise n’est pas fermée, ou ferme ce qui n’a pas été ouvert.",
+  mail_templates_name_taken: "Un modèle porte déjà ce nom.",
   template_variable_unknown: "Le modèle utilise une variable qui n’existe pas dans ce message.",
+  template_list_alone:
+    "Le modèle utilise une liste comme un simple texte. Placez ce qui doit être dit de chaque élément entre deux balises, par exemple {{#lines}} et {{/lines}}.",
   server_full: "Aucun serveur n’a de place pour ce service.",
   too_many_attempts: "Trop de tentatives. Veuillez patienter quelques minutes.",
   totp_already_on: "La connexion en deux étapes est déjà activée.",

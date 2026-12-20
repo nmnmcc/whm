@@ -50,9 +50,7 @@ export const DomainFindings = Html.component({
             h.p(own.intro),
             Filter(
               h,
-              words,
-              StaffRoute.DomainFindings.href(),
-              FilterChoice(h, words, {
+              FilterChoice({
                 label: own.state,
                 name: "only",
                 value: search.only,

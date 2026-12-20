@@ -122,7 +122,7 @@ export const Records = Html.component({
                 fields.integer(Form.at(line, "ttl"), { label: own.ttl }),
               ),
           }),
-          fields.submit(common.save, own.saved),
+          fields.submit(common.save),
         );
       };
 
@@ -131,7 +131,7 @@ export const Records = Html.component({
           !isServed && OwnServers(h, { props: { id, name } }),
           records !== null &&
             ZoneForm(h, {
-              props: { subject: id, initial: filled({ records }) },
+              props: { subject: id, initial: filled({ records }), success: own.saved },
               view: (form) => ZoneFields(form, kinds),
             }),
           Array.isReadonlyArrayNonEmpty(others) &&

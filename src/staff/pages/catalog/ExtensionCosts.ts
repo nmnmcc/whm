@@ -4,7 +4,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
-import { Filter, FilterChoice, FilterKept } from "#components/Filter";
+import { Filter, FilterChoice } from "#components/Filter";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -101,6 +101,7 @@ export const ExtensionCosts = Html.component({
           AdoptForm(h, {
             props: {
               subject: name,
+              success: ask.done,
               initial: {
                 extensions: [],
                 markup: { _tag: "Share", rate: 20_000 },
@@ -189,7 +190,7 @@ export const ExtensionCosts = Html.component({
                   categories.length > 0 &&
                     fields.checks(fields.cell("categories"), { label: own.categories, options: categories }),
                   h.p.class("notice").children(ask.hint(label)),
-                  fields.submit(ask.send, ask.done),
+                  fields.submit(ask.send),
                 ),
               );
             },
@@ -223,15 +224,12 @@ export const ExtensionCosts = Html.component({
                     registrar !== undefined &&
                       Filter(
                         h,
-                        words,
-                        StaffRoute.ExtensionCosts.href(),
-                        FilterChoice(h, words, {
+                        FilterChoice({
                           label: ask.show,
                           name: "show",
                           value: show,
                           options: Array.map(CostsShown.literals, (value) => ({ value, label: ask[value] })),
                         }),
-                        FilterKept(h, "registrar", registrar),
                       ),
                     registrar !== undefined &&
                       Loaded(h, words, h.queries.costs, (costs) => Costs(registrar, choices, costs)),

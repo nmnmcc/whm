@@ -64,6 +64,24 @@ export const support: StaffTexts["support"] = {
     opened: "Aberto em",
     others: "Outros chamados em aberto",
     allOfCustomer: "Todos os chamados deste cliente",
+    held: {
+      role: "Fora do chamado",
+      about:
+        "Isto chegou por e-mail. O remetente não participa do chamado ou pode ter sido falsificado, por isso só a equipe vê.",
+      admit: "Aceitar",
+      admitWithCopies: "Aceitar e enviar cópias",
+      dismiss: "Descartar",
+      question: "Descartar este e-mail?",
+      consequence: "Ele some do chamado com os arquivos. O texto continua por um tempo entre os e-mails recebidos.",
+    },
+    whole: "E-mail completo",
+    block: {
+      label: "Bloquear remetente",
+      question: (sender) => `Bloquear ${sender}?`,
+      consequence:
+        "Os e-mails deste endereço passam a ser ignorados. Você pode desfazer isso em “E-mails indesejados”.",
+      blocked: "Bloqueado.",
+    },
   },
   cannedReplies: {
     add: "Nova resposta pronta",
@@ -73,6 +91,23 @@ export const support: StaffTexts["support"] = {
     message: "Texto",
     question: (name) => `Remover “${name}”?`,
     consequence: "As respostas já enviadas continuam como estão.",
+  },
+  mailFilters: {
+    intro:
+      "Os e-mails que correspondem a um destes filtros são ignorados. Eles ficam no registro dos e-mails recebidos. As respostas da equipe são sempre aceitas.",
+    add: "Novo filtro",
+    kind: "O que ele verifica",
+    value: "Endereço ou palavras",
+    valueHint:
+      "Um endereço como spam@example.com, @example.com para todos de lá, ou palavras. Maiúsculas não fazem diferença.",
+    kinds: {
+      sender: "Remetente",
+      subject_start: "Início do assunto",
+      subject: "Assunto",
+      text: "Texto",
+    },
+    question: (value) => `Remover o filtro “${value}”?`,
+    consequence: "Esses e-mails voltam a ser aceitos.",
   },
   departments: {
     add: "Novo departamento",

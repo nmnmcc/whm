@@ -132,6 +132,7 @@ export const NewTicket = Html.component({
                     onSome: (first) =>
                       QuestionForm(h, {
                         props: {
+                          success: null,
                           subject: null,
                           initial: {
                             departmentId: departments.length === 1 ? first.id : "",

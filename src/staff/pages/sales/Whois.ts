@@ -49,12 +49,7 @@ export const Whois = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            Filter(
-              h,
-              words,
-              StaffRoute.Whois.href(),
-              FilterText(h, { label: texts.sales.whois.name, name: "name", value: search.name }),
-            ),
+            Filter(h, FilterText({ label: texts.sales.whois.name, name: "name", value: search.name })),
             Option.isSome(name) &&
               h.section
                 .class("stack")

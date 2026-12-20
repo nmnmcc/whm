@@ -1,11 +1,12 @@
 /** The field in which staff choose a customer: they type a part of the name, and take one of those who match. */
 import { Array, Layer, Option, pipe, Schema, String } from "effect";
-import { UiHttpApi, UiSchema } from "effect/ui";
-import { Html, HtmlCommand } from "effect/ui/html";
+import { AsyncResult } from "effect/reactivity";
+import { UiHttpApi } from "effect/ui";
+import { Html } from "effect/ui/html";
 
+import type { Offer } from "#components/Choice";
 import * as Fields from "#components/Fields";
 import type * as Form from "#components/Form";
-import { Loaded } from "#components/Loaded";
 import type { Wording } from "#components/Words";
 import type { CustomerCard } from "#domain/Accounts";
 import { CustomerId } from "#domain/Ids";
@@ -44,56 +45,30 @@ export const ChosenCustomer = Html.component({
   parts: (p) => ({ card: p.queries.card }),
 });
 
-const Message = UiSchema.TaggedEnum({ Typed: { search: Schema.String }, Switched: {}, Focused: {} });
-
-const Search = Html.ref("Search", "input");
-const Again = Html.ref("Again", "button");
-
-const CustomerSearch = Html.component({
-  name: "CustomerSearch",
-  props: Schema.Struct({ chosen: Schema.String }),
-  model: Schema.Struct({ search: Schema.String }),
-  message: Message,
+const CustomerCards = Html.component({
+  name: "CustomerCards",
+  props: Schema.Struct({ chosen: Schema.String, search: Schema.String }),
+  model: Schema.Null,
+  message: Schema.Never,
   queries: {
     card: { query: GetCustomerCard, args: ({ props: { chosen } }) => cardOf(chosen) },
     found: {
       query: FindCustomers,
-      args: ({ model: { search } }) => (String.trim(search) === "" ? undefined : { query: { search } }),
+      args: ({ props: { search } }) => (String.trim(search) === "" ? undefined : { query: { search } }),
       debounce: "250 millis",
     },
   },
 }).make({
-  init: () => ({ search: "" }),
-  onPropsChange: ({ chosen }, previous) => (chosen === previous.chosen ? undefined : Message.Switched()),
-  update: {
-    Typed: (_, { search }) => ({ search }),
-    // The button that was pressed is gone, and the focus goes to what stands in its place.
-    Switched: ($) => {
-      const next =
-        $.props.chosen === ""
-          ? HtmlCommand.focus(Search, () => Message.Focused())
-          : HtmlCommand.focus(Again, () => Message.Focused());
-      return $.set({ search: "" }).run(next);
-    },
-    Focused: ($) => $.model,
-  },
-  parts: (p, { search }) => ({
-    card: p.queries.card,
-    found: p.queries.found,
-    isLooking: String.trim(search) !== "",
-    search: p.part("input", (b) =>
-      b
-        .ref(Search)
-        .value(search)
-        .on("input", ({ value }) => Message.Typed({ search: value })),
-    ),
-    again: p.part("button", (b) => b.ref(Again)),
-  }),
+  init: () => null,
+  update: ($) => $.model,
+  parts: (p) => ({ card: p.queries.card, found: p.queries.found }),
 });
 
-/** What tells customers of the same name apart. */
-const detailsOf = ({ company, email }: CustomerCard): string =>
-  pipe([company, email], Array.filter(String.isNonEmpty), Array.join(" · "));
+const offerOf = ({ company, email, id, name }: CustomerCard): Offer => ({
+  value: id,
+  label: name,
+  detail: pipe([company, email], Array.filter(String.isNonEmpty), Array.join(" · ")),
+});
 
 /** The field for a part of a form that holds the ID of a customer. */
 export const CustomerField = <M, Whole extends object>(
@@ -104,47 +79,21 @@ export const CustomerField = <M, Whole extends object>(
   options: Fields.Labelled,
 ) => {
   const own = texts.sales.customerField;
-  const { custom } = Fields.of(h, words, form);
-  return CustomerSearch(h, {
-    props: { chosen: cell.value },
-    view: ({ again, card, found, isLooking, search }) =>
-      cell.value === ""
-        ? custom(cell, "", { hint: own.hint, ...options }, (attributes) =>
-            h.div.class("stack").children(
-              // Enter would send the form around it, which is never ready as long as nobody is chosen.
-              search(h.input.attrs({ ...attributes, type: "search", autocomplete: "off", form: "" })),
-              h.div.attr("role", "status").children(
-                isLooking &&
-                  Loaded(h, words, found, (customers) =>
-                    Array.isReadonlyArrayEmpty(customers)
-                      ? h.p.class("faint").children(own.nobody)
-                      : h.ul
-                          .class("card stack choices")
-                          .attr("aria-label", own.found)
-                          .children(
-                            ...Array.map(customers, (customer) =>
-                              h.li
-                                .key(customer.id)
-                                .children(
-                                  form
-                                    .changes(h.button.class("button button-plain"), cell.set(customer.id))
-                                    .children(customer.name),
-                                  h.div.class("faint small").children(detailsOf(customer)),
-                                ),
-                            ),
-                          ),
-                  ),
-              ),
-            ),
-          )
-        : h.fieldset.class("field").children(
-            h.legend(options.label),
-            h.div.class("row-apart").children(
-              Loaded(h, words, card, (customer) =>
-                h.div(h.div(customer.name), h.div.class("faint small").children(detailsOf(customer))),
-              ),
-              form.changes(again(h.button.class("button")), cell.set("")).children(own.again),
-            ),
-          ),
+  const fields = Fields.of(h, words, form);
+  const search = String.trim(fields.looking(cell));
+  return CustomerCards(h, {
+    props: { chosen: cell.value, search },
+    view: ({ card, found }) =>
+      fields.lookup(cell, {
+        hint: own.hint,
+        ...options,
+        found: Array.map(
+          search === ""
+            ? Option.toArray(AsyncResult.value(card))
+            : Option.getOrElse(AsyncResult.value(found), Array.empty<CustomerCard>),
+          offerOf,
+        ),
+        empty: search === "" ? own.hint : found.waiting ? words.messages.common.loading : own.nobody,
+      }),
   });
 };

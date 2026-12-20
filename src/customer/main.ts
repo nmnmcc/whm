@@ -5,7 +5,16 @@ import { BrowserRouter, HtmlHydrate } from "effect/ui/html";
 
 import { RegistrarClient } from "#components/RegistrarClient";
 import { SharedClient } from "#components/SharedClient";
-import { baseOf, container, embedded, http, replaceWhenOutdated, storage, tellTimeZone } from "#components/Start";
+import {
+  baseOf,
+  container,
+  embedded,
+  http,
+  logging,
+  replaceWhenOutdated,
+  storage,
+  tellTimeZone,
+} from "#components/Start";
 import { CustomerVisit } from "#domain/Site";
 import { StaffRoute } from "#staff/routes";
 
@@ -36,4 +45,9 @@ const page = Effect.gen(function* () {
   );
 });
 
-Layer.unwrap(page).pipe(Layer.merge(Layer.effectDiscard(tellTimeZone)), Layer.launch, Effect.runFork);
+Layer.unwrap(page).pipe(
+  Layer.merge(Layer.effectDiscard(tellTimeZone)),
+  Layer.provide(logging),
+  Layer.launch,
+  Effect.runFork,
+);

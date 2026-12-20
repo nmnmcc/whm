@@ -1,11 +1,11 @@
 ---
 title: Panels, registrars and payments
-description: What each panel, registrar and payment provider can do, what to set up on its side, and what happens when one does not answer.
+description: What each panel, registrar, payment provider and tax authority can do, what to set up on its side, and what happens when one does not answer.
 order: 6
 ---
 
-whm speaks to four panels, three registrars and two payment providers, and it takes bank transfers. There are no others, and
-no plugins to add some. [Contributing](contributing.md#add-a-panel) says what a new one takes.
+whm speaks to four panels, three registrars, two payment providers and two tax authorities, and it takes bank transfers.
+There are no others, and no plugins to add some. [Contributing](contributing.md#add-a-panel) says what a new one takes.
 
 All of these connections are tested against simulated systems and not against live accounts so far. Try yours in its test
 environment first, with each thing that you will need: set up, suspend, reactivate, change, delete.
@@ -23,10 +23,10 @@ What happens then depends on the answer:
 | cannot be reached, or answers with nonsense     | tries again after 10 seconds, 30 seconds, 90 seconds and so on, 8 times in all within about three hours |
 | refuses, such as for a package it does not know | gives up at once, as asking again would not help                                                        |
 
-What was given up is in **Logs → Failed work**, and the staff get a mail about it. Once the cause is gone, press **Try
+What was given up is in **Reports → Failed work**, and the staff get a mail about it. Once the cause is gone, press **Try
 again**. If you did it by hand, press **Dismiss**.
 
-Each call and its answer is in **Logs → Module calls**, without passwords and keys, for as many days as **Keep the module log
+Each call and its answer is in **Reports → Module calls**, without passwords and keys, for as many days as **Keep the module log
 (days)** says. whm waits a minute for an answer. If one got lost, it finds out whether the thing was done, so that no account
 is made twice and no domain is ordered twice.
 
@@ -163,11 +163,11 @@ with each daily work.
 
 If a registrar knows another expiry date, state or other name servers than whm, because somebody renewed the domain elsewhere or
 moved it away, the record follows, with **Take over what registrars say**. Without it the differences wait for staff in
-**Orders and services → Differences at registrars**, and **Take over** there brings the record in line. Either way the list keeps what was found,
+**Sales → Differences at registrars**, and **Take over** there brings the record in line. Either way the list keeps what was found,
 and staff who want **Differences at registrars** in their profile get a summary once a day. A year that was added elsewhere has
 not been paid for here: the domain is billed for it as usual.
 
-If a registration or a transfer comes to nothing, **Logs → Failed work** has an entry with the reason that the registrar gives,
+If a registration or a transfer comes to nothing, **Reports → Failed work** has an entry with the reason that the registrar gives,
 and the customer of a transfer gets a mail with it. Remove the cause, such as a lock at the previous registrar, and choose **Try
 again** there.
 
@@ -177,7 +177,7 @@ A registry keeps four contacts of a domain: the registrant, and those who look a
 bills. Customers enter the registrant when they order, and change all of them at the domain later. What they see there is what
 the registry has at that moment.
 
-If you would rather look after the domains yourself, enter **Setup → Settings → Domains → Contact for all domains**. Then you
+If you would rather look after the domains yourself, enter **Setup → Domains → Contact for all domains**. Then you
 are the other three contacts of every domain that is registered or transferred from then on, and customers only see and change
 the registrant. Staff can still enter someone else for a single domain.
 
@@ -196,11 +196,10 @@ delete domains by themselves** allows it to customers as well.
 
 Registrars, and whoever sells for them, have to tell people before a domain of theirs expires and after it has. For generic
 domains ICANN demands a notice about a month before, one about a week before, and one within 5 days after the expiry, also if
-the domain is renewed automatically. So whm sends one 30 and one 7 days before and one 3 days after. **Setup → Settings →
-Domains** has other days. When nobody can renew a domain any more, whm says that as well.
+the domain is renewed automatically. So whm sends one 30 and one 7 days before and one 3 days after. **Setup → Domains** has other days. When nobody can renew a domain any more, whm says that as well.
 
 The notices go to the customer, to the contacts who get copies about domains, and to the registrant, if that is somebody else.
-Each is written down with who got it and when: at the domain, and for all domains in **Reports → Notices of expiry**, which
+Each is written down with who got it and when: at the domain, and for all domains in the report **Notices of expiry** in **Reports**, which
 you can download as a file if a registry asks for proof. There is no exception for domains that cost nothing, as the duty has
 none. If you switch off one of the messages in **Setup → Mail templates**, it is not sent and not written down.
 
@@ -229,7 +228,7 @@ shown as one that staff check, and the order is taken all the same.
 
 whm reaches these servers only at addresses on the internet. A name that leads into your own network is not asked.
 
-When such a domain is paid, **Logs → Failed work** has an entry that says that the registrar cannot do this, and the staff
+When such a domain is paid, **Reports → Failed work** has an entry that says that the registrar cannot do this, and the staff
 get a mail. Register the domain, then choose **Edit the domain**, enter the status and the day when it expires, and dismiss
 the entry. For a renewal that was paid, the entry comes back every day until the new day is entered.
 
@@ -249,7 +248,7 @@ can be paid back.
 | Test environment         | keys of the test mode | **Test environment** |                      |
 
 whm never sees the number of a card. It books a payment only when the provider has confirmed it: by a signed notification, or
-because whm asked. If a payment cannot be booked, for example because it is in another currency, **Logs → Module calls** has
+because whm asked. If a payment cannot be booked, for example because it is in another currency, **Reports → Module calls** has
 it as `booking`, since the money has moved.
 
 ### Stripe
@@ -294,6 +293,28 @@ the invoice and choose **Enter a payment**. whm does not read statements of acco
 
 ### If notifications do not arrive
 
-A notification that whm turns away, mostly because a secret is wrong, is written into **Logs → Module calls** as
+A notification that whm turns away, mostly because a secret is wrong, is written into **Reports → Module calls** as
 `notification`, at most once an hour. If nothing is there either, the provider does not reach you: look at its own list of
 deliveries, and whether your web server lets the address through without a sign-in of its own.
+
+## Tax authorities
+
+They say whether the VAT number of a customer is valid. [Billing](billing.md#reverse-charge) says what whm makes of the
+answer. Switch them on in **Setup → Tax authorities**.
+
+|                      | VIES                                                               | HMRC                                  |
+| -------------------- | ------------------------------------------------------------------ | ------------------------------------- |
+| Knows the numbers of | the member states of the European Union, and Northern Ireland (XI) | the United Kingdom (GB)               |
+| Needs                | nothing                                                            | an application, which is free         |
+| Proves a question to | operators with a VAT number of the European Union or with XI       | operators with a VAT number of the UK |
+
+VIES passes each question on to the member state. Some of them are away for hours now and then, and some do not tell the
+name and the address that belong to a number.
+
+The rates of the member states come from a third place, TEDB of the European Commission, which needs no account. whm asks it
+only if a [tax rule follows them](billing.md#rates-of-the-european-union).
+
+For HMRC, register at the [Developer Hub](https://developer.service.hmrc.gov.uk), add an application for production,
+subscribe it to the API **Check a UK VAT number**, version 2, and enter its **Client ID** and **Client secret**. HMRC looks at
+each application before it opens production to it. The **Test environment** only knows
+invented numbers.

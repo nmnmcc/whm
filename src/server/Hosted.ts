@@ -22,6 +22,7 @@ import * as Limits from "./Limits.ts";
 import { Certificates, missing } from "./modules/Certificates.ts";
 import { Account, asked, audit, Office } from "./Operation.ts";
 import { ofPayer, payerFrom } from "./Reference.ts";
+import * as Taxes from "./Taxes.ts";
 
 /** How many domains a job looks at. A job that fails is tried again with no more than these. */
 const group = 20;
@@ -161,6 +162,7 @@ export const staffOfService = Effect.fn("Hosted.staffOfService")(function* (serv
 /** The hosted domains as they were seen, those of the newest services first. */
 export const list = Effect.fn("Hosted.list")(function* ({ before, show }: HostedFilter) {
   const { read } = yield* Database;
+  const taxation = yield* Taxes.now;
   const found = yield* read.query.hostedLooks.findMany({
     where: {
       serviceId: after(before),
@@ -179,7 +181,7 @@ export const list = Effect.fn("Hosted.list")(function* ({ before, show }: Hosted
   return pageOf(
     Array.map(found, ({ service, ...seen }): StaffHostedLook => ({
       ...seen,
-      customer: payerFrom(service.customer).customer,
+      customer: payerFrom(service.customer, taxation).customer,
       server: service.server?.name ?? null,
     })),
   );

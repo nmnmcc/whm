@@ -1,4 +1,5 @@
 /** The domains of the customer, of which some are ticked to do the same with each. */
+import { Checkbox } from "@nmnmcc/material/Checkbox";
 import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -99,10 +100,8 @@ export const Domains = Html.component({
               ),
             Filter(
               h,
-              words,
-              CustomerRoute.Domains.href(),
-              FilterText(h, { label: common.search, name: "search", value: search.search }),
-              FilterChoice(h, words, {
+              FilterText({ label: common.search, name: "search", value: search.search }),
+              FilterChoice({
                 label: own.status,
                 name: "status",
                 value: search.status,
@@ -114,7 +113,7 @@ export const Domains = Html.component({
             ),
             Loaded(h, words, h.queries.domains, (domains) =>
               TickForm(h, {
-                props: { subject: null, initial: { ids: [] } },
+                props: { subject: null, initial: { ids: [] }, success: own.renewed },
                 onEmit: { Sent: ({ result }) => Message.Took({ choices: result }) },
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
@@ -131,16 +130,20 @@ export const Domains = Html.component({
                           {
                             name: null,
                             cell: ({ id, name }) =>
-                              form.checked(h.input.attr("aria-label", format.host(name)), {
-                                path: `ids.${id}`,
-                                value: Array.contains(ticked.value, id),
-                                set: (isTicked) =>
-                                  ticked.set(
-                                    isTicked
-                                      ? [...ticked.value, id]
-                                      : Array.filter(ticked.value, (other) => other !== id),
-                                  ),
-                              }),
+                              form.control(h, `ids.${id}`, (within, tell) =>
+                                Checkbox(within, {
+                                  ariaLabel: format.host(name),
+                                  checked: Array.contains(ticked.value, id),
+                                  onToggle: (isTicked) =>
+                                    tell(
+                                      ticked.set(
+                                        isTicked
+                                          ? [...ticked.value, id]
+                                          : Array.filter(ticked.value, (other) => other !== id),
+                                      ),
+                                    ),
+                                }),
+                              ),
                           },
                           {
                             name: own.domain,
@@ -183,7 +186,7 @@ export const Domains = Html.component({
                           },
                           { label: own.all },
                         ),
-                      mayOrder && chosen.length > 0 && fields.submit(own.renew, own.renewed),
+                      mayOrder && chosen.length > 0 && fields.submit(own.renew),
                       unrenewable.length > 0 &&
                         h.p
                           .attr("role", "status")

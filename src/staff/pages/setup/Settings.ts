@@ -65,7 +65,7 @@ export const Settings = Html.component({
       const { texts, visit, words } = h.reads;
       const { settings: labels, setup, titles } = texts;
       const own = setup.settings;
-      const { section = "company" } = h.props.route.search;
+      const { section } = h.props.route.params;
 
       const chargeFields = (
         fields: Fields.Fields<typeof Schema.Never.Type, Values>,
@@ -260,8 +260,10 @@ export const Settings = Html.component({
               ? [
                   fields.checkbox(cell("taxInclusive"), said("taxInclusive")),
                   fields.checkbox(cell("taxCompound"), said("taxCompound")),
+                  fields.checkbox(cell("taxPerLine"), said("taxPerLine")),
                   fields.checkbox(cell("taxDomains"), said("taxDomains")),
                   fields.checkbox(cell("taxLateFees"), said("taxLateFees")),
+                  fields.checkbox(cell("taxWrittenLines"), said("taxWrittenLines")),
                 ]
               : []),
           ],
@@ -289,6 +291,8 @@ export const Settings = Html.component({
           ],
           support: () => [
             fields.optionalInteger(cell("closeTicketsAfter"), { ...said("closeTicketsAfter"), none: setup.never }),
+            fields.checkbox(cell("reopenByMail"), said("reopenByMail")),
+            fields.checkbox(cell("copiesByMail"), said("copiesByMail")),
             fields.series(
               cell("attachmentTypes"),
               // Some write the extension without its dot.
@@ -299,6 +303,14 @@ export const Settings = Html.component({
               said("attachmentTypes"),
             ),
             fields.integer(cell("attachmentMegabytes"), said("attachmentMegabytes")),
+          ],
+          mails: () => [
+            fields.checkbox(cell("sendMails"), said("sendMails")),
+            fields.text(cell("staffSender"), said("staffSender")),
+            fields.optionalText(cell("copyOfAll"), { ...said("copyOfAll"), type: "email" }),
+            fields.translated(cell("mailHeader"), { ...said("mailHeader"), rows: 3 }),
+            fields.translated(cell("mailSignature"), { ...said("mailSignature"), rows: 3 }),
+            fields.translated(cell("mailFooter"), { ...said("mailFooter"), rows: 3 }),
           ],
           automation: () => [
             fields.select(
@@ -316,29 +328,16 @@ export const Settings = Html.component({
               },
             ),
             fields.integer(cell("keepModuleLogs"), said("keepModuleLogs")),
+            fields.integer(cell("keepIncomingMails"), said("keepIncomingMails")),
           ],
         }[section]();
       };
 
       return Page(h, {
-        props: { title: titles.Settings },
+        props: { title: labels.section[section] },
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            h.nav
-              .class("tabs")
-              .attr("aria-label", titles.Settings)
-              .children(
-                Array.map(Section.literals, (each) =>
-                  h.a
-                    .key(each)
-                    .attrs({
-                      href: StaffRoute.Settings.href({ search: { section: each } }),
-                      "aria-current": each === section ? "page" : undefined,
-                    })
-                    .children(labels.section[each]),
-                ),
-              ),
             Loaded(h, words, h.queries.settings, (now) =>
               h.div.children(
                 // The first one is the default one, in which the operator thinks.

@@ -1,12 +1,13 @@
 /** What staff write to one customer or to many. */
 import { Schema, Struct } from "effect";
 
-import { CustomerGroupId, CustomerId, ProductId, ServerId } from "./Ids.ts";
-import { Message } from "./Message.ts";
+import { CustomerGroupId, ProductId, ServerId } from "./Ids.ts";
+import { matters, Message, Topic } from "./Message.ts";
 
 /** The customers a message goes to. Closed accounts are never among them. */
 export const Audience = Schema.TaggedUnion({
-  Customer: { id: CustomerId },
+  /** The one whom that concerns. */
+  ...matters,
   Group: { id: CustomerGroupId },
   /** Those who have a running service of a product. */
   Product: { id: ProductId },
@@ -16,10 +17,15 @@ export const Audience = Schema.TaggedUnion({
 });
 export type Audience = typeof Audience.Type;
 
+const isTopic = Schema.is(Topic);
+
+/** What a mail to an audience is about. To many, it is about each of them. */
+export const topicOf = (audience: Audience["_tag"]): Topic => (isTopic(audience) ? audience : "Customer");
+
 /** A message, and whom it is for. */
 export const Mailing = Schema.Struct({
   audience: Audience,
-  ...Struct.pick(Message.cases.Custom.fields, ["draft", "isMarketing"]),
+  ...Struct.pick(Message.cases.Custom.fields, ["draft", "templateId", "isMarketing"]),
 });
 export type Mailing = typeof Mailing.Type;
 

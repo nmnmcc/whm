@@ -1,4 +1,5 @@
 import type { Problem, Shape } from "#domain/Problem";
+import type { Mode } from "#domain/Site";
 
 import type { Format } from "../../Format.ts";
 import type { Cases } from "../../Messages.ts";
@@ -6,6 +7,7 @@ import type { Common } from "../en/common.ts";
 
 const shape: Readonly<Record<Shape, string>> = {
   area_with_country: "請為這個省或州選擇國家或地區。",
+  whole_member_state: "僅公布歐盟成員國全國統一的稅率。",
   cart_filled: "還沒有要訂購的內容。",
   cart_small: "超過了一張訂單的上限，請分開下單。",
   country: "請選擇國家或地區。",
@@ -25,6 +27,8 @@ const shape: Readonly<Record<Shape, string>> = {
   ipv6_address: "請輸入 IPv6 位址，例如 2001:db8::10。",
   mailbox: "請輸入郵件地址 @ 前面的部分，或輸入 * 表示所有地址。",
   registry_tag: "請輸入由字母、數字和連字號組成的標籤，例如 EXAMPLE-TAG。",
+  mail_read: "此帳戶無法讀取郵件。請先填寫收信伺服器。",
+  mail_sent: "此帳戶無法寄送郵件。請先填寫寄信伺服器。",
   maximum_after_minimum: "最大值不能小於最小值。",
   network: "請輸入 IP 位址或網段，例如 203.0.113.0/24。",
   not_zero: "請輸入不為零的金額。",
@@ -51,6 +55,11 @@ export const common: Common = {
   menu: "選單",
   language: "語言",
   account: "帳戶",
+  more: "更多操作",
+  /** Whether the pages are light or dark. */
+  appearance: "外觀",
+  modes: { system: "依裝置設定", light: "淺色", dark: "深色" } satisfies Readonly<Record<Mode, string>>,
+  notifications: "通知",
   signIn: "登入",
   signOut: "登出",
   source: "原始碼 (AGPL)",
@@ -66,8 +75,9 @@ export const common: Common = {
   notCopied: "請手動選取並複製。",
   back: "返回",
   search: "搜尋",
-  filter: "顯示",
   any: "全部",
+  clear: "清除",
+  clearAll: "清除篩選",
   otherLanguages: "其他語言",
   pages: "清單分頁",
   newest: "最新",
@@ -80,6 +90,8 @@ export const common: Common = {
   optional: "選填",
   choose: "請選擇",
   stored: "已儲存，輸入新值即可取代",
+  error: "錯誤",
+  reveal: "顯示輸入的內容",
   nothing: "這裡還沒有內容。",
   notFound: "沒有找到任何內容。",
   missingPage: { title: "找不到頁面", text: "這個頁面不存在，或者屬於另一個帳戶。" },
@@ -122,8 +134,8 @@ export const common: Common = {
   files: {
     add: "新增檔案",
     remove: (name) => `移除 ${name}`,
-    hint: (most, size, types) =>
-      `最多可新增 ${most} 個檔案，每個不超過 ${size}（${types}）。您也可以將檔案拖曳至此處，或在內文中貼上圖片。`,
+    hint: (most, size, types) => `最多可新增 ${most} 個檔案，每個不超過 ${size}（${types}）。`,
+    drop: "您也可以將檔案拖曳至此處，或在內文中貼上圖片。",
   },
   failure: {
     title: "發生錯誤",

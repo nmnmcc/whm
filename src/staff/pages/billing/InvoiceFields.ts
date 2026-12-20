@@ -9,11 +9,22 @@ import * as Amount from "#domain/Amount";
 import type { InvoiceEdit } from "#domain/Invoices";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
+import type { StaffVisit } from "#domain/Site";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+
+interface Reads {
+  readonly texts: StaffTexts;
+  readonly words: Wording;
+  readonly visit: Pick<StaffVisit, "taxWrittenLines">;
+}
 
 type Written = typeof InvoiceEdit.Encoded;
 
-const blank: Written["lines"][number] = { description: "", amount: noNumber, taxable: true };
+export const blankLine = (taxable: boolean): Written["lines"][number] => ({
+  description: "",
+  amount: noNumber,
+  taxable,
+});
 
 /** Lines whose amount is not written yet, or cannot be read, do not count. */
 const sumOf = (lines: Written["lines"]) =>
@@ -21,7 +32,7 @@ const sumOf = (lines: Written["lines"]) =>
 
 export const InvoiceFields = <M>(
   h: Html.H<M>,
-  { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
+  { texts, visit, words }: Reads,
   form: Fields.Parts<Written>,
   {
     currency,
@@ -42,7 +53,7 @@ export const InvoiceFields = <M>(
     fields.entries(lines, {
       label: ownLines.title,
       add: ownLines.add,
-      blank,
+      blank: blankLine(visit.taxWrittenLines),
       ...(linesHint === undefined ? {} : { hint: linesHint }),
       entry: (line) =>
         h.div

@@ -100,12 +100,7 @@ export const Renewals = Html.component({
           h.section.class("stack").children(
             page.title(h.h1),
             h.p(own.hint),
-            Filter(
-              h,
-              words,
-              CustomerRoute.Renewals.href(),
-              FilterText(h, { label: common.search, name: "search", value: search }),
-            ),
+            Filter(h, FilterText({ label: common.search, name: "search", value: search })),
             Loaded(h, words, h.queries.domains, ({ entries, isLast }) =>
               h.div.class("stack").children(
                 Table(h, words, {

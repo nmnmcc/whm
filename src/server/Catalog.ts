@@ -12,6 +12,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
 import { audit, officeWording } from "./Operation.ts";
+import * as Templates from "./Templates.ts";
 
 /** Writes into the log that a record was saved or deleted, under its name in the language of the operator. */
 export const logged = Effect.fnUntraced(function* (
@@ -84,10 +85,7 @@ export const choices = Effect.gen(function* () {
       .from(servers)
       .where(ne(servers.groupName, ""))
       .orderBy(asc(servers.groupName), asc(servers.module)),
-    welcomeTemplates: yield* read.query.welcomeTemplates.findMany({
-      columns: { id: true, name: true },
-      orderBy: { name: "asc" },
-    }),
+    welcomeTemplates: Array.map(yield* Templates.own("Service"), Struct.pick(["id", "name"])),
     registrars: pipe(registrars, Array.filter(Struct.get("enabled")), Array.map(Struct.get("name"))),
     customerGroups: yield* read.query.customerGroups.findMany({
       columns: { id: true, name: true },

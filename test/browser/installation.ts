@@ -1,7 +1,7 @@
 /** The whole of whm as an operator has it: the program, what is built for browsers, and a database with the sample in it. */
 import { NodeServices } from "@effect/platform-node";
 import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
-import { Cause, Config, Context, Effect, Layer, Schedule, String } from "effect";
+import { Cause, Config, Context, Effect, Layer, Schedule, Stream, String } from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
@@ -10,8 +10,18 @@ import { furnish, staffEmail } from "#demo/Sample";
 
 import * as TestDatabase from "../support/database.ts";
 
-const program = (args: ReadonlyArray<string>, env: Readonly<Record<string, string>>) =>
-  ChildProcess.make("node", ["src/main.ts", ...args], { env, extendEnv: true, stdout: "ignore", stderr: "inherit" });
+const program = (
+  args: ReadonlyArray<string>,
+  env: Readonly<Record<string, string | undefined>>,
+  options: Pick<ChildProcess.CommandOptions, "stdin"> = {},
+) =>
+  ChildProcess.make("node", ["src/main.ts", ...args], {
+    ...options,
+    env,
+    extendEnv: true,
+    stdout: "ignore",
+    stderr: "inherit",
+  });
 
 /** A port that nothing listens on: the system has just given it to a server that is closed again. */
 const freePort = Effect.scoped(
@@ -47,6 +57,8 @@ export class Installation extends Context.Service<Installation, { readonly url: 
         WHM_URL: url,
         WHM_PORT: port,
         WHM_ADMIN_PASSWORD: password,
+        // Its mails go to its log, whichever mail server runs beside the tests.
+        WHM_SMTP_HOST: undefined,
       };
       yield* finished(ChildProcess.make("pnpm", ["build"], { stdout: "ignore", stderr: "inherit" }));
       yield* finished(
@@ -67,7 +79,11 @@ export class Installation extends Context.Service<Installation, { readonly url: 
       yield* program(["serve"], env);
       const client = HttpClient.filterStatusOk(yield* HttpClient.HttpClient);
       yield* client.get(`${url}/healthz`).pipe(Effect.retry({ schedule: Schedule.spaced("100 millis"), times: 100 }));
-      yield* furnish(url);
+      const letters = yield* furnish(url);
+      const encoder = new TextEncoder();
+      yield* Effect.forEach(letters, (letter) =>
+        finished(program(["receive"], env, { stdin: Stream.succeed(encoder.encode(letter)) })),
+      );
       return Installation.of({ url });
     }),
   ).pipe(Layer.provide([NodeServices.layer, FetchHttpClient.layer, TestDatabase.copying]));

@@ -203,6 +203,8 @@ export const CartQuote = Schema.Struct({
   subtotal: Amount,
   taxes: Schema.Array(Charged),
   taxInclusive: Schema.Boolean,
+  /** Whether taxes are charged only because the number of the buyer is not confirmed yet. */
+  awaitsTaxId: Schema.Boolean,
   total: Amount,
 });
 export type CartQuote = typeof CartQuote.Type;

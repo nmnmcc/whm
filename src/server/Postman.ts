@@ -9,18 +9,25 @@ import { Base64Url } from "effect/encoding";
 
 import type { Refused } from "#domain/Errors";
 import type { Job } from "#domain/Job";
-import type { Drafts, Message } from "#domain/Message";
+import { kinds, type Message, purposeOf } from "#domain/Message";
+import type { Settings } from "#domain/Settings";
+import { type Delivery, usualDelivery } from "#domain/Templates";
+import type { Email } from "#domain/Text";
 import { find, type Found } from "#domain/Translated";
 
+import { enclosed, type Storage } from "./Attachments.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { exclusively } from "./Lease.ts";
-import { Enclosures } from "./mail/Enclosures.ts";
-import { compose } from "./mail/Letter.ts";
+import { type Enclosure, Enclosures } from "./mail/Enclosures.ts";
+import { compose, concealed } from "./mail/Letter.ts";
 import { Mailer } from "./mail/Mailer.ts";
-import { type Reader, readersOf } from "./mail/Readers.ts";
-import { type Subject, subjectOf } from "./mail/Subjects.ts";
+import * as Notices from "./mail/Notices.ts";
+import { readByPeople, type Reader, readersOf } from "./mail/Readers.ts";
+import { type Subject, subjectOf, type Template } from "./mail/Subjects.ts";
 import { inUse } from "./mail/Template.ts";
+import { outgoing } from "./MailAccounts.ts";
+import type { Http } from "./modules/Http.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { inquiry, Office } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
@@ -30,70 +37,141 @@ import { wordingFor } from "./Wording.ts";
 /** A message and who is to get it. */
 export type Mail = Pick<Extract<Job, { readonly _tag: "Mail" }>, "id" | "message" | "recipient">;
 
+const noUnsubscribing = { page: null, call: null };
+
 /** Where someone ends the news and offers without signing in: a page for people, and the same for their programs. */
 const unsubscribing = Effect.fnUntraced(function* (message: Message, { customerId }: Reader) {
-  if (message._tag !== "Custom" || !message.isMarketing || customerId === null) return { page: null, call: null };
+  if (message._tag !== "Custom" || !message.isMarketing || customerId === null) return noUnsubscribing;
   const vault = yield* Vault;
   const token = Base64Url.encode(yield* vault.seal("unsubscribe", Redacted.make(customerId)));
   return yield* Effect.all({ page: unsubscribePage(token), call: unsubscribeCall(token) });
 });
 
-/** The words for a reader. Those for one occasion may not be there in their language. */
-const draftFor = Effect.fnUntraced(function* (message: Message, { drafts }: Subject, own: Drafts, { reads }: Reader) {
+/** The words for a reader. Those of an own template may not be there in their language. */
+const draftFor = Effect.fnUntraced(function* ({ mail, subject, template }: Work, { reads }: Reader) {
   const { settings } = yield* Office;
+  const { message } = mail;
   const { language } = reads;
-  if (Predicate.isNotUndefined(drafts)) {
-    const found = find(drafts, [language, settings.language]);
+  if (subject.template !== undefined) {
+    const found = find(template.drafts, [language, settings.language]);
     if (Predicate.isNotUndefined(found)) return found;
   }
   return message._tag === "Custom"
     ? yield* Effect.die("A message without words.")
-    : ({ language, text: inUse(message._tag, own, language) } satisfies Found<unknown>);
+    : ({ language, text: inUse(message._tag, template.drafts, language) } satisfies Found<unknown>);
 });
 
-/** Writes the mail of one reader and sends it. The log has it before anything else can happen. */
-const sendTo = Effect.fn("Postman.sendTo")(function* (
-  { id, message, recipient }: Mail,
-  subject: Subject,
-  own: Drafts,
-  reader: Reader,
-) {
+/**
+ * Whether an answer by mail gets to the side that wrote. That of a mail which
+ * waits in a ticket has no part there, so it would get to somebody else.
+ */
+const isAnswerable = ({ message }: Mail, { ticket }: Subject): boolean =>
+  ticket !== undefined && ticket.department.email !== null && message._tag !== "StaffHeldMail";
+
+/**
+ * The ID of a mail, and the conversation that it belongs to. An answer of
+ * staff is known by the ID, which is among the references as well: some mail
+ * servers give a mail an ID of their own.
+ */
+const namesOf = Effect.fnUntraced(function* ({ mail, subject }: Work, address: Email, isCopy: boolean) {
+  const { id, message } = mail;
+  const { ticket } = subject;
+  const usual = `${id}.${Base64Url.encode(address)}`;
+  if (ticket === undefined) return { id: usual, references: [] };
+  const thread = Notices.threadOf(ticket.id);
+  if (isCopy || kinds[purposeOf(message)] !== "staff" || !isAnswerable(mail, subject)) {
+    return { id: usual, references: [thread] };
+  }
+  const own = yield* Notices.idOf(ticket.id, id, address);
+  return { id: own, references: [thread, `answer.${own}`] };
+});
+
+/**
+ * The way that all mails take. That of an account may be closed for now. This
+ * is not about the mail, which goes once somebody has opened it again.
+ */
+const closed = (detail: string) => Effect.succeed(Result.fail(new ModuleError({ reason: "Unreachable", detail })));
+const way = outgoing.pipe(
+  Effect.map(Result.succeed),
+  Effect.catchTags({
+    ModuleError: ({ detail }) => closed(detail),
+    Refused: () => closed("The consent for the mail account is being renewed."),
+    NotFound: () => closed("The mail account has been removed."),
+  }),
+);
+type Way = Effect.Success<typeof way>;
+
+/** What all mails about one message have in common. */
+interface Work {
+  readonly mail: Mail;
+  readonly subject: Subject;
+  readonly template: Template;
+  /** Who gets a copy, and may be seen to get it. */
+  readonly copies: ReadonlyArray<Email>;
+  readonly enclosures: ReadonlyArray<Enclosure>;
+  readonly way: Way;
+}
+
+const senderOf = (
+  message: Message,
+  { senderAddress, senderName }: Delivery,
+  { companyName, staffSender }: Settings,
+) => {
+  const usual = kinds[purposeOf(message)] === "staff" && staffSender !== "" ? staffSender : companyName;
+  return { name: senderName ?? usual, address: senderAddress };
+};
+
+/**
+ * Writes the mail of one reader and sends it, or a copy of it to somebody
+ * else. A copy lacks what only the reader may know, and what only they can do.
+ * The log has the mail before anything else can happen.
+ */
+const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader, address: Email) {
   const { transaction } = yield* Database;
   const { settings } = yield* Office;
   const mailer = yield* Mailer;
-  const enclosuresOf = yield* Enclosures;
+  const { copies, enclosures, mail, subject, template, way: taken } = work;
+  const { id, message, recipient } = mail;
   const { ticket } = subject;
-  const { language, text: draft } = yield* draftFor(message, subject, own, reader);
+  const { delivery } = template;
+  const isCopy = address !== reader.address;
+  const { language, text: draft } = yield* draftFor(work, reader);
   const wording = wordingFor({ ...reader.reads, language }, settings);
-  const unsubscribe = yield* unsubscribing(message, reader);
+  const unsubscribe = isCopy ? noUnsubscribing : yield* unsubscribing(message, reader);
+  const facts = subject.facts(wording, reader);
   const { rendition, record } = compose(
     {
-      message: message._tag,
+      purpose: purposeOf(message),
       draft,
-      facts: subject.facts(wording, reader),
+      facts: isCopy ? concealed(facts) : facts,
       reader: reader.name,
       ticket: ticket?.number,
+      isAnswerable: !isCopy && isAnswerable(mail, subject),
       unsubscribe: unsubscribe.page?.href ?? null,
     },
     wording,
     settings,
   );
-  const result = yield* Effect.result(
-    mailer.send({
-      ...rendition,
-      id: `${id}.${Base64Url.encode(reader.address)}`,
-      thread: ticket === undefined ? null : `ticket.${ticket.id}`,
-      sender: settings.companyName,
-      to: reader,
-      replyTo: ticket?.department.email ?? settings.companyEmail,
-      language,
-      unsubscribe: unsubscribe.call,
-      enclosures: yield* enclosuresOf(message),
-    }),
-  );
-  const outcome = Result.isSuccess(result)
-    ? { sentAt: yield* DateTime.now, error: null }
-    : { sentAt: null, error: result.failure.detail };
+  const letter = {
+    ...rendition,
+    ...(yield* namesOf(work, address, isCopy)),
+    from: senderOf(message, delivery, settings),
+    to: reader,
+    copies,
+    recipient: address,
+    replyTo: ticket?.department.email ?? delivery.senderAddress ?? settings.companyEmail,
+    language,
+    unsubscribe: unsubscribe.call,
+    enclosures,
+  };
+  const isHeldBack = !settings.sendMails;
+  const result = isHeldBack
+    ? Result.void
+    : yield* Effect.result(Effect.flatMap(Effect.fromResult(taken), (route) => mailer.send(route, letter)));
+  const outcome = {
+    sentAt: isHeldBack || Result.isFailure(result) ? null : yield* DateTime.now,
+    error: Result.isFailure(result) ? result.failure.detail : null,
+  };
   const customerId = "customerId" in recipient ? recipient.customerId : reader.customerId;
   const entry = { language, subject: record.subject, body: record.text, ...outcome };
   yield* transaction(
@@ -103,31 +181,66 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (
         .values({
           ...entry,
           customerId,
-          isOwn: customerId !== null && reader.customerId === customerId,
+          isOwn: !isCopy && customerId !== null && reader.customerId === customerId,
           mailId: id,
           message: message._tag,
-          recipient: reader.address,
+          recipient: address,
         })
         .onConflictDoUpdate({ target: [tables.emailLogs.mailId, tables.emailLogs.recipient], set: entry }),
     ),
   );
-  return Result.mapError(result, ({ reason, detail }) => ({ reason, detail: `${reader.address}: ${detail}` }));
+  return Result.mapError(result, ({ reason, detail }) => ({ reason, detail: `${address}: ${detail}` }));
 }, Effect.uninterruptible);
+
+/** Who gets a copy besides the readers. In a mailbox that whm empties, a copy would become a ticket. */
+const copiesFor = Effect.fnUntraced(function* (wanted: ReadonlyArray<Email>, readers: ReadonlyArray<Reader>) {
+  const others = Array.filter(
+    Array.dedupe(wanted),
+    (address) => !Array.some(readers, (one) => one.address === address),
+  );
+  return Array.filter(yield* Effect.forEach(others, readByPeople), Predicate.isNotNull);
+});
+
+const unchanged: Template = { delivery: usualDelivery, drafts: {}, files: [] };
 
 const deliver = Effect.fn("Postman.deliver")(function* (mail: Mail) {
   const { id, message, recipient } = mail;
   const { read } = yield* Database;
-  const template = yield* read.query.emailTemplates.findFirst({ where: { message: message._tag } });
-  if (template?.disabled === true) return undefined;
+  const { settings } = yield* Office;
+  const enclosuresOf = yield* Enclosures;
+  const changed =
+    message._tag === "Custom"
+      ? undefined
+      : yield* read.query.mailTemplates.findFirst({ where: { message: message._tag }, with: { files: true } });
+  if (changed?.disabled === true) return undefined;
   const subject: Subject = yield* subjectOf(message);
+  const template = subject.template ?? changed ?? unchanged;
+  const { delivery, files } = template;
   const readers = yield* readersOf(recipient, message, subject.ticket);
+  const copies = yield* copiesFor(delivery.copies, readers);
+  const blind = yield* copiesFor([...delivery.blindCopies, ...Array.fromNullishOr(settings.copyOfAll)], readers);
   const done = yield* read.query.emailLogs.findMany({
     columns: { recipient: true },
-    where: { mailId: id, sentAt: { isNotNull: true } },
+    where: { mailId: id, error: { isNull: true } },
   });
+  const work: Work = {
+    mail,
+    subject,
+    template,
+    copies,
+    enclosures: [...(yield* enclosuresOf(message)), ...(yield* Effect.forEach(files, enclosed))],
+    way: yield* way,
+  };
+  const all = [
+    ...Array.map(readers, (reader) => ({ reader, address: reader.address })),
+    // Everybody reads the same. What the first of them got stands for all.
+    ...Array.flatMap(Array.take(readers, 1), (reader) =>
+      Array.map(Array.union(copies, blind), (address) => ({ reader, address })),
+    ),
+  ];
   const results = yield* Effect.forEach(
-    Array.filter(readers, ({ address }) => !Array.some(done, (sent) => sent.recipient === address)),
-    (reader) => sendTo(mail, subject, template?.drafts ?? {}, reader),
+    Array.filter(all, ({ address }) => !Array.some(done, (sent) => sent.recipient === address)),
+    ({ address, reader }) => sendTo(work, reader, address),
   );
   const failures = Array.getFailures(results);
   if (Array.isArrayEmpty(failures)) return undefined;
@@ -149,7 +262,7 @@ export class Postman extends Context.Service<
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const context = yield* Effect.context<Database | Mailer | Site | Vault>();
+      const context = yield* Effect.context<Database | Http | Mailer | Site | Storage | Vault>();
       return Postman.of({
         deliver: (mail) =>
           inquiry(deliver(mail)).pipe(

@@ -1,7 +1,6 @@
 /** The field for the name that someone would like to have. It also works before the script runs. */
 import type { Html } from "effect/ui/html";
 
-import { FilterKept } from "#components/Filter";
 import type { Wording } from "#components/Words";
 
 import { CustomerRoute } from "../../routes.ts";
@@ -42,7 +41,8 @@ export const SearchForm = <M>(
             "aria-describedby": problem === undefined ? undefined : id,
           }),
         ),
-        FilterKept(h, "category", category),
+        // The category that is shown stays when someone looks for another name.
+        category !== undefined && h.input.attrs({ type: "hidden", name: "category", value: category }),
         h.button.class("button button-primary").attr("type", "submit").children(common.search),
       ),
       problem !== undefined && h.p.id(id).class("field-problem").children(problem),

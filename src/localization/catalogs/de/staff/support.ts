@@ -65,6 +65,25 @@ export const support: StaffTexts["support"] = {
     opened: "Eröffnet",
     others: "Weitere offene Anfragen",
     allOfCustomer: "Alle Anfragen dieses Kontos",
+    held: {
+      role: "Nicht beteiligt",
+      about:
+        "Das kam per E-Mail. Der Absender ist an der Anfrage nicht beteiligt oder womöglich gefälscht. Deshalb sieht es nur das Team.",
+      admit: "Aufnehmen",
+      admitWithCopies: "Aufnehmen und Kopien senden",
+      dismiss: "Verwerfen",
+      question: "Diese E-Mail verwerfen?",
+      consequence:
+        "Sie verschwindet mit ihren Dateien aus der Anfrage. Ihr Text bleibt eine Zeit lang unter den empfangenen E-Mails.",
+    },
+    whole: "Ganze E-Mail",
+    block: {
+      label: "Absender blockieren",
+      question: (sender) => `${sender} blockieren?`,
+      consequence:
+        "E-Mails von dieser Adresse werden ab jetzt ignoriert. Rückgängig machen können Sie das unter „Unerwünschte E-Mails“.",
+      blocked: "Blockiert.",
+    },
   },
   cannedReplies: {
     add: "Neuer Textbaustein",
@@ -74,6 +93,23 @@ export const support: StaffTexts["support"] = {
     message: "Text",
     question: (name) => `„${name}“ entfernen?`,
     consequence: "Bereits gesendete Antworten bleiben, wie sie sind.",
+  },
+  mailFilters: {
+    intro:
+      "E-Mails, auf die einer dieser Filter zutrifft, werden ignoriert. Sie stehen im Protokoll der empfangenen E-Mails. Antworten des Teams werden immer angenommen.",
+    add: "Neuer Filter",
+    kind: "Was er prüft",
+    value: "Adresse oder Wörter",
+    valueHint:
+      "Eine Adresse wie spam@example.com, @example.com für alle dort, oder Wörter. Groß- und Kleinschreibung ist egal.",
+    kinds: {
+      sender: "Absender",
+      subject_start: "Anfang des Betreffs",
+      subject: "Betreff",
+      text: "Text",
+    },
+    question: (value) => `Den Filter „${value}“ entfernen?`,
+    consequence: "Solche E-Mails werden ab dann wieder angenommen.",
   },
   departments: {
     add: "Neue Abteilung",

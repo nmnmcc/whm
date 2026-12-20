@@ -1,0 +1,78 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ed700b74-ccbf-40a4-92b1-38cac49d5b75",
+  "prevIds": [
+    "86c6f16a-6346-44eb-a91a-fc19602b0fc2"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tax_rules",
+        "follows"
+      ],
+      "writes": [
+        "s|col|public.tax_rules.follows",
+        "n|col|public.tax_rules.follows",
+        "e|col|public.tax_rules.follows"
+      ],
+      "reads": [
+        "n|tbl|public.tax_rules",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "tax_rules"
+      ],
+      "writes": [
+        "s|ck|public.tax_rules.tax_rules_follows_state",
+        "n|ck|public.tax_rules.tax_rules_follows_state",
+        "e|ck|public.tax_rules.tax_rules_follows_state",
+        "n|con|public.tax_rules.tax_rules_follows_state"
+      ],
+      "reads": [
+        "n|tbl|public.tax_rules",
+        "n|sch|public",
+        "n|col|public.tax_rules.follows",
+        "n|col|public.tax_rules.country",
+        "n|col|public.tax_rules.area"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_rules",
+        "name": "follows",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_rules",
+        "name": "tax_rules_follows_state",
+        "value": "not \"follows\" or (\"country\" is not null and \"area\" is null)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

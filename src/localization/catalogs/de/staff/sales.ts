@@ -6,9 +6,7 @@ const plural = pluralOf("de");
 export const sales: StaffTexts["sales"] = {
   customerField: {
     hint: "Ein Teil des Namens, der Firma oder der E-Mail-Adresse.",
-    found: "Passende Kundenkonten",
     nobody: "Kein Kundenkonto passt dazu.",
-    again: "Neu auswählen",
   },
   selection: {
     text: "Diese Liste zeigt nur eine Auswahl.",

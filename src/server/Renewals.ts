@@ -83,7 +83,7 @@ const serviceLines = Effect.fnUntraced(function* (
       kind: "service",
       serviceId: service.id,
       description: Pricing.during(wording, name, period),
-      amount: due(agreed, buyer.discount),
+      amount: due(agreed, buyer.terms, product),
       taxable: product.taxable,
       period,
     })),
@@ -96,14 +96,14 @@ const serviceLines = Effect.fnUntraced(function* (
 const lateLine = Effect.fnUntraced(function* (
   { id, name }: Domains.Domain,
   { fee, stage }: LateTerm,
-  { discount, wording }: Pricing.Buyer,
+  { terms, wording }: Pricing.Buyer,
 ) {
   const { settings } = yield* Office;
   return {
     kind: "domain_late",
     domainId: id,
     description: wording.messages.invoice.late[stage](wording.format.host(name)),
-    amount: charged(fee, discount),
+    amount: charged(fee, terms, { taxable: settings.taxDomains }),
     taxable: settings.taxDomains,
   } satisfies Invoices.Line;
 });
@@ -150,7 +150,8 @@ const domainLines = Effect.fnUntraced(function* (
   { amount, period, years }: Term,
 ) {
   const { settings } = yield* Office;
-  const { discount, wording } = buyer;
+  const { terms, wording } = buyer;
+  const taxed = { taxable: settings.taxDomains };
   const { extras, id, name } = domain;
   const late = feeNow(domain, extension);
   const kept = Array.filter(
@@ -167,7 +168,7 @@ const domainLines = Effect.fnUntraced(function* (
       const line = yield* Pricing.extraLine(
         wording,
         { extra, name, period: { start, end: period.end } },
-        Amount.times(due(recurringAmount, discount), open),
+        Amount.times(due(recurringAmount, terms, taxed), open),
       );
       return [{ ...line, domainExtraId }];
     }),
@@ -178,7 +179,7 @@ const domainLines = Effect.fnUntraced(function* (
       domainId: id,
       description: wording.messages.invoice.renewal(wording.format.host(name), wording.format.count(years)),
       amount,
-      taxable: settings.taxDomains,
+      ...taxed,
       period,
     },
     ...Array.flatten(extraLines),
@@ -205,19 +206,20 @@ const mostYears = 10;
 const offersFor = (
   domain: Domains.Domain,
   extension: Pricing.OfferedExtension,
-  { discount }: Pricing.Buyer,
-  today: CalendarDate.CalendarDate,
+  { terms }: Pricing.Buyer,
+  { settings, today }: Pick<Office["Service"], "settings" | "today">,
 ) => {
   const { expiresOn, nextDue, recurringAmount, status, years: usual } = domain;
+  const taxed = { taxable: settings.taxDomains };
   const isInTime =
     status === "active" || Array.some(Domains.lateTerms(domain, extension), ({ stage }) => stage === status);
   // The price list says nothing about a name for which the registry wants more.
   const prices = Predicate.isNull(domain.premium) ? extension.prices : [];
   const listed = Array.flatMap(prices, ({ renew, years }) =>
-    Predicate.isNull(renew) ? [] : [{ years, amount: charged(renew, discount) }],
+    Predicate.isNull(renew) ? [] : [{ years, amount: charged(renew, terms, taxed) }],
   );
   // Where nothing is listed, what was agreed holds.
-  const agreed = recurringAmount === 0 ? [] : [{ years: usual, amount: due(recurringAmount, discount) }];
+  const agreed = recurringAmount === 0 ? [] : [{ years: usual, amount: due(recurringAmount, terms, taxed) }];
   const all = !isInTime ? [] : Array.isReadonlyArrayNonEmpty(listed) ? listed : agreed;
   if (!Array.isReadonlyArrayNonEmpty(all)) return { from: null, offers: [] };
   const daysBefore = extension.renewDaysBefore ?? usualPeriods(extension.tld).renewDaysBefore;
@@ -249,7 +251,7 @@ const termFrom = ({ nextDue: start }: Domains.Domain, { amount, years }: Pick<Te
 export const renewable = Effect.fn("Renewals.renewable")(function* ({ search }: RenewableFilter) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  const { today } = yield* Office;
+  const office = yield* Office;
   const buyer = yield* Pricing.buyerOf(customer);
   const found = yield* read.query.domains.findMany({
     where: {
@@ -267,8 +269,10 @@ export const renewable = Effect.fn("Renewals.renewable")(function* ({ search }: 
     entries,
     Effect.fnUntraced(function* (domain) {
       const extension = yield* extensionOf(domain);
-      const { from, offers } = offersFor(domain, extension, buyer, today);
-      const fee = Option.map(feeNow(domain, extension), (term) => charged(term.fee, buyer.discount));
+      const { from, offers } = offersFor(domain, extension, buyer, office);
+      const fee = Option.map(feeNow(domain, extension), (term) =>
+        charged(term.fee, buyer.terms, { taxable: office.settings.taxDomains }),
+      );
       return {
         ...Struct.pick(domain, ["id", "name", "status", "expiresOn", "nextDue"]),
         from,
@@ -293,7 +297,7 @@ export const renewable = Effect.fn("Renewals.renewable")(function* ({ search }: 
 export const shortest = Effect.fn("Renewals.shortest")(function* (ids: ReadonlyArray<DomainId>) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  const { today } = yield* Office;
+  const office = yield* Office;
   const buyer = yield* Pricing.buyerOf(customer);
   const found = yield* read.query.domains.findMany({
     where: { id: { in: [...ids] }, customerId: customer.id },
@@ -307,7 +311,7 @@ export const shortest = Effect.fn("Renewals.shortest")(function* (ids: ReadonlyA
         Effect.succeed(Array.findFirst(found, (one) => one.id === id).pipe(Option.getOrUndefined)),
       );
       const { offers } = isLiveDomain(domain.status)
-        ? offersFor(domain, yield* extensionOf(domain), buyer, today)
+        ? offersFor(domain, yield* extensionOf(domain), buyer, office)
         : { offers: [] };
       return { id, name: domain.name, years: Option.getOrNull(Option.map(Array.head(offers), Struct.get("years"))) };
     }),
@@ -318,7 +322,7 @@ export const shortest = Effect.fn("Renewals.shortest")(function* (ids: ReadonlyA
 export const priced = Effect.fn("Renewals.priced")(function* (renewals: Cart["renewals"], buyer: Pricing.Buyer) {
   if (Array.isReadonlyArrayEmpty(renewals)) return [];
   const { read } = yield* Database;
-  const { today } = yield* Office;
+  const office = yield* Office;
   const domains = Predicate.isNull(buyer.id)
     ? []
     : yield* read.query.domains.findMany({
@@ -333,7 +337,7 @@ export const priced = Effect.fn("Renewals.priced")(function* (renewals: Cart["re
       const domain = Array.findFirst(domains, ({ id }) => id === domainId);
       if (Option.isNone(domain)) return yield* new Refused({ rule: "domain_not_renewable", part });
       const extension = yield* extensionOf(domain.value);
-      const { offers } = offersFor(domain.value, extension, buyer, today);
+      const { offers } = offersFor(domain.value, extension, buyer, office);
       const offer = Array.findFirst(offers, (one) => one.years === years);
       if (Option.isNone(offer)) return yield* new Refused({ rule: "domain_not_renewable", part });
       const term = termFrom(domain.value, offer.value);
@@ -441,7 +445,7 @@ export const invoice = Effect.gen(function* () {
         kind: "addon",
         serviceAddonId: id,
         description: Pricing.during(wording, Pricing.named(wording, wording.translate(name), service.domain), period),
-        amount: due(recurringAmount, buyer.discount),
+        amount: due(recurringAmount, buyer.terms, { taxable }),
         taxable,
         period,
       }));
@@ -449,6 +453,7 @@ export const invoice = Effect.gen(function* () {
     }),
   );
 
+  const taxed = { taxable: settings.taxDomains };
   const domains = yield* read.query.domains.findMany({
     where: {
       customerId: customer.id,
@@ -470,7 +475,7 @@ export const invoice = Effect.gen(function* () {
       const open = yield* Invoices.uninvoiced({ domainId: id }, nextDue, [{ start, end }]);
       const lines = yield* Effect.forEach(open, (period) =>
         Effect.flatMap(extensionOf(domain), (extension) =>
-          domainLines(domain, extension, buyer, { amount: due(recurringAmount, buyer.discount), period, years }),
+          domainLines(domain, extension, buyer, { amount: due(recurringAmount, buyer.terms, taxed), period, years }),
         ),
       );
       return { about: id, lines: Array.flatten(lines) };

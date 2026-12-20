@@ -6,7 +6,7 @@ import type { StaffSession } from "#domain/Access";
 import type { AdminId } from "#domain/Ids";
 import type { DepartmentView } from "#domain/Support";
 
-import { queries } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 
 export class ListDepartments extends UiHttpApi.QueryService<ListDepartments>()("staff/ListDepartments", {
   ...queries,
@@ -17,6 +17,11 @@ export class ListCannedReplies extends UiHttpApi.QueryService<ListCannedReplies>
   ...queries,
   group: "desk",
   endpoint: "cannedReplies",
+}) {}
+export class AddMailFilter extends UiHttpApi.CommandService<AddMailFilter>()("staff/AddMailFilter", {
+  ...commands,
+  group: "desk",
+  endpoint: "addMailFilter",
 }) {}
 
 interface Colleague {

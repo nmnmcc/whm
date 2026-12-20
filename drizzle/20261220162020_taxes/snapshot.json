@@ -1,0 +1,99 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "92cc09c4-ee3f-47a1-885e-dde5f7cf8d46",
+  "prevIds": [
+    "e7875aa9-75ef-4a7c-bdf9-3e474997f0e0"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "tax_per_line"
+      ],
+      "writes": [
+        "s|col|public.invoices.tax_per_line",
+        "n|col|public.invoices.tax_per_line",
+        "e|col|public.invoices.tax_per_line"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "tax1_name"
+      ],
+      "writes": [
+        "s|colprop|public.invoices.tax1_name.type",
+        "s|colprop|public.invoices.tax1_name.default"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.invoices.tax1_name"
+      ],
+      "sqlHash": "d0f3c02fe0b676da"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "tax2_name"
+      ],
+      "writes": [
+        "s|colprop|public.invoices.tax2_name.type",
+        "s|colprop|public.invoices.tax2_name.default"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.invoices.tax2_name"
+      ],
+      "sqlHash": "3b6069c365b0c1ec"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "tax_per_line",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"invoices\",\"tax1_name\"]",
+      "set": {
+        "type": "jsonb"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"invoices\",\"tax2_name\"]",
+      "set": {
+        "type": "jsonb"
+      }
+    }
+  ]
+}

@@ -140,6 +140,8 @@ export const store: CustomerTexts["store"] = {
     gateway: "Como você quer pagar?",
     gatewayLater: "Decido depois",
     notes: "Observações sobre o pedido",
+    awaitsTaxId: "Seu número de IVA ainda não foi confirmado. Até lá, cobramos impostos.",
+    toProfile: "Ver o que se sabe sobre ele",
     agree: "Aceito os termos de serviço.",
     order: "Fazer pedido com obrigação de pagamento",
     orderFree: "Fazer pedido",

@@ -65,13 +65,13 @@ export const Hosts = Html.component({
             ? h.section.class("stack").children(
                 h.h2(own.removal),
                 RemovalForm(h, {
-                  props: { subject: id, initial: { label: "" } },
+                  props: { subject: id, initial: { label: "" }, success: own.removed },
                   view: (form) => {
                     const fields = Fields.of(h, words, form);
                     return fields.form(
                       h.p(own.noList),
                       fields.text(fields.cell("label"), { label: own.label(domain) }),
-                      fields.submit(common.remove, own.removed),
+                      fields.submit(common.remove),
                     );
                   },
                 }),
@@ -106,13 +106,13 @@ export const Hosts = Html.component({
         h.section.class("stack").children(
           h.h2(own.add),
           HostForm(h, {
-            props: { subject: id, initial: { label: "", addresses: [] } },
+            props: { subject: id, initial: { label: "", addresses: [] }, success: own.saved },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
                 fields.text(fields.cell("label"), { label: own.label(domain), hint: own.labelHint }),
                 fields.lines(fields.cell("addresses"), { label: own.addressLines, hint: own.addressHint }),
-                fields.submit(common.save, own.saved),
+                fields.submit(common.save),
               );
             },
           }),

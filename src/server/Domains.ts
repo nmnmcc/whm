@@ -32,6 +32,7 @@ import { Account, asked, auditAccount, first, known, Office, withAccount } from 
 import { addressLines } from "./Places.ts";
 import type * as Pricing from "./Pricing.ts";
 import { ofOrder, ofPayer, payerFrom } from "./Reference.ts";
+import * as Taxes from "./Taxes.ts";
 
 /** What a domain has beside its name. Those that have ended are left out. */
 export type Extra = typeof tables.domainExtras.$inferSelect;
@@ -293,7 +294,7 @@ export const notify = Effect.fn("Domains.notify")(function* (
   const writer = yield* Writer;
   const { read } = yield* Database;
   // What staff do not want to be sent is not written down as sent.
-  if (yield* read.query.emailTemplates.findFirst({ where: { message, disabled: true } })) return;
+  if (yield* read.query.mailTemplates.findFirst({ where: { message, disabled: true } })) return;
   const mailId = yield* mail({ _tag: "Registrant", customerId, domainId }, { _tag: message, domainId });
   yield* writer.insert(tables.domainNotices).values({ domainId, mailId, message, expiresOn, days });
 });
@@ -388,11 +389,17 @@ const select = Effect.fnUntraced(function* ({
   });
 });
 
-/** An entry of the list, with what whoever may do these actions can have done with it together with other domains. */
-const entryOf =
-  (allowed: ReadonlyArray<DomainAction>) =>
-  ({ recurringAmount, customer: payer, kind, ...domain }: Effect.Success<ReturnType<typeof select>>[number]) => {
-    const { customer, due } = payerFrom(payer);
+type Found = Effect.Success<ReturnType<typeof select>>[number];
+
+/** Domains are taxed all or none. */
+const taxed = Effect.map(Office, ({ settings }) => ({ taxable: settings.taxDomains }));
+
+/** Entries of the list, with what whoever may do these actions can have done with each together with other domains. */
+const entriesOf = Effect.fnUntraced(function* (found: ReadonlyArray<Found>, allowed: ReadonlyArray<DomainAction>) {
+  const taxation = yield* Taxes.now;
+  const what = yield* taxed;
+  return Array.map(found, ({ recurringAmount, customer: payer, kind, ...domain }): StaffDomainEntry => {
+    const { customer, due } = payerFrom(payer, taxation);
     const together = Array.filter(
       TogetherAction.literals,
       (action) =>
@@ -400,22 +407,21 @@ const entryOf =
         isOffered(action, domain.registrar) &&
         isInState(action, { ...domain, kind }),
     );
-    return { ...domain, recurring: due(recurringAmount), customer, together } satisfies StaffDomainEntry;
-  };
+    return { ...domain, recurring: due(recurringAmount, what), customer, together };
+  });
+});
 
 /** The domains that match, the newest first. */
 export const staffList = Effect.fn("Domains.staffList")(function* (filter: StaffDomainFilter) {
-  return pageOf(Array.map(yield* select(filter), entryOf(DomainAction.literals)));
+  return pageOf(yield* entriesOf(yield* select(filter), DomainAction.literals));
 });
 
 /** The domains of the account, the newest first. */
 export const list = Effect.fn("Domains.list")(function* (filter: DomainFilter) {
   const { customer } = yield* Account;
   const { settings } = yield* Office;
-  const found = yield* select({ ...filter, customerId: customer.id });
-  return pageOf(
-    Array.map(found, (domain) => Struct.omit(entryOf(forCustomers(settings))(domain), ["customer", "registrar"])),
-  );
+  const entries = yield* entriesOf(yield* select({ ...filter, customerId: customer.id }), forCustomers(settings));
+  return pageOf(Array.map(entries, Struct.omit(["customer", "registrar"])));
 });
 
 const details = Effect.fnUntraced(function* (
@@ -440,7 +446,8 @@ const details = Effect.fnUntraced(function* (
       },
     }),
   );
-  const { customer, due, money } = payerFrom(domain.customer);
+  const { customer, due, money } = payerFrom(domain.customer, yield* Taxes.now);
+  const what = yield* taxed;
   const own: DomainView = {
     ...Struct.pick(domain, [
       "id",
@@ -459,12 +466,12 @@ const details = Effect.fnUntraced(function* (
     extras: Array.map(domain.extras, ({ endsOn, extra, recurringAmount, status }) => ({
       extra,
       status,
-      yearly: due(recurringAmount),
+      yearly: due(recurringAmount, what),
       endsOn,
     })),
     isPremium: Predicate.isNotNull(domain.premium),
     postal: addressLines(domain.registrant.address),
-    recurring: due(domain.recurringAmount),
+    recurring: due(domain.recurringAmount, what),
     actions: Array.filter(
       actions,
       (action) => isOffered(action, domain.registrar) && isInState(action, domain) && isPaidFor(action, domain),
