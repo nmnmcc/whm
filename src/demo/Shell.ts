@@ -14,7 +14,7 @@ import * as Format from "#localization/Format";
 
 import { password } from "./Browser.ts";
 import type { Letter } from "./Stage.ts";
-import { texts } from "./Texts.ts";
+import { homeIn, texts } from "./Texts.ts";
 import { Letters, PassDay, Save, Welcome } from "./Theatre.ts";
 
 /** So many days pass at once at most. */
@@ -206,13 +206,14 @@ const ShellNoDeps = Html.component({
         .children(
           h.p(words.about),
           h.p(words.people(password)),
-          h.div
-            .class("row")
-            .children(
-              h.a.class("button").attr("href", "../").children(words.website),
-              h.a.class("button").attr("href", "https://github.com/nmnmcc/whm").children("GitHub"),
-              h.a.class("button").attr("href", "").children(words.startOver),
-            ),
+          h.div.class("row").children(
+            h.a
+              .class("button")
+              .attr("href", `../${homeIn(language)}`)
+              .children(words.website),
+            h.a.class("button").attr("href", "https://github.com/nmnmcc/whm").children("GitHub"),
+            h.a.class("button").attr("href", "").children(words.startOver),
+          ),
         ),
       h.main.attr("aria-label", words[model.place]).children(
         window("shop"),

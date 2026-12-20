@@ -9,7 +9,7 @@
     "hosting",
     "provisioning"
   ],
-  "homepage": "https://github.com/nmnmcc/whm#readme",
+  "homepage": "https://nmnmcc.github.io/whm/",
   "bugs": {
     "url": "https://github.com/nmnmcc/whm/issues"
   },
@@ -35,6 +35,7 @@
     "check": "pnpm fmt:check && pnpm lint && pnpm typecheck",
     "test": "vitest run",
     "bench": "node bench/main.ts",
+    "site": "node src/website/build.ts dist/site",
     "migration": "drizzle-kit generate"
   },
   "dependencies": {
@@ -55,6 +56,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "catalog:",
+    "@effect/docgen": "catalog:",
     "@effect/platform-browser": "catalog:",
     "@effect/sql-pglite": "catalog:",
     "@effect/tsgo": "catalog:",
@@ -70,7 +72,9 @@
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
+    "pagefind": "catalog:",
     "playwright-core": "catalog:",
+    "shiki": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

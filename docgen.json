@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/@effect/docgen/schema.json",
+  "projectHomepage": "https://nmnmcc.github.io/whm/",
+  "srcLink": "https://github.com/nmnmcc/whm/blob/main/src/",
+  "srcDir": "src",
+  "outDir": "dist/docgen",
+  "enforceVersion": false,
+  "runExamples": true,
+  "exclude": [
+    "src/main.ts",
+    "src/demo/**",
+    "src/website/**",
+    "src/components/**",
+    "src/customer/**",
+    "src/staff/**",
+    "src/entrance/**",
+    "src/localization/catalogs/**",
+    "src/server/database/schema/**",
+    "src/server/documents/worker.ts",
+    "src/server/http/**"
+  ],
+  "parseCompilerOptions": "./tsconfig.json",
+  "examplesCompilerOptions": "./tsconfig.json"
+}

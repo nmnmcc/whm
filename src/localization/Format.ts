@@ -162,7 +162,31 @@ const build = (reader: Reader) => {
 };
 export type Format = ReturnType<typeof build>;
 
-/** A server writes for few kinds of readers at a time, and each takes a millisecond to learn about. */
+/**
+ * A server writes for few kinds of readers at a time, and each takes a millisecond to learn about.
+ *
+ * **Example** (The same amount and day for three readers)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert/strict";
+ * import { DateTime } from "effect";
+ *
+ * import { Amount } from "#domain/Amount";
+ * import { CalendarDate } from "#domain/CalendarDate";
+ * import { CurrencyCode } from "#domain/Text";
+ * import * as Format from "#localization/Format";
+ *
+ * const currency = { code: CurrencyCode.make("EUR"), decimals: 2 };
+ * const written = (language: "de" | "en" | "ja") => {
+ *   const { day, money } = Format.make({ language, region: null, timeZone: DateTime.zoneMakeOffset(0) });
+ *   return [money({ amount: Amount.make(123_456), currency }), day(CalendarDate.make("2026-12-24"))];
+ * };
+ *
+ * deepStrictEqual(written("en"), ["€1,234.56", "24 Dec 2026"]);
+ * deepStrictEqual(written("de"), ["1.234,56\u00a0€", "24.12.2026"]);
+ * deepStrictEqual(written("ja"), ["€1,234.56", "2026/12/24"]);
+ * ```
+ */
 export const make: (reader: Reader) => Format = kept(
   200,
   ({ language, region, timeZone }) => `${language} ${region} ${DateTime.zoneToString(timeZone)}`,

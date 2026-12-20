@@ -40,6 +40,24 @@ export interface First {
  * month. It lasts until that day and costs its share of the full cycle that
  * ends then. If it has fewer than `chargeNext` days, the cycle that follows is
  * charged with it, so that nobody gets two invoices within a week.
+ *
+ * **Example** (Billed on the first, begun on 21 June)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert/strict";
+ *
+ * import { Amount } from "#domain/Amount";
+ * import { CalendarDate } from "#domain/CalendarDate";
+ * import { first } from "#domain/Proration";
+ *
+ * const start = CalendarDate.make("2026-06-21");
+ *
+ * // Ten of the thirty days of June.
+ * deepStrictEqual(first(Amount.make(900), "monthly", start, 1, 7), {
+ *   amount: 300,
+ *   period: { start: "2026-06-21", end: "2026-07-01" },
+ * });
+ * ```
  */
 export const first = (
   price: Amount.Amount,

@@ -1,0 +1,139 @@
+---
+title: First steps
+description: From an empty installation to the first paid order, page by page, and how to bring in customers you already have.
+order: 4
+---
+
+After the [installation](installation.md) there is one administrator, one currency, and two departments for tickets. This
+page goes through the rest in an order in which each step finds what it needs. Names in bold are the names on the pages, and
+**Setup → Settings** means the page **Settings** in the part **Setup** of the menu.
+
+Sign in at `/admin` first. Under your name there is **Sign-in and security**: switch on two-step sign-in there before you
+enter the credentials of your servers.
+
+## 1. The company and its rules
+
+**Setup → Settings** has eight parts. Two of them should be right before the first invoice:
+
+- **Company**: name, address, tax number and country are printed on each invoice as they are on the day when it is issued.
+  Replies from customers and notices for the staff go to the **Company e-mail address**. The **Time zone** decides when a day
+  begins and when something is due.
+- **Invoices**: the **Invoice number prefix** stands before a number that counts up from 1. You can change it later, but the
+  numbers go on from where they are.
+
+Read through **Orders and services** and **Invoices** once, with [Billing](billing.md) beside it. whm reminds, charges and
+suspends by these rules from the first day, and it deletes only what you tell it to: **Delete services (days)** is empty at
+first.
+
+## 2. Taxes
+
+If you charge taxes:
+
+1. Switch on **Charge taxes** in **Setup → Settings → Taxes**. Decide about **Prices include taxes** there as well, before
+   you enter prices, since it changes what a price means.
+2. Add a rule for each tax in **Setup → Tax rules**: its name on the invoice, its **Rate**, and where it applies. The rule
+   for an area comes before the one for its country, and that before the one for everywhere.
+
+A customer who pays no taxes, such as a company in another country under the reverse charge, gets **Pays no taxes** in their
+account. whm does not decide that by itself, and it does not check tax numbers.
+
+## 3. Currencies
+
+The currency from the installation is the default one. Others are added in **Setup → Currencies**, with an exchange rate. The
+rate proposes prices and converts your late fee and the like. No customer ever pays a converted price: each product has a
+price of its own in each currency, and what has none is not offered in it.
+
+## 4. Mail
+
+With `WHM_SMTP_HOST` set, open **Setup → Mail templates**, choose a mail and press **Send me a test**. **Logs → Sent mails**
+shows what became of it. How to change the texts and to take in tickets by mail is in [Mail](mail.md).
+
+## 5. A way to pay
+
+Open **Setup → Payment providers**. For **Bank transfer** you enter the instructions that customers see. **Stripe** and
+**PayPal** need keys from there, and have to be told the address under **Notifications**. Switch on **Offer it to customers**
+and save. [Panels, registrars and payments](integrations.md#payment-providers) has the details.
+
+Begin with the test mode of the provider.
+
+## 6. A server
+
+If a panel shall set up accounts, add it in **Setup → Servers**: its **Panel**, **Host name**, user name and token. After it
+is saved, press **Test the connection**. Servers with the same **Group** share the work: a product names the group, and a new
+account goes to the server of the group that has the fewest.
+
+Without a server, staff set up services by hand and note it in whm.
+
+## 7. A product
+
+1. Products stand in groups, which are the sections of the store. Add one in **Catalog → Product groups**.
+2. Add a product in **Catalog → Products**. What matters most:
+
+   - **How it is paid** and the **Prices**. A cycle without a price is not offered. With 0 it is free.
+   - **Panel** and, below it, what the panel is told, such as the **Package** in cPanel. The package has to be there already.
+   - **When it is set up**: **When ordered**, **When paid**, **When the order is accepted** or **By staff**. **When paid** is
+     right for most. With **When ordered**, people get the account before you have their money.
+   - **Needs a domain**. cPanel, DirectAdmin and Plesk cannot make an account without one.
+
+3. Add-ons and configurable options are in the same part of the menu. An option can change a setting of the product at the
+   panel, such as the memory of a virtual machine: give it the **Name at the panel** that
+   [its panel expects](integrations.md#options-that-change-a-setting).
+
+A new product is in the store at once, unless you mark it as **Hidden**. Whoever knows the address of a hidden product can
+order it, which is how you try one out.
+
+## 8. Domains
+
+1. Enter your account in **Setup → Registrars**, and switch on **Use it for domains**.
+2. Add each extension in **Catalog → Domain extensions**, with its **Registrar** and the prices to register, transfer and
+   renew it. Each price is for all the years together.
+3. The **Default name servers** are in **Setup → Settings → Automation**.
+
+An extension can do without a registrar. Then staff register each domain by hand, and
+[whm tells them to](integrations.md#domains-without-a-registrar).
+
+## 9. Colleagues
+
+**Setup → Roles** has **Full access** and **Support** from the start. Add roles as you need them: each permission lets its
+owner see and change one part of whm. Then add people in **Setup → Administrators**. Each gets a mail with a link to choose a
+password. Nobody can give away permissions that they do not have themselves.
+
+In **Support → Departments**, give each department its address, and choose for each person whose tickets they see.
+
+## 10. The first order
+
+1. Open the store in a private window, at `/store`, and create an account as a customer would.
+2. Order your product and pay, in the test mode of the provider. With bank transfer, open the invoice as staff and press
+   **Enter a payment**.
+3. Look at the result: the service is **Active** and its welcome mail is in **Logs → Sent mails**. What whm asked the panel
+   and what the panel answered is in **Logs → Module calls**.
+
+If the service stays **Pending**, look at **Logs → Failed work**. What another system refused is given up at once. What it
+did not answer is [tried again](integrations.md#when-another-system-does-not-answer) for about three hours.
+
+When everything is as it should be, put in the real keys of the payment provider and cancel what you ordered.
+
+## Customers you already have
+
+whm has no importer. Customers and what they have already can be entered by hand, or by a program [through the API](api.md)
+in the same steps:
+
+1. Add the customer in **Customers → Customers**. They get a mail with a link to choose a password, so do this when you are
+   ready for them.
+2. Choose **Act for this customer** and order what they have: the product, or the domain as a transfer. Do not pay. The
+   customer gets the mails about the order and the invoice, unless you switch off these two in **Setup → Mail templates**
+   meanwhile.
+3. Cancel the invoice as staff, and choose **Invoice it again** for its time.
+4. Open the service and choose **Edit the service**: status **Active**, its server, user name and password, the price that
+   was agreed, and the first day that is not paid for in **Next due date**. For a domain, choose **Edit the domain** and
+   enter the status, the day when it expires and the next due date.
+
+5. Accept the order, so that it no longer waits for anybody.
+
+This changes only what whm knows, and nothing at the panel or the registrar. From then on the service is like any other: whm
+invoices it before the next due date, and can suspend, change and delete the account that has this name on the server. So
+check the user name twice. It works for cPanel, DirectAdmin and Plesk, but
+[not for guests of Proxmox VE](integrations.md#accounts-that-whm-did-not-make).
+
+Use a product that is set up **When paid**, **When the order is accepted** or **By staff** for this, as whm would otherwise
+make a new account at once.

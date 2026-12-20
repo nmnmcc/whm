@@ -18,6 +18,9 @@ know, `node_modules/effect/src` and the examples in `node_modules/effect/ai-docs
 | `src/customer`, `src/staff` | The pages of each side. `routes.ts` has every address, `pages/<area>/<Route>.ts` one page each   |
 | `src/entrance`              | Signing in, passwords and two-step sign-in, for both sides                                       |
 | `src/demo`                  | A whole whm in a browser: the sample, some months that it lives through, and the page around it  |
+| `src/website`               | The website: the first page, the manual, and the reference made from the API and the comments    |
+| `docs`                      | The guides of the manual. They say what is true in the same commit                               |
+| `bench`                     | The comparison with other systems: `pnpm bench`. It is no test, and runs only when asked to      |
 | `drizzle`                   | Migrations. The one named `ledger` holds the rules that drizzle cannot express                   |
 | `test`                      | Tests, with the same folders. `test/support/world.ts` makes a small company to play with         |
 
@@ -59,6 +62,14 @@ twice. Every command makes everything on the page fresh (`Everything`). Start fr
 `test/browser/Pages.test.ts` follows every link as a visitor, a customer and an administrator, and fails on errors in the
 console, on what is not accessible, and on pages that do not fit a small screen or that no link leads to.
 
+## The website
+
+`pnpm run site` makes it in `dist/site`: the guides in `docs`, the reference from the contract of the API, the modules from
+their comments with `@effect/docgen`, and the demo. A link that leads nowhere, or an example in a comment that is wrong, stops
+it. An example imports what it shows as any other code does, and checks with `deepStrictEqual` what comes out.
+
+What the first page promises is true. It may be loud, but it names no number that `bench/results` does not have.
+
 ## Style
 
 Code reads like prose. Names say what things are; comments say why, in short and plain sentences. The obvious solution,
@@ -73,4 +84,5 @@ devenv up              # everything, with changes shown as they are saved
 pnpm check             # format, types, lint
 pnpm test [files]      # needs PostgreSQL, the fonts and a browser, which devenv provides
 pnpm migration --name <what>   # after a change of src/server/database/schema
+pnpm run site          # the website with its demo, in dist/site
 ```

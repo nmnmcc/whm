@@ -10,6 +10,9 @@ import { StaffRoute } from "#staff/routes";
 
 import packageJson from "../../package.json" with { type: "json" };
 
+/** Where the source of an unchanged whm is. */
+const source = new URL(String.replace(/^git\+(.*)\.git$/, "$1")(packageJson.repository.url));
+
 const ownMachine = ["localhost", "127.0.0.1", "[::1]"];
 
 /** Passwords and cookies cross the network, so nobody may read along. */
@@ -51,7 +54,7 @@ export class Site extends Context.Service<Site, { readonly url: URL; readonly so
     Effect.map(
       Effect.all({
         url: Config.schema(Address, "WHM_URL"),
-        source: Config.URL("WHM_SOURCE_URL").pipe(Config.withDefault(new URL(packageJson.homepage))),
+        source: Config.URL("WHM_SOURCE_URL").pipe(Config.withDefault(source)),
       }),
       Site.of,
     ).pipe(Effect.tap(({ url }) => lead(url))),

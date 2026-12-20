@@ -1,0 +1,119 @@
+---
+title: Architecture
+description: How whm is built, for developers, from a request to the database and back, and where each part is in the source.
+order: 14
+---
+
+whm is one program in TypeScript, written with [Effect 4](https://effect.website) from the database to the browser. It has
+one process, one database, and a directory for attachments. This page is the map. The rules for changing anything are in
+[AGENTS.md](https://github.com/nmnmcc/whm/blob/main/AGENTS.md), for people as much as for agents, and
+[the pages about the source](https://nmnmcc.github.io/whm/docs/modules/) describe each module.
+
+## The parts
+
+| Directory                        | What is in it                                                                                  |
+| -------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `src/domain`                     | The shapes of everything that goes in or out, as schemas, and the rules that need nothing else |
+| `src/domain/api`                 | The contract of the HTTP API                                                                   |
+| `src/localization`               | Languages, formats and all texts                                                               |
+| `src/server`                     | What whm does: one module per topic, such as `Invoices.ts` or `Provisioning.ts`                |
+| `src/server/database`            | The tables, and how queries and transactions run                                               |
+| `src/server/modules`             | The drivers for panels, registrars and payment providers                                       |
+| `src/server/http`                | The handlers of the API, and the rendering of pages                                            |
+| `src/customer`, `src/staff`      | The pages of the two sides                                                                     |
+| `src/entrance`, `src/components` | Signing in for both sides, and parts of pages that both use                                    |
+| `src/demo`                       | The whole of whm in a browser, with a sample                                                   |
+| `src/website`                    | This site, made from the guides, the comments of the source and the contract of the API        |
+| `bench`                          | The comparison with other systems                                                              |
+| `drizzle`                        | Migrations                                                                                     |
+| `test`                           | Tests, in the same folders                                                                     |
+
+`src/domain` runs everywhere, in the browser as well. A schema there is written once. It checks the request at the server and
+the form in the browser, describes the API, and gives the client its types.
+
+## An operation
+
+Everything that changes something is an operation, in `src/server/Operation.ts`:
+
+```ts
+operation(withAccount(customerId)(Invoices.sellCredit(amount)));
+```
+
+- `operation` opens one transaction and provides the `Office`: the settings of the operator, and the day, as they are when it
+  begins.
+- `withAccount` locks the row of the customer and provides the `Account`. Whatever belongs to a customer is changed under
+  this lock, so that changes to one account happen one after the other. A function that needs the lock says so in its type,
+  and does not compile without it.
+- The `Actor` says who does it: a customer, an administrator, one who acts for a customer, a payment provider, a mail, or whm
+  itself.
+- It ends with an `Activity` in the log.
+
+What the rules forbid fails with `Refused` and the name of the `Rule`, and what is not there with `NotFound`. Both are in the
+types. Any other failure is a defect, and the transaction is rolled back.
+
+What only reads is an `inquiry`. It has the `Office` too, but no transaction.
+
+## Jobs
+
+A mail, a call to a panel or a charge is never done within a transaction. The operation orders a job, in the same
+transaction. If it is rolled back, the job was never there. So no mail is about something that did not happen.
+
+Jobs are in a table of PostgreSQL. `Jobs.ts` has the queue and `Worker.ts` does them, in three lanes, so that a slow panel
+does not hold up the mails. The worker also decides what becomes of a failure: try again, give up, or nothing left to do.
+
+A call to another system has three steps:
+
+1. An operation checks that the action is possible, and writes down what has to be known for it.
+2. The driver asks the other system, outside of any transaction.
+3. Another operation notes the answer. It looks at the state anew, since a payment or a cancellation may have come in
+   between.
+
+A lease in the database keeps two processes from working on the same service, domain or invoice. A driver only talks to its
+system. It does not know invoices or rules, and it must cope with being asked twice, as an answer can get lost.
+
+## Rules in the database
+
+The migration named `ledger` in `drizzle` has what must hold whatever the code above does: entries of money are never
+changed, sums are what their entries say, and an invoice that was issued stays. They are triggers and constraints. A
+violation comes back as `Refused`, with the name of the constraint as its rule, where somebody can do something about it.
+
+[Security](security.md#what-the-database-refuses) lists these rules.
+
+## Answers that are kept
+
+What a `GET` answers is kept in memory and given again until something has changed that it was made from. Nobody declares
+what that is:
+
+- `database/Changes.ts` sees every query that runs while the answer is made, and so knows the tables that it read.
+- Every statement that changes a table leaves a note in the table `changes`, by a trigger. It does not matter who runs it.
+- Before a kept answer is given, whm asks whether there are notes about its tables.
+
+What comes from elsewhere, such as from a panel, is marked with `beyond`, and such an answer is never kept. `http/Keeping.ts`
+keeps answers by address and by the few headers that may decide about them. Whoever makes the answer cannot see the other
+headers.
+
+## Pages
+
+A page is a component of Effect's `ui` modules, rendered at the server and continued in the browser. Both sides run the same
+code.
+
+- `src/staff/routes.ts` and `src/customer/routes.ts` have every address. Links are made from them, so that none leads
+  nowhere.
+- A page names the queries and commands of the API that it uses. At the server they are answered within the process, in the
+  browser over HTTP.
+- What can be known from the address or from a query is not kept in the state of the page.
+- A form is made from the schema of what it sends, so it knows the rules without being told.
+
+There is no other framework and no state on the client beyond the page. The browser loads only the language that it shows.
+
+## Documents and mails
+
+PDFs are set by `src/server/documents` with the fonts of the Noto family, in a thread of their own, so that a long invoice
+does not hold up requests. Mails are rendered when they are sent and not when they are ordered, with what is true then.
+
+## Tests
+
+Most tests run against a real PostgreSQL. `test/support/world.ts` makes a small company with a panel, a registrar and a
+payment provider that are played in memory, and a clock that stands still. Each driver is tested against answers that the
+test plays. `test/browser` installs whm and follows every link in a real browser, as a visitor, a customer and an
+administrator.

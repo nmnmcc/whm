@@ -1,0 +1,71 @@
+---
+title: What whm is
+description: What whm does for a web hosting provider, what it does not do, how far along it is, and where to go from here.
+order: 1
+---
+
+whm is billing, provisioning and support for web hosting providers. Customers order hosting, servers and domains in a store,
+pay for them, and look after them in their account. Staff work at `/admin`. In between, whm writes the invoices, takes the
+payments, sets up accounts at your panels, registers domains, sends the mails, and suspends what is not paid.
+
+It is one program and one PostgreSQL database. It is free software under the
+[GNU AGPL, version 3](https://github.com/nmnmcc/whm/blob/main/LICENSE).
+
+You can look at it without installing anything. The [demo](https://nmnmcc.github.io/whm/demo/) is a whole whm that runs in your browser, with its
+database. What you do there reaches nobody.
+
+## What it does
+
+| Area          | What there is                                                                                                                          |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Store         | Products with options and add-ons, domains to register and transfer, promotions, prices in several currencies                          |
+| Billing       | Invoices without gaps in their numbers, renewals, proration, taxes, credit, late fees, refunds, quotes, changes of plan, PDF documents |
+| Payments      | Stripe, PayPal and bank transfer, with stored cards through Stripe                                                                     |
+| Panels        | cPanel & WHM, DirectAdmin, Plesk, Proxmox VE                                                                                           |
+| Registrars    | Namecheap, NameSilo, ResellerClub                                                                                                      |
+| Support       | Tickets on the web and by mail, departments, canned replies, help articles, news, network status                                       |
+| People        | Customers and their contacts, groups with a discount, affiliates, staff with roles, a log of who did what                              |
+| Languages     | English, German, French, Brazilian Portuguese, Japanese, Chinese in simplified and in traditional characters                           |
+| [API](api.md) | What staff can do on the pages, a program can do over HTTP                                                                             |
+
+## What it does not do
+
+If you come from another billing system, look here first.
+
+- **There is no importer.** whm cannot take over customers, services or invoices from WHMCS or any other system. Services
+  that run already can be entered [one by one](first-steps.md#customers-you-already-have), by hand or
+  [through the API](api.md). Invoices of the past cannot.
+- **There are no plugins, themes or hooks.** A panel, a registrar or a payment provider that is missing has to be added to
+  the source. [Contributing](contributing.md) says how. The texts of mails can be changed on the pages, the look of the pages
+  cannot.
+- **It sends no webhooks.** A program that wants to know what has changed has to ask the API.
+- **There is no release, no package and no container image.** You run it from the source.
+- **It is no accounting software.** It exports reports as CSV files. It does not know ledgers, electronic invoices such as
+  those of EN 16931, or the tax return of any country, and it does not check tax numbers with an authority.
+
+## How far along it is
+
+whm is complete in scope and young in use. What these pages describe is implemented and tested, the connections to panels,
+registrars and payment providers against simulated systems and not against live accounts. No provider runs it in production
+yet.
+
+So try it with your own test accounts first: Stripe, PayPal, Namecheap, NameSilo and ResellerClub each have an environment
+for tests, and a panel can have a package that nobody buys.
+
+## Where to go next
+
+To run it:
+
+1. [Installation](installation.md): from the source to a running service behind a web server.
+2. [Configuration](configuration.md): every environment variable, and the key that seals your credentials.
+3. [First steps](first-steps.md): from an empty installation to the first paid order.
+
+To understand it:
+
+- [Billing](billing.md): the rules by which customers are charged, and the settings that change them.
+- [Panels, registrars and payments](integrations.md): what each can do and what it needs.
+- [Mail](mail.md), and [languages and places](languages.md).
+- [Operating whm](operating.md) and [Security](security.md).
+- [Performance](performance.md): how fast it is, and how that was measured.
+
+To build on it: the [API](api.md), the [architecture](architecture.md), and how to [contribute](contributing.md).

@@ -1,19 +1,30 @@
 # whm
 
-Billing, provisioning and support for web hosting providers: one program and one PostgreSQL database. Free software under
-the GNU AGPL, version 3.
+**The night shift of your hosting company.** whm writes the invoices, charges the cards, sets up the servers, renews the
+domains, and reminds whoever forgot. Billing, provisioning and support for web hosting providers, as one program with one
+PostgreSQL database. Free software under the GNU AGPL, version 3.
 
-whm is a clean-room implementation of what hosting providers expect from a billing panel of the class of WHMCS. It was
-written from public documentation of behaviour, not from anyone's code.
+**[Try it in your browser](https://nmnmcc.github.io/whm/demo/)** ·
+[Website](https://nmnmcc.github.io/whm/) ·
+[Manual](https://nmnmcc.github.io/whm/docs/) ·
+[API](https://nmnmcc.github.io/whm/docs/api/reference/)
 
-> **Status: complete in scope, young in use.** What is described here is implemented and tested, the connections to other
-> systems against simulated ones rather than live accounts. No provider runs it in production yet. Try your own panel,
-> registrar and payment accounts in their sandboxes first. There is no release so far.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://nmnmcc.github.io/whm/pictures/en/office-dark.png">
+  <img alt="The overview for staff" src="https://nmnmcc.github.io/whm/pictures/en/office-light.png">
+</picture>
+
+The demo is no video and no shared server: it is all of whm, with PostgreSQL in WebAssembly, in your browser. Press “30 days
+later” and see a month go by.
+
+> **Complete in scope, young in use.** What is described here is implemented and tested, the connections to other systems
+> against simulated ones rather than live accounts. No provider runs it in production yet. Try your own panel, registrar and
+> payment accounts in their sandboxes first. There is no release so far.
 
 ## What it does
 
-- **Catalogue and orders.** Products with options and add-ons, domains to register, transfer and renew, promotions, prices
-  in as many currencies as you like, orders that are accepted by rule or by hand.
+- **Catalog and orders.** Products with options and add-ons, domains to register, transfer and renew, promotions, prices in as
+  many currencies as you like, orders that are accepted by rule or by hand.
 - **Billing.** Invoices without gaps in their numbers, recurring and prorated, with taxes that are added or included;
   credit, late fees, refunds, quotes, upgrades and downgrades, documents as PDF in every script.
 - **Payments.** Stripe, PayPal and bank transfer. Stored cards are charged when an invoice is due.
@@ -21,43 +32,27 @@ written from public documentation of behaviour, not from anyone's code.
   ResellerClub; suspension, reactivation and termination by your rules.
 - **Support.** Tickets on the web and by mail, with attachments, departments, internal notes and canned replies; news,
   knowledge base and network status.
-- **People.** Customers and the contacts that they let in, affiliates, staff with roles, sign-in in two steps, API keys, and
-  a log of who did what.
-- **API.** Whatever the pages can do, a program can do with the same typed HTTP API.
-
-### Languages and places
-
-Pages, mails and documents speak English, German, French, Brazilian Portuguese, Japanese, and Chinese in simplified and
-traditional characters. Operators write their own texts, such as names of products, in as many of them as they want.
-
-No country is the measure of the others. An address has the parts that its country uses, a name is one field that everyone
-fills in as they write it, numbers and dates follow the reader, money keeps the decimals of its currency, and moments have a
-time zone. [GLOSSARY.md](GLOSSARY.md) has the words that the translations share.
+- **People.** Customers and the contacts that they let in, affiliates, staff with roles, two-step sign-in, API keys, and a log
+  of who did what.
+- **API.** What staff can do on the pages, a program can do with the same typed HTTP API.
+- **Languages.** English, German, French, Brazilian Portuguese, Japanese, and Chinese in simplified and traditional
+  characters. No country is the measure of the others: addresses, names, numbers and dates follow whoever reads them.
 
 ## How it is made
 
 - **[Effect](https://effect.website) from end to end.** The server, the typed contract of the API, the pages and the browser's
   part of them are one Effect program. Failures, dependencies and the shapes of data are in the types, so that most mistakes do
   not compile.
-- **One description of everything.** The schema that checks a request at the server also checks the form in the browser,
-  describes the API and gives the client its types.
 - **The database has the last word.** What must never happen, such as an invoice that changes after it was issued or a payment
   that is booked twice, is refused by constraints and triggers in PostgreSQL, not only by the code above it.
-- **Exact money.** Amounts are whole numbers of the smallest unit of a currency. Each tax is rounded once.
-- **Few moving parts.** PostgreSQL holds the data and the queue of jobs. There is no Redis and no cron. A mail is sent and a
-  server is called only if the change that asks for it was committed.
-- **Secrets stay sealed.** Credentials are encrypted with AES-256-GCM, passwords are hashed with argon2id, and of tokens only
-  digests are stored.
 - **Nothing is worked out twice.** An answer is given again for as long as it would come out the same. whm finds out by itself
   which tables it was made from, and the database says when they change, whoever changes them.
-- **Pages that are there at once.** They are rendered at the server and continued in the browser, under a content security
-  policy that allows nothing from elsewhere.
+  [How fast that is](https://nmnmcc.github.io/whm/docs/performance/), you can measure yourself with `pnpm bench`.
+- **Few moving parts.** PostgreSQL holds the data and the queue of jobs. There is no Redis and no cron.
 
 ## Running it
 
-You need Node.js 26, pnpm, PostgreSQL 18 or later (IDs are UUIDs of version 7, which older versions do not make), and the
-fonts Noto Sans and Noto Sans CJK for documents, which distributions have as `fonts-noto-core` and `fonts-noto-cjk` or under
-similar names.
+You need Node.js 26, pnpm, PostgreSQL 18 or later, and the fonts Noto Sans and Noto Sans CJK.
 
 ```bash
 git clone https://github.com/nmnmcc/whm && cd whm
@@ -66,85 +61,14 @@ pnpm build
 
 export WHM_SECRET_KEY=$(pnpm --silent whm keygen)   # once; without it the stored credentials are lost, so keep it safe
 export WHM_DATABASE_URL=postgres://whm@localhost/whm
-export WHM_URL=https://my.example.com
-export WHM_DATA_DIR=/var/lib/whm
+export WHM_URL=http://localhost:8080                # anywhere else it has to be https
+export WHM_DATA_DIR=$HOME/whm-data
 pnpm whm install                                    # asks for the company and the first administrator
-pnpm whm serve
+pnpm whm serve                                      # staff sign in at /admin
 ```
 
-whm listens on `127.0.0.1:8080`. Put a web server with a certificate in front of it: it refuses a `WHM_URL` without HTTPS,
-except on the same machine, as passwords and sessions would cross the network in the open. Staff sign in at `/admin`.
-
-| Variable                             | Meaning                                                                                       |
-| ------------------------------------ | --------------------------------------------------------------------------------------------- |
-| `WHM_DATABASE_URL`                   | The database. Required                                                                        |
-| `WHM_SECRET_KEY`                     | Seals credentials. Required. Several, separated by commas, replace a key: the first one seals |
-| `WHM_URL`                            | The public address, such as `https://example.com/billing`. Required                           |
-| `WHM_DATA_DIR`                       | Where attachments are stored. Required                                                        |
-| `WHM_HOST`, `WHM_PORT`               | Where to listen. `127.0.0.1` and `8080` without them                                          |
-| `WHM_TRUSTED_PROXIES`                | Networks of the proxies in front, such as `10.0.0.0/8`. Only they say for whom they ask       |
-| `WHM_DATABASE_CONNECTIONS`           | The most connections to the database, 20 without it                                           |
-| `WHM_SMTP_HOST`                      | The mail server. Without it mails are written to the log instead                              |
-| `WHM_SMTP_PORT`                      | Its port, if it is not the usual one                                                          |
-| `WHM_SMTP_TLS`                       | `starttls` (without it), `implicit` or `none`                                                 |
-| `WHM_SMTP_USER`, `WHM_SMTP_PASSWORD` | How to sign in there                                                                          |
-| `WHM_MAIL_FROM`                      | The sender. Required with `WHM_SMTP_HOST`                                                     |
-| `WHM_FONTS`                          | Where the fonts are, `/usr/share/fonts` without it                                            |
-| `WHM_SOURCE_URL`                     | Where the source of your whm is, if you changed it                                            |
-
-Everything else, from taxes to payment providers, is set up at `/admin`.
-
-**More than one core.** A process of whm uses one. Start as many as you need, each with a `WHM_PORT` of its own and otherwise the
-same variables, and let the web server share the requests among them, always the same process for the same visitor. What they
-must agree on is in the database, and each takes its part of the work in the background. Only the limits on how often someone
-may try something are counted by each for itself. Each also opens up to `WHM_DATABASE_CONNECTIONS` connections, and on several
-machines they need one common `WHM_DATA_DIR`.
-
-**Watching it.** The log has one line for each event. With the usual variables of [OpenTelemetry](https://opentelemetry.io) whm
-also sends traces, metrics and logs to a collector, over HTTP and in protobuf:
-
-```bash
-export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
-export OTEL_TRACES_EXPORTER=otlp OTEL_METRICS_EXPORTER=otlp OTEL_LOGS_EXPORTER=otlp   # or only some of them
-```
-
-A trace follows a request through pages, operations and queries, and a job to the panel or registrar that it calls. The metrics:
-
-| Metric                         | What it tells                                                                              |
-| ------------------------------ | ------------------------------------------------------------------------------------------ |
-| `http.server.request.duration` | How long requests take, by method and status                                               |
-| `whm.job.duration`             | How long jobs take, by kind and by whether they were done, will be tried again or given up |
-| `whm.call.duration`            | How long panels, registrars and payment providers take, by host and whether they answered  |
-| `whm.answers`                  | How many answers were made, and how many could be given again                              |
-| `whm.change.checks`            | How often the database was asked what has changed                                          |
-
-Queries are sent without their values, addresses without what is behind the question mark, and no cookies or keys at all. The
-addresses of visitors and the IDs in paths are sent, so the collector holds personal data.
-
-**Updates.** Stop whm, fetch the new source, then `pnpm install --frozen-lockfile && pnpm build && pnpm whm migrate`, and start
-it again. **Backups** are a dump of the database, the directory `WHM_DATA_DIR`, and the key.
-
-**Tickets by mail.** Let the mail server hand every message for a support department to `whm receive`, with the same variables as
-`whm serve` has. With Postfix, for example, a script that sets them and calls it can stand in `/etc/aliases`:
-
-```
-support: "|/usr/local/bin/whm-receive"
-```
-
-The exit code tells the mail server whether to give a message back to its sender or to try again later.
-
-**Locked out?** `pnpm whm recover ada@example.com` lets an administrator back in who has lost the password or the authenticator.
-
-### Other systems
-
-- **Stripe** and **PayPal** tell whm what happened to a payment at `<WHM_URL>/api/gateways/stripe/notifications` and
-  `<WHM_URL>/api/gateways/paypal/notifications`. The form of each provider at `/admin/gateways` lists the events to switch on.
-- **PayPal** refuses an invoice number that it has seen before. Two installations on one account need different prefixes for
-  their invoices.
-- **Proxmox VE** has no names for accounts, so whm marks its guests with the tag `whm-<ID of the service>`. Leave it there. If
-  making a guest fails for good, look for one that was left behind.
-- **Namecheap** gives out no codes for transfers through its API, and **NameSilo** sends them to the registrant by mail.
-- **ResellerClub** needs more about the registrant for some countries than whm asks for. Those domains are registered by hand.
+[Installation](https://nmnmcc.github.io/whm/docs/installation/) has the rest: the service, the web server in front and several
+processes. [Operating whm](https://nmnmcc.github.io/whm/docs/operating/) is about backups, updates and watching it.
 
 ## Working on it
 
@@ -152,15 +76,15 @@ The development environment is [devenv](https://devenv.sh). It has Node.js, pnpm
 and a browser, all pinned.
 
 ```bash
-nix profile add nixpkgs#devenv
 devenv shell        # or `direnv allow`, once
 devenv up           # PostgreSQL, the mailbox, Vite, and whm, which starts anew whenever its source changes
 devenv test         # what CI runs: format, lint, types, and the tests with a real database and a real browser
+pnpm run site       # the website with its manual and its demo, in dist/site
 ```
 
-`pnpm check` and `pnpm test` run the two halves of the latter by themselves. `node src/demo/furnish.ts http://localhost:8080`
-fills an installation with something to look at. [AGENTS.md](AGENTS.md) explains how the source is laid out and by which rules it
-is written, for people as much as for agents.
+[AGENTS.md](AGENTS.md) explains how the source is laid out and by which rules it is written, for people as much as for agents.
+
+whm was written from public documentation of behaviour, not from anyone's code.
 
 ## License
 

@@ -20,7 +20,22 @@ export const Share = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: un
 
 export const of = (amount: Amount.Amount, rate: Rate): Amount.Amount => Amount.scale(amount, rate, unit);
 
-/** The part of a gross amount that is the net amount, where `rate` was added to the net. */
+/**
+ * The part of a gross amount that is the net amount, where `rate` was added to the net.
+ *
+ * **Example** (German VAT within a price of 119.00)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert/strict";
+ *
+ * import { Amount } from "#domain/Amount";
+ * import { net, Rate } from "#domain/Rate";
+ *
+ * const vat = Rate.make(19_000);
+ *
+ * deepStrictEqual(net(Amount.make(11_900), vat), 10_000);
+ * ```
+ */
 export const net = (gross: Amount.Amount, rate: Rate): Amount.Amount => Amount.scale(gross, unit, unit + rate);
 
 /** The percentage without trailing zeros, such as `7.25`. */

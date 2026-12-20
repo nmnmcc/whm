@@ -1,0 +1,539 @@
+/* The site of whm. It has the colours of the program, and the paper they come from. */
+@import "../style/index.css";
+
+@layer base {
+  :root {
+    --code-foreground: var(--ink);
+    --code-token-comment: var(--faint);
+  }
+}
+
+@layer pages {
+  html {
+    scroll-padding-block-start: var(--gap-m);
+  }
+
+  .languages ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gap-xs) var(--gap-m);
+    list-style: none;
+    font-size: 0.875rem;
+  }
+  .languages a {
+    color: var(--faint);
+  }
+  .languages a[aria-current] {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .foot > div {
+    justify-content: space-between;
+  }
+  .foot a {
+    color: inherit;
+  }
+
+  /* Code */
+  pre {
+    padding: var(--gap-m);
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--round);
+    background: var(--sheet);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    white-space: pre;
+    overflow-wrap: normal;
+    tab-size: 2;
+  }
+  pre code {
+    font-size: inherit;
+  }
+  code .comment {
+    color: var(--faint);
+  }
+  code :is(.keyword, .function) {
+    color: var(--accent);
+  }
+  code :is(.string, .string-expression) {
+    color: var(--warn);
+  }
+  code .constant {
+    font-weight: 600;
+  }
+
+  /* Bars beside each other, of which ours is the one to look at. */
+  .comparison {
+    display: grid;
+    gap: var(--gap-l);
+  }
+  .bars {
+    inline-size: 100%;
+    border-collapse: collapse;
+  }
+  .bars caption {
+    padding-block-end: var(--gap-xs);
+    font-weight: 600;
+    text-align: start;
+  }
+  .bars th {
+    inline-size: 7.5rem;
+    padding: 0.1875rem 0;
+    color: var(--faint);
+    font-weight: 400;
+    text-align: start;
+  }
+  .bars td:nth-child(2) {
+    padding-inline: var(--gap-s);
+  }
+  .bars td span {
+    display: block;
+    min-inline-size: 2px;
+    block-size: 0.875rem;
+    border-start-end-radius: 0.25rem;
+    border-end-end-radius: 0.25rem;
+    background: var(--edge);
+  }
+  .bars .number {
+    inline-size: 9.5rem;
+    color: var(--faint);
+  }
+  .bars .ours > * {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .bars .ours span {
+    background: var(--accent);
+  }
+
+  /* The first page */
+  .landing {
+    inline-size: 100%;
+    max-inline-size: 72rem;
+    margin-inline: auto;
+    padding: 0 var(--gap-m) calc(2 * var(--gap-xl));
+  }
+  .landing:focus,
+  .manual main:focus {
+    outline: none;
+  }
+  .landing h1 {
+    max-inline-size: 14ch;
+    font-size: clamp(2.25rem, 1.25rem + 4vw, 3.75rem);
+    font-weight: 720;
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+  }
+  .landing h1:lang(zh),
+  .landing h1:lang(ja) {
+    max-inline-size: 11em;
+    font-size: clamp(2rem, 1.25rem + 3vw, 3.125rem);
+    line-height: 1.25;
+    letter-spacing: 0;
+  }
+  .landing h2 {
+    font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+    letter-spacing: -0.015em;
+  }
+  :is(.landing h2):is(:lang(zh), :lang(ja)) {
+    letter-spacing: 0;
+  }
+  .lead {
+    font-size: 1.1875rem;
+    text-wrap: pretty;
+  }
+  .landing > section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap-l) var(--gap-xl);
+    padding-block: clamp(3rem, 2rem + 4vw, 5.5rem);
+    border-block-end: 1px solid var(--line);
+  }
+  .landing > section:last-child {
+    border-block-end: 0;
+    padding-block-end: 0;
+  }
+  .landing > section > div:not(.pictures) {
+    display: grid;
+    align-content: start;
+    gap: var(--gap-m);
+    max-inline-size: var(--measure);
+  }
+  @media (width >= 60rem) {
+    .landing > :is(.opening, .books, .speed, .freedom, .tongues) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .landing > .opening {
+      align-items: center;
+      padding-block-start: var(--gap-xl);
+    }
+  }
+
+  /* Paper for a printer, with the holes by which it is drawn in. */
+  .printout {
+    display: grid;
+    gap: var(--gap-s);
+    min-inline-size: 0;
+  }
+  .printout table {
+    --hole: radial-gradient(circle at center, var(--ground) 0.1875rem, transparent 0.21875rem);
+    inline-size: 100%;
+    padding-inline: 1.5rem;
+    border: 1px solid var(--line);
+    border-spacing: 0;
+    background:
+      var(--hole) left top / 1.5rem 1.25rem repeat-y,
+      var(--hole) right top / 1.5rem 1.25rem repeat-y,
+      var(--band);
+    font-family: var(--mono);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 1.5rem 3rem -1.5rem light-dark(#17211c33, #000);
+  }
+  .printout caption {
+    padding: 0 1.5rem var(--gap-s);
+    color: var(--faint);
+    font-family: var(--mono);
+    font-size: 0.8125rem;
+    text-align: start;
+  }
+  .printout :is(th, td) {
+    block-size: 2.5rem;
+    padding: var(--gap-xs) 0.625rem;
+    background: var(--sheet);
+    font-weight: 400;
+    text-align: start;
+  }
+  .printout tr:nth-child(odd) > * {
+    background: var(--band);
+  }
+  .printout .number {
+    text-align: end;
+  }
+  .printout tr:last-child > * {
+    border-block-start: 1px solid var(--edge);
+    font-weight: 700;
+  }
+  .printout figcaption {
+    padding-inline: 1.5rem;
+    color: var(--faint);
+    font-size: 0.8125rem;
+  }
+  @media (width < 30rem) {
+    .printout table {
+      padding-inline: 0;
+      background: var(--band);
+    }
+    .printout :is(caption, figcaption) {
+      padding-inline: 0.625rem;
+    }
+  }
+
+  .pictures {
+    position: relative;
+    padding-block-end: var(--gap-l);
+    padding-inline-end: 8%;
+  }
+  .pictures img {
+    inline-size: 100%;
+    block-size: auto;
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    box-shadow: 0 1.5rem 3rem -1.5rem light-dark(#17211c55, #000);
+  }
+  .pictures .phone {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-end: 0;
+    inline-size: 22%;
+    min-inline-size: 8rem;
+  }
+
+  /* What it does, banded like the lists of the program. */
+  .landing .parts dl > div {
+    display: grid;
+    gap: 0 var(--gap-l);
+    padding: 0.875rem var(--gap-m);
+  }
+  .landing .parts dl > div:nth-child(odd) {
+    background: var(--band);
+  }
+  .landing .parts dt {
+    font-weight: 650;
+  }
+  @media (width >= 44rem) {
+    .landing .parts dl > div {
+      grid-template-columns: 11rem minmax(0, 1fr);
+    }
+  }
+
+  .books ul {
+    display: grid;
+    gap: var(--gap-s);
+    list-style: none;
+  }
+  .books li {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    padding-block-end: var(--gap-s);
+    border-block-end: 1px solid var(--line);
+  }
+  .books li::before {
+    content: "✕";
+    color: var(--bad);
+    font-weight: 700;
+  }
+
+  .tongues ul {
+    display: grid;
+    list-style: none;
+  }
+  .tongues li {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: var(--gap-m);
+    padding: var(--gap-s) var(--gap-m);
+  }
+  .tongues li:nth-child(odd) {
+    background: var(--band);
+  }
+
+  /* The manual */
+  .top:has(+ .manual) > div {
+    max-inline-size: 90rem;
+  }
+  .manual {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    inline-size: 100%;
+    max-inline-size: 90rem;
+    margin-inline: auto;
+  }
+  .menus {
+    padding: var(--gap-m);
+    border-block-end: 1px solid var(--line);
+    background: var(--band);
+  }
+  .menus ul {
+    display: grid;
+    gap: 0.125rem;
+    list-style: none;
+  }
+  .menus summary {
+    padding: 0.25rem 0.5rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .menus nav {
+    display: grid;
+    gap: var(--gap-m);
+  }
+  .menus nav > details > summary {
+    color: var(--faint);
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+  .menus a {
+    display: block;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--round);
+    color: var(--ink);
+    overflow-wrap: anywhere;
+    text-decoration: none;
+  }
+  .menus a:hover {
+    background: var(--sheet);
+  }
+  .menus a[aria-current] {
+    background: var(--sheet);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .menus .parts {
+    grid-auto-flow: column;
+    justify-content: start;
+    gap: var(--gap-xs);
+  }
+  .manual main {
+    min-inline-size: 0;
+    max-inline-size: 52rem;
+    padding: var(--gap-l) var(--gap-m) var(--gap-xl);
+  }
+  .manual h1 + * {
+    margin-block-start: var(--gap-s);
+  }
+  .manual .lead {
+    margin-block-end: var(--gap-l);
+    color: var(--faint);
+  }
+  .manual h1 {
+    font-size: 2rem;
+    letter-spacing: -0.015em;
+  }
+  .contents {
+    display: none;
+  }
+  @media (width >= 56rem) {
+    .manual {
+      grid-template-columns: 17rem minmax(0, 1fr);
+    }
+    .menus {
+      position: sticky;
+      inset-block-start: 0;
+      max-block-size: 100dvb;
+      overflow-y: auto;
+      border-block-end: 0;
+      border-inline-end: 1px solid var(--line);
+    }
+    .manual main {
+      padding-inline: var(--gap-xl);
+    }
+  }
+  @media (width >= 80rem) {
+    .manual {
+      grid-template-columns: 17rem minmax(0, 1fr) 16rem;
+    }
+    .contents {
+      position: sticky;
+      inset-block-start: 0;
+      display: block;
+      align-self: start;
+      max-block-size: 100dvb;
+      overflow-y: auto;
+      padding: var(--gap-l) var(--gap-m);
+      font-size: 0.875rem;
+    }
+    .contents nav,
+    .contents ul {
+      display: grid;
+      gap: var(--gap-s);
+      list-style: none;
+    }
+    .contents h2 {
+      font-size: inherit;
+    }
+    .contents a {
+      color: var(--faint);
+      overflow-wrap: anywhere;
+      text-decoration: none;
+    }
+    .contents a:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+    .contents .level-3 {
+      padding-inline-start: var(--gap-m);
+    }
+  }
+
+  .writing > * + * {
+    margin-block-start: var(--gap-m);
+  }
+  .writing h2 {
+    margin-block-start: var(--gap-xl);
+    font-size: 1.375rem;
+  }
+  .writing > h2:first-child {
+    margin-block-start: var(--gap-l);
+  }
+  .writing h3 {
+    margin-block-start: var(--gap-l);
+    font-size: 1.125rem;
+  }
+  .writing h4 {
+    margin: var(--gap-l) 0 0;
+    font-size: 1rem;
+  }
+  .writing .anchor::before {
+    content: "#";
+  }
+  .writing .anchor {
+    color: var(--edge);
+    font-weight: 400;
+    text-decoration: none;
+    opacity: 0;
+  }
+  .writing :is(h2, h3, h4):hover .anchor {
+    opacity: 1;
+  }
+  .writing :is(ul, ol) {
+    padding-inline-start: 1.375rem;
+  }
+  .writing li + li {
+    margin-block-start: var(--gap-xs);
+  }
+  .writing :not(pre) > code {
+    padding: 0.0625rem 0.25rem;
+    border-radius: 0.1875rem;
+    background: var(--band);
+    overflow-wrap: anywhere;
+  }
+  .writing blockquote {
+    margin: var(--gap-m) 0 0;
+    padding: var(--gap-s) var(--gap-m);
+    border-inline-start: 3px solid var(--accent);
+    background: var(--band);
+  }
+  .writing .scroll {
+    overflow-x: auto;
+  }
+  /* What does not fit is scrolled to, and not torn apart. */
+  .writing .scroll code {
+    overflow-wrap: normal;
+  }
+  .writing .scroll td:first-child code {
+    white-space: nowrap;
+  }
+  .writing .scroll > table {
+    inline-size: 100%;
+    border-collapse: collapse;
+  }
+  .writing .scroll :is(th, td) {
+    padding: var(--gap-s) 0.75rem;
+    text-align: start;
+    vertical-align: top;
+  }
+  .writing .scroll th {
+    border-block-end: 1px solid var(--edge);
+    font-weight: 600;
+  }
+  .writing .scroll tbody tr:nth-child(odd) {
+    background: var(--band);
+  }
+  .neighbours {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--gap-m);
+    margin-block: var(--gap-xl) var(--gap-m);
+    padding-block-start: var(--gap-m);
+    border-block-start: 1px solid var(--line);
+  }
+  .neighbours .next {
+    margin-inline-start: auto;
+  }
+  .neighbours .next::after {
+    content: " →";
+  }
+  .neighbours .prev::before {
+    content: "← ";
+  }
+}
+
+/* The search brings its own looks in no layer, and takes the colours from here. */
+:root:root {
+  --pf-text: var(--ink);
+  --pf-text-secondary: var(--faint);
+  --pf-text-muted: var(--faint);
+  --pf-background: var(--sheet);
+  --pf-border: var(--line);
+  --pf-border-focus: var(--accent);
+  --pf-hover: var(--band);
+  --pf-mark: var(--accent);
+  --pf-skeleton: var(--band);
+  --pf-skeleton-shine: var(--sheet);
+  --pf-outline-focus: var(--accent);
+  --pf-font: var(--sans);
+  --pf-border-radius: var(--round);
+}

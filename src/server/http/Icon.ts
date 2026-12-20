@@ -12,7 +12,8 @@ const path = "/icon.svg";
 /** A letter may have several characters, such as one with an accent. */
 const letters = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
-const drawn = (name: string): string => {
+/** The icon of something with that name. */
+export const drawn = (name: string): string => {
   const letter = Option.match(Array.head(Array.fromIterable(letters.segment(name))), {
     onNone: () => "",
     onSome: ({ segment }) => escaped(String.toUpperCase(segment)),

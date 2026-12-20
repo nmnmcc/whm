@@ -30,6 +30,9 @@ export interface Texts {
   readonly panel: { readonly title: (username: string) => string; readonly about: string };
 }
 
+/** Where the website has its first page in a language, seen from its root. The demo is in a directory of it. */
+export const homeIn = (language: Language): string => (language === "en" ? "" : `${language}/`);
+
 export const texts: Record<Language, Texts> = {
   en: {
     title: "whm demo",

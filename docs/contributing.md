@@ -1,0 +1,97 @@
+---
+title: Contributing
+description: How to set up the development environment, check a change, and add a language, a panel or a page.
+order: 15
+---
+
+Read [AGENTS.md](https://github.com/nmnmcc/whm/blob/main/AGENTS.md) before you change something. It has the rules of the
+source, and it is short. The [architecture](architecture.md) is the map.
+
+## The environment
+
+The development environment is [devenv](https://devenv.sh). It brings Node.js, pnpm, PostgreSQL, a mailbox for tests, the
+fonts and a browser, each in a fixed version.
+
+```bash
+nix profile add nixpkgs#devenv
+git clone https://github.com/nmnmcc/whm && cd whm
+devenv shell
+devenv up
+```
+
+`devenv up` starts PostgreSQL, the mailbox, Vite, and whm, which starts anew when its source changes. In a second
+`devenv shell`, two more commands make an administrator and something to look at. The second one signs in as exactly this
+administrator:
+
+```bash
+WHM_ADMIN_PASSWORD='correct horse battery staple' pnpm whm install \
+  --company 'Aoi Hosting' --country JP --language en --time-zone Asia/Tokyo --currency EUR \
+  --name Ada --email ada@example.com
+node src/demo/furnish.ts http://localhost:8080
+```
+
+Without Nix you need what [Installation](installation.md#what-you-need) lists, a Chromium that fits the version of
+Playwright, and a second, empty database in `WHM_TEST_DATABASE_URL`.
+
+## Check a change
+
+```bash
+pnpm check                              # format, lint, types
+pnpm test                               # all tests
+pnpm test test/server/Billing.test.ts   # some of them
+devenv test                             # what CI runs
+```
+
+`pnpm fmt` formats everything. After a change in `src/server/database/schema`, `pnpm migration --name <what>` writes the
+migration. Read it before you commit it.
+
+A change of behaviour comes with a test that fails without it.
+
+## Add a language
+
+1. Add its tag to `Language` in `src/domain/Language.ts`, and its own name to `endonyms`.
+2. Run `pnpm typecheck`. It now lists what is missing: the plural forms, the catalog, the loading of texts in the browser,
+   and the names that Stripe, PayPal and Plesk have for the language.
+3. Copy `src/localization/catalogs/en` to a folder with the tag, and translate it. A text that is missing does not compile.
+4. Add the words of the language to [GLOSSARY.md](https://github.com/nmnmcc/whm/blob/main/GLOSSARY.md), so that the same
+   thing has the same name everywhere. A test looks for the words that the glossary rules out.
+
+Translate what is meant and not the words, as a technical writer with this mother tongue would say it. Run the tests with the
+browser, which find pages that a long word breaks.
+
+## Add a panel
+
+1. Add it to `panels` in `src/domain/Modules.ts`, with its label and the settings that a product has for it, and to
+   `PanelName` and `PanelPlan` below.
+2. Give each new setting a label in every catalog. The types ask for them.
+3. Write the driver in `src/server/modules/panels`, with `define` from `src/server/modules/Panel.ts`. The comments there say
+   what each function has to do. `cPanel` is a good one to start from. The important part is what happens if a call is
+   repeated: creating an account that is there already has to succeed, if it is the very account, and so has deleting one
+   that is gone.
+4. Add it to `src/server/modules/Drivers.ts`.
+5. Write a test in `test/server/modules`, with answers as the panel gives them.
+
+Every request goes through `exchange` in `modules/Http.ts`, which sees to timeouts and keeps secrets out of messages. Fail
+with `refused` if asking again is no use, with `unreachable` if it may be, and with `unsupported` if the panel cannot do it
+at all.
+
+Registrars and payment providers work the same way, with `Registrar.ts` and `Gateway.ts`. Say in your pull request whether
+you tried the driver with a real account.
+
+## Add a page
+
+Start from a page that is like yours, such as `src/staff/pages/content/Announcements.ts` for a list with a form.
+
+1. If it needs a new call: its shape in `src/domain`, the call in `src/domain/api`, what it does in a module of `src/server`,
+   and the handler in `src/server/http`.
+2. The address in `routes.ts` of its side. For staff, the permission that it needs stands there too.
+3. The page in `pages/<area>/<Route>.ts`, with the name of its route, and the line for it in `Pages.ts`.
+4. Its texts in every catalog, and for staff the entry in `Navigation.ts`.
+
+The test of the pages finds it as soon as a link leads to it. It fails on errors in the console, on what is not accessible,
+and on what does not fit a small screen.
+
+## The guides
+
+These guides are the Markdown files in `docs`. What they say has to be true of the source in the same commit, so a change of
+behaviour changes them too.

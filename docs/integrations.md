@@ -1,0 +1,205 @@
+---
+title: Panels, registrars and payments
+description: What each panel, registrar and payment provider can do, what to set up on its side, and what happens when one does not answer.
+order: 6
+---
+
+whm speaks to four panels, three registrars and two payment providers, and it takes bank transfers. There are no others, and
+no plugins to add some. [Contributing](contributing.md#add-a-panel) says what a new one takes.
+
+All of these connections are tested against simulated systems and not against live accounts so far. Try yours in its test
+environment first, with each thing that you will need: set up, suspend, reactivate, change, delete.
+
+## When another system does not answer
+
+whm first writes down what is to be done, in the same transaction as the reason for it, and does it in the background after
+that. So a payment is booked whether or not the panel is there at that moment.
+
+What happens then depends on the answer:
+
+| The other system                                | whm                                                                                                     |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| does it                                         | notes it, and tells the customer by mail                                                                |
+| cannot be reached, or answers with nonsense     | tries again after 10 seconds, 30 seconds, 90 seconds and so on, 8 times in all within about three hours |
+| refuses, such as for a package it does not know | gives up at once, as asking again would not help                                                        |
+
+What was given up is in **Logs → Failed work**, and the staff get a mail about it. Once the cause is gone, press **Try
+again**. If you did it by hand, press **Dismiss**.
+
+Each call and its answer is in **Logs → Module calls**, without passwords and keys, for as many days as **Keep the module log
+(days)** says. whm waits a minute for an answer. If one got lost, it finds out whether the thing was done, so that no account
+is made twice and no domain is ordered twice.
+
+## Panels
+
+A server is added in **Setup → Servers**. The product says what the panel is told, and which group of servers it can be set
+up on. Of those with room, the one with the fewest services is taken. If none has room, the work fails with a message that
+says so.
+
+whm chooses the user name, from the domain and four random characters, and a password of 20 characters. Both are in the
+welcome mail.
+
+| What whm does there                 | cPanel & WHM       | DirectAdmin                    | Plesk             | Proxmox VE                                     |
+| ----------------------------------- | ------------------ | ------------------------------ | ----------------- | ---------------------------------------------- |
+| Usual port                          | 2087               | 2222                           | 8443              | 8006                                           |
+| Signs in with                       | user and API token | user and login key or password | user and password | API token                                      |
+| Set up, suspend, reactivate, delete | yes                | yes                            | yes               | yes                                            |
+| Change the plan                     | yes                | yes                            | yes               | cores and memory, a larger disk for containers |
+| Change the password                 | yes                | yes                            | yes               | machines with cloud-init, from the next start  |
+| Show what is used                   | disk               | disk and traffic               | no                | disk of containers                             |
+| Sign the customer in                | yes                | no                             | no                | no                                             |
+| Needs a domain                      | yes                | yes                            | yes               | no                                             |
+
+If a server has a certificate that it made itself, switch off **Check its certificate** for it. Whoever sits between whm and
+the server can then read what whm sends, so give it a real certificate if you can.
+
+**A product without a panel** is set up by staff. What they do on its page changes the status and tells the customer, and the
+rest is done by hand.
+
+### cPanel & WHM
+
+Make an API token in WHM, for `root` or for a reseller, with the right to create, change, suspend and delete accounts and to
+create user sessions. **Package** is the name of the package in WHM, with the prefix of the reseller if there is one.
+
+### DirectAdmin
+
+Make a login key for an administrator or a reseller. The account gets the **IP address** of the product, or that of the
+server if the product has none. One of them has to be there.
+
+### Plesk
+
+Each service becomes a customer of its own in Plesk, with one subscription to the **Service plan**. When the service is
+deleted, so is this customer, if whm made it. An IP address is needed as with DirectAdmin.
+
+### Proxmox VE
+
+Make an API token, such as `root@pam!billing`, and enter this as its name. If the token has its own permissions, it needs
+those to make, change, start, stop and delete guests, on the storage as well.
+
+- A **Container (LXC)** is made from a **Container template**, with an address from DHCP. Its user is `root`.
+- A **Virtual machine (QEMU)** is a full clone of a template. It keeps the disk and the network of that. With **Use
+  cloud-init** it gets a user and a password.
+- whm marks each guest with the tag `whm-` and the ID of the service. Leave the tag there. whm does nothing to a guest that
+  does not have it, as Proxmox gives the ID of a deleted guest to the next one.
+- To suspend means to stop the guest, hard.
+- To delete means to delete its disks too, and to take it off the lists of backup jobs and replication. Backups themselves
+  stay.
+- If making a guest fails for good, look for one that was left behind.
+
+### Options that change a setting
+
+A configurable option can change what the panel is told. Its **Name at the panel** is the name of the setting, and the
+**Value at the panel** of each choice is the value. For a quantity, the panel is told the number.
+
+| Panel        | Names                                                                                                                        |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| cPanel & WHM | `package`                                                                                                                    |
+| DirectAdmin  | `package`                                                                                                                    |
+| Plesk        | `plan`                                                                                                                       |
+| Proxmox VE   | `cores`, `memoryMegabytes`, `diskGigabytes`, `template`, `clone`, `guest`, `node`, `storage`, `bridge`, `cloudInit`, `start` |
+
+If the customer changes an option later, only `package`, `plan`, `cores`, `memoryMegabytes` and, for containers,
+`diskGigabytes` can change with it. Proxmox refuses to make a disk smaller.
+
+### Accounts that whm did not make
+
+A service [entered by hand](first-steps.md#customers-you-already-have) is found by its user name at cPanel and DirectAdmin,
+and by its domain at Plesk. Guests of Proxmox VE that whm did not make cannot be taken over: whm would not touch them.
+
+## Registrars
+
+A registrar is entered in **Setup → Registrars**, and chosen for each extension in **Catalog → Domain extensions**.
+
+| What whm does there                                    | Namecheap               | NameSilo                 | ResellerClub   |
+| ------------------------------------------------------ | ----------------------- | ------------------------ | -------------- |
+| Look up, register, transfer, renew                     | yes                     | yes                      | yes            |
+| Name servers, transfer lock, private registration data | yes                     | yes                      | yes            |
+| Transfer code                                          | only on its own website | mailed to the registrant | shown in whm   |
+| Test environment                                       | an account of its own   | a key of its own         | a demo account |
+
+**All three let in only addresses that they know.** Allow the public IPv4 address of your server there: in Namecheap's
+whitelist under API Access, at the key in NameSilo's API Manager, and in ResellerClub's settings for the API. For Namecheap,
+enter it in whm as well.
+
+- You pay the registrar from your balance there. whm does not look at it. Switch off automatic renewal there for domains that
+  whm renews, as whm orders each renewal itself when it is paid. At NameSilo, whm registers domains without it.
+- Registrars ask for things that not everybody has. What is missing is filled with what comes nearest: `00000` for a missing
+  postcode, the city for a missing province, the only name for a missing family name.
+- **ResellerClub** wants to know more about the registrant for some extensions of countries than whm asks for. Register those
+  domains by hand.
+- Names that the registrar calls premium cannot be ordered. Customers are asked to write to you.
+
+Once a day, or as often as **Check domains (hours)** says, whm compares each domain with its registrar and takes over the day
+when it expires, its name servers, and whether it left. So it notices by itself when a transfer has arrived. A renewal that
+was paid and did not happen is ordered again with each daily work.
+
+### Domains without a registrar
+
+If an extension has no registrar, or whm cannot do what it takes, staff do it. whm cannot tell whether a name is free, and
+takes the order all the same.
+
+When such a domain is paid, **Logs → Failed work** has an entry that says that the registrar cannot do this, and the staff
+get a mail. Register the domain, then choose **Edit the domain**, enter the status and the day when it expires, and dismiss
+the entry. For a renewal that was paid, the entry comes back every day until the new day is entered.
+
+## Payment providers
+
+They are in **Setup → Payment providers**. Switching one off ends new payments only. What was paid before still arrives, and
+can be paid back.
+
+| What it can do           | Stripe                | PayPal               | Bank transfer        |
+| ------------------------ | --------------------- | -------------------- | -------------------- |
+| Pay an invoice           | on a page of Stripe   | on a page of PayPal  | by your instructions |
+| Keep a card for renewals | yes                   | no                   | no                   |
+| Pay back from whm        | yes                   | yes                  | no, only note it     |
+| Test environment         | keys of the test mode | **Test environment** |                      |
+
+whm never sees the number of a card. It books a payment only when the provider has confirmed it: by a signed notification, or
+because whm asked. If a payment cannot be booked, for example because it is in another currency, **Logs → Module calls** has
+it as `booking`, since the money has moved.
+
+### Stripe
+
+1. Enter the **Secret key** of the test mode, which begins with `sk_` or `rk_`.
+2. In Stripe, create a webhook endpoint with the address `https://my.example.com/api/gateways/stripe/notifications`, with
+   your own `WHM_URL` in front. The form shows the address and these events:
+
+   ```text
+   checkout.session.completed
+   checkout.session.async_payment_succeeded
+   payment_intent.succeeded
+   charge.refunded
+   refund.created
+   refund.updated
+   ```
+
+3. Enter its **Webhook signing secret**, which begins with `whsec_`.
+4. Decide whether to **Save cards for renewals**, and switch on **Offer it to customers**.
+
+Customers can pay by whatever you have switched on in Stripe, not only by card.
+
+The clock of your server has to be right: a notification that is more than five minutes old is turned away.
+
+### PayPal
+
+1. In PayPal's developer dashboard, create an app and enter its **Client ID** and **Secret**.
+2. In the same app, create a webhook with the address `https://my.example.com/api/gateways/paypal/notifications` and the
+   events `PAYMENT.CAPTURE.COMPLETED` and `PAYMENT.CAPTURE.REFUNDED`. Enter its **Webhook ID**.
+
+PayPal takes the money only when the customer comes back to whm. Who closes the window before that has not paid.
+
+PayPal refuses an invoice number that it has seen before. Two installations on one account, or an installation that was set
+up anew, need different prefixes for their invoices. It takes Hungarian forints, Japanese yen and Taiwan dollars in whole
+units only.
+
+### Bank transfer
+
+Write the instructions in every language that your customers read: bank, account holder, account number. The customer sees
+them with the amount and the number of the invoice, which they give with the transfer. When the money is there, staff open
+the invoice and choose **Enter a payment**. whm does not read statements of accounts.
+
+### If notifications do not arrive
+
+A notification that whm turns away, mostly because a secret is wrong, is written into **Logs → Module calls** as
+`notification`, at most once an hour. If nothing is there either, the provider does not reach you: look at its own list of
+deliveries, and whether your web server lets the address through without a sign-in of its own.

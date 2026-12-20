@@ -74,6 +74,20 @@ export const daysUntil = (self: CalendarDate, that: CalendarDate): number =>
  * `self` some months later, on the day `anchor` of the month or on the last
  * day of a month that has no such day. An anniversary of 31 January thus
  * recurs on 28 February and 31 March and never drifts to the 28th.
+ *
+ * **Example** (A service that began on the 31st)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert/strict";
+ *
+ * import { addMonths, CalendarDate } from "#domain/CalendarDate";
+ *
+ * const begun = CalendarDate.make("2026-01-31");
+ * const february = addMonths(begun, 1, 31);
+ *
+ * deepStrictEqual(february, "2026-02-28");
+ * deepStrictEqual(addMonths(february, 1, 31), "2026-03-31");
+ * ```
  */
 export const addMonths = (self: CalendarDate, months: number, anchor: number): CalendarDate => {
   const first = DateTime.add(DateTime.startOf(midnight(self), "month"), { months });

@@ -1,36 +1,23 @@
 /** The demo, as a host for files serves it: the server with its database runs in the browser. */
-// oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect listens on a server of Node's.
-import { createServer } from "node:http";
-
-import { NodeHttpServer, NodeServices } from "@effect/platform-node";
+import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Context, Effect, FileSystem, Layer } from "effect";
-import { HttpRouter, HttpServer, HttpStaticServer } from "effect/http";
+import { Effect, FileSystem, Layer } from "effect";
 
 import * as Demo from "#demo/Demo";
+import { Host } from "#website/Host";
 
 import { asked, browsers, listenTo, obstacles, opened, visitor, wide } from "./person.ts";
 
-const path = "/whm/demo";
+const host = Layer.unwrap(
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const root = yield* fs.makeTempDirectoryScoped();
+    yield* Demo.make(root);
+    return Host.layer(root, "/whm/demo");
+  }),
+).pipe(Layer.provideMerge(NodeServices.layer));
 
-class Host extends Context.Service<Host, { readonly url: string }>()("whm/test/Host") {
-  static readonly layer = Layer.unwrap(
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const root = yield* fs.makeTempDirectoryScoped();
-      yield* Demo.make(root);
-      return Layer.effect(
-        Host,
-        Effect.map(HttpServer.HttpServer, ({ address }) => Host.of({ url: HttpServer.formatAddress(address) })),
-      ).pipe(Layer.provideMerge(HttpRouter.serve(HttpStaticServer.layer({ root, prefix: path }))));
-    }),
-  ).pipe(
-    Layer.provide(NodeHttpServer.layer(() => createServer(), { port: 0, host: "127.0.0.1" })),
-    Layer.provideMerge(NodeServices.layer),
-  );
-}
-
-layer(Host.layer, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it) => {
+layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it) => {
   it.effect("sells, writes mails and lets time pass without a server", () =>
     Effect.gen(function* () {
       const { url } = yield* Host;
@@ -40,7 +27,7 @@ layer(Host.layer, { timeout: "3 minutes", excludeTestServices: true })("The demo
       const shop = page.frameLocator("iframe[title=Customer]");
       const office = page.frameLocator("iframe[title=Staff]");
 
-      yield* asked(() => page.goto(`${url}${path}/`));
+      yield* asked(() => page.goto(`${url}/`));
       yield* asked(() => shop.getByRole("link", { name: /^INV-/u }).first().click());
       yield* asked(() => shop.getByRole("button", { name: "Pay by card" }).click());
       yield* asked(() => shop.getByRole("button", { name: /^Pay €/u }).click());

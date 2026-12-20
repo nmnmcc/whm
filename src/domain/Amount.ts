@@ -47,6 +47,19 @@ export const scale = (self: Amount, numerator: number, denominator: number): Amo
  * Splits `self` in proportion to `weights` into parts that add up to exactly
  * `self`: what rounding leaves over goes to the largest remainders, the
  * earliest first. Nothing is split if every weight is zero.
+ *
+ * **Example** (A discount of 10.00 on three lines)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert/strict";
+ *
+ * import * as Amount from "#domain/Amount";
+ *
+ * const parts = Amount.allocate(Amount.Amount.make(1000), [1, 1, 1]);
+ *
+ * deepStrictEqual(parts, [334, 333, 333]);
+ * deepStrictEqual(Amount.sumAll(parts), 1000);
+ * ```
  */
 export const allocate = (self: Amount, weights: ReadonlyArray<number>): ReadonlyArray<Amount> => {
   const total = BigInt(Number.sumAll(weights));
@@ -83,6 +96,19 @@ const decimalNumber = /^([+-]?)(\d*)(?:\.(\d*))?$/;
 /**
  * Reads a decimal number such as `12.5` or `-0.01`, as programs write it. More
  * decimals than the currency has are refused, not rounded.
+ *
+ * **Example** (Only what the currency can hold)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert/strict";
+ * import { Option } from "effect";
+ *
+ * import * as Amount from "#domain/Amount";
+ *
+ * deepStrictEqual(Amount.parse("12.5", 2), Option.some(1250));
+ * deepStrictEqual(Amount.parse("1200", 0), Option.some(1200)); // yen have no decimals
+ * deepStrictEqual(Amount.parse("0.005", 2), Option.none());
+ * ```
  */
 export const parse = (text: string, decimals: number): Option.Option<Amount> =>
   pipe(

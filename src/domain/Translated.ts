@@ -52,5 +52,21 @@ export const find = <A>(self: InEach<A>, preferred: ReadonlyArray<Language>): Fo
     Option.getOrUndefined,
   );
 
+/**
+ * The text alone, or an empty one if there is none in any language.
+ *
+ * **Example** (A reader of French finds English before German)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert/strict";
+ *
+ * import { resolve } from "#domain/Translated";
+ *
+ * const name = { en: "Web hosting", de: "Webhosting" };
+ *
+ * deepStrictEqual(resolve(name, ["fr", "en"]), "Web hosting");
+ * deepStrictEqual(resolve(name, ["de", "en"]), "Webhosting");
+ * ```
+ */
 export const resolve = (self: Translated, preferred: ReadonlyArray<Language>): string =>
   find(self, preferred)?.text ?? "";
