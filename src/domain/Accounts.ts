@@ -3,15 +3,15 @@ import { Schema } from "effect";
 
 import { Address } from "./Address.ts";
 import { Amount } from "./Amount.ts";
-import { ContactId, CustomerGroupId, CustomerId } from "./Ids.ts";
+import { ContactId, CustomerGroupId, CustomerId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Currency, Money } from "./Money.ts";
-import { NewPassword } from "./Password.ts";
+import { NewPassword, Password } from "./Password.ts";
 import { Phone } from "./Phone.ts";
 import { Share } from "./Rate.ts";
 import { CustomerName, GroupName } from "./Reference.ts";
 import { CountryCode, CurrencyCode, Email, Line, Notes, OptionalCode, OptionalLine, ZoneName } from "./Text.ts";
-import { ContactMailKind, ContactPermission, CustomerStatus, Hue } from "./Vocabulary.ts";
+import { ContactMailKind, ContactPermission, ContactState, CustomerStatus, Hue } from "./Vocabulary.ts";
 
 const profile = {
   /** The whole name, written as its bearer writes it. */
@@ -41,7 +41,7 @@ export const Registration = Schema.Struct({
 });
 export type Registration = typeof Registration.Type;
 
-/** An account that staff make. The customer gets a link to choose a password. */
+/** An account that staff make. Whoever has the address owns it, and gets a link to choose a password if they have none. */
 export const NewCustomer = Schema.Struct({ ...profile, email: Email, currency: CurrencyCode });
 export type NewCustomer = typeof NewCustomer.Type;
 
@@ -64,15 +64,12 @@ export type CustomerEdit = typeof CustomerEdit.Type;
 /** The account as its customer sees it. */
 export const AccountView = Schema.Struct({
   ...profile,
+  /** Where everything about the account is sent. */
   email: Email,
-  isVerified: Schema.Boolean,
   currency: CurrencyCode,
   credit: Amount,
   createdAt: Schema.DateTimeUtc,
 });
-
-/** How someone signs in. */
-export const SignInView = Schema.Struct({ email: Email, hasTotp: Schema.Boolean });
 
 /** The account as staff see it. */
 export const CustomerView = Schema.Struct({
@@ -84,10 +81,9 @@ export const CustomerView = Schema.Struct({
   credit: Money,
   /** What is still to be paid for the invoices that were issued. */
   unpaid: Money,
-  isVerified: Schema.Boolean,
-  hasPassword: Schema.Boolean,
-  hasTotp: Schema.Boolean,
+  owner: Schema.Struct({ id: UserId, name: Schema.String, email: Email }),
   createdAt: Schema.DateTimeUtc,
+  /** When the owner or a contact last came in. */
   lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
 });
 
@@ -128,7 +124,7 @@ export const ContactInput = Schema.Struct({
   email: Email,
   phone: Schema.NullOr(Phone),
   language: Language,
-  /** The contact gets a link to choose a password. */
+  /** The contact is invited to sign in. */
   canSignIn: Schema.Boolean,
   permissions: Schema.Array(ContactPermission),
   /** The kinds of mail copied to the contact. */
@@ -139,9 +135,18 @@ export type ContactInput = typeof ContactInput.Type;
 export const ContactView = Schema.Struct({
   ...ContactInput.fields,
   id: ContactId,
+  state: ContactState,
   hasTotp: Schema.Boolean,
+  /** When the contact last came into this account. */
   lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
 });
+
+/** To which contact the owner gives the account, who shows the password for that. */
+export const Handover = Schema.Struct({ contactId: ContactId, password: Password });
+export type Handover = typeof Handover.Type;
+
+/** A contact as staff see it, with the person who signs in. */
+export const StaffContactView = Schema.Struct({ ...ContactView.fields, userId: Schema.NullOr(UserId) });
 
 export const GroupInput = Schema.Struct({
   name: Line,

@@ -131,8 +131,7 @@ from (
   union all select password from services
   union all select auth_code from domains
   union all select totp_secret from admins
-  union all select totp_secret from customers
-  union all select totp_secret from contacts
+  union all select totp_secret from users
 ) as secrets (sealed)
 where sealed is not null
 group by 1;

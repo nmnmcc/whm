@@ -1,4 +1,4 @@
-/** Customers, those who act for them, and what is on record about them. */
+/** Customers, the people who sign in for them, and what is on record about them. */
 import { sql } from "drizzle-orm";
 import { bigint, boolean, check, index, pgEnum, snakeCase, text, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
@@ -15,6 +15,7 @@ import type {
   EmailLogId,
   MailId,
   PayMethodId,
+  UserId,
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { MessageName } from "#domain/Message";
@@ -31,15 +32,43 @@ export const actorKind = pgEnum("actor_kind", ActorKind.literals);
 export const customerStatus = pgEnum("customer_status", CustomerStatus.literals);
 export const tokenPurpose = pgEnum("token_purpose", TokenPurpose.literals);
 
+/** Someone who signs in to accounts: to their own, and to those whose owners let them in. */
+export const users = snakeCase.table(
+  "users",
+  {
+    id: id<UserId>(),
+    email: text().$type<Email>().notNull(),
+    name: text().notNull(),
+    /** In which they read the pages, and the mails that are for them alone. */
+    language: text().$type<Language>().notNull(),
+    /** Without one they have still to choose it. */
+    passwordHash: text(),
+    totpSecret: bytes(),
+    /** When they showed that the address is theirs. */
+    verifiedAt: instant(),
+    lastLoginAt: instant(),
+    lastLoginIp: text().notNull().default(""),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [unique("users_email_taken").on(t.email), check("users_email_lower", sql`${t.email} = lower(${t.email})`)],
+);
+
 /**
- * The account that everything bought belongs to, and the login of its owner.
- * All of its money is in one currency, which is fixed once anything was
- * bought. Its credit is the sum of its credit entries, kept by the database.
+ * The account that everything bought belongs to. All of its money is in one
+ * currency, which is fixed once anything was bought. Its credit is the sum of
+ * its credit entries, kept by the database.
  */
 export const customers = snakeCase.table(
   "customers",
   {
     id: id<CustomerId>(),
+    /** May do everything in it. There is always one, who cannot be deleted for that. */
+    ownerId: uuid()
+      .$type<UserId>()
+      .notNull()
+      .references(() => users.id),
     groupId: uuid()
       .$type<CustomerGroupId>()
       .references(() => customerGroups.id, { onDelete: "set null" }),
@@ -48,10 +77,8 @@ export const customers = snakeCase.table(
       .notNull()
       .references(() => currencies.code),
     status: customerStatus().notNull().default("active"),
+    /** Where everything about the account is sent. Its owner may sign in with another address. */
     email: text().$type<Email>().notNull(),
-    /** Without one the owner cannot sign in. */
-    passwordHash: text(),
-    totpSecret: bytes(),
     /** The whole name, written as its bearer writes it. */
     name: text().notNull(),
     company: text().notNull().default(""),
@@ -70,14 +97,15 @@ export const customers = snakeCase.table(
     separateInvoices: boolean().notNull().default(false),
     marketing: boolean().notNull().default(false),
     notes: text().notNull().default(""),
-    verifiedAt: instant(),
+    /** When its owner or a contact last came in. */
     lastLoginAt: instant(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
   (t) => [
-    unique("customers_email_taken").on(t.email),
+    index().on(t.ownerId),
+    index().on(t.email),
     index().on(t.groupId),
     check("customers_email_lower", sql`${t.email} = lower(${t.email})`),
     check("customers_credit_covers", sql`${t.credit} >= 0`),
@@ -94,31 +122,33 @@ export const contacts = snakeCase.table(
       .notNull()
       .references(() => customers.id, { onDelete: "cascade" }),
     email: text().$type<Email>().notNull(),
-    /** Whether they may sign in, once they have chosen a password. */
+    /** Whether they may come in, once they have followed the invitation. */
     canSignIn: boolean().notNull(),
-    passwordHash: text(),
-    totpSecret: bytes(),
+    /** Who followed it, which may be someone with another address. */
+    userId: uuid()
+      .$type<UserId>()
+      .references(() => users.id),
     name: text().notNull(),
     phone: text().$type<Phone>(),
     language: text().$type<Language>().notNull(),
     permissions: json(Schema.Array(ContactPermission)).notNull(),
     /** The kinds of mail copied to them. */
     copies: json(Schema.Array(ContactMailKind)).notNull(),
+    /** When they last came into this account. */
     lastLoginAt: instant(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
   (t) => [
-    unique("contacts_email_taken").on(t.email),
-    index().on(t.customerId),
+    unique("contacts_email_taken").on(t.customerId, t.email),
+    unique("contacts_user_once").on(t.customerId, t.userId),
+    index().on(t.userId),
+    index().on(t.email),
     check("contacts_email_lower", sql`${t.email} = lower(${t.email})`),
-    check("contacts_sign_in", sql`${t.canSignIn} or num_nonnulls(${t.passwordHash}, ${t.totpSecret}) = 0`),
+    check("contacts_sign_in", sql`${t.canSignIn} or ${t.userId} is null`),
   ],
 );
-
-/** The addresses people sign in with. Triggers keep it, so that no two accounts share one. */
-export const logins = snakeCase.table("logins", { email: text().$type<Email>().primaryKey() });
 
 /** A payment method kept at a gateway, of which only the gateway's token is known here. */
 export const payMethods = snakeCase.table(
@@ -147,8 +177,8 @@ export const payMethods = snakeCase.table(
 );
 
 /**
- * Someone signed in: an administrator, or a customer in person, through a
- * contact or through an administrator acting for the customer.
+ * Someone signed in: an administrator, or a person with the account that they
+ * have chosen. An administrator with an account acts for the customer.
  */
 export const sessions = snakeCase.table(
   "sessions",
@@ -157,12 +187,12 @@ export const sessions = snakeCase.table(
     adminId: uuid()
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "cascade" }),
+    userId: uuid()
+      .$type<UserId>()
+      .references(() => users.id, { onDelete: "cascade" }),
     customerId: uuid()
       .$type<CustomerId>()
       .references(() => customers.id, { onDelete: "cascade" }),
-    contactId: uuid()
-      .$type<ContactId>()
-      .references(() => contacts.id, { onDelete: "cascade" }),
     ip: text().notNull(),
     createdAt: instant().notNull(),
     expiresAt: instant().notNull(),
@@ -170,12 +200,9 @@ export const sessions = snakeCase.table(
   (t) => [
     index().on(t.expiresAt),
     index().on(t.adminId),
+    index().on(t.userId),
     index().on(t.customerId),
-    index().on(t.contactId),
-    check(
-      "sessions_subject",
-      sql`num_nonnulls(${t.adminId}, ${t.customerId}) > 0 and (${t.contactId} is null or (${t.customerId} is not null and ${t.adminId} is null))`,
-    ),
+    check("sessions_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}) = 1`),
   ],
 );
 
@@ -188,9 +215,10 @@ export const tokens = snakeCase.table(
     adminId: uuid()
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "cascade" }),
-    customerId: uuid()
-      .$type<CustomerId>()
-      .references(() => customers.id, { onDelete: "cascade" }),
+    userId: uuid()
+      .$type<UserId>()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Who is invited. */
     contactId: uuid()
       .$type<ContactId>()
       .references(() => contacts.id, { onDelete: "cascade" }),
@@ -198,7 +226,8 @@ export const tokens = snakeCase.table(
   },
   (t) => [
     index().on(t.expiresAt),
-    check("tokens_subject", sql`num_nonnulls(${t.adminId}, ${t.customerId}, ${t.contactId}) = 1`),
+    index().on(t.contactId),
+    check("tokens_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}, ${t.contactId}) = 1`),
   ],
 );
 
@@ -208,15 +237,15 @@ export const activities = snakeCase.table(
   {
     id: id<ActivityId>(),
     actor: actorKind().notNull(),
-    /** The ID of the administrator or customer who acted. */
-    actorId: uuid().$type<AdminId | CustomerId>(),
-    /** The contact who acted for the customer. */
-    contactId: uuid()
-      .$type<ContactId>()
-      .references(() => contacts.id, { onDelete: "set null" }),
+    /** The ID of the administrator or the person who acted. */
+    actorId: uuid().$type<AdminId | UserId>(),
     customerId: uuid()
       .$type<CustomerId>()
       .references(() => customers.id),
+    /** Whom it concerns, if it is about someone who signs in and not about an account. */
+    userId: uuid()
+      .$type<UserId>()
+      .references(() => users.id, { onDelete: "set null" }),
     activity: json(Activity).notNull(),
     ip: text().notNull().default(""),
     createdAt: instant()
@@ -225,6 +254,7 @@ export const activities = snakeCase.table(
   },
   (t) => [
     index().on(t.customerId, t.id),
+    index().on(t.userId, t.id),
     index().on(t.actorId, t.id),
     index().on(t.createdAt),
     check("activities_actor", sql`(${t.actorId} is not null) = (${t.actor} in ('admin', 'customer'))`),

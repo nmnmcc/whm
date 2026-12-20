@@ -53,7 +53,7 @@ const guest = (departmentId: DepartmentId) => ({
 });
 
 const cookieOf = (id: CustomerId) =>
-  Effect.map(operation(Sessions.begin({ _tag: "Customer", id })), (token) => ({
+  Effect.map(operation(Effect.flatMap(Effect.orDie(World.ownerOf(id)), Sessions.begin)), (token) => ({
     cookie: `${customerCookie.key}=${Redacted.value(token)}`,
     "sec-fetch-site": "same-origin",
   }));

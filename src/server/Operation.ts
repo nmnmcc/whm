@@ -17,6 +17,7 @@ import { type CalendarDate, ofInstant } from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
 import type { CustomerId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
+import type { Person } from "#domain/Person";
 import { Settings } from "#domain/Settings";
 
 import { Actor, columns } from "./Actor.ts";
@@ -119,12 +120,20 @@ export const ofAccount =
       return yield* Effect.provideServiceEffect(effect, Account, account);
     });
 
-/** Writes into the log what the operation does, and whom it concerns. */
-export const audit = Effect.fn("audit")(function* (activity: Activity, customerId: CustomerId | null = null) {
+type Concerned = Pick<typeof tables.activities.$inferInsert, "customerId" | "userId">;
+
+const note = Effect.fn("audit")(function* (activity: Activity, concerned: Concerned) {
   const writer = yield* Writer;
   const actor = yield* Actor;
-  yield* writer.insert(tables.activities).values({ ...columns(actor), customerId, activity });
+  yield* writer.insert(tables.activities).values({ ...columns(actor), ...concerned, activity });
 });
+
+/** Writes into the log what the operation does, and whose account it concerns. */
+export const audit = (activity: Activity, customerId: CustomerId | null = null) => note(activity, { customerId });
+
+/** Writes into the log what the operation does about someone who signs in, and in which account they are. */
+export const auditPerson = (person: Person, activity: Activity, customerId: CustomerId | null = null) =>
+  note(activity, { customerId, userId: person._tag === "User" ? person.id : null });
 
 /** Writes into the log what the operation does to the account. */
 export const auditAccount = (activity: Activity) =>

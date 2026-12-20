@@ -14,6 +14,15 @@ export const entrance: CustomerTexts["entrance"] = {
     confirm: "アドレスを確認する",
     done: "ありがとうございます。アドレスの確認が完了しました。",
   },
+  invitation: {
+    intro: (account: string, company: string) => `${company} の ${account} 様のアカウントに招待されています。`,
+    asYou: (name: string, email: string) => `${name} 様（${email}）としてログインしています。`,
+    accept: "招待を承諾する",
+    isNew: "パスワードを設定すると、今後こちらからログインできます。",
+    emailHint: "メールをお送りしたものと異なるアドレスを入力された場合は、確認が必要になります。",
+    join: "パスワードを設定して進む",
+    known: "以前にログインされたことのある方は、ログインして承諾してください",
+  },
   unsubscribe: {
     intro: "お知らせやご案内の配信を停止します。請求書やサービスに関するご連絡は引き続きお送りします。",
     confirm: "配信を停止する",

@@ -16,6 +16,8 @@ export const titles: StaffTexts["titles"] = {
   CustomerMails: "E-mails",
   CustomerMail: "E-mail",
   CustomerGroups: "Grupos de clientes",
+  Users: "Pessoas",
+  User: "Pessoa",
   Mailings: "Envio em massa",
   Orders: "Pedidos",
   Order: "Pedido",

@@ -1,9 +1,9 @@
 import type { Messages } from "../../Messages.ts";
 
 export const rule: Messages["rule"] = {
-  logins_pkey: "该电子邮箱已被其他账户使用。",
-  customers_email_taken: "该电子邮箱已被其他账户使用。",
-  contacts_email_taken: "该电子邮箱已被其他账户使用。",
+  users_email_taken: "已有人使用该电子邮箱登录。",
+  contacts_email_taken: "该账户已有使用此邮箱的联系人。",
+  contacts_user_once: "此人已加入该账户。",
   customers_credit_covers: "账户余额不足。",
   customers_currency_final: "已有以该货币计价的订单或账单，无法再更改货币。",
   customer_groups_name_taken: "已存在同名的客户组。",
@@ -46,6 +46,7 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "金额必须大于零。",
   attachment_refused: "无法附加该文件，请检查文件类型和大小。",
   attachments_too_many: "每条消息最多可附加十个文件。",
+  contact_not_member: "只有已接受邀请的联系人才能成为所有者。",
   auth_code_required: "转入该域名需要提供转移码。",
   cancellation_not_offered: "此处无法取消服务，请与我们联系。",
   credentials_wrong: "电子邮箱或密码错误。",
@@ -59,6 +60,7 @@ export const rule: Messages["rule"] = {
   domain_required: "该产品需要填写域名。",
   email_not_verified: "请先验证您的电子邮箱。",
   gateway_disabled: "该付款方式不可用。",
+  invitation_not_open: "该联系人没有待接受的邀请。",
   in_use: "该项仍在使用中，无法删除。",
   reference_missing: "此处所选的某一项已不存在，请刷新页面后重新选择。",
   invoice_covers_time: "该账单对应某项服务或域名的一段时间。请选择免除这段时间的费用，还是重新开具账单。",

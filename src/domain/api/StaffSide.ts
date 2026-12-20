@@ -20,6 +20,7 @@ import { StaffOrdersApi } from "./StaffOrders.ts";
 import { StaffQuotesApi } from "./StaffQuotes.ts";
 import { StaffServicesApi } from "./StaffServices.ts";
 import { DeskApi, StaffTicketsApi } from "./StaffTickets.ts";
+import { UsersApi } from "./Users.ts";
 
 /** Describes everything that programs can call, for those who write them. */
 export const openapiPath = "/api/openapi.json";
@@ -35,6 +36,7 @@ export class StaffSide extends HttpApi.make("staff")
     StaffSignInApi,
     AdminsApi,
     CustomersApi,
+    UsersApi,
     MailTemplatesApi,
     MailingsApi,
     MailLogApi,

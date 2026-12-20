@@ -68,6 +68,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   taxRule: "稅務規則",
   template: "郵件範本",
   tld: "網域後綴",
+  user: "使用者",
 };
 
 export const activity: Messages["activity"] = (format) => ({
@@ -146,6 +147,10 @@ export const activity: Messages["activity"] = (format) => ({
   TicketClosed: ({ ticket }) => `關閉支援單 ${ticket}`,
   AccountCreated: () => "建立帳戶",
   AccountClosed: () => "關閉帳戶",
+  AccountEntered: () => "切換到此帳戶",
+  AccountJoined: () => "接受加入帳戶的邀請",
+  AccountLeft: () => "退出帳戶",
+  OwnerChanged: ({ owner }) => `將帳戶轉讓給 ${owner}`,
   ProfileChanged: () => "修改帳戶資料",
   EmailChanged: ({ email }) => `將電子郵件地址改為 ${email}`,
   EmailVerified: () => "驗證電子郵件地址",

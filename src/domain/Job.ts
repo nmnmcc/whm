@@ -3,7 +3,7 @@ import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { Rule } from "./Errors.ts";
-import { CustomerId, DomainId, InvoiceId, MailId, QuoteId, ServiceId } from "./Ids.ts";
+import { ContactId, CustomerId, DomainId, InvoiceId, MailId, QuoteId, ServiceId } from "./Ids.ts";
 import { Message } from "./Message.ts";
 import { Person } from "./Person.ts";
 import { Email } from "./Text.ts";
@@ -33,6 +33,10 @@ export const Recipient = Schema.TaggedUnion({
   Customer: { id: CustomerId },
   /** For what nobody else may see, such as a link that sets a new password. */
   Person: { person: Person },
+  /** The address that someone had before. */
+  Former: { person: Person, address: Email },
+  /** Someone who is invited into an account. */
+  Contact: { id: ContactId },
   Addresses: { customerId: Schema.NullOr(CustomerId), to: Schema.Array(Email) },
   /** Whoever a quote is for, without being a customer. */
   Prospect: { quoteId: QuoteId },

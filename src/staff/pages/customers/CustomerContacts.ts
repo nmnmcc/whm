@@ -10,6 +10,7 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { languages } from "#components/Profile";
 import { Moment } from "#components/Show";
+import { ContactBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ContactInput } from "#domain/Accounts";
@@ -42,10 +43,15 @@ class RemoveContact extends UiHttpApi.CommandService<RemoveContact>()("staff/Rem
   group: "customers",
   endpoint: "removeContact",
 }) {}
-class RemoveContactTotp extends UiHttpApi.CommandService<RemoveContactTotp>()("staff/RemoveContactTotp", {
+class InviteAgain extends UiHttpApi.CommandService<InviteAgain>()("staff/InviteAgain", {
   ...commands,
   group: "customers",
-  endpoint: "removeContactTotp",
+  endpoint: "inviteContact",
+}) {}
+class HandOver extends UiHttpApi.CommandService<HandOver>()("staff/HandOver", {
+  ...commands,
+  group: "customers",
+  endpoint: "handOver",
 }) {}
 
 /** A contact is known only within the account. */
@@ -64,9 +70,10 @@ const EditForm = Form.about("EditForm", Place, {
 const filled = Form.filled(ContactInput);
 
 const RemoveButton = Action.make("RemoveButton", Place, { command: RemoveContact, args: (params) => ({ params }) });
-const RemoveTotpButton = Action.make("RemoveTotpButton", Place, {
-  command: RemoveContactTotp,
-  args: (params) => ({ params }),
+const InviteButton = Action.make("InviteButton", Place, { command: InviteAgain, args: (params) => ({ params }) });
+const HandOverButton = Action.make("HandOverButton", Place, {
+  command: HandOver,
+  args: ({ contactId, id }) => ({ params: { id }, payload: { contactId } }),
 });
 
 const Message = UiSchema.TaggedEnum({ Saved: {} });
@@ -92,7 +99,7 @@ export const CustomerContacts = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { common, entrance, vocabulary } = words.messages;
-      const { access, contacts: own, fields: labels } = texts.customers;
+      const { contacts: own, fields: labels } = texts.customers;
       const { params, search } = h.props.route;
 
       const inputs = (fields: Fields.Fields<typeof Message.Type, typeof ContactInput.Encoded>) =>
@@ -180,24 +187,39 @@ export const CustomerContacts = Html.component({
                         : common.none,
                   },
                   {
+                    name: own.state,
+                    cell: ({ state }) => ContactBadge(h, words, state),
+                  },
+                  {
                     name: labels.lastLogin,
                     cell: ({ lastLoginAt }) => (lastLoginAt === null ? labels.never : Moment(h, words, lastLoginAt)),
                   },
                   {
                     name: null,
-                    cell: ({ hasTotp, id, name }) =>
+                    cell: ({ id, name, state, userId }) =>
                       h.div.class("row").children(
-                        hasTotp &&
-                          RemoveTotpButton(h, {
-                            key: id,
+                        userId !== null &&
+                          h.a
+                            .class("button button-plain")
+                            .attr("href", StaffRoute.User.href({ params: { id: userId } }))
+                            .children(own.person),
+                        userId !== null &&
+                          HandOverButton(h, {
+                            key: `owner ${id}`,
                             props: {
                               subject: { id: customer.id, contactId: id },
-                              label: access.removeTotp,
+                              label: own.handOver,
                               look: "plain",
-                              doubt: {
-                                question: access.removeTotpQuestion(name),
-                                consequence: access.removeTotpConsequence,
-                              },
+                              doubt: { question: own.handOverQuestion(name), consequence: own.handOverConsequence },
+                            },
+                          }),
+                        (state === "invited" || state === "missed") &&
+                          InviteButton(h, {
+                            key: `invite ${id}`,
+                            props: {
+                              subject: { id: customer.id, contactId: id },
+                              label: own.inviteAgain,
+                              look: "plain",
                             },
                           }),
                         RemoveButton(h, {
@@ -226,6 +248,7 @@ export const CustomerContacts = Html.component({
       AddContact.layer,
       EditContact.layer,
       RemoveContact.layer,
-      RemoveContactTotp.layer,
+      InviteAgain.layer,
+      HandOver.layer,
     ]),
   );

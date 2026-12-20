@@ -94,10 +94,8 @@ export const staffOrderPage = (id: OrderId) => link(() => StaffRoute.Order.href(
 export const staffTicketPage = (id: TicketId) => link(() => StaffRoute.Ticket.href({ params: { id } }));
 export const staffFailuresPage = link(() => StaffRoute.Failures.href());
 
-/** Where a link leads that lets someone choose a password, or verify an address. */
-export const tokenPage = (purpose: "reset" | "verify", token: Redacted.Redacted) =>
-  link(() =>
-    CustomerRoute[purpose === "reset" ? "ChoosePassword" : "VerifyEmail"].href({
-      params: { token: Redacted.value(token) },
-    }),
-  );
+const tokenPages = { invite: "Invitation", reset: "ChoosePassword", verify: "VerifyEmail" } as const;
+
+/** Where a link leads that lets someone into an account, choose a password, or verify an address. */
+export const tokenPage = (purpose: keyof typeof tokenPages, token: Redacted.Redacted) =>
+  link(() => CustomerRoute[tokenPages[purpose]].href({ params: { token: Redacted.value(token) } }));

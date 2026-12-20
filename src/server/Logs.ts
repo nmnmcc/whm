@@ -22,29 +22,35 @@ import { asked, audit, first, Office } from "./Operation.ts";
 import { ofName } from "./Reference.ts";
 
 /** What was done, the latest first. */
-export const activities = Effect.fn("Logs.activities")(function* ({ adminId, before, customerId }: ActivityFilter) {
+export const activities = Effect.fn("Logs.activities")(function* ({
+  adminId,
+  before,
+  customerId,
+  userId,
+}: ActivityFilter) {
   const { read } = yield* Database;
   const found = yield* read.query.activities.findMany({
     where: {
       id: after(before),
       customerId: given(customerId),
+      userId: given(userId),
       ...(adminId === undefined ? {} : { actor: "admin", actorId: adminId }),
     },
     columns: { id: true, actor: true, activity: true, ip: true, createdAt: true },
     with: {
       admin: { columns: { name: true } },
-      owner: { columns: { name: true } },
-      contact: { columns: { name: true } },
+      user: { columns: { name: true } },
+      person: { columns: { id: true, name: true } },
       customer: ofName,
     },
     orderBy: { id: "desc" },
     limit: size + 1,
   });
   return pageOf(
-    Array.map(found, ({ admin, contact, owner, ...entry }): ActivityEntry => {
-      const who = admin ?? contact ?? owner;
-      return { ...entry, name: who?.name ?? null };
-    }),
+    Array.map(found, ({ admin, user, ...entry }): ActivityEntry => ({
+      ...entry,
+      name: admin?.name ?? user?.name ?? null,
+    })),
   );
 });
 

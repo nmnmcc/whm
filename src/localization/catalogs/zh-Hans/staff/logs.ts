@@ -7,7 +7,8 @@ export const logs: StaffTexts["logs"] = {
     who: "操作者",
     customer: "客户",
     ofOne: "仅显示一位客户的活动。",
-    ofAll: "显示所有客户的活动",
+    ofPerson: "仅显示与一位用户登录有关的活动。",
+    ofAll: "显示所有活动",
     admin: "操作人员",
   },
   calls: {

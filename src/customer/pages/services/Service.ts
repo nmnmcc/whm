@@ -8,7 +8,7 @@ import { Page } from "#components/Page";
 import { Day, Facts } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
 import { Words } from "#components/Words";
-import { mayAccess } from "#domain/Access";
+import { type CustomerNeed, mayAccess } from "#domain/Access";
 import type { ServiceView } from "#domain/Services";
 import { isLiveService } from "#domain/Vocabulary";
 
@@ -43,9 +43,9 @@ export const Service = Html.component({
       const { vocabulary } = words.messages;
       const { cancel, list, service: own, upgrade } = texts.services;
       const { session, site } = visit;
-      const may = (needed: "billing" | "orders" | "support") => session !== null && mayAccess(session, needed);
+      const may = (needed: CustomerNeed) => session !== null && mayAccess(session, needed);
       /** Staff who act for the customer can end a service also where customers cannot. */
-      const mayCancel = site.cancellation || session?.as._tag === "Staff";
+      const mayCancel = may("services.change") && (site.cancellation || session?.as._tag === "Staff");
 
       /** What its customer should know first. */
       const state = ({ cancellation, nextDue, order, status, suspension }: ServiceView) => [
@@ -94,7 +94,7 @@ export const Service = Html.component({
         const { registeredOn, server, status, username } = service;
         const name = words.translate(product);
         const isActive = status === "active";
-        const canChange = isActive && cancellation === null && may("orders");
+        const isOpen = isActive && cancellation === null;
         return Page(h, {
           props: { title: domain === null ? name : texts.services.title(name, format.host(domain)), isPrivate: true },
           view: (page) =>
@@ -125,15 +125,16 @@ export const Service = Html.component({
                         : order.number,
                   ],
                 ]),
-                isActive &&
-                  cancellation === null &&
-                  may("orders") &&
+                isOpen &&
+                  may("services.change") &&
                   h.a
                     .class("button")
                     .attr("href", CustomerRoute.ServiceUpgrade.href({ params: { id } }))
                     .children(upgrade.link),
               ),
-              isActive && server !== null && Panel(h, { props: { id } }),
+              isActive &&
+                server !== null &&
+                Panel(h, { props: { id, mayOpen: may("services.access"), mayChange: may("services.change") } }),
               isLiveService(status) &&
                 (server !== null || ip !== "" || username !== "") &&
                 h.section.class("stack").children(
@@ -152,7 +153,7 @@ export const Service = Html.component({
                     ],
                   ]),
                 ),
-              Addons(h, { props: { id, addons, canAdd: canChange } }),
+              Addons(h, { props: { id, addons, canAdd: isOpen && may("orders") } }),
               isLiveService(status) &&
                 cancellation === null &&
                 mayCancel &&

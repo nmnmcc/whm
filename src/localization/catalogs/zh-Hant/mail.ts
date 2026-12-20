@@ -33,7 +33,29 @@ export const mail: Messages["mail"] = {
         "請在 7 天內在此設定密碼：\n{{link}}",
       ),
     },
+    AccountInvitation: {
+      subject: "邀請您加入 {{customer}} 的帳戶",
+      body: letter(
+        "{{customer}} 邀請您加入其在 {{company}} 的帳戶。",
+        "請在 7 天內開啟以下連結接受邀請。如果您已能登入 {{company}}，登入方式維持不變：\n{{link}}",
+        "如果您不清楚這份邀請的來由，請忽略此郵件。",
+      ),
+    },
+    OwnerChanged: {
+      subject: "{{customer}} 的帳戶已更換擁有者",
+      body: letter(
+        "{{customer}} 在 {{company}} 的帳戶現在歸 {{owner}} 所有。",
+        "如果您對此並不知情，請立即與我們聯絡。",
+      ),
+    },
     EmailChanged: {
+      subject: "您的登入地址已變更",
+      body: letter(
+        "您現在使用 {{email}} 登入 {{company}}，不再使用此地址。",
+        "如果這不是您本人的操作，可能有他人能以您的名義登入，請立即與我們聯絡。",
+      ),
+    },
+    AddressChanged: {
       subject: "您的電子郵件地址已變更",
       body: letter(
         "原先使用此地址的 {{company}} 帳戶現已改用 {{email}}。今後我們不會再寄送郵件至舊地址。",

@@ -11,7 +11,7 @@ import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 
 import { queries } from "../../Client.ts";
-import { CustomerLink } from "../../Links.ts";
+import { CustomerLink, UserLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -52,8 +52,12 @@ export const Activities = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            filter.customerId !== undefined
-              ? h.p(own.ofOne, " ", h.a.attr("href", StaffRoute.Activities.href()).children(own.ofAll))
+            filter.customerId !== undefined || filter.userId !== undefined
+              ? h.p(
+                  filter.userId === undefined ? own.ofOne : own.ofPerson,
+                  " ",
+                  h.a.attr("href", StaffRoute.Activities.href()).children(own.ofAll),
+                )
               : visit.sees("Admins") &&
                   Loaded(h, words, h.queries.admins, (admins) =>
                     Filter(
@@ -85,7 +89,12 @@ export const Activities = Html.component({
                     },
                     {
                       name: own.customer,
-                      cell: ({ customer }) => (customer === null ? null : CustomerLink(h, visit, customer)),
+                      cell: ({ customer, person }) =>
+                        h.div(
+                          customer !== null && CustomerLink(h, visit, customer),
+                          // Most people have an account in their own name, which says enough.
+                          person !== null && person.name !== customer?.name && h.div(UserLink(h, visit, person)),
+                        ),
                     },
                     { name: when, cell: ({ createdAt }) => Moment(h, words, createdAt) },
                   ],

@@ -168,6 +168,7 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp), {
           at("/"),
           at("/password/token"),
           at("/verify/token"),
+          at("/invitation/token"),
           at("/unsubscribe/token"),
           at(`/a/${code}`),
         ]);

@@ -37,8 +37,8 @@ The answer says who you are and what you may do.
 Below `WHM_URL`, everything for staff begins with `/api/staff`. Bodies are JSON and need the header
 `Content-Type: application/json`, which curl sends with `--json`.
 
-Make a customer. The answer is the ID of the new record, as a string in JSON. The customer gets a mail with a link to choose
-a password.
+Make a customer. The answer is the ID of the new record, as a string in JSON. The account belongs to the person with that
+address. Somebody new gets a mail with a link to choose a password.
 
 ```bash
 curl "$WHM/api/staff/customers" --header "Authorization: Bearer $KEY" --json '{
@@ -138,7 +138,8 @@ harmless. What helps:
 - `GET` changes nothing, and can be repeated.
 - A payment with the same `gateway` and `reference` is booked only once. The second call is refused with
   `transactions_reference_taken`, so take a reference that belongs to the payment and not to the call.
-- An address of a customer belongs to one account. A second call to make it is refused.
+- One person can own several accounts, so a second call to make a customer makes another one. Look with `?search=` whether
+  the first one is there.
 - An invoice is a draft until it is issued, and it cannot be issued twice. Look for the draft before you write another one.
 
 ## Limits

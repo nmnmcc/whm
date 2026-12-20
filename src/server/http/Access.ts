@@ -10,21 +10,22 @@ import {
   CurrentCustomer,
   CurrentPerson,
   CurrentStaff,
+  CurrentUser,
   CurrentVisitor,
   customerCookie,
   CustomerAccess,
   CustomerInPerson,
-  NeedsOfCustomer,
   NeedsOfStaff,
+  needOfCustomer,
   SameOrigin,
   StaffAccess,
   StaffCaller,
   StaffIdentity,
   StaffInPerson,
+  UserAccess,
   VisitorAccess,
 } from "#domain/api/Access";
 import { Forbidden, Unauthorized } from "#domain/Errors";
-import type { Person } from "#domain/Person";
 
 import type { Database } from "../database/Database.ts";
 import * as Sessions from "../Sessions.ts";
@@ -36,8 +37,8 @@ interface Called {
   readonly group: HttpApiGroup.Top;
 }
 
-const needOf = <I, S>(need: Context.Key<I, S>, { endpoint, group }: Called): Option.Option<S> =>
-  Option.orElse(Context.getOption(endpoint.annotations, need), () => Context.getOption(group.annotations, need));
+/** What an endpoint says of itself comes before what its group says of all. */
+const annotationsOf = ({ endpoint, group }: Called) => Context.merge(group.annotations, endpoint.annotations);
 
 const address = Effect.map(HttpServerRequest.HttpServerRequest, ({ remoteAddress }) =>
   Option.getOrElse(remoteAddress, () => ""),
@@ -82,7 +83,7 @@ const staffAccess = Layer.succeed(StaffAccess, (httpEffect, called) =>
     const call = yield* StaffCaller;
     const { id, permissions } = call.session;
     const isAllowed = Option.exists(
-      needOf(NeedsOfStaff, called),
+      Context.getOption(annotationsOf(called), NeedsOfStaff),
       (need) =>
         need === "any" ||
         (Predicate.isString(need)
@@ -98,10 +99,12 @@ const staffAccess = Layer.succeed(StaffAccess, (httpEffect, called) =>
 );
 
 /** Who the log says did it: an administrator who acts for a customer stays one. */
-const actorOf = ({ as, id }: CustomerSession, ip: string): ActorKind =>
+const actorOf = ({ as }: CustomerSession, ip: string): ActorKind =>
   as._tag === "Staff"
     ? { _tag: "Admin", id: as.id, ip }
-    : { _tag: "Customer", id, contactId: as._tag === "Contact" ? as.id : null, ip };
+    : as._tag === "Contact"
+      ? { _tag: "User", id: as.userId, contactId: as.id, ip }
+      : { _tag: "User", id: as.id, contactId: null, ip };
 
 const customerAccess = Layer.effect(
   CustomerAccess,
@@ -112,7 +115,8 @@ const customerAccess = Layer.effect(
           const found = yield* supplied(given(token, Sessions.customerOf(token)));
           if (Option.isNone(found)) return yield* new Unauthorized();
           const session = found.value;
-          const isAllowed = Option.exists(needOf(NeedsOfCustomer, called), (need) => mayAccess(session, need));
+          const need = needOfCustomer(called.endpoint.method, annotationsOf(called));
+          const isAllowed = Option.exists(need, (needed) => mayAccess(session, needed));
           if (!isAllowed) return yield* new Forbidden();
           const ip = yield* address;
           return yield* httpEffect.pipe(
@@ -155,14 +159,34 @@ const staffInPerson = Layer.succeed(StaffInPerson, (httpEffect) =>
 const customerInPerson = Layer.succeed(CustomerInPerson, (httpEffect) =>
   Effect.gen(function* () {
     const {
-      session: { as, id },
+      session: { as },
       token,
     } = yield* CurrentCustomer;
     if (as._tag === "Staff") return yield* new Forbidden();
-    const person: Person =
-      as._tag === "Contact" ? { _tag: "Contact", id: as.id, customerId: id } : { _tag: "Customer", id };
-    return yield* Effect.provideService(httpEffect, CurrentPerson, { person, token });
+    const id = as._tag === "Contact" ? as.userId : as.id;
+    return yield* Effect.provideService(httpEffect, CurrentPerson, { person: { _tag: "User", id }, token });
   }),
+);
+
+const userAccess = Layer.effect(
+  UserAccess,
+  Effect.map(withServices, (supplied) =>
+    UserAccess.of({
+      customerSession: (httpEffect, { credential: token }) =>
+        Effect.gen(function* () {
+          const found = yield* supplied(given(token, Sessions.userOf(token)));
+          if (Option.isNone(found)) return yield* new Unauthorized();
+          const session = found.value;
+          const { id } = session;
+          const ip = yield* address;
+          return yield* httpEffect.pipe(
+            Effect.provideService(CurrentUser, { session, token, ip }),
+            Effect.provideService(CurrentPerson, { person: { _tag: "User", id }, token }),
+            Effect.provideService(Actor, { _tag: "User", id, contactId: null, ip }),
+          );
+        }),
+    }),
+  ),
 );
 
 const changesNothing = ["GET", "HEAD", "OPTIONS"];
@@ -198,6 +222,7 @@ export const layer = Layer.mergeAll(
   staffInPerson,
   customerAccess,
   customerInPerson,
+  userAccess,
   visitorAccess,
   sameOrigin,
 );

@@ -2,14 +2,14 @@
  * Who may call which part of the API. Each endpoint, or else its group, names
  * what it needs. One that does not is closed to everyone.
  */
-import { Context, type Redacted } from "effect";
+import { Context, Option, type Redacted } from "effect";
 import { HttpApiMiddleware, HttpApiSecurity } from "effect/http-api";
 
-import type { CustomerSession, StaffSession } from "../Access.ts";
+import { type CustomerNeed, type CustomerSession, neededTo, type StaffSession, type UserSession } from "../Access.ts";
 import type { Actor } from "../Actor.ts";
 import { Forbidden, Unauthorized } from "../Errors.ts";
 import type { Person } from "../Person.ts";
-import type { ContactPermission, Permission } from "../Vocabulary.ts";
+import { ContactPermission, type Permission } from "../Vocabulary.ts";
 
 /** What an administrator needs to call an endpoint. */
 export class NeedsOfStaff extends Context.Service<
@@ -18,12 +18,16 @@ export class NeedsOfStaff extends Context.Service<
 >()("whm/api/NeedsOfStaff") {}
 
 /**
- * What someone who is signed in to an account needs to call an endpoint.
- * Administrators who act for the customer count as the owner.
+ * What someone who is signed in needs to call an endpoint, as `neededTo`
+ * reads it. Administrators who act for the customer count as the owner.
  */
-export class NeedsOfCustomer extends Context.Service<NeedsOfCustomer, ContactPermission | "any" | "owner">()(
-  "whm/api/NeedsOfCustomer",
-) {}
+export class NeedsOfCustomer extends Context.Service<NeedsOfCustomer, CustomerNeed>()("whm/api/NeedsOfCustomer") {}
+
+/** What a call needs of whoever is signed in to an account, by its method and the annotations that apply to it. */
+export const needOfCustomer = (method: string, annotations: Context.Context<never>): Option.Option<CustomerNeed> =>
+  Option.map(Context.getOption(annotations, NeedsOfCustomer), (area) =>
+    neededTo<CustomerNeed>(ContactPermission.literals, method, area),
+  );
 
 /** Browsers take these cookies only over an encrypted connection, and only for this host. */
 export const customerCookie = HttpApiSecurity.apiKey({ in: "cookie", key: "__Host-whm-customer" });
@@ -50,6 +54,12 @@ export class CurrentCustomer extends Context.Service<
   CurrentCustomer,
   Call & { readonly session: CustomerSession; readonly token: Redacted.Redacted }
 >()("whm/api/CurrentCustomer") {}
+
+/** Someone who is signed in on the side of customers, whether or not they have chosen an account. */
+export class CurrentUser extends Context.Service<
+  CurrentUser,
+  Call & { readonly session: UserSession; readonly token: Redacted.Redacted }
+>()("whm/api/CurrentUser") {}
 
 /** Whoever looks at the site, and their session if they are signed in to an account. */
 export class CurrentVisitor extends Context.Service<
@@ -96,11 +106,17 @@ export class StaffInPerson extends HttpApiMiddleware.Service<
   { requires: CurrentStaff; provides: CurrentPerson }
 >()("whm/api/StaffInPerson", { error: Forbidden }) {}
 
-/** Nobody else may change how a customer or a contact signs in. */
+/** Nobody else may do what the owner of an account shows the password for. */
 export class CustomerInPerson extends HttpApiMiddleware.Service<
   CustomerInPerson,
   { requires: CurrentCustomer; provides: CurrentPerson }
 >()("whm/api/CustomerInPerson", { error: Forbidden }) {}
+
+/** Lets in who is signed in, for what concerns them and no account. Staff who act for a customer are not that person. */
+export class UserAccess extends HttpApiMiddleware.Service<
+  UserAccess,
+  { provides: Actor | CurrentPerson | CurrentUser }
+>()("whm/api/UserAccess", { error: Unauthorized, security: { customerSession: customerCookie } }) {}
 
 /** Refuses what the page of another site has a browser do with the cookies of this one. */
 export class SameOrigin extends HttpApiMiddleware.Service<SameOrigin>()("whm/api/SameOrigin", {

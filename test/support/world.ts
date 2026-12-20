@@ -64,6 +64,7 @@ import { Postman } from "#server/Postman";
 import { Passwords } from "#server/security/Passwords";
 import { Vault } from "#server/security/Vault";
 import { Site } from "#server/Site";
+import * as Users from "#server/Users";
 import * as Worker from "#server/Worker";
 
 import * as TestDatabase from "./database.ts";
@@ -458,22 +459,27 @@ export const layer = Layer.effectDiscard(furnish).pipe(
 export const onAccount = <A, E, R>(id: CustomerId, effect: Effect.Effect<A, E, R>) =>
   operation(withAccount(id)(effect));
 
+/** Who owns an account. */
+export const ownerOf = (id: CustomerId) =>
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { ownerId } = yield* known(read.query.customers.findFirst({ where: { id }, columns: { ownerId: true } }));
+    return { _tag: "User", id: ownerId } as const;
+  });
+
 export const addCustomer = (name = "Ada Lovelace", values: Partial<typeof tables.customers.$inferInsert> = {}) =>
   operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
       const count = yield* writer.$count(tables.customers);
+      const email = values.email ?? Email.make(`customer${count}@example.com`);
+      const language = values.language ?? "en";
+      const ownerId = values.ownerId ?? (yield* Users.add({ email, language, name })).id;
       return yield* known(
         first(
           writer
             .insert(tables.customers)
-            .values({
-              email: Email.make(`customer${count}@example.com`),
-              name,
-              currency: usd,
-              language: "en",
-              ...values,
-            })
+            .values({ name, currency: usd, ...values, email, language, ownerId })
             .returning(),
         ),
       );

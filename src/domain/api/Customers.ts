@@ -4,7 +4,6 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import {
   ContactInput,
-  ContactView,
   CustomerCard,
   CustomerEdit,
   CustomerEntry,
@@ -13,6 +12,7 @@ import {
   GroupInput,
   GroupView,
   NewCustomer,
+  StaffContactView,
 } from "../Accounts.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { ContactId, CustomerGroupId, CustomerId } from "../Ids.ts";
@@ -42,10 +42,17 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       NeedsOfStaff,
       "customers.close",
     ),
-    HttpApiEndpoint.post("sendReset", "/customers/:id/password", { params, error }),
-    HttpApiEndpoint.delete("removeTotp", "/customers/:id/authenticator", { params, error }),
+    HttpApiEndpoint.put("handOver", "/customers/:id/owner", {
+      params,
+      payload: Schema.Struct({ contactId: ContactId }),
+      error,
+    }),
     HttpApiEndpoint.post("act", "/customers/:id/session", { params, error }),
-    HttpApiEndpoint.get("contacts", "/customers/:id/contacts", { params, success: Schema.Array(ContactView), error }),
+    HttpApiEndpoint.get("contacts", "/customers/:id/contacts", {
+      params,
+      success: Schema.Array(StaffContactView),
+      error,
+    }),
     HttpApiEndpoint.post("addContact", "/customers/:id/contacts", {
       params,
       payload: ContactInput,
@@ -58,10 +65,7 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       error,
     }),
     HttpApiEndpoint.delete("removeContact", "/customers/:id/contacts/:contactId", { params: contact, error }),
-    HttpApiEndpoint.delete("removeContactTotp", "/customers/:id/contacts/:contactId/authenticator", {
-      params: contact,
-      error,
-    }),
+    HttpApiEndpoint.post("inviteContact", "/customers/:id/contacts/:contactId/invitation", { params: contact, error }),
     /** The customers with an open account who match, as many as one looks through to choose one. */
     HttpApiEndpoint.get("cards", "/customer-cards", {
       query: { search: OptionalLine },

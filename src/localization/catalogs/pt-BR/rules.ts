@@ -1,9 +1,9 @@
 import type { Messages } from "../../Messages.ts";
 
 export const rule: Messages["rule"] = {
-  logins_pkey: "Este endereço de e-mail já pertence a uma conta.",
-  customers_email_taken: "Este endereço de e-mail já pertence a uma conta.",
-  contacts_email_taken: "Este endereço de e-mail já pertence a uma conta.",
+  users_email_taken: "Alguém já entra com este endereço de e-mail.",
+  contacts_email_taken: "A conta já tem um contato com este endereço.",
+  contacts_user_once: "Esta pessoa já faz parte da conta.",
   customers_credit_covers: "A conta não tem crédito suficiente.",
   customers_currency_final: "A moeda não pode mais ser alterada, pois há pedidos ou faturas nela.",
   customer_groups_name_taken: "Já existe um grupo de clientes com este nome.",
@@ -47,6 +47,7 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "O valor deve ser maior que zero.",
   attachment_refused: "Este arquivo não pode ser anexado. Verifique o tipo e o tamanho.",
   attachments_too_many: "Uma mensagem pode ter no máximo dez anexos.",
+  contact_not_member: "Só um contato que aceitou o convite pode se tornar titular.",
   auth_code_required: "A transferência deste domínio exige o código de transferência.",
   cancellation_not_offered: "Os serviços não podem ser cancelados aqui. Escreva para nós.",
   credentials_wrong: "O endereço ou a senha está incorreto.",
@@ -60,6 +61,7 @@ export const rule: Messages["rule"] = {
   domain_required: "Este produto precisa de um nome de domínio.",
   email_not_verified: "Confirme primeiro o seu endereço de e-mail.",
   gateway_disabled: "Esta forma de pagamento não está disponível.",
+  invitation_not_open: "Este contato não tem convite pendente.",
   in_use: "Este item ainda está em uso e não pode ser excluído.",
   reference_missing: "Algo selecionado aqui não existe mais. Recarregue a página e escolha novamente.",
   invoice_covers_time:

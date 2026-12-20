@@ -6,12 +6,12 @@ import { ErrorReporter, Schema } from "effect";
  * Nothing checks them in advance: the database has the last word.
  */
 export const StoredRule = Schema.Literals([
-  "logins_pkey",
-  "customers_email_taken",
+  "users_email_taken",
   "customers_credit_covers",
   "customers_currency_final",
   "customer_groups_name_taken",
   "contacts_email_taken",
+  "contacts_user_once",
   "admins_email_taken",
   "admins_full_access",
   "roles_name_taken",
@@ -59,6 +59,7 @@ export const ProgramRule = Schema.Literals([
   "attachments_too_many",
   "auth_code_required",
   "cancellation_not_offered",
+  "contact_not_member",
   "credentials_wrong",
   "currency_not_offered",
   "cycle_not_offered",
@@ -70,6 +71,7 @@ export const ProgramRule = Schema.Literals([
   "domain_required",
   "email_not_verified",
   "gateway_disabled",
+  "invitation_not_open",
   "invoice_covers_time",
   "invoice_not_draft",
   "invoice_not_unpaid",

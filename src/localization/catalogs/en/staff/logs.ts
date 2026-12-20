@@ -5,7 +5,8 @@ export const logs = {
     who: "Who",
     customer: "Customer",
     ofOne: "Only the activities of one customer are shown.",
-    ofAll: "Show those of all customers",
+    ofPerson: "Only the activities about one person’s sign-in are shown.",
+    ofAll: "Show all activities",
     admin: "Done by",
   },
   calls: {

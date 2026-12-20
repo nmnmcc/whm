@@ -13,6 +13,9 @@ export const SignIn = Schema.Struct({
 });
 export type SignIn = typeof SignIn.Type;
 
+/** How someone signs in. */
+export const SignInView = Schema.Struct({ email: Email, hasTotp: Schema.Boolean });
+
 /** The secret of a link that was sent by mail. */
 export const LinkToken = Schema.Redacted(Schema.String.check(Schema.isMaxLength(100)));
 
@@ -21,7 +24,7 @@ export const ResetRequest = Schema.Struct({ email: Email });
 export const PasswordReset = Schema.Struct({ token: LinkToken, password: NewPassword });
 export type PasswordReset = typeof PasswordReset.Type;
 
-/** Whoever changes how an account is signed in to shows that they know its password. */
+/** Whoever changes how they sign in shows that they know the password. */
 export const PasswordChange = Schema.Struct({ current: Password, next: NewPassword });
 export type PasswordChange = typeof PasswordChange.Type;
 

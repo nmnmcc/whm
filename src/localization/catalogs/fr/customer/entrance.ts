@@ -14,6 +14,16 @@ export const entrance: CustomerTexts["entrance"] = {
     confirm: "Confirmer mon adresse",
     done: "Merci. Votre adresse est confirmée.",
   },
+  invitation: {
+    intro: (account: string, company: string) =>
+      `Vous êtes invité à rejoindre le compte de ${account} chez ${company}.`,
+    asYou: (name: string, email: string) => `Vous êtes connecté en tant que ${name} (${email}).`,
+    accept: "Accepter l’invitation",
+    isNew: "Choisissez un mot de passe : vous pourrez ensuite vous connecter ici.",
+    emailHint: "Si vous indiquez une autre adresse que celle à laquelle nous avons écrit, vous devrez la confirmer.",
+    join: "Enregistrer et continuer",
+    known: "Vous vous êtes déjà connecté ici ? Se connecter pour accepter",
+  },
   unsubscribe: {
     intro:
       "Vous ne recevrez plus nos actualités ni nos offres. Les factures et les messages au sujet de vos services vous parviendront toujours.",

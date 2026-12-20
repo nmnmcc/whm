@@ -4,14 +4,51 @@ description: How whm protects accounts, secrets and money, what it leaves to you
 order: 10
 ---
 
+## People and accounts
+
+Somebody who signs in on the side of customers is a **person**, with an e-mail address, a password and perhaps two-step
+sign-in. An **account** has the services, the invoices and the credit, and belongs to one person, its **owner**. So one person
+can own several accounts and work in the accounts of others, all with the same password. Whoever has more than one account
+chooses after signing in, and can switch at any time.
+
+**Contacts** are the other people of an account. Some only get copies of mails. If one may sign in, whm sends an invitation
+that works once and for seven days, and whoever follows it either signs in as who they are already or chooses a password. It
+may be another address than the one that was invited. Such a new address has to be confirmed.
+
+The owner decides for each contact what they may do, and can do all of it:
+
+| What a contact may do                | Looking                                  | Going further                                  |
+| ------------------------------------ | ---------------------------------------- | ---------------------------------------------- |
+| Services                             | See them, with their use and their price | Change the password, upgrade, cancel           |
+| Control panels                       |                                          | Be signed in to the panel without its password |
+| Domains                              | See them and when they end               | Change name servers, lock and renewal          |
+| Invoices and payment                 | See and pay them, use the stored cards   |                                                |
+| Quotes                               | See, accept and decline them             |                                                |
+| Orders                               | Order, and see the orders                |                                                |
+| Support                              | Read and write tickets                   |                                                |
+| Affiliate programme                  | See it, and have the commission paid out |                                                |
+| Mails of the account                 | Read what was sent                       |                                                |
+| Details of the account, and contacts | Change them                              | Give others no more than one has               |
+
+Only the owner can change the address to which everything about the account is sent, and **hand the account over** to a
+contact who has accepted the invitation. Both take the owner's password, and tell whoever is concerned. The owner until then
+becomes a contact.
+
+Mails about signing in, such as a link for a new password, go to the person and to nobody else. Mails about an account go to
+the address of the account and its contacts.
+
+In **Customers → People** staff see everyone who can sign in: with or without two-step sign-in, when and from where they last
+did, and which accounts they get into. There they also send links for a new password and remove a lost authenticator. Somebody
+who is in no account can be deleted there or delete themselves, and is forgotten anyway after 90 days.
+
 ## Signing in
 
 **Passwords** have at least ten characters. There are no rules about which characters, as length counts more. whm keeps only
 a hash of them, made with argon2id.
 
-**Two-step sign-in** asks for a code from an authenticator besides the password. Staff, customers and contacts switch it on
+**Two-step sign-in** asks for a code from an authenticator besides the password. Staff and customers switch it on
 for themselves in **Sign-in and security**. It cannot be demanded of anybody, so ask your staff for it, and look in **Setup →
-Administrators** who has it. Staff can remove it from a customer who has lost the authenticator. Whoever does that has to be
+Administrators** who has it. Staff can remove it from a person who has lost the authenticator. Whoever does that has to be
 sure whom they are talking to.
 
 **Sessions** end by themselves:
@@ -38,8 +75,8 @@ whm. Three are separate because more depends on them: **Refunds**, **Close accou
 Nobody can give away more than they have: not in a role, not with an account, not with an API key. There is always at least
 one administrator who may do everything. The database refuses to let the last one go.
 
-**Customers** decide the same for their contacts: who may sign in, and what each may use. What belongs to other customers
-does not exist for a customer, and that is also what the API says.
+**Customers** decide the same [for their contacts](#people-and-accounts). What belongs to other customers does not exist for a
+customer, and that is also what the API says.
 
 ## Limits
 
@@ -48,7 +85,9 @@ does not exist for a customer, and that is also what the API says.
 | Signing in                           | 10 times in 15 minutes for an address from one visitor, and 100 times for a visitor |
 | Codes of an authenticator            | 10 in an hour                                                                       |
 | Links for a new password             | 5 in an hour                                                                        |
-| New accounts                         | 10 in an hour for a visitor                                                         |
+| New accounts                         | 10 in an hour for a visitor, and for a person who is signed in                      |
+| Invitations                          | 20 in an hour for an account                                                        |
+| Answers to an invitation             | 20 in an hour for a visitor                                                         |
 | Orders, and attempts to pay          | 30 each in an hour for a customer                                                   |
 | Search for domains                   | 30 in a minute for a visitor                                                        |
 | Tickets of people without an account | 10 in an hour for a visitor                                                         |
@@ -88,7 +127,8 @@ who writes SQL by hand:
 - An invoice that is paid, refunded or cancelled cannot be changed.
 - The total of an invoice is that of its lines and taxes, and an invoice is paid exactly when its total is there.
 - The same payment of the same provider cannot be booked twice.
-- An address signs in to one account only.
+- An address belongs to one person only, and every account to one owner.
+- A person is in an account only once, and not beside owning it.
 - The currency of a customer is fixed once there is an order, an invoice or credit.
 
 ## What you have to do
@@ -107,7 +147,8 @@ If you find a hole in whm, please tell the maintainers before you tell everyone.
 
 ## Personal data
 
-whm stores of a customer: name, company, addresses, phone number and tax number; what they ordered, paid and wrote; the mails
+whm stores of a person who signs in: name, address, language, and when and from which IP address they last did. It stores of
+a customer: name, company, addresses, phone number and tax number; what they ordered, paid and wrote; the mails
 that they got; what they did, with the time and the IP address; and for domains the data of the registrant.
 
 Some of it goes to others, because it has to: to the registrar (the registrant of a domain), to the payment provider (the
@@ -120,7 +161,7 @@ If a customer asks for their data or for its deletion, you have to know this:
 
 - **There is no export of all that is stored about a person.** Customers see most of it in their account, and can save
   invoices as PDF. The rest can be read [through the API](api.md).
-- **There is no deletion of a customer.** **Close the account** ends the sign-in and keeps the records. In most countries
+- **There is no deletion of a customer.** **Close the account** lets nobody in any more and keeps the records. In most countries
   invoices have to be kept for years anyway. What you have to remove before that can be overwritten in the account by hand.
   The invoices keep what they were issued with.
 - The activity log and the sent mails are kept without an end. Calls to other systems are deleted after **Keep the module log

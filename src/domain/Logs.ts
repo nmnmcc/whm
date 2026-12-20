@@ -2,19 +2,21 @@
 import { Schema } from "effect";
 
 import { Activity } from "./Activity.ts";
-import { ActivityId, AdminId, CustomerId, FailureId, ModuleLogId } from "./Ids.ts";
+import { ActivityId, AdminId, CustomerId, FailureId, ModuleLogId, UserId } from "./Ids.ts";
 import { Task, Trouble } from "./Job.ts";
-import { CustomerName } from "./Reference.ts";
+import { CustomerName, UserName } from "./Reference.ts";
 import { Line } from "./Text.ts";
 import { ActorKind } from "./Vocabulary.ts";
 
 export const ActivityEntry = Schema.Struct({
   id: ActivityId,
   actor: ActorKind,
-  /** The administrator, the customer or the contact who acted. */
+  /** The administrator or the person who acted. */
   name: Schema.NullOr(Schema.String),
   /** Whose account it was about. */
   customer: Schema.NullOr(CustomerName),
+  /** Whom it was about, if it was how someone signs in. */
+  person: Schema.NullOr(UserName),
   activity: Activity,
   ip: Schema.String,
   createdAt: Schema.DateTimeUtc,
@@ -25,6 +27,8 @@ export const ActivityFilter = Schema.Struct({
   customerId: Schema.optionalKey(CustomerId),
   /** Only what this administrator did. */
   adminId: Schema.optionalKey(AdminId),
+  /** Only what is about how this person signs in. */
+  userId: Schema.optionalKey(UserId),
   before: Schema.optionalKey(ActivityId),
 });
 export type ActivityFilter = typeof ActivityFilter.Type;

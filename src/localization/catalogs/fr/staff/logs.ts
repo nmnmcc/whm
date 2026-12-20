@@ -7,7 +7,8 @@ export const logs: StaffTexts["logs"] = {
     who: "Qui",
     customer: "Client",
     ofOne: "Seules les activités d’un client sont affichées.",
-    ofAll: "Afficher celles de tous les clients",
+    ofPerson: "Seules les activités au sujet de la connexion d’une personne sont affichées.",
+    ofAll: "Afficher toutes les activités",
     admin: "Fait par",
   },
   calls: {

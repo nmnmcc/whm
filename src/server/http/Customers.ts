@@ -6,7 +6,6 @@ import { Api } from "#domain/api/Api";
 import type { CustomerId } from "#domain/Ids";
 
 import * as Accounts from "../Accounts.ts";
-import * as Credentials from "../Credentials.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
 import { keep } from "./Entrance.ts";
@@ -27,8 +26,6 @@ export const change =
   ({ params }: Request) =>
     operation(withAccount(params.id)(effect));
 
-const owner = ({ params }: Request) => ({ _tag: "Customer", id: params.id }) as const;
-
 export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => inquiry(Accounts.list(query)),
@@ -37,8 +34,7 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     edit: (request) => change(Accounts.edit(request.payload))(request),
     mark: (request) => change(Accounts.mark(request.payload.status))(request),
     close: change(Accounts.close()),
-    sendReset: (request) => change(Credentials.sendReset(owner(request)))(request),
-    removeTotp: (request) => change(Credentials.removeTotp(owner(request)))(request),
+    handOver: (request) => change(Accounts.handOver(request.payload.contactId))(request),
     act: (request) =>
       Effect.gen(function* () {
         const { session } = yield* CurrentStaff;
@@ -48,8 +44,7 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     addContact: (request) => change(Accounts.addContact(request.payload))(request),
     editContact: (request) => change(Accounts.editContact(request.params.contactId, request.payload))(request),
     removeContact: (request) => change(Accounts.removeContact(request.params.contactId))(request),
-    removeContactTotp: (request) =>
-      change(Effect.flatMap(Accounts.contactPerson(request.params.contactId), Credentials.removeTotp))(request),
+    inviteContact: (request) => change(Accounts.inviteAgain(request.params.contactId))(request),
     cards: ({ query }) => inquiry(Accounts.cards(query.search)),
     card: read(Accounts.card),
     groups: () => inquiry(Accounts.groups),

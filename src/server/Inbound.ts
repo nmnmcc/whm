@@ -204,38 +204,46 @@ interface Sender {
   readonly language: Language;
 }
 
-/** The account for which someone can write: their own, or one whose owner lets them ask for support. */
-const senderOf = Effect.fnUntraced(function* (email: Email) {
+/**
+ * As whom someone can write: for their own accounts, and for those whose
+ * owners let them ask for support. They are known by the address that stands
+ * in an account, and by the one with which they sign in.
+ */
+const sendersFrom = Effect.fnUntraced(function* (email: Email) {
   const { read } = yield* Database;
-  const customer = yield* read.query.customers.findFirst({
-    where: { email, status: { ne: "closed" } },
+  const isOpen = { status: { ne: "closed" } } as const;
+  const own = yield* read.query.customers.findMany({
+    where: { ...isOpen, OR: [{ email }, { owner: { email } }] },
     columns: { id: true, language: true },
+    orderBy: { id: "asc" },
   });
-  if (customer !== undefined) {
-    return Option.some<Sender>({ customerId: customer.id, contactId: null, language: customer.language });
-  }
-  const contact = yield* read.query.contacts.findFirst({
-    where: { email, customer: { status: { ne: "closed" } } },
+  const others = yield* read.query.contacts.findMany({
+    where: { customer: isOpen, OR: [{ email }, { user: { email } }] },
     columns: { id: true, customerId: true, language: true, permissions: true },
+    orderBy: { id: "asc" },
   });
-  return contact !== undefined && Array.contains(contact.permissions, "support")
-    ? Option.some<Sender>({ customerId: contact.customerId, contactId: contact.id, language: contact.language })
-    : Option.none<Sender>();
+  return [
+    ...Array.map(own, ({ id, language }): Sender => ({ customerId: id, contactId: null, language })),
+    ...pipe(
+      others,
+      Array.filter(({ permissions }) => Array.contains(permissions, "support")),
+      Array.map(({ customerId, id, language }): Sender => ({ customerId, contactId: id, language })),
+    ),
+  ];
 });
 
 /**
  * The ticket that a message answers, and who its sender is in it. Whoever has
  * no part in the ticket cannot add to it, even if they know its number.
  */
-const answered = Effect.fnUntraced(function* ({ from, number }: Letter, sender: Option.Option<Sender>) {
+const answered = Effect.fnUntraced(function* ({ from, number }: Letter, senders: ReadonlyArray<Sender>) {
   if (Option.isNone(number)) return Option.none();
   const { read } = yield* Database;
   const ticket = yield* read.query.tickets.findFirst({ where: { number: number.value } });
   if (ticket === undefined) return Option.none();
   const authorIn = (author: Support.Author) => Option.some({ ticket, author });
-  if (Option.isSome(sender) && sender.value.customerId === ticket.customerId) {
-    return authorIn({ author: "customer", contactId: sender.value.contactId });
-  }
+  const sender = Array.findFirst(senders, ({ customerId }) => customerId === ticket.customerId);
+  if (Option.isSome(sender)) return authorIn({ author: "customer", contactId: sender.value.contactId });
   if (ticket.guestEmail === from) return authorIn({ author: "guest", sender: null });
   return Array.contains(ticket.copies, from) ? authorIn({ author: "guest", sender: from }) : Option.none();
 });
@@ -253,8 +261,8 @@ const file = Effect.fnUntraced(function* (
 ) {
   const { settings } = yield* Office;
   const { from, languages, message, name, subject } = letter;
-  const sender = yield* senderOf(from);
-  const answer = yield* answered(letter, sender);
+  const senders = yield* sendersFrom(from);
+  const answer = yield* answered(letter, senders);
   if (Option.isSome(answer)) {
     const { author, ticket } = answer.value;
     const adding = Support.receive(ticket, author, { message }, files);
@@ -263,6 +271,8 @@ const file = Effect.fnUntraced(function* (
   const department = departmentOf(letter, departments);
   if (Option.isNone(department)) return yield* refuse("noDepartment");
   const question = { departmentId: department.value.id, priority: "medium", subject, message } as const;
+  // Nothing says for which of several accounts someone writes. It is asked for the one that they have had the longest.
+  const sender = Array.head(senders);
   if (Option.isSome(sender)) {
     const { contactId, customerId } = sender.value;
     return yield* withAccount(customerId)(

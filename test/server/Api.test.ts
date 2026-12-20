@@ -20,14 +20,13 @@ import { HttpEffect, HttpServer } from "effect/http";
 import { HttpApi } from "effect/http-api";
 
 import type { Realm } from "#domain/Access";
-import { customerCookie, NeedsOfCustomer, NeedsOfStaff, staffCookie } from "#domain/api/Access";
+import { customerCookie, NeedsOfStaff, needOfCustomer, staffCookie } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { openapiPath } from "#domain/api/StaffSide";
-import type { AdminId } from "#domain/Ids";
+import type { AdminId, UserId } from "#domain/Ids";
 import type { Person } from "#domain/Person";
 import { Email } from "#domain/Text";
 import { ContactPermission, Permission } from "#domain/Vocabulary";
-import * as Accounts from "#server/Accounts";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
@@ -36,7 +35,9 @@ import { Passwords } from "#server/security/Passwords";
 import { Vault } from "#server/security/Vault";
 import * as Sessions from "#server/Sessions";
 import * as Staff from "#server/Staff";
+import * as Users from "#server/Users";
 
+import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 interface Called {
@@ -57,9 +58,10 @@ HttpApi.reflect(Api, {
 });
 
 const needOf = <I, S>(need: Context.Key<I, S>, { annotations }: Called) => Context.getOption(annotations, need);
+const ofCustomer = ({ annotations, method }: Called) => needOfCustomer(method, annotations);
 
 const forStaff = Array.filter(all, (called) => Option.isSome(needOf(NeedsOfStaff, called)));
-const forCustomers = Array.filter(all, (called) => Option.isSome(needOf(NeedsOfCustomer, called)));
+const forCustomers = Array.filter(all, (called) => Option.isSome(ofCustomer(called)));
 
 describe("The contract", () => {
   it("is open to strangers only where it has to be", () => {
@@ -73,6 +75,8 @@ describe("The contract", () => {
       "entrance.verifyEmail",
       "places.list",
       "places.get",
+      "invitations.get",
+      "invitations.answer",
       "news.showUnsubscribe",
       "news.unsubscribe",
       "guestTickets.departments",
@@ -189,6 +193,8 @@ const makeAdmin = Effect.fnUntraced(function* (name: string, permissions: Readon
 });
 
 const sessionOf = (person: Person) => operation(Sessions.begin(person));
+const ofUser = (id: UserId) =>
+  Effect.map(sessionOf({ _tag: "User", id }), (token) => ({ cookie: cookieOf("customer", token) }));
 const staffSession = (id: AdminId) =>
   Effect.map(sessionOf({ _tag: "Admin", id }), (token) => ({ cookie: cookieOf("staff", token) }));
 
@@ -251,34 +257,32 @@ layer(services, { buildPerTest: true })("The API", (test) => {
 
   test.effect("lets contacts do what the owner of the account grants, and nothing else", () =>
     Effect.gen(function* () {
-      const { id: customerId } = yield* World.addCustomer();
-      const owner = { cookie: cookieOf("customer", yield* sessionOf({ _tag: "Customer", id: customerId })) };
+      const { id: customerId, ownerId } = yield* World.addCustomer();
       const contactWith = (name: string, permissions: ReadonlyArray<ContactPermission>) =>
-        Effect.gen(function* () {
-          const id = yield* World.onAccount(
-            customerId,
-            Accounts.addContact({
-              name,
-              email: Email.make(`${name}@example.org`),
-              phone: null,
-              language: "en",
-              canSignIn: true,
-              permissions,
-              copies: [],
-            }),
-          );
-          return { cookie: cookieOf("customer", yield* sessionOf({ _tag: "Contact", id, customerId })) };
-        });
+        Effect.flatMap(
+          Desk.addMember(customerId, { name, email: Email.make(`${name}@example.org`), permissions }),
+          ({ userId }) => ofUser(userId),
+        );
       const none = yield* contactWith("none", []);
       const every = yield* contactWith("every", ContactPermission.literals);
+      const owner = yield* ofUser(ownerId);
+      const { id: alone } = yield* operation(
+        Users.add({ name: "Alone", email: Email.make("alone@example.org"), language: "en" }),
+      );
+      const nowhere = yield* ofUser(alone);
       yield* Effect.forEach(forCustomers, (called) =>
         Effect.gen(function* () {
-          const need = Option.getOrThrow(needOf(NeedsOfCustomer, called));
-          const isOfSession = called.group === "customerSignIn";
-          assert.strictEqual(isLetIn(yield* call(called, none)), need === "any", called.name);
+          const need = Option.getOrThrow(ofCustomer(called));
+          const isPersonal = need === "self";
+          assert.strictEqual(isLetIn(yield* call(called, none)), isPersonal || need === "any", called.name);
           assert.strictEqual(isLetIn(yield* call(called, every)), need !== "owner", called.name);
-          // Changing how one signs in is not tried, as it may sign the owner out.
-          if (!isOfSession) assert.isTrue(isLetIn(yield* call(called, owner)), called.name);
+          assert.isTrue(isLetIn(yield* call(called, owner)), called.name);
+          // Who has not chosen an account gets into none.
+          assert.strictEqual(yield* call(called, nowhere), isPersonal ? yield* call(called, owner) : 401, called.name);
+          if (!isPersonal && need !== "any" && need !== "owner") {
+            const only = yield* contactWith(String.toLowerCase(`only-${called.name}`), [need]);
+            assert.isTrue(isLetIn(yield* call(called, only)), called.name);
+          }
         }),
       );
     }),
@@ -288,7 +292,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
     Effect.gen(function* () {
       const admin = yield* sessionOf({ _tag: "Admin", id: yield* makeAdmin("admin", ["all"]) });
       const { id } = yield* World.addCustomer();
-      const customer = yield* sessionOf({ _tag: "Customer", id });
+      const customer = yield* sessionOf(yield* World.ownerOf(id));
       const acting = yield* World.onAccount(
         id,
         Sessions.act({ id: yield* makeAdmin("helper", ["customers"]) }).pipe(Effect.orDie),
@@ -301,7 +305,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       assert.strictEqual(yield* statusWith("/api/account", cookieOf("customer", acting)), 200);
       // Whoever acts for a customer does not touch how the customer signs in.
       assert.strictEqual(yield* statusWith("/api/sign-in", cookieOf("customer", customer)), 200);
-      assert.strictEqual(yield* statusWith("/api/sign-in", cookieOf("customer", acting)), 403);
+      assert.strictEqual(yield* statusWith("/api/sign-in", cookieOf("customer", acting)), 401);
     }),
   );
 
@@ -324,10 +328,10 @@ layer(services, { buildPerTest: true })("The API", (test) => {
   test.effect("does not let the pages of other sites act for someone", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
-      const cookie = cookieOf("customer", yield* sessionOf({ _tag: "Customer", id }));
+      const cookie = cookieOf("customer", yield* sessionOf(yield* World.ownerOf(id)));
       const status = (headers: Readonly<Record<string, string>>) =>
         Effect.map(
-          send("/api/account/verification", { method: "POST", headers: { cookie, ...headers } }),
+          send("/api/self/verification", { method: "POST", headers: { cookie, ...headers } }),
           (answer) => answer.status,
         );
       assert.strictEqual(yield* status({ "sec-fetch-site": "same-origin" }), 204);

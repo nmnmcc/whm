@@ -9,6 +9,8 @@ whichever place they are from, so a word that only one of them uses is not in it
 | ------------------------------------ | --------------------------- | ------------------------ | --------------------- | -------------- | -------- | ---------- |
 | account                              | Konto                       | compte                   | conta                 | アカウント     | 账户     | 帳戶       |
 | contact                              | Kontakt                     | contact                  | contato               | 担当者         | 联系人   | 聯絡人     |
+| person (who signs in)                | Person                      | personne                 | pessoa                | ユーザー       | 用户     | 使用者     |
+| owner (of an account)                | Person, der es gehört       | titulaire                | titular               | 所有者         | 所有者   | 擁有者     |
 | service                              | Dienst                      | service                  | serviço               | サービス       | 服务     | 服務       |
 | domain                               | Domain                      | nom de domaine           | domínio               | ドメイン       | 域名     | 網域       |
 | order                                | Bestellung                  | commande                 | pedido                | 注文           | 订单     | 訂單       |

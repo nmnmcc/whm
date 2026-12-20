@@ -9,6 +9,7 @@ export const frame: CustomerTexts["frame"] = {
     account: "帳戶",
   },
   terms: "服務條款",
+  switchAccount: "切換帳戶",
   unverified: "請透過我們寄給您的連結確認您的電子郵件地址。",
   sendAgain: "重新傳送連結",
   sent: "連結已寄出。",

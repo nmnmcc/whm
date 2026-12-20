@@ -6,7 +6,7 @@
  * Administrators find the tickets of their departments, or every ticket if
  * they belong to no department.
  */
-import { and, count, eq, gt, inArray, ne, or, sql } from "drizzle-orm";
+import { and, count, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { Array, Context, DateTime, Duration, Effect, Option, Predicate, Redacted, Struct } from "effect";
 import { Mac } from "effect/crypto";
 
@@ -48,7 +48,7 @@ import type { Email } from "#domain/Text";
 import type { Translated } from "#domain/Translated";
 import { WaitingTicketStatus } from "#domain/Vocabulary";
 
-import { Actor, type ActorKind, columns } from "./Actor.ts";
+import { Actor, columns, contactId as contactOf } from "./Actor.ts";
 import { sending, type StoredFile, type Upload, withFiles } from "./Attachments.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import { isAfter } from "./database/Paging.ts";
@@ -211,9 +211,6 @@ export const receive = Effect.fn("Support.receive")(function* (
   yield* audit({ _tag: "TicketReplied", ...referenceOf(ticket) }, ticket.customerId);
 });
 
-/** The contact who acts for the customer, unless it is the owner. */
-const contactOf = (actor: ActorKind) => (actor._tag === "Customer" ? actor.contactId : null);
-
 /** The departments that take the tickets of visitors. Guests cannot write to those that are for customers only. */
 const openTo = (visitor: "customer" | "guest") => ({
   hidden: false,
@@ -317,6 +314,30 @@ export const asGuest = (key: Redacted.Redacted) =>
       });
     }),
   );
+
+/**
+ * Keeps with whom the tickets of an account are when it gets another owner:
+ * what nobody else has asked or said is the owner's, and was the former one's.
+ */
+export const handOver = Effect.fn("Support.handOver")(function* (former: ContactId) {
+  const writer = yield* Writer;
+  const { customer } = yield* Account;
+  const own = eq(tickets.customerId, customer.id);
+  yield* writer
+    .update(ticketReplies)
+    .set({ contactId: former })
+    .where(
+      and(
+        eq(ticketReplies.author, "customer"),
+        isNull(ticketReplies.contactId),
+        inArray(ticketReplies.ticketId, writer.select({ id: tickets.id }).from(tickets).where(own)),
+      ),
+    );
+  yield* writer
+    .update(tickets)
+    .set({ contactId: former })
+    .where(and(own, isNull(tickets.contactId)));
+});
 
 /** Adds a message to one's own ticket. */
 export const reply = Effect.fn("Support.reply")(function* (number: TicketNumber, input: ReplyInput, files: Files) {

@@ -59,7 +59,12 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.products.id.through(r.promotionProducts.productId),
     }),
   },
+  users: {
+    owned: r.many.customers(),
+    contacts: r.many.contacts(),
+  },
   customers: {
+    owner: r.one.users({ from: r.customers.ownerId, to: r.users.id, optional: false }),
     group: r.one.customerGroups({ from: r.customers.groupId, to: r.customerGroups.id }),
     money: r.one.currencies({ from: r.customers.currency, to: r.currencies.code, optional: false }),
     contacts: r.many.contacts(),
@@ -70,7 +75,10 @@ export const relations = defineRelations(schema, (r) => ({
   },
   contacts: {
     customer: r.one.customers({ from: r.contacts.customerId, to: r.customers.id, optional: false }),
+    user: r.one.users({ from: r.contacts.userId, to: r.users.id }),
+    invitation: r.one.tokens({ from: r.contacts.id, to: r.tokens.contactId }),
   },
+  tokens: { contact: r.one.contacts({ from: r.tokens.contactId, to: r.contacts.id }) },
   invoices: {
     customer: r.one.customers({ from: r.invoices.customerId, to: r.customers.id, optional: false }),
     items: r.many.invoiceItems(),
@@ -87,10 +95,11 @@ export const relations = defineRelations(schema, (r) => ({
   },
   creditEntries: { admin: r.one.admins({ from: r.creditEntries.adminId, to: r.admins.id }) },
   activities: {
-    /** Who acted is one of these three. */
+    /** Who acted is one of these two. */
     admin: r.one.admins({ from: r.activities.actorId, to: r.admins.id }),
-    owner: r.one.customers({ from: r.activities.actorId, to: r.customers.id }),
-    contact: r.one.contacts({ from: r.activities.contactId, to: r.contacts.id }),
+    user: r.one.users({ from: r.activities.actorId, to: r.users.id }),
+    /** Whom it concerns, and whose account. */
+    person: r.one.users({ from: r.activities.userId, to: r.users.id }),
     customer: r.one.customers({ from: r.activities.customerId, to: r.customers.id }),
   },
   orders: {

@@ -1,0 +1,82 @@
+/**
+ * The people who sign in on the side of customers. An account belongs to one
+ * of them, and its owner can let others in. So someone can get into several
+ * accounts, or for the time being into none, with one address and password.
+ */
+import { Schema, Struct } from "effect";
+
+import { NewCustomer } from "./Accounts.ts";
+import { Address } from "./Address.ts";
+import { LinkToken } from "./Credentials.ts";
+import { CustomerId, UserId } from "./Ids.ts";
+import { Language } from "./Language.ts";
+import { NewPassword } from "./Password.ts";
+import { Email, Line, OptionalLine } from "./Text.ts";
+
+/** What people say about themselves, apart from any account. */
+export const UserProfile = Schema.Struct({
+  name: Line,
+  /** In which they read the pages, and the mails that are for them alone. */
+  language: Language,
+});
+export type UserProfile = typeof UserProfile.Type;
+
+/** An account that someone gets into. */
+export const Membership = Schema.Struct({
+  id: CustomerId,
+  name: Schema.String,
+  company: Schema.String,
+  isOwner: Schema.Boolean,
+});
+export type Membership = typeof Membership.Type;
+
+/** What someone who is signed in already fills in for a further account. It begins with the address of theirs. */
+export const AccountOpening = Schema.Struct({ ...Struct.omit(NewCustomer.fields, ["email"]), address: Address });
+export type AccountOpening = typeof AccountOpening.Type;
+
+/** What whoever has the link of an invitation learns of it. */
+export const InvitationView = Schema.Struct({
+  /** The name of the account, and of its company if it has one. */
+  account: Schema.String,
+  company: Schema.String,
+  name: Schema.String,
+  email: Email,
+  language: Language,
+});
+
+/** What someone fills in who follows an invitation and has not signed in here before. */
+export const InvitationAnswer = Schema.Struct({
+  ...UserProfile.fields,
+  token: LinkToken,
+  email: Email,
+  password: NewPassword,
+});
+export type InvitationAnswer = typeof InvitationAnswer.Type;
+
+/** What staff change. */
+export const UserEdit = Schema.Struct({ ...UserProfile.fields, email: Email });
+export type UserEdit = typeof UserEdit.Type;
+
+/** A line in the list of people. */
+export const UserEntry = Schema.Struct({
+  ...UserEdit.fields,
+  id: UserId,
+  isVerified: Schema.Boolean,
+  hasPassword: Schema.Boolean,
+  hasTotp: Schema.Boolean,
+  createdAt: Schema.DateTimeUtc,
+  lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** From where they signed in then. */
+  lastLoginIp: Schema.String,
+});
+export type UserEntry = typeof UserEntry.Type;
+
+export const UserView = Schema.Struct({ ...UserEntry.fields, accounts: Schema.Array(Membership) });
+export type UserView = typeof UserView.Type;
+
+export const UserFilter = Schema.Struct({
+  /** Part of a name or an address. */
+  search: Schema.optionalKey(OptionalLine),
+  before: Schema.optionalKey(UserId),
+});
+export type UserFilter = typeof UserFilter.Type;

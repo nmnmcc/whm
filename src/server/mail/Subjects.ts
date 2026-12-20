@@ -218,7 +218,18 @@ const abouts = {
   ResetPassword: ({ link }) => Effect.succeed({ facts: () => ({ link: Redacted.make(link) }) }),
   Invitation: ({ link }) =>
     Effect.succeed({ facts: (_, { address }) => ({ email: address, link: Redacted.make(link) }) }),
+  AccountInvitation: Effect.fnUntraced(function* ({ contactId: id, link }) {
+    const { read } = yield* Database;
+    const { customer } = yield* asked(read.query.contacts.findFirst({ where: { id }, with: { customer: true } }));
+    return { facts: () => ({ customer: customer.name, link: Redacted.make(link) }) };
+  }),
   EmailChanged: ({ email }) => Effect.succeed({ facts: () => ({ email }) }),
+  AddressChanged: ({ email }) => Effect.succeed({ facts: () => ({ email }) }),
+  OwnerChanged: Effect.fnUntraced(function* ({ customerId: id }) {
+    const { read } = yield* Database;
+    const { name, owner } = yield* asked(read.query.customers.findFirst({ where: { id }, with: { owner: true } }));
+    return { facts: () => ({ customer: name, owner: owner.name }) };
+  }),
   OrderConfirmation: Effect.fnUntraced(function* ({ orderId }) {
     const { invoice, factsOf } = yield* findOrder(orderId);
     const link = Predicate.isNull(invoice) ? "" : (yield* Site.invoicePage(invoice.id)).href;

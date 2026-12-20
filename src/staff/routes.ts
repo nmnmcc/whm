@@ -37,6 +37,7 @@ import {
   TaxRuleId,
   TicketId,
   TransactionId,
+  UserId,
   WelcomeTemplateId,
 } from "#domain/Ids";
 import { StaffInvoiceFilter } from "#domain/Invoices";
@@ -54,6 +55,7 @@ import { TicketFilter } from "#domain/Support";
 import { TemplateName } from "#domain/Templates";
 import { CurrencyCode, Extension } from "#domain/Text";
 import { StaffUpgradeFilter } from "#domain/Upgrades";
+import { UserFilter } from "#domain/Users";
 import type { Permission } from "#domain/Vocabulary";
 
 const text = Schema.optional(Schema.String);
@@ -91,6 +93,9 @@ export const StaffRoute = Route.union({
   }),
   CustomerMail: Route.make("/admin/customers/:id/mails/:mail", { params: { id: CustomerId, mail: EmailLogId } }),
   CustomerGroups: Route.make("/admin/customer-groups", { search: { edit: editing(CustomerGroupId) } }),
+  /** The people who sign in, apart from the accounts that they get into. */
+  Users: Route.make("/admin/users", { search: UserFilter.fields }),
+  User: Route.make("/admin/users/:id", { params: { id: UserId } }),
   /** To one customer, or to those that are chosen there. */
   Mailings: Route.make("/admin/mailing", { search: { customer: Schema.optionalKey(CustomerId) } }),
 
@@ -225,6 +230,8 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   CustomerMails: "customers",
   CustomerMail: "customers",
   CustomerGroups: "customers",
+  Users: "customers",
+  User: "customers",
   Mailings: "customers",
   Orders: "orders",
   Order: "orders",

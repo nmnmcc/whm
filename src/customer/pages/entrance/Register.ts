@@ -1,19 +1,19 @@
 /** How a visitor becomes a customer. */
-import { Array, Option, pipe, Redacted, Schema } from "effect";
+import { Redacted, Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { AddressFields } from "#components/Address";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Leave, within } from "#components/Leave";
 import { Page } from "#components/Page";
-import { blankAddress, currencies } from "#components/Profile";
+import { blankAddress } from "#components/Profile";
 import { shared } from "#components/SharedClient";
 import { Words } from "#components/Words";
 import { Registration } from "#domain/Accounts";
 import { minimumLength } from "#domain/Password";
 
+import { AccountFields, likelyCurrency } from "../../Opening.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -53,12 +53,6 @@ export const Register = Html.component({
       } = h.reads;
       const texts = entrance.register;
       const { choose, signIn } = words.messages.entrance;
-      // Whoever has looked at prices in a currency most likely wants to pay in it.
-      const currency = pipe(
-        Array.findFirst(site.currencies, ({ code }) => code === reading.currency),
-        Option.orElse(() => Array.head(site.currencies)),
-        Option.match({ onNone: () => "", onSome: ({ code }) => code }),
-      );
       return Page(h, {
         props: { title: titles.Register },
         view: (page) =>
@@ -81,7 +75,7 @@ export const Register = Html.component({
                     language: reading.language,
                     timeZone: null,
                     marketing: false,
-                    currency,
+                    currency: likelyCurrency(h.reads.visit),
                   },
                 },
                 onEmit: { Sent: () => Message.Registered() },
@@ -99,22 +93,13 @@ export const Register = Html.component({
                       hint: choose.hint(words.format.number(minimumLength)),
                       autocomplete: "new-password",
                     }),
-                    AddressFields(h, words, fields, fields.cell("address")),
-                    fields.text(fields.cell("company"), {
-                      label: account.profile.company,
-                      autocomplete: "organization",
+                    AccountFields(h, words, h.reads.texts, site, fields, {
+                      address: fields.cell("address"),
+                      company: fields.cell("company"),
+                      taxId: fields.cell("taxId"),
+                      currency: fields.cell("currency"),
+                      marketing: fields.cell("marketing"),
                     }),
-                    fields.text(fields.cell("taxId"), {
-                      label: account.profile.taxId,
-                      hint: account.profile.taxIdHint,
-                    }),
-                    site.currencies.length > 1 &&
-                      fields.select(fields.cell("currency"), {
-                        label: texts.currency,
-                        hint: texts.currencyHint,
-                        options: currencies(words, site.currencies),
-                      }),
-                    fields.checkbox(fields.cell("marketing"), { label: account.profile.marketing }),
                     fields.submit(texts.create),
                   );
                 },

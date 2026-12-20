@@ -4,7 +4,18 @@
  */
 import { Schema, Struct } from "effect";
 
-import { DomainId, FailureId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId, TicketReplyId } from "./Ids.ts";
+import {
+  ContactId,
+  CustomerId,
+  DomainId,
+  FailureId,
+  InvoiceId,
+  OrderId,
+  QuoteId,
+  ServiceId,
+  TicketId,
+  TicketReplyId,
+} from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { Body, Line } from "./Text.ts";
 import { inEach, inSomeLanguage } from "./Translated.ts";
@@ -28,8 +39,14 @@ export const Message = Schema.TaggedUnion({
   ResetPassword: { link: Link },
   /** Someone else made an account for them; the link lets them choose a password. */
   Invitation: { link: Link },
-  /** Goes to the address that an account had before. */
+  /** The owner of an account asks a contact to come in. */
+  AccountInvitation: { contactId: ContactId, link: Link },
+  /** Goes to the address with which someone signed in before. */
   EmailChanged: { email: Schema.String },
+  /** Goes to where everything about an account was sent before. */
+  AddressChanged: { email: Schema.String },
+  /** Goes to both the former owner of an account and the new one. */
+  OwnerChanged: { customerId: CustomerId },
   OrderConfirmation: { orderId: OrderId },
   InvoiceCreated: { invoiceId: InvoiceId },
   InvoiceReminder: { invoiceId: InvoiceId },
@@ -81,7 +98,10 @@ export const kinds: Record<MessageName, MailKind> = {
   VerifyEmail: "general",
   ResetPassword: "general",
   Invitation: "general",
+  AccountInvitation: "general",
   EmailChanged: "general",
+  AddressChanged: "general",
+  OwnerChanged: "general",
   OrderConfirmation: "product",
   InvoiceCreated: "invoice",
   InvoiceReminder: "invoice",

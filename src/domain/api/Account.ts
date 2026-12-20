@@ -1,13 +1,12 @@
-/** The account of the customer who is signed in. */
+/** The account of a customer, for whoever works in it. */
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { AccountView, ContactInput, ContactView, Profile } from "../Accounts.ts";
+import { AccountView, ContactInput, ContactView, Handover, Profile } from "../Accounts.ts";
 import { EmailChange } from "../Credentials.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { ContactId } from "../Ids.ts";
 import { CustomerAccess, CustomerInPerson, NeedsOfCustomer } from "./Access.ts";
-import { signInEndpoints } from "./SignIn.ts";
 
 const error = [Refused, NotFound];
 const params = { id: ContactId };
@@ -16,23 +15,24 @@ export class AccountApi extends HttpApiGroup.make("account")
   .add(
     HttpApiEndpoint.get("get", "/account", { success: AccountView, error }).annotate(NeedsOfCustomer, "profile"),
     HttpApiEndpoint.put("edit", "/account", { payload: Profile, error }).annotate(NeedsOfCustomer, "profile"),
-    HttpApiEndpoint.post("requestVerification", "/account/verification", { error }),
     HttpApiEndpoint.get("contacts", "/account/contacts", { success: Schema.Array(ContactView), error }),
     HttpApiEndpoint.post("addContact", "/account/contacts", { payload: ContactInput, success: ContactId, error }),
     HttpApiEndpoint.put("editContact", "/account/contacts/:id", { params, payload: ContactInput, error }),
     HttpApiEndpoint.delete("removeContact", "/account/contacts/:id", { params, error }),
+    /** Sends the contact another invitation. The one before works no more. */
+    HttpApiEndpoint.post("inviteContact", "/account/contacts/:id/invitation", { params, error }),
   )
-  .annotate(NeedsOfCustomer, "owner")
+  .annotate(NeedsOfCustomer, "contacts")
   .middleware(CustomerAccess) {}
 
-export class CustomerSignInApi extends HttpApiGroup.make("customerSignIn")
+/** What the owner alone does with the account, and shows the password for. */
+export class OwnershipApi extends HttpApiGroup.make("ownership")
   .add(
-    ...signInEndpoints,
-    HttpApiEndpoint.put("changeEmail", "/account/email", { payload: EmailChange, error }).annotate(
-      NeedsOfCustomer,
-      "owner",
-    ),
+    /** Changes where everything about the account is sent. */
+    HttpApiEndpoint.put("changeEmail", "/account/email", { payload: EmailChange, error }),
+    /** Gives the account to a contact. The one who had it becomes a contact. */
+    HttpApiEndpoint.put("handOver", "/account/owner", { payload: Handover, error }),
   )
-  .annotate(NeedsOfCustomer, "any")
+  .annotate(NeedsOfCustomer, "owner")
   .middleware(CustomerInPerson)
   .middleware(CustomerAccess) {}

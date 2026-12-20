@@ -68,6 +68,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   taxRule: "税务规则",
   template: "邮件模板",
   tld: "域名后缀",
+  user: "用户",
 };
 
 export const activity: Messages["activity"] = (format) => ({
@@ -146,6 +147,10 @@ export const activity: Messages["activity"] = (format) => ({
   TicketClosed: ({ ticket }) => `关闭工单 ${ticket}`,
   AccountCreated: () => "创建账户",
   AccountClosed: () => "关闭账户",
+  AccountEntered: () => "切换到此账户",
+  AccountJoined: () => "接受加入账户的邀请",
+  AccountLeft: () => "退出账户",
+  OwnerChanged: ({ owner }) => `将账户转让给 ${owner}`,
   ProfileChanged: () => "修改账户资料",
   EmailChanged: ({ email }) => `将电子邮箱改为 ${email}`,
   EmailVerified: () => "验证电子邮箱",

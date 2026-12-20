@@ -20,6 +20,7 @@ import { isLiveService, type ServiceStatus } from "#domain/Vocabulary";
 
 import { Actor, columns } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
+import { isVerified } from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching } from "./database/Search.ts";
@@ -178,7 +179,7 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   const { settings, today } = yield* Office;
   yield* Limits.allowOrder(customer.id);
   if (customer.status === "closed") return yield* Ledger.refuse("account_closed");
-  if (actor._tag === "Customer" && settings.verifyEmail && Predicate.isNull(customer.verifiedAt)) {
+  if (actor._tag === "User" && settings.verifyEmail && !(yield* isVerified(actor.id))) {
     return yield* Ledger.refuse("email_not_verified");
   }
   if (Predicate.isNotNull(cart.promotion)) yield* Pricing.lockPromotion(cart.promotion);

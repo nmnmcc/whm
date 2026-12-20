@@ -6,7 +6,7 @@ import { Api } from "#domain/api/Api";
 import { openapiPath } from "#domain/api/StaffSide";
 
 import * as Access from "./Access.ts";
-import { AccountLive, CustomerSignInLive } from "./Account.ts";
+import { AccountLive, OwnershipLive } from "./Account.ts";
 import { AffiliateLinksLive, AffiliateLive, StaffAffiliatesLive } from "./Affiliates.ts";
 import { BillingLive, GatewaysLive, StaffBillingLive } from "./Billing.ts";
 import { CatalogLive } from "./Catalog.ts";
@@ -27,6 +27,7 @@ import { SetupLive } from "./Setup.ts";
 import { AdminsLive, StaffSelfLive, StaffSignInLive } from "./Staff.ts";
 import { StoreLive } from "./Store.ts";
 import { DeskLive, GuestTicketsLive, StaffTicketsLive, TicketsLive } from "./Support.ts";
+import { InvitationsLive, SelfLive, UsersLive } from "./Users.ts";
 
 export const layer = HttpApiBuilder.layer(Api, { openapiPath }).pipe(
   Layer.provide([
@@ -38,11 +39,14 @@ export const layer = HttpApiBuilder.layer(Api, { openapiPath }).pipe(
     StaffQuotesLive,
     ReportsLive,
     AccountLive,
-    CustomerSignInLive,
+    OwnershipLive,
+    SelfLive,
+    InvitationsLive,
     StaffSelfLive,
     StaffSignInLive,
     AdminsLive,
     CustomersLive,
+    UsersLive,
     MailTemplatesLive,
     MailingsLive,
     MailLogLive,

@@ -1,9 +1,9 @@
 import type { Messages } from "../../Messages.ts";
 
 export const rule: Messages["rule"] = {
-  logins_pkey: "このメールアドレスは別のアカウントで使用されています。",
-  customers_email_taken: "このメールアドレスは別のアカウントで使用されています。",
-  contacts_email_taken: "このメールアドレスは別のアカウントで使用されています。",
+  users_email_taken: "このメールアドレスは、すでにログインに使用されています。",
+  contacts_email_taken: "このアドレスの担当者は、すでにアカウントに登録されています。",
+  contacts_user_once: "この方は、すでにアカウントに参加しています。",
   customers_credit_covers: "アカウントの残高が不足しています。",
   customers_currency_final: "この通貨での注文または請求書があるため、通貨は変更できません。",
   customer_groups_name_taken: "同じ名前の顧客グループがすでにあります。",
@@ -47,6 +47,7 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "0 より大きい金額を入力してください。",
   attachment_refused: "このファイルは添付できません。形式とサイズをご確認ください。",
   attachments_too_many: "1 件のメッセージに添付できるファイルは 10 個までです。",
+  contact_not_member: "所有者にできるのは、招待を承諾した担当者のみです。",
   auth_code_required: "このドメインの移管には認証コードが必要です。",
   cancellation_not_offered: "こちらではサービスを解約できません。お問い合わせください。",
   credentials_wrong: "メールアドレスまたはパスワードが正しくありません。",
@@ -60,6 +61,7 @@ export const rule: Messages["rule"] = {
   domain_required: "この商品にはドメイン名が必要です。",
   email_not_verified: "先にメールアドレスを確認してください。",
   gateway_disabled: "このお支払い方法は利用できません。",
+  invitation_not_open: "この担当者には、承諾待ちの招待がありません。",
   in_use: "使用中のため削除できません。",
   reference_missing: "ここで選ばれた項目の一部はすでに存在しません。ページを再読み込みして選び直してください。",
   invoice_covers_time:

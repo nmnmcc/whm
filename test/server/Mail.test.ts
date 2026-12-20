@@ -4,7 +4,7 @@ import { Array, DateTime, Effect, Exit, Option, Redacted, Ref, String, Struct } 
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import { type AdminId, type CustomerId, FailureId, InvoiceId, MailId } from "#domain/Ids";
+import { type AdminId, type CustomerId, FailureId, InvoiceId, MailId, UserId } from "#domain/Ids";
 import type { Recipient } from "#domain/Job";
 import type { Audience } from "#domain/Mailings";
 import type { Message } from "#domain/Message";
@@ -143,15 +143,14 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     Effect.gen(function* () {
       const customer = yield* World.addCustomer("Ada", { language: "fr" });
       const customerId = customer.id;
-      const kim = yield* Desk.addContact(customerId, {
+      const kim = yield* Desk.addMember(customerId, {
         email: email("kim@example.com"),
         name: "Kim",
         language: "ja",
-        canSignIn: true,
         copies: ["general"],
       });
       const link = "https://my.example/password/secret-token";
-      const person = { _tag: "Contact", id: kim.id, customerId } as const;
+      const person = { _tag: "User", id: kim.userId } as const;
       yield* Post.deliver({ _tag: "Person", person }, { _tag: "ResetPassword", link });
       const letter = yield* Post.onlyLetter;
       assert.strictEqual(letter.to.address, "kim@example.com");
@@ -162,7 +161,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.notInclude(`${entry.subject}${entry.body}`, "secret-token");
       assert.include(entry.body, "••••••••");
 
-      const owner = { _tag: "Customer", id: customerId } as const;
+      const owner = { _tag: "User", id: customer.ownerId } as const;
       const another = MailId.make("7f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1e2f");
       yield* Post.deliver({ _tag: "Person", person: owner }, { _tag: "VerifyEmail", link }, another);
       assert.deepStrictEqual([...(yield* Post.addressesWritten)], ["kim@example.com", customer.email]);
@@ -188,17 +187,12 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
   test.effect("do not let in who may not sign in any more", () =>
     Effect.gen(function* () {
       const message = { _tag: "ResetPassword", link: "https://my.example/password/token" } as const;
-      const { id: customerId } = yield* World.addCustomer("Ada", { status: "closed" });
-      const contact = yield* Desk.addContact(customerId, { email: email("kim@example.com"), canSignIn: true });
-      const { id: bobId } = yield* World.addCustomer("Bob");
-      const another = yield* Desk.addContact(bobId, { email: email("lee@example.com"), canSignIn: false });
+      const gone = UserId.make("01948a3e-0000-7000-8000-000000000000");
       const other = yield* Post.addAdmin({ email: email("joan@example.com"), name: "Joan", language: "zh-Hans" });
       const admin = yield* Post.addAdmin({ email: email("grace@example.com"), disabled: true });
       yield* Effect.forEach(
         [
-          { _tag: "Customer", id: customerId },
-          { _tag: "Contact", id: contact.id, customerId },
-          { _tag: "Contact", id: another.id, customerId: bobId },
+          { _tag: "User", id: gone },
           { _tag: "Admin", id: admin.id },
         ] as const,
         (person) => Post.deliver({ _tag: "Person", person }, message),

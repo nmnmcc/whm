@@ -3,7 +3,7 @@ import { Array, Context, Function, Option, Order, pipe, Predicate, Record, Strin
 import { HttpApi } from "effect/http-api";
 import type { Markdown } from "effect/ui/html";
 
-import { NeedsOfCustomer, NeedsOfStaff, StaffInPerson } from "#domain/api/Access";
+import { CustomerInPerson, NeedsOfStaff, needOfCustomer, StaffInPerson } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 
 import { code, heading, name, paragraph, strong, text } from "./Blocks.ts";
@@ -27,7 +27,7 @@ const words = (identifier: string): string =>
 const permission = (needs: string) => [text("Needs the permission "), name(needs), text(".")];
 
 /** Who may call an endpoint. */
-const access = (annotations: Context.Context<never>, needsPerson: boolean): Markdown.Block => {
+const access = (method: string, annotations: Context.Context<never>, inPerson: string): Markdown.Block => {
   const ofStaff = Option.map(Context.getOption(annotations, NeedsOfStaff), (needs) =>
     needs === "any"
       ? [text("Every administrator may call it.")]
@@ -39,25 +39,33 @@ const access = (annotations: Context.Context<never>, needsPerson: boolean): Mark
             text("."),
           ],
   );
-  const ofCustomer = Option.map(Context.getOption(annotations, NeedsOfCustomer), (needs) =>
+  const ofCustomer = Option.map(needOfCustomer(method, annotations), (needs) =>
     needs === "any"
       ? [text("Everyone who is signed in to the account may call it.")]
-      : needs === "owner"
-        ? [text("Only the owner of the account may call it.")]
-        : permission(needs),
+      : needs === "self"
+        ? [text("Everyone who is signed in may call it, whether or not they have chosen an account.")]
+        : needs === "owner"
+          ? [text("Only the owner of the account may call it.")]
+          : permission(needs),
   );
   return paragraph(
     ...Option.getOrElse(
       Option.orElse(ofStaff, () => ofCustomer),
       () => [text("Visitors may call it.")],
     ),
-    ...(needsPerson ? [text(" A program cannot, as it takes a person who is signed in.")] : []),
+    text(inPerson),
   );
 };
 
-/** The contract asks for a person where it asks for this, whatever else it asks for. */
-const isInPerson = (middlewares: Iterable<{ readonly key: string }>): boolean =>
-  Array.some(Array.fromIterable(middlewares), ({ key }) => key === StaffInPerson.key);
+/** The contract asks for a person where it asks for one of these, whatever else it asks for. */
+const inPerson = (middlewares: Iterable<{ readonly key: string }>): string => {
+  const keys = Array.map(Array.fromIterable(middlewares), ({ key }) => key);
+  return Array.contains(keys, StaffInPerson.key)
+    ? " A program cannot, as it takes a person who is signed in."
+    : Array.contains(keys, CustomerInPerson.key)
+      ? " An administrator who acts for the customer cannot."
+      : "";
+};
 
 /** Something that is sent or answered, with its name above it. */
 const shown = (label: string, type: Option.Option<string>, beside = ""): ReadonlyArray<Markdown.Block> =>
@@ -79,7 +87,7 @@ HttpApi.reflect(Api, {
       blocks: [
         heading(2, text(words(identifier))),
         code("http", `${method} ${path}`),
-        access(mergedAnnotations, isInPerson(middlewares)),
+        access(method, mergedAnnotations, inPerson(middlewares)),
         ...shown("Query", Option.flatMap(Option.fromUndefinedOr(query), Notation.of)),
         ...Array.flatMap(Array.fromIterable(payload), ([type, { schemas }]) =>
           Array.flatMap(Array.fromIterable(schemas), (schema) =>

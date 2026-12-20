@@ -64,6 +64,7 @@ export const RecordKind = Schema.Literals([
   "taxRule",
   "template",
   "tld",
+  "user",
 ]);
 export type RecordKind = typeof RecordKind.Type;
 
@@ -139,6 +140,13 @@ export const Activity = Schema.TaggedUnion({
 
   AccountCreated: {},
   AccountClosed: {},
+  /** Someone who can get into several accounts went on in this one. */
+  AccountEntered: {},
+  /** Someone has followed an invitation into the account. */
+  AccountJoined: {},
+  AccountLeft: {},
+  /** The account belongs to somebody else from now on. */
+  OwnerChanged: { owner: Text },
   ProfileChanged: {},
   EmailChanged: { email: Text },
   EmailVerified: {},

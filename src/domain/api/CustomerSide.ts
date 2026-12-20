@@ -2,7 +2,7 @@
 import { HttpApi, HttpApiMiddleware } from "effect/http-api";
 
 import { SameOrigin } from "./Access.ts";
-import { AccountApi, CustomerSignInApi } from "./Account.ts";
+import { AccountApi, OwnershipApi } from "./Account.ts";
 import { AffiliateApi, AffiliateLinksApi } from "./Affiliates.ts";
 import { BillingApi, GatewaysApi } from "./Billing.ts";
 import { ContentApi } from "./Content.ts";
@@ -16,6 +16,7 @@ import { QuotesApi } from "./Quotes.ts";
 import { ServicesApi } from "./Services.ts";
 import { StoreApi } from "./Store.ts";
 import { GuestTicketsApi, TicketsApi } from "./Tickets.ts";
+import { InvitationsApi, SelfApi } from "./Users.ts";
 
 export class CustomerSide extends HttpApi.make("customer")
   .add(
@@ -24,7 +25,9 @@ export class CustomerSide extends HttpApi.make("customer")
     EntranceApi,
     PlacesApi,
     AccountApi,
-    CustomerSignInApi,
+    OwnershipApi,
+    SelfApi,
+    InvitationsApi,
     OwnMailsApi,
     NewsApi,
     TicketsApi,

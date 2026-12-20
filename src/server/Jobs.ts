@@ -108,9 +108,9 @@ export const registrar = (domainId: DomainId, work: DomainJob) =>
 export const charge = (invoiceId: InvoiceId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Charge", invoiceId }, { id: `charge:${invoiceId}` }));
 
-/** Sends a message. One that lets its reader into an account can only go to a person. */
+/** Sends a message. One that lets its reader into an account can only go to one person. */
 export const mail: {
-  (recipient: Extract<Recipient, { _tag: "Person" }>, message: Message): Effect.Effect<void, never, Jobs>;
+  (recipient: Extract<Recipient, { _tag: "Contact" | "Person" }>, message: Message): Effect.Effect<void, never, Jobs>;
   (recipient: Recipient, message: OpenMessage): Effect.Effect<void, never, Jobs>;
 } = (recipient: Recipient, message: Message) => Jobs.use((jobs) => jobs.mail(recipient, message));
 

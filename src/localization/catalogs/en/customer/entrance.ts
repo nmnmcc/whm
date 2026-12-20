@@ -12,6 +12,15 @@ export const entrance = {
     confirm: "Confirm my address",
     done: "Thank you. Your address is confirmed.",
   },
+  invitation: {
+    intro: (account: string, company: string) => `You are invited to the account of ${account} at ${company}.`,
+    asYou: (name: string, email: string) => `You are signed in as ${name} (${email}).`,
+    accept: "Accept the invitation",
+    isNew: "Choose a password, and you can sign in from now on.",
+    emailHint: "With another address than the one that we wrote to, you have to confirm that it is yours.",
+    join: "Set the password and go on",
+    known: "Have you signed in here before? Sign in to accept",
+  },
   unsubscribe: {
     intro: "You will get no more news and offers from us. Invoices and messages about your services still come.",
     confirm: "Stop news and offers",

@@ -2,6 +2,7 @@
 import type { Html } from "effect/ui/html";
 
 import type {
+  ContactState,
   CustomerStatus,
   DomainStatus,
   InvoiceStatus,
@@ -29,6 +30,13 @@ export const CustomerBadge = badge<CustomerStatus>((names) => names.customerStat
   active: "good",
   inactive: "quiet",
   closed: "quiet",
+});
+
+export const ContactBadge = badge<ContactState>((names) => names.contactState, {
+  member: "good",
+  invited: "warn",
+  missed: "bad",
+  copies: "quiet",
 });
 
 export const InvoiceBadge = badge<InvoiceStatus>((names) => names.invoiceStatus, {

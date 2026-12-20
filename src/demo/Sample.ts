@@ -4,7 +4,7 @@
  */
 import { Array, DateTime, Effect, Redacted, Schema, Struct } from "effect";
 
-import { CustomerEdit, GroupInput, Registration } from "#domain/Accounts";
+import { ContactInput, CustomerEdit, GroupInput, Registration } from "#domain/Accounts";
 import { AddonInput } from "#domain/Addons";
 import * as CalendarDate from "#domain/CalendarDate";
 import { AnnouncementInput, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
@@ -459,6 +459,30 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   yield* accounts.edit({
     params: { id },
     payload: { ...Struct.pick(account, Struct.keys(CustomerEdit.fields)), groupId },
+  });
+
+  // One of the family does the books, and the accountant only wants to have the invoices.
+  yield* visitor.customer.account.addContact({
+    payload: yield* given(ContactInput, {
+      name: "Jonas Schmidt",
+      email: "jonas@example.com",
+      phone: null,
+      language: "de",
+      canSignIn: true,
+      permissions: ["billing", "quotes", "services"],
+      copies: ["invoice"],
+    }),
+  });
+  yield* visitor.customer.account.addContact({
+    payload: yield* given(ContactInput, {
+      name: "Kanzlei Aydın",
+      email: "kanzlei@example.com",
+      phone: null,
+      language: "de",
+      canSignIn: false,
+      permissions: [],
+      copies: ["invoice"],
+    }),
   });
 
   const registrant = {

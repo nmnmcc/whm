@@ -127,8 +127,9 @@ const handlers = Stage.toLayer(
 
     yield* signedIn;
     yield* Effect.gen(function* () {
-      const { account } = browser.customer;
+      const { account, self } = browser.customer;
       yield* account.edit({ payload: { ...(yield* account.get()), language, timeZone } });
+      yield* self.edit({ payload: { ...(yield* self.get()), language } });
       const { staffSelf } = browser.staff;
       yield* staffSelf.edit({ payload: { ...(yield* staffSelf.get()), language, timeZone } });
     }).pipe(Effect.orDie);
@@ -153,9 +154,13 @@ const handlers = Stage.toLayer(
       // Sessions end while nobody is there, so that the visitor signs in each day.
       PassDay: () =>
         Time.passDay.pipe(Effect.provideContext(services), Effect.andThen(signedIn), Effect.andThen(today)),
-      // A guest has no account, and sees what everyone does who is not signed in.
+      // Who is a guest, or only invited so far, sees what everyone does who is not signed in.
       Welcome: ({ email }) =>
-        Browser.signIn(browser, "customer", email).pipe(Effect.andThen(Ref.set(customer, email)), Effect.ignore),
+        Browser.signIn(browser, "customer", email).pipe(
+          Effect.andThen(Ref.set(customer, email)),
+          Effect.catch(() => browser.shared.entrance.signOut({ params: { realm: "customer" } })),
+          Effect.ignore,
+        ),
       Letters: () => Stream.map(SubscriptionRef.changes(mailbox), Array.map(shown)),
       Enclosure: ({ letter, name }) =>
         SubscriptionRef.get(mailbox).pipe(

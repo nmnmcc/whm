@@ -1,9 +1,9 @@
 import type { Messages } from "../../Messages.ts";
 
 export const rule: Messages["rule"] = {
-  logins_pkey: "Diese E-Mail-Adresse gehört bereits zu einem Konto.",
-  customers_email_taken: "Diese E-Mail-Adresse gehört bereits zu einem Konto.",
-  contacts_email_taken: "Diese E-Mail-Adresse gehört bereits zu einem Konto.",
+  users_email_taken: "Mit dieser E-Mail-Adresse meldet sich bereits jemand an.",
+  contacts_email_taken: "Das Konto hat bereits einen Kontakt mit dieser Adresse.",
+  contacts_user_once: "Diese Person gehört bereits zu dem Konto.",
   customers_credit_covers: "So viel Guthaben hat das Konto nicht.",
   customers_currency_final:
     "Die Währung kann nicht mehr geändert werden, weil es Bestellungen oder Rechnungen in ihr gibt.",
@@ -49,6 +49,7 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "Der Betrag muss größer als null sein.",
   attachment_refused: "Diese Datei kann nicht angehängt werden. Prüfen Sie Dateityp und Größe.",
   attachments_too_many: "An eine Nachricht können höchstens zehn Dateien angehängt werden.",
+  contact_not_member: "Das Konto kann nur ein Kontakt übernehmen, der die Einladung angenommen hat.",
   auth_code_required: "Für den Transfer dieser Domain wird ihr Transfercode benötigt.",
   cancellation_not_offered: "Dienste können hier nicht gekündigt werden. Bitte schreiben Sie uns.",
   credentials_wrong: "Die Adresse oder das Passwort ist falsch.",
@@ -62,6 +63,7 @@ export const rule: Messages["rule"] = {
   domain_required: "Dieses Produkt braucht einen Domainnamen.",
   email_not_verified: "Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse.",
   gateway_disabled: "Diese Zahlungsart ist nicht verfügbar.",
+  invitation_not_open: "Für diesen Kontakt steht keine Einladung aus.",
   in_use: "Dieser Eintrag wird noch verwendet und kann nicht gelöscht werden.",
   reference_missing:
     "Etwas, das hier ausgewählt ist, gibt es nicht mehr. Bitte laden Sie die Seite neu und wählen Sie erneut.",

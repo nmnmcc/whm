@@ -4,9 +4,30 @@ import { Schema } from "effect";
 export const CustomerStatus = Schema.Literals(["active", "inactive", "closed"]);
 export type CustomerStatus = typeof CustomerStatus.Type;
 
-/** What a contact may do. The owner of the account may do all of it. */
-export const ContactPermission = Schema.Literals(["profile", "orders", "billing", "services", "domains", "support"]);
+/**
+ * What a contact may do. The owner of the account may do all of it. A name
+ * with a dot goes further than the one before its dot, and includes that.
+ */
+export const ContactPermission = Schema.Literals([
+  "profile",
+  "contacts",
+  "mails",
+  "orders",
+  "billing",
+  "quotes",
+  "services",
+  "services.change",
+  "services.access",
+  "domains",
+  "domains.change",
+  "support",
+  "affiliate",
+]);
 export type ContactPermission = typeof ContactPermission.Type;
+
+/** Whether a contact signs in, could follow an invitation or has missed it, or only gets copies of mails. */
+export const ContactState = Schema.Literals(["member", "invited", "missed", "copies"]);
+export type ContactState = typeof ContactState.Type;
 
 /** What the role of an administrator grants. `all` grants everything. */
 export const Permission = Schema.Literals([
@@ -137,5 +158,5 @@ export type StaffNotice = typeof StaffNotice.Type;
 export const ActorKind = Schema.Literals(["system", "admin", "customer", "gateway", "mail"]);
 export type ActorKind = typeof ActorKind.Type;
 
-export const TokenPurpose = Schema.Literals(["reset", "verify", "totp"]);
+export const TokenPurpose = Schema.Literals(["reset", "verify", "invite", "totp"]);
 export type TokenPurpose = typeof TokenPurpose.Type;

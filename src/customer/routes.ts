@@ -49,8 +49,13 @@ export const CustomerRoute = Route.union({
   ForgotPassword: Route.make("/password"),
   ChoosePassword: Route.make("/password/:token", { params: { token: Schema.String } }),
   VerifyEmail: Route.make("/verify/:token", { params: { token: Schema.String } }),
+  /** Where the invitation into the account of somebody else leads. */
+  Invitation: Route.make("/invitation/:token", { params: { token: Schema.String } }),
   Unsubscribe: Route.make("/unsubscribe/:token", { params: { token: Schema.String } }),
 
+  /** The accounts that someone gets into. Whoever was on the way to somewhere goes on there. */
+  Accounts: Route.make("/accounts", { search: { next: text } }),
+  NewAccount: Route.make("/accounts/new"),
   Account: Route.make("/account"),
   Security: Route.make("/account/security"),
   Contacts: Route.make("/account/contacts", { search: { edit: Schema.optionalKey(Schema.Union([New, ContactId])) } }),
@@ -110,6 +115,7 @@ const open: ReadonlyArray<Tag> = [
   "ForgotPassword",
   "ChoosePassword",
   "VerifyEmail",
+  "Invitation",
   "Unsubscribe",
   "NewTicket",
   "Help",
@@ -123,6 +129,15 @@ const open: ReadonlyArray<Tag> = [
 /** Whether a page is there for visitors. A ticket is, for whoever has its key from a mail. */
 export const isOpen = (route: CustomerRoute): boolean =>
   route._tag === "Ticket" ? route.search.key !== undefined : Array.contains(open, route._tag);
+
+/** The pages for who is signed in, whether or not they have chosen an account. */
+const personal: ReadonlyArray<Tag> = ["Accounts", "NewAccount", "Security"];
+export const isPersonal = ({ _tag }: CustomerRoute): boolean => Array.contains(personal, _tag);
+
+/** The pages for strangers that are about an account for everyone else. Who has chosen none is asked to. */
+const either: ReadonlyArray<Tag> = ["Home", "Checkout"];
+export const needsChoice = (route: CustomerRoute): boolean =>
+  Array.contains(either, route._tag) || !(isOpen(route) || isPersonal(route));
 
 /** The pages that make no sense to someone who is signed in. */
 const entrances: ReadonlyArray<Tag> = ["SignIn", "Register", "ForgotPassword"];

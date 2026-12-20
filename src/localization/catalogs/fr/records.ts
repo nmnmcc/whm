@@ -72,6 +72,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   taxRule: "règle de taxe",
   template: "modèle d’e-mail",
   tld: "extension de domaine",
+  user: "personne",
 };
 
 export const activity: Messages["activity"] = (format) => ({
@@ -158,6 +159,10 @@ export const activity: Messages["activity"] = (format) => ({
   TicketClosed: ({ ticket }) => `Fermeture de la demande ${ticket}`,
   AccountCreated: () => "Création du compte",
   AccountClosed: () => "Fermeture du compte",
+  AccountEntered: () => "Passage à ce compte",
+  AccountJoined: () => "Acceptation de l’invitation au compte",
+  AccountLeft: () => "Départ du compte",
+  OwnerChanged: ({ owner }) => `Compte cédé à ${owner}`,
   ProfileChanged: () => "Modification des informations du compte",
   EmailChanged: ({ email }) => `Remplacement de l’adresse e-mail par ${email}`,
   EmailVerified: () => "Confirmation de l’adresse e-mail",

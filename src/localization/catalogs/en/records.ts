@@ -130,6 +130,10 @@ export const activity: Messages["activity"] = (format) => ({
   TicketClosed: ({ ticket }) => `Closed ticket ${ticket}`,
   AccountCreated: () => "Created the account",
   AccountClosed: () => "Closed the account",
+  AccountEntered: () => "Went on in this account",
+  AccountJoined: () => "Accepted the invitation to the account",
+  AccountLeft: () => "Left the account",
+  OwnerChanged: ({ owner }) => `Handed the account over to ${owner}`,
   ProfileChanged: () => "Changed the account details",
   EmailChanged: ({ email }) => `Changed the e-mail address to ${email}`,
   EmailVerified: () => "Confirmed the e-mail address",
@@ -183,6 +187,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   taxRule: "tax rule",
   template: "mail template",
   tld: "domain extension",
+  user: "person",
 };
 
 export const installation: Messages["installation"] = {

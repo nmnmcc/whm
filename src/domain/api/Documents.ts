@@ -16,8 +16,7 @@ const ofInvoice = HttpApiEndpoint.get("invoice", "/invoices/:id/document", {
 const ofQuote = HttpApiEndpoint.get("quote", "/quotes/:id/document", { params: { id: QuoteId }, success, error });
 
 export class DocumentsApi extends HttpApiGroup.make("documents")
-  .add(ofInvoice, ofQuote)
-  .annotate(NeedsOfCustomer, "billing")
+  .add(ofInvoice.annotate(NeedsOfCustomer, "billing"), ofQuote.annotate(NeedsOfCustomer, "quotes"))
   .middleware(CustomerAccess) {}
 
 export class StaffDocumentsApi extends HttpApiGroup.make("staffDocuments")

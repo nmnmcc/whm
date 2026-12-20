@@ -1,7 +1,8 @@
 /** The accounts of customers, and the contacts who may use them. */
 import { and, desc, eq, ilike, inArray, lt, or } from "drizzle-orm";
-import { Array, Effect, Predicate, Struct } from "effect";
+import { Array, DateTime, Effect, Predicate, Struct } from "effect";
 
+import { includesAll } from "#domain/Access";
 import type {
   ContactInput,
   CustomerCard,
@@ -13,37 +14,27 @@ import type {
   Registration,
 } from "#domain/Accounts";
 import * as Amount from "#domain/Amount";
-import type { EmailChange } from "#domain/Credentials";
-import type { ContactId, CustomerGroupId, CustomerId } from "#domain/Ids";
+import type { ContactId, CustomerGroupId, UserId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
-import type { Person } from "#domain/Person";
 import type { CurrencyCode, Email } from "#domain/Text";
-import { LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
+import type { AccountOpening } from "#domain/Users";
+import { ContactPermission, type ContactState, LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
 
-import { Actor, columns } from "./Actor.ts";
+import { Actor, columns, contactId } from "./Actor.ts";
 import * as Credentials from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing } from "./database/Search.ts";
-import { mailCustomer } from "./Jobs.ts";
+import { mail, mailCustomer } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import {
-  Account,
-  accountMoney,
-  asked,
-  audit,
-  auditAccount,
-  first,
-  known,
-  Office,
-  operation,
-  withAccount,
-} from "./Operation.ts";
+import { Account, accountMoney, asked, audit, auditAccount, first, known, Office, operation } from "./Operation.ts";
 import { addressLines } from "./Places.ts";
 import { ofCustomer } from "./Reference.ts";
 import { Passwords } from "./security/Passwords.ts";
 import * as Sessions from "./Sessions.ts";
+import * as Support from "./Support.ts";
+import * as Users from "./Users.ts";
 
 const { contacts, customerGroups, customers } = tables;
 
@@ -71,24 +62,42 @@ export const register = Effect.fn("Accounts.register")(function* ({ password, ..
   const passwordHash = yield* passwords.hash(password);
   return yield* operation(
     Effect.gen(function* () {
-      const { now, settings } = yield* Office;
+      const { settings } = yield* Office;
       if (!settings.registration) return yield* refuse("registration_closed");
-      const id = yield* insert({ ...values, passwordHash, lastLoginAt: now });
+      const person = yield* Users.add({ ...Struct.pick(values, ["email", "language", "name"]), passwordHash });
+      const id = yield* insert({ ...values, ownerId: person.id });
       yield* mailCustomer(id, { _tag: "Welcome" });
-      if (settings.verifyEmail) yield* Credentials.sendVerification(id);
-      return yield* Sessions.begin({ _tag: "Customer", id });
+      if (settings.verifyEmail) yield* Credentials.sendVerification(person);
+      return yield* Sessions.begin(person);
     }),
   );
 });
 
-/** Makes an account for someone, who gets a link to choose a password. */
-export const create = Effect.fn("Accounts.create")(function* (values: NewCustomer) {
-  const id = yield* insert(values);
-  yield* Credentials.invite({ _tag: "Customer", id });
+/** Makes a further account for someone who is signed in. */
+export const open = Effect.fn("Accounts.open")(function* (ownerId: UserId, values: AccountOpening) {
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  if (!settings.registration) return yield* refuse("registration_closed");
+  yield* Limits.allow(["register", ownerId], registrations);
+  const { email } = yield* asked(read.query.users.findFirst({ where: { id: ownerId }, columns: { email: true } }));
+  const id = yield* insert({ ...values, email, ownerId });
+  yield* mailCustomer(id, { _tag: "Welcome" });
   return id;
 });
 
-const ownerOf = (id: CustomerId): Person => ({ _tag: "Customer", id });
+/**
+ * Makes an account for someone. It belongs to whoever signs in with the
+ * address. Who does not yet gets a link to choose a password.
+ */
+export const create = Effect.fn("Accounts.create")(function* (values: NewCustomer) {
+  const { read } = yield* Database;
+  const before = yield* read.query.users.findFirst({ where: { email: values.email } });
+  const owner = before === undefined ? yield* Users.add(Struct.pick(values, ["email", "language", "name"])) : before;
+  const id = yield* insert({ ...values, ownerId: owner.id });
+  if (before === undefined) yield* Credentials.invite({ _tag: "User", id: owner.id });
+  else yield* mailCustomer(id, { _tag: "Welcome" });
+  return id;
+});
 
 const update = Effect.fnUntraced(function* (values: Partial<typeof customers.$inferInsert>) {
   const writer = yield* Writer;
@@ -102,33 +111,29 @@ export const changeProfile = Effect.fn("Accounts.changeProfile")(function* (prof
   yield* auditAccount({ _tag: "ProfileChanged" });
 });
 
-/** The address has changed, and nobody has shown yet that the new one is the customer's. */
-const moveTo = Effect.fnUntraced(function* (email: Email) {
+/** Has everything about the account go to another address, and tells whoever reads the one before. */
+export const moveTo = Effect.fn("Accounts.moveTo")(function* (email: Email) {
   const { customer } = yield* Account;
-  const { settings } = yield* Office;
-  yield* update({ email, verifiedAt: null });
-  yield* Credentials.moved(ownerOf(customer.id), customer.email, email);
-  if (settings.verifyEmail) yield* Credentials.sendVerification(customer.id);
-});
-
-/** Changes the address with which the owner signs in, and to which everything is sent. */
-export const changeEmail = Effect.fn("Accounts.changeEmail")(function* (
-  id: CustomerId,
-  { email, password }: EmailChange,
-) {
-  yield* Credentials.confirm(ownerOf(id), password);
-  yield* operation(withAccount(id)(moveTo(email)));
+  const { email: from, id: customerId } = customer;
+  if (email === from) return;
+  yield* update({ email });
+  yield* mail({ _tag: "Addresses", customerId, to: [from] }, { _tag: "AddressChanged", email });
+  yield* auditAccount({ _tag: "EmailChanged", email });
 });
 
 /** Changes an account as staff see it. */
 export const edit = Effect.fn("Accounts.edit")(function* ({ email, ...values }: CustomerEdit) {
+  const { read } = yield* Database;
   const { customer } = yield* Account;
   yield* currencyOf(values.currency);
   yield* update(values);
   yield* auditAccount({ _tag: "ProfileChanged" });
-  if (email === customer.email) return;
-  yield* moveTo(email);
-  if (Predicate.isNull(customer.passwordHash)) yield* Credentials.invite(ownerOf(customer.id));
+  const owner = yield* known(read.query.users.findFirst({ where: { id: customer.ownerId } }));
+  // An owner who has never signed in cannot, if staff mistyped the address.
+  if (Predicate.isNull(owner.passwordHash) && owner.email === customer.email) {
+    return yield* Credentials.moveUser(owner.id, email);
+  }
+  return yield* moveTo(email);
 });
 
 /** Opens an account again, or marks one that is open as no longer in use. */
@@ -137,12 +142,12 @@ export const mark = Effect.fn("Accounts.mark")(function* (status: "active" | "in
   yield* auditAccount({ _tag: "ProfileChanged" });
 });
 
-/** Closes an account in which nothing runs and nothing is owed. Nobody signs in to it any more. */
+/** Closes an account in which nothing runs and nothing is owed. Nobody gets into it any more. */
 export const close = Effect.fn("Accounts.close")(function* () {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const customerId = customer.id;
-  const open = yield* Effect.all([
+  const remaining = yield* Effect.all([
     read.query.services.findFirst({
       where: { customerId, status: { in: [...LiveServiceStatus.literals] } },
       columns: { id: true },
@@ -153,11 +158,10 @@ export const close = Effect.fn("Accounts.close")(function* () {
     }),
     read.query.invoices.findFirst({ where: { customerId, status: "unpaid" }, columns: { id: true } }),
   ]);
-  if (Array.some(open, Predicate.isNotUndefined)) return yield* refuse("account_in_use");
+  if (Array.some(remaining, Predicate.isNotUndefined)) return yield* refuse("account_in_use");
   yield* update({ status: "closed" });
-  yield* Credentials.shutOut(ownerOf(customerId));
   const others = yield* read.query.contacts.findMany({ where: { customerId }, columns: { id: true } });
-  yield* Effect.forEach(others, ({ id }) => Credentials.shutOut({ _tag: "Contact", id, customerId }));
+  yield* Effect.forEach(others, ({ id }) => Credentials.withdrawInvitation(id));
   return yield* auditAccount({ _tag: "AccountClosed" });
 });
 
@@ -168,55 +172,110 @@ const contactOf = Effect.fnUntraced(function* (id: ContactId) {
   return yield* asked(read.query.contacts.findFirst({ where: { id, customerId: customer.id } }));
 });
 
-/** The contact as someone who signs in, for staff who help them with that. */
-export const contactPerson = (id: ContactId) =>
-  Effect.map(contactOf(id), ({ customerId }): Person => ({ _tag: "Contact", id, customerId }));
+/** Goes on only if whoever acts may do all of that in the account themselves. */
+const requireOwn = Effect.fnUntraced(function* (permissions: ReadonlyArray<ContactPermission>) {
+  const acting = contactId(yield* Actor);
+  const isCovered = Predicate.isNull(acting) || includesAll((yield* contactOf(acting)).permissions, permissions);
+  return isCovered ? undefined : yield* refuse("permission_not_yours");
+});
+
+/** A contact with no more permissions than whoever acts has. */
+const managed = Effect.fnUntraced(function* (id: ContactId) {
+  const contact = yield* contactOf(id);
+  yield* requireOwn(contact.permissions);
+  return contact;
+});
 
 export const addContact = Effect.fn("Accounts.addContact")(function* (input: ContactInput) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
-  const customerId = customer.id;
-  const { id } = yield* known(
+  yield* requireOwn(input.permissions);
+  const contact = yield* known(
     first(
       writer
         .insert(contacts)
-        .values({ ...input, customerId })
-        .returning({ id: contacts.id }),
+        .values({ ...input, customerId: customer.id })
+        .returning(),
     ),
   );
   yield* auditAccount({ _tag: "RecordSaved", record: "contact", name: input.name });
-  if (input.canSignIn) yield* Credentials.invite({ _tag: "Contact", id, customerId });
-  return id;
+  if (input.canSignIn) yield* Credentials.inviteContact(contact);
+  return contact.id;
 });
 
 export const editContact = Effect.fn("Accounts.editContact")(function* (id: ContactId, input: ContactInput) {
   const writer = yield* Writer;
-  const { customerId, ...before } = yield* contactOf(id);
-  const person: Person = { _tag: "Contact", id, customerId };
+  const before = yield* managed(id);
+  yield* requireOwn(input.permissions);
   yield* writer
     .update(contacts)
-    .set(input.canSignIn ? input : { ...input, passwordHash: null, totpSecret: null })
+    .set(input.canSignIn ? input : { ...input, userId: null })
     .where(eq(contacts.id, id));
   yield* auditAccount({ _tag: "RecordSaved", record: "contact", name: input.name });
-  const hasMoved = input.email !== before.email;
-  if (hasMoved) yield* Credentials.moved(person, before.email, input.email);
-  if (!input.canSignIn) yield* Credentials.shutOut(person);
-  // Whoever has chosen no password yet needs a link that still works.
-  if (input.canSignIn && Predicate.isNull(before.passwordHash) && (hasMoved || !before.canSignIn)) {
-    yield* Credentials.invite(person);
-  }
+  if (!input.canSignIn) yield* Credentials.withdrawInvitation(id);
+  // Whoever has not come yet needs an invitation that reaches them.
+  const isNew = !before.canSignIn || input.email !== before.email;
+  if (input.canSignIn && Predicate.isNull(before.userId) && isNew) yield* Credentials.inviteContact(before);
+});
+
+/** Invites a contact again who has not come yet. The link before works no more. */
+export const inviteAgain = Effect.fn("Accounts.inviteAgain")(function* (id: ContactId) {
+  const contact = yield* managed(id);
+  if (!contact.canSignIn || Predicate.isNotNull(contact.userId)) return yield* refuse("invitation_not_open");
+  yield* Credentials.inviteContact(contact);
+  return yield* auditAccount({ _tag: "RecordSaved", record: "contact", name: contact.name });
 });
 
 export const removeContact = Effect.fn("Accounts.removeContact")(function* (id: ContactId) {
   const writer = yield* Writer;
-  const { name } = yield* contactOf(id);
+  const { name } = yield* managed(id);
   yield* writer.delete(contacts).where(eq(contacts.id, id));
   yield* auditAccount({ _tag: "RecordDeleted", record: "contact", name });
 });
 
+/**
+ * Makes a contact the owner, who becomes a contact in turn and can do
+ * everything that a contact can. What either has asked stays theirs.
+ */
+export const handOver = Effect.fn("Accounts.handOver")(function* (id: ContactId) {
+  const writer = yield* Writer;
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const customerId = customer.id;
+  const next = yield* contactOf(id);
+  if (Predicate.isNull(next.userId)) return yield* refuse("contact_not_member");
+  const before = yield* known(read.query.users.findFirst({ where: { id: customer.ownerId } }));
+  const after = yield* known(read.query.users.findFirst({ where: { id: next.userId } }));
+  yield* writer.update(contacts).set({ userId: null }).where(eq(contacts.id, id));
+  yield* update({ ownerId: after.id });
+  const former = yield* known(
+    first(
+      writer
+        .insert(contacts)
+        .values({
+          customerId,
+          userId: before.id,
+          ...Struct.pick(before, ["email", "language", "lastLoginAt", "name"]),
+          canSignIn: true,
+          permissions: ContactPermission.literals,
+          copies: [],
+        })
+        .returning({ id: contacts.id }),
+    ),
+  );
+  yield* Support.handOver(former.id);
+  yield* writer.delete(contacts).where(eq(contacts.id, id));
+  yield* auditAccount({ _tag: "OwnerChanged", owner: after.name });
+  const message = { _tag: "OwnerChanged", customerId } as const;
+  yield* Effect.forEach([before, after], (user) =>
+    mail({ _tag: "Person", person: { _tag: "User", id: user.id } }, message),
+  );
+  return customer.email === before.email ? yield* moveTo(after.email) : undefined;
+});
+
 /** The account as its customer sees it. */
-export const view = Effect.map(Account, ({ customer }) => ({
-  ...Struct.pick(customer, [
+export const view = Effect.map(Account, ({ customer }) =>
+  Struct.pick(customer, [
     "name",
     "company",
     "address",
@@ -230,14 +289,16 @@ export const view = Effect.map(Account, ({ customer }) => ({
     "credit",
     "createdAt",
   ]),
-  isVerified: Predicate.isNotNull(customer.verifiedAt),
-}));
+);
 
 /** The account as staff see it. */
 export const staffView = Effect.gen(function* () {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  const { passwordHash, totpSecret, verifiedAt, ...shown } = customer;
+  const { ownerId, ...shown } = customer;
+  const owner = yield* known(
+    read.query.users.findFirst({ where: { id: ownerId }, columns: { id: true, name: true, email: true } }),
+  );
   const unpaid = yield* read.query.invoices.findMany({
     where: { customerId: customer.id, status: "unpaid" },
     columns: { total: true, paid: true, credit: true },
@@ -247,22 +308,31 @@ export const staffView = Effect.gen(function* () {
     postal: Predicate.isNull(customer.address) ? [] : addressLines(customer.address),
     credit: yield* accountMoney(customer.credit),
     unpaid: yield* accountMoney(Amount.sumAll(Array.map(unpaid, balanceOf))),
-    isVerified: Predicate.isNotNull(verifiedAt),
-    hasPassword: Predicate.isNotNull(passwordHash),
-    hasTotp: Predicate.isNotNull(totpSecret),
+    owner,
   };
 }).pipe(Effect.withSpan("Accounts.staffView"));
+
+const stateOf = (
+  { canSignIn, userId }: Pick<typeof contacts.$inferSelect, "canSignIn" | "userId">,
+  isInvited: boolean,
+): ContactState => (Predicate.isNotNull(userId) ? "member" : canSignIn ? (isInvited ? "invited" : "missed") : "copies");
 
 /** The contacts of the account in the order of their names. */
 export const contactList = Effect.gen(function* () {
   const { read } = yield* Database;
   const { customer } = yield* Account;
+  const now = yield* DateTime.now;
   const found = yield* read.query.contacts.findMany({
     where: { customerId: customer.id },
     orderBy: { name: "asc", id: "asc" },
-    columns: { customerId: false, passwordHash: false, createdAt: false },
+    columns: { customerId: false, createdAt: false },
+    with: { user: { columns: { totpSecret: true } }, invitation: { columns: { expiresAt: true } } },
   });
-  return Array.map(found, ({ totpSecret, ...contact }) => ({ ...contact, hasTotp: Predicate.isNotNull(totpSecret) }));
+  return Array.map(found, ({ invitation, user, ...contact }) => ({
+    ...contact,
+    state: stateOf(contact, invitation !== null && DateTime.isGreaterThan(invitation.expiresAt, now)),
+    hasTotp: Predicate.isNotNullish(user?.totpSecret),
+  }));
 }).pipe(Effect.withSpan("Accounts.contactList"));
 
 /** The customers that match, the newest first. */

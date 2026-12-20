@@ -62,7 +62,8 @@ layer(services, { buildPerTest: true })("Downloads over HTTP", (test) => {
       const { id } = yield* World.addCustomer("Ada", { language: "zh-Hans" });
       const invoice = yield* World.onAccount(id, Invoices.raise(bill));
       const path = `/invoices/${invoice.id}/document`;
-      const answer = yield* ask({ _tag: "Customer", id }, `/api${path}`);
+      const owner = yield* World.ownerOf(id);
+      const answer = yield* ask(owner, `/api${path}`);
       assert.strictEqual(answer.status, 200);
       assert.strictEqual(answer.headers.get("content-type"), "application/pdf");
       assert.strictEqual(answer.headers.get("x-content-type-options"), "nosniff");
@@ -74,7 +75,7 @@ layer(services, { buildPerTest: true })("Downloads over HTTP", (test) => {
       const etag = answer.headers.get("etag") ?? "";
       assert.match(etag, /^"[0-9a-f]{64}"$/);
 
-      const again = yield* ask({ _tag: "Customer", id }, `/api${path}`, { "if-none-match": `"other", ${etag}` });
+      const again = yield* ask(owner, `/api${path}`, { "if-none-match": `"other", ${etag}` });
       assert.deepStrictEqual([again.status, yield* Effect.promise(() => again.text())], [304, ""]);
       assert.strictEqual(again.headers.get("etag"), etag);
 
@@ -82,7 +83,7 @@ layer(services, { buildPerTest: true })("Downloads over HTTP", (test) => {
       assert.deepStrictEqual([forStaff.status, forStaff.headers.get("etag")], [200, etag]);
 
       const { id: other } = yield* World.addCustomer("Charles");
-      assert.strictEqual((yield* ask({ _tag: "Customer", id: other }, `/api${path}`)).status, 404);
+      assert.strictEqual((yield* ask(yield* World.ownerOf(other), `/api${path}`)).status, 404);
     }),
   );
 

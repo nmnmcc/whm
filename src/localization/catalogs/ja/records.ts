@@ -68,6 +68,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   taxRule: "税規則",
   template: "メールテンプレート",
   tld: "ドメイン拡張子",
+  user: "ユーザー",
 };
 
 export const activity: Messages["activity"] = (format) => ({
@@ -147,6 +148,10 @@ export const activity: Messages["activity"] = (format) => ({
   TicketClosed: ({ ticket }) => `お問い合わせ ${ticket} を終了`,
   AccountCreated: () => "アカウントを作成",
   AccountClosed: () => "アカウントを閉鎖",
+  AccountEntered: () => "このアカウントに切り替え",
+  AccountJoined: () => "アカウントへの招待を承諾",
+  AccountLeft: () => "アカウントから退出",
+  OwnerChanged: ({ owner }) => `アカウントを ${owner} に譲渡`,
   ProfileChanged: () => "アカウント情報を変更",
   EmailChanged: ({ email }) => `メールアドレスを ${email} に変更`,
   EmailVerified: () => "メールアドレスを確認",

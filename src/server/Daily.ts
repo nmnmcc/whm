@@ -25,6 +25,7 @@ import * as Ledger from "./Ledger.ts";
 import { audit, inquiry, Office, operation, withAccount } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
 import * as Renewals from "./Renewals.ts";
+import * as Users from "./Users.ts";
 
 /** How often something went wrong. */
 type Failures = number;
@@ -388,6 +389,7 @@ const leftovers = changeAll(
     yield* writer.delete(leases).where(lt(leases.until, sql`now()`));
     yield* writer.delete(moduleLogs).where(lt(moduleLogs.createdAt, old));
     yield* writer.delete(failures).where(lt(failures.createdAt, old));
+    yield* Users.removeIdle;
   }),
 );
 

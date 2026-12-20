@@ -33,7 +33,29 @@ export const mail: Messages["mail"] = {
         "Escolha uma senha aqui em até 7 dias:\n{{link}}",
       ),
     },
+    AccountInvitation: {
+      subject: "Convite para a conta de {{customer}}",
+      body: letter(
+        "{{customer}} convida você para a própria conta na {{company}}.",
+        "Abra este link em até 7 dias para aceitar. Se você já entra na {{company}}, continue entrando como antes:\n{{link}}",
+        "Se você não esperava este convite, pode ignorar esta mensagem.",
+      ),
+    },
+    OwnerChanged: {
+      subject: "A conta de {{customer}} mudou de titular",
+      body: letter(
+        "A conta de {{customer}} na {{company}} agora pertence a {{owner}}.",
+        "Se você não esperava por isso, entre em contato conosco imediatamente.",
+      ),
+    },
     EmailChanged: {
+      subject: "Seu endereço de acesso foi alterado",
+      body: letter(
+        "A partir de agora, você entra na {{company}} com {{email}}, e não mais com este endereço.",
+        "Se você não fez esta alteração, entre em contato conosco imediatamente, pois outra pessoa pode conseguir entrar em seu nome.",
+      ),
+    },
+    AddressChanged: {
       subject: "Seu endereço de e-mail foi alterado",
       body: letter(
         "A conta na {{company}} que usava este endereço agora usa {{email}}. Não escreveremos mais para o endereço antigo.",

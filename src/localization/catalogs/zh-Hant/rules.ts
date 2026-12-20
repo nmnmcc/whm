@@ -1,9 +1,9 @@
 import type { Messages } from "../../Messages.ts";
 
 export const rule: Messages["rule"] = {
-  logins_pkey: "此電子郵件地址已由其他帳戶使用。",
-  customers_email_taken: "此電子郵件地址已由其他帳戶使用。",
-  contacts_email_taken: "此電子郵件地址已由其他帳戶使用。",
+  users_email_taken: "已有人使用此電子郵件地址登入。",
+  contacts_email_taken: "此帳戶已有使用此地址的聯絡人。",
+  contacts_user_once: "此人已加入該帳戶。",
   customers_credit_covers: "帳戶餘額不足。",
   customers_currency_final: "已有以此貨幣計價的訂單或帳單，無法再變更貨幣。",
   customer_groups_name_taken: "已有同名的客戶群組。",
@@ -46,6 +46,7 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "金額必須大於零。",
   attachment_refused: "無法附加此檔案，請檢查檔案類型與大小。",
   attachments_too_many: "每則訊息最多可附加十個檔案。",
+  contact_not_member: "只有已接受邀請的聯絡人才能成為擁有者。",
   auth_code_required: "轉入此網域需要提供轉移碼。",
   cancellation_not_offered: "此處無法取消服務，請與我們聯絡。",
   credentials_wrong: "電子郵件地址或密碼錯誤。",
@@ -59,6 +60,7 @@ export const rule: Messages["rule"] = {
   domain_required: "此產品需要填寫網域。",
   email_not_verified: "請先驗證您的電子郵件地址。",
   gateway_disabled: "此付款方式無法使用。",
+  invitation_not_open: "此聯絡人沒有待接受的邀請。",
   in_use: "此項目仍在使用中，無法刪除。",
   reference_missing: "此處所選的某個項目已不存在，請重新載入頁面後再選擇。",
   invoice_covers_time: "此帳單對應某項服務或網域的一段期間。請選擇免除這段期間的費用，或重新開立帳單。",

@@ -7,7 +7,7 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { Brief } from "#components/Brief";
 import { Leave } from "#components/Leave";
-import { Badge, Facts, Moment } from "#components/Show";
+import { Facts, Moment } from "#components/Show";
 import { DomainBadge, OrderBadge, QuoteBadge, ServiceBadge, TicketBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
@@ -15,7 +15,7 @@ import { CustomerId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
 
 import { commands } from "../../Client.ts";
-import { DomainLink, GroupTag, InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
+import { DomainLink, GroupTag, InvoiceLink, OrderLink, ServiceLink, UserLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Tile } from "../../Tile.ts";
@@ -139,7 +139,7 @@ export const Customer = Html.component({
         );
 
       const about = (found: Found) => {
-        const { address, company, email, groupId, isVerified, language, phone, postal, taxId } = found;
+        const { address, company, email, groupId, language, owner, phone, postal, taxId } = found;
         const exempt = Array.filter(
           [
             found.taxExempt && labels.taxExempt,
@@ -155,12 +155,8 @@ export const Customer = Html.component({
           Option.match({ onNone: () => null, onSome: (one) => GroupTag(h, one) }),
         );
         return Facts(h, [
-          [
-            messages.entrance.signIn.email,
-            h.div
-              .class("row")
-              .children(email, isVerified ? Badge(h, "good", own.verified) : Badge(h, "warn", own.unverified)),
-          ],
+          [texts.customers.people.owner, h.div(UserLink(h, visit, owner), owner.email !== email && faint(owner.email))],
+          [messages.entrance.signIn.email, email],
           [labels.phone, phone === null ? null : h.a.attr("href", `tel:${phone}`).children(format.phone(phone))],
           [labels.company, company],
           [

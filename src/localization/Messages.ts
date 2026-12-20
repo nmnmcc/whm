@@ -20,6 +20,7 @@ import type {
   ActorKind,
   CancelKind,
   ContactPermission,
+  ContactState,
   CustomerStatus,
   DomainKind,
   DomainStatus,
@@ -121,6 +122,7 @@ type Names<Word extends string> = Readonly<Record<Word, string>>;
 export interface Vocabulary {
   readonly cycle: Names<Cycle>;
   readonly customerStatus: Names<CustomerStatus>;
+  readonly contactState: Names<ContactState>;
   readonly contactPermission: Names<ContactPermission>;
   readonly permission: Names<Permission>;
   readonly productKind: Names<ProductKind>;

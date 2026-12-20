@@ -194,7 +194,7 @@ layer(services, { buildPerTest: true })("Customers and staff over HTTP", (test) 
   test.effect("find an invoice and begin to pay it", () =>
     Effect.gen(function* () {
       const { customerId, id } = yield* invoiced;
-      const token = yield* operation(Sessions.begin({ _tag: "Customer", id: customerId }));
+      const token = yield* operation(Sessions.begin(yield* World.ownerOf(customerId)));
       const headers = {
         cookie: `${customerCookie.key}=${Redacted.value(token)}`,
         "sec-fetch-site": "same-origin",

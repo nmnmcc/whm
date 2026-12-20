@@ -1,8 +1,7 @@
-/** How whoever is signed in does that. It is the same for administrators, customers and contacts. */
+/** How whoever is signed in does that. It is the same on both sides. */
 import { HttpApiEndpoint } from "effect/http-api";
 
-import { SignInView } from "../Accounts.ts";
-import { Confirmation, PasswordChange, TotpActivation, TotpProposal } from "../Credentials.ts";
+import { Confirmation, PasswordChange, SignInView, TotpActivation, TotpProposal } from "../Credentials.ts";
 import { NotFound, Refused } from "../Errors.ts";
 
 const error = [Refused, NotFound];

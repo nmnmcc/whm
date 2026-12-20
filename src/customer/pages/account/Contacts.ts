@@ -1,4 +1,4 @@
-/** The people who may use the account besides its owner. */
+/** The people who may use the account besides its owner, or get copies of its mails. */
 import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -11,6 +11,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { languages } from "#components/Profile";
 import { Moment } from "#components/Show";
+import { ContactBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ContactInput } from "#domain/Accounts";
@@ -42,6 +43,12 @@ class RemoveContact extends UiHttpApi.CommandService<RemoveContact>()("customer/
   endpoint: "removeContact",
 }) {}
 
+class InviteAgain extends UiHttpApi.CommandService<InviteAgain>()("customer/InviteAgain", {
+  ...commands,
+  group: "account",
+  endpoint: "inviteContact",
+}) {}
+
 const AddForm = Form.make("AddForm", {
   input: ContactInput,
   command: AddContact,
@@ -56,6 +63,11 @@ const filled = Form.filled(ContactInput);
 
 const RemoveButton = Action.make("RemoveButton", ContactId, {
   command: RemoveContact,
+  args: (id) => ({ params: { id } }),
+});
+
+const InviteButton = Action.make("InviteButton", ContactId, {
+  command: InviteAgain,
   args: (id) => ({ params: { id } }),
 });
 
@@ -159,13 +171,22 @@ export const Contacts = Html.component({
                           : common.none,
                     },
                     {
+                      name: own.state,
+                      cell: ({ state }) => ContactBadge(h, words, state),
+                    },
+                    {
                       name: own.lastLogin,
                       cell: ({ lastLoginAt }) => (lastLoginAt === null ? own.never : Moment(h, words, lastLoginAt)),
                     },
                     {
                       name: null,
-                      cell: ({ id, name }) =>
+                      cell: ({ id, name, state }) =>
                         h.div.class("row").children(
+                          (state === "invited" || state === "missed") &&
+                            InviteButton(h, {
+                              key: `invite ${id}`,
+                              props: { subject: id, label: own.inviteAgain, look: "plain" },
+                            }),
                           h.a
                             .class("button button-plain")
                             .attr("href", CustomerRoute.Contacts.href({ search: { edit: id } }))
@@ -189,4 +210,12 @@ export const Contacts = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListContacts.layer, AddContact.layer, EditContact.layer, RemoveContact.layer]));
+  .pipe(
+    Component.provide([
+      ListContacts.layer,
+      AddContact.layer,
+      EditContact.layer,
+      RemoveContact.layer,
+      InviteAgain.layer,
+    ]),
+  );

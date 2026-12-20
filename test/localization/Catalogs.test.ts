@@ -35,6 +35,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   note: ["Goodwill"],
   on: [true, false],
   order: ["ORD-17"],
+  owner: ["Grace Hopper"],
   payment: ["pi_1"],
   quote: ["QUO-3"],
   reason: ["insufficient funds"],

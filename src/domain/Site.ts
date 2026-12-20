@@ -1,7 +1,7 @@
 /** What every page shows of the installation, and to whom. */
 import { Schema } from "effect";
 
-import { CustomerSession, StaffSession } from "./Access.ts";
+import { CustomerSession, StaffSession, UserSession } from "./Access.ts";
 import { Language } from "./Language.ts";
 import { Currency } from "./Money.ts";
 import { AttachmentLimits } from "./Support.ts";
@@ -54,7 +54,13 @@ const visit = {
 };
 
 /** Someone looks at a page for customers, whether they are signed in or not. */
-export const CustomerVisit = Schema.Struct({ ...visit, session: Schema.NullOr(CustomerSession) });
+export const CustomerVisit = Schema.Struct({
+  ...visit,
+  /** Who it is, unless it is a stranger or an administrator who acts for a customer. */
+  person: Schema.NullOr(UserSession),
+  /** The account that they have chosen, if they have. */
+  session: Schema.NullOr(CustomerSession),
+});
 export type CustomerVisit = typeof CustomerVisit.Type;
 
 /** Someone looks at a page for staff. */

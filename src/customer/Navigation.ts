@@ -1,9 +1,8 @@
 /** How the pages belong together, and who sees the links to them. */
 import { Array, Option } from "effect";
 
-import { type CustomerSession, mayAccess } from "#domain/Access";
+import { type CustomerNeed, type CustomerSession, mayAccess } from "#domain/Access";
 import type { SiteView } from "#domain/Site";
-import type { ContactPermission } from "#domain/Vocabulary";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
 import { CustomerRoute } from "./routes.ts";
@@ -15,7 +14,7 @@ export type Area = keyof CustomerTexts["frame"]["areas"];
 interface Entry {
   readonly tag: keyof CustomerTexts["titles"];
   readonly href: () => string;
-  readonly needs: ContactPermission | "any" | "owner";
+  readonly needs: CustomerNeed;
 }
 
 const tabs: Readonly<Record<Area, ReadonlyArray<Entry>>> = {
@@ -28,15 +27,16 @@ const tabs: Readonly<Record<Area, ReadonlyArray<Entry>>> = {
     { tag: "Invoices", href: CustomerRoute.Invoices.href, needs: "billing" },
     { tag: "Credit", href: CustomerRoute.Credit.href, needs: "billing" },
     { tag: "PayMethods", href: CustomerRoute.PayMethods.href, needs: "billing" },
-    { tag: "Quotes", href: CustomerRoute.Quotes.href, needs: "billing" },
-    { tag: "Affiliate", href: CustomerRoute.Affiliate.href, needs: "billing" },
+    { tag: "Quotes", href: CustomerRoute.Quotes.href, needs: "quotes" },
+    { tag: "Affiliate", href: CustomerRoute.Affiliate.href, needs: "affiliate" },
   ],
   support: [{ tag: "Tickets", href: CustomerRoute.Tickets.href, needs: "support" }],
   account: [
     { tag: "Account", href: CustomerRoute.Account.href, needs: "profile" },
-    { tag: "Security", href: CustomerRoute.Security.href, needs: "any" },
-    { tag: "Contacts", href: CustomerRoute.Contacts.href, needs: "owner" },
-    { tag: "Mails", href: CustomerRoute.Mails.href, needs: "owner" },
+    { tag: "Security", href: CustomerRoute.Security.href, needs: "self" },
+    { tag: "Contacts", href: CustomerRoute.Contacts.href, needs: "contacts" },
+    { tag: "Mails", href: CustomerRoute.Mails.href, needs: "mails" },
+    { tag: "Accounts", href: CustomerRoute.Accounts.href, needs: "self" },
   ],
 };
 
@@ -71,6 +71,8 @@ const areaOf: Partial<Record<Tag, Area>> = {
   Account: "account",
   Security: "account",
   Contacts: "account",
+  Accounts: "account",
+  NewAccount: "account",
   Mails: "account",
   Mail: "account",
 };

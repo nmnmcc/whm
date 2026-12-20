@@ -25,7 +25,7 @@ import { Visit } from "./Visit.ts";
 
 class AskForLink extends UiHttpApi.CommandService<AskForLink>()("customer/AskForLink", {
   ...commands,
-  group: "account",
+  group: "self",
   endpoint: "requestVerification",
 }) {}
 const SendAgain = Action.make("SendAgain", Schema.Null, { command: AskForLink, args: () => ({}) });
@@ -66,7 +66,7 @@ const Frame = Html.component({
   ],
   view: (h, { hasSentLink, route }) => {
     const { texts, visit, words } = h.reads;
-    const { session, site } = visit;
+    const { person, session, site } = visit;
     const { common } = words.messages;
     const { frame, titles } = texts;
     const places = session === null ? [] : Navigation.placesFor(session, site, route);
@@ -93,14 +93,20 @@ const Frame = Html.component({
           ),
           h.div.class("last row").children(
             CartLink(h, { props: { isCurrent: route._tag === "Cart" } }),
-            session === null
-              ? h.a.class("button").attr("href", CustomerRoute.SignIn.href()).children(common.signIn)
-              : session.as._tag === "Staff"
-                ? null
-                : SignOut(h, {
-                    props: { subject: "customer", label: common.signOut, look: "plain" },
-                    onEmit: { Done: () => Message.SignedOut() },
-                  }),
+            session === null &&
+              person === null &&
+              h.a.class("button").attr("href", CustomerRoute.SignIn.href()).children(common.signIn),
+            person !== null &&
+              person.accounts > 1 &&
+              h.a
+                .class("button button-plain")
+                .attr("href", CustomerRoute.Accounts.href())
+                .children(frame.switchAccount),
+            person !== null &&
+              SignOut(h, {
+                props: { subject: "customer", label: common.signOut, look: "plain" },
+                onEmit: { Done: () => Message.SignedOut() },
+              }),
           ),
         ),
       ),
@@ -116,10 +122,9 @@ const Frame = Html.component({
                 onEmit: { Done: () => Message.StoppedActing() },
               }),
             ),
-          session !== null &&
-            session.as._tag === "Owner" &&
+          person !== null &&
             site.verification &&
-            !session.isVerified &&
+            !person.isVerified &&
             route._tag !== "VerifyEmail" &&
             h.div
               .class("notice notice-warn row")
@@ -164,7 +169,7 @@ const Frame = Html.component({
                 ),
                 h.a.attr("href", site.sourceUrl).children(common.source),
               ),
-            session === null && Languages(h, words, CustomerRoute.print(route)),
+            session === null && person === null && Languages(h, words, CustomerRoute.print(route)),
           ),
         ),
     );

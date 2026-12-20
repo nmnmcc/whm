@@ -16,8 +16,11 @@ for. whm does not sign mails itself.
 | Mail                                                                      | When                                                             |
 | ------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | Welcome to a new customer                                                 | Somebody has registered                                          |
-| Invitation to an account                                                  | Staff made an account, or somebody lets a contact sign in        |
-| Confirm the e-mail address, Reset the password, E-mail address changed    | As the names say                                                 |
+| Invitation to an account                                                  | Staff made an account, or added a colleague                      |
+| Invitation to somebody else’s account                                     | A contact may sign in                                            |
+| Confirm the e-mail address, Reset the password                            | As the names say                                                 |
+| Address for signing in changed                                            | As the name says. It goes to the old address                     |
+| Address of the account changed, New owner of the account                  | As the names say                                                 |
 | Order confirmation                                                        | An order was placed                                              |
 | New invoice                                                               | An invoice was issued on which something is left to pay          |
 | Payment reminder, Overdue notice                                          | [By your rules](billing.md#a-renewal-from-invoice-to-suspension) |
@@ -31,7 +34,8 @@ for. whm does not sign mails itself.
 | To staff: ticket given to someone                                         | A colleague has chosen who looks after a ticket                  |
 
 **Customers** get mails in their language. **Contacts** get copies of the kinds that are chosen for them: general, invoices,
-services, domains and support. Mails with a link to a password go to the person alone.
+services, domains and support. Mails about signing in go to the person
+alone.
 
 **Staff** choose in their profile what they get mails about: messages in tickets, new orders, and failed tasks. Everybody reads
 them in their own language, and only hears of what their [role](first-steps.md#9-colleagues) lets them see.

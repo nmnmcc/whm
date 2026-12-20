@@ -4,7 +4,7 @@ import { Array, Effect, Option, Redacted, Ref, Schema, String } from "effect";
 import { IpNetwork } from "effect/net";
 import { TestClock } from "effect/testing";
 
-import type { ContactInput, Registration } from "#domain/Accounts";
+import type { Registration } from "#domain/Accounts";
 import type { SignIn } from "#domain/Credentials";
 import { Refused } from "#domain/Errors";
 import type { AdminId } from "#domain/Ids";
@@ -73,6 +73,7 @@ const lastLink = Effect.gen(function* () {
 const isSignedIn = (token: Redacted.Redacted) => Effect.map(Sessions.customerOf(token), Option.isSome);
 
 const customer = Database.use(({ read }) => known(read.query.customers.findFirst()));
+const person = Database.use(({ read }) => known(read.query.users.findFirst()));
 
 const names = (search: string) =>
   Effect.map(inquiry(Accounts.list({ search })), ({ entries }) => Array.map(entries, ({ name }) => name));
@@ -81,20 +82,24 @@ const names = (search: string) =>
 const offered = (search: string) =>
   Effect.map(inquiry(Accounts.cards(search)), (cards) => Array.map(cards, ({ name }) => name));
 
-const owner = Effect.map(customer, ({ id }): Person => ({ _tag: "Customer", id }));
+const owner = Effect.map(customer, ({ ownerId: id }): Person => ({ _tag: "User", id }));
 
 layer(World.layer, { buildPerTest: true })("Customers", (test) => {
   test.effect("register, sign out and sign in again", () =>
     Effect.gen(function* () {
       const token = yield* register();
       const session = yield* Sessions.customerOf(token);
-      World.isWith(Option.getOrUndefined(session), { name: "Ada Lovelace", as: { _tag: "Owner" }, region: "GB" });
+      World.isWith(Option.getOrUndefined(session), {
+        name: "Ada Lovelace",
+        as: { _tag: "Owner", id: (yield* customer).ownerId, name: "Ada Lovelace" },
+        region: "GB",
+      });
       yield* operation(Sessions.end(token));
       assert.isFalse(yield* isSignedIn(token));
       assert.isTrue(yield* isSignedIn(yield* signIn()));
       assert.strictEqual(yield* answer(signIn({ password: other })), "credentials_wrong");
       assert.strictEqual(yield* answer(signIn({ email: Email.make("nobody@example.com") })), "credentials_wrong");
-      assert.strictEqual(yield* answer(register()), "customers_email_taken");
+      assert.strictEqual(yield* answer(register()), "users_email_taken");
     }),
   );
 
@@ -151,7 +156,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       assert.strictEqual(yield* answer(signIn()), "credentials_wrong");
       assert.strictEqual(yield* answer(signIn({ password: other })), "done");
       // Following the link has shown that the address is theirs.
-      assert.isNotNull((yield* customer).verifiedAt);
+      assert.isNotNull((yield* person).verifiedAt);
 
       yield* Credentials.requestReset("customer", ada).pipe(fromHere);
       const late = yield* lastLink;
@@ -164,9 +169,9 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
     Effect.gen(function* () {
       const token = yield* register();
       const elsewhere = yield* signIn();
-      const person = yield* owner;
+      const ownself = yield* owner;
       const change = (current: Redacted.Redacted) =>
-        answer(Credentials.changePassword(person, { current, next: other }, token).pipe(fromHere));
+        answer(Credentials.changePassword(ownself, { current, next: other }, token).pipe(fromHere));
       assert.strictEqual(yield* change(other), "password_wrong");
       assert.strictEqual(yield* change(password), "done");
       assert.isTrue(yield* isSignedIn(token));
@@ -177,11 +182,11 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
   test.effect("sign in with an authenticator, whose codes work once", () =>
     Effect.gen(function* () {
       yield* register();
-      const person = yield* owner;
-      const { secret, uri } = yield* inquiry(Credentials.proposeTotp(person));
+      const ownself = yield* owner;
+      const { secret, uri } = yield* inquiry(Credentials.proposeTotp(ownself));
       assert.include(Redacted.value(uri), encodeURIComponent(ada));
       const enable = Effect.flatMap(Totp.code(secret), (code) =>
-        answer(Credentials.enableTotp(person, { secret, code: Redacted.make(code), password })),
+        answer(Credentials.enableTotp(ownself, { secret, code: Redacted.make(code), password })),
       );
       assert.strictEqual(yield* enable, "done");
       assert.strictEqual(yield* enable, "totp_already_on");
@@ -192,8 +197,8 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       yield* TestClock.adjust("1 minute");
       assert.strictEqual(yield* withCode, "done");
       assert.strictEqual(yield* withCode, "totp_wrong");
-      assert.strictEqual(yield* answer(Credentials.disableTotp(person, other)), "password_wrong");
-      yield* Credentials.disableTotp(person, password);
+      assert.strictEqual(yield* answer(Credentials.disableTotp(ownself, other)), "password_wrong");
+      yield* Credentials.disableTotp(ownself, password);
       assert.strictEqual(yield* answer(signIn()), "done");
     }),
   );
@@ -203,53 +208,22 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       yield* World.setRules({ verifyEmail: true });
       yield* register();
       const old = yield* lastLink;
-      const { id } = yield* customer;
+      const { ownerId: id } = yield* customer;
       const next = Email.make("countess@example.com");
-      assert.strictEqual(yield* answer(Accounts.changeEmail(id, { email: next, password: other })), "password_wrong");
-      yield* Accounts.changeEmail(id, { email: next, password });
+      const change = (typed: Redacted.Redacted) => Credentials.changeEmail(id, { email: next, password: typed });
+      assert.strictEqual(yield* answer(change(other)), "password_wrong");
+      yield* change(password);
       const verify = (token: Redacted.Redacted) => answer(operation(Credentials.verifyEmail(token)).pipe(fromHere));
       const link = yield* lastLink;
       assert.strictEqual(yield* World.mailsOf("EmailChanged"), 1);
       assert.strictEqual(yield* verify(old), "link_expired");
-      assert.isNull((yield* customer).verifiedAt);
+      assert.isNull((yield* person).verifiedAt);
       assert.strictEqual(yield* verify(link), "done");
-      assert.isNotNull((yield* customer).verifiedAt);
+      assert.isNotNull((yield* person).verifiedAt);
+      // The mails about the account had gone to the same address, and go along.
+      assert.strictEqual((yield* customer).email, next);
       assert.strictEqual(yield* answer(signIn()), "credentials_wrong");
       assert.strictEqual(yield* answer(signIn({ email: next })), "done");
-    }),
-  );
-
-  test.effect("let contacts in, with the permissions they give, and out again", () =>
-    Effect.gen(function* () {
-      const { id: customerId } = yield* World.addCustomer();
-      const contact: ContactInput = {
-        name: "Charles Babbage",
-        email: ada,
-        phone: null,
-        language: "fr",
-        canSignIn: true,
-        permissions: ["billing"],
-        copies: ["invoice"],
-      };
-      const id = yield* World.onAccount(customerId, Accounts.addContact(contact));
-      yield* Credentials.resetPassword({ token: yield* lastLink, password }).pipe(fromHere);
-      const token = yield* signIn();
-      World.isWith(Option.getOrUndefined(yield* Sessions.customerOf(token)), {
-        id: customerId,
-        language: "fr",
-        permissions: ["billing"],
-        as: { _tag: "Contact", id, name: "Charles Babbage" },
-      });
-      const { id: stranger } = yield* World.addCustomer("Mallory");
-      assert.strictEqual(yield* answer(World.onAccount(stranger, Accounts.removeContact(id))), "NotFound");
-      yield* World.onAccount(customerId, Accounts.editContact(id, { ...contact, canSignIn: false }));
-      assert.isFalse(yield* isSignedIn(token));
-      assert.strictEqual(yield* answer(signIn()), "credentials_wrong");
-      yield* Credentials.requestReset("customer", ada).pipe(fromHere);
-      yield* World.work;
-      assert.strictEqual(yield* World.mailsOf("ResetPassword"), 0);
-      yield* World.onAccount(customerId, Accounts.removeContact(id));
-      assert.deepStrictEqual(yield* inquiry(ofAccount(customerId)(Accounts.contactList)), []);
     }),
   );
 
@@ -284,9 +258,10 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       );
       assert.strictEqual(yield* close, "done");
       assert.isFalse(yield* isSignedIn(token));
-      assert.strictEqual(yield* answer(signIn()), "account_closed");
+      // They are still someone who can sign in, but get into no account.
+      assert.isFalse(yield* isSignedIn(yield* signIn()));
       yield* World.onAccount(id, Accounts.mark("active"));
-      assert.strictEqual(yield* answer(signIn()), "done");
+      assert.isTrue(yield* isSignedIn(yield* signIn()));
     }),
   );
 

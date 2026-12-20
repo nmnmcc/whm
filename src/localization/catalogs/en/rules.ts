@@ -1,9 +1,9 @@
 import type { Messages } from "../../Messages.ts";
 
 export const rule: Messages["rule"] = {
-  logins_pkey: "This e-mail address already belongs to an account.",
-  customers_email_taken: "This e-mail address already belongs to an account.",
-  contacts_email_taken: "This e-mail address already belongs to an account.",
+  users_email_taken: "Someone already signs in with this e-mail address.",
+  contacts_email_taken: "The account already has a contact with this address.",
+  contacts_user_once: "This person already belongs to the account.",
   customers_credit_covers: "The account does not have that much credit.",
   customers_currency_final: "The currency cannot change any more, because there are orders or invoices in it.",
   customer_groups_name_taken: "There is already a customer group with this name.",
@@ -47,6 +47,7 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "The amount must be greater than zero.",
   attachment_refused: "This file cannot be attached. Check its type and size.",
   attachments_too_many: "At most ten files can be attached to a message.",
+  contact_not_member: "Only a contact who has accepted the invitation can become the owner.",
   auth_code_required: "The transfer of this domain needs its transfer code.",
   cancellation_not_offered: "Services cannot be cancelled here. Please write to us.",
   credentials_wrong: "The address or the password is wrong.",
@@ -60,6 +61,7 @@ export const rule: Messages["rule"] = {
   domain_required: "This product needs a domain name.",
   email_not_verified: "Please confirm your e-mail address first.",
   gateway_disabled: "This payment method is not available.",
+  invitation_not_open: "This contact has no open invitation.",
   in_use: "This is still in use and cannot be deleted.",
   reference_missing: "Something chosen here no longer exists. Please reload the page and choose again.",
   invoice_covers_time:

@@ -9,6 +9,7 @@ export const frame: CustomerTexts["frame"] = {
     account: "Compte",
   },
   terms: "Conditions générales",
+  switchAccount: "Changer de compte",
   unverified: "Veuillez confirmer votre adresse e-mail à l’aide du lien que nous vous avons envoyé.",
   sendAgain: "Renvoyer le lien",
   sent: "Le lien a été envoyé.",

@@ -16,6 +16,8 @@ export const titles: StaffTexts["titles"] = {
   CustomerMails: "邮件",
   CustomerMail: "邮件",
   CustomerGroups: "客户组",
+  Users: "用户",
+  User: "用户",
   Mailings: "群发邮件",
   Orders: "订单",
   Order: "订单",

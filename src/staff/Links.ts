@@ -4,7 +4,7 @@ import type { Html } from "effect/ui/html";
 import { InvoiceBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
 import type { DomainId } from "#domain/Ids";
-import type { CustomerName, GroupName, InvoiceName, OrderName, ServiceName } from "#domain/Reference";
+import type { CustomerName, GroupName, InvoiceName, OrderName, ServiceName, UserName } from "#domain/Reference";
 import type { HostName } from "#domain/Text";
 
 import { StaffRoute } from "./routes.ts";
@@ -29,6 +29,10 @@ export const CustomerLink = <M>(h: Html.H<M>, { sees }: Reader, { group, id, nam
       link(h, sees("Customer"), StaffRoute.Customer.href({ params: { id } }), name),
       group !== null && group.hue !== null && h.small(GroupTag(h, group)),
     );
+
+/** Someone who signs in on the side of customers. */
+export const UserLink = <M>(h: Html.H<M>, { sees }: Reader, { id, name }: typeof UserName.Type) =>
+  link(h, sees("User"), StaffRoute.User.href({ params: { id } }), name);
 
 export const OrderLink = <M>(h: Html.H<M>, { sees }: Reader, { id, number }: typeof OrderName.Type) =>
   link(h, sees("Order"), StaffRoute.Order.href({ params: { id } }), number);
