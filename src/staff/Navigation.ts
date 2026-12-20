@@ -27,6 +27,7 @@ const all: ReadonlyArray<Section> = [
   {
     area: "planning",
     entries: [
+      entry("Calendar", StaffRoute.Calendar),
       entry("Todos", StaffRoute.Todos),
       entry("Board", StaffRoute.Board),
       entry("Notebook", StaffRoute.Notebook),

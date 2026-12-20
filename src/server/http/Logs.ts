@@ -3,6 +3,7 @@ import { HttpApiBuilder } from "effect/http-api";
 import { Api } from "#domain/api/Api";
 
 import * as DailyHistory from "../DailyHistory.ts";
+import * as FirstPage from "../FirstPage.ts";
 import * as Health from "../Health.ts";
 import * as Logs from "../Logs.ts";
 import { inquiry, operation } from "../Operation.ts";
@@ -28,6 +29,11 @@ export const OverviewLive = HttpApiBuilder.group(Api, "overview", (handlers) =>
     search: ({ query }) => inquiry(Search.find(query)),
     health: () => inquiry(Health.state),
     firstSteps: () => inquiry(Health.firstSteps),
+    arrangement: () => inquiry(FirstPage.arrangement),
+    arrange: ({ payload }) => operation(FirstPage.arrange(payload.parts)),
+    trend: ({ query }) => inquiry(FirstPage.trend(query.step)),
+    onlineCustomers: () => inquiry(FirstPage.onlineCustomers),
+    onlineStaff: () => inquiry(FirstPage.onlineStaff),
     income: () => inquiry(Reports.income),
   }),
 );

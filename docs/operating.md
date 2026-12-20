@@ -52,10 +52,39 @@ For each entry, find out why it failed: the entry says it, and **Logs → Module
 
 An entry that is not touched stays for as many days as **Keep the log of other systems (days)** says.
 
+## The first page
+
+**Overview** shows what waits for someone, your own to-dos, orders and income by days, months or years, the last daily work,
+whether whm is well, the latest activity, who is online, and how full the servers are. Everyone sees only the parts that their
+role allows. A click on the name of a part folds it, and **Arrange this page** puts the parts in another order or hides them.
+That holds for you alone.
+
+Someone is online if they asked for a page in the last 15 minutes. whm writes down when a session was last used, to about five
+minutes, and nothing about what they looked at. Income in several currencies is added up at the exchange rates of now. whm does
+not show what your payment providers owe you, as each of them does that on pages of its own.
+
+## Finding things
+
+The field **Search everything** is on every page of the staff. The key `/` leads to it, and so does Ctrl+K, or ⌘K on a Mac.
+It shows what it finds while you type, the arrows choose, and Enter opens. It knows
+
+- customers and their contacts by name, company, e-mail address, phone or tax number,
+- services by domain, user name or IP address, and domains by name,
+- invoices, orders, quotes and tickets by number, quotes and tickets also by subject and by the name of who has no account,
+- payments by the number that the payment provider gave them, and stored cards by their last four digits,
+- and the pages of the staff by their names.
+
+Parts of words are enough, and capitals and accents do not matter. Everyone finds only what their role may see, and tickets
+only of their departments. If you press Enter before something is chosen, or have no scripts, a page with more results comes.
+
 ## What the staff plan
 
 **Planning** is for the staff themselves. Everyone who can sign in as staff has it:
 
+- **Calendar** shows a month, a week or a day: the events that you write down, the to-dos with a day, and the services, add-ons
+  and domains whose next period begins then. Whoever may not see services does not see these. An event takes a day or several,
+  with times or without, and can come again from every day to every year. What begins on the 31st begins on the last day of a
+  shorter month. The times are on the clocks of the operator, and all staff see and change the same events.
 - **To-do** is what has to be done, until when and by whom. Whoever is given something gets a mail. whm adds what it cannot do
   about a domain, and takes it off the list once the domain says that it is done.
 - **Board** has notes for everyone, or for the roles that you choose.

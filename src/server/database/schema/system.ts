@@ -15,6 +15,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
+import { Arrangement } from "#domain/Arrangement";
 import { Attempt, DeliveryStatus, Event, EventName, HookConditions } from "#domain/Hooks";
 import type {
   AdminId,
@@ -108,6 +109,10 @@ export const admins = snakeCase.table(
     timeZone: text(),
     /** What the administrator wants mails about. */
     notices: json(Schema.Array(StaffNotice)).notNull(),
+    /** How they like their first page. What it does not name is there as it is at first. */
+    overview: json(Arrangement)
+      .notNull()
+      .default(sql`'[]'`),
     disabled: boolean().notNull().default(false),
     createdAt: instant()
       .notNull()

@@ -17,6 +17,7 @@ import { planning } from "./planning.ts";
 import { profile } from "./profile.ts";
 import { reports } from "./reports.ts";
 import { sales } from "./sales.ts";
+import { search } from "./search.ts";
 import { setup } from "./setup.ts";
 import { support } from "./support.ts";
 import { titles } from "./titles.ts";
@@ -46,5 +47,6 @@ export const texts = {
   hooks,
   planning,
   health,
+  search,
 };
 export type StaffTexts = typeof texts;

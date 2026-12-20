@@ -8,7 +8,7 @@ import type { Wording } from "#components/Words";
 import * as CalendarDate from "#domain/CalendarDate";
 import { shared } from "#localization/catalogs/en/shared";
 import * as Reader from "#localization/Words";
-import { isWorthDrawing, MonthChart } from "#staff/pages/reports/MonthChart";
+import { BarChart, isWorthDrawing, type Picture } from "#staff/BarChart";
 
 const utc = DateTime.zoneMakeNamedUnsafe("UTC");
 const openedAt = DateTime.makeUnsafe("2026-03-01T12:00:00Z");
@@ -18,26 +18,37 @@ const words: Wording = {
   today: CalendarDate.ofInstant(DateTime.setZone(openedAt, utc)),
 };
 
-const valueOf = (month: string, value: number) => ({
-  month: CalendarDate.CalendarDate.make(month),
+const valueOf = (from: string, value: number) => ({
+  from: CalendarDate.CalendarDate.make(from),
   value,
   text: `${value} EUR`,
 });
 
 /** More was paid back in January than came in. */
-const picture = { title: "Net income", values: [valueOf("2025-12-01", 100), valueOf("2026-01-01", -50)] };
+const picture: Picture = {
+  title: "Net income",
+  step: "month",
+  values: [valueOf("2025-12-01", 100), valueOf("2026-01-01", -50)],
+};
 
-const Chart = Html.component({
-  name: "Chart",
-  props: Schema.Struct({}),
-  model: Schema.Null,
-  message: Schema.Never,
-}).make({ init: () => null, update: ($) => $.model, view: (h) => MonthChart(h, words, picture) });
+const chartOf = (drawn: Picture) =>
+  Html.component({
+    name: "Chart",
+    props: Schema.Struct({}),
+    model: Schema.Null,
+    message: Schema.Never,
+  }).make({ init: () => null, update: ($) => $.model, view: (h) => BarChart(h, words, drawn) });
 
-describe("A chart of months", () => {
+/** What stands in a chart besides the numbers of its lines. */
+const told = (step: Picture["step"], values: Picture["values"]) =>
+  Effect.map(HtmlScene.make(chartOf({ title: "Orders", step, values }), {}), ({ root }) =>
+    Array.filter(Array.map(Locator.all(root, Locator.tag("text")), Locator.textOf), (text) => !/^\d$/.test(text)),
+  );
+
+describe("A chart of steps", () => {
   it.effect("has bars up and down from zero, as high as their values", () =>
     Effect.gen(function* () {
-      const { root } = yield* HtmlScene.make(Chart, {});
+      const { root } = yield* HtmlScene.make(chartOf(picture), {});
       const bars = Array.map(Locator.all(root, Locator.className("chart-bar")), ({ attrs }) => [
         attrs?.["y"],
         attrs?.["height"],
@@ -52,7 +63,7 @@ describe("A chart of months", () => {
 
   it.effect("names itself, its lines and every month", () =>
     Effect.gen(function* () {
-      const { root } = yield* HtmlScene.make(Chart, {});
+      const { root } = yield* HtmlScene.make(chartOf(picture), {});
       assert.strictEqual(Locator.all(root, HtmlLocator.role("img", { name: "Net income" })).length, 1);
       assert.deepStrictEqual(Array.map(Locator.all(root, Locator.tag("text")), Locator.textOf), [
         "-50",
@@ -63,6 +74,25 @@ describe("A chart of months", () => {
         "Dec",
         "January 2026: -50 EUR",
         "Jan",
+        "2026",
+      ]);
+    }),
+  );
+
+  it.effect("names days by their month, and years by themselves", () =>
+    Effect.gen(function* () {
+      assert.deepStrictEqual(yield* told("day", [valueOf("2026-02-28", 1), valueOf("2026-03-01", 2)]), [
+        "28 Feb 2026: 1 EUR",
+        "28",
+        "1 Mar 2026: 2 EUR",
+        "01",
+        "Mar",
+      ]);
+      assert.deepStrictEqual(yield* told("year", [valueOf("2025-01-01", 1), valueOf("2026-01-01", 2)]), [
+        "2025: 1 EUR",
+        "2025",
+        "",
+        "2026: 2 EUR",
         "2026",
       ]);
     }),

@@ -1,22 +1,23 @@
-/** A number for each month, drawn as bars. The table of the report says the same in text. */
+/** A number for each day, month or year, drawn as bars. Whoever cannot see it needs the same in text beside it. */
 import { Array, Number, Option, Order, pipe, String } from "effect";
 import type { Html } from "effect/ui/html";
 
 import type { Wording } from "#components/Words";
+import type { Step } from "#domain/Arrangement";
 import type { CalendarDate } from "#domain/CalendarDate";
 
 /** Of the drawing, in pixels. Widths are shares, so that it fits every screen while its letters keep their size. */
 const toldLine = 12;
 const top = 28;
 const bottom = 188;
-const monthLine = 206;
-const yearLine = 222;
+const stepLine = 206;
+const spanLine = 222;
 const height = 228;
 const round = 4;
 
 /** The share of the width, in percent, that the numbers of the lines have for themselves. */
 const gutter = 11;
-/** Fewer months do not make wider bars. */
+/** Fewer steps do not make wider bars. */
 const fewest = 12;
 
 /** The next larger 1, 2 or 5 with zeros, so that the lines stand at numbers that people like. */
@@ -32,25 +33,36 @@ const stepFor = (range: number) => {
 
 const sized = (size: number): string => `${Number.round(size, 2)}`;
 
-export interface MonthValue {
-  /** The first day of the month. */
-  readonly month: CalendarDate;
+export interface StepValue {
+  /** The first day of the step. */
+  readonly from: CalendarDate;
   readonly value: number;
   readonly text: string;
 }
 
-const isJanuary = ({ month }: MonthValue): boolean => String.slice(5, 7)(month) === "01";
-
 export interface Picture {
   readonly title: string;
-  readonly values: ReadonlyArray<MonthValue>;
+  readonly step: Step;
+  readonly values: ReadonlyArray<StepValue>;
 }
 
-/** One month alone, or nothing at all, makes no picture. */
+/** How steps are named, and what stands below the first one of a month or a year. */
+const naming = ({ format }: Wording) => {
+  const yearOf = String.slice(0, 4);
+  return {
+    day: { name: format.day, short: String.slice(8, 10), span: format.shortMonth, isFirst: String.endsWith("-01") },
+    month: { name: format.month, short: format.shortMonth, span: yearOf, isFirst: String.endsWith("-01-01") },
+    year: { name: yearOf, short: yearOf, span: () => "", isFirst: () => false },
+  } satisfies Record<Step, unknown>;
+};
+
+/** One step alone, or nothing at all, makes no picture. */
 export const isWorthDrawing = ({ values }: Picture): boolean =>
   values.length > 1 && Array.some(values, ({ value }) => value !== 0);
 
-export const MonthChart = <M>(h: Html.H<M>, { format }: Wording, { title, values }: Picture) => {
+export const BarChart = <M>(h: Html.H<M>, words: Wording, { step: length, title, values }: Picture) => {
+  const { format } = words;
+  const { isFirst, name, short, span } = naming(words)[length];
   const all = [0, ...Array.map(values, ({ value }) => value)] as const;
   const highest = Array.max(all, Order.Number);
   const lowest = Array.min(all, Order.Number);
@@ -63,8 +75,11 @@ export const MonthChart = <M>(h: Html.H<M>, { format }: Wording, { title, values
   const zero = bottom + heightOf(first * step);
 
   const band = (100 - gutter) / Math.max(values.length, fewest);
-  // The year stands below its January, or below the first month if there is none, and the months are named from there.
-  const anchor = Option.getOrElse(Array.findFirstIndex(values, isJanuary), () => 0);
+  // A year stands below its January, or below the first month if there is none, and the months are named from there.
+  const anchor = Option.getOrElse(
+    Array.findFirstIndex(values, ({ from }) => isFirst(from)),
+    () => 0,
+  );
   const every = Math.ceil(values.length / fewest);
 
   return h.figure.class("chart").children(
@@ -80,12 +95,12 @@ export const MonthChart = <M>(h: Html.H<M>, { format }: Wording, { title, values
           );
       }),
       ...Array.map(values, (each, index) => {
-        const { month, text, value } = each;
+        const { from, text, value } = each;
         const size = heightOf(Math.abs(value));
         const start = gutter + index * band;
         const middle = `${sized(start + band / 2)}%`;
         return h.g
-          .key(month)
+          .key(from)
           .class("chart-month")
           .children(
             // The whole height answers to the pointer, also where the bar is small.
@@ -95,7 +110,7 @@ export const MonthChart = <M>(h: Html.H<M>, { format }: Wording, { title, values
             h.svgText
               .class("chart-told")
               .attrs({ x: "100%", y: `${toldLine}`, "text-anchor": "end" })
-              .children(`${format.month(month)}: ${text}`),
+              .children(`${name(from)}: ${text}`),
             // Only the end of a bar is round. Its foot is cut off at zero.
             value !== 0 &&
               h.svg
@@ -112,12 +127,10 @@ export const MonthChart = <M>(h: Html.H<M>, { format }: Wording, { title, values
             (index - anchor) % every === 0 &&
               h.svgText
                 .class((index - anchor) % (2 * every) !== 0 && "chart-spare")
-                .attrs({ x: middle, y: `${monthLine}`, "text-anchor": "middle" })
-                .children(format.shortMonth(month)),
-            (isJanuary(each) || index === anchor) &&
-              h.svgText
-                .attrs({ x: middle, y: `${yearLine}`, "text-anchor": "middle" })
-                .children(String.slice(0, 4)(month)),
+                .attrs({ x: middle, y: `${stepLine}`, "text-anchor": "middle" })
+                .children(short(from)),
+            (isFirst(from) || index === anchor) &&
+              h.svgText.attrs({ x: middle, y: `${spanLine}`, "text-anchor": "middle" }).children(span(from)),
           );
       }),
     ),

@@ -14,11 +14,11 @@ import { Cell, type ColumnName, mostRows, reports } from "#domain/Reports";
 import { addressIn } from "#domain/Site";
 import { cellText } from "#localization/Cells";
 
+import { BarChart, isWorthDrawing, type Picture, type StepValue } from "../../BarChart.ts";
 import { addresses, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { isWorthDrawing, MonthChart, type MonthValue, type Picture } from "./MonthChart.ts";
 
 class GetReport extends UiHttpApi.QueryService<GetReport>()("staff/GetReport", {
   ...queries,
@@ -76,13 +76,13 @@ export const Report = Html.component({
           Array.findFirstIndex(names, (each) => each === column),
           Option.flatMap((index) => Array.get(row, index)),
         );
-      const monthly = (rows: ReadonlyArray<Row>, column: ColumnName): ReadonlyArray<MonthValue> =>
+      const monthly = (rows: ReadonlyArray<Row>, column: ColumnName): ReadonlyArray<StepValue> =>
         pipe(
           Array.map(rows, (row) =>
             Option.gen(function* () {
               const month = yield* Option.filter(cellOf(row, "month"), Cell.guards.Month);
               const cell = yield* cellOf(row, column);
-              return { month: month.value, value: yield* sizeOf(cell), text: cellText(cell, reading) };
+              return { from: month.value, value: yield* sizeOf(cell), text: cellText(cell, reading) };
             }),
           ),
           Array.getSomes,
@@ -101,13 +101,14 @@ export const Report = Html.component({
                 Record.toEntries,
                 Array.map(([currency, ofCurrency]) => ({
                   title: own.chart.net(currency),
+                  step: "month" as const,
                   values: monthly(ofCurrency, "net"),
                 })),
               )
             : name === "customers"
               ? [
-                  { title: own.chart.newCustomers, values: monthly(rows, "newCustomers") },
-                  { title: own.chart.orders, values: monthly(rows, "orders") },
+                  { title: own.chart.newCustomers, step: "month" as const, values: monthly(rows, "newCustomers") },
+                  { title: own.chart.orders, step: "month" as const, values: monthly(rows, "orders") },
                 ]
               : [],
           isWorthDrawing,
@@ -161,7 +162,7 @@ export const Report = Html.component({
                   h.div
                     .class("columns columns-l")
                     .children(
-                      ...Array.map(pictures, (each) => h.div.key(each.title).children(MonthChart(h, words, each))),
+                      ...Array.map(pictures, (each) => h.div.key(each.title).children(BarChart(h, words, each))),
                     ),
                 Table(h, words, {
                   rows: lines,

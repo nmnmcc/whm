@@ -2,7 +2,8 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, index, pgEnum, primaryKey, snakeCase, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
-import type { AdminId, BoardNoteId, DomainId, RoleId, TodoId } from "#domain/Ids";
+import { type ClockTime, Repetition } from "#domain/Calendar";
+import type { AdminId, BoardNoteId, CalendarEventId, DomainId, RoleId, TodoId } from "#domain/Ids";
 import { HandWork, TodoStatus } from "#domain/Todos";
 import type { Hue } from "#domain/Vocabulary";
 
@@ -10,6 +11,7 @@ import { day, id, instant } from "../columns.ts";
 import { domains } from "./sales.ts";
 import { admins, roles } from "./system.ts";
 
+export const repetition = pgEnum("repetition", Repetition.literals);
 export const todoStatus = pgEnum("todo_status", TodoStatus.literals);
 export const handWork = pgEnum("hand_work", HandWork.literals);
 
@@ -40,6 +42,33 @@ export const todos = snakeCase.table(
       .on(t.domainId, t.work)
       .where(sql`${t.status} <> 'done'`),
     index().on(t.status, t.id),
+    index("todos_open")
+      .on(t.dueOn)
+      .where(sql`${t.status} <> 'done'`),
+  ],
+);
+
+/** An event of the operator, once or again and again. Its times are on the clocks of the operator. */
+export const calendarEvents = snakeCase.table(
+  "calendar_events",
+  {
+    id: id<CalendarEventId>(),
+    title: text().notNull(),
+    text: text().notNull(),
+    startsOn: day().notNull(),
+    endsOn: day().notNull(),
+    startsAt: text().$type<ClockTime>(),
+    endsAt: text().$type<ClockTime>(),
+    repeats: repetition(),
+    until: day(),
+  },
+  (t) => [
+    check(
+      "calendar_events_end_after_start",
+      sql`${t.endsOn} >= ${t.startsOn} and (${t.until} is null or ${t.until} >= ${t.startsOn})
+        and (${t.endsAt} is null or (${t.startsAt} is not null and (${t.endsOn} > ${t.startsOn} or ${t.endsAt} > ${t.startsAt})))`,
+    ),
+    index().on(t.startsOn),
   ],
 );
 

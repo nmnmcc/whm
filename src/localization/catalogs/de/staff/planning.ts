@@ -1,6 +1,52 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const planning: StaffTexts["planning"] = {
+  calendar: {
+    intro: "Was an jedem Tag fällig ist, und Termine, die das ganze Team sieht.",
+    add: "Neuer Termin",
+    edit: "Termin ändern",
+    views: {
+      month: "Monat",
+      week: "Woche",
+      day: "Tag",
+    },
+    shows: "Ansicht",
+    before: "Früher",
+    after: "Später",
+    today: "Heute",
+    kind: "Anzeigen",
+    kinds: {
+      Event: "Termine",
+      Todo: "Aufgaben",
+      Service: "Dienste",
+      Addon: "Zusatzleistungen",
+      Domain: "Domains",
+    },
+    more: (count) => `${count.text} weitere`,
+    nothing: "An diesem Tag steht nichts an.",
+    title: "Titel",
+    text: "Einzelheiten",
+    startsOn: "Erster Tag",
+    endsOn: "Letzter Tag",
+    startsAt: "Von",
+    endsAt: "Bis",
+    timesHint: (zone) =>
+      `Lassen Sie die Uhrzeiten leer, wenn der Termin den ganzen Tag dauert. Sie gelten in der Zeitzone ${zone}.`,
+    repeats: "Wiederholung",
+    once: "Keine",
+    repetitions: {
+      daily: "Täglich",
+      weekly: "Wöchentlich",
+      fortnightly: "Alle zwei Wochen",
+      monthly: "Monatlich",
+      quarterly: "Alle drei Monate",
+      yearly: "Jährlich",
+    },
+    until: "Zum letzten Mal bis",
+    untilHint: "Lassen Sie das Feld leer, wenn die Wiederholung nie endet.",
+    question: (title) => `„${title}“ löschen?`,
+    consequence: "Der Termin verschwindet für alle, mit allen Wiederholungen.",
+  },
   todos: {
     intro:
       "Was zu tun ist, von Ihnen oder von anderen im Team. whm trägt ein, was es bei einer Domain nicht selbst erledigen kann.",

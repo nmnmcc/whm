@@ -167,6 +167,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   apiKey: "API key",
   article: "article",
   boardNote: "note on the board",
+  calendarEvent: "event",
   cannedReply: "canned reply",
   category: "category",
   contact: "contact",

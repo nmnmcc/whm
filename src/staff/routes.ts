@@ -4,6 +4,8 @@ import { Route } from "effect/ui";
 
 import { CustomerFilter } from "#domain/Accounts";
 import { AffiliateFilter } from "#domain/Affiliates";
+import { Step } from "#domain/Arrangement";
+import { EntryKind } from "#domain/Calendar";
 import { CalendarDate } from "#domain/CalendarDate";
 import { ArticleFilter } from "#domain/Content";
 import { CreditFilter } from "#domain/Credit";
@@ -17,6 +19,7 @@ import {
   AnnouncementId,
   ArticleId,
   BoardNoteId,
+  CalendarEventId,
   CannedReplyId,
   CategoryId,
   CommissionId,
@@ -71,8 +74,21 @@ const New = Schema.Literal("new");
 /** Short lists have the form for one of their entries, or for a new one, on the same page. */
 const editing = <Id extends Schema.Codec<string, string>>(id: Id) => Schema.optionalKey(Schema.Union([New, id]));
 
+/** How much the calendar shows at once. */
+export const CalendarView = Schema.Literals(["month", "week", "day"]);
+export type CalendarView = typeof CalendarView.Type;
+
 export const StaffRoute = Route.union({
-  Overview: Route.make("/admin"),
+  Overview: Route.make("/admin", {
+    search: {
+      /** Whether the parts of the page are arranged. */
+      arrange: Schema.optionalKey(Schema.Literal("yes")),
+      /** How long the steps of the picture are. */
+      step: Schema.optionalKey(Step),
+    },
+  }),
+
+  Search: Route.make("/admin/search", { search: { q: text } }),
 
   SignIn: Route.make("/admin/login", { search: { next: text } }),
   ForgotPassword: Route.make("/admin/password"),
@@ -217,6 +233,14 @@ export const StaffRoute = Route.union({
   ModuleCalls: Route.make("/admin/module-calls", { search: ModuleLogFilter.fields }),
   Mails: Route.make("/admin/mails", { search: { before: Schema.optionalKey(EmailLogId) } }),
   Mail: Route.make("/admin/mails/:id", { params: { id: EmailLogId } }),
+  Calendar: Route.make("/admin/calendar", {
+    search: {
+      view: Schema.optionalKey(CalendarView),
+      day: Schema.optionalKey(CalendarDate),
+      kind: Schema.optionalKey(EntryKind),
+      edit: editing(CalendarEventId),
+    },
+  }),
   Todos: Route.make("/admin/todos", { search: { ...TodoFilter.fields, edit: editing(TodoId) } }),
   Board: Route.make("/admin/board", { search: { edit: editing(BoardNoteId) } }),
   Notebook: Route.make("/admin/notebook", { search: { of: Schema.optionalKey(AdminId) } }),
@@ -236,6 +260,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Overview: "any",
   SignIn: "any",
   ForgotPassword: "any",
+  Search: "any",
   Profile: "any",
   Security: "any",
   OwnKeys: "any",
@@ -317,6 +342,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   ModuleCalls: "logs",
   Mails: "logs",
   Mail: "logs",
+  Calendar: "any",
   Todos: "any",
   Board: "any",
   Notebook: "any",

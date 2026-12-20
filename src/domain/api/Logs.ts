@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
+import { Arranged, OnlineColleague, OnlineCustomers, Step, Trend } from "../Arrangement.ts";
 import { CalendarDate } from "../CalendarDate.ts";
 import { DailyEntry, DailyEntryFilter, DailyFilter, DailySummary } from "../DailyWork.ts";
 import { NotFound, Refused } from "../Errors.ts";
@@ -58,6 +59,22 @@ export class OverviewApi extends HttpApiGroup.make("overview")
     HttpApiEndpoint.get("firstSteps", "/first-steps", { success: Schema.Array(StepState), error }).annotate(
       NeedsOfStaff,
       "settings",
+    ),
+    /** How the one who asks has arranged their first page, with the parts that they may see. */
+    HttpApiEndpoint.get("arrangement", "/arrangement", { success: Arranged, error }).annotate(NeedsOfStaff, "any"),
+    HttpApiEndpoint.put("arrange", "/arrangement", { payload: Arranged, error }).annotate(NeedsOfStaff, "any"),
+    /** What came in and what was ordered in the last days, months or years. */
+    HttpApiEndpoint.get("trend", "/trend", { query: { step: Step }, success: Trend, error }).annotate(
+      NeedsOfStaff,
+      "reports",
+    ),
+    HttpApiEndpoint.get("onlineCustomers", "/online-customers", { success: OnlineCustomers, error }).annotate(
+      NeedsOfStaff,
+      "customers",
+    ),
+    HttpApiEndpoint.get("onlineStaff", "/online-staff", { success: Schema.Array(OnlineColleague), error }).annotate(
+      NeedsOfStaff,
+      "any",
     ),
     HttpApiEndpoint.get("income", "/income", { success: Income, error }).annotate(NeedsOfStaff, "reports"),
   )

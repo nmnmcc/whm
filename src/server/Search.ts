@@ -28,15 +28,15 @@ import * as Support from "./Support.ts";
 const { contacts, customers, domains, invoices, orders, payMethods, quotes, services, tickets, transactions } = tables;
 
 type Ids = ReadonlyArray<string>;
-type Hits = ReadonlyArray<readonly [id: string, hit: Hit]>;
+type Hits<H extends Hit> = ReadonlyArray<readonly [id: string, hit: H]>;
 
 /** Where the records of a kind are, what they are found by, and how those that were found are read. */
-interface Place<E, R> {
+interface Place<H extends Hit, E, R> {
   readonly table: AnyPgTable & { readonly id: PgColumn };
   readonly text: SQL;
-  readonly load: (ids: Ids) => Effect.Effect<Hits, E, R>;
+  readonly load: (ids: Ids) => Effect.Effect<Hits<H>, E, R>;
 }
-const place = <E, R>(where: Place<E, R>) => where;
+const place = <H extends Hit, E, R>(where: Place<H, E, R>) => where;
 
 /** Where each kind is looked for. */
 export const places = {
@@ -241,7 +241,7 @@ export const find = Effect.fn("Search.find")(function* ({ each = 20, q }: Search
     ),
     Effect.fnUntraced(function* ({ ids, kind }) {
       const wanted = Array.take(ids, each);
-      const loaded = HashMap.fromIterable(yield* places[kind].load(wanted));
+      const loaded = HashMap.fromIterable<string, Hit>(yield* places[kind].load(wanted));
       const entries = Array.getSomes(Array.map(wanted, (id) => HashMap.get(loaded, id)));
       return { kind, entries, isLast: ids.length <= each };
     }),

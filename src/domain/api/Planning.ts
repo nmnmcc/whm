@@ -2,8 +2,9 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
+import { CalendarEventInput, CalendarEventView, CalendarWindow, DayEntries } from "../Calendar.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { AdminId, BoardNoteId, RoleId, TodoId } from "../Ids.ts";
+import { AdminId, BoardNoteId, CalendarEventId, RoleId, TodoId } from "../Ids.ts";
 import { BoardNoteInput, BoardNoteView, Notebook } from "../Notes.ts";
 import { Page } from "../Page.ts";
 import { Colleague, TodoFilter, TodoInput, TodoView } from "../Todos.ts";
@@ -11,6 +12,7 @@ import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const todo = { id: TodoId };
+const event = { id: CalendarEventId };
 const note = { id: BoardNoteId };
 
 export class PlanningApi extends HttpApiGroup.make("planning")
@@ -20,6 +22,24 @@ export class PlanningApi extends HttpApiGroup.make("planning")
     HttpApiEndpoint.post("addTodo", "/todos", { payload: TodoInput, success: TodoId, error }),
     HttpApiEndpoint.put("editTodo", "/todos/:id", { params: todo, payload: TodoInput, error }),
     HttpApiEndpoint.delete("removeTodo", "/todos/:id", { params: todo, error }),
+    /**
+     * What each day has, from one day to another: events, to-dos, and the
+     * services, add-ons and domains whose next period begins. Days that have
+     * nothing are left out.
+     */
+    HttpApiEndpoint.get("calendar", "/calendar", {
+      query: CalendarWindow,
+      success: Schema.Array(DayEntries),
+      error,
+    }),
+    HttpApiEndpoint.get("event", "/calendar-events/:id", { params: event, success: CalendarEventView, error }),
+    HttpApiEndpoint.post("addEvent", "/calendar-events", {
+      payload: CalendarEventInput,
+      success: CalendarEventId,
+      error,
+    }),
+    HttpApiEndpoint.put("editEvent", "/calendar-events/:id", { params: event, payload: CalendarEventInput, error }),
+    HttpApiEndpoint.delete("removeEvent", "/calendar-events/:id", { params: event, error }),
     /** Those to whom something can be given. */
     HttpApiEndpoint.get("colleagues", "/colleagues", { success: Schema.Array(Colleague), error }),
     /** The notes on the board that the one who asks may read. */

@@ -50,6 +50,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   apiKey: "API キー",
   article: "記事",
   boardNote: "掲示板のメモ",
+  calendarEvent: "予定",
   cannedReply: "定型文",
   category: "カテゴリー",
   contact: "連絡先",

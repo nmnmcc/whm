@@ -1,6 +1,52 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const planning: StaffTexts["planning"] = {
+  calendar: {
+    intro: "Ce qui arrive à échéance chaque jour, et les événements que toute l’équipe voit.",
+    add: "Nouvel événement",
+    edit: "Modifier l’événement",
+    views: {
+      month: "Mois",
+      week: "Semaine",
+      day: "Jour",
+    },
+    shows: "Affichage",
+    before: "Avant",
+    after: "Après",
+    today: "Aujourd’hui",
+    kind: "Afficher",
+    kinds: {
+      Event: "Événements",
+      Todo: "Tâches",
+      Service: "Services",
+      Addon: "Options supplémentaires",
+      Domain: "Domaines",
+    },
+    more: (count) => `${count.text} de plus`,
+    nothing: "Rien ce jour-là.",
+    title: "Titre",
+    text: "Détails",
+    startsOn: "Premier jour",
+    endsOn: "Dernier jour",
+    startsAt: "De",
+    endsAt: "À",
+    timesHint: (zone) =>
+      `Laissez les heures vides si l’événement dure toute la journée. Elles sont celles du fuseau ${zone}.`,
+    repeats: "Répétition",
+    once: "Aucune",
+    repetitions: {
+      daily: "Tous les jours",
+      weekly: "Toutes les semaines",
+      fortnightly: "Toutes les deux semaines",
+      monthly: "Tous les mois",
+      quarterly: "Tous les trois mois",
+      yearly: "Tous les ans",
+    },
+    until: "Pour la dernière fois d’ici au",
+    untilHint: "Laissez ce champ vide si la répétition n’a pas de fin.",
+    question: (title) => `Supprimer « ${title} » ?`,
+    consequence: "L’événement disparaît pour tout le monde, avec toutes ses répétitions.",
+  },
   todos: {
     intro:
       "Ce qui est à faire, par vous ou par vos collègues. whm y ajoute ce qu’il ne peut pas faire lui-même pour un domaine.",

@@ -1,6 +1,51 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const planning: StaffTexts["planning"] = {
+  calendar: {
+    intro: "O que vence em cada dia, e os eventos que toda a equipe vê.",
+    add: "Novo evento",
+    edit: "Alterar o evento",
+    views: {
+      month: "Mês",
+      week: "Semana",
+      day: "Dia",
+    },
+    shows: "Visualização",
+    before: "Antes",
+    after: "Depois",
+    today: "Hoje",
+    kind: "Mostrar",
+    kinds: {
+      Event: "Eventos",
+      Todo: "Tarefas",
+      Service: "Serviços",
+      Addon: "Adicionais",
+      Domain: "Domínios",
+    },
+    more: (count) => `mais ${count.text}`,
+    nothing: "Nada neste dia.",
+    title: "Título",
+    text: "Detalhes",
+    startsOn: "Primeiro dia",
+    endsOn: "Último dia",
+    startsAt: "Das",
+    endsAt: "Às",
+    timesHint: (zone) => `Deixe os horários vazios se o evento durar o dia todo. Eles seguem o fuso ${zone}.`,
+    repeats: "Repetição",
+    once: "Nenhuma",
+    repetitions: {
+      daily: "Todos os dias",
+      weekly: "Toda semana",
+      fortnightly: "A cada duas semanas",
+      monthly: "Todo mês",
+      quarterly: "A cada três meses",
+      yearly: "Todo ano",
+    },
+    until: "Pela última vez até",
+    untilHint: "Deixe vazio se a repetição não tiver fim.",
+    question: (title) => `Excluir “${title}”?`,
+    consequence: "O evento some para todos, com todas as repetições.",
+  },
   todos: {
     intro:
       "O que precisa ser feito, por você ou por colegas. O whm adiciona o que não consegue fazer sozinho em um domínio.",

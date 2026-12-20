@@ -169,10 +169,13 @@ export const sessions = snakeCase.table(
       .references(() => contacts.id, { onDelete: "cascade" }),
     ip: text().notNull(),
     createdAt: instant().notNull(),
+    /** When it was last used, to a few minutes. */
+    seenAt: instant().notNull(),
     expiresAt: instant().notNull(),
   },
   (t) => [
     index().on(t.expiresAt),
+    index().on(t.seenAt),
     index().on(t.adminId),
     index().on(t.customerId),
     index().on(t.contactId),

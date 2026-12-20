@@ -6,6 +6,7 @@ import { Array, DateTime, Effect, Redacted, Schema, Struct } from "effect";
 
 import { CustomerEdit, GroupInput, Registration } from "#domain/Accounts";
 import { AddonInput } from "#domain/Addons";
+import { CalendarEventInput } from "#domain/Calendar";
 import * as CalendarDate from "#domain/CalendarDate";
 import { AnnouncementInput, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
 import { CurrencyInput } from "#domain/Currencies";
@@ -168,6 +169,19 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       dueOn: null,
       assigneeId: null,
       status: "pending",
+    }),
+  });
+  const meetsOn = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
+  yield* staff.planning.addEvent({
+    payload: yield* given(CalendarEventInput, {
+      title: "Team meeting",
+      text: "What went wrong, and what comes next week.",
+      startsOn: meetsOn,
+      endsOn: meetsOn,
+      startsAt: "10:00",
+      endsAt: "10:45",
+      repeats: "weekly",
+      until: null,
     }),
   });
   yield* staff.planning.addNote({

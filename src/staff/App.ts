@@ -16,6 +16,7 @@ import type { SharedMessages } from "#localization/Messages";
 import * as Navigation from "./Navigation.ts";
 import { show } from "./Pages.ts";
 import { StaffRoute } from "./routes.ts";
+import { FindEverything, SearchField } from "./Search.ts";
 import { Texts } from "./Texts.ts";
 import { Visit } from "./Visit.ts";
 
@@ -91,6 +92,7 @@ const Frame = Html.component({
       skip,
       h.header.class("side").children(
         brand,
+        SearchField(h, {}),
         h.details
           .class("menu")
           .open(isMenuOpen)
@@ -151,4 +153,5 @@ export const App = Component.provide(Frame, [
   { provider: Texts, props: ({ texts }) => ({ texts }) },
   { provider: Visit, props: ({ visit }) => visit },
   Address.layer,
+  FindEverything.layer,
 ]);

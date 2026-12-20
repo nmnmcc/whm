@@ -1,5 +1,52 @@
+import type { Count } from "../../../Plural.ts";
+
 /** What the staff plan and note down among themselves. */
 export const planning = {
+  calendar: {
+    intro: "What is due on each day, and events that all staff see.",
+    add: "New event",
+    edit: "Change the event",
+    views: {
+      month: "Month",
+      week: "Week",
+      day: "Day",
+    },
+    shows: "View",
+    before: "Earlier",
+    after: "Later",
+    today: "Today",
+    kind: "Show",
+    kinds: {
+      Event: "Events",
+      Todo: "To-dos",
+      Service: "Services",
+      Addon: "Add-ons",
+      Domain: "Domains",
+    },
+    more: (count: Count) => `${count.text} more`,
+    nothing: "Nothing on this day.",
+    title: "Title",
+    text: "Details",
+    startsOn: "First day",
+    endsOn: "Last day",
+    startsAt: "From",
+    endsAt: "To",
+    timesHint: (zone: string) => `Leave the times empty if it takes the whole day. They are those of ${zone}.`,
+    repeats: "Comes again",
+    once: "Never",
+    repetitions: {
+      daily: "Every day",
+      weekly: "Every week",
+      fortnightly: "Every two weeks",
+      monthly: "Every month",
+      quarterly: "Every three months",
+      yearly: "Every year",
+    },
+    until: "The last time by",
+    untilHint: "Leave it empty if it never ends.",
+    question: (title: string) => `Delete “${title}”?`,
+    consequence: "It is gone for everyone, with all its repetitions.",
+  },
   todos: {
     intro: "What has to be done, by you or by a colleague. whm adds what it cannot do about a domain by itself.",
     add: "New to-do",

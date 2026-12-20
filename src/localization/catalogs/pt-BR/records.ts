@@ -54,6 +54,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   apiKey: "chave de API",
   article: "artigo",
   boardNote: "nota do mural",
+  calendarEvent: "evento",
   cannedReply: "resposta pronta",
   category: "categoria",
   contact: "contato",

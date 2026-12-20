@@ -30,6 +30,9 @@ export type AttachmentId = typeof AttachmentId.Type;
 export const BoardNoteId = id.pipe(Schema.brand("BoardNoteId"));
 export type BoardNoteId = typeof BoardNoteId.Type;
 
+export const CalendarEventId = id.pipe(Schema.brand("CalendarEventId"));
+export type CalendarEventId = typeof CalendarEventId.Type;
+
 export const CancelRequestId = id.pipe(Schema.brand("CancelRequestId"));
 export type CancelRequestId = typeof CancelRequestId.Type;
 

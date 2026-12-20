@@ -9,6 +9,7 @@ import { Array, DateTime, Number, Option, Order, pipe, String } from "effect";
 import punycode from "punycode/punycode.js";
 
 import * as Amount from "#domain/Amount";
+import type { ClockTime } from "#domain/Calendar";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Period } from "#domain/Cycle";
 import type { Language } from "#domain/Language";
@@ -19,6 +20,7 @@ import type { CountryCode, CurrencyCode, Extension, HostName } from "#domain/Tex
 
 import { kept } from "./Kept.ts";
 import type { Count } from "./Plural.ts";
+import { firstWeekday } from "./Weeks.ts";
 
 export interface Reader {
   readonly language: Language;
@@ -123,6 +125,15 @@ const build = (reader: Reader) => {
     /** A full hour of the day. Only a setting needs it, so that nobody else waits for its making. */
     hour: (hour: number): string =>
       new Intl.DateTimeFormat(locale, { timeStyle: "short", ...utc }).format(Date.UTC(2000, 0, 1, hour)),
+    /** The day with which the week of a day begins where the reader lives. */
+    startOfWeek: (day: CalendarDate.CalendarDate): CalendarDate.CalendarDate =>
+      CalendarDate.addDays(day, -((CalendarDate.weekday(day) + 7 - firstWeekday(locale)) % 7)),
+    /** The name of the day of the week, in full or in few letters. Only the calendar needs it. */
+    weekday: (day: CalendarDate.CalendarDate, length: "long" | "short"): string =>
+      new Intl.DateTimeFormat(locale, { weekday: length, ...utc }).format(midnight(day)),
+    /** A time of the day. Only the calendar needs it. */
+    clock: (time: ClockTime): string =>
+      new Intl.DateTimeFormat(locale, { timeStyle: "short", ...utc }).format(Date.parse(`2000-01-01T${time}:00Z`)),
     /** The month that a day is in. Only reports need it, so that nobody else waits for its making. */
     month: (day: CalendarDate.CalendarDate): string =>
       new Intl.DateTimeFormat(locale, { year: "numeric", month: "long", ...utc }).format(midnight(day)),

@@ -310,6 +310,9 @@ export const serviceAddons = snakeCase.table(
     index().on(t.serviceId),
     index().on(t.addonId),
     index().on(t.orderId),
+    index("service_addons_next_due")
+      .on(t.nextDue)
+      .where(sql`${t.status} in ('active', 'suspended')`),
     index("service_addons_next_invoice")
       .on(t.nextInvoice)
       .where(sql`${t.status} in ('active', 'suspended')`),
@@ -414,6 +417,9 @@ export const domains = snakeCase.table(
     uniqueIndex("domains_name_taken")
       .on(t.name)
       .where(sql`${t.status} in ('pending', 'pending_transfer', 'active', 'grace')`),
+    index("domains_next_due")
+      .on(t.nextDue)
+      .where(sql`${t.status} in ('active', 'grace')`),
     index("domains_next_invoice")
       .on(t.nextInvoice)
       .where(sql`${t.status} in ('active', 'grace')`),

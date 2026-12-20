@@ -22,14 +22,10 @@ import { DomainLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ListTodos } from "./List.ts";
 
 const group = "planning";
 
-class ListTodos extends UiHttpApi.QueryService<ListTodos>()("staff/ListTodos", {
-  ...queries,
-  group,
-  endpoint: "todos",
-}) {}
 class ListColleagues extends UiHttpApi.QueryService<ListColleagues>()("staff/ListColleagues", {
   ...queries,
   group,
