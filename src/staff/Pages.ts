@@ -162,6 +162,12 @@ export const pages = {
   OwnTemplates: Component.lazy("OwnTemplates", () =>
     import("./pages/setup/OwnTemplates.ts").then((file) => file.OwnTemplates),
   ),
+  NewOwnTemplate: Component.lazy("NewOwnTemplate", () =>
+    import("./pages/setup/NewOwnTemplate.ts").then((file) => file.NewOwnTemplate),
+  ),
+  OwnTemplate: Component.lazy("OwnTemplate", () =>
+    import("./pages/setup/OwnTemplate.ts").then((file) => file.OwnTemplate),
+  ),
   Admins: Component.lazy("Admins", () => import("./pages/setup/Admins.ts").then((file) => file.Admins)),
   Roles: Component.lazy("Roles", () => import("./pages/setup/Roles.ts").then((file) => file.Roles)),
   ApiKeys: Component.lazy("ApiKeys", () => import("./pages/setup/ApiKeys.ts").then((file) => file.ApiKeys)),
@@ -268,6 +274,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     MailTemplates: (route) => pages.MailTemplates(h, of(route)),
     MailTemplate: (route) => pages.MailTemplate(h, of(route)),
     OwnTemplates: (route) => pages.OwnTemplates(h, of(route)),
+    NewOwnTemplate: (route) => pages.NewOwnTemplate(h, of(route)),
+    OwnTemplate: (route) => pages.OwnTemplate(h, of(route)),
     Admins: (route) => pages.Admins(h, of(route)),
     Roles: (route) => pages.Roles(h, of(route)),
     ApiKeys: (route) => pages.ApiKeys(h, of(route)),

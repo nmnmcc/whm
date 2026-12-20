@@ -1,5 +1,6 @@
-/** What a mail says in one language: the fields for it, and beside them how it arrives. */
-import { Array, Option, Record, Schema } from "effect";
+/** What a mail says: a tab for each language, and within it the mail to write and beside it how it arrives. */
+import { Tabs } from "@nmnmcc/material/Tabs";
+import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { UiHttpApi, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -7,16 +8,17 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { explain } from "#components/Failure";
 import type { Fields } from "#components/Fields";
-import * as Form from "#components/Form";
+import type * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
-import { Words } from "#components/Words";
-import type { Language } from "#domain/Language";
+import { type Wording, Words } from "#components/Words";
+import { endonyms, Language } from "#domain/Language";
 import type { Draft } from "#domain/Message";
-import { Attempt, lists, type Variable, variablesOf } from "#domain/Templates";
+import { Attempt, variablesOf } from "#domain/Templates";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
+import { MailSheet } from "./MailSheet.ts";
 
 class PreviewTemplate extends UiHttpApi.QueryService<PreviewTemplate>()("staff/PreviewTemplate", {
   ...queries,
@@ -61,11 +63,15 @@ const Preview = Html.component({
       // Why it cannot be read counts more than what it was before.
       onSome: (failure) => h.p.class("notice notice-bad").children(explain(failure, words)),
       onNone: () =>
-        Loaded(h, words, rendition, ({ subject, text }) =>
+        Loaded(h, words, rendition, ({ html, subject }) =>
           h.div
-            .class("card stack")
+            .class("arrived")
             .attr("lang", language)
-            .children(h.strong(subject), h.div.class("written").children(text)),
+            .children(
+              h.strong(subject),
+              // Nothing in it can do anything, or ask for anything.
+              h.iframe.attrs({ srcdoc: html, sandbox: "", title: h.reads.texts.setup.mails.preview }),
+            ),
         ),
     });
   },
@@ -76,74 +82,104 @@ export const blankDraft = { subject: "", body: "{{greeting}}\n\n\n\n{{signature}
 
 const read = Schema.decodeOption(Attempt);
 
-const entriesOf: Readonly<Record<string, ReadonlyArray<Variable>>> = lists;
-
-/** What a text can refer to. A list has a beginning and an end, and in between its entries say what they have. */
-const Insertable = <M>(h: Html.H<M>, { setup, templates }: StaffTexts, purpose: Attempt["purpose"]) => {
-  const { mails: own } = setup;
-  const variables = variablesOf(purpose);
-  return h.details(
-    h.summary(own.variables),
-    h.div.class("stack").children(
-      h.dl.class("facts").children(
-        ...Array.flatMap(variables, (variable) => {
-          const entries = Record.get(entriesOf, variable);
-          return [
-            h.dt
-              .key(`${variable} name`)
-              .children(h.code(Option.isSome(entries) ? `{{#${variable}}} {{/${variable}}}` : `{{${variable}}}`)),
-            h.dd.key(variable).children(
-              templates.variable[variable],
-              ...Option.match(entries, {
-                onNone: () => [],
-                onSome: (names) => [
-                  h.p.class("field-hint").children(own.within),
-                  h.ul(...Array.map(names, (name) => h.li(h.code(`{{${name}}}`), ` ${templates.variable[name]}`))),
-                ],
-              }),
-            ),
-          ];
-        }),
-      ),
-      Array.contains(variables, "domain") && h.p.class("field-hint").children(own.variablesHint),
-    ),
+/**
+ * The languages of a mail. A dot marks those in which the operator has written
+ * something. If something is wrong, only that is marked.
+ */
+export const LanguageTabs = <M, C extends View.Children<M>>(
+  h: Html.H<M>,
+  words: Wording,
+  {
+    language,
+    onSelect,
+    written,
+    writtenLabel,
+    wrong = [],
+    wrongLabel,
+  }: {
+    readonly language: Language;
+    readonly written: ReadonlyArray<Language>;
+    readonly writtenLabel: string;
+    readonly wrong?: ReadonlyArray<Language>;
+    readonly wrongLabel?: string;
+    readonly onSelect: (language: Language) => M;
+  },
+  ...panel: C
+) =>
+  h.div.class("stack", Array.isReadonlyArrayEmpty(wrong) && "languages-right").children(
+    Tabs(h, {
+      label: words.messages.common.language,
+      variant: "secondary",
+      scrollable: true,
+      value: language,
+      tabs: Array.map(Language.literals, (value) => ({
+        value,
+        label: endonyms[value],
+        ...(Array.contains(wrong, value)
+          ? { badge: "!", badgeLabel: wrongLabel }
+          : { badge: Array.isReadonlyArrayEmpty(wrong) && Array.contains(written, value), badgeLabel: writtenLabel }),
+      })),
+      onSelect: (chosen) =>
+        onSelect(
+          Option.getOrElse(
+            Array.findFirst(Language.literals, (value) => value === chosen),
+            () => language,
+          ),
+        ),
+    }),
+    h.div
+      .key(language)
+      .attrs({ role: "tabpanel", "aria-label": endonyms[language] })
+      .children(...panel),
   );
-};
 
-export const DraftFields = <M, Whole extends object, C extends View.Content<M, any>>(
+export const DraftFields = <M, Whole extends object>(
   h: Html.H<M>,
   texts: StaffTexts,
   fields: Fields<M, Whole>,
   draft: Form.Cell<typeof Draft.Encoded, Whole>,
   { language, purpose }: { readonly language: Language; readonly purpose: Attempt["purpose"] },
-  /** The button that saves it. */
-  finish: C,
 ) => {
   const { mails: own } = texts.setup;
   const attempt = read({ purpose, language, draft: draft.value });
+  const variables = variablesOf(purpose);
   return h.div
     .key(language)
     .class("columns columns-l")
     .children(
-      h.div
-        .class("stack")
-        .children(
-          fields.text(Form.at(draft, "subject"), { label: own.subject }),
-          fields.area(Form.at(draft, "body"), { label: own.text, rows: 16 }),
-          Insertable(h, texts, purpose),
-          finish,
+      h.div.class("stack").children(
+        fields.drawn(draft, (within, tell, problemOf) =>
+          MailSheet(within, {
+            props: {
+              draft: draft.value,
+              // What is only there in this mail is what one looks for.
+              insertable: Array.map(Array.reverse(variables), (variable) => ({
+                variable,
+                label: own.short[variable],
+                about: texts.templates.variable[variable],
+              })),
+              language,
+              path: draft.path,
+              problems: { subject: problemOf("subject"), body: problemOf("body") },
+              labels: Struct.pick(own, ["subject", "text", "insert", "insertHint"]),
+            },
+            onEmit: { Changed: ({ draft: next }) => tell(draft.set(next)) },
+          }),
         ),
+        Array.contains(variables, "domain") && h.p.class("faint small").children(own.variablesHint),
+      ),
       h.section.class("stack").children(
-        h.h2(own.preview),
-        ...Option.match(attempt, {
-          onNone: () => [h.p.class("faint small").key("waits").children(own.previewWaits)],
-          onSome: (tried) => [
-            h.p.class("faint small").key("hint").children(own.previewHint),
-            Preview(h, { props: { attempt: tried } }),
-            TestButton(h, {
-              props: { subject: tried, label: own.test, success: own.tested },
-            }),
-          ],
+        h.div.class("row-apart").children(
+          h.div(h.h2(own.preview), h.p.class("faint small").children(own.previewHint)),
+          Option.match(attempt, {
+            onNone: () => null,
+            onSome: (tried) =>
+              TestButton(h, { props: { subject: tried, label: own.test, look: "plain", success: own.tested } }),
+          }),
+        ),
+        Option.match(attempt, {
+          onNone: () => h.p.class("faint small").key("waits").children(own.previewWaits),
+          onSome: (tried) => Preview(h, { props: { attempt: tried } }),
         }),
       ),
     );

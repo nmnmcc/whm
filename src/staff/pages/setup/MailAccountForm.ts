@@ -23,6 +23,7 @@ import type { DepartmentView } from "#domain/Support";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
+import { StaffRoute } from "../../routes.ts";
 
 export class AddMailAccount extends UiHttpApi.CommandService<AddMailAccount>()("staff/AddMailAccount", {
   ...commands,
@@ -123,36 +124,20 @@ export const MailAccountInputs = <M>(
   const about = <S extends Service, K extends keyof S & string>(known: S, key: K) =>
     Form.at({ path: "service", value: known, set: (next: S): Values => ({ ...form.whole.value, service: next }) }, key);
 
-  /** A server that is there as long as it has a name. */
-  const server = (
-    cell: Form.Cell<Server | null, Values>,
-    labels: { readonly hostname: string; readonly port: string; readonly encryption: string },
-  ) => {
-    const { path, set, value } = cell;
-    const there = value ?? noServer;
-    const part: Form.Cell<Server, Values> = { path, value: there, set };
-    return [
-      fields.text(
-        {
-          path: `${path}.hostname`,
-          value: there.hostname,
-          set: (hostname) => set(hostname === "" ? null : { ...there, hostname }),
-        },
-        { label: labels.hostname, hint: own.serverHint },
-      ),
-      value !== null &&
-        fields.select(Form.at(part, "encryption"), {
-          label: labels.encryption,
-          options: Array.map(Encryption.literals, (each) => ({ value: each, label: own.encryption[each] })),
-        }),
-      value !== null &&
-        fields.optionalInteger(Form.at(part, "port"), { label: labels.port, none: setup.servers.usualPort }),
-    ];
-  };
   const servers = (known: Extract<Service, { readonly imap: Server | null }>) => [
-    ...server(about(known, "imap"), { hostname: own.imap, port: own.imapPort, encryption: own.imapEncryption }),
-    ...server(about(known, "smtp"), { hostname: own.smtp, port: own.smtpPort, encryption: own.smtpEncryption }),
     fields.text(about(known, "username"), { label: setup.servers.username, hint: own.usernameHint }),
+    ...Array.map(["imap", "smtp"] as const, (which) =>
+      fields.switched(about(known, which), { label: own.uses[which], start: noServer }, (cell) =>
+        h.div.class("stack").children(
+          fields.text(Form.at(cell, "hostname"), { label: own.hostname[which] }),
+          fields.select(Form.at(cell, "encryption"), {
+            label: own.encrypted,
+            options: Array.map(Encryption.literals, (each) => ({ value: each, label: own.encryption[each] })),
+          }),
+          fields.optionalInteger(Form.at(cell, "port"), { label: setup.servers.port, none: setup.servers.usualPort }),
+        ),
+      ),
+    ),
   ];
   const region = (known: Extract<Service, { readonly region: "us" | "eu" }>) =>
     fields.select(about(known, "region"), {
@@ -186,8 +171,10 @@ export const MailAccountInputs = <M>(
   const isKnownByKey = service._tag === "SendGrid" || service._tag === "SparkPost";
   const onlySends = isKnownByKey || service._tag === "Mailgun";
 
-  return form.root(h.form.class("stack stack-l")).children(
-    h.section.class("form").children(
+  return fields.sheet(
+    fields.group(
+      "account",
+      { label: own.account, hint: own.tried },
       isNew &&
         fields.select(
           {
@@ -217,7 +204,10 @@ export const MailAccountInputs = <M>(
         { label: hasConsent ? own.clientSecret : isKnownByKey ? own.key : own.password, isStored: !isNew },
       ),
     ),
-    h.section.class("form").children(
+    fields.group(
+      "purpose",
+      { label: own.purpose },
+      fields.checkbox(fields.cell("sends"), { label: own.sends, hint: own.sendsHint }),
       !onlySends &&
         fields.optionalSelect(fields.cell("departmentId"), {
           label: own.department,
@@ -225,8 +215,9 @@ export const MailAccountInputs = <M>(
           none: own.unread,
           options: Array.map(departments, ({ id, name }) => ({ value: id, label: words.translate(name) })),
         }),
-      fields.checkbox(fields.cell("sends"), { label: own.sends, hint: own.sendsHint }),
     ),
-    fields.submit(words.messages.common.save),
+    isNew
+      ? fields.finish(words.messages.common.save, StaffRoute.MailAccounts.href())
+      : fields.submit(words.messages.common.save),
   );
 };

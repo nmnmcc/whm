@@ -79,6 +79,8 @@ export const titles: StaffTexts["titles"] = {
   MailTemplates: "郵件範本",
   MailTemplate: "郵件範本",
   OwnTemplates: "自訂郵件範本",
+  NewOwnTemplate: "新增範本",
+  OwnTemplate: "自訂範本",
   Admins: "管理員",
   Roles: "角色",
   ApiKeys: "API 金鑰",

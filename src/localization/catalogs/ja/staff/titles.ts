@@ -79,6 +79,8 @@ export const titles: StaffTexts["titles"] = {
   MailTemplates: "メールテンプレート",
   MailTemplate: "メールテンプレート",
   OwnTemplates: "独自のメールテンプレート",
+  NewOwnTemplate: "テンプレートの追加",
+  OwnTemplate: "独自のテンプレート",
   Admins: "管理者",
   Roles: "役割",
   ApiKeys: "API キー",

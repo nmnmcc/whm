@@ -23,7 +23,7 @@ Two pages in **Setup** should be right before the first invoice:
   numbers go on from where they are.
 
 Read through **Orders and services** and **Invoices** once, with [Billing](billing.md) beside it. whm reminds, charges and
-suspends by these rules from the first day, and it deletes only what you tell it to: **Delete services (days)** is empty at
+suspends by these rules from the first day, and it deletes only what you tell it to: **Delete services that stay unpaid** is off at
 first.
 
 ## 2. Taxes
@@ -69,8 +69,8 @@ Begin with the test mode of the provider.
 ## 6. A server
 
 If a panel shall set up accounts, add it in **Setup → Servers**: its **Panel**, **Host name**, user name and token. After it
-is saved, press **Test the connection**. Servers with the same **Group** share the work: a product names the group, and a new
-account goes to the server of the group that has the fewest.
+is saved, its page says whether whm gets in, and what to look after if it does not. Servers with the same **Group** share the
+work: a product names the group, and a new account goes to the server of the group that has the fewest.
 
 Without a server, staff set up services by hand and note it in whm.
 

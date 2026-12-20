@@ -170,9 +170,6 @@ export const customers: StaffTexts["customers"] = {
     marketing: "Das ist Werbung oder eine Neuigkeit",
     marketingHint:
       "Dann bekommen sie nur diejenigen, die solche E-Mails wünschen, und jede enthält einen Link zum Abbestellen.",
-    addLanguage: "Sprache hinzufügen",
-    removeLanguage: "Diese Sprache entfernen",
-    check: "Empfängerzahl prüfen",
     nobody: "Niemand würde sie bekommen. Bitte wählen Sie einen anderen Kreis.",
     reach: (count: Count) =>
       plural(count, {
@@ -180,11 +177,7 @@ export const customers: StaffTexts["customers"] = {
         other: `${count.text} Konten bekommen diese E-Mail.`,
       }),
     send: "Jetzt senden",
-    question: (count: Count) =>
-      plural(count, {
-        one: `Diese E-Mail an ${count.text} Konto senden?`,
-        other: `Diese E-Mail an ${count.text} Konten senden?`,
-      }),
+    question: "Diese E-Mail jetzt senden?",
     consequence: "Sie geht sofort hinaus und lässt sich nicht zurückholen.",
     sent: (count: Count) =>
       plural(count, {
@@ -192,5 +185,11 @@ export const customers: StaffTexts["customers"] = {
         other: `Die E-Mail geht an ${count.text} Konten.`,
       }),
     another: "Weitere E-Mail schreiben",
+    about: "An ein Kundenkonto oder an viele, jeweils in deren Sprache.",
+    content: "Was darin steht",
+    sending: "Ansehen und senden",
+    unfinished: "Oben fehlt noch etwas.",
+    nobodyYet: "Wählen Sie, wer sie erhält.",
+    amongThem: (names: string) => `Darunter: ${names}.`,
   },
 };

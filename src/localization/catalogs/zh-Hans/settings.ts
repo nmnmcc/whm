@@ -24,29 +24,20 @@ export const settings: Messages["settings"] = {
     termsUrl: { label: "服务条款", help: "客户下单时所同意的页面的地址。" },
 
     invoicePrefix: { label: "账单编号前缀", help: "其后是连续的编号。" },
-    invoiceDaysBefore: { label: "提前出账（天）", help: "在到期日前多少天为续费开具账单。" },
-    remindDaysBefore: { label: "付款提醒（天）", help: "在到期日前多少天提醒客户支付未付账单。留空则不提醒。" },
+    invoiceDaysBefore: { label: "为续费开具账单", help: "以便客户有时间付款。" },
+    remindDaysBefore: { label: "在到期日前提醒", help: "用邮件提醒尚未支付的账单。" },
     overdueNoticeDays: {
-      label: "逾期通知（天）",
-      help: "在到期日后的第几天发送通知，例如 1、3、7。系统会在这些日子再次从已保存的付款方式扣款。",
+      label: "逾期通知",
+      help: "在这些日子（例如 1、3、7）发送通知，并再次从已保存的付款方式扣款。不填则不发送。",
     },
     applyCredit: { label: "使用余额支付", help: "新账单优先从客户的余额中支付，直至余额用完。" },
-    chargeDaysBefore: {
-      label: "提前扣款（天）",
-      help: "在到期日前多少天从已保存的付款方式扣款。填 0 则在到期日当天扣款。",
-    },
-    lateFee: { label: "逾期费用", help: "对逾期账单仅收取一次：按总额的百分比，或以默认货币计的固定金额。" },
+    chargeDaysBefore: { label: "从已保存的付款方式扣款", help: "填 0 则在到期日当天扣款。" },
+    lateFee: { label: "收取逾期费用", help: "对仍未支付的账单加收一次。" },
 
-    suspendAfter: { label: "暂停服务（天）", help: "在到期日后多少天暂停未付费的服务。留空则不自动暂停。" },
+    suspendAfter: { label: "暂停未付费的服务", help: "暂停的服务无法使用，但数据仍会保留。" },
     unsuspendWhenPaid: { label: "付款后恢复服务", help: "因逾期而暂停的服务在付款后立即恢复。" },
-    terminateAfter: {
-      label: "删除服务（天）",
-      help: "在到期日后多少天删除已暂停的服务及其全部数据。天数必须大于暂停服务的天数。留空则不自动删除。",
-    },
-    cancelOrdersAfter: {
-      label: "取消未付款订单（天）",
-      help: "在账单到期日后多少天取消未付款的订单。留空则保留未付款的订单。",
-    },
+    terminateAfter: { label: "删除仍未付费的服务", help: "连同全部数据一起删除。必须晚于暂停的日子。" },
+    cancelOrdersAfter: { label: "取消仍未付款的订单", help: "否则，它们会一直等到有人付款或取消。" },
     creditDowngrades: {
       label: "降级时退回余额",
       help: "客户更换为更便宜的方案时，已付费的剩余时间的差额会退回到其余额。",
@@ -79,13 +70,10 @@ export const settings: Messages["settings"] = {
       label: "佣金",
       help: "每笔付款的百分比，或以默认货币计的固定金额。适用于今后加入的客户。",
     },
-    commissionMaturesAfter: { label: "等待期（天）", help: "佣金在多少天后可以提取。在此期间，付款仍可能被退款。" },
+    commissionMaturesAfter: { label: "等待期", help: "付款有时会被退款，因此佣金在等待期之后才能提取。" },
     minimumPayout: { label: "最低提取金额", help: "佣金达到该金额后，客户才能提取。以默认货币计。" },
 
-    closeTicketsAfter: {
-      label: "关闭已回复的工单（小时）",
-      help: "您回复后，客户多少小时未回应则关闭工单。留空则不自动关闭。",
-    },
+    closeTicketsAfter: { label: "关闭已回复的工单", help: "在客户没有回复时关闭。" },
     reopenByMail: {
       label: "收到邮件时重新打开已关闭的工单",
       help: "关闭此项后，邮件会被拒收，并提示发件人另写一封新邮件。",
@@ -95,7 +83,7 @@ export const settings: Messages["settings"] = {
       help: "此后他们会收到该工单的所有回复，并可在其中发言。仅当您的邮件服务器会核实发件人时才应启用。",
     },
     attachmentTypes: { label: "允许的文件类型", help: "可以附加到工单的文件扩展名，例如 .pdf。" },
-    attachmentMegabytes: { label: "文件大小上限（MB）", help: "适用于附加到工单的每个文件。" },
+    attachmentMegabytes: { label: "文件大小上限", help: "适用于附加到工单的每个文件。" },
 
     sendMails: { label: "发送邮件", help: "关闭后，whm 只把邮件写入日志而不发送，例如在您迁移客户期间。" },
     copyOfAll: {
@@ -122,16 +110,13 @@ export const settings: Messages["settings"] = {
       label: "每日任务的时间（时）",
       help: "续费、提醒、暂停等任务每天执行一次，从您所在时区的这个钟点开始。",
     },
-    syncDomainsEvery: { label: "核对域名（小时）", help: "每隔多少小时与注册商核对一次域名信息。" },
+    syncDomainsEvery: { label: "核对域名的间隔", help: "将每个域名与注册商处的信息核对。" },
     nameservers: {
       label: "默认域名服务器",
       help: "客户未填写时用于新域名。如果留空，则使用注册商的域名服务器。",
     },
-    keepModuleLogs: { label: "保留模块日志（天）", help: "对控制面板、注册商和支付平台的调用记录保留多久。" },
-    keepIncomingMails: {
-      label: "保留收到的邮件（天）",
-      help: "发给各部门的邮件在日志中保留多久。工单中的内容不受影响。",
-    },
+    keepModuleLogs: { label: "保留模块日志", help: "对控制面板、注册商和支付平台的调用。" },
+    keepIncomingMails: { label: "保留收到的邮件", help: "人们写给各部门的邮件。工单中的内容会一直保留。" },
   },
 };
 

@@ -48,46 +48,37 @@ export const settings: Messages["settings"] = {
       label: "Préfixe des numéros de facture",
       help: "Il est suivi d’un numéro qui augmente sans interruption.",
     },
-    invoiceDaysBefore: {
-      label: "Facturation à l’avance (jours)",
-      help: "Nombre de jours avant l’échéance où un renouvellement est facturé.",
-    },
-    remindDaysBefore: {
-      label: "Rappel de paiement (jours)",
-      help: "Nombre de jours avant l’échéance où un rappel est envoyé pour une facture impayée. Laissez ce champ vide pour n’en envoyer aucun.",
-    },
+    invoiceDaysBefore: { label: "Facturer les renouvellements", help: "Pour laisser le temps de les régler." },
+    remindDaysBefore: { label: "Rappeler avant l’échéance", help: "Un e-mail rappelle une facture encore impayée." },
     overdueNoticeDays: {
-      label: "Relances (jours)",
-      help: "Nombres de jours après l’échéance où une relance est envoyée, par exemple 1, 3 et 7. Les moyens de paiement enregistrés sont de nouveau débités ces jours-là.",
+      label: "Relances",
+      help: "À chacun de ces jours, par exemple 1, 3 et 7, une relance est envoyée et le moyen de paiement enregistré est débité de nouveau. Sans aucun jour, rien n’est envoyé.",
     },
     applyCredit: {
       label: "Payer avec le crédit",
       help: "Les nouvelles factures sont réglées avec le crédit du client, dans la limite disponible.",
     },
     chargeDaysBefore: {
-      label: "Prélèvement à l’avance (jours)",
-      help: "Nombre de jours avant l’échéance où le moyen de paiement enregistré est débité. Avec 0, il l’est le jour de l’échéance.",
+      label: "Débiter les moyens de paiement enregistrés",
+      help: "Avec 0, ils sont débités le jour de l’échéance.",
     },
-    lateFee: {
-      label: "Frais de retard",
-      help: "Ajoutés une seule fois à une facture en retard : un pourcentage du total ou un montant fixe dans la devise par défaut.",
-    },
+    lateFee: { label: "Facturer des frais de retard", help: "Ils s’ajoutent une fois à une facture restée impayée." },
 
     suspendAfter: {
-      label: "Suspension des services (jours)",
-      help: "Nombre de jours après l’échéance où un service impayé est suspendu. Laissez ce champ vide pour ne rien suspendre automatiquement.",
+      label: "Suspendre les services impayés",
+      help: "Un service suspendu ne fonctionne plus et garde ses données.",
     },
     unsuspendWhenPaid: {
       label: "Réactiver après paiement",
       help: "Un service suspendu pour retard de paiement est réactivé dès qu’il est payé.",
     },
     terminateAfter: {
-      label: "Suppression des services (jours)",
-      help: "Nombre de jours après l’échéance où un service suspendu est supprimé avec toutes ses données. Ce délai doit dépasser celui de la suspension. Laissez ce champ vide pour ne rien supprimer automatiquement.",
+      label: "Supprimer les services restés impayés",
+      help: "Ils sont supprimés avec toutes leurs données. Cela doit avoir lieu après la suspension.",
     },
     cancelOrdersAfter: {
-      label: "Annuler les commandes impayées (jours)",
-      help: "Nombre de jours après l’échéance de sa facture où une commande impayée est annulée. Laissez ce champ vide pour conserver les commandes impayées.",
+      label: "Annuler les commandes restées impayées",
+      help: "Sinon, elles attendent d’être payées ou annulées.",
     },
     creditDowngrades: {
       label: "Crédit en cas de forfait moins cher",
@@ -146,18 +137,15 @@ export const settings: Messages["settings"] = {
       help: "Un pourcentage de chaque paiement ou un montant fixe dans la devise par défaut. S’applique aux clients qui adhèrent à partir de maintenant.",
     },
     commissionMaturesAfter: {
-      label: "Délai d’attente (jours)",
-      help: "Nombre de jours avant qu’une commission puisse être versée. Des paiements sont parfois remboursés pendant ce délai.",
+      label: "Délai d’attente",
+      help: "Une commission ne peut être versée qu’ensuite, car des paiements sont parfois remboursés.",
     },
     minimumPayout: {
       label: "Versement minimal",
       help: "Solde, dans la devise par défaut, à partir duquel les clients peuvent se faire verser leurs commissions.",
     },
 
-    closeTicketsAfter: {
-      label: "Fermer les tickets traités (heures)",
-      help: "Nombre d’heures après votre réponse où un ticket est fermé si le client ne réagit pas. Laissez ce champ vide pour garder les tickets ouverts.",
-    },
+    closeTicketsAfter: { label: "Fermer les demandes traitées", help: "Lorsque le client ne répond pas." },
     reopenByMail: {
       label: "Un e-mail rouvre une demande fermée",
       help: "Sinon, l’e-mail est refusé et son expéditeur est invité à en écrire un nouveau.",
@@ -171,8 +159,8 @@ export const settings: Messages["settings"] = {
       help: "Extensions des fichiers qui peuvent être joints aux tickets, par exemple .pdf.",
     },
     attachmentMegabytes: {
-      label: "Taille maximale des fichiers (Mo)",
-      help: "S’applique à chaque fichier joint à un ticket.",
+      label: "Taille maximale des fichiers",
+      help: "S’applique à chaque fichier joint à une demande.",
     },
 
     sendMails: {
@@ -204,20 +192,20 @@ export const settings: Messages["settings"] = {
       help: "Les renouvellements, rappels, suspensions et autres tâches sont exécutés une fois par jour à partir de cette heure, dans votre fuseau horaire.",
     },
     syncDomainsEvery: {
-      label: "Vérifier les domaines (heures)",
-      help: "Nombre d’heures avant qu’un domaine soit de nouveau comparé aux données de son bureau d’enregistrement.",
+      label: "Vérifier les domaines toutes les",
+      help: "Chaque domaine est comparé avec ce que son bureau d’enregistrement en sait.",
     },
     nameservers: {
       label: "Serveurs de noms par défaut",
       help: "Pour les nouveaux domaines si le client n’en indique pas. Si ce champ est vide, le bureau d’enregistrement utilise les siens.",
     },
     keepModuleLogs: {
-      label: "Conserver le journal des modules (jours)",
-      help: "Durée de conservation des appels aux panneaux, aux bureaux d’enregistrement et aux prestataires de paiement.",
+      label: "Conserver le journal des modules",
+      help: "Les appels aux panneaux, aux bureaux d’enregistrement et aux prestataires de paiement.",
     },
     keepIncomingMails: {
-      label: "Conserver les e-mails reçus (jours)",
-      help: "Durée de conservation dans le journal des e-mails adressés aux services d’assistance. Ce qui figure dans une demande y reste.",
+      label: "Conserver les e-mails reçus",
+      help: "Ce que l’on écrit aux services d’assistance. Ce qui est dans une demande y reste.",
     },
   },
 };

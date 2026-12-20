@@ -61,3 +61,16 @@ export const ServerView = Schema.Struct({
   accounts: Schema.Int,
 });
 export type ServerView = typeof ServerView.Type;
+
+/** Whether whm gets into the panel of a server at the moment. */
+export const ServerConnection = Schema.Struct({
+  /** Why not, in the words of the panel. */
+  trouble: Schema.NullOr(
+    Schema.Struct({
+      /** Whether nobody answered, or somebody did who does not let whm in. */
+      reason: Schema.Literals(["Unreachable", "Refused"]),
+      detail: Schema.String,
+    }),
+  ),
+});
+export type ServerConnection = typeof ServerConnection.Type;

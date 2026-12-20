@@ -100,8 +100,6 @@ export const support: StaffTexts["support"] = {
     add: "Neuer Filter",
     kind: "Was er prüft",
     value: "Adresse oder Wörter",
-    valueHint:
-      "Eine Adresse wie spam@example.com, @example.com für alle dort, oder Wörter. Groß- und Kleinschreibung ist egal.",
     kinds: {
       sender: "Absender",
       subject_start: "Anfang des Betreffs",
@@ -110,6 +108,12 @@ export const support: StaffTexts["support"] = {
     },
     question: (value) => `Den Filter „${value}“ entfernen?`,
     consequence: "Solche E-Mails werden ab dann wieder angenommen.",
+    empty:
+      "Jede E-Mail wird angenommen. Legen Sie einen Filter für einen Absender an oder für Wörter, die nur in unerwünschten E-Mails stehen.",
+    address: "Adresse",
+    addressHint: "Zum Beispiel spam@example.com, oder @example.com für alle dort.",
+    words: "Wörter",
+    wordsHint: "Groß- und Kleinschreibung spielt keine Rolle.",
   },
   departments: {
     add: "Neue Abteilung",

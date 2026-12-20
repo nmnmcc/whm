@@ -208,6 +208,22 @@ describe("PayPal", () => {
     }),
   );
 
+  it.effect("is tried with its notifications, which have to be of the same account", () =>
+    Effect.gen(function* () {
+      const webhook = "GET /v1/notifications/webhooks/WH-1";
+      const { calls, gateway } = yield* open({ [webhook]: ok('{"id":"WH-1","url":"https://example.com"}') });
+      yield* gateway.trial;
+      assert.deepStrictEqual(
+        Array.map(yield* calls, ([command]) => command),
+        [webhook],
+      );
+      const { gateway: strange } = yield* open({
+        [webhook]: { status: 404, body: '{"name":"INVALID_RESOURCE_ID","message":"Invalid resource ID"}' },
+      });
+      assert.deepInclude(yield* Effect.flip(strange.trial), { reason: "Refused" });
+    }),
+  );
+
   it.effect("says why PayPal refuses", () =>
     Effect.gen(function* () {
       const { gateway } = yield* open({

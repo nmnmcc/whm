@@ -291,6 +291,10 @@
     flex: 1 1 20rem;
     gap: var(--gap-xs);
   }
+  /* A menu alone stays beside the title in a narrow window too. */
+  .head:has(> .head-actions > .more:only-child) > .head-text {
+    flex-basis: 12rem;
+  }
   .head-title {
     display: flex;
     flex-wrap: wrap;
@@ -662,6 +666,111 @@
   .writing ::placeholder {
     color: var(--faint);
     opacity: 1;
+  }
+
+  /* A mail to write: the line of its subject, and below it the text, on one sheet. */
+  /* A dot at a language says that it has a text, which is no trouble. */
+  .languages-right > :first-child {
+    --md-sys-color-error: var(--md-sys-color-primary);
+  }
+  .letter {
+    position: relative;
+    display: grid;
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: var(--md-sys-shape-corner-medium);
+  }
+  .letter:focus-within {
+    border-color: var(--md-sys-color-primary);
+    box-shadow: inset 0 0 0 2px var(--md-sys-color-primary);
+  }
+  .letter:has([aria-invalid]) {
+    border-color: var(--md-sys-color-error);
+  }
+  .letter-subject {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-s);
+    padding-inline: var(--gap-m);
+    border-block-end: 1px solid var(--line);
+    color: var(--faint);
+    font: var(--body-medium);
+  }
+  .letter :is(input, textarea) {
+    inline-size: 100%;
+    border: 0;
+    background: none;
+    color: var(--md-sys-color-on-surface);
+    font: var(--body-large);
+    outline: none;
+  }
+  .letter input {
+    min-block-size: 3rem;
+    font-weight: 500;
+  }
+  .letter textarea {
+    padding: var(--gap-m);
+    resize: vertical;
+    field-sizing: content;
+  }
+  .letter ::placeholder {
+    color: var(--faint);
+    opacity: 1;
+  }
+  /* What can be inserted, over what is below so that nothing moves. */
+  .offers {
+    position: absolute;
+    z-index: 2;
+    inset-inline: var(--gap-s);
+    inset-block-start: calc(100% - var(--gap-s));
+    padding-block: var(--gap-s);
+    border-radius: var(--md-sys-shape-corner-medium);
+    background: var(--md-sys-color-surface-container);
+    box-shadow: var(--md-sys-elevation-level2);
+    list-style: none;
+  }
+  .offers-above {
+    inset-block-start: 3rem;
+  }
+  .offers > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--gap-s);
+    padding: var(--gap-s) var(--gap-m);
+    cursor: pointer;
+  }
+  .offers > [aria-selected="true"],
+  .offers > li:hover {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+  /* A mail as it arrives. Mail programs show it on white, whatever colours the page has. */
+  .arrived {
+    display: grid;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--md-sys-shape-corner-medium);
+  }
+  .arrived > strong {
+    padding: var(--gap-m);
+    border-block-end: 1px solid var(--line);
+  }
+  .arrived > iframe {
+    inline-size: 100%;
+    block-size: 28rem;
+    border: 0;
+    background: white;
+  }
+  /* What most do not need opens by its title. */
+  .folded > summary {
+    cursor: pointer;
+  }
+  .folded > summary > * {
+    display: inline-block;
+    margin-inline-end: var(--gap-s);
+  }
+  .folded[open] > summary {
+    margin-block-end: var(--gap-m);
   }
 
   .attach {

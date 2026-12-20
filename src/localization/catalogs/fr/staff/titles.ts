@@ -79,6 +79,8 @@ export const titles: StaffTexts["titles"] = {
   MailTemplates: "Modèles d’e-mails",
   MailTemplate: "Modèle d’e-mail",
   OwnTemplates: "Vos propres modèles d’e-mails",
+  NewOwnTemplate: "Nouveau modèle",
+  OwnTemplate: "Modèle à vous",
   Admins: "Comptes d’administration",
   Roles: "Rôles",
   ApiKeys: "Clés d’API",
