@@ -197,6 +197,8 @@ export const StaffServiceEntry = Schema.Struct({
   ...ServiceEntry.fields,
   customer: CustomerName,
   username: Schema.String,
+  gateway: Schema.NullOr(GatewayName),
+  spareUntil: Schema.NullOr(CalendarDate),
 });
 export type StaffServiceEntry = typeof StaffServiceEntry.Type;
 

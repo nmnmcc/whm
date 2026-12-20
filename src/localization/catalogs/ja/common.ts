@@ -8,6 +8,7 @@ const shape: Readonly<Record<Shape, string>> = {
   area_with_country: "この地域の国を選択してください。",
   cart_filled: "注文するものがまだありません。",
   cart_small: "一度に注文できる数を超えています。分けてご注文ください。",
+  confirmed: "先に確認のチェックを入れてください。",
   country: "国・地域を選択してください。",
   currency: "通貨をアルファベット3文字で入力してください（例：EUR、JPY）。",
   date: "日付を入力してください。",

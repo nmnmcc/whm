@@ -11,6 +11,7 @@ export const titles = {
   Customer: "Customer",
   CustomerProfile: "Customer details",
   CustomerContacts: "Contacts",
+  CustomerHoldings: "Services and domains",
   CustomerCredit: "Credit",
   CustomerMails: "Mails",
   CustomerMail: "Mail",

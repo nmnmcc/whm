@@ -104,6 +104,7 @@ export const StaffDomainEntry = Schema.Struct({
   ...DomainEntry.fields,
   customer: CustomerName,
   registrar: Schema.NullOr(RegistrarName),
+  gateway: Schema.NullOr(GatewayName),
 });
 export type StaffDomainEntry = typeof StaffDomainEntry.Type;
 

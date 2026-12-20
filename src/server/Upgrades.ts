@@ -108,6 +108,21 @@ const situationOf = Effect.fnUntraced(function* (service: Services.Service) {
   } satisfies Situation;
 });
 
+/** What the catalogue asks for each period of a service as it is, if that were billed in the cycle. */
+export const listedIn = Effect.fn("Upgrades.listedIn")(function* (service: Services.Service, cycle: Cycle.Recurring) {
+  const { customer } = yield* Account;
+  const product = yield* productOf(service);
+  const { choices, quantity } = service;
+  const listed = yield* Pricing.list(product, yield* Pricing.buyerOf(customer), {
+    cycle,
+    choices,
+    quantity,
+    has: choices,
+  });
+  const renewal = yield* Pricing.renewalOf(service.promotionId, product, listed, yield* nextRenewal(service.id));
+  return agree(renewal.price);
+});
+
 /** The choices that another product has too. */
 const choicesIn = (product: Pricing.Product, choices: Choices): Choices => {
   const values = pipe(

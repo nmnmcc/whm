@@ -121,5 +121,6 @@ export const rule: Messages["rule"] = {
   upgrade_not_offered: "The service cannot be changed in this way.",
   upgrade_paid_ahead:
     "More is already paid for the service than this plan costs. Please change it when the current period ends.",
+  work_not_fitting: "This does not apply to it.",
   upgrade_changes_nothing: "The service is set up like this already.",
 };

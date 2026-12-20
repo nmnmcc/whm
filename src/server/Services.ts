@@ -130,7 +130,9 @@ export const isPossible = (action: ServiceAction, { status }: Pick<Service, "sta
 
 const isOfState = Schema.is(ServiceAction.pick(["create", "suspend", "unsuspend", "terminate"]));
 
-export const update = (id: ServiceId, values: Partial<typeof tables.services.$inferInsert>) =>
+export type Values = Partial<typeof tables.services.$inferInsert>;
+
+export const update = (id: ServiceId, values: Values) =>
   Writer.use((writer) => writer.update(tables.services).set(values).where(eq(tables.services.id, id)));
 
 type Dates = Pick<Service, "completesOn" | "endsOn" | "nextDue">;
@@ -278,16 +280,21 @@ export const itemColumns = Item.match({
   Custom: ({ custom }) => ({ productId: null, custom }),
 });
 
+/** How the record of a service says from which day on it is to be paid. */
+export const dueOn = (day: CalendarDate.CalendarDate) => ({
+  nextDue: day,
+  nextInvoice: day,
+  anchorDay: CalendarDate.dayOfMonth(day),
+});
+
 /** How the record of a service says how it is billed. */
 export const billingColumns = Billing.match({
   Once: ({ cycle }) => ({ cycle, nextDue: null, nextInvoice: null, completesOn: null }),
   Recurring: ({ cycle, amount, nextDue, completesOn }) => ({
     cycle,
     recurringAmount: amount,
-    nextDue,
     completesOn,
-    nextInvoice: nextDue,
-    anchorDay: CalendarDate.dayOfMonth(nextDue),
+    ...dueOn(nextDue),
   }),
 });
 
@@ -337,17 +344,23 @@ export const reconcile = Effect.fn("Services.reconcile")(function* (
   yield* withdrawSurplus(yield* serviceFrom(id));
 });
 
-/** Changes the record of a service, and nothing at its panel. */
+/** Changes the record of a service because staff want that, and nothing at its panel. Its dates and those of its add-ons follow. */
+export const revise = Effect.fn("Services.revise")(function* (service: Service, values: Values) {
+  const { id } = service;
+  const dated = yield* Effect.forEach([service, ...(yield* addonsOf(id))], (each) =>
+    Effect.map(lastDayOf(each), (lastDay) => [each, lastDay] as const),
+  );
+  yield* update(id, values);
+  yield* Effect.forEach(dated, ([each, lastDay]) => reconcile(each, lastDay), { discard: true });
+  yield* auditAccount({ _tag: "ServiceEdited", ...(yield* reference(service)) });
+});
+
 export const edit = Effect.fn("Services.edit")(function* (
   id: ServiceId,
   { password, billing, item, ...values }: ServiceEdit,
 ) {
   const vault = yield* Vault;
-  const service = yield* serviceOf(id);
-  const dated = yield* Effect.forEach([service, ...(yield* addonsOf(id))], (each) =>
-    Effect.map(lastDayOf(each), (lastDay) => [each, lastDay] as const),
-  );
-  yield* update(id, {
+  yield* revise(yield* serviceOf(id), {
     ...values,
     ...itemColumns(item),
     ...(password === undefined ? {} : { password: yield* vault.seal("service", password) }),
@@ -357,8 +370,6 @@ export const edit = Effect.fn("Services.edit")(function* (
   yield* Writer.use((writer) =>
     writer.update(tables.services).set({ domain: values.domain }).where(eq(tables.services.parentId, id)),
   );
-  yield* Effect.forEach(dated, ([each, lastDay]) => reconcile(each, lastDay), { discard: true });
-  yield* auditAccount({ _tag: "ServiceEdited", ...(yield* reference(service)) });
 });
 
 /** Has the add-ons of a service ended that has ended itself. */
@@ -451,7 +462,7 @@ const select = Effect.fnUntraced(function* (
       RAW: ({ domain, username }) =>
         given(or(matching(search, [username]), matching(search === undefined ? undefined : toAscii(search), [domain]))),
     },
-    columns: { ...ofEntry.columns, username: true },
+    columns: { ...ofEntry.columns, username: true, gateway: true, spareUntil: true },
     with: { ...ofEntry.with, customer: ofPayer },
     orderBy: { id: "desc" },
     limit: size + 1,
@@ -460,11 +471,13 @@ const select = Effect.fnUntraced(function* (
 
 const staffEntryOf = ({
   customer: payer,
+  gateway,
+  spareUntil,
   username,
   ...service
 }: Effect.Success<ReturnType<typeof select>>[number]): StaffServiceEntry => {
   const { customer, ...paying } = payerFrom(payer);
-  return { ...entryOf(service, paying), username, customer };
+  return { ...entryOf(service, paying), username, gateway, spareUntil, customer };
 };
 
 /** The services that match, the newest first. */
@@ -476,7 +489,11 @@ export const staffList = Effect.fn("Services.staffList")(function* (filter: Staf
 export const list = Effect.fn("Services.list")(function* (filter: ServiceFilter) {
   const { customer } = yield* Account;
   const found = yield* select({ ...filter, customerId: customer.id }, { parentId: { isNull: true } });
-  return pageOf(Array.map(found, (service) => Struct.omit(staffEntryOf(service), ["customer", "username"])));
+  return pageOf(
+    Array.map(found, (service) =>
+      Struct.omit(staffEntryOf(service), ["customer", "gateway", "spareUntil", "username"]),
+    ),
+  );
 });
 
 /** What was chosen, in the words of the catalogue. */

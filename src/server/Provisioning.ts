@@ -27,6 +27,7 @@ import type { ServiceAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
 import type { PanelName } from "#domain/Modules";
+import { PanelWork } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
 import {
   isLiveService,
@@ -612,3 +613,13 @@ export const test = Effect.fn("Provisioning.test")(function* (id: ServerId) {
   const server = yield* inquiry(asked(read.query.servers.findFirst({ where: { id } })));
   yield* drivers[server.module].test(yield* serverOf(server));
 });
+
+/** Has done at the panel what staff ask for. */
+export const work = (subject: Subject, wanted: PanelWork) =>
+  PanelWork.match(wanted, {
+    Create: () => create(subject, { isWelcomed: true }),
+    Suspend: ({ note }) => suspend(subject, { _tag: "Staff", note }),
+    Unsuspend: () => unsuspend(subject, "any"),
+    Terminate: () => terminate(subject, "asked"),
+    Change: () => change(subject),
+  });

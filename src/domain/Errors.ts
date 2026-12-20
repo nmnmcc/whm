@@ -126,6 +126,7 @@ export const ProgramRule = Schema.Literals([
   "upgrade_changes_nothing",
   "upgrade_not_offered",
   "upgrade_paid_ahead",
+  "work_not_fitting",
 ]);
 
 export const Rule = Schema.Literals([...StoredRule.literals, ...ProgramRule.literals]);

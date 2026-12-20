@@ -6,7 +6,6 @@ import { CurrentCustomer } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { NotFound } from "#domain/Errors";
 import type { ServiceId } from "#domain/Ids";
-import { PanelWork } from "#domain/Services";
 
 import * as Holdings from "../Holdings.ts";
 import { inquiry, ofAccount, operation } from "../Operation.ts";
@@ -52,15 +51,6 @@ const subjectOf = (id: ServiceId) => inquiry(Services.subjectOf(id));
 const readOwner = <A, E, R>(id: ServiceId, effect: Effect.Effect<A, E, R>) =>
   Effect.flatMap(subjectOf(id), ({ customerId }) => inquiry(ofAccount(customerId)(effect)));
 
-const work = (subject: Provisioning.Subject) =>
-  PanelWork.match({
-    Create: () => Provisioning.create(subject, { isWelcomed: true }),
-    Suspend: ({ note }) => Provisioning.suspend(subject, { _tag: "Staff", note }),
-    Unsuspend: () => Provisioning.unsuspend(subject, "any"),
-    Terminate: () => Provisioning.terminate(subject, "asked"),
-    Change: () => Provisioning.change(subject),
-  });
-
 export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => inquiry(Services.staffList(query)),
@@ -70,7 +60,8 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
     remove: ({ params }) => operation(Services.withOwnerOf(params.id)(Services.remove(params.id))),
     places: () => inquiry(Services.places),
 
-    work: ({ params, payload }) => explained(Effect.flatMap(subjectOf(params.id), (subject) => work(subject)(payload))),
+    work: ({ params, payload }) =>
+      explained(Effect.flatMap(subjectOf(params.id), (subject) => Provisioning.work(subject, payload))),
     abilities: ({ params }) => Effect.flatMap(subjectOf(params.id), Provisioning.abilities),
     usage: ({ params }) => explained(Effect.flatMap(subjectOf(params.id), Provisioning.usage)),
     signIn: ({ params }) => explained(Effect.flatMap(subjectOf(params.id), Provisioning.login)),

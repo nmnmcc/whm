@@ -85,6 +85,11 @@ export const StaffRoute = Route.union({
     params: { id: CustomerId },
     search: CreditFilter.fields,
   }),
+  /** Each list has a place of its own to go on from. */
+  CustomerHoldings: Route.make("/admin/customers/:id/holdings", {
+    params: { id: CustomerId },
+    search: { services: Schema.optionalKey(ServiceId), domains: Schema.optionalKey(DomainId) },
+  }),
   CustomerMails: Route.make("/admin/customers/:id/mails", {
     params: { id: CustomerId },
     search: { before: Schema.optionalKey(EmailLogId) },
@@ -234,6 +239,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   CustomerProfile: "customers",
   CustomerContacts: "customers",
   CustomerCredit: ["customers", "billing"],
+  CustomerHoldings: "services",
   CustomerMails: "customers",
   CustomerMail: "customers",
   CustomerGroups: "customers",

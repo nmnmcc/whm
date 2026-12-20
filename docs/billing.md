@@ -154,6 +154,21 @@ has changed until you press the button, whm does nothing and asks you to check a
 - whm does not keep the old prices, and it does not tell the customers. Often you have to, and some time ahead: write to them
   [a message](mail.md#write-to-customers) first.
 
+### Several things of one customer
+
+On the page of a customer, **Services and domains** lists everything that the customer has or had. Choose some of it, and
+below what is to be done with all of them:
+
+- set the next due date, the price for each period, the billing cycle or the payment method, put off the suspension, or set
+  another status. This changes the records and nothing at the panel or registrar. Without a price of your own, another cycle
+  costs what the catalog asks for in it, options and promotion included. A due date moves no money: what was paid stays paid,
+  and nothing is invoiced for the days that are skipped.
+- have it set up, suspended or deleted at the panel, or registered, renewed or compared at the registrar.
+- delete the records of what has ended.
+
+Each of them is done on its own. If one cannot be done, such as a due date for something that is paid once, it stays as it
+was, and the page says which one and why. All others are done.
+
 ### Renewals ahead of time
 
 With **Customers can renew early**, which is off at first, customers can pay for the next period of a service before they get

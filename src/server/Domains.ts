@@ -45,7 +45,9 @@ export const domainFrom = (id: DomainId) => known(find(id));
 /** A domain as the log refers to it. */
 export const reference = ({ id, name }: Pick<Domain, "id" | "name">) => ({ domainId: id, domain: name });
 
-export const update = (id: DomainId, values: Partial<typeof tables.domains.$inferInsert>) =>
+export type Values = Partial<typeof tables.domains.$inferInsert>;
+
+export const update = (id: DomainId, values: Values) =>
   Writer.use((writer) => writer.update(tables.domains).set(values).where(eq(tables.domains.id, id)));
 
 /**
@@ -158,15 +160,21 @@ export const setAutoRenew = Effect.fn("Domains.setAutoRenew")(function* (id: Dom
   yield* auditAccount({ _tag: "AutoRenewChanged", ...reference(domain), on });
 });
 
-/** Changes the record of a domain, and nothing at its registrar. */
+/** Changes the record of a domain because staff want that, and nothing at its registrar. */
+export const revise = Effect.fn("Domains.revise")(function* (domain: Domain, values: Values) {
+  yield* update(domain.id, values);
+  yield* auditAccount({ _tag: "DomainEdited", ...reference(domain) });
+});
+
+/** How the record of a domain says from which day on it is to be paid. */
+export const dueOn = (day: CalendarDate.CalendarDate) => ({ nextDue: day, nextInvoice: day });
+
 export const edit = Effect.fn("Domains.edit")(function* (id: DomainId, { agreed, nextDue, ...values }: DomainEdit) {
-  const domain = yield* domainOf(id);
-  yield* update(id, {
+  yield* revise(yield* domainOf(id), {
     ...values,
     recurringAmount: agreed,
-    ...(nextDue === undefined ? {} : { nextDue, nextInvoice: nextDue }),
+    ...(nextDue === undefined ? {} : dueOn(nextDue)),
   });
-  yield* auditAccount({ _tag: "DomainEdited", ...reference(domain) });
 });
 
 const select = Effect.fnUntraced(function* ({
@@ -201,6 +209,7 @@ const select = Effect.fnUntraced(function* ({
       years: true,
       recurringAmount: true,
       registrar: true,
+      gateway: true,
     },
     with: { customer: ofPayer },
     orderBy: { id: "desc" },

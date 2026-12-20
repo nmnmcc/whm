@@ -116,5 +116,6 @@ export const rule: Messages["rule"] = {
   totp_wrong: "驗證碼錯誤或已使用過。",
   upgrade_not_offered: "無法以此方式變更該服務。",
   upgrade_paid_ahead: "此服務已付的金額高於該方案的價格，請在目前週期結束時再變更。",
+  work_not_fitting: "此操作不適用於該項。",
   upgrade_changes_nothing: "此服務已是這項設定。",
 };

@@ -8,6 +8,7 @@ const shape: Readonly<Record<Shape, string>> = {
   area_with_country: "請為這個省或州選擇國家或地區。",
   cart_filled: "還沒有要訂購的內容。",
   cart_small: "超過了一張訂單的上限，請分開下單。",
+  confirmed: "請先確認。",
   country: "請選擇國家或地區。",
   currency: "請輸入三個字母的貨幣代碼，例如 EUR 或 JPY。",
   date: "請輸入日期。",

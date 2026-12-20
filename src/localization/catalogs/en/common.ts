@@ -12,6 +12,7 @@ const shape: Readonly<Record<Shape, string>> = {
   area_with_country: "Choose a country for this state or province.",
   cart_filled: "There is nothing to order yet.",
   cart_small: "This is more than one order can hold. Please split it.",
+  confirmed: "Please confirm this first.",
   country: "Choose a country or region.",
   currency: "Enter the three letters of a currency, such as EUR or JPY.",
   date: "Enter a date.",

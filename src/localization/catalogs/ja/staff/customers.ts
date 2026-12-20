@@ -65,6 +65,33 @@ export const customers: StaffTexts["customers"] = {
       activities: "すべての操作履歴",
     },
   },
+  /** Work on several services and domains at once. */
+  holdings: {
+    intro: "ここでサービスとドメインを選び、その下で、選んだものすべてに行う操作を指定します。",
+    choose: (name: string) => `${name} を選択`,
+    deed: "選択したものに対する操作",
+    deeds: {
+      NextDue: "次回のお支払い期限を設定する",
+      Price: "期間ごとの料金を設定する",
+      Cycle: "請求サイクルを設定する",
+      Gateway: "お支払い方法を設定する",
+      Spare: "停止を猶予する",
+      ServiceStatus: "サービスのステータスを変更する",
+      DomainStatus: "ドメインのステータスを変更する",
+      Panel: "コントロールパネルで操作する",
+      Registrar: "レジストラで操作する",
+      Remove: "記録を削除する",
+    },
+    nextDueHint: "まだお支払いのない最初の日です。飛ばした日数分は請求されません。",
+    listed: "顧客グループの割引前の金額です。空欄の場合は、この請求サイクルのカタログ価格になります。",
+    work: "操作の内容",
+    certain: "選択したものすべてに実行する",
+    terminateHint:
+      "サーバー上のアカウントが、ファイル、データベース、メールボックスごと削除されます。以後の請求はありません。この操作は元に戻せません。",
+    removeHint:
+      "終了していて、未払いまたは支払い済みの請求書に記載のないものだけが、追加オプションごと削除されます。この操作は元に戻せません。",
+    sparedUntil: "停止の猶予期限",
+  },
   access: {
     title: "ログイン",
     noPassword: "まだパスワードが設定されていません。",

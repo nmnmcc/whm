@@ -65,6 +65,34 @@ export const customers: StaffTexts["customers"] = {
       activities: "Alle Aktivitäten",
     },
   },
+  /** Work on several services and domains at once. */
+  holdings: {
+    intro: "Wählen Sie hier Dienste und Domains aus und darunter, was mit allen geschehen soll.",
+    choose: (name: string) => `${name} auswählen`,
+    deed: "Mit der Auswahl",
+    deeds: {
+      NextDue: "Nächste Fälligkeit festlegen",
+      Price: "Preis je Zeitraum festlegen",
+      Cycle: "Abrechnungszeitraum festlegen",
+      Gateway: "Zahlungsmittel festlegen",
+      Spare: "Sperrung aufschieben",
+      ServiceStatus: "Status der Dienste ändern",
+      DomainStatus: "Status der Domains ändern",
+      Panel: "Etwas am Panel ausführen",
+      Registrar: "Etwas beim Registrar ausführen",
+      Remove: "Einträge löschen",
+    },
+    nextDueHint: "Der erste Tag, der noch nicht bezahlt ist. Für übersprungene Tage wird nichts berechnet.",
+    listed:
+      "Vor Abzug des Rabatts der Kundengruppe. Ohne Angabe kostet jeder Dienst, was der Katalog für diesen Abrechnungszeitraum vorsieht.",
+    work: "Was geschehen soll",
+    certain: "Ja, mit allem, was ausgewählt ist",
+    terminateHint:
+      "Die Konten auf den Servern werden mit allen Dateien, Datenbanken und Postfächern gelöscht. Es wird nichts mehr dafür berechnet. Das lässt sich nicht rückgängig machen.",
+    removeHint:
+      "Gelöscht wird nur, was beendet ist und in keiner offenen oder bezahlten Rechnung steht, samt den Zusatzleistungen. Das lässt sich nicht rückgängig machen.",
+    sparedUntil: "Keine Sperrung bis",
+  },
   access: {
     title: "Anmeldung",
     noPassword: "Für dieses Konto wurde noch kein Passwort festgelegt.",

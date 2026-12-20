@@ -31,7 +31,13 @@ export interface Reads {
   readonly visit: { readonly sees: (tag: StaffRoute["_tag"]) => boolean };
 }
 
-type Tab = "Customer" | "CustomerProfile" | "CustomerContacts" | "CustomerCredit" | "CustomerMails";
+type Tab =
+  | "Customer"
+  | "CustomerProfile"
+  | "CustomerContacts"
+  | "CustomerHoldings"
+  | "CustomerCredit"
+  | "CustomerMails";
 
 const tab = (tag: Tab, label: string, href: string) => ({ tag, label, href });
 
@@ -41,6 +47,7 @@ const tabsOf = (id: CustomerId, { customers, titles }: StaffTexts) => {
     tab("Customer", titles.Overview, StaffRoute.Customer.href({ params })),
     tab("CustomerProfile", customers.tabs.profile, StaffRoute.CustomerProfile.href({ params })),
     tab("CustomerContacts", titles.CustomerContacts, StaffRoute.CustomerContacts.href({ params })),
+    tab("CustomerHoldings", titles.CustomerHoldings, StaffRoute.CustomerHoldings.href({ params })),
     tab("CustomerCredit", titles.CustomerCredit, StaffRoute.CustomerCredit.href({ params })),
     tab("CustomerMails", titles.CustomerMails, StaffRoute.CustomerMails.href({ params })),
   ];
