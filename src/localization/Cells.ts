@@ -46,6 +46,7 @@ export const cellText = (
     Month: ({ value }) => format.month(value),
     Text: ({ value }) => (Predicate.isString(value) ? value : translate(value)),
     Domain: ({ value }) => format.host(value),
+    Country: ({ value }) => format.country(value),
     Module: ({ value }) => moduleName(value, messages.modules),
     Age: ({ value }) => messages.report.age[value],
     Cancellation: ({ value }) => messages.vocabulary.cancelKind[value],

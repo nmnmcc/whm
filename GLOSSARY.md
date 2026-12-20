@@ -43,6 +43,7 @@ whichever place they are from, so a word that only one of them uses is not in it
 | payment provider    | Zahlungsanbieter           | prestataire de paiement | provedor de pagamento  | 決済サービス                | 支付平台                | 付款平台                |
 | tax rule            | Steuerregel                | règle de taxation       | regra de impostos      | 税率ルール                  | 税务规则                | 稅務規則                |
 | tax authority       | Steuerbehörde              | administration fiscale  | autoridade fiscal      | 税務当局                    | 税务机关                | 稅務機關                |
+| reverse charge      | Umkehrung der Steuerschuld | autoliquidation         | autoliquidação do IVA  | リバースチャージ            | 反向征收                | 反向徵收                |
 | VAT number          | USt-IdNr.                  | numéro de TVA           | número de IVA          | VAT 番号                    | 增值税号                | 增值稅號                |
 | canned reply        | Textbaustein               | réponse type            | resposta pronta        | 定型文                      | 预设回复                | 預設回覆                |
 | department          | Abteilung                  | service d’assistance    | departamento           | 部署                        | 部门                    | 部門                    |

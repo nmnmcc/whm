@@ -15,6 +15,8 @@ const areaOf: Readonly<Record<ReportName, (typeof areas)[number]>> = {
   gateways: "money",
   recurring: "money",
   taxes: "money",
+  tax_by_country: "money",
+  reverse_charge: "money",
   aging: "money",
   credit: "money",
   customers: "customers",

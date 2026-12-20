@@ -130,6 +130,11 @@ asking for some hours. Then it shows that in **Logs → Failed work**.
 Some regions have rates of their own that are not published in a way that whm could follow, such as Madeira and the Azores.
 Monaco is taxed like France but is a country of its own in an address. If you sell there, add rules by hand.
 
+Two reports are for what you have to declare, and take a quarter as well as a month: **Taxes by country** has the taxable
+amount and the tax for each country and rate, for the one-stop shop of the European Union, and **Reverse charge** has the
+companies that owed the tax themselves, by their VAT number, for the recapitulative statement. Both count an invoice on the
+day on which it was paid, each currency by itself.
+
 ### Reverse charge
 
 A company in another country that buys from you owes the tax there itself, if it has a valid VAT number. Its invoice then has
