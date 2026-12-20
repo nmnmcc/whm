@@ -100,7 +100,7 @@ export const StaffRoute = Route.union({
   Services: Route.make("/admin/services", { search: StaffServiceFilter.fields }),
   Service: Route.make("/admin/services/:id", {
     params: { id: ServiceId },
-    search: { form: Schema.optionalKey(Schema.Literals(["edit", "suspend", "password", "cancel"])) },
+    search: { form: Schema.optionalKey(Schema.Literals(["edit", "suspend", "password", "cancel", "move"])) },
   }),
   CancelRequests: Route.make("/admin/cancellations", { search: CancelRequestFilter.fields }),
   Upgrades: Route.make("/admin/upgrades", { search: StaffUpgradeFilter.fields }),

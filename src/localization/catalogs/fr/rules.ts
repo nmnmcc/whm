@@ -62,6 +62,7 @@ export const rule: Messages["rule"] = {
   cycle_not_offered: "Cette périodicité de facturation n’est pas disponible.",
   department_closed: "Ce service ne prend pas en charge votre demande.",
   due_too_early: "Choisissez aujourd’hui ou un jour ultérieur qui ne précède pas l’échéance indiquée sur la facture.",
+  due_day_out_of_reach: "Choisissez un jour après la prochaine échéance, au plus une période de facturation plus tard.",
   domain_not_active: "Le domaine n’est pas actif.",
   domain_not_available: "Ce domaine ne peut plus être enregistré.",
   domain_not_in_state: "L’état du domaine ne permet pas cette opération.",

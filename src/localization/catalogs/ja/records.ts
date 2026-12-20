@@ -138,6 +138,7 @@ export const activity: Messages["activity"] = (format) => ({
       end_of_period: `サービス ${service} の期間満了時の解約を申請`,
     })[kind],
   CancellationDismissed: ({ service }) => `サービス ${service} の解約申請を取下げ`,
+  DueDayMoved: ({ service, due }) => `サービス ${service} の新しい支払期限 ${format.day(due)} までの日数を請求`,
   UpgradeApplied: ({ service }) => `サービス ${service} のプランを変更`,
   AddonOrdered: ({ service, addon }) => `サービス ${service} に追加オプション ${addon} を注文`,
   DomainEdited: ({ domain }) => `ドメイン ${format.host(domain)} を編集`,

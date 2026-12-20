@@ -57,6 +57,7 @@ export const rule: Messages["rule"] = {
   cycle_not_offered: "不提供该计费周期。",
   department_closed: "该部门不受理您的请求。",
   due_too_early: "请选择今天或之后的日期，且不得早于账单上的付款期限。",
+  due_day_out_of_reach: "请选择下次付款期限之后、且不超过一个计费周期的日期。",
   domain_not_active: "该域名不是有效状态。",
   domain_not_available: "该域名已无法注册。",
   domain_not_in_state: "域名当前的状态不允许此操作。",

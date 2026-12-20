@@ -142,6 +142,8 @@ export const activity: Messages["activity"] = (format) => ({
       end_of_period: `Demande de résiliation du service ${service} à l’échéance`,
     })[kind],
   CancellationDismissed: ({ service }) => `Abandon de la résiliation du service ${service}`,
+  DueDayMoved: ({ service, due }) =>
+    `Facturation des jours du service ${service} jusqu’à sa nouvelle échéance, le ${format.day(due)}`,
   UpgradeApplied: ({ service }) => `Changement de formule du service ${service}`,
   AddonOrdered: ({ service, addon }) => `Commande du service complémentaire ${addon} pour ${service}`,
   DomainEdited: ({ domain }) => `Modification du domaine ${format.host(domain)}`,

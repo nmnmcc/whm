@@ -63,6 +63,8 @@ export const rule: Messages["rule"] = {
   cycle_not_offered: "Dieser Abrechnungszeitraum ist nicht verfügbar.",
   department_closed: "Diese Abteilung nimmt Ihre Anfrage nicht entgegen.",
   due_too_early: "Wählen Sie heute oder einen späteren Tag, der nicht vor dem Fälligkeitsdatum auf der Rechnung liegt.",
+  due_day_out_of_reach:
+    "Wählen Sie einen Tag nach der nächsten Fälligkeit, höchstens einen Abrechnungszeitraum später.",
   domain_not_active: "Die Domain ist nicht aktiv.",
   domain_not_available: "Diese Domain kann nicht mehr registriert werden.",
   domain_not_in_state: "Der Status der Domain lässt das nicht zu.",

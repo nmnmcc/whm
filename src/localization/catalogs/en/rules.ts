@@ -58,6 +58,7 @@ export const rule: Messages["rule"] = {
   cycle_not_offered: "This billing cycle is not available.",
   department_closed: "This department does not take your request.",
   due_too_early: "Choose today or a later day that is not before the due date on the invoice.",
+  due_day_out_of_reach: "Choose a day after the next due date, at most one billing period later.",
   domain_not_active: "The domain is not active.",
   domain_not_available: "This domain cannot be registered any more.",
   domain_not_in_state: "The state of the domain does not allow this.",

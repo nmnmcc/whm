@@ -1,0 +1,2 @@
+ALTER TABLE "invoice_items" ADD COLUMN "moves" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "invoice_items" ADD CONSTRAINT "invoice_items_moves" CHECK (not "moves" or "kind" = 'service');

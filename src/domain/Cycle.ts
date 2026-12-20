@@ -23,13 +23,17 @@ export const isRecurring = Schema.is(Recurring);
 
 export const monthsOf = (cycle: Recurring): number => months[cycle];
 
+/** The day of the month that periods keep to from `day` on: `anchor`, unless `day` was moved away from it. */
+export const anchorFrom = (day: CalendarDate.CalendarDate, anchor: number): number =>
+  CalendarDate.addMonths(day, 0, anchor) === day ? anchor : CalendarDate.dayOfMonth(day);
+
 /** The due date that follows `due`; nothing follows if the cycle does not recur. */
 export const next = (
   cycle: Cycle,
   due: CalendarDate.CalendarDate,
   anchor: number,
 ): Option.Option<CalendarDate.CalendarDate> =>
-  isRecurring(cycle) ? Option.some(CalendarDate.addMonths(due, months[cycle], anchor)) : Option.none();
+  isRecurring(cycle) ? Option.some(CalendarDate.addMonths(due, months[cycle], anchorFrom(due, anchor))) : Option.none();
 
 /** The days from `start` up to, but without, `end`. */
 export const Period = Schema.Struct({ start: CalendarDate.CalendarDate, end: CalendarDate.CalendarDate }).check(

@@ -124,6 +124,13 @@ next period and its price. Those that you choose are invoiced at once, for that 
 begins. What has an unpaid invoice cannot be chosen, so nobody owes two periods because a button was pressed twice. The same
 page has a button for what the daily work would invoice today, for example after you have changed a setting.
 
+### Another due date
+
+A customer may want to pay on the first of the month. **Move the due date** on the page of a service invoices the days from the
+next due date to the new one, at their share of the price, and the service moves there as soon as that is paid. The new date is
+at most one billing period later. Until then nothing changes, and nothing has changed if you cancel the invoice. To move a
+service without a charge, or to an earlier day, edit it and write down another due date.
+
 Nothing is invoiced for a service whose end was asked for, and nothing for an account that is closed.
 
 ## Taxes

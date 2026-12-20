@@ -137,6 +137,7 @@ export const activity: Messages["activity"] = (format) => ({
       end_of_period: `申请在到期时取消服务 ${service}`,
     })[kind],
   CancellationDismissed: ({ service }) => `撤销服务 ${service} 的取消申请`,
+  DueDayMoved: ({ service, due }) => `为服务 ${service} 开具截至新付款期限 ${format.day(due)} 的天数账单`,
   UpgradeApplied: ({ service }) => `变更服务 ${service} 的套餐`,
   AddonOrdered: ({ service, addon }) => `为服务 ${service} 订购附加项目 ${addon}`,
   DomainEdited: ({ domain }) => `修改域名 ${format.host(domain)}`,

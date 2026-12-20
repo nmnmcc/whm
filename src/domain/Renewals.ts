@@ -33,6 +33,10 @@ export const UpcomingRenewals = Schema.Struct({
 });
 export type UpcomingRenewals = typeof UpcomingRenewals.Type;
 
+/** Another day until which a service is to be paid for. The days until then are invoiced. */
+export const DueDayMove = Schema.Struct({ day: CalendarDate });
+export type DueDayMove = typeof DueDayMove.Type;
+
 const chosen = <Id extends Schema.Top>(id: Id) => Schema.Array(id).check(Schema.isUnique());
 
 /** What is invoiced before its time. */

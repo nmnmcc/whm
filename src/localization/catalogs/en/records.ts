@@ -113,6 +113,8 @@ export const activity: Messages["activity"] = (format) => ({
       end_of_period: `Requested the cancellation of service ${service} at the end of its term`,
     })[kind],
   CancellationDismissed: ({ service }) => `Dismissed the cancellation of service ${service}`,
+  DueDayMoved: ({ service, due }) =>
+    `Invoiced the days of service ${service} until its new due date, ${format.day(due)}`,
   UpgradeApplied: ({ service }) => `Changed the plan of service ${service}`,
   AddonOrdered: ({ service, addon }) => `Ordered the add-on ${addon} for service ${service}`,
   DomainEdited: ({ domain }) => `Edited domain ${format.host(domain)}`,

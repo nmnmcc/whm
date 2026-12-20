@@ -527,6 +527,8 @@ export const invoiceItems = snakeCase.table(
     taxable: boolean().notNull(),
     periodStart: day(),
     periodEnd: day(),
+    /** Whether it pays for the days until another due day that was wanted. That is no renewal. */
+    moves: boolean().notNull().default(false),
     standing: standing().notNull().default("billed"),
     /** How much of the amount credit notes took back. */
     credited: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
@@ -539,6 +541,7 @@ export const invoiceItems = snakeCase.table(
     index().on(t.domainId, t.periodStart),
     index().on(t.upgradeId),
     check("invoice_items_service", sql`(${t.serviceId} is not null) = (${t.kind} in ('service', 'setup', 'promo'))`),
+    check("invoice_items_moves", sql`not ${t.moves} or ${t.kind} = 'service'`),
     check("invoice_items_addon", sql`(${t.serviceAddonId} is not null) = (${t.kind} = 'addon')`),
     check(
       "invoice_items_domain",

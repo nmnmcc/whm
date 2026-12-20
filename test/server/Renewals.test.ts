@@ -2,8 +2,10 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, pipe, Ref, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
+import * as CalendarDate from "#domain/CalendarDate";
 import { Rate } from "#domain/Rate";
 import type { RenewalChoice } from "#domain/Renewals";
+import * as Billing from "#server/Billing";
 import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -16,6 +18,7 @@ import * as Orders from "#server/Orders";
 import * as Provisioning from "#server/Provisioning";
 import * as Renewals from "#server/Renewals";
 import * as Services from "#server/Services";
+import * as Upgrades from "#server/Upgrades";
 
 import * as World from "../support/world.ts";
 
@@ -244,6 +247,59 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
           ["2026-01-15", 1000],
         ],
       );
+    }),
+  );
+
+  test.effect("a service moves to another due day when the days until then are paid", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const other = yield* World.addCustomer("Lena");
+      const service = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 2800 } }));
+      const move = (day: string) =>
+        World.onAccount(id, Renewals.moveDueDay(service.id, { day: CalendarDate.CalendarDate.make(day) }));
+      const refused = (day: string) =>
+        Effect.flip(move(day)).pipe(Effect.map((error) => (error._tag === "Refused" ? error.rule : error._tag)));
+      assert.strictEqual(yield* refused("2025-02-15"), "due_day_out_of_reach");
+      assert.strictEqual(yield* refused("2025-03-16"), "due_day_out_of_reach");
+      assert.deepInclude(
+        yield* Effect.flip(
+          World.onAccount(
+            other.id,
+            Renewals.moveDueDay(service.id, { day: CalendarDate.CalendarDate.make("2025-03-01") }),
+          ),
+        ),
+        { _tag: "NotFound" },
+      );
+
+      const first = yield* move("2025-03-01");
+      World.isWith(yield* World.invoiceNow(first), { dueOn: "2025-02-15", total: 1400 });
+      World.isWith((yield* inquiry(Services.staffView(service.id))).move ?? undefined, { day: "2025-03-01" });
+      World.isWith(yield* World.serviceNow(service.id), { nextDue: "2025-02-15", anchorDay: 15 });
+      assert.strictEqual(yield* refused("2025-03-01"), "invoice_renewal_exists");
+
+      // Nothing has moved if the customer does not want it.
+      yield* World.onAccount(id, Billing.cancel(first, { time: "rebilled", reason: "" }));
+      yield* World.setDay("2025-02-05");
+      yield* World.onAccount(id, Renewals.invoice);
+      const [renewal] = yield* World.unpaid(id);
+      assert(renewal !== undefined);
+      World.isWith(renewal, { dueOn: "2025-02-15", total: 2800 });
+      yield* World.pay(renewal, "renewal");
+      World.isWith(yield* World.serviceNow(service.id), { nextDue: "2025-03-15" });
+
+      const invoice = yield* World.invoiceNow(yield* move("2025-03-31"));
+      World.isWith(invoice, { total: 1445 });
+      yield* World.pay(invoice, "days");
+      World.isWith(yield* World.serviceNow(service.id), { nextDue: "2025-03-31", anchorDay: 31 });
+      assert.strictEqual((yield* inquiry(Services.staffView(service.id))).move, null);
+      // The days are no renewal, which counts for promotions.
+      assert.strictEqual(yield* Upgrades.nextRenewal(service.id), 2);
+      yield* World.liveThrough("2025-03-20");
+      yield* World.onAccount(id, Renewals.invoice);
+      const lines = Array.flatMap(yield* World.unpaid(id), Struct.get("items"));
+      assert.deepStrictEqual<unknown>(Array.map(lines, Struct.pick(["amount", "periodEnd", "periodStart"])), [
+        { amount: 2800, periodStart: "2025-03-31", periodEnd: "2025-04-30" },
+      ]);
     }),
   );
 

@@ -7,11 +7,14 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Words } from "#components/Words";
+import { CalendarDate } from "#domain/CalendarDate";
 import { Cycle, isRecurring } from "#domain/Cycle";
 import { ServiceId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import { NewPassword } from "#domain/Password";
 import { noNumber } from "#domain/Problem";
+import * as Proration from "#domain/Proration";
+import { DueDayMove } from "#domain/Renewals";
 import { Billing, Cancellation, PanelWork, ServiceEdit, type ServicePlaces, StaffServiceView } from "#domain/Services";
 import { OptionalLine } from "#domain/Text";
 import { CancelKind, ServiceStatus } from "#domain/Vocabulary";
@@ -30,6 +33,11 @@ class EditService extends UiHttpApi.CommandService<EditService>()("staff/EditSer
   ...commands,
   group: "staffServices",
   endpoint: "edit",
+}) {}
+class MoveDueDay extends UiHttpApi.CommandService<MoveDueDay>()("staff/MoveDueDay", {
+  ...commands,
+  group: "staffServices",
+  endpoint: "moveDueDay",
 }) {}
 class SetPassword extends UiHttpApi.CommandService<SetPassword>()("staff/SetServicePassword", {
   ...commands,
@@ -79,6 +87,14 @@ const CancelForm = Form.about("CancelForm", ServiceId, {
   args: (payload, id) => ({ params: { id }, payload }),
 });
 
+const MoveForm = Form.about("MoveDueDayForm", ServiceId, {
+  input: DueDayMove,
+  command: MoveDueDay,
+  args: (payload, id) => ({ params: { id }, payload }),
+});
+
+const isDay = Schema.is(CalendarDate);
+
 const Message = UiSchema.TaggedEnum({ Finished: {} });
 const Events = UiSchema.TaggedEnum({ Finished: {} });
 
@@ -88,7 +104,7 @@ export const ServiceForms = Html.component({
   name: "ServiceForms",
   props: Schema.Struct({
     service: StaffServiceView,
-    form: Schema.Literals(["edit", "suspend", "password", "cancel"]),
+    form: Schema.Literals(["edit", "suspend", "password", "cancel", "move"]),
   }),
   model: Schema.Null,
   message: Message,
@@ -259,16 +275,50 @@ export const ServiceForms = Html.component({
           },
         });
 
+      const moving = () =>
+        MoveForm(h, {
+          props: { subject: id, initial: { day: "" } },
+          onEmit,
+          view: (form) => {
+            const fields = Fields.of(h, words, form);
+            const day = fields.cell("day");
+            const { anchorDay, cycle, nextDue, recurring } = service;
+            const days =
+              nextDue !== null && isDay(day.value)
+                ? Proration.until(recurring.amount, cycle, nextDue, anchorDay, day.value)
+                : Option.none();
+            return fields.form(
+              h.p(own.moveHint),
+              fields.day(day, {
+                label: own.newDay,
+                hint: Option.match(days, {
+                  onNone: () => undefined,
+                  onSome: ({ amount }) => own.moveCosts(words.format.money({ ...recurring, amount })),
+                }),
+              }),
+              fields.finish(own.moveNow, back),
+            );
+          },
+        });
+
       return h.section.class("card stack").children(
         ...{
           edit: () => [h.h2(own.edit), Loaded(h, words, h.queries.places, editing)] as const,
           suspend: () => [h.h2(own.suspendTitle), suspending()] as const,
           password: () => [h.h2(own.password), choosingPassword()] as const,
           cancel: () => [h.h2(own.cancel), cancelling()] as const,
+          move: () => [h.h2(own.move), moving()] as const,
         }[open](),
       );
     },
   })
   .pipe(
-    Component.provide([ListPlaces.layer, EditService.layer, WorkAtPanel.layer, SetPassword.layer, CancelService.layer]),
+    Component.provide([
+      ListPlaces.layer,
+      EditService.layer,
+      MoveDueDay.layer,
+      WorkAtPanel.layer,
+      SetPassword.layer,
+      CancelService.layer,
+    ]),
   );

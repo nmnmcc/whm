@@ -5,6 +5,7 @@ import { Array, Effect, Option, Predicate, Struct, Schema } from "effect";
 import { ServiceAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Choices } from "#domain/Choice";
+import * as Cycle from "#domain/Cycle";
 import type { CustomerId, ServiceAddonId, ServiceId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import {
@@ -40,7 +41,7 @@ import {
   officeWording,
   withAccount,
 } from "./Operation.ts";
-import { ofName, ofOrder, ofPayer, ofProduct, payerFrom } from "./Reference.ts";
+import { ofInvoice, ofName, ofOrder, ofPayer, ofProduct, payerFrom } from "./Reference.ts";
 import { Vault } from "./security/Vault.ts";
 
 export type Service = typeof tables.services.$inferSelect;
@@ -116,7 +117,7 @@ export const paid = Effect.fn("Services.paid")(function* (id: ServiceId) {
       where: { serviceId: id, kind: "service", ...Invoices.settled },
     });
     const days = Invoices.advance({ nextDue, nextInvoice }, lines);
-    yield* update(id, days);
+    yield* update(id, { ...days, anchorDay: Cycle.anchorFrom(days.nextDue, service.anchorDay) });
     const isCurrent = !CalendarDate.isBefore(days.nextDue, today);
     if (isSuspendedOverdue(service) && isCurrent && settings.unsuspendWhenPaid) yield* provision(id, "unsuspendPaid");
   }
@@ -410,9 +411,17 @@ export const view = Effect.fn("Services.view")(function* (id: ServiceId) {
 /** A service as staff see it. */
 export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceId) {
   const { own, rest, customer, first, panel } = yield* details(id);
+  const { read } = yield* Database;
+  const move = yield* read.query.invoiceItems.findFirst({
+    where: { serviceId: id, moves: true, ...Invoices.unpaid },
+    columns: { periodEnd: true },
+    with: { invoice: ofInvoice },
+  });
   return {
     ...own,
-    ...Struct.pick(rest, ["serverId", "terminatedOn", "overdueExempt", "notes"]),
+    ...Struct.pick(rest, ["serverId", "terminatedOn", "overdueExempt", "notes", "anchorDay"]),
+    move:
+      move === undefined || Predicate.isNull(move.periodEnd) ? null : { day: move.periodEnd, invoice: move.invoice },
     customer,
     first,
     agreed: rest.recurringAmount,

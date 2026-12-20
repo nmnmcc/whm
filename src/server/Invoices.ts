@@ -33,13 +33,13 @@ import type { Wording } from "./Wording.ts";
 
 /** What a line is for. Its kind says what it names. */
 type Subject =
-  | { readonly kind: "service" | "setup" | "promo"; readonly serviceId: ServiceId }
+  | { readonly kind: "service" | "setup" | "promo"; readonly serviceId: ServiceId; readonly moves?: true }
   | { readonly kind: "addon"; readonly serviceAddonId: ServiceAddonId }
   | { readonly kind: "domain_register" | "domain_transfer" | "domain_renew"; readonly domainId: DomainId }
   | { readonly kind: "upgrade"; readonly upgradeId: UpgradeId }
   | { readonly kind: "late_fee" | "funds" | "manual" }
   // What a line of another invoice was for, whatever that is.
-  | Pick<Item, "domainId" | "kind" | "serviceAddonId" | "serviceId" | "upgradeId">;
+  | Pick<Item, "domainId" | "kind" | "moves" | "serviceAddonId" | "serviceId" | "upgradeId">;
 
 /** The words and the price of a line, and the time it pays for. */
 export interface Content {

@@ -7,7 +7,8 @@ import * as Cycle from "#domain/Cycle";
 import { agree, type Agreed, due } from "#domain/Discount";
 import type { DomainId, ServiceAddonId, ServiceId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
-import type { RenewalChoice, UpcomingRenewals } from "#domain/Renewals";
+import * as Proration from "#domain/Proration";
+import type { DueDayMove, RenewalChoice, UpcomingRenewals } from "#domain/Renewals";
 import type { Renewed as Kind } from "#domain/Settings";
 import { LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
 
@@ -15,7 +16,7 @@ import { Database } from "./database/Database.ts";
 import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
 import * as Ledger from "./Ledger.ts";
-import { Account, accountWording, among, known, Office } from "./Operation.ts";
+import { Account, accountWording, among, auditAccount, known, Office } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
 import { ofProduct } from "./Reference.ts";
 import * as Services from "./Services.ts";
@@ -275,6 +276,48 @@ export const invoiceAhead = Effect.fn("Renewals.invoiceAhead")(function* (chosen
     nextPeriod,
   );
   yield* atLeastOne(invoices);
+});
+
+/**
+ * Invoices the days from the one that a service is paid up to until another.
+ * It is due on that day from then on, as soon as the invoice is paid.
+ */
+export const moveDueDay = Effect.fn("Renewals.moveDueDay")(function* (id: ServiceId, { day }: DueDayMove) {
+  const { customer } = yield* Account;
+  const wording = yield* accountWording;
+  const service = yield* Services.serviceOf(id);
+  yield* Upgrades.requireChangeable(service);
+  const { discount } = yield* Pricing.buyerOf(customer);
+  const days = Option.flatMap(Option.fromNullishOr(service.nextDue), (nextDue) =>
+    Proration.until(due(service.recurringAmount, discount), service.cycle, nextDue, service.anchorDay, day),
+  );
+  if (Option.isNone(days)) return yield* Ledger.refuse("due_day_out_of_reach");
+  const { amount, period } = days.value;
+  const product = yield* known(Pricing.findProduct(service.productId, customer.currency));
+  yield* Upgrades.withdraw(id);
+  yield* Services.update(id, { nextInvoice: day });
+  const raised = yield* Invoices.raise({
+    lines: [
+      {
+        kind: "service",
+        moves: true,
+        serviceId: id,
+        description: Pricing.during(
+          wording,
+          Pricing.named(wording, wording.translate(product.name), service.domain),
+          period,
+        ),
+        amount,
+        taxable: product.taxable,
+        period,
+      },
+    ],
+    due: period.start,
+    owed: true,
+    announce: true,
+  });
+  yield* auditAccount({ _tag: "DueDayMoved", ...(yield* Services.reference(service)), due: day });
+  return raised.id;
 });
 
 /** What the customer keeps, when it is renewed next, and what that costs. */

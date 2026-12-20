@@ -73,6 +73,7 @@ export const ProgramRule = Schema.Literals([
   "domain_not_offered",
   "domain_required",
   "draft_keeps_no_line",
+  "due_day_out_of_reach",
   "due_too_early",
   "email_not_verified",
   "gateway_disabled",

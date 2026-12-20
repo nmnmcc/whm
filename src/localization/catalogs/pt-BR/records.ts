@@ -142,6 +142,7 @@ export const activity: Messages["activity"] = (format) => ({
       end_of_period: `Cancelamento do serviço ${service} ao fim do período solicitado`,
     })[kind],
   CancellationDismissed: ({ service }) => `Cancelamento do serviço ${service} descartado`,
+  DueDayMoved: ({ service, due }) => `Dias do serviço ${service} faturados até o novo vencimento, ${format.day(due)}`,
   UpgradeApplied: ({ service }) => `Plano do serviço ${service} alterado`,
   AddonOrdered: ({ service, addon }) => `Adicional ${addon} contratado para o serviço ${service}`,
   DomainEdited: ({ domain }) => `Domínio ${format.host(domain)} editado`,

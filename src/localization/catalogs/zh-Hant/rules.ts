@@ -57,6 +57,7 @@ export const rule: Messages["rule"] = {
   cycle_not_offered: "不提供此計費週期。",
   department_closed: "此部門不受理您的請求。",
   due_too_early: "請選擇今天或之後的日期，且不得早於帳單上的付款期限。",
+  due_day_out_of_reach: "請選擇下次付款期限之後、且不超過一個計費週期的日期。",
   domain_not_active: "此網域並非有效狀態。",
   domain_not_available: "此網域已無法註冊。",
   domain_not_in_state: "網域目前的狀態不允許此操作。",

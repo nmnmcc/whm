@@ -42,7 +42,7 @@ import { ofInvoice, ofPayer, ofProduct, payerFrom } from "./Reference.ts";
 import * as Services from "./Services.ts";
 
 /** Refuses a change of a service that is not running, about to end or not paid for. */
-const requireChangeable = Effect.fnUntraced(function* (service: Services.Service) {
+export const requireChangeable = Effect.fnUntraced(function* (service: Services.Service) {
   const { read } = yield* Database;
   if (service.status !== "active") return yield* Ledger.refuse("service_not_active");
   const request = yield* read.query.cancelRequests.findFirst({ where: { serviceId: service.id, done: false } });
@@ -53,12 +53,15 @@ const requireChangeable = Effect.fnUntraced(function* (service: Services.Service
     : undefined;
 });
 
-/** The number of the next renewal of a service: its lines so far, of which the first one paid for its beginning. */
+/**
+ * The number of the next renewal of a service: its lines so far, of which the
+ * first one paid for its beginning. Days until another due day are no renewal.
+ */
 export const nextRenewal = Effect.fn("Upgrades.nextRenewal")(function* (id: ServiceId) {
   const { read } = yield* Database;
   const lines = yield* read.query.invoiceItems.findMany({
     columns: { id: true },
-    where: { serviceId: id, kind: "service", standing: { ne: "withdrawn" } },
+    where: { serviceId: id, kind: "service", moves: false, standing: { ne: "withdrawn" } },
   });
   return Math.max(1, lines.length);
 });

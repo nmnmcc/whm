@@ -122,6 +122,7 @@ export const Activity = Schema.TaggedUnion({
   ServiceActed: { ...Service, action: ServiceAction },
   CancellationRequested: { ...Service, kind: CancelKind },
   CancellationDismissed: Service,
+  DueDayMoved: { ...Service, due: CalendarDate },
   UpgradeApplied: Service,
   AddonOrdered: { ...Service, addon: Text },
 

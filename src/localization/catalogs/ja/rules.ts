@@ -58,6 +58,7 @@ export const rule: Messages["rule"] = {
   cycle_not_offered: "この請求周期は利用できません。",
   department_closed: "この部署ではお問い合わせを受け付けていません。",
   due_too_early: "本日以降で、請求書に記載の支払期限より前にならない日を選択してください。",
+  due_day_out_of_reach: "次回のお支払い期限より後で、1 回の支払周期以内の日を選択してください。",
   domain_not_active: "このドメインは有効ではありません。",
   domain_not_available: "このドメインは登録できなくなりました。",
   domain_not_in_state: "ドメインの現在の状態では、この操作はできません。",
