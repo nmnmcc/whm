@@ -135,6 +135,7 @@ export const activity: Messages["activity"] = (format) => ({
           other: `Modification du prix de ${format.number(count)} domaines`,
         }),
   DomainEdited: ({ domain }) => `Modification du domaine ${format.host(domain)}`,
+  DomainEntered: ({ domain }) => `Domaine ${format.host(domain)} saisi à la main`,
   DomainHandedOver: ({ domain, from, to }) => `Domaine ${format.host(domain)} transféré de ${from} à ${to}`,
   DomainActed: ({ domain, action }) =>
     ({

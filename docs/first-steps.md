@@ -118,25 +118,18 @@ When everything is as it should be, put in the real keys of the payment provider
 
 ## Customers you already have
 
-whm has no importer. Customers and what they have already can be entered by hand, or by a program [through the API](api.md)
-in the same steps:
+whm has no importer. Customers and what they have already can be entered by hand, or by a program [through the API](api.md):
 
 1. Add the customer in **Customers → Customers**. They get a mail with a link to choose a password, so do this when you are
    ready for them.
-2. Choose **Act for this customer** and order what they have: the product, or the domain as a transfer. Do not pay. The
-   customer gets the mails about the order and the invoice, unless you switch off these two in **Setup → Mail templates**
-   meanwhile.
-3. Cancel the invoice as staff, and choose **Invoice it again** for its time.
-4. Open the service and choose **Edit the service**: status **Active**, its server, user name and password, the price that
-   was agreed, and the first day that is not paid for in **Next due date**. For a domain, choose **Edit the domain** and
-   enter the status, the day when it expires and the next due date.
+2. Choose **Enter a service** on the page of the customer: the product, its options, its server, user name and password as
+   they are there, the price that was agreed, and the first day that is not paid for in **Next due date**. What is none of
+   your products gets a name of its own. Add-ons follow from the page of the service with **Enter an add-on**.
+3. Choose **Enter a domain** for each domain: its registrar, for whom it is registered, the day when it expires and the next
+   due date.
 
-5. Accept the order, so that it no longer waits for anybody.
-
-This changes only what whm knows, and nothing at the panel or the registrar. From then on the service is like any other: whm
-invoices it before the next due date, and can suspend, change and delete the account that has this name on the server. So
-check the user name twice. It works for cPanel, DirectAdmin and Plesk, but
-[not for guests of Proxmox VE](integrations.md#accounts-that-whm-did-not-make).
-
-Use a product that is set up **When paid**, **When the order is accepted** or **By staff** for this, as whm would otherwise
-make a new account at once.
+There is no order, and nothing happens at the panel or the registrar. Until the next due date all of it counts as paid. If
+the time before it has not been paid yet, choose **Invoice the first payment now**, and the customer gets a mail with the
+invoice. From then on the service is like any other: whm invoices it before the next due date, and can suspend, change and
+delete the account that has this name on the server. So check the user name twice. It works for cPanel, DirectAdmin and
+Plesk, but [not for guests of Proxmox VE](integrations.md#accounts-that-whm-did-not-make).

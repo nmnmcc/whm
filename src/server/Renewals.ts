@@ -218,7 +218,10 @@ export const offers = Effect.fn("Renewals.offers")(function* ({ service: id }: R
 });
 
 /** Prices everything in a cart: what is new, and what is renewed. */
-export const cart = Effect.fn("Renewals.cart")(function* (wanted: Cart, buyer: Pricing.Buyer) {
+export const cart = Effect.fn("Renewals.cart")(function* (
+  wanted: Pick<Cart, "renewals"> & Pricing.WantedCart,
+  buyer: Pricing.Buyer,
+) {
   const { id: customerId } = buyer;
   const renewals = yield* Effect.forEach(wanted.renewals, (id, index) =>
     (Predicate.isNull(customerId)
@@ -233,6 +236,7 @@ export const cart = Effect.fn("Renewals.cart")(function* (wanted: Cart, buyer: P
   const all = Array.flatten(renewals);
   return { ...(yield* Pricing.cart(wanted, buyer, Array.map(all, Struct.get("line")))), renewals: all };
 });
+export type PricedCart = Effect.Success<ReturnType<typeof cart>>;
 
 /** Prepares services for an order that renews them. A change that waits for payment was priced for another period. */
 export const prepare = Effect.fn("Renewals.prepare")(function* (renewals: ReadonlyArray<Renewal>) {

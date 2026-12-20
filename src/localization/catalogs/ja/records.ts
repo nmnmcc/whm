@@ -121,6 +121,7 @@ export const activity: Messages["activity"] = (format) => ({
   PricesChanged: ({ of, count }) =>
     `${format.number(count)} 件の${of === "Services" ? "サービス" : "ドメイン"}の料金を変更`,
   DomainEdited: ({ domain }) => `ドメイン ${format.host(domain)} を編集`,
+  DomainEntered: ({ domain }) => `ドメイン ${format.host(domain)} を手動で登録`,
   DomainHandedOver: ({ domain, from, to }) => `ドメイン ${format.host(domain)} を ${from} から ${to} へ移管`,
   DomainActed: ({ domain, action }) =>
     ({

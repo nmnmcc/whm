@@ -3,7 +3,7 @@ import { Schema } from "effect";
 
 import { ServiceAction } from "./Activity.ts";
 import { Price } from "./Amount.ts";
-import { CalendarDate } from "./CalendarDate.ts";
+import { CalendarDate, isBefore } from "./CalendarDate.ts";
 import { Quantity } from "./Cart.ts";
 import { Choices } from "./Choice.ts";
 import { Cycle, Recurring } from "./Cycle.ts";
@@ -11,6 +11,7 @@ import { Agreed } from "./Discount.ts";
 import { CancelRequestId, CustomerId, OrderId, ProductId, ServerId, ServiceId } from "./Ids.ts";
 import { GatewayName, PanelName, Secret } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { fitting } from "./Problem.ts";
 import { CustomerName, OrderName, ProductName, ServiceName } from "./Reference.ts";
 import { Suspension } from "./Suspension.ts";
 import { HostName, Notes, OptionalLine } from "./Text.ts";
@@ -75,6 +76,36 @@ export const ServiceEdit = Schema.Struct({
   notes: Notes,
 });
 export type ServiceEdit = typeof ServiceEdit.Type;
+
+/** A time that is invoiced has an end after its beginning. */
+export const isBilledInOrder = fitting<{
+  readonly billing: Billing;
+  readonly isInvoiced: boolean;
+  readonly registeredOn: CalendarDate;
+}>(
+  "registeredOn",
+  "end_after_start",
+  ({ billing, isInvoiced, registeredOn }) =>
+    !isInvoiced || billing._tag === "Once" || isBefore(registeredOn, billing.nextDue),
+);
+
+/**
+ * Enters a service that the customer has already, such as one from another
+ * system. Nothing is done at its panel.
+ */
+export const NewService = Schema.Struct({
+  ...ServiceEdit.fields,
+  /** It is completed by itself if it is paid for up to the day on which that ends. */
+  status: ServiceStatus.pick(["pending", "active", "suspended", "terminated", "cancelled"]),
+  billing: Billing,
+  /** The service that it is an add-on for, whose domain it has then. */
+  parentId: Schema.NullOr(ServiceId),
+  choices: Choices,
+  registeredOn: CalendarDate,
+  /** Whether the first amount is invoiced now. If not, it counts as paid. */
+  isInvoiced: Schema.Boolean,
+}).check(isBilledInOrder);
+export type NewService = typeof NewService.Type;
 
 /** What staff have done with the account of a service at its panel. */
 export const PanelWork = Schema.TaggedUnion({

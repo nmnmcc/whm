@@ -48,6 +48,48 @@ export const sales: StaffTexts["sales"] = {
       "O domínio é transferido com o tempo já pago. As faturas ficam com o cliente atual, mas as renovações não pagas saem delas e são faturadas ao novo cliente. O titular e os servidores de nomes não mudam: altere-os se o domínio tiver um novo titular. Ninguém recebe um e-mail sobre isso.",
     submit: "Transferir",
   },
+  sell: {
+    addProduct: "Adicionar um produto",
+    addDomain: "Adicionar um domínio",
+    hidden: (name: string) => `${name} (oculto)`,
+    noPrice: (cycle: string) => `${cycle} (sem preço)`,
+    ownPrice: "Outro preço",
+    ownPriceHint:
+      "De uma unidade por período, com as opções e antes do desconto do grupo do cliente. O catálogo deixa de contar.",
+    ownDomainPriceHint: "Antes do desconto do grupo do cliente. O catálogo deixa de contar.",
+    years: "Anos",
+    eachRenewal: "Cada renovação",
+    noDiscount: "Nenhum",
+    ownDiscount: "Um desconto só para este pedido",
+    off: "O que é descontado",
+    offHint: "De cada produto. Adicionais e domínios mantêm o preço.",
+    notesHint: "O cliente também lê isto.",
+    accepted: "Aceitar o pedido na hora",
+    acceptedHint: "Os produtos que esperam por isso são ativados em seguida.",
+    confirmed: "Enviar a confirmação do pedido",
+    invoicings: {
+      sent: "Faturar e enviar por e-mail",
+      silent: "Faturar sem e-mail",
+      none: "Sem fatura",
+    },
+    invoicingHint: "O que foi pedido conta como pago até a primeira renovação e é ativado na hora.",
+    sum: "Quanto custa",
+    incomplete: "Assim que tudo estiver preenchido, você vê aqui quanto custa.",
+    submit: "Fazer o pedido",
+  },
+  enter: {
+    addon: "Cadastrar um adicional",
+    service:
+      "Para o que o cliente já tem, por exemplo em outro sistema, ou para o que não é nenhum dos seus produtos. Nada é ativado e não há pedido. Se existir em um painel, informe o servidor e o nome de usuário como estão lá.",
+    domain:
+      "Para um domínio que o cliente já registrou. O registrador não é avisado e não há pedido. A extensão precisa estar à venda.",
+    firstHint: "Quanto custa até o vencimento, ou uma única vez.",
+    registeredOn: "Registrado em",
+    isInvoiced: "Faturar o primeiro pagamento agora",
+    isInvoicedHint:
+      "O cliente recebe um e-mail sobre isso. Caso contrário, tudo conta como pago até o próximo vencimento.",
+    submit: "Cadastrar",
+  },
   orders: {
     search: "Número do pedido",
   },

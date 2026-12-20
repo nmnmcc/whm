@@ -94,8 +94,14 @@ export const StaffRoute = Route.union({
   Mailings: Route.make("/admin/mailing", { search: { customer: Schema.optionalKey(CustomerId) } }),
 
   Orders: Route.make("/admin/orders", { search: StaffOrderFilter.fields }),
+  NewOrder: Route.make("/admin/customers/:id/new-order", { params: { id: CustomerId } }),
   Order: Route.make("/admin/orders/:id", { params: { id: OrderId } }),
   Services: Route.make("/admin/services", { search: StaffServiceFilter.fields }),
+  /** One that the customer has already, below another one if that is named. */
+  NewService: Route.make("/admin/customers/:id/new-service", {
+    params: { id: CustomerId },
+    search: { parent: Schema.optionalKey(ServiceId) },
+  }),
   Service: Route.make("/admin/services/:id", {
     params: { id: ServiceId },
     search: { form: Schema.optionalKey(Schema.Literals(["edit", "handover", "suspend", "password", "cancel"])) },
@@ -105,6 +111,7 @@ export const StaffRoute = Route.union({
   PriceChange: Route.make("/admin/price-change"),
   Upgrades: Route.make("/admin/upgrades", { search: StaffUpgradeFilter.fields }),
   Domains: Route.make("/admin/domains", { search: StaffDomainFilter.fields }),
+  NewDomain: Route.make("/admin/customers/:id/new-domain", { params: { id: CustomerId } }),
   Domain: Route.make("/admin/domains/:id", {
     params: { id: DomainId },
     search: { form: Schema.optionalKey(Schema.Literals(["edit", "handover", "nameservers"])) },
@@ -227,14 +234,17 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   CustomerGroups: "customers",
   Mailings: "customers",
   Orders: "orders",
+  NewOrder: "orders",
   Order: "orders",
   Services: "services",
+  NewService: "services",
   Service: "services",
   CancelRequests: "services",
   ServiceChange: "services",
   PriceChange: "services",
   Upgrades: "services",
   Domains: "services",
+  NewDomain: "services",
   Domain: "services",
   Invoices: "billing",
   NewInvoice: "billing",

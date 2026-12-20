@@ -265,12 +265,14 @@ export const dismissCancellation = Effect.fn("Services.dismissCancellation")(fun
   yield* auditAccount({ _tag: "CancellationDismissed", ...(yield* reference(service)) });
 });
 
-const itemColumns = Item.match({
+/** How the record of a service says what it is. */
+export const itemColumns = Item.match({
   Product: ({ productId }) => ({ productId, custom: null }),
   Custom: ({ custom }) => ({ productId: null, custom }),
 });
 
-const billingColumns = Billing.match({
+/** How the record of a service says how it is billed. */
+export const billingColumns = Billing.match({
   Once: ({ cycle }) => ({ cycle, nextDue: null, nextInvoice: null, completesOn: null }),
   Recurring: ({ cycle, amount, nextDue, completesOn }) => ({
     cycle,
@@ -305,7 +307,10 @@ const withdrawSurplus = Effect.fnUntraced(function* (service: Service) {
 });
 
 /** Makes the dates of a service that staff have edited agree with each other and with its state. */
-const reconcile = Effect.fnUntraced(function* (old: Service, oldLastDay: CalendarDate.CalendarDate | null) {
+export const reconcile = Effect.fn("Services.reconcile")(function* (
+  old: Pick<Service, "id" | "status">,
+  oldLastDay: CalendarDate.CalendarDate | null,
+) {
   const { id } = old;
   const service = yield* serviceFrom(id);
   const { anchorDay, nextDue, nextInvoice } = service;

@@ -84,6 +84,7 @@ const shopperOf = Effect.fn("Store.shopperOf")(function* ({ customerId, language
       taxExempt: false,
       // Who orders registers on the same day.
       billingDay: Pricing.billingDayOf(settings, today),
+      seesHidden: false,
     },
     currency,
   } satisfies Shopper;
@@ -263,7 +264,7 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
   } satisfies StoreProduct;
 });
 
-const extensionsFor = Effect.fnUntraced(function* (buyer: Pricing.Buyer) {
+export const extensionsFor = Effect.fnUntraced(function* (buyer: Pricing.Buyer) {
   const found = yield* Pricing.findExtensions(buyer);
   const shown = (price: Amount | null) => (Predicate.isNull(price) ? null : charged(price, buyer.discount));
   return pipe(
@@ -333,16 +334,13 @@ const shownLine = ({ description, amount }: CartQuote["products"][number]["lines
   amount,
 });
 
-const codes: Limits.Limit = { limit: 60, window: "1 minute" };
-
-/** What a cart costs, without ordering it. */
-export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Visitor) {
-  // Nobody shall find the codes of promotions by trying.
-  const { ip } = columns(yield* Actor);
-  if (Predicate.isNotNull(cart.promotion)) yield* Limits.allow(["promotion", Limits.visitorOf(ip)], codes);
-  const { buyer, currency } = yield* shopperOf(visitor);
-  const { products, domains, renewals, promotion, totals, taxes, taxInclusive } = yield* Renewals.cart(cart, buyer);
-  return {
+/** What a cart that is priced costs whoever wants it. */
+export const quoteOf = (
+  { domains, products, promotion, renewals, taxes, taxInclusive, totals }: Renewals.PricedCart,
+  buyer: Pricing.Buyer,
+  currency: Currency,
+) =>
+  ({
     currency,
     products: Array.map(products, (item) => ({
       productId: item.product.id,
@@ -363,5 +361,15 @@ export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Vi
     taxes,
     taxInclusive,
     total: totals.total,
-  } satisfies CartQuote;
+  }) satisfies CartQuote;
+
+const codes: Limits.Limit = { limit: 60, window: "1 minute" };
+
+/** What a cart costs, without ordering it. */
+export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Visitor) {
+  // Nobody shall find the codes of promotions by trying.
+  const { ip } = columns(yield* Actor);
+  if (Predicate.isNotNull(cart.promotion)) yield* Limits.allow(["promotion", Limits.visitorOf(ip)], codes);
+  const { buyer, currency } = yield* shopperOf(visitor);
+  return quoteOf(yield* Renewals.cart(cart, buyer), buyer, currency);
 });

@@ -2,12 +2,14 @@
 import { Schema } from "effect";
 
 import { DomainAction } from "./Activity.ts";
-import { CalendarDate } from "./CalendarDate.ts";
+import { Price } from "./Amount.ts";
+import { CalendarDate, isBefore } from "./CalendarDate.ts";
 import { Nameservers, Years } from "./Cart.ts";
 import { Agreed } from "./Discount.ts";
 import { CustomerId, DomainId, OrderId } from "./Ids.ts";
 import { GatewayName, RegistrarName } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { fitting } from "./Problem.ts";
 import { CustomerName, OrderName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
 import { HostName, Notes, OptionalLine } from "./Text.ts";
@@ -35,6 +37,26 @@ export const DomainEdit = Schema.Struct({
   notes: Notes,
 });
 export type DomainEdit = typeof DomainEdit.Type;
+
+/** Enters a domain that the customer has already. The registrar is told nothing. */
+export const NewDomain = Schema.Struct({
+  ...DomainEdit.fields,
+  name: HostName,
+  nextDue: CalendarDate,
+  nameservers: Nameservers,
+  registeredOn: CalendarDate,
+  /** What it costs until it is due. */
+  firstAmount: Price,
+  /** Whether that is invoiced now. If not, it counts as paid. */
+  isInvoiced: Schema.Boolean,
+}).check(
+  fitting(
+    "registeredOn",
+    "end_after_start",
+    ({ isInvoiced, nextDue, registeredOn }) => !isInvoiced || isBefore(registeredOn, nextDue),
+  ),
+);
+export type NewDomain = typeof NewDomain.Type;
 
 /** What the registrar knows of a domain. */
 export const Information = Schema.Struct({

@@ -23,6 +23,7 @@ import { PlacesLive } from "./Places.ts";
 import { PriceChangesLive } from "./PriceChanges.ts";
 import { QuotesLive, StaffQuotesLive } from "./Quotes.ts";
 import { ReportsLive } from "./Reports.ts";
+import { SellingLive } from "./Selling.ts";
 import { ServicesLive, StaffServicesLive } from "./Services.ts";
 import { SetupLive } from "./Setup.ts";
 import { AdminsLive, StaffSelfLive, StaffSignInLive } from "./Staff.ts";
@@ -71,6 +72,7 @@ export const layer = HttpApiBuilder.layer(Api, { openapiPath }).pipe(
     DomainsLive,
     StaffDomainsLive,
     PriceChangesLive,
+    SellingLive,
     CatalogLive,
     SetupLive,
   ]),

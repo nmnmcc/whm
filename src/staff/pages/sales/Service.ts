@@ -14,7 +14,7 @@ import { Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
 import { ServiceId } from "#domain/Ids";
 import { Suspension } from "#domain/Suspension";
-import { isLiveService } from "#domain/Vocabulary";
+import { isLiveService, isOpenService } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
 import { counted } from "#localization/Counted";
 
@@ -95,7 +95,7 @@ export const Service = Html.component({
             Facts(h, [
               [titles.Customer, CustomerLink(h, visit, customer)],
               [own.parent, parent === null ? null : ServiceLink(h, words, visit, parent)],
-              [sales.price, format.money(service.recurring)],
+              [sales.price, service.billing?._tag === "Once" ? null : format.money(service.recurring)],
               [own.cycle, vocabulary.cycle[service.cycle]],
               [sales.nextDue, dayOf(nextDue)],
               [own.completesOn, dayOf(service.completesOn)],
@@ -128,6 +128,12 @@ export const Service = Html.component({
                   .class("button")
                   .attr("href", StaffRoute.ServiceChange.href({ params: { id } }))
                   .children(sales.change.link),
+              isOpenService(status) &&
+                parent === null &&
+                h.a
+                  .class("button")
+                  .attr("href", StaffRoute.NewService.href({ params: { id: customer.id }, search: { parent: id } }))
+                  .children(sales.enter.addon),
               isLiveService(status) && parent === null && opening("handover", sales.handover.link),
               isLiveService(status) && cancellation === null && opening("cancel", own.cancel),
             ),

@@ -1,0 +1,134 @@
+/** A domain that a customer has already, as staff enter it. */
+import { Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import { Command, Component, Router, UiSchema, UiHttpApi } from "effect/ui";
+import { Html } from "effect/ui/html";
+
+import * as Fields from "#components/Fields";
+import * as Form from "#components/Form";
+import { LoadedPage } from "#components/Loaded";
+import { Page } from "#components/Page";
+import { registrantOf } from "#components/Registrant";
+import { Facts } from "#components/Show";
+import { Words } from "#components/Words";
+import { NewDomain as Input } from "#domain/Domains";
+import { CustomerId, DomainId } from "#domain/Ids";
+import { noNumber } from "#domain/Problem";
+import type { Assortment } from "#domain/Selling";
+
+import { commands } from "../../Client.ts";
+import { ChosenCustomer, customerQueries } from "../../CustomerField.ts";
+import { CustomerLink } from "../../Links.ts";
+import { StaffRoute } from "../../routes.ts";
+import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
+import { GetAssortment } from "./Assortment.ts";
+import { DomainFields } from "./DomainFields.ts";
+
+class EnterDomain extends UiHttpApi.CommandService<EnterDomain>()("staff/EnterDomain", {
+  ...commands,
+  group: "selling",
+  endpoint: "enterDomain",
+}) {}
+
+const EnterForm = Form.about("EnterDomainForm", CustomerId, {
+  input: Input,
+  command: EnterDomain,
+  args: (payload, id) => ({ params: { id }, payload }),
+});
+
+const Message = UiSchema.TaggedEnum({ Entered: { id: DomainId } });
+
+const { Domain: address } = Router.navigable(StaffRoute);
+
+export const NewDomain = Html.component({
+  name: "NewDomain",
+  props: Schema.Struct({ route: StaffRoute.subset(["NewDomain"]) }),
+  model: Schema.Null,
+  message: Message,
+  reads: { words: Words, texts: Texts, visit: Visit },
+  queries: { assortment: { query: GetAssortment, args: ({ props: { route } }) => ({ params: route.params }) } },
+})
+  .make({
+    init: () => null,
+    update: { Entered: ($, { id }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)) },
+    view: (h) => {
+      const { texts, visit, words } = h.reads;
+      const { sales, titles } = texts;
+      const own = sales.enter;
+      const { id } = h.props.route.params;
+
+      const entering = ({ contact, currency }: Assortment) =>
+        EnterForm(h, {
+          props: {
+            subject: id,
+            initial: {
+              name: "",
+              status: "active",
+              registrar: null,
+              registeredOn: words.today,
+              expiresOn: null,
+              nextDue: "",
+              years: 1,
+              agreed: noNumber,
+              firstAmount: 0,
+              isInvoiced: false,
+              gateway: null,
+              idProtection: false,
+              nameservers: [],
+              notes: "",
+              registrant: registrantOf(contact, visit.reading.region),
+            },
+          },
+          onEmit: { Sent: ({ result }) => Message.Entered({ id: result }) },
+          view: (form) => {
+            const fields = Fields.of(h, words, form);
+            const { set, value } = form.whole;
+            return fields.form(
+              fields.text(fields.cell("name"), { label: titles.Domain }),
+              fields.day(fields.cell("registeredOn"), { label: own.registeredOn }),
+              ...DomainFields(
+                h,
+                words,
+                texts,
+                fields,
+                { path: "", value, set: (next) => set({ ...value, ...next }) },
+                currency,
+              ),
+              fields.lines(fields.cell("nameservers"), {
+                label: sales.domain.nameservers,
+                hint: sales.domain.nameserversHint,
+                rows: 4,
+              }),
+              fields.amount(fields.cell("firstAmount"), currency, { label: sales.first, hint: own.firstHint }),
+              fields.checkbox(fields.cell("isInvoiced"), { label: own.isInvoiced, hint: own.isInvoicedHint }),
+              fields.submit(own.submit),
+            );
+          },
+        });
+
+      return ChosenCustomer(h, {
+        props: { chosen: id },
+        view: ({ card }) =>
+          LoadedPage(
+            h,
+            words,
+            AsyncResult.all({ customer: card, assortment: h.queries.assortment }),
+            ({ assortment, customer }) =>
+              Page(h, {
+                props: { title: titles.NewDomain },
+                view: (page) =>
+                  h.section
+                    .class("stack")
+                    .children(
+                      page.title(h.h1),
+                      Facts(h, [[titles.Customer, CustomerLink(h, visit, customer)]]),
+                      h.p(own.domain),
+                      entering(assortment),
+                    ),
+              }),
+          ),
+      });
+    },
+  })
+  .pipe(Component.provide([customerQueries, GetAssortment.layer, EnterDomain.layer]));

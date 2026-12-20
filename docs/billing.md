@@ -65,6 +65,26 @@ is not cancelled but reminded, suspended and ended like an unpaid renewal.
 When staff cancel an order or mark it as fraud, whatever was not set up yet goes, and what was unpaid for it. What runs
 already stays, with its lines on the invoice, and has to be ended by itself.
 
+### Orders that staff place
+
+On the page of a customer, **New order** places one for them, such as on the phone. It works like the store, and goes
+further:
+
+- Hidden products can be ordered too, and every product in every billing cycle.
+- **Another price** stands in the place of the one of the catalogue, with its own setup fee. It includes the options that are
+  chosen, and the discount of the customer's group is taken off it, as of any price. The service keeps it for its renewals.
+- The discount can be a promotion code, or one for this order alone: a percentage, an amount or the setup fee, for the first
+  payment only or for renewals as well. It is listed with the promotions afterwards, as used up.
+- The order is accepted at once, or waits like any other.
+- The customer gets the confirmation and the invoice by mail, or not.
+- With **No invoice** everything counts as paid until its first renewal, and is set up, registered or transferred at once.
+
+While you write the order, you see what it comes to, taxes included. What the stock or the limit of a product forbids is
+refused for staff as well. For somebody who is no customer yet, add the customer first.
+
+What a customer has already is not ordered but [entered](first-steps.md#customers-you-already-have), without doing anything
+at a panel or registrar.
+
 ## When a period begins and ends
 
 A service is paid from one **Next due date** to the next. That is the first day that is not paid for.
@@ -311,6 +331,8 @@ service below a service.
 - It is suspended with its service and runs again with it, and it ends when its service ends.
 - An add-on that is not paid is suspended alone. With **Its service does not run without it**, the service is suspended as
   well.
+- Anything can be an add-on, even if it is none of your products: **Enter an add-on** on the page of the service notes its
+  name and its price, and invoices it at once if you want.
 - If the service goes to another cycle, the add-on stays in its own until it is changed to that of the service.
 
 ## The end of a service

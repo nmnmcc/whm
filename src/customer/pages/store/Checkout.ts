@@ -8,7 +8,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { blankAddress } from "#components/Profile";
+import { registrantOf } from "#components/Registrant";
 import { type Wording, Words } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import { Amount } from "#domain/Amount";
@@ -16,9 +16,8 @@ import { Cart } from "#domain/Cart";
 import type { GatewayName } from "#domain/Modules";
 import { Placed, Placement } from "#domain/Orders";
 import { expects } from "#domain/Problem";
-import { namesOf, type Registrant } from "#domain/Registrant";
+import type { Registrant } from "#domain/Registrant";
 import type { CartQuote } from "#domain/Store";
-import type { CountryCode } from "#domain/Text";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import { moduleName } from "#localization/Cells";
 
@@ -71,15 +70,6 @@ const Message = UiSchema.TaggedEnum({ Ordered: { placed: Placed } });
 const { Invoice, Order } = Router.navigable(CustomerRoute);
 
 type Written = typeof Registrant.Encoded;
-
-/** The customer, as far as they are known, is who most of them register a domain for. */
-const registrantOf = (name: string, email: string, country: CountryCode | null): Written => ({
-  ...namesOf(name, country ?? ""),
-  organization: "",
-  email,
-  phone: "",
-  address: blankAddress(country),
-});
 
 /** For whom the domains are. Nobody knows better than the customer, who may well order for someone else. */
 const RegistrantFields = <M, Whole extends object>(
@@ -246,15 +236,10 @@ export const Checkout = Html.component({
                 Array.isReadonlyArrayEmpty(cart.domains)
                   ? form(cart, quote, gateways, null)
                   : mayAccess(reader, "profile")
-                    ? Loaded(h, words, h.queries.buyer, ({ address, company, email, name, phone }) =>
-                        form(cart, quote, gateways, {
-                          ...registrantOf(name, email, address?.country ?? country),
-                          organization: company,
-                          phone: phone ?? "",
-                          ...(address === null ? {} : { address }),
-                        }),
+                    ? Loaded(h, words, h.queries.buyer, (buyer) =>
+                        form(cart, quote, gateways, registrantOf(buyer, country)),
                       )
-                    : form(cart, quote, gateways, registrantOf(reader.name, reader.email, country)),
+                    : form(cart, quote, gateways, registrantOf(reader, country)),
               ),
             ),
         });

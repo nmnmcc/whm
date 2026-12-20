@@ -39,13 +39,14 @@ import * as Stock from "./Stock.ts";
 
 /** What everything in an order has from it. */
 interface Ordered {
-  readonly orderId: OrderId;
-  readonly gateway: GatewayName | null;
+  readonly record: { readonly orderId: OrderId; readonly gateway: GatewayName | null };
+  /** Whether its first period counts as paid, as nothing is invoiced for it. */
+  readonly isPaid: boolean;
 }
 
 /** Records a service that was ordered, and gives the lines that bill it. */
 const addService = Effect.fnUntraced(function* (
-  ordered: Ordered,
+  { isPaid, record }: Ordered,
   priced: Pricing.PricedService,
   parentId: ServiceId | null,
 ) {
@@ -57,7 +58,7 @@ const addService = Effect.fnUntraced(function* (
   const billedFrom = period?.end ?? today;
   const billed = isRecurring(cycle)
     ? {
-        nextDue: today,
+        nextDue: isPaid ? billedFrom : today,
         nextInvoice: billedFrom,
         completesOn: Predicate.isNull(product.periods)
           ? null
@@ -80,7 +81,7 @@ const addService = Effect.fnUntraced(function* (
             "recurringAmount",
           ]),
           customerId: customer.id,
-          ...ordered,
+          ...record,
           parentId,
           productId: product.id,
           registeredOn: today,
@@ -118,7 +119,11 @@ const sealed = (domain: CartDomain) =>
     ? Effect.succeed(null)
     : Vault.use((vault) => vault.seal("authCode", Redacted.make(domain.authCode ?? "")));
 
-const addDomain = Effect.fnUntraced(function* (ordered: Ordered, priced: Pricing.PricedDomain, registrant: Registrant) {
+const addDomain = Effect.fnUntraced(function* (
+  { isPaid, record }: Ordered,
+  priced: Pricing.PricedDomain,
+  registrant: Registrant,
+) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { item, tld, firstAmount, recurringAmount, period, line } = priced;
@@ -127,7 +132,7 @@ const addDomain = Effect.fnUntraced(function* (ordered: Ordered, priced: Pricing
       writer
         .insert(tables.domains)
         .values({
-          ...ordered,
+          ...record,
           customerId: customer.id,
           name: item.name,
           registrar: tld.registrar,
@@ -136,7 +141,7 @@ const addDomain = Effect.fnUntraced(function* (ordered: Ordered, priced: Pricing
           firstAmount,
           recurringAmount,
           registeredOn: period.start,
-          nextDue: period.start,
+          nextDue: isPaid ? period.end : period.start,
           nextInvoice: period.end,
           idProtection: item.idProtection && tld.idProtection,
           authCode: yield* sealed(item),
@@ -159,35 +164,31 @@ const addDomains = Effect.fnUntraced(function* (
   return yield* Effect.forEach(domains, (domain) => addDomain(ordered, domain, registrant));
 });
 
-/**
- * Turns a cart into services and domains that wait to be set up, and raises
- * the invoice for them.
- */
-export const place = Effect.fn("Orders.place")(function* (placement: Placement) {
-  const { cart, registrant, gateway, notes, referrer } = placement;
+/** How an order is recorded, whoever places it. */
+interface Booking extends Pick<Placement, "gateway" | "notes" | "registrant"> {
+  readonly isPaid: boolean;
+}
+
+/** Records what comes of a cart that is priced: services and domains that wait to be set up, and the lines for them. */
+export const book = Effect.fn("Orders.book")(function* (
+  { domains, products, promotion, renewals, totals }: Renewals.PricedCart,
+  { gateway, isPaid, notes, registrant }: Booking,
+) {
   const writer = yield* Writer;
   const actor = yield* Actor;
   const { customer } = yield* Account;
-  const { settings, today } = yield* Office;
-  yield* Limits.allowOrder(customer.id);
+  const { today } = yield* Office;
   if (customer.status === "closed") return yield* Ledger.refuse("account_closed");
-  if (actor._tag === "Customer" && settings.verifyEmail && Predicate.isNull(customer.verifiedAt)) {
-    return yield* Ledger.refuse("email_not_verified");
-  }
-  if (Predicate.isNotNull(cart.promotion)) yield* Pricing.lockPromotion(cart.promotion);
-  const priced = yield* Renewals.cart(cart, yield* Pricing.buyerOf(customer));
-  const { total } = priced.totals;
-  if (placement.total !== undefined && placement.total !== total) return yield* Ledger.refuse("price_changed");
-  yield* Stock.take(countedIn(priced.products));
+  yield* Stock.take(countedIn(products));
   const order = yield* known(
     first(
       writer
         .insert(tables.orders)
         .values({
           customerId: customer.id,
-          promotionId: priced.promotion?.id ?? null,
+          promotionId: promotion?.id ?? null,
           number: yield* Tokens.text(10, "0123456789"),
-          total,
+          total: totals.total,
           placedOn: today,
           ip: columns(actor).ip,
           notes,
@@ -195,31 +196,52 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
         .returning(),
     ),
   );
-  const ordered = { orderId: order.id, gateway };
-  const services = Array.flatten(yield* Effect.forEach(priced.products, (item) => addItem(ordered, item)));
-  const domains = yield* addDomains(ordered, priced.domains, registrant);
-  yield* Renewals.prepare(priced.renewals);
+  const ordered: Ordered = { record: { orderId: order.id, gateway }, isPaid };
+  const services = Array.flatten(yield* Effect.forEach(products, (item) => addItem(ordered, item)));
+  const registered = yield* addDomains(ordered, domains, registrant);
+  yield* Renewals.prepare(renewals);
+  yield* auditAccount({ _tag: "OrderPlaced", orderId: order.id, order: order.number });
+  yield* Effect.forEach(
+    Array.filter(services, ({ product }) => product.setup === "order"),
+    ({ id }) => provision(id, "create"),
+    { discard: true },
+  );
+  return {
+    order,
+    services,
+    domains: Array.map(registered, Struct.get("domainId")),
+    lines: [...Array.flatMap(services, Struct.get("lines")), ...registered, ...Array.map(renewals, Struct.get("line"))],
+  };
+});
+
+/**
+ * Turns a cart into services and domains that wait to be set up, and raises
+ * the invoice for them.
+ */
+export const place = Effect.fn("Orders.place")(function* (placement: Placement) {
+  const { cart, gateway, referrer } = placement;
+  const actor = yield* Actor;
+  const { customer } = yield* Account;
+  const { settings, today } = yield* Office;
+  yield* Limits.allowOrder(customer.id);
+  if (actor._tag === "Customer" && settings.verifyEmail && Predicate.isNull(customer.verifiedAt)) {
+    return yield* Ledger.refuse("email_not_verified");
+  }
+  if (Predicate.isNotNull(cart.promotion)) yield* Pricing.lockPromotion(cart.promotion);
+  const priced = yield* Renewals.cart(cart, yield* Pricing.buyerOf(customer));
+  const { total } = priced.totals;
+  if (placement.total !== undefined && placement.total !== total) return yield* Ledger.refuse("price_changed");
+  const { lines, order, services } = yield* book(priced, { ...placement, isPaid: false });
   const affiliate = yield* Affiliates.referrerOf(referrer);
   if (affiliate !== undefined) {
     // An add-on earns nothing by itself.
     const referred = Array.filter(services, ({ parentId }) => parentId === null);
     yield* Affiliates.refer(affiliate.id, Array.map(referred, Struct.get("id")));
   }
-
-  yield* auditAccount({ _tag: "OrderPlaced", orderId: order.id, order: order.number });
   yield* mailCustomer(customer.id, { _tag: "OrderConfirmation", orderId: order.id });
   yield* mailStaff({ _tag: "StaffNewOrder", orderId: order.id });
-  yield* Effect.forEach(
-    Array.filter(services, ({ product }) => product.setup === "order"),
-    ({ id }) => provision(id, "create"),
-    { discard: true },
-  );
   const invoice = yield* Invoices.raise({
-    lines: [
-      ...Array.flatMap(services, Struct.get("lines")),
-      ...domains,
-      ...Array.map(priced.renewals, Struct.get("line")),
-    ],
+    lines,
     due: today,
     orderId: order.id,
     gateway: gateway ?? undefined,
@@ -273,9 +295,16 @@ const activate = Effect.fnUntraced(function* (order: Found) {
   yield* auditAccount({ _tag: "OrderAccepted", ...reference(order) });
 });
 
+/** Accepts an order that waits for staff. */
 export const accept = Effect.fn("Orders.accept")(function* (id: OrderId) {
   const order = yield* asked(find(id));
   return order.status === "pending" ? yield* activate(order) : yield* Ledger.refuse("order_not_pending");
+});
+
+/** Accepts an order that staff have placed themselves, unless that has happened already because it is paid. */
+export const acceptOwn = Effect.fn("Orders.acceptOwn")(function* (id: OrderId) {
+  const order = yield* known(find(id));
+  if (order.status === "pending") yield* activate(order);
 });
 
 /** An order that only renews what there is leaves nothing to look at. */

@@ -117,6 +117,7 @@ export const Activity = Schema.TaggedUnion({
 
   DomainEdited: Domain,
   DomainActed: { ...Domain, action: DomainAction },
+  DomainEntered: Domain,
   DomainHandedOver: { ...Domain, from: Text, to: Text },
   AutoRenewChanged: { ...Domain, on: Schema.Boolean },
 

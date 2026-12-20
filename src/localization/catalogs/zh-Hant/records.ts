@@ -119,6 +119,7 @@ export const activity: Messages["activity"] = (format) => ({
   ServiceHandedOver: ({ service, from, to }) => `將服務 ${service} 從 ${from} 轉移至 ${to}`,
   PricesChanged: ({ of, count }) => `修改 ${format.number(count)} 個${of === "Services" ? "服務" : "網域"}的價格`,
   DomainEdited: ({ domain }) => `修改網域 ${format.host(domain)}`,
+  DomainEntered: ({ domain }) => `手動登錄網域 ${format.host(domain)}`,
   DomainHandedOver: ({ domain, from, to }) => `將網域 ${format.host(domain)} 從 ${from} 轉移至 ${to}`,
   DomainActed: ({ domain, action }) =>
     ({

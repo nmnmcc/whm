@@ -44,6 +44,48 @@ export const sales: StaffTexts["sales"] = {
       "Die Domain geht mit der bezahlten Zeit über. Rechnungen bleiben beim bisherigen Kundenkonto. Unbezahlte Verlängerungen werden aber von ihnen genommen und dem neuen Kundenkonto berechnet. Inhaberdaten und Nameserver bleiben: Ändern Sie sie, falls die Domain jemand anderem gehört. Niemand erhält darüber eine E-Mail.",
     submit: "Übertragen",
   },
+  sell: {
+    addProduct: "Produkt hinzufügen",
+    addDomain: "Domain hinzufügen",
+    hidden: (name: string) => `${name} (verborgen)`,
+    noPrice: (cycle: string) => `${cycle} (kein Preis)`,
+    ownPrice: "Anderer Preis",
+    ownPriceHint:
+      "Für ein Stück je Zeitraum, mit seinen Optionen und vor dem Rabatt der Kundengruppe. Der Katalog zählt dann nicht.",
+    ownDomainPriceHint: "Vor dem Rabatt der Kundengruppe. Der Katalog zählt dann nicht.",
+    years: "Jahre",
+    eachRenewal: "Jede Verlängerung",
+    noDiscount: "Keiner",
+    ownDiscount: "Ein Rabatt nur für diese Bestellung",
+    off: "Was abgezogen wird",
+    offHint: "Von jedem Produkt. Zusatzleistungen und Domains behalten ihren Preis.",
+    notesHint: "Die Kundschaft liest das auch.",
+    accepted: "Bestellung sofort annehmen",
+    acceptedHint: "Produkte, die darauf warten, werden gleich eingerichtet.",
+    confirmed: "Bestellbestätigung senden",
+    invoicings: {
+      sent: "Rechnung stellen und per E-Mail senden",
+      silent: "Rechnung ohne E-Mail stellen",
+      none: "Keine Rechnung",
+    },
+    invoicingHint: "Das Bestellte gilt bis zur ersten Verlängerung als bezahlt und wird gleich eingerichtet.",
+    sum: "Was es kostet",
+    incomplete: "Sobald alles ausgefüllt ist, sehen Sie hier, was es kostet.",
+    submit: "Bestellung aufgeben",
+  },
+  enter: {
+    addon: "Zusatzleistung eintragen",
+    service:
+      "Für alles, was es schon gibt, etwa aus einem anderen System, oder was keines Ihrer Produkte ist. Nichts wird eingerichtet, und es entsteht keine Bestellung. Läuft es auf einem Panel, tragen Sie Server und Benutzernamen so ein, wie sie dort sind.",
+    domain:
+      "Für eine Domain, die schon registriert ist. Der Registrar erfährt nichts davon, und es entsteht keine Bestellung. Die Domainendung muss im Angebot sein.",
+    firstHint: "Was es bis zur Fälligkeit oder einmalig kostet.",
+    registeredOn: "Registriert am",
+    isInvoiced: "Erste Zahlung jetzt berechnen",
+    isInvoicedHint:
+      "Dazu geht eine E-Mail an das Kundenkonto. Sonst gilt alles bis zur nächsten Fälligkeit als bezahlt.",
+    submit: "Eintragen",
+  },
   orders: {
     search: "Bestellnummer",
   },

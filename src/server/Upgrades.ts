@@ -16,6 +16,7 @@ import type { Choices } from "#domain/Choice";
 import * as Cycle from "#domain/Cycle";
 import { agree, charged, due } from "#domain/Discount";
 import type { ProductId, ServiceId, UpgradeId } from "#domain/Ids";
+import type { Currency } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
 import * as Proration from "#domain/Proration";
 import * as Tax from "#domain/Tax";
@@ -239,22 +240,24 @@ export const quote = Effect.fn("Upgrades.quote")(function* (id: ServiceId, chang
   return yield* shown(situation, yield* price(situation, yield* targetOf(situation, change.productId), change));
 });
 
-/** The options of the plan of a service. What it has already stays on offer, although others cannot get it any more. */
-export const options = Effect.fn("Upgrades.options")(function* (id: ServiceId) {
-  const { currency, customer } = yield* Account;
-  const service = yield* Services.serviceOf(id);
-  const product = yield* productOf(service);
-  const buyer = yield* Pricing.buyerOf(customer);
-  const has = HashSet.fromIterable(Array.map(service.choices, Struct.get("value")));
+/** The options that a product has for somebody in a cycle. */
+export const optionsIn = (
+  product: Pricing.Product,
+  cycle: Cycle.Cycle,
+  buyer: Pricing.Buyer,
+  currency: Currency,
+  choices: Choices = [],
+): ReadonlyArray<ServiceOption> => {
+  const has = HashSet.fromIterable(Array.map(choices, Struct.get("value")));
   return pipe(
     Array.flatMap(product.optionGroups, Struct.get("options")),
     Array.map(({ hidden, values, ...option }) => {
       const offered = Array.map(
-        Array.filter(values, (value) => HashSet.has(has, value.id) || !(hidden || value.hidden)),
+        Array.filter(values, (value) => buyer.seesHidden || HashSet.has(has, value.id) || !(hidden || value.hidden)),
         ({ name, prices, ...value }) => {
-          const fees = Option.getOrElse(Pricing.feesIn(prices, service.cycle), () => Pricing.free);
+          const fees = Option.getOrElse(Pricing.feesIn(prices, cycle), () => Pricing.free);
           const { price: amount } = Pricing.charged(fees, buyer);
-          return { id: value.id, name, price: { amount, currency: Struct.pick(currency, ["code", "decimals"]) } };
+          return { id: value.id, name, price: { amount, currency } };
         },
       );
       return Array.isReadonlyArrayNonEmpty(offered)
@@ -266,6 +269,15 @@ export const options = Effect.fn("Upgrades.options")(function* (id: ServiceId) {
     }),
     Array.getSomes,
   );
+};
+
+/** The options of the plan of a service. What it has already stays on offer, although others cannot get it any more. */
+export const options = Effect.fn("Upgrades.options")(function* (id: ServiceId) {
+  const { currency, customer } = yield* Account;
+  const service = yield* Services.serviceOf(id);
+  const product = yield* productOf(service);
+  const buyer = yield* Pricing.buyerOf(customer);
+  return optionsIn(product, service.cycle, buyer, Struct.pick(currency, ["code", "decimals"]), service.choices);
 });
 
 /** Prices every plan and cycle that a service can be changed to, its own plan first. */
@@ -417,7 +429,7 @@ export const addonOffers = Effect.fn("Upgrades.addonOffers")(function* (id: Serv
   const { today } = yield* Office;
   const situation = yield* situationOf(yield* Services.serviceOf(id));
   const { buyer, product, service } = situation;
-  const offered = Array.flatMap(yield* Pricing.addonsFor(service, product), (addon) =>
+  const offered = Array.flatMap(yield* Pricing.addonsFor(service, product, buyer), (addon) =>
     Option.match(Pricing.offerIn(addon, service.cycle), {
       onNone: () => [],
       onSome: ({ cycle, fees }) => [{ addon, cycle, fees: Pricing.charged(fees, buyer) }],

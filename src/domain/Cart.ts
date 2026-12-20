@@ -22,6 +22,13 @@ export const Quantity = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum:
 export const CartAddon = Schema.Struct({ productId: ProductId, quantity: Quantity });
 export type CartAddon = typeof CartAddon.Type;
 
+/** The add-ons that are ordered with a product, each once. */
+export const extrasOf = <S extends Schema.Top & { readonly Type: CartAddon }>(addon: S) =>
+  Schema.Array(addon).check(
+    Schema.isMaxLength(50),
+    Schema.makeFilter((addons) => isUnique(Array.map(addons, ({ productId }) => productId)), expects("unique")),
+  );
+
 export const CartProduct = Schema.Struct({
   productId: ProductId,
   /** The service that it is for, if it is an add-on for one that there is already. It decides on the cycle and the domain. */
@@ -30,10 +37,7 @@ export const CartProduct = Schema.Struct({
   cycle: Cycle,
   domain: Schema.NullOr(HostName),
   choices: Choices,
-  addons: Schema.Array(CartAddon).check(
-    Schema.isMaxLength(50),
-    Schema.makeFilter((addons) => isUnique(Array.map(addons, Struct.get("productId"))), expects("unique")),
-  ),
+  addons: extrasOf(CartAddon),
 });
 export type CartProduct = typeof CartProduct.Type;
 
@@ -50,8 +54,20 @@ export const CartDomain = Schema.Struct({
 });
 export type CartDomain = typeof CartDomain.Type;
 
-const sizeOf = ({ domains, products, renewals }: Record<"domains" | "products" | "renewals", ReadonlyArray<unknown>>) =>
-  products.length + domains.length + renewals.length;
+interface Contents {
+  readonly products: ReadonlyArray<unknown>;
+  readonly domains: ReadonlyArray<Pick<CartDomain, "name">>;
+  readonly renewals?: ReadonlyArray<unknown>;
+}
+
+const sizeOf = ({ domains, products, renewals = [] }: Contents) => products.length + domains.length + renewals.length;
+
+/** What is ordered at once is something, not too much, and no domain twice. */
+export const isOrderable = [
+  Schema.makeFilter((cart: Contents) => sizeOf(cart) <= 50, expects("cart_small")),
+  Schema.makeFilter((cart: Contents) => sizeOf(cart) > 0, expects("cart_filled")),
+  Schema.makeFilter(({ domains }: Contents) => isUnique(Array.map(domains, Struct.get("name"))), expects("unique")),
+] as const;
 
 export const Cart = Schema.Struct({
   products: Schema.Array(CartProduct),
@@ -60,9 +76,7 @@ export const Cart = Schema.Struct({
   renewals: Schema.Array(ServiceId),
   promotion: Schema.NullOr(PromotionCode),
 }).check(
-  Schema.makeFilter((cart) => sizeOf(cart) <= 50, expects("cart_small")),
-  Schema.makeFilter((cart) => sizeOf(cart) > 0, expects("cart_filled")),
-  Schema.makeFilter(({ domains }) => isUnique(Array.map(domains, Struct.get("name"))), expects("unique")),
+  ...isOrderable,
   Schema.makeFilter(({ renewals }) => isUnique(renewals), expects("unique")),
 );
 export type Cart = typeof Cart.Type;

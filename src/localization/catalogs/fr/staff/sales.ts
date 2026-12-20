@@ -48,6 +48,49 @@ export const sales: StaffTexts["sales"] = {
       "Le domaine est transféré avec la durée déjà payée. Les factures restent chez le client actuel, mais les renouvellements impayés en sont retirés et facturés au nouveau client. Le titulaire et les serveurs de noms ne changent pas : modifiez-les si le domaine a un nouveau titulaire. Personne ne reçoit d’e-mail à ce sujet.",
     submit: "Transférer",
   },
+  sell: {
+    addProduct: "Ajouter un produit",
+    addDomain: "Ajouter un domaine",
+    hidden: (name: string) => `${name} (masqué)`,
+    noPrice: (cycle: string) => `${cycle} (sans prix)`,
+    ownPrice: "Autre prix",
+    ownPriceHint:
+      "Pour une unité par période, options comprises et avant la remise du groupe du client. Le catalogue ne compte plus.",
+    ownDomainPriceHint: "Avant la remise du groupe du client. Le catalogue ne compte plus.",
+    years: "Années",
+    eachRenewal: "Chaque renouvellement",
+    noDiscount: "Aucune",
+    ownDiscount: "Une remise pour cette seule commande",
+    off: "Ce qui est déduit",
+    offHint: "De chaque produit. Les options supplémentaires et les domaines gardent leur prix.",
+    notesHint: "Le client le lit aussi.",
+    accepted: "Accepter la commande tout de suite",
+    acceptedHint: "Les produits qui attendent cela sont mis en service aussitôt.",
+    confirmed: "Envoyer la confirmation de la commande",
+    invoicings: {
+      sent: "Facturer et envoyer un e-mail",
+      silent: "Facturer sans e-mail",
+      none: "Pas de facture",
+    },
+    invoicingHint:
+      "Ce qui est commandé est considéré comme payé jusqu’au premier renouvellement et mis en service aussitôt.",
+    sum: "Ce que cela coûte",
+    incomplete: "Dès que tout est rempli, vous voyez ici ce que cela coûte.",
+    submit: "Passer la commande",
+  },
+  enter: {
+    addon: "Saisir une option supplémentaire",
+    service:
+      "Pour ce que le client possède déjà, par exemple dans un autre système, ou pour ce qui n’est aucun de vos produits. Rien n’est mis en service et aucune commande n’est créée. S’il existe sur un panneau, saisissez son serveur et son nom d’utilisateur tels qu’ils y sont.",
+    domain:
+      "Pour un domaine que le client a déjà enregistré. Le bureau d’enregistrement n’en sait rien et aucune commande n’est créée. Son extension doit être en vente.",
+    firstHint: "Ce qu’il coûte jusqu’à l’échéance, ou une seule fois.",
+    registeredOn: "Enregistré le",
+    isInvoiced: "Facturer le premier paiement maintenant",
+    isInvoicedHint:
+      "Le client reçoit un e-mail à ce sujet. Sinon, tout est considéré comme payé jusqu’à la prochaine échéance.",
+    submit: "Saisir",
+  },
   orders: {
     search: "Numéro de commande",
   },

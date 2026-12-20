@@ -1,9 +1,8 @@
 /** The forms about one domain: its record, and its name servers. */
-import { Array, Schema } from "effect";
+import { Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { AddressFields } from "#components/Address";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Words } from "#components/Words";
@@ -11,16 +10,12 @@ import { CalendarDate } from "#domain/CalendarDate";
 import { Delegation, DomainEdit, StaffDomainView } from "#domain/Domains";
 import { Handover } from "#domain/Holdings";
 import { DomainId } from "#domain/Ids";
-import { RegistrarName } from "#domain/Modules";
-import type { Registrant } from "#domain/Registrant";
-import { DomainStatus } from "#domain/Vocabulary";
-import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
 import { CustomerField, customerQueries } from "../../CustomerField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { WayField } from "./WayField.ts";
+import { DomainFields } from "./DomainFields.ts";
 
 class EditDomain extends UiHttpApi.CommandService<EditDomain>()("staff/EditDomain", {
   ...commands,
@@ -80,29 +75,12 @@ export const DomainForms = Html.component({
     update: { Finished: ($) => $.emit(Events.Finished()) },
     view: (h) => {
       const { texts, words } = h.reads;
-      const { common, vocabulary } = words.messages;
-      const { domains, domain: own, ...sales } = texts.sales;
+      const { common } = words.messages;
+      const { domain: own, ...sales } = texts.sales;
       const { domain, form: open } = h.props;
       const { id } = domain;
       const back = StaffRoute.Domain.href({ params: { id } });
       const onEmit = { Sent: () => Message.Finished() };
-
-      const registrantFields = <M, Whole extends object>(
-        fields: Fields.Fields<M, Whole>,
-        registrant: Form.Cell<typeof Registrant.Encoded, Whole>,
-        at: Html.H<M>,
-      ) =>
-        at.fieldset
-          .class("stack")
-          .children(
-            at.legend(own.registrant),
-            fields.text(Form.at(registrant, "givenName"), { label: own.givenName }),
-            fields.text(Form.at(registrant, "familyName"), { label: own.familyName, isExpected: true }),
-            fields.text(Form.at(registrant, "organization"), { label: own.organization }),
-            fields.text(Form.at(registrant, "email"), { label: own.email, type: "email" }),
-            fields.text(Form.at(registrant, "phone"), { label: own.phone, type: "tel" }),
-            AddressFields(at, words, fields, Form.at(registrant, "address")),
-          );
 
       const editing = () =>
         EditForm(h, {
@@ -112,32 +90,7 @@ export const DomainForms = Html.component({
             const fields = Fields.of(h, words, form);
             return fields.form(
               h.p(own.editHint),
-              fields.select(fields.cell("status"), {
-                label: sales.state,
-                options: Array.map(DomainStatus.literals, (value) => ({
-                  value,
-                  label: vocabulary.domainStatus[value],
-                })),
-              }),
-              fields.optionalSelect(fields.cell("registrar"), {
-                label: domains.registrar,
-                none: own.byHand,
-                options: Array.map(RegistrarName.literals, (value) => ({
-                  value,
-                  label: moduleName(value, words.messages),
-                })),
-              }),
-              fields.optionalDay(fields.cell("expiresOn"), { label: domains.expiresOn }),
-              fields.day(fields.cell("nextDue"), { label: sales.nextDue, hint: sales.nextDueHint }),
-              fields.integer(fields.cell("years"), { label: own.years }),
-              fields.amount(fields.cell("agreed"), domain.recurring.currency, {
-                label: sales.price,
-                hint: sales.agreedHint,
-              }),
-              WayField(words, texts, fields, fields.cell("gateway")),
-              fields.checkbox(fields.cell("idProtection"), { label: own.idProtection }),
-              fields.area(fields.cell("notes"), { label: sales.notes, hint: sales.notesHint }),
-              registrantFields(fields, fields.cell("registrant"), h),
+              ...DomainFields(h, words, texts, fields, form.whole, domain.recurring.currency),
               fields.finish(common.save, back),
             );
           },
