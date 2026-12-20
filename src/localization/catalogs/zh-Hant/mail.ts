@@ -162,6 +162,28 @@ export const mail: Messages["mail"] = {
       subject: "{{subject}}",
       body: paragraphs("工單 {{ticket}} 已分配給您。{{customer}} 的最新訊息：", "{{message}}", "{{link}}"),
     },
+    StaffCancellation: {
+      subject: "取消申請：{{product}}{{#domain}}（{{domain}}）{{/domain}}",
+      body: paragraphs(
+        "{{customer}} 申請終止以下服務：{{product}}{{#domain}}（{{domain}}）{{/domain}}",
+        "終止時間：{{end}}",
+        given("reason", "原因：{{reason}}"),
+        "{{link}}",
+      ),
+    },
+    StaffProfile: {
+      subject: "帳戶資料已修改：{{customer}}",
+      body: paragraphs("{{customer}} 修改了：{{changes}}", "{{link}}"),
+    },
+    StaffSummary: {
+      subject: "{{day}} 每日工作{{#failures}}：{{failures}} 項失敗{{/failures}}",
+      body: paragraphs(
+        "{{day}} 完成了以下工作：",
+        "{{details}}",
+        given("failures", "失敗：{{failures}}"),
+        "檢視全部詳情：\n{{link}}",
+      ),
+    },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -172,7 +194,7 @@ export const mail: Messages["mail"] = {
     },
     StaffEvent: {
       subject: "事件：{{event}}",
-      body: paragraphs("{{event}}", "{{details}}", "{{#link}}請在此查看：\n{{link}}{{/link}}"),
+      body: paragraphs("{{event}}", "{{details}}", given("link", "請在此查看：\n{{link}}")),
     },
   },
   greeting: (name) => (name === null ? "您好！" : `${name}，您好！`),

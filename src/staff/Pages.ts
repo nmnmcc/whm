@@ -155,6 +155,8 @@ export const pages = {
   ),
   Mails: Component.lazy("Mails", () => import("./pages/logs/Mails.ts").then((file) => file.Mails)),
   Mail: Component.lazy("Mail", () => import("./pages/logs/Mail.ts").then((file) => file.Mail)),
+  DailyWork: Component.lazy("DailyWork", () => import("./pages/logs/DailyWork.ts").then((file) => file.DailyWork)),
+  DailyDay: Component.lazy("DailyDay", () => import("./pages/logs/DailyDay.ts").then((file) => file.DailyDay)),
   Failures: Component.lazy("Failures", () => import("./pages/logs/Failures.ts").then((file) => file.Failures)),
 };
 
@@ -249,6 +251,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     ModuleCalls: (route) => pages.ModuleCalls(h, of(route)),
     Mails: (route) => pages.Mails(h, of(route)),
     Mail: (route) => pages.Mail(h, of(route)),
+    DailyWork: (route) => pages.DailyWork(h, of(route)),
+    DailyDay: (route) => pages.DailyDay(h, of(route)),
     Failures: (route) => pages.Failures(h, of(route)),
     NotFound: () =>
       Page(h, {

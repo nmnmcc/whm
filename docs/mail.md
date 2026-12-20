@@ -28,12 +28,15 @@ for. whm does not sign mails itself.
 | Quote                                                                     | Staff sent it                                                    |
 | Commission paid out                                                       | A commission became credit                                       |
 | To staff: new order, To staff: message in a ticket, To staff: failed task | Somebody should look                                             |
+| To staff: cancellation requested, To staff: account details changed       | A customer did that. Staff who do it themselves cause no mail    |
+| To staff: summary of the daily work                                       | The first daily work of a day has ended                          |
 | To staff: ticket given to someone                                         | A colleague has chosen who looks after a ticket                  |
 
 **Customers** get mails in their language. **Contacts** get copies of the kinds that are chosen for them: general, invoices,
 services, domains and support. Mails with a link to a password go to the person alone.
 
-**Staff** choose in their profile what they get mails about: messages in tickets, new orders, and failed tasks. Everybody reads
+**Staff** choose in their profile what they get mails about: messages in tickets, new orders, cancellations and
+changed details of customers, failed tasks, and a summary of the daily work. Everybody reads
 them in their own language, and only hears of what their [role](first-steps.md#9-colleagues) lets them see.
 
 - A message in a ticket goes to all who work for its department, and to whoever works for all departments. Once someone has the

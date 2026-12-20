@@ -103,6 +103,7 @@ const all: ReadonlyArray<Section> = [
       entry("Activities", StaffRoute.Activities),
       entry("ModuleCalls", StaffRoute.ModuleCalls),
       entry("Mails", StaffRoute.Mails),
+      entry("DailyWork", StaffRoute.DailyWork),
       entry("Failures", StaffRoute.Failures),
     ],
   },

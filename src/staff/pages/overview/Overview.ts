@@ -15,12 +15,8 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Tile } from "../../Tile.ts";
 import { Visit } from "../../Visit.ts";
+import { GetCounts } from "./Counts.ts";
 
-class GetCounts extends UiHttpApi.QueryService<GetCounts>()("staff/GetCounts", {
-  ...queries,
-  group: "overview",
-  endpoint: "counts",
-}) {}
 class GetIncome extends UiHttpApi.QueryService<GetIncome>()("staff/GetIncome", {
   ...queries,
   group: "overview",
@@ -141,6 +137,15 @@ export const Overview = Html.component({
               return h.div
                 .class("stack-l stack")
                 .children(
+                  counts.daily.isLate &&
+                    h.p
+                      .class("notice notice-bad")
+                      .children(
+                        texts.logs.daily.late,
+                        " ",
+                        visit.sees("DailyWork") &&
+                          h.a.attr("href", StaffRoute.DailyWork.href()).children(texts.logs.daily.see),
+                      ),
                   Array.isReadonlyArrayNonEmpty(waiting) &&
                     h.section
                       .class("stack")

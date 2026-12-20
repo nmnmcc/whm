@@ -1,3 +1,5 @@
+import { Array } from "effect";
+
 import type { RecordKind } from "#domain/Activity";
 
 import type { Messages } from "../../Messages.ts";
@@ -147,7 +149,8 @@ export const activity: Messages["activity"] = (format) => ({
   TicketClosed: ({ ticket }) => `關閉支援單 ${ticket}`,
   AccountCreated: () => "建立帳戶",
   AccountClosed: () => "關閉帳戶",
-  ProfileChanged: () => "修改帳戶資料",
+  ProfileChanged: ({ changed }) =>
+    `修改帳戶資料：${format.list(Array.map(changed, (field) => vocabulary.profileField[field]))}`,
   EmailChanged: ({ email }) => `將電子郵件地址改為 ${email}`,
   EmailVerified: () => "驗證電子郵件地址",
   PasswordChanged: () => "變更密碼",

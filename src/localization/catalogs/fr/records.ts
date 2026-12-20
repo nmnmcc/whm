@@ -1,3 +1,5 @@
+import { Array } from "effect";
+
 import type { RecordKind } from "#domain/Activity";
 
 import type { Messages } from "../../Messages.ts";
@@ -159,7 +161,8 @@ export const activity: Messages["activity"] = (format) => ({
   TicketClosed: ({ ticket }) => `Fermeture de la demande ${ticket}`,
   AccountCreated: () => "Création du compte",
   AccountClosed: () => "Fermeture du compte",
-  ProfileChanged: () => "Modification des informations du compte",
+  ProfileChanged: ({ changed }) =>
+    `Modification des informations du compte : ${format.list(Array.map(changed, (field) => vocabulary.profileField[field]))}`,
   EmailChanged: ({ email }) => `Remplacement de l’adresse e-mail par ${email}`,
   EmailVerified: () => "Confirmation de l’adresse e-mail",
   PasswordChanged: () => "Changement du mot de passe",

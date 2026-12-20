@@ -130,8 +130,31 @@ export const ContactMailKind = MailKind.pick(["general", "invoice", "product", "
 export type ContactMailKind = typeof ContactMailKind.Type;
 
 /** What administrators can have mails about. */
-export const StaffNotice = Schema.Literals(["tickets", "orders", "failures"]);
+export const StaffNotice = Schema.Literals(["tickets", "orders", "cancellations", "profiles", "failures", "summary"]);
 export type StaffNotice = typeof StaffNotice.Type;
+
+/** What can change about an account, whoever changes it. */
+export const ProfileField = Schema.Literals([
+  "name",
+  "company",
+  "email",
+  "address",
+  "phone",
+  "taxId",
+  "language",
+  "timeZone",
+  "marketing",
+  "currency",
+  "groupId",
+  "taxExempt",
+  "lateFeeExempt",
+  "overdueExempt",
+  "separateInvoices",
+  "notes",
+  "status",
+  "notices",
+]);
+export type ProfileField = typeof ProfileField.Type;
 
 /** Who did something, for the audit log. */
 export const ActorKind = Schema.Literals(["system", "admin", "customer", "gateway", "mail"]);

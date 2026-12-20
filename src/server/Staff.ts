@@ -4,7 +4,7 @@
  * permissions than they have themselves.
  */
 import { and, eq } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Option, Predicate, type Redacted, Result } from "effect";
+import { Array, DateTime, Duration, Effect, Equal, Option, Predicate, type Redacted, Result, Struct } from "effect";
 import { IpNetwork, NetAddress } from "effect/net";
 
 import { covers, type StaffSession } from "#domain/Access";
@@ -151,8 +151,12 @@ export const list = Effect.gen(function* () {
 /** Changes what administrators say about themselves. */
 export const changeProfile = Effect.fn("Staff.changeProfile")(function* (id: AdminId, profile: StaffProfile) {
   const writer = yield* Writer;
+  const { read } = yield* Database;
+  const before = yield* asked(read.query.admins.findFirst({ where: { id } }));
+  const changed = Array.filter(Struct.keys(profile), (field) => !Equal.equals(profile[field], before[field]));
+  if (!Array.isReadonlyArrayNonEmpty(changed)) return;
   yield* writer.update(admins).set(profile).where(eq(admins.id, id));
-  yield* audit({ _tag: "ProfileChanged" });
+  yield* audit({ _tag: "ProfileChanged", changed });
 });
 
 /** Makes a key with which a program acts for an administrator, with the permissions that they have at the time. */

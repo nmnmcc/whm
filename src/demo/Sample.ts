@@ -580,4 +580,5 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     }),
   });
   yield* office.staff.staffQuotes.send({ params: { id: quote } });
+  yield* office.staff.logs.orderDaily();
 });

@@ -182,6 +182,28 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffCancellation: {
+      subject: "Cancellation: {{product}}{{#domain}} – {{domain}}{{/domain}}",
+      body: paragraphs(
+        "{{customer}} wants this service to end: {{product}}{{#domain}} – {{domain}}{{/domain}}",
+        "When: {{end}}",
+        given("reason", "Reason: {{reason}}"),
+        "{{link}}",
+      ),
+    },
+    StaffProfile: {
+      subject: "{{customer}} has changed account details",
+      body: paragraphs("{{customer}} has changed: {{changes}}", "{{link}}"),
+    },
+    StaffSummary: {
+      subject: "Daily work of {{day}}{{#failures}}: {{failures}} failed{{/failures}}",
+      body: paragraphs(
+        "This was done on {{day}}:",
+        "{{details}}",
+        given("failures", "Failed: {{failures}}"),
+        "Everything in detail:\n{{link}}",
+      ),
+    },
     StaffFailure: {
       subject: "Failed: {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -192,7 +214,7 @@ export const mail: Messages["mail"] = {
     },
     StaffEvent: {
       subject: "Event: {{event}}",
-      body: paragraphs("{{event}}", "{{details}}", "{{#link}}You will find it here:\n{{link}}{{/link}}"),
+      body: paragraphs("{{event}}", "{{details}}", given("link", "You will find it here:\n{{link}}")),
     },
   },
   greeting: (name) => (name === null ? "Hello," : `Hello ${name},`),

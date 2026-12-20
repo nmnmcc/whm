@@ -142,7 +142,7 @@ export const unsubscribe = Effect.fn("Mails.unsubscribe")(function* (token: stri
         const { customer } = yield* Account;
         if (!customer.marketing) return;
         yield* writer.update(customers).set({ marketing: false }).where(eq(customers.id, customer.id));
-        yield* auditAccount({ _tag: "ProfileChanged" });
+        yield* auditAccount({ _tag: "ProfileChanged", changed: ["marketing"] });
       }),
     ),
   );

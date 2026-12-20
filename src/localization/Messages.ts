@@ -8,6 +8,7 @@
 import type { Activity } from "#domain/Activity";
 import type { CreditReason } from "#domain/Credit";
 import type { Cycle } from "#domain/Cycle";
+import type { DailyTask } from "#domain/DailyWork";
 import type { Rule } from "#domain/Errors";
 import type { Task } from "#domain/Job";
 import type { Draft, MessageName } from "#domain/Message";
@@ -33,6 +34,7 @@ import type {
   Permission,
   Priority,
   ProductKind,
+  ProfileField,
   QuoteStage,
   ServiceStatus,
   Setup,
@@ -140,6 +142,8 @@ export interface Vocabulary {
   readonly issueStatus: Names<IssueStatus>;
   readonly mailKind: Names<MailKind>;
   readonly actorKind: Names<ActorKind>;
+  readonly dailyTask: Names<DailyTask>;
+  readonly profileField: Names<ProfileField>;
   readonly task: Names<Task>;
 }
 

@@ -4,8 +4,10 @@ import { Route } from "effect/ui";
 
 import { CustomerFilter } from "#domain/Accounts";
 import { AffiliateFilter } from "#domain/Affiliates";
+import { CalendarDate } from "#domain/CalendarDate";
 import { ArticleFilter } from "#domain/Content";
 import { CreditFilter } from "#domain/Credit";
+import { DailyEntryFilter, DailyFilter } from "#domain/DailyWork";
 import { StaffDomainFilter } from "#domain/Domains";
 import { DeliveryFilter } from "#domain/Hooks";
 import {
@@ -213,6 +215,8 @@ export const StaffRoute = Route.union({
   Mails: Route.make("/admin/mails", { search: { before: Schema.optionalKey(EmailLogId) } }),
   Mail: Route.make("/admin/mails/:id", { params: { id: EmailLogId } }),
   Failures: Route.make("/admin/failures", { search: FailureFilter.fields }),
+  DailyWork: Route.make("/admin/daily-work", { search: DailyFilter.fields }),
+  DailyDay: Route.make("/admin/daily-work/:day", { params: { day: CalendarDate }, search: DailyEntryFilter.fields }),
 
   NotFound: Route.make("/admin/*"),
 });
@@ -306,6 +310,8 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Mails: "logs",
   Mail: "logs",
   Failures: "logs",
+  DailyWork: "logs",
+  DailyDay: "logs",
   NotFound: "any",
 };
 

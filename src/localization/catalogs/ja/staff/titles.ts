@@ -86,4 +86,6 @@ export const titles: StaffTexts["titles"] = {
   Mails: "送信メール",
   Mail: "メール",
   Failures: "失敗した処理",
+  DailyWork: "日次処理",
+  DailyDay: "日次処理",
 };

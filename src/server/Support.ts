@@ -333,6 +333,21 @@ export const close = Effect.fn("Support.close")(function* (number: TicketNumber)
   yield* audit({ _tag: "TicketClosed", ...referenceOf(ticket) }, customerId);
 });
 
+/** Closes a ticket that nobody has written in since it was answered. */
+export const closeAnswered = Effect.fn("Support.closeAnswered")(function* (id: TicketId) {
+  const writer = yield* Writer;
+  const { customerId, ...ticket } = yield* asked(
+    first(
+      writer
+        .update(tickets)
+        .set({ status: "closed" })
+        .where(and(eq(tickets.id, id), eq(tickets.status, "answered")))
+        .returning({ id: tickets.id, number: tickets.number, customerId: tickets.customerId }),
+    ),
+  );
+  yield* audit({ _tag: "TicketClosed", ...referenceOf(ticket) }, customerId);
+});
+
 /** Says how good an answer in one's own ticket was. */
 export const rate = Effect.fn("Support.rate")(function* (number: TicketNumber, replyId: TicketReplyId, rating: number) {
   const writer = yield* Writer;

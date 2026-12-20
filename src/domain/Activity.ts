@@ -4,11 +4,12 @@
  */
 import { Schema } from "effect";
 
+import { CalendarDate } from "./CalendarDate.ts";
 import { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "./Ids.ts";
 import { Task } from "./Job.ts";
 import { Money } from "./Money.ts";
 import { HostName } from "./Text.ts";
-import { CancelKind } from "./Vocabulary.ts";
+import { CancelKind, ProfileField } from "./Vocabulary.ts";
 
 /** What is done to the account of a service at its panel. */
 export const ServiceAction = Schema.Literals([
@@ -140,7 +141,7 @@ export const Activity = Schema.TaggedUnion({
 
   AccountCreated: {},
   AccountClosed: {},
-  ProfileChanged: {},
+  ProfileChanged: { changed: Schema.Array(ProfileField) },
   EmailChanged: { email: Text },
   EmailVerified: {},
   PasswordChanged: {},
@@ -161,6 +162,6 @@ export const Activity = Schema.TaggedUnion({
   /** An administrator tried whether a hook gets through. */
   HookTested: { hook: Text },
   DailyWorkOrdered: {},
-  DailyWorkDone: { failures: Schema.Int },
+  DailyWorkDone: { day: CalendarDate, failures: Schema.Int },
 });
 export type Activity = typeof Activity.Type;

@@ -3,7 +3,7 @@
  * out. What is gone, or is not so any more, is not found: nobody is reminded
  * of an invoice that is paid by now.
  */
-import { Array, Effect, pipe, Predicate, Redacted, String, Struct } from "effect";
+import { Array, Effect, Number, pipe, Predicate, Redacted, String, Struct } from "effect";
 
 import type * as Amount from "#domain/Amount";
 import { NotFound } from "#domain/Errors";
@@ -18,6 +18,7 @@ import type { TemplateName, VariableOf } from "#domain/Templates";
 import type { InEach } from "#domain/Translated";
 import { type InvoiceStatus, LiveServiceStatus, type ServiceStatus } from "#domain/Vocabulary";
 
+import * as DailyHistory from "../DailyHistory.ts";
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
 import { linesOf, tellingOf } from "../hooks/Telling.ts";
@@ -25,6 +26,7 @@ import { policyOf } from "../Invoices.ts";
 import { balanceOf, type Invoice } from "../Ledger.ts";
 import { asked } from "../Operation.ts";
 import * as Quotes from "../Quotes.ts";
+import { ofName, ofProduct } from "../Reference.ts";
 import { Vault } from "../security/Vault.ts";
 import * as Site from "../Site.ts";
 import type { Wording } from "../Wording.ts";
@@ -307,6 +309,58 @@ const abouts = {
       }),
     );
     return yield* aboutTicketForStaff(id);
+  }),
+  StaffCancellation: Effect.fnUntraced(function* ({ serviceId }) {
+    const { read } = yield* Database;
+    const { kind, reason, service } = yield* asked(
+      read.query.cancelRequests.findFirst({
+        where: { serviceId },
+        orderBy: { id: "desc" },
+        with: { service: { with: { product: ofProduct, customer: ofName } } },
+      }),
+    );
+    const { href: link } = yield* Site.staffServicePage(serviceId);
+    return {
+      facts: ({ format, messages, translate }) => ({
+        customer: service.customer.name,
+        product: translate(service.product.name),
+        domain: service.domain === null ? "" : format.host(service.domain),
+        end: messages.vocabulary.cancelKind[kind],
+        reason,
+        link,
+      }),
+    };
+  }),
+  StaffProfile: Effect.fnUntraced(function* ({ changed, customerId: id }) {
+    const { read } = yield* Database;
+    const { name } = yield* asked(read.query.customers.findFirst({ where: { id }, columns: { name: true } }));
+    const { href: link } = yield* Site.staffCustomerPage(id);
+    return {
+      facts: ({ format, messages }) => ({
+        customer: name,
+        changes: format.list(Array.map(changed, (field) => messages.vocabulary.profileField[field])),
+        link,
+      }),
+    };
+  }),
+  StaffSummary: Effect.fnUntraced(function* ({ day }) {
+    const { counts } = yield* DailyHistory.summary(day);
+    const { href: link } = yield* Site.staffDailyDayPage(day);
+    const failures = Number.sumAll(Array.map(counts, ({ failed }) => failed));
+    return {
+      facts: ({ format, messages }) => ({
+        day: format.day(day),
+        details: Array.join(
+          Array.map(
+            Array.filter(counts, ({ done }) => done > 0),
+            ({ done, task }) => `${messages.vocabulary.dailyTask[task]}: ${format.number(done)}`,
+          ),
+          "\n",
+        ),
+        failures: failures === 0 ? "" : format.number(failures),
+        link,
+      }),
+    };
   }),
   StaffFailure: Effect.fnUntraced(function* ({ failureId: id }) {
     const { read } = yield* Database;

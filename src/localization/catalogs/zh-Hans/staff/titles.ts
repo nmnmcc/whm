@@ -86,4 +86,6 @@ export const titles: StaffTexts["titles"] = {
   Mails: "已发邮件",
   Mail: "邮件",
   Failures: "失败的任务",
+  DailyWork: "每日任务",
+  DailyDay: "每日任务",
 };

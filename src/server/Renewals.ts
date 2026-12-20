@@ -93,25 +93,27 @@ interface Renewed {
 const raise = Effect.fnUntraced(function* (lines: ReadonlyArray<Invoices.Line>) {
   const { today } = yield* Office;
   const starts = Array.map(lines, ({ period }) => period?.start ?? today);
-  if (!Array.isReadonlyArrayNonEmpty(starts)) return;
-  yield* Invoices.raise({
+  if (!Array.isReadonlyArrayNonEmpty(starts)) return [];
+  const { id } = yield* Invoices.raise({
     lines,
     due: Array.reduce(starts, starts[0], CalendarDate.min),
     owed: true,
     announce: true,
   });
+  return [id];
 });
 
 /**
  * Invoices everything of the customer that is to be renewed soon: together, or
- * each service with its add-ons and each domain by itself.
+ * each service with its add-ons and each domain by itself. Answers which
+ * invoices there are now.
  */
 export const invoice = Effect.gen(function* () {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const { settings, today } = yield* Office;
   const wording = yield* accountWording;
-  if (customer.status === "closed") return;
+  if (customer.status === "closed") return [];
   const buyer = yield* Pricing.buyerOf(customer);
   const last = CalendarDate.addDays(today, settings.invoiceDaysBefore);
   // Nothing more is billed once the end of a service was asked for.
@@ -194,5 +196,5 @@ export const invoice = Effect.gen(function* () {
   const all: ReadonlyArray<Renewed> = [...renewed, ...added, ...kept];
   const { separateInvoices } = yield* termsOf(customer);
   const invoices = separateInvoices ? Record.values(Array.groupBy(all, Struct.get("about"))) : [all];
-  yield* Effect.forEach(invoices, (parts) => raise(Array.flatMap(parts, Struct.get("lines"))), { discard: true });
+  return Array.flatten(yield* Effect.forEach(invoices, (parts) => raise(Array.flatMap(parts, Struct.get("lines")))));
 }).pipe(Effect.withSpan("Renewals.invoice"));

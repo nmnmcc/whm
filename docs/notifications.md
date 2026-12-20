@@ -21,7 +21,7 @@ Set one up in **Setup → Notifications**. It leads to one of these:
 **Send a test** sends an event that says only that this is a test. **Make a copy** makes one like it, turned off, with a secret
 of its own.
 
-The mails about tickets, orders and failures that each administrator gets are not set up here. Everybody chooses theirs in
+The [mails that each administrator gets](mail.md#what-is-sent-and-to-whom) are not set up here. Everybody chooses theirs in
 their own profile.
 
 ## Conditions

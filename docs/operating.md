@@ -26,9 +26,16 @@ There is no cron job to set up. Every process looks once a minute whether the ho
 once. If whm was not running at that hour, it begins as soon as it runs again on that day. After several days without it, the
 first daily work does what is left.
 
-The records decide and not the calendar. So it does no harm to have it done twice: **Logs → Failed work** has the button **Do
-it now** under **Daily work**. When it ends, it writes a line into the **Activity log**, with the number of failures. The
-trouble of one customer does not stop the others. The whole is tried again then, and does only what is missing.
+The records decide and not the calendar. So it does no harm to have it done twice: **Logs → Daily work** has the button **Do
+it now**. The trouble of one customer does not stop the others. The whole is tried again then, and does only what is missing.
+
+**Logs → Daily work** also keeps what was done on each day: which invoices were issued and reminded of, which cards were
+charged, which services were suspended or deleted, and what could not be done and why, with links to all of them. The days
+stay for as long as **Keep the log of other systems (days)** says. Who chooses **A summary of the daily work** in their
+profile gets the numbers by mail every day.
+
+If the work has not been done two hours after its time, the first page of the staff says so. Nothing is invoiced then, so look
+whether whm was running.
 
 [Billing](billing.md) has the rules for each step.
 

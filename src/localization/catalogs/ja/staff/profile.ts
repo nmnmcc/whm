@@ -11,7 +11,14 @@ export const profile: StaffTexts["profile"] = {
     notices: "メールで受け取る通知",
     noticesHint:
       "役割で閲覧できる内容だけが通知されます。お問い合わせは部署の全員に通知され、担当者が決まった後はその担当者だけに通知されます。",
-    notice: { tickets: "お問い合わせの新しいメッセージ", orders: "新規注文", failures: "失敗した処理" },
+    notice: {
+      tickets: "お問い合わせの新しいメッセージ",
+      orders: "新規注文",
+      cancellations: "顧客からの解約申請",
+      profiles: "顧客による登録情報の変更",
+      failures: "失敗した処理",
+      summary: "日次処理の結果",
+    },
   },
   keys: {
     intro: "API キーを使うと、あなたがここで行える操作をプログラムから実行できます。",

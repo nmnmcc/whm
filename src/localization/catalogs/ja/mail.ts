@@ -181,6 +181,28 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffCancellation: {
+      subject: "解約の申請：{{product}}{{#domain}}（{{domain}}）{{/domain}}",
+      body: paragraphs(
+        "{{customer}} 様から次のサービスの解約申請がありました：{{product}}{{#domain}}（{{domain}}）{{/domain}}",
+        "終了時期：{{end}}",
+        given("reason", "理由：{{reason}}"),
+        "{{link}}",
+      ),
+    },
+    StaffProfile: {
+      subject: "アカウント情報の変更：{{customer}} 様",
+      body: paragraphs("{{customer}} 様が次の情報を変更しました：{{changes}}", "{{link}}"),
+    },
+    StaffSummary: {
+      subject: "{{day}}の日次処理{{#failures}}（失敗：{{failures}}）{{/failures}}",
+      body: paragraphs(
+        "{{day}}に次の処理を行いました。",
+        "{{details}}",
+        given("failures", "失敗：{{failures}}"),
+        "詳細はこちらをご覧ください。\n{{link}}",
+      ),
+    },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}}（{{subject}}）{{/subject}}",
       body: paragraphs(
@@ -191,7 +213,7 @@ export const mail: Messages["mail"] = {
     },
     StaffEvent: {
       subject: "お知らせ：{{event}}",
-      body: paragraphs("{{event}}", "{{details}}", "{{#link}}詳しくはこちらをご覧ください。\n{{link}}{{/link}}"),
+      body: paragraphs("{{event}}", "{{details}}", given("link", "詳しくはこちらをご覧ください。\n{{link}}")),
     },
   },
   greeting: (name) => (name === null ? "お客様" : `${name} 様`),

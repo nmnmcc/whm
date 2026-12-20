@@ -1,6 +1,9 @@
 /** What waits for the staff, what happened, and what went wrong. */
+import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
+import { CalendarDate } from "../CalendarDate.ts";
+import { DailyEntry, DailyEntryFilter, DailyFilter, DailySummary } from "../DailyWork.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { FailureId } from "../Ids.ts";
 import {
@@ -25,6 +28,14 @@ export class LogsApi extends HttpApiGroup.make("logs")
     HttpApiEndpoint.get("failures", "/failures", { query: FailureFilter, success: Page(FailureEntry), error }),
     HttpApiEndpoint.post("retry", "/failures/:id/retry", { params: failure, error }).annotate(NeedsOfStaff, "settings"),
     HttpApiEndpoint.delete("dismiss", "/failures/:id", { params: failure, error }).annotate(NeedsOfStaff, "settings"),
+    /** The days on which the daily work was done, the latest first. */
+    HttpApiEndpoint.get("dailyDays", "/daily-work", { query: DailyFilter, success: Page(DailySummary), error }),
+    HttpApiEndpoint.get("dailyDay", "/daily-work/:day", {
+      params: { day: CalendarDate },
+      query: DailyEntryFilter,
+      success: Schema.Struct({ summary: DailySummary, entries: Page(DailyEntry) }),
+      error,
+    }),
     /** Has the daily work done at once. */
     HttpApiEndpoint.post("orderDaily", "/daily-work", { error }).annotate(NeedsOfStaff, "settings"),
   )

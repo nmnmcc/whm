@@ -2,6 +2,7 @@ import { HttpApiBuilder } from "effect/http-api";
 
 import { Api } from "#domain/api/Api";
 
+import * as DailyHistory from "../DailyHistory.ts";
 import * as Logs from "../Logs.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Reports from "../Reports.ts";
@@ -13,6 +14,8 @@ export const LogsLive = HttpApiBuilder.group(Api, "logs", (handlers) =>
     failures: ({ query }) => inquiry(Logs.failures(query)),
     retry: ({ params }) => operation(Logs.retry(params.id)),
     dismiss: ({ params }) => operation(Logs.dismiss(params.id)),
+    dailyDays: ({ query }) => inquiry(DailyHistory.days(query)),
+    dailyDay: ({ params, query }) => inquiry(DailyHistory.day(params.day, query)),
     orderDaily: () => operation(Logs.orderDaily),
   }),
 );

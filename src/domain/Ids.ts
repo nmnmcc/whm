@@ -51,6 +51,9 @@ export type CustomerGroupId = typeof CustomerGroupId.Type;
 export const CustomerId = id.pipe(Schema.brand("CustomerId"));
 export type CustomerId = typeof CustomerId.Type;
 
+export const DailyEntryId = id.pipe(Schema.brand("DailyEntryId"));
+export type DailyEntryId = typeof DailyEntryId.Type;
+
 export const DeliveryId = id.pipe(Schema.brand("DeliveryId"));
 export type DeliveryId = typeof DeliveryId.Type;
 

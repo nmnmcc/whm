@@ -85,4 +85,6 @@ export const titles = {
   Mails: "Sent mails",
   Mail: "Mail",
   Failures: "Failed work",
+  DailyWork: "Daily work",
+  DailyDay: "Daily work",
 };

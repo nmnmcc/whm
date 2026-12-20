@@ -28,7 +28,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching } from "./database/Search.ts";
 import * as Invoices from "./Invoices.ts";
-import { provision } from "./Jobs.ts";
+import { mailStaff, provision } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { Account, asked, auditAccount, known, Office, officeWording, withAccount } from "./Operation.ts";
 import { ofName, ofOrder, ofPayer, ofProduct, payerFrom } from "./Reference.ts";
@@ -195,6 +195,7 @@ export const requestCancellation = Effect.fn("Services.requestCancellation")(fun
   yield* writer.insert(tables.cancelRequests).values({ serviceId: id, kind, reason });
   yield* unbill(service);
   if (kind === "immediate") yield* provision(id, "terminateRequested");
+  if (actor._tag === "Customer") yield* mailStaff({ _tag: "StaffCancellation", serviceId: id });
   return yield* auditAccount({ _tag: "CancellationRequested", ...(yield* reference(service)), kind });
 });
 

@@ -55,7 +55,14 @@ export const covers = (permissions: ReadonlyArray<Permission>, theirs: ReadonlyA
   Array.every(theirs, (each) => grants(permissions, each));
 
 /** The permission without which an administrator has no mails about something, as they could not look at it either. */
-export const noticeNeeds: Record<StaffNotice, Permission> = { tickets: "support", orders: "orders", failures: "logs" };
+export const noticeNeeds: Record<StaffNotice, Permission> = {
+  tickets: "support",
+  orders: "orders",
+  cancellations: "services",
+  profiles: "customers",
+  failures: "logs",
+  summary: "logs",
+};
 
 /** Whether someone who is signed in to an account may do what needs `needed`. Staff who act for it count as its owner. */
 export const mayAccess = ({ as, permissions }: CustomerSession, needed: ContactPermission | "any" | "owner"): boolean =>

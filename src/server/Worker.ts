@@ -23,6 +23,7 @@ import { Postman } from "./Postman.ts";
 import * as Provisioning from "./Provisioning.ts";
 import * as Registration from "./Registration.ts";
 import * as Services from "./Services.ts";
+import { troubleOf } from "./Trouble.ts";
 
 /** Parts of the daily work failed. The whole may run again. */
 class Unfinished extends Schema.TaggedError<Unfinished, { readonly brand: unique symbol }>()("Unfinished", {
@@ -76,17 +77,14 @@ type Verdict =
 const judge = (job: Job, cause: Cause.Cause<unknown>): Verdict => {
   const error = Option.getOrUndefined(Cause.findErrorOption(cause));
   if (Schema.is(NotFound)(error)) return { _tag: "Settled" };
+  const trouble = troubleOf(cause);
   if (Schema.is(Refused)(error)) {
-    const { rule, detail = null } = error;
-    const trouble: Trouble = { _tag: "Rule", rule, detail };
+    const { rule } = error;
     const isSettled = Array.contains(settled, rule) && (rule !== "gateway_disabled" || job._tag === "Charge");
     return isSettled ? { _tag: "Settled" } : { _tag: rule === "action_in_progress" ? "Again" : "GivenUp", trouble };
   }
-  if (Schema.is(ModuleError)(error)) {
-    const trouble: Trouble = { _tag: "Elsewhere", detail: error.detail };
-    return { _tag: error.reason === "Unreachable" ? "Again" : "GivenUp", trouble };
-  }
-  return { _tag: "Again", trouble: { _tag: "Fault", detail: Cause.pretty(cause) } };
+  const isFinal = Schema.is(ModuleError)(error) && error.reason !== "Unreachable";
+  return { _tag: isFinal ? "GivenUp" : "Again", trouble };
 };
 
 /** What a job is about, in a word that staff know it by. */

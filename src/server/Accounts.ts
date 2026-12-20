@@ -1,6 +1,6 @@
 /** The accounts of customers, and the contacts who may use them. */
 import { and, desc, eq, ilike, inArray, lt, or } from "drizzle-orm";
-import { Array, Effect, Predicate, Struct } from "effect";
+import { Array, Effect, Equal, Predicate, Struct } from "effect";
 
 import type {
   ContactInput,
@@ -18,14 +18,14 @@ import type { ContactId, CustomerGroupId, CustomerId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import type { Person } from "#domain/Person";
 import type { CurrencyCode, Email } from "#domain/Text";
-import { LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
+import { LiveDomainStatus, LiveServiceStatus, type ProfileField } from "#domain/Vocabulary";
 
 import { Actor, columns } from "./Actor.ts";
 import * as Credentials from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing } from "./database/Search.ts";
-import { mailCustomer } from "./Jobs.ts";
+import { mailCustomer, mailStaff } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import {
@@ -96,10 +96,24 @@ const update = Effect.fnUntraced(function* (values: Partial<typeof customers.$in
   yield* writer.update(customers).set(values).where(eq(customers.id, customer.id));
 });
 
+/** Changes some of what is known about the customer. Answers what is different now. */
+const revise = Effect.fnUntraced(function* (
+  values: Partial<Pick<typeof customers.$inferSelect, Exclude<ProfileField, "notices">>>,
+) {
+  const { customer } = yield* Account;
+  const changed = Array.filter(Struct.keys(values), (field) => !Equal.equals(values[field], customer[field]));
+  if (!Array.isReadonlyArrayNonEmpty(changed)) return changed;
+  yield* update(values);
+  yield* auditAccount({ _tag: "ProfileChanged", changed });
+  return changed;
+});
+
 /** Changes what customers say about themselves. */
 export const changeProfile = Effect.fn("Accounts.changeProfile")(function* (profile: Profile) {
-  yield* update(profile);
-  yield* auditAccount({ _tag: "ProfileChanged" });
+  const { customer } = yield* Account;
+  const changed = yield* revise(profile);
+  if (!Array.isReadonlyArrayNonEmpty(changed)) return;
+  yield* mailStaff({ _tag: "StaffProfile", customerId: customer.id, changed });
 });
 
 /** The address has changed, and nobody has shown yet that the new one is the customer's. */
@@ -117,15 +131,18 @@ export const changeEmail = Effect.fn("Accounts.changeEmail")(function* (
   { email, password }: EmailChange,
 ) {
   yield* Credentials.confirm(ownerOf(id), password);
-  yield* operation(withAccount(id)(moveTo(email)));
+  yield* operation(
+    withAccount(id)(
+      Effect.andThen(moveTo(email), mailStaff({ _tag: "StaffProfile", customerId: id, changed: ["email"] })),
+    ),
+  );
 });
 
 /** Changes an account as staff see it. */
 export const edit = Effect.fn("Accounts.edit")(function* ({ email, ...values }: CustomerEdit) {
   const { customer } = yield* Account;
   yield* currencyOf(values.currency);
-  yield* update(values);
-  yield* auditAccount({ _tag: "ProfileChanged" });
+  yield* revise(values);
   if (email === customer.email) return;
   yield* moveTo(email);
   if (Predicate.isNull(customer.passwordHash)) yield* Credentials.invite(ownerOf(customer.id));
@@ -133,8 +150,7 @@ export const edit = Effect.fn("Accounts.edit")(function* ({ email, ...values }: 
 
 /** Opens an account again, or marks one that is open as no longer in use. */
 export const mark = Effect.fn("Accounts.mark")(function* (status: "active" | "inactive") {
-  yield* update({ status });
-  yield* auditAccount({ _tag: "ProfileChanged" });
+  yield* revise({ status });
 });
 
 /** Closes an account in which nothing runs and nothing is owed. Nobody signs in to it any more. */

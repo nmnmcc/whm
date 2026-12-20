@@ -4,7 +4,9 @@
  */
 import { Schema, Struct } from "effect";
 
+import { CalendarDate } from "./CalendarDate.ts";
 import {
+  CustomerId,
   DeliveryId,
   DomainId,
   FailureId,
@@ -18,7 +20,7 @@ import {
 import { Money } from "./Money.ts";
 import { Body, Line } from "./Text.ts";
 import { inEach, inSomeLanguage } from "./Translated.ts";
-import type { MailKind, StaffNotice } from "./Vocabulary.ts";
+import { type MailKind, ProfileField, type StaffNotice } from "./Vocabulary.ts";
 
 /** What someone writes to be sent. Variables in it are filled in for each reader. */
 export const Draft = Schema.Struct({ subject: Line, body: Body });
@@ -64,10 +66,16 @@ export const Message = Schema.TaggedUnion({
   },
   StaffNewOrder: { orderId: OrderId },
   StaffTicket: { replyId: TicketReplyId },
+  /** A customer wants a service to end. */
+  StaffCancellation: { serviceId: ServiceId },
+  /** A customer has changed what they say about themselves. */
+  StaffProfile: { customerId: CustomerId, changed: Schema.Array(ProfileField) },
   /** Goes to the one to whom a colleague has given a ticket. */
   StaffAssignment: { ticketId: TicketId },
   /** Something that whm was to do by itself has failed for good. */
   StaffFailure: { failureId: FailureId },
+  /** What the daily work has done on a day. */
+  StaffSummary: { day: CalendarDate },
   /** Goes to the addresses that a hook leads to. */
   StaffEvent: { deliveryId: DeliveryId },
 });
@@ -84,7 +92,10 @@ export type OpenMessage = Exclude<Message, PrivateMessage>;
 export const noticeOf = {
   StaffNewOrder: "orders",
   StaffTicket: "tickets",
+  StaffCancellation: "cancellations",
+  StaffProfile: "profiles",
   StaffFailure: "failures",
+  StaffSummary: "summary",
 } as const satisfies Partial<Record<MessageName, StaffNotice>>;
 export type StaffMessage = Extract<Message, { readonly _tag: keyof typeof noticeOf }>;
 
@@ -114,6 +125,9 @@ export const kinds: Record<MessageName, MailKind> = {
   StaffNewOrder: "staff",
   StaffTicket: "staff",
   StaffAssignment: "staff",
+  StaffCancellation: "staff",
+  StaffProfile: "staff",
   StaffFailure: "staff",
+  StaffSummary: "staff",
   StaffEvent: "staff",
 };
