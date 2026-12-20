@@ -17,7 +17,7 @@ import { Slug } from "#domain/Text";
 import * as Inbound from "#server/Inbound";
 
 import { type Browser, given, open, password, signIn } from "./Browser.ts";
-import { pay } from "./Elsewhere.ts";
+import { pay, putEarlier } from "./Elsewhere.ts";
 import { furnish, people, staffEmail } from "./Sample.ts";
 import { passDay, settled } from "./Time.ts";
 import { World } from "./World.ts";
@@ -185,8 +185,13 @@ export const days = 110;
 /** How many days lie between two customers. */
 const pause = 8;
 
-/** Connects what the sample leaves unconnected: a registrar, payments by card, a tax authority, and the panel for all hosting. */
+/**
+ * Connects what the sample leaves unconnected: a registrar, payments by card,
+ * a tax authority, and the panel for all hosting, which has accounts from
+ * before.
+ */
 const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Browser) {
+  yield* putEarlier;
   yield* setup.saveSettings({ payload: Settings.make({ ...(yield* setup.settings()), dailyHour: 0 }) });
   yield* setup.saveRegistrar({
     payload: yield* given(RegistrarInput, {

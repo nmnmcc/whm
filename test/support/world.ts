@@ -80,11 +80,15 @@ export const dollars = (cents: number): Money => ({
   currency: { code: usd, decimals: 2 },
 });
 
-interface PanelAccount {
+export interface PanelAccount {
   readonly domain: string | null;
   readonly package: string;
   readonly password: string;
   readonly isSuspended: boolean;
+  /** What only accounts have that wsctl did not make. */
+  readonly email?: Email;
+  readonly since?: CalendarDate;
+  readonly reseller?: string;
 }
 
 interface RegisteredDomain {
@@ -180,6 +184,26 @@ const panel = (outside: Outer) =>
     usernameLength: 8,
     reservedPrefixes: ["test"],
     test: () => called(outside, "test"),
+    accounts: () =>
+      Effect.andThen(
+        called(outside, "list"),
+        Effect.map(Ref.get(outside.accounts), (all) =>
+          Array.map(Array.fromIterable(all), ([username, account]): Panel.Listed => ({
+            id: username,
+            username,
+            domain: Option.getOrNull(Schema.decodeUnknownOption(HostName)(account.domain)),
+            name: "",
+            company: "",
+            email: account.email ?? null,
+            plan: account.package,
+            ip: "",
+            suspended: account.isSuspended,
+            since: account.since ?? null,
+            reseller: account.reseller ?? null,
+            data: {},
+          })),
+        ),
+      ),
     open: (_, { package: plan }) => ({
       create: (account) =>
         Effect.gen(function* () {

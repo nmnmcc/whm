@@ -4,6 +4,7 @@ import { Route } from "effect/ui";
 
 import { CustomerFilter } from "#domain/Accounts";
 import { AffiliateFilter } from "#domain/Affiliates";
+import { ComparisonView } from "#domain/Comparison";
 import { ArticleFilter } from "#domain/Content";
 import { CreditFilter } from "#domain/Credit";
 import { StaffDomainFilter } from "#domain/Domains";
@@ -196,6 +197,10 @@ export const StaffRoute = Route.union({
   Servers: Route.make("/admin/servers"),
   NewServer: Route.make("/admin/servers/new"),
   Server: Route.make("/admin/servers/:id", { params: { id: ServerId } }),
+  ServerAccounts: Route.make("/admin/servers/:id/accounts", {
+    params: { id: ServerId },
+    search: { show: Schema.optional(ComparisonView) },
+  }),
   MailAccounts: Route.make("/admin/mail-accounts"),
   NewMailAccount: Route.make("/admin/mail-accounts/new"),
   MailAccount: Route.make("/admin/mail-accounts/:id", { params: { id: MailAccountId } }),
@@ -303,6 +308,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Servers: "settings",
   NewServer: "settings",
   Server: "settings",
+  ServerAccounts: "services",
   MailAccounts: "settings",
   NewMailAccount: "settings",
   MailAccount: "settings",

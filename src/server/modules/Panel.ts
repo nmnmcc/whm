@@ -5,6 +5,7 @@
  */
 import { Context, Effect, type Redacted, Schema } from "effect";
 
+import type { PanelAccount } from "#domain/Comparison";
 import type { ServiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { type PanelName, panels, type PanelSettings } from "#domain/Modules";
@@ -57,6 +58,12 @@ export interface Created {
   readonly data: Readonly<Record<string, string>>;
 }
 
+/** An account as the panel lists it, whoever made it. */
+export interface Listed extends PanelAccount {
+  /** What the driver needs to find the account again. A service that takes it over keeps it. */
+  readonly data: Readonly<Record<string, string>>;
+}
+
 /** A panel, opened for accounts of one product. */
 export interface Panel {
   /**
@@ -84,21 +91,26 @@ export interface PanelDriver {
   readonly reservedPrefixes: ReadonlyArray<string>;
   /** Whether it can be reached and lets wsctl in. */
   readonly test: (server: Server) => Effect.Effect<void, ModuleError>;
+  /** All accounts of the server, those of resellers too. */
+  readonly accounts?: (server: Server) => Effect.Effect<ReadonlyArray<Listed>, ModuleError>;
   readonly open: (server: Server, settings: Schema.Json) => Effect.Effect<Panel, ModuleError>;
 }
 
-export interface PanelDefinition<Name extends PanelName> {
-  readonly usernameLength: number;
-  readonly reservedPrefixes?: ReadonlyArray<string>;
-  readonly test: (server: Server) => Effect.Effect<void, ModuleError>;
-  readonly open: (server: Server, settings: PanelSettings<Name>) => Panel;
-}
+/** A panel that is said to list its accounts has to. */
+type Listing<Name extends PanelName> = (typeof panels)[Name]["lists"] extends true
+  ? Required<Pick<PanelDriver, "accounts">>
+  : { readonly accounts?: never };
+
+export type PanelDefinition<Name extends PanelName> = Pick<PanelDriver, "test" | "usernameLength"> &
+  Listing<Name> & {
+    readonly reservedPrefixes?: ReadonlyArray<string>;
+    readonly open: (server: Server, settings: PanelSettings<Name>) => Panel;
+  };
 
 /** Makes a driver whose settings are checked before it sees them. */
 export const define = <Name extends PanelName>(name: Name, definition: PanelDefinition<Name>): PanelDriver => ({
-  usernameLength: definition.usernameLength,
-  reservedPrefixes: definition.reservedPrefixes ?? [],
-  test: definition.test,
+  reservedPrefixes: [],
+  ...definition,
   open: (server, settings) =>
     Schema.decodeEffect(Schema.toCodecJson(panels[name].settings))(settings).pipe(
       Effect.catchTag("SchemaError", (error) =>

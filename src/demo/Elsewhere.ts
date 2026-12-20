@@ -28,7 +28,7 @@ import { InvoiceId } from "#domain/Ids";
 import { Money } from "#domain/Money";
 import { Rate } from "#domain/Rate";
 import { addressIn } from "#domain/Site";
-import { CountryCode, HostName } from "#domain/Text";
+import { CountryCode, Email, HostName } from "#domain/Text";
 import { Mailboxes } from "#server/mail/Mailboxes";
 import * as Authority from "#server/modules/Authority";
 import * as Gateway from "#server/modules/Gateway";
@@ -40,8 +40,53 @@ import * as Registrar from "#server/modules/Registrar";
 import { StandardRates } from "#server/modules/StandardRates";
 import { Site } from "#server/Site";
 
-/** A hosting account at the panel. */
-const PanelAccount = Schema.Struct({ plan: Schema.String, isSuspended: Schema.Boolean });
+/** A hosting account at the panel. Those that were there before wsctl tell who has them, and since when. */
+const PanelAccount = Schema.Struct({
+  plan: Schema.String,
+  isSuspended: Schema.Boolean,
+  domain: Schema.NullOr(HostName),
+  email: Schema.optionalKey(Email),
+  since: Schema.optionalKey(CalendarDate.CalendarDate),
+});
+
+/** Accounts that the panel has had for years. */
+const earlier: ReadonlyArray<readonly [username: string, account: typeof PanelAccount.Type]> = [
+  [
+    "kissaten",
+    {
+      plan: "starter",
+      isSuspended: false,
+      domain: HostName.make("kissaten-hoshi.example"),
+      email: Email.make("hoshi@kissaten-hoshi.example"),
+      since: CalendarDate.CalendarDate.make("2019-04-02"),
+    },
+  ],
+  [
+    "lumen",
+    {
+      plan: "business",
+      isSuspended: false,
+      domain: HostName.make("studio-lumen.example"),
+      email: Email.make("lena@example.com"),
+      since: CalendarDate.CalendarDate.make("2021-09-15"),
+    },
+  ],
+  [
+    "nordverl",
+    {
+      plan: "legacy",
+      isSuspended: true,
+      domain: HostName.make("verlag-nord.example"),
+      since: CalendarDate.CalendarDate.make("2016-11-30"),
+    },
+  ],
+];
+
+/** Puts the accounts on the panel that it had before wsctl came. */
+export const putEarlier = Effect.gen(function* () {
+  const { accounts } = yield* Elsewhere;
+  yield* Effect.forEach(earlier, ([username, account]) => Effect.orDie(accounts.set(username, account)));
+});
 
 /** A domain at the registrar. One that comes from another registrar arrives some days later. */
 const RegisteredDomain = Schema.Struct({
@@ -107,9 +152,9 @@ const panels = Effect.map(Effect.all([Elsewhere, Site]), ([{ accounts }, { url }
       Effect.orDie(accounts.set(username, { ...account, ...values })),
     );
   const panelOf = (plan: string): Panel.Panel => ({
-    create: ({ options, username }) =>
+    create: ({ domain, options, username }) =>
       accounts
-        .set(username, { plan: options["package"] ?? plan, isSuspended: false })
+        .set(username, { plan: options["package"] ?? plan, isSuspended: false, domain })
         .pipe(Effect.orDie, Effect.as({ username, data: {} })),
     suspend: ({ username }) => change(username, { isSuspended: true }),
     unsuspend: ({ username }) => change(username, { isSuspended: false }),
@@ -131,10 +176,36 @@ const panels = Effect.map(Effect.all([Elsewhere, Site]), ([{ accounts }, { url }
     reservedPrefixes: ["test"],
     test: () => Effect.void,
   };
+  const listing = {
+    accounts: () =>
+      Effect.gen(function* () {
+        const usernames = yield* Effect.orDie(accounts.keys);
+        return yield* Effect.forEach(usernames, (username) =>
+          Effect.map(known(accounts.get(username)), ({ domain, email, isSuspended, plan, since }): Panel.Listed => ({
+            id: username,
+            username,
+            domain,
+            name: "",
+            company: "",
+            email: email ?? null,
+            plan,
+            ip: "",
+            suspended: isSuspended,
+            since: since ?? null,
+            reseller: null,
+            data: {},
+          })),
+        );
+      }),
+  };
   return Panel.Panels.of({
-    cpanel: Panel.define("cpanel", { ...definition, open: (_, settings) => panelOf(settings.package) }),
-    directadmin: Panel.define("directadmin", { ...definition, open: (_, settings) => panelOf(settings.package) }),
-    plesk: Panel.define("plesk", { ...definition, open: (_, settings) => panelOf(settings.plan) }),
+    cpanel: Panel.define("cpanel", { ...definition, ...listing, open: (_, settings) => panelOf(settings.package) }),
+    directadmin: Panel.define("directadmin", {
+      ...definition,
+      ...listing,
+      open: (_, settings) => panelOf(settings.package),
+    }),
+    plesk: Panel.define("plesk", { ...definition, ...listing, open: (_, settings) => panelOf(settings.plan) }),
     proxmox: Panel.define("proxmox", { ...definition, open: (_, settings) => panelOf(settings.guest) }),
   });
 });

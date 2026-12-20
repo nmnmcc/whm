@@ -93,6 +93,9 @@ export const activity: Messages["activity"] = (format) => ({
   CancellationDismissed: ({ service }) => `Dismissed the cancellation of service ${service}`,
   UpgradeApplied: ({ service }) => `Changed the plan of service ${service}`,
   AddonOrdered: ({ service, addon }) => `Ordered the add-on ${addon} for service ${service}`,
+  ServiceTakenOver: ({ service }) => `Took over service ${service} from its server`,
+  ServiceLost: ({ service }) => `Ended service ${service}, whose account its server no longer has`,
+  ServiceCorrected: ({ service }) => `Made service ${service} say what its server says`,
   DomainEdited: ({ domain }) => `Edited domain ${format.host(domain)}`,
   DomainActed: ({ domain, action }) =>
     ({

@@ -41,6 +41,8 @@ export const rule: Messages["rule"] = {
   account_closed: "Esta conta está encerrada.",
   account_in_use: "Esta conta ainda tem serviços, domínios ou faturas em aberto. Encerre-os primeiro.",
   action_in_progress: "Isto está sendo processado. Tente novamente em alguns minutos.",
+  address_unknown:
+    "Esta conta não tem endereço de e-mail nem domínio conhecidos, por isso não é possível associá-la a um cliente.",
   addon_not_offered: "Este adicional não está disponível para o serviço.",
   affiliates_disabled: "O programa de afiliados está fechado.",
   amount_exceeds_balance: "O valor é maior do que o restante.",

@@ -1,6 +1,8 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Effect, type Schema } from "effect";
 
+import { CalendarDate } from "#domain/CalendarDate";
+import { Email, HostName } from "#domain/Text";
 import type { Account } from "#server/modules/Panel";
 import { cpanel } from "#server/modules/panels/CPanel";
 
@@ -201,6 +203,54 @@ describe("cPanel", () => {
       yield* Effect.forEach(["", "M", "-1M", "NaN", "Infinity", "lots"], (nonsense) =>
         Effect.map(failureOf(usage(nonsense, "1G")), ({ reason }) => assert.strictEqual(reason, "Unreachable")),
       );
+    }),
+  );
+
+  it.effect("lists all accounts, and tells those of resellers", () =>
+    Effect.gen(function* () {
+      const { calls, driver } = yield* play(cpanel, {
+        listaccts: accepted(
+          '{"acct":[' +
+            '{"user":"joshop","domain":"example.com","email":"jo@example.org","plan":"reseller_basic",' +
+            '"ip":"192.0.2.10","suspended":0,"unix_startdate":1700000000,"owner":"root"},' +
+            '{"user":"bo","domain":"bo.example","email":"*unknown*","plan":"agency_small",' +
+            '"ip":"192.0.2.11","suspended":1,"unix_startdate":1600000000,"owner":"agency"}]}',
+        ),
+      });
+      const all = yield* driver.accounts?.(server) ?? Effect.die("There is no list.");
+      assert.deepStrictEqual(yield* calls, [
+        ["listaccts", { want: "user,domain,email,plan,ip,suspended,unix_startdate,owner" }],
+      ]);
+      assert.deepStrictEqual(all, [
+        {
+          id: "joshop",
+          username: "joshop",
+          domain: HostName.make("example.com"),
+          name: "",
+          company: "",
+          email: Email.make("jo@example.org"),
+          plan: "reseller_basic",
+          ip: "192.0.2.10",
+          suspended: false,
+          since: CalendarDate.make("2023-11-14"),
+          reseller: null,
+          data: {},
+        },
+        {
+          id: "bo",
+          username: "bo",
+          domain: HostName.make("bo.example"),
+          name: "",
+          company: "",
+          email: null,
+          plan: "agency_small",
+          ip: "192.0.2.11",
+          suspended: true,
+          since: CalendarDate.make("2020-09-13"),
+          reseller: "agency",
+          data: {},
+        },
+      ]);
     }),
   );
 

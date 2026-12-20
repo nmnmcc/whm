@@ -1,7 +1,9 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Effect, type Schema } from "effect";
+import { Array, Effect, type Schema } from "effect";
 
-import type { Account } from "#server/modules/Panel";
+import { CalendarDate } from "#domain/CalendarDate";
+import { Email, HostName } from "#domain/Text";
+import type { Account, Listed } from "#server/modules/Panel";
 import { directadmin } from "#server/modules/panels/DirectAdmin";
 
 import type { Reply } from "../../support/http.ts";
@@ -16,6 +18,23 @@ const open = (answers: Readonly<Record<string, Reply>>, settings: Schema.Json = 
     const { calls, driver } = yield* play(directadmin, answers);
     return { calls, panel: yield* driver.open(server, settings) };
   });
+
+/** An account that tells little more than its name. */
+const listedAs = (username: string, values: Partial<Listed>): Listed => ({
+  id: username,
+  username,
+  domain: null,
+  name: "",
+  company: "",
+  email: null,
+  plan: "",
+  ip: "",
+  suspended: false,
+  since: null,
+  reseller: null,
+  data: {},
+  ...values,
+});
 
 describe("DirectAdmin", () => {
   it.effect("signs in with a name and a password", () =>
@@ -185,6 +204,58 @@ describe("DirectAdmin", () => {
       assert.deepStrictEqual(yield* calls, [
         ["CMD_API_USER_PASSWD", { username: "joshop", passwd: "s3cret&=x", passwd2: "s3cret&=x" }],
       ]);
+    }),
+  );
+
+  it.effect("lists all accounts but those of administrators, and tells those of resellers", () =>
+    Effect.gen(function* () {
+      const configs: Readonly<Record<string, string>> = {
+        joshop:
+          "usertype=user&domain=example.com&email=jo%40example.org&ip=192.0.2.10&package=basic&suspended=no&date_created=Thu%20Oct%2012%2015%3A18%3A50%202023&creator=reseller",
+        agency:
+          "usertype=reseller&domain=agency.example&email=&ip=192.0.2.11&package=custom&suspended=yes&creator=admin",
+        bo: "usertype=user&domain=bo.example&package=small&suspended=no&creator=agency",
+        admin: "usertype=admin&domain=&creator=root",
+      };
+      const { calls, driver } = yield* play(directadmin, {
+        CMD_API_SHOW_ALL_USERS: { body: "list[]=joshop&list[]=agency&list[]=bo&list[]=admin" },
+        CMD_API_SHOW_RESELLERS: { body: "list[]=agency" },
+        CMD_API_SHOW_USER_CONFIG: ({ url }) => ({ body: configs[url.searchParams.get("user") ?? ""] ?? "" }),
+      });
+      const listed = yield* driver.accounts?.(server) ?? Effect.die("There is no list.");
+      assert.deepStrictEqual((yield* calls).slice(0, 2), [
+        ["CMD_API_SHOW_ALL_USERS", {}],
+        ["CMD_API_SHOW_RESELLERS", {}],
+      ]);
+      assert.deepStrictEqual(listed, [
+        listedAs("joshop", {
+          domain: HostName.make("example.com"),
+          email: Email.make("jo@example.org"),
+          ip: "192.0.2.10",
+          plan: "basic",
+          since: CalendarDate.make("2023-10-12"),
+        }),
+        // Its limits are its own, so it has no package.
+        listedAs("agency", { domain: HostName.make("agency.example"), ip: "192.0.2.11", plan: "", suspended: true }),
+        listedAs("bo", { domain: HostName.make("bo.example"), plan: "small", reseller: "agency" }),
+      ]);
+    }),
+  );
+
+  it.effect("lists only its own accounts for a reseller", () =>
+    Effect.gen(function* () {
+      const { calls, driver } = yield* play(directadmin, {
+        CMD_API_SHOW_ALL_USERS: { status: 403, body: "" },
+        CMD_API_SHOW_RESELLERS: { status: 403, body: "" },
+        CMD_API_SHOW_USERS: { body: "list[]=joshop" },
+        CMD_API_SHOW_USER_CONFIG: { body: "usertype=user&domain=example.com&package=basic&creator=reseller" },
+      });
+      const listed = yield* driver.accounts?.(server) ?? Effect.die("There is no list.");
+      assert.deepStrictEqual(
+        Array.map(yield* calls, ([command]) => command),
+        ["CMD_API_SHOW_ALL_USERS", "CMD_API_SHOW_USERS", "CMD_API_SHOW_RESELLERS", "CMD_API_SHOW_USER_CONFIG"],
+      );
+      assert.deepStrictEqual(listed, [listedAs("joshop", { domain: HostName.make("example.com"), plan: "basic" })]);
     }),
   );
 

@@ -4,14 +4,17 @@
  * Answers are written like the fields of a form. One whose `error` is not 0
  * is a refusal. Lists and settings have no `error`.
  */
-import { Array, Effect, pipe, Predicate, Schema, String } from "effect";
+import { Array, DateTime, Effect, Option, pipe, Predicate, Schema, String } from "effect";
 import { HttpClientRequest, type UrlParams } from "effect/http";
 
+import { CalendarDate } from "#domain/CalendarDate";
+
 import { type Answer, exchange, Http, isSuccess } from "../Http.ts";
-import { ModuleError, refused, unreachable } from "../ModuleError.ts";
-import { type Account, define, type PanelDriver, type Server } from "../Panel.ts";
+import { isRefusal, ModuleError, refused, unreachable } from "../ModuleError.ts";
+import { type Account, define, type Listed, type PanelDriver, type Server } from "../Panel.ts";
 import { endpoint } from "./Endpoint.ts";
 import { once } from "./Once.ts";
+import { emailIn, hostIn } from "./Reading.ts";
 
 const usualPort = 2222;
 
@@ -27,6 +30,21 @@ const Done = Schema.Struct({ error: Schema.Literal("0") });
 const Users = Schema.Struct({ list: Schema.optionalKey(Schema.Array(Schema.String)) });
 
 const Config = Schema.Struct({ domain: Schema.String, email: Schema.String });
+
+/** The same of an account that anyone may have made, at any time. */
+const Listing = Schema.Struct({
+  domain: Schema.optionalKey(Schema.String),
+  email: Schema.optionalKey(Schema.String),
+  ip: Schema.optionalKey(Schema.String),
+  package: Schema.optionalKey(Schema.String),
+  suspended: Schema.optionalKey(Schema.String),
+  date_created: Schema.optionalKey(Schema.String),
+  creator: Schema.optionalKey(Schema.String),
+  usertype: Schema.Literals(["user", "reseller", "admin"]),
+});
+
+/** The name of the package of an account whose limits somebody has changed. */
+const changed = "custom";
 
 /** In megabytes, with a fraction. */
 const Size = Schema.NonEmptyString.pipe(
@@ -77,17 +95,58 @@ const connect = (http: Http["Service"], server: Server) => {
   const read = <S extends Schema.Constraint>(command: string, urlParams: UrlParams.Input, schema: S) =>
     Effect.flatMap(send(HttpClientRequest.get(`${base}/${command}`, { urlParams })), fields(schema));
 
-  return { run, read };
+  const users = (command: string) => Effect.map(read(command, {}, Users), ({ list = [] }) => list);
+
+  return { run, read, users };
 };
+
+/** The day in a moment such as `Thu Oct 12 15:18:50 2023`. */
+const madeOn = (text: string) =>
+  Option.getOrNull(Option.map(DateTime.make(`${text} UTC`), (at) => CalendarDate.make(DateTime.formatIsoDateUtc(at))));
+
+const accountsOf = Effect.fn("DirectAdmin.accounts")(function* (http: Http["Service"], server: Server) {
+  const { read, users } = connect(http, server);
+  // A reseller may not ask for all accounts, and has only their own.
+  const names = yield* Effect.catchIf(users("CMD_API_SHOW_ALL_USERS"), isRefusal, () => users("CMD_API_SHOW_USERS"));
+  const resellers = yield* Effect.catchIf(users("CMD_API_SHOW_RESELLERS"), isRefusal, () => Effect.succeed([]));
+  const accounts = yield* Effect.forEach(
+    names,
+    (username) =>
+      Effect.map(read("CMD_API_SHOW_USER_CONFIG", { user: username }, Listing), (config) => ({ ...config, username })),
+    { concurrency: 5 },
+  );
+  return pipe(
+    accounts,
+    Array.filter(({ usertype }) => usertype !== "admin"),
+    Array.map(({ username, ...config }): Listed => {
+      const { creator = "", date_created: created, domain = "", email = "", ip = "", package: plan = "" } = config;
+      return {
+        id: username,
+        username,
+        domain: hostIn(domain),
+        name: "",
+        company: "",
+        email: emailIn(email),
+        plan: plan === changed ? "" : plan,
+        ip,
+        suspended: config.suspended === "yes",
+        since: created === undefined ? null : madeOn(created),
+        reseller: creator !== server.username && Array.contains(resellers, creator) ? creator : null,
+        data: {},
+      };
+    }),
+  );
+});
 
 export const directadmin: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, (http) =>
   define("directadmin", {
     // The longest that DirectAdmin allows, unless its operator has raised it.
     usernameLength: 10,
     // Both administrators and resellers may ask for their accounts.
-    test: (server) => Effect.asVoid(connect(http, server).read("CMD_API_SHOW_USERS", {}, Users)),
+    test: (server) => Effect.asVoid(connect(http, server).users("CMD_API_SHOW_USERS")),
+    accounts: (server) => accountsOf(http, server),
     open: (server, settings) => {
-      const { read, run } = connect(http, server);
+      const { read, run, users } = connect(http, server);
       const ip = settings.ip || server.ip;
       const packageOf = ({ options }: Account): string => options["package"] || settings.package;
       const setSuspended = ({ username }: Account, suspend: "Suspend" | "Unsuspend") =>
@@ -123,7 +182,7 @@ export const directadmin: Effect.Effect<PanelDriver, never, Http> = Effect.map(H
         terminate: ({ username }) =>
           once(
             run("CMD_API_SELECT_USERS", { confirmed: "Confirm", delete: "yes", select0: username }),
-            Effect.map(read("CMD_API_SHOW_USERS", {}, Users), ({ list = [] }) => !Array.contains(list, username)),
+            Effect.map(users("CMD_API_SHOW_USERS"), (names) => !Array.contains(names, username)),
           ),
         change: (account) =>
           run("CMD_API_MODIFY_USER", { action: "package", user: account.username, package: packageOf(account) }),

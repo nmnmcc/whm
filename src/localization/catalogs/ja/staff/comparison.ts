@@ -1,0 +1,81 @@
+import { type Count, pluralOf } from "../../../Plural.ts";
+import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("ja");
+
+export const comparison: StaffTexts["comparison"] = {
+  open: "アカウントを照合",
+  views: "アカウントとサービス",
+  agree: (count: Count) => plural(count, { other: `${count.text} 件のアカウントはサービスと一致しています。` }),
+  resold: (count: Count) =>
+    plural(count, {
+      other: `リセラーのアカウント ${count.text} 件は対象外です。その顧客はリセラーのものです。`,
+    }),
+  account: "アカウント",
+  username: "ユーザー名",
+  customer: "顧客",
+  state: "状態",
+  stray: {
+    tab: "サーバーのみ",
+    intro:
+      "これらのアカウントに対応するサービスはここにありません。選択したアカウントは、同じメールアドレスの顧客、または新しい顧客のサービスになります。メールアドレスのないアカウントは、そのドメインの postmaster のアドレスを使います。",
+    accounts: "取り込むアカウント",
+    plan: (name: string) => `プラン「${name}」`,
+    noPlan: "プランなし",
+    all: (count: Count) => plural(count, { other: `${count.text} 件すべて` }),
+    product: "商品",
+    newProduct: "新しい商品",
+    newProductHint: "プラン名がそのまま商品名になり、ストアには表示されません。",
+    cycle: "請求サイクル",
+    price: "価格",
+    email: "メールアドレス",
+    newCustomer: "新規",
+    since: "開始日",
+    billing: "顧客と請求",
+    group: "新しい商品のグループ",
+    newGroup: (server: string) => `新しいグループ「${server}」`,
+    due: "支払済みの期間",
+    anniversary: "アカウントの作成日",
+    anniversaryHint: "アカウントのサイクルで、今日より後の最初のその日までです。",
+    oneDay: "全件同じ日",
+    dueOn: "日付",
+    invites: "新しい顧客にパスワード設定用のリンクを送信する",
+    invitesHint: "送信しない場合は、後で顧客のページから送信できます。",
+    submit: "取り込む",
+    taken: (count: Count) => plural(count, { other: `${count.text} 件のアカウントをサービスにしました。` }),
+    left: "取り込めなかったアカウント",
+    why: "理由",
+    empty: "サーバーのすべてのアカウントに、ここのサービスがあります。",
+  },
+  lost: {
+    tab: "ここのみ",
+    intro:
+      "これらのサービスのアカウントはサーバーにありません。終了してもサーバーには何も要求せず、以後は請求されません。",
+    services: "終了するサービス",
+    all: (count: Count) => plural(count, { other: `${count.text} 件すべて` }),
+    service: "サービス",
+    submit: "サービスを終了",
+    ended: "サービスを終了しました。",
+    empty: "ここのすべてのサービスに、サーバー上のアカウントがあります。",
+  },
+  different: {
+    tab: "相違あり",
+    intro: "これらのアカウントの内容はサービスと異なります。選択した項目は、サーバーの内容をサービスに取り込みます。",
+    service: "サービス",
+    differences: "ここの内容とサーバーの内容",
+    kinds: {
+      Domain: "ドメイン",
+      Username: "ユーザー名",
+      Address: "IP アドレス",
+      Plan: "プラン",
+      Status: "状態",
+      Since: "開始日",
+    },
+    change: (kind: string, here: string, there: string) => `${kind}：${here} → ${there}`,
+    none: "なし",
+    noProduct: "このプランの商品はありません。",
+    submit: "サーバーから取り込む",
+    corrected: "サービスをサーバーの内容に合わせました。",
+    empty: "すべてのアカウントがサービスと一致しています。",
+  },
+};

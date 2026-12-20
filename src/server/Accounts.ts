@@ -83,10 +83,10 @@ export const register = Effect.fn("Accounts.register")(function* ({ password, ..
   );
 });
 
-/** Makes an account for someone, who gets a link to choose a password. */
-export const create = Effect.fn("Accounts.create")(function* (values: NewCustomer) {
+/** Makes an account for someone, who gets a link to choose a password unless staff send it later. */
+export const create = Effect.fn("Accounts.create")(function* (values: NewCustomer, invites = true) {
   const id = yield* insert(values);
-  yield* Credentials.invite({ _tag: "Customer", id });
+  if (invites) yield* Credentials.invite({ _tag: "Customer", id });
   return id;
 });
 

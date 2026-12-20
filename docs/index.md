@@ -34,9 +34,10 @@ runs in your browser, with its database. What you do there reaches nobody.
 
 If you come from another billing system, look here first.
 
-- **There is no importer.** wsctl cannot take over customers, services or invoices from WHMCS or any other system.
-  Services that run already can be entered [one by one](first-steps.md#customers-you-already-have), by hand or [through
-  the API](api.md). Invoices of the past cannot.
+- **There is no importer from other billing systems.** wsctl takes over the accounts on cPanel, DirectAdmin and Plesk
+  servers, with their customers by e-mail address, but nothing from WHMCS or another system. Domains and other services
+  can be entered [one by one](first-steps.md#customers-you-already-have), by hand or [through the API](api.md).
+  Invoices of the past cannot.
 - **There are no plugins, themes or hooks.** A panel, a registrar or a payment provider that is missing has to be added to
   the source. [Contributing](contributing.md) says how. The texts of mails, and what stands above and below
   them, can be changed on the pages. They are plain texts without pictures. The look of mails and pages cannot be changed.

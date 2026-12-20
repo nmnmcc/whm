@@ -43,6 +43,8 @@ export const rule: Messages["rule"] = {
   account_in_use:
     "Zu diesem Konto gibt es noch Dienste, Domains oder unbezahlte Rechnungen. Bitte beenden Sie diese zuerst.",
   action_in_progress: "Das wird gerade bearbeitet. Bitte versuchen Sie es in einigen Minuten erneut.",
+  address_unknown:
+    "Von diesem Konto ist weder eine E-Mail-Adresse noch eine Domain bekannt, daher lässt sich ihm kein Kunde zuordnen.",
   addon_not_offered: "Diese Zusatzleistung ist für den Dienst nicht verfügbar.",
   affiliates_disabled: "Das Partnerprogramm ist geschlossen.",
   amount_exceeds_balance: "Der Betrag ist höher als der Rest.",

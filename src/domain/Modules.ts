@@ -29,16 +29,29 @@ const absent = (setting: keyof typeof onlyFor) => ({
   issue: new SchemaIssue.MissingKey(undefined),
 });
 
-/** Panels and hypervisors, with what a product tells them about its accounts. */
+/**
+ * Panels and hypervisors, with what a product tells them about its accounts.
+ * Where `lists` is true, all accounts of a server can be read and compared
+ * with the services; `plan` is the setting that names the plan of an account.
+ */
 export const panels = {
   cpanel: {
     label: "cPanel & WHM",
+    lists: true,
+    plan: "package",
     settings: Schema.Struct({ package: Line, dedicatedIp: Schema.Boolean, reseller: Schema.Boolean }),
   },
-  directadmin: { label: "DirectAdmin", settings: Schema.Struct({ package: Line, ip: OptionalLine }) },
-  plesk: { label: "Plesk", settings: Schema.Struct({ plan: Line, ip: OptionalLine }) },
+  directadmin: {
+    label: "DirectAdmin",
+    lists: true,
+    plan: "package",
+    settings: Schema.Struct({ package: Line, ip: OptionalLine }),
+  },
+  plesk: { label: "Plesk", lists: true, plan: "plan", settings: Schema.Struct({ plan: Line, ip: OptionalLine }) },
   proxmox: {
     label: "Proxmox VE",
+    lists: false,
+    plan: null,
     settings: Schema.Struct({
       node: Line,
       guest: Schema.Literals(["lxc", "qemu"]),
@@ -70,6 +83,20 @@ export const panels = {
     ),
   },
 } as const;
+
+/** The setting that names the plan of an account, at panels where the operator sets up plans. */
+export const planSetting = (panel: PanelName): string | null => panels[panel].plan;
+
+/** What a product says whose accounts have a plan of the panel and nothing else. */
+export const planNamed = (panel: PanelName, name: string): PanelPlan | null => {
+  const named: Readonly<Record<PanelName, PanelPlan | null>> = {
+    cpanel: { name: "cpanel", settings: { package: name, dedicatedIp: false, reseller: false } },
+    directadmin: { name: "directadmin", settings: { package: name, ip: "" } },
+    plesk: { name: "plesk", settings: { plan: name, ip: "" } },
+    proxmox: null,
+  };
+  return named[panel];
+};
 
 /** Whether a secret key alone lets a program into a panel. Elsewhere it belongs to a user. */
 export const hasSecretKeys = (panel: PanelName): boolean => panel === "plesk";

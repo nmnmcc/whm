@@ -1,7 +1,8 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Effect, Layer, pipe, Redacted, String } from "effect";
 
-import { CountryCode } from "#domain/Text";
+import { CalendarDate } from "#domain/CalendarDate";
+import { CountryCode, Email, HostName } from "#domain/Text";
 import type { Account } from "#server/modules/Panel";
 import { plesk } from "#server/modules/panels/Plesk";
 
@@ -43,11 +44,8 @@ const answering = Effect.fnUntraced(function* (reply: Reply) {
   return { driver: yield* Effect.provide(plesk, yield* Layer.build(http)), received };
 });
 
-const open = Effect.fnUntraced(function* (
-  /** By operator and operation, as in `webspace add`. */
-  results: Readonly<Record<string, string>>,
-  { ip = "", on = server } = {},
-) {
+/** Plesk with results by operator and operation, as in `webspace add`. */
+const answeringWith = Effect.fnUntraced(function* (results: Readonly<Record<string, string>>) {
   const { http, received } = yield* simulate((request): Reply => {
     const [operator, operation] = nameOf(contentOf(request));
     const result = results[`${operator} ${operation}`];
@@ -64,13 +62,18 @@ const open = Effect.fnUntraced(function* (
   const driver = yield* Effect.provide(plesk, yield* Layer.build(http));
   const packets = Effect.map(received, Array.map(contentOf));
   return {
-    panel: yield* driver.open(on, { plan: "Default Domain", ip }),
+    driver,
     packets,
     operations: Effect.map(
       packets,
       Array.map((packet) => Array.join(nameOf(packet), " ")),
     ),
   };
+});
+
+const open = Effect.fnUntraced(function* (results: Readonly<Record<string, string>>, { ip = "", on = server } = {}) {
+  const { driver, ...rest } = yield* answeringWith(results);
+  return { panel: yield* driver.open(on, { plan: "Default Domain", ip }), ...rest };
 });
 
 const customerAdd =
@@ -88,6 +91,16 @@ const webspaceAdd =
 const statusSet = (status: string) =>
   `<webspace><set><filter><id>12</id></filter><values><gen_setup><status>${status}</status></gen_setup></values>` +
   "</set></webspace>";
+
+/** What Plesk tells of a subscription. */
+const subscription = (id: string, info: string, ftpLogin: string, planGuid: string) =>
+  done(
+    `<id>${id}</id><data><gen_info>${info}</gen_info>` +
+      `<hosting><vrt_hst><property><name>ftp_login</name><value>${ftpLogin}</value></property>` +
+      "<property><name>php</name><value>true</value></property></vrt_hst></hosting>" +
+      `<subscriptions><subscription><locked>false</locked><plan><plan-guid>${planGuid}</plan-guid></plan>` +
+      "</subscription></subscriptions></data>",
+  );
 
 describe("Plesk", () => {
   it.effect("lets wsctl in with a name and a password, at the usual port of a server with a valid certificate", () =>
@@ -315,6 +328,106 @@ describe("An account of Plesk", () => {
         detail: "Neither the product nor the server has an IP address.",
       });
       assert.deepStrictEqual(yield* packets, []);
+    }),
+  );
+
+  it.effect("lists all subscriptions with their customers, and tells those of resellers", () =>
+    Effect.gen(function* () {
+      const { driver, operations } = yield* answeringWith({
+        "customer get":
+          done(
+            "<id>7</id><data><gen_info><cname>Jo &amp; Co</cname><pname>Jo Doe</pname><login>jo</login>" +
+              "<email>jo@example.org</email><owner-login>admin</owner-login></gen_info></data>",
+          ) +
+          done(
+            "<id>8</id><data><gen_info><cname></cname><pname>Bo</pname><login>bo</login>" +
+              "<email>bo@example.org</email><owner-login>agency</owner-login></gen_info></data>",
+          ),
+        "webspace get":
+          subscription(
+            "12",
+            "<cr_date>2023-10-12</cr_date><name>example.com</name><ascii-name>example.com</ascii-name>" +
+              "<status>0</status><owner-id>7</owner-id><dns_ip_address>192.0.2.10</dns_ip_address>",
+            "jo",
+            "g1",
+          ) +
+          subscription(
+            "13",
+            "<cr_date>2024-02-29</cr_date><name>bücher.example</name><ascii-name>xn--bcher-kva.example</ascii-name>" +
+              "<status>16</status><owner-id>8</owner-id><dns_ip_address>192.0.2.11</dns_ip_address>",
+            "bo",
+            "g3",
+          ) +
+          subscription(
+            "14",
+            "<cr_date>2022-01-01</cr_date><name>admin.example</name><status>4</status><owner-id>1</owner-id>" +
+              "<owner-login>admin</owner-login>",
+            "own",
+            "g2",
+          ),
+        "service-plan get":
+          done("<id>1</id><name>Default Domain</name><guid>g1</guid>") +
+          done("<id>2</id><name>Agency</name><guid>g2</guid>"),
+      });
+      const listed = yield* driver.accounts?.(server) ?? Effect.die("There is no list.");
+      assert.deepStrictEqual(Array.sort(yield* operations, String.Order), [
+        "customer get",
+        "service-plan get",
+        "webspace get",
+      ]);
+      const none = { name: "", company: "", email: null, ip: "", reseller: null };
+      assert.deepStrictEqual(listed, [
+        {
+          id: "12",
+          username: "jo",
+          domain: HostName.make("example.com"),
+          name: "Jo Doe",
+          company: "Jo & Co",
+          email: Email.make("jo@example.org"),
+          plan: "Default Domain",
+          ip: "192.0.2.10",
+          suspended: false,
+          since: CalendarDate.make("2023-10-12"),
+          reseller: null,
+          data: { webspaceId: "12" },
+        },
+        {
+          id: "13",
+          username: "bo",
+          domain: HostName.make("xn--bcher-kva.example"),
+          name: "Bo",
+          company: "",
+          email: Email.make("bo@example.org"),
+          // A plan of the reseller, which is none of the operator's.
+          plan: "",
+          ip: "192.0.2.11",
+          suspended: true,
+          since: CalendarDate.make("2024-02-29"),
+          reseller: "agency",
+          data: { webspaceId: "13" },
+        },
+        {
+          ...none,
+          id: "14",
+          username: "own",
+          domain: HostName.make("admin.example"),
+          plan: "Agency",
+          suspended: false,
+          since: CalendarDate.make("2022-01-01"),
+          data: { webspaceId: "14" },
+        },
+      ]);
+    }),
+  );
+
+  it.effect("lists nothing of a server without subscriptions", () =>
+    Effect.gen(function* () {
+      const { driver } = yield* answeringWith({
+        "customer get": done(),
+        "webspace get": failed(1013, "Object not found."),
+        "service-plan get": done(),
+      });
+      assert.deepStrictEqual(yield* driver.accounts?.(server) ?? Effect.die("There is no list."), []);
     }),
   );
 

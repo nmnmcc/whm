@@ -121,6 +121,9 @@ export const activity: Messages["activity"] = (format) => ({
   CancellationDismissed: ({ service }) => `サービス ${service} の解約申請を取下げ`,
   UpgradeApplied: ({ service }) => `サービス ${service} のプランを変更`,
   AddonOrdered: ({ service, addon }) => `サービス ${service} に追加オプション ${addon} を注文`,
+  ServiceTakenOver: ({ service }) => `サービス ${service} をサーバーから取り込み`,
+  ServiceLost: ({ service }) => `サーバーにアカウントがなくなったサービス ${service} を終了`,
+  ServiceCorrected: ({ service }) => `サービス ${service} をサーバーの情報に合わせて修正`,
   DomainEdited: ({ domain }) => `ドメイン ${format.host(domain)} を編集`,
   DomainActed: ({ domain, action }) =>
     ({

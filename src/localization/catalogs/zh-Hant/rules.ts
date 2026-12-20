@@ -40,6 +40,7 @@ export const rule: Messages["rule"] = {
   account_closed: "此帳戶已關閉。",
   account_in_use: "此帳戶仍有服務、網域或未付帳單，請先終止或處理。",
   action_in_progress: "此項正在處理中，請幾分鐘後再試。",
+  address_unknown: "此帳戶既沒有電子郵件地址也沒有網域，因此無法對應到客戶。",
   addon_not_offered: "此服務不提供該附加項目。",
   affiliates_disabled: "推廣計畫目前未開放。",
   amount_exceeds_balance: "金額超過剩餘數額。",

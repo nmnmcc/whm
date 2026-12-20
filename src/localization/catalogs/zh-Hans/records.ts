@@ -120,6 +120,9 @@ export const activity: Messages["activity"] = (format) => ({
   CancellationDismissed: ({ service }) => `撤销服务 ${service} 的取消申请`,
   UpgradeApplied: ({ service }) => `变更服务 ${service} 的套餐`,
   AddonOrdered: ({ service, addon }) => `为服务 ${service} 订购附加项目 ${addon}`,
+  ServiceTakenOver: ({ service }) => `从服务器接管服务 ${service}`,
+  ServiceLost: ({ service }) => `服务器上已没有账户，结束服务 ${service}`,
+  ServiceCorrected: ({ service }) => `按服务器信息更正服务 ${service}`,
   DomainEdited: ({ domain }) => `修改域名 ${format.host(domain)}`,
   DomainActed: ({ domain, action }) =>
     ({

@@ -54,6 +54,7 @@ export const ProgramRule = Schema.Literals([
   "account_closed",
   "account_in_use",
   "action_in_progress",
+  "address_unknown",
   "addon_not_offered",
   "affiliates_disabled",
   "amount_exceeds_balance",

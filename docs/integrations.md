@@ -108,9 +108,18 @@ If the customer changes an option later, only `package`, `plan`, `cores`, `memor
 
 ### Accounts that wsctl did not make
 
-A service [entered by hand](first-steps.md#customers-you-already-have) is found by its user name at cPanel and
-DirectAdmin, and by its domain at Plesk. Guests of Proxmox VE that wsctl did not make cannot be taken over: wsctl would
-not touch them.
+wsctl reads all accounts of a cPanel, DirectAdmin or Plesk server, compares them with its services, and [takes them
+over](first-steps.md#customers-you-already-have). It finds the account of a service by what the panel told it when the
+account was made or taken over, else by the user name, and then by the domain. A service entered by hand is found by its
+user name at cPanel and DirectAdmin, and by its domain at Plesk.
+
+- Accounts that a reseller made are left out. At DirectAdmin and Plesk these are the accounts of the resellers' customers;
+  at cPanel, those that a reseller owns. With the token of a reseller, cPanel and DirectAdmin show only that reseller's
+  accounts.
+- DirectAdmin calls the package of an account whose limits were changed `custom`. wsctl takes that as no plan, so these
+  accounts need a product that is there already.
+- Plesk names the plan of a subscription only if it is one of the administrator's. The user name is the one of its files.
+- Guests of Proxmox VE that wsctl did not make cannot be compared or taken over: wsctl would not touch them.
 
 ## Registrars
 

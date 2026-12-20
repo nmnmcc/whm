@@ -3,14 +3,17 @@
  * the body, so that no password is part of an address. An answer tells in
  * `metadata` whether WHM did what it was asked to, and if not, why.
  */
-import { Array, Effect, Option, Predicate, Redacted, Schema, SchemaTransformation } from "effect";
+import { Array, DateTime, Effect, Option, Predicate, Redacted, Schema, SchemaTransformation, Struct } from "effect";
 import { HttpClientRequest, type UrlParams } from "effect/http";
+
+import * as CalendarDate from "#domain/CalendarDate";
 
 import { exchange, Http, json } from "../Http.ts";
 import { refused } from "../ModuleError.ts";
 import { type Account, define, type PanelDriver, type Server } from "../Panel.ts";
 import { endpoint } from "./Endpoint.ts";
 import { once } from "./Once.ts";
+import { emailIn, hostIn } from "./Reading.ts";
 
 const usualPort = 2087;
 
@@ -26,6 +29,26 @@ const Accounts = Schema.Struct({
         domain: Schema.String,
         email: Schema.String,
         suspended: Schema.Literals([0, 1]),
+      }),
+    ),
+  }),
+});
+
+/** All accounts, with what wsctl compares of them. */
+const Listing = Schema.Struct({
+  data: Schema.Struct({
+    acct: Schema.Array(
+      Schema.Struct({
+        user: Schema.String,
+        domain: Schema.String,
+        email: Schema.String,
+        plan: Schema.String,
+        ip: Schema.String,
+        suspended: Schema.Literals([0, 1]),
+        /** In seconds since 1970. */
+        unix_startdate: Schema.Int,
+        /** Who has it: root, a reseller, or the account itself. */
+        owner: Schema.String,
       }),
     ),
   }),
@@ -104,6 +127,27 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
     usernameLength: 8,
     reservedPrefixes: ["test"],
     test: (server) => Effect.asVoid(connect(http, server).ask("version", {}, Version)),
+    accounts: (server) =>
+      connect(http, server)
+        .ask("listaccts", { want: Array.join(Struct.keys(Listing.fields.data.fields.acct.value.fields), ",") }, Listing)
+        .pipe(
+          Effect.map(({ data }) =>
+            Array.map(data.acct, ({ domain, email, ip, owner, plan, suspended, unix_startdate, user }) => ({
+              id: user,
+              username: user,
+              domain: hostIn(domain),
+              name: "",
+              company: "",
+              email: emailIn(email),
+              plan,
+              ip,
+              suspended: suspended === 1,
+              since: CalendarDate.ofInstant(DateTime.makeZonedUnsafe(unix_startdate * 1000, { timeZone: "UTC" })),
+              reseller: Array.contains(["root", server.username, user], owner) ? null : owner,
+              data: {},
+            })),
+          ),
+        ),
     open: (server, settings) => {
       const { ask, find, run } = connect(http, server);
       const packageOf = ({ options }: Account): string => options["package"] || settings.package;

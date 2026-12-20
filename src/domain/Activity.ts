@@ -115,6 +115,12 @@ export const Activity = Schema.TaggedUnion({
   CancellationDismissed: Service,
   UpgradeApplied: Service,
   AddonOrdered: { ...Service, addon: Text },
+  /** It was made for an account that its server had already. */
+  ServiceTakenOver: Service,
+  /** It has ended, as its server had no account for it any more. */
+  ServiceLost: Service,
+  /** It says what its server says of its account. */
+  ServiceCorrected: Service,
 
   DomainEdited: Domain,
   DomainActed: { ...Domain, action: DomainAction },

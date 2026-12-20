@@ -402,10 +402,22 @@ export const usage = Effect.fn("Provisioning.usage")(function* (subject: Subject
   return panel.usage === undefined ? yield* refuse("module_unavailable") : yield* panel.usage(account);
 });
 
-/** Whether a server can be reached and lets wsctl in. */
-export const test = Effect.fn("Provisioning.test")(function* (id: ServerId) {
+/** A server with its driver. */
+const reach = Effect.fnUntraced(function* (id: ServerId) {
   const { read } = yield* Database;
   const drivers = yield* Panel.Panels;
   const server = yield* inquiry(asked(read.query.servers.findFirst({ where: { id } })));
-  yield* drivers[server.module].test(yield* serverOf(server));
+  return { driver: drivers[server.module], server: yield* serverOf(server) };
+});
+
+/** Whether a server can be reached and lets wsctl in. */
+export const test = Effect.fn("Provisioning.test")(function* (id: ServerId) {
+  const { driver, server } = yield* reach(id);
+  yield* driver.test(server);
+});
+
+/** All accounts that a server has, whoever made them. */
+export const accounts = Effect.fn("Provisioning.accounts")(function* (id: ServerId) {
+  const { driver, server } = yield* reach(id);
+  return driver.accounts === undefined ? yield* refuse("module_unavailable") : yield* driver.accounts(server);
 });

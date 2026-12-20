@@ -10,6 +10,7 @@ import { AccountLive, CustomerSignInLive } from "./Account.ts";
 import { AffiliateLinksLive, AffiliateLive, StaffAffiliatesLive } from "./Affiliates.ts";
 import { BillingLive, GatewaysLive, StaffBillingLive } from "./Billing.ts";
 import { CatalogLive } from "./Catalog.ts";
+import { ComparisonLive } from "./Comparison.ts";
 import { ContentLive, StaffContentLive } from "./Content.ts";
 import { CustomersLive } from "./Customers.ts";
 import { DocumentsLive, StaffDocumentsLive } from "./Documents.ts";
@@ -71,6 +72,7 @@ export const layer = HttpApiBuilder.layer(Api, { openapiPath }).pipe(
     StaffDomainsLive,
     CatalogLive,
     SetupLive,
+    ComparisonLive,
   ]),
   Layer.provide([Access.layer, Files.layer, HttpApiMiddleware.layerProblemDetails({ includeDetails: true })]),
 );

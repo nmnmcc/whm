@@ -172,10 +172,13 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
   } satisfies ProductView;
 });
 
-/** The address of a copy: that of the original with the first number that no other product has. */
-const slugForCopy = Effect.fnUntraced(function* (original: Slug) {
+/** An address that no product has: the one wanted, or else that with the first number that none has. */
+export const freeSlug = Effect.fn("Products.freeSlug")(function* (wanted: Slug) {
   const { read } = yield* Database;
-  const stem = pipe(original, String.slice(0, 80), String.replace(/-+$/, ""));
+  if ((yield* read.query.products.findFirst({ where: { slug: wanted }, columns: { id: true } })) === undefined) {
+    return wanted;
+  }
+  const stem = pipe(wanted, String.slice(0, 80), String.replace(/-+$/, ""));
   const found = yield* read
     .select({ slug: products.slug })
     .from(products)
@@ -188,7 +191,7 @@ const slugForCopy = Effect.fnUntraced(function* (original: Slug) {
 /** Makes a copy of a product, which nobody sees in the store until staff have changed what shall differ. */
 export const duplicate = Effect.fn("Products.duplicate")(function* (id: ProductId) {
   const { id: _, ...original } = yield* view(id);
-  return yield* add({ ...original, slug: yield* slugForCopy(original.slug), hidden: true });
+  return yield* add({ ...original, slug: yield* freeSlug(original.slug), hidden: true });
 });
 
 /** Deletes a product that nobody has ever ordered. */

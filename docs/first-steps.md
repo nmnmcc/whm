@@ -1,6 +1,6 @@
 ---
 title: First steps
-description: From an empty installation to the first paid order, page by page, and how to bring in customers you already have.
+description: From an empty installation to the first paid order, page by page, and how to bring in the customers that you already have.
 order: 4
 ---
 
@@ -127,8 +127,25 @@ When everything is as it should be, put in the real keys of the payment provider
 
 ## Customers you already have
 
-wsctl has no importer. Customers and what they have already can be entered by hand, or by a program [through the
-API](api.md) in the same steps:
+Their accounts on cPanel, DirectAdmin and Plesk bring them in. Add the server in **Setup → Servers**, open it and choose
+**Compare accounts**. wsctl asks the server for all its accounts, and shows three lists:
+
+- **Only on the server** has the accounts that no service has. Choose those to take over and, for each plan of the panel,
+  the product that they get: one that is set up with this plan, or a new one with its name, which the store does not show.
+  Each account becomes a service of the customer with the same e-mail address, or of a new customer. An account without an
+  e-mail address stands for postmaster at its domain. Its services are paid until the day in their cycle on which the
+  account was made, or until a day that you choose for all. New customers get a link to choose a password only if you ask
+  for it.
+- **Only here** has the services whose accounts the server does not have. Ending them asks nothing of the server.
+- **Different** has the services whose accounts say something else: another domain, user name, IP address or plan,
+  another state, or an older day. What you choose, the service takes over from the server.
+
+The accounts of resellers stay out, as their customers are the resellers'. Nothing changes on the server, and nothing is
+invoiced at once. From then on such a service is like any other: wsctl invoices it before its next due date, and can
+suspend, change and delete its account.
+
+Domains, guests of Proxmox VE, and whatever else is not on such a server can be entered by hand, or by a program [through
+the API](api.md) in the same steps:
 
 1. Add the customer in **Customers → Customers**. They get a mail with a link to choose a password, so do this when you are
    ready for them.
