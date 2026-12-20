@@ -13,6 +13,7 @@ import { Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
 import { CustomerId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
+import { activityText } from "#localization/ActivityText";
 
 import { commands } from "../../Client.ts";
 import { DomainLink, GroupTag, InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
@@ -20,7 +21,6 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Tile } from "../../Tile.ts";
 import { Visit } from "../../Visit.ts";
-import { activityText } from "../logs/ActivityText.ts";
 import { type Customer as Found, CustomerPage, GetCustomer } from "./Frame.ts";
 import { ListGroups } from "./Groups.ts";
 import * as Records from "./Records.ts";
@@ -263,7 +263,10 @@ export const Customer = Html.component({
                 title: titles.Activities,
                 all: { label: own.all.activities, href: StaffRoute.Activities.href({ search: ofCustomer }) },
                 what: ({ activity, actor, name }) =>
-                  h.div(activityText(h.reads, activity), faint(name ?? messages.vocabulary.actorKind[actor])),
+                  h.div(
+                    activityText(activity, texts, words.format),
+                    faint(name ?? messages.vocabulary.actorKind[actor]),
+                  ),
                 state: ({ createdAt }) => faint(format.instant(createdAt)),
               }),
           ),

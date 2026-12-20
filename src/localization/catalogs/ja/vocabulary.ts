@@ -161,6 +161,7 @@ export const vocabulary: Messages["vocabulary"] = {
     renew: "ドメインの更新",
     sync: "ドメイン情報の照会",
     charge: "自動決済",
+    tell: "通知の送信",
     mail: "メールの送信",
     daily: "日次処理",
   },

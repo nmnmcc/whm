@@ -55,6 +55,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customerGroup: "客户组",
   department: "部门",
   gateway: "付款方式",
+  hook: "通知",
   networkIssue: "网络事件",
   optionGroup: "选项组",
   product: "产品",
@@ -162,6 +163,7 @@ export const activity: Messages["activity"] = (format) => ({
   JobRetried: ({ task, subject }) => `重试失败的任务：${vocabulary.task[task]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `放弃失败的任务：${vocabulary.task[task]}（${subject}）`,
   DailyWorkOrdered: () => "手动启动每日任务",
+  HookTested: ({ hook }) => `通过通知 ${hook} 发送测试`,
   DailyWorkDone: ({ failures }) =>
     failures === 0 ? "完成每日任务" : `完成每日任务，其中 ${format.number(failures)} 项失败`,
 });
@@ -170,4 +172,16 @@ export const installation: Messages["installation"] = {
   full: "完全访问权限",
   support: "技术支持",
   billing: "账单与付款",
+};
+
+export const event: Messages["event"] = {
+  customer: "客户",
+  subject: "主题",
+  department: "部门",
+  assignee: "负责人",
+  product: "产品",
+  domain: "域名",
+  total: "总额",
+  status: "状态",
+  open: "在 whm 中打开",
 };

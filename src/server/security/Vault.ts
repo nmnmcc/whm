@@ -9,7 +9,7 @@ import { Array, Config, Context, Effect, Equivalence, Layer, type Option, Redact
 import { Aead, Digest, SecureRandom } from "effect/crypto";
 
 /** What a secret is for. It is part of what is sealed. */
-export type Purpose = "authCode" | "plugin" | "server" | "service" | "totp" | "unsubscribe";
+export type Purpose = "authCode" | "hook" | "plugin" | "server" | "service" | "totp" | "unsubscribe";
 
 const Key = Schema.Uint8ArrayFromBase64.check(
   Schema.makeFilter(({ length }) => length === 32, { expected: "32 bytes in Base64" }),

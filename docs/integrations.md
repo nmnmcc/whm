@@ -26,8 +26,7 @@ What happens then depends on the answer:
 What was given up is in **Logs → Failed work**, and the staff get a mail about it. Once the cause is gone, press **Try
 again**. If you did it by hand, press **Dismiss**.
 
-Each call and its answer is in **Logs → Module calls**, without passwords and keys, for as many days as **Keep the module log
-(days)** says. whm waits a minute for an answer. If one got lost, it finds out whether the thing was done, so that no account
+Each call and its answer is in **Logs → Module calls**, without passwords and keys, for as many days as **Keep the log of other systems (days)** says. whm waits a minute for an answer. If one got lost, it finds out whether the thing was done, so that no account
 is made twice and no domain is ordered twice.
 
 ## Panels

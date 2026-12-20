@@ -193,6 +193,10 @@ export const mail: Messages["mail"] = {
         "Vous pouvez la relancer ou l’abandonner ici :\n{{link}}",
       ),
     },
+    StaffEvent: {
+      subject: "Événement : {{event}}",
+      body: paragraphs("{{event}}", "{{details}}", "{{#link}}Vous trouverez les détails ici :\n{{link}}{{/link}}"),
+    },
   },
   greeting: (name) => (name === null ? "Bonjour," : `Bonjour ${name},`),
   signature: (company) => `Cordialement,\n${company}`,

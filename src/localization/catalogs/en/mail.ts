@@ -190,6 +190,10 @@ export const mail: Messages["mail"] = {
         "You can repeat or dismiss it here:\n{{link}}",
       ),
     },
+    StaffEvent: {
+      subject: "Event: {{event}}",
+      body: paragraphs("{{event}}", "{{details}}", "{{#link}}You will find it here:\n{{link}}{{/link}}"),
+    },
   },
   greeting: (name) => (name === null ? "Hello," : `Hello ${name},`),
   signature: (company) => `Kind regards\n${company}`,

@@ -144,8 +144,8 @@ export const settings: Messages["settings"] = {
       help: "For new domains if the customer enters none. If this is empty, the registrar uses its own.",
     },
     keepModuleLogs: {
-      label: "Keep the module log (days)",
-      help: "How long calls to panels, registrars and payment providers stay in the log.",
+      label: "Keep the log of other systems (days)",
+      help: "How long calls to panels, registrars and payment providers, failed work and what notifications sent stay in the log.",
     },
   },
 };

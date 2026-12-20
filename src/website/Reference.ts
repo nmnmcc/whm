@@ -5,10 +5,12 @@ import type { Markdown } from "effect/ui/html";
 
 import { NeedsOfCustomer, NeedsOfStaff, StaffInPerson } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
+import { Event, needsOfEvent } from "#domain/Hooks";
 
-import { code, heading, name, paragraph, strong, text } from "./Blocks.ts";
+import { code, heading, link, name, paragraph, strong, table, text } from "./Blocks.ts";
 import * as Notation from "./Notation.ts";
 import type { Page } from "./Page.ts";
+import { site } from "./Project.ts";
 
 /** Where the pages are. The guide to the API is one level above. */
 const root = "docs/api/reference/";
@@ -117,11 +119,49 @@ const pageOf = (group: string, members: Array.NonEmptyReadonlyArray<Endpoint>): 
   };
 };
 
-export const reference: ReadonlyArray<Page> = pipe(
+/** What whm sends, which is a part of the contract as well. */
+const events: Page = {
+  part: "api",
+  group: sides.staff,
+  file: `${root}staff/events`,
+  path: `${root}staff/events/`,
+  title: "Events",
+  description: "What programs get from whm when something happens.",
+  document: {
+    blocks: [
+      paragraph(
+        text("A hook that leads to a program sends each event as the body of a "),
+        name("POST"),
+        text(". "),
+        link(new URL("docs/notifications/", site).href, text("Notifications")),
+        text(" says how to set one up and how to check its signature."),
+      ),
+      ...shown("Body", Notation.of(Event)),
+      heading(2, text("Who may have what sent")),
+      paragraph(
+        text("The "),
+        name("_tag"),
+        text(
+          " of the activity names the event. Whoever sets up a hook for it needs the permission to see what it tells, besides the one for settings.",
+        ),
+      ),
+      table(
+        ["Event", "Needs the permission"],
+        Array.map(Record.toEntries(needsOfEvent), ([event, needs]) => [name(event), name(needs)]),
+      ),
+    ],
+  },
+};
+
+const groups: ReadonlyArray<Page> = pipe(
   endpoints,
   Array.groupBy(({ group }) => group),
   Record.toEntries,
   Array.map(([group, members]) => pageOf(group, members)),
+);
+
+export const reference: ReadonlyArray<Page> = pipe(
+  [...groups, events],
   Array.sortBy(
     Order.mapInput(Order.flip(Order.String), ({ group }: Page) => group ?? ""),
     Order.mapInput(Order.String, ({ title }: Page) => title),

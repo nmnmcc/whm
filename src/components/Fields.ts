@@ -610,6 +610,15 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
       written(amounts(currency), noNumber)(cell, { ...options, unit: currency.code }),
     optionalAmount: (cell: Form.Cell<number | null, Whole>, currency: Currency, options: Labelled) =>
       written(optionally(amounts(currency)), null)(cell, { ...options, unit: currency.code }),
+    /** Fields that are right or wrong together, which is said below them. */
+    group: <C extends View.Children<M>>(
+      { path }: Pick<Form.Cell<unknown, Whole>, "path">,
+      options: Labelled,
+      ...children: C
+    ) =>
+      h.fieldset
+        .class("field")
+        .children(h.legend(options.label), ...notes(path, options, form.ownProblem), ...children),
     /** A choice of one. */
     select: <A extends string>(cell: Form.Cell<A, Whole>, options: Offered<A>) =>
       chosen<A>(cell, options, keyed(options.options), true),

@@ -30,6 +30,7 @@ export const rule: Messages["rule"] = {
   categories_tree: "Eine Kategorie kann nicht in sich selbst liegen.",
   departments_email_taken: "Eine andere Abteilung empfängt bereits E-Mails an dieser Adresse.",
   domains_name_taken: "Diese Domain ist bereits in unserem System.",
+  hooks_name_taken: "Es gibt bereits eine Benachrichtigung mit diesem Namen.",
   cancel_requests_one_open: "Die Kündigung dieses Dienstes wurde bereits beantragt.",
   affiliates_one_per_customer: "Dieses Konto nimmt bereits am Partnerprogramm teil.",
   invoice_items_funds: "Verkauftes Guthaben muss etwas kosten und wird nicht besteuert.",
@@ -76,6 +77,7 @@ export const rule: Messages["rule"] = {
   module_unavailable: "Das Panel oder der Registrar unterstützt das nicht.",
   module_unreachable:
     "Das Panel, der Registrar oder der Zahlungsanbieter ist nicht erreichbar. Bitte versuchen Sie es später erneut.",
+  hook_not_encrypted: "Die Adresse muss mit https:// beginnen.",
   option_value_not_offered: "Eine der gewählten Optionen ist nicht verfügbar.",
   option_quantity_out_of_range: "Eine der gewählten Mengen liegt außerhalb des zulässigen Bereichs.",
   order_not_pending: "Diese Bestellung wurde bereits bearbeitet.",

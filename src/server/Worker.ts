@@ -13,6 +13,7 @@ import { Actor, system } from "./Actor.ts";
 import * as Daily from "./Daily.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Courier from "./hooks/Courier.ts";
 import { Jobs, type Lane, mailStaff, maxAttempts } from "./Jobs.ts";
 import { measured, tries } from "./Measures.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
@@ -53,6 +54,7 @@ const perform = Job.match({
   Registrar: ({ domainId, work }) => Effect.flatMap(findDomain(domainId), (domain) => Registration.run(domain, work)),
   Charge: ({ invoiceId }) => Effect.flatMap(findInvoice(invoiceId), Payments.charge),
   Mail: (mail) => Postman.use((postman) => postman.deliver(mail)),
+  Tell: ({ deliveryId }) => Courier.deliver(deliveryId),
   Daily: () =>
     Effect.flatMap(Daily.run, (failures) => (failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })))),
 });
@@ -98,6 +100,7 @@ const subjectOf = Job.match({
   Registrar: ({ domainId }) => Effect.map(findDomain(domainId), ({ name }) => name),
   Charge: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
   Mail: ({ message }) => Effect.succeed(message._tag),
+  Tell: ({ deliveryId }) => Effect.map(inquiry(Courier.find(deliveryId)), ({ hook }) => hook.name),
   Daily: ({ day }) => Effect.succeed(day),
 });
 
@@ -107,6 +110,7 @@ const giveUp = Effect.fnUntraced(function* (job: Job, trouble: Trouble) {
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
+      if (job._tag === "Tell" && !(yield* Courier.giveUp(job.deliveryId))) return;
       const { id } = yield* known(
         first(writer.insert(tables.failures).values({ job, subject, trouble }).returning({ id: tables.failures.id })),
       );
@@ -138,6 +142,7 @@ export const handle = (job: Job, attempt: number) =>
 
 const workers: ReadonlyArray<readonly [Lane, number]> = [
   ["mail", 4],
+  ["news", 4],
   ["upkeep", 2],
   ["work", 8],
 ];

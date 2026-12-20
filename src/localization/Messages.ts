@@ -209,6 +209,18 @@ export interface Messages {
   readonly credit: (format: Format) => Cases<CreditReason>;
   /** What the log says. */
   readonly activity: (format: Format) => Cases<Activity>;
+  /** What those are told besides who have hooks lead to a channel or a mail address. */
+  readonly event: {
+    readonly customer: string;
+    readonly subject: string;
+    readonly department: string;
+    readonly assignee: string;
+    readonly product: string;
+    readonly domain: string;
+    readonly total: string;
+    readonly status: string;
+    readonly open: string;
+  };
   /** Why a service is suspended. */
   readonly suspension: Cases<Suspension>;
   /** Why something was not done. */

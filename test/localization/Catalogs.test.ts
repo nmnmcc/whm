@@ -28,6 +28,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   failures: [0, 1, 7],
   fee: [money],
   gateway: ["Stripe"],
+  hook: ["Bookkeeping"],
   invoice: ["INV-2041"],
   kind: CancelKind.literals,
   label: ["Visa 4242"],

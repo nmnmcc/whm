@@ -165,8 +165,8 @@ export const settings: Messages["settings"] = {
       help: "Für neue Domains, wenn bei der Bestellung keine angegeben werden. Ist das Feld leer, verwendet der Registrar seine eigenen.",
     },
     keepModuleLogs: {
-      label: "Modulprotokoll aufbewahren (Tage)",
-      help: "Wie lange Aufrufe von Panels, Registraren und Zahlungsanbietern im Protokoll bleiben.",
+      label: "Protokoll anderer Systeme aufbewahren (Tage)",
+      help: "Wie lange Aufrufe von Panels, Registraren und Zahlungsanbietern, fehlgeschlagene Aufgaben und gesendete Benachrichtigungen im Protokoll bleiben.",
     },
   },
 };

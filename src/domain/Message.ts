@@ -4,7 +4,17 @@
  */
 import { Schema, Struct } from "effect";
 
-import { DomainId, FailureId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId, TicketReplyId } from "./Ids.ts";
+import {
+  DeliveryId,
+  DomainId,
+  FailureId,
+  InvoiceId,
+  OrderId,
+  QuoteId,
+  ServiceId,
+  TicketId,
+  TicketReplyId,
+} from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { Body, Line } from "./Text.ts";
 import { inEach, inSomeLanguage } from "./Translated.ts";
@@ -58,6 +68,8 @@ export const Message = Schema.TaggedUnion({
   StaffAssignment: { ticketId: TicketId },
   /** Something that whm was to do by itself has failed for good. */
   StaffFailure: { failureId: FailureId },
+  /** Goes to the addresses that a hook leads to. */
+  StaffEvent: { deliveryId: DeliveryId },
 });
 export type Message = typeof Message.Type;
 
@@ -103,4 +115,5 @@ export const kinds: Record<MessageName, MailKind> = {
   StaffTicket: "staff",
   StaffAssignment: "staff",
   StaffFailure: "staff",
+  StaffEvent: "staff",
 };

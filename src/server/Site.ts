@@ -2,6 +2,7 @@
 import { Array, Config, Context, Effect, Layer, Redacted, Schema, SchemaTransformation, String } from "effect";
 
 import { CustomerRoute } from "#customer/routes";
+import type { Event } from "#domain/Hooks";
 import type { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import { addressIn } from "#domain/Site";
@@ -61,6 +62,9 @@ export class Site extends Context.Service<Site, { readonly url: URL; readonly so
   );
 }
 
+/** What an event is about. */
+type Subjects = Pick<Event, "customer" | "domain" | "invoice" | "order" | "quote" | "service" | "ticket">;
+
 /** The address of a page. Its path can be printed only once it is known where the installation is. */
 const link = (path: () => string) => Effect.map(Site, ({ url }) => new URL(path(), url));
 
@@ -92,6 +96,28 @@ export const unsubscribeCall = (token: string) => call(`/api/unsubscribe/${token
 
 export const staffOrderPage = (id: OrderId) => link(() => StaffRoute.Order.href({ params: { id } }));
 export const staffTicketPage = (id: TicketId) => link(() => StaffRoute.Ticket.href({ params: { id } }));
+
+/** The page for staff that is closest to what an event is about. */
+export const staffPage = ({ customer, domain, invoice, order, quote, service, ticket }: Subjects) =>
+  Effect.map(Site, ({ url }) => {
+    const path = ticket
+      ? StaffRoute.Ticket.href({ params: { id: ticket.id } })
+      : order
+        ? StaffRoute.Order.href({ params: { id: order.id } })
+        : quote
+          ? StaffRoute.Quote.href({ params: { id: quote.id } })
+          : invoice
+            ? StaffRoute.Invoice.href({ params: { id: invoice.id } })
+            : service
+              ? StaffRoute.Service.href({ params: { id: service.id } })
+              : domain
+                ? StaffRoute.Domain.href({ params: { id: domain.id } })
+                : customer
+                  ? StaffRoute.Customer.href({ params: { id: customer.id } })
+                  : null;
+    return path === null ? null : new URL(path, url).href;
+  });
+
 export const staffFailuresPage = link(() => StaffRoute.Failures.href());
 
 /** Where a link leads that lets someone choose a password, or verify an address. */

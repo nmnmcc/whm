@@ -170,6 +170,10 @@ export const mail: Messages["mail"] = {
         "您可以在此重試或放棄該工作：\n{{link}}",
       ),
     },
+    StaffEvent: {
+      subject: "事件：{{event}}",
+      body: paragraphs("{{event}}", "{{details}}", "{{#link}}請在此查看：\n{{link}}{{/link}}"),
+    },
   },
   greeting: (name) => (name === null ? "您好！" : `${name}，您好！`),
   signature: (company) => `此致\n${company}`,

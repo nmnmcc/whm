@@ -19,7 +19,7 @@ import { Actor, adminId } from "./Actor.ts";
 import { type Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import type { Jobs } from "./Jobs.ts";
-import { Account, accountMoney, asked, auditAccount, known, Office } from "./Operation.ts";
+import { Account, accountMoney, asked, auditAccount, known, type Newsdesk, Office } from "./Operation.ts";
 
 export type Invoice = typeof tables.invoices.$inferSelect & {
   readonly items: ReadonlyArray<typeof tables.invoiceItems.$inferSelect>;
@@ -32,7 +32,11 @@ export class Delivery extends Context.Service<
   {
     readonly deliver: (
       invoice: Invoice,
-    ) => Effect.Effect<void, Failure | Refused, Writer | Database | Office | Actor | Account | Jobs | Delivery>;
+    ) => Effect.Effect<
+      void,
+      Failure | Refused,
+      Writer | Database | Office | Actor | Account | Jobs | Newsdesk | Delivery
+    >;
   }
 >()("whm/server/Delivery") {}
 

@@ -12,6 +12,8 @@ export interface Received {
   readonly body: string;
   /** Whether the certificate of the system had to be valid. */
   readonly isVerified: boolean;
+  /** Whether it came by the way for addresses that someone typed in. */
+  readonly isGuarded: boolean;
 }
 
 export interface Reply {
@@ -26,7 +28,7 @@ const bodyOf = ({ body }: HttpClientRequest.HttpClientRequest): string =>
 /** The clients that modules speak through, led to `answer`, and what they have sent so far. */
 export const simulate = (answer: (received: Received) => Reply) =>
   Effect.map(Ref.make<ReadonlyArray<Received>>([]), (log) => {
-    const clientOf = (isVerified: boolean) =>
+    const clientOf = ({ isVerified = true, isGuarded = false }) =>
       HttpClient.make((request, url) =>
         Effect.gen(function* () {
           const received = {
@@ -35,6 +37,7 @@ export const simulate = (answer: (received: Received) => Reply) =>
             headers: request.headers,
             body: bodyOf(request),
             isVerified,
+            isGuarded,
           } satisfies Received;
           yield* Ref.update(log, (before) => [...before, received]);
           const { status = 200, headers = {}, body } = answer(received);
@@ -42,7 +45,14 @@ export const simulate = (answer: (received: Received) => Reply) =>
         }),
       );
     return {
-      http: Layer.succeed(Http, Http.of({ verifying: clientOf(true), trusting: clientOf(false) })),
+      http: Layer.succeed(
+        Http,
+        Http.of({
+          verifying: clientOf({}),
+          trusting: clientOf({ isVerified: false }),
+          outward: clientOf({ isGuarded: true }),
+        }),
+      ),
       received: Ref.get(log),
     };
   });

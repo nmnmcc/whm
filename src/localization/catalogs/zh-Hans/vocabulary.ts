@@ -161,6 +161,7 @@ export const vocabulary: Messages["vocabulary"] = {
     renew: "续费域名",
     sync: "查询域名状态",
     charge: "自动扣款",
+    tell: "发送通知",
     mail: "发送邮件",
     daily: "每日任务",
   },

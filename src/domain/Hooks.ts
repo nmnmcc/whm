@@ -1,0 +1,438 @@
+/**
+ * Who is told of what happens: programs, the channels of a chat, and people
+ * by mail. A hook names the events that it waits for and what has to be true
+ * of them. Each event that fits is sent as it was when the operation ended.
+ */
+import { Array, Redacted, Schema, String, Struct } from "effect";
+
+import { Activity } from "./Activity.ts";
+import { type Amount, Positive } from "./Amount.ts";
+import { CalendarDate } from "./CalendarDate.ts";
+import {
+  ActivityId,
+  CustomerGroupId,
+  CustomerId,
+  DeliveryId,
+  DepartmentId,
+  DomainId,
+  HookId,
+  InvoiceId,
+  OrderId,
+  ProductId,
+  QuoteId,
+  ServiceId,
+  TicketId,
+} from "./Ids.ts";
+import { Language } from "./Language.ts";
+import { Secret } from "./Modules.ts";
+import { Currency, Money } from "./Money.ts";
+import { expects, secretly } from "./Problem.ts";
+import { ProductName } from "./Reference.ts";
+import { Code, CountryCode, Email, HostName, Line } from "./Text.ts";
+import { TranslatedLine } from "./Translated.ts";
+import {
+  ActorKind,
+  DomainStatus,
+  InvoiceStatus,
+  OrderStatus,
+  type Permission,
+  Priority,
+  QuoteStage,
+  ServiceStatus,
+  TicketStatus,
+} from "./Vocabulary.ts";
+
+/**
+ * What can be waited for, and what someone must be allowed to see before
+ * they may have it sent elsewhere. A test goes to its own hook alone.
+ */
+export const needsOfEvent = {
+  OrderPlaced: "orders",
+  OrderAccepted: "orders",
+  OrderCancelled: "orders",
+  OrderMarkedFraud: "orders",
+
+  InvoiceCreated: "billing",
+  InvoiceIssued: "billing",
+  InvoiceEdited: "billing",
+  InvoiceReduced: "billing",
+  InvoicePaid: "billing",
+  InvoiceCancelled: "billing",
+  InvoiceWaived: "billing",
+  LateFeeAdded: "billing",
+  PaymentReceived: "billing",
+  PaymentRefunded: "billing",
+  PaymentCredited: "billing",
+  ChargeFailed: "billing",
+  CreditAdjusted: "billing",
+  PayMethodKept: "billing",
+  PayMethodPreferred: "billing",
+  PayMethodRemoved: "billing",
+  DraftCreated: "billing",
+  DraftEdited: "billing",
+  DraftCancelled: "billing",
+  QuoteDelivered: "billing",
+  QuoteAccepted: "billing",
+  QuoteDeclined: "billing",
+  AffiliateJoined: "billing",
+  CommissionApproved: "billing",
+  CommissionReversed: "billing",
+  CommissionPaid: "billing",
+  CommissionSettled: "billing",
+
+  ServiceActed: "services",
+  ServiceEdited: "services",
+  ServicePasswordShown: "services",
+  CancellationRequested: "services",
+  CancellationDismissed: "services",
+  UpgradeApplied: "services",
+  AddonOrdered: "services",
+  DomainActed: "services",
+  DomainEdited: "services",
+  AutoRenewChanged: "services",
+
+  TicketOpened: "support",
+  TicketReplied: "support",
+  TicketNoted: "support",
+  TicketEdited: "support",
+  TicketClosed: "support",
+
+  AccountCreated: "customers",
+  AccountClosed: "customers",
+  ProfileChanged: "customers",
+  EmailChanged: "customers",
+  EmailVerified: "customers",
+  MessageSent: "customers",
+
+  SignedIn: "logs",
+  SignInFailed: "logs",
+  ActingBegun: "logs",
+  PasswordChanged: "logs",
+  PasswordResetRequested: "logs",
+  TotpEnabled: "logs",
+  TotpDisabled: "logs",
+  RecordSaved: "logs",
+  RecordDeleted: "logs",
+  RecordsArranged: "logs",
+  JobRetried: "logs",
+  JobDismissed: "logs",
+  DailyWorkOrdered: "logs",
+  DailyWorkDone: "logs",
+} as const satisfies Record<Exclude<Activity["_tag"], "HookTested">, Permission>;
+
+export const EventName = Schema.Literals(Struct.keys(needsOfEvent));
+export type EventName = typeof EventName.Type;
+
+/** What someone who handles a hook must be allowed to see. */
+export const needsOfHook = (events: ReadonlyArray<EventName>): ReadonlyArray<Permission> =>
+  Array.dedupe(Array.map(events, (event) => needsOfEvent[event]));
+
+/** What a program is told of a customer. */
+const EventCustomer = Schema.Struct({
+  id: CustomerId,
+  name: Schema.String,
+  company: Schema.String,
+  group: Schema.NullOr(Schema.Struct({ id: CustomerGroupId, name: Schema.String })),
+  /** Only there if the hook says so, for lists of mail addresses that are kept elsewhere. */
+  contact: Schema.optionalKey(
+    Schema.Struct({
+      email: Email,
+      language: Language,
+      country: Schema.NullOr(CountryCode),
+      /** Whether the customer wants news and offers. */
+      marketing: Schema.Boolean,
+    }),
+  ),
+});
+
+const EventProduct = Schema.Struct({ id: ProductId, name: Schema.String });
+
+/**
+ * What happened, as programs get it. `version` changes when something that
+ * was there is gone or means something else. What is added does not change
+ * it. Names of products and departments are in the language of the operator.
+ */
+export const Event = Schema.Struct({
+  version: Schema.Literal(1),
+  /** The entry in the activity log. It stays the same however often the event is sent. */
+  id: ActivityId,
+  at: Schema.DateTimeUtc,
+  /** Who did it: the name of an administrator, a customer or a contact, if it was one. */
+  by: Schema.Struct({ kind: ActorKind, name: Schema.NullOr(Schema.String) }),
+  /** The same as in the activity log. Its `_tag` is the name of the event. */
+  activity: Activity,
+  /** Whose account it concerns. */
+  customer: Schema.NullOr(EventCustomer),
+  /** What it is about, as it was afterwards. */
+  order: Schema.optionalKey(
+    Schema.Struct({
+      id: OrderId,
+      number: Schema.String,
+      status: OrderStatus,
+      total: Money,
+      products: Schema.Array(EventProduct),
+    }),
+  ),
+  invoice: Schema.optionalKey(
+    Schema.Struct({
+      id: InvoiceId,
+      /** A draft has none. */
+      number: Schema.NullOr(Schema.String),
+      status: InvoiceStatus,
+      dueOn: CalendarDate,
+      total: Money,
+      /** What is still to be paid. */
+      balance: Money,
+    }),
+  ),
+  quote: Schema.optionalKey(
+    Schema.Struct({ id: QuoteId, number: Schema.String, subject: Schema.String, stage: QuoteStage }),
+  ),
+  service: Schema.optionalKey(
+    Schema.Struct({
+      id: ServiceId,
+      product: EventProduct,
+      domain: Schema.NullOr(HostName),
+      status: ServiceStatus,
+      nextDue: Schema.NullOr(CalendarDate),
+    }),
+  ),
+  domain: Schema.optionalKey(
+    Schema.Struct({
+      id: DomainId,
+      name: HostName,
+      status: DomainStatus,
+      expiresOn: Schema.NullOr(CalendarDate),
+    }),
+  ),
+  ticket: Schema.optionalKey(
+    Schema.Struct({
+      id: TicketId,
+      number: Schema.String,
+      subject: Schema.String,
+      status: TicketStatus,
+      priority: Priority,
+      department: Schema.Struct({ id: DepartmentId, name: Schema.String }),
+      /** The administrator whose ticket it is. */
+      assignee: Schema.NullOr(Schema.String),
+    }),
+  ),
+  /** The page for staff, if there is one about this. */
+  link: Schema.NullOr(Schema.String),
+});
+export type Event = typeof Event.Type;
+
+const some = <S extends Schema.Constraint>(one: S) => Schema.Array(one).check(Schema.isMaxLength(500));
+
+/**
+ * What has to be true of an event. Each condition speaks only of the events
+ * that it can be asked of, and an empty one of none: a department holds back
+ * tickets of others, but no payments.
+ */
+export const HookConditions = Schema.Struct({
+  /** Only what concerns the customers of these groups. */
+  groups: some(CustomerGroupId),
+  departments: some(DepartmentId),
+  priorities: some(Priority),
+  ticketStatuses: some(TicketStatus),
+  products: some(ProductId),
+  orderStatuses: some(OrderStatus),
+  invoiceStatuses: some(InvoiceStatus),
+  serviceStatuses: some(ServiceStatus),
+  domainStatuses: some(DomainStatus),
+  /** In the currency of the operator. Amounts in others are converted. */
+  atLeast: Schema.NullOr(Positive),
+});
+export type HookConditions = typeof HookConditions.Type;
+
+export const unconditional: HookConditions = {
+  groups: [],
+  departments: [],
+  priorities: [],
+  ticketStatuses: [],
+  products: [],
+  orderStatuses: [],
+  invoiceStatuses: [],
+  serviceStatuses: [],
+  domainStatuses: [],
+  atLeast: null,
+};
+
+/** What the conditions can name. */
+export const HookChoices = Schema.Struct({
+  groups: Schema.Array(Schema.Struct({ id: CustomerGroupId, name: Schema.String })),
+  departments: Schema.Array(Schema.Struct({ id: DepartmentId, name: TranslatedLine })),
+  products: Schema.Array(ProductName),
+  currency: Currency,
+});
+export type HookChoices = typeof HookChoices.Type;
+
+/** Which records an event is about. */
+export const subjectsOf = (name: EventName) => {
+  const { fields } = Activity.cases[name];
+  return {
+    ticket: "ticketId" in fields,
+    order: "orderId" in fields,
+    invoice: "invoiceId" in fields,
+    service: "serviceId" in fields,
+    domain: "domainId" in fields,
+    amount: "orderId" in fields || "invoiceId" in fields || "amount" in fields,
+  };
+};
+export type Subject = keyof ReturnType<typeof subjectsOf>;
+
+/** The amount that an event is about: what was paid, for example, or else the total of the invoice or the order. */
+export const amountOf = ({ activity, invoice, order }: Event): Money | undefined =>
+  "amount" in activity
+    ? activity.amount
+    : "fee" in activity
+      ? activity.fee
+      : "total" in activity
+        ? activity.total
+        : (invoice?.total ?? order?.total);
+
+const admits = <A>(allowed: ReadonlyArray<A>, actual: ReadonlyArray<A> | undefined): boolean =>
+  Array.isReadonlyArrayEmpty(allowed) ||
+  actual === undefined ||
+  Array.some(actual, (each) => Array.contains(allowed, each));
+
+const one = <A>(value: A | undefined) => (value === undefined ? undefined : [value]);
+
+/** Whether an event is one that a hook waits for. `worth` is its amount in the currency of the operator. */
+export const fits = (conditions: HookConditions, event: Event, worth: Amount | null): boolean => {
+  const { customer, domain, invoice, order, service, ticket } = event;
+  const products = service === undefined ? order?.products : [service.product];
+  return (
+    admits(conditions.groups, Array.fromNullishOr(customer?.group?.id)) &&
+    admits(conditions.departments, one(ticket?.department.id)) &&
+    admits(conditions.priorities, one(ticket?.priority)) &&
+    admits(conditions.ticketStatuses, one(ticket?.status)) &&
+    admits(conditions.products, products && Array.map(products, Struct.get("id"))) &&
+    admits(conditions.orderStatuses, one(order?.status)) &&
+    admits(conditions.invoiceStatuses, one(invoice?.status)) &&
+    admits(conditions.serviceStatuses, one(service?.status)) &&
+    admits(conditions.domainStatuses, one(domain?.status)) &&
+    (conditions.atLeast === null || worth === null || Math.abs(worth) >= conditions.atLeast)
+  );
+};
+
+const isAddress = (text: string): boolean => {
+  const url = URL.parse(text);
+  return url !== null && /^https?:$/.test(url.protocol) && url.username === "" && url.password === "";
+};
+
+/** Where a program listens. */
+const HookAddress = Code.check(Schema.isMaxLength(2000), Schema.makeFilter(isAddress, expects("web_address")));
+
+/** The address of a channel lets everyone write there who knows it. */
+const SecretAddress = Secret.check(secretly((text) => isAddress(String.trim(text)), expects("web_address")));
+
+/** Where a hook sends what happens. */
+export const Destination = Schema.TaggedUnion({
+  /** A program, which gets the event itself, with a signature. */
+  Program: { url: HookAddress },
+  /** Slack, and what takes its messages, such as Mattermost and Rocket.Chat. */
+  Slack: { url: SecretAddress },
+  Discord: { url: SecretAddress },
+  Teams: { url: SecretAddress },
+  Telegram: {
+    /** The token of the bot that writes. */
+    token: Secret,
+    /** The ID of a chat, or the name of a channel with an @ before it. */
+    chat: Line,
+  },
+  Mail: { to: Schema.Array(Email).check(Schema.isNonEmpty(), Schema.isMaxLength(20), Schema.isUnique()) },
+});
+export type Destination = typeof Destination.Type;
+export const Channel = Schema.Literals(Struct.keys(Destination.cases));
+export type Channel = typeof Channel.Type;
+
+const hostOf = (url: Redacted.Redacted): string => URL.parse(Redacted.value(url))?.host ?? "";
+
+/** A destination without what is secret about it. */
+export const Place = Schema.Struct({ channel: Channel, name: Schema.String });
+
+export const placeOf = (destination: Destination): typeof Place.Type => ({
+  channel: destination._tag,
+  name: Destination.match(destination, {
+    Program: Struct.get("url"),
+    Slack: ({ url }) => hostOf(url),
+    Discord: ({ url }) => hostOf(url),
+    Teams: ({ url }) => hostOf(url),
+    Telegram: Struct.get("chat"),
+    Mail: ({ to }) => Array.join(to, ", "),
+  }),
+});
+
+/** When something is told, and how. */
+export const HookInput = Schema.Struct({
+  name: Line,
+  enabled: Schema.Boolean,
+  events: Schema.Array(EventName).check(Schema.isNonEmpty(), Schema.isUnique()),
+  conditions: HookConditions,
+  /** Whether programs also get the address, the language, the country and the wishes of the customer. */
+  withContact: Schema.Boolean,
+  /** The language of messages for people. */
+  language: Language,
+});
+export type HookInput = typeof HookInput.Type;
+
+export const NewHook = Schema.Struct({ ...HookInput.fields, destination: Destination });
+export type NewHook = typeof NewHook.Type;
+
+/** The key with which a program finds out that an event comes from whm. It is shown only once. */
+export const SigningSecret = Schema.Struct({ secret: Schema.Redacted(Schema.String) });
+
+/** A hook that was just made. Only programs need the secret. */
+export const MadeHook = Schema.Struct({ id: HookId, secret: Schema.NullOr(Schema.Redacted(Schema.String)) });
+
+export const HookView = Schema.Struct({
+  ...HookInput.fields,
+  id: HookId,
+  place: Place,
+  /** Whether events are still signed with the secret before the present one as well. */
+  hasFormerSecret: Schema.Boolean,
+  /** Since when nothing has arrived, after the last event was given up. */
+  failingSince: Schema.NullOr(Schema.DateTimeUtc),
+  /** How many events were given up and can be sent again. */
+  failed: Schema.Int,
+});
+export type HookView = typeof HookView.Type;
+
+export const DeliveryStatus = Schema.Literals(["waiting", "delivered", "failed"]);
+export type DeliveryStatus = typeof DeliveryStatus.Type;
+
+/** One try to send an event. */
+export const Attempt = Schema.Struct({
+  at: Schema.DateTimeUtc,
+  /** Missing if there was no answer at all. */
+  status: Schema.NullOr(Schema.Int),
+  /** The beginning of what came back, or why nothing did. */
+  answer: Schema.String,
+});
+export type Attempt = typeof Attempt.Type;
+
+export const DeliveryEntry = Schema.Struct({
+  id: DeliveryId,
+  event: Activity,
+  customer: Schema.NullOr(Schema.Struct({ id: CustomerId, name: Schema.String })),
+  status: DeliveryStatus,
+  createdAt: Schema.DateTimeUtc,
+});
+export type DeliveryEntry = typeof DeliveryEntry.Type;
+
+export const DeliveryFilter = Schema.Struct({
+  status: Schema.optionalKey(DeliveryStatus),
+  before: Schema.optionalKey(DeliveryId),
+});
+export type DeliveryFilter = typeof DeliveryFilter.Type;
+
+export const DeliveryView = Schema.Struct({
+  id: DeliveryId,
+  hook: Schema.Struct({ id: HookId, name: Schema.String }),
+  status: DeliveryStatus,
+  createdAt: Schema.DateTimeUtc,
+  attempts: Schema.Array(Attempt),
+  event: Event,
+});
+export type DeliveryView = typeof DeliveryView.Type;

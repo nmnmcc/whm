@@ -55,6 +55,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customerGroup: "顧客グループ",
   department: "部署",
   gateway: "お支払い方法",
+  hook: "通知",
   networkIssue: "ネットワーク障害情報",
   optionGroup: "オプショングループ",
   product: "商品",
@@ -163,6 +164,7 @@ export const activity: Messages["activity"] = (format) => ({
   JobRetried: ({ task, subject }) => `失敗した処理を再実行：${vocabulary.task[task]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `失敗した処理を破棄：${vocabulary.task[task]}（${subject}）`,
   DailyWorkOrdered: () => "日次処理を手動で開始",
+  HookTested: ({ hook }) => `通知 ${hook} でテストを送信`,
   DailyWorkDone: ({ failures }) =>
     failures === 0 ? "日次処理を完了" : `日次処理を完了（${format.number(failures)} 件失敗）`,
 });
@@ -171,4 +173,16 @@ export const installation: Messages["installation"] = {
   full: "フルアクセス",
   support: "サポート",
   billing: "お支払い",
+};
+
+export const event: Messages["event"] = {
+  customer: "顧客",
+  subject: "件名",
+  department: "部署",
+  assignee: "担当者",
+  product: "商品",
+  domain: "ドメイン",
+  total: "合計",
+  status: "状態",
+  open: "whm で開く",
 };

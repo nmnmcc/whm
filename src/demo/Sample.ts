@@ -10,6 +10,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { AnnouncementInput, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
 import { CurrencyInput } from "#domain/Currencies";
 import { ExtensionInput } from "#domain/Extensions";
+import { NewHook, unconditional } from "#domain/Hooks";
 import { InvoiceInput } from "#domain/Invoices";
 import { GatewayInput } from "#domain/Modules";
 import { OptionGroupInput } from "#domain/Options";
@@ -158,6 +159,25 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       },
     }),
   });
+  yield* Effect.forEach(
+    [
+      {
+        name: "Orders and tickets",
+        events: ["OrderPlaced", "TicketOpened"],
+        destination: { _tag: "Mail", to: ["office@example.com"] },
+      },
+      {
+        name: "Bookkeeping",
+        events: ["InvoiceIssued", "InvoicePaid", "PaymentRefunded"],
+        destination: { _tag: "Program", url: "https://books.example/whm" },
+      },
+    ] as const,
+    (hook) =>
+      Effect.flatMap(
+        given(NewHook, { enabled: true, conditions: unconditional, withContact: false, language: "en", ...hook }),
+        (payload) => staff.hooks.add({ payload }),
+      ),
+  );
   yield* setup.addServer({
     payload: yield* given(ServerInput, {
       name: "Tokyo 1",

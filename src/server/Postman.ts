@@ -120,7 +120,7 @@ const deliver = Effect.fn("Postman.deliver")(function* (mail: Mail) {
   const template = yield* read.query.emailTemplates.findFirst({ where: { message: message._tag } });
   if (template?.disabled === true) return undefined;
   const subject: Subject = yield* subjectOf(message);
-  const readers = yield* readersOf(recipient, message, subject.ticket);
+  const readers = yield* readersOf(recipient, message, subject);
   const done = yield* read.query.emailLogs.findMany({
     columns: { recipient: true },
     where: { mailId: id, sentAt: { isNotNull: true } },

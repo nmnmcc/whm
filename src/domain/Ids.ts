@@ -51,6 +51,9 @@ export type CustomerGroupId = typeof CustomerGroupId.Type;
 export const CustomerId = id.pipe(Schema.brand("CustomerId"));
 export type CustomerId = typeof CustomerId.Type;
 
+export const DeliveryId = id.pipe(Schema.brand("DeliveryId"));
+export type DeliveryId = typeof DeliveryId.Type;
+
 export const DepartmentId = id.pipe(Schema.brand("DepartmentId"));
 export type DepartmentId = typeof DepartmentId.Type;
 
@@ -62,6 +65,9 @@ export type EmailLogId = typeof EmailLogId.Type;
 
 export const FailureId = id.pipe(Schema.brand("FailureId"));
 export type FailureId = typeof FailureId.Type;
+
+export const HookId = id.pipe(Schema.brand("HookId"));
+export type HookId = typeof HookId.Type;
 
 export const InvoiceId = id.pipe(Schema.brand("InvoiceId"));
 export type InvoiceId = typeof InvoiceId.Type;

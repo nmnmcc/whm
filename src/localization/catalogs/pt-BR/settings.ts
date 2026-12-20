@@ -165,8 +165,8 @@ export const settings: Messages["settings"] = {
       help: "Para novos domínios, se o cliente não informar nenhum. Se estiver em branco, o registrador usa os próprios.",
     },
     keepModuleLogs: {
-      label: "Manter o registro dos módulos (dias)",
-      help: "Por quanto tempo as chamadas a painéis, registradores e serviços de pagamento ficam registradas.",
+      label: "Manter o registro de outros sistemas (dias)",
+      help: "Por quanto tempo ficam registradas as chamadas a painéis, registradores e serviços de pagamento, as tarefas com falha e as notificações enviadas.",
     },
   },
 };

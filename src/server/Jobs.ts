@@ -10,6 +10,7 @@ import { PersistedQueue } from "effect/persistence";
 import {
   type AdminId,
   type CustomerId,
+  type DeliveryId,
   type DomainId,
   type InvoiceId,
   MailId,
@@ -19,14 +20,15 @@ import {
 import { type DomainJob, Job, type Recipient, type ServiceJob } from "#domain/Job";
 import { type Message, noticeOf, type OpenMessage, type StaffMessage } from "#domain/Message";
 
-/** Jobs of one lane do not wait for those of another: a mail does not wait until all domains are looked up. */
-export type Lane = "mail" | "upkeep" | "work";
+/** Jobs of one lane do not wait for those of another: a mail does not wait until all domains are looked up, nor for a program that does not answer. */
+export type Lane = "mail" | "news" | "upkeep" | "work";
 
 const laneOf = Job.match({
   Provision: (): Lane => "work",
   Registrar: ({ work }): Lane => (work === "sync" ? "upkeep" : "work"),
   Charge: (): Lane => "work",
   Mail: (): Lane => "mail",
+  Tell: (): Lane => "news",
   Daily: (): Lane => "upkeep",
 });
 
@@ -66,6 +68,7 @@ export class Jobs extends Context.Service<
     Effect.gen(function* () {
       const queues = yield* Effect.all({
         mail: laneQueue("mail"),
+        news: laneQueue("news"),
         upkeep: laneQueue("upkeep"),
         work: laneQueue("work"),
       });
@@ -104,6 +107,9 @@ export const changePlan = (serviceId: ServiceId, upgradeId: UpgradeId) =>
 
 export const registrar = (domainId: DomainId, work: DomainJob) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Registrar", domainId, work }, { id: `${work}:${domainId}` }));
+
+export const tell = (deliveryId: DeliveryId) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Tell", deliveryId }, { id: `tell:${deliveryId}` }));
 
 export const charge = (invoiceId: InvoiceId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Charge", invoiceId }, { id: `charge:${invoiceId}` }));

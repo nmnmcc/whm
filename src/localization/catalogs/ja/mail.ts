@@ -189,6 +189,10 @@ export const mail: Messages["mail"] = {
         "再実行または破棄はこちらから行えます。\n{{link}}",
       ),
     },
+    StaffEvent: {
+      subject: "お知らせ：{{event}}",
+      body: paragraphs("{{event}}", "{{details}}", "{{#link}}詳しくはこちらをご覧ください。\n{{link}}{{/link}}"),
+    },
   },
   greeting: (name) => (name === null ? "お客様" : `${name} 様`),
   signature: (company) => `今後ともよろしくお願いいたします。\n${company}`,

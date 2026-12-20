@@ -92,7 +92,10 @@ export const settings: Messages["settings"] = {
       label: "默认域名服务器",
       help: "客户未填写时用于新域名。如果留空，则使用注册商的域名服务器。",
     },
-    keepModuleLogs: { label: "保留模块日志（天）", help: "对控制面板、注册商和支付平台的调用记录保留多久。" },
+    keepModuleLogs: {
+      label: "保留外部系统日志（天）",
+      help: "对控制面板、注册商和支付平台的调用、失败的任务以及已发送的通知保留多久。",
+    },
   },
 };
 

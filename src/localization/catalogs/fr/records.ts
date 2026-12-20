@@ -59,6 +59,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customerGroup: "groupe de clients",
   department: "service d’assistance",
   gateway: "moyen de paiement",
+  hook: "notification",
   networkIssue: "incident réseau",
   optionGroup: "groupe d’options",
   product: "produit",
@@ -174,6 +175,7 @@ export const activity: Messages["activity"] = (format) => ({
   JobRetried: ({ task, subject }) => `Nouvelle tentative : ${vocabulary.task[task]} (${subject})`,
   JobDismissed: ({ task, subject }) => `Abandon d’une tâche en échec : ${vocabulary.task[task]} (${subject})`,
   DailyWorkOrdered: () => "Lancement manuel des travaux quotidiens",
+  HookTested: ({ hook }) => `Envoi d’un test par la notification ${hook}`,
   DailyWorkDone: ({ failures }) =>
     failures === 0
       ? "Fin des tâches quotidiennes"
@@ -188,4 +190,16 @@ export const installation: Messages["installation"] = {
   full: "Accès complet",
   support: "Assistance",
   billing: "Facturation",
+};
+
+export const event: Messages["event"] = {
+  customer: "Client",
+  subject: "Objet",
+  department: "Service d’assistance",
+  assignee: "Responsable",
+  product: "Produit",
+  domain: "Nom de domaine",
+  total: "Total",
+  status: "État",
+  open: "Ouvrir dans whm",
 };

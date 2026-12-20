@@ -146,7 +146,8 @@ harmless. What helps:
 There is no limit on calls as such. What is [limited on the pages](security.md#limits) is limited here too, and is refused
 with the rule `too_many_attempts`. Try again after a minute or more. A body can have 2 MiB, apart from attachments.
 
-whm sends no webhooks. To learn of changes, ask from time to time. An answer that has not changed costs whm very little.
+To learn of changes, let whm [tell your program](notifications.md#for-programs) of them. Asking from time to time works as well:
+an answer that has not changed costs whm very little.
 
 ## As a customer
 

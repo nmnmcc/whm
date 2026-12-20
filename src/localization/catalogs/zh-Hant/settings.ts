@@ -92,7 +92,10 @@ export const settings: Messages["settings"] = {
       label: "預設名稱伺服器",
       help: "客戶沒有填寫時用於新的網域。如留空，則使用註冊商的名稱伺服器。",
     },
-    keepModuleLogs: { label: "保留模組紀錄（天）", help: "對控制面板、註冊商及付款平台的呼叫紀錄保留多久。" },
+    keepModuleLogs: {
+      label: "保留外部系統紀錄（天）",
+      help: "對控制面板、註冊商及付款平台的呼叫、失敗的工作以及已傳送的通知保留多久。",
+    },
   },
 };
 

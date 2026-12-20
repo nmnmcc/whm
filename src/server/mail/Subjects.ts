@@ -9,6 +9,7 @@ import type * as Amount from "#domain/Amount";
 import { NotFound } from "#domain/Errors";
 import type { DomainId, InvoiceId, OrderId, ServiceId, TicketReplyId } from "#domain/Ids";
 import { taskOf, Trouble } from "#domain/Job";
+import type { Language } from "#domain/Language";
 import { type Draft, Message } from "#domain/Message";
 import type { Currency } from "#domain/Money";
 import { Suspension } from "#domain/Suspension";
@@ -19,6 +20,7 @@ import { type InvoiceStatus, LiveServiceStatus, type ServiceStatus } from "#doma
 
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
+import { linesOf, tellingOf } from "../hooks/Telling.ts";
 import { policyOf } from "../Invoices.ts";
 import { balanceOf, type Invoice } from "../Ledger.ts";
 import { asked } from "../Operation.ts";
@@ -36,7 +38,6 @@ export interface Ticket {
   readonly assigneeId: typeof tables.tickets.$inferSelect.assigneeId;
   /** Whoever opened it without an account. */
   readonly guest: { readonly name: string; readonly email: string } | null;
-  readonly language: typeof tables.tickets.$inferSelect.language;
 }
 
 type About<Variable extends string> = {
@@ -44,6 +45,8 @@ type About<Variable extends string> = {
   /** The words for this occasion, which replace the template. */
   readonly drafts?: InEach<Draft> | undefined;
   readonly ticket?: Ticket;
+  /** What those read whom whm does not know, if not the language of the operator. */
+  readonly language?: Language;
 };
 export type Subject = About<string>;
 
@@ -171,6 +174,7 @@ const aboutTicket = Effect.fnUntraced(function* ({ replyId }: { readonly replyId
   };
   return {
     ticket: subject,
+    language: ticket.language,
     facts: (_: Wording, reader: Reader) => ({
       ticket: ticket.number,
       subject: ticket.subject,
@@ -315,6 +319,17 @@ const abouts = {
         reason: reasonOf(trouble, wording),
         link,
       }),
+    };
+  }),
+  StaffEvent: Effect.fnUntraced(function* ({ deliveryId: id }) {
+    const { read } = yield* Database;
+    const { event, hook } = yield* asked(read.query.deliveries.findFirst({ where: { id }, with: { hook: true } }));
+    return {
+      language: hook.language,
+      facts: (wording) => {
+        const telling = tellingOf(event, wording);
+        return { event: telling.title, details: linesOf(telling), link: event.link ?? "" };
+      },
     };
   }),
 } satisfies {

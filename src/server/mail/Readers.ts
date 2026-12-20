@@ -14,7 +14,7 @@ import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
 import { asked, Office } from "../Operation.ts";
 import type { Reads } from "../Wording.ts";
-import type { Ticket } from "./Subjects.ts";
+import type { Subject, Ticket } from "./Subjects.ts";
 
 export interface Reader {
   readonly address: Email;
@@ -97,11 +97,11 @@ const ofPerson = Person.match({
   }),
 });
 
-/** Whoever is behind some addresses. Those that nobody signs in with are written to as the ticket or the account reads. */
+/** Whoever is behind some addresses. Those that nobody signs in with are written to as the account or the subject reads. */
 const ofAddresses = Effect.fnUntraced(function* (
   to: ReadonlyArray<Email>,
   customerId: CustomerId | null,
-  ticket: Ticket | undefined,
+  { language, ticket }: Subject,
 ) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
@@ -117,7 +117,7 @@ const ofAddresses = Effect.fnUntraced(function* (
   ];
   const reads: Reads =
     account === undefined
-      ? { language: ticket?.language ?? settings.language, region: null, timeZone: null }
+      ? { language: language ?? settings.language, region: null, timeZone: null }
       : customerReads(account);
   const guest = ticket?.guest;
   return Array.map(to, (one) =>
@@ -180,7 +180,7 @@ const ofStaff = Effect.fnUntraced(function* (notice: StaffNotice, ticket: Ticket
 export const readersOf = Effect.fn("Mail.readersOf")(function* (
   recipient: Recipient,
   message: Message,
-  ticket: Ticket | undefined,
+  subject: Subject,
 ) {
   // Whoever has such a link gets into the account, so a copy would be a way in for somebody else.
   if ("link" in message && recipient._tag !== "Person") {
@@ -189,9 +189,9 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
   const readers: ReadonlyArray<Reader> = yield* Recipient.match(recipient, {
     Customer: ({ id }) => ofCustomer(id, message),
     Person: ({ person }) => ofPerson(person),
-    Addresses: ({ customerId, to }) => ofAddresses(to, customerId, ticket),
+    Addresses: ({ customerId, to }) => ofAddresses(to, customerId, subject),
     Prospect: ({ quoteId }) => ofProspect(quoteId),
-    Staff: ({ notice }) => ofStaff(notice, ticket),
+    Staff: ({ notice }) => ofStaff(notice, subject.ticket),
   });
   return Array.dedupeWith(readers, (one, other) => one.address === other.address);
 });

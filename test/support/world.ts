@@ -22,6 +22,7 @@ import {
   Schema,
 } from "effect";
 import { Kdf } from "effect/crypto";
+import { HttpClient, HttpClientResponse } from "effect/http";
 import { RateLimiter } from "effect/persistence";
 import { TestClock } from "effect/testing";
 
@@ -49,12 +50,14 @@ import * as tables from "#server/database/schema/index";
 import { Printer } from "#server/documents/Printer";
 import { Sheet } from "#server/documents/Sheet";
 import * as Fulfilment from "#server/Fulfilment";
+import * as Herald from "#server/hooks/Herald";
 import { Jobs, make as makeJobs } from "#server/Jobs";
 import * as Ledger from "#server/Ledger";
 import { type Letter, Mailer } from "#server/mail/Mailer";
 import * as Modules from "#server/Modules";
 import * as Gateway from "#server/modules/Gateway";
 import { banktransfer } from "#server/modules/gateways/BankTransfer";
+import { Http } from "#server/modules/Http";
 import { ModuleError, refused } from "#server/modules/ModuleError";
 import * as Panel from "#server/modules/Panel";
 import * as Registrar from "#server/modules/Registrar";
@@ -62,6 +65,7 @@ import { known, first, operation, withAccount } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import { Postman } from "#server/Postman";
 import { Passwords } from "#server/security/Passwords";
+import { Reach } from "#server/security/Reach";
 import { Vault } from "#server/security/Vault";
 import { Site } from "#server/Site";
 import * as Worker from "#server/Worker";
@@ -93,6 +97,12 @@ interface Waiting {
   readonly job: Job;
 }
 
+interface Told {
+  readonly url: string;
+  readonly headers: Readonly<Record<string, string | undefined>>;
+  readonly body: string;
+}
+
 /** What is outside of whm, as a test sees and changes it. */
 export class Outside extends Context.Service<
   Outside,
@@ -105,6 +115,8 @@ export class Outside extends Context.Service<
     readonly calls: Ref.Ref<ReadonlyArray<string>>;
     readonly waiting: Ref.Ref<ReadonlyArray<Waiting>>;
     readonly mails: Ref.Ref<ReadonlyArray<Message>>;
+    /** What programs and chats were told. */
+    readonly told: Ref.Ref<ReadonlyArray<Told>>;
     /** What the mail server took. */
     readonly letters: Ref.Ref<ReadonlyArray<Letter>>;
     /** What the mail server answers to letters for some addresses. */
@@ -120,6 +132,7 @@ export class Outside extends Context.Service<
       calls: Ref.make<ReadonlyArray<string>>([]),
       waiting: Ref.make<ReadonlyArray<Waiting>>([]),
       mails: Ref.make<ReadonlyArray<Message>>([]),
+      told: Ref.make<ReadonlyArray<Told>>([]),
       letters: Ref.make<ReadonlyArray<Letter>>([]),
       returned: Ref.make(HashMap.empty<string, ModuleError>()),
     }),
@@ -304,6 +317,20 @@ const jobs = ({ waiting }: Outer) =>
     take: () => () => Effect.die("Tests have jobs done with `work`."),
   });
 
+/** A program or a chat that takes what it is told, unless there is trouble. */
+const listening = ({ told, trouble }: Outer) => {
+  const client = HttpClient.make((request, url) =>
+    Effect.gen(function* () {
+      const body = request.body._tag === "Uint8Array" ? new TextDecoder().decode(request.body.body) : "";
+      yield* Ref.update(told, Array.append({ url: url.href, headers: request.headers, body }));
+      const isWell = (yield* Ref.get(trouble)) === undefined;
+      const answer = isWell ? new Response("ok") : new Response("Under repair.", { status: 503 });
+      return HttpClientResponse.fromWeb(request, answer);
+    }),
+  );
+  return Http.of({ verifying: client, trusting: client, outward: client });
+};
+
 const absent = { open: () => Effect.die("This module has no part in the test.") };
 
 const outer = Layer.mergeAll(
@@ -328,6 +355,8 @@ const outer = Layer.mergeAll(
   ),
   Layer.effect(Jobs, Effect.flatMap(Outside, jobs)),
   Layer.effect(Mailer, Effect.map(Outside, mailer)),
+  Layer.effect(Http, Effect.map(Outside, listening)),
+  Layer.succeed(Reach, Reach.within([])),
   Layer.effect(
     Postman,
     Effect.map(Outside, ({ mails }) => ({ deliver: ({ message }) => Ref.update(mails, Array.append(message)) })),
@@ -441,16 +470,19 @@ const passwords = Passwords.layerOf(Kdf.argon2id({ memory: 64, passes: 1, parall
 export const layer = Layer.effectDiscard(furnish).pipe(
   Layer.provideMerge(
     Layer.mergeAll(
-      outer,
       Fulfilment.layer,
+      Herald.layer,
       Vault.layer,
-      Site.layer,
       passwords,
       limits,
       storage,
       printer,
       Layer.succeed(Actor, system),
-    ).pipe(Layer.provide(config), Layer.provideMerge(Layer.mergeAll(Outside.layer, database, NodeCrypto.layer))),
+    ).pipe(
+      Layer.provideMerge(Layer.merge(outer, Site.layer)),
+      Layer.provide(config),
+      Layer.provideMerge(Layer.mergeAll(Outside.layer, database, NodeCrypto.layer)),
+    ),
   ),
 );
 

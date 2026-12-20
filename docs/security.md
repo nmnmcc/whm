@@ -68,6 +68,13 @@ permission can look at, and the log keeps that they did, and the transfer code o
 Passwords and keys are left out of **Module calls** and **Sent mails**. A welcome mail does have the password of the service
 in it. If you do not want that, take `{{password}}` out of its [text](mail.md#change-a-text).
 
+## Where whm goes
+
+whm connects to the systems that you set up: panels, registrars, payment providers, the mail server. Those that lead
+somewhere by an address that staff type in freely are [notifications](notifications.md#who-may-do-this). They go to the
+internet only, unless you open a network of your own with
+[`WHM_HOOK_NETWORKS`](configuration.md#where-notifications-may-lead).
+
 ## What the pages allow
 
 Pages are plain HTML from whm itself. The content security policy forbids scripts, styles, pictures, fonts and frames from
@@ -111,8 +118,8 @@ whm stores of a customer: name, company, addresses, phone number and tax number;
 that they got; what they did, with the time and the IP address; and for domains the data of the registrant.
 
 Some of it goes to others, because it has to: to the registrar (the registrant of a domain), to the payment provider (the
-invoice with name and address), to the panel (the name and the e-mail address), to your mail server, and to a collector of
-OpenTelemetry if you have one.
+invoice with name and address), to the panel (the name and the e-mail address), to your mail server, to where your
+[notifications](notifications.md#what-is-sent-and-what-never-is) lead, and to a collector of OpenTelemetry if you have one.
 
 whm sends nothing to its makers.
 
@@ -123,7 +130,6 @@ If a customer asks for their data or for its deletion, you have to know this:
 - **There is no deletion of a customer.** **Close the account** ends the sign-in and keeps the records. In most countries
   invoices have to be kept for years anyway. What you have to remove before that can be overwritten in the account by hand.
   The invoices keep what they were issued with.
-- The activity log and the sent mails are kept without an end. Calls to other systems are deleted after **Keep the module log
-  (days)**.
+- The activity log and the sent mails are kept without an end. Calls to other systems are deleted after **Keep the log of other systems (days)**.
 
 Which law applies to you, and what your privacy notice has to say, whm does not know.

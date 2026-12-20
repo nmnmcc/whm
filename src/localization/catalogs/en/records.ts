@@ -146,6 +146,7 @@ export const activity: Messages["activity"] = (format) => ({
   JobRetried: ({ task, subject }) => `Had a failed task done again: ${vocabulary.task[task]} (${subject})`,
   JobDismissed: ({ task, subject }) => `Dismissed a failed task: ${vocabulary.task[task]} (${subject})`,
   DailyWorkOrdered: () => "Started the daily work by hand",
+  HookTested: ({ hook }) => `Sent a test through the notification ${hook}`,
   DailyWorkDone: ({ failures }) =>
     failures === 0
       ? "Finished the daily work"
@@ -170,6 +171,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customerGroup: "customer group",
   department: "department",
   gateway: "payment provider",
+  hook: "notification",
   networkIssue: "network issue",
   optionGroup: "option group",
   product: "product",
@@ -189,4 +191,16 @@ export const installation: Messages["installation"] = {
   full: "Full access",
   support: "Support",
   billing: "Billing",
+};
+
+export const event: Messages["event"] = {
+  customer: "Customer",
+  subject: "Subject",
+  department: "Department",
+  assignee: "Assigned to",
+  product: "Product",
+  domain: "Domain",
+  total: "Total",
+  status: "Status",
+  open: "Open in whm",
 };

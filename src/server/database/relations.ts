@@ -11,6 +11,8 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.departments.id.through(r.adminDepartments.departmentId),
     }),
   },
+  hooks: { deliveries: r.many.deliveries() },
+  deliveries: { hook: r.one.hooks({ from: r.deliveries.hookId, to: r.hooks.id, optional: false }) },
   apiKeys: { admin: r.one.admins({ from: r.apiKeys.adminId, to: r.admins.id, optional: false }) },
   productGroups: { products: r.many.products() },
   products: {

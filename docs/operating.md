@@ -20,7 +20,7 @@ Once a day, from the **Hour of the daily tasks** on, whm does this, in this orde
 10. orders renewals of domains again that were paid and did not happen,
 11. compares domains with their registrars,
 12. closes tickets that were answered long ago,
-13. deletes old entries of the log of calls, old sessions, and files that belong to nothing.
+13. deletes old entries of the log of calls, old deliveries of notifications, old sessions, and files that belong to nothing.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done only
 once. If whm was not running at that hour, it begins as soon as it runs again on that day. After several days without it, the
@@ -43,7 +43,7 @@ For each entry, find out why it failed: the entry says it, and **Logs → Module
 - press **Try again** once the cause is gone, such as a full server or a wrong password,
 - or press **Dismiss** if you did it by hand or it is not needed any more.
 
-An entry that is not touched stays for as many days as **Keep the module log (days)** says.
+An entry that is not touched stays for as many days as **Keep the log of other systems (days)** says.
 
 ## Watching it
 
@@ -61,6 +61,9 @@ Addresses are there without what is behind the question mark. `--log-level` afte
 
 **The pages** under **Logs** say what people and whm did (**Activity log**), what other systems were asked (**Module
 calls**), and which mails were sent (**Sent mails**).
+
+**[Notifications](notifications.md)** tell a program, a chat or an address of failed payments and whatever else you want to
+know of at once.
 
 **OpenTelemetry**: with the [variables for it](configuration.md#watching-it), whm sends traces, metrics and its log to a
 collector, over HTTP and in protobuf. These metrics are its own:

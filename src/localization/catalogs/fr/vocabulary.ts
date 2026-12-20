@@ -161,6 +161,7 @@ export const vocabulary: Messages["vocabulary"] = {
     renew: "Renouveler un domaine",
     sync: "Interroger un domaine",
     charge: "Prélever une facture",
+    tell: "Envoyer une notification",
     mail: "Envoyer un e-mail",
     daily: "Travaux quotidiens",
   },

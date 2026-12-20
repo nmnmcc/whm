@@ -7,6 +7,7 @@ import { AffiliateFilter } from "#domain/Affiliates";
 import { ArticleFilter } from "#domain/Content";
 import { CreditFilter } from "#domain/Credit";
 import { StaffDomainFilter } from "#domain/Domains";
+import { DeliveryFilter } from "#domain/Hooks";
 import {
   AddonId,
   AdminId,
@@ -19,9 +20,11 @@ import {
   ContactId,
   CustomerGroupId,
   CustomerId,
+  DeliveryId,
   DepartmentId,
   DomainId,
   EmailLogId,
+  HookId,
   InvoiceId,
   NetworkIssueId,
   OptionGroupId,
@@ -190,6 +193,14 @@ export const StaffRoute = Route.union({
     search: { language: Schema.optionalKey(Language) },
   }),
   WelcomeTemplates: Route.make("/admin/welcome-templates", { search: { edit: editing(WelcomeTemplateId) } }),
+  Hooks: Route.make("/admin/hooks"),
+  NewHook: Route.make("/admin/hooks/new"),
+  Hook: Route.make("/admin/hooks/:id", {
+    params: { id: HookId },
+    /** Whether it was just made as a copy. */
+    search: { ...DeliveryFilter.fields, copied: Schema.optionalKey(Schema.Literal("yes")) },
+  }),
+  Delivery: Route.make("/admin/deliveries/:id", { params: { id: DeliveryId } }),
   Admins: Route.make("/admin/admins", { search: { edit: editing(AdminId) } }),
   Roles: Route.make("/admin/roles", { search: { edit: editing(RoleId) } }),
   ApiKeys: Route.make("/admin/keys"),
@@ -281,6 +292,10 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   MailTemplates: "settings",
   MailTemplate: "settings",
   WelcomeTemplates: "settings",
+  Hooks: "settings",
+  NewHook: "settings",
+  Hook: "settings",
+  Delivery: "settings",
   Admins: "admins",
   Roles: "admins",
   ApiKeys: "admins",

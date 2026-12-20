@@ -28,6 +28,7 @@ export const rule: Messages["rule"] = {
   categories_tree: "カテゴリーをそれ自身の中に置くことはできません。",
   departments_email_taken: "このアドレスは別の部署の受信に使用されています。",
   domains_name_taken: "このドメインはすでに当システムに登録されています。",
+  hooks_name_taken: "同じ名前の通知がすでにあります。",
   cancel_requests_one_open: "このサービスの解約はすでに申請されています。",
   affiliates_one_per_customer: "このアカウントはすでにアフィリエイトプログラムに参加しています。",
   invoice_items_funds: "残高のチャージは 0 より大きい金額とし、課税対象にはできません。",
@@ -73,6 +74,7 @@ export const rule: Messages["rule"] = {
   module_unavailable: "コントロールパネルまたはレジストラがこの操作に対応していません。",
   module_unreachable:
     "コントロールパネル、レジストラまたは決済サービスに接続できません。しばらくしてからもう一度お試しください。",
+  hook_not_encrypted: "アドレスは https:// で始まる必要があります。",
   option_value_not_offered: "選択されたオプションに利用できないものがあります。",
   option_quantity_out_of_range: "選択された数量に範囲外のものがあります。",
   order_not_pending: "この注文はすでに処理されています。",

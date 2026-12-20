@@ -380,13 +380,14 @@ const leftovers = changeAll(
   Effect.gen(function* () {
     const writer = yield* Writer;
     const { now, settings } = yield* Office;
-    const { changes, failures, leases, moduleLogs, sessions, tokens } = tables;
+    const { changes, deliveries, failures, leases, moduleLogs, sessions, tokens } = tables;
     const old = DateTime.subtractDuration(now, Duration.days(settings.keepModuleLogs));
     yield* writer.delete(changes).where(lt(changes.at, sql`now() - interval '1 day'`));
     yield* writer.delete(tokens).where(lt(tokens.expiresAt, now));
     yield* writer.delete(sessions).where(lt(sessions.expiresAt, now));
     yield* writer.delete(leases).where(lt(leases.until, sql`now()`));
     yield* writer.delete(moduleLogs).where(lt(moduleLogs.createdAt, old));
+    yield* writer.delete(deliveries).where(lt(deliveries.createdAt, old));
     yield* writer.delete(failures).where(lt(failures.createdAt, old));
   }),
 );

@@ -1,9 +1,10 @@
 /**
  * The other systems that whm speaks to, as the demo plays them: a panel, a
- * registrar and a payment processor. They remember what they were told in the
+ * registrar, a payment processor, and programs that are told of events. They remember what they were told in the
  * same database, so that a world that was put away comes back as a whole.
  */
 import { Context, DateTime, Effect, Hash, Layer, Option, Redacted, Schema, String, Struct } from "effect";
+import { HttpClient, HttpClientResponse } from "effect/http";
 import { KeyValueStore } from "effect/persistence";
 
 import { Amount } from "#domain/Amount";
@@ -14,9 +15,11 @@ import { addressIn } from "#domain/Site";
 import { HostName } from "#domain/Text";
 import * as Gateway from "#server/modules/Gateway";
 import { banktransfer } from "#server/modules/gateways/BankTransfer";
+import { Http } from "#server/modules/Http";
 import { type ModuleError, refused } from "#server/modules/ModuleError";
 import * as Panel from "#server/modules/Panel";
 import * as Registrar from "#server/modules/Registrar";
+import { Reach } from "#server/security/Reach";
 import { Site } from "#server/Site";
 
 /** A hosting account at the panel. */
@@ -218,9 +221,14 @@ const gateways = Effect.map(Effect.all([Elsewhere, Site, banktransfer]), ([{ bil
   });
 });
 
+/** Programs and chats, which take everything that they are told. */
+const listening = HttpClient.make((request) => Effect.succeed(HttpClientResponse.fromWeb(request, new Response("ok"))));
+
 /** Every system that whm knows how to speak to. */
 export const layer = Layer.mergeAll(
   Layer.effect(Panel.Panels, panels),
   Layer.effect(Registrar.Registrars, registrars),
   Layer.effect(Gateway.Gateways, gateways),
+  Layer.succeed(Http, Http.of({ verifying: listening, trusting: listening, outward: listening })),
+  Reach.layer,
 ).pipe(Layer.provideMerge(Elsewhere.layer));

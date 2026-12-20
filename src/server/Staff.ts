@@ -32,7 +32,7 @@ const adminWith = Effect.fnUntraced(function* (id: AdminId) {
 });
 
 /** Goes on only if whoever acts has all of these permissions themselves. */
-const requireOwn = Effect.fnUntraced(function* (permissions: ReadonlyArray<Permission>) {
+export const requireOwn = Effect.fnUntraced(function* (permissions: ReadonlyArray<Permission>) {
   const actor = yield* Actor;
   if (actor._tag !== "Admin") return undefined;
   const { role } = yield* known(adminWith(actor.id));

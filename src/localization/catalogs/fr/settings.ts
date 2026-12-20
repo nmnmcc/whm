@@ -168,8 +168,8 @@ export const settings: Messages["settings"] = {
       help: "Pour les nouveaux domaines si le client n’en indique pas. Si ce champ est vide, le bureau d’enregistrement utilise les siens.",
     },
     keepModuleLogs: {
-      label: "Conserver le journal des modules (jours)",
-      help: "Durée de conservation des appels aux panneaux, aux bureaux d’enregistrement et aux prestataires de paiement.",
+      label: "Conserver le journal des autres systèmes (jours)",
+      help: "Durée de conservation des appels aux panneaux, aux bureaux d’enregistrement et aux prestataires de paiement, des tâches en échec et des notifications envoyées.",
     },
   },
 };

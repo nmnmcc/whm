@@ -29,6 +29,7 @@ export const rule: Messages["rule"] = {
   categories_tree: "Uma categoria não pode ficar dentro dela mesma.",
   departments_email_taken: "Outro departamento já recebe e-mails neste endereço.",
   domains_name_taken: "Este domínio já está em nosso sistema.",
+  hooks_name_taken: "Já existe uma notificação com este nome.",
   cancel_requests_one_open: "O cancelamento deste serviço já foi solicitado.",
   affiliates_one_per_customer: "Esta conta já participa do programa de afiliados.",
   invoice_items_funds: "O crédito vendido precisa ter valor maior que zero e não é tributado.",
@@ -73,6 +74,7 @@ export const rule: Messages["rule"] = {
   module_unavailable: "O painel ou o registrador não oferece esta operação.",
   module_unreachable:
     "Não foi possível acessar o painel, o registrador ou o serviço de pagamento. Tente novamente mais tarde.",
+  hook_not_encrypted: "O endereço precisa começar com https://.",
   option_value_not_offered: "Uma das opções escolhidas não está disponível.",
   option_quantity_out_of_range: "Uma das quantidades escolhidas está fora do limite.",
   order_not_pending: "Este pedido já foi tratado.",

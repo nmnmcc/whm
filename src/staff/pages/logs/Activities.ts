@@ -9,13 +9,13 @@ import { Page } from "#components/Page";
 import { Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
+import { activityText } from "#localization/ActivityText";
 
 import { queries } from "../../Client.ts";
 import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { activityText } from "./ActivityText.ts";
 
 class ListActivities extends UiHttpApi.QueryService<ListActivities>()("staff/ListActivities", {
   ...queries,
@@ -74,7 +74,7 @@ export const Activities = Html.component({
                   rows: activities.entries,
                   key: ({ id }) => id,
                   columns: [
-                    { name: own.what, cell: ({ activity }) => activityText(h.reads, activity) },
+                    { name: own.what, cell: ({ activity }) => activityText(activity, texts, words.format) },
                     {
                       name: own.who,
                       cell: ({ actor, ip, name }) =>

@@ -51,6 +51,7 @@ export const RecordKind = Schema.Literals([
   "customerGroup",
   "department",
   "gateway",
+  "hook",
   "networkIssue",
   "optionGroup",
   "product",
@@ -157,6 +158,8 @@ export const Activity = Schema.TaggedUnion({
   /** What staff did about a job that was given up. */
   JobRetried: { task: Task, subject: Text },
   JobDismissed: { task: Task, subject: Text },
+  /** An administrator tried whether a hook gets through. */
+  HookTested: { hook: Text },
   DailyWorkOrdered: {},
   DailyWorkDone: { failures: Schema.Int },
 });
