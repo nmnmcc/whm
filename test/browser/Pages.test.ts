@@ -43,8 +43,8 @@ const kindOf = ({ _tag, search }: Route): string =>
     (names) => (names === "" ? _tag : `${_tag}?${names}`),
   );
 
-/** Whether a page has its heading, and nothing on it is still to come. */
-const isThere = "document.querySelector('h1') !== null && document.querySelector('.loading') === null";
+/** The heading of a page on which nothing is still to come. */
+const heading = "body:not(:has(.loading)) h1";
 
 const look = Effect.fn("look")(function* (context: BrowserContext, address: string) {
   const page = yield* opened(context);
@@ -52,7 +52,7 @@ const look = Effect.fn("look")(function* (context: BrowserContext, address: stri
   yield* asked(() => page.setViewportSize(wide));
   yield* asked(() => page.goto(address, { waitUntil: "networkidle" }));
   // Some pages lead to another one, which may take its time on a busy machine.
-  yield* asked(() => page.waitForFunction(isThere));
+  yield* asked(() => page.locator(heading).first().waitFor({ state: "attached" }));
   const found = yield* obstacles(page);
   const links = yield* asked(() =>
     page
