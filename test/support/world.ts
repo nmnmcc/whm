@@ -441,6 +441,7 @@ const outer = Layer.mergeAll(
         proxmox: machines(outside),
         virtualizor: other,
         solusvm2: other,
+        hetzner: other,
       };
     }),
   ),

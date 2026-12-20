@@ -216,6 +216,14 @@ export const panels = {
       osId: Whole,
     }),
   },
+  hetzner: {
+    label: "Hetzner Cloud",
+    lists: false,
+    plan: null,
+    options: ["serverType", "image", "location"],
+    actions: ["start", "shutdown", "reboot", "reinstall"],
+    settings: Schema.Struct({ serverType: Line, image: Line, location: Line }),
+  },
 } as const;
 
 /** The setting that names the plan of an account, at panels where the operator sets up plans. */
@@ -230,12 +238,14 @@ export const planNamed = (panel: PanelName, name: string): PanelPlan | null => {
     proxmox: null,
     virtualizor: null,
     solusvm2: null,
+    hetzner: null,
   };
   return named[panel];
 };
 
 /** Whether a secret key alone lets a program into a panel. Elsewhere it belongs to a user. */
-export const hasSecretKeys = (panel: PanelName): boolean => panel === "plesk" || panel === "solusvm2";
+export const hasSecretKeys = (panel: PanelName): boolean =>
+  panel === "plesk" || panel === "solusvm2" || panel === "hetzner";
 
 /**
  * A system that the operator has an account at. A form is filled in with
@@ -305,7 +315,15 @@ export const notifications = {
 /** Where a processor sends them. */
 export const notificationsPath = (gateway: string): `/${string}` => `/api/gateways/${gateway}/notifications`;
 
-export const PanelName = Schema.Literals(["cpanel", "directadmin", "plesk", "proxmox", "virtualizor", "solusvm2"]);
+export const PanelName = Schema.Literals([
+  "cpanel",
+  "directadmin",
+  "plesk",
+  "proxmox",
+  "virtualizor",
+  "solusvm2",
+  "hetzner",
+]);
 export type PanelName = typeof PanelName.Type;
 export const RegistrarName = Schema.Literals(["namecheap", "namesilo", "resellerclub"]);
 export type RegistrarName = typeof RegistrarName.Type;
@@ -357,6 +375,9 @@ export type ExplainedSetting =
   | "cpanel.package"
   | "cpanel.reseller"
   | "directadmin.ip"
+  | "hetzner.image"
+  | "hetzner.location"
+  | "hetzner.serverType"
   | "hmrc.clientId"
   | "hmrc.sandbox"
   | "namecheap.account"
@@ -397,6 +418,7 @@ export const PanelPlan = Schema.Union([
   planOf("proxmox"),
   planOf("virtualizor"),
   planOf("solusvm2"),
+  planOf("hetzner"),
 ]);
 export type PanelPlan = typeof PanelPlan.Type;
 

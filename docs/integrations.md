@@ -42,18 +42,19 @@ the welcome mail.
 
 Each panel sets up, suspends, reactivates and deletes accounts, changes their plan and their password. Beyond that:
 
-| Panel        | Usual port | Signs in with                  | Shows what is used | Signs the customer in | Limits from options          | Start, shut down, restart, reinstall | Lists its accounts |
-| ------------ | ---------- | ------------------------------ | ------------------ | --------------------- | ---------------------------- | ------------------------------------ | ------------------ |
-| cPanel & WHM | 2087       | user and API token             | disk               | yes                   | 11                           | no                                   | yes                |
-| DirectAdmin  | 2222       | user and login key or password | disk and traffic   | no                    | 20                           | no                                   | yes                |
-| Plesk        | 8443       | user and password, or a key    | no                 | no                    | add-on plans                 | no                                   | yes                |
-| Proxmox VE   | 8006       | API token                      | disk of containers | no                    | cores, memory, disk          | yes                                  | no                 |
-| Virtualizor  | 4085       | API key and API password       | disk and traffic   | no                    | cores, memory, disk, traffic | yes                                  | no                 |
-| SolusVM 2    | 443        | API token                      | disk and traffic   | no                    | plan                         | yes                                  | no                 |
+| Panel         | Usual port | Signs in with                  | Shows what is used | Signs the customer in | Limits from options          | Start, shut down, restart, reinstall | Lists its accounts |
+| ------------- | ---------- | ------------------------------ | ------------------ | --------------------- | ---------------------------- | ------------------------------------ | ------------------ |
+| cPanel & WHM  | 2087       | user and API token             | disk               | yes                   | 11                           | no                                   | yes                |
+| DirectAdmin   | 2222       | user and login key or password | disk and traffic   | no                    | 20                           | no                                   | yes                |
+| Plesk         | 8443       | user and password, or a key    | no                 | no                    | add-on plans                 | no                                   | yes                |
+| Proxmox VE    | 8006       | API token                      | disk of containers | no                    | cores, memory, disk          | yes                                  | no                 |
+| Virtualizor   | 4085       | API key and API password       | disk and traffic   | no                    | cores, memory, disk, traffic | yes                                  | no                 |
+| SolusVM 2     | 443        | API token                      | disk and traffic   | no                    | plan                         | yes                                  | no                 |
+| Hetzner Cloud | 443        | API token                      | no                 | no                    | server type                  | yes                                  | no                 |
 
-All panels but Proxmox VE, Virtualizor and SolusVM 2 need a domain. Proxmox VE changes cores and memory, and a larger
-disk for containers, and the password of virtual machines only if they have cloud-init, from their next start.
-Virtualizor changes neither the plan nor the password of a machine, SolusVM 2 not its password.
+All panels but Proxmox VE, Virtualizor, SolusVM 2 and Hetzner Cloud need a domain. Proxmox VE changes cores and memory,
+and a larger disk for containers, and the password of virtual machines only if they have cloud-init, from their next
+start. Virtualizor changes neither the plan nor the password of a machine, SolusVM 2 and Hetzner Cloud not its password.
 
 Once a day, wsctl asks each server what its running services use, and keeps the answer of each day. The page of a
 service shows what it uses now and the most of the last 30 days. **Reports → Fullest accounts** has every service that
@@ -155,6 +156,33 @@ wsctl cannot set the password of a machine later, as SolusVM only makes a new on
 resizes the machine; SolusVM refuses to make a disk smaller. SolusVM does its work after it has answered, so a machine
 may still be being made, or deleted, for a while.
 
+### Hetzner Cloud
+
+In the Hetzner Console, choose the project where the machines shall be, and generate a token under **Security → API
+Tokens**. A token belongs to one project, so a server in wsctl is a project: its host name is `api.hetzner.cloud`, at port
+443, and it needs no user name.
+
+A product names the **Server type**, such as `cpx22`, the **Image**, such as `ubuntu-24.04`, and the **Location**, such
+as `nbg1`.
+
+- Customers have no access to Hetzner, as all machines are in the project of the operator.
+- wsctl gives each machine the label `wsctl-service` with the ID of its service, which is how it finds a machine that an
+  earlier attempt made. Leave the label there: wsctl does nothing to a machine that does not have it.
+- The name of a machine is the domain of its service, or else the user name that wsctl chose. Hetzner wants it to be
+  unique in the project, so give the machines of all customers different domains.
+- Hetzner takes no root password. wsctl gives the machine cloud-init user data that sets the password of the service for
+  `root` as it starts for the first time, and again when it is reinstalled. So the image needs cloud-init, and the
+  password is written in the user data, which Hetzner keeps with the machine. Customers should change it once they have
+  signed in.
+- To suspend means to turn the machine off, hard, and to reactivate to turn it on. Hetzner has nothing in between.
+- To shut down asks the system of the machine to end, and so does a restart. To reinstall makes the machine anew from the
+  image of the product; what was on its disk is lost.
+- To change the server type, wsctl shuts the machine down, waits until it is off, and lets Hetzner copy it to the new
+  type, which starts it again. The disk grows with the type, so a type with a smaller disk is refused later.
+
+wsctl cannot set the password of a machine later, as Hetzner only makes a new one of its own. It does not show what a
+machine uses: Hetzner tells its traffic, but not how full its disk is.
+
 ### Options that change a setting
 
 A configurable option can change what the panel is told. Its **Name at the panel** is a setting of the product, a limit
@@ -172,6 +200,7 @@ choice is the value. For a quantity, the panel is told the number.
 - **Virtualizor**: the plan, the operating system, the server, the number of IPv4 addresses, the cores and the memory, and
   as limits disk space and traffic, in whole gigabytes.
 - **SolusVM 2**: the plan, the location and the operating system. The plan alone can change later.
+- **Hetzner Cloud**: the server type, the image and the location. The server type alone can change later.
 
 Disk space and traffic are in gigabytes; a value of `unlimited` lifts the limit. Counts are whole numbers. What can be
 switched on or off is `1` or `0`. A limit from an option counts instead of the one of the package, both when the account
@@ -195,7 +224,8 @@ user name at cPanel and DirectAdmin, and by its domain at Plesk.
   accounts need a product that is there already.
 - Plesk names the plan of a subscription only if it is one of the administrator's. The user name is the one of its files.
 - Guests of Proxmox VE that wsctl did not make cannot be compared or taken over: wsctl would not touch them. Neither can
-  machines of Virtualizor, which tells neither their plan nor whether they are suspended, nor those of SolusVM 2.
+  machines of Virtualizor, which tells neither their plan nor whether they are suspended, nor those of SolusVM 2 and
+  Hetzner Cloud.
 
 ## Registrars
 

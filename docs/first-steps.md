@@ -163,7 +163,7 @@ the API](api.md) in the same steps:
 This changes only what wsctl knows, and nothing at the panel or the registrar. From then on the service is like any
 other: wsctl invoices it before the next due date, and can suspend, change and delete the account that has this name on
 the server. So check the user name twice. It works for cPanel, DirectAdmin and Plesk, but [not for guests of Proxmox
-VE or machines of Virtualizor and SolusVM 2](integrations.md#accounts-that-wsctl-did-not-make).
+VE or machines of Virtualizor, SolusVM 2 and Hetzner Cloud](integrations.md#accounts-that-wsctl-did-not-make).
 
 Use a product that is set up **When paid**, **When the order is accepted** or **By staff** for this, as wsctl would
 otherwise make a new account at once.

@@ -93,6 +93,7 @@ export const ServerInputs = <M>(
     proxmox: { username: { label: own.tokenName, hint: own.tokenNameHint }, secret: { label: own.token } },
     virtualizor: { username: { label: own.apiKey, hint: own.apiKeyHint }, secret: { label: own.apiPassword } },
     solusvm2: { username: null, secret: { label: own.token } },
+    hetzner: { username: null, secret: { label: own.token } },
   }[module];
 
   return fields.sheet(

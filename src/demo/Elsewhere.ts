@@ -229,6 +229,13 @@ const panels = Effect.map(Effect.all([Elsewhere, Site]), ([{ accounts }, { url }
         act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
       }),
     }),
+    hetzner: Panel.define("hetzner", {
+      ...definition,
+      open: (_, settings) => ({
+        ...panelOf(settings.serverType),
+        act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
+      }),
+    }),
   });
 });
 
