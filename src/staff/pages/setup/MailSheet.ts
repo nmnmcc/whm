@@ -43,7 +43,8 @@ const begun = (text: string, { end, start }: Selection): Option.Option<string> =
     : Option.none();
 
 const Message = UiSchema.TaggedEnum({
-  Typed: { part: Part, text: Schema.String },
+  /** The cursor comes along, as the browser tells where it is only later. */
+  Typed: { part: Part, text: Schema.String, start: Schema.NullOr(Schema.Int), end: Schema.NullOr(Schema.Int) },
   Selected: { part: Part, start: Schema.Int, end: Schema.Int },
   /** Through what is offered, by the arrow keys. */
   Moved: { by: Schema.Int },
@@ -140,10 +141,14 @@ export const MailSheet = Html.component({
         : next.run(HtmlCommand.focus(Body, placed), HtmlCommand.select(Body, placed, { start: end, end }));
     };
     return Message.match(message, {
-      Typed: ({ part: where, text }) =>
-        $.set({ ...$.model, part: where, marked: 0, isClosed: false }).emit(
-          Events.Changed({ draft: { ...draft, [where]: text } }),
-        ),
+      Typed: ({ end, part: where, start, text }) =>
+        $.set({
+          ...$.model,
+          part: where,
+          selection: start === null || end === null ? $.model.selection : { start, end },
+          marked: 0,
+          isClosed: false,
+        }).emit(Events.Changed({ draft: { ...draft, [where]: text } })),
       Selected: ({ end, part: where, start }) => ({ ...$.model, part: where, selection: { start, end } }),
       Moved: ({ by }) => ({
         ...$.model,
@@ -208,6 +213,11 @@ export const MailSheet = Html.component({
           ? undefined
           : Message.Selected({ part, start: selectionStart, end: selectionEnd });
 
+    const typed =
+      (part: Part) =>
+      ({ selectionEnd, selectionStart, value }: Html.ValuePayload) =>
+        Message.Typed({ part, text: value, start: selectionStart, end: selectionEnd });
+
     const wrong = Array.filter([problems.subject, problems.body], (problem) => problem !== null);
     return h.div.class("stack").children(
       ChipSet(h, {
@@ -227,7 +237,7 @@ export const MailSheet = Html.component({
             .ref(Subject)
             .attrs({ ...common("subject"), type: "text" })
             .value(draft.subject)
-            .on("input", ({ value }) => Message.Typed({ part: "subject", text: value }))
+            .on("input", typed("subject"))
             .on("selectionchange", selected("subject"))
             .on("keydown", keys, { preventDefault: true }),
         ),
@@ -235,7 +245,7 @@ export const MailSheet = Html.component({
           .ref(Body)
           .attrs({ ...common("body"), "aria-label": own.text, placeholder: own.text, rows: "14" })
           .value(draft.body)
-          .on("input", ({ value }) => Message.Typed({ part: "body", text: value }))
+          .on("input", typed("body"))
           .on("selectionchange", selected("body"))
           .on("keydown", keys, { preventDefault: true }),
         isOpen &&
