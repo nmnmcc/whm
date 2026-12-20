@@ -159,4 +159,20 @@ export const registry: RegistryWords = {
     isSigned: "签名应答（DNSSEC）",
     privacy: "为保护注册人，注册局公开的信息很少。域名的注册商可以代为转达消息。",
   },
+  /** What was seen of the domain of a hosting service. */
+  hosted: {
+    title: "域名在互联网上的情况",
+    notYet: "尚未检查其名称和网站。每天检查一次。",
+    leads: "指向情况",
+    addresses: "地址",
+    certificate: "证书",
+    issuer: "颁发者",
+    validUntil: "有效期至",
+    problem: "浏览器不信任它的原因",
+    why: "没有证书的原因",
+    detail: "连接返回的信息",
+    checkedAt: "检查时间",
+    astray: "访问此域名无法到达此主机空间。域名的域名服务器，或其 A 和 AAAA 类型的记录，必须指向服务器的地址。",
+    unsafe: "浏览器在打开网站时会显示警告，或即将显示。",
+  },
 };

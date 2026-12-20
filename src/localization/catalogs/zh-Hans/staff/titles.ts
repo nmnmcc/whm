@@ -114,6 +114,7 @@ export const titles: StaffTexts["titles"] = {
   Mails: "已发邮件",
   IncomingMails: "收到的邮件",
   DomainFindings: "与注册商的差异",
+  HostedDomains: "托管的域名",
   Whois: "查询域名",
   Failures: "失败的任务",
 };

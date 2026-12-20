@@ -166,4 +166,21 @@ export const registry: RegistryWords = {
     privacy:
       "Registrierungsstellen zeigen zum Schutz der Inhaber wenig über sie an. Der Registrar einer Domain leitet Nachrichten weiter.",
   },
+  /** What was seen of the domain of a hosting service. */
+  hosted: {
+    title: "Die Domain im Internet",
+    notYet: "Ihr Name und ihre Website wurden noch nicht geprüft. Das geschieht einmal täglich.",
+    leads: "Führt",
+    addresses: "Adressen",
+    certificate: "Zertifikat",
+    issuer: "Ausgestellt von",
+    validUntil: "Gültig bis",
+    problem: "Warum Browser ihm nicht vertrauen",
+    why: "Warum es keines gibt",
+    detail: "Meldung der Verbindung",
+    checkedAt: "Geprüft",
+    astray:
+      "Wer die Domain aufruft, erreicht dieses Hosting nicht. Ihre Nameserver oder ihre Einträge vom Typ A und AAAA müssen auf die Adresse des Servers zeigen.",
+    unsafe: "Browser zeigen beim Aufruf der Website eine Warnung oder werden es bald tun.",
+  },
 };

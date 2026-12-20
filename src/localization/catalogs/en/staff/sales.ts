@@ -129,6 +129,16 @@ export const sales = {
     name: "Domain name",
     record: "Record at the registry",
   },
+  hosted: {
+    intro:
+      "Where the names of the domains of running hosting services lead, and which certificates their websites show. They are looked at once a day.",
+    show: "Show",
+    astray: "Leading elsewhere or nowhere",
+    certificates: "Certificates that need care",
+    none: "Nothing to show. Domains of running services are looked at once a day.",
+    lookAgain: "Look at all again",
+    ordered: "Ordered. Each domain is looked at again within a few minutes.",
+  },
   findings: {
     intro:
       "This is where registrars knew something else of a domain than what was recorded here. Whoever has changed the domain somewhere else is asked best before it is taken over.",

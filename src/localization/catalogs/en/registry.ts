@@ -165,5 +165,22 @@ export const registry = {
     privacy:
       "Registries show little about who has a domain, to protect them. The registrar of a domain passes messages on.",
   },
+  /** What was seen of the domain of a hosting service. */
+  hosted: {
+    title: "The domain on the internet",
+    notYet: "Its name and its website have not been looked at yet. That happens once a day.",
+    leads: "Leads",
+    addresses: "Addresses",
+    certificate: "Certificate",
+    issuer: "Issued by",
+    validUntil: "Valid until",
+    problem: "Why browsers do not trust it",
+    why: "Why there is none",
+    detail: "What the connection said",
+    checkedAt: "Looked at",
+    astray:
+      "Visitors of the domain do not reach this hosting. Its name servers, or its records of the kinds A and AAAA, have to lead to the address of the server.",
+    unsafe: "Browsers warn the visitors of the website, or will do so soon.",
+  },
 };
 export type RegistryWords = typeof registry;

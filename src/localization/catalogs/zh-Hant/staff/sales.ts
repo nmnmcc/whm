@@ -125,6 +125,15 @@ export const sales: StaffTexts["sales"] = {
     name: "網域",
     record: "註冊局紀錄",
   },
+  hosted: {
+    intro: "正在執行的主機服務的網域指向何處，以及其網站出示哪些憑證。每天檢查一次。",
+    show: "顯示",
+    astray: "指向別處或未指向任何位址",
+    certificates: "需要處理的憑證",
+    none: "沒有可顯示的內容。正在執行的服務的網域每天檢查一次。",
+    lookAgain: "全部重新檢查",
+    ordered: "已安排。每個網域將在幾分鐘內重新檢查。",
+  },
   findings: {
     intro: "此處列出註冊商的資料與本系統記錄不一致的網域。採用之前，最好先詢問在別處更改網域的人。",
     none: "註冊商的資料與記錄一致。",

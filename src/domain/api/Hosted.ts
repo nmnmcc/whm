@@ -1,4 +1,5 @@
 /** The domains of hosting services as the internet sees them: where their names lead, and their certificates. */
+import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
@@ -11,7 +12,7 @@ const error = [Refused, NotFound];
 const params = { id: ServiceId };
 
 /** What was seen of the domain of a service when it was looked at last. Nothing before the first look. */
-const look = HttpApiEndpoint.get("look", "/services/:id/look", { params, success: HostedLook, error });
+const look = HttpApiEndpoint.get("look", "/services/:id/look", { params, success: Schema.NullOr(HostedLook), error });
 
 export class HostedApi extends HttpApiGroup.make("hosted")
   .add(look)

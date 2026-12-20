@@ -79,10 +79,10 @@ layer(World.layer, { buildPerTest: true })("Hosted domains", (test) => {
         Array.map(astray.entries, ({ serviceId }) => serviceId),
         [gone.id, moved.id],
       );
-      const { certificate } = yield* inquiry(ofAccount(id)(Hosted.ofService(stays.id)));
-      assert.strictEqual(certificate._tag, "Shown");
+      const shown = yield* inquiry(ofAccount(id)(Hosted.ofService(stays.id)));
+      assert.strictEqual(shown?.certificate._tag, "Shown");
       const missing = yield* inquiry(Hosted.staffOfService(gone.id));
-      assert.deepStrictEqual(missing.certificate, { _tag: "Missing", reason: "no_address", detail: null });
+      assert.deepStrictEqual(missing?.certificate, { _tag: "Missing", reason: "no_address", detail: null });
       const { rows } = yield* inquiry(Reports.view("hosted_domains", {}));
       assert.deepStrictEqual(Array.map(rows, Array.take(6)), [
         row("gone.example", "nowhere", "", "missing"),
@@ -125,9 +125,10 @@ layer(World.layer, { buildPerTest: true })("Hosted domains", (test) => {
       const other = yield* World.addCustomer("Grace Hopper");
       const product = yield* World.addProduct({ prices: { monthly: 1000 } });
       const service = yield* hosting(id, product, "own.example");
+      assert.isNull(yield* inquiry(ofAccount(id)(Hosted.ofService(service.id))));
       yield* looked;
       assert.strictEqual(yield* ruleOf(inquiry(ofAccount(other.id)(Hosted.ofService(service.id)))), "NotFound");
-      assert.strictEqual(yield* ruleOf(inquiry(ofAccount(id)(Hosted.ofService(service.id)))), "none");
+      assert.isNotNull(yield* inquiry(ofAccount(id)(Hosted.ofService(service.id))));
     }),
   );
 

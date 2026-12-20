@@ -113,6 +113,7 @@ export const titles = {
   Mails: "Sent mails",
   IncomingMails: "Received mails",
   DomainFindings: "Differences at registrars",
+  HostedDomains: "Hosted domains",
   Whois: "Look up a domain",
   Failures: "Failed work",
 };

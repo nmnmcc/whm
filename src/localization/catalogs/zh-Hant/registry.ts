@@ -159,4 +159,20 @@ export const registry: RegistryWords = {
     isSigned: "簽章回應（DNSSEC）",
     privacy: "為保護註冊人，註冊局公開的資訊很少。網域的註冊商可以代為轉達訊息。",
   },
+  /** What was seen of the domain of a hosting service. */
+  hosted: {
+    title: "網域在網際網路上的情況",
+    notYet: "尚未檢查其名稱和網站。每天檢查一次。",
+    leads: "指向情況",
+    addresses: "位址",
+    certificate: "憑證",
+    issuer: "簽發者",
+    validUntil: "有效期限至",
+    problem: "瀏覽器不信任它的原因",
+    why: "沒有憑證的原因",
+    detail: "連線傳回的訊息",
+    checkedAt: "檢查時間",
+    astray: "造訪此網域無法到達此主機空間。網域的名稱伺服器，或其 A 與 AAAA 類型的記錄，必須指向伺服器的位址。",
+    unsafe: "瀏覽器在開啟網站時會顯示警告，或即將顯示。",
+  },
 };

@@ -112,6 +112,19 @@ A service [entered by hand](first-steps.md#customers-you-already-have) is found 
 DirectAdmin, and by its domain at Plesk. Guests of Proxmox VE that wsctl did not make cannot be taken over: wsctl would
 not touch them.
 
+### Where hosted domains lead
+
+Once a day wsctl asks for the addresses of the domain of every hosting service that runs, and compares them with the
+address of the service, of its server and of the host name of its server. A domain that leads elsewhere or nowhere does
+not reach the account: its name servers or its records of the kinds A and AAAA are wrong, or its websites are somewhere
+else on purpose. wsctl also reads the certificate that the website shows at the first of the addresses, and tells whether
+browsers trust it and until when it is valid.
+
+The page of the service shows both to staff and to its customer. **Sales → Hosted domains** has all of them, or those that
+lead astray or whose certificates need care, and **Look at all again** has them looked at within minutes, at most once an
+hour. The report **Hosted domains** in **Reports** has the same as a file. Only public addresses are asked, on port 443,
+and nothing is changed anywhere: the certificates themselves come from the panels.
+
 ## Registrars
 
 A registrar is entered in **Setup → Registrars**, and chosen for each extension in **Catalog → Domain extensions**.

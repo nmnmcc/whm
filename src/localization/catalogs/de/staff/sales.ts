@@ -131,6 +131,16 @@ export const sales: StaffTexts["sales"] = {
     name: "Domainname",
     record: "Eintrag bei der Registrierungsstelle",
   },
+  hosted: {
+    intro:
+      "Wohin die Namen der Domains laufender Hosting-Services führen und welche Zertifikate ihre Websites zeigen. Sie werden einmal täglich geprüft.",
+    show: "Anzeigen",
+    astray: "Führen woandershin oder nirgendwohin",
+    certificates: "Zertifikate, die Aufmerksamkeit brauchen",
+    none: "Nichts anzuzeigen. Die Domains laufender Services werden einmal täglich geprüft.",
+    lookAgain: "Alle erneut prüfen",
+    ordered: "Beauftragt. Jede Domain wird in wenigen Minuten erneut geprüft.",
+  },
   findings: {
     intro:
       "Hier steht, wo Registrare über eine Domain etwas anderes wussten, als hier eingetragen war. Vor dem Übernehmen hilft eine Nachfrage bei der Person, die die Domain anderswo geändert hat.",

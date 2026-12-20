@@ -114,6 +114,7 @@ export const titles: StaffTexts["titles"] = {
   Mails: "Gesendete E-Mails",
   IncomingMails: "Empfangene E-Mails",
   DomainFindings: "Abweichungen bei Registraren",
+  HostedDomains: "Gehostete Domains",
   Whois: "Domain nachschlagen",
   Failures: "Fehlgeschlagene Aufgaben",
 };

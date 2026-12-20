@@ -133,6 +133,16 @@ export const sales: StaffTexts["sales"] = {
     name: "Nom de domaine",
     record: "Fiche au registre",
   },
+  hosted: {
+    intro:
+      "Où mènent les noms des domaines des services d’hébergement actifs, et quels certificats leurs sites web présentent. Ils sont vérifiés une fois par jour.",
+    show: "Afficher",
+    astray: "Menant ailleurs ou nulle part",
+    certificates: "Certificats à surveiller",
+    none: "Rien à afficher. Les domaines des services actifs sont vérifiés une fois par jour.",
+    lookAgain: "Tout vérifier à nouveau",
+    ordered: "C’est demandé. Chaque domaine est vérifié à nouveau d’ici quelques minutes.",
+  },
   findings: {
     intro:
       "Cette liste montre où un bureau d’enregistrement avait d’autres données sur un domaine que celles qui figurent ici. Avant de les reprendre, mieux vaut interroger la personne qui a modifié le domaine ailleurs.",

@@ -163,4 +163,21 @@ export const registry: RegistryWords = {
     isSigned: "署名付きの応答（DNSSEC）",
     privacy: "登録者保護のため、レジストリが公開する情報はわずかです。ドメインのレジストラがメッセージを取り次ぎます。",
   },
+  /** What was seen of the domain of a hosting service. */
+  hosted: {
+    title: "インターネット上のドメイン",
+    notYet: "名前とウェブサイトはまだ確認されていません。確認は1日1回行われます。",
+    leads: "接続先",
+    addresses: "アドレス",
+    certificate: "証明書",
+    issuer: "発行者",
+    validUntil: "有効期限",
+    problem: "ブラウザーが信頼しない理由",
+    why: "証明書がない理由",
+    detail: "接続時のメッセージ",
+    checkedAt: "確認日時",
+    astray:
+      "このドメインにアクセスしても、このホスティングにはつながりません。ネームサーバー、または種類 A と AAAA のレコードが、サーバーのアドレスを指すようにしてください。",
+    unsafe: "ブラウザーがウェブサイトで警告を表示しています。または、まもなく表示します。",
+  },
 };

@@ -11,6 +11,7 @@ import { CreditFilter } from "#domain/Credit";
 import { InvoicesInFile } from "#domain/Documents";
 import { DomainFindingFilter, DomainPart, StaffDomainFilter } from "#domain/Domains";
 import { DownloadFilter } from "#domain/Downloads";
+import { HostedFilter } from "#domain/Hosted";
 import {
   AddonId,
   AdminId,
@@ -142,6 +143,7 @@ export const StaffRoute = Route.union({
     search: { form: Schema.optionalKey(Schema.Literals(["edit", "nameservers"])) },
   }),
   DomainFindings: Route.make("/admin/domain-findings", { search: DomainFindingFilter.fields }),
+  HostedDomains: Route.make("/admin/hosted-domains", { search: HostedFilter.fields }),
   /** What the registry says of any name. */
   Whois: Route.make("/admin/whois", { search: { name: Schema.optionalKey(Schema.String) } }),
   DomainPart: Route.make("/admin/domains/:id/:part", { params: { id: DomainId, part: DomainPart } }),
@@ -359,6 +361,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Domains: "services",
   Domain: "services",
   DomainFindings: "services",
+  HostedDomains: "services",
   Whois: "services",
   DomainPart: "services",
   Invoices: "billing",

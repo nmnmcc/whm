@@ -125,6 +125,15 @@ export const sales: StaffTexts["sales"] = {
     name: "域名",
     record: "注册局记录",
   },
+  hosted: {
+    intro: "正在运行的主机服务的域名指向何处，以及其网站出示哪些证书。每天检查一次。",
+    show: "显示",
+    astray: "指向别处或未指向任何地址",
+    certificates: "需要处理的证书",
+    none: "没有可显示的内容。正在运行的服务的域名每天检查一次。",
+    lookAgain: "全部重新检查",
+    ordered: "已安排。每个域名将在几分钟内重新检查。",
+  },
   findings: {
     intro: "此处列出注册商的信息与本系统记录不一致的域名。采用之前，最好先询问在别处更改域名的人。",
     none: "注册商的信息与记录一致。",

@@ -143,20 +143,27 @@ const lookAt = Effect.fnUntraced(function* (serviceId: ServiceId) {
 export const look = (serviceIds: ReadonlyArray<ServiceId>) =>
   Effect.forEach(serviceIds, lookAt, { concurrency: 4, discard: true });
 
+const lookOf = (serviceId: ServiceId) =>
+  Effect.map(
+    Database.use(({ read }) => read.query.hostedLooks.findFirst({ where: { serviceId } })),
+    (found): HostedLook | null => found ?? null,
+  );
+
 /** What was seen of the domain of a service of the account, if it was looked at. */
 export const ofService = Effect.fn("Hosted.ofService")(function* (serviceId: ServiceId) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  const found: HostedLook | undefined = yield* read.query.hostedLooks.findFirst({
-    where: { serviceId, service: { customerId: customer.id } },
-  });
-  return yield* asked(Effect.succeed(found));
+  yield* asked(
+    read.query.services.findFirst({ where: { id: serviceId, customerId: customer.id }, columns: { id: true } }),
+  );
+  return yield* lookOf(serviceId);
 });
 
 /** What was seen of the domain of any service, for staff. */
 export const staffOfService = Effect.fn("Hosted.staffOfService")(function* (serviceId: ServiceId) {
   const { read } = yield* Database;
-  return yield* asked(read.query.hostedLooks.findFirst({ where: { serviceId } }));
+  yield* asked(read.query.services.findFirst({ where: { id: serviceId }, columns: { id: true } }));
+  return yield* lookOf(serviceId);
 });
 
 /** The hosted domains as they were seen, those of the newest services first. */
