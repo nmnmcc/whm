@@ -7,6 +7,7 @@ export const settings: Messages["settings"] = {
     front: "トップページ",
     frame: "メニューとフッター",
     documents: "書類",
+    maintenance: "メンテナンス",
     invoices: "請求書",
     services: "注文とサービス",
     taxes: "税金",
@@ -83,6 +84,18 @@ export const settings: Messages["settings"] = {
     pageFooter: {
       label: "各ページの下のテキスト",
       help: "フッターのリンクの上に表示されます。",
+    },
+    maintenance: {
+      label: "顧客向けページを閉じる",
+      help: "ログイン中のスタッフには引き続き表示されます。API、メール、ジョブ、支払いは止まりません。",
+    },
+    maintenanceText: {
+      label: "その間に表示する文章",
+      help: "空欄の場合は、後でもう一度アクセスするよう案内します。",
+    },
+    maintenanceUrl: {
+      label: "別のアドレスに転送する",
+      help: "ステータスページなどのアドレスです。入力すると、上の文章は表示されません。",
     },
     documentPaper: {
       label: "用紙",

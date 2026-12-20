@@ -74,6 +74,14 @@ whm turns it down otherwise. A text that depends on a number is there once for e
 What forms say about a field that is filled in wrongly cannot be changed. The texts of mails have pages of their own, which
 [Mail](mail.md#change-a-text) describes.
 
+## Close the pages for a while
+
+**Setup → Maintenance** closes the pages for customers. Visitors read your text, or that of whm, in their language, or are sent to
+an address that you name. Programs and search engines are told that it is for a while (status 503), so nothing gets lost there.
+
+Staff who are signed in see all pages as before, with a note that others do not. So you can try out what you have changed. The
+API, jobs, mails, payments and the health check go on.
+
 ## Mails
 
 Mails have your logo and your colour too, in light and in dark mail programs. Most programs show a picture only after the

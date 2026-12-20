@@ -28,6 +28,7 @@ export const siteView = (settings: Settings) =>
     language: settings.language,
     timeZone: settings.timeZone,
     currencies: Array.map(currencies, ({ code, decimals }) => ({ code, decimals })),
+    isClosed: settings.maintenance,
     termsUrl: settings.termsUrl?.href ?? null,
     attachments: { types: settings.attachmentTypes, megabytes: settings.attachmentMegabytes },
     sourceUrl: source.href,

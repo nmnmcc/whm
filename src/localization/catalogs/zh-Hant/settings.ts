@@ -7,6 +7,7 @@ export const settings: Messages["settings"] = {
     front: "首頁",
     frame: "選單與頁尾",
     documents: "單據",
+    maintenance: "維護",
     invoices: "帳單",
     services: "訂單與服務",
     taxes: "稅項",
@@ -77,6 +78,18 @@ export const settings: Messages["settings"] = {
     pageFooter: {
       label: "每頁下方的文字",
       help: "位於頁尾連結之上。",
+    },
+    maintenance: {
+      label: "關閉客戶頁面",
+      help: "已登入的員工仍可看到。API、郵件、工作和付款照常進行。",
+    },
+    maintenanceText: {
+      label: "關閉期間顯示的內容",
+      help: "留空時，whm 會請訪客稍後再來。",
+    },
+    maintenanceUrl: {
+      label: "將所有人轉到其他網址",
+      help: "例如您的狀態頁網址。填寫後不再顯示上面的文字。",
     },
     documentPaper: {
       label: "紙張",

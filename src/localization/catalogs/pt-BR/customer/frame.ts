@@ -10,6 +10,11 @@ export const frame: CustomerTexts["frame"] = {
   },
   terms: "Termos de serviço",
   privacy: "Política de privacidade",
+  closed: {
+    title: "Voltamos já",
+    text: "Estas páginas estão fechadas para manutenção. Volte mais tarde.",
+    toOthers: "Só a equipe vê esta página no momento. As páginas dos clientes estão fechadas.",
+  },
   unverified: "Confirme seu endereço de e-mail pelo link que enviamos a você.",
   sendAgain: "Enviar o link novamente",
   sent: "O link foi enviado.",

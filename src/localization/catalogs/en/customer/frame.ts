@@ -9,6 +9,11 @@ export const frame = {
   },
   terms: "Terms of service",
   privacy: "Privacy policy",
+  closed: {
+    title: "We will be right back",
+    text: "These pages are closed for maintenance. Please come back later.",
+    toOthers: "Only staff see this page at the moment. The pages for customers are closed.",
+  },
   unverified: "Please confirm your e-mail address with the link that we sent you.",
   sendAgain: "Send the link again",
   sent: "The link is on its way.",

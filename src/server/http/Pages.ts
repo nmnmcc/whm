@@ -27,7 +27,7 @@ import { pages as staffPages } from "#staff/Pages";
 import * as Staff from "#staff/routes";
 import * as StaffTexts from "#staff/Texts";
 
-import { frameOf } from "../Front.ts";
+import { closedIn, frameOf } from "../Front.ts";
 import { escaped } from "../Markup.ts";
 import { office } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
@@ -73,11 +73,14 @@ interface Side<Session, Clients, R> {
   /** Where someone signs in who wants to go to `next`, and where they are sent who did already. */
   readonly signIn: (next: string) => string;
   readonly home: string;
+  /** Whether whoever asks finds the pages closed. */
+  readonly isClosed: (settings: Settings) => Effect.Effect<boolean, never, R>;
   /** The folder with the script that takes over in the browser. */
   readonly folder: string;
   readonly render: (
     visit: Visit<Session>,
     settings: Settings,
+    isClosed: boolean,
   ) => Effect.Effect<Page, never, Clients | KeyValueStore.KeyValueStore | Router.Services>;
 }
 
@@ -160,12 +163,14 @@ const answerOf = <Session extends Preferences, Clients, R>(
     if (session !== null && isEntrance) return elsewhere(side.home, 303);
 
     const { settings } = yield* office;
+    const isClosed = yield* side.isClosed(settings);
+    if (isClosed && settings.maintenanceUrl !== null) return elsewhere(settings.maintenanceUrl.href, 302);
     const reading = readingOf(request, settings, session);
     const visit = { site: yield* siteView(settings), reading, openedAt: yield* DateTime.now, session };
     const services = Context.merge(clients, yield* Layer.build(own(side.routes, here)));
     const { made: shown, status } = yield* Backend.inTheNameOf(
       request,
-      Effect.provideContext(side.render(visit, settings), services),
+      Effect.provideContext(side.render(visit, settings, isClosed), services),
     );
     const { failures, model } = shown.rendered;
     yield* Effect.forEach(failures, ({ cause, path }) => Effect.logError(`A part of a page failed: ${path}`, cause), {
@@ -180,12 +185,14 @@ const answerOf = <Session extends Preferences, Clients, R>(
       side.folder === "customer" ? Look.ownSheet(url, settings) : "",
     ];
     const response = HttpServerResponse.text(documentOf(shown, Array.join(head, "")), {
-      status: model === undefined ? 500 : isKnown ? status : 404,
+      status: model === undefined ? 500 : isClosed ? 503 : isKnown ? status : 404,
       contentType: "text/html; charset=utf-8",
       headers: {
         "cache-control": "no-store",
         "content-language": reading.language,
         vary: "accept-language, cookie",
+        // Search engines come back, and do not forget the page. Nobody knows how long it takes.
+        ...(isClosed ? { "retry-after": "3600" } : {}),
       },
     });
     return yield* remembering(request, response);
@@ -226,11 +233,16 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
     session: Effect.flatMap(HttpApiBuilder.securityDecode(customerCookie), Sessions.customerOf),
     signIn: (next) => CustomerRoute.SignIn.href({ search: { next } }),
     home: CustomerRoute.Home.href(),
+    isClosed: ({ maintenance }) =>
+      maintenance
+        ? Effect.map(Effect.flatMap(HttpApiBuilder.securityDecode(staffCookie), Sessions.staffOf), Option.isNone)
+        : Effect.succeed(false),
     folder: "customer",
-    render: (seen: Visit<CustomerSession>, settings) => {
+    render: (seen: Visit<CustomerSession>, settings, isClosed) => {
       const { language } = seen.reading;
       const visit: CustomerVisit = {
         ...seen,
+        closed: isClosed ? closedIn(settings, language) : null,
         frame: frameOf(settings, language),
         words: settings.ownWords[language] ?? {},
       };
@@ -258,6 +270,7 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
     session: Effect.flatMap(HttpApiBuilder.securityDecode(staffCookie), Sessions.staffOf),
     signIn: (next) => StaffRoute.SignIn.href({ search: { next } }),
     home: StaffRoute.Overview.href(),
+    isClosed: () => Effect.succeed(false),
     folder: "staff",
     render: (seen: Visit<StaffSession>, { taxWrittenLines }) => {
       const visit: StaffVisit = { ...seen, taxWrittenLines };

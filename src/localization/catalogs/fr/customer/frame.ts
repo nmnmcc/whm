@@ -10,6 +10,11 @@ export const frame: CustomerTexts["frame"] = {
   },
   terms: "Conditions générales",
   privacy: "Politique de confidentialité",
+  closed: {
+    title: "Nous revenons tout de suite",
+    text: "Ces pages sont fermées pour maintenance. Veuillez revenir plus tard.",
+    toOthers: "Seule l’équipe voit cette page en ce moment. Les pages des clients sont fermées.",
+  },
   unverified: "Veuillez confirmer votre adresse e-mail à l’aide du lien que nous vous avons envoyé.",
   sendAgain: "Renvoyer le lien",
   sent: "Le lien a été envoyé.",

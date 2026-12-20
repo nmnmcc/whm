@@ -29,6 +29,7 @@ const site: SiteView = {
   timeZone: DateTime.zoneMakeNamedUnsafe("Europe/Berlin"),
   currencies: [euro],
   termsUrl: null,
+  isClosed: false,
   attachments: { types: [], megabytes: 1 },
   sourceUrl: "https://example.com/source",
   registration: true,

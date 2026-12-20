@@ -58,6 +58,11 @@ const rules = {
   /** A style sheet for the pages for customers. Staff never get it, so that nobody loses the way back. */
   ownStyles: setting(Notes, ""),
 
+  /** Whether the pages for customers are closed, and what they say then, or where they send everyone. */
+  maintenance: setting(Schema.Boolean, false),
+  maintenanceText: setting(TranslatedNotes, {}),
+  maintenanceUrl: setting(Schema.NullOr(WebAddress), null),
+
   /** What visitors read first. Without a text of the operator, there is one of whm. */
   startHeadline: setting(MaybeLine, {}),
   startText: setting(TranslatedNotes, {}),
@@ -202,6 +207,7 @@ export const Section = Schema.Literals([
   "front",
   "frame",
   "documents",
+  "maintenance",
   "invoices",
   "services",
   "taxes",
@@ -228,6 +234,9 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   brandPalette: "look",
   brandCorners: "look",
   ownStyles: "look",
+  maintenance: "maintenance",
+  maintenanceText: "maintenance",
+  maintenanceUrl: "maintenance",
   startHeadline: "front",
   startText: "front",
   startParts: "front",

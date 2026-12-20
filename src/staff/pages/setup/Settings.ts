@@ -123,6 +123,11 @@ export const Settings = Html.component({
           look: () => lookFields(h, texts, fields, form, said),
           front: () => frontFields(h, texts, fields, said),
           frame: () => frameFields(h, texts, fields, said),
+          maintenance: () => [
+            fields.checkbox(cell("maintenance"), said("maintenance")),
+            fields.translated(cell("maintenanceText"), { ...said("maintenanceText"), rows: 3 }),
+            fields.optionalText(cell("maintenanceUrl"), { ...said("maintenanceUrl"), type: "url" }),
+          ],
           documents: () => documentFields(texts, fields, said),
           invoices: () => [
             fields.text(cell("invoicePrefix"), said("invoicePrefix")),

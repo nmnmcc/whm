@@ -7,6 +7,7 @@ export const settings: Messages["settings"] = {
     front: "Start page",
     frame: "Menu and foot",
     documents: "Documents",
+    maintenance: "Maintenance",
     invoices: "Invoices",
     services: "Orders and services",
     taxes: "Taxes",
@@ -89,6 +90,18 @@ export const settings: Messages["settings"] = {
     pageFooter: {
       label: "Text below every page",
       help: "Above the links at the foot.",
+    },
+    maintenance: {
+      label: "Close the pages for customers",
+      help: "Staff who are signed in still see them. The API, mails, jobs and payments go on.",
+    },
+    maintenanceText: {
+      label: "What the pages say then",
+      help: "Without a text, whm asks everyone to come back later.",
+    },
+    maintenanceUrl: {
+      label: "Send everyone elsewhere",
+      help: "An address such as that of your status page. Then nobody sees the text.",
     },
     documentPaper: {
       label: "Paper",

@@ -9,6 +9,7 @@ import { Currency } from "./Money.ts";
 import { OwnWords } from "./OwnWords.ts";
 import { AttachmentLimits } from "./Support.ts";
 import { CountryCode, CurrencyCode } from "./Text.ts";
+import { FoundText } from "./Translated.ts";
 
 /** Whether the pages are light or dark, or as the device of the reader is. */
 export const Mode = Schema.Literals(["system", "light", "dark"]);
@@ -39,6 +40,8 @@ export const SiteView = Schema.Struct({
   /** The currencies on offer, the operator's own first. */
   currencies: Schema.Array(Currency),
   termsUrl: Schema.NullOr(Schema.String),
+  /** Whether only staff see the pages for customers at the moment. */
+  isClosed: Schema.Boolean,
   /** Which files can come with a message. */
   attachments: AttachmentLimits,
   /** Where everyone can get the source of the program that they use here, as its license promises them. */
@@ -68,6 +71,8 @@ export const CustomerVisit = Schema.Struct({
   frame: FrameView,
   words: OwnWords,
   session: Schema.NullOr(CustomerSession),
+  /** What someone reads who finds the pages closed. */
+  closed: Schema.NullOr(Schema.Struct({ text: Schema.NullOr(FoundText) })),
 });
 export type CustomerVisit = typeof CustomerVisit.Type;
 

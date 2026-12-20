@@ -1,7 +1,8 @@
 import { assert, layer } from "@effect/vitest";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Redacted } from "effect";
 import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 
+import { staffCookie } from "#domain/api/Access";
 import * as Front from "#server/Front";
 import { Assets } from "#server/http/Assets";
 import { Backend } from "#server/http/Backend";
@@ -9,7 +10,9 @@ import * as Look from "#server/http/Look";
 import * as Pages from "#server/http/Pages";
 import { inquiry, operation } from "#server/Operation";
 import * as OwnWords from "#server/OwnWords";
+import * as Sessions from "#server/Sessions";
 
+import { addAdmin } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 /** Nothing is built here, and no browser asks for scripts. */
@@ -18,17 +21,24 @@ const services = Layer.merge(Backend.layer, Layer.succeed(Assets, { vite: null, 
   Layer.provideMerge(World.layer),
 );
 
-const asked = (path: string, language = "en") =>
+const answered = (path: string, headers: Readonly<Record<string, string>> = {}) =>
   Effect.gen(function* () {
     const answer = yield* HttpRouter.toHttpEffect(Layer.merge(Pages.layer, Look.layer));
-    const request = new Request(`https://my.example.com${path}`, { headers: { "accept-language": language } });
-    const response = yield* Effect.provideService(
-      answer,
-      HttpServerRequest.HttpServerRequest,
-      HttpServerRequest.fromWeb(request),
+    const request = new Request(`https://my.example.com${path}`, { headers: { "accept-language": "en", ...headers } });
+    const response = HttpServerResponse.toWeb(
+      yield* Effect.provideService(answer, HttpServerRequest.HttpServerRequest, HttpServerRequest.fromWeb(request)),
     );
-    return yield* Effect.promise(() => HttpServerResponse.toWeb(response).text());
+    return { headers: response.headers, status: response.status, text: yield* Effect.promise(() => response.text()) };
   }).pipe(Effect.scoped);
+
+const asked = (path: string, language = "en") =>
+  Effect.map(answered(path, { "accept-language": language }), ({ text }) => text);
+
+/** The cookie of an administrator who is signed in. */
+const asStaff = Effect.gen(function* () {
+  const token = yield* operation(Sessions.begin({ _tag: "Admin", id: yield* addAdmin("Grace") }));
+  return { cookie: `${staffCookie.key}=${Redacted.value(token)}` };
+});
 
 const save = (id: string, text: string) => operation(OwnWords.save({ language: "en", id, text }));
 const found = (search: string) => inquiry(OwnWords.list({ language: "en", search }));
@@ -111,6 +121,30 @@ layer(services)("What visitors find", (test) => {
       yield* save("pages.titles.Store", "");
       assert.notInclude(yield* asked("/store"), "Our offers");
       assert.strictEqual((yield* Effect.flip(save("pages.titles.Nowhere", "Here")))._tag, "NotFound");
+    }),
+  );
+
+  test.effect("is closed to everyone but staff during maintenance", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ maintenance: true, maintenanceText: { en: "New discs", de: "Neue Platten" } });
+      const closed = yield* answered("/store", { "accept-language": "de" });
+      assert.strictEqual(closed.status, 503);
+      assert.strictEqual(closed.headers.get("retry-after"), "3600");
+      assert.include(closed.text, "Neue Platten");
+      assert.notInclude(closed.text, 'href="/store"');
+      assert.strictEqual((yield* answered("/login")).status, 503);
+      assert.strictEqual((yield* answered("/admin/login")).status, 200);
+
+      const staff = yield* asStaff;
+      const open = yield* answered("/store", staff);
+      assert.strictEqual(open.status, 200);
+      assert.include(open.text, "Only staff see this page");
+      assert.include((yield* answered("/admin", staff)).text, "/admin/settings/maintenance");
+
+      yield* World.setRules({ maintenance: true, maintenanceUrl: "https://status.example/" });
+      const sent = yield* answered("/store");
+      assert.strictEqual(sent.headers.get("location"), "https://status.example/");
+      assert.strictEqual((yield* answered("/store", staff)).status, 200);
     }),
   );
 });

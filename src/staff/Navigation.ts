@@ -63,6 +63,7 @@ const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly place
     places: [
       rules("company", "storefront"),
       rules("accounts", "how_to_reg"),
+      rules("maintenance", "construction"),
       place("Admins", StaffRoute.Admins, "badge"),
       place("Roles", StaffRoute.Roles, "admin_panel_settings"),
       place("ApiKeys", StaffRoute.ApiKeys, "key"),

@@ -237,6 +237,21 @@ const Frame = Html.component({
                 ...marked([entry]),
               })),
             ),
+          h.div
+            .class("above")
+            .children(
+              site.isClosed &&
+                h.p
+                  .class("notice notice-warn")
+                  .children(
+                    frame.closed,
+                    " ",
+                    Navigation.maySee(session, "Settings") &&
+                      h.a
+                        .attr("href", StaffRoute.Settings.href({ params: { section: "maintenance" } }))
+                        .children(texts.settings.section.maintenance),
+                  ),
+            ),
           main.children(
             here?.home !== undefined &&
               path !== here.home() &&

@@ -15,6 +15,7 @@ import * as Address from "#components/Address";
 import { Brand, FabLink, Tabs, Telling } from "#components/Frame";
 import { Languages } from "#components/Languages";
 import { Leave } from "#components/Leave";
+import { Page } from "#components/Page";
 import { foreign, Prose } from "#components/Prose";
 import { SignOut } from "#components/SignOut";
 import { catalog, Words } from "#components/Words";
@@ -93,7 +94,7 @@ const Frame = Html.component({
   ],
   view: (h, { hasSentLink, menu, mode, route }) => {
     const { texts, visit, words } = h.reads;
-    const { frame: own, session, site } = visit;
+    const { closed, frame: own, session, site } = visit;
     const { common } = words.messages;
     const { frame, titles } = texts;
 
@@ -125,6 +126,9 @@ const Frame = Html.component({
     /** What the operator has above or below every page. */
     const around = (text: Found | null) =>
       text !== null && h.div.class("around").attr("lang", foreign(words, text)).children(Prose(h, text.text));
+    const above = h.div
+      .class("above")
+      .children(site.isClosed && h.p.class("notice notice-warn").children(frame.closed.toOthers), around(own.header));
     const foot = h.footer.class("foot").children(
       around(own.footer),
       Array.isReadonlyArrayNonEmpty(own.accounts) &&
@@ -154,6 +158,33 @@ const Frame = Html.component({
         h.a.attr("href", site.sourceUrl).children(common.source),
       ),
     );
+
+    if (closed !== null) {
+      return Telling(h, words, () =>
+        h.div.class("app").children(
+          skip,
+          h.header.class("bar").children(brand),
+          h.main
+            .class("content")
+            .id("content")
+            .children(
+              Page(h, {
+                props: { title: frame.closed.title, isPrivate: true },
+                view: (page) =>
+                  h.section
+                    .class("stack")
+                    .children(
+                      page.title(h.h1),
+                      closed.text === null
+                        ? h.p(frame.closed.text)
+                        : h.div.attr("lang", foreign(words, closed.text)).children(Prose(h, closed.text.text)),
+                    ),
+              }),
+            ),
+          foot,
+        ),
+      );
+    }
 
     if (session === null) {
       return Telling(h, words, () =>
@@ -190,7 +221,7 @@ const Frame = Html.component({
             menu: { label: common.menu, onToggle: (isOpen) => Message.ToggledMenu({ isOpen, isInFront: true }) },
             sections: [{ destinations: open }],
           }),
-          around(own.header),
+          above,
           h.main
             .class("content")
             .id("content")
@@ -262,7 +293,7 @@ const Frame = Html.component({
                 current: route._tag === tag ? "page" : undefined,
               })),
             ),
-          around(own.header),
+          above,
           h.main
             .class("content stack")
             .id("content")
