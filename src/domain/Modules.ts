@@ -68,7 +68,8 @@ export const addonPrefix = "addon";
 /**
  * Panels and hypervisors, with what a product tells them about its accounts.
  * Where `lists` is true, all accounts of a server can be read and compared
- * with the services; `plan` is the setting that names the plan of an account.
+ * with the services, and where `signsIn` is, staff can be signed in to the
+ * panel; `plan` is the setting that names the plan of an account.
  * Options of a product may set what `options` names: settings, which they
  * override, and `limits`. `actions` is what staff, and customers where the
  * operator allows it, can do to a machine.
@@ -77,6 +78,7 @@ export const panels = {
   cpanel: {
     label: "cPanel & WHM",
     lists: true,
+    signsIn: true,
     plan: "package",
     settings: Schema.Struct({ package: Line, dedicatedIp: Schema.Boolean, reseller: Schema.Boolean }),
     options: [
@@ -293,6 +295,7 @@ const described: {
   readonly [Name in PanelName]: {
     readonly options: ReadonlyArray<keyof PanelSettings<Name> | Limit | typeof addonPrefix>;
     readonly actions: ReadonlyArray<MachineAction>;
+    readonly signsIn?: boolean;
   };
 } = panels;
 
@@ -302,6 +305,9 @@ export const understands = (panel: PanelName, name: string): boolean =>
   (String.startsWith(addonPrefix)(name) && Array.contains(described[panel].options, addonPrefix));
 
 export const actionsOf = (panel: PanelName): ReadonlyArray<MachineAction> => described[panel].actions;
+
+/** Whether staff can be signed in to the panel itself as the user of wsctl there. */
+export const signsIn = (panel: PanelName): boolean => described[panel].signsIn === true;
 
 /** The names under which a panel takes options. Add-on plans take any name that begins with `addon`. */
 export const optionNamesOf = (panel: PanelName) => described[panel].options;

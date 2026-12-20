@@ -229,6 +229,8 @@ export const Activity = Schema.TaggedUnion({
   /** Staff let the numbers of a kind of document go on from a higher one. */
   NumberAdvanced: { document: DocumentKind, number: Text },
   RecordSaved: { record: RecordKind, name: Text },
+  /** Staff were signed in to the panel of a server. */
+  ServerEntered: { name: Text },
   /** The text is the one of wsctl for which the operator has words, or had some. */
   TextReworded: { language: Language, text: Text },
   RecordDeleted: { record: RecordKind, name: Text },

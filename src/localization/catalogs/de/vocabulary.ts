@@ -32,6 +32,7 @@ export const vocabulary: Messages["vocabulary"] = {
     billing: "Abrechnung",
     "billing.refunds": "Erstattungen",
     services: "Dienste und Domains",
+    "servers.signIn": "Anmeldung an den Panels der Server",
     support: "Support",
     "support.delete": "Anfragen und Nachrichten löschen",
     catalog: "Katalog",

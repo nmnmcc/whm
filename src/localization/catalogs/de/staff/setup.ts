@@ -278,6 +278,7 @@ export const setup: StaffTexts["setup"] = {
     groupHint:
       "Ein Produkt kann auf jedem Server einer Gruppe eingerichtet werden. Wie sich die Gruppe füllt, steht unter der Liste der Server.",
     groups: "Gruppen",
+    enter: "Am Panel anmelden",
     groupsHint:
       "Wie jede Gruppe den Server für einen neuen Dienst wählt. Deaktivierte und volle Server werden übergangen.",
     filling: "Füllt",

@@ -202,7 +202,12 @@ const panels = Effect.map(Effect.all([Elsewhere, Site]), ([{ accounts }, { url }
       }),
   };
   return Panel.Panels.of({
-    cpanel: Panel.define("cpanel", { ...definition, ...listing, open: (_, settings) => panelOf(settings.package) }),
+    cpanel: Panel.define("cpanel", {
+      ...definition,
+      ...listing,
+      signIn: () => Effect.succeed(new URL(addressIn({ url: url.href }, path.panel("root")))),
+      open: (_, settings) => panelOf(settings.package),
+    }),
     directadmin: Panel.define("directadmin", {
       ...definition,
       ...listing,

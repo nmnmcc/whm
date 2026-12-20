@@ -17,6 +17,7 @@ export const Permission = Schema.Literals([
   "billing",
   "billing.refunds",
   "services",
+  "servers.signIn",
   "support",
   "support.delete",
   "catalog",

@@ -41,6 +41,14 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.get("server", "/servers/:id", { params: server, success: ServerView, error }),
     HttpApiEndpoint.put("editServer", "/servers/:id", { params: server, payload: ServerEdit, error }),
     HttpApiEndpoint.delete("removeServer", "/servers/:id", { params: server, error }),
+    /** A link that signs whoever asks in to the panel of the server, as the user of wsctl there. */
+    HttpApiEndpoint.post("enterServer", "/servers/:id/sign-ins", {
+      params: server,
+      success: Schema.URLFromString,
+      error,
+    })
+      .annotate(NeedsOfStaff, "servers.signIn")
+      .middleware(StaffInPerson),
     /** The groups that servers name, and how each of them fills. */
     HttpApiEndpoint.get("serverGroups", "/server-groups", { success: Schema.Array(ServerGroup), error }),
     HttpApiEndpoint.put("saveServerGroup", "/server-groups", { payload: ServerGroup, error }),

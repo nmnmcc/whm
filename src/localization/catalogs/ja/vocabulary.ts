@@ -32,6 +32,7 @@ export const vocabulary: Messages["vocabulary"] = {
     billing: "請求",
     "billing.refunds": "返金",
     services: "サービスとドメイン",
+    "servers.signIn": "サーバーのコントロールパネルへのログイン",
     support: "サポート",
     "support.delete": "お問い合わせとメッセージの削除",
     catalog: "商品カタログ",

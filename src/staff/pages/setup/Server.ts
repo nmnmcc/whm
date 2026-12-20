@@ -10,13 +10,14 @@ import { Head, Part } from "#components/Record";
 import { Facts, Moment } from "#components/Show";
 import { Words } from "#components/Words";
 import { ServerId } from "#domain/Ids";
-import { panels } from "#domain/Modules";
+import { panels, signsIn } from "#domain/Modules";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Connection } from "./Connection.ts";
+import { PanelEntrance } from "./PanelEntrance.ts";
 import { AnswerBadge, EditForm, EditServer, filled, ServerInputs, ServerState } from "./ServerForm.ts";
 
 class GetServer extends UiHttpApi.QueryService<GetServer>()("staff/GetServer", {
@@ -75,6 +76,7 @@ export const Server = Html.component({
                     : used,
                 ),
                 actions: [
+                  signsIn(module) && visit.may("servers.signIn") && PanelEntrance(h, { props: { id } }),
                   panels[module].lists &&
                     visit.sees("ServerAccounts") &&
                     LinkButton(h, {

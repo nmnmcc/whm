@@ -78,6 +78,9 @@ so the customer hears of it only when staff answer.
 Make an API token in WHM, for `root` or for a reseller, with the right to create, change, suspend and delete accounts and to
 create user sessions. **Package** is the name of the package in WHM, with the prefix of the reseller if there is one.
 
+Staff whose role has **Sign in to the panels of servers** go from the page of the server to WHM with **Sign in to the
+panel**, as the user of the token, without its password. The log says who did.
+
 ### DirectAdmin
 
 Make a login key for an administrator or a reseller. The account gets the **IP address** of the product, or that of the

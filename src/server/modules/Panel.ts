@@ -95,6 +95,8 @@ export interface PanelDriver {
   readonly test: (server: Server) => Effect.Effect<void, ModuleError>;
   /** All accounts of the server, those of resellers too. */
   readonly accounts?: (server: Server) => Effect.Effect<ReadonlyArray<Listed>, ModuleError>;
+  /** A link that signs staff in to the panel itself as the user of wsctl, once. */
+  readonly signIn?: (server: Server) => Effect.Effect<URL, ModuleError>;
   readonly open: (server: Server, settings: Schema.Json) => Effect.Effect<Panel, ModuleError>;
 }
 
@@ -102,6 +104,11 @@ export interface PanelDriver {
 type Listing<Name extends PanelName> = (typeof panels)[Name]["lists"] extends true
   ? Required<Pick<PanelDriver, "accounts">>
   : { readonly accounts?: never };
+
+/** A panel that is said to sign staff in has to. */
+type Signing<Name extends PanelName> = (typeof panels)[Name] extends { readonly signsIn: true }
+  ? Required<Pick<PanelDriver, "signIn">>
+  : { readonly signIn?: never };
 
 /** A panel does what its description says can be done to its machines. */
 type Acting<Name extends PanelName> = (typeof panels)[Name]["actions"] extends readonly []
@@ -115,7 +122,8 @@ type Acting<Name extends PanelName> = (typeof panels)[Name]["actions"] extends r
     };
 
 export type PanelDefinition<Name extends PanelName> = Pick<PanelDriver, "test" | "usernameLength"> &
-  Listing<Name> & {
+  Listing<Name> &
+  Signing<Name> & {
     readonly reservedPrefixes?: ReadonlyArray<string>;
     readonly open: (server: Server, settings: PanelSettings<Name>) => Acting<Name>;
   };

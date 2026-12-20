@@ -270,6 +270,7 @@ export const setup: StaffTexts["setup"] = {
     group: "群組",
     groupHint: "產品可在群組內的任一伺服器上開通。群組的分配方式見伺服器列表下方。",
     groups: "群組",
+    enter: "登入控制面板",
     groupsHint: "各群組為新服務選擇伺服器的方式。已停用和已滿的伺服器不參與分配。",
     filling: "分配方式",
     fillings: { emptiest: "優先最空閒的", inTurn: "依序輪流" },

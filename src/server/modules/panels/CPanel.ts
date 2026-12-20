@@ -169,6 +169,11 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
     usernameLength: 8,
     reservedPrefixes: ["test"],
     test: (server) => Effect.asVoid(connect(http, server).ask("version", {}, Version)),
+    signIn: (server) =>
+      Effect.map(
+        connect(http, server).ask("create_user_session", { user: server.username, service: "whostmgrd" }, Session),
+        ({ data }) => data.url,
+      ),
     accounts: (server) =>
       connect(http, server)
         .ask("listaccts", { want: Array.join(Struct.keys(Listing.fields.data.fields.acct.value.fields), ",") }, Listing)

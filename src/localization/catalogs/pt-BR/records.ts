@@ -248,6 +248,7 @@ export const activity: Messages["activity"] = (format) => ({
   SignInFailed: () => "Falha no acesso à conta",
   ActingBegun: () => "Início de ações em nome do cliente",
   RecordSaved: ({ record, name }) => `Registro salvo: ${records[record]} “${name}”`,
+  ServerEntered: ({ name }) => `Login no painel do servidor “${name}”`,
   RecordDeleted: ({ record, name }) => `Registro excluído: ${records[record]} “${name}”`,
   TextReworded: ({ language, text }) => `Texto das páginas alterado (${endonyms[language]}): ${text}`,
   RecordsArranged: ({ record }) => `Ordem alterada: ${records[record]}`,

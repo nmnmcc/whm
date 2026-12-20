@@ -209,6 +209,7 @@ export const activity: Messages["activity"] = (format) => ({
   SignInFailed: () => "Failed to sign in",
   ActingBegun: () => "Began to act for the customer",
   RecordSaved: ({ record, name }) => `Saved ${records[record]} ${name}`,
+  ServerEntered: ({ name }) => `Signed in to the panel of server ${name}`,
   RecordDeleted: ({ record, name }) => `Deleted ${records[record]} ${name}`,
   TextReworded: ({ language, text }) => `Changed a text of the pages (${endonyms[language]}): ${text}`,
   RecordsArranged: ({ record }) => `Changed the order: ${records[record]}`,

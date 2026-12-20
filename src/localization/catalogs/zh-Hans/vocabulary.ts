@@ -32,6 +32,7 @@ export const vocabulary: Messages["vocabulary"] = {
     billing: "账务",
     "billing.refunds": "退款",
     services: "服务与域名",
+    "servers.signIn": "登录服务器的控制面板",
     support: "支持",
     "support.delete": "删除工单和消息",
     catalog: "产品目录",

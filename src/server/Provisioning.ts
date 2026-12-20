@@ -34,6 +34,7 @@ import * as Panel from "./modules/Panel.ts";
 import {
   Account,
   asked,
+  audit,
   auditAccount,
   inquiry,
   known,
@@ -488,6 +489,18 @@ const reach = Effect.fnUntraced(function* (id: ServerId) {
   const drivers = yield* Panel.Panels;
   const server = yield* inquiry(asked(read.query.servers.findFirst({ where: { id } })));
   return { driver: drivers[server.module], server: yield* serverOf(server) };
+});
+
+/** Signs whoever asks in to the panel of a server, as the user of wsctl there. */
+export const enter = Effect.fn("Provisioning.enter")(function* (id: ServerId) {
+  const { driver, server } = yield* reach(id);
+  if (driver.signIn === undefined) return yield* refuse("module_unavailable");
+  const { module, name } = yield* inquiry(
+    Database.use(({ read }) => known(read.query.servers.findFirst({ where: { id } }))),
+  );
+  const url = yield* driver.signIn(server).pipe(logged(module, "login", name));
+  yield* operation(audit({ _tag: "ServerEntered", name }));
+  return url;
 });
 
 /** Whether a server can be reached and lets wsctl in. */

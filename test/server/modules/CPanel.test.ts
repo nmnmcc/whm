@@ -306,4 +306,14 @@ describe("cPanel", () => {
       assert.strictEqual((yield* failureOf(login("/login"))).reason, "Unreachable");
     }),
   );
+
+  it.effect("signs staff in to WHM as its own user", () =>
+    Effect.gen(function* () {
+      const url = "https://panel.example.net:2087/cpsess2/login/?session=reseller%3Ay";
+      const { calls, driver } = yield* play(cpanel, { create_user_session: accepted(`{"url":"${url}"}`) });
+      const link = yield* driver.signIn?.(server) ?? Effect.die("There is no sign-in.");
+      assert.strictEqual(link.href, url);
+      assert.deepStrictEqual(yield* calls, [["create_user_session", { user: "reseller", service: "whostmgrd" }]]);
+    }),
+  );
 });

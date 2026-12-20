@@ -26,6 +26,7 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     server: ({ params }) => inquiry(Servers.view(params.id)),
     editServer: ({ params, payload }) => operation(Servers.edit(params.id, payload)),
     removeServer: ({ params }) => operation(Servers.remove(params.id)),
+    enterServer: ({ params }) => explained(Provisioning.enter(params.id)),
     serverGroups: () => inquiry(Servers.groups),
     saveServerGroup: ({ payload }) => operation(Servers.saveGroup(payload)),
     serverConnection: ({ params }) => Provisioning.connection(params.id),

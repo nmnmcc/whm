@@ -240,6 +240,7 @@ const panel = (outside: Outer) =>
     usernameLength: 8,
     reservedPrefixes: ["test"],
     test: () => called(outside, "test"),
+    signIn: ({ username }) => Effect.as(called(outside, `sign in ${username}`), new URL("https://whm.example/session")),
     accounts: () =>
       Effect.andThen(
         called(outside, "list"),

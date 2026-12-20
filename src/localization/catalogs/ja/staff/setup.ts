@@ -272,6 +272,7 @@ export const setup: StaffTexts["setup"] = {
     groupHint:
       "商品はグループ内のいずれかのサーバーに設定されます。グループの割り当て方法はサーバー一覧の下で設定します。",
     groups: "グループ",
+    enter: "コントロールパネルにログイン",
     groupsHint: "各グループが新しいサービスのサーバーをどう選ぶかです。無効なサーバーと満杯のサーバーは除外されます。",
     filling: "割り当て方法",
     fillings: { emptiest: "最も空いているサーバーから", inTurn: "順番に" },

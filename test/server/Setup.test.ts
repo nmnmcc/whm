@@ -134,6 +134,16 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
     }),
   );
 
+  test.effect("sign staff in to their panel where it can, and the log says so", () =>
+    Effect.gen(function* () {
+      const [one] = yield* inquiry(Servers.list);
+      const id = yield* known(Effect.succeed(one?.id));
+      assert.strictEqual((yield* Provisioning.enter(id)).href, "https://whm.example/session");
+      const entered = yield* lastActivity;
+      assert.deepStrictEqual(entered, { _tag: "ServerEntered", name: "One" });
+    }),
+  );
+
   test.effect("tell how full they are, and stay while a service is on them", () =>
     Effect.gen(function* () {
       yield* operation(Servers.add(server));

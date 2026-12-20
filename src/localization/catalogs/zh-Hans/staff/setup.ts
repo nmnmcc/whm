@@ -270,6 +270,7 @@ export const setup: StaffTexts["setup"] = {
     group: "分组",
     groupHint: "产品可在分组内的任一服务器上开通。分组的分配方式见服务器列表下方。",
     groups: "分组",
+    enter: "登录控制面板",
     groupsHint: "各分组为新服务选择服务器的方式。已停用和已满的服务器不参与分配。",
     filling: "分配方式",
     fillings: { emptiest: "优先最空闲的", inTurn: "依次轮流" },
