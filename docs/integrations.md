@@ -89,6 +89,9 @@ create user sessions. **Package** is the name of the package in WHM, with the pr
 With **Keep the DNS zone**, the domain of a deleted account stays in the DNS of the server, for instance if its mail is
 elsewhere.
 
+Customers go from the page of their service to cPanel, or directly to its mailboxes, files, databases, backups or
+domains, or to webmail, without a password.
+
 Staff whose role has **Sign in to the panels of servers** go from the page of the server to WHM with **Sign in to the
 panel**, as the user of the token, without its password. The log says who did.
 

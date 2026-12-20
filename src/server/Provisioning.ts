@@ -15,7 +15,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { Choices } from "#domain/Choice";
 import { isPaying } from "#domain/Hold";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
-import type { MachineAction, PanelName } from "#domain/Modules";
+import { type MachineAction, type PanelName, type Shortcut, shortcutsOf } from "#domain/Modules";
 import type { Filling, ServerConnection, ServerTrouble } from "#domain/Servers";
 import type { PanelAbilities } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
@@ -441,16 +441,17 @@ const mayDo = Effect.fnUntraced(function* (action: MachineAction) {
 /** What can be done with the panel of a service, by whoever asks. */
 export const abilities = Effect.fn("Provisioning.abilities")(function* (subject: Subject) {
   return yield* running(subject).pipe(
-    Effect.flatMap(({ panel }) =>
+    Effect.flatMap(({ module, panel }) =>
       Effect.map(Effect.filter(Struct.keys(panel.act ?? {}), mayDo), (actions): PanelAbilities => ({
         login: panel.login !== undefined,
+        shortcuts: panel.login === undefined ? [] : shortcutsOf(module),
         usage: panel.usage !== undefined,
         password: true,
         actions,
       })),
     ),
     Effect.catchTag(["ModuleError", "Refused"], () =>
-      Effect.succeed({ login: false, usage: false, password: false, actions: [] }),
+      Effect.succeed({ login: false, shortcuts: [], usage: false, password: false, actions: [] }),
     ),
   );
 });
@@ -474,10 +475,12 @@ export const act = Effect.fn("Provisioning.act")(function* (subject: Subject, ac
 });
 
 /** A link that signs someone in to the panel of a service. */
-export const login = Effect.fn("Provisioning.login")(function* (subject: Subject) {
+export const login = Effect.fn("Provisioning.login")(function* (subject: Subject, to: Shortcut | null) {
   const { account, module, panel, service } = yield* running(subject);
-  if (panel.login === undefined) return yield* refuse("module_unavailable");
-  const url = yield* panel.login(account).pipe(logged(module, "login", account.username));
+  if (panel.login === undefined || (to !== null && !Array.contains(shortcutsOf(module), to))) {
+    return yield* refuse("module_unavailable");
+  }
+  const url = yield* panel.login(account, to).pipe(logged(module, "login", account.username));
   yield* operation(
     withAccount(subject.customerId)(
       Effect.flatMap(Services.reference(service), (reference) =>

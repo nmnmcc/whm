@@ -32,6 +32,15 @@ export const services: CustomerTexts["services"] = {
   panel: {
     title: "控制面板",
     open: "打开控制面板",
+    shortcuts: "控制面板的各项功能",
+    shortcut: {
+      mail: "邮箱",
+      webmail: "网页邮箱",
+      files: "文件",
+      databases: "数据库",
+      backups: "备份",
+      domains: "域名",
+    },
     disk: "存储空间",
     traffic: "流量",
     of: (used: string, limit: string) => `${used} / ${limit}`,

@@ -33,6 +33,15 @@ export const services: CustomerTexts["services"] = {
   panel: {
     title: "コントロールパネル",
     open: "コントロールパネルを開く",
+    shortcuts: "コントロールパネルの各機能",
+    shortcut: {
+      mail: "メールボックス",
+      webmail: "Web メール",
+      files: "ファイル",
+      databases: "データベース",
+      backups: "バックアップ",
+      domains: "ドメイン",
+    },
     disk: "ディスク使用量",
     traffic: "転送量",
     of: (used: string, limit: string) => `${used} / ${limit}`,

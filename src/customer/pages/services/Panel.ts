@@ -15,6 +15,7 @@ import { Leave } from "#components/Leave";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
+import { Shortcut } from "#domain/Modules";
 import { minimumLength, NewPassword } from "#domain/Password";
 
 import { commands, outside } from "../../Client.ts";
@@ -46,9 +47,10 @@ class SetPanelPassword extends UiHttpApi.CommandService<SetPanelPassword>()("cus
   invalidates: () => [],
 }) {}
 
-const OpenButton = Action.make("OpenButton", ServiceId, {
+/** Signs in to the first page of the panel, or directly to a part of it. */
+const OpenButton = Action.make("OpenButton", Schema.Struct({ id: ServiceId, to: Schema.NullOr(Shortcut) }), {
   command: SignInToPanel,
-  args: (id) => ({ params: { id } }),
+  args: ({ id, to }) => ({ params: { id }, query: to === null ? {} : { to } }),
 });
 const PasswordForm = Form.about("PasswordForm", ServiceId, {
   input: Schema.Struct({ password: NewPassword }),
@@ -118,6 +120,7 @@ export const Panel = Html.component({
         ({ actions, login, password, usage }) =>
           !(login || password || usage || Array.isReadonlyArrayNonEmpty(actions)),
       );
+      const signedIn = { Done: ({ result }: { readonly result: URL }) => Message.SignedIn({ url: result }) };
       if (hasNone) return h.section.attr("hidden", "");
       return h.section.class("stack").children(
         h.h2(own.title),
@@ -126,13 +129,26 @@ export const Panel = Html.component({
             AsyncResult.isFailure(h.queries.abilities)
               ? h.p.class("faint").children(own.unreachable)
               : h.p.class("loading").attr("role", "status").children(words.messages.common.loading),
-          onSome: ({ actions, login, password, usage }) =>
+          onSome: ({ actions, login, password, shortcuts, usage }) =>
             h.div.class("stack").children(
               login &&
                 OpenButton(h, {
-                  props: { subject: id, label: own.open, look: "primary" },
-                  onEmit: { Done: ({ result }) => Message.SignedIn({ url: result }) },
+                  props: { subject: { id, to: null }, label: own.open, look: "primary" },
+                  onEmit: signedIn,
                 }),
+              Array.isReadonlyArrayNonEmpty(shortcuts) &&
+                h.nav
+                  .attr("aria-label", own.shortcuts)
+                  .class("row")
+                  .children(
+                    ...Array.map(shortcuts, (to) =>
+                      OpenButton(h, {
+                        key: to,
+                        props: { subject: { id, to }, label: own.shortcut[to], look: "plain" },
+                        onEmit: signedIn,
+                      }),
+                    ),
+                  ),
               usage && Usage(h, { props: { id } }),
               Array.isReadonlyArrayNonEmpty(actions) && Machine(h, { props: { id, title, actions } }),
               password &&

@@ -7,7 +7,7 @@ import { Choices } from "./Choice.ts";
 import { Cycle, Recurring } from "./Cycle.ts";
 import { Agreed } from "./Discount.ts";
 import { CancelRequestId, CustomerId, OrderId, ProductId, ServerId, ServiceAddonId, ServiceId } from "./Ids.ts";
-import { MachineAction, PanelName, Secret } from "./Modules.ts";
+import { MachineAction, PanelName, Secret, Shortcut } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { CustomerName, InvoiceName, OrderName, ProductName, ServiceName } from "./Reference.ts";
 import { Suspension } from "./Suspension.ts";
@@ -57,9 +57,15 @@ export const PanelWork = Schema.TaggedUnion({
 });
 export type PanelWork = typeof PanelWork.Type;
 
+/** Where a sign-in to the panel of a service leads: a part of it, or else its first page. */
+export const SignInTo = Schema.Struct({ to: Schema.optionalKey(Shortcut) });
+export type SignInTo = typeof SignInTo.Type;
+
 /** What can be done at the panel of a service, by whoever asks. */
 export const PanelAbilities = Schema.Struct({
   login: Schema.Boolean,
+  /** The parts of the panel that it can sign in to directly. */
+  shortcuts: Schema.Array(Shortcut),
   usage: Schema.Boolean,
   password: Schema.Boolean,
   /** What its module can do to a machine, and the reader may. */

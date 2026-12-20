@@ -32,6 +32,15 @@ export const services = {
   panel: {
     title: "Control panel",
     open: "Open the control panel",
+    shortcuts: "Parts of the control panel",
+    shortcut: {
+      mail: "Mailboxes",
+      webmail: "Webmail",
+      files: "Files",
+      databases: "Databases",
+      backups: "Backups",
+      domains: "Domains",
+    },
     disk: "Storage",
     traffic: "Traffic",
     of: (used: string, limit: string) => `${used} of ${limit}`,

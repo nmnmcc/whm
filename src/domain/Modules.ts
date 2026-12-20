@@ -63,6 +63,10 @@ export type Limit = keyof typeof limits;
 export const MachineAction = Schema.Literals(["start", "shutdown", "reboot", "reinstall"]);
 export type MachineAction = typeof MachineAction.Type;
 
+/** A part of a panel that customers can be signed in to directly, instead of its first page. */
+export const Shortcut = Schema.Literals(["mail", "webmail", "files", "databases", "backups", "domains"]);
+export type Shortcut = typeof Shortcut.Type;
+
 /** The name under which options give a panel its add-on plans: every option whose name at the panel begins with it. */
 export const addonPrefix = "addon";
 
@@ -80,6 +84,7 @@ export const panels = {
     label: "cPanel & WHM",
     lists: true,
     signsIn: true,
+    shortcuts: ["mail", "webmail", "files", "databases", "backups", "domains"],
     plan: "package",
     settings: Schema.Struct({
       package: Line,
@@ -436,6 +441,7 @@ const described: {
     readonly options: ReadonlyArray<keyof PanelSettings<Name> | Limit | typeof addonPrefix>;
     readonly actions: ReadonlyArray<MachineAction>;
     readonly signsIn?: boolean;
+    readonly shortcuts?: ReadonlyArray<Shortcut>;
   };
 } = panels;
 
@@ -445,6 +451,9 @@ export const understands = (panel: PanelName, name: string): boolean =>
   (String.startsWith(addonPrefix)(name) && Array.contains(described[panel].options, addonPrefix));
 
 export const actionsOf = (panel: PanelName): ReadonlyArray<MachineAction> => described[panel].actions;
+
+/** The parts of its panel that a customer can be signed in to directly. */
+export const shortcutsOf = (panel: PanelName): ReadonlyArray<Shortcut> => described[panel].shortcuts ?? [];
 
 /** Whether staff can be signed in to the panel itself as the user of wsctl there. */
 export const signsIn = (panel: PanelName): boolean => described[panel].signsIn === true;

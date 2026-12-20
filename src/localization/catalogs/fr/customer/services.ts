@@ -34,6 +34,15 @@ export const services: CustomerTexts["services"] = {
   panel: {
     title: "Panneau de gestion",
     open: "Ouvrir le panneau de gestion",
+    shortcuts: "Rubriques du panneau de contrôle",
+    shortcut: {
+      mail: "Boîtes aux lettres",
+      webmail: "Webmail",
+      files: "Fichiers",
+      databases: "Bases de données",
+      backups: "Sauvegardes",
+      domains: "Domaines",
+    },
     disk: "Espace disque",
     traffic: "Trafic",
     of: (used: string, limit: string) => `${used} sur ${limit}`,

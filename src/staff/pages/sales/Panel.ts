@@ -39,7 +39,7 @@ const WorkButton = Action.make("WorkButton", Schema.Struct({ id: ServiceId, work
 });
 const SignInButton = Action.make("SignInButton", ServiceId, {
   command: SignInToPanel,
-  args: (id) => ({ params: { id } }),
+  args: (id) => ({ params: { id }, query: {} }),
 });
 
 const Message = UiSchema.TaggedEnum({ SignedIn: { url: Schema.URLFromString } });

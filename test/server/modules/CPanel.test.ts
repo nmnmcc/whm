@@ -2,6 +2,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { Effect, type Schema } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
+import type { Shortcut } from "#domain/Modules";
 import { Email, HostName } from "#domain/Text";
 import type { Account } from "#server/modules/Panel";
 import { cpanel } from "#server/modules/panels/CPanel";
@@ -299,7 +300,7 @@ describe("cPanel", () => {
     Effect.gen(function* () {
       const login = Effect.fnUntraced(function* (url: string) {
         const { calls, panel } = yield* open({ create_user_session: accepted(`{"url":"${url}"}`) });
-        const link = yield* panel.login?.(account) ?? Effect.die("There is no login.");
+        const link = yield* panel.login?.(account, null) ?? Effect.die("There is no login.");
         assert.deepStrictEqual(yield* calls, [["create_user_session", { user: "joshop", service: "cpaneld" }]]);
         return link.href;
       });
@@ -307,6 +308,20 @@ describe("cPanel", () => {
       assert.strictEqual(yield* login(url), url);
       assert.strictEqual((yield* failureOf(login("javascript:alert(1)"))).reason, "Unreachable");
       assert.strictEqual((yield* failureOf(login("/login"))).reason, "Unreachable");
+    }),
+  );
+
+  it.effect("signs a customer in to a part of cPanel, or to webmail", () =>
+    Effect.gen(function* () {
+      const url = "https://panel.example.net:2083/cpsess1/login/?session=joshop%3Ax";
+      const { calls, panel } = yield* open({ create_user_session: accepted(`{"url":"${url}"}`) });
+      const login = (to: Shortcut) => panel.login?.(account, to) ?? Effect.die("There is no login.");
+      yield* login("mail");
+      yield* login("webmail");
+      assert.deepStrictEqual(yield* calls, [
+        ["create_user_session", { user: "joshop", service: "cpaneld", app: "Email_Accounts" }],
+        ["create_user_session", { user: "joshop", service: "webmaild" }],
+      ]);
     }),
   );
 

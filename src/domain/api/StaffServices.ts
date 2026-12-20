@@ -16,6 +16,7 @@ import {
   PanelWork,
   ServiceEdit,
   ServicePlaces,
+  SignInTo,
   StaffServiceEntry,
   StaffServiceFilter,
   StaffServiceView,
@@ -45,8 +46,13 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
     HttpApiEndpoint.get("usage", "/services/:id/usage", { params, success: Usage, error }),
     /** What it used on each of the last 30 days on which its panel was asked. */
     HttpApiEndpoint.get("usageDays", "/services/:id/usage-days", { params, success: Schema.Array(UsageDay), error }),
-    /** Answers with a link that signs in to the panel, once. */
-    HttpApiEndpoint.post("signIn", "/services/:id/sign-ins", { params, success: Schema.URLFromString, error }),
+    /** Answers with a link that signs in to the panel, or a part of it, once. */
+    HttpApiEndpoint.post("signIn", "/services/:id/sign-ins", {
+      params,
+      query: SignInTo,
+      success: Schema.URLFromString,
+      error,
+    }),
     /** Changes the password at the panel. */
     HttpApiEndpoint.put("setPassword", "/services/:id/password", { params, payload: password, error }),
     /** Answers with the password. The log keeps who has seen it. */

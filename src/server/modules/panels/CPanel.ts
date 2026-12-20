@@ -18,6 +18,7 @@ import {
 import { HttpClientRequest, type UrlParams } from "effect/http";
 
 import * as CalendarDate from "#domain/CalendarDate";
+import type { Shortcut } from "#domain/Modules";
 
 import { exchange, Http, json } from "../Http.ts";
 import { refused } from "../ModuleError.ts";
@@ -89,6 +90,15 @@ const Summary = Schema.Struct({
     ]),
   }),
 });
+
+/** The applications of cPanel that a session can lead to directly. */
+const applications: Readonly<Record<Exclude<Shortcut, "webmail">, string>> = {
+  mail: "Email_Accounts",
+  files: "FileManager_Home",
+  databases: "Database_MySQL",
+  backups: "Backups_Home",
+  domains: "Domains_AddonDomains",
+};
 
 const Session = Schema.Struct({
   data: Schema.Struct({
@@ -260,9 +270,15 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
               trafficLimit: null,
             };
           }),
-        login: ({ username }) =>
+        login: ({ username }, to) =>
           Effect.map(
-            ask("create_user_session", { user: username, service: "cpaneld" }, Session),
+            ask(
+              "create_user_session",
+              to === "webmail"
+                ? { user: username, service: "webmaild" }
+                : { user: username, service: "cpaneld", ...(to === null ? {} : { app: applications[to] }) },
+              Session,
+            ),
             ({ data }) => data.url,
           ),
       };

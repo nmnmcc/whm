@@ -8,7 +8,7 @@ import { Context, Effect, type Redacted, Schema } from "effect";
 import type { PanelAccount } from "#domain/Comparison";
 import type { ServiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import { type MachineAction, type PanelName, panels, type PanelSettings } from "#domain/Modules";
+import { type MachineAction, type PanelName, panels, type PanelSettings, type Shortcut } from "#domain/Modules";
 import type { Usage } from "#domain/Services";
 import type { CountryCode, Email, HostName } from "#domain/Text";
 
@@ -80,7 +80,7 @@ export interface Panel {
   readonly setPassword: (account: Account) => Effect.Effect<void, ModuleError>;
   readonly usage?: (account: Account) => Effect.Effect<Usage, ModuleError>;
   /** A link that signs the customer in, once. */
-  readonly login?: (account: Account) => Effect.Effect<URL, ModuleError>;
+  readonly login?: (account: Account, to: Shortcut | null) => Effect.Effect<URL, ModuleError>;
   /** What can be done to a machine, as the description of its panel says. */
   readonly act?: Readonly<Partial<Record<MachineAction, (account: Account) => Effect.Effect<void, ModuleError>>>>;
 }
