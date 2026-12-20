@@ -14,6 +14,7 @@ import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
 import { Suspension } from "#domain/Suspension";
 import { isLiveService } from "#domain/Vocabulary";
+import { moduleName } from "#localization/Cells";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerLink, InvoiceLink, OrderLink } from "../../Links.ts";
@@ -114,6 +115,7 @@ export const Service = Html.component({
                   : null,
               ],
               [own.overdueExempt, service.overdueExempt ? common.yes : null],
+              [common.payMethods.way, service.gateway === null ? null : moduleName(service.gateway, words.messages)],
               [sales.notes, service.notes === "" ? null : h.span.class("written").children(service.notes)],
             ]),
             h.div.class("row").children(

@@ -104,6 +104,11 @@ export const common: Common = {
     name: "Name",
     nameHint: "Zur Unterscheidung von anderen, etwa „Firmenkarte“.",
     expiresHint: "Nur wenn die Bank eine neue Karte mit derselben Nummer geschickt hat.",
+    way: "Zahlungsanbieter",
+    anyWay: "Beliebig, wie die Kundschaft möchte",
+    wayHint:
+      "Entscheidet, welches hinterlegte Zahlungsmittel belastet wird. Darf die Kundschaft keinen anderen wählen, zahlt sie über diesen.",
+    chooseWay: "Zahlungsanbieter wählen",
     month: "Monat",
     year: "Jahr",
     address: "Eigene Rechnungsadresse",

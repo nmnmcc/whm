@@ -112,6 +112,10 @@ export const activity: Messages["activity"] = (format) => ({
   InvoicePaid: ({ invoice: number }) => `請求書 ${number} の支払いが完了`,
   LateFeeAdded: ({ invoice: number, fee }) => `請求書 ${number} に遅延手数料 ${format.money(fee)} を追加`,
   InvoiceDeferred: ({ invoice: number, due }) => `請求書 ${number} の支払期限を ${format.day(due)} まで延長`,
+  InvoiceWayChosen: ({ invoice: number, gateway }) =>
+    gateway === ""
+      ? `請求書 ${number} をどの方法でも支払えるように変更`
+      : `請求書 ${number} の支払いを ${gateway} に指定`,
   InvoiceReplaced: ({ invoice: number, by }) => `請求書 ${number} を ${by} に差し替え`,
   InvoiceHeld: ({ invoice: number, hold }) => `請求書 ${number} を保留：${vocabulary.hold[hold]}`,
   InvoiceReleased: ({ invoice: number }) => `請求書 ${number} の保留を解除`,

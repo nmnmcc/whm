@@ -103,6 +103,11 @@ export const common: Common = {
     name: "Nome",
     nameHint: "Para diferenciá-la das outras, como “Cartão da empresa”.",
     expiresHint: "Só se o banco enviou um cartão novo com o mesmo número.",
+    way: "Provedor de pagamento",
+    anyWay: "Qualquer um, como o cliente preferir",
+    wayHint:
+      "Define qual forma de pagamento salva é cobrada. Se os clientes não puderem escolher outro, pagam por este.",
+    chooseWay: "Escolher o provedor de pagamento",
     month: "Mês",
     year: "Ano",
     address: "Endereço de cobrança próprio",

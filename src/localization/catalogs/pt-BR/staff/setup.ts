@@ -90,6 +90,9 @@ export const setup: StaffTexts["setup"] = {
     when: "Quando",
     lateFeeMinimum: "No mínimo",
     lateFeeMinimumHint: "Na moeda padrão. Deixe em branco se não houver mínimo.",
+    againEvery: "A cada",
+    againTimes: "Quantas vezes",
+    dayOfMonth: "Dia do mês",
     asAbove: "como acima",
     format: "Formato",
     noProforma: "Sem faturas pro forma",
@@ -153,6 +156,7 @@ export const setup: StaffTexts["setup"] = {
           other: `dias após o vencimento`,
         }),
       days: (count: Count) => plural(count, { one: `dia`, many: `de dias`, other: `dias` }),
+      times: (count: Count) => plural(count, { one: `vez`, many: `de vezes`, other: `vezes` }),
       hours: (count: Count) => plural(count, { one: `hora`, many: `de horas`, other: `horas` }),
       afterLast: (count: Count) =>
         plural(count, {
@@ -185,7 +189,8 @@ export const setup: StaffTexts["setup"] = {
       invoicedWithCreditFor: (what: string) => `${what}: a fatura é enviada, e o crédito é usado para pagá-la`,
       reminded: "Um e-mail lembra dela",
       charged: "A forma de pagamento salva é cobrada",
-      noticed: "Um aviso de atraso é enviado, e a forma de pagamento salva é cobrada de novo",
+      chargedAgain: "A forma de pagamento salva é cobrada de novo",
+      noticed: "Um aviso de atraso é enviado",
       fee: "A multa por atraso é acrescentada",
       suspended: "O serviço é suspenso",
       terminated: "O serviço é excluído com todos os dados",

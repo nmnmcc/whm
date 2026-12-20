@@ -107,7 +107,7 @@ export const InvoiceActions = Html.component({
       const { balance, customer, dueOn, hold, id, isProforma, lines, status, ways } = h.props;
 
       const opening = (
-        form: "await" | "cancel" | "credit" | "debit" | "defer" | "edit" | "payment" | "replace" | "split",
+        form: "await" | "cancel" | "credit" | "debit" | "defer" | "edit" | "payment" | "replace" | "split" | "way",
         label: string,
         color: "filled" | "outlined" = "outlined",
       ) =>
@@ -123,6 +123,7 @@ export const InvoiceActions = Html.component({
         ...(status === "draft" || isProforma
           ? [opening("edit", messages.common.edit)]
           : [opening("defer", own.defer), ...correcting()]),
+        opening("way", messages.common.payMethods.chooseWay),
         // It destroys what was asked for.
         h.span.key("cancel").class("danger").children(opening("cancel", own.cancel)),
       ];

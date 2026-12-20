@@ -10,7 +10,7 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 
 1. follows the [tax rates](billing.md#rates-of-the-european-union) that are published,
 2. issues the invoices for renewals,
-3. charges stored cards,
+3. charges kept cards, tells whose card ends this month, and removes those that have ended,
 4. sends reminders and overdue notices,
 5. adds late fees,
 6. ends the services whose cancellation is due,

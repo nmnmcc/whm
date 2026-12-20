@@ -13,6 +13,7 @@ import {
   InvoiceId,
   OrderId,
   PayableId,
+  PayMethodId,
   QuoteId,
   ServiceId,
   TaxIdCheckId,
@@ -68,6 +69,10 @@ export const Message = Schema.TaggedUnion({
   InvoiceOverdue: { invoiceId: InvoiceId },
   InvoicePaid: { invoiceId: InvoiceId },
   PaymentFailed: { payableId: PayableId },
+  /** An invoice was to be charged in a way of which nothing is kept. */
+  ChargeImpossible: { payableId: PayableId },
+  /** A kept card ends this month. */
+  PayMethodEnding: { payMethodId: PayMethodId },
   /** Asks for the payment of several invoices at once. */
   PaymentRequested: { payableId: PayableId },
   /** A payment went back, or became credit, with the credit note if there had to be one. */
@@ -152,6 +157,8 @@ export const kinds: Record<Purpose, MailKind> = {
   InvoiceOverdue: "invoice",
   InvoicePaid: "invoice",
   PaymentFailed: "invoice",
+  ChargeImpossible: "invoice",
+  PayMethodEnding: "invoice",
   PaymentRequested: "invoice",
   PaymentRefunded: "invoice",
   PaymentCredited: "invoice",

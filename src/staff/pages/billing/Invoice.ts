@@ -15,7 +15,7 @@ import { Words } from "#components/Words";
 import { InvoiceId } from "#domain/Ids";
 import type { StaffInvoiceView } from "#domain/Invoices";
 import { addressIn } from "#domain/Site";
-import { wayOf } from "#localization/Cells";
+import { moduleName, wayOf } from "#localization/Cells";
 import { settlementOf, sumsOf } from "#localization/Sums";
 
 import { addresses, commands, queries } from "../../Client.ts";
@@ -100,6 +100,7 @@ export const Invoice = Html.component({
           cancel: status === "draft" || status === "unpaid",
           payment: status === "unpaid",
           defer: status === "unpaid",
+          way: status === "draft" || status === "unpaid",
           await: status === "unpaid",
         };
         return isPossible[form] ? { _tag: form } : undefined;
@@ -214,6 +215,10 @@ export const Invoice = Html.component({
             // A draft has the day on which it was written, and gets the one that counts when it is issued.
             [document.invoicedOn, status === "draft" ? null : Day(h, words, issuedOn)],
             [document.dueOn, Day(h, words, dueOn)],
+            [
+              messages.common.payMethods.way,
+              invoice.gateway === null ? null : moduleName(invoice.gateway, words.messages),
+            ],
             [own.awaited, hold?._tag === "Payment" ? Day(h, words, hold.until) : null],
             [own.awaitedReference, hold?._tag === "Payment" ? hold.reference : null],
             [document.paidOn, paidOn === null ? null : Day(h, words, paidOn)],

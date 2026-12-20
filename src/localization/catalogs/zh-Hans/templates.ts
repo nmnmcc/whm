@@ -14,6 +14,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     InvoiceOverdue: "账单逾期通知",
     InvoicePaid: "已收到付款",
     PaymentFailed: "自动扣款失败",
+    ChargeImpossible: "没有可扣款的付款方式",
+    PayMethodEnding: "卡即将到期",
     PaymentRequested: "多张账单合并付款",
     PaymentRefunded: "付款已退还",
     PaymentCredited: "付款已转为余额",

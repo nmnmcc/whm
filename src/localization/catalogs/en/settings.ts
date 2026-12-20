@@ -185,7 +185,7 @@ export const settings: Messages["settings"] = {
     },
     overdueNoticeDays: {
       label: "Overdue notices",
-      help: "On each of these days, such as 1, 3 and 7, a notice is sent and a saved payment method is charged again. Without any day, nothing is sent.",
+      help: "On each of these days, such as 1, 3 and 7, a notice is sent. Without any day, nothing is sent.",
     },
     applyCredit: {
       label: "Pay with credit",
@@ -216,9 +216,25 @@ export const settings: Messages["settings"] = {
       help: "They choose unpaid invoices and pay the sum once. Each invoice stays and gets its part. Staff can ask for it in any case.",
     },
     chargeDaysBefore: { label: "Charge saved payment methods", help: "With 0, they are charged on the due date." },
+    chargeAgain: {
+      label: "Charge again after a decline",
+      help: "Counted from the first try. Payment providers count declined tries, so they are not made every day.",
+    },
+    gatewayChoice: {
+      label: "Let customers choose another payment provider for an invoice",
+      help: "An invoice of a service or an order is paid through the provider chosen for it. If this is off, customers pay through that one, and only staff can change it.",
+    },
     payMethodsRemovable: {
       label: "Let customers remove kept payment methods",
       help: "Otherwise only staff can remove them, so that renewals are charged as agreed. Customers can always add others and choose which one is charged.",
+    },
+    endingNoticeDay: {
+      label: "Tell customers whose card ends this month",
+      help: "With a mail for each card, on this day of the month.",
+    },
+    keepExpiredMethods: {
+      label: "Keep cards that have ended",
+      help: "Otherwise a card is removed in the month after its last one, here and at the payment provider.",
     },
     lateFee: { label: "Charge a late fee", help: "It is added once to an invoice that stays unpaid." },
     cancelInvoicesAfter: {

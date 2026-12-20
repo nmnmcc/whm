@@ -11,16 +11,17 @@ those on the pages in **Setup**. Days are days in your **Time zone**.
 
 With the settings of a new installation, this happens to a service that is paid until 1 July and is not paid for after that:
 
-| Day          | What happens                                                             | Setting                                   |
-| ------------ | ------------------------------------------------------------------------ | ----------------------------------------- |
-| 17 June      | The invoice for the time from 1 July is issued and mailed, due on 1 July | **Invoice renewals**: 14                  |
-| 24 June      | A reminder                                                               | **Remind before the due date**: 7         |
-| 1 July       | A kept card is charged                                                   | **Charge saved payment methods**: 0       |
-| 2, 4, 8 July | An overdue notice, and the kept card is charged again                    | **Overdue notices**: 1, 3, 7              |
-| 4 July       | The service is suspended                                                 | **Suspend unpaid services**: 3            |
-| never        | A late fee is added                                                      | **Charge a late fee**: off                |
-| never        | The service is deleted with all its data                                 | **Delete services that stay unpaid**: off |
-| any day      | The invoice is paid. The service runs again at once                      | **Reactivate after payment**: on          |
+| Day           | What happens                                                             | Setting                                           |
+| ------------- | ------------------------------------------------------------------------ | ------------------------------------------------- |
+| 17 June       | The invoice for the time from 1 July is issued and mailed, due on 1 July | **Invoice renewals**: 14                          |
+| 24 June       | A reminder                                                               | **Remind before the due date**: 7                 |
+| 1 July        | A kept card is charged                                                   | **Charge saved payment methods**: 0               |
+| 2, 4, 8 July  | An overdue notice                                                        | **Overdue notices**: 1, 3, 7                      |
+| 4, 7, 10 July | If the card was declined, it is charged again                            | **Charge again after a decline**: 3 days, 3 times |
+| 4 July        | The service is suspended                                                 | **Suspend unpaid services**: 3                    |
+| never         | A late fee is added                                                      | **Charge a late fee**: off                        |
+| never         | The service is deleted with all its data                                 | **Delete services that stay unpaid**: off         |
+| any day       | The invoice is paid. The service runs again at once                      | **Reactivate after payment**: on                  |
 
 All of this is done by the [daily work](operating.md#the-daily-work), at 3 in the morning unless you change **Hour of
 the daily tasks**. It looks at the state of the records and not at the calendar. If wsctl did not run for a week, the
@@ -297,11 +298,27 @@ in **Setup → Invoices**. If it is off, only staff can, so that renewals are ch
 Stripe as well. wsctl charges the preferred one:
 
 - on the day when the invoice is due, or so many days before as **Charge saved payment methods** says,
-- and again on each day of an overdue notice.
+- and, if it was declined, again so many days after the first try and so often as **Charge again after a decline** says.
+  Providers count declined tries and may block a card after too many, so wsctl does not try every day.
 
 It charges what a customer owes: renewals, and invoices that staff wrote. It does not charge the invoice of an order, of a
 change of plan or of credit, which the customer pays by themselves or not at all. If a charge is declined, the customer gets
 a mail. A payment that the bank wants the customer to confirm counts as declined.
+
+**Tell customers whose card ends this month** sends a mail for each card in its last month, on the day of the month that
+you choose, and once more if the bank sends a card that ends later. A card whose last month has passed is removed here and
+at Stripe on the first of the next month, unless **Keep cards that have ended** is on.
+
+### The payment provider of a service and of an invoice
+
+A service has the payment provider that the customer chose in the order, and its renewals have it too, if all services on
+one invoice agree. It decides what is charged: only a payment method kept at that provider, and nothing for a bank
+transfer. If a customer who pays by card has none kept, they get one mail at the first try, which leads to the invoice.
+Without a provider, any kept payment method is charged.
+
+Staff change the provider of a service in its form, and that of an unpaid invoice with **Choose the payment provider**.
+Customers can pay an invoice through any provider, unless **Let customers choose another payment provider for an
+invoice** is off. Then they pay through the one of the invoice.
 
 ### Payments that take some days
 

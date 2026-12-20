@@ -188,7 +188,7 @@ export const settings: Messages["settings"] = {
     },
     overdueNoticeDays: {
       label: "Avisos de atraso",
-      help: "Em cada um desses dias, por exemplo 1, 3 e 7, um aviso é enviado e a forma de pagamento salva é cobrada de novo. Sem nenhum dia, nada é enviado.",
+      help: "Em cada um desses dias, por exemplo 1, 3 e 7, um aviso é enviado. Sem nenhum dia, nada é enviado.",
     },
     applyCredit: {
       label: "Pagar com crédito",
@@ -222,9 +222,25 @@ export const settings: Messages["settings"] = {
       label: "Cobrar formas de pagamento salvas",
       help: "Com 0, elas são cobradas no dia do vencimento.",
     },
+    chargeAgain: {
+      label: "Cobrar de novo após uma recusa",
+      help: "Contado a partir da primeira tentativa. Os provedores de pagamento contam as tentativas recusadas, por isso elas não acontecem todos os dias.",
+    },
+    gatewayChoice: {
+      label: "Permitir que os clientes escolham outro provedor de pagamento para uma fatura",
+      help: "A fatura de um serviço ou de um pedido é paga pelo provedor escolhido para ele. Se isto estiver desligado, os clientes pagam por esse provedor, e só a equipe pode mudá-lo.",
+    },
     payMethodsRemovable: {
       label: "Permitir que os clientes removam formas de pagamento salvas",
       help: "Caso contrário, só a equipe pode removê-las, para que as renovações sejam cobradas como combinado. Os clientes sempre podem adicionar outras e escolher qual é cobrada.",
+    },
+    endingNoticeDay: {
+      label: "Avisar os clientes cujo cartão vence este mês",
+      help: "Com um e-mail para cada cartão, neste dia do mês.",
+    },
+    keepExpiredMethods: {
+      label: "Manter cartões vencidos",
+      help: "Caso contrário, um cartão é removido no mês seguinte ao último, aqui e no provedor de pagamento.",
     },
     lateFee: {
       label: "Cobrar multa por atraso",

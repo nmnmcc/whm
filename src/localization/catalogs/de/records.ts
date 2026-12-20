@@ -118,6 +118,10 @@ export const activity: Messages["activity"] = (format) => ({
     `Verspätungsgebühr von ${format.money(fee)} auf Rechnung ${number} gesetzt`,
   InvoiceDeferred: ({ invoice: number, due }) =>
     `Zahlungsfrist von Rechnung ${number} bis ${format.day(due)} verlängert`,
+  InvoiceWayChosen: ({ invoice: number, gateway }) =>
+    gateway === ""
+      ? `Rechnung ${number} kann beliebig bezahlt werden`
+      : `Rechnung ${number} wird über ${gateway} bezahlt`,
   InvoiceReplaced: ({ invoice: number, by }) => `Rechnung ${number} durch ${by} ersetzt`,
   InvoiceHeld: ({ invoice: number, hold }) => `Rechnung ${number} zurückgestellt: ${vocabulary.hold[hold]}`,
   InvoiceReleased: ({ invoice: number }) => `Rechnung ${number} wird wieder angemahnt`,

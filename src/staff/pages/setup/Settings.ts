@@ -246,10 +246,26 @@ export const Settings = Html.component({
             group(
               "collect",
               possibly("remindDaysBefore", 7, "beforeDue"),
-              counted(cell("chargeDaysBefore"), "beforeDue", said("chargeDaysBefore")),
               fields.checkbox(cell("jointPayments"), said("jointPayments")),
+              fields.checkbox(cell("gatewayChoice"), said("gatewayChoice")),
             ),
-            group("kept", fields.checkbox(cell("payMethodsRemovable"), said("payMethodsRemovable"))),
+            group(
+              "kept",
+              counted(cell("chargeDaysBefore"), "beforeDue", said("chargeDaysBefore")),
+              fields.switched(cell("chargeAgain"), { ...said("chargeAgain"), start: { every: 3, times: 3 } }, (again) =>
+                h.div
+                  .class("stack")
+                  .children(
+                    counted(Form.at(again, "every"), "days", { label: own.againEvery }),
+                    counted(Form.at(again, "times"), "times", { label: own.againTimes }),
+                  ),
+              ),
+              fields.checkbox(cell("payMethodsRemovable"), said("payMethodsRemovable")),
+              fields.switched(cell("endingNoticeDay"), { ...said("endingNoticeDay"), start: 1 }, (day) =>
+                fields.integer(day, { label: own.dayOfMonth }),
+              ),
+              fields.checkbox(cell("keepExpiredMethods"), said("keepExpiredMethods")),
+            ),
             group(
               "late",
               fields.integers(cell("overdueNoticeDays"), {

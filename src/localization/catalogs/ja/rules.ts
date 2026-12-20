@@ -104,6 +104,7 @@ export const rule: Messages["rule"] = {
   order_not_pending: "この注文はすでに処理されています。",
   password_wrong: "パスワードが正しくありません。",
   pay_method_removal_closed: "保存されたお支払い方法はスタッフだけが削除できます。お問い合わせください。",
+  gateway_not_chosen: "この請求書は、指定された方法でお支払いいただきます。変更をご希望の場合はお問い合わせください。",
   payment_currency_wrong: "お支払いの通貨が請求書の通貨と異なります。",
   payment_declined: "お支払いが承認されませんでした。",
   payment_by_processor: "この入金は決済サービスから通知されたものです。変更できるのはメモだけです。",

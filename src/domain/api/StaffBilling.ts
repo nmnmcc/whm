@@ -26,6 +26,7 @@ import {
   StaffInvoiceEntry,
   StaffInvoiceFilter,
   StaffInvoiceView,
+  WayChoice,
   Withdrawal,
 } from "../Invoices.ts";
 import { GatewayName } from "../Modules.ts";
@@ -160,6 +161,8 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
     }),
     /** Gives the customer more time to pay. */
     HttpApiEndpoint.put("deferInvoice", "/invoices/:id/due-day", { params: invoice, payload: Deferral, error }),
+    /** Chooses the payment provider through which the invoice is paid and charged. */
+    HttpApiEndpoint.put("chooseWay", "/invoices/:id/way", { params: invoice, payload: WayChoice, error }),
     /** Leaves an unpaid invoice alone: it is not reminded of, charged or fined. */
     HttpApiEndpoint.put("holdInvoice", "/invoices/:id/hold", { params: invoice, payload: HoldInput, error }),
     HttpApiEndpoint.delete("releaseInvoice", "/invoices/:id/hold", { params: invoice, error }),

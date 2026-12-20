@@ -7,6 +7,7 @@ import { Array, Effect, Option, Predicate, Redacted, String, Struct } from "effe
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
+import { CalendarDate } from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
 import type {
   CorrectionId,
@@ -441,6 +442,21 @@ const abouts = {
   InvoiceOverdue: aboutInvoice("unpaid"),
   InvoicePaid: aboutInvoice("paid"),
   PaymentFailed: aboutPayable,
+  ChargeImpossible: aboutPayable,
+  PayMethodEnding: Effect.fnUntraced(function* ({ payMethodId: id }) {
+    const { read } = yield* Database;
+    const { customerId, endingTold, expires, label } = yield* asked(read.query.payMethods.findFirst({ where: { id } }));
+    // One whose end the bank has moved meanwhile does not end any more.
+    if (!endingTold || expires === null) return yield* new NotFound();
+    const { href: link } = yield* Site.payMethodsPage("customer", customerId);
+    return {
+      facts: ({ format }) => ({
+        description: label,
+        validUntil: format.month(CalendarDate.make(`${expires}-01`)),
+        link,
+      }),
+    };
+  }),
   PaymentRequested: aboutPayable,
   PaymentRefunded: aboutReturn,
   PaymentCredited: aboutReturn,

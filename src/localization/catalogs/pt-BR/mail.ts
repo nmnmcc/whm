@@ -89,6 +89,21 @@ export const mail: Messages["mail"] = {
         "Verifique a forma de pagamento ou pague aqui:\n{{link}}",
       ),
     },
+    ChargeImpossible: {
+      subject: "Nenhuma forma de pagamento para {{invoice}}",
+      body: letter(
+        "Queríamos cobrar {{invoice}} automaticamente, mas não há nenhuma forma de pagamento salva para isso.",
+        "Valor a pagar: {{balance}}\nVencimento: {{dueOn}}",
+        "Pague aqui. Lá você também pode salvar uma forma de pagamento para a próxima vez:\n{{link}}",
+      ),
+    },
+    PayMethodEnding: {
+      subject: "Seu cartão {{description}} vence este mês",
+      body: letter(
+        "Seu cartão {{description}} é válido até {{validUntil}}. Depois disso, não poderemos mais cobrar suas renovações nele.",
+        "Se o seu banco enviou um cartão novo, adicione-o ou informe a nova data de validade aqui:\n{{link}}",
+      ),
+    },
     PaymentRequested: {
       subject: "Pagar em conjunto: {{invoice}}",
       body: letter(

@@ -1,0 +1,224 @@
+/** How invoices are charged by themselves, through which provider, and what becomes of cards that end. */
+import { assert, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
+import { Array, Effect, Redacted, Ref, String } from "effect";
+
+import { Amount } from "#domain/Amount";
+import { CalendarDate } from "#domain/CalendarDate";
+import type { CustomerId, ServiceId } from "#domain/Ids";
+import type { GatewayName } from "#domain/Modules";
+import * as Billing from "#server/Billing";
+import { Database, Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
+import * as Invoices from "#server/Invoices";
+import { ModuleError } from "#server/modules/ModuleError";
+import { operation } from "#server/Operation";
+import * as Payments from "#server/Payments";
+
+import * as World from "../support/world.ts";
+
+const declined = new ModuleError({ reason: "Refused", detail: "Do not honour." });
+
+const payThrough = (id: ServiceId, gateway: GatewayName | null) =>
+  operation(Writer.use((writer) => writer.update(tables.services).set({ gateway }).where(eq(tables.services.id, id))));
+
+/** A customer with a monthly service that is due on the 15th, and invoiced for February on the 1st. */
+const renewing = Effect.fnUntraced(function* (gateway: GatewayName | null = null) {
+  const { id } = yield* World.addCustomer();
+  const service = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+  yield* payThrough(service.id, gateway);
+  return { id, service };
+});
+
+const methodsOf = (customerId: CustomerId) =>
+  Database.use(({ read }) => read.query.payMethods.findMany({ where: { customerId } }));
+
+const keepCard = (customerId: CustomerId, token: string, expires: string) =>
+  World.tell({ _tag: "Kept", customerId, kept: { token: Redacted.make(token), label: "Visa •••• 4242", expires } });
+
+/** What the mails of a kind number after each of some days. */
+const mailsThrough = (tag: Parameters<typeof World.mailsOf>[0], days: ReadonlyArray<string>) =>
+  Effect.forEach(days, (day) => Effect.andThen(World.liveThrough(day), World.mailsOf(tag)));
+
+layer(World.layer, { buildPerTest: true })("Automatic charges", (test) => {
+  test.effect("are tried again on the days that the operator chose, and not on those of notices", () =>
+    Effect.gen(function* () {
+      const { trouble } = yield* World.Outside;
+      yield* World.setRules({ chargeAgain: { every: 3, times: 2 }, suspendAfter: null });
+      const { id } = yield* renewing();
+      yield* World.addPayMethod(id);
+      yield* World.liveThrough("2025-02-01");
+      // Every charge is declined, and the customer is told each time.
+      yield* Ref.set(trouble, declined);
+      const days = ["2025-02-15", "2025-02-16", "2025-02-18", "2025-02-21", "2025-02-22", "2025-02-24"];
+      assert.deepStrictEqual(yield* mailsThrough("PaymentFailed", days), [1, 1, 2, 3, 3, 3]);
+      assert.strictEqual(yield* World.mailsOf("InvoiceOverdue"), 3);
+    }),
+  );
+
+  test.effect("are tried once only if the operator wants that", () =>
+    Effect.gen(function* () {
+      const { trouble } = yield* World.Outside;
+      yield* World.setRules({ chargeAgain: null, suspendAfter: null });
+      const { id } = yield* renewing();
+      yield* World.addPayMethod(id);
+      yield* World.liveThrough("2025-02-01");
+      yield* Ref.set(trouble, declined);
+      assert.deepStrictEqual(
+        yield* mailsThrough("PaymentFailed", ["2025-02-15", "2025-02-18", "2025-02-28"]),
+        [1, 1, 1],
+      );
+    }),
+  );
+
+  test.effect("take what is kept for the provider of a service, and tell once if nothing is", () =>
+    Effect.gen(function* () {
+      const { calls } = yield* World.Outside;
+      yield* World.setRules({ suspendAfter: null });
+      const byTransfer = yield* renewing("banktransfer");
+      yield* World.addPayMethod(byTransfer.id);
+      const byCard = yield* renewing("stripe");
+      const anyhow = yield* renewing();
+      yield* World.liveThrough("2025-02-01");
+      const renewals = yield* Effect.forEach([byTransfer, byCard, anyhow], ({ id }) => World.unpaid(id));
+      assert.deepStrictEqual(
+        Array.map(renewals, (unpaid) => unpaid[0]?.gateway),
+        ["banktransfer", "stripe", null],
+      );
+      yield* Ref.set(calls, []);
+      // Only the customer who pays by card and has none kept learns of it, and only once.
+      assert.deepStrictEqual(
+        yield* mailsThrough("ChargeImpossible", ["2025-02-15", "2025-02-18", "2025-02-21"]),
+        [1, 1, 1],
+      );
+      assert.isFalse(Array.some(yield* Ref.get(calls), String.startsWith("charge")));
+    }),
+  );
+
+  test.effect("are kept to the provider of the services on one invoice, if they agree", () =>
+    Effect.gen(function* () {
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const ways = [
+        ["stripe", "stripe"],
+        ["stripe", "banktransfer"],
+      ] as const;
+      const customers = yield* Effect.forEach(ways, (both) =>
+        Effect.gen(function* () {
+          const { id } = yield* World.addCustomer();
+          const services = yield* Effect.forEach(both, () => World.running(id, product));
+          yield* Effect.forEach(services, (service, index) => payThrough(service.id, both[index] ?? null));
+          return id;
+        }),
+      );
+      yield* World.liveThrough("2025-02-01");
+      const renewals = yield* Effect.forEach(customers, World.unpaid);
+      assert.deepStrictEqual(
+        Array.map(renewals, (unpaid) => Array.map(unpaid, ({ gateway }) => gateway)),
+        [["stripe"], [null]],
+      );
+    }),
+  );
+});
+
+/** An invoice that is due and paid through bank transfer. */
+const byTransfer = Effect.gen(function* () {
+  const { id: customerId } = yield* World.addCustomer();
+  const id = yield* World.onAccount(
+    customerId,
+    Effect.gen(function* () {
+      const line = { description: "Work", amount: Amount.make(1000), taxable: false };
+      const draft = yield* Billing.write({ due: CalendarDate.make("2025-02-01"), notes: "", lines: [line] });
+      yield* Invoices.publish(draft, false);
+      yield* Invoices.chooseWay(draft, "banktransfer");
+      return draft;
+    }),
+  );
+  return { customerId, id };
+});
+
+layer(World.layer, { buildPerTest: true })("The provider of an invoice", (test) => {
+  test.effect("binds customers only if the operator wants that", () =>
+    Effect.gen(function* () {
+      const subject = yield* byTransfer;
+      const { customerId, id } = subject;
+      const waysOf = Effect.map(World.onAccount(customerId, Billing.view(id)), ({ ways }) => ways?.gateways);
+      // Only Stripe is switched on.
+      assert.deepStrictEqual(yield* waysOf, ["stripe"]);
+      yield* Payments.checkout(subject, "stripe");
+
+      yield* World.setRules({ gatewayChoice: false });
+      assert.deepStrictEqual(yield* waysOf, []);
+      const refusal = yield* Effect.flip(Payments.checkout(subject, "stripe"));
+      assert.deepInclude(refusal, { _tag: "Refused", rule: "gateway_not_chosen" });
+      yield* World.addPayMethod(customerId);
+      const method = yield* Effect.flatMap(methodsOf(customerId), (all) => Effect.orDie(Effect.fromNullishOr(all[0])));
+      assert.deepInclude(yield* Effect.flip(Payments.pay(subject, method.id)), { rule: "gateway_not_chosen" });
+    }),
+  );
+
+  test.effect("is chosen by staff as long as it is not paid", () =>
+    Effect.gen(function* () {
+      const { customerId, id } = yield* byTransfer;
+      yield* World.onAccount(customerId, Invoices.chooseWay(id, null));
+      World.isWith(yield* World.invoiceNow(id), { gateway: null });
+      yield* World.pay({ customerId, id }, "transfer-1");
+      const refusal = yield* Effect.flip(World.onAccount(customerId, Invoices.chooseWay(id, "stripe")));
+      assert.deepInclude(refusal, { _tag: "Refused", rule: "invoice_not_unpaid" });
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("Cards that end", (test) => {
+  test.effect("are told of once in their last month, from the day that the operator chose", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ endingNoticeDay: 5 });
+      const { id } = yield* World.addCustomer();
+      yield* keepCard(id, "tok_1", "2025-02");
+      yield* keepCard(id, "tok_2", "2025-03");
+      const days = ["2025-02-04", "2025-02-05", "2025-02-06", "2025-03-04", "2025-03-09"];
+      assert.deepStrictEqual(yield* mailsThrough("PayMethodEnding", days), [0, 1, 1, 1, 2]);
+    }),
+  );
+
+  test.effect("are told of again when the bank has sent one that ends later", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      yield* keepCard(id, "tok_1", "2025-02");
+      assert.deepStrictEqual(yield* mailsThrough("PayMethodEnding", ["2025-02-01", "2025-02-02"]), [1, 1]);
+      yield* World.tell({
+        _tag: "Renewed",
+        kept: { token: Redacted.make("tok_1"), label: "Visa •••• 4242", expires: "2025-03" },
+      });
+      World.isWith((yield* methodsOf(id))[0], { endingTold: false, expires: "2025-03" });
+      assert.deepStrictEqual(yield* mailsThrough("PayMethodEnding", ["2025-03-01"]), [2]);
+    }),
+  );
+
+  test.effect("are not told of if the operator does not want that", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ endingNoticeDay: null });
+      const { id } = yield* World.addCustomer();
+      yield* keepCard(id, "tok_1", "2025-02");
+      assert.deepStrictEqual(yield* mailsThrough("PayMethodEnding", ["2025-02-01", "2025-02-28"]), [0, 0]);
+    }),
+  );
+
+  test.effect("are forgotten here and at the provider after their last month, unless the operator keeps them", () =>
+    Effect.gen(function* () {
+      const { calls } = yield* World.Outside;
+      const { id } = yield* World.addCustomer();
+      yield* keepCard(id, "tok_1", "2025-02");
+      yield* keepCard(id, "tok_2", "2025-03");
+      yield* World.setRules({ keepExpiredMethods: true });
+      yield* World.liveThrough("2025-03-01");
+      assert.lengthOf(yield* methodsOf(id), 2);
+      yield* World.setRules({ keepExpiredMethods: false });
+      yield* World.liveThrough("2025-03-02");
+      assert.deepStrictEqual(
+        Array.map(yield* methodsOf(id), ({ token }) => token),
+        ["tok_2"],
+      );
+      assert.include(yield* Ref.get(calls), "forget tok_1");
+    }),
+  );
+});

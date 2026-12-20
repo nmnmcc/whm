@@ -75,6 +75,8 @@ export const activity: Messages["activity"] = (format) => ({
   InvoicePaid: ({ invoice: number }) => `Invoice ${number} was paid`,
   LateFeeAdded: ({ invoice: number, fee }) => `Added a late fee of ${format.money(fee)} to invoice ${number}`,
   InvoiceDeferred: ({ invoice: number, due }) => `Gave more time to pay invoice ${number}: until ${format.day(due)}`,
+  InvoiceWayChosen: ({ invoice: number, gateway }) =>
+    gateway === "" ? `Let invoice ${number} be paid in any way` : `Invoice ${number} is to be paid through ${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `Replaced invoice ${number} with ${by}`,
   InvoiceHeld: ({ invoice: number, hold }) => `Put invoice ${number} on hold: ${vocabulary.hold[hold]}`,
   InvoiceReleased: ({ invoice: number }) => `Took invoice ${number} off hold`,

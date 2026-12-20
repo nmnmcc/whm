@@ -89,6 +89,21 @@ export const mail: Messages["mail"] = {
         "Please check the payment method, or pay here:\n{{link}}",
       ),
     },
+    ChargeImpossible: {
+      subject: "Nothing to charge for {{invoice}}",
+      body: letter(
+        "We wanted to charge {{invoice}} automatically, but no payment method is kept for that.",
+        "Still to pay: {{balance}}\nDue date: {{dueOn}}",
+        "Please pay here. You can also keep a payment method there for the next time:\n{{link}}",
+      ),
+    },
+    PayMethodEnding: {
+      subject: "Your card {{description}} ends this month",
+      body: letter(
+        "Your card {{description}} is valid until {{validUntil}}. After that, we cannot charge your renewals to it.",
+        "If your bank has sent you a new card, please add it or enter its new expiry date here:\n{{link}}",
+      ),
+    },
     PaymentRequested: {
       subject: "Pay {{invoice}} together",
       body: letter(

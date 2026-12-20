@@ -112,6 +112,8 @@ export const activity: Messages["activity"] = (format) => ({
   InvoicePaid: ({ invoice: number }) => `帳單 ${number} 已付清`,
   LateFeeAdded: ({ invoice: number, fee }) => `為帳單 ${number} 加收逾期費用 ${format.money(fee)}`,
   InvoiceDeferred: ({ invoice: number, due }) => `將帳單 ${number} 的付款期限延至 ${format.day(due)}`,
+  InvoiceWayChosen: ({ invoice: number, gateway }) =>
+    gateway === "" ? `帳單 ${number} 可以任何方式付款` : `帳單 ${number} 須透過 ${gateway} 付款`,
   InvoiceReplaced: ({ invoice: number, by }) => `以 ${by} 替換了帳單 ${number}`,
   InvoiceHeld: ({ invoice: number, hold }) => `擱置帳單 ${number}：${vocabulary.hold[hold]}`,
   InvoiceReleased: ({ invoice: number }) => `解除擱置帳單 ${number}`,

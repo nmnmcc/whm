@@ -89,6 +89,8 @@ const ofMessages = {
   InvoiceOverdue: ["invoice", "balance", "dueOn", "link"],
   InvoicePaid: ["invoice", "total", "link"],
   PaymentFailed: ["invoice", "balance", "dueOn", "link"],
+  ChargeImpossible: ["invoice", "balance", "dueOn", "link"],
+  PayMethodEnding: ["description", "validUntil", "link"],
   PaymentRequested: ["invoice", "balance", "dueOn", "link"],
   PaymentRefunded: ["invoice", "amount", "link"],
   PaymentCredited: ["invoice", "amount", "link"],

@@ -14,6 +14,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     InvoiceOverdue: "Fatura em atraso",
     InvoicePaid: "Pagamento recebido",
     PaymentFailed: "Falha no pagamento automático",
+    ChargeImpossible: "Nenhuma forma de pagamento para cobrar",
+    PayMethodEnding: "Cartão vencendo",
     PaymentRequested: "Várias faturas para pagar juntas",
     PaymentRefunded: "Pagamento reembolsado",
     PaymentCredited: "Pagamento convertido em crédito",

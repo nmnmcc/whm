@@ -194,7 +194,7 @@ export const settings: Messages["settings"] = {
     },
     overdueNoticeDays: {
       label: "Mahnungen",
-      help: "An jedem dieser Tage, zum Beispiel 1, 3 und 7, wird gemahnt und ein hinterlegtes Zahlungsmittel erneut belastet. Ohne Tage wird nichts gesendet.",
+      help: "An jedem dieser Tage, zum Beispiel 1, 3 und 7, wird gemahnt. Ohne Tage wird nichts gesendet.",
     },
     applyCredit: {
       label: "Mit Guthaben bezahlen",
@@ -225,9 +225,25 @@ export const settings: Messages["settings"] = {
       help: "Offene Rechnungen lassen sich auswählen und in einer Summe bezahlen. Jede Rechnung bleibt bestehen und erhält ihren Anteil. Ihr Team kann das in jedem Fall anbieten.",
     },
     chargeDaysBefore: { label: "Hinterlegte Zahlungsmittel belasten", help: "Bei 0 geschieht das am Fälligkeitstag." },
+    chargeAgain: {
+      label: "Nach einer Ablehnung erneut abbuchen",
+      help: "Gezählt ab dem ersten Versuch. Zahlungsanbieter zählen abgelehnte Versuche, deshalb wird nicht jeden Tag abgebucht.",
+    },
+    gatewayChoice: {
+      label: "Kundschaft darf für eine Rechnung einen anderen Zahlungsanbieter wählen",
+      help: "Eine Rechnung eines Dienstes oder einer Bestellung wird über den dafür gewählten Anbieter bezahlt. Ist dies aus, zahlt die Kundschaft über diesen, und nur das Team kann ihn ändern.",
+    },
     payMethodsRemovable: {
       label: "Kundschaft darf hinterlegte Zahlungsmittel entfernen",
       help: "Sonst kann nur das Team sie entfernen, damit Verlängerungen wie vereinbart abgebucht werden. Weitere hinzufügen und wählen, welches belastet wird, kann die Kundschaft immer.",
+    },
+    endingNoticeDay: {
+      label: "Kundschaft informieren, deren Karte diesen Monat abläuft",
+      help: "Mit einer E-Mail je Karte, an diesem Tag des Monats.",
+    },
+    keepExpiredMethods: {
+      label: "Abgelaufene Karten behalten",
+      help: "Sonst wird eine Karte im Monat nach ihrem letzten entfernt, hier und beim Zahlungsanbieter.",
     },
     lateFee: { label: "Mahngebühr berechnen", help: "Sie kommt einmal zu einer überfälligen Rechnung hinzu." },
     cancelInvoicesAfter: {

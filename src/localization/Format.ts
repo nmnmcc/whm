@@ -129,12 +129,12 @@ const build = (reader: Reader) => {
     /** The month that a day is in. Few pages need it, so that nobody else waits for its making. */
     month: (day: CalendarDate.CalendarDate): string =>
       new Intl.DateTimeFormat(locale, { year: "numeric", month: "long", ...utc }).format(midnight(day)),
-    /** The name of the month that a day is in, without the year, such as for the end of a card. */
-    monthOfYear: (day: CalendarDate.CalendarDate): string =>
-      new Intl.DateTimeFormat(locale, { month: "long", ...utc }).format(midnight(day)),
     /** The same where there is little room. */
     monthAndYear: (day: CalendarDate.CalendarDate): string =>
       new Intl.DateTimeFormat(locale, { year: "numeric", month: "short", ...utc }).format(midnight(day)),
+    /** The name of the month that a day is in, without the year, such as for the end of a card. */
+    monthOfYear: (day: CalendarDate.CalendarDate): string =>
+      new Intl.DateTimeFormat(locale, { month: "long", ...utc }).format(midnight(day)),
     /** The first and the last day of a period. */
     period: ({ start, end }: Period): string =>
       days.formatRange(midnight(start), midnight(CalendarDate.addDays(end, -1))),

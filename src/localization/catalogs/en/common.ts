@@ -105,6 +105,11 @@ export const common = {
     name: "Name",
     nameHint: "To tell it apart from others, such as “Company card”.",
     expiresHint: "Only when the bank has sent a new card with the same number.",
+    way: "Payment provider",
+    anyWay: "Any, as the customer likes",
+    wayHint:
+      "Decides which kept payment method is charged. If customers may not choose another one, they pay through this one.",
+    chooseWay: "Choose the payment provider",
     month: "Month",
     year: "Year",
     address: "Own billing address",

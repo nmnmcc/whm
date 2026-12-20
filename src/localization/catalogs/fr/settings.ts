@@ -191,7 +191,7 @@ export const settings: Messages["settings"] = {
     remindDaysBefore: { label: "Rappeler avant l’échéance", help: "Un e-mail rappelle une facture encore impayée." },
     overdueNoticeDays: {
       label: "Relances",
-      help: "À chacun de ces jours, par exemple 1, 3 et 7, une relance est envoyée et le moyen de paiement enregistré est débité de nouveau. Sans aucun jour, rien n’est envoyé.",
+      help: "À chacun de ces jours, par exemple 1, 3 et 7, une relance est envoyée. Sans aucun jour, rien n’est envoyé.",
     },
     applyCredit: {
       label: "Payer avec le crédit",
@@ -229,9 +229,25 @@ export const settings: Messages["settings"] = {
       label: "Annuler les factures impayées",
       help: "Si rien n’a été payé. Les factures de services et de domaines qui existent encore sont conservées.",
     },
+    chargeAgain: {
+      label: "Débiter de nouveau après un refus",
+      help: "Compté à partir de la première tentative. Les prestataires de paiement comptent les tentatives refusées ; elles n’ont donc pas lieu chaque jour.",
+    },
+    gatewayChoice: {
+      label: "Permettre aux clients de choisir un autre prestataire de paiement pour une facture",
+      help: "La facture d’un service ou d’une commande est payée via le prestataire choisi pour celui-ci. Si cette option est désactivée, les clients paient via ce prestataire, et seule l’équipe peut le changer.",
+    },
     payMethodsRemovable: {
       label: "Permettre aux clients de supprimer leurs moyens de paiement enregistrés",
       help: "Sinon, seule l’équipe peut les supprimer, afin que les renouvellements soient débités comme convenu. Les clients peuvent toujours en ajouter d’autres et choisir celui qui est débité.",
+    },
+    endingNoticeDay: {
+      label: "Prévenir les clients dont la carte expire ce mois-ci",
+      help: "Par un e-mail pour chaque carte, ce jour du mois.",
+    },
+    keepExpiredMethods: {
+      label: "Conserver les cartes expirées",
+      help: "Sinon, une carte est supprimée le mois qui suit son dernier mois de validité, ici et chez le prestataire de paiement.",
     },
     lateFee: { label: "Facturer des frais de retard", help: "Ils s’ajoutent une fois à une facture restée impayée." },
 

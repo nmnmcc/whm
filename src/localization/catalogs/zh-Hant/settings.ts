@@ -161,7 +161,7 @@ export const settings: Messages["settings"] = {
     remindDaysBefore: { label: "在到期日前提醒", help: "以電子郵件提醒尚未支付的帳單。" },
     overdueNoticeDays: {
       label: "逾期通知",
-      help: "在這些日子（例如 1、3、7）傳送通知，並再次向已儲存的付款方式扣款。不填則不傳送。",
+      help: "在這些日子（例如 1、3、7）傳送通知。不填則不傳送。",
     },
     applyCredit: { label: "使用餘額付款", help: "新帳單會先從客戶的餘額支付，直至餘額用完。" },
     creditMinimum: { label: "單次加值最低金額", help: "客戶單次加值的最低金額，以預設貨幣計。留空則不限制。" },
@@ -180,9 +180,25 @@ export const settings: Messages["settings"] = {
       help: "客戶可選擇未付帳單並一次付清總額。每張帳單保持不變，並分得各自的款項。員工始終可以發起合併付款。",
     },
     chargeDaysBefore: { label: "向已儲存的付款方式扣款", help: "填 0 則在到期日當天扣款。" },
+    chargeAgain: {
+      label: "遭拒後再次扣款",
+      help: "從第一次嘗試起計算。付款平台會計算遭拒的嘗試，因此不會每天扣款。",
+    },
+    gatewayChoice: {
+      label: "允許客戶為發票選擇其他付款平台",
+      help: "服務或訂單的發票透過為其選擇的付款平台付款。關閉後，客戶只能透過該平台付款，只有員工可以變更。",
+    },
     payMethodsRemovable: {
       label: "允許客戶刪除已儲存的付款方式",
       help: "否則只有員工可以刪除，以便續約依約定扣款。客戶隨時可以新增其他付款方式，並選擇用哪一個扣款。",
+    },
+    endingNoticeDay: {
+      label: "通知本月卡片到期的客戶",
+      help: "在每月的這一天，為每張卡傳送一封電子郵件。",
+    },
+    keepExpiredMethods: {
+      label: "保留已過期的卡",
+      help: "否則，卡會在其最後一個月的下個月被刪除，包括此處與付款平台上的紀錄。",
     },
     lateFee: { label: "收取逾期費用", help: "對仍未支付的帳單加收一次。" },
     cancelInvoicesAfter: {

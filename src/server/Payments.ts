@@ -95,7 +95,12 @@ const keep = Effect.fnUntraced(function* (gateway: GatewayName, { token, label, 
       .values({ customerId: customer.id, gateway, token: Redacted.value(token), label, expires, isDefault: isFirst })
       .onConflictDoUpdate({
         target: [payMethods.customerId, payMethods.gateway, payMethods.token],
-        set: { label, expires },
+        // Whoever was told that it ends is told again of another end.
+        set: {
+          label,
+          expires,
+          endingTold: sql`${payMethods.endingTold} and ${payMethods.expires} is not distinct from excluded.expires`,
+        },
       })
       // A row that was there before has been changed by this transaction.
       .returning({ isNew: sql<boolean>`xmax = 0` })
@@ -113,7 +118,10 @@ const renew = Effect.fnUntraced(function* (gateway: GatewayName, { expires, labe
     withAccount(found.customerId)(
       Effect.gen(function* () {
         const writer = yield* Writer;
-        yield* writer.update(payMethods).set({ label, expires }).where(eq(payMethods.id, found.id));
+        yield* writer
+          .update(payMethods)
+          .set({ label, expires, endingTold: found.expires === expires && found.endingTold })
+          .where(eq(payMethods.id, found.id));
         yield* auditAccount({ _tag: "PayMethodChanged", label });
       }),
     ),
@@ -285,12 +293,32 @@ const payableOf = Effect.fnUntraced(function* (id: PayableId, gateway: GatewayNa
   } satisfies Payable;
 });
 
+/**
+ * The way in which invoices are to be paid, if the operator holds customers
+ * to the one that was chosen for them and the invoices agree on one.
+ */
+export const fixedWayOf = Effect.fnUntraced(function* (
+  invoices: ReadonlyArray<{ readonly gateway: GatewayName | null }>,
+) {
+  const { settings } = yield* Office;
+  if (settings.gatewayChoice) return null;
+  const ways = Array.dedupe(Array.map(invoices, Struct.get("gateway")));
+  return ways.length === 1 ? (ways[0] ?? null) : null;
+});
+
+/** Refuses a way to pay that the customer may not choose. */
+const holdTo = Effect.fnUntraced(function* ({ customerId, id }: Subject, gateway: GatewayName) {
+  const fixed = yield* fixedWayOf(yield* Payables.invoicesOf(id, customerId));
+  return fixed === null || fixed === gateway ? undefined : yield* Ledger.refuse("gateway_not_chosen");
+});
+
 const beginning = ({ customerId, id }: Subject, gateway: GatewayName) =>
   payableOf(id, gateway).pipe(ofAccount(customerId), inquiry);
 
 /** Begins a payment: where the customer goes to pay, or how they pay by themselves. */
 export const checkout = Effect.fn("Payments.checkout")(function* (subject: Subject, gateway: GatewayName) {
   yield* allow(subject.customerId);
+  yield* inquiry(holdTo(subject, gateway));
   const opened = yield* Modules.gateway(gateway);
   const payable = yield* beginning(subject, gateway);
   const begun = yield* opened.checkout(payable).pipe(Modules.logged(gateway, "checkout", payable.number));
@@ -426,14 +454,28 @@ const declined = <E, R>(
   );
 
 /**
- * Pays an invoice with the payment method that the customer left for that.
- * Nothing happens if there is none: then the customer pays by hand. One that
- * was declined is told to the customer, and one that nobody answered is tried
- * again.
+ * The kept payment method that pays in a way, beginning with the one that the
+ * customer chose. In no particular way, any of them does.
  */
-export const charge = Effect.fn("Payments.charge")(function* (subject: Subject) {
-  const { customerId, id } = subject;
-  const method = yield* inquiry(methodOf(customerId));
+export const methodFor = (customerId: CustomerId, gateway: GatewayName | null) =>
+  Database.use(({ read }) =>
+    read.query.payMethods.findFirst({
+      where: { customerId, ...(gateway === null ? {} : { gateway }) },
+      orderBy: { isDefault: "desc", id: "desc" },
+    }),
+  );
+
+/**
+ * Pays an invoice with the payment method that the customer left for the way
+ * in which it is paid. Nothing happens if there is none: then the customer
+ * pays by hand. One that was declined is told to the customer, and one that
+ * nobody answered is tried again.
+ */
+export const charge = Effect.fn("Payments.charge")(function* (
+  subject: Subject & { readonly gateway: GatewayName | null },
+) {
+  const { customerId, gateway, id } = subject;
+  const method = yield* inquiry(methodFor(customerId, gateway));
   if (method === undefined) return;
   yield* chargeBy(subject, method).pipe(
     Effect.catchTag(
@@ -459,6 +501,8 @@ const chargeNow = Effect.fn("Payments.chargeNow")(function* (subject: Subject, i
 /** Has a customer pay with a payment method that they chose. */
 export const pay = Effect.fn("Payments.pay")(function* (subject: Subject, id: PayMethodId) {
   yield* allow(subject.customerId);
+  const { gateway } = yield* inquiry(asked(methodOf(subject.customerId, id)));
+  yield* inquiry(holdTo(subject, gateway));
   return yield* chargeNow(subject, id).pipe(
     Effect.mapError((error) =>
       error._tag === "ModuleError" && isRefusal(error) ? new Refused({ rule: "payment_declined" }) : error,
@@ -668,7 +712,7 @@ export const edit = Effect.fn("Payments.edit")(function* (
         const writer = yield* Writer;
         yield* writer
           .update(payMethods)
-          .set(changed)
+          .set({ ...changed, endingTold: method.expires === changed.expires && method.endingTold })
           .where(and(eq(payMethods.customerId, customerId), eq(payMethods.id, id)));
         yield* auditAccount({ _tag: "PayMethodChanged", label: method.label });
       }),

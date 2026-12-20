@@ -105,6 +105,7 @@ export const rule: Messages["rule"] = {
   order_not_pending: "This order was already dealt with.",
   password_wrong: "The password is wrong.",
   pay_method_removal_closed: "Only our team can remove a kept payment method. Please write to us.",
+  gateway_not_chosen: "This invoice is paid in the way that was chosen for it. Please write to us to change that.",
   payment_currency_wrong: "The payment is not in the currency of the invoice.",
   payment_declined: "The payment was declined.",
   payment_by_processor: "The payment provider told of this payment. Only your note can be changed.",

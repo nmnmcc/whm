@@ -163,6 +163,8 @@ export const payMethods = snakeCase.table(
     name: text().notNull().default(""),
     /** The last month in which it is valid, written `YYYY-MM`. A bank account has none. */
     expires: text().$type<Month>(),
+    /** Whether its holder was told that it ends this month. */
+    endingTold: boolean().notNull().default(false),
     /** Where its bills go, if not to the address of the account. */
     address: json(Address),
     isDefault: boolean().notNull().default(false),

@@ -91,6 +91,8 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     corrections: ({ query }) => inquiry(Billing.staffCorrections(query)),
     deferInvoice: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Invoices.defer(params.id, payload.due))),
+    chooseWay: ({ params, payload }) =>
+      operation(Billing.withOwnerOf(params.id)(Invoices.chooseWay(params.id, payload.gateway))),
     holdInvoice: ({ params, payload }) => operation(Billing.withOwnerOf(params.id)(Holds.put(params.id, payload))),
     releaseInvoice: ({ params }) => operation(Billing.withOwnerOf(params.id)(Holds.release(params.id))),
     resendInvoice: ({ params }) => operation(Billing.withOwnerOf(params.id)(Billing.resend(params.id))),

@@ -100,6 +100,7 @@ export const rule: Messages["rule"] = {
   order_not_pending: "该订单已处理。",
   password_wrong: "密码错误。",
   pay_method_removal_closed: "已保存的付款方式只能由我们的员工删除，请联系我们。",
+  gateway_not_chosen: "此账单须以为其选定的方式付款。如需更改，请联系我们。",
   payment_currency_wrong: "付款货币与账单货币不一致。",
   payment_declined: "付款被拒绝。",
   payment_by_processor: "此付款由支付服务商通知，只能修改您的备注。",

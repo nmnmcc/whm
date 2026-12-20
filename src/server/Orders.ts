@@ -6,6 +6,7 @@ import * as Amount from "#domain/Amount";
 import type { CartDomain } from "#domain/Cart";
 import { isRecurring } from "#domain/Cycle";
 import type { CustomerId, OrderId, ProductId } from "#domain/Ids";
+import type { GatewayName } from "#domain/Modules";
 import type {
   OrderFilter,
   OrderView,
@@ -61,7 +62,11 @@ const takeStock = Effect.fnUntraced(function* (ids: ReadonlyArray<ProductId>, si
 });
 
 /** Records what was ordered of a product, and gives the lines that bill it. */
-const addService = Effect.fnUntraced(function* (orderId: OrderId, priced: Pricing.PricedProduct) {
+const addService = Effect.fnUntraced(function* (
+  orderId: OrderId,
+  gateway: GatewayName | null,
+  priced: Pricing.PricedProduct,
+) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { today } = yield* Office;
@@ -86,6 +91,7 @@ const addService = Effect.fnUntraced(function* (orderId: OrderId, priced: Pricin
           anchorDay,
           registeredOn: today,
           choices,
+          gateway,
           ...days(cycle, period),
         })
         .returning({ id: tables.services.id }),
@@ -209,7 +215,7 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
         .returning(),
     ),
   );
-  const services = yield* Effect.forEach(priced.products, (product) => addService(order.id, product));
+  const services = yield* Effect.forEach(priced.products, (product) => addService(order.id, gateway, product));
   const domains = yield* addDomains(order.id, priced.domains, registrant);
   const affiliate = yield* Affiliates.referrerOf(referrer);
   if (affiliate !== undefined) yield* Affiliates.refer(affiliate.id, Array.map(services, Struct.get("id")));

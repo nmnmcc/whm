@@ -52,7 +52,7 @@ import type {
   UpgradeId,
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import type { RegistrarName } from "#domain/Modules";
+import type { GatewayName, RegistrarName } from "#domain/Modules";
 import { Party } from "#domain/Party";
 import { Prospect } from "#domain/Quotes";
 import type { Rate } from "#domain/Rate";
@@ -195,7 +195,8 @@ export const invoices = snakeCase.table(
     paid: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     /** What came from the customer's credit less what went there. */
     credit: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
-    gateway: text(),
+    /** How it is paid, which decides who is charged. Without one, as the customer likes. */
+    gateway: text().$type<GatewayName>(),
     notes: text().notNull().default(""),
     /** The one that took its place. */
     replacedById: uuid()
@@ -294,6 +295,8 @@ export const services = snakeCase.table(
     /** Why it is suspended, if it is. */
     suspension: json(Suspension),
     overdueExempt: boolean().notNull().default(false),
+    /** How its renewals are paid, which decides who is charged. Without one, as the customer likes. */
+    gateway: text().$type<GatewayName>(),
     /** What was chosen for the options of the product. A trigger keeps the values it names from being deleted. */
     choices: json(Choices).notNull(),
     /** What the module keeps. */

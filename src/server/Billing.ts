@@ -172,7 +172,8 @@ const waysFor = Effect.fnUntraced(function* (
   customer: Pick<Found["customer"], "credit" | "id">,
   invoices: ReadonlyArray<Parameters<typeof Ledger.creditFor>[0]>,
 ) {
-  const gateways = yield* Payments.available;
+  const fixed = yield* Payments.fixedWayOf(invoices);
+  const gateways = Array.filter(yield* Payments.available, (name) => fixed === null || name === fixed);
   const methods = yield* Payments.methodsOf(customer.id);
   const isChosen = (name: string) => Array.some(invoices, ({ gateway }) => gateway === name);
   return {
@@ -263,6 +264,7 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
     customer: entryOf(invoice).customer,
     language: invoice.language,
     hold: invoice.hold,
+    gateway: invoice.gateway,
     orders: invoice.orders,
     lines: Array.map(invoice.items, (item) => ({
       ...Struct.pick(item, ["id", "kind", "description", "amount", "taxable", "standing", "credited"]),

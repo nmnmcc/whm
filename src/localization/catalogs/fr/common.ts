@@ -104,6 +104,11 @@ export const common: Common = {
     name: "Nom",
     nameHint: "Pour le reconnaître, par exemple « Carte de l’entreprise ».",
     expiresHint: "Seulement si la banque a envoyé une nouvelle carte avec le même numéro.",
+    way: "Prestataire de paiement",
+    anyWay: "Au choix du client",
+    wayHint:
+      "Détermine le moyen de paiement enregistré qui est débité. Si les clients ne peuvent pas en choisir un autre, ils paient via celui-ci.",
+    chooseWay: "Choisir le prestataire de paiement",
     month: "Mois",
     year: "Année",
     address: "Adresse de facturation propre",

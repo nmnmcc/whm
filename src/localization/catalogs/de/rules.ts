@@ -114,6 +114,8 @@ export const rule: Messages["rule"] = {
   order_not_pending: "Diese Bestellung wurde bereits bearbeitet.",
   password_wrong: "Das Passwort ist falsch.",
   pay_method_removal_closed: "Nur unser Team kann ein hinterlegtes Zahlungsmittel entfernen. Bitte schreiben Sie uns.",
+  gateway_not_chosen:
+    "Diese Rechnung wird auf die dafür gewählte Weise bezahlt. Bitte schreiben Sie uns, um das zu ändern.",
   payment_currency_wrong: "Die Zahlung ist nicht in der Währung der Rechnung.",
   payment_declined: "Die Zahlung wurde abgelehnt.",
   payment_by_processor: "Diese Zahlung hat der Zahlungsanbieter gemeldet. Ändern lässt sich nur Ihr Vermerk.",

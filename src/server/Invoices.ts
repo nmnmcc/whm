@@ -18,6 +18,7 @@ import type {
   ServiceId,
   UpgradeId,
 } from "#domain/Ids";
+import type { GatewayName } from "#domain/Modules";
 import * as Rate from "#domain/Rate";
 import type { Settings } from "#domain/Settings";
 import * as Tax from "#domain/Tax";
@@ -62,7 +63,7 @@ export interface Bill {
   /** The order that this is the first payment of. */
   readonly orderId?: OrderId | undefined;
   /** How the customer wants to pay. */
-  readonly gateway?: string | undefined;
+  readonly gateway?: GatewayName | undefined;
   readonly notes?: string | undefined;
   /** A draft has no number, and only staff see it. */
   readonly draft?: boolean | undefined;
@@ -296,6 +297,15 @@ export const defer = Effect.fn("Invoices.defer")(function* (id: InvoiceId, due: 
   if (due < CalendarDate.max(invoice.dueAsIssued ?? today, today)) return yield* Ledger.refuse("due_too_early");
   yield* Ledger.extend(invoice, due);
   return yield* auditAccount({ _tag: "InvoiceDeferred", ...Ledger.reference(invoice), due });
+});
+
+/** Chooses how an invoice that is not paid yet is to be paid. */
+export const chooseWay = Effect.fn("Invoices.chooseWay")(function* (id: InvoiceId, gateway: GatewayName | null) {
+  const writer = yield* Writer;
+  const invoice = yield* Ledger.invoiceOf(id);
+  if (invoice.status !== "unpaid" && invoice.status !== "draft") return yield* Ledger.refuse("invoice_not_unpaid");
+  yield* writer.update(tables.invoices).set({ gateway }).where(eq(tables.invoices.id, id));
+  return yield* auditAccount({ _tag: "InvoiceWayChosen", ...Ledger.reference(invoice), gateway: gateway ?? "" });
 });
 
 export type Item = Ledger.Invoice["items"][number];

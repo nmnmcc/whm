@@ -105,6 +105,8 @@ export const Activity = Schema.TaggedUnion({
   InvoiceReduced: Invoice,
   InvoiceCancelled: Invoice,
   InvoiceDeferred: { ...Invoice, due: CalendarDate },
+  /** Empty if it may be paid in any way. */
+  InvoiceWayChosen: { ...Invoice, gateway: Text },
   InvoiceReplaced: { ...Invoice, by: Text },
   /** It is left alone for now. */
   InvoiceHeld: { ...Invoice, hold: HoldKind },

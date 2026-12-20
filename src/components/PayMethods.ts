@@ -7,12 +7,14 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { CalendarDate } from "#domain/CalendarDate";
-import { gateways } from "#domain/Modules";
+import { GatewayName, gateways } from "#domain/Modules";
 import type { PayMethodEdit, PayMethodView } from "#domain/Payments";
 import type { CountryCode } from "#domain/Text";
+import { moduleName } from "#localization/Cells";
 
 import { AddressFields } from "./Address.ts";
 import type { Fields } from "./Fields.ts";
+import type * as Form from "./Form.ts";
 import { blankAddress } from "./Profile.ts";
 import { Badge } from "./Show.ts";
 import { Table } from "./Table.ts";
@@ -117,3 +119,16 @@ export const PayMethodInputs = <M>(
     fields.finish(common.save, back),
   );
 };
+
+/** The payment provider through which something is paid and charged, or none for any. */
+export const WayField = <M, Whole extends object>(
+  fields: Fields<M, Whole>,
+  words: Wording,
+  cell: Form.Cell<GatewayName | null, Whole>,
+) =>
+  fields.optionalSelect(cell, {
+    label: words.messages.common.payMethods.way,
+    none: words.messages.common.payMethods.anyWay,
+    hint: words.messages.common.payMethods.wayHint,
+    options: Array.map(GatewayName.literals, (value) => ({ value, label: moduleName(value, words.messages) })),
+  });
