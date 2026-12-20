@@ -1,4 +1,4 @@
-/** The database of whm, with the memory and the cores that MariaDB has for the others. */
+/** The database of wsctl, with the memory and the cores that MariaDB has for the others. */
 import { Effect, String } from "effect";
 import { ChildProcess } from "effect/process";
 
@@ -8,7 +8,7 @@ import { ready, run } from "../Processes.ts";
 import type { Database } from "../Side.ts";
 
 const port = "5432";
-const user = "whm";
+const user = "wsctl";
 const database = "postgres";
 
 /** Starts it in an empty directory, in which its socket is too. */

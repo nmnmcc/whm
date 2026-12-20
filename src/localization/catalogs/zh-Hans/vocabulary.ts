@@ -52,7 +52,7 @@ export const vocabulary: Messages["vocabulary"] = {
     oidc: "其他服务（OpenID Connect）",
   },
   captchaKind: {
-    work: "whm 自带的谜题",
+    work: "wsctl 自带的谜题",
     hcaptcha: "hCaptcha",
     turnstile: "Cloudflare Turnstile",
     none: "不使用",

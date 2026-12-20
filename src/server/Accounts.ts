@@ -95,7 +95,7 @@ const expectOrder = Effect.fnUntraced(function* (
   return yield* Store.quote(cart, { currency, customerId: null, language });
 });
 
-/** What a visitor has to pass before whm does anything for an account. */
+/** What a visitor has to pass before wsctl does anything for an account. */
 export const admit = Effect.fn("Accounts.admit")(function* (email: Email) {
   const { ip } = columns(yield* Actor);
   yield* Limits.allow(["register", Limits.visitorOf(ip)], registrations);

@@ -1,6 +1,6 @@
 /**
  * What the role of an administrator grants. The first word names a part of
- * whm, and alone it lets its owner look at that. A name with a dot goes
+ * wsctl, and alone it lets its owner look at that. A name with a dot goes
  * further than the one before its dot, and includes that.
  */
 import { Array, Option, Schema, String } from "effect";
@@ -74,7 +74,7 @@ export const common = (some: ReadonlyArray<Permission>, others: ReadonlyArray<Pe
     : Array.filter(Permission.literals, (each) => grants(some, each) && grants(others, each));
 
 /**
- * What a call of the API needs that belongs to a part of whm. To look at
+ * What a call of the API needs that belongs to a part of wsctl. To look at
  * something is what the part itself allows. To delete something is its
  * `delete`, and everything else its `change`, if there are any, so that nobody
  * has to think of it for each call.

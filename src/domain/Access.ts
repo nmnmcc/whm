@@ -8,7 +8,7 @@ import { includes, Permission } from "./Permission.ts";
 import { CountryCode, CurrencyCode, Email } from "./Text.ts";
 import { ContactPermission, StaffNotice } from "./Vocabulary.ts";
 
-/** The two sides of whm, each with its own people and its own form to sign in. */
+/** The two sides of wsctl, each with its own people and its own form to sign in. */
 export const Realm = Schema.Literals(["customer", "staff"]);
 export type Realm = typeof Realm.Type;
 

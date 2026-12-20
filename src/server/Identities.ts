@@ -68,7 +68,7 @@ const seal = Effect.fnUntraced(function* (stage: Stage) {
   return Base64Url.encode(yield* Vault.use((vault) => vault.seal("elsewhere", Redacted.make(text))));
 });
 
-/** The stage that a browser has brought, if it is one that whm made and not yet over. */
+/** The stage that a browser has brought, if it is one that wsctl made and not yet over. */
 const open = Effect.fnUntraced(function* (note: string | null) {
   const now = yield* DateTime.now;
   const sealed = Option.getOrNull(

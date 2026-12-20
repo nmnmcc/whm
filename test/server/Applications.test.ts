@@ -22,7 +22,7 @@ const home = "https://forum.example/back";
 const verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
 const challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
 
-/** Asks whm as a browser or a program does, at the address of the installation. */
+/** Asks wsctl as a browser or a program does, at the address of the installation. */
 const ask = Effect.fnUntraced(function* (path: string, init: RequestInit = {}) {
   const answer = yield* HttpRouter.toHttpEffect(Provider.layer);
   const request = HttpServerRequest.fromWeb(new Request(new URL(path, issuer), init));

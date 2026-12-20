@@ -1,4 +1,4 @@
-/** Where an administrator comes back to who has let whm into a mailbox, on a page of whoever keeps it. */
+/** Where an administrator comes back to who has let wsctl into a mailbox, on a page of whoever keeps it. */
 import { Effect, Option, Predicate, Record } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";

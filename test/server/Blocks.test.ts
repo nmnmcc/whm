@@ -103,7 +103,7 @@ class Server extends Context.Service<
       language?: string,
     ) => Effect.Effect<{ readonly status: number; readonly text: string }>;
   }
->()("whm/test/Server") {
+>()("wsctl/test/Server") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {

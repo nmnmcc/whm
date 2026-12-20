@@ -18,7 +18,10 @@ const WellFormed = Schema.String.check(Schema.makeFilter((text) => text.isWellFo
 
 const vault = (keys: string) =>
   Vault.layer.pipe(
-    Layer.provide([NodeCrypto.layer, ConfigProvider.layer(ConfigProvider.fromEnv({ env: { WHM_SECRET_KEY: keys } }))]),
+    Layer.provide([
+      NodeCrypto.layer,
+      ConfigProvider.layer(ConfigProvider.fromEnv({ env: { WSCTL_SECRET_KEY: keys } })),
+    ]),
   );
 
 const build = (keys: string) => Effect.map(Layer.build(vault(keys)), (context) => Vault.pipe(Effect.provide(context)));

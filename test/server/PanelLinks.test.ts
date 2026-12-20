@@ -12,7 +12,7 @@ import * as World from "../support/world.ts";
 const Answer = Schema.Struct({ redirect_url: Schema.String });
 const toJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
-/** Follows a link as cPanel does, which shows the token of the link to whm. */
+/** Follows a link as cPanel does, which shows the token of the link to wsctl. */
 const follow = Effect.fnUntraced(function* (body: string, type = "application/x-www-form-urlencoded") {
   const answer = yield* HttpRouter.toHttpEffect(Panels.layer);
   const request = HttpServerRequest.fromWeb(

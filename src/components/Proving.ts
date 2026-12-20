@@ -1,5 +1,5 @@
 /**
- * Shows whm that a person is there, where it asks for that: it answers with
+ * Shows wsctl that a person is there, where it asks for that: it answers with
  * status 428 and a puzzle, which the browser solves before it sends the
  * request again with the solution.
  */
@@ -15,7 +15,7 @@ const batch = 256;
 
 type Work = Extract<Puzzle, { readonly _tag: "Work" }>;
 
-/** Finds the number that solves the puzzle of whm, by trying one after the other. */
+/** Finds the number that solves the puzzle of wsctl, by trying one after the other. */
 export const work =
   (digest: Digest.Digest["Service"]) =>
   ({ bits, challenge }: Work): Effect.Effect<string> => {

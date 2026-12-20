@@ -1,7 +1,7 @@
 /**
  * Passwords that leaked elsewhere, which are the first that anyone tries.
  *
- * whm comes with the most common ones as a filter of Bloom, so that it needs
+ * wsctl comes with the most common ones as a filter of Bloom, so that it needs
  * no network: `leaked.bin` has a few bits for each of them, and one in a
  * hundred thousand other passwords is taken for leaked by mistake. The
  * operator can have it ask the service Have I Been Pwned as well, which knows
@@ -82,12 +82,12 @@ const ask = Effect.fn("Leaks.ask")(function* (password: string) {
 export class Leaks extends Context.Service<
   Leaks,
   {
-    /** Whether a password is one of those that whm comes with. */
+    /** Whether a password is one of those that wsctl comes with. */
     readonly isKnown: (password: Redacted.Redacted) => Effect.Effect<boolean>;
     /** Whether the service knows it. It does not, if it does not answer at once: nobody is kept waiting by it. */
     readonly isReported: (password: Redacted.Redacted) => Effect.Effect<boolean>;
   }
->()("whm/server/security/Leaks") {
+>()("wsctl/server/security/Leaks") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {

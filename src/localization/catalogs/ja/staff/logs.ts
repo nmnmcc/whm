@@ -15,7 +15,7 @@ export const logs: StaffTexts["logs"] = {
   },
   calls: {
     intro:
-      "whm がコントロールパネル、レジストラ、決済サービスに送った内容と、その応答です。パスワードやキーは含まれません。",
+      "wsctl がコントロールパネル、レジストラ、決済サービスに送った内容と、その応答です。パスワードやキーは含まれません。",
     module: "モジュール",
     result: "結果",
     failed: "失敗",
@@ -71,7 +71,7 @@ export const logs: StaffTexts["logs"] = {
     none: "失敗した処理はありません。",
     task: "処理",
     trouble: "失敗した理由",
-    fault: "whm の内部エラー：",
+    fault: "wsctl の内部エラー：",
     dismiss: "破棄する",
     question: "この処理を破棄しますか？",
     consequence: "再実行されなくなります。必要な作業は手動で行ってください。",

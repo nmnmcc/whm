@@ -1,4 +1,4 @@
-/** The words that the records of whm use for their kinds and states. */
+/** The words that the records of wsctl use for their kinds and states. */
 import { Schema } from "effect";
 
 export const CustomerStatus = Schema.Literals(["active", "inactive", "closed"]);
@@ -139,7 +139,7 @@ export type ContactMailKind = typeof ContactMailKind.Type;
 export const RegistrationMode = Schema.Literals(["open", "order", "closed"]);
 export type RegistrationMode = typeof RegistrationMode.Type;
 
-/** The services with which people can sign in: three that whm knows, and any other that speaks OpenID Connect. */
+/** The services with which people can sign in: three that wsctl knows, and any other that speaks OpenID Connect. */
 export const ProviderKind = Schema.Literals(["google", "microsoft", "github", "oidc"]);
 export type ProviderKind = typeof ProviderKind.Type;
 

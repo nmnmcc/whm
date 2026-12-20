@@ -15,7 +15,7 @@ export const logs: StaffTexts["logs"] = {
   },
   calls: {
     intro:
-      "Was whm Panels, Registrare und Zahlungsanbieter gefragt hat, und was sie geantwortet haben. Passwörter und Schlüssel sind nicht enthalten.",
+      "Was wsctl Panels, Registrare und Zahlungsanbieter gefragt hat, und was sie geantwortet haben. Passwörter und Schlüssel sind nicht enthalten.",
     module: "Modul",
     result: "Ergebnis",
     failed: "Fehlgeschlagen",
@@ -68,11 +68,11 @@ export const logs: StaffTexts["logs"] = {
   },
   failures: {
     intro:
-      "Aufgaben, die whm nach mehreren Versuchen aufgegeben hat. Ist die Ursache behoben, lassen Sie sie wiederholen.",
+      "Aufgaben, die wsctl nach mehreren Versuchen aufgegeben hat. Ist die Ursache behoben, lassen Sie sie wiederholen.",
     none: "Keine Aufgabe ist fehlgeschlagen.",
     task: "Aufgabe",
     trouble: "Ursache",
-    fault: "Ein Fehler in whm:",
+    fault: "Ein Fehler in wsctl:",
     dismiss: "Verwerfen",
     question: "Diese Aufgabe verwerfen?",
     consequence: "Sie wird nicht wiederholt. Was noch nötig ist, muss von Hand erledigt werden.",

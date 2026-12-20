@@ -27,7 +27,7 @@ export const baseOf = ({ url }: SiteView): string => new URL(url).pathname;
 /**
  * Calls the API of the installation, which is below `base`. Only the end of a
  * session makes it answer 401. The server then knows best where to go on, so
- * that the page is asked for again. Where whm wants to know that a person is
+ * that the page is asked for again. Where wsctl wants to know that a person is
  * there, the puzzle is solved and the request sent again.
  */
 export const http = (base: string, said: Said) =>
@@ -65,5 +65,5 @@ export const replaceWhenOutdated = ({ adopted }: { readonly adopted: Effect.Effe
 /** Tells the server what time it is here, for whoever has not chosen a time zone. */
 export const tellTimeZone = Effect.suspend(() => {
   const { timeZone } = new Intl.DateTimeFormat().resolvedOptions();
-  return tell("whm_time_zone", timeZone);
+  return tell("wsctl_time_zone", timeZone);
 });

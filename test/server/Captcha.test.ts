@@ -47,7 +47,7 @@ const choose = (input: Partial<CaptchaInput>) =>
   operation(Captcha.save({ kind: "work", places: ["signIn"], who: "visitors", siteKey: "", ...input }));
 
 layer(World.layer, { buildPerTest: true })("Showing that a person is there", (test) => {
-  test.effect("takes the puzzle of whm once, and only in time", () =>
+  test.effect("takes the puzzle of wsctl once, and only in time", () =>
     Effect.gen(function* () {
       const asked = yield* outcome(Captcha.check("signIn", stranger, undefined));
       assert.isTrue(asked !== "through" && asked._tag === "Work" && asked.bits === 16);

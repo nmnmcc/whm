@@ -2,7 +2,7 @@
  * Asks another service who someone is: by OpenID Connect, or by the API of
  * GitHub, which has only OAuth 2. The browser goes there with a random state,
  * a nonce and the challenge of a verifier (PKCE), and comes back with a code
- * that only whm can redeem, with its secret and the verifier.
+ * that only wsctl can redeem, with its secret and the verifier.
  *
  * Whatever goes wrong there ends as the same refusal. What the service said is
  * in the log, for the operator.
@@ -61,7 +61,7 @@ export interface Visit {
   readonly verifier: string;
 }
 
-/** Those that whm knows by name. Microsoft lets in everybody, unless the operator names a directory of their own. */
+/** Those that wsctl knows by name. Microsoft lets in everybody, unless the operator names a directory of their own. */
 const issuers = {
   google: "https://accounts.google.com",
   microsoft: "https://login.microsoftonline.com/common/v2.0",
@@ -162,7 +162,7 @@ export class OpenId extends Context.Service<
     /** Whether a service can be found where the operator says it is. */
     readonly check: (service: Pick<Service, "issuer" | "kind">) => Effect.Effect<void, Refused>;
   }
->()("whm/server/security/OpenId") {
+>()("wsctl/server/security/OpenId") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
@@ -264,7 +264,7 @@ export class OpenId extends Context.Service<
             client,
             HttpClientRequest.get(`${github.api}${path}`, { acceptJson: true }).pipe(
               bearer(access_token),
-              HttpClientRequest.setHeader("user-agent", "whm"),
+              HttpClientRequest.setHeader("user-agent", "wsctl"),
             ),
           );
         const user = yield* Effect.flatMap(ask("/user"), json(GitHubUser));

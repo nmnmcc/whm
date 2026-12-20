@@ -15,7 +15,7 @@ import { office } from "#server/Operation";
 import * as World from "../support/world.ts";
 
 /** Counts the answers that are made. */
-class Made extends Context.Service<Made, Ref.Ref<number>>()("whm/test/Made") {
+class Made extends Context.Service<Made, Ref.Ref<number>>()("wsctl/test/Made") {
   static readonly layer = Layer.effect(this, Ref.make(0));
 }
 
@@ -57,7 +57,7 @@ const routes = HttpRouter.addAll([
 class Server extends Context.Service<
   Server,
   { readonly ask: (path: string, headers?: Readonly<Record<string, string>>, ip?: string) => Effect.Effect<string> }
->()("whm/test/Server") {
+>()("wsctl/test/Server") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {

@@ -32,7 +32,7 @@ export const setup: StaffTexts["setup"] = {
       mails: "メールを送信するかどうか、差出人、すべてのメールに共通する前後の文。",
       MailTemplates: "すべてのメールの文面を言語ごとに編集します。",
       OwnTemplates: "独自のメール。サービスの準備ができたときに送る内容や、手書きのメールの下書き。",
-      MailAccounts: "whm が受信するメールボックスと、送信に使うアカウント。",
+      MailAccounts: "wsctl が受信するメールボックスと、送信に使うアカウント。",
       MailFilters: "無視する受信メールの条件。",
       security: "パスワード、2 段階認証、電話用の PIN、スタッフを締め出す条件。",
       Blocks: "誰もアクセスできないネットワーク。",
@@ -98,11 +98,11 @@ export const setup: StaffTexts["setup"] = {
     full: "満杯",
     ofAll: (used: string, most: string) => `${most} のうち ${used}`,
     test: "接続をテスト",
-    works: "コントロールパネルに接続でき、whm が認証されました。",
+    works: "コントロールパネルに接続でき、wsctl が認証されました。",
   },
   mailAccounts: {
     intro:
-      "whm は、各部署宛てのメールをメールボックスから取り込み、自らのメールをこれらのアカウントのいずれかから送信します。送信用のアカウントを選ぶまでは、構成で指定したメールサーバーから送信します。",
+      "wsctl は、各部署宛てのメールをメールボックスから取り込み、自らのメールをこれらのアカウントのいずれかから送信します。送信用のアカウントを選ぶまでは、構成で指定したメールサーバーから送信します。",
     empty: "メールアカウントはまだありません。",
     address: "メールアドレス",
     addressHint: "このアカウントから送信するメールの差出人になります。",
@@ -113,7 +113,7 @@ export const setup: StaffTexts["setup"] = {
     department: "メールを取り込む部署",
     departmentHint: "メールボックスに届いたメールはお問い合わせまたは返信になり、メールボックスからは削除されます。",
     unread: "なし",
-    sends: "whm のメールをここから送信する",
+    sends: "wsctl のメールをここから送信する",
     sendsHint: "送信に使うアカウントは 1 つだけです。これまでのアカウントからは送信されなくなります。",
     usernameHint: "メールアドレスと同じ場合は空欄にしてください。",
     imap: "受信サーバー（IMAP）",
@@ -133,17 +133,17 @@ export const setup: StaffTexts["setup"] = {
     scopeHint: "プロバイダーの定める名前を、空白で区切って入力してください。",
     key: "API キー",
     region: "リージョン",
-    register: "プロバイダーで whm を Web アプリケーションとして登録してください。戻り先のアドレスは次のとおりです。",
+    register: "プロバイダーで wsctl を Web アプリケーションとして登録してください。戻り先のアドレスは次のとおりです。",
     consent: "プロバイダーにログイン",
     consentWaits:
-      "whm がこのメールボックスを使うことを、まだ許可していません。プロバイダーにこのアドレスでログインして許可してください。",
+      "wsctl がこのメールボックスを使うことを、まだ許可していません。プロバイダーにこのアドレスでログインして許可してください。",
     waits: "許可待ち",
     failing: "動作していません",
     working: "使用中",
     unused: "未使用",
     trouble: "プロバイダーからの応答",
     readAt: "最終読み込み",
-    works: "正しく接続できました。whm の送信に使うアカウントの場合は、テストメールをお送りしました。",
+    works: "正しく接続できました。wsctl の送信に使うアカウントの場合は、テストメールをお送りしました。",
     encryption: {
       implicit: "最初から暗号化（TLS）",
       starttls: "接続後に暗号化（STARTTLS）",
@@ -161,7 +161,7 @@ export const setup: StaffTexts["setup"] = {
     useHint: "カタログの各ドメイン拡張子でも選択してください。",
     notifications: "通知",
     address: (name: string) =>
-      `支払いの完了を whm に知らせるための設定です。${name} に次のアドレスを登録してください：`,
+      `支払いの完了を wsctl に知らせるための設定です。${name} に次のアドレスを登録してください：`,
     events: "次のイベントを有効にしてください：",
   },
   currencies: {
@@ -196,7 +196,7 @@ export const setup: StaffTexts["setup"] = {
     levelHint: "国と州など、2 つの税がかかる場所では、それぞれに段階を割り当てます。",
     follows: "公表された税率に従う",
     followsHint:
-      "欧州委員会は各加盟国の標準税率を公表しています。whm は請求書を発行する前に毎日確認し、加盟国が税率を変更した日に、このルールの税率も変更します。",
+      "欧州委員会は各加盟国の標準税率を公表しています。wsctl は請求書を発行する前に毎日確認し、加盟国が税率を変更した日に、このルールの税率も変更します。",
     isFollowing: "公表された税率に従う",
     union: "EU 向けのルールを追加する",
     unionIntro:
@@ -212,7 +212,7 @@ export const setup: StaffTexts["setup"] = {
     use: "VAT 番号を照会する",
     useHint: "新しい番号はすぐに、すべての番号は 30 日ごとに改めて照会します。",
     about: {
-      hmrc: "GB で始まる英国の番号を扱います。whm をアプリケーションとして登録する必要があります。",
+      hmrc: "GB で始まる英国の番号を扱います。wsctl をアプリケーションとして登録する必要があります。",
       vies: "EU 全加盟国の番号と、XI で始まる北アイルランドの番号を扱います。アカウントは不要です。設定に自社の VAT 番号があれば、照会を証明する参照番号が回答に付きます。",
     },
   },
@@ -247,7 +247,7 @@ export const setup: StaffTexts["setup"] = {
     discovery: "ディスカバリーアドレス",
     add: "アプリケーションを追加",
     edit: "アプリケーションを編集",
-    none: "whm でログインするアプリケーションはまだありません。",
+    none: "wsctl でログインするアプリケーションはまだありません。",
     name: "名前",
     nameHint: "アプリケーションに情報を渡してよいか尋ねるときに、顧客に表示されます。",
     address: "アドレス",
@@ -264,11 +264,11 @@ export const setup: StaffTexts["setup"] = {
     renewQuestion: (name: string) => `${name} のシークレットを再発行しますか？`,
     renewConsequence: "新しいシークレットを設定するまで、アプリケーションには誰もログインできません。",
     question: (name: string) => `${name} を削除しますか？`,
-    consequence: "以後 whm でそこにログインすることはできなくなり、ユーザーが許可した内容も削除されます。",
+    consequence: "以後 wsctl でそこにログインすることはできなくなり、ユーザーが許可した内容も削除されます。",
   },
   identityProviders: {
     intro:
-      "顧客は、ここで連携したこれらのサービスのアカウントでログインできます。表示されているリダイレクト先アドレスで whm をサービスに登録し、発行された情報を入力してください。",
+      "顧客は、ここで連携したこれらのサービスのアカウントでログインできます。表示されているリダイレクト先アドレスで wsctl をサービスに登録し、発行された情報を入力してください。",
     add: "サービスを追加",
     edit: "サービスを編集",
     none: "顧客はパスワードとパスキーでのみログインします。",
@@ -296,7 +296,7 @@ export const setup: StaffTexts["setup"] = {
   },
   captcha: {
     intro:
-      "プログラムは大量にアカウントを作り、パスワードを試し、盗まれたカードで注文します。選択した場所では、フォームを送信する前に人であることの確認を whm が求めます。",
+      "プログラムは大量にアカウントを作り、パスワードを試し、盗まれたカードで注文します。選択した場所では、フォームを送信する前に人であることの確認を wsctl が求めます。",
     kind: "方法",
     work: "ブラウザが自動でパズルを解きます（約 1 秒）。クリックは不要で、他のサービスに情報は送られません。",
     service:
@@ -308,7 +308,7 @@ export const setup: StaffTexts["setup"] = {
     everybody: "全員（ログイン中の顧客を含む）",
     siteKey: "サイトキー",
     secret: "シークレットキー",
-    secretHint: "whm は暗号化して保管し、サービスにのみ送信します。",
+    secretHint: "wsctl は暗号化して保管し、サービスにのみ送信します。",
   },
   mailDomains: {
     intro:
@@ -336,7 +336,7 @@ export const setup: StaffTexts["setup"] = {
     previewHint: "名前や数字は架空のものです",
     test: "自分にテスト送信",
     tested: "テストメールを送信しました。",
-    reset: "whm の文面に戻す",
+    reset: "wsctl の文面に戻す",
     resetQuestion: "独自の文面を破棄しますか？",
   },
   ownTemplates: {

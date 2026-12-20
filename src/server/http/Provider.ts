@@ -1,5 +1,5 @@
 /**
- * Where other programs of the operator speak OpenID Connect with whm: what they
+ * Where other programs of the operator speak OpenID Connect with wsctl: what they
  * learn of it from its address, where they send people, and where they change
  * codes for tokens and ask who someone is.
  */
@@ -62,7 +62,7 @@ const token = Effect.gen(function* () {
     onSuccess: (body) => answer(body),
     onFailure: (error) =>
       error === "invalid_client"
-        ? answer({ error }, 401, authorization === undefined ? {} : { "www-authenticate": 'Basic realm="whm"' })
+        ? answer({ error }, 401, authorization === undefined ? {} : { "www-authenticate": 'Basic realm="wsctl"' })
         : answer({ error }, 400),
   });
 });

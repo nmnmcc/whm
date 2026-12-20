@@ -12,10 +12,10 @@ import { type CountryCode, CurrencyCode } from "#domain/Text";
 import { accepted, languageFor, regionFor } from "#localization/Negotiation";
 
 /** The browser keeps what a visitor has chosen, and says what time it is there. */
-const languageCookie = "whm_language";
-const currencyCookie = "whm_currency";
-const timeZoneCookie = "whm_time_zone";
-const modeCookie = "whm_mode";
+const languageCookie = "wsctl_language";
+const currencyCookie = "wsctl_currency";
+const timeZoneCookie = "wsctl_time_zone";
+const modeCookie = "wsctl_mode";
 
 /** What someone has in their account. */
 export interface Preferences {

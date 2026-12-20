@@ -29,4 +29,4 @@ export class Mailboxes extends Context.Service<
     /** Opens the inbox of an account. It closes with the scope. */
     readonly open: (login: Login) => Effect.Effect<Mailbox, ModuleError, Scope.Scope>;
   }
->()("whm/server/mail/Mailboxes") {}
+>()("wsctl/server/mail/Mailboxes") {}

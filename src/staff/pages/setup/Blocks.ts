@@ -1,4 +1,4 @@
-/** The networks from which whm answers nothing, and those from which nobody signs in as staff for a while. */
+/** The networks from which wsctl answers nothing, and those from which nobody signs in as staff for a while. */
 import { Schema } from "effect";
 import { IpNetwork } from "effect/net";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";

@@ -58,5 +58,5 @@ export const sheetOf = (brand: Hex): string =>
     "",
   );
 
-/** The colour of whm itself, for whoever has not chosen one. */
+/** The colour of wsctl itself, for whoever has not chosen one. */
 export const usual: Hex = "#0a6549";

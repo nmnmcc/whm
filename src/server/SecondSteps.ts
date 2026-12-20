@@ -173,7 +173,7 @@ const challengeFor = Effect.fnUntraced(function* (use: Use, subject: string) {
   return yield* vault.seal("passkey", Redacted.make(text));
 });
 
-/** Whether a challenge is one of whm's, for this and not too old. */
+/** Whether a challenge is one of wsctl's, for this and not too old. */
 const isExpected = Effect.fnUntraced(function* (challenge: Uint8Array, use: Use, subject: string) {
   const vault = yield* Vault;
   const now = yield* DateTime.now;

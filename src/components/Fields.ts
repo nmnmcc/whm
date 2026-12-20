@@ -48,7 +48,7 @@ export interface Parts<Whole> {
 export interface Labelled {
   readonly label: string;
   readonly hint?: string | undefined;
-  /** Most people have to fill it in, even though whm cannot know that. It is not called optional then. */
+  /** Most people have to fill it in, even though wsctl cannot know that. It is not called optional then. */
   readonly isExpected?: boolean;
 }
 

@@ -121,7 +121,7 @@ const answers: Limits.Limit = { limit: 20, window: "1 hour" };
 export const answer = Effect.fn("Users.answer")(function* ({ password, token, ...profile }: InvitationAnswer) {
   const { ip } = columns(yield* Actor);
   yield* Limits.allow(["invitation", Limits.visitorOf(ip)], answers);
-  // Strangers do not make whm hash passwords without a link.
+  // Strangers do not make wsctl hash passwords without a link.
   const { contact } = yield* inquiry(validInvitation(token));
   // Whoever was invited there is welcome with that address.
   if (contact.email !== profile.email) yield* MailDomains.admit(profile.email);

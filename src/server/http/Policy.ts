@@ -3,7 +3,7 @@ import { Array, pipe, Record } from "effect";
 
 import type { CaptchaKind } from "#domain/Captcha";
 
-/** A service that shows people that whm asks whether they are one has its script, frames and requests. */
+/** A service that shows people that wsctl asks whether they are one has its script, frames and requests. */
 const servicesOf = {
   hcaptcha: ["https://hcaptcha.com", "https://*.hcaptcha.com"],
   turnstile: ["https://challenges.cloudflare.com"],

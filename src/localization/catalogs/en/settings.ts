@@ -141,7 +141,7 @@ export const settings: Messages["settings"] = {
     },
     consentText: {
       label: "Words beside the box",
-      help: "Say what you send and how often. Without any, whm asks in its own words. The history of a customer keeps the words that were there.",
+      help: "Say what you send and how often. Without any, wsctl asks in its own words. The history of a customer keeps the words that were there.",
     },
     chooseMails: {
       label: "Customers choose their mails",
@@ -161,11 +161,11 @@ export const settings: Messages["settings"] = {
     },
     passwordHistory: {
       label: "Earlier passwords that nobody may use again",
-      help: "The present one always counts, and so many before it. whm keeps only their hashes.",
+      help: "The present one always counts, and so many before it. wsctl keeps only their hashes.",
     },
     askForLeaks: {
       label: "Ask Have I Been Pwned about leaked passwords",
-      help: "It knows far more than the list that comes with whm. It learns the first five characters of a hash, which many passwords share, and never the password. If it does not answer, whm goes by its own list.",
+      help: "It knows far more than the list that comes with wsctl. It learns the first five characters of a hash, which many passwords share, and never the password. If it does not answer, wsctl goes by its own list.",
     },
     entryLinks: {
       label: "Links that sign customers in",
@@ -229,7 +229,7 @@ export const settings: Messages["settings"] = {
 
     sendMails: {
       label: "Send mails",
-      help: "Otherwise whm only writes them down in the log, for example while you are moving your customers here.",
+      help: "Otherwise wsctl only writes them down in the log, for example while you are moving your customers here.",
     },
     copyOfAll: {
       label: "Copy of every mail",

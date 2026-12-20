@@ -159,7 +159,7 @@ export const settings: Messages["settings"] = {
     },
     consentText: {
       label: "Texte à côté de la case",
-      help: "Dites ce que vous envoyez et à quelle fréquence. Sans texte, whm pose la question à sa façon. L’historique du client conserve les mots affichés.",
+      help: "Dites ce que vous envoyez et à quelle fréquence. Sans texte, wsctl pose la question à sa façon. L’historique du client conserve les mots affichés.",
     },
     chooseMails: {
       label: "Les clients choisissent leurs e-mails",
@@ -179,11 +179,11 @@ export const settings: Messages["settings"] = {
     },
     passwordHistory: {
       label: "Anciens mots de passe interdits de réemploi",
-      help: "L’actuel compte toujours, ainsi que ceux qui le précèdent. whm n’en garde que les empreintes.",
+      help: "L’actuel compte toujours, ainsi que ceux qui le précèdent. wsctl n’en garde que les empreintes.",
     },
     askForLeaks: {
       label: "Interroger Have I Been Pwned sur les mots de passe divulgués",
-      help: "Ce service en connaît bien plus que la liste fournie avec whm. Il ne reçoit que les cinq premiers caractères d’une empreinte, communs à de nombreux mots de passe, et jamais le mot de passe. S’il ne répond pas, whm s’en tient à sa propre liste.",
+      help: "Ce service en connaît bien plus que la liste fournie avec wsctl. Il ne reçoit que les cinq premiers caractères d’une empreinte, communs à de nombreux mots de passe, et jamais le mot de passe. S’il ne répond pas, wsctl s’en tient à sa propre liste.",
     },
     entryLinks: {
       label: "Liens qui connectent les clients",
@@ -250,7 +250,7 @@ export const settings: Messages["settings"] = {
 
     sendMails: {
       label: "Envoyer les e-mails",
-      help: "Sinon, whm les note seulement dans le journal, par exemple pendant que vous transférez vos clients ici.",
+      help: "Sinon, wsctl les note seulement dans le journal, par exemple pendant que vous transférez vos clients ici.",
     },
     copyOfAll: {
       label: "Copie de tous les e-mails",

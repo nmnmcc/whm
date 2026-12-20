@@ -96,7 +96,7 @@ const tokenOf = (service: CaptchaService, siteKey: string, widgets: Widgets, sai
     widgets.execute(id);
   });
 
-/** Solves the puzzle of whm, or has the widget of the service solved. */
+/** Solves the puzzle of wsctl, or has the widget of the service solved. */
 export const solver = (said: Said) =>
   Effect.map(
     Digest.Digest,

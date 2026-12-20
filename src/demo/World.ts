@@ -1,5 +1,5 @@
 /**
- * A whole whm without a machine of its own: the server that operators run,
+ * A whole wsctl without a machine of its own: the server that operators run,
  * with a database in WebAssembly, and other systems that are only played. It
  * answers requests that never cross a network.
  */
@@ -51,7 +51,7 @@ import * as Elsewhere from "./Elsewhere.ts";
 const secretKey = "VGhpcyBpcyBubyBzZWNyZXQgYXQgYWxsLCByZWFsbHk=";
 
 const configuration = (url: URL) =>
-  ConfigProvider.layer(ConfigProvider.fromEnv({ env: { WHM_URL: url.href, WHM_SECRET_KEY: secretKey } }));
+  ConfigProvider.layer(ConfigProvider.fromEnv({ env: { WSCTL_URL: url.href, WSCTL_SECRET_KEY: secretKey } }));
 
 const database = Database.layer.pipe(Layer.provide(Layer.effect(Queries, Drizzle.makeWithDefaults({ relations }))));
 
@@ -113,7 +113,7 @@ export class World extends Context.Service<
     /** Asks the world without any browser around it. */
     readonly client: HttpClient.HttpClient;
   }
->()("whm/demo/World") {}
+>()("wsctl/demo/World") {}
 
 /** Waits for the rest of an answer that comes in pieces. */
 const whole = Effect.fnUntraced(function* (response: HttpServerResponse.HttpServerResponse) {

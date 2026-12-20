@@ -18,7 +18,7 @@ export type BlockInput = typeof BlockInput.Type;
 export const BlockView = Schema.Struct({
   ...BlockInput.fields,
   id: BlockId,
-  /** whm made it itself after too many failed tries. It only keeps from signing in as staff. */
+  /** wsctl made it itself after too many failed tries. It only keeps from signing in as staff. */
   isAutomatic: Schema.Boolean,
   createdAt: Schema.DateTimeUtc,
 });

@@ -99,7 +99,7 @@ export const settings: Messages["settings"] = {
     },
     consentText: {
       label: "勾选框旁的文字",
-      help: "请说明发送的内容和频率。留空则使用 whm 的文字。客户记录中会保留当时显示的文字。",
+      help: "请说明发送的内容和频率。留空则使用 wsctl 的文字。客户记录中会保留当时显示的文字。",
     },
     chooseMails: {
       label: "客户自行选择接收哪些邮件",
@@ -119,11 +119,11 @@ export const settings: Messages["settings"] = {
     },
     passwordHistory: {
       label: "不得重复使用的旧密码数量",
-      help: "始终包括当前密码，以及在它之前的这么多个。whm 只保存其哈希值。",
+      help: "始终包括当前密码，以及在它之前的这么多个。wsctl 只保存其哈希值。",
     },
     askForLeaks: {
       label: "向 Have I Been Pwned 查询泄露的密码",
-      help: "它收录的数量远多于 whm 自带的列表。它只会收到哈希值的前五个字符（许多密码都相同），绝不会收到密码。如果没有响应，whm 将只使用自带的列表。",
+      help: "它收录的数量远多于 wsctl 自带的列表。它只会收到哈希值的前五个字符（许多密码都相同），绝不会收到密码。如果没有响应，wsctl 将只使用自带的列表。",
     },
     entryLinks: {
       label: "让客户直接登录的链接",
@@ -170,7 +170,7 @@ export const settings: Messages["settings"] = {
     attachmentTypes: { label: "允许的文件类型", help: "可以附加到工单的文件扩展名，例如 .pdf。" },
     attachmentMegabytes: { label: "文件大小上限（MB）", help: "适用于附加到工单的每个文件。" },
 
-    sendMails: { label: "发送邮件", help: "关闭后，whm 只把邮件写入日志而不发送，例如在您迁移客户期间。" },
+    sendMails: { label: "发送邮件", help: "关闭后，wsctl 只把邮件写入日志而不发送，例如在您迁移客户期间。" },
     copyOfAll: {
       label: "所有邮件的副本",
       help: "每封邮件也会发送到此邮箱，收件人看不到。密码以及可进入账户的链接不会包含在内。",

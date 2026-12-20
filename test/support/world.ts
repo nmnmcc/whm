@@ -116,7 +116,7 @@ interface MailboxContent {
   readonly keeps: boolean;
 }
 
-/** What is outside of whm, as a test sees and changes it. */
+/** What is outside of wsctl, as a test sees and changes it. */
 export class Outside extends Context.Service<
   Outside,
   {
@@ -140,7 +140,7 @@ export class Outside extends Context.Service<
     readonly returned: Ref.Ref<HashMap.HashMap<string, ModuleError>>;
     readonly mailbox: Ref.Ref<MailboxContent>;
   }
->()("whm/test/Outside") {
+>()("wsctl/test/Outside") {
   static readonly layer = Layer.effect(
     this,
     Effect.all({
@@ -433,7 +433,7 @@ const outer = Layer.mergeAll(
 
 const config = ConfigProvider.layer(
   ConfigProvider.fromEnv({
-    env: { WHM_SECRET_KEY: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=", WHM_URL: "https://my.example" },
+    env: { WSCTL_SECRET_KEY: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=", WSCTL_URL: "https://my.example" },
   }),
 );
 
@@ -516,7 +516,7 @@ const limits = Layer.effectContext(
 const storage = Layer.unwrap(
   Effect.gen(function* () {
     const files = yield* FileSystem.FileSystem;
-    const env = { WHM_DATA_DIR: yield* files.makeTempDirectoryScoped() };
+    const env = { WSCTL_DATA_DIR: yield* files.makeTempDirectoryScoped() };
     return Layer.provide(Storage.layer, ConfigProvider.layer(ConfigProvider.fromEnv({ env })));
   }),
 ).pipe(Layer.provide(NodeServices.layer));
@@ -532,7 +532,7 @@ const printer = Layer.succeed(
   }),
 );
 
-/** The list that comes with whm. Other services, which know more or say who somebody is, do not answer. */
+/** The list that comes with wsctl. Other services, which know more or say who somebody is, do not answer. */
 const leaks = Layer.unwrap(
   Effect.map(
     simulate(() => ({ status: 503, body: "" })),

@@ -1,4 +1,4 @@
-/** The services with which customers sign in, and what each of them has to know of whm. */
+/** The services with which customers sign in, and what each of them has to know of wsctl. */
 import { Array, Schema, SchemaTransformation, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";

@@ -99,7 +99,7 @@ export const settings: Messages["settings"] = {
     },
     consentText: {
       label: "核取方塊旁的文字",
-      help: "請說明寄送的內容與頻率。留空則使用 whm 的文字。客戶記錄中會保留當時顯示的文字。",
+      help: "請說明寄送的內容與頻率。留空則使用 wsctl 的文字。客戶記錄中會保留當時顯示的文字。",
     },
     chooseMails: {
       label: "客戶自行選擇接收哪些郵件",
@@ -119,11 +119,11 @@ export const settings: Messages["settings"] = {
     },
     passwordHistory: {
       label: "不得重複使用的舊密碼數量",
-      help: "一律包括目前的密碼，以及在它之前的這麼多個。whm 只保存其雜湊值。",
+      help: "一律包括目前的密碼，以及在它之前的這麼多個。wsctl 只保存其雜湊值。",
     },
     askForLeaks: {
       label: "向 Have I Been Pwned 查詢外洩的密碼",
-      help: "它收錄的數量遠多於 whm 內建的清單。它只會收到雜湊值的前五個字元（許多密碼都相同），絕不會收到密碼。如果沒有回應，whm 將只使用內建的清單。",
+      help: "它收錄的數量遠多於 wsctl 內建的清單。它只會收到雜湊值的前五個字元（許多密碼都相同），絕不會收到密碼。如果沒有回應，wsctl 將只使用內建的清單。",
     },
     entryLinks: {
       label: "讓客戶直接登入的連結",
@@ -170,7 +170,7 @@ export const settings: Messages["settings"] = {
     attachmentTypes: { label: "允許的檔案類型", help: "可以附加到工單的檔案副檔名，例如 .pdf。" },
     attachmentMegabytes: { label: "檔案大小上限（MB）", help: "適用於附加到工單的每個檔案。" },
 
-    sendMails: { label: "寄送郵件", help: "關閉後，whm 只把郵件寫入記錄而不寄送，例如在您遷移客戶期間。" },
+    sendMails: { label: "寄送郵件", help: "關閉後，wsctl 只把郵件寫入記錄而不寄送，例如在您遷移客戶期間。" },
     copyOfAll: {
       label: "所有郵件的副本",
       help: "每封郵件也會寄到此地址，收件人看不到。密碼以及可進入帳戶的連結不會包含在內。",

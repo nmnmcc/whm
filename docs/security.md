@@ -1,6 +1,6 @@
 ---
 title: Security
-description: How whm protects accounts, secrets and money, what it leaves to you, and what it stores about people.
+description: How wsctl protects accounts, secrets and money, what it leaves to you, and what it stores about people.
 order: 10
 ---
 
@@ -11,9 +11,9 @@ sign-in. An **account** has the services, the invoices and the credit, and belon
 can own several accounts and work in the accounts of others, all with the same password. Whoever has more than one account
 chooses after signing in, and can switch at any time.
 
-**Contacts** are the other people of an account. Some only get copies of mails. If one may sign in, whm sends an invitation
-that works once and for seven days, and whoever follows it either signs in as who they are already or chooses a password. It
-may be another address than the one that was invited. Such a new address has to be confirmed.
+**Contacts** are the other people of an account. Some only get copies of mails. If one may sign in, wsctl sends an
+invitation that works once and for seven days, and whoever follows it either signs in as who they are already or chooses
+a password. It may be another address than the one that was invited. Such a new address has to be confirmed.
 
 The owner decides for each contact what they may do, and can do all of it:
 
@@ -60,26 +60,27 @@ change** in **Your profile**.
 
 ### News and offers
 
-Only those customers get [news and offers](mail.md#write-to-customers) who want them. When somebody makes an account, whm shows a box to tick, one
-that is ticked already, or does not ask. The words beside it are yours if you write some. A box that is ticked already is no
-consent in the European Union, among others. Customers change their mind in their account, or with the link at the end of every
-such mail.
+Only those customers get [news and offers](mail.md#write-to-customers) who want them. When somebody makes an account,
+wsctl shows a box to tick, one that is ticked already, or does not ask. The words beside it are yours if you write some.
+A box that is ticked already is no consent in the European Union, among others. Customers change their mind in their
+account, or with the link at the end of every such mail.
 
 The **Customer details** list since when they want them: when they said so, who did it, from which address, and in which of
 your words they were asked.
 
 ## Passwords
 
-whm keeps only a hash of a password, made with argon2id. What makes one good is its length, so there are no rules about which
-characters it has. It has **twelve** of them at least, or as many more as you say in **Setup → Settings → Sign-in and
-security**. Below the field it says how hard a password is to guess while somebody types it.
+wsctl keeps only a hash of a password, made with argon2id. What makes one good is its length, so there are no rules
+about which characters it has. It has **twelve** of them at least, or as many more as you say in **Setup → Settings →
+Sign-in and security**. Below the field it says how hard a password is to guess while somebody types it.
 
 Nobody can choose
 
-- a password that **leaked** elsewhere. whm comes with the 46 000 most common ones that are long enough, and compares without
-  a network. With **Ask Have I Been Pwned about leaked passwords** it also asks that service, which knows hundreds of millions.
-  The service gets the first five characters of a hash, which hundreds of leaked passwords have in common, and never the
-  password, a name or an address. If it does not answer within three seconds, the own list decides,
+- a password that **leaked** elsewhere. wsctl comes with the 46 000 most common ones that are long enough, and compares
+  without a network. With **Ask Have I Been Pwned about leaked passwords** it also asks that service, which knows
+  hundreds of millions. The service gets the first five characters of a hash, which hundreds of leaked passwords have in
+  common, and never the password, a name or an address. If it does not answer within three seconds, the own list
+  decides,
 - the password that they have, nor one of the **four before it**. You can keep up to ten of them, or none. Only their hashes are
   kept.
 
@@ -96,11 +97,11 @@ and security**, where they can choose, and have more than one:
 
 - An **authenticator** is an app that shows a new code every 30 seconds. Each code works once.
 - A **passkey** is kept by a phone, a computer or a security key. It cannot be typed into a wrong page, as it works only at the
-  address of your whm. A device that makes sure who holds it, by a fingerprint for example, also signs in **without a
+  address of your wsctl. A device that makes sure who holds it, by a fingerprint for example, also signs in **without a
   password**.
 
-With the first of them come ten **recovery codes**. Each lets its owner in once when everything else is lost. whm shows them
-only then, and keeps only digests. Who has used them up, or is not sure where they are, makes new ones.
+With the first of them come ten **recovery codes**. Each lets its owner in once when everything else is lost. wsctl
+shows them only then, and keeps only digests. Who has used them up, or is not sure where they are, makes new ones.
 
 You can **demand** a second step of all staff and of all customers, in **Setup → Settings → Sign-in and security**. Whoever has
 none then sets one up before anything else, also if they were signed in already, and cannot remove the last one. API keys go
@@ -112,8 +113,8 @@ talking to.
 A **mail** goes to the person whenever their password or their second step was changed, and when a recovery code was used, so
 that they notice if it was somebody else.
 
-Passkeys belong to the host name in `WHM_URL`. If you move whm to another, they do not work there, and people need their
-password, an authenticator or a recovery code.
+Passkeys belong to the host name in `WSCTL_URL`. If you move wsctl to another, they do not work there, and people need
+their password, an authenticator or a recovery code.
 
 **Sessions** end by themselves:
 
@@ -138,28 +139,28 @@ Customers can sign in with an account that they have at Google, Microsoft, GitHu
 services**:
 
 1. Add the service. The page shows its **return address**, which ends with what you enter under **In the address**.
-2. Register whm at the service with that return address:
+2. Register wsctl at the service with that return address:
    - At Google, in the Google Cloud console among the _Credentials_ of _APIs & Services_, as an OAuth client ID of the type _Web
      application_, with the return address as an _authorised redirect URI_.
-   - At Microsoft, in the Microsoft Entra admin center under **App registrations**, with the return address as a redirect URI of
-     the platform _Web_, and a client secret under **Certificates & secrets**. Without an issuer, whm lets in everybody with a
-     Microsoft account; with `https://login.microsoftonline.com/<ID of your directory>/v2.0`, only the people of your
-     directory.
+   - At Microsoft, in the Microsoft Entra admin center under **App registrations**, with the return address as a
+     redirect URI of the platform _Web_, and a client secret under **Certificates & secrets**. Without an issuer, wsctl
+     lets in everybody with a Microsoft account; with `https://login.microsoftonline.com/<ID of your directory>/v2.0`,
+     only the people of your directory.
    - At GitHub, among the _OAuth Apps_ of the _Developer settings_, with the return address as the _Authorization callback
      URL_.
    - Any other service needs its issuer, the address under which it describes itself at
-     `/.well-known/openid-configuration`. whm looks for it there when you save, and only over HTTPS.
-3. Enter the client ID and the secret that the service gives you. whm keeps the secret sealed.
+     `/.well-known/openid-configuration`. wsctl looks for it there when you save, and only over HTTPS.
+3. Enter the client ID and the secret that the service gives you. wsctl keeps the secret sealed.
 
-Buttons for the services then stand under the forms to sign in and to make an account. Whoever comes back from one with an
-account there that nobody has connected yet can make a new account with it, without a password. If the service has made sure
-that the address is theirs, whm takes it as confirmed. Microsoft does not do that for every directory, so its addresses are
-always confirmed by mail. Who has an account already signs in with the password and connects the service in **Sign-in and
-security**, where they also disconnect it. whm never connects two accounts because their addresses are the same: an address
-at a service that does not make sure of it would let anybody in.
+Buttons for the services then stand under the forms to sign in and to make an account. Whoever comes back from one with
+an account there that nobody has connected yet can make a new account with it, without a password. If the service has
+made sure that the address is theirs, wsctl takes it as confirmed. Microsoft does not do that for every directory, so
+its addresses are always confirmed by mail. Who has an account already signs in with the password and connects the
+service in **Sign-in and security**, where they also disconnect it. wsctl never connects two accounts because their
+addresses are the same: an address at a service that does not make sure of it would let anybody in.
 
 A second step is asked for as after a password. The browser goes to the service with a random state, a nonce and a PKCE
-challenge, and the note that binds them to it lives for 15 minutes in a cookie that no other site gets. whm keeps who
+challenge, and the note that binds them to it lives for 15 minutes in a cookie that no other site gets. wsctl keeps who
 somebody is at the service, the issuer and the address it told, and nothing else. A mail goes to the person when a service is
 connected or disconnected. If you remove a service, everybody who signed in with it signs in otherwise from then on; whoever
 has no password gets a link to choose one in **Sign-in and security**.
@@ -169,27 +170,27 @@ Staff do not sign in with other services.
 ### In your other applications
 
 Your forum, your status page or any other application of yours can let customers sign in with their sign-in here, if it
-speaks [OpenID Connect](https://openid.net/developers/how-connect-works/). whm is then its provider:
+speaks [OpenID Connect](https://openid.net/developers/how-connect-works/). wsctl is then its provider:
 
 1. In **Setup → Applications**, add it with its name, its address, and the return addresses that it names, one per line. They
    have to begin with `https://`, or with `http://localhost` while you try it on your own computer.
-2. whm shows the **client ID** and the **secret** once. Enter them in the application, together with the **discovery
+2. wsctl shows the **client ID** and the **secret** once. Enter them in the application, together with the **discovery
    address**, which is your address followed by `/.well-known/openid-configuration`. Most applications find everything else
    there. If one asks for each address on its own: `/oauth/authorize`, `/oauth/token`, `/oauth/userinfo` and `/oauth/keys`.
 3. The application asks for the scope `openid`, and `profile` and `email` if it wants them.
 
-The first time that somebody comes from the application, whm asks them, after they have signed in, whether it may learn what
-it asks for: who they are, their name and language, their address and whether they have confirmed it. A mail tells them that
-they allowed it. They go back with a code, which the application changes once within two minutes, with its secret, for an ID
-token signed with RS256 and a token with which it asks for more for an hour. Next time they go back at once. Under
-**Sign-in and security** they see the applications that they have allowed and withdraw them; the tokens then stop working,
-and the application has to ask again.
+The first time that somebody comes from the application, wsctl asks them, after they have signed in, whether it may
+learn what it asks for: who they are, their name and language, their address and whether they have confirmed it. A mail
+tells them that they allowed it. They go back with a code, which the application changes once within two minutes, with
+its secret, for an ID token signed with RS256 and a token with which it asks for more for an hour. Next time they go
+back at once. Under **Sign-in and security** they see the applications that they have allowed and withdraw them; the
+tokens then stop working, and the application has to ask again.
 
-whm sends nobody to an address that the application has not named. PKCE with `S256` is used if the application sends a
+wsctl sends nobody to an address that the application has not named. PKCE with `S256` is used if the application sends a
 challenge, and `prompt=none` and `prompt=consent` are understood. The subject is the same for every application, and the log
 says who allowed or withdrew what. **New secret** gives an application a new secret, and the old one stops working at once.
 
-Some things whm does not do as a provider: no refresh tokens, no logout that reaches the applications, no applications
+Some things wsctl does not do as a provider: no refresh tokens, no logout that reaches the applications, no applications
 without a secret such as a page that runs only in the browser, no registration of applications by themselves, and no new
 question for the password when an application asks with `prompt=login` or `max_age`. The signing key is made when you add
 the first application, and is not replaced. Staff do not sign in to these applications as staff.
@@ -199,12 +200,12 @@ the first application, and is not replaced. Staff do not sign in to these applic
 With **Telephone PIN** in the settings, everybody who signs in as a customer can have a PIN of six digits, which they see
 under **Sign-in and security**. When they call, staff enter it in **Customers → People** on the page of the person, and learn
 only whether it is right. The log has who asked and what came out. After five tries in an hour not even the right PIN is
-confirmed. whm has no security questions: what can be found out about somebody does not show who they are.
+confirmed. wsctl has no security questions: what can be found out about somebody does not show who they are.
 
 ## Roles
 
-A role is a list of permissions, and each administrator has one role. For each part of whm there is a permission to **See**
-it, and others go further and include that one:
+A role is a list of permissions, and each administrator has one role. For each part of wsctl there is a permission to
+**See** it, and others go further and include that one:
 
 - **Change** is for everything that has no permission of its own, and **Delete** for what is then gone.
 - For customers: **Close accounts**, **Decide who can sign in and who gets mails**, which covers contacts, owners, addresses and
@@ -242,8 +243,8 @@ customer, and that is also what the API says.
 | Tickets of people without an account          | 10 in an hour for a visitor                                                         |
 | Mails to the departments                      | 10 in 15 minutes for an address                                                     |
 
-A visitor is an IP address, or a network of the size /64 with IPv6. Each process of whm counts for itself, and a restart
-begins anew. The address is right only if [`WHM_TRUSTED_PROXIES`](configuration.md#where-it-listens) is.
+A visitor is an IP address, or a network of the size /64 with IPv6. Each process of wsctl counts for itself, and a
+restart begins anew. The address is right only if [`WSCTL_TRUSTED_PROXIES`](configuration.md#where-it-listens) is.
 
 ### Blocked networks
 
@@ -259,38 +260,38 @@ and an end if you like. Nobody there gets a page or an answer of the API. You ca
 forgotten their password does not keep the others out.
 
 If every visitor seems to come from the address of your web server, so does every failed attempt. Set
-[`WHM_TRUSTED_PROXIES`](configuration.md#where-it-listens) first.
+[`WSCTL_TRUSTED_PROXIES`](configuration.md#where-it-listens) first.
 
-whm has no limit on how many pages somebody reads. If you need that, it is a task for the web server in front.
+wsctl has no limit on how many pages somebody reads. If you need that, it is a task for the web server in front.
 
 ### People and programs
 
-Programs make accounts, try passwords and order with stolen cards by the thousand. So before a visitor places an order, makes
-an account, writes to you without an account, signs in or asks for a new password, their browser solves a puzzle of whm: it
-searches for a number that gives a hash with 16 leading zero bits, which takes it a moment and a program that wants to send a
-thousand forms a thousand moments. Nobody has to read or click anything, and nothing goes to other services. A puzzle is good
-once, and for ten minutes.
+Programs make accounts, try passwords and order with stolen cards by the thousand. So before a visitor places an order,
+makes an account, writes to you without an account, signs in or asks for a new password, their browser solves a puzzle
+of wsctl: it searches for a number that gives a hash with 16 leading zero bits, which takes it a moment and a program
+that wants to send a thousand forms a thousand moments. Nobody has to read or click anything, and nothing goes to other
+services. A puzzle is good once, and for ten minutes.
 
 In **Setup → Protection against bots** you choose:
 
-- **Way**: the puzzle of whm, [hCaptcha](https://www.hcaptcha.com), [Cloudflare Turnstile](https://www.cloudflare.com/application-services/products/turnstile/),
-  or none.
+- **Way**: the puzzle of wsctl, [hCaptcha](https://www.hcaptcha.com), [Cloudflare
+  Turnstile](https://www.cloudflare.com/application-services/products/turnstile/), or none.
 - **Where**: placing an order, searching for domains, making an account, writing without an account, opening a ticket, and
   signing in together with asking for a new password.
 - **Who**: only visitors who are not signed in, or customers too. Staff, and programs with an API key, are never asked.
 
-For hCaptcha or Turnstile, enter the site key and the secret key that the service gives you for your address. Then the pages
-load the script of the service, and the [content security policy](#what-the-pages-allow) allows its addresses, and only
-those of the service that you chose. The service usually decides without a question; otherwise a window shows its puzzle.
-whm asks the service whether the answer is good. If the service cannot be reached, nobody gets through, so choose the puzzle
-of whm again while it is down. The service learns the addresses and browsers of the people who are asked; say so in your
-privacy policy.
+For hCaptcha or Turnstile, enter the site key and the secret key that the service gives you for your address. Then the
+pages load the script of the service, and the [content security policy](#what-the-pages-allow) allows its addresses, and
+only those of the service that you chose. The service usually decides without a question; otherwise a window shows its
+puzzle. wsctl asks the service whether the answer is good. If the service cannot be reached, nobody gets through, so
+choose the puzzle of wsctl again while it is down. The service learns the addresses and browsers of the people who are
+asked; say so in your privacy policy.
 
 ## Secrets
 
-What whm has to read again, such as the token of a server, is [sealed with your key](configuration.md#the-secret-key). It is
-never shown again, not to staff either. There are two exceptions: the password of a service, which staff with the right
-permission can look at, and the log keeps that they did, and the transfer code of a domain.
+What wsctl has to read again, such as the token of a server, is [sealed with your key](configuration.md#the-secret-key).
+It is never shown again, not to staff either. There are two exceptions: the password of a service, which staff with the
+right permission can look at, and the log keeps that they did, and the transfer code of a domain.
 
 Passwords and keys are left out of **Module calls**, of **Sent mails**, and of the [copies](mail.md#sender-copies-and-files) of
 mails. A welcome mail does have the password of the service
@@ -298,10 +299,11 @@ in it. If you do not want that, take `{{password}}` out of its [text](mail.md#ch
 
 ## What the pages allow
 
-Pages are plain HTML from whm itself. The content security policy forbids scripts, styles, pictures, fonts and frames from
-anywhere else, except from hCaptcha or Turnstile if you [chose one](#people-and-programs). No page can be shown within another one. What people write is always text and never becomes markup.
+Pages are plain HTML from wsctl itself. The content security policy forbids scripts, styles, pictures, fonts and frames
+from anywhere else, except from hCaptcha or Turnstile if you [chose one](#people-and-programs). No page can be shown
+within another one. What people write is always text and never becomes markup.
 
-A request that changes something has to come from a page of whm itself, and is refused otherwise. Programs use
+A request that changes something has to come from a page of wsctl itself, and is refused otherwise. Programs use
 [keys](api.md), which browsers do not send by themselves.
 
 ## What the database refuses
@@ -322,31 +324,32 @@ who writes SQL by hand:
 
 ## What you have to do
 
-- Keep the operating system, Node.js, PostgreSQL and whm up to date. There are no releases and no list of announcements yet,
-  so watch the [repository](https://github.com/nmnmcc/whm).
-- Let nobody but the web server reach whm, and nobody but whm reach PostgreSQL.
-- Protect `/etc/whm/whm.env`. With it and the database, one can read the credentials of your panels and mail accounts.
-- Give whm no more than it needs at other systems: the token of a reseller instead of `root` if that is enough, a restricted
-  key at Stripe.
+- Keep the operating system, Node.js, PostgreSQL and wsctl up to date. There are no releases and no list of
+  announcements yet, so watch the [repository](https://github.com/nmnmcc/wsctl).
+- Let nobody but the web server reach wsctl, and nobody but wsctl reach PostgreSQL.
+- Protect `/etc/wsctl/wsctl.env`. With it and the database, one can read the credentials of your panels and mail
+  accounts.
+- Give wsctl no more than it needs at other systems: the token of a reseller instead of `root` if that is enough, a
+  restricted key at Stripe.
 - Give each colleague an account and a role of their own.
 - Make [backups](operating.md#backups), and try to restore one.
-- If you take in [tickets by mail](mail.md#tickets-by-mail), let the mail server check who a message is from. Administrators
-  can [answer by mail](mail.md#staff-answer-by-mail), which takes their address and what stands in the mail that whm sent to
-  them. Ask your colleagues not to forward such mails to others.
+- If you take in [tickets by mail](mail.md#tickets-by-mail), let the mail server check who a message is from.
+  Administrators can [answer by mail](mail.md#staff-answer-by-mail), which takes their address and what stands in the
+  mail that wsctl sent to them. Ask your colleagues not to forward such mails to others.
 
-If you find a hole in whm, please tell the maintainers before you tell everyone.
+If you find a hole in wsctl, please tell the maintainers before you tell everyone.
 
 ## Personal data
 
-whm stores of a person who signs in: name, address, language, and when and from which IP address they last did. It stores of
-a customer: name, company, addresses, phone number and tax number; what they ordered, paid and wrote; the mails
-that they got; what they did, with the time and the IP address; and for domains the data of the registrant.
+wsctl stores of a person who signs in: name, address, language, and when and from which IP address they last did. It
+stores of a customer: name, company, addresses, phone number and tax number; what they ordered, paid and wrote; the
+mails that they got; what they did, with the time and the IP address; and for domains the data of the registrant.
 
 Some of it goes to others, because it has to: to the registrar (the registrant of a domain), to the payment provider (the
 invoice with name and address), to the panel (the name and the e-mail address), to your mail server or the provider of your
 mail accounts, to a tax authority that you have switched on (the VAT number, with your own), and to a collector of OpenTelemetry if you have one.
 
-whm sends nothing to its makers.
+wsctl sends nothing to its makers.
 
 If a customer asks for their data or for its deletion, you have to know this:
 
@@ -358,4 +361,4 @@ If a customer asks for their data or for its deletion, you have to know this:
 - The activity log and the sent mails are kept without an end. Calls to other systems are deleted after **Keep the module log
   (days)**, and the log of the mails that came in after **Keep received mails (days)**.
 
-Which law applies to you, and what your privacy notice has to say, whm does not know.
+Which law applies to you, and what your privacy notice has to say, wsctl does not know.

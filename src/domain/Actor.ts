@@ -7,7 +7,7 @@ import { Permission } from "./Permission.ts";
 const Address = Schema.String;
 
 export const ActorKind = Schema.TaggedUnion({
-  /** whm itself, such as in its daily work. */
+  /** wsctl itself, such as in its daily work. */
   System: {},
   Admin: {
     id: AdminId,
@@ -24,4 +24,4 @@ export const ActorKind = Schema.TaggedUnion({
 });
 export type ActorKind = typeof ActorKind.Type;
 
-export class Actor extends Context.Service<Actor, ActorKind>()("whm/Actor") {}
+export class Actor extends Context.Service<Actor, ActorKind>()("wsctl/Actor") {}

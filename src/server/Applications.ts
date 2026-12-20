@@ -1,8 +1,8 @@
 /**
- * whm as a provider of OpenID Connect for other programs of the operator. A
+ * wsctl as a provider of OpenID Connect for other programs of the operator. A
  * program sends someone here, who allows it once to learn what it asks for and
  * is sent back with a code. The program changes the code for a token that says
- * who they are, signed with a key of whm, and for one with which it asks for
+ * who they are, signed with a key of wsctl, and for one with which it asks for
  * more. Of the secrets of programs, of codes and of tokens only digests are
  * kept. A code is good once, and only for the program that asked for it.
  */
@@ -39,12 +39,12 @@ const lifeOfQuestion = Duration.minutes(30);
 /** What every program understands. */
 const algorithm = "RS256";
 
-// Who whm is to programs, and where they find it.
+// Who wsctl is to programs, and where they find it.
 
 /** The address of the installation, without the slash at its end. */
 export const issuer = Effect.map(Site, ({ url }) => String.replace(/\/$/, "")(url.href));
 
-/** Where programs find the parts of whm that they speak to, below the address of the installation. */
+/** Where programs find the parts of wsctl that they speak to, below the address of the installation. */
 export const paths = {
   discovery: ".well-known/openid-configuration",
   authorize: "oauth/authorize",
@@ -55,7 +55,7 @@ export const paths = {
 
 const endpoint = (path: string) => Effect.map(Site, ({ url }) => new URL(path, url).href);
 
-/** What a program learns of whm from its address alone. */
+/** What a program learns of wsctl from its address alone. */
 export const discovery = Effect.gen(function* () {
   return {
     issuer: yield* issuer,
@@ -79,7 +79,7 @@ export const discovery = Effect.gen(function* () {
   };
 });
 
-// The key with which whm signs.
+// The key with which wsctl signs.
 
 const keyName = "signing_key";
 const StoredKey = Schema.toCodecJson(Schema.Struct({ publicKey: Jwk.PublicJwk, sealed: Schema.Uint8ArrayFromBase64 }));
@@ -105,7 +105,7 @@ const haveKey = Effect.gen(function* () {
   yield* writer.insert(settings).values({ key: keyName, value }).onConflictDoNothing();
 });
 
-/** What programs check the signatures of whm with. */
+/** What programs check the signatures of wsctl with. */
 export const keySet = Effect.map(storedKeys, (stored) => ({ keys: Array.map(stored, ({ publicKey }) => publicKey) }));
 
 const signingKey = Effect.gen(function* () {
@@ -177,7 +177,9 @@ export const remove = Effect.fn("Applications.remove")(function* (id: Applicatio
 
 // Sending someone here, and back.
 
-/** What a program asks for when it sends someone here. What whm does not know it leaves alone, as the standard says. */
+/**
+ * What a program asks for when it sends someone here. What wsctl does not know it leaves alone, as the standard says.
+ */
 const Asked = Schema.Struct({
   client_id: Schema.String,
   redirect_uri: Schema.String,
@@ -330,7 +332,7 @@ export const authorize = Effect.fn("Applications.authorize")(function* (
   return isSilent ? yield* back("consent_required") : yield* seal(pending);
 });
 
-/** The question that a browser has brought back, if whm sealed it and it is not over. */
+/** The question that a browser has brought back, if wsctl sealed it and it is not over. */
 const opened = Effect.fnUntraced(function* (request: string) {
   const sealed = Result.getOrUndefined(Base64Url.decode(request));
   const text = sealed === undefined ? Option.none() : yield* Vault.use((vault) => vault.tryOpen("application", sealed));

@@ -153,7 +153,7 @@ export const settings: Messages["settings"] = {
     },
     consentText: {
       label: "Texto ao lado da caixa",
-      help: "Diga o que você envia e com que frequência. Sem texto, o whm pergunta com as próprias palavras. O histórico do cliente guarda o texto exibido.",
+      help: "Diga o que você envia e com que frequência. Sem texto, o wsctl pergunta com as próprias palavras. O histórico do cliente guarda o texto exibido.",
     },
     chooseMails: {
       label: "Os clientes escolhem seus e-mails",
@@ -173,11 +173,11 @@ export const settings: Messages["settings"] = {
     },
     passwordHistory: {
       label: "Senhas anteriores que não podem voltar",
-      help: "A atual sempre conta, e mais tantas antes dela. O whm guarda só os hashes.",
+      help: "A atual sempre conta, e mais tantas antes dela. O wsctl guarda só os hashes.",
     },
     askForLeaks: {
       label: "Consultar o Have I Been Pwned sobre senhas vazadas",
-      help: "Ele conhece muito mais do que a lista que vem com o whm. Recebe só os cinco primeiros caracteres de um hash, que muitas senhas têm em comum, e nunca a senha. Se não responder, vale a lista do próprio whm.",
+      help: "Ele conhece muito mais do que a lista que vem com o wsctl. Recebe só os cinco primeiros caracteres de um hash, que muitas senhas têm em comum, e nunca a senha. Se não responder, vale a lista do próprio wsctl.",
     },
     entryLinks: {
       label: "Links que conectam clientes",
@@ -244,7 +244,7 @@ export const settings: Messages["settings"] = {
 
     sendMails: {
       label: "Enviar e-mails",
-      help: "Caso contrário, o whm apenas os anota no registro, por exemplo enquanto você traz seus clientes para cá.",
+      help: "Caso contrário, o wsctl apenas os anota no registro, por exemplo enquanto você traz seus clientes para cá.",
     },
     copyOfAll: {
       label: "Cópia de todos os e-mails",

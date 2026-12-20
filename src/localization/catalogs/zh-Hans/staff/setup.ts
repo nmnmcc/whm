@@ -32,7 +32,7 @@ export const setup: StaffTexts["setup"] = {
       mails: "是否发送邮件、由谁发送，以及每封邮件的固定页眉和页脚。",
       MailTemplates: "每封邮件在各种语言中的文字。",
       OwnTemplates: "您自己的邮件：服务开通后客户收到的内容，以及手写邮件的开头。",
-      MailAccounts: "whm 收取的邮箱，以及用来发送邮件的账户。",
+      MailAccounts: "wsctl 收取的邮箱，以及用来发送邮件的账户。",
       MailFilters: "忽略哪些收到的邮件。",
       security: "密码、两步登录、电话 PIN，以及何时将员工拒之门外。",
       Blocks: "任何人都无法从中访问的网络。",
@@ -98,11 +98,11 @@ export const setup: StaffTexts["setup"] = {
     full: "已满",
     ofAll: (used: string, most: string) => `${used} / ${most}`,
     test: "测试连接",
-    works: "控制面板有响应，并接受了 whm 的登录。",
+    works: "控制面板有响应，并接受了 wsctl 的登录。",
   },
   mailAccounts: {
     intro:
-      "whm 从各部门的邮箱中取出邮件，并通过其中一个账户发送自己的邮件。未选择发信账户时，通过配置中的邮件服务器发送。",
+      "wsctl 从各部门的邮箱中取出邮件，并通过其中一个账户发送自己的邮件。未选择发信账户时，通过配置中的邮件服务器发送。",
     empty: "还没有邮件账户。",
     address: "电子邮箱",
     addressHint: "从此账户发出的邮件以此作为发件人。",
@@ -113,7 +113,7 @@ export const setup: StaffTexts["setup"] = {
     department: "为哪个部门收信",
     departmentHint: "邮箱收到的每封邮件都会变成工单或回复，并从邮箱中删除。",
     unread: "不收信",
-    sends: "通过此账户发送 whm 的邮件",
+    sends: "通过此账户发送 wsctl 的邮件",
     sendsHint: "只有一个账户用于发信，原来的账户将不再使用。",
     usernameHint: "若与电子邮箱相同，请留空。",
     imap: "收信服务器（IMAP）",
@@ -133,9 +133,9 @@ export const setup: StaffTexts["setup"] = {
     scopeHint: "按服务商的名称填写，用空格分隔。",
     key: "API 密钥",
     region: "区域",
-    register: "请在服务商处将 whm 注册为 Web 应用。授权后将返回以下地址：",
+    register: "请在服务商处将 wsctl 注册为 Web 应用。授权后将返回以下地址：",
     consent: "前往服务商登录",
-    consentWaits: "此邮箱尚未授权 whm 访问。请用此地址在服务商处登录并授权。",
+    consentWaits: "此邮箱尚未授权 wsctl 访问。请用此地址在服务商处登录并授权。",
     waits: "等待授权",
     failing: "无法使用",
     working: "使用中",
@@ -159,7 +159,7 @@ export const setup: StaffTexts["setup"] = {
     use: "用于域名",
     useHint: "还请在目录中为每个域名后缀选择它。",
     notifications: "通知",
-    address: (name: string) => `whm 通过它得知付款已到账。请在 ${name} 中填写此地址：`,
+    address: (name: string) => `wsctl 通过它得知付款已到账。请在 ${name} 中填写此地址：`,
     events: "并启用以下事件：",
   },
   currencies: {
@@ -194,7 +194,7 @@ export const setup: StaffTexts["setup"] = {
     levelHint: "若某地需缴两种税（例如国家税和省税），请为每种税设置各自的级别。",
     follows: "跟随已公布的税率",
     followsHint:
-      "欧盟委员会公布各成员国的标准税率。whm 每天在开具账单之前查询，并在成员国调整税率的当天更改此规则的税率。",
+      "欧盟委员会公布各成员国的标准税率。wsctl 每天在开具账单之前查询，并在成员国调整税率的当天更改此规则的税率。",
     isFollowing: "跟随已公布的税率",
     union: "添加欧盟的规则",
     unionIntro:
@@ -244,7 +244,7 @@ export const setup: StaffTexts["setup"] = {
     discovery: "发现地址",
     add: "添加应用",
     edit: "编辑应用",
-    none: "尚无应用通过 whm 登录。",
+    none: "尚无应用通过 wsctl 登录。",
     name: "名称",
     nameHint: "询问客户是否允许应用获取其身份时会显示此名称。",
     address: "地址",
@@ -260,11 +260,11 @@ export const setup: StaffTexts["setup"] = {
     renewQuestion: (name: string) => `要为 ${name} 重新生成密钥吗？`,
     renewConsequence: "在应用填写新密钥之前，任何人都无法登录该应用。",
     question: (name: string) => `要删除 ${name} 吗？`,
-    consequence: "此后无人能再通过 whm 登录该应用，用户对它的授权也会被删除。",
+    consequence: "此后无人能再通过 wsctl 登录该应用，用户对它的授权也会被删除。",
   },
   identityProviders: {
     intro:
-      "客户在此处关联后，即可使用其在这些服务的账户登录。请在该服务中使用所示的回调地址注册 whm，并填写其提供的信息。",
+      "客户在此处关联后，即可使用其在这些服务的账户登录。请在该服务中使用所示的回调地址注册 wsctl，并填写其提供的信息。",
     add: "添加服务",
     edit: "编辑服务",
     none: "客户仅使用密码和通行密钥登录。",
@@ -291,7 +291,7 @@ export const setup: StaffTexts["setup"] = {
   },
   captcha: {
     intro:
-      "程序会成千上万地创建账户、尝试密码、用被盗的银行卡下单。在您选择的位置，whm 会先要求提交表单的人证明自己是真人。",
+      "程序会成千上万地创建账户、尝试密码、用被盗的银行卡下单。在您选择的位置，wsctl 会先要求提交表单的人证明自己是真人。",
     kind: "方式",
     work: "浏览器会自动解一道谜题，大约需要一秒。无需点击任何内容，也不会向其他服务发送任何信息。",
     service: "页面会加载该服务的脚本，可能要求用户完成图片验证。该服务能看到用户的地址和浏览器。",
@@ -302,7 +302,7 @@ export const setup: StaffTexts["setup"] = {
     everybody: "所有人，包括已登录的客户",
     siteKey: "站点密钥",
     secret: "私密密钥",
-    secretHint: "whm 会加密保存，并且只发送给该服务。",
+    secretHint: "wsctl 会加密保存，并且只发送给该服务。",
   },
   mailDomains: {
     intro: "任何人都不能使用这些域名及其子域名的电子邮箱创建账户。员工仍可创建，现有客户不受影响。",
@@ -329,7 +329,7 @@ export const setup: StaffTexts["setup"] = {
     previewHint: "其中的姓名和数字均为虚构",
     test: "给我发送测试邮件",
     tested: "测试邮件已发送给您。",
-    reset: "恢复 whm 的原文",
+    reset: "恢复 wsctl 的原文",
     resetQuestion: "要放弃您自己的文字吗？",
   },
   ownTemplates: {

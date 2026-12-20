@@ -63,7 +63,7 @@ const Session = Schema.Struct({
   }),
 });
 
-/** The beginning of the names of the links of whm, which tells them from those of other programs. */
+/** The beginning of the names of the links of wsctl, which tells them from those of other programs. */
 const ours = "billing_";
 
 const Links = Schema.Struct({ data: Schema.Struct({ links: Schema.Array(Schema.Struct({ app: Schema.String })) }) });

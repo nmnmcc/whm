@@ -165,7 +165,7 @@ export const Activity = Schema.TaggedUnion({
   /** Invoices are written to a contact from now on, or to the customer again. */
   PayerChanged: { payer: Schema.NullOr(Text) },
   MailsChosen: {},
-  /** They want news and offers, as these words of the operator asked them, or those of whm. */
+  /** They want news and offers, as these words of the operator asked them, or those of wsctl. */
   ConsentGiven: { words: Schema.NullOr(Text) },
   ConsentWithdrawn: {},
   EmailChanged: { email: Text },

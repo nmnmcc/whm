@@ -34,7 +34,7 @@ export class Delivery extends Context.Service<
       invoice: Invoice,
     ) => Effect.Effect<void, Failure | Refused, Writer | Database | Office | Actor | Account | Jobs | Delivery>;
   }
->()("whm/server/Delivery") {}
+>()("wsctl/server/Delivery") {}
 
 export const refuse = (rule: Rule) => Effect.fail(new Refused({ rule }));
 

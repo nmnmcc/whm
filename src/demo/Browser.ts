@@ -31,7 +31,7 @@ export const keepingIn = (jar: Ref.Ref<Cookies.Cookies>) =>
     HttpClient.tap(({ cookies }) => Ref.update(jar, Cookies.merge(cookies))),
   );
 
-/** Opens a browser for the installation at an address. It solves the puzzles of whm, and has no widgets of others. */
+/** Opens a browser for the installation at an address. It solves the puzzles of wsctl, and has no widgets of others. */
 export const open = Effect.fnUntraced(function* (baseUrl: string, jar?: Ref.Ref<Cookies.Cookies>) {
   const solve = work(yield* Digest.Digest);
   const solver: Solver = (puzzle) => (puzzle._tag === "Work" ? Effect.asSome(solve(puzzle)) : Effect.succeedNone);

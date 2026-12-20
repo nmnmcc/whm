@@ -45,7 +45,7 @@ const call = (host: string) => measured(calls, (exit) => ({ host, answered: Exit
 const stateOf = (host: string, answered: string) =>
   Effect.map(Metric.value(Metric.withAttributes(calls, { host, answered })), Struct.pick(["count", "sum"]));
 
-describe("Whoever runs whm", () => {
+describe("Whoever runs wsctl", () => {
   it.effect("reads in the log why a request failed, but nothing of what the rules answer", () =>
     Effect.gen(function* () {
       const wrong = yield* ask("/wrong");

@@ -156,7 +156,7 @@ export const settings: Messages["settings"] = {
     },
     consentText: {
       label: "Text neben dem Kästchen",
-      help: "Schreiben Sie, was Sie schicken und wie oft. Ohne Angabe fragt whm mit eigenen Worten. Im Verlauf steht, welchem Text jemand zugestimmt hat.",
+      help: "Schreiben Sie, was Sie schicken und wie oft. Ohne Angabe fragt wsctl mit eigenen Worten. Im Verlauf steht, welchem Text jemand zugestimmt hat.",
     },
     chooseMails: {
       label: "Kundinnen und Kunden wählen ihre E-Mails",
@@ -176,11 +176,11 @@ export const settings: Messages["settings"] = {
     },
     passwordHistory: {
       label: "Frühere Passwörter, die nicht wiederkehren dürfen",
-      help: "Das jetzige zählt immer, dazu so viele davor. whm bewahrt nur ihre Hashes auf.",
+      help: "Das jetzige zählt immer, dazu so viele davor. wsctl bewahrt nur ihre Hashes auf.",
     },
     askForLeaks: {
       label: "Bei Have I Been Pwned nach geleakten Passwörtern fragen",
-      help: "Dort sind weit mehr bekannt als in der Liste, die whm mitbringt. Übermittelt werden nur die ersten fünf Zeichen eines Hashes, die sich viele Passwörter teilen, nie das Passwort. Kommt keine Antwort, gilt die eigene Liste.",
+      help: "Dort sind weit mehr bekannt als in der Liste, die wsctl mitbringt. Übermittelt werden nur die ersten fünf Zeichen eines Hashes, die sich viele Passwörter teilen, nie das Passwort. Kommt keine Antwort, gilt die eigene Liste.",
     },
     entryLinks: {
       label: "Links, die Kundinnen und Kunden anmelden",
@@ -247,7 +247,7 @@ export const settings: Messages["settings"] = {
 
     sendMails: {
       label: "E-Mails senden",
-      help: "Andernfalls schreibt whm sie nur ins Protokoll, zum Beispiel während Sie Ihre Kundschaft hierher umziehen.",
+      help: "Andernfalls schreibt wsctl sie nur ins Protokoll, zum Beispiel während Sie Ihre Kundschaft hierher umziehen.",
     },
     copyOfAll: {
       label: "Kopie aller E-Mails",

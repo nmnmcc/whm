@@ -1,6 +1,6 @@
 /**
  * Whether a person has to show that they are one, and whether they have. The
- * puzzle of whm needs nobody else: its challenge is sealed, so that whm keeps
+ * puzzle of wsctl needs nobody else: its challenge is sealed, so that wsctl keeps
  * nothing until it comes back, and each is taken once. hCaptcha and Turnstile
  * are asked over the network whether the token of their widget is good.
  */
@@ -47,7 +47,7 @@ const Stored = Schema.toCodecJson(
 );
 type Stored = typeof Stored.Type;
 
-/** What there is from the start: the puzzle of whm, where programs do the most harm. */
+/** What there is from the start: the puzzle of wsctl, where programs do the most harm. */
 const usual: Stored = {
   kind: "work",
   places: ["checkout", "registration", "contact", "signIn"],
@@ -102,7 +102,7 @@ const puzzleOf = Effect.fnUntraced(function* ({ kind: chosen, siteKey }: Stored)
   return { _tag: "Work", challenge: Base64Url.encode(sealed), bits } satisfies Puzzle;
 });
 
-/** Whether the puzzle of whm was solved, in time, and for the first time. */
+/** Whether the puzzle of wsctl was solved, in time, and for the first time. */
 const isWorked = Effect.fnUntraced(function* (shown: string) {
   const [challenge, number = "", ...rest] = String.split(".")(shown);
   if (!/^\d{1,16}$/.test(number) || Array.isReadonlyArrayNonEmpty(rest)) return false;

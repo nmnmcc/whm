@@ -1,7 +1,7 @@
 /**
  * Passkeys, with which people sign in without a password or show that it is
  * really them who know it. A device keeps the secret half of a pair of keys,
- * and whm only the public one. This is what the two sides tell each other, in
+ * and wsctl only the public one. This is what the two sides tell each other, in
  * the terms of the standard (WebAuthn).
  */
 import { Schema } from "effect";
@@ -13,7 +13,7 @@ import { Line } from "./Text.ts";
 /** Bytes that a browser hands over. No device has more to say. */
 const Bytes = Schema.String.check(Schema.isMaxLength(5000)).pipe(Schema.decodeTo(Schema.Uint8ArrayFromBase64Url));
 
-/** The kinds of signatures that whm can check, by their numbers in the registry of COSE: EdDSA, ES256 and RS256. */
+/** The kinds of signatures that wsctl can check, by their numbers in the registry of COSE: EdDSA, ES256 and RS256. */
 export const PasskeyAlgorithm = Schema.Literals([-8, -7, -257]);
 export type PasskeyAlgorithm = typeof PasskeyAlgorithm.Type;
 

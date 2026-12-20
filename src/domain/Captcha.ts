@@ -1,20 +1,20 @@
 /**
- * Showing that a person is there, before whm does what programs would do by
+ * Showing that a person is there, before wsctl does what programs would do by
  * the thousand: make accounts, try passwords, order with stolen cards, look up
  * domains. The first way needs nobody else: the browser searches for a number
  * that makes a digest begin with enough zeros, which costs it about a second
- * and whm one digest to check. hCaptcha and Turnstile can take its place.
+ * and wsctl one digest to check. hCaptcha and Turnstile can take its place.
  */
 import { Schema } from "effect";
 
 import { Secret } from "./Modules.ts";
 import { OptionalLine } from "./Text.ts";
 
-/** How people show it: by a puzzle of whm's own, by a service, or not at all. */
+/** How people show it: by a puzzle of wsctl's own, by a service, or not at all. */
 export const CaptchaKind = Schema.Literals(["work", "hcaptcha", "turnstile", "none"]);
 export type CaptchaKind = typeof CaptchaKind.Type;
 
-/** The services that can stand in for the puzzle of whm. */
+/** The services that can stand in for the puzzle of wsctl. */
 export const CaptchaService = CaptchaKind.pick(["hcaptcha", "turnstile"]);
 export type CaptchaService = typeof CaptchaService.Type;
 
@@ -41,7 +41,7 @@ const captcha = {
   siteKey: OptionalLine,
 };
 
-/** As staff see it. The secret of the service never leaves whm. */
+/** As staff see it. The secret of the service never leaves wsctl. */
 export const CaptchaView = Schema.Struct({ ...captcha, hasSecret: Schema.Boolean });
 export type CaptchaView = typeof CaptchaView.Type;
 
@@ -58,9 +58,9 @@ export const Puzzle = Schema.TaggedUnion({
 export type Puzzle = typeof Puzzle.Type;
 
 /** The header in which a request carries what was solved. */
-export const proofHeader = "whm-captcha";
+export const proofHeader = "wsctl-captcha";
 
-/** What is sent for the puzzle of whm: the challenge, a dot, and the number. */
+/** What is sent for the puzzle of wsctl: the challenge, a dot, and the number. */
 export const workOf = (challenge: string, number: number): string => `${challenge}.${number}`;
 
 /** Whether a digest begins with at least that many zero bits. */

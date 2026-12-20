@@ -52,7 +52,7 @@ export const vocabulary: Messages["vocabulary"] = {
     oidc: "Anderer Dienst (OpenID Connect)",
   },
   captchaKind: {
-    work: "Rätsel von whm",
+    work: "Rätsel von wsctl",
     hcaptcha: "hCaptcha",
     turnstile: "Cloudflare Turnstile",
     none: "Keine",

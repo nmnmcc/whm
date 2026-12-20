@@ -1,6 +1,6 @@
 /**
  * Other programs of the operator, such as a forum or a status page, in which
- * people sign in with their sign-in here: whm is a provider of OpenID Connect
+ * people sign in with their sign-in here: wsctl is a provider of OpenID Connect
  * for them. Someone allows a program once to learn of them what it asks for.
  */
 import { Array, Schema, String } from "effect";
@@ -65,7 +65,7 @@ export const AllowedApplication = Schema.Struct({
 });
 export type AllowedApplication = typeof AllowedApplication.Type;
 
-/** What a program asked for, sealed by whm, while someone decides. */
+/** What a program asked for, sealed by wsctl, while someone decides. */
 export const Question = Schema.Struct({ request: Schema.String.check(Schema.isMaxLength(4000)) });
 export type Question = typeof Question.Type;
 

@@ -25,7 +25,7 @@ import * as World from "../support/world.ts";
 
 const issuer = "https://id.example.com";
 const slug = Slug.make("example");
-const clientId = "whm-client";
+const clientId = "wsctl-client";
 const ada = Email.make("ada@example.com");
 const password = Redacted.make("correct horse battery");
 const here = "198.51.100.7";
@@ -216,7 +216,7 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         assert.strictEqual(unknown.answer._tag, "Unknown");
         assert.isNull(unknown.token);
 
-        // The code was redeemed with the secret, and with the verifier that only whm knew.
+        // The code was redeemed with the secret, and with the verifier that only wsctl knew.
         const redeemed = yield* known(Effect.map(received, (all) => posted(all)));
         const form = new URLSearchParams(redeemed.body);
         const digest = yield* Digest.Digest;
@@ -322,7 +322,7 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
     }).pipe(Effect.scoped),
   );
 
-  test.effect("believes only tokens that the service made for whm, for this visit", () =>
+  test.effect("believes only tokens that the service made for wsctl, for this visit", () =>
     Effect.gen(function* () {
       const { asking, visit } = yield* service;
       return yield* Effect.gen(function* () {
@@ -390,7 +390,7 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         const token = yield* known(Effect.succeed(posted(asked)));
         assert.strictEqual(new URLSearchParams(token.body).get("client_secret"), "client secret");
         assert.isTrue(Array.every(asked, ({ isVerified }) => isVerified));
-        assert.isTrue(Array.some(asked, ({ headers }) => headers["user-agent"] === "whm"));
+        assert.isTrue(Array.some(asked, ({ headers }) => headers["user-agent"] === "wsctl"));
       }).pipe(asking);
     }).pipe(Effect.scoped),
   );

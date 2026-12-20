@@ -31,7 +31,7 @@ export const setup = {
       MailTemplates: "The words of every mail, in each language.",
       OwnTemplates:
         "Mails of your own: what customers get once a service is set up, and beginnings for what you write by hand.",
-      MailAccounts: "Mailboxes that whm reads, and accounts from which it sends.",
+      MailAccounts: "Mailboxes that wsctl reads, and accounts from which it sends.",
       MailFilters: "Which incoming mails are ignored.",
       security: "Passwords, two-step sign-in, PINs for the phone, and when staff are kept out.",
       Blocks: "Networks from which nobody gets in.",
@@ -97,14 +97,14 @@ export const setup = {
     full: "Full",
     ofAll: (used: string, most: string) => `${used} of ${most}`,
     test: "Test the connection",
-    works: "The panel answers, and lets whm in.",
+    works: "The panel answers, and lets wsctl in.",
   },
   mailAccounts: {
     intro:
-      "whm takes mails to the departments out of their mailboxes, and sends its own mails from one of these accounts. As long as none is chosen for that, it sends through the mail server in its configuration.",
+      "wsctl takes mails to the departments out of their mailboxes, and sends its own mails from one of these accounts. As long as none is chosen for that, it sends through the mail server in its configuration.",
     empty: "There is no mail account yet.",
     address: "E-mail address",
-    addressHint: "What whm sends from here comes from this address.",
+    addressHint: "What wsctl sends from here comes from this address.",
     service: "Provider",
     password: "Password",
     byPassword: "A mail server with a password",
@@ -112,7 +112,7 @@ export const setup = {
     department: "Take in mails for",
     departmentHint: "Whatever arrives in the mailbox becomes a ticket or an answer, and is deleted there.",
     unread: "No department",
-    sends: "Send the mails of whm from here",
+    sends: "Send the mails of wsctl from here",
     sendsHint: "Only one account does this. The one that has done it until now stops.",
     usernameHint: "Leave it empty if it is the address.",
     imap: "Server for reading (IMAP)",
@@ -132,17 +132,17 @@ export const setup = {
     scopeHint: "As the provider names them, with spaces between them.",
     key: "API key",
     region: "Region",
-    register: "Register whm at the provider as a web application. People come back to this address from there:",
+    register: "Register wsctl at the provider as a web application. People come back to this address from there:",
     consent: "Sign in at the provider",
     consentWaits:
-      "Whoever this mailbox belongs to still has to let whm in. Sign in at the provider with this address for that.",
+      "Whoever this mailbox belongs to still has to let wsctl in. Sign in at the provider with this address for that.",
     waits: "Waits for consent",
     failing: "Does not work",
     working: "In use",
     unused: "Not in use",
     trouble: "What the provider said",
     readAt: "Last read",
-    works: "It works. If whm sends from here, a mail is on its way to you.",
+    works: "It works. If wsctl sends from here, a mail is on its way to you.",
     encryption: {
       implicit: "From the beginning (TLS)",
       starttls: "After the greeting (STARTTLS)",
@@ -159,7 +159,7 @@ export const setup = {
     use: "Use it for domains",
     useHint: "Choose it for each domain extension in the catalog as well.",
     notifications: "Notifications",
-    address: (name: string) => `This is how whm learns that a payment has arrived. Enter this address at ${name}:`,
+    address: (name: string) => `This is how wsctl learns that a payment has arrived. Enter this address at ${name}:`,
     events: "And switch on these events:",
   },
   currencies: {
@@ -196,7 +196,7 @@ export const setup = {
       "Where two taxes are due, such as one of the country and one of the province, each has a level of its own.",
     follows: "Follow the published rate",
     followsHint:
-      "The European Commission publishes the usual rate of each member state. whm asks for it every day before it issues invoices, and changes the rate of this rule on the day on which the state changes its own.",
+      "The European Commission publishes the usual rate of each member state. wsctl asks for it every day before it issues invoices, and changes the rate of this rule on the day on which the state changes its own.",
     isFollowing: "Follows the published rate",
     union: "Add the rules of the European Union",
     unionIntro:
@@ -249,7 +249,7 @@ export const setup = {
     discovery: "Discovery address",
     add: "Add an application",
     edit: "Edit the application",
-    none: "No application signs people in with whm yet.",
+    none: "No application signs people in with wsctl yet.",
     name: "Name",
     nameHint: "Customers see it when they are asked whether it may learn who they are.",
     address: "Address",
@@ -266,11 +266,11 @@ export const setup = {
     renewQuestion: (name: string) => `Give ${name} a new secret?`,
     renewConsequence: "Nobody signs in there until the application has the new one.",
     question: (name: string) => `Delete ${name}?`,
-    consequence: "Nobody signs in there with whm any more, and what people had allowed it is forgotten.",
+    consequence: "Nobody signs in there with wsctl any more, and what people had allowed it is forgotten.",
   },
   identityProviders: {
     intro:
-      "Customers sign in with their account at one of these services, once they have connected it here. Register whm at the service with the return address shown, and enter what it gives you.",
+      "Customers sign in with their account at one of these services, once they have connected it here. Register wsctl at the service with the return address shown, and enter what it gives you.",
     add: "Add a service",
     edit: "Edit the service",
     none: "Customers sign in only with their password and passkeys.",
@@ -298,7 +298,7 @@ export const setup = {
   },
   captcha: {
     intro:
-      "Programs make accounts, try passwords and order with stolen cards by the thousand. Where you choose, whm asks whoever sends a form to show first that they are a person.",
+      "Programs make accounts, try passwords and order with stolen cards by the thousand. Where you choose, wsctl asks whoever sends a form to show first that they are a person.",
     kind: "Way",
     work: "The browser solves a puzzle by itself, which takes it about a second. Nobody has to click anything, and nothing goes to other services.",
     service:
@@ -310,7 +310,7 @@ export const setup = {
     everybody: "Everybody, also customers who are signed in",
     siteKey: "Site key",
     secret: "Secret key",
-    secretHint: "whm keeps it sealed and sends it only to the service.",
+    secretHint: "wsctl keeps it sealed and sends it only to the service.",
   },
   mailDomains: {
     intro:
@@ -338,7 +338,7 @@ export const setup = {
     previewHint: "With made-up names and numbers",
     test: "Send me a test",
     tested: "The test is on its way to you.",
-    reset: "Back to the text of whm",
+    reset: "Back to the text of wsctl",
     resetQuestion: "Give up your own text?",
   },
   ownTemplates: {

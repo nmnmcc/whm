@@ -272,7 +272,7 @@ export const resetPassword = Effect.fn("Credentials.resetPassword")(function* ({
   const { read } = yield* Database;
   const { ip } = columns(yield* Actor);
   const digest = yield* Tokens.digestOf(token);
-  // Strangers do not make whm hash passwords without a link.
+  // Strangers do not make wsctl hash passwords without a link.
   const holder = yield* inquiry(
     Effect.gen(function* () {
       const { now } = yield* Office;
@@ -386,7 +386,7 @@ export const changeEmail = Effect.fn("Credentials.changeEmail")(function* (
 
 /**
  * Lets an administrator back in who can reach neither the mailbox nor what
- * they show besides the password. Only whoever runs whm can do that. Answers a link with which
+ * they show besides the password. Only whoever runs wsctl can do that. Answers a link with which
  * they choose a password.
  */
 export const recover = Effect.fn("Credentials.recover")(function* (email: Email) {

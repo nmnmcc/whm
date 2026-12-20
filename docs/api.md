@@ -1,16 +1,17 @@
 ---
 title: API
-description: How a program works with whm over HTTP, with keys, calls to try with curl, errors, lists, amounts and limits.
+description: How a program works with wsctl over HTTP, with keys, calls to try with curl, errors, lists, amounts and limits.
 order: 11
 ---
 
-The pages of whm use an HTTP API that is open to your programs too. What you may do on the pages of the staff, a program with
-your key can do as well. [The reference](https://nmnmcc.github.io/whm/docs/api/reference/) lists every call.
+The pages of wsctl use an HTTP API that is open to your programs too. What you may do on the pages of the staff, a
+program with your key can do as well. [The reference](https://nmnmcc.github.io/wsctl/docs/api/reference/) lists every
+call.
 
 Your own installation describes itself at `/api/openapi.json`, in OpenAPI 3.1. Tools that make clients from such a
 description work with it.
 
-There is no release of whm yet, so calls may still change without notice.
+There is no release of wsctl yet, so calls may still change without notice.
 
 ## A key
 
@@ -19,7 +20,7 @@ A key belongs to an administrator. Sign in as the one for whom the program works
 - **What it may do** takes [the same permissions as a role](security.md#roles). Choose only what the program needs: one that shows
   your products on a website needs **See** for the catalog, and no more. A key never may more than its owner may at the time.
 - **Where it may be used from** takes addresses or networks. Enter them if the program has a fixed place.
-- The key is shown once. whm keeps only a digest of it.
+- The key is shown once. wsctl keeps only a digest of it.
 
 The log names the key with everything that a program changes, and the list of keys says when each was last used and leads to what
 it did.
@@ -28,24 +29,24 @@ A key has no end date. It is dead as soon as you remove it, or if its owner is m
 can never do: change how its owner signs in, and make other keys.
 
 ```bash
-export WHM=https://my.example.com
+export WSCTL=https://my.example.com
 export KEY=…
 
-curl "$WHM/api/staff/self" --header "Authorization: Bearer $KEY"
+curl "$WSCTL/api/staff/self" --header "Authorization: Bearer $KEY"
 ```
 
 The answer says who you are and what you may do.
 
 ## Calls
 
-Below `WHM_URL`, everything for staff begins with `/api/staff`. Bodies are JSON and need the header
+Below `WSCTL_URL`, everything for staff begins with `/api/staff`. Bodies are JSON and need the header
 `Content-Type: application/json`, which curl sends with `--json`.
 
 Make a customer. The answer is the ID of the new record, as a string in JSON. The account belongs to the person with that
 address. Somebody new gets a mail with a link to choose a password.
 
 ```bash
-curl "$WHM/api/staff/customers" --header "Authorization: Bearer $KEY" --json '{
+curl "$WSCTL/api/staff/customers" --header "Authorization: Bearer $KEY" --json '{
   "name": "Kim Lee", "company": "", "email": "kim@example.com",
   "address": null, "phone": null, "taxId": "",
   "language": "en", "timeZone": null, "currency": "EUR", "marketing": false
@@ -57,25 +58,25 @@ Write an invoice for this customer, and issue it:
 ```bash
 CUSTOMER=…
 
-INVOICE=$(curl --silent "$WHM/api/staff/customers/$CUSTOMER/invoices" --header "Authorization: Bearer $KEY" --json '{
+INVOICE=$(curl --silent "$WSCTL/api/staff/customers/$CUSTOMER/invoices" --header "Authorization: Bearer $KEY" --json '{
   "due": "2027-01-31", "notes": "",
   "lines": [{ "description": "Consulting, 2 hours", "amount": 18000, "taxable": true }]
 }' | jq --raw-output .)
 
-curl "$WHM/api/staff/invoices/$INVOICE/issue" --header "Authorization: Bearer $KEY" --json '{ "announce": true }'
+curl "$WSCTL/api/staff/invoices/$INVOICE/issue" --header "Authorization: Bearer $KEY" --json '{ "announce": true }'
 ```
 
 Read it, and save it as PDF:
 
 ```bash
-curl "$WHM/api/staff/invoices/$INVOICE" --header "Authorization: Bearer $KEY"
-curl "$WHM/api/staff/invoices/$INVOICE/document" --header "Authorization: Bearer $KEY" --output invoice.pdf
+curl "$WSCTL/api/staff/invoices/$INVOICE" --header "Authorization: Bearer $KEY"
+curl "$WSCTL/api/staff/invoices/$INVOICE/document" --header "Authorization: Bearer $KEY" --output invoice.pdf
 ```
 
 Enter a bank transfer that has arrived:
 
 ```bash
-curl "$WHM/api/staff/invoices/$INVOICE/payments" --header "Authorization: Bearer $KEY" --json '{
+curl "$WSCTL/api/staff/invoices/$INVOICE/payments" --header "Authorization: Bearer $KEY" --json '{
   "gateway": "banktransfer", "reference": "2027-01-14/0042", "amount": 18000, "fee": 0, "note": ""
 }'
 ```
@@ -83,7 +84,7 @@ curl "$WHM/api/staff/invoices/$INVOICE/payments" --header "Authorization: Bearer
 Take a report as a table:
 
 ```bash
-curl "$WHM/api/staff/reports/income/file?from=2026-12-01&until=2026-12-31" \
+curl "$WSCTL/api/staff/reports/income/file?from=2026-12-01&until=2026-12-31" \
   --header "Authorization: Bearer $KEY" --output income.csv
 ```
 
@@ -116,7 +117,7 @@ Long lists come in pages of 50, the newest first:
 If `isLast` is `false`, ask for the next page with the ID of the last entry in `before`:
 
 ```bash
-curl "$WHM/api/staff/customers?before=$LAST" --header "Authorization: Bearer $KEY"
+curl "$WSCTL/api/staff/customers?before=$LAST" --header "Authorization: Bearer $KEY"
 ```
 
 Entries that are added meanwhile do not shift the pages. Most lists have filters, such as `?status=unpaid` for invoices and
@@ -132,7 +133,7 @@ Entries that are added meanwhile do not shift the pages. Most lists have filters
 | 404    | `{"_tag": "NotFound"}`             | There is no such record. Without a body, there is no such address         |
 | 409    | `{"_tag": "Refused", "rule": "…"}` | A rule forbids it. `rule` names it, and the pages have a text for each    |
 | 415    |                                    | The header `Content-Type: application/json` is missing                    |
-| 500    |                                    | An error in whm. The log has it                                           |
+| 500    |                                    | An error in wsctl. The log has it                                         |
 
 ## Trying again
 
@@ -151,7 +152,8 @@ harmless. What helps:
 There is no limit on calls as such. What is [limited on the pages](security.md#limits) is limited here too, and is refused
 with the rule `too_many_attempts`. Try again after a minute or more. A body can have 2 MiB, apart from attachments.
 
-whm sends no webhooks. To learn of changes, ask from time to time. An answer that has not changed costs whm very little.
+wsctl sends no webhooks. To learn of changes, ask from time to time. An answer that has not changed costs wsctl very
+little.
 
 ## As a customer
 
@@ -160,13 +162,13 @@ without `staff`, and needs the session of a customer. A program of the staff who
 customer can begin one, and then acts for that customer:
 
 ```bash
-curl --silent --cookie-jar session --request POST "$WHM/api/staff/customers/$CUSTOMER/session" \
+curl --silent --cookie-jar session --request POST "$WSCTL/api/staff/customers/$CUSTOMER/session" \
   --header "Authorization: Bearer $KEY"
 
-curl --cookie session "$WHM/api/services"
+curl --cookie session "$WSCTL/api/services"
 ```
 
-Requests that change something with a session also need the header `Origin` with the scheme and host of `WHM_URL`, as
+Requests that change something with a session also need the header `Origin` with the scheme and host of `WSCTL_URL`, as
 browsers send it. They are refused with 403 otherwise.
 
 The session ends when it was not used for 12 hours, and after 7 days in any case. The log names the administrator whose key
@@ -174,12 +176,12 @@ it was.
 
 ## Lead someone in from a portal
 
-If people sign in at a portal of yours already, it can bring them to a page of whm without a second password. Switch on
-**Links that sign customers in** under **Sign-in and security** in the settings. A key that may act as a customer then asks
-for a link when somebody wants to go on:
+If people sign in at a portal of yours already, it can bring them to a page of wsctl without a second password. Switch
+on **Links that sign customers in** under **Sign-in and security** in the settings. A key that may act as a customer
+then asks for a link when somebody wants to go on:
 
 ```bash
-curl --request POST "$WHM/api/staff/customers/$CUSTOMER/entry-links" \
+curl --request POST "$WSCTL/api/staff/customers/$CUSTOMER/entry-links" \
   --header "Authorization: Bearer $KEY" --json '{ "to": "/invoices" }'
 ```
 
@@ -188,5 +190,5 @@ contacts `userId` names, and leads to the page in `to`, which can be any page fo
 `/services/…`. It works once, for five minutes.
 
 Whoever has the link is in, without a password or a second step. So make it only when it is used, and never send it in a mail.
-The [links in cPanel](integrations.md#links-back-to-whm) ask for such links by themselves.
+The [links in cPanel](integrations.md#links-back-to-wsctl) ask for such links by themselves.
 Customers can refuse such links on the page of their account, and for an account that is closed there are none.

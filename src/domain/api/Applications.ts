@@ -45,7 +45,7 @@ export class ApplicationsApi extends HttpApiGroup.make("applications")
     HttpApiEndpoint.put("edit", "/applications/:id", { params, payload: ApplicationInput, error }),
     /** The secret from before does not work any more. */
     HttpApiEndpoint.post("renew", "/applications/:id/secret", { params, success: ApplicationSecret, error }),
-    /** Whoever signed in there with whm has to sign in otherwise. */
+    /** Whoever signed in there with wsctl has to sign in otherwise. */
     HttpApiEndpoint.delete("remove", "/applications/:id", { params, error }),
   )
   .annotate(NeedsOfStaff, "settings")

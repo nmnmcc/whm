@@ -219,7 +219,7 @@ describe("cPanel", () => {
     }),
   );
 
-  it.effect("puts links back to whm into an account, and leaves those of others", () =>
+  it.effect("puts links back to wsctl into an account, and leaves those of others", () =>
     Effect.gen(function* () {
       const { calls, panel } = yield* open({
         list_integration_links: accepted(

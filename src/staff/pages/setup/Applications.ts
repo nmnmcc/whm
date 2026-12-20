@@ -1,4 +1,7 @@
-/** The other programs of the operator in which customers sign in with their sign-in here, and what they need to know of whm. */
+/**
+ * The other programs of the operator in which customers sign in with their sign-in here, and what they need to know of
+ * wsctl.
+ */
 import { Button } from "@nmnmcc/material/Button";
 import { Array, Redacted, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
