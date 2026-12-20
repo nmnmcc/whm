@@ -8,6 +8,7 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Words } from "#components/Words";
 import { FollowUpId } from "#domain/Ids";
+import { Language } from "#domain/Language";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -15,6 +16,7 @@ import { Texts } from "../../Texts.ts";
 import { draftLayers } from "../setup/Drafts.ts";
 import { conditionLayers, GetChoices } from "./Conditions.ts";
 import { EditFollowUp, EditForm, filled, FollowUpInputs } from "./FollowUpForm.ts";
+import { Opened } from "./Writing.ts";
 
 const group = "followUps";
 
@@ -36,12 +38,12 @@ const RemoveButton = Action.make("RemoveButton", FollowUpId, {
 
 const { FollowUps: list } = Router.navigable(StaffRoute);
 
-const Message = UiSchema.TaggedEnum({ Removed: {} });
+const Message = UiSchema.TaggedEnum({ Removed: {}, Chosen: { language: Language } });
 
 export const FollowUp = Html.component({
   name: "FollowUp",
   props: Schema.Struct({ route: StaffRoute.subset(["FollowUp"]) }),
-  model: Schema.Null,
+  model: Opened,
   message: Message,
   reads: { words: Words, texts: Texts },
   queries: {
@@ -51,8 +53,12 @@ export const FollowUp = Html.component({
 })
   .make({
     init: () => null,
-    update: { Removed: ($) => $.run(list.push().pipe(Command.asNoop)) },
-    view: (h) => {
+    update: {
+      Removed: ($) => $.run(list.push().pipe(Command.asNoop)),
+      Chosen: (_, { language }) => language,
+    },
+    view: (h, opened) => {
+      const writes = { opened, onSelect: (language: Language) => Message.Chosen({ language }) };
       const { texts, words } = h.reads;
       const own = texts.campaigns.followUps;
       const { common } = words.messages;
@@ -82,7 +88,7 @@ export const FollowUp = Html.component({
                   ),
                   EditForm(h, {
                     props: { subject: followUp.id, initial: filled(followUp) },
-                    view: (form) => FollowUpInputs(h, words, texts, form, choices),
+                    view: (form) => FollowUpInputs(h, words, texts, form, choices, writes),
                   }),
                 ),
           }),

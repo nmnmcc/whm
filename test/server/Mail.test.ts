@@ -6,6 +6,7 @@ import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { type AdminId, type CustomerId, FailureId, InvoiceId, MailId } from "#domain/Ids";
 import type { Recipient } from "#domain/Job";
+import type { StaffMailFilter } from "#domain/Mail";
 import type { Audience } from "#domain/Mailings";
 import type { Message } from "#domain/Message";
 import type { QuoteInput } from "#domain/Quotes";
@@ -45,6 +46,17 @@ const pune = {
   sortingCode: "",
   lines: ["1 Main Road"],
 };
+
+const filtersFor = (recipient: string): ReadonlyArray<StaffMailFilter> => [
+  { state: "sent" },
+  { state: "failed" },
+  { state: "withheld" },
+  { search: recipient },
+  { search: "nobody@" },
+];
+
+/** How many mails of the log a filter leaves. */
+const foundBy = (filter: StaffMailFilter) => Effect.map(inquiry(Mails.log(filter)), ({ entries }) => entries.length);
 
 const toCustomer = (id: CustomerId): Recipient => ({ _tag: "Customer", id });
 
@@ -449,7 +461,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       // Staff find both in the account, its people only what went to one of them.
       const seen = yield* inquiry(ofAccount(customer.id)(Mails.ownLog()));
       assert.deepStrictEqual(Array.map(seen.entries, Struct.get("recipient")), [email("kim@example.com")]);
-      assert.lengthOf((yield* inquiry(Mails.log(customer.id))).entries, 2);
+      assert.lengthOf((yield* inquiry(Mails.log({}, customer.id))).entries, 2);
     }),
   );
 
@@ -621,8 +633,9 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       World.isWith(yield* Effect.flip(read(other.id)), { _tag: "NotFound" });
       World.isWith(yield* Effect.flip(inquiry(Mails.mail(entry.id, other.id))), { _tag: "NotFound" });
       assert.isEmpty((yield* inquiry(ofAccount(other.id)(Mails.ownLog()))).entries);
-      assert.lengthOf((yield* inquiry(Mails.log(undefined))).entries, 1);
-      assert.isEmpty((yield* inquiry(Mails.log(undefined, entry.id))).entries);
+      assert.lengthOf((yield* inquiry(Mails.log({}))).entries, 1);
+      assert.isEmpty((yield* inquiry(Mails.log({ before: entry.id }))).entries);
+      assert.deepStrictEqual(yield* Effect.forEach(filtersFor(entry.recipient), foundBy), [1, 0, 0, 1, 0]);
     }),
   );
 

@@ -1,4 +1,5 @@
 /** Adds the rules for the member states of the European Union, with the rates that they publish, in one go. */
+import { Icon } from "@nmnmcc/material/Icon";
 import { Array, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -7,19 +8,16 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 import { UnionRules } from "#domain/TaxRules";
 import { countries } from "#localization/Names";
 
-import { commands, queries } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { GetUnionRules } from "./Parts.ts";
 
-class GetProposal extends UiHttpApi.QueryService<GetProposal>()("staff/GetUnionTaxRules", {
-  ...queries,
-  group: "setup",
-  endpoint: "unionTaxRules",
-}) {}
 class AddUnion extends UiHttpApi.CommandService<AddUnion>()("staff/AddUnionTaxRules", {
   ...commands,
   group: "setup",
@@ -38,7 +36,7 @@ export const UnionTaxRules = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts },
-  queries: { proposal: { query: GetProposal, args: () => ({}) } },
+  queries: { proposal: { query: GetUnionRules, args: () => ({}) } },
 })
   .make({
     init: () => null,
@@ -51,8 +49,8 @@ export const UnionTaxRules = Html.component({
       return Page(h, {
         props: { title: titles.UnionTaxRules },
         view: (page) =>
-          h.section.class("stack").children(
-            page.title(h.h1),
+          h.section.class("stack stack-l narrow").children(
+            Head(h, { title: page.title(h.h1) }),
             h.p(own.unionIntro),
             h.p(own.unionAreas),
             Loaded(h, words, h.queries.proposal, ({ countries: missing, name }) =>
@@ -71,10 +69,10 @@ export const UnionTaxRules = Html.component({
                       },
                     }),
                   )
-                : h.p(own.unionComplete),
+                : h.p.class("notice notice-good").children(Icon(h, "check_circle"), h.span(own.unionComplete)),
             ),
           ),
       });
     },
   })
-  .pipe(Component.provide([GetProposal.layer, AddUnion.layer]));
+  .pipe(Component.provide([GetUnionRules.layer, AddUnion.layer]));

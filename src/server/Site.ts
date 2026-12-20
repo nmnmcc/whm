@@ -140,7 +140,8 @@ export const staffPage = ({ customer, domain, invoice, order, quote, service, ti
 
 export const staffCustomerPage = (id: CustomerId) => link(() => StaffRoute.Customer.href({ params: { id } }));
 export const staffServicePage = (id: ServiceId) => link(() => StaffRoute.Service.href({ params: { id } }));
-export const staffDailyDayPage = (day: CalendarDate) => link(() => StaffRoute.DailyDay.href({ params: { day } }));
+export const staffDailyDayPage = (day: CalendarDate) =>
+  link(() => StaffRoute.DailyWork.href({ search: { open: day } }));
 export const staffTodoPage = (id: TodoId) => link(() => StaffRoute.Todos.href({ search: { edit: id } }));
 export const staffFailuresPage = link(() => StaffRoute.Failures.href());
 

@@ -65,7 +65,7 @@ case.
 
 ## If nothing arrives
 
-Each attempt is kept with its answer, for as many days as **Keep the log of other systems (days)** says. You find them on
+Each attempt is kept with its answer, for as many days as **Keep the module log for** says. You find them on
 the page of the notification.
 
 If a program cannot be reached or answers with an error, wsctl tries again after 10 seconds, 30 seconds, 90 seconds and

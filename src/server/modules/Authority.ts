@@ -13,6 +13,8 @@ export const notFound: Finding = { isValid: false, name: "", address: "", refere
 
 /** An authority, opened with the account of the operator. */
 export interface Authority {
+  /** Finds out whether the account works. Whoever answers everybody has nothing to try. */
+  readonly trial?: Effect.Effect<void, ModuleError>;
   /**
    * Looks a number up. The operator's own number, if the authority knows it,
    * proves the question. An authority that cannot tell at the moment fails,

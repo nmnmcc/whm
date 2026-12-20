@@ -14,7 +14,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
 import { CustomerInputs, Fit, ServiceInputs } from "./Conditions.ts";
-import { Writing } from "./Writing.ts";
+import { Writing, type Writes } from "./Writing.ts";
 
 const group = "followUps";
 
@@ -59,6 +59,7 @@ export const FollowUpInputs = <M, Whole extends typeof FollowUpInput.Encoded>(
   texts: StaffTexts,
   form: Fields.Parts<Whole>,
   choices: Choices,
+  writing: Writes<M>,
 ) => {
   const { campaigns, customers, setup } = texts;
   const own = campaigns.followUps;
@@ -106,7 +107,7 @@ export const FollowUpInputs = <M, Whole extends typeof FollowUpInput.Encoded>(
       onSome: (reach) => Fit(h, { props: reach }),
     }),
     h.h2(campaigns.mail),
-    ...Writing(h, texts, words, form, fields, fields.cell("draft"), topics[value._tag]),
+    Writing(h, texts, words, form, fields, fields.cell("draft"), { ...writing, purpose: topics[value._tag] }),
     fields.submit(words.messages.common.save),
   );
 };

@@ -1,14 +1,13 @@
+import type { Count } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const logs: StaffTexts["logs"] = {
   when: "Wann",
   activities: {
-    what: "Was",
-    who: "Wer",
-    customer: "Kundenkonto",
     ofOne: "Es werden nur die Aktivitäten eines Kundenkontos gezeigt.",
     ofAll: "Die aller Konten zeigen",
-    admin: "Ausgeführt von",
+    by: "Ausgeführt von",
+    about: (customer: string) => `für ${customer}`,
   },
   calls: {
     intro:
@@ -19,6 +18,10 @@ export const logs: StaffTexts["logs"] = {
     succeeded: "Erfolgreich",
     request: "Anfrage",
     response: "Antwort",
+    search: "In den Anfragen suchen",
+    none: "Wählen Sie einen Eintrag, um zu sehen, was gesagt wurde.",
+    advice:
+      "Die Antwort nennt den Grund. Oft liegt es an den hinterlegten Zugangsdaten. Was davon abhängt, wird noch einmal versucht und erscheint dann unter den fehlgeschlagenen Aufgaben.",
   },
   mails: {
     intro: "E-Mails werden ohne das aufbewahrt, was darin geheim ist, etwa Passwörter und Links zum Anmelden.",
@@ -26,11 +29,20 @@ export const logs: StaffTexts["logs"] = {
     to: "An",
     date: "Datum",
     state: "Status",
-    sent: "Gesendet",
-    failed: "Nicht gesendet",
-    withheld: "Zurückgehalten",
-    error: "Warum sie nicht gesendet wurde",
     toCustomer: "Zum Kundenkonto",
+    states: {
+      sent: "Gesendet",
+      failed: "Nicht gesendet",
+      withheld: "Zurückgehalten",
+    },
+    search: "Betreff oder Adresse",
+    none: "Wählen Sie eine E-Mail, um sie zu lesen.",
+    advice: {
+      failed:
+        "Der Mailserver hat sie nicht angenommen. Hat wsctl aufgegeben, lässt sich der Versand unter den fehlgeschlagenen Aufgaben wiederholen.",
+      withheld: "Der Versand war angehalten, als sie anstand. Sie wird nicht nachträglich gesendet.",
+    },
+    rules: "Regeln für E-Mails",
   },
   incoming: {
     intro: "Alle E-Mails an die Abteilungen, und was aus ihnen geworden ist.",
@@ -67,16 +79,38 @@ export const logs: StaffTexts["logs"] = {
     intro:
       "Aufgaben, die wsctl nach mehreren Versuchen aufgegeben hat. Ist die Ursache behoben, lassen Sie sie wiederholen.",
     none: "Keine Aufgabe ist fehlgeschlagen.",
-    task: "Aufgabe",
-    trouble: "Ursache",
     fault: "Ein Fehler in wsctl:",
     dismiss: "Verwerfen",
     question: "Diese Aufgabe verwerfen?",
     consequence: "Sie wird nicht wiederholt. Was noch nötig ist, muss von Hand erledigt werden.",
+    retryAll: "Alle erneut versuchen",
+    retried: "Alle werden erneut versucht. Was wieder fehlschlägt, erscheint hier.",
+    about: (task: string, subject: string) => `${task}: ${subject}`,
+    advice: {
+      rule: "Ändern Sie, was dagegensteht, und versuchen Sie es dann erneut.",
+      fault:
+        "In wsctl ist etwas schiefgegangen. Versuchen Sie es erneut. Tritt es wieder auf, melden Sie es mit dem folgenden Text.",
+      panel:
+        "Das ist die Antwort des Servers. Prüfen Sie, ob er läuft, ob wsctl Zugang hat und ob das Konto dort vorhanden ist.",
+      registrar: "Das ist die Antwort des Registrars. Prüfen Sie Ihr Guthaben dort und ob wsctl Ihr Konto nutzen darf.",
+      processor:
+        "Das ist die Antwort des Zahlungsanbieters. Prüfen Sie den Zugang. Die Rechnung kann weiterhin auf anderem Weg bezahlt werden.",
+      authority:
+        "Das ist die Antwort der Steuerbehörde. Solange sie die Nummer nicht bestätigt, wird die Steuer wie ohne Nummer berechnet.",
+      rates:
+        "Die Datenbank der Europäischen Union hat nicht geantwortet. Die Sätze bleiben, wie sie sind. Morgen wird erneut angefragt.",
+      mail: "Das ist die Antwort des Mailservers. Prüfen Sie die Adresse und das Konto, über das wsctl sendet.",
+      hook: "Das ist die Antwort des Ziels, zu dem der Webhook führt. Prüfen Sie dort die Adresse und ob es noch annimmt, was wsctl sendet. Jeder Versuch ist beim Webhook aufgeführt.",
+      mailbox:
+        "Das ist die Antwort des Mailservers. Die E-Mails warten dort, bis wsctl sie lesen kann. Prüfen Sie das Konto.",
+      wsctl:
+        "Ein Teil der täglichen Aufgaben ist fehlgeschlagen. Das Protokoll des Programms nennt die Einzelheiten. Erledigtes wird nicht doppelt ausgeführt.",
+    },
   },
   daily: {
     days: "Tage",
     none: "Die täglichen Arbeiten wurden noch nie erledigt.",
+    choose: "Wählen Sie einen Tag, um zu sehen, was an ihm erledigt wurde.",
     day: "Tag",
     ended: "Abgeschlossen",
     done: "Erledigt",
@@ -84,8 +118,11 @@ export const logs: StaffTexts["logs"] = {
     under: "Läuft noch oder wurde abgebrochen",
     what: "Was",
     subject: "Wofür",
+    trouble: "Ursache",
     now: "Jetzt",
     nothing: "Es gab nichts zu tun.",
+    doneCount: (count: Count) => `${count.text} erledigt`,
+    failedCount: (count: Count) => `${count.text} fehlgeschlagen`,
     onlyFailed: "Nur Fehlgeschlagenes",
     late: "Die täglichen Arbeiten wurden nicht zur vorgesehenen Zeit erledigt. Läuft wsctl ständig? Bis dahin wird nichts berechnet, angemahnt oder gesperrt.",
     see: "Ansehen, was erledigt wurde",
@@ -94,4 +131,7 @@ export const logs: StaffTexts["logs"] = {
     order: "Jetzt erledigen",
     ordered: "Es geht gleich los. Öffnen Sie diese Seite erneut, um zu sehen, was erledigt wurde.",
   },
+  today: "Heute",
+  yesterday: "Gestern",
+  toList: "Alle Einträge",
 };

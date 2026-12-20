@@ -1,7 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Ref, Schema, Struct } from "effect";
 
-import { MailId } from "#domain/Ids";
+import { InvoiceId, MailId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
 import { type ActivityFilter, FailureEntry, type ModuleLogFilter } from "#domain/Logs";
 import { Database, Writer } from "#server/database/Database";
@@ -42,6 +42,8 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
       ];
       assert.deepStrictEqual(yield* actors({ customerId: ada.id }), onAda);
       assert.deepStrictEqual(yield* actors({ adminId: admin }), [byAdmin]);
+      assert.deepStrictEqual(yield* actors({ actor: "admin" }), [byAdmin]);
+      assert.deepStrictEqual(yield* actors({ actor: "customer", adminId: admin }), []);
       assert.deepStrictEqual(yield* actors({ customerId: grace.id }), [["system", null, "Grace Hopper"]]);
     }),
   );
@@ -54,6 +56,9 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
       assert.deepStrictEqual(yield* requests({}), ["3", "2", "1"]);
       assert.deepStrictEqual(yield* requests({ module: "stripe" }), ["2", "1"]);
       assert.deepStrictEqual(yield* requests({ only: "failed" }), ["2"]);
+      assert.deepStrictEqual(yield* requests({ search: "REFUND" }), ["2"]);
+      assert.deepStrictEqual(yield* requests({ search: "no." }), ["2"]);
+      assert.deepStrictEqual(yield* requests({ search: "%" }), []);
     }),
   );
 
@@ -91,6 +96,41 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
       assert.lengthOf(yield* read.query.failures.findMany(), 0);
       const { entries: log } = yield* inquiry(Logs.activities({ adminId: admin }));
       World.isWith(log[0]?.activity, { _tag: "JobRetried", task: "mail", subject: "EmailChanged" });
+    }),
+  );
+
+  test.effect("of failures leads to what each is about, and has all of them done again at once", () =>
+    Effect.gen(function* () {
+      const { waiting } = yield* World.Outside;
+      const { id } = yield* World.addCustomer();
+      const invoiceId = InvoiceId.make("01948a3e-0000-7000-8000-000000000001");
+      const jobs: ReadonlyArray<Job> = [
+        { _tag: "Charge", invoiceId },
+        { _tag: "TaxId", customerId: id, number: "DE1" },
+        { _tag: "TaxRates" },
+      ];
+      yield* operation(
+        Writer.use((writer) =>
+          Effect.forEach(jobs, (job) =>
+            writer
+              .insert(tables.failures)
+              .values({ job, subject: "", trouble: { _tag: "Elsewhere", detail: "It is away." } }),
+          ),
+        ),
+      );
+      const { entries } = yield* inquiry(Logs.failures({}));
+      assert.deepStrictEqual(Array.map(entries, Struct.get("matter")), [
+        null,
+        { _tag: "Customer", id },
+        { _tag: "Invoice", id: invoiceId },
+      ]);
+
+      yield* operation(Logs.retryAll).pipe(asAdmin(yield* addAdmin("Grete")));
+      assert.deepStrictEqual(
+        Array.map(yield* Ref.get(waiting), (each) => each.job),
+        jobs,
+      );
+      assert.isEmpty((yield* inquiry(Logs.failures({}))).entries);
     }),
   );
 

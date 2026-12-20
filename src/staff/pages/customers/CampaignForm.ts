@@ -13,7 +13,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerInputs, Fit } from "./Conditions.ts";
-import { Writing } from "./Writing.ts";
+import { Writing, type Writes } from "./Writing.ts";
 
 const group = "campaigns";
 
@@ -57,6 +57,7 @@ export const CampaignInputs = <M, Whole extends typeof CampaignInput.Encoded>(
   texts: StaffTexts,
   form: Fields.Parts<Whole>,
   choices: Choices,
+  writing: Writes<M>,
   finish: string,
 ) => {
   const { campaigns: own, customers, setup } = texts;
@@ -82,7 +83,7 @@ export const CampaignInputs = <M, Whole extends typeof CampaignInput.Encoded>(
         ),
     ),
     h.h2(own.mail),
-    ...Writing(h, texts, words, form, fields, fields.cell("draft"), "Customer"),
+    Writing(h, texts, words, form, fields, fields.cell("draft"), { ...writing, purpose: "Customer" }),
     fields.submit(finish),
   );
 };

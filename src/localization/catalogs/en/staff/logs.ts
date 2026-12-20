@@ -1,12 +1,12 @@
+import type { Count } from "../../../Plural.ts";
+
 export const logs = {
   when: "When",
   activities: {
-    what: "What",
-    who: "Who",
-    customer: "Customer",
     ofOne: "Only the activities of one customer are shown.",
     ofAll: "Show those of all customers",
-    admin: "Done by",
+    by: "Done by",
+    about: (customer: string) => `for ${customer}`,
   },
   calls: {
     intro:
@@ -17,6 +17,10 @@ export const logs = {
     succeeded: "Succeeded",
     request: "Request",
     response: "Answer",
+    search: "Search in what was said",
+    none: "Choose an entry to see what was said.",
+    advice:
+      "The answer says why. Often it is the access that was entered for it. What depends on it is tried again, and then appears under failed work.",
   },
   mails: {
     intro: "Mails are kept without what is secret in them, such as passwords and links to sign in.",
@@ -24,11 +28,19 @@ export const logs = {
     to: "To",
     date: "Date",
     state: "Status",
-    sent: "Sent",
-    failed: "Not sent",
-    withheld: "Held back",
-    error: "Why it was not sent",
     toCustomer: "Go to the customer",
+    states: {
+      sent: "Sent",
+      failed: "Not sent",
+      withheld: "Held back",
+    },
+    search: "Subject or address",
+    none: "Choose a mail to read it.",
+    advice: {
+      failed: "The mail server did not take it. If wsctl has given up, it can be tried again under failed work.",
+      withheld: "Mails were stopped when it was due. It is not sent later.",
+    },
+    rules: "Rules for mails",
   },
   incoming: {
     intro: "Every mail that people wrote to the departments, and what became of it.",
@@ -64,16 +76,37 @@ export const logs = {
   failures: {
     intro: "Work that wsctl gave up after trying several times. Once the cause is gone, have it tried again.",
     none: "No work has failed.",
-    task: "Work",
-    trouble: "Why it failed",
     fault: "An error in wsctl:",
     dismiss: "Dismiss",
     question: "Dismiss this work?",
     consequence: "It will not be tried again. What is still needed has to be done by hand.",
+    retryAll: "Try all again",
+    retried: "All are being tried again. What fails comes back here.",
+    about: (task: string, subject: string) => `${task}: ${subject}`,
+    advice: {
+      rule: "Change what stands against it, then try again.",
+      fault: "Something in wsctl went wrong. Try again. If it comes back, report it with the text below.",
+      panel:
+        "That is the answer of the server. Check whether it runs, whether wsctl gets in, and whether the account is there.",
+      registrar:
+        "That is the answer of the registrar. Check your balance there, and whether wsctl may use your account.",
+      processor:
+        "That is the answer of the payment provider. Check the access to it. The customer can still pay the invoice in another way.",
+      authority:
+        "That is the answer of the tax authority. Until it confirms the number, tax is charged as without one.",
+      rates:
+        "The database of the European Union did not answer. The rates stay as they are. It is asked again tomorrow.",
+      mail: "That is the answer of the mail server. Check the address, and the account from which wsctl sends.",
+      hook: "That is the answer of what the hook leads to. Check its address there, and whether it still takes what wsctl sends. Every attempt is listed at the hook.",
+      mailbox: "That is the answer of the mail server. Mails wait there until wsctl can read them. Check the account.",
+      wsctl:
+        "Some of the daily work could not be done. The log of the program says what. What was done is not done twice.",
+    },
   },
   daily: {
     days: "Days",
     none: "The daily work has not been done yet.",
+    choose: "Choose a day to see what was done on it.",
     day: "Day",
     ended: "Finished",
     done: "Done",
@@ -81,8 +114,11 @@ export const logs = {
     under: "Under way, or broken off",
     what: "What",
     subject: "For",
+    trouble: "Why it failed",
     now: "Now",
     nothing: "There was nothing to do.",
+    doneCount: (count: Count) => `${count.text} done`,
+    failedCount: (count: Count) => `${count.text} failed`,
     onlyFailed: "Only what failed",
     late: "The daily work has not been done when it should have been. Is wsctl running all the time? Nothing is invoiced, reminded of or suspended until it is done.",
     see: "See what was done",
@@ -91,4 +127,7 @@ export const logs = {
     order: "Do it now",
     ordered: "It begins in a moment. Open this page again to see what was done.",
   },
+  today: "Today",
+  yesterday: "Yesterday",
+  toList: "All entries",
 };

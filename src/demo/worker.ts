@@ -1,7 +1,21 @@
-/** The thread of the demo: a world, and a visitor who is signed in on both sides of it. */
 import { BrowserCrypto, BrowserRuntime, BrowserWorkerRunner } from "@effect/platform-browser";
 import { PgliteClient } from "@effect/sql-pglite";
-import { Array, Context, DateTime, Effect, Layer, Ref, Schema, Semaphore, Stream, SubscriptionRef } from "effect";
+/** The thread of the demo: a world, and a visitor who is signed in on both sides of it. */
+import postgresFiles from "@electric-sql/pglite/pglite.data?url";
+import {
+  Array,
+  Context,
+  DateTime,
+  Effect,
+  Fiber,
+  Layer,
+  Ref,
+  Schema,
+  Semaphore,
+  Stream,
+  Struct,
+  SubscriptionRef,
+} from "effect";
 import { Cookies, FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { RpcServer } from "effect/rpc";
 import { SqlClient } from "effect/sql";
@@ -12,9 +26,10 @@ import { type Letter as Sent, Mailer } from "#server/mail/Mailer";
 
 import * as Browser from "./Browser.ts";
 import { extensions } from "./Database.ts";
+import type { Request } from "./Exchange.ts";
 import * as Press from "./Press.ts";
 import { lena, staffEmail } from "./Sample.ts";
-import { type Letter, Opening, Stage } from "./Stage.ts";
+import { Day, type Letter, Opening, type Progress, Stage, type Step } from "./Stage.ts";
 import * as Story from "./Story.ts";
 import * as Time from "./Time.ts";
 import * as World from "./World.ts";
@@ -31,12 +46,37 @@ const fetched = Effect.fnUntraced(function* (path: string) {
   return yield* client.get(new URL(path, files));
 }, Effect.orDie);
 
-/** The database as it was put away. */
+const bytes = (path: string) => Effect.orDie(Effect.flatMap(fetched(path), ({ arrayBuffer }) => arrayBuffer));
+
+/** How far the world is, for whoever waits. */
+class Beginning extends Context.Service<Beginning, SubscriptionRef.SubscriptionRef<Progress>>()(
+  "wsctl/demo/Beginning",
+) {
+  static readonly layer = Layer.effect(this, SubscriptionRef.make<Progress>({ _tag: "Underway", step: "files" }));
+}
+
+/** Tells what comes next, and lets go for a moment so that it is heard: what follows keeps the whole thread busy. */
+const next = (step: Step) =>
+  Effect.flatMap(Beginning, (beginning) => SubscriptionRef.set(beginning, { _tag: "Underway", step })).pipe(
+    Effect.andThen(Effect.sleep("1 millis")),
+  );
+
+/** The database as it was put away, and PostgreSQL itself. All of it comes at once, as it is most of what the demo weighs. */
 const stored = Layer.unwrap(
   Effect.gen(function* () {
-    const { arrayBuffer } = yield* fetched("world.bin");
-    const loadDataDir = new Blob([yield* Effect.orDie(arrayBuffer)], { type: "application/gzip" });
-    return PgliteClient.layer({ extensions, loadDataDir });
+    const [loadDataDir, fsBundle] = yield* Effect.all(
+      [
+        Effect.map(bytes("world.bin"), (dump) => new Blob([dump], { type: "application/gzip" })),
+        Effect.flatMap(bytes(postgresFiles), (packed) =>
+          Effect.promise(() =>
+            new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"))).blob(),
+          ),
+        ),
+      ],
+      { concurrency: "unbounded" },
+    );
+    yield* next("database");
+    return PgliteClient.layer({ extensions, loadDataDir, fsBundle });
   }),
 );
 
@@ -56,6 +96,7 @@ const awake = Layer.effectDiscard(
     );
     yield* Time.set(at);
     yield* sql`UPDATE email_logs SET body = replace(body, ${Story.address.href}, ${url.href})`;
+    yield* next("server");
   }).pipe(Effect.orDie),
 );
 
@@ -110,55 +151,95 @@ const world = Layer.unwrap(Effect.map(Visitor, ({ url }) => World.layer(url))).p
 
 const today = DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
 
+const Done = Schema.Tuple([Day.mapFields(Struct.omit(["today"]))]);
+
+/** Lets a day pass, and looks up what was done in it. */
+const passed = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  const before = DateTime.formatIso(yield* DateTime.now);
+  yield* Time.passDay;
+  const [done] = yield* Effect.flatMap(
+    sql`
+      SELECT
+        (SELECT count(*)::int FROM invoices WHERE created_at > ${before}::timestamptz) AS invoices,
+        (SELECT count(*)::int FROM transactions WHERE refund_of IS NULL AND created_at > ${before}::timestamptz) AS payments,
+        (SELECT count(*)::int FROM email_logs WHERE created_at > ${before}::timestamptz) AS mails
+    `,
+    Schema.decodeUnknownEffect(Done),
+  );
+  return { ...done, today: yield* today };
+});
+
+/** Everyone who takes part once the world is open: two who are signed in, and what they can ask for. */
+const play = Effect.gen(function* () {
+  const { client } = yield* World.World;
+  const { language, timeZone, url } = yield* Visitor;
+  const services = yield* Effect.context<Effect.Services<typeof passed>>();
+
+  // An answer out of a service worker cannot set cookies, so that they are kept here.
+  const jar = yield* Ref.make(Cookies.empty);
+  const browser = yield* Effect.provideService(Browser.open(url.href, jar), HttpClient.HttpClient, client);
+  const customer = yield* Ref.make(lena);
+  // One at a time, or else who has just left would come back in.
+  const door = yield* Semaphore.make(1);
+  const signedIn = Effect.gen(function* () {
+    yield* Browser.signIn(browser, "customer", yield* Ref.get(customer));
+    yield* Browser.signIn(browser, "staff", staffEmail);
+  }).pipe(Effect.orDie, (entering) => door.withPermit(entering));
+
+  yield* next("guests");
+  yield* signedIn;
+  yield* Effect.gen(function* () {
+    const { account } = browser.customer;
+    yield* account.edit({ payload: { ...(yield* account.get()), language, timeZone } });
+    const { staffSelf } = browser.staff;
+    yield* staffSelf.edit({ payload: { ...(yield* staffSelf.get()), language, timeZone } });
+  }).pipe(Effect.orDie);
+
+  const asked = Browser.keepingIn(jar)(client);
+  return {
+    answer: Effect.fnUntraced(function* ({ body, headers, method, url: address }: Request) {
+      const request = HttpClientRequest.empty.pipe(
+        HttpClientRequest.setMethod(method),
+        HttpClientRequest.setUrl(address),
+        HttpClientRequest.setHeaders({ ...headers, "accept-language": language }),
+        body.length === 0 ? (empty) => empty : HttpClientRequest.bodyUint8Array(body, headers["content-type"]),
+      );
+      const response = yield* asked.execute(request);
+      return {
+        status: response.status,
+        headers: response.headers,
+        body: new Uint8Array(yield* response.arrayBuffer),
+      };
+    }, Effect.orDie),
+    // Sessions end while nobody is there, so that the visitor signs in each day.
+    passDay: passed.pipe(Effect.provideContext(services), Effect.orDie, Effect.tap(signedIn)),
+    // A guest has no account, and sees what everyone does who is not signed in.
+    welcome: (email: string) =>
+      Browser.signIn(browser, "customer", email).pipe(Effect.andThen(Ref.set(customer, email)), Effect.ignore),
+  };
+});
+
+/** What can be asked for once the world is open. */
+class Scene extends Context.Service<Scene, Effect.Success<typeof play>>()("wsctl/demo/Scene") {}
+
 const handlers = Stage.toLayer(
   Effect.gen(function* () {
-    const { client } = yield* World.World;
-    const { language, timeZone, url } = yield* Visitor;
     const mailbox = yield* Mailbox;
-    const services = yield* Effect.context<Effect.Services<typeof Time.passDay>>();
-
-    // An answer out of a service worker cannot set cookies, so that they are kept here.
-    const jar = yield* Ref.make(Cookies.empty);
-    const browser = yield* Effect.provideService(Browser.open(url.href, jar), HttpClient.HttpClient, client);
-    const customer = yield* Ref.make(lena);
-    // One at a time, or else who has just left would come back in.
-    const door = yield* Semaphore.make(1);
-    const signedIn = Effect.gen(function* () {
-      yield* Browser.signIn(browser, "customer", yield* Ref.get(customer));
-      yield* Browser.signIn(browser, "staff", staffEmail);
-    }).pipe(Effect.orDie, (entering) => door.withPermit(entering));
-
-    yield* signedIn;
-    yield* Effect.gen(function* () {
-      const { account } = browser.customer;
-      yield* account.edit({ payload: { ...(yield* account.get()), language, timeZone } });
-      const { staffSelf } = browser.staff;
-      yield* staffSelf.edit({ payload: { ...(yield* staffSelf.get()), language, timeZone } });
-    }).pipe(Effect.orDie);
-
-    const asked = Browser.keepingIn(jar)(client);
+    const beginning = yield* Beginning;
+    // The page hears from this thread while the world is still being made.
+    const scene = yield* Layer.build(Layer.effect(Scene, play).pipe(Layer.provide(world))).pipe(
+      Effect.map(Context.get(Scene)),
+      Effect.tap(Effect.flatMap(today, (day) => SubscriptionRef.set(beginning, { _tag: "Open", today: day }))),
+      Effect.orDie,
+      Effect.forkScoped,
+      Effect.map(Fiber.join),
+    );
     return {
-      Answer: Effect.fnUntraced(function* ({ body, headers, method, url: address }) {
-        const request = HttpClientRequest.empty.pipe(
-          HttpClientRequest.setMethod(method),
-          HttpClientRequest.setUrl(address),
-          HttpClientRequest.setHeaders({ ...headers, "accept-language": language }),
-          body.length === 0 ? (empty) => empty : HttpClientRequest.bodyUint8Array(body, headers["content-type"]),
-        );
-        const response = yield* asked.execute(request);
-        return {
-          status: response.status,
-          headers: response.headers,
-          body: new Uint8Array(yield* response.arrayBuffer),
-        };
-      }, Effect.orDie),
-      Today: () => today,
-      // Sessions end while nobody is there, so that the visitor signs in each day.
-      PassDay: () =>
-        Time.passDay.pipe(Effect.provideContext(services), Effect.andThen(signedIn), Effect.andThen(today)),
-      // A guest has no account, and sees what everyone does who is not signed in.
-      Welcome: ({ email }) =>
-        Browser.signIn(browser, "customer", email).pipe(Effect.andThen(Ref.set(customer, email)), Effect.ignore),
+      Progress: () => Stream.merge(SubscriptionRef.changes(beginning), Stream.drain(Stream.fromEffect(scene))),
+      Answer: (request) => Effect.flatMap(scene, ({ answer }) => answer(request)),
+      PassDay: () => Effect.flatMap(scene, ({ passDay }) => passDay),
+      Welcome: ({ email }) => Effect.flatMap(scene, ({ welcome }) => welcome(email)),
       Letters: () => Stream.map(SubscriptionRef.changes(mailbox), Array.map(shown)),
       Enclosure: ({ letter, name }) =>
         SubscriptionRef.get(mailbox).pipe(
@@ -176,8 +257,7 @@ const handlers = Stage.toLayer(
 
 RpcServer.layer(Stage).pipe(
   Layer.provide(handlers),
-  Layer.provide(world),
-  Layer.provide(Mailbox.layer),
+  Layer.provide([Mailbox.layer, Beginning.layer]),
   Layer.provide([RpcServer.layerProtocolWorkerRunner, FetchHttpClient.layer, Visitor.layer, BrowserCrypto.layer]),
   Layer.provide(BrowserWorkerRunner.layer),
   Layer.launch,

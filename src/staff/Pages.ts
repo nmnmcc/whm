@@ -181,6 +181,12 @@ export const pages = {
   HookDelivery: Component.lazy("HookDelivery", () =>
     import("./pages/setup/HookDelivery.ts").then((file) => file.HookDelivery),
   ),
+  NewOwnTemplate: Component.lazy("NewOwnTemplate", () =>
+    import("./pages/setup/NewOwnTemplate.ts").then((file) => file.NewOwnTemplate),
+  ),
+  OwnTemplate: Component.lazy("OwnTemplate", () =>
+    import("./pages/setup/OwnTemplate.ts").then((file) => file.OwnTemplate),
+  ),
   Admins: Component.lazy("Admins", () => import("./pages/setup/Admins.ts").then((file) => file.Admins)),
   Roles: Component.lazy("Roles", () => import("./pages/setup/Roles.ts").then((file) => file.Roles)),
   ApiKeys: Component.lazy("ApiKeys", () => import("./pages/setup/ApiKeys.ts").then((file) => file.ApiKeys)),
@@ -191,7 +197,6 @@ export const pages = {
     import("./pages/logs/ModuleCalls.ts").then((file) => file.ModuleCalls),
   ),
   Mails: Component.lazy("Mails", () => import("./pages/logs/Mails.ts").then((file) => file.Mails)),
-  Mail: Component.lazy("Mail", () => import("./pages/logs/Mail.ts").then((file) => file.Mail)),
   Calendar: Component.lazy("Calendar", () => import("./pages/planning/Calendar.ts").then((file) => file.Calendar)),
   Todos: Component.lazy("Todos", () => import("./pages/planning/Todos.ts").then((file) => file.Todos)),
   Board: Component.lazy("Board", () => import("./pages/planning/Board.ts").then((file) => file.Board)),
@@ -202,12 +207,8 @@ export const pages = {
     import("./pages/overview/FirstSteps.ts").then((file) => file.FirstSteps),
   ),
   DailyWork: Component.lazy("DailyWork", () => import("./pages/logs/DailyWork.ts").then((file) => file.DailyWork)),
-  DailyDay: Component.lazy("DailyDay", () => import("./pages/logs/DailyDay.ts").then((file) => file.DailyDay)),
   IncomingMails: Component.lazy("IncomingMails", () =>
     import("./pages/logs/IncomingMails.ts").then((file) => file.IncomingMails),
-  ),
-  IncomingMail: Component.lazy("IncomingMail", () =>
-    import("./pages/logs/IncomingMail.ts").then((file) => file.IncomingMail),
   ),
   Failures: Component.lazy("Failures", () => import("./pages/logs/Failures.ts").then((file) => file.Failures)),
 };
@@ -309,6 +310,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Hook: (route) => pages.Hook(h, of(route)),
     HookDelivery: (route) => pages.HookDelivery(h, of(route)),
     OwnTemplates: (route) => pages.OwnTemplates(h, of(route)),
+    NewOwnTemplate: (route) => pages.NewOwnTemplate(h, of(route)),
+    OwnTemplate: (route) => pages.OwnTemplate(h, of(route)),
     Admins: (route) => pages.Admins(h, of(route)),
     Roles: (route) => pages.Roles(h, of(route)),
     ApiKeys: (route) => pages.ApiKeys(h, of(route)),
@@ -317,7 +320,6 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Activities: (route) => pages.Activities(h, of(route)),
     ModuleCalls: (route) => pages.ModuleCalls(h, of(route)),
     Mails: (route) => pages.Mails(h, of(route)),
-    Mail: (route) => pages.Mail(h, of(route)),
     Calendar: (route) => pages.Calendar(h, of(route)),
     Todos: (route) => pages.Todos(h, of(route)),
     Board: (route) => pages.Board(h, of(route)),
@@ -326,9 +328,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Health: (route) => pages.Health(h, of(route)),
     FirstSteps: (route) => pages.FirstSteps(h, of(route)),
     DailyWork: (route) => pages.DailyWork(h, of(route)),
-    DailyDay: (route) => pages.DailyDay(h, of(route)),
     IncomingMails: (route) => pages.IncomingMails(h, of(route)),
-    IncomingMail: (route) => pages.IncomingMail(h, of(route)),
     Failures: (route) => pages.Failures(h, of(route)),
     NotFound: () =>
       Page(h, {

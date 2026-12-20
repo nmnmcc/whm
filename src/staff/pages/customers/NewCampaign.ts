@@ -7,21 +7,23 @@ import { Page } from "#components/Page";
 import { Words } from "#components/Words";
 import { anyCustomer } from "#domain/Conditions";
 import { CampaignId } from "#domain/Ids";
+import { Language } from "#domain/Language";
 
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { blankDraft, draftLayers } from "../setup/Drafts.ts";
 import { AddCampaign, AddForm, CampaignInputs } from "./CampaignForm.ts";
 import { conditionLayers, GetChoices } from "./Conditions.ts";
+import { Opened } from "./Writing.ts";
 
 const { Campaign: address } = Router.navigable(StaffRoute);
 
-const Message = UiSchema.TaggedEnum({ Added: { id: CampaignId } });
+const Message = UiSchema.TaggedEnum({ Added: { id: CampaignId }, Chosen: { language: Language } });
 
 export const NewCampaign = Html.component({
   name: "NewCampaign",
   props: Schema.Struct({ route: StaffRoute.subset(["NewCampaign"]) }),
-  model: Schema.Null,
+  model: Opened,
   message: Message,
   reads: { words: Words, texts: Texts },
   queries: { choices: { query: GetChoices, args: () => ({}) } },
@@ -29,10 +31,12 @@ export const NewCampaign = Html.component({
   .make({
     init: () => null,
     update: {
+      Chosen: (_, { language }) => language,
       // That is where it begins.
       Added: ($, { id }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
     },
-    view: (h) => {
+    view: (h, opened) => {
+      const writes = { opened, onSelect: (language: Language) => Message.Chosen({ language }) };
       const { texts, words } = h.reads;
       return Page(h, {
         props: { title: texts.titles.NewCampaign },
@@ -54,7 +58,7 @@ export const NewCampaign = Html.component({
                   },
                 },
                 onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
-                view: (form) => CampaignInputs(h, words, texts, form, choices, words.messages.common.save),
+                view: (form) => CampaignInputs(h, words, texts, form, choices, writes, words.messages.common.save),
               }),
             ),
           ),

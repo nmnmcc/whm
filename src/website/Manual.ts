@@ -1,4 +1,5 @@
 /** The pages of the manual: the text, what is beside it, and the way to all others. */
+import { Icon } from "@nmnmcc/material/Icon";
 import { Array, HashMap, Option, pipe, String } from "effect";
 import { Html, type Markdown } from "effect/ui/html";
 
@@ -29,9 +30,10 @@ const PagefindTrigger = Html.customElement({ tag: "pagefind-modal-trigger" });
 const PagefindModal = Html.customElement({ tag: "pagefind-modal" });
 
 /** The search runs in the browser, as nothing else can behind a site of files. Without scripts there is the list of pages. */
-const search = (h: Markup, to: To) =>
-  h.div.children(
-    PagefindConfig(h).attrs({ "bundle-path": to("pagefind/"), "base-url": new URL(site).pathname }),
+const search = (h: Markup) =>
+  h.div.class("search-place").children(
+    // Its files are beside its script, from where it looks for them.
+    PagefindConfig(h).attrs({ "bundle-path": "./", "base-url": new URL(site).pathname }),
     PagefindTrigger(h).attrs({ placeholder: "Search", shortcut: "/" }),
     PagefindModal(h)(),
   );
@@ -40,9 +42,10 @@ const search = (h: Markup, to: To) =>
 const listed = (h: Markup, to: To, page: Page, pages: ReadonlyArray<Page>) => {
   const links = (members: ReadonlyArray<Page>) =>
     h.ul.children(
-      Array.map(members, ({ group, path, title }) =>
+      ...Array.map(members, ({ group, path, title }) =>
         h.li.children(
           h.a
+            .class("drawer-link")
             .attrs({ href: to(path), "aria-current": path === page.path ? "page" : undefined })
             .children(
               group !== null && String.startsWith(`${group}/`)(title) ? String.slice(group.length + 1)(title) : title,
@@ -57,19 +60,22 @@ const listed = (h: Markup, to: To, page: Page, pages: ReadonlyArray<Page>) => {
       const [{ group }] = members;
       return group === null
         ? links(members)
-        : h.details.attr("open", group === page.group ? "" : undefined).children(h.summary(group), links(members));
+        : h.details
+            .attr("open", group === page.group ? "" : undefined)
+            .children(h.summary(group, Icon(h, "expand_more")), links(members));
     }),
   );
 };
 
 const menu = (h: Markup, to: To, page: Page, pages: ReadonlyArray<Page>) =>
-  h.details.class("menu").children(
-    h.summary("All pages"),
-    h.nav.attr("aria-label", "Manual").children(
+  h.nav
+    .class("pages")
+    .attr("aria-label", "Manual")
+    .children(
       h.ul
-        .class("parts")
+        .class("pages-parts")
         .children(
-          Array.map(parts, ([part, name]) =>
+          ...Array.map(parts, ([part, name]) =>
             h.li.children(
               h.a
                 .attrs({ href: to(entries[part]), "aria-current": part === page.part ? "true" : undefined })
@@ -77,14 +83,33 @@ const menu = (h: Markup, to: To, page: Page, pages: ReadonlyArray<Page>) =>
             ),
           ),
         ),
-      listed(
+      ...listed(
         h,
         to,
         page,
         Array.filter(pages, ({ part, path }) => part === page.part && (part === "guides" || path !== entries[part])),
       ),
+    );
+
+/** The headings of a page. Wide windows have them at the side of the text, and others in front of it, folded. */
+const contents = (h: Markup, page: Page) => {
+  const shown = Array.filter(Array.fromIterable(sectionsOf(page.document).values()), ({ level }) => level <= 3);
+  const list = h.ul.children(
+    ...Array.map(shown, ({ id, level, text }) =>
+      h.li.class(`level-${level}`).children(h.a.attr("href", `#${id}`).children(text)),
     ),
   );
+  const title = "On this page";
+  return shown.length < 2
+    ? undefined
+    : {
+        before: h.details
+          .class("contents contents-before")
+          .attr("data-pagefind-ignore", "")
+          .children(h.summary(Icon(h, "toc"), title, Icon(h, "expand_more")), list),
+        beside: h.nav.class("contents contents-beside").attr("aria-label", title).children(h.h2(title), list),
+      };
+};
 
 /** Guides are read one after the other. */
 const neighbours = (h: Markup, to: To, page: Page, pages: ReadonlyArray<Page>) => {
@@ -95,7 +120,7 @@ const neighbours = (h: Markup, to: To, page: Page, pages: ReadonlyArray<Page>) =
     h.a
       .class(rel)
       .attrs({ href: to(there.path), rel })
-      .children(there.title);
+      .children(Icon(h, rel === "next" ? "arrow_forward" : "arrow_back"), h.span(there.title));
   return (
     page.part === "guides" &&
     h.nav
@@ -107,12 +132,16 @@ const neighbours = (h: Markup, to: To, page: Page, pages: ReadonlyArray<Page>) =
 
 export const labels: Labels = {
   skip: "Skip to the content",
+  menu: "Menu",
   manual: "Manual",
   demo: "Demo",
   source: "Source",
   languages: "Language",
   license: "Free software under the AGPL 3.0",
 };
+
+/** Said where someone chooses a language. */
+const hint = "The manual is in English. The first page and wsctl itself speak all of these:";
 
 export const manual = (
   pages: ReadonlyArray<Page>,
@@ -122,41 +151,27 @@ export const manual = (
   const files = HashMap.fromIterable(Array.map(pages, (page) => [page.file, page]));
   return Array.map(pages, (page) => {
     const sections = sectionsOf(page.document);
-    const shown = Array.filter(Array.fromIterable(sections.values()), ({ level }) => level <= 3);
-    const contents = (h: Markup) =>
-      h.nav
-        .attr("aria-label", "On this page")
-        .children(
-          h.h2("On this page"),
-          h.ul.children(
-            Array.map(shown, ({ id, level, text }) =>
-              h.li.class(`level-${level}`).children(h.a.attr("href", `#${id}`).children(text)),
-            ),
-          ),
-        );
     return {
       path: page.path,
-      script: "pagefind/pagefind-component-ui.js",
+      scripts: ["pagefind/pagefind-component-ui.js", "copy.js"],
       styles: ["pagefind/pagefind-component-ui.css"],
       language: "en",
       title: `${page.title} · wsctl`,
       description: page.description,
-      view: (h, to) =>
-        framed(
+      view: (h, to) => {
+        const inside = contents(h, page);
+        return framed(
           h,
           to,
-          { isManual: true, labels, language: "en", last: search(h, to) },
+          { labels, language: "en", drawer: menu(h, to, page, pages), search: search(h), hint },
           h.div.class("manual").children(
-            h.div
-              .class("menus")
-              .attr("tabindex", "0")
-              .children(menu(h, to, page, pages)),
             h.main
               .id("content")
               .attrs({ tabindex: "-1", "data-pagefind-body": "", "data-pagefind-weight": weights[page.part] })
               .children(
                 h.h1(page.title),
-                page.part === "guides" && h.p.class("lead").children(page.description),
+                page.part === "guides" && h.p.class("manual-lead").children(page.description),
+                inside?.before,
                 Prose(h, to, page, sections, files, paint, islands),
                 h.div.attr("data-pagefind-ignore", "").children(
                   neighbours(h, to, page, pages),
@@ -164,13 +179,14 @@ export const manual = (
                     onNone: () => undefined,
                     onSome: (file) =>
                       page.part === "guides" &&
-                      h.p.class("small").children(h.a.attr("href", fileAt(file)).children("This page as a file")),
+                      h.p.class("manual-file").children(h.a.attr("href", fileAt(file)).children("This page as a file")),
                   }),
                 ),
               ),
-            h.aside.class("contents").children(shown.length > 1 && contents(h)),
+            inside?.beside,
           ),
-        ),
+        );
+      },
     };
   });
 };

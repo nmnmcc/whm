@@ -6,21 +6,23 @@ import { Html } from "effect/ui/html";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Words } from "#components/Words";
+import { Language } from "#domain/Language";
 
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { draftLayers } from "../setup/Drafts.ts";
 import { CampaignInputs, EditCampaign as Edit, EditForm, filled, GetCampaign } from "./CampaignForm.ts";
 import { conditionLayers, GetChoices } from "./Conditions.ts";
+import { Opened } from "./Writing.ts";
 
 const { Campaign: address } = Router.navigable(StaffRoute);
 
-const Message = UiSchema.TaggedEnum({ Saved: {} });
+const Message = UiSchema.TaggedEnum({ Saved: {}, Chosen: { language: Language } });
 
 export const EditCampaign = Html.component({
   name: "EditCampaign",
   props: Schema.Struct({ route: StaffRoute.subset(["EditCampaign"]) }),
-  model: Schema.Null,
+  model: Opened,
   message: Message,
   reads: { words: Words, texts: Texts },
   queries: {
@@ -31,9 +33,11 @@ export const EditCampaign = Html.component({
   .make({
     init: () => null,
     update: {
+      Chosen: (_, { language }) => language,
       Saved: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
     },
-    view: (h) => {
+    view: (h, opened) => {
+      const writes = { opened, onSelect: (language: Language) => Message.Chosen({ language }) };
       const { texts, words } = h.reads;
       const { params } = h.props.route;
       const back = StaffRoute.Campaign.href({ params });
@@ -51,7 +55,8 @@ export const EditCampaign = Html.component({
                   ? EditForm(h, {
                       props: { subject: campaign.id, initial: filled(campaign) },
                       onEmit: { Sent: () => Message.Saved() },
-                      view: (form) => CampaignInputs(h, words, texts, form, choices, words.messages.common.save),
+                      view: (form) =>
+                        CampaignInputs(h, words, texts, form, choices, writes, words.messages.common.save),
                     })
                   : h.p
                       .class("notice")

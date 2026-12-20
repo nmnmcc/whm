@@ -42,46 +42,43 @@ export const settings: Messages["settings"] = {
       label: "Prefixo do número da fatura",
       help: "É seguido por um número sequencial, sem lacunas.",
     },
-    invoiceDaysBefore: {
-      label: "Faturar com antecedência (dias)",
-      help: "Quantos dias antes do vencimento uma renovação é faturada.",
-    },
+    invoiceDaysBefore: { label: "Faturar renovações", help: "Para que haja tempo de pagar." },
     remindDaysBefore: {
-      label: "Lembrete de pagamento (dias)",
-      help: "Quantos dias antes do vencimento é enviado um lembrete de uma fatura não paga. Deixe em branco para não enviar nenhum.",
+      label: "Lembrar antes do vencimento",
+      help: "Um e-mail lembra de uma fatura que ainda não foi paga.",
     },
     overdueNoticeDays: {
-      label: "Avisos de atraso (dias)",
-      help: "Quantos dias após o vencimento os avisos são enviados, por exemplo 1, 3 e 7. As formas de pagamento salvas são cobradas novamente nesses dias.",
+      label: "Avisos de atraso",
+      help: "Em cada um desses dias, por exemplo 1, 3 e 7, um aviso é enviado e a forma de pagamento salva é cobrada de novo. Sem nenhum dia, nada é enviado.",
     },
     applyCredit: {
       label: "Pagar com crédito",
       help: "As novas faturas são pagas com o crédito do cliente, até onde ele for suficiente.",
     },
     chargeDaysBefore: {
-      label: "Cobrar com antecedência (dias)",
-      help: "Quantos dias antes do vencimento a forma de pagamento salva é cobrada. Com 0, a cobrança é feita no dia do vencimento.",
+      label: "Cobrar formas de pagamento salvas",
+      help: "Com 0, elas são cobradas no dia do vencimento.",
     },
     lateFee: {
-      label: "Multa por atraso",
-      help: "Acrescentada uma única vez a uma fatura em atraso: uma porcentagem do total ou um valor fixo na moeda padrão.",
+      label: "Cobrar multa por atraso",
+      help: "É acrescentada uma vez a uma fatura que continua sem pagamento.",
     },
 
     suspendAfter: {
-      label: "Suspender serviços (dias)",
-      help: "Quantos dias após o vencimento um serviço não pago é suspenso. Deixe em branco para não suspender nada automaticamente.",
+      label: "Suspender serviços não pagos",
+      help: "Um serviço suspenso para de funcionar e mantém seus dados.",
     },
     unsuspendWhenPaid: {
       label: "Reativar após o pagamento",
       help: "Um serviço suspenso por falta de pagamento é reativado assim que é pago.",
     },
     terminateAfter: {
-      label: "Excluir serviços (dias)",
-      help: "Quantos dias após o vencimento um serviço suspenso é excluído com todos os seus dados. O prazo precisa ser maior que o da suspensão. Deixe em branco para não excluir nada automaticamente.",
+      label: "Excluir serviços que continuam sem pagamento",
+      help: "São excluídos com todos os dados. Isso precisa acontecer depois da suspensão.",
     },
     cancelOrdersAfter: {
-      label: "Cancelar pedidos não pagos (dias)",
-      help: "Quantos dias após o vencimento da fatura um pedido não pago é cancelado. Deixe em branco para manter os pedidos não pagos.",
+      label: "Cancelar pedidos que continuam sem pagamento",
+      help: "Caso contrário, eles esperam até que alguém pague ou cancele.",
     },
     creditDowngrades: {
       label: "Crédito na troca por um plano menor",
@@ -140,18 +137,15 @@ export const settings: Messages["settings"] = {
       help: "Uma porcentagem de cada pagamento ou um valor fixo na moeda padrão. Vale para os clientes que participarem a partir de agora.",
     },
     commissionMaturesAfter: {
-      label: "Prazo de espera (dias)",
-      help: "Quantos dias se passam até que uma comissão possa ser paga. Nesse prazo, alguns pagamentos ainda são reembolsados.",
+      label: "Prazo de espera",
+      help: "Só depois dele uma comissão pode ser paga, pois às vezes há reembolsos.",
     },
     minimumPayout: {
       label: "Pagamento mínimo",
       help: "Saldo, na moeda padrão, a partir do qual os clientes podem receber suas comissões.",
     },
 
-    closeTicketsAfter: {
-      label: "Fechar chamados respondidos (horas)",
-      help: "Quantas horas após a sua resposta um chamado é fechado se o cliente não responder. Deixe em branco para manter os chamados abertos.",
-    },
+    closeTicketsAfter: { label: "Fechar chamados respondidos", help: "Quando o cliente não responde." },
     reopenByMail: {
       label: "Um e-mail reabre um chamado encerrado",
       help: "Caso contrário, o e-mail é recusado e o remetente é orientado a escrever um novo.",
@@ -164,10 +158,7 @@ export const settings: Messages["settings"] = {
       label: "Tipos de arquivo permitidos",
       help: "Extensões dos arquivos que podem ser anexados a chamados, por exemplo .pdf.",
     },
-    attachmentMegabytes: {
-      label: "Tamanho máximo do arquivo (MB)",
-      help: "Vale para cada arquivo anexado a um chamado.",
-    },
+    attachmentMegabytes: { label: "Tamanho máximo do arquivo", help: "Vale para cada arquivo anexado a um chamado." },
 
     sendMails: {
       label: "Enviar e-mails",
@@ -198,36 +189,36 @@ export const settings: Messages["settings"] = {
       help: "Renovações, lembretes, suspensões e outras tarefas são executados uma vez por dia a partir desta hora, no seu fuso horário.",
     },
     syncDomainsEvery: {
-      label: "Verificar domínios (horas)",
-      help: "Quantas horas se passam até que um domínio seja comparado novamente com os dados do registrador.",
+      label: "Verificar domínios a cada",
+      help: "Cada domínio é comparado com o que o registrador sabe dele.",
     },
     nameservers: {
       label: "Servidores de nomes padrão",
       help: "Para novos domínios, se o cliente não informar nenhum. Se estiver em branco, o registrador usa os próprios.",
     },
     keepModuleLogs: {
-      label: "Manter o registro de outros sistemas (dias)",
-      help: "Por quanto tempo ficam registradas as chamadas a painéis, registradores e serviços de pagamento, as tarefas com falha e as notificações enviadas.",
+      label: "Manter o registro dos módulos por",
+      help: "Chamadas a painéis, registradores e provedores de pagamento, tarefas com falha, notificações enviadas e os dias das tarefas diárias.",
     },
     deleteActivitiesAfter: {
-      label: "Excluir entradas do registro de atividades após (dias)",
-      help: "No mínimo 30. O que clientes e equipe fizeram antes disso não pode mais ser consultado.",
+      label: "Excluir entradas do registro de atividades após",
+      help: "No mínimo 30 dias. O que clientes e equipe fizeram antes disso não pode mais ser consultado.",
     },
     deleteMailsAfter: {
-      label: "Excluir e-mails enviados após (dias)",
-      help: "No mínimo 30. Eles somem do registro da equipe e da conta do cliente.",
+      label: "Excluir e-mails enviados após",
+      help: "No mínimo 30 dias. Eles somem do registro da equipe e da conta do cliente.",
     },
     deleteAttachmentsAfter: {
-      label: "Excluir anexos após (dias)",
-      help: "No mínimo 30, contados a partir da última mensagem de um chamado fechado. As mensagens ficam.",
+      label: "Excluir anexos após",
+      help: "No mínimo 30 dias, contados a partir da última mensagem de um chamado fechado. As mensagens ficam.",
     },
     deleteTicketsAfter: {
-      label: "Excluir chamados fechados após (dias)",
-      help: "No mínimo 30, contados a partir da última mensagem. Mensagens, notas e anexos são excluídos junto.",
+      label: "Excluir chamados fechados após",
+      help: "No mínimo 30 dias, contados a partir da última mensagem. Mensagens, notas e anexos são excluídos junto.",
     },
     keepIncomingMails: {
-      label: "Manter os e-mails recebidos (dias)",
-      help: "Por quanto tempo os e-mails enviados aos departamentos ficam registrados. O que está em um chamado continua lá.",
+      label: "Manter os e-mails recebidos por",
+      help: "O que as pessoas escrevem aos departamentos. O que está em um chamado fica nele.",
     },
   },
 };

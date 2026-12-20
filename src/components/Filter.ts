@@ -20,7 +20,8 @@ const about = { label: Schema.String, name: Schema.String, value: Schema.Undefin
 /** A part of a filter. Its name is the one in the search of the route. */
 const Part = Schema.TaggedUnion({
   Text: about,
-  Day: about,
+  /** A field for a day never stays empty if it is known which one counts without a choice. */
+  Day: { ...about, usual: Schema.UndefinedOr(Schema.String) },
   Choice: {
     ...about,
     options: Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String })),
@@ -38,7 +39,11 @@ interface Named<A extends string> {
 
 export const FilterText = (named: Named<string>): Part => ({ _tag: "Text", ...named });
 
-export const FilterDay = (named: Named<string>): Part => ({ _tag: "Day", ...named });
+export const FilterDay = ({ usual, ...named }: Named<string> & { readonly usual?: string }): Part => ({
+  _tag: "Day",
+  usual,
+  ...named,
+});
 
 export const FilterChoice = <A extends string>({
   none,
@@ -126,7 +131,7 @@ const Bar = Html.component({
                 }),
             );
         },
-        Day: ({ label, name, value }) =>
+        Day: ({ label, name, usual, value }) =>
           h.label
             .key(name)
             .class("day")
@@ -135,7 +140,7 @@ const Bar = Html.component({
               h.span(label),
               h.input
                 .attrs({ type: "date", name })
-                .value(value ?? "")
+                .value(value ?? usual ?? "")
                 .on("change", (picked) => Message.Chosen({ name, value: given(picked.value) })),
             ),
         Choice: ({ label, name, none, options, value }) => {

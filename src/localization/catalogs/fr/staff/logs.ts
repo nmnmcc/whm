@@ -1,14 +1,15 @@
+import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("fr");
 
 export const logs: StaffTexts["logs"] = {
   when: "Quand",
   activities: {
-    what: "Quoi",
-    who: "Qui",
-    customer: "Client",
     ofOne: "Seules les activités d’un client sont affichées.",
     ofAll: "Afficher celles de tous les clients",
-    admin: "Fait par",
+    by: "Fait par",
+    about: (customer: string) => `pour ${customer}`,
   },
   calls: {
     intro:
@@ -19,6 +20,10 @@ export const logs: StaffTexts["logs"] = {
     succeeded: "Réussi",
     request: "Requête",
     response: "Réponse",
+    search: "Chercher dans les échanges",
+    none: "Choisissez une entrée pour voir l’échange.",
+    advice:
+      "La réponse dit pourquoi. Souvent, cela vient des accès enregistrés. Ce qui en dépend est retenté, puis apparaît parmi les tâches en échec.",
   },
   mails: {
     intro:
@@ -27,11 +32,20 @@ export const logs: StaffTexts["logs"] = {
     to: "À",
     date: "Date",
     state: "État",
-    sent: "Envoyé",
-    failed: "Non envoyé",
-    withheld: "Retenu",
-    error: "Pourquoi il n’a pas été envoyé",
     toCustomer: "Aller à la fiche du client",
+    states: {
+      sent: "Envoyé",
+      failed: "Non envoyé",
+      withheld: "Retenu",
+    },
+    search: "Objet ou adresse",
+    none: "Choisissez un e-mail pour le lire.",
+    advice: {
+      failed:
+        "Le serveur de messagerie ne l’a pas accepté. Si wsctl a abandonné, l’envoi peut être relancé parmi les tâches en échec.",
+      withheld: "L’envoi était arrêté à ce moment-là. Il ne sera pas envoyé plus tard.",
+    },
+    rules: "Règles des e-mails",
   },
   incoming: {
     intro: "Tous les e-mails adressés aux services d’assistance, et ce qu’ils sont devenus.",
@@ -68,16 +82,37 @@ export const logs: StaffTexts["logs"] = {
     intro:
       "Des tâches que wsctl a abandonnées après plusieurs essais. Une fois la cause corrigée, faites-les reprendre.",
     none: "Aucune tâche n’a échoué.",
-    task: "Tâche",
-    trouble: "Cause de l’échec",
     fault: "Une erreur dans wsctl :",
     dismiss: "Abandonner",
     question: "Abandonner cette tâche ?",
     consequence: "Elle ne sera plus tentée. Ce qui reste nécessaire devra être fait à la main.",
+    retryAll: "Tout réessayer",
+    retried: "Tout est relancé. Ce qui échoue reviendra ici.",
+    about: (task: string, subject: string) => `${task} : ${subject}`,
+    advice: {
+      rule: "Modifiez ce qui s’y oppose, puis réessayez.",
+      fault: "Une erreur s’est produite dans wsctl. Réessayez. Si elle revient, signalez-la avec le texte ci-dessous.",
+      panel: "C’est la réponse du serveur. Vérifiez qu’il fonctionne, que wsctl y a accès et que le compte existe.",
+      registrar:
+        "C’est la réponse du bureau d’enregistrement. Vérifiez votre solde et que wsctl peut utiliser votre compte.",
+      processor:
+        "C’est la réponse du prestataire de paiement. Vérifiez l’accès. La facture peut toujours être payée autrement.",
+      authority:
+        "C’est la réponse de l’administration fiscale. Tant qu’elle n’a pas confirmé le numéro, la taxe est facturée comme sans numéro.",
+      rates:
+        "La base de données de l’Union européenne n’a pas répondu. Les taux restent tels quels. Elle sera interrogée de nouveau demain.",
+      mail: "C’est la réponse du serveur de messagerie. Vérifiez l’adresse et le compte depuis lequel wsctl envoie.",
+      hook: "C’est la réponse de la destination du webhook. Vérifiez son adresse, et qu’elle accepte toujours ce que wsctl envoie. Chaque tentative figure sur la page du webhook.",
+      mailbox:
+        "C’est la réponse du serveur de messagerie. Les e-mails y attendent que wsctl puisse les lire. Vérifiez le compte.",
+      wsctl:
+        "Une partie du travail quotidien a échoué. Le journal du programme donne les détails. Rien n’est fait deux fois.",
+    },
   },
   daily: {
     days: "Jours",
     none: "Les tâches quotidiennes n’ont encore jamais été effectuées.",
+    choose: "Choisissez un jour pour voir ce qui a été fait ce jour-là.",
     day: "Jour",
     ended: "Terminé",
     done: "Effectué",
@@ -85,8 +120,21 @@ export const logs: StaffTexts["logs"] = {
     under: "En cours ou interrompu",
     what: "Quoi",
     subject: "Pour",
+    trouble: "Cause de l’échec",
     now: "À présent",
     nothing: "Il n’y avait rien à faire.",
+    doneCount: (count: Count) =>
+      plural(count, {
+        one: `${count.text} tâche effectuée`,
+        many: `${count.text} de tâches effectuées`,
+        other: `${count.text} tâches effectuées`,
+      }),
+    failedCount: (count: Count) =>
+      plural(count, {
+        one: `${count.text} tâche en échec`,
+        many: `${count.text} de tâches en échec`,
+        other: `${count.text} tâches en échec`,
+      }),
     onlyFailed: "Seulement les échecs",
     late: "Les tâches quotidiennes n’ont pas été effectuées à l’heure prévue. wsctl fonctionne-t-il en permanence ? D’ici là, rien n’est facturé, relancé ni suspendu.",
     see: "Voir ce qui a été fait",
@@ -95,4 +143,7 @@ export const logs: StaffTexts["logs"] = {
     order: "Lancer maintenant",
     ordered: "Cela commence dans un instant. Rouvrez cette page pour voir ce qui a été fait.",
   },
+  today: "Aujourd’hui",
+  yesterday: "Hier",
+  toList: "Toutes les entrées",
 };

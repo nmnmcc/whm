@@ -10,10 +10,12 @@ import { Words } from "#components/Words";
 import { activityText } from "#localization/ActivityText";
 
 import { queries } from "../../Client.ts";
-import { CustomerLink, DomainLink } from "../../Links.ts";
+import { DomainLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { icons } from "../logs/Activities.ts";
+import { Days, LogLine } from "../logs/Log.ts";
 import { ListTodos } from "../planning/List.ts";
 import { findingsIn, GetHealth } from "./Findings.ts";
 
@@ -104,7 +106,10 @@ export const Automation = Html.component({
             const failed = Number.sumAll(Array.map(counts, (count) => count.failed));
             return h.div(
               Facts(h, [
-                [own.day, h.a.attr("href", StaffRoute.DailyDay.href({ params: { day } })).children(format.day(day))],
+                [
+                  own.day,
+                  h.a.attr("href", StaffRoute.DailyWork.href({ search: { open: day } })).children(format.day(day)),
+                ],
                 [own.ended, endedAt === null ? Badge(h, "quiet", own.under) : Moment(h, words, endedAt)],
                 [own.done, format.number(Number.sumAll(Array.map(counts, (count) => count.done)))],
                 [own.failed, failed > 0 ? Badge(h, "bad", format.number(failed)) : format.number(failed)],
@@ -162,21 +167,27 @@ export const Activity = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { activities: own, when } = texts.logs;
+      const { activities: own } = texts.logs;
       return Loaded(h, words, h.queries.activities, ({ entries }) =>
         h.div.class("stack").children(
-          Table(h, words, {
-            rows: Array.take(entries, few),
-            key: ({ id }) => id,
-            columns: [
-              { name: own.what, cell: ({ activity }) => activityText(activity, texts, words.format) },
-              { name: own.who, cell: ({ actor, name }) => name ?? words.messages.vocabulary.actorKind[actor] },
-              {
-                name: own.customer,
-                cell: ({ customer }) => (customer === null ? null : CustomerLink(h, visit, customer)),
-              },
-              { name: when, cell: ({ createdAt }) => Moment(h, words, createdAt) },
-            ],
+          Array.match(Array.take(entries, few), {
+            onEmpty: () => h.p(words.messages.common.nothing),
+            onNonEmpty: (latest) =>
+              Days(h, h.reads, latest, ({ activity, actor, createdAt, customer, id, name }) =>
+                LogLine(h, words, {
+                  id,
+                  title: activityText(activity, texts, words.format),
+                  about: [
+                    name ?? words.messages.vocabulary.actorKind[actor],
+                    customer === null || customer.name === name ? "" : own.about(customer.name),
+                  ],
+                  createdAt,
+                  icon: icons[actor],
+                  ...(customer === null || !visit.sees("Customer")
+                    ? {}
+                    : { href: StaffRoute.Customer.href({ params: { id: customer.id } }) }),
+                }),
+              ),
           }),
           h.p(h.a.attr("href", StaffRoute.Activities.href()).children(texts.overview.allActivity)),
         ),

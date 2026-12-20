@@ -1,21 +1,35 @@
-/** The text of a mail to customers, in as many languages as wanted. Each customer gets the one in their language. */
-import { Array, pipe, Struct } from "effect";
+/**
+ * The text of a mail to customers, in as many languages as wanted. Each customer gets the one in their language, or the
+ * one in the language of the house.
+ */
+import { Array, Schema, Struct } from "effect";
 import type { Html } from "effect/ui/html";
 
 import type * as Fields from "#components/Fields";
 import type * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
-import { endonyms, Language } from "#domain/Language";
+import { Language } from "#domain/Language";
 import type { TranslatedDraft } from "#domain/Message";
 import type { Attempt } from "#domain/Templates";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { blankDraft, DraftFields } from "../setup/Drafts.ts";
+import { blankDraft, DraftFields, LanguageTabs } from "../setup/Drafts.ts";
 
 type Typed = typeof TranslatedDraft.Encoded;
-type Draft = NonNullable<Typed[Language]>;
 
-/** The fields for each language that has a text, with what it becomes, and buttons for the others. */
+/** Which language is open, and how another one is opened. */
+export interface Writes<M> {
+  /** The language whose text is open, if it is not the one of the house. */
+  readonly opened: Language | null;
+  readonly onSelect: (language: Language) => M;
+}
+
+/** The model of a page with such a text. */
+export const Opened = Schema.NullOr(Language);
+
+const isBlank = ({ body, subject }: typeof blankDraft) => body === "" && subject === "";
+
+/** The text in the language that is open. Emptied, it is no longer there, unless it is the only one. */
 export const Writing = <M, Whole extends object>(
   h: Html.H<M>,
   texts: StaffTexts,
@@ -23,60 +37,37 @@ export const Writing = <M, Whole extends object>(
   form: Fields.Parts<Whole>,
   fields: Fields.Fields<M, Whole>,
   draft: Form.Cell<Typed, Whole>,
-  purpose: Attempt["purpose"],
+  { onSelect, opened, purpose }: Writes<M> & { readonly purpose: Attempt["purpose"] },
 ) => {
-  const { mailing: own } = texts.customers;
-  /** In the order in which they stand in for one that is missing. */
-  const languages = Array.dedupe([words.house, ...Language.literals]);
-
-  const inLanguage = (language: Language) => {
-    const typed = draft.value[language];
-    if (typed === undefined) return undefined;
-    const cell: Form.Cell<Draft, Whole> = {
-      path: `${draft.path}.${language}`,
-      value: typed,
-      set: (next) => draft.set({ ...draft.value, [language]: next }),
-    };
-    return h.fieldset
-      .key(language)
-      .class("card stack")
-      .children(
-        h.legend.class("hidden").children(endonyms[language]),
-        h.strong(endonyms[language]),
-        DraftFields(
-          h,
-          texts,
-          fields,
-          cell,
-          { language, purpose },
-          h.div.children(
-            Struct.keys(draft.value).length > 1 &&
-              form
-                .changes(h.button.class("button button-plain"), draft.set(Struct.omit(draft.value, [language])))
-                .children(own.removeLanguage),
-          ),
-        ),
-      );
-  };
-
-  return [
-    ...pipe(
-      Array.map(languages, inLanguage),
-      Array.filter((each) => each !== undefined),
-    ),
-    h.div.class("row").children(
-      h.span(own.addLanguage),
-      ...Array.map(
-        Array.filter(languages, (language) => draft.value[language] === undefined),
-        (language) =>
-          form
-            .changes(
-              h.button.class("button button-plain").key(language),
-              draft.set({ ...draft.value, [language]: blankDraft }),
-            )
-            .attr("lang", language)
-            .children(endonyms[language]),
+  const language = opened ?? words.house;
+  const others = Struct.omit(draft.value, [language]);
+  return LanguageTabs(
+    h,
+    words,
+    {
+      language,
+      written: Struct.keys(draft.value),
+      writtenLabel: texts.setup.ownTemplates.hasText,
+      wrong: Array.filter(
+        Language.literals,
+        (each) => each !== language && form.problem(`${draft.path}.${each}`) !== undefined,
+      ),
+      wrongLabel: texts.catalog.options.incomplete,
+      onSelect,
+    },
+    h.div.children(
+      DraftFields(
+        h,
+        texts,
+        fields,
+        {
+          path: `${draft.path}.${language}`,
+          value: draft.value[language] ?? blankDraft,
+          set: (next) =>
+            draft.set(isBlank(next) && Struct.keys(others).length > 0 ? others : { ...others, [language]: next }),
+        },
+        { language, purpose },
       ),
     ),
-  ] as const;
+  );
 };

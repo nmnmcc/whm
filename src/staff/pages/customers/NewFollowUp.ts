@@ -6,29 +6,35 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Words } from "#components/Words";
 import { anyCustomer } from "#domain/Conditions";
+import { Language } from "#domain/Language";
 
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { blankDraft, draftLayers } from "../setup/Drafts.ts";
 import { conditionLayers, GetChoices } from "./Conditions.ts";
 import { AddFollowUp, AddForm, FollowUpInputs } from "./FollowUpForm.ts";
+import { Opened } from "./Writing.ts";
 
 const { FollowUps: list } = Router.navigable(StaffRoute);
 
-const Message = UiSchema.TaggedEnum({ Added: {} });
+const Message = UiSchema.TaggedEnum({ Added: {}, Chosen: { language: Language } });
 
 export const NewFollowUp = Html.component({
   name: "NewFollowUp",
   props: Schema.Struct({ route: StaffRoute.subset(["NewFollowUp"]) }),
-  model: Schema.Null,
+  model: Opened,
   message: Message,
   reads: { words: Words, texts: Texts },
   queries: { choices: { query: GetChoices, args: () => ({}) } },
 })
   .make({
     init: () => null,
-    update: { Added: ($) => $.run(list.push().pipe(Command.asNoop)) },
-    view: (h) => {
+    update: {
+      Added: ($) => $.run(list.push().pipe(Command.asNoop)),
+      Chosen: (_, { language }) => language,
+    },
+    view: (h, opened) => {
+      const writes = { opened, onSelect: (language: Language) => Message.Chosen({ language }) };
       const { texts, words } = h.reads;
       return Page(h, {
         props: { title: texts.titles.NewFollowUp },
@@ -49,7 +55,7 @@ export const NewFollowUp = Html.component({
                   },
                 },
                 onEmit: { Sent: () => Message.Added() },
-                view: (form) => FollowUpInputs(h, words, texts, form, choices),
+                view: (form) => FollowUpInputs(h, words, texts, form, choices, writes),
               }),
             ),
           ),

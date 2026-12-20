@@ -1,14 +1,15 @@
+import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("zh-Hans");
 
 export const logs: StaffTexts["logs"] = {
   when: "时间",
   activities: {
-    what: "内容",
-    who: "操作者",
-    customer: "客户",
     ofOne: "仅显示一位客户的活动。",
     ofAll: "显示所有客户的活动",
-    admin: "操作人员",
+    by: "操作者",
+    about: (customer: string) => `客户：${customer}`,
   },
   calls: {
     intro: "wsctl 向控制面板、注册商和支付平台发出的请求及其响应。密码和密钥已略去。",
@@ -18,6 +19,9 @@ export const logs: StaffTexts["logs"] = {
     succeeded: "成功",
     request: "请求",
     response: "响应",
+    search: "搜索往来内容",
+    none: "选择一条记录，查看往来内容。",
+    advice: "原因见返回内容，常见的是填写的访问凭据有误。相关任务会自动重试，仍失败的会出现在“失败的任务”中。",
   },
   mails: {
     intro: "保存的邮件不含其中的机密内容，例如密码和登录链接。",
@@ -25,11 +29,19 @@ export const logs: StaffTexts["logs"] = {
     to: "收件人",
     date: "日期",
     state: "状态",
-    sent: "已发送",
-    failed: "未发送",
-    withheld: "暂不发送",
-    error: "未发送的原因",
     toCustomer: "前往客户页面",
+    states: {
+      sent: "已发送",
+      failed: "未发送",
+      withheld: "已暂缓",
+    },
+    search: "主题或地址",
+    none: "选择一封邮件以阅读。",
+    advice: {
+      failed: "邮件服务器未接受该邮件。若 wsctl 已放弃发送，可在“失败的任务”中重试。",
+      withheld: "应发送时邮件发送已停用，之后也不会补发。",
+    },
+    rules: "邮件设置",
   },
   incoming: {
     intro: "发给各部门的所有邮件及其处理结果。",
@@ -65,16 +77,31 @@ export const logs: StaffTexts["logs"] = {
   failures: {
     intro: "wsctl 多次尝试后放弃的任务。排除原因后，可以让它重新执行。",
     none: "没有失败的任务。",
-    task: "任务",
-    trouble: "失败原因",
     fault: "wsctl 内部错误：",
     dismiss: "放弃",
     question: "要放弃这个任务吗？",
     consequence: "它不会再次执行，仍需完成的事情必须手动处理。",
+    retryAll: "全部重试",
+    retried: "正在全部重试，再次失败的会重新出现在这里。",
+    about: (task: string, subject: string) => `${task}：${subject}`,
+    advice: {
+      rule: "请先解决上述限制，再重试。",
+      fault: "wsctl 内部出错。请重试；若再次出现，请附上下方文本反馈。",
+      panel: "这是服务器的返回内容。请检查服务器是否运行、wsctl 能否登录，以及账户是否存在。",
+      registrar: "这是注册商的返回内容。请检查您在那里的余额，以及 wsctl 是否有权使用您的账户。",
+      processor: "这是支付服务商的返回内容。请检查访问设置。客户仍可用其他方式支付账单。",
+      authority: "这是税务机关的返回内容。在税号确认之前，将按无税号计税。",
+      rates: "欧盟数据库没有响应。税率保持不变，明天会再次查询。",
+      mail: "这是邮件服务器的返回内容。请检查收件地址，以及 wsctl 用于发送的账户。",
+      hook: "这是 Webhook 目标地址的返回内容。请检查该地址，以及对方是否仍接收 wsctl 发送的内容。每次尝试都列在该 Webhook 的页面上。",
+      mailbox: "这是邮件服务器的返回内容。邮件会留在服务器上，直到 wsctl 能够读取。请检查账户。",
+      wsctl: "部分每日任务未能完成，详情见程序日志。已完成的不会重复执行。",
+    },
   },
   daily: {
     days: "按日记录",
     none: "每日任务尚未执行过。",
+    choose: "选择一天，查看当天完成的工作。",
     day: "日期",
     ended: "完成时间",
     done: "已完成",
@@ -82,8 +109,11 @@ export const logs: StaffTexts["logs"] = {
     under: "进行中或已中断",
     what: "事项",
     subject: "对象",
+    trouble: "失败原因",
     now: "当前状态",
     nothing: "当天无事可做。",
+    doneCount: (count: Count) => plural(count, { other: `完成 ${count.text} 项` }),
+    failedCount: (count: Count) => plural(count, { other: `失败 ${count.text} 项` }),
     onlyFailed: "仅失败项",
     late: "每日任务未按时执行。wsctl 是否一直在运行？执行之前，不会开具账单、发送提醒或暂停服务。",
     see: "查看完成的事项",
@@ -91,4 +121,7 @@ export const logs: StaffTexts["logs"] = {
     order: "立即执行",
     ordered: "即将开始。请稍后重新打开此页面查看结果。",
   },
+  today: "今天",
+  yesterday: "昨天",
+  toList: "全部记录",
 };

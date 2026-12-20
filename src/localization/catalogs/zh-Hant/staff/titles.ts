@@ -91,6 +91,8 @@ export const titles: StaffTexts["titles"] = {
   Hook: "通知",
   HookDelivery: "傳送紀錄",
   OwnTemplates: "自訂郵件範本",
+  NewOwnTemplate: "新增範本",
+  OwnTemplate: "自訂範本",
   Admins: "管理員",
   Roles: "角色",
   ApiKeys: "API 金鑰",
@@ -100,8 +102,6 @@ export const titles: StaffTexts["titles"] = {
   ModuleCalls: "模組呼叫",
   Mails: "已寄郵件",
   IncomingMails: "收到的郵件",
-  IncomingMail: "收到的郵件",
-  Mail: "郵件",
   Failures: "失敗的工作",
   Calendar: "行事曆",
   Todos: "待辦事項",
@@ -112,5 +112,4 @@ export const titles: StaffTexts["titles"] = {
   Health: "運作狀況",
   FirstSteps: "入門步驟",
   DailyWork: "每日工作",
-  DailyDay: "每日工作",
 };

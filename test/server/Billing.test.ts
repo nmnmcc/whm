@@ -363,7 +363,7 @@ layer(World.layer, { buildPerTest: true })("Customers pay", (test) => {
       const begin = Payments.checkout({ customerId, id }, "banktransfer");
       assert.strictEqual(yield* answerOf(begin), "gateway_disabled");
       const text = { en: "Pay to DE02 1203 0000 0000 2020 51." };
-      yield* operation(Modules.saveGateway({ name: "banktransfer", enabled: true, settings: { instructions: text } }));
+      yield* Modules.saveGateway({ name: "banktransfer", enabled: true, settings: { instructions: text } });
       const { number } = yield* World.invoiceNow(id);
       yield* note(id, 100, "cheque-1");
       assert.deepStrictEqual(yield* begin, {

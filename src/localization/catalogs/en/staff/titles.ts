@@ -90,6 +90,8 @@ export const titles = {
   Hook: "Notification",
   HookDelivery: "Delivery",
   OwnTemplates: "Templates of your own",
+  NewOwnTemplate: "New template",
+  OwnTemplate: "Template of your own",
   Admins: "Administrators",
   Roles: "Roles",
   ApiKeys: "API keys",
@@ -99,8 +101,6 @@ export const titles = {
   ModuleCalls: "Module calls",
   Mails: "Sent mails",
   IncomingMails: "Received mails",
-  IncomingMail: "Received mail",
-  Mail: "Mail",
   Failures: "Failed work",
   Calendar: "Calendar",
   Todos: "To-do",
@@ -111,5 +111,4 @@ export const titles = {
   Health: "Health",
   FirstSteps: "First steps",
   DailyWork: "Daily work",
-  DailyDay: "Daily work",
 };

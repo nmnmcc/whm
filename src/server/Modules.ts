@@ -22,6 +22,7 @@ import {
   registrars,
   RegistrarView,
 } from "#domain/Modules";
+import { HostName } from "#domain/Text";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -30,7 +31,7 @@ import { Authorities } from "./modules/Authority.ts";
 import { Gateways } from "./modules/Gateway.ts";
 import type { ModuleError } from "./modules/ModuleError.ts";
 import { Registrars } from "./modules/Registrar.ts";
-import { audit, officeWording } from "./Operation.ts";
+import { audit, officeWording, operation } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
 
 const Stored = Schema.Struct({ enabled: Schema.Boolean, sealed: Schema.Uint8ArrayFromBase64 });
@@ -83,48 +84,90 @@ const settingsIn = <A>(schema: Schema.Codec<A, Schema.Json>, value: A) =>
     Effect.orDie,
   );
 
-/**
- * Seals the settings of a form together with the secrets that it left out,
- * which stay as they are.
- */
-const save = Effect.fnUntraced(function* <Whole>(
-  key: Key,
-  { enabled, name }: AuthorityInput | GatewayInput | RegistrarInput,
+/** The settings of a form together with the secrets that it left out, which stay as they are. */
+const completed = Effect.fnUntraced(function* <Whole>(
+  before: Effect.Success<ReturnType<typeof opened>>,
+  { name }: AuthorityInput | GatewayInput | RegistrarInput,
   given: Schema.JsonObject,
   whole: Schema.Codec<Whole, Schema.Json>,
 ) {
-  const writer = yield* Writer;
-  const vault = yield* Vault;
-  const before = yield* opened(yield* writer.select(stored).from(tables.settings).where(at(key)).for("update"));
   const kept = Option.match(before, { onNone: Record.empty<string, Schema.Json>, onSome: ({ settings }) => settings });
   const all = { name, settings: Record.union(kept, given, (_, value) => value) };
   const complete = yield* Schema.decodeEffect(whole)(all).pipe(
     Effect.catchTag("SchemaError", () => refuse("module_settings_incomplete")),
   );
-  const text = yield* Effect.orDie(Schema.encodeEffect(Settings)(yield* settingsIn(whole, complete)));
-  const sealed = yield* vault.seal("plugin", Redacted.make(text));
-  const value = yield* Effect.orDie(Schema.encodeEffect(Stored)({ enabled, sealed }));
-  yield* writer
-    .insert(tables.settings)
-    .values({ key, value })
-    .onConflictDoUpdate({ target: tables.settings.key, set: { value } });
+  return yield* settingsIn(whole, complete);
+});
+
+/**
+ * Seals the settings of a form. An account that is to be used is tried first:
+ * one that does not work is not saved, so that nobody learns of it from a
+ * customer.
+ */
+const save = Effect.fnUntraced(function* <Whole, E, R>(
+  key: Key,
+  input: AuthorityInput | GatewayInput | RegistrarInput,
+  given: Schema.JsonObject,
+  whole: Schema.Codec<Whole, Schema.Json>,
+  {
+    label,
+    record,
+    trial,
+  }: {
+    readonly record: "authority" | "gateway" | "registrar";
+    readonly label: string;
+    readonly trial: (settings: Schema.Json) => Effect.Effect<void, E, R>;
+  },
+) {
+  if (input.enabled) yield* trial(yield* completed(yield* settingsOf(key), input, given, whole));
+  yield* operation(
+    Effect.gen(function* () {
+      const writer = yield* Writer;
+      const vault = yield* Vault;
+      const before = yield* opened(yield* writer.select(stored).from(tables.settings).where(at(key)).for("update"));
+      const settings = yield* completed(before, input, given, whole);
+      const text = yield* Effect.orDie(Schema.encodeEffect(Settings)(settings));
+      const sealed = yield* vault.seal("plugin", Redacted.make(text));
+      const value = yield* Effect.orDie(Schema.encodeEffect(Stored)({ enabled: input.enabled, sealed }));
+      yield* writer
+        .insert(tables.settings)
+        .values({ key, value })
+        .onConflictDoUpdate({ target: tables.settings.key, set: { value } });
+      const { messages } = yield* officeWording;
+      yield* audit({ _tag: "RecordSaved", record, name: label || messages.modules.bankTransfer });
+    }),
+  );
 });
 
 export const saveGateway = Effect.fn("Modules.saveGateway")(function* (input: GatewayInput) {
-  const { messages } = yield* officeWording;
-  yield* save(`gateway:${input.name}`, input, yield* settingsIn(GatewayJson.given, input), GatewayJson.whole);
-  const name = gateways[input.name].label || messages.modules.bankTransfer;
-  yield* audit({ _tag: "RecordSaved", record: "gateway", name });
+  const drivers = yield* Gateways;
+  yield* save(`gateway:${input.name}`, input, yield* settingsIn(GatewayJson.given, input), GatewayJson.whole, {
+    record: "gateway",
+    label: gateways[input.name].label,
+    trial: (settings) => Effect.flatMap(drivers[input.name].open(settings), ({ trial = Effect.void }) => trial),
+  });
 });
 
+/** Any name will do to ask a registrar for something that changes nothing. */
+const anyName = HostName.make("example.com");
+
 export const saveRegistrar = Effect.fn("Modules.saveRegistrar")(function* (input: RegistrarInput) {
-  yield* save(`registrar:${input.name}`, input, yield* settingsIn(RegistrarJson.given, input), RegistrarJson.whole);
-  yield* audit({ _tag: "RecordSaved", record: "registrar", name: registrars[input.name].label });
+  const drivers = yield* Registrars;
+  yield* save(`registrar:${input.name}`, input, yield* settingsIn(RegistrarJson.given, input), RegistrarJson.whole, {
+    record: "registrar",
+    label: registrars[input.name].label,
+    trial: (settings) =>
+      Effect.flatMap(drivers[input.name].open(settings), ({ check }) => Effect.asVoid(check([anyName]))),
+  });
 });
 
 export const saveAuthority = Effect.fn("Modules.saveAuthority")(function* (input: AuthorityInput) {
-  yield* save(`authority:${input.name}`, input, yield* settingsIn(AuthorityJson.given, input), AuthorityJson.whole);
-  yield* audit({ _tag: "RecordSaved", record: "authority", name: authorities[input.name].label });
+  const drivers = yield* Authorities;
+  yield* save(`authority:${input.name}`, input, yield* settingsIn(AuthorityJson.given, input), AuthorityJson.whole, {
+    record: "authority",
+    label: authorities[input.name].label,
+    trial: (settings) => Effect.flatMap(drivers[input.name].open(settings), ({ trial = Effect.void }) => trial),
+  });
 });
 
 /** What a form shows of a module: its secrets only by name. */

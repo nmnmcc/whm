@@ -91,6 +91,8 @@ export const titles: StaffTexts["titles"] = {
   Hook: "通知",
   HookDelivery: "送信",
   OwnTemplates: "独自のメールテンプレート",
+  NewOwnTemplate: "テンプレートの追加",
+  OwnTemplate: "独自のテンプレート",
   Admins: "管理者",
   Roles: "役割",
   ApiKeys: "API キー",
@@ -100,8 +102,6 @@ export const titles: StaffTexts["titles"] = {
   ModuleCalls: "モジュール呼び出し",
   Mails: "送信メール",
   IncomingMails: "受信メール",
-  IncomingMail: "受信メール",
-  Mail: "メール",
   Failures: "失敗した処理",
   Calendar: "カレンダー",
   Todos: "タスク",
@@ -112,5 +112,4 @@ export const titles: StaffTexts["titles"] = {
   Health: "稼働状況",
   FirstSteps: "はじめの手順",
   DailyWork: "日次処理",
-  DailyDay: "日次処理",
 };

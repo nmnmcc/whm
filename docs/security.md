@@ -138,7 +138,7 @@ If a customer asks for their data or for its deletion, you have to know this:
   The invoices keep what they were issued with.
 - The activity log, the sent mails, the tickets and their attachments are kept until you say otherwise: **Setup → Automation**
   has an age for each, at which the daily work deletes it. Tickets and attachments go only when the ticket is closed. Nothing is
-  deleted before 30 days, so that a slip costs no log in the next night. Calls to other systems are deleted after **Keep the log
-  of other systems (days)**, and the log of the mails that came in after **Keep received mails (days)**.
+  deleted before 30 days, so that a slip costs no log in the next night. Calls to other systems are deleted after **Keep the module
+  log for**, and the log of the mails that came in after **Keep received mails for**.
 
 Which law applies to you, and what your privacy notice has to say, wsctl does not know.

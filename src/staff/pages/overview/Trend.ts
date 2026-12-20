@@ -1,13 +1,14 @@
 /** Pictures of what was ordered and what came in, by days, months or years. */
-import { Array, Option, pipe, Schema } from "effect";
+import { BarChart } from "@nmnmcc/material/extended/BarChart";
+import { Array, Option, Schema, String, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
 import { Words } from "#components/Words";
+import { Amount } from "#domain/Amount";
 import { Step } from "#domain/Arrangement";
 
-import { BarChart, isWorthDrawing, type Picture } from "../../BarChart.ts";
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -32,7 +33,7 @@ export const Trend = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { format } = words;
-      const { overview: own, report } = texts;
+      const { overview: own, report, reports } = texts;
       return h.div.class("stack").children(
         h.nav
           .class("tabs")
@@ -49,36 +50,54 @@ export const Trend = Html.component({
             ),
           ),
         Loaded(h, words, h.queries.trend, ({ isConverted, points, step }) => {
-          const currency = pipe(
-            Array.head(points),
-            Option.match({ onNone: () => "", onSome: ({ income }) => income.currency.code }),
+          const currency = Option.map(Array.head(points), ({ income }) => income.currency);
+          const named = { day: format.day, month: format.monthAndYear, year: String.slice(0, 4) }[step];
+          const drawn = Array.filter(
+            [
+              {
+                title: own.ordersPer[step],
+                values: Array.map(points, Struct.get("orders")),
+                written: format.number,
+              },
+              {
+                title: own.incomePer[step](Option.match(currency, { onNone: () => "", onSome: Struct.get("code") })),
+                values: Array.map(points, ({ income }) => income.amount / 10 ** income.currency.decimals),
+                written: (value: number) =>
+                  Option.match(currency, {
+                    onNone: () => format.number(value),
+                    onSome: (each) =>
+                      format.money({ amount: Amount.make(Math.round(value * 10 ** each.decimals)), currency: each }),
+                  }),
+              },
+            ],
+            // One step alone, or nothing at all, makes no picture.
+            ({ values }) => values.length > 1 && Array.some(values, (value) => value !== 0),
           );
-          const pictures: ReadonlyArray<Picture> = [
-            {
-              title: own.ordersPer[step],
-              step,
-              values: Array.map(points, ({ from, orders }) => ({ from, value: orders, text: format.number(orders) })),
-            },
-            {
-              title: own.incomePer[step](currency),
-              step,
-              values: Array.map(points, ({ from, income }) => ({
-                from,
-                value: income.amount / 10 ** income.currency.decimals,
-                text: format.money(income),
-              })),
-            },
-          ];
-          const drawn = Array.filter(pictures, isWorthDrawing);
-          return h.div
-            .class("stack")
-            .children(
-              Array.isReadonlyArrayEmpty(drawn) && h.p.class("faint").children(own.undrawn),
-              h.div
-                .class("columns columns-l")
-                .children(...Array.map(drawn, (each) => h.div.key(each.title).children(BarChart(h, words, each)))),
-              isConverted && h.p.class("faint small").children(report.converted),
-            );
+          return h.div.class("stack").children(
+            Array.isReadonlyArrayEmpty(drawn) && h.p.class("faint").children(own.undrawn),
+            h.div.class("columns columns-l").children(
+              ...Array.map(drawn, ({ title, values, written }) =>
+                h.section
+                  .key(title)
+                  .class("card chart chart-one")
+                  .children(
+                    BarChart(h, {
+                      key: title,
+                      label: title,
+                      title,
+                      labels: Array.map(points, ({ from }) => named(from)),
+                      series: [{ label: title, data: values }],
+                      height: 280,
+                      format: written,
+                      locale: format.locale,
+                      roleDescription: reports.chart.role,
+                      legendLabel: reports.chart.legend,
+                    }),
+                  ),
+              ),
+            ),
+            isConverted && h.p.class("faint small").children(report.converted),
+          );
         }),
       );
     },

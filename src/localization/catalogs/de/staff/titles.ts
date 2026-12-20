@@ -91,6 +91,8 @@ export const titles: StaffTexts["titles"] = {
   Hook: "Benachrichtigung",
   HookDelivery: "Zustellung",
   OwnTemplates: "Eigene E-Mail-Vorlagen",
+  NewOwnTemplate: "Neue Vorlage",
+  OwnTemplate: "Eigene Vorlage",
   Admins: "Administrationskonten",
   Roles: "Rollen",
   ApiKeys: "API-Schlüssel",
@@ -100,8 +102,6 @@ export const titles: StaffTexts["titles"] = {
   ModuleCalls: "Modulaufrufe",
   Mails: "Gesendete E-Mails",
   IncomingMails: "Empfangene E-Mails",
-  IncomingMail: "Empfangene E-Mail",
-  Mail: "E-Mail",
   Failures: "Fehlgeschlagene Aufgaben",
   Calendar: "Kalender",
   Todos: "Aufgaben",
@@ -112,5 +112,4 @@ export const titles: StaffTexts["titles"] = {
   Health: "Zustand",
   FirstSteps: "Erste Schritte",
   DailyWork: "Tägliche Arbeiten",
-  DailyDay: "Tägliche Arbeiten",
 };
