@@ -34,6 +34,15 @@ export const sales = {
   notesHint: "Only staff see them.",
   reason: "Reason",
   shownHint: "The activity log keeps who has looked at it.",
+  handover: {
+    link: "Move to another customer",
+    customer: "New customer",
+    service:
+      "The service moves with its add-ons and the time that is paid for. Invoices stay with the present customer, but unpaid renewals are taken off them and invoiced to the new customer. Nobody gets a mail about it.",
+    domain:
+      "The domain moves with the time that is paid for. Invoices stay with the present customer, but unpaid renewals are taken off them and invoiced to the new customer. The holder and the name servers stay: change them if the domain has a new holder. Nobody gets a mail about it.",
+    submit: "Move",
+  },
   orders: {
     search: "Order number",
   },

@@ -98,7 +98,7 @@ export const StaffRoute = Route.union({
   Services: Route.make("/admin/services", { search: StaffServiceFilter.fields }),
   Service: Route.make("/admin/services/:id", {
     params: { id: ServiceId },
-    search: { form: Schema.optionalKey(Schema.Literals(["edit", "suspend", "password", "cancel"])) },
+    search: { form: Schema.optionalKey(Schema.Literals(["edit", "handover", "suspend", "password", "cancel"])) },
   }),
   CancelRequests: Route.make("/admin/cancellations", { search: CancelRequestFilter.fields }),
   ServiceChange: Route.make("/admin/services/:id/change", { params: { id: ServiceId } }),
@@ -107,7 +107,7 @@ export const StaffRoute = Route.union({
   Domains: Route.make("/admin/domains", { search: StaffDomainFilter.fields }),
   Domain: Route.make("/admin/domains/:id", {
     params: { id: DomainId },
-    search: { form: Schema.optionalKey(Schema.Literals(["edit", "nameservers"])) },
+    search: { form: Schema.optionalKey(Schema.Literals(["edit", "handover", "nameservers"])) },
   }),
 
   Invoices: Route.make("/admin/invoices", { search: StaffInvoiceFilter.fields }),

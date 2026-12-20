@@ -39,6 +39,15 @@ export const sales: StaffTexts["sales"] = {
   notesHint: "Só a equipe vê.",
   reason: "Motivo",
   shownHint: "O registro de atividades guarda quem consultou.",
+  handover: {
+    link: "Transferir para outro cliente",
+    customer: "Novo cliente",
+    service:
+      "O serviço é transferido com os seus adicionais e o tempo já pago. As faturas ficam com o cliente atual, mas as renovações não pagas saem delas e são faturadas ao novo cliente. Ninguém recebe um e-mail sobre isso.",
+    domain:
+      "O domínio é transferido com o tempo já pago. As faturas ficam com o cliente atual, mas as renovações não pagas saem delas e são faturadas ao novo cliente. O titular e os servidores de nomes não mudam: altere-os se o domínio tiver um novo titular. Ninguém recebe um e-mail sobre isso.",
+    submit: "Transferir",
+  },
   orders: {
     search: "Número do pedido",
   },

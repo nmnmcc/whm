@@ -8,6 +8,7 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Words } from "#components/Words";
 import { Cycle, isRecurring } from "#domain/Cycle";
+import { Handover } from "#domain/Holdings";
 import { ServiceId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import { NewPassword } from "#domain/Password";
@@ -17,6 +18,7 @@ import { OptionalLine } from "#domain/Text";
 import { CancelKind, ServiceStatus } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
+import { CustomerField, customerQueries } from "../../CustomerField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { ItemFields } from "./ItemFields.ts";
@@ -37,6 +39,11 @@ class SetPassword extends UiHttpApi.CommandService<SetPassword>()("staff/SetServ
   ...commands,
   group: "staffServices",
   endpoint: "setPassword",
+}) {}
+class HandOver extends UiHttpApi.CommandService<HandOver>()("staff/HandOverService", {
+  ...commands,
+  group: "staffServices",
+  endpoint: "handOver",
 }) {}
 class CancelService extends UiHttpApi.CommandService<CancelService>()("staff/CancelService", {
   ...commands,
@@ -67,6 +74,12 @@ const PasswordForm = Form.about("PasswordForm", ServiceId, {
   args: (payload, id) => ({ params: { id }, payload }),
 });
 
+const HandoverForm = Form.about("ServiceHandoverForm", ServiceId, {
+  input: Handover,
+  command: HandOver,
+  args: (payload, id) => ({ params: { id }, payload }),
+});
+
 const CancelForm = Form.about("CancelForm", ServiceId, {
   input: Cancellation,
   command: CancelService,
@@ -82,7 +95,7 @@ export const ServiceForms = Html.component({
   name: "ServiceForms",
   props: Schema.Struct({
     service: StaffServiceView,
-    form: Schema.Literals(["edit", "suspend", "password", "cancel"]),
+    form: Schema.Literals(["edit", "handover", "suspend", "password", "cancel"]),
   }),
   model: Schema.Null,
   message: Message,
@@ -208,6 +221,20 @@ export const ServiceForms = Html.component({
         });
       };
 
+      const handingOver = () =>
+        HandoverForm(h, {
+          props: { subject: id, initial: { customerId: "" } },
+          onEmit,
+          view: (form) => {
+            const fields = Fields.of(h, words, form);
+            return fields.form(
+              h.p(sales.handover.service),
+              CustomerField(h, { texts, words }, form, fields.cell("customerId"), { label: sales.handover.customer }),
+              fields.finish(sales.handover.submit, back),
+            );
+          },
+        });
+
       const suspending = () =>
         SuspendForm(h, {
           props: {
@@ -274,6 +301,7 @@ export const ServiceForms = Html.component({
       return h.section.class("card stack").children(
         ...{
           edit: () => [h.h2(own.edit), Loaded(h, words, h.queries.places, editing)] as const,
+          handover: () => [h.h2(sales.handover.link), handingOver()] as const,
           suspend: () => [h.h2(own.suspendTitle), suspending()] as const,
           password: () => [h.h2(own.password), choosingPassword()] as const,
           cancel: () => [h.h2(own.cancel), cancelling()] as const,
@@ -282,5 +310,13 @@ export const ServiceForms = Html.component({
     },
   })
   .pipe(
-    Component.provide([ListPlaces.layer, EditService.layer, WorkAtPanel.layer, SetPassword.layer, CancelService.layer]),
+    Component.provide([
+      ListPlaces.layer,
+      EditService.layer,
+      HandOver.layer,
+      WorkAtPanel.layer,
+      SetPassword.layer,
+      CancelService.layer,
+      customerQueries,
+    ]),
   );

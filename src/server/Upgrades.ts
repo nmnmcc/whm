@@ -449,7 +449,13 @@ const select = Effect.fnUntraced(function* ({ before, customerId, serviceId }: S
     with: {
       product: ofProduct,
       service: { ...ofService, with: { ...ofService.with, customer: ofPayer } },
-      lines: { columns: {}, with: { invoice: ofInvoice }, limit: 1 },
+      // A customer who has taken over the service does not see what another one was billed.
+      lines: {
+        columns: {},
+        where: { invoice: { customerId: given(customerId) } },
+        with: { invoice: ofInvoice },
+        limit: 1,
+      },
     },
     orderBy: { id: "desc" },
     limit: size + 1,

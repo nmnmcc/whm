@@ -82,7 +82,7 @@ export const Service = Html.component({
         const { suspension } = service;
         const product = counted(words, translate(service.product), service.quantity);
         const title = domain === null ? product : sales.named(product, format.host(domain));
-        const opening = (which: "cancel" | "edit", label: string) =>
+        const opening = (which: "cancel" | "edit" | "handover", label: string) =>
           h.a
             .class("button")
             .attr("href", StaffRoute.Service.href({ params: { id }, search: { form: which } }))
@@ -128,6 +128,7 @@ export const Service = Html.component({
                   .class("button")
                   .attr("href", StaffRoute.ServiceChange.href({ params: { id } }))
                   .children(sales.change.link),
+              isLiveService(status) && parent === null && opening("handover", sales.handover.link),
               isLiveService(status) && cancellation === null && opening("cancel", own.cancel),
             ),
           ),

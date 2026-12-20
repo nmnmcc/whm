@@ -27,7 +27,7 @@ import { refuse } from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
 import type { ModuleError } from "./modules/ModuleError.ts";
 import type { Registrar } from "./modules/Registrar.ts";
-import { auditAccount, inquiry, ofAccount, Office, operation, withAccount } from "./Operation.ts";
+import { auditAccount, inquiry, ofAccount, Office, operation } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
 
 /** A domain and whose it is. One that belongs to someone else is not found. */
@@ -66,8 +66,9 @@ const perform = <P, A, E1, R1, E2, R2>(
     );
     const registrar = yield* registrarOf(domain);
     const answer = yield* ask(registrar.opened, prepared).pipe(Modules.logged(registrar.name, name, domain.name));
+    // Another customer may have taken it over in the meantime.
     yield* operation(
-      withAccount(customerId)(
+      Domains.withOwnerOf(id)(
         Effect.gen(function* () {
           yield* record(yield* Domains.domainFrom(id), answer);
           if (name !== "sync") yield* auditAccount({ _tag: "DomainActed", ...Domains.reference(domain), action: name });

@@ -35,6 +35,15 @@ export const sales: StaffTexts["sales"] = {
   notesHint: "Nur das Team sieht sie.",
   reason: "Grund",
   shownHint: "Das Aktivitätsprotokoll hält fest, wer das angesehen hat.",
+  handover: {
+    link: "Auf ein anderes Kundenkonto übertragen",
+    customer: "Neues Kundenkonto",
+    service:
+      "Der Dienst geht mit seinen Zusatzleistungen und der bezahlten Zeit über. Rechnungen bleiben beim bisherigen Kundenkonto. Unbezahlte Verlängerungen werden aber von ihnen genommen und dem neuen Kundenkonto berechnet. Niemand erhält darüber eine E-Mail.",
+    domain:
+      "Die Domain geht mit der bezahlten Zeit über. Rechnungen bleiben beim bisherigen Kundenkonto. Unbezahlte Verlängerungen werden aber von ihnen genommen und dem neuen Kundenkonto berechnet. Inhaberdaten und Nameserver bleiben: Ändern Sie sie, falls die Domain jemand anderem gehört. Niemand erhält darüber eine E-Mail.",
+    submit: "Übertragen",
+  },
   orders: {
     search: "Bestellnummer",
   },

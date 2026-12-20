@@ -118,12 +118,15 @@ export const paid = Effect.fn("Domains.paid")(function* (id: DomainId) {
 export const rebill = ({ id, nextInvoice }: Pick<Domain, "id" | "nextInvoice">, lines: ReadonlyArray<Invoices.Item>) =>
   update(id, { nextInvoice: Invoices.resumeAt(nextInvoice, lines) });
 
-/** Takes the unpaid renewals of a domain off their invoices. */
-const unbill = Effect.fnUntraced(function* (domain: Domain) {
+/** The unpaid lines about a domain. */
+export const unpaidLines = Effect.fn("Domains.unpaidLines")(function* (id: DomainId) {
   const { read } = yield* Database;
-  const lines = yield* read.query.invoiceItems.findMany({
-    where: { domainId: domain.id, kind: "domain_renew", invoice: { status: "unpaid" } },
-  });
+  return yield* read.query.invoiceItems.findMany({ where: { domainId: id, invoice: { status: "unpaid" } } });
+});
+
+/** Takes the unpaid renewals of a domain off their invoices. */
+export const unbill = Effect.fn("Domains.unbill")(function* (domain: Domain) {
+  const lines = Array.filter(yield* unpaidLines(domain.id), ({ kind }) => kind === "domain_renew");
   yield* Invoices.unbill(lines);
   yield* rebill(domain, lines);
 });

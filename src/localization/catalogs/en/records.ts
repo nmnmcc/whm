@@ -93,6 +93,7 @@ export const activity: Messages["activity"] = (format) => ({
   CancellationDismissed: ({ service }) => `Dismissed the cancellation of service ${service}`,
   UpgradeApplied: ({ service }) => `Changed the plan of service ${service}`,
   ServiceEntered: ({ service }) => `Entered service ${service} by hand`,
+  ServiceHandedOver: ({ service, from, to }) => `Moved service ${service} from ${from} to ${to}`,
   PricesChanged: ({ of, count }) =>
     of === "Services"
       ? plural(format.count(count), {
@@ -104,6 +105,7 @@ export const activity: Messages["activity"] = (format) => ({
           other: `Changed the prices of ${format.number(count)} domains`,
         }),
   DomainEdited: ({ domain }) => `Edited domain ${format.host(domain)}`,
+  DomainHandedOver: ({ domain, from, to }) => `Moved domain ${format.host(domain)} from ${from} to ${to}`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `Registered ${format.host(domain)}`,

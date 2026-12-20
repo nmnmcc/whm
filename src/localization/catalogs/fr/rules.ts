@@ -72,6 +72,10 @@ export const rule: Messages["rule"] = {
     "Cette facture porte sur une période d’un service ou d’un domaine. Veuillez choisir si cette période est offerte ou facturée à nouveau.",
   invoice_not_draft: "Seul un brouillon peut être émis.",
   invoice_not_unpaid: "Cette opération n’est possible que tant que la facture est impayée.",
+  handover_addon: "Une option supplémentaire est transférée avec son service.",
+  handover_other_currency: "Les deux clients doivent payer dans la même devise.",
+  handover_to_owner: "Ce client le possède déjà.",
+  handover_unpaid: "La commande n’est pas encore payée. Veuillez faire régler la première facture ou l’annuler.",
   invoice_renewal_exists: "Veuillez d’abord payer la facture en attente de ce service.",
   link_expired: "Ce lien a expiré ou a déjà été utilisé.",
   module_refused:

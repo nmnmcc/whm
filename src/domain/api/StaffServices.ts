@@ -3,6 +3,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
+import { Handover } from "../Holdings.ts";
 import { ServiceId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { NewPassword } from "../Password.ts";
@@ -33,6 +34,8 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
     HttpApiEndpoint.get("get", "/services/:id", { params, success: StaffServiceView, error }),
     /** Changes the record, and nothing at the panel. */
     HttpApiEndpoint.put("edit", "/services/:id", { params, payload: ServiceEdit, error }),
+    /** Gives it to another customer, with its add-ons and the time that is paid for. */
+    HttpApiEndpoint.put("handOver", "/services/:id/customer", { params, payload: Handover, error }),
     HttpApiEndpoint.get("places", "/service-places", { success: ServicePlaces, error }),
 
     HttpApiEndpoint.post("work", "/services/:id/work", { params, payload: PanelWork, error }),

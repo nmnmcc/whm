@@ -286,17 +286,6 @@ would cost before it is made, and the customer gets the invoice. To change a ser
 product that is not in the list or for a price of its own, edit it. The customer gets a mail when a change was made, but not
 when staff edit the service.
 
-## Cancelling a service
-
-Customers can cancel a service at once or at the end of the time that is paid for, unless you switch off **Customers can
-cancel services**. Staff can do it for them, whatever the setting says. From then on nothing more is billed for the service
-and its add-ons, and what was billed and not paid is taken off its invoices. An invoice with nothing else on it is cancelled.
-
-The customer gets a mail that says when the service ends. If the domain of the service is with you too and renews itself, the
-form offers to stop that as well.
-
-Until the service has ended, staff can let it go on.
-
 ## Quantities
 
 A product says in **Quantity** what it means to order several:
@@ -327,10 +316,26 @@ service below a service.
 ## The end of a service
 
 With **Customers can cancel services**, customers end a service by themselves, at once or at the end of the time that is
-paid. Staff can do that too with **End the service**. Nothing more is invoiced, and what is unpaid for it is taken off the
-invoices. Until the end comes, staff can press **Let it go on**. Nothing is paid back for the rest of the time.
+paid for. Staff can do it for them with **End the service**, whatever that setting says. Nothing more is invoiced for the
+service and its add-ons, and what is unpaid for it is taken off the invoices. Nothing is paid back for the rest of the time.
+
+The customer gets a mail that says when the service ends. If the domain of the service is with you too and renews itself, the
+form offers to stop that as well. Until the end comes, staff can press **Let it go on**.
 
 When the time comes, the account is deleted at the panel with everything in it.
+
+## Another customer takes over
+
+Staff can give a service or a domain to another customer with **Move to another customer**, for example when a company is
+sold. A service takes its add-ons and options along, and both take the time that is paid for.
+
+- Invoices stay with the customer whom they were written for. Renewals that are unpaid are taken off them, and the new
+  customer is invoiced for that time. So if the old customer owes you for a time that has passed, have it paid first.
+- What is renewed costs the new customer what was agreed with the old one, with the discount of the new customer's group.
+- Both customers must have the same currency, and the first invoice must be paid.
+- Tickets and orders stay with the old customer. They do not name the service any more.
+- The panel and the registrar learn nothing. The holder of a domain stays the same until somebody changes it.
+- whm sends no mail about it.
 
 ## Discounts
 

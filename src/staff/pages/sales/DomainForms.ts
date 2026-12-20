@@ -9,6 +9,7 @@ import * as Form from "#components/Form";
 import { Words } from "#components/Words";
 import { CalendarDate } from "#domain/CalendarDate";
 import { Delegation, DomainEdit, StaffDomainView } from "#domain/Domains";
+import { Handover } from "#domain/Holdings";
 import { DomainId } from "#domain/Ids";
 import { RegistrarName } from "#domain/Modules";
 import type { Registrant } from "#domain/Registrant";
@@ -16,6 +17,7 @@ import { DomainStatus } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
+import { CustomerField, customerQueries } from "../../CustomerField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { WayField } from "./WayField.ts";
@@ -31,6 +33,12 @@ class SetNameservers extends UiHttpApi.CommandService<SetNameservers>()("staff/S
   endpoint: "setNameservers",
 }) {}
 
+class HandOver extends UiHttpApi.CommandService<HandOver>()("staff/HandOverDomain", {
+  ...commands,
+  group: "staffDomains",
+  endpoint: "handOver",
+}) {}
+
 const Edited = Schema.Struct({ ...DomainEdit.fields, nextDue: CalendarDate });
 const filled = Form.filled(Edited);
 
@@ -44,6 +52,12 @@ const EditForm = Form.about("DomainForm", Schema.Struct({ id: DomainId, nextDue:
   }),
 });
 
+const HandoverForm = Form.about("DomainHandoverForm", DomainId, {
+  input: Handover,
+  command: HandOver,
+  args: (payload, id) => ({ params: { id }, payload }),
+});
+
 const NameserversForm = Form.about("NameserversForm", DomainId, {
   input: Schema.Struct({ nameservers: Delegation }),
   command: SetNameservers,
@@ -55,7 +69,7 @@ const Events = UiSchema.TaggedEnum({ Finished: {} });
 
 export const DomainForms = Html.component({
   name: "DomainForms",
-  props: Schema.Struct({ domain: StaffDomainView, form: Schema.Literals(["edit", "nameservers"]) }),
+  props: Schema.Struct({ domain: StaffDomainView, form: Schema.Literals(["edit", "handover", "nameservers"]) }),
   model: Schema.Null,
   message: Message,
   events: Events,
@@ -129,6 +143,20 @@ export const DomainForms = Html.component({
           },
         });
 
+      const handingOver = () =>
+        HandoverForm(h, {
+          props: { subject: id, initial: { customerId: "" } },
+          onEmit,
+          view: (form) => {
+            const fields = Fields.of(h, words, form);
+            return fields.form(
+              h.p(sales.handover.domain),
+              CustomerField(h, { texts, words }, form, fields.cell("customerId"), { label: sales.handover.customer }),
+              fields.finish(sales.handover.submit, back),
+            );
+          },
+        });
+
       const leading = () =>
         NameserversForm(h, {
           props: { subject: id, initial: { nameservers: domain.nameservers } },
@@ -146,9 +174,13 @@ export const DomainForms = Html.component({
           },
         });
 
-      return h.section
-        .class("card stack")
-        .children(open === "edit" ? h.h2(own.edit) : h.h2(own.nameservers), open === "edit" ? editing() : leading());
+      return h.section.class("card stack").children(
+        ...{
+          edit: () => [h.h2(own.edit), editing()] as const,
+          handover: () => [h.h2(sales.handover.link), handingOver()] as const,
+          nameservers: () => [h.h2(own.nameservers), leading()] as const,
+        }[open](),
+      );
     },
   })
-  .pipe(Component.provide([EditDomain.layer, SetNameservers.layer]));
+  .pipe(Component.provide([EditDomain.layer, HandOver.layer, SetNameservers.layer, customerQueries]));

@@ -8,6 +8,7 @@ import { NotFound } from "#domain/Errors";
 import type { ServiceId } from "#domain/Ids";
 import { PanelWork } from "#domain/Services";
 
+import * as Holdings from "../Holdings.ts";
 import { inquiry, ofAccount, operation } from "../Operation.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Renewals from "../Renewals.ts";
@@ -65,6 +66,7 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
     list: ({ query }) => inquiry(Services.staffList(query)),
     get: ({ params }) => inquiry(Services.staffView(params.id)),
     edit: ({ params, payload }) => operation(Services.withOwnerOf(params.id)(Services.edit(params.id, payload))),
+    handOver: ({ params, payload }) => operation(Holdings.giveService(params.id, payload.customerId)),
     places: () => inquiry(Services.places),
 
     work: ({ params, payload }) => explained(Effect.flatMap(subjectOf(params.id), (subject) => work(subject)(payload))),

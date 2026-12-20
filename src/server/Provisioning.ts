@@ -252,8 +252,9 @@ const act = <A, E1, R1, E2, R2>({ customerId, id }: Subject, action: Action<A, E
         : yield* errand
             .ask(place.panel, account)
             .pipe(logged(place.module, errand.action, `${account.username} (${account.domain ?? id})`));
+    // Another customer may have taken it over in the meantime.
     yield* operation(
-      withAccount(customerId)(
+      Services.withOwnerOf(id)(
         Effect.gen(function* () {
           const service = yield* Services.serviceFrom(id);
           yield* record(service, answer);

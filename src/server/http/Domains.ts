@@ -5,6 +5,7 @@ import { Api } from "#domain/api/Api";
 import type { DomainId } from "#domain/Ids";
 
 import * as Domains from "../Domains.ts";
+import * as Holdings from "../Holdings.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Registration from "../Registration.ts";
 import { changeOwn, readOwn } from "./Account.ts";
@@ -39,6 +40,7 @@ export const StaffDomainsLive = HttpApiBuilder.group(Api, "staffDomains", (handl
     list: ({ query }) => inquiry(Domains.staffList(query)),
     get: ({ params }) => inquiry(Domains.staffView(params.id)),
     edit: ({ params, payload }) => operation(Domains.withOwnerOf(params.id)(Domains.edit(params.id, payload))),
+    handOver: ({ params, payload }) => operation(Holdings.giveDomain(params.id, payload.customerId)),
     work: ({ params, payload }) => at(params.id, (subject) => Registration.run(subject, payload.work)),
     information: ({ params }) => at(params.id, Registration.information),
     setNameservers: ({ params, payload }) =>

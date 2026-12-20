@@ -12,6 +12,7 @@ import { DomainBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { DomainId } from "#domain/Ids";
 import { nameOf } from "#domain/Registrant";
+import { isLiveDomain } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
 
 import { commands, queries } from "../../Client.ts";
@@ -80,6 +81,12 @@ export const Domain = Html.component({
               props: { subject: { id, isAutomatic: true }, label: own.turnOn, look: "plain" },
             });
 
+        const opening = (which: "edit" | "handover", label: string) =>
+          h.a
+            .class("button")
+            .attr("href", StaffRoute.Domain.href({ params: { id }, search: { form: which } }))
+            .children(label);
+
         const details = () => [
           registrar === null && h.p.class("notice").children(own.noRegistrar),
           h.section.class("stack").children(
@@ -104,10 +111,12 @@ export const Domain = Html.component({
               [own.idProtection, domain.idProtection ? common.yes : common.no],
               [sales.notes, domain.notes === "" ? null : h.span.class("written").children(domain.notes)],
             ]),
-            h.a
-              .class("button")
-              .attr("href", StaffRoute.Domain.href({ params: { id }, search: { form: "edit" } }))
-              .children(common.edit),
+            h.div
+              .class("row")
+              .children(
+                opening("edit", common.edit),
+                isLiveDomain(domain.status) && opening("handover", sales.handover.link),
+              ),
           ),
           Array.isReadonlyArrayNonEmpty(actions) && Registrar(h, { props: { id, name: domain.name, actions } }),
           h.section.class("stack").children(

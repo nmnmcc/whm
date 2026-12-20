@@ -27,6 +27,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   email: ["ada@example.org"],
   failures: [0, 1, 7],
   fee: [money],
+  from: ["Lena Brandt"],
   gateway: ["Stripe"],
   invoice: ["INV-2041"],
   kind: CancelKind.literals,
@@ -46,6 +47,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   subject: ["Maintenance"],
   task: Task.literals,
   ticket: ["TCK-8"],
+  to: ["Aoi Tanaka"],
   total: [money],
 };
 

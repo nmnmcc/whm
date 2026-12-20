@@ -117,9 +117,11 @@ export const activity: Messages["activity"] = (format) => ({
   CancellationDismissed: ({ service }) => `サービス ${service} の解約申請を取下げ`,
   UpgradeApplied: ({ service }) => `サービス ${service} のプランを変更`,
   ServiceEntered: ({ service }) => `サービス ${service} を手動で登録`,
+  ServiceHandedOver: ({ service, from, to }) => `サービス ${service} を ${from} から ${to} へ移管`,
   PricesChanged: ({ of, count }) =>
     `${format.number(count)} 件の${of === "Services" ? "サービス" : "ドメイン"}の料金を変更`,
   DomainEdited: ({ domain }) => `ドメイン ${format.host(domain)} を編集`,
+  DomainHandedOver: ({ domain, from, to }) => `ドメイン ${format.host(domain)} を ${from} から ${to} へ移管`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `ドメイン ${format.host(domain)} を登録`,

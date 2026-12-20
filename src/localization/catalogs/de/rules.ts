@@ -72,6 +72,11 @@ export const rule: Messages["rule"] = {
     "Diese Rechnung gilt für einen Zeitraum eines Dienstes oder einer Domain. Bitte wählen Sie, ob dieser Zeitraum kostenfrei ist oder erneut berechnet wird.",
   invoice_not_draft: "Nur ein Entwurf kann ausgestellt werden.",
   invoice_not_unpaid: "Das ist nur möglich, solange die Rechnung unbezahlt ist.",
+  handover_addon: "Eine Zusatzleistung wird mit ihrem Dienst übertragen.",
+  handover_other_currency: "Beide Kundenkonten müssen dieselbe Währung haben.",
+  handover_to_owner: "Dieses Kundenkonto hat das schon.",
+  handover_unpaid:
+    "Die Bestellung ist noch nicht bezahlt. Bitte lassen Sie die erste Rechnung bezahlen, oder stornieren Sie sie.",
   invoice_renewal_exists: "Bitte bezahlen Sie zuerst die offene Rechnung für diesen Dienst.",
   link_expired: "Dieser Link ist abgelaufen oder wurde bereits verwendet.",
   module_refused: "Das Panel, der Registrar oder der Zahlungsanbieter hat das nicht angenommen.",

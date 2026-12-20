@@ -84,7 +84,7 @@ export const earn = Effect.fn("Affiliates.earn")(function* (
   price: Amount.Amount,
 ) {
   const writer = yield* Writer;
-  const { currency } = yield* Account;
+  const { customer, currency } = yield* Account;
   const { settings, today } = yield* Office;
   const referral = yield* writer.query.referrals.findFirst({
     where: { serviceId },
@@ -92,6 +92,8 @@ export const earn = Effect.fn("Affiliates.earn")(function* (
   });
   if (!settings.affiliates || price <= 0 || referral === undefined) return;
   const { affiliate, commissions } = referral;
+  // They may have taken over the service, and nobody earns by paying.
+  if (affiliate.customerId === customer.id) return;
   if (commissions.length > 0 && !affiliate.recurring) return;
   const own = affiliate.customer.money;
   const amount = yield* Currencies.charge(affiliate.commission, convert(price, currency, own), own);
