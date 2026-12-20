@@ -6,38 +6,36 @@
  * database enforces comes out of the transaction as `Refused`; every other
  * failure of the database is a defect.
  */
-import { PgClient } from "@effect/sql-pg";
 import type { SQL } from "drizzle-orm";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core/errors";
-import * as Drizzle from "drizzle-orm/effect-postgres";
-import { migrate } from "drizzle-orm/effect-postgres/migrator";
-import { PgDialect } from "drizzle-orm/pg-core";
-import {
-  Cause,
-  Config,
-  Context,
-  Effect,
-  Layer,
-  Option,
-  Path,
-  Predicate,
-  Schedule,
-  Schema,
-  Stream,
-  String,
-} from "effect";
+import type { QueryEffectHKTBase } from "drizzle-orm/effect-core/query-effect";
+import { PgDialect, type PgQueryResultHKT } from "drizzle-orm/pg-core";
+import type { PgEffectDatabase } from "drizzle-orm/pg-core/effect/db";
+import { Cause, Context, Effect, Layer, Option, Predicate, Schedule, Schema, Stream, String } from "effect";
 import { SqlClient, SqlError } from "effect/sql";
 
 import { Refused, StoredRule } from "#domain/Errors";
 
 import { changing } from "./Changes.ts";
-import { relations } from "./relations.ts";
-
-const drizzle = Drizzle.makeWithDefaults({ relations });
-type Drizzle = Effect.Success<typeof drizzle>;
+import type { relations } from "./relations.ts";
 
 /** How a query fails. */
 export type Failure = EffectDrizzleQueryError | SqlError.SqlError;
+
+interface QueryKind extends QueryEffectHKTBase {
+  readonly error: EffectDrizzleQueryError;
+  readonly context: never;
+}
+
+/** What comes of a statement that returns no rows. Each way to connect says it differently, and nobody asks. */
+interface ResultKind extends PgQueryResultHKT {
+  readonly type: object;
+}
+
+type Drizzle = PgEffectDatabase<QueryKind, ResultKind, typeof relations>;
+
+/** Writes and runs the queries, on whatever connects to PostgreSQL. */
+export class Queries extends Context.Service<Queries, Drizzle>()("whm/server/database/Queries") {}
 
 const isFailure = (error: unknown): error is Failure =>
   SqlError.isSqlError(error) || Predicate.isTagged(error, "EffectDrizzleQueryError");
@@ -112,7 +110,7 @@ export class Database extends Context.Service<
     this,
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
-      const client = yield* drizzle;
+      const client = yield* Queries;
       return Database.of({
         read: client,
         stream: (query) => {
@@ -135,17 +133,3 @@ export class Database extends Context.Service<
     }),
   );
 }
-
-/** The connection pool described by `WHM_DATABASE_URL`. */
-export const layerClient = PgClient.layerConfig({
-  url: Config.Redacted("WHM_DATABASE_URL"),
-  maxConnections: Config.Int("WHM_DATABASE_CONNECTIONS").pipe(Config.withDefault(20)),
-  applicationName: Config.succeed("whm"),
-});
-
-/** Brings the tables up to date. */
-export const migrations = Effect.gen(function* () {
-  const path = yield* Path.Path;
-  const migrationsFolder = yield* path.fromFileUrl(new URL("../../../drizzle", import.meta.url));
-  yield* migrate(yield* drizzle, { migrationsFolder });
-}).pipe(Effect.orDie, Effect.withSpan("Database.migrations"));

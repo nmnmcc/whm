@@ -3,18 +3,11 @@
  * of them end in time, no answer fills the memory, and no failure repeats an
  * address or a header, which may hold a secret.
  */
-import { NodeHttpClient } from "@effect/platform-node";
-import { Context, Effect, Exit, Function, Layer, Option, Schema, Stream } from "effect";
+import { Context, Effect, Exit, Function, Option, Schema, Stream } from "effect";
 import { type Headers, HttpClient, type HttpClientRequest } from "effect/http";
 
-import { beyond } from "../database/Changes.ts";
 import { calls, measured } from "../Measures.ts";
 import { ModuleError, unreachable } from "./ModuleError.ts";
-
-const clientOf = (rejectUnauthorized: boolean) =>
-  Effect.map(Layer.build(NodeHttpClient.layerUndiciOptions({ connect: { rejectUnauthorized } })), (services) =>
-    HttpClient.mapRequestEffect(Context.get(services, HttpClient.HttpClient), (request) => Effect.as(beyond, request)),
-  );
 
 /**
  * Two clients, of which only one demands a valid certificate. The other is
@@ -24,14 +17,7 @@ const clientOf = (rejectUnauthorized: boolean) =>
 export class Http extends Context.Service<
   Http,
   { readonly verifying: HttpClient.HttpClient; readonly trusting: HttpClient.HttpClient }
->()("whm/server/modules/Http") {
-  static readonly layer = Layer.effect(
-    this,
-    Effect.gen(function* () {
-      return Http.of({ verifying: yield* clientOf(true), trusting: yield* clientOf(false) });
-    }),
-  );
-}
+>()("whm/server/modules/Http") {}
 
 export interface Answer {
   readonly status: number;

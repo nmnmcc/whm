@@ -1,6 +1,4 @@
 /** Hashes passwords with Argon2id, a few at a time because each takes 64 MiB. */
-import { availableParallelism } from "node:os";
-
 import { Context, Effect, Layer, Option, type Redacted, Semaphore } from "effect";
 import { Kdf, Password } from "effect/crypto";
 
@@ -18,12 +16,12 @@ export class Passwords extends Context.Service<
     readonly isOutdated: (hash: string) => Effect.Effect<boolean>;
   }
 >()("whm/server/security/Passwords") {
-  static readonly layerOf = (costs: Omit<Kdf.Argon2id, "_tag" | "name">) =>
+  static readonly layerOf = (algorithm: Parameters<typeof Password.layer>[0]["algorithm"]) =>
     Layer.effect(
       this,
       Effect.gen(function* () {
         const password = yield* Password.Password;
-        const slots = yield* Semaphore.make(Math.max(2, availableParallelism()));
+        const slots = yield* Semaphore.make(Math.max(2, navigator.hardwareConcurrency));
         const decoy = yield* password.hash("nobody has this password");
         return Passwords.of({
           hash: (text) =>
@@ -43,7 +41,7 @@ export class Passwords extends Context.Service<
           isOutdated: (hash) => Effect.orDie(password.needsRehash(hash)),
         });
       }),
-    ).pipe(Layer.provide(Password.layer({ algorithm: Kdf.argon2id(costs) })));
+    ).pipe(Layer.provide(Password.layer({ algorithm })));
 
-  static readonly layer = this.layerOf({ memory: 65_536, passes: 3, parallelism: 2 });
+  static readonly layer = this.layerOf(Kdf.argon2id({ memory: 65_536, passes: 3, parallelism: 2 }));
 }

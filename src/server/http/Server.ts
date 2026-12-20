@@ -11,11 +11,10 @@ import { Database } from "../database/Database.ts";
 import { currencies } from "../database/schema/index.ts";
 import { begin, requests } from "../Measures.ts";
 import { Site } from "../Site.ts";
+import * as Answers from "./Answers.ts";
 import * as Assets from "./Assets.ts";
 import { Backend } from "./Backend.ts";
-import * as Icon from "./Icon.ts";
 import * as Keeping from "./Keeping.ts";
-import * as Pages from "./Pages.ts";
 
 /** Says whether whm can work, which it cannot without its database. */
 const health = HttpRouter.add(
@@ -87,9 +86,6 @@ const here = NodeHttpServer.layerConfig(createServer, {
  */
 const proxies = Config.Array(Schema.IpNetworkFromString, "WHM_TRUSTED_PROXIES").pipe(Config.withDefault([]));
 
-/** The API is one effect, which also answers the pages while they are rendered. */
-const api = HttpRouter.use((router) => Effect.flatMap(Backend, ({ answer }) => router.add("*", "/api/*", answer)));
-
 /** In bytes. What fits into a few packets arrives no sooner if it is smaller. */
 const worthCompressing = 4096;
 
@@ -107,17 +103,11 @@ const timed = HttpMiddleware.make((httpEffect) =>
   ),
 );
 
-/** What is made from the database is kept for as long as that does not change. */
-const answers = Layer.merge(api, Pages.layer).pipe(Layer.provide(guarded), Layer.provide(Keeping.layer));
-const others = Layer.mergeAll(health, Assets.files, Icon.layer).pipe(Layer.provide(guarded));
+const others = Layer.merge(health, Assets.files);
 
-/** Everything is below the path of the installation. */
-const below = Layer.effect(
-  HttpRouter.HttpRouter,
-  Effect.map(Effect.all([HttpRouter.HttpRouter, Site]), ([router, { url }]) => router.prefixed(url.pathname)),
+const routes = Answers.below(Layer.merge(Answers.layer, others).pipe(Layer.provide(guarded))).pipe(
+  Layer.provide(compressed),
 );
-
-const routes = Layer.merge(answers, others).pipe(Layer.provide(compressed), Layer.provide(below));
 
 export const layer = Layer.unwrap(
   Effect.map(proxies, (trustedProxies) =>

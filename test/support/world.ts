@@ -21,6 +21,7 @@ import {
   Result,
   Schema,
 } from "effect";
+import { Kdf } from "effect/crypto";
 import { RateLimiter } from "effect/persistence";
 import { TestClock } from "effect/testing";
 
@@ -434,7 +435,7 @@ const printer = Layer.succeed(
 );
 
 /** Hashes that are cheap to make. */
-const passwords = Passwords.layerOf({ memory: 64, passes: 1, parallelism: 1 });
+const passwords = Passwords.layerOf(Kdf.argon2id({ memory: 64, passes: 1, parallelism: 1 }));
 
 export const layer = Layer.effectDiscard(furnish).pipe(
   Layer.provideMerge(

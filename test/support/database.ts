@@ -5,7 +5,7 @@ import { Config, Effect, Layer } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { SqlClient } from "effect/sql";
 
-import { Database, migrations } from "#server/database/Database";
+import * as Postgres from "#server/database/Postgres";
 
 const layerOf = (name: string) =>
   PgClient.layerConfig({
@@ -26,7 +26,7 @@ const created = Layer.effectDiscard(
 ).pipe(Layer.provide(server));
 
 /** Makes the template afresh. */
-export const layerTemplate = Layer.effectDiscard(migrations).pipe(
+export const layerTemplate = Layer.effectDiscard(Postgres.migrations).pipe(
   Layer.provide([layerOf(template).pipe(Layer.provide(created)), NodeServices.layer]),
 );
 
@@ -45,6 +45,6 @@ export const copy = Effect.gen(function* () {
 export const copying = Layer.merge(server, SecureRandom.layerWebCrypto);
 
 /** An empty, migrated database. */
-export const layer = Database.layer.pipe(
+export const layer = Postgres.layer.pipe(
   Layer.provideMerge(Layer.unwrap(Effect.map(copy, layerOf)).pipe(Layer.provide(copying))),
 );

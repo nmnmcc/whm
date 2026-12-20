@@ -5,7 +5,6 @@ import { Array, Config, Console, Effect, Layer, Option, Redacted, Schema, Stdio 
 import { Argument, CliError, Command, Flag, Prompt } from "effect/cli";
 import { SecureRandom } from "effect/crypto";
 import { Base64 } from "effect/encoding";
-import { PersistedQueue, RateLimiter } from "effect/persistence";
 
 import { Installation } from "#domain/Installation";
 import { endonyms, Language } from "#domain/Language";
@@ -15,61 +14,44 @@ import { CountryCode, CurrencyCode, Email, Line, ZoneName } from "#domain/Text";
 import { Actor, system } from "#server/Actor";
 import { Storage } from "#server/Attachments";
 import * as Credentials from "#server/Credentials";
-import { Database, layerClient, migrations } from "#server/database/Database";
-import * as Documents from "#server/documents/Documents";
-import { Printer } from "#server/documents/Printer";
-import * as Fulfilment from "#server/Fulfilment";
+import * as Postgres from "#server/database/Postgres";
+import * as Thread from "#server/documents/Thread";
 import * as Server from "#server/http/Server";
 import * as Inbound from "#server/Inbound";
 import * as Installations from "#server/Installations";
-import { Jobs } from "#server/Jobs";
-import { Mailer } from "#server/mail/Mailer";
-import * as Drivers from "#server/modules/Drivers";
-import { Http } from "#server/modules/Http";
+import * as Smtp from "#server/mail/Smtp";
+import * as Undici from "#server/modules/Undici";
 import * as Observability from "#server/Observability";
 import { operation } from "#server/Operation";
-import { Postman } from "#server/Postman";
+import * as Program from "#server/Program";
 import { Passwords } from "#server/security/Passwords";
-import { Vault } from "#server/security/Vault";
 import { Site } from "#server/Site";
-import * as Worker from "#server/Worker";
 
 import packageJson from "../package.json" with { type: "json" };
 
-const queue = PersistedQueue.layer.pipe(
-  Layer.provideMerge(PersistedQueue.layerStoreSql({ tableName: "jobs" })),
-  Layer.orDie,
+/** What every command works with that touches the installation. */
+const core = Program.core.pipe(
+  Layer.provideMerge(Layer.mergeAll(Passwords.layer, Storage.layer, Postgres.layer)),
+  Layer.provideMerge(Postgres.layerClient),
 );
 
-/** What every command works with that touches the installation. */
-const core = Layer.mergeAll(
-  Jobs.layer,
-  Fulfilment.layer,
-  Passwords.layer,
-  Site.layer,
-  Storage.layer,
-  Vault.layer,
-  RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory)),
-).pipe(Layer.provideMerge(queue), Layer.provideMerge(Database.layer), Layer.provideMerge(layerClient));
-
 /** What only the server does: it speaks to other systems, prints documents and sends mails. */
-const outside = Postman.layer.pipe(
-  Layer.provideMerge(Documents.enclosures),
-  Layer.provideMerge(Layer.mergeAll(Mailer.layer, Printer.layer, Drivers.layer.pipe(Layer.provide(Http.layer)))),
+const outside = Program.outside.pipe(
+  Layer.provideMerge(Layer.mergeAll(Smtp.layer, Thread.layer, Undici.layer)),
   Layer.provideMerge(core),
 );
 
 const serve = Command.make("serve", {}, () =>
-  Layer.mergeAll(Server.layer, Worker.layer, PersistedQueue.layerCleanup()).pipe(
+  Layer.merge(Server.layer, Program.background).pipe(
     Layer.provide(outside),
     Layer.provide(Observability.layer),
     Layer.launch,
   ),
 ).pipe(Command.withDescription("Serve the installation, and do its work in the background"));
 
-const migrate = Command.make("migrate", {}, () => migrations).pipe(
+const migrate = Command.make("migrate", {}, () => Postgres.migrations).pipe(
   Command.withDescription("Bring the database up to date, as is needed before each new version is served"),
-  Command.provide(layerClient),
+  Command.provide(Postgres.layerClient),
 );
 
 /** Asks for what is not given as a flag, until it fits. */
@@ -144,7 +126,7 @@ const install = Command.make(
   },
   ({ companyCountry, email, name, ...company }) =>
     Effect.gen(function* () {
-      yield* migrations;
+      yield* Postgres.migrations;
       const admin = { name, email, password: yield* newPassword };
       const isNew = yield* Installations.install(
         Installation.make({ ...company, companyCountry: Option.getOrNull(companyCountry), admin }),

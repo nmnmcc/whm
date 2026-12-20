@@ -3,8 +3,9 @@ import { Effect } from "effect";
 import { HttpClientRequest } from "effect/http";
 
 import { exchange, Http } from "#server/modules/Http";
+import * as Undici from "#server/modules/Undici";
 
-layer(Http.layer, { excludeTestServices: true })("Requests to other systems", (test) => {
+layer(Undici.layer, { excludeTestServices: true })("Requests to other systems", (test) => {
   test.effect("say why there was no connection, and not which address was asked", () =>
     Effect.gen(function* () {
       const { verifying } = yield* Http;

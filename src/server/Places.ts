@@ -4,18 +4,14 @@
  * formatter refuses addresses that it thinks are wrong, and people know their
  * address better.
  */
-import { createRequire } from "node:module";
-
 import { Array, Function, HashSet, Option, pipe, Record, Result, Schema, String } from "effect";
-import type * as LibAddress from "lib-address";
 
 import type { Address } from "#domain/Address";
 import type { Language } from "#domain/Language";
 import { PartName, type Place } from "#domain/Places";
 import { CountryCode } from "#domain/Text";
 
-// The module form of the package cannot be loaded, because it calls `require`.
-const library: typeof LibAddress = createRequire(import.meta.url)("lib-address");
+import { library } from "./Countries.ts";
 
 /** The codes of the countries and regions whose addresses are known. */
 export const countries: ReadonlyArray<CountryCode> = pipe(

@@ -14,6 +14,7 @@ import * as Fonts from "#server/documents/Fonts";
 import { type Block, paginate } from "#server/documents/Pages";
 import { Printer } from "#server/documents/Printer";
 import type { Sheet } from "#server/documents/Sheet";
+import * as Thread from "#server/documents/Thread";
 import { type Line, typeset, wrap } from "#server/documents/Typesetting";
 import * as Invoices from "#server/Invoices";
 import { Enclosures } from "#server/mail/Enclosures";
@@ -260,7 +261,7 @@ const watched = Layer.effectDiscard(
   ),
 );
 
-const printer = Printer.layer.pipe(Layer.provide([NodeServices.layer, watched]));
+const printer = Thread.layer.pipe(Layer.provide([NodeServices.layer, watched]));
 
 layer(printer, { timeout: "60 seconds" })("The printer", (test) => {
   test.effect("makes the same file of the same sheet", () =>
