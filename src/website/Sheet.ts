@@ -1,5 +1,5 @@
-/** One page of the site as a file. Nothing on it moves, so that it needs no script. */
-import { Array, Cause, Effect, Schema, String } from "effect";
+/** One page of the site as a file. All of it is there without a script. */
+import { Array, Cause, Effect, Schema, type Scope, String } from "effect";
 import { Head, type View } from "effect/ui";
 import { Html, HtmlHead, HtmlServer } from "effect/ui/html";
 
@@ -9,6 +9,9 @@ import { escaped } from "#server/Markup";
 import { site } from "./Project.ts";
 
 export type Markup = Html.H<never>;
+
+/** Parts of a page. The controls of the library move where a script runs, for which they ask. */
+export type Shown = View.Content<never, Scope.Scope>;
 
 /** Writes the address of something of the site, named by its path such as `docs/billing/`. */
 export type To = (path: string) => string;
@@ -24,8 +27,8 @@ export interface Sheet {
   readonly picture?: string;
   /** What it loads besides the style that all have in common. */
   readonly styles?: ReadonlyArray<string>;
-  readonly script?: string;
-  readonly view: (h: Markup, to: To) => ReadonlyArray<View.Content<never>>;
+  readonly scripts?: ReadonlyArray<string>;
+  readonly view: (h: Markup, to: To) => Shown;
 }
 
 /** From page to page, so that the site may be below any path. */
@@ -38,11 +41,14 @@ export const from =
 export const missing = "404.html";
 const anywhere: To = (target) => `${site.pathname}${target}`;
 
+/** The fonts of every page, which a browser would else find only once it has read the style. */
+const fonts = ["roboto-latin-wdth-normal.woff2", "icons.woff2"];
+
 export const fileOf = (path: string): string => (path === missing ? path : `${path}index.html`);
 
 /** The part of a page that shows what it is about. The rest is the same on every page. */
 export const render = Effect.fn("Sheet.render")(function* (sheet: Sheet) {
-  const { description, language, path, picture, script, styles = [], title, translations, view } = sheet;
+  const { description, language, path, picture, scripts = [], styles = [], title, translations, view } = sheet;
   const to = path === missing ? anywhere : from(path);
   const Still = Html.component({ name: "Still", model: Schema.Struct({}), message: Schema.Never }).make({
     init: () => ({}),
@@ -61,6 +67,9 @@ export const render = Effect.fn("Sheet.render")(function* (sheet: Sheet) {
             HtmlHead.meta({ name: "twitter:card", content: "summary_large_image" }),
           ]),
       HtmlHead.link({ rel: "icon", type: "image/svg+xml", href: to("icon.svg") }),
+      ...Array.map(fonts, (file) =>
+        HtmlHead.link({ rel: "preload", as: "font", type: "font/woff2", crossorigin: "", href: to(file) }),
+      ),
       HtmlHead.link({ rel: "stylesheet", href: to("website.css") }),
       HtmlHead.link({ rel: "stylesheet", href: to("colors.css") }),
       ...Array.map(styles, (file) => HtmlHead.link({ rel: "stylesheet", href: to(file) })),
@@ -71,7 +80,7 @@ export const render = Effect.fn("Sheet.render")(function* (sheet: Sheet) {
             HtmlHead.link({ rel: "alternate", hreflang: other, href: new URL(translations[other], site).href }),
           )),
     ],
-    view: (h) => h.div.class("app").children(...view(h, to)),
+    view: (h) => view(h, to),
   });
   const { bodyAttributes, failures, head, html, htmlAttributes } = yield* HtmlServer.renderToHtml(
     Still,
@@ -82,8 +91,11 @@ export const render = Effect.fn("Sheet.render")(function* (sheet: Sheet) {
   return (
     `<!doctype html><html ${htmlAttributes}><head><meta charset="utf-8">` +
     `<meta name="viewport" content="width=device-width, initial-scale=1">${head}` +
-    (script === undefined ? "" : `<script type="module" src="${escaped(to(script))}"></script>`) +
+    Array.join(
+      Array.map(scripts, (file) => `<script type="module" src="${escaped(to(file))}"></script>`),
+      "",
+    ) +
     `</head>` +
     `<body ${bodyAttributes}>${html}</body></html>`
   );
-});
+}, Effect.scoped);
