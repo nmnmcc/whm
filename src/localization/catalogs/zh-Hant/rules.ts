@@ -99,6 +99,7 @@ export const rule: Messages["rule"] = {
   option_quantity_out_of_range: "所選的某個數量超出範圍。",
   order_not_pending: "此訂單已處理。",
   password_wrong: "密碼錯誤。",
+  pay_method_removal_closed: "已儲存的付款方式只能由我們的員工刪除，請與我們聯絡。",
   payment_currency_wrong: "付款貨幣與帳單貨幣不一致。",
   payment_declined: "付款遭拒。",
   payment_by_processor: "此付款由支付服務商通知，只能修改您的備註。",

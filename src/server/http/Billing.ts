@@ -9,7 +9,7 @@ import * as Billables from "../Billables.ts";
 import * as Billing from "../Billing.ts";
 import * as Holds from "../Holds.ts";
 import * as Invoices from "../Invoices.ts";
-import { inquiry, operation } from "../Operation.ts";
+import { inquiry, operation, withAccount } from "../Operation.ts";
 import * as Payables from "../Payables.ts";
 import * as Payments from "../Payments.ts";
 import * as Renewals from "../Renewals.ts";
@@ -42,8 +42,15 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
     buyCredit: ({ payload }) => changeOwn(Billing.buyCredit(payload)),
     payMethods: () => readOwn(Payments.methods),
     preferPayMethod: ({ params }) => changeOwn(Payments.prefer(params.id)),
+    editPayMethod: ({ params, payload }) =>
+      Effect.flatMap(CurrentCustomer, ({ session }) => summarized(Payments.edit(session.id, params.id, payload))),
     removePayMethod: ({ params }) =>
-      Effect.flatMap(CurrentCustomer, ({ session }) => Payments.forget(session.id, params.id)),
+      Effect.flatMap(CurrentCustomer, ({ session }) => Payments.forgetOwn(session.id, params.id)),
+    payMethodKeepers: () => Payments.keepersFor("customer"),
+    keepPayMethod: ({ payload }) =>
+      Effect.flatMap(CurrentCustomer, ({ session }) =>
+        summarized(Payments.beginKeeping(session.id, payload.gateway, "customer")),
+      ),
   }),
 );
 
@@ -102,5 +109,10 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     credit: (request) => read(Billing.staffCreditList(request.query))(request),
     adjustCredit: (request) => change(Billing.adjustCredit(request.payload))(request),
     payMethods: read(Payments.methods),
+    payMethodKeepers: () => Payments.keepersFor("staff"),
+    keepPayMethod: ({ params, payload }) => explained(Payments.beginKeeping(params.id, payload.gateway, "staff")),
+    preferPayMethod: ({ params }) => operation(withAccount(params.id)(Payments.prefer(params.method))),
+    editPayMethod: ({ params, payload }) => explained(Payments.edit(params.id, params.method, payload)),
+    removePayMethod: ({ params }) => Payments.forget(params.id, params.method),
   }),
 );

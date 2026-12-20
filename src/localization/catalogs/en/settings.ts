@@ -216,6 +216,10 @@ export const settings: Messages["settings"] = {
       help: "They choose unpaid invoices and pay the sum once. Each invoice stays and gets its part. Staff can ask for it in any case.",
     },
     chargeDaysBefore: { label: "Charge saved payment methods", help: "With 0, they are charged on the due date." },
+    payMethodsRemovable: {
+      label: "Let customers remove kept payment methods",
+      help: "Otherwise only staff can remove them, so that renewals are charged as agreed. Customers can always add others and choose which one is charged.",
+    },
     lateFee: { label: "Charge a late fee", help: "It is added once to an invoice that stays unpaid." },
     cancelInvoicesAfter: {
       label: "Cancel unpaid invoices",
@@ -418,14 +422,15 @@ export const modules: Messages["modules"] = {
     guest: "Type of guest",
     instructions: "Payment instructions",
     ip: "IP address",
+    keepMethods: "Keep payment methods for renewals",
     memoryMegabytes: "Memory (MB)",
     node: "Node",
     package: "Package",
     plan: "Service plan",
+    publishableKey: "Publishable key",
     reseller: "Reseller account",
     resellerId: "Reseller ID",
     sandbox: "Test environment",
-    saveCards: "Save cards for renewals",
     secret: "Secret",
     secretKey: "Secret key",
     start: "Start after creation",
@@ -463,7 +468,10 @@ export const modules: Messages["modules"] = {
     "resellerclub.customerId": "The customer at ResellerClub under which all domains are registered.",
     "resellerclub.resellerId": "Shown in your profile in the ResellerClub control panel.",
     "resellerclub.sandbox": "Uses test.httpapi.com, which requires a demo account.",
-    "stripe.saveCards": "Customers can save their card at checkout, and renewals are then charged automatically.",
+    "stripe.keepMethods":
+      "Cards and bank accounts that customers pay with are kept at Stripe, and their renewals are then charged automatically.",
+    "stripe.publishableKey":
+      "Next to the secret key, beginning with pk_. With it, customers pay in a form of Stripe on your pages, with whatever Stripe offers for the amount and their country. Without it, they pay on a page of Stripe.",
     "stripe.secretKey": "In the Stripe Dashboard under Developers > API keys. It begins with sk_ or rk_.",
     "stripe.webhookSecret":
       "Create a webhook endpoint in the Stripe Dashboard with the address and the events from above. Then copy its signing secret, which begins with whsec_.",

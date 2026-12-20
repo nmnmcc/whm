@@ -28,9 +28,10 @@ export const billing: CustomerTexts["billing"] = {
     gateway: {
       banktransfer: "Per Überweisung bezahlen",
       paypal: "Mit PayPal bezahlen",
-      stripe: "Mit Karte bezahlen",
+      stripe: "Mit Karte oder Bankkonto bezahlen",
     },
     stored: (method: string) => `Mit ${method} bezahlen`,
+    payAmount: (amount: string) => `${amount} bezahlen`,
     credit: (amount: string) => `${amount} Guthaben verwenden`,
     noWay: "Diese Rechnung lässt sich hier nicht bezahlen. Bitte schreiben Sie uns.",
     transfer: {
@@ -63,16 +64,10 @@ export const billing: CustomerTexts["billing"] = {
     empty: "Ihr Guthaben hat sich noch nicht verändert.",
   },
   payMethods: {
-    intro: "Der Zahlungsanbieter bewahrt sie für Sie auf. Wird eine Rechnung fällig, wird das Standardmittel belastet.",
+    intro:
+      "Der Zahlungsanbieter bewahrt sie für Sie auf. Wird eine Rechnung fällig, wird das standardmäßig belastete Zahlungsmittel verwendet.",
     empty:
-      "Noch keine vorhanden. Eine Karte, mit der Sie eine Rechnung bezahlen, wird für das nächste Mal aufbewahrt und erscheint dann hier.",
-    method: "Zahlungsmittel",
-    expired: "Abgelaufen",
-    isDefault: "Standard",
-    prefer: "Als Standard festlegen",
-    question: (method: string) => `${method} entfernen?`,
-    consequence:
-      "Dieses Zahlungsmittel wird nicht mehr belastet. Bezahlen Sie eine Rechnung damit, um es wieder hier zu haben.",
+      "Noch ist kein Zahlungsmittel hinterlegt. Fügen Sie eines hinzu, oder bezahlen Sie eine Rechnung mit Karte oder Bankkonto, um es für das nächste Mal zu hinterlegen.",
   },
   corrections: {
     about: "Sie ändern den Betrag einer bereits ausgestellten Rechnung.",

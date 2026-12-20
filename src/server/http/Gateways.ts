@@ -1,15 +1,16 @@
-/** What payment processors call: the way back for whoever has paid there, and their notifications. */
+/** What payment processors call: the way back for whoever has paid or given a payment method there, and their notifications. */
 import { ByteSize, Effect, Layer, Option, Predicate, Record, Schema } from "effect";
 import { HttpIncomingMessage, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
-import { PayableId } from "#domain/Ids";
+import { CustomerId, PayableId } from "#domain/Ids";
 import { GatewayName, notificationsPath } from "#domain/Modules";
-import type { Unpaid } from "#domain/Payments";
+import { type KeptOutcome, Side, type Unpaid } from "#domain/Payments";
 
 import { isRefusal } from "../modules/ModuleError.ts";
 import { inquiry } from "../Operation.ts";
 import { pageOf } from "../Payables.ts";
 import * as Payments from "../Payments.ts";
+import { payMethodsPage } from "../Site.ts";
 
 const answer = (status: number) => Effect.succeed(HttpServerResponse.empty({ status }));
 
@@ -30,6 +31,23 @@ const returned = Effect.gen(function* () {
   );
   const page = yield* inquiry(pageOf(id));
   if (Predicate.isNotNull(unpaid)) page.searchParams.set("payment", unpaid);
+  return HttpServerResponse.redirect(page, { status: 303 });
+}).pipe(Effect.catchTag(["SchemaError", "NotFound"], () => answer(404)));
+
+/** The same for whoever has given a payment method to be kept, for themselves or as staff for a customer. */
+const kept = Effect.gen(function* () {
+  const { gateway, id, side } = yield* HttpRouter.schemaPathParams(
+    Schema.Struct({ side: Side, id: CustomerId, gateway: GatewayName }),
+  );
+  const parameters = Record.filter(yield* HttpServerRequest.ParsedSearchParams, Predicate.isString);
+  const outcome = yield* Payments.finishKeeping(id, gateway, parameters).pipe(
+    Effect.catchTags({
+      ModuleError: (error) => Effect.succeed<KeptOutcome>(isRefusal(error) ? "failed" : "pending"),
+      Refused: () => Effect.succeed<KeptOutcome>("failed"),
+    }),
+  );
+  const page = yield* payMethodsPage(side, id);
+  page.searchParams.set("kept", outcome);
   return HttpServerResponse.redirect(page, { status: 303 });
 }).pipe(Effect.catchTag(["SchemaError", "NotFound"], () => answer(404)));
 
@@ -59,5 +77,6 @@ const notified = Effect.gen(function* () {
 
 export const layer = Layer.mergeAll(
   HttpRouter.add("GET", "/api/payables/:id/return/:gateway", returned),
+  HttpRouter.add("GET", "/api/payment-methods/:side/:id/return/:gateway", kept),
   HttpRouter.add("POST", notificationsPath(":gateway"), notified),
 );

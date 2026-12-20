@@ -21,7 +21,7 @@ runs in your browser, with its database. What you do there reaches nobody.
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Store         | Products with options and add-ons, domains to register and transfer, promotions, prices in several currencies                                                                                   |
 | Billing       | Invoices and pro forma invoices, credit and debit notes, numbers without gaps, renewals, proration, taxes, credit, late fees, refunds, work by the hour, quotes, changes of plan, PDF documents |
-| Payments      | Stripe, PayPal and bank transfer, with stored cards through Stripe                                                                                                                              |
+| Payments      | Stripe, PayPal and bank transfer, paid on your own pages, with cards and bank accounts kept through Stripe                                                                                      |
 | Panels        | cPanel & WHM, DirectAdmin, Plesk, Proxmox VE                                                                                                                                                    |
 | Registrars    | Namecheap, NameSilo, ResellerClub                                                                                                                                                               |
 | Support       | Tickets on the web and by mail, departments, canned replies, help articles, files to download, news, network status, watching servers                                                           |

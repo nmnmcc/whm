@@ -26,9 +26,10 @@ export const billing = {
     gateway: {
       banktransfer: "Pay by bank transfer",
       paypal: "Pay with PayPal",
-      stripe: "Pay by card",
+      stripe: "Pay by card or bank account",
     },
     stored: (method: string) => `Pay with ${method}`,
+    payAmount: (amount: string) => `Pay ${amount}`,
     credit: (amount: string) => `Use ${amount} of your credit`,
     noWay: "This invoice cannot be paid here. Please write to us.",
     transfer: {
@@ -61,14 +62,9 @@ export const billing = {
     empty: "Your credit has not changed yet.",
   },
   payMethods: {
-    intro: "The payment provider keeps these for you. When an invoice is due, the default one is charged.",
-    empty: "There is none yet. A card that you pay an invoice with is kept for the next time and then appears here.",
-    method: "Payment method",
-    expired: "Expired",
-    isDefault: "Default",
-    prefer: "Make default",
-    question: (method: string) => `Remove ${method}?`,
-    consequence: "It is not charged any more. Pay an invoice with it to have it here again.",
+    intro: "The payment provider keeps them for you. When an invoice is due, the one charged by default pays it.",
+    empty:
+      "No payment method is kept yet. Add one, or pay an invoice with a card or a bank account to keep it for the next time.",
   },
   corrections: {
     about: "They change what there is to pay for an invoice that was already issued.",

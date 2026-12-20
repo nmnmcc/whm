@@ -229,6 +229,10 @@ export const settings: Messages["settings"] = {
       label: "Annuler les factures impayées",
       help: "Si rien n’a été payé. Les factures de services et de domaines qui existent encore sont conservées.",
     },
+    payMethodsRemovable: {
+      label: "Permettre aux clients de supprimer leurs moyens de paiement enregistrés",
+      help: "Sinon, seule l’équipe peut les supprimer, afin que les renouvellements soient débités comme convenu. Les clients peuvent toujours en ajouter d’autres et choisir celui qui est débité.",
+    },
     lateFee: { label: "Facturer des frais de retard", help: "Ils s’ajoutent une fois à une facture restée impayée." },
 
     suspendAfter: {
@@ -445,14 +449,15 @@ export const modules: Messages["modules"] = {
     guest: "Type d’invité",
     instructions: "Instructions de paiement",
     ip: "Adresse IP",
+    keepMethods: "Enregistrer les moyens de paiement pour les renouvellements",
     memoryMegabytes: "Mémoire (Mo)",
     node: "Nœud",
     package: "Forfait",
     plan: "Plan de service",
+    publishableKey: "Clé publiable",
     reseller: "Compte revendeur",
     resellerId: "Numéro de revendeur",
     sandbox: "Environnement de test",
-    saveCards: "Enregistrer les cartes pour les renouvellements",
     secret: "Secret",
     secretKey: "Clé secrète",
     start: "Démarrer après la création",
@@ -493,8 +498,10 @@ export const modules: Messages["modules"] = {
     "resellerclub.customerId": "Le client chez ResellerClub au nom duquel tous les domaines sont enregistrés.",
     "resellerclub.resellerId": "Figure dans votre profil, dans le panneau de ResellerClub.",
     "resellerclub.sandbox": "Utilise test.httpapi.com, qui nécessite un compte de démonstration.",
-    "stripe.saveCards":
-      "Les clients peuvent enregistrer leur carte lors du paiement ; les renouvellements sont alors débités automatiquement.",
+    "stripe.keepMethods":
+      "Les cartes et les comptes bancaires avec lesquels les clients paient sont enregistrés chez Stripe ; leurs renouvellements sont alors débités automatiquement.",
+    "stripe.publishableKey":
+      "À côté de la clé secrète, elle commence par pk_. Avec elle, les clients paient dans un formulaire de Stripe sur vos pages, avec tout ce que Stripe propose pour le montant et leur pays. Sans elle, ils paient sur une page de Stripe.",
     "stripe.secretKey": "Dans le tableau de bord Stripe, sous Developers > API keys. Elle commence par sk_ ou rk_.",
     "stripe.webhookSecret":
       "Créez un point de terminaison de webhook dans le tableau de bord Stripe avec l’adresse et les événements ci-dessus. Copiez ensuite sa clé de signature, qui commence par whsec_.",

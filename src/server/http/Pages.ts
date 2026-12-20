@@ -31,6 +31,7 @@ import { closedIn, frameOf } from "../Front.ts";
 import { escaped } from "../Markup.ts";
 import { office } from "../Operation.ts";
 import { admittedBy } from "../Others.ts";
+import * as Payments from "../Payments.ts";
 import * as Sessions from "../Sessions.ts";
 import { Site } from "../Site.ts";
 import { siteView } from "../Surroundings.ts";
@@ -38,7 +39,7 @@ import { Assets } from "./Assets.ts";
 import * as Backend from "./Backend.ts";
 import * as Look from "./Look.ts";
 import { othersOf } from "./Others.ts";
-import { policy } from "./Policy.ts";
+import { type Admitted, policy } from "./Policy.ts";
 import { type Preferences, readingOf, remembering } from "./Reader.ts";
 
 interface Visit<Session> {
@@ -211,10 +212,21 @@ const answerOf = <Session extends Preferences, Clients, R>(
         ...(isClosed ? { "retry-after": "3600" } : {}),
         ...(side.folder === "staff" || !settings.indexed ? { "x-robots-tag": "noindex" } : {}),
         // Only the pages for customers let in what the operator admits. Staff are never at the mercy of other makers.
-        ...(side.folder === "customer" ? { "content-security-policy": policy(vite, admittedBy(settings)) } : {}),
+        ...(side.folder === "customer" ? { "content-security-policy": policy(vite, yield* admitted(settings)) } : {}),
       },
     });
     return yield* remembering(request, response);
+  });
+
+/**
+ * What the pages for customers let in: what the operator admits, and the form
+ * of a payment provider. The form may come on any of them, as the pages change
+ * without loading anew.
+ */
+const admitted = (settings: Settings) =>
+  Effect.map(Payments.formHosts, (hosts): Admitted => {
+    const { hosts: others, isStyled } = admittedBy(settings);
+    return { hosts: Array.dedupe([...others, ...hosts]), isStyled };
   });
 
 /** Answers requests for the pages of a side. */

@@ -1824,6 +1824,15 @@
     --md-snackbar-bottom: 1rem;
   }
 
+  /* The form of a payment provider keeps the place that it takes once it has loaded. */
+  .element {
+    min-block-size: 12rem;
+    max-inline-size: 40rem;
+  }
+  .element-problem {
+    color: var(--md-sys-color-error);
+  }
+
   .only-narrow {
     display: contents;
   }

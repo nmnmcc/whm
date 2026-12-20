@@ -52,12 +52,16 @@ const missing = () => Effect.die("The gateway has no such function.");
 
 /** A gateway with every function. A test that calls one that the gateway lacks is wrong. */
 const complete = (gateway: Gateway): Required<Gateway> => ({
+  hosts: [],
   trial: missing(),
   notified: missing,
   returned: missing,
   charge: missing,
   refund: missing,
   forget: missing,
+  keep: missing,
+  kept: missing,
+  change: missing,
   ...gateway,
 });
 

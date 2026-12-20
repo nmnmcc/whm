@@ -154,12 +154,12 @@ the entry. For a renewal that was paid, the entry comes back every day until the
 They are in **Setup → Payment providers**. Switching one off ends new payments only. What was paid before still arrives, and
 can be paid back.
 
-| What it can do           | Stripe                | PayPal               | Bank transfer        |
-| ------------------------ | --------------------- | -------------------- | -------------------- |
-| Pay an invoice           | on a page of Stripe   | on a page of PayPal  | by your instructions |
-| Keep a card for renewals | yes                   | no                   | no                   |
-| Pay back from wsctl      | yes                   | yes                  | no, only note it     |
-| Test environment         | keys of the test mode | **Test environment** |                      |
+| What it can do        | Stripe                                       | PayPal               | Bank transfer        |
+| --------------------- | -------------------------------------------- | -------------------- | -------------------- |
+| Pay an invoice        | in a form of Stripe, or on a page of it      | on a page of PayPal  | by your instructions |
+| Keep a payment method | cards and bank accounts, also without paying | no                   | no                   |
+| Pay back from wsctl   | yes                                          | yes                  | no, only note it     |
+| Test environment      | keys of the test mode                        | **Test environment** |                      |
 
 wsctl never sees the number of a card. It books a payment only when the provider has confirmed it: by a signed
 notification, or because wsctl asked. If a payment cannot be booked, for example because it is in another currency,
@@ -167,7 +167,8 @@ notification, or because wsctl asked. If a payment cannot be booked, for example
 
 ### Stripe
 
-1. Enter the **Secret key** of the test mode, which begins with `sk_` or `rk_`.
+1. Enter the **Secret key** of the test mode, which begins with `sk_` or `rk_`, and its **Publishable key**, which begins
+   with `pk_`.
 2. In Stripe, create a webhook endpoint with the address `https://my.example.com/api/gateways/stripe/notifications`, with
    your own `WSCTL_URL` in front. The form shows the address and these events:
 
@@ -181,12 +182,23 @@ notification, or because wsctl asked. If a payment cannot be booked, for example
    charge.refunded
    refund.created
    refund.updated
+   setup_intent.succeeded
+   payment_method.automatically_updated
    ```
 
 3. Enter its **Webhook signing secret**, which begins with `whsec_`.
-4. Decide whether to **Save cards for renewals**, and switch on **Offer it to customers**.
+4. Decide whether to **Keep payment methods for renewals**, and switch on **Offer it to customers**.
 
-Customers can pay by whatever you have switched on in Stripe, not only by card.
+Customers can pay by whatever you have switched on in Stripe and Stripe offers for the amount and their country, not only by
+card. With a publishable key, they pay in a form of Stripe on the page of the invoice, and keep a card or bank account there
+as well. Without one, they go to a page of Stripe. Staff who add a payment method for a customer always go to a page of
+Stripe, since the pages for staff load nothing from other makers.
+
+The form is Stripe's own: its fields are frames of Stripe, and what is typed in them goes to Stripe alone. The pages for
+customers let in the addresses of Stripe for it only while a publishable key is entered. Stripe documents that its page
+(Checkout) as well as its form (Elements) qualify for the shortest self-assessment of the card industry, SAQ A, in
+its [guide to PCI compliance](https://stripe.com/guides/pci-compliance). Which questionnaire you fill in is still yours
+and your bank's to decide.
 
 The clock of your server has to be right: a notification that is more than five minutes old is turned away.
 

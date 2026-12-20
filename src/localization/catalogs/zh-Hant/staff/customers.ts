@@ -114,6 +114,11 @@ export const customers: StaffTexts["customers"] = {
     reference: "查詢編號",
     checkedAt: "查詢時間",
   },
+  payMethods: {
+    intro:
+      "付款平台保管這些付款方式。客戶的帳單到期時，會從預設扣款的付款方式中扣款。在這裡新增的卡片或銀行帳戶由付款平台核驗，客戶可能需要確認。",
+    empty: "此客戶沒有已儲存的付款方式。",
+  },
   credit: {
     intro: "餘額會自動用於支付新帳單。",
     change: "調整餘額",

@@ -249,6 +249,7 @@ export const Settings = Html.component({
               counted(cell("chargeDaysBefore"), "beforeDue", said("chargeDaysBefore")),
               fields.checkbox(cell("jointPayments"), said("jointPayments")),
             ),
+            group("kept", fields.checkbox(cell("payMethodsRemovable"), said("payMethodsRemovable"))),
             group(
               "late",
               fields.integers(cell("overdueNoticeDays"), {

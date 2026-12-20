@@ -165,6 +165,8 @@ const rules = {
   /** Whether customers can pay several invoices at once. Staff can always ask them to. */
   jointPayments: setting(Schema.Boolean, true),
   chargeDaysBefore: setting(Days, 0),
+  /** Otherwise only staff remove what is kept, so that renewals are charged as agreed. */
+  payMethodsRemovable: setting(Schema.Boolean, true),
   lateFee: setting(
     /** The minimum is in the currency of the operator, as a fixed fee is. */
     Schema.NullOr(Schema.Struct({ after: Days, fee: Charge, minimum: Schema.NullOr(Amount.Price) })),
@@ -361,6 +363,7 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   groupLines: "invoices",
   jointPayments: "invoices",
   chargeDaysBefore: "invoices",
+  payMethodsRemovable: "invoices",
   lateFee: "invoices",
   cancelInvoicesAfter: "invoices",
   suspendAfter: "services",

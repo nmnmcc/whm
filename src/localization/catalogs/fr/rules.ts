@@ -112,6 +112,7 @@ export const rule: Messages["rule"] = {
   option_quantity_out_of_range: "L’une des quantités choisies est hors limites.",
   order_not_pending: "Cette commande a déjà été traitée.",
   password_wrong: "Le mot de passe est incorrect.",
+  pay_method_removal_closed: "Seule notre équipe peut supprimer un moyen de paiement enregistré. Veuillez nous écrire.",
   payment_currency_wrong: "Le paiement n’est pas dans la devise de la facture.",
   payment_declined: "Le paiement a été refusé.",
   payment_by_processor:

@@ -148,6 +148,7 @@ export const activity: Messages["activity"] = (format) => ({
   PayMethodKept: ({ label }) => `Enregistrement du moyen de paiement ${label}`,
   PayMethodPreferred: ({ label }) => `Choix du moyen de paiement ${label} pour les paiements automatiques`,
   PayMethodRemoved: ({ label }) => `Suppression du moyen de paiement ${label}`,
+  PayMethodChanged: ({ label }) => `Modification du moyen de paiement ${label}`,
   OrderPlaced: ({ order }) => `Commande ${order} passée`,
   OrderAccepted: ({ order }) => `Commande ${order} acceptée`,
   OrderCancelled: ({ order }) => `Commande ${order} annulée`,

@@ -211,6 +211,10 @@ export const settings: Messages["settings"] = {
       label: "未払いの請求書を取り消す",
       help: "入金がまったくない請求書が対象です。継続中のサービスやドメインの請求書は残ります。",
     },
+    payMethodsRemovable: {
+      label: "保存されたお支払い方法の削除を顧客に許可する",
+      help: "許可しない場合は、更新が取り決めどおりに決済されるよう、スタッフだけが削除できます。顧客はいつでも別のお支払い方法を追加し、決済に使うものを選べます。",
+    },
     lateFee: { label: "延滞料を請求する", help: "未払いのままの請求書に一度だけ加算します。" },
 
     suspendAfter: {
@@ -415,14 +419,15 @@ export const modules: Messages["modules"] = {
     guest: "ゲストの種類",
     instructions: "お支払いのご案内",
     ip: "IP アドレス",
+    keepMethods: "更新用にお支払い方法を保存する",
     memoryMegabytes: "メモリ（MB）",
     node: "ノード",
     package: "パッケージ",
     plan: "サービスプラン",
+    publishableKey: "公開可能キー",
     reseller: "リセラーアカウント",
     resellerId: "リセラー ID",
     sandbox: "テスト環境",
-    saveCards: "更新用にカードを保存する",
     secret: "シークレット",
     secretKey: "シークレットキー",
     start: "作成後に起動する",
@@ -462,7 +467,9 @@ export const modules: Messages["modules"] = {
     "resellerclub.customerId": "すべてのドメインの登録先となる、ResellerClub 上の顧客です。",
     "resellerclub.resellerId": "ResellerClub の管理画面のプロフィールに表示されます。",
     "resellerclub.sandbox": "test.httpapi.com を使います。デモアカウントが必要です。",
-    "stripe.saveCards": "顧客が支払い時にカードを保存でき、以後の更新が自動で決済されます。",
+    "stripe.keepMethods": "顧客が支払いに使ったカードや銀行口座を Stripe に保存し、以後の更新を自動で決済します。",
+    "stripe.publishableKey":
+      "シークレットキーの隣にあり、pk_ で始まります。設定すると、顧客はこのサイトのページ上の Stripe のフォームで支払い、金額と国に応じて Stripe が提供する方法を選べます。設定しない場合は Stripe のページで支払います。",
     "stripe.secretKey": "Stripe ダッシュボードの Developers > API keys にあります。sk_ または rk_ で始まります。",
     "stripe.webhookSecret":
       "Stripe ダッシュボードで、上のアドレスとイベントを指定して Webhook エンドポイントを作成し、whsec_ で始まる署名シークレットをコピーしてください。",

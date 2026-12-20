@@ -232,6 +232,21 @@ const gateways = Effect.map(Effect.all([Elsewhere, Site, banktransfer]), ([{ bil
     refund: (payment, amount, key) =>
       Effect.succeed([{ _tag: "Refunded", payment, reference: `refund_${key}`, amount }]),
     forget: () => Effect.void,
+    // The processor of the demo takes any card at once, and the customer comes straight back.
+    keep: ({ returnUrl }) => Effect.succeed({ _tag: "Redirect", url: returnUrl }),
+    kept: (customer) =>
+      Effect.map(DateTime.now, (now) => [
+        {
+          _tag: "Kept",
+          customerId: customer.id,
+          kept: {
+            token: Redacted.make(`card_${customer.id}_${DateTime.toEpochMillis(now)}`),
+            label: "Mastercard •••• 4444",
+            expires: String.slice(0, 7)(DateTime.formatIso(DateTime.add(now, { years: 3 }))),
+          },
+        },
+      ]),
+    change: () => Effect.void,
   };
   return Gateway.Gateways.of({
     banktransfer: transfer,

@@ -15,8 +15,8 @@ With the settings of a new installation, this happens to a service that is paid 
 | ------------ | ------------------------------------------------------------------------ | ----------------------------------------- |
 | 17 June      | The invoice for the time from 1 July is issued and mailed, due on 1 July | **Invoice renewals**: 14                  |
 | 24 June      | A reminder                                                               | **Remind before the due date**: 7         |
-| 1 July       | A stored card is charged                                                 | **Charge saved payment methods**: 0       |
-| 2, 4, 8 July | An overdue notice, and the stored card is charged again                  | **Overdue notices**: 1, 3, 7              |
+| 1 July       | A kept card is charged                                                   | **Charge saved payment methods**: 0       |
+| 2, 4, 8 July | An overdue notice, and the kept card is charged again                    | **Overdue notices**: 1, 3, 7              |
 | 4 July       | The service is suspended                                                 | **Suspend unpaid services**: 3            |
 | never        | A late fee is added                                                      | **Charge a late fee**: off                |
 | never        | The service is deleted with all its data                                 | **Delete services that stay unpaid**: off |
@@ -282,10 +282,19 @@ and whether only those with an active order can add any. Amounts are in your def
 a customer has ordered and not paid yet counts towards the balance. Credit that comes from refunds or overpayments is never
 refused.
 
-### Stored cards
+### Kept payment methods
 
-Cards are stored at Stripe and never at wsctl, and only if **Save cards for renewals** is on there. wsctl charges the
-preferred one:
+Cards and bank accounts are kept at Stripe and never at wsctl, and only if **Keep payment methods for renewals** is on
+there. A customer gives one when paying, or without paying under **Billing → Payment methods** with **Add with Stripe**.
+Staff do the same for a customer on the tab **Payment methods** of the customer, on a page of Stripe.
+
+There, a payment method gets a name of its own and an address for its bills, if that is not the one of the account. The end
+of a card can be changed after the bank has sent a new one; Stripe learns both. When the bank tells Stripe of a new end
+or number by itself, wsctl takes it over. A bank account has no end.
+
+Customers choose which one is charged. Whether they can also remove one is **Let customers remove kept payment methods**
+in **Setup → Invoices**. If it is off, only staff can, so that renewals are charged as agreed. Removing one here removes it at
+Stripe as well. wsctl charges the preferred one:
 
 - on the day when the invoice is due, or so many days before as **Charge saved payment methods** says,
 - and again on each day of an overdue notice.

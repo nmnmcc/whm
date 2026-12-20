@@ -7,6 +7,7 @@ import { CustomerRoute } from "#customer/routes";
 import { CustomerSide } from "#domain/api/CustomerSide";
 import type {
   AnnouncementId,
+  CustomerId,
   DomainId,
   InvoiceId,
   JointPaymentId,
@@ -21,6 +22,7 @@ import type {
 import type { Language } from "#domain/Language";
 import { consentPath } from "#domain/MailAccounts";
 import type { GatewayName } from "#domain/Modules";
+import type { Side } from "#domain/Payments";
 import { addressIn } from "#domain/Site";
 import type { TicketNumber } from "#domain/Support";
 import { StaffRoute } from "#staff/routes";
@@ -95,6 +97,14 @@ export const jointPaymentPage = (id: JointPaymentId) => link(() => CustomerRoute
 
 /** Where a customer comes back to from the page of a payment processor, which is told of what came of it. */
 export const returnPage = (id: PayableId, gateway: GatewayName) => call(`/api/payables/${id}/return/${gateway}`);
+
+/** Where someone comes back to who has given a payment method to be kept, and the page they come from. */
+export const keptPage = (side: Side, id: CustomerId, gateway: GatewayName) =>
+  call(`/api/payment-methods/${side}/${id}/return/${gateway}`);
+export const payMethodsPage = (side: Side, id: CustomerId) =>
+  link(() =>
+    side === "customer" ? CustomerRoute.PayMethods.href() : StaffRoute.CustomerPayMethods.href({ params: { id } }),
+  );
 
 /** Where customers sign in. */
 export const signInPage = link(() => CustomerRoute.SignIn.href());

@@ -107,6 +107,7 @@ export const ProgramRule = Schema.Literals([
   "option_quantity_out_of_range",
   "order_not_pending",
   "password_wrong",
+  "pay_method_removal_closed",
   "payment_by_processor",
   "payment_currency_wrong",
   "payment_declined",

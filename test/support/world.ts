@@ -35,7 +35,7 @@ import type { Recurring } from "#domain/Cycle";
 import type { Information } from "#domain/Domains";
 import {
   type AddonId,
-  type CustomerId,
+  CustomerId,
   type DomainId,
   type InvoiceId,
   PayableId,
@@ -45,6 +45,7 @@ import {
 import { type Job, taskOf } from "#domain/Job";
 import type { Message } from "#domain/Message";
 import { Money } from "#domain/Money";
+import { Month } from "#domain/Payments";
 import { Phone } from "#domain/Phone";
 import { PaidCycle } from "#domain/Prices";
 import * as Rate from "#domain/Rate";
@@ -278,6 +279,12 @@ const paidAt = ({ payableId, amount }: Gateway.Payable, reference: string): Gate
 });
 
 /** What a processor says in a notification. */
+const Kept = Schema.Struct({
+  token: Schema.RedactedFromValue(Schema.String),
+  label: Schema.String,
+  expires: Schema.NullOr(Month),
+});
+
 export const Reported = Schema.fromJsonString(
   Schema.Array(
     Schema.Union([
@@ -291,6 +298,8 @@ export const Reported = Schema.fromJsonString(
       Schema.TaggedStruct("Pending", { payableId: PayableId, reference: Schema.String }),
       Schema.TaggedStruct("Failed", { payableId: PayableId, reference: Schema.String, reason: Schema.String }),
       Schema.TaggedStruct("Refunded", { payment: Schema.String, reference: Schema.String, amount: Money }),
+      Schema.TaggedStruct("Kept", { customerId: CustomerId, kept: Kept }),
+      Schema.TaggedStruct("Renewed", { kept: Kept }),
     ]),
   ),
 );
@@ -322,6 +331,26 @@ const gateway = (outside: Outer) =>
         { _tag: "Refunded", payment, reference: `back-${key}`, amount },
       ]),
     forget: (token) => called(outside, `forget ${Redacted.value(token)}`),
+    keep: ({ customer }) =>
+      Effect.as(called(outside, `keep ${customer.name}`), {
+        _tag: "Redirect",
+        url: new URL(`https://pay.example/keep/${customer.id}`),
+      }),
+    // Someone who comes back without a session has given nothing yet.
+    kept: (customer, { session }) =>
+      Effect.as(
+        called(outside, `kept ${customer.name}`),
+        session === undefined
+          ? []
+          : [
+              {
+                _tag: "Kept",
+                customerId: customer.id,
+                kept: { token: Redacted.make(session), label: "Visa •••• 4242", expires: "2030-01" },
+              },
+            ],
+      ),
+    change: (token, { expires }) => called(outside, `change ${Redacted.value(token)} to ${expires}`),
   }));
 
 const authority = (outside: Outer) =>
@@ -498,7 +527,12 @@ const furnish = Effect.gen(function* () {
   yield* Modules.saveGateway({
     name: "stripe",
     enabled: true,
-    settings: { secretKey: Redacted.make("sk"), webhookSecret: Redacted.make("whsec"), saveCards: true },
+    settings: {
+      secretKey: Redacted.make("sk"),
+      webhookSecret: Redacted.make("whsec"),
+      keepMethods: true,
+      publishableKey: "",
+    },
   });
   yield* Modules.saveRegistrar({
     name: "namesilo",

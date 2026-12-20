@@ -222,6 +222,10 @@ export const settings: Messages["settings"] = {
       label: "Cobrar formas de pagamento salvas",
       help: "Com 0, elas são cobradas no dia do vencimento.",
     },
+    payMethodsRemovable: {
+      label: "Permitir que os clientes removam formas de pagamento salvas",
+      help: "Caso contrário, só a equipe pode removê-las, para que as renovações sejam cobradas como combinado. Os clientes sempre podem adicionar outras e escolher qual é cobrada.",
+    },
     lateFee: {
       label: "Cobrar multa por atraso",
       help: "É acrescentada uma vez a uma fatura que continua sem pagamento.",
@@ -442,14 +446,15 @@ export const modules: Messages["modules"] = {
     guest: "Tipo de convidado",
     instructions: "Instruções de pagamento",
     ip: "Endereço IP",
+    keepMethods: "Salvar formas de pagamento para renovações",
     memoryMegabytes: "Memória (MB)",
     node: "Nó",
     package: "Pacote",
     plan: "Plano de serviço",
+    publishableKey: "Chave publicável",
     reseller: "Conta de revenda",
     resellerId: "ID de revenda",
     sandbox: "Ambiente de testes",
-    saveCards: "Salvar cartões para renovações",
     secret: "Segredo",
     secretKey: "Chave secreta",
     start: "Iniciar após a criação",
@@ -487,8 +492,10 @@ export const modules: Messages["modules"] = {
     "resellerclub.customerId": "O cliente na ResellerClub em cujo nome todos os domínios são registrados.",
     "resellerclub.resellerId": "Aparece no seu perfil no painel da ResellerClub.",
     "resellerclub.sandbox": "Usa test.httpapi.com, que exige uma conta de demonstração.",
-    "stripe.saveCards":
-      "Os clientes podem salvar o cartão ao pagar, e as renovações passam a ser cobradas automaticamente.",
+    "stripe.keepMethods":
+      "Os cartões e as contas bancárias com que os clientes pagam ficam salvos na Stripe, e as renovações passam a ser cobradas automaticamente.",
+    "stripe.publishableKey":
+      "Ao lado da chave secreta, começa com pk_. Com ela, os clientes pagam em um formulário da Stripe nas suas páginas, com tudo o que a Stripe oferece para o valor e o país deles. Sem ela, pagam em uma página da Stripe.",
     "stripe.secretKey": "No painel da Stripe, em Developers > API keys. Começa com sk_ ou rk_.",
     "stripe.webhookSecret":
       "Crie um endpoint de webhook no painel da Stripe com o endereço e os eventos acima. Depois, copie a chave de assinatura, que começa com whsec_.",

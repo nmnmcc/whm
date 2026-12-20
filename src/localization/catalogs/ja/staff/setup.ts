@@ -109,6 +109,7 @@ export const setup: StaffTexts["setup"] = {
       collect: "支払い期限まで",
       late: "支払い期限の後",
       credit: "残高のチャージ",
+      kept: "保存されたお支払い方法",
       orders: "注文",
       unpaid: "未払いのサービス",
       customers: "顧客ができること",

@@ -109,6 +109,7 @@ export const setup: StaffTexts["setup"] = {
       collect: "到期日之前",
       late: "到期日之後",
       credit: "餘額儲值",
+      kept: "已儲存的付款方式",
       orders: "訂單",
       unpaid: "未付款的服務",
       customers: "客戶可以做什麼",

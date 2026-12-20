@@ -108,6 +108,7 @@ export const activity: Messages["activity"] = (format) => ({
   PayMethodKept: ({ label }) => `Saved the payment method ${label}`,
   PayMethodPreferred: ({ label }) => `Chose the payment method ${label} for automatic payments`,
   PayMethodRemoved: ({ label }) => `Removed the payment method ${label}`,
+  PayMethodChanged: ({ label }) => `Changed the payment method ${label}`,
   OrderPlaced: ({ order }) => `Placed order ${order}`,
   OrderAccepted: ({ order }) => `Accepted order ${order}`,
   OrderCancelled: ({ order }) => `Cancelled order ${order}`,

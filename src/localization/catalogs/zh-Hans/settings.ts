@@ -180,6 +180,10 @@ export const settings: Messages["settings"] = {
       help: "客户可选择未付账单并一次付清总额。每张账单保持不变，并分得各自的款项。员工始终可以发起合并付款。",
     },
     chargeDaysBefore: { label: "从已保存的付款方式扣款", help: "填 0 则在到期日当天扣款。" },
+    payMethodsRemovable: {
+      label: "允许客户删除已保存的付款方式",
+      help: "否则只有员工可以删除，以便续费按约定扣款。客户始终可以添加其他付款方式，并选择用哪一个扣款。",
+    },
     lateFee: { label: "收取逾期费用", help: "对仍未支付的账单加收一次。" },
     cancelInvoicesAfter: {
       label: "取消未付账单",
@@ -340,14 +344,15 @@ export const modules: Messages["modules"] = {
     guest: "实例类型",
     instructions: "付款说明",
     ip: "IP 地址",
+    keepMethods: "保存付款方式用于续费",
     memoryMegabytes: "内存（MB）",
     node: "节点",
     package: "套餐",
     plan: "服务方案",
+    publishableKey: "可发布密钥",
     reseller: "代理商账户",
     resellerId: "代理商 ID",
     sandbox: "测试环境",
-    saveCards: "保存银行卡用于续费",
     secret: "密钥",
     secretKey: "私密密钥",
     start: "创建后启动",
@@ -380,7 +385,9 @@ export const modules: Messages["modules"] = {
     "resellerclub.customerId": "ResellerClub 中的客户，所有域名都注册在其名下。",
     "resellerclub.resellerId": "显示在 ResellerClub 控制面板的个人资料中。",
     "resellerclub.sandbox": "使用 test.httpapi.com，需要演示账户。",
-    "stripe.saveCards": "客户付款时可以保存银行卡，之后的续费会自动扣款。",
+    "stripe.keepMethods": "客户付款所用的银行卡和银行账户保存在 Stripe，之后的续费会自动扣款。",
+    "stripe.publishableKey":
+      "位于私密密钥旁边，以 pk_ 开头。填写后，客户在您页面上的 Stripe 表单中付款，可使用 Stripe 根据金额和所在国家提供的所有方式；不填写则在 Stripe 的页面上付款。",
     "stripe.secretKey": "位于 Stripe Dashboard 的 Developers > API keys，以 sk_ 或 rk_ 开头。",
     "stripe.webhookSecret":
       "请在 Stripe Dashboard 中用上方的地址和事件创建 Webhook 端点，然后复制以 whsec_ 开头的签名密钥。",

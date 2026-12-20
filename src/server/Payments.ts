@@ -8,12 +8,23 @@
 import { and, eq, sql } from "drizzle-orm";
 import { Array, Effect, Option, Predicate, Redacted, Schema, Struct } from "effect";
 
+import { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import { type NotFound, Refused } from "#domain/Errors";
 import type { CorrectionId, CustomerId, InvoiceId, PayableId, PayMethodId, TransactionId } from "#domain/Ids";
 import { GatewayName } from "#domain/Modules";
 import { inDecimals, type Money } from "#domain/Money";
-import type { Checkout, PayMethodView, Refund, Unpaid } from "#domain/Payments";
+import type {
+  Checkout,
+  Keepers,
+  Keeping as KeepingView,
+  KeptOutcome,
+  PayMethodEdit,
+  PayMethodView,
+  Refund,
+  Side,
+  Unpaid,
+} from "#domain/Payments";
 
 import { Actor } from "./Actor.ts";
 import { remembering } from "./database/Changes.ts";
@@ -26,7 +37,7 @@ import { exclusively } from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import * as Modules from "./Modules.ts";
-import type { Event, Kept, Notification, Payable } from "./modules/Gateway.ts";
+import type { Event, Holder, Keeping, Kept, Notification, Payable } from "./modules/Gateway.ts";
 import { isRefusal, type ModuleError } from "./modules/ModuleError.ts";
 import {
   Account,
@@ -38,11 +49,12 @@ import {
   inquiry,
   ofAccount,
   Office,
+  office,
   operation,
   withAccount,
 } from "./Operation.ts";
 import * as Payables from "./Payables.ts";
-import { returnPage } from "./Site.ts";
+import { keptPage, payMethodsPage, returnPage } from "./Site.ts";
 
 /** What is paid, and whose it is. What belongs to someone else is not found. */
 export interface Subject {
@@ -89,6 +101,23 @@ const keep = Effect.fnUntraced(function* (gateway: GatewayName, { token, label, 
       .returning({ isNew: sql<boolean>`xmax = 0` })
   );
   if (Array.some(added, Struct.get("isNew"))) yield* auditAccount({ _tag: "PayMethodKept", label });
+});
+
+/** Takes in what a processor now knows of a kept payment method, such as the end of a card that the bank sent anew. */
+const renew = Effect.fnUntraced(function* (gateway: GatewayName, { expires, label, token }: Kept) {
+  const { read } = yield* Database;
+  const { payMethods } = tables;
+  const found = yield* inquiry(read.query.payMethods.findFirst({ where: { gateway, token: Redacted.value(token) } }));
+  if (found === undefined) return;
+  yield* operation(
+    withAccount(found.customerId)(
+      Effect.gen(function* () {
+        const writer = yield* Writer;
+        yield* writer.update(payMethods).set({ label, expires }).where(eq(payMethods.id, found.id));
+        yield* auditAccount({ _tag: "PayMethodChanged", label });
+      }),
+    ),
+  );
 });
 
 /** The invoices that an event is about. */
@@ -183,6 +212,8 @@ const bookRefund = Effect.fnUntraced(function* (
 const bookEvent = Effect.fnUntraced(
   function* (gateway: GatewayName, event: Event, terms: Terms) {
     if (event._tag === "Refunded") return yield* bookRefund(gateway, event, terms);
+    if (event._tag === "Kept") return yield* operation(withAccount(event.customerId)(keep(gateway, event.kept)));
+    if (event._tag === "Renewed") return yield* renew(gateway, event.kept);
     const { payableId } = event;
     const named = { gateway, reference: event.reference };
     return yield* operation(
@@ -202,12 +233,15 @@ const bookEvent = Effect.fnUntraced(
   (effect, name) => Effect.provideService(effect, Actor, { _tag: "Gateway", name }),
 );
 
+/** What an event is about, as the staff find it at the processor. */
+const referenceOf = (event: Event) => ("reference" in event ? event.reference : event.kept.label);
+
 /** Tells the staff what cannot be booked, because the money has moved all the same. */
 const unbooked = (gateway: GatewayName, event: Event) => (error: NotFound | Refused) =>
   Modules.log({
     module: gateway,
     action: "booking",
-    request: event.reference,
+    request: referenceOf(event),
     response: error._tag === "Refused" ? error.rule : "There is no such invoice or payment.",
     failed: true,
   });
@@ -228,9 +262,14 @@ const book = (gateway: GatewayName, events: ReadonlyArray<Event>, terms: Terms =
 const tries = { limit: 30, window: "1 hour" } as const;
 const allow = (customerId: CustomerId) => Limits.allow(["pay", customerId], tries);
 
+/** The customer of the account, as a processor sees them. */
+const holder = Effect.map(Account, ({ customer }): Holder => ({
+  ...Struct.pick(customer, ["id", "name", "email", "language"]),
+  country: customer.address?.country ?? null,
+}));
+
 /** What is paid, as a processor sees it. */
 const payableOf = Effect.fnUntraced(function* (id: PayableId, gateway: GatewayName) {
-  const { customer } = yield* Account;
   const { settings } = yield* Office;
   const { messages } = yield* accountWording;
   const invoices = yield* Payables.openOf(id);
@@ -240,10 +279,7 @@ const payableOf = Effect.fnUntraced(function* (id: PayableId, gateway: GatewayNa
     number,
     amount: yield* accountMoney(Payables.balanceOf(invoices)),
     description: messages.invoice.payment(number, settings.companyName),
-    customer: {
-      ...Struct.pick(customer, ["id", "name", "email", "language"]),
-      country: customer.address?.country ?? null,
-    },
+    customer: yield* holder,
     returnUrl: yield* returnPage(id, gateway),
     cancelUrl: yield* Payables.pageOf(id),
   } satisfies Payable;
@@ -259,7 +295,7 @@ export const checkout = Effect.fn("Payments.checkout")(function* (subject: Subje
   const payable = yield* beginning(subject, gateway);
   const begun = yield* opened.checkout(payable).pipe(Modules.logged(gateway, "checkout", payable.number));
   return (
-    begun._tag === "Redirect" ? begun : { ...begun, ...Struct.pick(payable, ["number", "amount"]) }
+    begun._tag === "Instructions" ? { ...begun, ...Struct.pick(payable, ["number", "amount"]) } : begun
   ) satisfies Checkout;
 });
 
@@ -328,11 +364,16 @@ export const methodsOf = Effect.fn("Payments.methodsOf")(function* (customerId: 
   const { read } = yield* Database;
   const found = yield* read.query.payMethods.findMany({
     where: { customerId },
-    columns: { id: true, gateway: true, label: true, expires: true },
+    columns: { id: true, gateway: true, label: true, name: true, expires: true, address: true },
     orderBy: { isDefault: "desc", id: "desc" },
   });
+  const usable = yield* available;
   // If the customer has removed the one they chose, the latest takes its place.
-  return Array.map(found, (method, index): PayMethodView => ({ ...method, isDefault: index === 0 }));
+  return Array.map(found, (method, index): PayMethodView => ({
+    ...method,
+    isDefault: index === 0,
+    isUsable: Array.contains(usable, method.gateway),
+  }));
 });
 
 /** The payment methods of the account. */
@@ -522,6 +563,119 @@ export const available = remembering<ReadonlyArray<GatewayName>>()(
   ).pipe(Effect.withSpan("Payments.available")),
 );
 
+/** The processors with which customers can have a payment method kept without paying. */
+export const keepers = remembering<ReadonlyArray<GatewayName>>()(
+  "keepers",
+  Effect.flatMap(available, (names) =>
+    Effect.filter(names, (name) =>
+      Modules.gateway(name).pipe(
+        Effect.map((opened) => opened.keep !== undefined),
+        Effect.orElseSucceed(() => false),
+      ),
+    ),
+  ).pipe(Effect.withSpan("Payments.keepers")),
+);
+
+/** What someone on a side can do to the kept payment methods of a customer. Staff can remove them in any case. */
+export const keepersFor = Effect.fn("Payments.keepersFor")(function* (side: Side) {
+  const { settings } = yield* office;
+  return { gateways: yield* keepers, canRemove: side === "staff" || settings.payMethodsRemovable } satisfies Keepers;
+});
+
+/** The hosts that the forms of processors on the pages for customers load from and talk to. */
+export const formHosts = remembering<ReadonlyArray<string>>()(
+  "formHosts",
+  Effect.flatMap(available, (names) =>
+    Effect.forEach(names, (name) =>
+      Modules.gateway(name).pipe(
+        Effect.map((opened) => opened.hosts ?? []),
+        Effect.orElseSucceed(() => []),
+      ),
+    ),
+  ).pipe(Effect.map(Array.flatten), Effect.withSpan("Payments.formHosts")),
+);
+
+/** Who has a payment method kept, as a processor sees them, and where they come back to on which side. */
+const keepingOf = Effect.fnUntraced(function* (gateway: GatewayName, side: Side) {
+  const { currency, customer } = yield* Account;
+  return {
+    customer: yield* holder,
+    onPage: side === "customer",
+    currency: currency.code,
+    returnUrl: yield* keptPage(side, customer.id, gateway),
+    cancelUrl: yield* payMethodsPage(side, customer.id),
+  } satisfies Keeping;
+});
+
+/** Begins to keep a payment method without a payment: where the customer gives it, on the page or at the processor. */
+export const beginKeeping = Effect.fn("Payments.beginKeeping")(function* (
+  customerId: CustomerId,
+  gateway: GatewayName,
+  side: Side,
+) {
+  yield* allow(customerId);
+  const opened = yield* Modules.gateway(gateway);
+  if (opened.keep === undefined) return yield* Ledger.refuse("gateway_disabled");
+  const keeping = yield* keepingOf(gateway, side).pipe(ofAccount(customerId), inquiry);
+  const begun: KeepingView = yield* opened.keep(keeping).pipe(Modules.logged(gateway, "keep", customerId));
+  return begun;
+});
+
+/**
+ * Finishes keeping a payment method when someone comes back from the
+ * processor, whoever it is: it counts only what the processor says.
+ */
+export const finishKeeping = Effect.fn("Payments.finishKeeping")(function* (
+  customerId: CustomerId,
+  gateway: GatewayName,
+  parameters: Readonly<Record<string, string>>,
+) {
+  yield* allow(customerId);
+  const opened = yield* Modules.formerGateway(gateway);
+  if (opened.kept === undefined) return "pending" satisfies KeptOutcome;
+  const customer = yield* holder.pipe(ofAccount(customerId), inquiry);
+  const events = yield* opened.kept(customer, parameters).pipe(Modules.logged(gateway, "kept", customerId));
+  yield* book(gateway, events);
+  const outcome: KeptOutcome = Array.some(events, ({ _tag }) => _tag === "Kept") ? "kept" : "pending";
+  return outcome;
+});
+
+const sameAddress = Schema.toEquivalence(Schema.NullOr(Address));
+
+/**
+ * Changes a kept payment method of the account. The processor learns first
+ * what it needs to know, so that nothing is kept here that it does not know.
+ */
+export const edit = Effect.fn("Payments.edit")(function* (
+  customerId: CustomerId,
+  id: PayMethodId,
+  change: PayMethodEdit,
+) {
+  const method = yield* inquiry(asked(methodOf(customerId, id)));
+  // A bank account has no end, and a card never loses its end.
+  const changed = { ...change, expires: method.expires === null ? null : (change.expires ?? method.expires) };
+  const told = method.expires === changed.expires && sameAddress(method.address, changed.address);
+  const opened = yield* Modules.formerGateway(method.gateway);
+  if (!told && opened.change !== undefined) {
+    yield* opened
+      .change(Redacted.make(method.token), changed)
+      .pipe(Modules.logged(method.gateway, "change", method.label));
+  }
+  const { payMethods } = tables;
+  yield* operation(
+    withAccount(customerId)(
+      Effect.gen(function* () {
+        const writer = yield* Writer;
+        yield* writer
+          .update(payMethods)
+          .set(changed)
+          .where(and(eq(payMethods.customerId, customerId), eq(payMethods.id, id)));
+        yield* auditAccount({ _tag: "PayMethodChanged", label: method.label });
+      }),
+    ),
+  );
+});
+
 /** Makes a kept payment method the one that is charged. */
 export const prefer = Effect.fn("Payments.prefer")(function* (id: PayMethodId) {
   const writer = yield* Writer;
@@ -567,4 +721,12 @@ export const forget = Effect.fn("Payments.forget")(function* (customerId: Custom
       Effect.logWarning("A payment method was not forgotten", error),
     ),
   );
+});
+
+/** Has a customer remove a payment method, if the operator lets them. */
+export const forgetOwn = Effect.fn("Payments.forgetOwn")(function* (customerId: CustomerId, id: PayMethodId) {
+  const { settings } = yield* office;
+  return settings.payMethodsRemovable
+    ? yield* forget(customerId, id)
+    : yield* Ledger.refuse("pay_method_removal_closed");
 });

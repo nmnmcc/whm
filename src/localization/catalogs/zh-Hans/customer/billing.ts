@@ -27,9 +27,10 @@ export const billing: CustomerTexts["billing"] = {
     gateway: {
       banktransfer: "通过银行转账付款",
       paypal: "使用 PayPal 付款",
-      stripe: "使用银行卡付款",
+      stripe: "使用银行卡或银行账户付款",
     },
     stored: (method: string) => `使用 ${method} 付款`,
+    payAmount: (amount: string) => `支付 ${amount}`,
     credit: (amount: string) => `使用余额 ${amount}`,
     noWay: "此账单无法在此付款，请与我们联系。",
     transfer: {
@@ -62,14 +63,8 @@ export const billing: CustomerTexts["billing"] = {
     empty: "余额尚无变动。",
   },
   payMethods: {
-    intro: "由支付平台为您保存。账单到期时，将从默认付款方式扣款。",
-    empty: "暂无。您用来支付账单的银行卡会为下次付款保存，并显示在这里。",
-    method: "付款方式",
-    expired: "已过期",
-    isDefault: "默认",
-    prefer: "设为默认",
-    question: (method: string) => `要删除 ${method} 吗？`,
-    consequence: "今后不再从中扣款。如需重新保存，请用它支付一张账单。",
+    intro: "支付平台为您保管这些付款方式。账单到期时，会从默认扣款的付款方式中扣款。",
+    empty: "尚未保存任何付款方式。您可以添加一个，或用银行卡或银行账户支付账单，以便下次使用。",
   },
   corrections: { about: "它们用于调整已开具账单的应付金额。", reason: "原因", empty: "您的账单没有此类单据。" },
   quotes: {

@@ -200,6 +200,9 @@ catalogs:
     '@nmnmcc/material':
       specifier: 0.4.0
       version: 0.4.0
+    '@stripe/stripe-js':
+      specifier: ^10.5.1
+      version: 10.5.1
     '@types/fontkit':
       specifier: ^2.0.9
       version: 2.0.9
@@ -316,6 +319,9 @@ importers:
       '@nmnmcc/material':
         specifier: 'catalog:'
         version: 0.4.0(effect@4.2.1)
+      '@stripe/stripe-js':
+        specifier: 'catalog:'
+        version: 10.5.1
       drizzle-orm:
         specifier: 'catalog:'
         version: 1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1)
@@ -1228,6 +1234,10 @@ packages:
 
   '@shikijs/vscode-textmate@10.1.0':
     resolution: {integrity: sha512-cVBuhDQjBZaNMTwBquYfPydrUP+E3hE6oYGasx8h6ZrODIM7/r+gxLDXdd66oszbrggZHEntdE6j+5gYIVyMWQ==}
+
+  '@stripe/stripe-js@10.5.1':
+    resolution: {integrity: sha512-tDWLuYzdwr6r4nFHFPz8M29NZJ6Q0UhJmuqN8+nsWIWCXw29np/7xlmB5P3PC2XEwPbkr7Kf6FTzPV696Umr0g==}
+    engines: {node: '>=12.16'}
 
   '@ts-morph/common@0.29.1':
     resolution: {integrity: sha512-P6hGYQ+taPsxmoY4svs0uFNiaLdOPDE+F5FqTBwoA76x8HmEggQXbEhSo78ZsyrGzUxbQfdr/5P7lHYUHF0r2Q==}
@@ -2989,6 +2999,8 @@ snapshots:
       '@types/hast': 3.0.5
 
   '@shikijs/vscode-textmate@10.1.0': {}
+
+  '@stripe/stripe-js@10.5.1': {}
 
   '@ts-morph/common@0.29.1':
     dependencies:

@@ -225,6 +225,10 @@ export const settings: Messages["settings"] = {
       help: "Offene Rechnungen lassen sich auswählen und in einer Summe bezahlen. Jede Rechnung bleibt bestehen und erhält ihren Anteil. Ihr Team kann das in jedem Fall anbieten.",
     },
     chargeDaysBefore: { label: "Hinterlegte Zahlungsmittel belasten", help: "Bei 0 geschieht das am Fälligkeitstag." },
+    payMethodsRemovable: {
+      label: "Kundschaft darf hinterlegte Zahlungsmittel entfernen",
+      help: "Sonst kann nur das Team sie entfernen, damit Verlängerungen wie vereinbart abgebucht werden. Weitere hinzufügen und wählen, welches belastet wird, kann die Kundschaft immer.",
+    },
     lateFee: { label: "Mahngebühr berechnen", help: "Sie kommt einmal zu einer überfälligen Rechnung hinzu." },
     cancelInvoicesAfter: {
       label: "Unbezahlte Rechnungen stornieren",
@@ -445,14 +449,15 @@ export const modules: Messages["modules"] = {
     guest: "Art des Gasts",
     instructions: "Zahlungshinweise",
     ip: "IP-Adresse",
+    keepMethods: "Zahlungsmittel für Verlängerungen hinterlegen",
     memoryMegabytes: "Arbeitsspeicher (MB)",
     node: "Knoten",
     package: "Paket",
     plan: "Serviceplan",
+    publishableKey: "Veröffentlichbarer Schlüssel",
     reseller: "Reseller-Konto",
     resellerId: "Reseller-ID",
     sandbox: "Testumgebung",
-    saveCards: "Karten für Verlängerungen speichern",
     secret: "Secret",
     secretKey: "Geheimer Schlüssel",
     start: "Nach dem Erstellen starten",
@@ -494,8 +499,10 @@ export const modules: Messages["modules"] = {
     "resellerclub.customerId": "Das Kundenkonto bei ResellerClub, unter dem alle Domains registriert werden.",
     "resellerclub.resellerId": "Steht in Ihrem Profil im Control Panel von ResellerClub.",
     "resellerclub.sandbox": "Verwendet test.httpapi.com, wofür ein Demokonto nötig ist.",
-    "stripe.saveCards":
-      "Beim Bezahlen kann die Karte gespeichert werden. Verlängerungen werden dann automatisch abgebucht.",
+    "stripe.keepMethods":
+      "Karten und Bankkonten, mit denen die Kundschaft bezahlt, werden bei Stripe hinterlegt. Verlängerungen werden dann automatisch abgebucht.",
+    "stripe.publishableKey":
+      "Neben dem geheimen Schlüssel, beginnt mit pk_. Damit bezahlt die Kundschaft in einem Formular von Stripe auf Ihren Seiten, mit allem, was Stripe für den Betrag und das jeweilige Land anbietet. Ohne ihn wird auf einer Seite von Stripe bezahlt.",
     "stripe.secretKey": "Im Stripe-Dashboard unter Developers > API keys. Er beginnt mit sk_ oder rk_.",
     "stripe.webhookSecret":
       "Legen Sie im Stripe-Dashboard einen Webhook-Endpunkt mit der Adresse und den Ereignissen von oben an. Kopieren Sie dann seinen Signaturschlüssel, der mit whsec_ beginnt.",

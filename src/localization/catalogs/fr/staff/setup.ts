@@ -113,6 +113,7 @@ export const setup: StaffTexts["setup"] = {
       collect: "Jusqu’à l’échéance",
       late: "Après l’échéance",
       credit: "Achat de crédit",
+      kept: "Moyens de paiement enregistrés",
       orders: "Commandes",
       unpaid: "Services impayés",
       customers: "Ce que les clients peuvent faire",

@@ -27,9 +27,10 @@ export const billing: CustomerTexts["billing"] = {
     gateway: {
       banktransfer: "Pagar por transferência bancária",
       paypal: "Pagar com PayPal",
-      stripe: "Pagar com cartão",
+      stripe: "Pagar com cartão ou conta bancária",
     },
     stored: (method: string) => `Pagar com ${method}`,
+    payAmount: (amount: string) => `Pagar ${amount}`,
     credit: (amount: string) => `Usar ${amount} do seu crédito`,
     noWay: "Esta fatura não pode ser paga aqui. Escreva para nós.",
     transfer: {
@@ -62,14 +63,9 @@ export const billing: CustomerTexts["billing"] = {
     empty: "Seu crédito ainda não mudou.",
   },
   payMethods: {
-    intro: "O provedor de pagamento as guarda para você. Quando uma fatura vence, a forma padrão é cobrada.",
-    empty: "Ainda não há nenhuma. Um cartão usado para pagar uma fatura é guardado para a próxima vez e aparece aqui.",
-    method: "Forma de pagamento",
-    expired: "Vencida",
-    isDefault: "Padrão",
-    prefer: "Tornar padrão",
-    question: (method: string) => `Remover ${method}?`,
-    consequence: "Ela não será mais cobrada. Para tê-la aqui de novo, pague uma fatura com ela.",
+    intro: "O provedor de pagamento as guarda para você. Quando uma fatura vence, a forma cobrada por padrão a paga.",
+    empty:
+      "Ainda não há forma de pagamento salva. Adicione uma, ou pague uma fatura com cartão ou conta bancária para salvá-la para a próxima vez.",
   },
   corrections: {
     about: "Elas alteram o valor de uma fatura já emitida.",

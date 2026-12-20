@@ -59,7 +59,7 @@ import { ActivityFilter, FailureFilter, ModuleLogFilter } from "#domain/Logs";
 import { StaffMailFilter } from "#domain/Mail";
 import { AuthorityName, GatewayName, RegistrarName } from "#domain/Modules";
 import { StaffOrderFilter } from "#domain/Orders";
-import { TransactionFilter } from "#domain/Payments";
+import { PayMethodsSearch, TransactionFilter } from "#domain/Payments";
 import { PromotionFilter } from "#domain/Promotions";
 import { StaffQuoteFilter } from "#domain/Quotes";
 import { ReportFilter, ReportName } from "#domain/Reports";
@@ -105,6 +105,10 @@ export const StaffRoute = Route.union({
   CustomerTaxId: Route.make("/admin/customers/:id/tax-id", {
     params: { id: CustomerId },
     search: TaxIdCheckFilter.fields,
+  }),
+  CustomerPayMethods: Route.make("/admin/customers/:id/payment-methods", {
+    params: { id: CustomerId },
+    search: PayMethodsSearch,
   }),
   CustomerMails: Route.make("/admin/customers/:id/mails", {
     params: { id: CustomerId },
@@ -329,6 +333,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   CustomerProfile: "customers",
   CustomerContacts: "customers",
   CustomerCredit: ["customers", "billing"],
+  CustomerPayMethods: ["customers", "billing"],
   CustomerTaxId: "customers",
   CustomerMails: "customers",
   CustomerMail: "customers",

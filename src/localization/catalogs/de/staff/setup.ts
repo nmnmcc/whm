@@ -111,6 +111,7 @@ export const setup: StaffTexts["setup"] = {
       collect: "Bis zur Fälligkeit",
       late: "Nach der Fälligkeit",
       credit: "Guthaben aufladen",
+      kept: "Hinterlegte Zahlungsmittel",
       orders: "Bestellungen",
       unpaid: "Unbezahlte Dienste",
       customers: "Was im Kundenkonto möglich ist",

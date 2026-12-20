@@ -25,7 +25,7 @@ import {
 } from "#domain/Ids";
 import { InvoiceFilter } from "#domain/Invoices";
 import { OrderFilter } from "#domain/Orders";
-import { Unpaid } from "#domain/Payments";
+import { PayMethodsSearch, Unpaid } from "#domain/Payments";
 import { QuoteFilter } from "#domain/Quotes";
 import { ServiceFilter } from "#domain/Services";
 import { TicketNumber } from "#domain/Support";
@@ -59,7 +59,7 @@ export const CustomerRoute = Route.union({
   Contacts: Route.make("/account/contacts", { search: { edit: Schema.optionalKey(Schema.Union([New, ContactId])) } }),
   Mails: Route.make("/account/mails", { search: { before: Schema.optionalKey(EmailLogId) } }),
   Mail: Route.make("/account/mails/:id", { params: { id: EmailLogId } }),
-  PayMethods: Route.make("/account/payment-methods"),
+  PayMethods: Route.make("/account/payment-methods", { search: PayMethodsSearch }),
   Affiliate: Route.make("/account/affiliate", {
     search: { commissions: Schema.optionalKey(CommissionId), payouts: Schema.optionalKey(PayoutId) },
   }),

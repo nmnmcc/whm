@@ -136,6 +136,8 @@ export const Activity = Schema.TaggedUnion({
   /** It is the one that is charged by itself from now on. */
   PayMethodPreferred: { label: Text },
   PayMethodRemoved: { label: Text },
+  /** Its name, its end or the address of its bills, or what its processor knows of it. */
+  PayMethodChanged: { label: Text },
 
   OrderPlaced: Order,
   OrderAccepted: Order,

@@ -49,6 +49,7 @@ catalog:
   "@fontsource-variable/roboto": 5.3.1
   "@types/fontkit": ^2.0.9
   material-symbols: 0.51.0
+  "@stripe/stripe-js": ^10.5.1
 
 # It only starts the compiler, which any version allows.
 peerDependencyRules:

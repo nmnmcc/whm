@@ -28,12 +28,16 @@ import {
   StaffInvoiceView,
   Withdrawal,
 } from "../Invoices.ts";
+import { GatewayName } from "../Modules.ts";
 import { Page } from "../Page.ts";
 import {
   MoneyIn,
   MoneyOut,
   Outcome,
+  Keepers,
+  Keeping,
   PaymentLink,
+  PayMethodEdit,
   PayMethodView,
   ReceivedPayment,
   Refund,
@@ -50,6 +54,7 @@ const error = [Refused, NotFound];
 const invoice = { id: InvoiceId };
 const customer = { id: CustomerId };
 const billable = { id: BillableId };
+const payMethod = { id: CustomerId, method: PayMethodId };
 
 export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
   .add(
@@ -223,6 +228,24 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: Schema.Array(PayMethodView),
       error,
     }),
+    HttpApiEndpoint.get("payMethodKeepers", "/payment-method-keepers", { success: Keepers, error }),
+    /** Begins to keep a payment method for a customer: where it is given, which may be on a page of the processor. */
+    HttpApiEndpoint.post("keepPayMethod", "/customers/:id/payment-methods", {
+      params: customer,
+      payload: Schema.Struct({ gateway: GatewayName }),
+      success: Keeping,
+      error,
+    }),
+    HttpApiEndpoint.post("preferPayMethod", "/customers/:id/payment-methods/:method/default", {
+      params: payMethod,
+      error,
+    }),
+    HttpApiEndpoint.patch("editPayMethod", "/customers/:id/payment-methods/:method", {
+      params: payMethod,
+      payload: PayMethodEdit,
+      error,
+    }),
+    HttpApiEndpoint.delete("removePayMethod", "/customers/:id/payment-methods/:method", { params: payMethod, error }),
   )
   .annotate(NeedsOfStaff, "billing")
   .middleware(StaffAccess)

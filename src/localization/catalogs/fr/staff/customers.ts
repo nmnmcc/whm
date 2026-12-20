@@ -116,6 +116,11 @@ export const customers: StaffTexts["customers"] = {
     reference: "Référence",
     checkedAt: "Interrogée le",
   },
+  payMethods: {
+    intro:
+      "Le prestataire de paiement les conserve. Lorsqu’une facture du client arrive à échéance, celui qui est débité par défaut la règle. Le prestataire vérifie une carte ou un compte bancaire ajouté ici, et le client devra peut-être le confirmer.",
+    empty: "Aucun moyen de paiement n’est enregistré pour ce client.",
+  },
   credit: {
     intro: "Le crédit sert automatiquement à payer les nouvelles factures.",
     change: "Modifier le crédit",

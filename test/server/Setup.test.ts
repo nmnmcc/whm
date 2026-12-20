@@ -141,7 +141,12 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
       assert.deepStrictEqual(gateways, [
         { name: "banktransfer", enabled: false, settings: null, secrets: [] },
         { name: "paypal", enabled: false, settings: null, secrets: [] },
-        { name: "stripe", enabled: true, settings: { saveCards: true }, secrets: ["secretKey", "webhookSecret"] },
+        {
+          name: "stripe",
+          enabled: true,
+          settings: { keepMethods: true, publishableKey: "" },
+          secrets: ["secretKey", "webhookSecret"],
+        },
       ]);
       const registrars = yield* inquiry(Modules.registrarList);
       yield* Schema.decodeEffect(Schema.toType(Schema.Array(RegistrarView)), exact)(registrars);
@@ -151,12 +156,12 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
 
   test.effect("keep the secrets that a form leaves out, and need each of them once", () =>
     Effect.gen(function* () {
-      const settings = { saveCards: false, secretKey: Redacted.make("sk_new") };
+      const settings = { keepMethods: false, publishableKey: "", secretKey: Redacted.make("sk_new") };
       yield* Modules.saveGateway({ name: "stripe", enabled: false, settings });
       const stored = yield* inquiry(Modules.settingsOf("gateway:stripe"));
       assert.deepStrictEqual(Option.getOrNull(stored), {
         enabled: false,
-        settings: { saveCards: false, secretKey: "sk_new", webhookSecret: "whsec" },
+        settings: { keepMethods: false, publishableKey: "", secretKey: "sk_new", webhookSecret: "whsec" },
       });
       World.isWith(yield* Effect.flip(inquiry(Modules.gateway("stripe"))), { rule: "gateway_disabled" });
 
@@ -173,15 +178,15 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
   test.effect("are only saved if they work, unless nobody is to use them yet", () =>
     Effect.gen(function* () {
       const { calls, trouble } = yield* World.Outside;
-      const given = { name: "stripe", settings: { saveCards: false } } as const;
+      const given = { name: "stripe", settings: { keepMethods: false, publishableKey: "" } } as const;
       yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "Wrong key." }));
       World.isWith(yield* Effect.flip(Modules.saveGateway({ ...given, enabled: true })), { detail: "Wrong key." });
       const before = yield* inquiry(Modules.settingsOf("gateway:stripe"));
-      World.isWith(Option.getOrThrow(before).settings, { saveCards: true });
+      World.isWith(Option.getOrThrow(before).settings, { keepMethods: true });
 
       yield* Modules.saveGateway({ ...given, enabled: false });
       const after = yield* inquiry(Modules.settingsOf("gateway:stripe"));
-      World.isWith(Option.getOrThrow(after).settings, { saveCards: false });
+      World.isWith(Option.getOrThrow(after).settings, { keepMethods: false });
 
       yield* Ref.set(trouble, undefined);
       yield* Modules.saveGateway({ ...given, enabled: true });

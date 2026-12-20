@@ -109,6 +109,7 @@ export const setup = {
       collect: "Until the due date",
       late: "After the due date",
       credit: "Buying credit",
+      kept: "Kept payment methods",
       orders: "Orders",
       unpaid: "Unpaid services",
       customers: "What customers may do",

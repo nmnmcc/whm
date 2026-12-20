@@ -117,7 +117,15 @@ export const registrars = {
 export const gateways = {
   banktransfer: connection("", { instructions: TranslatedBody }, {}),
   paypal: connection("PayPal", { clientId: Line, webhookId: Line, sandbox: Schema.Boolean }, { secret: Secret }),
-  stripe: connection("Stripe", { saveCards: Schema.Boolean }, { secretKey: Secret, webhookSecret: Secret }),
+  stripe: connection(
+    "Stripe",
+    {
+      keepMethods: Schema.Boolean,
+      /** With it, customers pay in a form of Stripe on the page. Without it, on a page of Stripe. */
+      publishableKey: OptionalLine.check(Schema.isPattern(/^(pk_\w+)?$/)),
+    },
+    { secretKey: Secret, webhookSecret: Secret },
+  ),
 } as const;
 
 /** Tax authorities that say whether a number is valid. Anyone may ask the one of the European Union. */
@@ -145,6 +153,8 @@ export const notifications = {
     "charge.refunded",
     "refund.created",
     "refund.updated",
+    "setup_intent.succeeded",
+    "payment_method.automatically_updated",
   ],
 } as const;
 
@@ -201,7 +211,8 @@ export type ExplainedSetting =
   | "resellerclub.customerId"
   | "resellerclub.resellerId"
   | "resellerclub.sandbox"
-  | "stripe.saveCards"
+  | "stripe.keepMethods"
+  | "stripe.publishableKey"
   | "stripe.secretKey"
   | "stripe.webhookSecret";
 

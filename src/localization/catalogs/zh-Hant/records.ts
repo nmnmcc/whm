@@ -143,6 +143,7 @@ export const activity: Messages["activity"] = (format) => ({
   PayMethodKept: ({ label }) => `儲存付款方式 ${label}`,
   PayMethodPreferred: ({ label }) => `將付款方式 ${label} 設為自動扣款方式`,
   PayMethodRemoved: ({ label }) => `移除付款方式 ${label}`,
+  PayMethodChanged: ({ label }) => `修改付款方式 ${label}`,
   OrderPlaced: ({ order }) => `送出訂單 ${order}`,
   OrderAccepted: ({ order }) => `接受訂單 ${order}`,
   OrderCancelled: ({ order }) => `取消訂單 ${order}`,
