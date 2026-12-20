@@ -219,6 +219,14 @@ export const mail: Messages["mail"] = {
         "Você pode repeti-la ou descartá-la aqui:\n{{link}}",
       ),
     },
+    StaffVisitorBlocked: {
+      subject: "Tentativas demais de acesso como {{email}}",
+      body: paragraphs(
+        "Alguém na rede {{network}} tentou entrar como equipe vezes demais sem sucesso, a última delas como {{email}}.",
+        "Ninguém pode entrar a partir dela até {{until}}.",
+        "Se não foi você nem alguém da equipe, veja o que mais veio dessa rede e bloqueie-a por mais tempo se for preciso:\n{{link}}",
+      ),
+    },
   },
   greeting: (name) => (name === null ? "Olá!" : `Olá, ${name}!`),
   signature: (company) => `Atenciosamente,\n${company}`,

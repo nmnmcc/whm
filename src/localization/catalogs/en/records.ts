@@ -148,6 +148,8 @@ export const activity: Messages["activity"] = (format) => ({
   SecondStepsRemoved: () => "Removed two-step sign-in",
   SignedIn: () => "Signed in",
   SignInFailed: () => "Failed to sign in",
+  VisitorBlocked: ({ network }) =>
+    `Nobody can sign in as staff from ${network} for a while after too many failed attempts`,
   ActingBegun: () => "Began to act for the customer",
   RecordSaved: ({ record, name }) => `Saved ${records[record]} ${name}`,
   RecordDeleted: ({ record, name }) => `Deleted ${records[record]} ${name}`,
@@ -171,6 +173,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   announcement: "announcement",
   apiKey: "API key",
   article: "article",
+  block: "blocked network",
   cannedReply: "canned reply",
   category: "category",
   contact: "contact",

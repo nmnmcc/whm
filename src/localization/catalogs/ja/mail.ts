@@ -218,6 +218,14 @@ export const mail: Messages["mail"] = {
         "再実行または破棄はこちらから行えます。\n{{link}}",
       ),
     },
+    StaffVisitorBlocked: {
+      subject: "{{email}} でのログイン失敗が続いています",
+      body: paragraphs(
+        "ネットワーク {{network}} から、スタッフとしてのログインの失敗が続きました。最後に試されたアドレスは {{email}} です。",
+        "{{until}} まで、このネットワークからは誰もログインできません。",
+        "ご自身や同僚によるものでない場合は、同じネットワークからのほかのアクセスを確認し、必要に応じてブロックの期間を延ばしてください。\n{{link}}",
+      ),
+    },
   },
   greeting: (name) => (name === null ? "お客様" : `${name} 様`),
   signature: (company) => `今後ともよろしくお願いいたします。\n${company}`,

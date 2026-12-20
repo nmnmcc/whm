@@ -1,10 +1,9 @@
 /** The administrators, what they may do, and the keys of the programs that act for them. */
-import { pipe, Result, Schema, SchemaTransformation } from "effect";
-import { IpInterface, IpNetwork } from "effect/net";
+import { Schema } from "effect";
 
 import { AdminId, ApiKeyId, DepartmentId, RoleId } from "./Ids.ts";
 import { Language } from "./Language.ts";
-import { expects } from "./Problem.ts";
+import { Network } from "./Network.ts";
 import { Email, Line, ZoneName } from "./Text.ts";
 import { Permission, StaffNotice } from "./Vocabulary.ts";
 
@@ -43,25 +42,6 @@ export const AdminView = Schema.Struct({
   createdAt: Schema.DateTimeUtc,
   lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
 });
-
-const networkOf = (text: string) =>
-  pipe(
-    IpInterface.fromString(text, { prefix: "optional" }),
-    Result.flatMap(({ address, prefixLength }) => IpNetwork.fromAddress(address, prefixLength)),
-  );
-
-/** A network of the internet. An address alone is one that has nothing else in it. */
-const Network = Schema.String.check(
-  Schema.makeFilter((text) => Result.isSuccess(networkOf(text)), expects("network")),
-).pipe(
-  Schema.decodeTo(
-    Schema.IpNetwork,
-    SchemaTransformation.transform({
-      decode: (text) => Result.getOrThrow(networkOf(text)),
-      encode: IpNetwork.format,
-    }),
-  ),
-);
 
 export const ApiKeyInput = Schema.Struct({
   description: Line,

@@ -33,6 +33,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffTicket: "To staff: message in a ticket",
     StaffAssignment: "To staff: ticket given to someone",
     StaffFailure: "To staff: failed task",
+    StaffVisitorBlocked: "To staff: too many failed sign-ins",
   },
   variable: {
     amount: "The amount that was paid out",
@@ -52,6 +53,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     message: "What was written in the ticket",
     name: "The name of the reader, if it is known",
     nameservers: "The name servers for the domain",
+    network: "The network that something came from",
     order: "The number of the order",
     owner: "The name of the new owner",
     password: "The password of the service",
@@ -64,6 +66,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     task: "What was to be done",
     ticket: "The number of the ticket",
     total: "The total amount",
+    until: "When it ends",
     username: "The user name of the service",
     validUntil: "The last day on which the quote can be accepted",
   },

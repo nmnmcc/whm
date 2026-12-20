@@ -98,6 +98,21 @@ export const setup: StaffTexts["setup"] = {
     second: "Deuxième taxe",
     levelHint: "Là où deux taxes sont dues, par exemple une du pays et une de la province, chacune a son niveau.",
   },
+  blocks: {
+    intro:
+      "Depuis ces réseaux, personne ne voit aucune page ni aucune réponse de l’API. Les notifications d’un prestataire de paiement n’en arrivent pas non plus.",
+    add: "Bloquer un réseau",
+    edit: "Modifier le blocage",
+    network: "Adresse ou réseau",
+    networkHint: "Par exemple 203.0.113.10 ou 203.0.113.0/24.",
+    reason: "Motif",
+    reasonHint: "Seule l’équipe le voit.",
+    until: "Fin",
+    untilHint: "Sans date, le blocage dure jusqu’à ce que vous le leviez.",
+    always: "À la levée du blocage",
+    automatic: "Trop de connexions échouées. Seule la connexion à l’espace de l’équipe est bloquée.",
+    remove: "Débloquer",
+  },
   mails: {
     about: "Sujet",
     changedIn: "Modifié en",

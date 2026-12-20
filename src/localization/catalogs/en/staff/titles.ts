@@ -70,6 +70,7 @@ export const titles = {
   Registrars: "Registrars",
   Currencies: "Currencies",
   TaxRules: "Tax rules",
+  Blocks: "Blocked networks",
   MailTemplates: "Mail templates",
   MailTemplate: "Mail template",
   WelcomeTemplates: "Welcome mails",

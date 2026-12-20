@@ -26,6 +26,7 @@ export const rule: Messages["rule"] = {
   servers_username: "このパネルにはユーザー名が必要です。",
   tlds_pkey: "このドメイン拡張子はすでに登録されています。",
   welcome_templates_name_taken: "同じ名前の開設案内メールがすでにあります。",
+  blocks_network_taken: "このネットワークはすでに一覧にあります。",
   categories_tree: "カテゴリーをそれ自身の中に置くことはできません。",
   departments_email_taken: "このアドレスは別の部署の受信に使用されています。",
   domains_name_taken: "このドメインはすでに当システムに登録されています。",
@@ -50,6 +51,8 @@ export const rule: Messages["rule"] = {
   attachments_too_many: "1 件のメッセージに添付できるファイルは 10 個までです。",
   contact_not_member: "所有者にできるのは、招待を承諾した担当者のみです。",
   auth_code_required: "このドメインの移管には認証コードが必要です。",
+  block_own_address:
+    "ご自身のアドレスがこのネットワークに含まれています。ブロックすると、ご自身がアクセスできなくなります。",
   cancellation_not_offered: "こちらではサービスを解約できません。お問い合わせください。",
   credentials_wrong: "メールアドレスまたはパスワードが正しくありません。",
   currency_not_offered: "この通貨は利用できません。",
@@ -76,6 +79,8 @@ export const rule: Messages["rule"] = {
   module_unavailable: "コントロールパネルまたはレジストラがこの操作に対応していません。",
   module_unreachable:
     "コントロールパネル、レジストラまたは決済サービスに接続できません。しばらくしてからもう一度お試しください。",
+  network_blocked:
+    "お使いのネットワークからは、このサイトにアクセスできません。お心当たりのない場合は、お問い合わせください。",
   option_value_not_offered: "選択されたオプションに利用できないものがあります。",
   option_quantity_out_of_range: "選択された数量に範囲外のものがあります。",
   order_not_pending: "この注文はすでに処理されています。",
@@ -103,6 +108,8 @@ export const rule: Messages["rule"] = {
   second_step_missing: "2 段階認証が設定されていません。",
   service_not_active: "このサービスは有効ではありません。",
   service_not_in_state: "サービスの現在の状態では、この操作はできません。",
+  sign_in_blocked:
+    "お使いのネットワークからのログイン失敗が続いたため、現在そこからはログインできません。しばらくしてからもう一度お試しください。",
   template_unreadable:
     "テンプレートを解釈できません。閉じられていないタグ、または対応する開始タグのない終了タグがあります。",
   template_variable_unknown: "このメールでは使用できない変数がテンプレートに含まれています。",

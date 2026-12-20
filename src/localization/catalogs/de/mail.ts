@@ -224,6 +224,14 @@ export const mail: Messages["mail"] = {
         "Hier können Sie die Aufgabe wiederholen oder verwerfen:\n{{link}}",
       ),
     },
+    StaffVisitorBlocked: {
+      subject: "Zu viele Fehlversuche bei der Anmeldung als {{email}}",
+      body: paragraphs(
+        "Jemand aus dem Netz {{network}} hat zu oft vergeblich versucht, sich beim Team anzumelden, zuletzt als {{email}}.",
+        "Bis {{until}} kann sich von dort niemand anmelden.",
+        "Wenn das weder Sie noch jemand aus dem Team war, sehen Sie nach, was sonst von dort kam, und sperren Sie das Netz bei Bedarf für länger:\n{{link}}",
+      ),
+    },
   },
   greeting: (name) => (name === null ? "Guten Tag," : `Guten Tag ${name},`),
   signature: (company) => `Mit freundlichen Grüßen\n${company}`,

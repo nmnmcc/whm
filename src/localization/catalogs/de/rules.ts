@@ -28,6 +28,7 @@ export const rule: Messages["rule"] = {
   servers_username: "Dieses Panel braucht einen Benutzernamen.",
   tlds_pkey: "Diese Domainendung wird bereits angeboten.",
   welcome_templates_name_taken: "Eine Willkommensnachricht mit diesem Namen gibt es bereits.",
+  blocks_network_taken: "Dieses Netz steht bereits in der Liste.",
   categories_tree: "Eine Kategorie kann nicht in sich selbst liegen.",
   departments_email_taken: "Eine andere Abteilung empfängt bereits E-Mails an dieser Adresse.",
   domains_name_taken: "Diese Domain ist bereits in unserem System.",
@@ -52,6 +53,7 @@ export const rule: Messages["rule"] = {
   attachments_too_many: "An eine Nachricht können höchstens zehn Dateien angehängt werden.",
   contact_not_member: "Das Konto kann nur ein Kontakt übernehmen, der die Einladung angenommen hat.",
   auth_code_required: "Für den Transfer dieser Domain wird ihr Transfercode benötigt.",
+  block_own_address: "Ihre eigene Adresse liegt in diesem Netz. Sie würden sich selbst aussperren.",
   cancellation_not_offered: "Dienste können hier nicht gekündigt werden. Bitte schreiben Sie uns.",
   credentials_wrong: "Die Adresse oder das Passwort ist falsch.",
   currency_not_offered: "Diese Währung ist nicht verfügbar.",
@@ -79,6 +81,8 @@ export const rule: Messages["rule"] = {
   module_unavailable: "Das Panel oder der Registrar unterstützt das nicht.",
   module_unreachable:
     "Das Panel, der Registrar oder der Zahlungsanbieter ist nicht erreichbar. Bitte versuchen Sie es später erneut.",
+  network_blocked:
+    "Diese Website ist aus Ihrem Netz nicht erreichbar. Wenn Sie das für einen Irrtum halten, wenden Sie sich bitte an uns.",
   option_value_not_offered: "Eine der gewählten Optionen ist nicht verfügbar.",
   option_quantity_out_of_range: "Eine der gewählten Mengen liegt außerhalb des zulässigen Bereichs.",
   order_not_pending: "Diese Bestellung wurde bereits bearbeitet.",
@@ -108,6 +112,8 @@ export const rule: Messages["rule"] = {
   second_step_missing: "Die Anmeldung in zwei Schritten ist nicht eingerichtet.",
   service_not_active: "Der Dienst ist nicht aktiv.",
   service_not_in_state: "Der Status des Dienstes lässt das nicht zu.",
+  sign_in_blocked:
+    "Aus Ihrem Netz gab es zu viele Fehlversuche. Deshalb kann sich von dort im Moment niemand anmelden. Bitte versuchen Sie es später noch einmal.",
   template_unreadable:
     "Die Vorlage ist nicht lesbar: Eine Markierung wird nicht geschlossen oder schließt etwas, das nicht geöffnet wurde.",
   template_variable_unknown: "Die Vorlage verwendet eine Variable, die es in dieser Nachricht nicht gibt.",

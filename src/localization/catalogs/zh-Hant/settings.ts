@@ -76,6 +76,15 @@ export const settings: Messages["settings"] = {
       label: "要求客戶使用兩步驟驗證",
       help: "所有在客戶頁面登入的使用者都必須先完成設定，才能進入帳戶。",
     },
+    blockStaffAfter: {
+      label: "員工登入失敗多少次後暫停",
+      help: "同一網路在一次暫停的時長內失敗達到該次數，即暫停登入。留空則不暫停。",
+    },
+    blockStaffFor: { label: "暫停時長（分鐘）", help: "在此期間，任何人都無法從該網路登入員工後台。" },
+    trustedNetworks: {
+      label: "永不封鎖的網路",
+      help: "每行一個，例如您辦公室的網路。無論封鎖清單如何設定，它們始終可以存取。",
+    },
 
     affiliates: { label: "推廣計畫", help: "他人透過客戶的連結下單時，客戶可獲得佣金。" },
     commission: {

@@ -28,6 +28,7 @@ export const rule: Messages["rule"] = {
   servers_username: "Ce panneau a besoin d’un nom d’utilisateur.",
   tlds_pkey: "Cette extension de domaine est déjà proposée.",
   welcome_templates_name_taken: "Un message de bienvenue porte déjà ce nom.",
+  blocks_network_taken: "Ce réseau figure déjà dans la liste.",
   categories_tree: "Une catégorie ne peut pas se trouver à l’intérieur d’elle-même.",
   departments_email_taken: "Un autre service reçoit déjà les e-mails à cette adresse.",
   domains_name_taken: "Ce domaine figure déjà dans notre système.",
@@ -52,6 +53,7 @@ export const rule: Messages["rule"] = {
   attachments_too_many: "Un message ne peut pas comporter plus de dix pièces jointes.",
   contact_not_member: "Seul un contact qui a accepté l’invitation peut devenir titulaire.",
   auth_code_required: "Le transfert de ce domaine nécessite son code de transfert.",
+  block_own_address: "Votre propre adresse fait partie de ce réseau : vous vous bloqueriez vous-même.",
   cancellation_not_offered: "Les services ne peuvent pas être résiliés ici. Veuillez nous écrire.",
   credentials_wrong: "L’adresse ou le mot de passe est incorrect.",
   currency_not_offered: "Cette devise n’est pas disponible.",
@@ -79,6 +81,8 @@ export const rule: Messages["rule"] = {
   module_unavailable: "Le panneau ou le bureau d’enregistrement ne permet pas cette opération.",
   module_unreachable:
     "Le panneau, le bureau d’enregistrement ou le prestataire de paiement est injoignable. Veuillez réessayer plus tard.",
+  network_blocked:
+    "Ce site n’est pas accessible depuis votre réseau. Si vous pensez qu’il s’agit d’une erreur, veuillez nous contacter.",
   option_value_not_offered: "L’une des options choisies n’est pas disponible.",
   option_quantity_out_of_range: "L’une des quantités choisies est hors limites.",
   order_not_pending: "Cette commande a déjà été traitée.",
@@ -107,6 +111,8 @@ export const rule: Messages["rule"] = {
   second_step_missing: "La connexion en deux étapes n’est pas configurée.",
   service_not_active: "Le service n’est pas actif.",
   service_not_in_state: "L’état du service ne permet pas cette opération.",
+  sign_in_blocked:
+    "Trop de tentatives ont échoué depuis votre réseau : personne ne peut s’y connecter pour le moment. Veuillez réessayer plus tard.",
   template_unreadable: "Le modèle est illisible : une balise n’est pas fermée, ou ferme ce qui n’a pas été ouvert.",
   template_variable_unknown: "Le modèle utilise une variable qui n’existe pas dans ce message.",
   server_full: "Aucun serveur n’a de place pour ce service.",

@@ -15,6 +15,7 @@ export const profile: StaffTexts["profile"] = {
       tickets: "Neue Nachrichten in Anfragen",
       orders: "Neue Bestellungen",
       failures: "Fehlgeschlagene Aufgaben",
+      security: "Zu viele fehlgeschlagene Anmeldungen beim Team",
     },
   },
   keys: {

@@ -112,6 +112,18 @@ export const settings: Messages["settings"] = {
       label: "Require two-step sign-in of customers",
       help: "Everyone who signs in on the side of customers has to set it up before they get into an account.",
     },
+    blockStaffAfter: {
+      label: "Failed sign-ins of staff before a pause",
+      help: "So many failed attempts from one network within the time of a pause are too many. Leave it empty for no pause.",
+    },
+    blockStaffFor: {
+      label: "Length of the pause (minutes)",
+      help: "For this long nobody can sign in as staff from that network.",
+    },
+    trustedNetworks: {
+      label: "Networks that are never blocked",
+      help: "One on each line, such as the one of your office. They are let in whatever the list of blocked networks says.",
+    },
 
     affiliates: {
       label: "Affiliate programme",

@@ -77,6 +77,8 @@ export const Message = Schema.TaggedUnion({
   StaffAssignment: { ticketId: TicketId },
   /** Something that whm was to do by itself has failed for good. */
   StaffFailure: { failureId: FailureId },
+  /** Someone has tried to sign in as an administrator, and cannot go on for a while. */
+  StaffVisitorBlocked: { network: Schema.String, email: Schema.String, until: Schema.DateTimeUtc },
 });
 export type Message = typeof Message.Type;
 
@@ -92,6 +94,7 @@ export const noticeOf = {
   StaffNewOrder: "orders",
   StaffTicket: "tickets",
   StaffFailure: "failures",
+  StaffVisitorBlocked: "security",
 } as const satisfies Partial<Record<MessageName, StaffNotice>>;
 export type StaffMessage = Extract<Message, { readonly _tag: keyof typeof noticeOf }>;
 
@@ -126,4 +129,5 @@ export const kinds: Record<MessageName, MailKind> = {
   StaffTicket: "staff",
   StaffAssignment: "staff",
   StaffFailure: "staff",
+  StaffVisitorBlocked: "staff",
 };

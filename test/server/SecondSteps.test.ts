@@ -13,7 +13,6 @@ import * as Accounts from "#server/Accounts";
 import { Actor } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
 import { Database } from "#server/database/Database";
-import * as Installations from "#server/Installations";
 import { inquiry, known, operation } from "#server/Operation";
 import * as SecondSteps from "#server/SecondSteps";
 import * as Totp from "#server/security/Totp";
@@ -51,19 +50,7 @@ const register = (email = ada) =>
     return { _tag: "User", id } satisfies Person;
   });
 
-const install = Effect.gen(function* () {
-  yield* Installations.install({
-    companyName: "Analytical Hosting",
-    companyCountry: null,
-    language: "en",
-    timeZone: "Europe/London",
-    currency: World.usd,
-    admin: { name: "Root", email: root, password },
-  });
-  const { read } = yield* Database;
-  const { id } = yield* known(read.query.admins.findFirst());
-  return { _tag: "Admin", id } satisfies Person;
-});
+const install = World.installed({ name: "Root", email: root, password });
 
 const signIn = (values: Partial<SignIn> = {}, realm: Realm = "customer", ip = here) =>
   Credentials.signIn(realm, { email: ada, password, code: null, ...values }).pipe(

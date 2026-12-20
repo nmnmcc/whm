@@ -98,6 +98,21 @@ export const setup: StaffTexts["setup"] = {
     second: "Segundo imposto",
     levelHint: "Onde há dois impostos, como um do país e um da província, cada um tem o seu nível.",
   },
+  blocks: {
+    intro:
+      "Ninguém nestas redes vê uma página ou uma resposta da API. Os avisos de um provedor de pagamento também não chegam a partir delas.",
+    add: "Bloquear uma rede",
+    edit: "Alterar o bloqueio",
+    network: "Endereço ou rede",
+    networkHint: "Por exemplo, 203.0.113.10 ou 203.0.113.0/24.",
+    reason: "Motivo",
+    reasonHint: "Só a equipe vê.",
+    until: "Termina em",
+    untilHint: "Deixe em branco para bloquear até que você remova.",
+    always: "Quando for removido",
+    automatic: "Tentativas de acesso demais sem sucesso. Só o acesso da equipe está bloqueado.",
+    remove: "Desbloquear",
+  },
   mails: {
     about: "Sobre",
     changedIn: "Alterado em",

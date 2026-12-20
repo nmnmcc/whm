@@ -3,14 +3,14 @@ import { sql } from "drizzle-orm";
 import { bigint, boolean, check, customType, primaryKey, snakeCase, text, unique, uuid } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
-import type { AdminId, ApiKeyId, FailureId, ModuleLogId, RoleId, WelcomeTemplateId } from "#domain/Ids";
+import type { AdminId, ApiKeyId, BlockId, FailureId, ModuleLogId, RoleId, WelcomeTemplateId } from "#domain/Ids";
 import { Job, Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { Drafts, type MessageName, TranslatedDraft } from "#domain/Message";
 import type { Email } from "#domain/Text";
 import { Permission, StaffNotice } from "#domain/Vocabulary";
 
-import { bytes, id, instant, json } from "../columns.ts";
+import { bytes, id, instant, json, network } from "../columns.ts";
 
 /** A group of settings as a JSON document, whose schema the code that reads it knows. */
 export const settings = snakeCase.table("settings", {
@@ -112,6 +112,23 @@ export const apiKeys = snakeCase.table(
     lastUsedAt: instant(),
   },
   (t) => [unique("api_keys_digest_taken").on(t.digest)],
+);
+
+/** Networks that are kept out, or only from signing in as staff if whm found out by itself that it should. */
+export const blocks = snakeCase.table(
+  "blocks",
+  {
+    id: id<BlockId>(),
+    network: network().notNull(),
+    reason: text().notNull(),
+    isAutomatic: boolean().notNull(),
+    /** Without an end it lasts until it is removed. */
+    until: instant(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [unique("blocks_network_taken").on(t.network)],
 );
 
 /** What the operator changed about a message: its words in some languages, or that it is not sent at all. */

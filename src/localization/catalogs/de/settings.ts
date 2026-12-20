@@ -130,6 +130,18 @@ export const settings: Messages["settings"] = {
       label: "Von der Kundschaft die Anmeldung in zwei Schritten verlangen",
       help: "Alle, die sich auf der Kundenseite anmelden, müssen sie einrichten, bevor sie in ein Konto kommen.",
     },
+    blockStaffAfter: {
+      label: "Fehlversuche des Teams bis zu einer Pause",
+      help: "So viele Fehlversuche aus einem Netz innerhalb der Dauer einer Pause sind zu viele. Ohne Angabe gibt es keine Pause.",
+    },
+    blockStaffFor: {
+      label: "Dauer der Pause (Minuten)",
+      help: "So lange kann sich aus diesem Netz niemand beim Team anmelden.",
+    },
+    trustedNetworks: {
+      label: "Netze, die nie gesperrt werden",
+      help: "Eines pro Zeile, zum Beispiel das Ihres Büros. Sie kommen immer herein, was auch in der Liste der gesperrten Netze steht.",
+    },
 
     affiliates: {
       label: "Partnerprogramm",

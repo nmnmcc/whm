@@ -199,6 +199,14 @@ export const mail: Messages["mail"] = {
         "您可以在此重试或放弃该任务：\n{{link}}",
       ),
     },
+    StaffVisitorBlocked: {
+      subject: "以 {{email}} 登录失败次数过多",
+      body: paragraphs(
+        "网络 {{network}} 中有人多次尝试登录员工后台均告失败，最近一次使用的是 {{email}}。",
+        "在 {{until}} 之前，任何人都无法从该网络登录。",
+        "如果不是您或同事所为，请查看该网络的其他访问，并在必要时延长屏蔽时间：\n{{link}}",
+      ),
+    },
   },
   greeting: (name) => (name === null ? "您好！" : `${name}，您好！`),
   signature: (company) => `此致\n${company}`,

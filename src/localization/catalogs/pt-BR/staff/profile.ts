@@ -11,7 +11,12 @@ export const profile: StaffTexts["profile"] = {
     notices: "Avisos por e-mail",
     noticesHint:
       "Só sobre o que a função permite ver. Um chamado é avisado a todo o departamento e, depois que tem um responsável, somente a ele.",
-    notice: { tickets: "Novas mensagens em chamados", orders: "Novos pedidos", failures: "Tarefas com falha" },
+    notice: {
+      tickets: "Novas mensagens em chamados",
+      orders: "Novos pedidos",
+      failures: "Tarefas com falha",
+      security: "Tentativas demais de acesso da equipe",
+    },
   },
   keys: {
     intro: "Com uma chave, um programa seu pode fazer pela API tudo o que você pode fazer aqui.",

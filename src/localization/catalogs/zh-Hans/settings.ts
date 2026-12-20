@@ -76,6 +76,15 @@ export const settings: Messages["settings"] = {
       label: "要求客户使用两步验证",
       help: "所有在客户页面登录的用户都必须先完成设置，才能进入账户。",
     },
+    blockStaffAfter: {
+      label: "员工登录失败多少次后暂停",
+      help: "同一网络在一次暂停的时长内失败达到该次数，即暂停登录。留空则不暂停。",
+    },
+    blockStaffFor: { label: "暂停时长（分钟）", help: "在此期间，任何人都无法从该网络登录员工后台。" },
+    trustedNetworks: {
+      label: "永不屏蔽的网络",
+      help: "每行一个，例如您办公室的网络。无论屏蔽列表如何设置，它们始终可以访问。",
+    },
 
     affiliates: { label: "推广计划", help: "他人通过客户的链接下单时，客户可获得佣金。" },
     commission: {

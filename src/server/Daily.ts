@@ -381,10 +381,11 @@ const leftovers = changeAll(
   Effect.gen(function* () {
     const writer = yield* Writer;
     const { now, settings } = yield* Office;
-    const { changes, failures, leases, moduleLogs, sessions, tokens } = tables;
+    const { blocks, changes, failures, leases, moduleLogs, sessions, tokens } = tables;
     const old = DateTime.subtractDuration(now, Duration.days(settings.keepModuleLogs));
     yield* writer.delete(changes).where(lt(changes.at, sql`now() - interval '1 day'`));
     yield* writer.delete(tokens).where(lt(tokens.expiresAt, now));
+    yield* writer.delete(blocks).where(lt(blocks.until, now));
     yield* writer.delete(sessions).where(lt(sessions.expiresAt, now));
     yield* writer.delete(leases).where(lt(leases.until, sql`now()`));
     yield* writer.delete(moduleLogs).where(lt(moduleLogs.createdAt, old));

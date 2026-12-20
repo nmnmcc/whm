@@ -14,7 +14,7 @@ export const ticketNumber = "ABCD2345";
 
 /** A fact for every variable but those that every message has. */
 export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording) {
-  const { settings, today } = yield* Office;
+  const { now, settings, today } = yield* Office;
   const { code, decimals } = yield* standard;
   const { href: link } = yield* signInPage;
   const { item, sample } = messages.mail;
@@ -35,6 +35,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     link,
     message: sample.message,
     nameservers: "ns1.example.net\nns2.example.net",
+    network: "203.0.113.10/32",
     order: "4820175536",
     owner: sample.customer,
     password: "Example-Password-1",
@@ -46,6 +47,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     task: messages.vocabulary.task.create,
     ticket: ticketNumber,
     total: money(32),
+    until: format.instantWithZone(now),
     username: "example",
     validUntil: format.day(addDays(today, 30)),
   } satisfies Record<Exclude<Variable, "company" | "greeting" | "name" | "signature">, string>;

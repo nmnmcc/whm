@@ -27,6 +27,7 @@ export const rule: Messages["rule"] = {
   servers_username: "Este painel precisa de um nome de usuário.",
   tlds_pkey: "Esta extensão de domínio já está disponível.",
   welcome_templates_name_taken: "Já existe uma mensagem de boas-vindas com este nome.",
+  blocks_network_taken: "Esta rede já está na lista.",
   categories_tree: "Uma categoria não pode ficar dentro dela mesma.",
   departments_email_taken: "Outro departamento já recebe e-mails neste endereço.",
   domains_name_taken: "Este domínio já está em nosso sistema.",
@@ -50,6 +51,7 @@ export const rule: Messages["rule"] = {
   attachments_too_many: "Uma mensagem pode ter no máximo dez anexos.",
   contact_not_member: "Só um contato que aceitou o convite pode se tornar titular.",
   auth_code_required: "A transferência deste domínio exige o código de transferência.",
+  block_own_address: "O seu próprio endereço está nesta rede, e você bloquearia a si mesmo.",
   cancellation_not_offered: "Os serviços não podem ser cancelados aqui. Escreva para nós.",
   credentials_wrong: "O endereço ou a senha está incorreto.",
   currency_not_offered: "Esta moeda não está disponível.",
@@ -76,6 +78,8 @@ export const rule: Messages["rule"] = {
   module_unavailable: "O painel ou o registrador não oferece esta operação.",
   module_unreachable:
     "Não foi possível acessar o painel, o registrador ou o serviço de pagamento. Tente novamente mais tarde.",
+  network_blocked:
+    "Este site não pode ser acessado a partir da sua rede. Se você acha que é um engano, entre em contato conosco.",
   option_value_not_offered: "Uma das opções escolhidas não está disponível.",
   option_quantity_out_of_range: "Uma das quantidades escolhidas está fora do limite.",
   order_not_pending: "Este pedido já foi tratado.",
@@ -102,6 +106,8 @@ export const rule: Messages["rule"] = {
   second_step_missing: "O acesso em duas etapas não está configurado.",
   service_not_active: "O serviço não está ativo.",
   service_not_in_state: "A situação do serviço não permite esta operação.",
+  sign_in_blocked:
+    "Houve tentativas demais sem sucesso na sua rede, e por isso ninguém pode entrar a partir dela no momento. Tente de novo mais tarde.",
   template_unreadable: "Não foi possível ler o modelo: uma marcação não foi fechada ou fecha algo que não foi aberto.",
   template_variable_unknown: "O modelo usa uma variável que não existe nesta mensagem.",
   server_full: "Nenhum servidor tem espaço para este serviço.",

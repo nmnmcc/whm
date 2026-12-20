@@ -70,7 +70,12 @@ export const covers = (permissions: ReadonlyArray<Permission>, theirs: ReadonlyA
   Array.every(theirs, (each) => grants(permissions, each));
 
 /** The permission without which an administrator has no mails about something, as they could not look at it either. */
-export const noticeNeeds: Record<StaffNotice, Permission> = { tickets: "support", orders: "orders", failures: "logs" };
+export const noticeNeeds: Record<StaffNotice, Permission> = {
+  tickets: "support",
+  orders: "orders",
+  failures: "logs",
+  security: "all",
+};
 
 /** Whether these permissions include one: itself, or one that goes further. */
 const includes = <P extends string>(permissions: ReadonlyArray<P>, needed: P): boolean =>

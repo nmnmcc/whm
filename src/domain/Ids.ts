@@ -27,6 +27,9 @@ export type ArticleId = typeof ArticleId.Type;
 export const AttachmentId = id.pipe(Schema.brand("AttachmentId"));
 export type AttachmentId = typeof AttachmentId.Type;
 
+export const BlockId = id.pipe(Schema.brand("BlockId"));
+export type BlockId = typeof BlockId.Type;
+
 export const CancelRequestId = id.pipe(Schema.brand("CancelRequestId"));
 export type CancelRequestId = typeof CancelRequestId.Type;
 

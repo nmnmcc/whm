@@ -330,6 +330,10 @@ const abouts = {
       }),
     };
   }),
+  StaffVisitorBlocked: Effect.fnUntraced(function* ({ email, network, until }) {
+    const { href: link } = yield* Site.staffBlocksPage;
+    return { facts: ({ format }) => ({ network, email, until: format.instantWithZone(until), link }) };
+  }),
 } satisfies {
   readonly [Name in TemplateName]: (
     message: Extract<Message, { readonly _tag: Name }>,

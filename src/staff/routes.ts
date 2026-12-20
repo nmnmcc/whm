@@ -13,6 +13,7 @@ import {
   AffiliateId,
   AnnouncementId,
   ArticleId,
+  BlockId,
   CannedReplyId,
   CategoryId,
   CommissionId,
@@ -189,6 +190,7 @@ export const StaffRoute = Route.union({
     search: { edit: Schema.optionalKey(Schema.Union([New, CurrencyCode])) },
   }),
   TaxRules: Route.make("/admin/tax-rules", { search: { edit: editing(TaxRuleId) } }),
+  Blocks: Route.make("/admin/blocked-networks", { search: { edit: editing(BlockId) } }),
   MailTemplates: Route.make("/admin/mail-templates"),
   MailTemplate: Route.make("/admin/mail-templates/:message", {
     params: { message: TemplateName },
@@ -285,6 +287,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Registrars: "settings",
   Currencies: "settings",
   TaxRules: "settings",
+  Blocks: "settings",
   MailTemplates: "settings",
   MailTemplate: "settings",
   WelcomeTemplates: "settings",

@@ -93,6 +93,7 @@ export const unsubscribeCall = (token: string) => call(`/api/unsubscribe/${token
 export const staffOrderPage = (id: OrderId) => link(() => StaffRoute.Order.href({ params: { id } }));
 export const staffTicketPage = (id: TicketId) => link(() => StaffRoute.Ticket.href({ params: { id } }));
 export const staffFailuresPage = link(() => StaffRoute.Failures.href());
+export const staffBlocksPage = link(() => StaffRoute.Blocks.href());
 
 const tokenPages = { invite: "Invitation", reset: "ChoosePassword", verify: "VerifyEmail" } as const;
 

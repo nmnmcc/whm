@@ -95,6 +95,21 @@ export const setup = {
     levelHint:
       "Where two taxes are due, such as one of the country and one of the province, each has a level of its own.",
   },
+  blocks: {
+    intro:
+      "Nobody in these networks gets to see a page or an answer of the API. What comes from a payment provider is not let in either.",
+    add: "Block a network",
+    edit: "Change the block",
+    network: "Address or network",
+    networkHint: "Such as 203.0.113.10 or 203.0.113.0/24.",
+    reason: "Reason",
+    reasonHint: "Only staff see it.",
+    until: "Ends at",
+    untilHint: "Leave it empty to block until you remove it.",
+    always: "When it is removed",
+    automatic: "Too many failed sign-ins. Only signing in as staff is blocked.",
+    remove: "Unblock",
+  },
   mails: {
     about: "About",
     changedIn: "Changed in",

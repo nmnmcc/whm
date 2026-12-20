@@ -8,6 +8,7 @@ import * as Amount from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
 import { Language } from "./Language.ts";
+import { Network } from "./Network.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
 import { CountryCode, Email, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
@@ -75,6 +76,12 @@ export const Settings = Schema.Struct({
   /** Whether everyone has to show more than a password. Who has not set that up yet can do nothing else before. */
   staffSecondStep: setting(Schema.Boolean, false),
   customerSecondStep: setting(Schema.Boolean, false),
+
+  /** After how many failed tries nobody signs in as staff from a network, and for how many minutes. */
+  blockStaffAfter: setting(Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 }))), 3),
+  blockStaffFor: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10_080 })), 15),
+  /** Nobody there is ever kept out. */
+  trustedNetworks: setting(Schema.Array(Network).check(Schema.isMaxLength(50)), []),
 
   affiliates: setting(Schema.Boolean, false),
   commission: setting(Charge, { _tag: "Share", rate: Rate.Rate.make(10_000) }),
@@ -162,6 +169,9 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   verifyEmail: "accounts",
   staffSecondStep: "security",
   customerSecondStep: "security",
+  blockStaffAfter: "security",
+  blockStaffFor: "security",
+  trustedNetworks: "security",
   affiliates: "affiliates",
   commission: "affiliates",
   commissionMaturesAfter: "affiliates",

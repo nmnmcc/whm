@@ -43,6 +43,7 @@ export const RecordKind = Schema.Literals([
   "announcement",
   "apiKey",
   "article",
+  "block",
   "cannedReply",
   "category",
   "contact",
@@ -162,6 +163,8 @@ export const Activity = Schema.TaggedUnion({
   SecondStepsRemoved: {},
   SignedIn: {},
   SignInFailed: {},
+  /** Nobody signs in as staff from there for a while, as too many have failed. */
+  VisitorBlocked: { network: Text },
   /** An administrator began to act for the customer. */
   ActingBegun: {},
 

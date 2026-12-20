@@ -37,6 +37,7 @@ import { type AddonId, type CustomerId, type DomainId, InvoiceId, type ProductId
 import { type Job, taskOf } from "#domain/Job";
 import type { Message } from "#domain/Message";
 import { Money } from "#domain/Money";
+import type { Person } from "#domain/Person";
 import { Phone } from "#domain/Phone";
 import { PaidCycle } from "#domain/Prices";
 import * as Rate from "#domain/Rate";
@@ -52,6 +53,7 @@ import * as tables from "#server/database/schema/index";
 import { Printer } from "#server/documents/Printer";
 import { Sheet } from "#server/documents/Sheet";
 import * as Fulfilment from "#server/Fulfilment";
+import * as Installations from "#server/Installations";
 import { Jobs, make as makeJobs } from "#server/Jobs";
 import * as Ledger from "#server/Ledger";
 import { type Letter, Mailer } from "#server/mail/Mailer";
@@ -739,6 +741,22 @@ export const leaveLease = (subject: string, minutesAgo: number) =>
         .onConflictDoUpdate({ target: tables.leases.subject, set: { until: sql`excluded.until` } }),
     ),
   );
+
+/** Makes the installation ready with its first administrator, who may do everything. */
+export const installed = (admin: Parameters<typeof Installations.install>[0]["admin"]) =>
+  Effect.gen(function* () {
+    yield* Installations.install({
+      companyName: "Analytical Hosting",
+      companyCountry: null,
+      language: "en",
+      timeZone: "Europe/London",
+      currency: usd,
+      admin,
+    });
+    const { read } = yield* Database;
+    const { id } = yield* known(read.query.admins.findFirst({ where: { email: admin.email } }));
+    return { _tag: "Admin", id } satisfies Person;
+  });
 
 /** Signs someone in who has nothing to show but the password. Answers the token of the session. */
 export const entered = (realm: Realm, credentials: SignIn) =>

@@ -33,6 +33,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffTicket: "致员工：工单新消息",
     StaffAssignment: "致员工：分配的工单",
     StaffFailure: "致员工：任务失败",
+    StaffVisitorBlocked: "致员工：登录失败次数过多",
   },
   variable: {
     amount: "已发放的金额",
@@ -52,6 +53,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     message: "工单中的消息内容",
     name: "收件人的姓名（如已知）",
     nameservers: "域名应使用的域名服务器",
+    network: "来源网络",
     order: "订单编号",
     owner: "新所有者的姓名",
     password: "服务的密码",
@@ -64,6 +66,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     task: "需要执行的任务",
     ticket: "工单编号",
     total: "总金额",
+    until: "结束时间",
     username: "服务的用户名",
     validUntil: "可接受报价单的最后日期",
   },

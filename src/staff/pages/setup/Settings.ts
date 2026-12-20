@@ -182,6 +182,10 @@ export const Settings = Html.component({
           security: () => [
             fields.checkbox(cell("staffSecondStep"), said("staffSecondStep")),
             fields.checkbox(cell("customerSecondStep"), said("customerSecondStep")),
+            fields.optionalInteger(cell("blockStaffAfter"), { ...said("blockStaffAfter"), none: setup.never }),
+            fields.integer(cell("blockStaffFor"), said("blockStaffFor")),
+            fields.lines(cell("trustedNetworks"), said("trustedNetworks")),
+            h.p(h.a.attr("href", StaffRoute.Blocks.href()).children(titles.Blocks)),
           ],
           accounts: () => [
             fields.checkbox(cell("registration"), said("registration")),

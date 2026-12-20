@@ -222,6 +222,14 @@ export const mail: Messages["mail"] = {
         "Vous pouvez la relancer ou l’abandonner ici :\n{{link}}",
       ),
     },
+    StaffVisitorBlocked: {
+      subject: "Trop de connexions échouées avec {{email}}",
+      body: paragraphs(
+        "Depuis le réseau {{network}}, quelqu’un a tenté trop de fois de se connecter à l’espace de l’équipe sans y parvenir, la dernière fois avec {{email}}.",
+        "Personne ne peut s’y connecter jusqu’au {{until}}.",
+        "Si ce n’était ni vous ni un membre de l’équipe, regardez ce qui est venu d’autre de ce réseau et bloquez-le plus longtemps si nécessaire :\n{{link}}",
+      ),
+    },
   },
   greeting: (name) => (name === null ? "Bonjour," : `Bonjour ${name},`),
   signature: (company) => `Cordialement,\n${company}`,

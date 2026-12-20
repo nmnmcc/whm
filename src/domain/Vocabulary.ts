@@ -151,7 +151,7 @@ export const ContactMailKind = MailKind.pick(["general", "invoice", "product", "
 export type ContactMailKind = typeof ContactMailKind.Type;
 
 /** What administrators can have mails about. */
-export const StaffNotice = Schema.Literals(["tickets", "orders", "failures"]);
+export const StaffNotice = Schema.Literals(["tickets", "orders", "failures", "security"]);
 export type StaffNotice = typeof StaffNotice.Type;
 
 /** Who did something, for the audit log. */

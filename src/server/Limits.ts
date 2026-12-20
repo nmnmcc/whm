@@ -1,26 +1,18 @@
 /** Limits how often strangers may try something. The counts live in the memory of each process. */
-import { Array, type Duration, Effect, Option, Result } from "effect";
-import { IpNetwork, NetAddress } from "effect/net";
+import { Array, type Duration, Effect, Option } from "effect";
+import { IpNetwork } from "effect/net";
 import { RateLimiter } from "effect/persistence";
 
 import type { Refused } from "#domain/Errors";
 import type { CustomerId } from "#domain/Ids";
+import { networkOfVisitor } from "#domain/Network";
 
 import { beyond } from "./database/Changes.ts";
 import { refuse } from "./Ledger.ts";
 
-/**
- * What counts as one visitor: an address or, as everyone has a whole network
- * of them in IPv6, the smallest network that providers give to a customer.
- */
+/** What counts as one visitor. */
 export const visitorOf = (ip: string): string =>
-  Option.match(Result.getSuccess(NetAddress.ipFromString(ip)), {
-    onNone: () => ip,
-    onSome: (address) =>
-      NetAddress.isIpv6Address(address)
-        ? Result.match(IpNetwork.fromAddress(address, 64), { onFailure: () => ip, onSuccess: IpNetwork.format })
-        : ip,
-  });
+  Option.match(networkOfVisitor(ip), { onNone: () => ip, onSome: IpNetwork.format });
 
 export interface Limit {
   readonly limit: number;

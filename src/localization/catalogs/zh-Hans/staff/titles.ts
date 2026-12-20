@@ -71,6 +71,7 @@ export const titles: StaffTexts["titles"] = {
   Registrars: "注册商",
   Currencies: "货币",
   TaxRules: "税务规则",
+  Blocks: "屏蔽的网络",
   MailTemplates: "邮件模板",
   MailTemplate: "邮件模板",
   WelcomeTemplates: "欢迎邮件",

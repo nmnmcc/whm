@@ -6,6 +6,7 @@ import { Array, DateTime, Effect, Redacted, Schema, Struct } from "effect";
 
 import { ContactInput, CustomerEdit, GroupInput, Registration } from "#domain/Accounts";
 import { AddonInput } from "#domain/Addons";
+import { BlockInput } from "#domain/Blocks";
 import * as CalendarDate from "#domain/CalendarDate";
 import { AnnouncementInput, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
 import { CurrencyInput } from "#domain/Currencies";
@@ -146,6 +147,13 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         setup.addTaxRule({ payload }),
       ),
   );
+  yield* setup.addBlock({
+    payload: yield* given(BlockInput, {
+      network: "198.51.100.0/24",
+      reason: "Orders with stolen cards, all from here",
+      until: null,
+    }),
+  });
   yield* setup.saveGateway({
     payload: yield* given(GatewayInput, {
       name: "banktransfer",

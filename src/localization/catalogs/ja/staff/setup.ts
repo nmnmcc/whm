@@ -96,6 +96,21 @@ export const setup: StaffTexts["setup"] = {
     second: "第 2 の税",
     levelHint: "国と州など、2 つの税がかかる場所では、それぞれに段階を割り当てます。",
   },
+  blocks: {
+    intro:
+      "これらのネットワークからは、ページも API の応答も一切表示されません。決済サービスからの通知も届かなくなります。",
+    add: "ネットワークをブロック",
+    edit: "ブロックを変更",
+    network: "アドレスまたはネットワーク",
+    networkHint: "例：203.0.113.10、203.0.113.0/24",
+    reason: "理由",
+    reasonHint: "スタッフにのみ表示されます。",
+    until: "終了日時",
+    untilHint: "空欄の場合は、解除するまで続きます。",
+    always: "解除するまで",
+    automatic: "ログイン失敗の多発によるものです。スタッフとしてのログインだけが停止されています。",
+    remove: "解除",
+  },
   mails: {
     about: "分類",
     changedIn: "変更済みの言語",

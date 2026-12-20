@@ -130,6 +130,18 @@ export const settings: Messages["settings"] = {
       label: "Exigir acesso em duas etapas dos clientes",
       help: "Todas as pessoas que entram no lado dos clientes precisam configurá-lo antes de acessar uma conta.",
     },
+    blockStaffAfter: {
+      label: "Tentativas de acesso da equipe antes de uma pausa",
+      help: "Tantas tentativas sem sucesso da mesma rede, dentro do tempo de uma pausa, são demais. Deixe em branco para não haver pausa.",
+    },
+    blockStaffFor: {
+      label: "Duração da pausa (minutos)",
+      help: "Durante esse tempo, ninguém pode entrar como equipe a partir dessa rede.",
+    },
+    trustedNetworks: {
+      label: "Redes que nunca são bloqueadas",
+      help: "Uma por linha, como a do seu escritório. Elas sempre têm acesso, seja o que for que a lista de redes bloqueadas diga.",
+    },
 
     affiliates: {
       label: "Programa de afiliados",

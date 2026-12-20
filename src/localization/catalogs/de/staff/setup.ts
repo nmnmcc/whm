@@ -98,6 +98,21 @@ export const setup: StaffTexts["setup"] = {
     second: "Zweite Steuer",
     levelHint: "Wo zwei Steuern anfallen, etwa eine des Landes und eine der Provinz, hat jede ihre eigene Stufe.",
   },
+  blocks: {
+    intro:
+      "Aus diesen Netzen bekommt niemand eine Seite oder eine Antwort der API zu sehen. Auch Meldungen eines Zahlungsanbieters kommen von dort nicht an.",
+    add: "Netz sperren",
+    edit: "Sperre ändern",
+    network: "Adresse oder Netz",
+    networkHint: "Zum Beispiel 203.0.113.10 oder 203.0.113.0/24.",
+    reason: "Grund",
+    reasonHint: "Den Grund sieht nur das Team.",
+    until: "Endet am",
+    untilHint: "Ohne Angabe gilt die Sperre, bis Sie sie aufheben.",
+    always: "Wenn sie aufgehoben wird",
+    automatic: "Zu viele fehlgeschlagene Anmeldungen. Gesperrt ist nur die Anmeldung beim Team.",
+    remove: "Sperre aufheben",
+  },
   mails: {
     about: "Thema",
     changedIn: "Geändert in",

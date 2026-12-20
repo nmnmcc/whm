@@ -27,6 +27,7 @@ export const rule: Messages["rule"] = {
   servers_username: "This panel needs a user name.",
   tlds_pkey: "This domain extension is already on offer.",
   welcome_templates_name_taken: "There is already a welcome message with this name.",
+  blocks_network_taken: "This network is in the list already.",
   categories_tree: "A category cannot be inside itself.",
   departments_email_taken: "Another department already receives mail at this address.",
   domains_name_taken: "This domain is already in our system.",
@@ -50,6 +51,7 @@ export const rule: Messages["rule"] = {
   attachments_too_many: "At most ten files can be attached to a message.",
   contact_not_member: "Only a contact who has accepted the invitation can become the owner.",
   auth_code_required: "The transfer of this domain needs its transfer code.",
+  block_own_address: "Your own address is in this network, so you would lock yourself out.",
   cancellation_not_offered: "Services cannot be cancelled here. Please write to us.",
   credentials_wrong: "The address or the password is wrong.",
   currency_not_offered: "This currency is not available.",
@@ -75,6 +77,8 @@ export const rule: Messages["rule"] = {
   module_settings_incomplete: "Please fill in every setting, including the secrets.",
   module_unavailable: "The panel or registrar cannot do this.",
   module_unreachable: "The panel, registrar or payment provider cannot be reached. Please try again later.",
+  network_blocked:
+    "This site cannot be reached from your network. If you think that this is a mistake, please contact us.",
   option_value_not_offered: "One of the chosen options is not available.",
   option_quantity_out_of_range: "One of the chosen quantities is out of range.",
   order_not_pending: "This order was already dealt with.",
@@ -101,6 +105,8 @@ export const rule: Messages["rule"] = {
   second_step_missing: "Two-step sign-in is not set up.",
   service_not_active: "The service is not active.",
   service_not_in_state: "The state of the service does not allow this.",
+  sign_in_blocked:
+    "There were too many failed attempts from your network, so nobody can sign in from there at the moment. Please try again later.",
   template_unreadable: "The template cannot be read: one of its tags is not closed, or closes what was not opened.",
   template_variable_unknown: "The template uses a variable that this message does not have.",
   server_full: "No server has room for this service.",

@@ -6,6 +6,7 @@
 import { sql } from "drizzle-orm";
 import { customType, uuid } from "drizzle-orm/pg-core";
 import { DateTime, Schema } from "effect";
+import { IpNetwork } from "effect/net";
 
 import type { CalendarDate } from "#domain/CalendarDate";
 
@@ -29,6 +30,15 @@ export const instant = customType<{ data: DateTime.Utc; driverData: Date; jsonDa
 export const day = customType<{ data: CalendarDate; driverData: string }>({
   dataType: () => "date",
   codec: "date:string",
+});
+
+/** A network of the internet, from one address to all of them. */
+export const network = customType<{ data: IpNetwork.IpNetwork; driverData: string }>({
+  dataType: () => "cidr",
+  codec: "cidr",
+  toDriver: IpNetwork.format,
+  // oxlint-disable-next-line effecttsgo/schema-sync -- Drizzle maps values synchronously.
+  fromDriver: Schema.decodeUnknownSync(Schema.IpNetworkFromString),
 });
 
 /** A value of a schema, stored as JSON and checked whenever it is read. */

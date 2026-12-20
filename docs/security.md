@@ -115,6 +115,22 @@ customer, and that is also what the API says.
 A visitor is an IP address, or a network of the size /64 with IPv6. Each process of whm counts for itself, and a restart
 begins anew. The address is right only if [`WHM_TRUSTED_PROXIES`](configuration.md#where-it-listens) is.
 
+### Blocked networks
+
+After **three failed attempts** to sign in as staff within 15 minutes, nobody can sign in as staff from there for 15 minutes.
+Only attempts with the address of an administrator count, and one that succeeds begins anew. Who is told are the
+administrators who may do everything and want mails about **Too many failed sign-ins of staff**, once in an hour at most. Both
+numbers, and whether there is such a pause at all, are in **Setup → Settings → Sign-in and security**.
+
+In **Setup → Blocked networks** you keep an address or a whole network away from everything, with a reason for your colleagues
+and an end if you like. Nobody there gets a page or an answer of the API. You cannot block yourself.
+
+**Networks that are never blocked** are in the same settings. Put the one of your office there, so that a colleague who has
+forgotten their password does not keep the others out.
+
+If every visitor seems to come from the address of your web server, so does every failed attempt. Set
+[`WHM_TRUSTED_PROXIES`](configuration.md#where-it-listens) first.
+
 whm has no captcha, and no limit on how many pages somebody reads. If you need that, it is a task for the web server in
 front.
 

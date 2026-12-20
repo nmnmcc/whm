@@ -2,6 +2,7 @@ import { HttpApiBuilder } from "effect/http-api";
 
 import { Api } from "#domain/api/Api";
 
+import * as Blocks from "../Blocks.ts";
 import * as Currencies from "../Currencies.ts";
 import * as Modules from "../Modules.ts";
 import { inquiry, operation } from "../Operation.ts";
@@ -38,5 +39,10 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     addTaxRule: ({ payload }) => operation(TaxRules.add(payload)),
     editTaxRule: ({ params, payload }) => operation(TaxRules.edit(params.id, payload)),
     removeTaxRule: ({ params }) => operation(TaxRules.remove(params.id)),
+
+    blocks: () => inquiry(Blocks.list),
+    addBlock: ({ payload }) => operation(Blocks.add(payload)),
+    editBlock: ({ params, payload }) => operation(Blocks.edit(params.id, payload)),
+    removeBlock: ({ params }) => operation(Blocks.remove(params.id)),
   }),
 );

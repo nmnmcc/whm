@@ -1,0 +1,42 @@
+/** Networks of the internet, from one address to all of them. */
+import { Array, type Option, pipe, Result, Schema, SchemaTransformation } from "effect";
+import { IpInterface, IpNetwork, NetAddress } from "effect/net";
+
+import { expects } from "./Problem.ts";
+
+const networkOf = (text: string) =>
+  pipe(
+    IpInterface.fromString(text, { prefix: "optional" }),
+    Result.flatMap(({ address, prefixLength }) => IpNetwork.fromAddress(address, prefixLength)),
+  );
+
+/** A network as people write it. An address alone is one that has nothing else in it. */
+export const Network = Schema.String.check(
+  Schema.makeFilter((text) => Result.isSuccess(networkOf(text)), expects("network")),
+).pipe(
+  Schema.decodeTo(
+    Schema.IpNetwork,
+    SchemaTransformation.transform({
+      decode: (text) => Result.getOrThrow(networkOf(text)),
+      encode: IpNetwork.format,
+    }),
+  ),
+);
+
+/** Whether an address is in one of the networks. */
+export const isWithin = (networks: ReadonlyArray<IpNetwork.IpNetwork>, ip: string): boolean =>
+  Result.match(NetAddress.ipFromString(ip), {
+    onFailure: () => false,
+    onSuccess: (address) => Array.some(networks, (network) => IpNetwork.contains(network, address)),
+  });
+
+/**
+ * What counts as one visitor: an address or, as everyone has a whole network
+ * of them in IPv6, the smallest network that providers give to a customer.
+ */
+export const networkOfVisitor = (ip: string): Option.Option<IpNetwork.IpNetwork> =>
+  Result.getSuccess(
+    Result.flatMap(NetAddress.ipFromString(ip), (address) =>
+      IpNetwork.fromAddress(address, NetAddress.isIpv6Address(address) ? 64 : 32),
+    ),
+  );

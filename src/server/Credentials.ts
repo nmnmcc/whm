@@ -14,6 +14,7 @@ import type { Person } from "#domain/Person";
 import type { Email } from "#domain/Text";
 
 import { Actor, asThemselves, columns } from "./Actor.ts";
+import * as Blocks from "./Blocks.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { mail } from "./Jobs.ts";
@@ -37,6 +38,13 @@ export const view = (person: Person) =>
     return { email, hasTotp: Predicate.isNotNull(totpSecret), ...(yield* SecondSteps.view(person)) };
   });
 
+/** Refuses strangers who may not sign in from where they are. */
+const refuseBlocked = Effect.fnUntraced(function* (realm: Realm, ip: string) {
+  return realm === "staff" && (yield* Blocks.isKeptOut(ip, "signing in"))
+    ? yield* refuse("sign_in_blocked")
+    : undefined;
+});
+
 const guesses: Limits.Limit = { limit: 10, window: "15 minutes" };
 const requests: Limits.Limit = { limit: 5, window: "1 hour" };
 /** Many people may share the address of an office or a mobile network. */
@@ -56,6 +64,7 @@ export const signIn = Effect.fn("Credentials.signIn")(function* (realm: Realm, {
   const passwords = yield* Passwords;
   const { ip } = columns(yield* Actor);
   const visitor = Limits.visitorOf(ip);
+  yield* refuseBlocked(realm, ip);
   yield* Limits.allow(["sign-in", visitor], visits);
   yield* Limits.allow(["sign-in", visitor, realm, email], guesses);
   const found = yield* inquiry(Logins.byEmail(realm, email));
@@ -68,7 +77,7 @@ export const signIn = Effect.fn("Credentials.signIn")(function* (realm: Realm, {
   const { person } = login;
   const attempt = Effect.gen(function* () {
     if (!isRight) {
-      yield* operation(auditPerson(person, { _tag: "SignInFailed" }));
+      yield* operation(Blocks.noteFailure(login));
       return yield* refuse("credentials_wrong");
     }
     if (!login.isOpen) return yield* refuse("account_closed");
@@ -91,6 +100,7 @@ export const signIn = Effect.fn("Credentials.signIn")(function* (realm: Realm, {
 /** Has a browser ask for a passkey, with which someone signs in without telling who they are before. */
 export const requestPasskey = Effect.fn("Credentials.requestPasskey")(function* (realm: Realm) {
   const { ip } = columns(yield* Actor);
+  yield* refuseBlocked(realm, ip);
   yield* Limits.allow(["sign-in", Limits.visitorOf(ip)], visits);
   return yield* SecondSteps.requestPasskey(realm);
 });
@@ -101,6 +111,7 @@ export const signInWithPasskey = Effect.fn("Credentials.signInWithPasskey")(func
   proof: PasskeyProof,
 ) {
   const { ip } = columns(yield* Actor);
+  yield* refuseBlocked(realm, ip);
   yield* Limits.allow(["sign-in", Limits.visitorOf(ip)], visits);
   const { login, settle } = yield* SecondSteps.ownerOfPasskey(realm, proof);
   return yield* enter(login, settle).pipe(asThemselves(login.person, ip));

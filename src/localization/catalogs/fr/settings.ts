@@ -133,6 +133,18 @@ export const settings: Messages["settings"] = {
       label: "Exiger la connexion en deux étapes des clients",
       help: "Toute personne qui se connecte du côté des clients doit la configurer avant d’accéder à un compte.",
     },
+    blockStaffAfter: {
+      label: "Échecs de connexion de l’équipe avant une pause",
+      help: "Ce nombre d’échecs depuis un même réseau, pendant la durée d’une pause, est de trop. Laissez vide pour ne pas faire de pause.",
+    },
+    blockStaffFor: {
+      label: "Durée de la pause (minutes)",
+      help: "Pendant ce temps, personne ne peut se connecter à l’espace de l’équipe depuis ce réseau.",
+    },
+    trustedNetworks: {
+      label: "Réseaux jamais bloqués",
+      help: "Un par ligne, par exemple celui de vos bureaux. Ils ont toujours accès, quoi que dise la liste des réseaux bloqués.",
+    },
 
     affiliates: {
       label: "Programme d’affiliation",

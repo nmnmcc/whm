@@ -51,6 +51,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   announcement: "aviso",
   apiKey: "chave de API",
   article: "artigo",
+  block: "rede bloqueada",
   cannedReply: "resposta pronta",
   category: "categoria",
   contact: "contato",
@@ -177,6 +178,8 @@ export const activity: Messages["activity"] = (format) => ({
   SecondStepsRemoved: () => "Acesso em duas etapas removido",
   SignedIn: () => "Acesso à conta",
   SignInFailed: () => "Falha no acesso à conta",
+  VisitorBlocked: ({ network }) =>
+    `Acesso da equipe bloqueado por um tempo a partir de ${network} após tentativas demais sem sucesso`,
   ActingBegun: () => "Início de ações em nome do cliente",
   RecordSaved: ({ record, name }) => `Registro salvo: ${records[record]} “${name}”`,
   RecordDeleted: ({ record, name }) => `Registro excluído: ${records[record]} “${name}”`,

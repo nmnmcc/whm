@@ -2,9 +2,10 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
+import { BlockInput, BlockView } from "../Blocks.ts";
 import { CurrencyEdit, CurrencyInput, CurrencyView } from "../Currencies.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { ServerId, TaxRuleId } from "../Ids.ts";
+import { BlockId, ServerId, TaxRuleId } from "../Ids.ts";
 import { GatewayInput, GatewayView, RegistrarInput, RegistrarView } from "../Modules.ts";
 import { ServerEdit, ServerInput, ServerView } from "../Servers.ts";
 import { Settings } from "../Settings.ts";
@@ -16,6 +17,7 @@ const error = [Refused, NotFound];
 const server = { id: ServerId };
 const currency = { code: CurrencyCode };
 const taxRule = { id: TaxRuleId };
+const block = { id: BlockId };
 
 export class SetupApi extends HttpApiGroup.make("setup")
   .add(
@@ -51,6 +53,12 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.post("addTaxRule", "/tax-rules", { payload: TaxRuleInput, success: TaxRuleId, error }),
     HttpApiEndpoint.put("editTaxRule", "/tax-rules/:id", { params: taxRule, payload: TaxRuleInput, error }),
     HttpApiEndpoint.delete("removeTaxRule", "/tax-rules/:id", { params: taxRule, error }),
+
+    /** The networks from which nothing is answered, and those from which nobody signs in as staff for a while. */
+    HttpApiEndpoint.get("blocks", "/blocks", { success: Schema.Array(BlockView), error }),
+    HttpApiEndpoint.post("addBlock", "/blocks", { payload: BlockInput, success: BlockId, error }),
+    HttpApiEndpoint.put("editBlock", "/blocks/:id", { params: block, payload: BlockInput, error }),
+    HttpApiEndpoint.delete("removeBlock", "/blocks/:id", { params: block, error }),
   )
   .annotate(NeedsOfStaff, "settings")
   .middleware(StaffAccess)

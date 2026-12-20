@@ -33,6 +33,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffTicket: "スタッフ宛：お問い合わせへの投稿",
     StaffAssignment: "スタッフ宛：担当になったお問い合わせ",
     StaffFailure: "スタッフ宛：処理の失敗",
+    StaffVisitorBlocked: "スタッフ宛：ログイン失敗の多発",
   },
   variable: {
     amount: "支払われた金額",
@@ -52,6 +53,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     message: "お問い合わせに書かれた内容",
     name: "受信者の名前（分かる場合）",
     nameservers: "ドメインに設定するネームサーバー",
+    network: "アクセス元のネットワーク",
     order: "注文番号",
     owner: "新しい所有者の名前",
     password: "サービスのパスワード",
@@ -64,6 +66,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     task: "行うはずだった処理",
     ticket: "お問い合わせ番号",
     total: "合計金額",
+    until: "終了する日時",
     username: "サービスのユーザー名",
     validUntil: "見積書を承諾できる最終日",
   },

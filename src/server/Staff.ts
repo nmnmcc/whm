@@ -4,11 +4,12 @@
  * permissions than they have themselves.
  */
 import { and, eq } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Option, Predicate, type Redacted, Result } from "effect";
-import { IpNetwork, NetAddress } from "effect/net";
+import { Array, DateTime, Duration, Effect, Option, Predicate, type Redacted } from "effect";
+import type { IpNetwork } from "effect/net";
 
 import { covers, type StaffSession } from "#domain/Access";
 import type { AdminId, ApiKeyId, DepartmentId, RoleId } from "#domain/Ids";
+import { isWithin } from "#domain/Network";
 import type { Person } from "#domain/Person";
 import type { AdminInput, ApiKeyInput, RoleInput, StaffProfile } from "#domain/Staff";
 import type { Permission } from "#domain/Vocabulary";
@@ -205,11 +206,7 @@ export const keyList = Effect.fn("Staff.keyList")(function* (adminId?: AdminId) 
 });
 
 const mayComeFrom = (networks: ReadonlyArray<IpNetwork.IpNetwork>, ip: string): boolean =>
-  Array.isReadonlyArrayEmpty(networks) ||
-  Result.match(NetAddress.ipFromString(ip), {
-    onFailure: () => false,
-    onSuccess: (address) => Array.some(networks, (network) => IpNetwork.contains(network, address)),
-  });
+  Array.isReadonlyArrayEmpty(networks) || isWithin(networks, ip);
 
 /** The administrator for whom a program acts that has the key, if it may be used from where the program runs. */
 export const ofKey = Effect.fn("Staff.ofKey")(function* (key: Redacted.Redacted, ip: string) {

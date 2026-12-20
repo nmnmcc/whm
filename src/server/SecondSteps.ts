@@ -16,6 +16,7 @@ import type { Person } from "#domain/Person";
 import type { Settings } from "#domain/Settings";
 import type { SignInChange } from "#domain/Vocabulary";
 
+import * as Blocks from "./Blocks.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { mail } from "./Jobs.ts";
@@ -39,8 +40,8 @@ export const isDemanded = (settings: Settings, realm: Realm): boolean =>
 export const tell = (person: Person, change: SignInChange) =>
   mail({ _tag: "Person", person }, { _tag: "SignInChanged", change });
 
-const failed = Effect.fnUntraced(function* (person: Person, rule: "passkey_refused" | "totp_wrong") {
-  yield* operation(auditPerson(person, { _tag: "SignInFailed" }));
+const failed = Effect.fnUntraced(function* (login: Logins.Login, rule: "passkey_refused" | "totp_wrong") {
+  yield* operation(Blocks.noteFailure(login));
   return yield* refuse(rule);
 });
 
@@ -304,14 +305,15 @@ export const ownerOfPasskey = Effect.fn("SecondSteps.ownerOfPasskey")(function* 
 /** Whoever guesses codes knows the password already. */
 const guesses: Limits.Limit = { limit: 10, window: "1 hour" };
 
-const checkCode = Effect.fnUntraced(function* ({ person, totpSecret }: Logins.Login, code: string) {
+const checkCode = Effect.fnUntraced(function* (login: Logins.Login, code: string) {
+  const { person, totpSecret } = login;
   yield* Limits.allow(["code", person.id], guesses);
   if (/^\d{6}$/.test(code)) {
     const vault = yield* Vault;
     const isRight =
       Predicate.isNotNull(totpSecret) &&
       (yield* Totp.isValid(yield* vault.open("totp", totpSecret), Redacted.make(code)));
-    if (!isRight) return yield* failed(person, "totp_wrong");
+    if (!isRight) return yield* failed(login, "totp_wrong");
     const settle = Effect.filterOrElse(
       Logins.burn(person, "totp", code, lifeOfCode),
       (isFirst) => isFirst,
@@ -321,7 +323,7 @@ const checkCode = Effect.fnUntraced(function* ({ person, totpSecret }: Logins.Lo
   }
   const { read } = yield* Database;
   const its = and(eq(recoveryCodes.digest, yield* digestOfCode(person, code)), Logins.isOf(recoveryCodes, person));
-  if ((yield* inquiry(read.$count(recoveryCodes, its))) === 0) return yield* failed(person, "totp_wrong");
+  if ((yield* inquiry(read.$count(recoveryCodes, its))) === 0) return yield* failed(login, "totp_wrong");
   const settle = Effect.gen(function* () {
     const writer = yield* Writer;
     const used = yield* writer.delete(recoveryCodes).where(its).returning();
@@ -332,11 +334,11 @@ const checkCode = Effect.fnUntraced(function* ({ person, totpSecret }: Logins.Lo
   return { settle };
 });
 
-const checkPasskey = Effect.fnUntraced(function* ({ person }: Logins.Login, proof: PasskeyProof) {
+const checkPasskey = Effect.fnUntraced(function* (login: Logins.Login, proof: PasskeyProof) {
   const found = yield* inquiry(examined(proof, "prove", ({ id }) => id));
-  return Option.isSome(found) && found.value.login.person.id === person.id
+  return Option.isSome(found) && found.value.login.person.id === login.person.id
     ? { settle: found.value.settle }
-    : yield* failed(person, "passkey_refused");
+    : yield* failed(login, "passkey_refused");
 });
 
 /**

@@ -32,6 +32,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   kind: CancelKind.literals,
   label: ["Visa 4242"],
   name: ["Example"],
+  network: ["203.0.113.0/24"],
   note: ["Goodwill"],
   on: [true, false],
   order: ["ORD-17"],
