@@ -95,6 +95,7 @@ export const rule: Messages["rule"] = {
   template_unreadable: "無法解析此範本：有標籤未關閉，或有結束標籤缺少對應的開始標籤。",
   template_variable_unknown: "範本使用了此郵件不支援的變數。",
   ticket_changed: "在此期間，有人修改或回覆了此工單。請先查看新內容，然後重新送出。",
+  ticket_closed_by_staff: "只有我們的員工可以關閉此工單。",
   ticket_without_message: "工單至少需要一則提出者看得到的訊息。",
   server_full: "沒有可容納此服務的伺服器。",
   too_many_attempts: "嘗試次數過多，請幾分鐘後再試。",

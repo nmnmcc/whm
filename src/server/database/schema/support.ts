@@ -43,6 +43,7 @@ import { Email, Tag } from "#domain/Text";
 import type { TicketStatusId } from "#domain/TicketStatus";
 import { TranslatedBody, TranslatedLine, TranslatedNotes } from "#domain/Translated";
 import {
+  Closers,
   type Hue,
   IssueKind,
   IssueStatus,
@@ -66,6 +67,7 @@ export const priority = pgEnum("priority", Priority.literals);
 export const replyAuthor = pgEnum("reply_author", ReplyAuthor.literals);
 export const ticketMeaning = pgEnum("ticket_meaning", TicketMeaning.literals);
 export const planLimit = pgEnum("plan_limit", PlanLimit.literals);
+export const closers = pgEnum("closers", Closers.literals);
 export const planState = pgEnum("plan_state", PlanState.literals);
 
 /** Receives tickets, also those that arrive as mail to its address. */
@@ -78,6 +80,9 @@ export const departments = snakeCase.table(
     description: json(TranslatedNotes).notNull().default({}),
     customersOnly: boolean().notNull().default(true),
     hidden: boolean().notNull().default(false),
+    confirms: boolean().notNull().default(true),
+    closedBy: closers().notNull().default("requester"),
+    asksOpinion: boolean().notNull().default(false),
     position: integer().notNull().default(0),
   },
   (t) => [
@@ -172,6 +177,10 @@ export const tickets = snakeCase.table(
     pinned: boolean().notNull().default(false),
     /** Words by which staff find it again. */
     tags: json(Schema.Array(Tag)).notNull().default([]),
+    /** Who may close it, if that is not as the department says. */
+    closedBy: closers(),
+    /** Whether the requester was asked for an opinion, which happens once. */
+    askedOpinion: boolean().notNull().default(false),
     /** When somebody has written last, be it who asked or staff. */
     lastReplyAt: instant().notNull(),
     /** When who asked has written first since staff have answered, or else the same as the last message. */
@@ -212,6 +221,36 @@ export const ticketAliases = snakeCase.table(
       .references(() => tickets.id, { onDelete: "cascade" }),
   },
   (t) => [unique().on(t.number), index().on(t.ticketId)],
+);
+
+/** What whoever asked says about the help that they got. */
+export const ticketOpinions = snakeCase.table("ticket_opinions", {
+  ticketId: uuid()
+    .$type<TicketId>()
+    .primaryKey()
+    .references(() => tickets.id, { onDelete: "cascade" }),
+  comment: text().notNull(),
+  createdAt: instant().notNull(),
+});
+
+/** How good the help of somebody was who has answered, in the same opinion. */
+export const ticketScores = snakeCase.table(
+  "ticket_scores",
+  {
+    ticketId: uuid()
+      .$type<TicketId>()
+      .notNull()
+      .references(() => ticketOpinions.ticketId, { onDelete: "cascade" }),
+    adminId: uuid()
+      .$type<AdminId>()
+      .notNull()
+      .references(() => admins.id, { onDelete: "cascade" }),
+    score: integer().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.ticketId, t.adminId] }),
+    check("ticket_scores_score", sql`${t.score} between 1 and 5`),
+  ],
 );
 
 /** Who gets a mail about everything that happens to a ticket. */
@@ -429,6 +468,7 @@ export const ticketPlans = snakeCase.table(
 /** An answer staff can insert. */
 export const cannedReplies = snakeCase.table("canned_replies", {
   id: id<CannedReplyId>(),
+  category: text().notNull().default(""),
   name: text().notNull(),
   message: text().notNull(),
 });

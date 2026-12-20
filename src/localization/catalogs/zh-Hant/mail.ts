@@ -142,6 +142,14 @@ export const mail: Messages["mail"] = {
       body: letter(
         "由於一段時間未收到您的回覆，我們已關閉您的請求 {{ticket}}。如果問題尚未解決，直接回覆此郵件即可重新開啟。",
         given("link", "您可以在此檢視全部訊息：\n{{link}}"),
+        given("opinion", "您對我們的協助滿意嗎？歡迎在此告訴我們：\n{{opinion}}"),
+      ),
+    },
+    TicketOpinion: {
+      subject: "您對我們的協助滿意嗎？{{subject}}",
+      body: letter(
+        "我們已關閉您的請求 {{ticket}}。您對我們的協助滿意嗎？",
+        given("link", "只需一分鐘即可告訴我們：\n{{link}}"),
       ),
     },
     QuoteDelivered: {

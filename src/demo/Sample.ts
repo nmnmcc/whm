@@ -406,6 +406,7 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
   });
   yield* desk.addCannedReply({
     payload: yield* given(CannedReplyInput, {
+      category: "Websites",
       name: "Ask for the address",
       message: "Could you tell us the address of the page that does not work?",
     }),
@@ -417,6 +418,9 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
       description: { en: "Everything about your servers and sites." },
       customersOnly: false,
       hidden: false,
+      confirms: true,
+      closedBy: "requester",
+      asksOpinion: true,
       position: 1,
     }),
   });
@@ -554,7 +558,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   yield* office.staff.staffTickets.edit({
     params: { id: ticket.id },
     payload: yield* given(TicketEdit, {
-      ...Struct.pick(filed, ["subject", "departmentId", "priority", "pinned", "copies"]),
+      ...Struct.pick(filed, ["subject", "departmentId", "priority", "pinned", "closedBy", "copies"]),
       status: filed.status.id,
       assigneeId: null,
       serviceId: null,

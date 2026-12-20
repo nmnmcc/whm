@@ -156,6 +156,14 @@ export const mail: Messages["mail"] = {
       body: letter(
         "We have not heard from you for a while, so we have closed your request {{ticket}}. If something is still open, just answer this mail. That opens it again.",
         given("link", "Here is all that was said:\n{{link}}"),
+        given("opinion", "How did we do? You can tell us here:\n{{opinion}}"),
+      ),
+    },
+    TicketOpinion: {
+      subject: "How good was our help? {{subject}}",
+      body: letter(
+        "We have closed your request {{ticket}}. How good was our help?",
+        given("link", "It takes a minute to tell us:\n{{link}}"),
       ),
     },
     QuoteDelivered: {

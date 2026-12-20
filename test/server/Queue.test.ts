@@ -34,7 +34,7 @@ const file = (admin: AdminId, id: TicketId, values: Partial<TicketEdit>) =>
     const { assignee, service, status, ...ticket } = yield* staffView(admin, id);
     yield* operation(
       Filing.edit(id, {
-        ...Struct.pick(ticket, ["subject", "departmentId", "priority", "pinned", "tags", "copies"]),
+        ...Struct.pick(ticket, ["subject", "departmentId", "priority", "pinned", "tags", "closedBy", "copies"]),
         status: status.id,
         assigneeId: assignee?.id ?? null,
         serviceId: service?.id ?? null,

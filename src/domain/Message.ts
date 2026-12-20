@@ -55,7 +55,9 @@ export const Message = Schema.TaggedUnion({
   TicketOpened: { replyId: TicketReplyId },
   TicketReplied: { replyId: TicketReplyId },
   /** whm has closed a ticket because nobody answered any more. */
-  TicketClosed: { ticketId: TicketId },
+  TicketClosed: { ticketId: TicketId, asksOpinion: Schema.Boolean },
+  /** Asks whoever opened a ticket how good the help was. */
+  TicketOpinion: { ticketId: TicketId },
   QuoteDelivered: { quoteId: QuoteId },
   CommissionPaid: { amount: Money },
   /** Written by staff for one occasion. */
@@ -115,6 +117,7 @@ export const kinds: Record<MessageName, MailKind> = {
   TicketOpened: "support",
   TicketReplied: "support",
   TicketClosed: "support",
+  TicketOpinion: "support",
   QuoteDelivered: "invoice",
   CommissionPaid: "affiliate",
   Custom: "general",

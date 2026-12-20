@@ -19,6 +19,7 @@ import type { TemplateName, Variable } from "#domain/Templates";
 import type {
   ActorKind,
   CancelKind,
+  Closers,
   ContactPermission,
   CustomerStatus,
   DomainKind,
@@ -142,6 +143,8 @@ export interface Vocabulary {
   readonly ticketMeaning: Names<TicketMeaning>;
   readonly planLimit: Names<PlanLimit>;
   readonly planState: Names<PlanState>;
+  /** Who may close a ticket. */
+  readonly closers: Names<Closers>;
   /** What staff can change about a ticket. */
   readonly ticketField: Names<TicketField>;
   readonly priority: Names<Priority>;

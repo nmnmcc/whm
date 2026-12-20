@@ -143,6 +143,8 @@ export const reports = {
     rating: "Decimal",
   }),
   tags: about(true, { tag: "Text", tickets: "Count", stillOpen: "Count" }),
+  scores: about(true, { administrator: "Text", opinions: "Count", rating: "Decimal" }),
+  opinions: about(true, { givenOn: "Day", ticket: "Text", customer: "Text", rating: "Decimal", comment: "Text" }),
 } as const;
 
 export const ReportName = Schema.Literals(Struct.keys(reports));

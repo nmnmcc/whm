@@ -132,6 +132,21 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
     }),
   );
 
+  test.effect("has the number that the operator wants, and never one that another ticket has or had", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const desk = yield* addDepartment("Desk");
+      const opened = Effect.map(Effect.all([open(id, desk), open(id, desk)]), Array.map(Struct.get("number")));
+      yield* World.setRules({ ticketNumbers: "HELP-{{year}}-{{number}}" });
+      assert.deepStrictEqual(yield* opened, ["HELP-2025-1", "HELP-2025-2"]);
+      yield* World.setRules({ ticketNumbers: "HELP-2025-3{{number}}" });
+      assert.deepStrictEqual(yield* opened, ["HELP-2025-33", "HELP-2025-34"]);
+      yield* World.setRules({ ticketNumbers: "HELP-2025-{{number}}" });
+      yield* operation(Writer.use((writer) => writer.update(tables.counters).set({ last: 31 })));
+      assert.deepStrictEqual(yield* opened, ["HELP-2025-32", "HELP-2025-35"]);
+    }),
+  );
+
   test.effect("is closed once, by the one who asked", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
@@ -275,6 +290,7 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
         assigneeId: null,
         pinned: true,
         tags: [],
+        closedBy: null,
         copies: [],
       } as const;
       const asSeller = <A, E, R>(effect: Effect.Effect<A, E, R>) => answerOf(effect.pipe(asAdmin(seller)));
@@ -364,6 +380,7 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
           departmentId,
           pinned,
           tags: [],
+          closedBy: null,
           priority,
           subject,
           serviceId: null,

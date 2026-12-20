@@ -22,6 +22,7 @@ export const TicketsLive = HttpApiBuilder.group(Api, "tickets", (handlers) =>
     rate: ({ params, payload }) =>
       changeOwn(Support.asCustomer(Support.rate(params.number, params.replyId, payload.rating))),
     close: ({ params }) => changeOwn(Support.asCustomer(Support.close(params.number))),
+    judge: ({ params, payload }) => changeOwn(Support.asCustomer(Support.judge(params.number, payload))),
     download: ({ params }) =>
       Effect.map(readOwn(Support.asCustomer(Support.attachment(params.number, params.id))), download),
   }),
@@ -42,6 +43,7 @@ export const GuestTicketsLive = HttpApiBuilder.group(Api, "guestTickets", (handl
     rate: ({ params, payload, query }) =>
       operation(Support.asGuest(query.key)(Support.rate(params.number, params.replyId, payload.rating))),
     close: ({ params, query }) => operation(Support.asGuest(query.key)(Support.close(params.number))),
+    judge: ({ params, payload, query }) => operation(Support.asGuest(query.key)(Support.judge(params.number, payload))),
     download: ({ params, query }) =>
       Effect.map(inquiry(Support.asGuest(query.key)(Support.attachment(params.number, params.id))), download),
   }),

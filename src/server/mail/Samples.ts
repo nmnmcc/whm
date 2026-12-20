@@ -36,6 +36,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     link,
     message: sample.message,
     nameservers: "ns1.example.net\nns2.example.net",
+    opinion: link,
     order: "4820175536",
     password: "Example-Password-1",
     product: sample.product,

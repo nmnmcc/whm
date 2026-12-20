@@ -41,8 +41,21 @@ export const report: Messages["report"] = {
       about: "Chamados abertos no período e a rapidez e a qualidade das respostas.",
     },
     tags: { title: "Chamados por etiqueta", about: "Chamados abertos no período, pelas etiquetas que têm hoje." },
+    scores: {
+      title: "Opiniões sobre a equipe",
+      about: "Como foi a ajuda de cada membro da equipe, segundo os clientes com chamados encerrados.",
+    },
+    opinions: {
+      title: "Opiniões sobre os chamados",
+      about: "O que os clientes disseram depois que os chamados foram encerrados.",
+    },
   },
   column: {
+    administrator: "Membro da equipe",
+    opinions: "Opiniões",
+    givenOn: "Data da opinião",
+    comment: "Comentário",
+    ticket: "Chamado",
     tag: "Etiqueta",
     month: "Mês",
     currency: "Moeda",

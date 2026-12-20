@@ -143,6 +143,10 @@ export const settings: Messages["settings"] = {
       label: "Encerrar chamados sem resposta (horas)",
       help: "Quantas horas após a última mensagem um chamado é encerrado se o cliente não responder. O cliente recebe um e-mail sobre isso. Vale para chamados cujo status indica que aguardam o cliente. Deixe em branco para manter os chamados abertos.",
     },
+    ticketNumbers: {
+      label: "Números dos chamados",
+      help: "{{code}} é um código que ninguém adivinha, e {{number}} aumenta a cada chamado. Você pode acrescentar {{year}}, {{month}}, {{day}}, letras maiúsculas, algarismos e hifens, por exemplo AJUDA-{{year}}-{{number}}. Os chamados existentes mantêm seus números.",
+    },
     keepPlaceInQueue: {
       label: "Manter o lugar na fila",
       help: "Os chamados em espera são ordenados pela primeira mensagem sem resposta. Quem escreve de novo não vai para o fim. Caso contrário, conta a última mensagem.",

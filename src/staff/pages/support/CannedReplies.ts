@@ -77,6 +77,7 @@ export const CannedReplies = Html.component({
         const fields = Fields.of(h, words, form);
         const message = fields.cell("message");
         return fields.form(
+          fields.text(fields.cell("category"), { label: own.category, hint: own.categoryHint }),
           fields.text(fields.cell("name"), { label: own.name, hint: own.nameHint }),
           Writing(h, words, form, message, {
             isOwn: true,
@@ -102,7 +103,7 @@ export const CannedReplies = Html.component({
                     title: own.add,
                     form: () =>
                       AddForm(h, {
-                        props: { subject: null, initial: { name: "", message: "" } },
+                        props: { subject: null, initial: { category: "", name: "", message: "" } },
                         onEmit: { Sent: () => Message.Saved() },
                         view: inputs,
                       }),
@@ -126,6 +127,7 @@ export const CannedReplies = Html.component({
                       cell: ({ id, name }) =>
                         h.a.attr("href", StaffRoute.CannedReplies.href({ search: { edit: id } })).children(name),
                     },
+                    { name: own.category, cell: ({ category }) => category },
                     {
                       name: own.message,
                       cell: ({ message }) => h.div.class("glimpse faint").children(message),

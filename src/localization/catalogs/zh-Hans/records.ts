@@ -164,6 +164,7 @@ export const activity: Messages["activity"] = (format) => ({
       dropped: `取消了工单 ${ticket} 的计划操作`,
       failed: `工单 ${ticket} 的计划操作失败`,
     })[state],
+  TicketJudged: ({ ticket }) => `评价了工单 ${ticket} 的帮助`,
   TicketClosed: ({ ticket }) => `关闭工单 ${ticket}`,
   AccountCreated: () => "创建账户",
   AccountClosed: () => "关闭账户",

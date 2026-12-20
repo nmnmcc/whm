@@ -106,6 +106,7 @@ export const ProgramRule = Schema.Literals([
   "template_variable_unknown",
   "ticket_changed",
   "ticket_without_message",
+  "ticket_closed_by_staff",
   "too_many_attempts",
   "totp_already_on",
   "totp_required",

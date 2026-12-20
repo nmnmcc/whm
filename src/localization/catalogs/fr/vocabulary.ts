@@ -131,6 +131,7 @@ export const vocabulary: Messages["vocabulary"] = {
     dropped: "Abandonné",
     failed: "Échoué",
   },
+  closers: { requester: "Le demandeur et l’équipe", staff: "L’équipe seulement" },
   ticketField: {
     requester: "Demandeur",
     subject: "Objet",
@@ -140,6 +141,7 @@ export const vocabulary: Messages["vocabulary"] = {
     assignee: "Attribuée à",
     service: "Service concerné",
     copies: "Copies à",
+    closedBy: "Peut être fermée par",
     tags: "Étiquettes",
     pinned: "Épinglée",
   },

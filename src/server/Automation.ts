@@ -18,6 +18,7 @@ import { asked, audit, first, known, Office, office, operation } from "./Operati
 import {
   actionOf,
   asStaff,
+  isOpinionDue,
   latestEvent,
   locking,
   record,
@@ -227,7 +228,7 @@ const closeSilent = Effect.gen(function* () {
         const still = yield* writer.query.tickets.findFirst({ where: { id, ...silent }, columns: { id: true } });
         if (still === undefined) return;
         yield* update(id, { status: "closed" });
-        yield* tellRequester(ticket, { _tag: "TicketClosed", ticketId: id });
+        yield* tellRequester(ticket, { _tag: "TicketClosed", ticketId: id, asksOpinion: yield* isOpinionDue(id) });
         yield* record(ticket, { _tag: "TicketClosed", ...referenceOf(ticket) }, ticket);
       }),
     );

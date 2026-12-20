@@ -131,6 +131,7 @@ export const vocabulary: Messages["vocabulary"] = {
     dropped: "已取消",
     failed: "失敗",
   },
+  closers: { requester: "提交者與員工", staff: "僅員工" },
   ticketField: {
     requester: "提出者",
     subject: "主旨",
@@ -140,6 +141,7 @@ export const vocabulary: Messages["vocabulary"] = {
     assignee: "負責人",
     service: "相關服務",
     copies: "副本",
+    closedBy: "可由誰關閉",
     tags: "標籤",
     pinned: "置頂",
   },

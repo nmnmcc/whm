@@ -32,8 +32,18 @@ export const report: Messages["report"] = {
     servers: { title: "サーバーの利用状況", about: "各サーバー上のサービス数です。" },
     support: { title: "部署別サポート", about: "期間内に受け付けたお問い合わせの件数と、返信の速さおよび評価です。" },
     tags: { title: "タグ別のお問い合わせ", about: "期間内に受け付けたお問い合わせの件数です（現在のタグで集計）。" },
+    scores: {
+      title: "スタッフの評価",
+      about: "終了したお問い合わせについて顧客から寄せられた、スタッフごとの評価です。",
+    },
+    opinions: { title: "お問い合わせの評価", about: "お問い合わせの終了後に顧客から寄せられた評価とコメントです。" },
   },
   column: {
+    administrator: "スタッフ",
+    opinions: "評価数",
+    givenOn: "評価日",
+    comment: "コメント",
+    ticket: "お問い合わせ",
     tag: "タグ",
     month: "月",
     currency: "通貨",

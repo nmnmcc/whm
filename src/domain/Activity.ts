@@ -143,6 +143,8 @@ export const Activity = Schema.TaggedUnion({
   TicketNoted: Ticket,
   TicketEdited: { ...Ticket, changes: Schema.Array(TicketChange) },
   TicketClosed: Ticket,
+  /** Whoever asked has said how good the help was. */
+  TicketJudged: Ticket,
   TicketDeleted: Ticket,
   /** Other tickets became a part of this one. */
   TicketsMerged: { ...Ticket, merged: Schema.Array(Text) },

@@ -10,7 +10,7 @@ import { serviceChoices } from "#components/ServiceChoices";
 import { Words } from "#components/Words";
 import { ActivityId, TicketId } from "#domain/Ids";
 import { StaffTicketView, TicketEdit } from "#domain/Support";
-import { Priority } from "#domain/Vocabulary";
+import { Closers, Priority } from "#domain/Vocabulary";
 
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -83,7 +83,7 @@ export const Filing = Html.component({
       const { assignee, id: ticketId, requester, service } = ticket;
       const { session } = visit;
       const filing: TicketEdit = {
-        ...Struct.pick(ticket, ["subject", "departmentId", "priority", "pinned", "tags", "copies"]),
+        ...Struct.pick(ticket, ["subject", "departmentId", "priority", "pinned", "tags", "closedBy", "copies"]),
         status: ticket.status.id,
         assigneeId: assignee?.id ?? null,
         serviceId: service?.id ?? null,
@@ -158,6 +158,12 @@ export const Filing = Html.component({
                 { label: own.tags, hint: own.tagsHint },
               ),
               fields.lines(fields.cell("copies"), { label: own.copies, hint: own.copiesHint, type: "email" }),
+              fields.optionalSelect(fields.cell("closedBy"), {
+                label: own.closedBy,
+                none: own.asDepartment,
+                isExpected: true,
+                options: Array.map(Closers.literals, (value) => ({ value, label: vocabulary.closers[value] })),
+              }),
               fields.checkbox(fields.cell("pinned"), { label: own.pinned }),
               fields.submit(common.save),
             );

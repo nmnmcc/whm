@@ -100,6 +100,7 @@ export const rule: Messages["rule"] = {
   template_variable_unknown: "このメールでは使用できない変数がテンプレートに含まれています。",
   ticket_changed:
     "このお問い合わせは、その間にほかのスタッフまたは顧客によって更新されました。新しい内容を確認してから、もう一度送信してください。",
+  ticket_closed_by_staff: "このお問い合わせを終了できるのはスタッフだけです。",
   ticket_without_message: "お問い合わせには、問い合わせ元に表示されるメッセージが少なくとも 1 件必要です。",
   server_full: "このサービスを収容できるサーバーがありません。",
   too_many_attempts: "試行回数が多すぎます。数分後にもう一度お試しください。",

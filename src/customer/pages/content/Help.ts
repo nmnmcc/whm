@@ -12,7 +12,7 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { ArticleLink, ReadSections, SectionLink, Tree } from "./Sections.ts";
 
-class FindArticles extends UiHttpApi.QueryService<FindArticles>()("customer/FindArticles", {
+export class FindArticles extends UiHttpApi.QueryService<FindArticles>()("customer/FindArticles", {
   ...queries,
   group: "content",
   endpoint: "search",

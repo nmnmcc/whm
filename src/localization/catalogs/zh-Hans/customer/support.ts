@@ -19,6 +19,7 @@ export const support: CustomerTexts["support"] = {
     message: "内容",
     priority: "优先级",
     send: "发送",
+    fitting: "以下文章可能已有答案：",
     nobody: "目前暂不接收消息。",
   },
   ticket: {
@@ -32,5 +33,14 @@ export const support: CustomerTexts["support"] = {
     solved: "问题都解决了吗？您可以关闭此工单，发送新消息即可重新打开。",
     close: "关闭工单",
     rate: "您对这条回复满意吗？",
+    opinion: {
+      title: "您对我们的帮助满意吗？",
+      hint: "工单关闭期间，您可以随时修改。",
+      score: (name: string): string => `您对 ${name} 的帮助满意吗？`,
+      none: "不作答",
+      comment: "您还有什么想告诉我们的吗？",
+      send: "提交",
+      sent: "感谢您的反馈。",
+    },
   },
 };

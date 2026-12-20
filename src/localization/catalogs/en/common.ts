@@ -41,6 +41,8 @@ const shape: Readonly<Record<Shape, string>> = {
   totp_secret: "This key does not work any more. Please start again.",
   unique: "Nothing may appear twice.",
   word: "Use a single word without spaces and commas.",
+  number_pattern:
+    "Use capital letters, digits and hyphens, and {{number}} or {{code}}. Numbers can have up to 20 characters.",
   web_address: "Enter a web address, such as https://example.com.",
   zone: "Choose a time zone.",
 };
@@ -129,6 +131,7 @@ export const common = {
   },
   /** The field for a text with Markdown. */
   writing: {
+    seek: "Search by name",
     marks: "Formatting",
     bold: "Bold",
     italic: "Italic",

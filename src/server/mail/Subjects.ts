@@ -184,6 +184,20 @@ const linksTo = Effect.fnUntraced(function* ({ accessKey, customerId, guestEmail
   };
 });
 
+/** A ticket that is done. Whoever has written in the meantime is not told that it is. */
+const aboutClosed = Effect.fnUntraced(function* (id: TicketId) {
+  const { read } = yield* Database;
+  const { state, ...ticket } = yield* asked(
+    read.query.tickets.findFirst({ where: { id }, with: { department: true, state: true } }),
+  );
+  if (state.meaning !== "done") return yield* new NotFound();
+  const linkFor = yield* linksTo(ticket);
+  return {
+    ticket: subjectFrom(ticket, null),
+    factsOf: (reader: Reader) => ({ ticket: ticket.number, subject: ticket.subject, link: linkFor(reader) }),
+  };
+});
+
 /** A ticket for whoever opened it, and for those who get copies. */
 const aboutTicket = Effect.fnUntraced(function* ({ replyId }: { readonly replyId: TicketReplyId }) {
   const { reply, ticket, subject } = yield* findReply(replyId);
@@ -301,19 +315,16 @@ const abouts = {
   DomainRenewed: aboutDomain,
   TicketOpened: aboutTicket,
   TicketReplied: aboutTicket,
-  TicketClosed: Effect.fnUntraced(function* ({ ticketId: id }) {
-    const { read } = yield* Database;
-    const { state, ...ticket } = yield* asked(
-      read.query.tickets.findFirst({ where: { id }, with: { department: true, state: true } }),
-    );
-    // Whoever has written in the meantime is not told that the ticket is closed.
-    if (state.meaning !== "done") return yield* new NotFound();
-    const linkFor = yield* linksTo(ticket);
-    return {
-      ticket: subjectFrom(ticket, null),
-      facts: (_, reader) => ({ ticket: ticket.number, subject: ticket.subject, link: linkFor(reader) }),
-    };
-  }),
+  TicketClosed: ({ asksOpinion, ticketId }) =>
+    Effect.map(aboutClosed(ticketId), ({ factsOf, ticket }) => ({
+      ticket,
+      facts: (_, reader) => {
+        const facts = factsOf(reader);
+        return { ...facts, opinion: asksOpinion ? facts.link : "" };
+      },
+    })),
+  TicketOpinion: ({ ticketId }) =>
+    Effect.map(aboutClosed(ticketId), ({ factsOf, ticket }) => ({ ticket, facts: (_, reader) => factsOf(reader) })),
   QuoteDelivered: Effect.fnUntraced(function* ({ quoteId: id }) {
     const { own: quote } = yield* Quotes.find(id);
     if (quote.stage !== "delivered") return yield* new NotFound();

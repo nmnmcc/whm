@@ -10,6 +10,7 @@ import { Charge } from "./Charge.ts";
 import { Language } from "./Language.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
+import { NumberPattern } from "./Support.ts";
 import { CountryCode, Email, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 
@@ -78,6 +79,8 @@ export const Settings = Schema.Struct({
   minimumPayout: setting(Amount.Price, Amount.Amount.make(2500)),
 
   closeTicketsAfter: setting(Schema.NullOr(Hours), 72),
+  /** How the numbers of tickets are made, such as `{{year}}-{{number}}`. */
+  ticketNumbers: setting(NumberPattern, "{{code}}"),
   /** Whether a customer who writes again waits since their first message that nobody has answered. */
   keepPlaceInQueue: setting(Schema.Boolean, true),
   /** In which order the messages of a ticket stand. */
@@ -164,6 +167,7 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   commissionMaturesAfter: "affiliates",
   minimumPayout: "affiliates",
   closeTicketsAfter: "support",
+  ticketNumbers: "support",
   keepPlaceInQueue: "support",
   latestMessageFirst: "support",
   attachmentTypes: "support",

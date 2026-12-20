@@ -37,6 +37,7 @@ const shape: Readonly<Record<Shape, string>> = {
   totp_secret: "这个密钥已失效，请重新开始。",
   unique: "不能有重复的内容。",
   word: "请输入一个词，不含空格和逗号。",
+  number_pattern: "请使用大写字母、数字和连字符，并包含 {{number}} 或 {{code}}。编号最长 20 个字符。",
   web_address: "请输入网址，例如 https://example.com。",
   zone: "请选择时区。",
 };
@@ -117,6 +118,7 @@ export const common: Common = {
     formerNumbers: "原编号",
   },
   writing: {
+    seek: "按名称搜索",
     marks: "格式",
     bold: "粗体",
     italic: "斜体",

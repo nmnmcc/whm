@@ -125,6 +125,10 @@ export const settings: Messages["settings"] = {
       label: "Close silent tickets (hours)",
       help: "How many hours after the last message a ticket is closed if the customer does not reply. They get a mail about it. This is for tickets whose status says that it waits for the customer. Leave it empty to keep tickets open.",
     },
+    ticketNumbers: {
+      label: "Numbers of tickets",
+      help: "{{code}} is a code that nobody can guess, and {{number}} counts up. You can add {{year}}, {{month}}, {{day}}, capital letters, digits and hyphens, for example HELP-{{year}}-{{number}}. Tickets that exist keep their numbers.",
+    },
     keepPlaceInQueue: {
       label: "Keep the place in the queue",
       help: "Tickets that wait are sorted by the first message that nobody has answered. Whoever writes again does not go to the end. Otherwise the last message counts.",

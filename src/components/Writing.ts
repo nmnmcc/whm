@@ -1,5 +1,5 @@
 /** The field for a text with Markdown: buttons for its marks and for texts that are ready, and how it will look. */
-import { Array, Schema } from "effect";
+import { Array, Schema, String } from "effect";
 import { UiSchema, type View } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
 
@@ -17,6 +17,7 @@ const Message = UiSchema.TaggedEnum({
   Opened: { name: Schema.String },
   Selected: { selection: Span },
   Changed: { selection: Span },
+  Sought: { name: Schema.String },
   Placed: {},
   Looked: {},
 });
@@ -30,14 +31,17 @@ const Pen = Html.component({
     selection: Schema.NullOr(Span),
     /** The list of texts that is open. */
     open: Schema.NullOr(Schema.String),
+    /** A part of the name of the text that they look for in it. */
+    sought: Schema.String,
     /** Whether it is shown as it will look. */
     isShown: Schema.Boolean,
   }),
   message: Message,
 }).make({
-  init: () => ({ selection: null, open: null, isShown: false }),
+  init: () => ({ selection: null, open: null, sought: "", isShown: false }),
   update: {
-    Opened: ($, { name }) => ({ ...$.model, open: $.model.open === name ? null : name }),
+    Opened: ($, { name }) => ({ ...$.model, open: $.model.open === name ? null : name, sought: "" }),
+    Sought: ($, { name }) => ({ ...$.model, sought: name }),
     Selected: ($, { selection }) => ({ ...$.model, selection }),
     // One goes on writing where the change was.
     Changed: ($, { selection }) =>
@@ -48,10 +52,11 @@ const Pen = Html.component({
     Placed: ($) => $.model,
     Looked: ($) => ({ ...$.model, isShown: !$.model.isShown }),
   },
-  parts: (p, { isShown, open, selection }) => ({
+  parts: (p, { isShown, open, selection, sought }) => ({
     isShown,
     open,
     selection,
+    sought: String.toLowerCase(sought),
     text: p.part("textarea", (b) =>
       b
         .ref(Text)
@@ -68,6 +73,14 @@ const Pen = Html.component({
       b
         .attrs({ type: "button", "aria-expanded": open === name ? "true" : "false" })
         .on("click", Message.Opened({ name })),
+    ),
+    seeks: p.part("input", (b) =>
+      b
+        .attr("type", "search")
+        .value(sought)
+        .on("input", ({ value }) => Message.Sought({ name: value }))
+        // The key that sends a form is not meant for the one around it.
+        .on("keydown", ({ key }) => (key === "Enter" ? Message.Placed() : undefined), { preventDefault: true }),
     ),
     looks: p.part("button", (b) =>
       b.attrs({ type: "button", "aria-pressed": isShown ? "true" : "false" }).on("click", Message.Looked()),
@@ -102,6 +115,9 @@ export const quotesIn = <A extends ReplyView>(
   })),
 });
 
+/** As many are found without looking for them. */
+const few = 5;
+
 export const Writing = <M, Whole extends object, C extends View.Content<M, any>>(
   h: Html.H<M>,
   words: Wording,
@@ -124,7 +140,7 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>>
   const own = words.messages.common.writing;
   const { value } = cell;
   return Pen(h, {
-    view: ({ changes, isShown, looks, open, opens, selection, text }) => {
+    view: ({ changes, isShown, looks, open, opens, seeks, selection, sought, text }) => {
       const plain = h.button.class("button button-plain");
       const mark = (label: string, change: (text: string, selection: Selection | null) => Inserted) => {
         const next = change(value, selection);
@@ -153,15 +169,20 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>>
                 .class("card stack choices")
                 .attr("aria-label", title)
                 .children(
-                  ...Array.map(texts, ({ glimpse, id, name, text: addition }) => {
-                    const next = inserted(value, addition, selection);
-                    return h.li
-                      .key(id)
-                      .children(
-                        changes(form.changes(plain, cell.set(next.text)), next).children(name),
-                        glimpse !== undefined && h.div.class("glimpse faint small").children(glimpse),
-                      );
-                  }),
+                  texts.length > few &&
+                    h.li.children(seeks(h.input.attr("aria-label", own.seek).attr("placeholder", own.seek))),
+                  ...Array.map(
+                    Array.filter(texts, ({ name }) => String.includes(sought)(String.toLowerCase(name))),
+                    ({ glimpse, id, name, text: addition }) => {
+                      const next = inserted(value, addition, selection);
+                      return h.li
+                        .key(id)
+                        .children(
+                          changes(form.changes(plain, cell.set(next.text)), next).children(name),
+                          glimpse !== undefined && h.div.class("glimpse faint small").children(glimpse),
+                        );
+                    },
+                  ),
                 )
             : null,
         ),

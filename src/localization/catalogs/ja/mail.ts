@@ -155,6 +155,14 @@ export const mail: Messages["mail"] = {
       body: letter(
         "しばらくご返信がなかったため、お問い合わせ {{ticket}} を終了しました。まだ解決していないことがございましたら、このメールにご返信ください。お問い合わせを再開いたします。",
         given("link", "これまでのやり取りはこちらでご覧いただけます。\n{{link}}"),
+        given("opinion", "サポートはいかがでしたか？こちらからお聞かせください。\n{{opinion}}"),
+      ),
+    },
+    TicketOpinion: {
+      subject: "サポートはいかがでしたか？{{subject}}",
+      body: letter(
+        "お問い合わせ {{ticket}} を終了しました。サポートはいかがでしたか？",
+        given("link", "1 分ほどでお答えいただけます。\n{{link}}"),
       ),
     },
     QuoteDelivered: {

@@ -166,6 +166,7 @@ export const activity: Messages["activity"] = (format) => ({
       dropped: `お問い合わせ ${ticket} に予定した操作を取り消し`,
       failed: `お問い合わせ ${ticket} に予定した操作に失敗`,
     })[state],
+  TicketJudged: ({ ticket }) => `お問い合わせ ${ticket} の対応を評価`,
   TicketClosed: ({ ticket }) => `お問い合わせ ${ticket} を終了`,
   AccountCreated: () => "アカウントを作成",
   AccountClosed: () => "アカウントを閉鎖",

@@ -146,6 +146,10 @@ export const settings: Messages["settings"] = {
       label: "Fermer les demandes sans réponse (heures)",
       help: "Nombre d’heures après le dernier message au bout duquel une demande est fermée si le client ne répond pas. Il en est averti par e-mail. Cela vaut pour les demandes dont le statut indique qu’elles attendent le client. Laissez ce champ vide pour garder les demandes ouvertes.",
     },
+    ticketNumbers: {
+      label: "Numéros des demandes",
+      help: "{{code}} est un code impossible à deviner et {{number}} augmente à chaque demande. Vous pouvez ajouter {{year}}, {{month}}, {{day}}, des majuscules, des chiffres et des traits d’union, par exemple AIDE-{{year}}-{{number}}. Les demandes existantes gardent leur numéro.",
+    },
     keepPlaceInQueue: {
       label: "Garder sa place dans la file",
       help: "Les demandes en attente sont triées selon le premier message resté sans réponse. Écrire à nouveau ne fait pas reculer dans la file. Sinon, c’est le dernier message qui compte.",

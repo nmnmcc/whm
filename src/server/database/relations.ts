@@ -158,6 +158,7 @@ export const relations = defineRelations(schema, (r) => ({
     contact: r.one.contacts({ from: r.tickets.contactId, to: r.contacts.id }),
     service: r.one.services({ from: r.tickets.serviceId, to: r.services.id }),
     assignee: r.one.admins({ from: r.tickets.assigneeId, to: r.admins.id }),
+    opinion: r.one.ticketOpinions({ from: r.tickets.id, to: r.ticketOpinions.ticketId }),
     watchers: r.many.admins({
       from: r.tickets.id.through(r.ticketWatchers.ticketId),
       to: r.admins.id.through(r.ticketWatchers.adminId),
@@ -191,6 +192,9 @@ export const relations = defineRelations(schema, (r) => ({
   },
   ticketAliases: {
     ticket: r.one.tickets({ from: r.ticketAliases.ticketId, to: r.tickets.id, optional: false }),
+  },
+  ticketOpinions: {
+    scores: r.many.ticketScores({ from: r.ticketOpinions.ticketId, to: r.ticketScores.ticketId }),
   },
   ticketReplies: {
     ticket: r.one.tickets({ from: r.ticketReplies.ticketId, to: r.tickets.id, optional: false }),

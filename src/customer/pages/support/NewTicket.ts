@@ -20,6 +20,7 @@ import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { Suggestions } from "./Suggestions.ts";
 
 class ListDepartments extends UiHttpApi.QueryService<ListDepartments>()("customer/ListDepartments", {
   ...queries,
@@ -184,6 +185,7 @@ export const NewTicket = Html.component({
                                 options: services,
                               }),
                             fields.text(fields.cell("subject"), { label: own.subject }),
+                            Suggestions(h, { props: { subject: fields.cell("subject").value } }),
                             Writing(h, words, form, fields.cell("message"), {
                               isOwn: false,
                               field: (control) =>

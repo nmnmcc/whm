@@ -48,8 +48,18 @@ export const report: Messages["report"] = {
       title: "Demandes par étiquette",
       about: "Demandes ouvertes pendant la période, selon leurs étiquettes actuelles.",
     },
+    scores: {
+      title: "Avis sur l’équipe",
+      about: "Qualité de l’aide de chaque membre de l’équipe, d’après les clients dont la demande est fermée.",
+    },
+    opinions: { title: "Avis sur les demandes", about: "Ce que les clients ont dit une fois leur demande fermée." },
   },
   column: {
+    administrator: "Membre de l’équipe",
+    opinions: "Avis",
+    givenOn: "Donné le",
+    comment: "Commentaire",
+    ticket: "Demande",
     tag: "Étiquette",
     month: "Mois",
     currency: "Devise",

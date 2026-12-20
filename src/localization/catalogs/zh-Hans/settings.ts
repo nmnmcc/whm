@@ -80,6 +80,10 @@ export const settings: Messages["settings"] = {
       label: "关闭无回应的工单（小时）",
       help: "最后一条消息之后，客户多少小时未回应则关闭工单，并邮件通知客户。适用于状态表示等待客户的工单。留空则不自动关闭。",
     },
+    ticketNumbers: {
+      label: "工单编号",
+      help: "{{code}} 是无法猜测的代码，{{number}} 依次递增。还可以加入 {{year}}、{{month}}、{{day}}、大写字母、数字和连字符，例如 HELP-{{year}}-{{number}}。现有工单的编号不变。",
+    },
     keepPlaceInQueue: {
       label: "保留排队位置",
       help: "等待处理的工单按最早一条未回复的消息排序，客户再次留言不会排到末尾。否则按最后一条消息排序。",

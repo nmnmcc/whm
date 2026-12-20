@@ -26,6 +26,7 @@ for. whm does not sign mails itself.
 | Domain registered, Domain transferred, Domain renewed                     | The registrar has done it                                                          |
 | Request received, Reply to a ticket                                       | A ticket was opened, staff answered                                                |
 | Ticket closed without an answer                                           | [Nobody has answered staff](support.md#silent-tickets)                             |
+| Question how good the help was                                            | A ticket was closed, if [its department asks](support.md#opinions)                 |
 | Quote                                                                     | Staff sent it                                                                      |
 | Commission paid out                                                       | A commission became credit                                                         |
 | To staff: new order, To staff: message in a ticket, To staff: failed task | Somebody should look                                                               |

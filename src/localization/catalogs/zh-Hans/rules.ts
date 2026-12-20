@@ -95,6 +95,7 @@ export const rule: Messages["rule"] = {
   template_unreadable: "无法解析该模板：有标签未闭合，或有结束标签缺少对应的开始标签。",
   template_variable_unknown: "模板使用了此邮件不支持的变量。",
   ticket_changed: "在此期间，有人修改或回复了此工单。请先查看新内容，然后重新提交。",
+  ticket_closed_by_staff: "只有我们的员工可以关闭此工单。",
   ticket_without_message: "工单至少需要一条对提交人可见的消息。",
   server_full: "没有可容纳该服务的服务器。",
   too_many_attempts: "尝试次数过多，请几分钟后再试。",

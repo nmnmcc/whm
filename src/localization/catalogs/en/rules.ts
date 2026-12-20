@@ -98,6 +98,7 @@ export const rule: Messages["rule"] = {
   template_variable_unknown: "The template uses a variable that this message does not have.",
   ticket_changed:
     "Somebody has changed or answered this ticket in the meantime. Please look at what is new, and then send again.",
+  ticket_closed_by_staff: "Only our staff can close this ticket.",
   ticket_without_message: "A ticket needs at least one message that the requester can see.",
   server_full: "No server has room for this service.",
   too_many_attempts: "Too many attempts. Please wait a few minutes.",

@@ -40,6 +40,8 @@ const shape: Readonly<Record<Shape, string>> = {
   totp_secret: "Dieser Schlüssel gilt nicht mehr. Bitte beginnen Sie von vorn.",
   unique: "Nichts darf doppelt vorkommen.",
   word: "Verwenden Sie ein einzelnes Wort ohne Leerzeichen und Kommas.",
+  number_pattern:
+    "Verwenden Sie Großbuchstaben, Ziffern und Bindestriche sowie {{number}} oder {{code}}. Nummern können bis zu 20 Zeichen haben.",
   web_address: "Geben Sie eine Webadresse ein, zum Beispiel https://example.com.",
   zone: "Wählen Sie eine Zeitzone.",
 };
@@ -123,6 +125,7 @@ export const common: Common = {
     formerNumbers: "Frühere Nummern",
   },
   writing: {
+    seek: "Nach Namen suchen",
     marks: "Formatierung",
     bold: "Fett",
     italic: "Kursiv",

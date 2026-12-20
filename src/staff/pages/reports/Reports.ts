@@ -27,6 +27,8 @@ const areaOf: Readonly<Record<ReportName, (typeof areas)[number]>> = {
   servers: "operations",
   support: "operations",
   tags: "operations",
+  scores: "operations",
+  opinions: "operations",
 };
 
 export const Reports = Html.component({

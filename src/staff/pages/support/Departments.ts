@@ -13,6 +13,7 @@ import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { DepartmentId } from "#domain/Ids";
 import { DepartmentInput } from "#domain/Support";
+import { Closers } from "#domain/Vocabulary";
 
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -71,7 +72,7 @@ export const Departments = Html.component({
     update: { Saved: ($) => $.run(address.push().pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, words } = h.reads;
-      const { common } = words.messages;
+      const { common, vocabulary } = words.messages;
       const { departments: own } = texts.support;
 
       const inputs = (fields: Fields.Fields<typeof Message.Type, typeof DepartmentInput.Encoded>) =>
@@ -85,6 +86,13 @@ export const Departments = Html.component({
           fields.optionalText(fields.cell("email"), { label: own.email, hint: own.emailHint, type: "email" }),
           fields.checkbox(fields.cell("customersOnly"), { label: own.customersOnly, hint: own.customersOnlyHint }),
           fields.checkbox(fields.cell("hidden"), { label: own.hidden, hint: own.hiddenHint }),
+          fields.checkbox(fields.cell("confirms"), { label: own.confirms, hint: own.confirmsHint }),
+          fields.select(fields.cell("closedBy"), {
+            label: own.closedBy,
+            hint: own.closedByHint,
+            options: Array.map(Closers.literals, (value) => ({ value, label: vocabulary.closers[value] })),
+          }),
+          fields.checkbox(fields.cell("asksOpinion"), { label: own.asksOpinion, hint: own.asksOpinionHint }),
           fields.integer(fields.cell("position"), { label: own.position, hint: own.positionHint }),
           fields.finish(common.save, StaffRoute.Departments.href()),
         );
@@ -112,6 +120,9 @@ export const Departments = Html.component({
                             email: null,
                             customersOnly: false,
                             hidden: false,
+                            confirms: true,
+                            closedBy: "requester",
+                            asksOpinion: false,
                             position: 0,
                           },
                         },

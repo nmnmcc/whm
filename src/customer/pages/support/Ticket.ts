@@ -23,6 +23,7 @@ import { addresses, commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { Opinion } from "./Opinion.ts";
 import { either, Reference, shown } from "./Reference.ts";
 import { Stars } from "./Stars.ts";
 
@@ -131,7 +132,7 @@ export const Ticket = Html.component({
         h,
         words,
         result,
-        ({ department, formerNumbers, number, priority, replies, service, status, subject }) => {
+        ({ department, formerNumbers, isClosable, number, opinion, priority, replies, service, status, subject }) => {
           const first = isLatestFirst(replies) ? replies.at(-1) : replies[0];
           return Page(h, {
             props: { title: subject, isPrivate: true },
@@ -158,6 +159,7 @@ export const Ticket = Html.component({
                     result._tag === "Failure"
                       ? h.p.class("notice notice-warn").attr("role", "status").children(common.conversation.stale)
                       : h.p.class("faint small").children(own.live),
+                    opinion !== null && Opinion(h, { props: { ticket: reference, opinion } }),
                     h.section.class("card stack").children(
                       h.h2(own.reply),
                       status.meaning === "done" && h.p.children(own.closed),
@@ -205,7 +207,7 @@ export const Ticket = Html.component({
                       ]),
                     ),
                     isGuest && h.p.class("notice small").children(own.guest),
-                    status.meaning !== "done" &&
+                    isClosable &&
                       h.div
                         .class("stack")
                         .children(

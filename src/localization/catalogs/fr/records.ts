@@ -177,6 +177,7 @@ export const activity: Messages["activity"] = (format) => ({
       dropped: `Abandon de l’action planifiée pour la demande ${ticket}`,
       failed: `Échec de l’action planifiée pour la demande ${ticket}`,
     })[state],
+  TicketJudged: ({ ticket }) => `Avis sur l’aide reçue dans la demande ${ticket}`,
   TicketClosed: ({ ticket }) => `Fermeture de la demande ${ticket}`,
   AccountCreated: () => "Création du compte",
   AccountClosed: () => "Fermeture du compte",

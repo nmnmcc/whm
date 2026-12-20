@@ -14,6 +14,7 @@ import { LiveDomainStatus } from "#domain/Vocabulary";
 import * as tables from "./database/schema/index.ts";
 
 const {
+  admins,
   affiliates,
   cancelRequests,
   commissions,
@@ -32,7 +33,9 @@ const {
   servers,
   serviceAddons,
   services,
+  ticketOpinions,
   ticketReplies,
+  ticketScores,
   ticketStatuses,
   tickets,
   transactions,
@@ -440,5 +443,33 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       where ${within(tickets.createdAt, question)}
       group by tag
       order by count(*) desc, tag`,
+  }),
+  scores: (question) => ({
+    columns: {
+      administrator: admins.name,
+      opinions: sql`count(*)`,
+      rating: sql`round(avg(${ticketScores.score}), 1)`,
+    },
+    from: sql`from ${ticketScores}
+      join ${ticketOpinions} on ${ticketOpinions.ticketId} = ${ticketScores.ticketId}
+      join ${admins} on ${admins.id} = ${ticketScores.adminId}
+      where ${within(ticketOpinions.createdAt, question)}
+      group by ${admins.id}
+      order by avg(${ticketScores.score}) desc, count(*) desc, ${admins.id}`,
+  }),
+  opinions: (question) => ({
+    columns: {
+      givenOn: dayOf(ticketOpinions.createdAt, question),
+      ticket: tickets.number,
+      customer: sql`coalesce(${customers.name}, ${tickets.guestName})`,
+      rating: sql`(select round(avg(${ticketScores.score}), 1) from ${ticketScores}
+        where ${ticketScores.ticketId} = ${tickets.id})`,
+      comment: ticketOpinions.comment,
+    },
+    from: sql`from ${ticketOpinions}
+      join ${tickets} on ${tickets.id} = ${ticketOpinions.ticketId}
+      left join ${customers} on ${customers.id} = ${tickets.customerId}
+      where ${within(ticketOpinions.createdAt, question)}
+      order by ${ticketOpinions.createdAt} desc, ${tickets.id}`,
   }),
 };

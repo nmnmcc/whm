@@ -134,8 +134,13 @@ export const TicketField = Schema.Literals([
   "copies",
   "pinned",
   "tags",
+  "closedBy",
 ]);
 export type TicketField = typeof TicketField.Type;
+
+/** Who may close a ticket. Staff always may. */
+export const Closers = Schema.Literals(["requester", "staff"]);
+export type Closers = typeof Closers.Type;
 
 /** How a message was written: with the marks of Markdown, or in a mail, where they mean nothing. */
 export const Notation = Schema.Literals(["markdown", "plain"]);

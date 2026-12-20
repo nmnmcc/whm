@@ -11,6 +11,7 @@ import * as Action from "#components/Action";
 import { Conversation, type Voice } from "#components/Conversation";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Unlinked } from "#components/Prose";
 import { Badge, Facts, Moment } from "#components/Show";
 import { TicketBadge } from "#components/Status";
 import { Words } from "#components/Words";
@@ -28,6 +29,7 @@ import { activityText } from "../logs/ActivityText.ts";
 import { Composer } from "./Composer.ts";
 import { choices, choicesLayer } from "./Desk.ts";
 import { Filing } from "./Filing.ts";
+import { Holdings } from "./Holdings.ts";
 import { Moving } from "./Moving.ts";
 import { Others } from "./Others.ts";
 import { Plans } from "./Plans.ts";
@@ -284,6 +286,19 @@ export const Talk = Html.component({
                     }),
                   ),
                 ),
+                ticket.opinion !== null &&
+                  h.section.class("card stack").children(
+                    h.h2(own.opinion),
+                    Facts(
+                      h,
+                      Array.map(ticket.opinion.scores, ({ name, score }) => [
+                        name,
+                        score === null ? null : common.conversation.stars(words.format.number(score)),
+                      ]),
+                    ),
+                    Unlinked(h, ticket.opinion.comment),
+                  ),
+                requester._tag === "Customer" && Holdings(h, { props: { customerId: requester.id } }),
                 requester._tag === "Customer" && Others(h, { props: { customerId: requester.id, ticketId: id } }),
                 h.section.class("card stack").children(
                   h.h2(own.more),

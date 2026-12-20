@@ -37,6 +37,7 @@ const shape: Readonly<Record<Shape, string>> = {
   totp_secret: "このキーはもう使えません。最初からやり直してください。",
   unique: "同じものを2回入力することはできません。",
   word: "スペースや読点を含まない 1 語を入力してください。",
+  number_pattern: "英大文字、数字、ハイフンと、{{number}} または {{code}} を使用してください。番号は 20 文字までです。",
   web_address: "https://example.com のようなウェブアドレスを入力してください。",
   zone: "タイムゾーンを選択してください。",
 };
@@ -120,6 +121,7 @@ export const common: Common = {
     formerNumbers: "以前の番号",
   },
   writing: {
+    seek: "名前で検索",
     marks: "書式",
     bold: "太字",
     italic: "斜体",

@@ -38,6 +38,10 @@ Tick some tickets to close them, pin them, make one of them or delete them, all 
 every change. It shows your colleagues that you watch it. It ends when you say so, or when the ticket goes to a department that
 you do not see.
 
+## Before somebody asks
+
+While somebody writes the subject of a new ticket, whm shows the help articles that may already have the answer.
+
 ## Writing
 
 Messages are written in [Markdown](https://commonmark.org/help/), on both sides. The buttons above the field set its marks, quote
@@ -49,7 +53,7 @@ A message that came by mail is shown as it was written, as nobody thinks of Mark
 
 Staff can also insert:
 
-- **a canned reply**, from **Support → Canned replies**,
+- **a canned reply**, from **Support → Canned replies**. Each can have a category, and you find them by their names,
 - **a placeholder**, which becomes the name of the requester, the number of the ticket and the like once the message is sent.
   They also work in canned replies and in signatures. In code they stay as they are.
 
@@ -122,6 +126,32 @@ dropped, and what has failed and why.
 A ticket whose status **waits for the customer** closes by itself once its requester has been silent for long enough. They get a mail
 that says so, with the way back: any answer opens it again. **Setup → Settings → Support** has the number of hours. If it is
 empty, nothing closes by itself.
+
+## Numbers
+
+Each ticket has a number by which people name it, also in the subjects of mails. At first it is a code that nobody can guess. Under
+**Setup → Settings → Support** you write a pattern of your own, such as `HELP-{{year}}-{{number}}`. It can have capital letters,
+digits, hyphens, the year, the month and the day, and needs `{{number}}`, which counts up, or `{{code}}`. Whoever knows a number
+cannot read the ticket with it. Visitors need the whole link, and customers sign in.
+
+## Departments
+
+Under **Support → Departments** you say for each of them:
+
+- whether **only customers** can write to it, and whether it is **hidden**, so that it only takes mail,
+- whether new tickets are **confirmed** by mail. A visitor finds their way back by the link in it,
+- **who can close a ticket**. If that is left to staff, customers have no button for it. A single ticket can be different, under
+  **Handling**,
+- whether whoever asked is **asked for an opinion** once their ticket is closed.
+
+## Opinions
+
+Customers can rate every single answer with up to five stars. If a department asks for an opinion, they can also say how good the
+help of each colleague was once their ticket is closed, and write what else they think. They get a mail about it, once per
+ticket, and only if staff have answered. Whoever closes the ticket themselves has the question before them, and gets no mail.
+
+The opinion is beside the ticket, and can be changed for as long as the ticket is closed. **Reports → Opinions about staff** shows
+how each colleague does, and **Opinions about tickets** what was written.
 
 ## Merging and splitting
 

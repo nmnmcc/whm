@@ -19,6 +19,7 @@ export const support: CustomerTexts["support"] = {
     message: "Message",
     priority: "Priorité",
     send: "Envoyer",
+    fitting: "La réponse se trouve peut-être déjà ici :",
     nobody: "Personne ne reçoit de messages ici pour le moment.",
   },
   ticket: {
@@ -33,5 +34,14 @@ export const support: CustomerTexts["support"] = {
     solved: "Tout est réglé ? Vous pouvez alors fermer la demande. Un nouveau message la rouvrira.",
     close: "Fermer la demande",
     rate: "Cette réponse vous a-t-elle aidé ?",
+    opinion: {
+      title: "Notre aide vous a-t-elle été utile ?",
+      hint: "Vous pouvez modifier votre avis tant que la demande est fermée.",
+      score: (name: string): string => `Que pensez-vous de l’aide de ${name} ?`,
+      none: "Sans réponse",
+      comment: "Que souhaitez-vous ajouter ?",
+      send: "Envoyer",
+      sent: "Merci pour votre avis.",
+    },
   },
 };

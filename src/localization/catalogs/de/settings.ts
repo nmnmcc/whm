@@ -143,6 +143,10 @@ export const settings: Messages["settings"] = {
       label: "Anfragen ohne Rückmeldung schließen (Stunden)",
       help: "Wie viele Stunden nach der letzten Nachricht eine Anfrage geschlossen wird, wenn keine Rückmeldung kommt. Darüber geht eine E-Mail an die Kundschaft. Das gilt für Anfragen mit einem Status, der auf die Kundschaft wartet. Lassen Sie das Feld leer, um Anfragen offen zu lassen.",
     },
+    ticketNumbers: {
+      label: "Nummern der Anfragen",
+      help: "{{code}} ist ein Code, den niemand erraten kann, und {{number}} zählt hoch. Dazu können {{year}}, {{month}}, {{day}}, Großbuchstaben, Ziffern und Bindestriche kommen, zum Beispiel HILFE-{{year}}-{{number}}. Bestehende Anfragen behalten ihre Nummer.",
+    },
     keepPlaceInQueue: {
       label: "Platz in der Warteschlange behalten",
       help: "Wartende Anfragen stehen in der Reihenfolge der ersten unbeantworteten Nachricht. Wer noch einmal schreibt, rutscht nicht ans Ende. Sonst zählt die letzte Nachricht.",

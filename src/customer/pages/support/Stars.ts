@@ -27,7 +27,7 @@ const Rate = either(RateAsCustomer, RateAsGuest);
 
 const Message = UiSchema.TaggedEnum({ Pressed: { rating: Rating }, Rated: {}, Failed: { failure: Failure } });
 
-const stars = [1, 2, 3, 4, 5];
+export const stars = [1, 2, 3, 4, 5];
 
 export const Stars = Html.component({
   name: "Stars",

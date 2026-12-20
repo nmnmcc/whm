@@ -177,6 +177,7 @@ export const activity: Messages["activity"] = (format) => ({
       dropped: `Für Anfrage ${ticket} Geplantes verworfen`,
       failed: `Für Anfrage ${ticket} Geplantes ist fehlgeschlagen`,
     })[state],
+  TicketJudged: ({ ticket }) => `Hilfe in der Anfrage ${ticket} bewertet`,
   TicketClosed: ({ ticket }) => `Anfrage ${ticket} geschlossen`,
   AccountCreated: () => "Konto angelegt",
   AccountClosed: () => "Konto geschlossen",

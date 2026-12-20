@@ -131,6 +131,7 @@ export const vocabulary: Messages["vocabulary"] = {
     dropped: "取り消し",
     failed: "失敗",
   },
+  closers: { requester: "問い合わせた人とスタッフ", staff: "スタッフのみ" },
   ticketField: {
     requester: "問い合わせ元",
     subject: "件名",
@@ -140,6 +141,7 @@ export const vocabulary: Messages["vocabulary"] = {
     assignee: "担当者",
     service: "対象のサービス",
     copies: "CC",
+    closedBy: "終了できる人",
     tags: "タグ",
     pinned: "ピン留め",
   },

@@ -103,7 +103,12 @@ export const mentionsIn = (
 /** The texts that staff have ready. */
 export const cannedIn = ({ support }: StaffTexts, replies: ReadonlyArray<typeof CannedReplyView.Type>): Ready => ({
   title: support.ticket.canned,
-  texts: Array.map(replies, ({ id, message, name }) => ({ id, name, glimpse: message, text: message })),
+  texts: Array.map(replies, ({ category, id, message, name }) => ({
+    id,
+    name: category === "" ? name : `${category} · ${name}`,
+    glimpse: message,
+    text: message,
+  })),
 });
 
 /** The words that stand for something in what staff write. */

@@ -1,5 +1,5 @@
 /** Conversations with customers and guests, and the departments that hold them. */
-import { Array, Option, pipe, Schema, String } from "effect";
+import { Array, Option, pipe, Predicate, Record, Schema, String } from "effect";
 
 import { Activity } from "./Activity.ts";
 import { TicketPlanView } from "./Automation.ts";
@@ -18,10 +18,10 @@ import {
 import { Language } from "./Language.ts";
 import { expects } from "./Problem.ts";
 import { GroupName, ServiceName } from "./Reference.ts";
-import { Body, Email, Line, OptionalLine, Tag } from "./Text.ts";
+import { Body, Email, Line, Notes, OptionalLine, Tag } from "./Text.ts";
 import { TicketStatus, TicketStatusId } from "./TicketStatus.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
-import { ActorKind, Notation, Priority, ReplyAuthor, TicketMeaning } from "./Vocabulary.ts";
+import { ActorKind, Closers, Notation, Priority, ReplyAuthor, TicketMeaning } from "./Vocabulary.ts";
 
 /** Characters that nobody takes for one another. */
 export const numberAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -30,7 +30,7 @@ export const numberLength = 8;
 /** Begins the subject of each mail about a ticket, so that an answer to it finds the ticket again. */
 export const ticketTag = (number: string): string => `[#${number}]`;
 
-const number = `[${numberAlphabet}]{${numberLength}}`;
+const number = "[A-Z0-9](?:[A-Z0-9-]{0,18}[A-Z0-9])?";
 const tag = `\\[#(${number})\\]`;
 
 /** By what people name a ticket, in mails and in links. */
@@ -38,6 +38,49 @@ export const TicketNumber = Schema.String.check(Schema.isPattern(new RegExp(`^${
   Schema.brand("TicketNumber"),
 );
 export type TicketNumber = typeof TicketNumber.Type;
+
+/** What a pattern for the numbers of tickets can have besides letters, digits and hyphens. */
+export interface NumberParts {
+  readonly year: string;
+  readonly month: string;
+  readonly day: string;
+  /** It counts up. */
+  readonly number: string;
+  /** Nobody can guess it. */
+  readonly code: string;
+}
+
+/**
+ * Makes the number of a ticket.
+ *
+ * **Example** (A number that tells the year)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert/strict";
+ *
+ * import { numberFrom } from "#domain/Support";
+ *
+ * const parts = { year: "2026", month: "04", day: "01", number: "17", code: "K7M2XQ4T" };
+ *
+ * strictEqual(numberFrom("HELP-{{year}}-{{number}}", parts), "HELP-2026-17");
+ * ```
+ */
+export const numberFrom = (pattern: string, parts: NumberParts): string =>
+  Array.reduce(Record.toEntries(parts), pattern, (text, [name, part]) =>
+    pipe(String.split(text, `{{${name}}}`), Array.join(part)),
+  );
+
+const longest: NumberParts = { year: "2026", month: "12", day: "31", number: "999999", code: "ABCDEFGH" };
+
+/** How the numbers of tickets are made. Something in them has to be different each time. */
+export const NumberPattern = Schema.String.check(
+  Schema.makeFilter(
+    (pattern) =>
+      (String.includes("{{number}}")(pattern) || String.includes("{{code}}")(pattern)) &&
+      Schema.is(TicketNumber)(numberFrom(pattern, longest)),
+    expects("number_pattern"),
+  ),
+);
 
 /** The number of the ticket that a mail with this subject answers. */
 export const taggedNumber = (subject: string): Option.Option<TicketNumber> =>
@@ -131,6 +174,8 @@ export const TicketEdit = Schema.Struct({
   pinned: Schema.Boolean,
   /** Words by which staff find it again. */
   tags: Schema.Array(Tag).check(Schema.isMaxLength(20), Schema.isUnique()),
+  /** Who may close it, unless it is as the department says. */
+  closedBy: Schema.NullOr(Closers),
   /** Who gets a copy of each answer and may answer by mail. */
   copies: Schema.Array(Email).check(
     Schema.isMaxLength(20),
@@ -179,6 +224,36 @@ export type TicketSplit = typeof TicketSplit.Type;
 /** How good an answer was, from one to five stars. */
 export const Rating = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 5 }));
 
+/** What whoever asked says about somebody who has answered them, if anything. */
+const Score = Schema.Struct({ adminId: AdminId, score: Schema.NullOr(Rating) });
+
+/** What whoever asked says about the help that they got. Something has to be said. */
+export const OpinionInput = Schema.Struct({
+  scores: Schema.Array(Score).check(
+    Schema.isMaxLength(100),
+    Schema.makeFilter(
+      (scores) => Array.dedupeWith(scores, (one, other) => one.adminId === other.adminId).length === scores.length,
+      expects("unique"),
+    ),
+  ),
+  comment: Notes,
+}).check(
+  Schema.makeFilter(
+    ({ comment, scores }) =>
+      String.isNonEmpty(String.trim(comment)) ||
+      Array.some(scores, ({ score }) => Predicate.isNotNull(score)) || { path: ["comment"], issue: "an opinion" },
+    { expected: "an opinion", problem: { _tag: "Missing" } },
+  ),
+);
+export type OpinionInput = typeof OpinionInput.Type;
+
+/** The same with the names of everybody who has answered. */
+export const OpinionView = Schema.Struct({
+  scores: Schema.Array(Schema.Struct({ ...Score.fields, name: Schema.String })),
+  comment: Schema.String,
+});
+export type OpinionView = typeof OpinionView.Type;
+
 /** A line in the list of a customer's tickets. */
 export const TicketEntry = Schema.Struct({
   id: TicketId,
@@ -220,6 +295,10 @@ export const TicketView = Schema.Struct({
   /** The numbers of the tickets that have become a part of this one. They lead to it. */
   formerNumbers: Schema.Array(TicketNumber),
   replies: Schema.Array(ReplyView),
+  /** Whether whoever reads this can close it. */
+  isClosable: Schema.Boolean,
+  /** What they have said about the help that they got, or could say now that it is closed. */
+  opinion: Schema.NullOr(OpinionView),
 });
 export type TicketView = typeof TicketView.Type;
 
@@ -276,6 +355,7 @@ export const StaffTicketView = Schema.Struct({
   ...StaffTicketEntry.fields,
   departmentId: DepartmentId,
   copies: Schema.Array(Email),
+  closedBy: Schema.NullOr(Closers),
   /** The language to answer in. */
   language: Language,
   createdAt: Schema.DateTimeUtc,
@@ -284,6 +364,8 @@ export const StaffTicketView = Schema.Struct({
   replies: Schema.Array(StaffReplyView),
   /** Who gets a mail about everything that happens to it. */
   watchers: Schema.Array(Colleague),
+  /** What the requester has said about the help that they got. */
+  opinion: Schema.NullOr(OpinionView),
   /** What happened to it, the latest first. */
   events: Schema.Array(TicketEvent),
   /** What is to happen to it later, or was. */
@@ -326,6 +408,11 @@ export const DepartmentInput = Schema.Struct({
   customersOnly: Schema.Boolean,
   /** Is not offered to anyone, but takes mail. */
   hidden: Schema.Boolean,
+  /** Whether whoever opens a ticket gets a mail that says so. */
+  confirms: Schema.Boolean,
+  closedBy: Closers,
+  /** Whether whoever asked is asked for an opinion once their ticket is closed. */
+  asksOpinion: Schema.Boolean,
   position: Schema.Int,
 });
 export type DepartmentInput = typeof DepartmentInput.Type;
@@ -337,7 +424,12 @@ export const DepartmentView = Schema.Struct({
 });
 
 /** An answer that staff can insert. */
-export const CannedReplyInput = Schema.Struct({ name: Line, message: Body });
+export const CannedReplyInput = Schema.Struct({
+  /** Those of one category stand together. There are as many as there are words for them. */
+  category: OptionalLine,
+  name: Line,
+  message: Body,
+});
 export type CannedReplyInput = typeof CannedReplyInput.Type;
 
 export const CannedReplyView = Schema.Struct({ ...CannedReplyInput.fields, id: CannedReplyId });

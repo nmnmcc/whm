@@ -159,6 +159,14 @@ export const mail: Messages["mail"] = {
       body: letter(
         "Sans nouvelles de votre part depuis quelque temps, nous avons fermé votre demande {{ticket}}. S’il reste un point à régler, répondez simplement à cet e-mail : la demande sera rouverte.",
         given("link", "Vous retrouverez tous les messages ici :\n{{link}}"),
+        given("opinion", "Notre aide vous a-t-elle été utile ? Dites-le-nous ici :\n{{opinion}}"),
+      ),
+    },
+    TicketOpinion: {
+      subject: "Votre avis sur notre aide : {{subject}}",
+      body: letter(
+        "Nous avons fermé votre demande {{ticket}}. Notre aide vous a-t-elle été utile ?",
+        given("link", "Une minute suffit pour nous le dire :\n{{link}}"),
       ),
     },
     QuoteDelivered: {

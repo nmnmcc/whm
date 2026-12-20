@@ -25,6 +25,7 @@ import { mailAdmin } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { asked, audit, first, known, ofAccount, Office, officeWording, operation } from "./Operation.ts";
 import {
+  askOpinion,
   asStaff,
   checkService,
   colleague,
@@ -55,6 +56,7 @@ const described = Effect.fnUntraced(function* (id: TicketId) {
   const named = { columns: { name: true } } as const;
   const {
     assignee,
+    closedBy,
     contact,
     copies,
     customer,
@@ -92,6 +94,7 @@ const described = Effect.fnUntraced(function* (id: TicketId) {
     copies: Array.isReadonlyArrayNonEmpty(copies) ? format.list(copies) : null,
     pinned: pinned ? report.answer.yes : null,
     tags: Array.isReadonlyArrayNonEmpty(tags) ? format.list(tags) : null,
+    closedBy: Predicate.isNull(closedBy) ? null : vocabulary.closers[closedBy],
   } satisfies Described;
 });
 
@@ -109,6 +112,7 @@ export const changing = Effect.fnUntraced(function* <A, E, R>(ticket: Ticket, ch
   if (Array.isReadonlyArrayNonEmpty(changes)) {
     yield* record(ticket, { _tag: "TicketEdited", ...referenceOf(ticket), changes });
   }
+  yield* askOpinion(ticket);
 });
 
 /** Tells an administrator that a colleague has given them a ticket, if they want such mails. */

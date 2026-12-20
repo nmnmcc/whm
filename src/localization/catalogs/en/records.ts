@@ -142,6 +142,7 @@ export const activity: Messages["activity"] = (format) => ({
       dropped: `Gave up what was planned for ticket ${ticket}`,
       failed: `Could not do what was planned for ticket ${ticket}`,
     })[state],
+  TicketJudged: ({ ticket }) => `Said how good the help in ticket ${ticket} was`,
   TicketClosed: ({ ticket }) => `Closed ticket ${ticket}`,
   AccountCreated: () => "Created the account",
   AccountClosed: () => "Closed the account",
