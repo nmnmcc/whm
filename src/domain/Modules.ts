@@ -14,6 +14,7 @@ export const Secret = Schema.Redacted(Schema.String).check(
 );
 
 const Whole = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1_000_000_000 }));
+const Count = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1_000_000_000 }));
 
 /** What is asked of Proxmox for one type of guest alone. */
 export const onlyFor = {
@@ -181,6 +182,25 @@ export const panels = {
       ),
     ),
   },
+  virtualizor: {
+    label: "Virtualizor",
+    lists: false,
+    plan: null,
+    options: ["planId", "osId", "serverId", "ips", "cores", "memoryMegabytes", "disk", "traffic"],
+    actions: ["start", "shutdown", "reboot", "reinstall"],
+    settings: Schema.Struct({
+      /** The plan gives a machine all that the product does not set. */
+      planId: Whole,
+      /** The template of the operating system. */
+      osId: Whole,
+      /** The server where machines are made. The master is 0. */
+      serverId: Count,
+      /** How many IPv4 addresses a machine gets. */
+      ips: Count,
+      cores: Schema.NullOr(Whole),
+      memoryMegabytes: Schema.NullOr(Whole),
+    }),
+  },
 } as const;
 
 /** The setting that names the plan of an account, at panels where the operator sets up plans. */
@@ -193,6 +213,7 @@ export const planNamed = (panel: PanelName, name: string): PanelPlan | null => {
     directadmin: { name: "directadmin", settings: { package: name, ip: "" } },
     plesk: { name: "plesk", settings: { plan: name, ip: "" } },
     proxmox: null,
+    virtualizor: null,
   };
   return named[panel];
 };
@@ -268,7 +289,7 @@ export const notifications = {
 /** Where a processor sends them. */
 export const notificationsPath = (gateway: string): `/${string}` => `/api/gateways/${gateway}/notifications`;
 
-export const PanelName = Schema.Literals(["cpanel", "directadmin", "plesk", "proxmox"]);
+export const PanelName = Schema.Literals(["cpanel", "directadmin", "plesk", "proxmox", "virtualizor"]);
 export type PanelName = typeof PanelName.Type;
 export const RegistrarName = Schema.Literals(["namecheap", "namesilo", "resellerclub"]);
 export type RegistrarName = typeof RegistrarName.Type;
@@ -340,13 +361,24 @@ export type ExplainedSetting =
   | "resellerclub.sandbox"
   | "stripe.saveCards"
   | "stripe.secretKey"
-  | "stripe.webhookSecret";
+  | "stripe.webhookSecret"
+  | "virtualizor.cores"
+  | "virtualizor.memoryMegabytes"
+  | "virtualizor.osId"
+  | "virtualizor.planId"
+  | "virtualizor.serverId";
 
 const planOf = <Name extends PanelName>(name: Name) =>
   Schema.Struct({ name: Schema.Literal(name), settings: panels[name].settings });
 
 /** The panel that sets up a product, with what it is told about its accounts. */
-export const PanelPlan = Schema.Union([planOf("cpanel"), planOf("directadmin"), planOf("plesk"), planOf("proxmox")]);
+export const PanelPlan = Schema.Union([
+  planOf("cpanel"),
+  planOf("directadmin"),
+  planOf("plesk"),
+  planOf("proxmox"),
+  planOf("virtualizor"),
+]);
 export type PanelPlan = typeof PanelPlan.Type;
 
 /** An account of the operator, with all that its module needs, as a form sends it, and as it is shown. */

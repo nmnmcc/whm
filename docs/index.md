@@ -22,7 +22,7 @@ runs in your browser, with its database. What you do there reaches nobody.
 | Store         | Products with options and add-ons, domains to register and transfer, promotions, prices in several currencies                          |
 | Billing       | Invoices without gaps in their numbers, renewals, proration, taxes, credit, late fees, refunds, quotes, changes of plan, PDF documents |
 | Payments      | Stripe, PayPal and bank transfer, with stored cards through Stripe                                                                     |
-| Panels        | cPanel & WHM, DirectAdmin, Plesk, Proxmox VE                                                                                           |
+| Panels        | cPanel & WHM, DirectAdmin, Plesk, Proxmox VE, Virtualizor                                                                              |
 | Registrars    | Namecheap, NameSilo, ResellerClub                                                                                                      |
 | Taxes         | Rules for each country and area, the published rates of the European Union, VAT numbers checked with VIES and HMRC, reverse charge     |
 | Support       | Tickets on the web and by mail, departments, canned replies, help articles, news, network status                                       |

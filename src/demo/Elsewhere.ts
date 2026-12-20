@@ -215,6 +215,13 @@ const panels = Effect.map(Effect.all([Elsewhere, Site]), ([{ accounts }, { url }
         act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
       }),
     }),
+    virtualizor: Panel.define("virtualizor", {
+      ...definition,
+      open: (_, settings) => ({
+        ...panelOf(`${settings.planId}`),
+        act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
+      }),
+    }),
   });
 });
 

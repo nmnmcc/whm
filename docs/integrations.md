@@ -42,15 +42,17 @@ the welcome mail.
 
 Each panel sets up, suspends, reactivates and deletes accounts, changes their plan and their password. Beyond that:
 
-| Panel        | Usual port | Signs in with                  | Shows what is used | Signs the customer in | Limits from options | Start, shut down, restart, reinstall | Lists its accounts |
-| ------------ | ---------- | ------------------------------ | ------------------ | --------------------- | ------------------- | ------------------------------------ | ------------------ |
-| cPanel & WHM | 2087       | user and API token             | disk               | yes                   | 11                  | no                                   | yes                |
-| DirectAdmin  | 2222       | user and login key or password | disk and traffic   | no                    | 20                  | no                                   | yes                |
-| Plesk        | 8443       | user and password, or a key    | no                 | no                    | add-on plans        | no                                   | yes                |
-| Proxmox VE   | 8006       | API token                      | disk of containers | no                    | cores, memory, disk | yes                                  | no                 |
+| Panel        | Usual port | Signs in with                  | Shows what is used | Signs the customer in | Limits from options          | Start, shut down, restart, reinstall | Lists its accounts |
+| ------------ | ---------- | ------------------------------ | ------------------ | --------------------- | ---------------------------- | ------------------------------------ | ------------------ |
+| cPanel & WHM | 2087       | user and API token             | disk               | yes                   | 11                           | no                                   | yes                |
+| DirectAdmin  | 2222       | user and login key or password | disk and traffic   | no                    | 20                           | no                                   | yes                |
+| Plesk        | 8443       | user and password, or a key    | no                 | no                    | add-on plans                 | no                                   | yes                |
+| Proxmox VE   | 8006       | API token                      | disk of containers | no                    | cores, memory, disk          | yes                                  | no                 |
+| Virtualizor  | 4085       | API key and API password       | disk and traffic   | no                    | cores, memory, disk, traffic | yes                                  | no                 |
 
-All panels but Proxmox VE need a domain. Proxmox VE changes cores and memory, and a larger disk for containers, and the
-password of virtual machines only if they have cloud-init, from their next start.
+All panels but Proxmox VE and Virtualizor need a domain. Proxmox VE changes cores and memory, and a larger disk for
+containers, and the password of virtual machines only if they have cloud-init, from their next start. Virtualizor
+changes neither the plan nor the password of a machine.
 
 Once a day, wsctl asks each server what its running services use, and keeps the answer of each day. The page of a
 service shows what it uses now and the most of the last 30 days. **Reports → Fullest accounts** has every service that
@@ -102,6 +104,33 @@ those to make, change, start, stop and delete guests, on the storage as well.
 Staff start, shut down, restart and reinstall a guest on the page of its service. Customers can do on theirs what
 **What customers may do to their machines** in **Setup → Orders and services** allows. Each of these is in the log.
 
+### Virtualizor
+
+Make an API pair in Virtualizor under **API Credentials**, and enter its key as the **API key** and its password as the
+**API password**. If you restrict the pair to some addresses, allow the one of wsctl's server. wsctl speaks to the master,
+at port 4085, which has a certificate that it made itself until you give it another.
+
+A product names the **Plan ID**, the **Operating system ID** of the template, the **Server ID** where machines are made, of
+which the master is 0, and how many **IPv4 addresses** a machine gets. **CPU cores** and **Memory (MB)** count instead of
+those of the plan, if they are given.
+
+- A machine belongs to a user of Virtualizor, who signs in to its panel with the e-mail address of the customer. wsctl
+  makes the user with the first machine of a customer, with the password of that service, and all later machines of the
+  customer belong to the same user. Users stay when their machines are deleted.
+- The host name of a machine is the domain of its service, or else the user name that wsctl chose. If the answer to the
+  creation of a machine gets lost, wsctl takes the machine of the user with this host name. So give the machines of one
+  customer different domains.
+- wsctl keeps the ID of each machine and of its user, and does nothing to a machine that has another user now.
+- To suspend and to reactivate are those of Virtualizor, which stop a machine and keep its user from starting it.
+- To shut down asks the system of the machine to end. To reinstall installs the template anew, with the password of the
+  service; what was on the disk is lost.
+- What a machine uses is what Virtualizor counts on its active server.
+
+wsctl cannot set the password of a machine later, as Virtualizor changes it only together with settings that it would
+reset. A machine keeps the plan that it was made with: when the product or an option changes, only the cores, the memory,
+the disk and the traffic change with it. Virtualizor does not answer with what it made, so wsctl looks for a new machine
+in the list of all machines, and tries again later if it is not there yet.
+
 ### Options that change a setting
 
 A configurable option can change what the panel is told. Its **Name at the panel** is a setting of the product, a limit
@@ -116,6 +145,8 @@ choice is the value. For a quantity, the panel is told the number.
 - **Plesk**: the service plan and add-on plans.
 - **Proxmox VE**: the cores, the memory, the disk, the template or the machine to clone, the kind of guest, the node, the
   storage, the bridge, cloud-init and whether it starts.
+- **Virtualizor**: the plan, the operating system, the server, the number of IPv4 addresses, the cores and the memory, and
+  as limits disk space and traffic, in whole gigabytes.
 
 Disk space and traffic are in gigabytes; a value of `unlimited` lifts the limit. Counts are whole numbers. What can be
 switched on or off is `1` or `0`. A limit from an option counts instead of the one of the package, both when the account
@@ -138,7 +169,8 @@ user name at cPanel and DirectAdmin, and by its domain at Plesk.
 - DirectAdmin calls the package of an account whose limits were changed `custom`. wsctl takes that as no plan, so these
   accounts need a product that is there already.
 - Plesk names the plan of a subscription only if it is one of the administrator's. The user name is the one of its files.
-- Guests of Proxmox VE that wsctl did not make cannot be compared or taken over: wsctl would not touch them.
+- Guests of Proxmox VE that wsctl did not make cannot be compared or taken over: wsctl would not touch them. Neither can
+  machines of Virtualizor, which tells neither their plan nor whether they are suspended.
 
 ## Registrars
 

@@ -91,6 +91,7 @@ export const ServerInputs = <M>(
       secret: username === "" ? { label: own.secretKey, hint: own.secretKeyHint } : { label: own.password },
     },
     proxmox: { username: { label: own.tokenName, hint: own.tokenNameHint }, secret: { label: own.token } },
+    virtualizor: { username: { label: own.apiKey, hint: own.apiKeyHint }, secret: { label: own.apiPassword } },
   }[module];
 
   return fields.sheet(
