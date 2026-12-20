@@ -1,13 +1,15 @@
-import { Array, Schema } from "effect";
+import { List, ListIcon, ListItemLink } from "@nmnmcc/material/List";
+import { Array, pipe, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Badge } from "#components/Show";
-import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { endonyms } from "#domain/Language";
+import { MailKind } from "#domain/Vocabulary";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -38,33 +40,38 @@ export const MailTemplates = Html.component({
       return Page(h, {
         props: { title: titles.MailTemplates },
         view: (page) =>
-          h.section.class("stack").children(
-            page.title(h.h1),
+          h.section.class("stack stack-l").children(
+            Head(h, { title: page.title(h.h1), about: setup.hub.about.MailTemplates }),
             Loaded(h, words, h.queries.templates, (templates) =>
-              Table(h, words, {
-                rows: templates,
-                key: ({ message }) => message,
-                columns: [
-                  {
-                    name: setup.name,
-                    cell: ({ message }) =>
-                      h.a
-                        .attr("href", StaffRoute.MailTemplate.href({ params: { message } }))
-                        .children(names.title[message]),
-                  },
-                  { name: own.about, cell: ({ kind }) => mailKind[kind] },
-                  {
-                    name: setup.state,
-                    // Nearly all are sent. Those that are not should stand out.
-                    cell: ({ disabled }) => disabled && Badge(h, "warn", setup.isOff),
-                  },
-                  {
-                    name: own.changedIn,
-                    needsName: true,
-                    cell: ({ replaced }) => words.format.list(Array.map(replaced, (language) => endonyms[language])),
-                  },
-                ],
-              }),
+              h.div.class("directory").children(
+                ...pipe(
+                  MailKind.literals,
+                  Array.map((kind) => ({ kind, ofKind: Array.filter(templates, (each) => each.kind === kind) })),
+                  Array.filter(({ ofKind }) => Array.isReadonlyArrayNonEmpty(ofKind)),
+                  Array.map(({ kind, ofKind }) =>
+                    h.section
+                      .key(kind)
+                      .class("stack")
+                      .children(
+                        h.h2(mailKind[kind]),
+                        List(h, { label: mailKind[kind], variant: "segmented" }).children(
+                          ...Array.map(ofKind, ({ disabled, message, replaced }) =>
+                            ListItemLink(h, {
+                              headline: names.title[message],
+                              supportingText: Array.isReadonlyArrayNonEmpty(replaced)
+                                ? own.ownIn(words.format.list(Array.map(replaced, (language) => endonyms[language])))
+                                : undefined,
+                              leading: [ListIcon(h, disabled ? "notifications_off" : "mail")],
+                              // Nearly all are sent. Those that are not should stand out.
+                              trailing: disabled ? [Badge(h, "warn", setup.isOff)] : undefined,
+                              href: StaffRoute.MailTemplate.href({ params: { message } }),
+                            }).key(message),
+                          ),
+                        ),
+                      ),
+                  ),
+                ),
+              ),
             ),
           ),
       });

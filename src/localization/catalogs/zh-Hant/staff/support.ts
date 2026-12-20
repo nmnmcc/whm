@@ -227,7 +227,6 @@ export const support: StaffTexts["support"] = {
     add: "新增篩選條件",
     kind: "檢查內容",
     value: "地址或字詞",
-    valueHint: "例如 spam@example.com，或用 @example.com 表示該網域下的所有人，也可以是字詞。不區分大小寫。",
     kinds: {
       sender: "寄件人",
       subject_start: "主旨開頭",
@@ -236,6 +235,11 @@ export const support: StaffTexts["support"] = {
     },
     question: (value) => `要移除篩選條件「${value}」嗎？`,
     consequence: "此後將重新接收此類郵件。",
+    empty: "目前接收所有郵件。您可以按寄件人，或按只在垃圾郵件中出現的詞語新增篩選器。",
+    address: "地址",
+    addressHint: "例如 spam@example.com；填寫 @example.com 則包括該網域的所有地址。",
+    words: "詞語",
+    wordsHint: "不區分大小寫。",
   },
   departments: {
     add: "新增部門",

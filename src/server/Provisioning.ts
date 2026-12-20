@@ -15,6 +15,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { Choices } from "#domain/Choice";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
 import type { PanelName } from "#domain/Modules";
+import type { ServerConnection } from "#domain/Servers";
 import { Suspension } from "#domain/Suspension";
 import { isLiveService, OpenServiceStatus } from "#domain/Vocabulary";
 
@@ -24,7 +25,7 @@ import { mailCustomer, provision } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import { refuse } from "./Ledger.ts";
 import { logged } from "./Modules.ts";
-import type { ModuleError } from "./modules/ModuleError.ts";
+import { isRefusal, type ModuleError } from "./modules/ModuleError.ts";
 import * as Panel from "./modules/Panel.ts";
 import {
   Account,
@@ -403,9 +404,16 @@ export const usage = Effect.fn("Provisioning.usage")(function* (subject: Subject
 });
 
 /** Whether a server can be reached and lets wsctl in. */
-export const test = Effect.fn("Provisioning.test")(function* (id: ServerId) {
+export const connection = Effect.fn("Provisioning.connection")(function* (id: ServerId) {
   const { read } = yield* Database;
   const drivers = yield* Panel.Panels;
   const server = yield* inquiry(asked(read.query.servers.findFirst({ where: { id } })));
-  yield* drivers[server.module].test(yield* serverOf(server));
+  return yield* drivers[server.module].test(yield* serverOf(server)).pipe(
+    Effect.match({
+      onSuccess: (): ServerConnection => ({ trouble: null }),
+      onFailure: (failure): ServerConnection => ({
+        trouble: { reason: isRefusal(failure) ? "Refused" : "Unreachable", detail: failure.detail },
+      }),
+    }),
+  );
 });

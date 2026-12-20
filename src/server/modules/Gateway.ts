@@ -83,6 +83,8 @@ export interface Notification {
 
 /** A processor, opened with the account of the operator. */
 export interface Gateway {
+  /** Finds out whether the account works, by asking for something that changes nothing. */
+  readonly trial?: Effect.Effect<void, ModuleError>;
   readonly checkout: (payable: Payable) => Effect.Effect<Checkout, ModuleError>;
   /** Verifies a notification and tells what it reports. What is of no interest reports nothing. */
   readonly notified?: (notification: Notification) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;

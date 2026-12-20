@@ -32,19 +32,15 @@ type Subject = typeof Subject.Type;
 const watching = (watches: boolean) =>
   More.doing({ command: WatchTicket, args: ({ id }: Subject) => ({ params: { id }, payload: { watches } }) });
 
-const Entries = More.make<Subject, typeof Subject.Encoded, AddMailFilter | RemoveTicket | WatchTicket>(
-  "TicketEntries",
-  Subject,
-  {
-    watch: watching(true),
-    unwatch: watching(false),
-    block: More.doing({
-      command: AddMailFilter,
-      args: ({ sender }: Subject) => ({ payload: { kind: "sender" as const, value: sender } }),
-    }),
-    remove: More.doing({ command: RemoveTicket, args: ({ id }: Subject) => ({ params: { id } }) }),
-  },
-);
+const Entries = More.make("TicketEntries", Subject, {
+  watch: watching(true),
+  unwatch: watching(false),
+  block: More.doing({
+    command: AddMailFilter,
+    args: ({ sender }: Subject) => ({ payload: { kind: "sender" as const, value: sender } }),
+  }),
+  remove: More.doing({ command: RemoveTicket, args: ({ id }: Subject) => ({ params: { id } }) }),
+});
 
 const Message = UiSchema.TaggedEnum({ Done: { name: Schema.String } });
 const Events = UiSchema.TaggedEnum({ Removed: {} });

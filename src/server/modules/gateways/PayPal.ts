@@ -218,6 +218,11 @@ export const paypal: Effect.Effect<GatewayDriver, never, Digest.Digest | Http> =
     });
 
     return {
+      // It also finds out whether the webhook is one of this account.
+      trial: Effect.gen(function* () {
+        const id = yield* named(Name, settings.webhookId);
+        yield* ask(Schema.Struct({ id: Name }), HttpClientRequest.get(`${base}/v1/notifications/webhooks/${id}`));
+      }).pipe(Effect.withSpan("PayPal.trial")),
       checkout: Effect.fn("PayPal.checkout")(function* (payable) {
         const { amount, cancelUrl, customer, description, invoiceId, number, returnUrl } = payable;
         const order = {

@@ -10,6 +10,7 @@ import { texts as ptBR } from "./catalogs/pt-BR.ts";
 import { texts as zhHans } from "./catalogs/zh-Hans.ts";
 import { texts as zhHant } from "./catalogs/zh-Hant.ts";
 import type { Labels } from "./Frame.ts";
+import type { Place } from "./Pictures.ts";
 
 /** Something with its name, and a sentence about it. */
 export interface Named {
@@ -22,15 +23,18 @@ export interface Texts {
   readonly title: string;
   readonly description: string;
   readonly opening: {
+    /** What wsctl is, in one line. */
+    readonly kind: string;
     readonly title: string;
     readonly about: string;
     readonly tryIt: string;
     readonly read: string;
     readonly promise: string;
   };
-  /** What wsctl did in a night, as a printer would have written it down. */
+  /** What wsctl does in a night. */
   readonly night: {
-    readonly title: (day: string) => string;
+    readonly title: string;
+    readonly about: string;
     readonly invoices: string;
     readonly payments: string;
     readonly reminders: string;
@@ -40,19 +44,18 @@ export interface Texts {
     readonly orders: string;
     readonly tickets: string;
     readonly byHand: string;
-    readonly note: string;
   };
-  readonly demo: { readonly title: string; readonly about: string; readonly open: string; readonly note: string };
   readonly parts: {
     readonly title: string;
     readonly billing: Named;
     readonly store: Named;
+    readonly taxes: Named;
     readonly servers: Named;
     readonly domains: Named;
-    readonly payments: Named;
+    /** A bank transfer is the one way to pay that is called differently in each language. */
+    readonly payments: Named & { readonly transfer: string };
     readonly support: Named;
     readonly staff: Named;
-    readonly api: Named;
   };
   readonly books: {
     readonly title: string;
@@ -72,13 +75,29 @@ export interface Texts {
     readonly first: string;
     readonly again: string;
     readonly day: string;
-    readonly pages: (count: Count) => string;
     readonly how: string;
   };
-  readonly languages: {
+  readonly api: {
     readonly title: string;
     readonly about: string;
-    readonly due: (sum: string, day: string) => string;
+    /** How many calls the contract has. */
+    readonly calls: (count: Count) => string;
+    readonly write: string;
+    readonly issue: string;
+    readonly print: string;
+    readonly read: string;
+  };
+  readonly languages: { readonly title: string; readonly about: string };
+  /** The demo, with what there is to do as a customer, as one of the staff, with the mails, and with the time. */
+  readonly demo: {
+    readonly title: string;
+    readonly about: string;
+    readonly shop: string;
+    readonly office: string;
+    readonly mails: string;
+    readonly time: string;
+    readonly open: string;
+    readonly note: string;
   };
   readonly freedom: { readonly title: string; readonly about: string };
   readonly start: {
@@ -88,6 +107,8 @@ export interface Texts {
     readonly install: string;
     readonly source: string;
   };
+  /** What the pictures show, for whoever does not see them. */
+  readonly pictures: Readonly<Record<Place, string>>;
   readonly missing: { readonly title: string; readonly about: string };
 }
 

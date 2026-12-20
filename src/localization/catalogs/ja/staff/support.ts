@@ -234,8 +234,6 @@ export const support: StaffTexts["support"] = {
     add: "フィルターを追加する",
     kind: "対象",
     value: "アドレスまたは語句",
-    valueHint:
-      "spam@example.com のようなアドレス、そのドメイン全体を表す @example.com、または語句を入力してください。大文字と小文字は区別しません。",
     kinds: {
       sender: "差出人",
       subject_start: "件名の先頭",
@@ -244,6 +242,11 @@ export const support: StaffTexts["support"] = {
     },
     question: (value) => `フィルター「${value}」を削除しますか？`,
     consequence: "以後、該当するメールを再び受け付けます。",
+    empty: "すべてのメールを受け入れています。送信者や、迷惑メールだけに含まれる言葉でフィルターを追加できます。",
+    address: "アドレス",
+    addressHint: "例：spam@example.com。@example.com とすると、そのドメイン全体が対象です。",
+    words: "言葉",
+    wordsHint: "大文字と小文字は区別されません。",
   },
   departments: {
     add: "部署を追加する",

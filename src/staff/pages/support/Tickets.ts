@@ -186,7 +186,6 @@ export const Tickets = Html.component({
                         key: ({ id }) => id,
                         empty: own.empty,
                         columns: [
-                          { name: null, cell: (ticket) => Choice(h, texts, form, ticket) },
                           {
                             name: own.subject,
                             cell: ({ id, number, pinned, priority, subject, tags }) =>
@@ -224,6 +223,8 @@ export const Tickets = Html.component({
                             needsName: true,
                             cell: ({ lastReplyAt }) => Moment(h, words, lastReplyAt),
                           },
+                          // Last, as the first cell of a row names it.
+                          { name: null, cell: (ticket) => Choice(h, texts, form, ticket) },
                         ],
                       }),
                       Array.isReadonlyArrayNonEmpty(tickets.entries) &&

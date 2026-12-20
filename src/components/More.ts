@@ -67,12 +67,13 @@ export const doing =
 
 type Doing<Subject, R> = (name: string, subject: Subject) => Command.Command<typeof Message.Type, R>;
 
-export const make = <Subject, SubjectCode, R>(
+export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string, unknown>>>(
   name: string,
   subject: Schema.Codec<Subject, SubjectCode>,
-  commands: Readonly<Record<string, Doing<Subject, R>>>,
-) =>
-  Html.component({
+  commands: { readonly [Name in keyof Needs]: Doing<Subject, Needs[Name]> },
+) => {
+  const known: Readonly<Record<string, Doing<Subject, Needs[keyof Needs]>>> = commands;
+  return Html.component({
     name,
     props: Schema.Struct({
       subject,
@@ -93,7 +94,7 @@ export const make = <Subject, SubjectCode, R>(
     update: ($, message) => {
       const { entries, subject: whom } = $.props;
       const start = (which: string) =>
-        Option.match(Record.get(commands, which), {
+        Option.match(Record.get(known, which), {
           onNone: () => $.evolve({ asked: () => null }),
           onSome: (run) => $.evolve({ asked: () => null }).run(run(which, whom)),
         });
@@ -119,7 +120,7 @@ export const make = <Subject, SubjectCode, R>(
       const inQuestion = Option.flatMap(
         Option.flatMap(Option.fromNullishOr(asked), (which) => doneBy(entries, which)),
         ({ doubt, isBad = false, label: what }) =>
-          Option.map(Option.fromUndefinedOr(doubt), (known) => ({ doubt: known, isBad, label: what })),
+          Option.map(Option.fromUndefinedOr(doubt), (asking) => ({ doubt: asking, isBad, label: what })),
       );
       return Menu(h, {
         props: {
@@ -166,3 +167,4 @@ export const make = <Subject, SubjectCode, R>(
       });
     },
   });
+};

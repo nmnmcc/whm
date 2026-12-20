@@ -1,8 +1,8 @@
-# wsctl
+# Web System Control
 
-**The night shift of your hosting company.** wsctl writes the invoices, charges the cards, sets up the servers, renews
-the domains, and reminds whoever forgot. Billing, provisioning and support for web hosting providers, as one program
-with one PostgreSQL database. Free software under the GNU AGPL, version 3.
+**The night shift of your hosting company.** Web System Control, in short `wsctl`, writes the invoices, charges the cards,
+sets up the servers, renews the domains, and reminds whoever forgot. Billing, provisioning and support for web hosting
+providers, as one program with one PostgreSQL database. Free software under the GNU AGPL, version 3.
 
 **[Try it in your browser](https://nmnmcc.github.io/wsctl/demo/)** ·
 [Website](https://nmnmcc.github.io/wsctl/) ·
@@ -59,12 +59,12 @@ git clone https://github.com/nmnmcc/wsctl && cd wsctl
 pnpm install --frozen-lockfile
 pnpm build
 
-export WSCTL_SECRET_KEY=$(pnpm --silent wsctl keygen)   # once; without it the stored credentials are lost, so keep it safe
+export WSCTL_SECRET_KEY=$(pnpm --silent wsctl keygen)   # keep it: without it, stored credentials are lost
 export WSCTL_DATABASE_URL=postgres://wsctl@localhost/wsctl
-export WSCTL_URL=http://localhost:8080                # anywhere else it has to be https
+export WSCTL_URL=http://localhost:8080                  # anywhere else it has to be https
 export WSCTL_DATA_DIR=$HOME/wsctl-data
-pnpm wsctl install                                    # asks for the company and the first administrator
-pnpm wsctl serve                                      # staff sign in at /admin
+pnpm wsctl install                                      # asks for the company and the first administrator
+pnpm wsctl serve                                        # staff sign in at /admin
 ```
 
 [Installation](https://nmnmcc.github.io/wsctl/docs/installation/) has the rest: the service, the web server in front and

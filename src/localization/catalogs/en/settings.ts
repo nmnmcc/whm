@@ -37,46 +37,34 @@ export const settings: Messages["settings"] = {
     termsUrl: { label: "Terms of service", help: "Address of the page that customers agree to when they order." },
 
     invoicePrefix: { label: "Invoice number prefix", help: "Followed by a number that counts up without gaps." },
-    invoiceDaysBefore: {
-      label: "Invoice in advance (days)",
-      help: "How many days before the due date a renewal is invoiced.",
-    },
+    invoiceDaysBefore: { label: "Invoice renewals", help: "So that there is time to pay them." },
     remindDaysBefore: {
-      label: "Payment reminder (days)",
-      help: "How many days before the due date a reminder is sent for an unpaid invoice. Leave it empty to send none.",
+      label: "Remind before the due date",
+      help: "A mail reminds of an invoice that is still unpaid.",
     },
     overdueNoticeDays: {
-      label: "Overdue notices (days)",
-      help: "How many days after the due date notices are sent, such as 1, 3 and 7. Saved payment methods are charged again on these days.",
+      label: "Overdue notices",
+      help: "On each of these days, such as 1, 3 and 7, a notice is sent and a saved payment method is charged again. Without any day, nothing is sent.",
     },
     applyCredit: {
       label: "Pay with credit",
       help: "New invoices are paid from the customer’s credit as far as it goes.",
     },
-    chargeDaysBefore: {
-      label: "Charge in advance (days)",
-      help: "How many days before the due date a saved payment method is charged. With 0, it is charged on the due date.",
-    },
-    lateFee: {
-      label: "Late fee",
-      help: "Added once to an invoice that stays unpaid: a percentage of its total, or a fixed amount in the default currency.",
-    },
+    chargeDaysBefore: { label: "Charge saved payment methods", help: "With 0, they are charged on the due date." },
+    lateFee: { label: "Charge a late fee", help: "It is added once to an invoice that stays unpaid." },
 
-    suspendAfter: {
-      label: "Suspend services (days)",
-      help: "How many days after the due date an unpaid service is suspended. Leave it empty to suspend nothing automatically.",
-    },
+    suspendAfter: { label: "Suspend unpaid services", help: "A suspended service stops working and keeps its data." },
     unsuspendWhenPaid: {
       label: "Reactivate after payment",
       help: "A service that was suspended for late payment is reactivated as soon as it is paid.",
     },
     terminateAfter: {
-      label: "Delete services (days)",
-      help: "How many days after the due date a suspended service is deleted with all its data. This has to be later than the suspension. Leave it empty to delete nothing automatically.",
+      label: "Delete services that stay unpaid",
+      help: "They are deleted with all their data. This has to be later than the suspension.",
     },
     cancelOrdersAfter: {
-      label: "Cancel unpaid orders (days)",
-      help: "How many days after the due date of its invoice an unpaid order is cancelled. Leave it empty to keep unpaid orders.",
+      label: "Cancel orders that stay unpaid",
+      help: "Otherwise they wait until somebody pays or cancels them.",
     },
     creditDowngrades: {
       label: "Credit for downgrades",
@@ -126,8 +114,8 @@ export const settings: Messages["settings"] = {
       help: "A percentage of each payment, or a fixed amount in the default currency. Applies to customers who join from now on.",
     },
     commissionMaturesAfter: {
-      label: "Waiting period (days)",
-      help: "How many days pass before a commission can be paid out. Payments are sometimes refunded in that time.",
+      label: "Waiting period",
+      help: "A commission can be paid out after it, as payments are sometimes refunded.",
     },
     minimumPayout: {
       label: "Minimum payout",
@@ -135,8 +123,8 @@ export const settings: Messages["settings"] = {
     },
 
     closeTicketsAfter: {
-      label: "Close silent tickets (hours)",
-      help: "How many hours after the last message a ticket is closed if the customer does not reply. They get a mail about it. This is for tickets whose status says that it waits for the customer. Leave it empty to keep tickets open.",
+      label: "Close silent tickets",
+      help: "When the customer does not reply to a ticket whose status waits for them. They get a mail about it.",
     },
     ticketNumbers: {
       label: "Numbers of tickets",
@@ -162,7 +150,7 @@ export const settings: Messages["settings"] = {
       label: "Allowed file types",
       help: "Extensions of files that can be attached to tickets, such as .pdf.",
     },
-    attachmentMegabytes: { label: "Maximum file size (MB)", help: "Applies to each file attached to a ticket." },
+    attachmentMegabytes: { label: "Maximum file size", help: "Applies to each file attached to a ticket." },
 
     networkReaders: {
       label: "Who sees the network status",
@@ -173,7 +161,7 @@ export const settings: Messages["settings"] = {
       help: "Below each piece of news there is a link to these networks. They learn of readers only when somebody follows it.",
     },
     downloadMegabytes: {
-      label: "Maximum size of files to download (MB)",
+      label: "Maximum size of files to download",
       help: "For files that staff offer to customers. The web server in front of wsctl must let requests of this size through.",
     },
     sendMails: {
@@ -205,20 +193,17 @@ export const settings: Messages["settings"] = {
       help: "Renewals, reminders, suspensions and the like run once a day from this hour on, in your time zone.",
     },
     syncDomainsEvery: {
-      label: "Check domains (hours)",
-      help: "How many hours pass before a domain is compared with its registrar again.",
+      label: "Check domains every",
+      help: "Each domain is compared with what its registrar knows of it.",
     },
     nameservers: {
       label: "Default name servers",
       help: "For new domains if the customer enters none. If this is empty, the registrar uses its own.",
     },
-    keepModuleLogs: {
-      label: "Keep the module log (days)",
-      help: "How long calls to panels, registrars and payment providers stay in the log.",
-    },
+    keepModuleLogs: { label: "Keep the module log for", help: "Calls to panels, registrars and payment providers." },
     keepIncomingMails: {
-      label: "Keep received mails (days)",
-      help: "How long the log keeps the mails that people write to the departments. What is in a ticket stays there.",
+      label: "Keep received mails for",
+      help: "What people write to the departments. What is in a ticket stays there.",
     },
   },
 };

@@ -91,3 +91,16 @@ export const ServerView = Schema.Struct({
   ...ServerHealth.fields,
 });
 export type ServerView = typeof ServerView.Type;
+
+/** Whether wsctl gets into the panel of a server at the moment. */
+export const ServerConnection = Schema.Struct({
+  /** Why not, in the words of the panel. */
+  trouble: Schema.NullOr(
+    Schema.Struct({
+      /** Whether nobody answered, or somebody did who does not let wsctl in. */
+      reason: Schema.Literals(["Unreachable", "Refused"]),
+      detail: Schema.String,
+    }),
+  ),
+});
+export type ServerConnection = typeof ServerConnection.Type;

@@ -24,6 +24,7 @@ export class LogsApi extends HttpApiGroup.make("logs")
     HttpApiEndpoint.get("calls", "/module-calls", { query: ModuleLogFilter, success: Page(ModuleLogEntry), error }),
     HttpApiEndpoint.get("failures", "/failures", { query: FailureFilter, success: Page(FailureEntry), error }),
     HttpApiEndpoint.post("retry", "/failures/:id/retry", { params: failure, error }).annotate(NeedsOfStaff, "settings"),
+    HttpApiEndpoint.post("retryAll", "/failures/retry", { error }).annotate(NeedsOfStaff, "settings"),
     HttpApiEndpoint.delete("dismiss", "/failures/:id", { params: failure, error }).annotate(NeedsOfStaff, "settings"),
     /** Has the daily work done at once. */
     HttpApiEndpoint.post("orderDaily", "/daily-work", { error }).annotate(NeedsOfStaff, "settings"),

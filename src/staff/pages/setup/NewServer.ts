@@ -3,6 +3,7 @@ import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 import { ServerId } from "#domain/Ids";
 
@@ -23,15 +24,15 @@ export const NewServer = Html.component({
 })
   .make({
     init: () => null,
-    // There the connection can be tested.
+    // There one sees whether the connection works.
     update: { Added: ($, { id }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, words } = h.reads;
       return Page(h, {
         props: { title: texts.titles.NewServer },
         view: (page) =>
-          h.section.class("stack").children(
-            page.title(h.h1),
+          h.section.class("stack stack-l").children(
+            Head(h, { title: page.title(h.h1), about: texts.setup.servers.about }),
             AddForm(h, {
               props: { subject: null, initial: blank },
               onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },

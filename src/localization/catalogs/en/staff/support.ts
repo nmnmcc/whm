@@ -232,8 +232,6 @@ export const support = {
     add: "New filter",
     kind: "What it looks at",
     value: "Address or words",
-    valueHint:
-      "An address such as spam@example.com, @example.com for everyone there, or words. Capital letters do not matter.",
     kinds: {
       sender: "Sender",
       subject_start: "Beginning of the subject",
@@ -242,6 +240,11 @@ export const support = {
     },
     question: (value: string): string => `Remove the filter “${value}”?`,
     consequence: "Such mails are taken in again from then on.",
+    empty: "Every mail is taken in. Add a filter for a sender or for words that only unwanted mails have.",
+    address: "Address",
+    addressHint: "Such as spam@example.com, or @example.com for everyone there.",
+    words: "Words",
+    wordsHint: "Capital letters do not matter.",
   },
   departments: {
     add: "New department",

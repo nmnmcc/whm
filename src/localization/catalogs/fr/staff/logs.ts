@@ -3,12 +3,10 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const logs: StaffTexts["logs"] = {
   when: "Quand",
   activities: {
-    what: "Quoi",
-    who: "Qui",
-    customer: "Client",
     ofOne: "Seules les activités d’un client sont affichées.",
     ofAll: "Afficher celles de tous les clients",
-    admin: "Fait par",
+    by: "Fait par",
+    about: (customer: string) => `pour ${customer}`,
   },
   calls: {
     intro:
@@ -19,6 +17,10 @@ export const logs: StaffTexts["logs"] = {
     succeeded: "Réussi",
     request: "Requête",
     response: "Réponse",
+    search: "Chercher dans les échanges",
+    none: "Choisissez une entrée pour voir l’échange.",
+    advice:
+      "La réponse dit pourquoi. Souvent, cela vient des accès enregistrés. Ce qui en dépend est retenté, puis apparaît parmi les tâches en échec.",
   },
   mails: {
     intro:
@@ -27,11 +29,20 @@ export const logs: StaffTexts["logs"] = {
     to: "À",
     date: "Date",
     state: "État",
-    sent: "Envoyé",
-    failed: "Non envoyé",
-    withheld: "Retenu",
-    error: "Pourquoi il n’a pas été envoyé",
     toCustomer: "Aller à la fiche du client",
+    states: {
+      sent: "Envoyé",
+      failed: "Non envoyé",
+      withheld: "Retenu",
+    },
+    search: "Objet ou adresse",
+    none: "Choisissez un e-mail pour le lire.",
+    advice: {
+      failed:
+        "Le serveur de messagerie ne l’a pas accepté. Si wsctl a abandonné, l’envoi peut être relancé parmi les tâches en échec.",
+      withheld: "L’envoi était arrêté à ce moment-là. Il ne sera pas envoyé plus tard.",
+    },
+    rules: "Règles des e-mails",
   },
   incoming: {
     intro: "Tous les e-mails adressés aux services d’assistance, et ce qu’ils sont devenus.",
@@ -69,12 +80,31 @@ export const logs: StaffTexts["logs"] = {
     intro:
       "Des tâches que wsctl a abandonnées après plusieurs essais. Une fois la cause corrigée, faites-les reprendre.",
     none: "Aucune tâche n’a échoué.",
-    task: "Tâche",
-    trouble: "Cause de l’échec",
     fault: "Une erreur dans wsctl :",
     dismiss: "Abandonner",
     question: "Abandonner cette tâche ?",
     consequence: "Elle ne sera plus tentée. Ce qui reste nécessaire devra être fait à la main.",
+    retryAll: "Tout réessayer",
+    retried: "Tout est relancé. Ce qui échoue reviendra ici.",
+    about: (task: string, subject: string) => `${task} : ${subject}`,
+    advice: {
+      rule: "Modifiez ce qui s’y oppose, puis réessayez.",
+      fault: "Une erreur s’est produite dans wsctl. Réessayez. Si elle revient, signalez-la avec le texte ci-dessous.",
+      panel: "C’est la réponse du serveur. Vérifiez qu’il fonctionne, que wsctl y a accès et que le compte existe.",
+      registrar:
+        "C’est la réponse du bureau d’enregistrement. Vérifiez votre solde et que wsctl peut utiliser votre compte.",
+      processor:
+        "C’est la réponse du prestataire de paiement. Vérifiez l’accès. La facture peut toujours être payée autrement.",
+      authority:
+        "C’est la réponse de l’administration fiscale. Tant qu’elle n’a pas confirmé le numéro, la taxe est facturée comme sans numéro.",
+      rates:
+        "La base de données de l’Union européenne n’a pas répondu. Les taux restent tels quels. Elle sera interrogée de nouveau demain.",
+      mail: "C’est la réponse du serveur de messagerie. Vérifiez l’adresse et le compte depuis lequel wsctl envoie.",
+      mailbox:
+        "C’est la réponse du serveur de messagerie. Les e-mails y attendent que wsctl puisse les lire. Vérifiez le compte.",
+      wsctl:
+        "Une partie du travail quotidien a échoué. Le journal du programme donne les détails. Rien n’est fait deux fois.",
+    },
   },
   daily: {
     title: "Travaux quotidiens",
@@ -83,4 +113,7 @@ export const logs: StaffTexts["logs"] = {
     order: "Lancer maintenant",
     ordered: "C’est en cours. Ce qui échoue apparaîtra dans la liste ci-dessus.",
   },
+  today: "Aujourd’hui",
+  yesterday: "Hier",
+  toList: "Toutes les entrées",
 };

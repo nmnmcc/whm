@@ -169,9 +169,6 @@ export const customers: StaffTexts["customers"] = {
     closedHint: "Les comptes fermés ne le reçoivent jamais.",
     marketing: "Il s’agit d’une actualité ou d’une offre",
     marketingHint: "Dans ce cas, seuls ceux qui le souhaitent le reçoivent, avec un lien de désabonnement.",
-    addLanguage: "Ajouter une langue",
-    removeLanguage: "Retirer cette langue",
-    check: "Vérifier le nombre de destinataires",
     nobody: "Personne ne le recevrait. Veuillez choisir d’autres destinataires.",
     reach: (count: Count) =>
       plural(count, {
@@ -180,12 +177,7 @@ export const customers: StaffTexts["customers"] = {
         other: `${count.text} clients reçoivent cet e-mail.`,
       }),
     send: "Envoyer maintenant",
-    question: (count: Count) =>
-      plural(count, {
-        one: `Envoyer cet e-mail à ${count.text} client ?`,
-        many: `Envoyer cet e-mail à ${count.text} de clients ?`,
-        other: `Envoyer cet e-mail à ${count.text} clients ?`,
-      }),
+    question: "Envoyer cet e-mail maintenant ?",
     consequence: "Il part immédiatement et ne peut pas être rappelé.",
     sent: (count: Count) =>
       plural(count, {
@@ -194,5 +186,11 @@ export const customers: StaffTexts["customers"] = {
         other: `L’e-mail part vers ${count.text} clients.`,
       }),
     another: "Écrire un autre e-mail",
+    about: "À un client ou à plusieurs, dans la langue de chacun.",
+    content: "Ce qu’il dit",
+    sending: "Vérifier et envoyer",
+    unfinished: "Il manque encore quelque chose plus haut.",
+    nobodyYet: "Choisissez qui le reçoit.",
+    amongThem: (names: string) => `Parmi eux : ${names}.`,
   },
 };

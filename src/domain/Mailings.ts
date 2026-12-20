@@ -29,5 +29,13 @@ export const Mailing = Schema.Struct({
 });
 export type Mailing = typeof Mailing.Type;
 
+/** Whom a message is for, before there is a message. */
+export const Meant = Schema.Struct(Struct.pick(Mailing.fields, ["audience", "isMarketing"]));
+export type Meant = typeof Meant.Type;
+
 /** How many customers get it. */
 export const Mailed = Schema.Struct({ customers: Schema.Int });
+
+/** Who would get it: how many, and the names of the first. */
+export const Reach = Schema.Struct({ ...Mailed.fields, names: Schema.Array(Schema.String) });
+export type Reach = typeof Reach.Type;

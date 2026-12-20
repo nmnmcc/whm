@@ -238,8 +238,6 @@ export const support: StaffTexts["support"] = {
     add: "Nouveau filtre",
     kind: "Ce qu’il examine",
     value: "Adresse ou mots",
-    valueHint:
-      "Une adresse comme spam@example.com, @example.com pour tout le domaine, ou des mots. Les majuscules ne comptent pas.",
     kinds: {
       sender: "Expéditeur",
       subject_start: "Début de l’objet",
@@ -248,6 +246,12 @@ export const support: StaffTexts["support"] = {
     },
     question: (value) => `Supprimer le filtre « ${value} » ?`,
     consequence: "Ces e-mails seront de nouveau acceptés.",
+    empty:
+      "Tous les e-mails sont acceptés. Ajoutez un filtre pour un expéditeur ou pour des mots propres aux e-mails indésirables.",
+    address: "Adresse",
+    addressHint: "Par exemple spam@example.com, ou @example.com pour tout le domaine.",
+    words: "Mots",
+    wordsHint: "Les majuscules ne comptent pas.",
   },
   departments: {
     add: "Nouveau service",

@@ -134,8 +134,8 @@ done, what was dropped, and what has failed and why.
 ## Silent tickets
 
 A ticket whose status **waits for the customer** closes by itself once its requester has been silent for long enough. They get a mail
-that says so, with the way back: any answer opens it again. **Setup → Support** has the number of hours. If it is
-empty, nothing closes by itself.
+that says so, with the way back: any answer opens it again. **Close silent tickets** under **Setup → Support** says after how
+many hours. Without it, nothing closes by itself.
 
 ## Numbers
 

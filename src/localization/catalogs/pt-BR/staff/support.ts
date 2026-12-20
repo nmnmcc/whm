@@ -234,8 +234,6 @@ export const support: StaffTexts["support"] = {
     add: "Novo filtro",
     kind: "O que ele verifica",
     value: "Endereço ou palavras",
-    valueHint:
-      "Um endereço como spam@example.com, @example.com para todos de lá, ou palavras. Maiúsculas não fazem diferença.",
     kinds: {
       sender: "Remetente",
       subject_start: "Início do assunto",
@@ -244,6 +242,12 @@ export const support: StaffTexts["support"] = {
     },
     question: (value) => `Remover o filtro “${value}”?`,
     consequence: "Esses e-mails voltam a ser aceitos.",
+    empty:
+      "Todos os e-mails são aceitos. Adicione um filtro para um remetente ou para palavras que só aparecem em e-mails indesejados.",
+    address: "Endereço",
+    addressHint: "Por exemplo, spam@example.com, ou @example.com para todos de lá.",
+    words: "Palavras",
+    wordsHint: "Maiúsculas e minúsculas não fazem diferença.",
   },
   departments: {
     add: "Novo departamento",

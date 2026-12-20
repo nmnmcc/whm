@@ -5,16 +5,20 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { Front } from "./Front.ts";
+import { Head } from "./Record.ts";
 
-/** The title of a page, with the button that adds something to what it lists. */
-export const Heading = <M, C extends View.Content<M, any>>(
+/** The title of a page, with the button that adds something to what it lists, and a line about what that is for. */
+export const Heading = <M, C extends View.Children<M>[number]>(
   h: Html.H<M>,
   title: C,
   add: { readonly label: string; readonly href: string },
+  about?: string,
 ) =>
-  h.div
-    .class("heading")
-    .children(title, LinkButton(h, { label: add.label, icon: "add", color: "filled", href: add.href }));
+  Head(h, {
+    title,
+    about,
+    actions: [LinkButton(h, { label: add.label, icon: "add", color: "filled", href: add.href })],
+  });
 
 export const Editing = <
   M,

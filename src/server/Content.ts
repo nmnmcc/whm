@@ -152,7 +152,8 @@ export const announcementMonths = Effect.gen(function* () {
   const { read } = yield* Database;
   const { now } = yield* Office;
   const month = (yield* monthOf)(announcements);
-  // The time zone is a parameter, which would not be the same one in each place. So the first column is named by its place.
+  // The time zone is a parameter, which would not be the same one in each place.
+  // So the first column is named by its place.
   return yield* read
     .select({ month, announcements: count() })
     .from(announcements)

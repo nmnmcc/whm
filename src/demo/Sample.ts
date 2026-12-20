@@ -656,14 +656,6 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     params: { number: ticket.number },
     payload: yield* written(ReplyInput, { message: "Vielen Dank!" }),
   });
-  yield* office.staff.staffTickets.plan({
-    params: { id: ticket.id },
-    payload: yield* given(TicketPlanInput, {
-      due: { _tag: "After", hours: 72 },
-      limit: "until_reply",
-      does: { ...noAction, status: "closed" },
-    }),
-  });
   const filed = yield* office.staff.staffTickets.get({ params: { id: ticket.id } });
   yield* office.staff.staffTickets.edit({
     params: { id: ticket.id },
@@ -691,6 +683,17 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     params: { id: asked.id },
     payload: yield* written(StaffReplyInput, {
       message: "Oui, bien sûr. Choisissez « Virement bancaire » lors de la commande : la facture arrive par e-mail.",
+    }),
+  });
+  yield* office.staff.staffTickets.plan({
+    params: { id: asked.id },
+    payload: yield* given(TicketPlanInput, {
+      due: { _tag: "After", hours: 48 },
+      limit: "until_reply",
+      does: {
+        ...noAction,
+        answer: "Avez-vous pu passer commande ? Si quelque chose vous manque encore, répondez simplement à ce message.",
+      },
     }),
   });
 

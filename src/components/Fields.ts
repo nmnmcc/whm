@@ -3,7 +3,9 @@ import { Button, LinkButton } from "@nmnmcc/material/Button";
 import { Checkbox } from "@nmnmcc/material/Checkbox";
 import { Icon } from "@nmnmcc/material/Icon";
 import { IconButton } from "@nmnmcc/material/IconButton";
+import { RadioGroup } from "@nmnmcc/material/Radio";
 import { Ripple } from "@nmnmcc/material/Ripple";
+import { SegmentedButton } from "@nmnmcc/material/SegmentedButton";
 import { TextField, type TextFieldOptions } from "@nmnmcc/material/TextField";
 import { Array, type DateTime, Match, Option, pipe, Predicate, Redacted, String, Struct } from "effect";
 import type { View } from "effect/ui";
@@ -514,7 +516,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
   const series = <A>(
     cell: Form.Cell<ReadonlyArray<A>, Whole>,
     { read, show }: Form.Notation<A>,
-    { none, ...options }: Labelled & { readonly none?: string },
+    { none, unit, ...options }: Counted,
   ) =>
     inNotation(
       cell,
@@ -531,7 +533,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
       },
       { ...options, hint: options.hint ?? (Array.isReadonlyArrayEmpty(cell.value) ? none : undefined) },
       form.isRequired(cell, []),
-      { type: "text", placeholder: none },
+      { type: "text", placeholder: none, suffix: unit },
     );
 
   /** A number in the notation of the reader, with what it counts behind it. */
@@ -634,9 +636,80 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     );
   };
 
+  /** A control that a page draws itself. It learns what is wrong with each part of what it changes. */
+  const drawn = <A>(
+    { path }: Form.Cell<A, Whole>,
+    draw: (
+      within: Html.H<Form.Change<Whole>>,
+      tell: Form.Tell<Whole>,
+      problemOf: (part: string) => string | null,
+    ) => ReturnType<Form.Draw<Whole>>,
+  ) =>
+    form.control(h, path === "" ? "whole" : path, (within, tell) =>
+      draw(within, tell, (part) => said(form.problem(path === "" ? part : `${path}.${part}`)) ?? null),
+    );
+
+  /** The form with the choice that a control names. */
+  const choose = <A extends string>(
+    cell: Form.Cell<A, Whole>,
+    options: Offered<A>["options"],
+    picked: string | undefined,
+  ): Whole =>
+    pipe(
+      options,
+      Array.findFirst(({ value }) => value === picked),
+      Option.match({ onNone: () => cell.set(cell.value), onSome: ({ value }) => cell.set(value) }),
+    );
+
+  /** Something that can be done without. Whoever switches it on sees what it needs. */
+  const switched = <A, C extends View.Content<M, any>>(
+    { path, set, value }: Form.Cell<A | null, Whole>,
+    { start, ...options }: Labelled & { readonly start: A },
+    needs: (cell: Form.Cell<A, Whole>) => C,
+  ) =>
+    h.div.children(
+      checkbox({ path: `${path}-isOn`, value: value !== null, set: (isOn) => set(isOn ? start : null) }, options),
+      value !== null && h.div.class("switched-needs").children(needs({ path, value, set })),
+    );
+
+  /** A choice of one among few, all of which are seen, as the fields below depend on it. */
+  const radios = <A extends string>(cell: Form.Cell<A, Whole>, { hint, label, options }: Offered<A>) =>
+    h.div.class("group").children(
+      h.p.class("group-label").attr("aria-hidden", "true").children(label),
+      form.control(h, cell.path, (within, tell) =>
+        RadioGroup(within, {
+          label,
+          orientation: "horizontal",
+          items: options,
+          value: cell.value,
+          onPick: (picked) => tell(choose(cell, options, picked)),
+        }),
+      ),
+      hint !== undefined && h.p.class("group-hint").children(hint),
+    );
+
+  /** The same in one button, for two or three short names. */
+  const segments = <A extends string>(cell: Form.Cell<A, Whole>, { hint, label, options }: Offered<A>) =>
+    h.div.class("group").children(
+      h.p.class("group-label").attr("aria-hidden", "true").children(label),
+      form.control(h, cell.path, (within, tell) =>
+        SegmentedButton(within, {
+          ariaLabel: label,
+          required: true,
+          segments: options,
+          value: [cell.value],
+          onChange: ([picked]) => tell(choose(cell, options, picked)),
+        }),
+      ),
+      hint !== undefined && h.p.class("group-hint").children(hint),
+    );
+
   return {
     /** The form itself, around its fields. */
     form: <C extends View.Children<M>>(...children: C) => form.root(h.form.class("form")).children(...children),
+    /** A form whose groups are cards, beside each other where there is room. */
+    sheet: <C extends View.Children<M>>(...children: C) =>
+      form.root(h.form.class("form form-sheet")).children(...children),
     /** Sends the form, and says what went wrong. */
     submit: (label: string) =>
       h.div.class("stack").children(Outcome(h, words, form.submission), Submit(h, label, form.submission)),
@@ -677,9 +750,13 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     secret,
     series,
     /** Whole numbers in one line, with spaces or commas between them. */
-    integers: (cell: Form.Cell<ReadonlyArray<number>, Whole>, options: Labelled & { readonly none?: string }) =>
+    integers: (cell: Form.Cell<ReadonlyArray<number>, Whole>, options: Counted) =>
       series(cell, { ...integers, show: format.decimal }, options),
     checkbox,
+    drawn,
+    switched,
+    radios,
+    segments,
     integer: written(integers, noNumber),
     optionalInteger: written(optionally(integers), null),
     /** A number with any decimals, such as an exchange rate. */

@@ -163,8 +163,8 @@ export const Talk = Html.component({
                 reply.editedAt !== null &&
                   h.span.class("faint").children(common.conversation.edited, " ", Moment(h, words, reply.editedAt)),
                 reply.mail !== null &&
-                  visit.sees("IncomingMail") &&
-                  h.a.attr("href", StaffRoute.IncomingMail.href({ params: { id: reply.mail } })).children(own.whole),
+                  visit.sees("IncomingMails") &&
+                  h.a.attr("href", StaffRoute.IncomingMails.href({ search: { open: reply.mail } })).children(own.whole),
                 !reply.held &&
                   LinkButton(h, {
                     label: common.edit,
