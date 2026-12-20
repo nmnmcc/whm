@@ -105,7 +105,7 @@ export const setup: StaffTexts["setup"] = {
     unionIntro:
       "Uma empresa da União Europeia que vende a consumidores em outros Estados-membros cobra o imposto de cada um deles assim que vende o suficiente. Aqui você adiciona uma regra para cada Estado que ainda não tem uma, com a alíquota que ele publica hoje. A partir daí, cada regra acompanha essa alíquota.",
     unionAreas:
-      "A Espanha recebe regras de 0 % para as Ilhas Canárias, Ceuta e Melilla, que ficam fora do território fiscal comum.",
+      "A Espanha recebe regras de 0% para as Ilhas Canárias, Ceuta e Melilla, que ficam fora do território fiscal comum.",
     unionMissing: (countries: string) => `Ainda não há regra para ${countries}.`,
     unionAdd: "Adicionar estas regras",
     unionComplete: "Há uma regra para cada Estado-membro.",

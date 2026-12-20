@@ -101,7 +101,7 @@ export const setup: StaffTexts["setup"] = {
     union: "新增歐盟的規則",
     unionIntro:
       "歐盟企業向其他成員國的消費者銷售達到一定金額後，須按各成員國的稅率收稅。在這裡，您可以為尚無規則的每個成員國新增一條規則，採用其今天公布的稅率。此後，各條規則會自動跟隨該稅率。",
-    unionAreas: "加那利群島、休達和梅利利亞不屬於共同稅區，會為西班牙的這些地區新增 0 % 的規則。",
+    unionAreas: "加那利群島、休達和梅利利亞不屬於共同稅區，會為西班牙的這些地區新增 0% 的規則。",
     unionMissing: (countries: string) => `尚無規則的國家：${countries}。`,
     unionAdd: "新增這些規則",
     unionComplete: "每個成員國都已有規則。",
