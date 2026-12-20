@@ -44,8 +44,13 @@ export const report: Messages["report"] = {
       title: "Assistance par service",
       about: "Demandes ouvertes pendant la période, rapidité et qualité des réponses.",
     },
+    tags: {
+      title: "Demandes par étiquette",
+      about: "Demandes ouvertes pendant la période, selon leurs étiquettes actuelles.",
+    },
   },
   column: {
+    tag: "Étiquette",
     month: "Mois",
     currency: "Devise",
     payments: "Paiements",

@@ -39,6 +39,7 @@ const shape: Readonly<Record<Shape, string>> = {
   totp_code: "Saisissez les six chiffres affichés par votre application d’authentification.",
   totp_secret: "Cette clé n’est plus valable. Veuillez recommencer.",
   unique: "Rien ne peut figurer deux fois.",
+  word: "Utilisez un seul mot, sans espace ni virgule.",
   web_address: "Saisissez une adresse web, par exemple https://example.com.",
   zone: "Choisissez un fuseau horaire.",
 };

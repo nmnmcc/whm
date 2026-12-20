@@ -80,6 +80,10 @@ export const settings: Messages["settings"] = {
       label: "关闭无回应的工单（小时）",
       help: "最后一条消息之后，客户多少小时未回应则关闭工单，并邮件通知客户。适用于状态表示等待客户的工单。留空则不自动关闭。",
     },
+    keepPlaceInQueue: {
+      label: "保留排队位置",
+      help: "等待处理的工单按最早一条未回复的消息排序，客户再次留言不会排到末尾。否则按最后一条消息排序。",
+    },
     latestMessageFirst: {
       label: "最新消息在前",
       help: "工单消息按从新到旧排列，员工和客户看到的顺序相同。否则按书写顺序排列。",

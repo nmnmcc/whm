@@ -20,6 +20,7 @@ import {
   asStaff,
   latestEvent,
   locking,
+  record,
   referenceOf,
   say,
   tellRequester,
@@ -171,7 +172,7 @@ const follow = (rule: Rule, id: TicketId) =>
       });
       if (still === undefined) return;
       yield* writer.insert(ticketRuleRuns).values({ ruleId: rule.id, ticketId: id });
-      yield* audit({ _tag: "TicketRuled", ...referenceOf(ticket), rule: rule.name });
+      yield* record(ticket, { _tag: "TicketRuled", ...referenceOf(ticket), rule: rule.name });
       yield* act(ticket, rule.does, null);
       const { adminIds, department } = rule.tells;
       const message = { _tag: "StaffTicketRule", ticketId: id, rule: rule.name } as const;
@@ -227,7 +228,7 @@ const closeSilent = Effect.gen(function* () {
         if (still === undefined) return;
         yield* update(id, { status: "closed" });
         yield* tellRequester(ticket, { _tag: "TicketClosed", ticketId: id });
-        yield* audit({ _tag: "TicketClosed", ...referenceOf(ticket) }, ticket.customerId);
+        yield* record(ticket, { _tag: "TicketClosed", ...referenceOf(ticket) }, ticket);
       }),
     );
   const found = yield* read.query.tickets.findMany({ where: silent, columns: { id: true } });
@@ -241,7 +242,7 @@ export const plan = Effect.fn("Automation.plan")(function* (id: TicketId, { does
   return yield* asStaff(
     id,
     Effect.fnUntraced(function* (ticket, plannerId) {
-      yield* audit({ _tag: "TicketPlanned", ...referenceOf(ticket) });
+      yield* record(ticket, { _tag: "TicketPlanned", ...referenceOf(ticket) });
       const since = yield* known(Effect.map(latestEvent(id), (event) => event ?? undefined));
       yield* writer.insert(ticketPlans).values({
         ...does,
@@ -266,7 +267,7 @@ export const drop = Effect.fn("Automation.drop")(function* (id: TicketId, planId
       yield* asked(
         first(writer.update(ticketPlans).set({ state: "dropped" }).where(isIt).returning({ id: ticketPlans.id })),
       );
-      yield* audit({ _tag: "TicketPlanSettled", ...referenceOf(ticket), state: "dropped" });
+      yield* record(ticket, { _tag: "TicketPlanSettled", ...referenceOf(ticket), state: "dropped" });
       return yield* latestEvent(id);
     }),
   );
@@ -303,7 +304,7 @@ const dropPointless = operation(
       dropped,
       Effect.fnUntraced(function* ({ ticketId }) {
         const ticket = yield* known(writer.query.tickets.findFirst({ where: { id: ticketId } }));
-        yield* audit({ _tag: "TicketPlanSettled", ...referenceOf(ticket), state: "dropped" });
+        yield* record(ticket, { _tag: "TicketPlanSettled", ...referenceOf(ticket), state: "dropped" });
       }),
       { discard: true },
     );
@@ -324,7 +325,7 @@ const doPlan = (ticketId: TicketId, id: TicketPlanId) =>
       if (planned === undefined) return;
       yield* act(ticket, actionOf(planned), planned.plannerId);
       yield* writer.update(ticketPlans).set({ state: "done", trouble: null }).where(isOpen);
-      yield* audit({ _tag: "TicketPlanSettled", ...referenceOf(ticket), state: "done" });
+      yield* record(ticket, { _tag: "TicketPlanSettled", ...referenceOf(ticket), state: "done" });
     }),
   );
 
@@ -342,7 +343,7 @@ const regret = (ticketId: TicketId, id: TicketPlanId, cause: Cause.Cause<unknown
         .update(ticketPlans)
         .set({ triedAt: since, trouble: troubleOf(cause), state: isOver ? "failed" : "planned" })
         .where(eq(ticketPlans.id, id));
-      if (isOver) yield* audit({ _tag: "TicketPlanSettled", ...referenceOf(ticket), state: "failed" });
+      if (isOver) yield* record(ticket, { _tag: "TicketPlanSettled", ...referenceOf(ticket), state: "failed" });
       return !isOver;
     }),
   );

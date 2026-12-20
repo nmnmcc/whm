@@ -33,7 +33,7 @@ import * as Post from "../support/mail.ts";
 import * as World from "../support/world.ts";
 
 const filingOf = ({ assignee, service, status, ...ticket }: StaffTicketView): TicketEdit => ({
-  ...Struct.pick(ticket, ["subject", "departmentId", "priority", "pinned", "copies"]),
+  ...Struct.pick(ticket, ["subject", "departmentId", "priority", "pinned", "tags", "copies"]),
   status: status.id,
   assigneeId: assignee?.id ?? null,
   serviceId: service?.id ?? null,

@@ -31,8 +31,10 @@ export const report: Messages["report"] = {
     domains: { title: "期限の近いドメイン", about: "60 日以内に有効期限を迎えるドメインです。" },
     servers: { title: "サーバーの利用状況", about: "各サーバー上のサービス数です。" },
     support: { title: "部署別サポート", about: "期間内に受け付けたお問い合わせの件数と、返信の速さおよび評価です。" },
+    tags: { title: "タグ別のお問い合わせ", about: "期間内に受け付けたお問い合わせの件数です（現在のタグで集計）。" },
   },
   column: {
+    tag: "タグ",
     month: "月",
     currency: "通貨",
     payments: "支払い件数",

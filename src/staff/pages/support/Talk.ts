@@ -44,6 +44,12 @@ class RemoveReply extends UiHttpApi.CommandService<RemoveReply>()("staff/RemoveR
   endpoint: "removeReply",
 }) {}
 
+class WatchTicket extends UiHttpApi.CommandService<WatchTicket>()("staff/WatchTicket", {
+  ...commands,
+  group: "staffTickets",
+  endpoint: "watch",
+}) {}
+
 class FindWaiting extends UiHttpApi.CommandService<FindWaiting>()("staff/FindWaiting", {
   ...commands,
   invalidates: () => [],
@@ -58,6 +64,11 @@ const RemoveButton = Action.make("RemoveButton", TicketId, {
 const RemoveReplyButton = Action.make("RemoveReplyButton", Schema.Struct({ id: TicketId, replyId: TicketReplyId }), {
   command: RemoveReply,
   args: (params) => ({ params }),
+});
+
+const WatchButton = Action.make("WatchButton", Schema.Struct({ id: TicketId, watches: Schema.Boolean }), {
+  command: WatchTicket,
+  args: ({ id, watches }) => ({ params: { id }, payload: { watches } }),
 });
 
 const Latest = Schema.NullOr(ActivityId);
@@ -130,6 +141,7 @@ export const Talk = Html.component({
       const { id, language, requester } = ticket;
       const asking = requester._tag === "Customer" ? (requester.contact ?? requester) : requester;
       const roles = { staff: own.staff, customer: own.customer, guest: own.guest };
+      const isWatched = Array.some(ticket.watchers, (watcher) => watcher.id === visit.session?.id);
       const news = Array.filter(ticket.events, (event) => seen === null || event.id > seen);
 
       const voiceOf = ({ author, internal, name }: StaffReplyView): Voice => ({
@@ -216,7 +228,14 @@ export const Talk = Html.component({
                     ),
                 ),
                 Composer(h, {
-                  props: { ticketId: id, requester: asking.name, language, seen, replies: ticket.replies },
+                  props: {
+                    ticketId: id,
+                    departmentId: ticket.departmentId,
+                    requester: asking.name,
+                    language,
+                    seen,
+                    replies: ticket.replies,
+                  },
                   onEmit: { Written: ({ isNote, latest }) => Message.Written({ latest, isNote }) },
                 }),
               ),
@@ -234,7 +253,12 @@ export const Talk = Html.component({
                     [own.number, ticket.number],
                     [common.conversation.formerNumbers, words.format.list(ticket.formerNumbers)],
                     [own.opened, Moment(h, words, ticket.createdAt)],
+                    [own.watchers, words.format.list(Array.map(ticket.watchers, ({ name }) => name))],
                   ]),
+                  WatchButton(h, {
+                    props: { subject: { id, watches: !isWatched }, label: isWatched ? own.unwatch : own.watch },
+                  }),
+                  !isWatched && h.p.class("faint small").children(own.watchHint),
                   search.form === "requester"
                     ? Moving(h, {
                         props: { ticketId: id, requester },
@@ -286,4 +310,4 @@ export const Talk = Html.component({
       });
     },
   })
-  .pipe(Component.provide([choicesLayer, RemoveTicket.layer, RemoveReply.layer, FindWaiting.layer]));
+  .pipe(Component.provide([choicesLayer, RemoveTicket.layer, RemoveReply.layer, WatchTicket.layer, FindWaiting.layer]));

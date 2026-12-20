@@ -2,13 +2,20 @@
  * What staff do with a ticket besides answering it: who takes care of it, whom
  * it belongs to, what its messages say, and which tickets are one.
  */
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Order, pipe, Predicate, Struct } from "effect";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { Array, DateTime, Effect, Option, Order, pipe, Predicate, Schema, Struct } from "effect";
 
 import type { TicketChange } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
 import type { AdminId, TicketId, TicketReplyId } from "#domain/Ids";
-import type { TicketEditInput, TicketMerger, TicketOwner, TicketSplit } from "#domain/Support";
+import type {
+  SomeTickets,
+  TicketEditInput,
+  TicketMerger,
+  TicketOwner,
+  TicketsHandling,
+  TicketSplit,
+} from "#domain/Support";
 import { TicketField } from "#domain/Vocabulary";
 import { statusName } from "#localization/Statuses";
 
@@ -16,7 +23,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { mailAdmin } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
-import { asked, audit, first, known, ofAccount, Office, officeWording } from "./Operation.ts";
+import { asked, audit, first, known, ofAccount, Office, officeWording, operation } from "./Operation.ts";
 import {
   asStaff,
   checkService,
@@ -25,15 +32,17 @@ import {
   latestEvent,
   openedOf,
   ownerOf,
+  record,
   referenceOf,
   seenBy,
+  settle,
   state as stateShown,
   tellRequester,
   type Ticket,
   update,
 } from "./Support.ts";
 
-const { emailLogs, ticketAliases, ticketPlans, ticketReplies, tickets } = tables;
+const { emailLogs, ticketAliases, ticketPlans, ticketReplies, tickets, ticketWatchers } = tables;
 
 type Described = Readonly<Record<TicketField, string | null>>;
 
@@ -44,20 +53,32 @@ const described = Effect.fnUntraced(function* (id: TicketId) {
   const { format, messages, translate } = wording;
   const { report, vocabulary } = messages;
   const named = { columns: { name: true } } as const;
-  const { assignee, contact, copies, customer, department, guestName, pinned, priority, service, state, subject } =
-    yield* known(
-      read.query.tickets.findFirst({
-        where: { id },
-        with: {
-          state: stateShown,
-          assignee: named,
-          contact: named,
-          customer: named,
-          department: named,
-          service: { columns: { domain: true }, with: { product: named } },
-        },
-      }),
-    );
+  const {
+    assignee,
+    contact,
+    copies,
+    customer,
+    department,
+    guestName,
+    pinned,
+    priority,
+    service,
+    state,
+    subject,
+    tags,
+  } = yield* known(
+    read.query.tickets.findFirst({
+      where: { id },
+      with: {
+        state: stateShown,
+        assignee: named,
+        contact: named,
+        customer: named,
+        department: named,
+        service: { columns: { domain: true }, with: { product: named } },
+      },
+    }),
+  );
   const product = Predicate.isNull(service) ? null : translate(service.product.name);
   const domain = service?.domain ?? null;
   return {
@@ -70,6 +91,7 @@ const described = Effect.fnUntraced(function* (id: TicketId) {
     service: product === null || domain === null ? product : messages.invoice.named(product, format.host(domain)),
     copies: Array.isReadonlyArrayNonEmpty(copies) ? format.list(copies) : null,
     pinned: pinned ? report.answer.yes : null,
+    tags: Array.isReadonlyArrayNonEmpty(tags) ? format.list(tags) : null,
   } satisfies Described;
 });
 
@@ -85,7 +107,7 @@ export const changing = Effect.fnUntraced(function* <A, E, R>(ticket: Ticket, ch
     Array.map((field): TicketChange => ({ field, from: field === "subject" ? null : before[field], to: after[field] })),
   );
   if (Array.isReadonlyArrayNonEmpty(changes)) {
-    yield* audit({ _tag: "TicketEdited", ...referenceOf(ticket), changes });
+    yield* record(ticket, { _tag: "TicketEdited", ...referenceOf(ticket), changes });
   }
 });
 
@@ -189,21 +211,6 @@ export const remove = Effect.fn("Filing.remove")(function* (id: TicketId) {
   );
 });
 
-/** Takes the time of the last message anew. A ticket has one at least that the side that asked can see. */
-const settle = Effect.fnUntraced(function* (id: TicketId) {
-  const writer = yield* Writer;
-  const last = yield* first(
-    writer
-      .select({ createdAt: ticketReplies.createdAt })
-      .from(ticketReplies)
-      .where(and(eq(ticketReplies.ticketId, id), eq(ticketReplies.internal, false)))
-      .orderBy(desc(ticketReplies.id))
-      .limit(1),
-  );
-  if (last === undefined) return yield* refuse("ticket_without_message");
-  return yield* update(id, { lastReplyAt: last.createdAt });
-});
-
 const isReply = (ticketId: TicketId, id: TicketReplyId) =>
   and(eq(ticketReplies.ticketId, ticketId), eq(ticketReplies.id, id));
 
@@ -226,7 +233,7 @@ export const editReply = Effect.fn("Filing.editReply")(function* (
         .update(emailLogs)
         .set({ body: sql`replace(${emailLogs.body}, ${before.message}, ${message})` })
         .where(eq(emailLogs.replyId, id));
-      yield* audit({ _tag: "TicketMessageEdited", ...referenceOf(ticket) });
+      yield* record(ticket, { _tag: "TicketMessageEdited", ...referenceOf(ticket) });
       return yield* latestEvent(ticketId);
     }),
   );
@@ -242,7 +249,7 @@ export const removeReply = Effect.fn("Filing.removeReply")(function* (ticketId: 
         first(writer.delete(ticketReplies).where(isReply(ticketId, id)).returning({ id: ticketReplies.id })),
       );
       yield* settle(ticketId);
-      yield* audit({ _tag: "TicketMessageDeleted", ...referenceOf(ticket) });
+      yield* record(ticket, { _tag: "TicketMessageDeleted", ...referenceOf(ticket) });
       return yield* latestEvent(ticketId);
     }),
   );
@@ -283,6 +290,16 @@ export const merge = Effect.fn("Filing.merge")(function* ({ tickets: ids }: Tick
       yield* writer.update(ticketAliases).set({ accessKey: null }).where(inArray(ticketAliases.ticketId, strangers));
       yield* writer.update(ticketAliases).set({ ticketId: id }).where(inArray(ticketAliases.ticketId, formerIds));
       yield* writer.update(ticketPlans).set({ ticketId: id }).where(inArray(ticketPlans.ticketId, formerIds));
+      const watching = yield* writer
+        .select({ adminId: ticketWatchers.adminId })
+        .from(ticketWatchers)
+        .where(inArray(ticketWatchers.ticketId, formerIds));
+      if (Array.isReadonlyArrayNonEmpty(watching)) {
+        yield* writer
+          .insert(ticketWatchers)
+          .values(Array.map(watching, ({ adminId }) => ({ ticketId: id, adminId })))
+          .onConflictDoNothing();
+      }
       yield* writer.delete(tickets).where(inArray(tickets.id, formerIds));
       yield* writer.insert(ticketAliases).values(
         Array.map(others, (other) => ({
@@ -293,10 +310,8 @@ export const merge = Effect.fn("Filing.merge")(function* ({ tickets: ids }: Tick
         })),
       );
       const all = Array.prepend(others, ticket);
-      const { lastReplyAt, status } = Array.max(all, byLastReply);
       yield* update(id, {
-        lastReplyAt,
-        status,
+        status: Array.max(all, byLastReply).status,
         assigneeId: pipe(
           all,
           Array.map(Struct.get("assigneeId")),
@@ -304,12 +319,12 @@ export const merge = Effect.fn("Filing.merge")(function* ({ tickets: ids }: Tick
           Option.getOrNull,
         ),
         copies: Array.dedupe(Array.flatMap(all, Struct.get("copies"))),
+        tags: Array.dedupe(Array.flatMap(all, Struct.get("tags"))),
         pinned: Array.some(all, Struct.get("pinned")),
       });
-      yield* audit(
-        { _tag: "TicketsMerged", ...referenceOf(ticket), merged: Array.map(others, Struct.get("number")) },
-        ticket.customerId,
-      );
+      yield* settle(id);
+      const merged = Array.map(others, Struct.get("number"));
+      yield* record(ticket, { _tag: "TicketsMerged", ...referenceOf(ticket), merged }, ticket);
     }),
   );
   return id;
@@ -341,14 +356,43 @@ export const split = Effect.fn("Filing.split")(function* (id: TicketId, { replie
         ...values,
         status: last.author === "staff" ? "answered" : "open",
         createdAt: begin.createdAt,
-        lastReplyAt: last.createdAt,
       });
       yield* writer.update(ticketReplies).set({ ticketId: made.id }).where(isChosen);
       yield* settle(id);
+      yield* settle(made.id);
       if (tells) yield* tellRequester(made, { _tag: "TicketOpened", replyId: begin.id });
-      yield* audit({ _tag: "TicketSplit", ...referenceOf(ticket), into: made.number }, ticket.customerId);
+      yield* record(ticket, { _tag: "TicketSplit", ...referenceOf(ticket), into: made.number }, ticket);
       yield* audit({ _tag: "TicketOpened", ...referenceOf(made) }, ticket.customerId);
       return openedOf(made);
     }),
   );
 });
+
+/** Does something with one ticket after the other. Those that somebody has deleted meanwhile are left out. */
+const withEach = <A, E, R>(ids: ReadonlyArray<TicketId>, change: (id: TicketId) => Effect.Effect<A, E, R>) =>
+  Effect.forEach(
+    ids,
+    (id) =>
+      operation(change(id)).pipe(
+        Effect.asVoid,
+        Effect.catchIf(Schema.is(NotFound), () => Effect.void),
+      ),
+    { discard: true },
+  );
+
+const handlings = {
+  close: { status: "closed" },
+  pin: { pinned: true },
+  unpin: { pinned: false },
+} as const;
+
+/** Does something with some tickets at once. */
+export const handle = Effect.fn("Filing.handle")(function* ({ does, tickets: ids }: TicketsHandling) {
+  if (does !== "merge") {
+    yield* withEach(ids, (id) => asStaff(id, (ticket) => changing(ticket, update(id, handlings[does]))));
+  } else if (ids.length > 1) {
+    yield* operation(merge({ tickets: ids }));
+  }
+});
+
+export const removeSome = Effect.fn("Filing.removeSome")(({ tickets: ids }: SomeTickets) => withEach(ids, remove));

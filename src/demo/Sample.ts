@@ -28,6 +28,7 @@ import {
   GuestTicketInput,
   ReplyInput,
   StaffReplyInput,
+  TicketEdit,
   TicketInput,
 } from "#domain/Support";
 import { TaxRuleInput } from "#domain/TaxRules";
@@ -549,6 +550,18 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       does: { ...noAction, status: "closed" },
     }),
   });
+  const filed = yield* office.staff.staffTickets.get({ params: { id: ticket.id } });
+  yield* office.staff.staffTickets.edit({
+    params: { id: ticket.id },
+    payload: yield* given(TicketEdit, {
+      ...Struct.pick(filed, ["subject", "departmentId", "priority", "pinned", "copies"]),
+      status: filed.status.id,
+      assigneeId: null,
+      serviceId: null,
+      tags: ["umlaut", "registrar"],
+    }),
+  });
+  yield* office.staff.staffTickets.watch({ params: { id: ticket.id }, payload: { watches: true } });
   yield* office.staff.staffTickets.openForGuest({
     payload: yield* written(GuestTicketInput, {
       departmentId,

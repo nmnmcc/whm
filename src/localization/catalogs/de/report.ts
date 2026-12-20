@@ -48,8 +48,13 @@ export const report: Messages["report"] = {
       title: "Support nach Abteilung",
       about: "Im Zeitraum eröffnete Anfragen und wie schnell und wie gut sie beantwortet wurden.",
     },
+    tags: {
+      title: "Anfragen nach Schlagwort",
+      about: "Im Zeitraum eröffnete Anfragen nach den Schlagwörtern, die sie heute haben.",
+    },
   },
   column: {
+    tag: "Schlagwort",
     month: "Monat",
     currency: "Währung",
     payments: "Zahlungen",

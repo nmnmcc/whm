@@ -36,6 +36,7 @@ const shape: Readonly<Record<Shape, string>> = {
   totp_code: "請輸入驗證器顯示的六位數字。",
   totp_secret: "這個金鑰已失效，請重新開始。",
   unique: "不能有重複的內容。",
+  word: "請輸入一個詞，不含空格和逗號。",
   web_address: "請輸入網址，例如 https://example.com。",
   zone: "請選擇時區。",
 };

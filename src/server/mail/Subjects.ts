@@ -5,6 +5,7 @@
  */
 import { Array, Effect, pipe, Predicate, Redacted, String, Struct } from "effect";
 
+import { Activity } from "#domain/Activity";
 import type * as Amount from "#domain/Amount";
 import { NotFound } from "#domain/Errors";
 import type { DomainId, InvoiceId, OrderId, ServiceId, TicketId, TicketReplyId } from "#domain/Ids";
@@ -21,6 +22,7 @@ import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
 import { policyOf } from "../Invoices.ts";
 import { balanceOf, type Invoice } from "../Ledger.ts";
+import { nameOf, whoActed } from "../Logs.ts";
 import { asked, Office } from "../Operation.ts";
 import * as Quotes from "../Quotes.ts";
 import { Vault } from "../security/Vault.ts";
@@ -158,11 +160,14 @@ const subjectFrom = (ticket: Conversation, replyId: TicketReplyId | null): Ticke
 };
 
 /** A message in a ticket. Notes among staff are not for anybody else. */
-const findReply = Effect.fnUntraced(function* (id: TicketReplyId) {
+const findReply = Effect.fnUntraced(function* (
+  id: TicketReplyId,
+  notes: "with notes" | "without notes" = "without notes",
+) {
   const { read } = yield* Database;
   const { ticket, ...reply } = yield* asked(
     read.query.ticketReplies.findFirst({
-      where: { id, internal: false },
+      where: { id, ...(notes === "with notes" ? {} : { internal: false }) },
       with: { admin: true, contact: true, ticket: { with: { customer: true, department: true } } },
     }),
   );
@@ -344,6 +349,34 @@ const abouts = {
     const { facts, ticket } = yield* aboutTicketForStaff(yield* lastReplyOf(ticketId));
     // The whole department is told, whoever takes care of the ticket.
     return { ticket: { ...ticket, assigneeId: null }, facts: () => ({ ...facts(), rule }) };
+  }),
+  StaffTicketNews: Effect.fnUntraced(function* ({ activityId: id, replyId, ticketId }) {
+    const { read } = yield* Database;
+    const { department, number, subject, ...ticket } = yield* asked(
+      read.query.tickets.findFirst({ where: { id: ticketId }, with: { department: true } }),
+    );
+    const event = yield* asked(read.query.activities.findFirst({ where: { id }, with: whoActed }));
+    const { href: link } = yield* Site.staffTicketPage(ticketId);
+    const message = Predicate.isNull(replyId) ? "" : yield* passageOf((yield* findReply(replyId, "with notes")).reply);
+    return {
+      ticket: subjectFrom({ ...ticket, department, number, subject }, replyId),
+      facts: ({ format, messages }) => ({
+        actor: nameOf(event) ?? messages.vocabulary.actorKind[event.actor],
+        event: Activity.match(event.activity, messages.activity(format)),
+        ticket: number,
+        subject,
+        message,
+        link,
+      }),
+    };
+  }),
+  StaffMention: Effect.fnUntraced(function* ({ replyId }) {
+    const { reply, subject: about, ticket } = yield* findReply(replyId, "with notes");
+    const message = yield* passageOf(reply);
+    const { href: link } = yield* Site.staffTicketPage(ticket.id);
+    const { settings } = yield* Office;
+    const actor = reply.admin?.name ?? settings.companyName;
+    return { ticket: about, facts: () => ({ actor, ticket: ticket.number, subject: ticket.subject, message, link }) };
   }),
   StaffFailure: Effect.fnUntraced(function* ({ failureId: id }) {
     const { read } = yield* Database;

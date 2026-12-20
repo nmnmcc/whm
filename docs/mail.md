@@ -13,24 +13,26 @@ for. whm does not sign mails itself.
 
 ## What is sent, and to whom
 
-| Mail                                                                      | When                                                             |
-| ------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Welcome to a new customer                                                 | Somebody has registered                                          |
-| Invitation to an account                                                  | Staff made an account, or somebody lets a contact sign in        |
-| Confirm the e-mail address, Reset the password, E-mail address changed    | As the names say                                                 |
-| Order confirmation                                                        | An order was placed                                              |
-| New invoice                                                               | An invoice was issued on which something is left to pay          |
-| Payment reminder, Overdue notice                                          | [By your rules](billing.md#a-renewal-from-invoice-to-suspension) |
-| Payment received, Automatic payment failed                                | An invoice was paid, or a stored card was declined               |
-| Service ready, Service suspended, Service active again                    | The panel has done it                                            |
-| Domain registered, Domain transferred, Domain renewed                     | The registrar has done it                                        |
-| Request received, Reply to a ticket                                       | A ticket was opened, staff answered                              |
-| Ticket closed without an answer                                           | [Nobody has answered staff](support.md#silent-tickets)           |
-| Quote                                                                     | Staff sent it                                                    |
-| Commission paid out                                                       | A commission became credit                                       |
-| To staff: new order, To staff: message in a ticket, To staff: failed task | Somebody should look                                             |
-| To staff: ticket given to someone                                         | A colleague has chosen who looks after a ticket                  |
-| To staff: ticket left waiting                                             | [A rule](support.md#tickets-left-waiting) says so                |
+| Mail                                                                      | When                                                                               |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Welcome to a new customer                                                 | Somebody has registered                                                            |
+| Invitation to an account                                                  | Staff made an account, or somebody lets a contact sign in                          |
+| Confirm the e-mail address, Reset the password, E-mail address changed    | As the names say                                                                   |
+| Order confirmation                                                        | An order was placed                                                                |
+| New invoice                                                               | An invoice was issued on which something is left to pay                            |
+| Payment reminder, Overdue notice                                          | [By your rules](billing.md#a-renewal-from-invoice-to-suspension)                   |
+| Payment received, Automatic payment failed                                | An invoice was paid, or a stored card was declined                                 |
+| Service ready, Service suspended, Service active again                    | The panel has done it                                                              |
+| Domain registered, Domain transferred, Domain renewed                     | The registrar has done it                                                          |
+| Request received, Reply to a ticket                                       | A ticket was opened, staff answered                                                |
+| Ticket closed without an answer                                           | [Nobody has answered staff](support.md#silent-tickets)                             |
+| Quote                                                                     | Staff sent it                                                                      |
+| Commission paid out                                                       | A commission became credit                                                         |
+| To staff: new order, To staff: message in a ticket, To staff: failed task | Somebody should look                                                               |
+| To staff: ticket given to someone                                         | A colleague has chosen who looks after a ticket                                    |
+| To staff: ticket left waiting                                             | [A rule](support.md#tickets-left-waiting) says so                                  |
+| To staff: news in a watched ticket                                        | Something has happened to a [ticket that they watch](support.md#watching-a-ticket) |
+| To staff: named in a note                                                 | A colleague has named them with an `@`                                             |
 
 **Customers** get mails in their language. **Contacts** get copies of the kinds that are chosen for them: general, invoices,
 services, domains and support. Mails with a link to a password go to the person alone.

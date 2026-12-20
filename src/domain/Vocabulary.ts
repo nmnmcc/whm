@@ -133,6 +133,7 @@ export const TicketField = Schema.Literals([
   "service",
   "copies",
   "pinned",
+  "tags",
 ]);
 export type TicketField = typeof TicketField.Type;
 

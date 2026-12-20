@@ -18,7 +18,7 @@ import {
 import { Language } from "./Language.ts";
 import { expects } from "./Problem.ts";
 import { GroupName, ServiceName } from "./Reference.ts";
-import { Body, Email, Line, OptionalLine } from "./Text.ts";
+import { Body, Email, Line, OptionalLine, Tag } from "./Text.ts";
 import { TicketStatus, TicketStatusId } from "./TicketStatus.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
 import { ActorKind, Notation, Priority, ReplyAuthor, TicketMeaning } from "./Vocabulary.ts";
@@ -129,6 +129,8 @@ export const TicketEdit = Schema.Struct({
   assigneeId: Schema.NullOr(AdminId),
   /** Whether it stands at the top of the list. */
   pinned: Schema.Boolean,
+  /** Words by which staff find it again. */
+  tags: Schema.Array(Tag).check(Schema.isMaxLength(20), Schema.isUnique()),
   /** Who gets a copy of each answer and may answer by mail. */
   copies: Schema.Array(Email).check(
     Schema.isMaxLength(20),
@@ -144,18 +146,24 @@ export type TicketEditInput = typeof TicketEditInput.Type;
 export const TicketOwner = Schema.Struct({ customerId: CustomerId, contactId: Schema.NullOr(ContactId) });
 export type TicketOwner = typeof TicketOwner.Type;
 
-/** How many tickets can become one at a time. */
-const mostMerged = 50;
+/** Some tickets. As many are on a page of the list. */
+const some = Schema.Array(TicketId).check(Schema.isMaxLength(50), Schema.isUnique());
 
 /** Tickets that are about the same. The oldest takes in the others. */
 export const TicketMerger = Schema.Struct({
-  tickets: Schema.Array(TicketId).check(
-    Schema.isMinLength(2),
-    Schema.isMaxLength(mostMerged),
-    Schema.makeFilter((tickets) => new Set(tickets).size === tickets.length, expects("unique")),
-  ),
+  tickets: some.check(Schema.isMinLength(2)),
 });
 export type TicketMerger = typeof TicketMerger.Type;
+
+export const SomeTickets = Schema.Struct({ tickets: some });
+export type SomeTickets = typeof SomeTickets.Type;
+
+/** What is done with some tickets at once. To merge fewer than two does nothing. */
+export const TicketsHandling = Schema.Struct({
+  ...SomeTickets.fields,
+  does: Schema.Literals(["close", "pin", "unpin", "merge"]),
+});
+export type TicketsHandling = typeof TicketsHandling.Type;
 
 /** Messages of a ticket that are about something else, and the ticket that they become. */
 export const TicketSplit = Schema.Struct({
@@ -233,12 +241,17 @@ export type Requester = typeof Requester.Type;
 export const Colleague = Schema.Struct({ id: AdminId, name: Schema.String });
 export type Colleague = typeof Colleague.Type;
 
+/** The same with the departments whose tickets they see. Without any, they see all. */
+export const ColleagueView = Schema.Struct({ ...Colleague.fields, departmentIds: Schema.Array(DepartmentId) });
+export type ColleagueView = typeof ColleagueView.Type;
+
 /** A line in the list of tickets that staff work on. */
 export const StaffTicketEntry = Schema.Struct({
   ...TicketEntry.fields,
   requester: Requester,
   assignee: Schema.NullOr(Colleague),
   pinned: Schema.Boolean,
+  tags: Schema.Array(Tag),
 });
 export type StaffTicketEntry = typeof StaffTicketEntry.Type;
 
@@ -269,6 +282,8 @@ export const StaffTicketView = Schema.Struct({
   service: Schema.NullOr(ServiceName),
   formerNumbers: Schema.Array(TicketNumber),
   replies: Schema.Array(StaffReplyView),
+  /** Who gets a mail about everything that happens to it. */
+  watchers: Schema.Array(Colleague),
   /** What happened to it, the latest first. */
   events: Schema.Array(TicketEvent),
   /** What is to happen to it later, or was. */
@@ -284,12 +299,16 @@ export const TicketFilter = Schema.Struct({
   departmentId: Schema.optionalKey(DepartmentId),
   customerId: Schema.optionalKey(CustomerId),
   assigneeId: Schema.optionalKey(AdminId),
+  tag: Schema.optionalKey(Tag),
   before: Schema.optionalKey(TicketId),
 });
 export type TicketFilter = typeof TicketFilter.Type;
 
 /** How many tickets have a status. */
 export const TicketCount = Schema.Struct({ status: TicketStatusId, meaning: TicketMeaning, count: Schema.Int });
+
+/** How many words the list of tickets offers to choose by. */
+export const mostTags = 200;
 
 /** A department that someone can write to. */
 export const DepartmentChoice = Schema.Struct({

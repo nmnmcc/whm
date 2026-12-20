@@ -20,12 +20,13 @@ import { Page } from "../Page.ts";
 import {
   CannedReplyInput,
   CannedReplyView,
-  Colleague,
+  ColleagueView,
   DepartmentInput,
   DepartmentView,
   GuestTicketInput,
   OpenedTicket,
   ReplyInput,
+  SomeTickets,
   StaffReplyInput,
   StaffTicketEntry,
   StaffTicketView,
@@ -35,8 +36,10 @@ import {
   TicketInput,
   TicketMerger,
   TicketOwner,
+  TicketsHandling,
   TicketSplit,
 } from "../Support.ts";
+import { Tag } from "../Text.ts";
 import { TicketStatusEdit, TicketStatusId, TicketStatusInput, TicketStatusView } from "../TicketStatus.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 import { Download, UploadLimit, withFiles } from "./Files.ts";
@@ -72,6 +75,13 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     HttpApiEndpoint.delete("remove", "/tickets/:id", { params, error }).annotate(NeedsOfStaff, "support.delete"),
     /** Makes one ticket of several, and answers which one it is. */
     HttpApiEndpoint.post("merge", "/ticket-mergers", { payload: TicketMerger, success: TicketId, error }),
+    /** Does something with some tickets at once. Those that are gone by now are left out. */
+    HttpApiEndpoint.post("handle", "/ticket-handlings", { payload: TicketsHandling, error }),
+    /** Deletes some tickets with all that was said in them. */
+    HttpApiEndpoint.post("removeSome", "/ticket-removals", { payload: SomeTickets, error }).annotate(
+      NeedsOfStaff,
+      "support.delete",
+    ),
     /** Makes a ticket of some messages of another one. */
     HttpApiEndpoint.post("split", "/tickets/:id/splits", {
       params,
@@ -103,6 +113,14 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       success: latest,
       error,
     }),
+    /** Says whether one gets a mail about everything that happens to the ticket. */
+    HttpApiEndpoint.put("watch", "/tickets/:id/watch", {
+      params,
+      payload: Schema.Struct({ watches: Schema.Boolean }),
+      error,
+    }),
+    /** The words by which tickets can be found, the most frequent first. */
+    HttpApiEndpoint.get("tags", "/ticket-tags", { success: Schema.Array(Tag), error }),
     HttpApiEndpoint.get("download", "/attachments/:id", { params: { id: AttachmentId }, success: Download, error }),
   )
   .annotate(NeedsOfStaff, "support")
@@ -134,7 +152,7 @@ export class DeskApi extends HttpApiGroup.make("desk")
       query: { successor: Schema.optionalKey(DepartmentId) },
       error,
     }).annotate(NeedsOfStaff, "settings"),
-    HttpApiEndpoint.get("colleagues", "/colleagues", { success: Schema.Array(Colleague), error }),
+    HttpApiEndpoint.get("colleagues", "/colleagues", { success: Schema.Array(ColleagueView), error }),
     HttpApiEndpoint.get("statuses", "/ticket-statuses", { success: Schema.Array(TicketStatusView), error }),
     HttpApiEndpoint.post("addStatus", "/ticket-statuses", {
       payload: TicketStatusInput,

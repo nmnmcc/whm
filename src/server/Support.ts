@@ -6,11 +6,12 @@
  * Administrators find the tickets of their departments, or every ticket if
  * they belong to no department.
  */
-import { and, asc, count, eq, gt, inArray, ne, or, sql, type SQLWrapper } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, ne, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, Context, DateTime, Duration, Effect, Option, pipe, Predicate, Redacted, String, Struct } from "effect";
 import { Mac } from "effect/crypto";
 
 import { grants } from "#domain/Access";
+import type { Activity } from "#domain/Activity";
 import type { TicketAction } from "#domain/Automation";
 import { NotFound } from "#domain/Errors";
 import type {
@@ -26,14 +27,17 @@ import type {
   TicketReplyId,
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import type { OpenMessage } from "#domain/Message";
+import { mentionedIn } from "#domain/Mentions";
+import { noticeOf, type OpenMessage } from "#domain/Message";
 import { pageOf, size } from "#domain/Page";
 import { filled } from "#domain/Placeholders";
 import {
   type CannedReplyInput,
+  type ColleagueView,
   type DepartmentInput,
   type GuestTicketInput,
   mostEvents,
+  mostTags,
   numberAlphabet,
   numberLength,
   type OpenedTicket,
@@ -49,7 +53,7 @@ import {
   TicketNumber,
   type TicketView,
 } from "#domain/Support";
-import type { Email } from "#domain/Text";
+import type { Email, Tag } from "#domain/Text";
 import type { TicketStatus } from "#domain/TicketStatus";
 import type { Translated } from "#domain/Translated";
 
@@ -59,7 +63,7 @@ import { Database, type Failure, Writer } from "./database/Database.ts";
 import { isAfter } from "./database/Paging.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing } from "./database/Search.ts";
-import { mail, mailCustomer, mailStaff } from "./Jobs.ts";
+import { mail, mailAdmin, mailCustomer, mailStaff } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { nameOf, whoActed } from "./Logs.ts";
@@ -69,8 +73,17 @@ import * as Tokens from "./security/Tokens.ts";
 import { serviceOf } from "./Services.ts";
 import { wordingFor } from "./Wording.ts";
 
-const { attachments, cannedReplies, departments, ticketPlans, ticketReplies, ticketRuleRuns, ticketStatuses, tickets } =
-  tables;
+const {
+  attachments,
+  cannedReplies,
+  departments,
+  ticketPlans,
+  ticketReplies,
+  ticketRuleRuns,
+  ticketStatuses,
+  tickets,
+  ticketWatchers,
+} = tables;
 
 export type Ticket = typeof tickets.$inferSelect;
 type Files = ReadonlyArray<StoredFile>;
@@ -132,6 +145,7 @@ const add = Effect.fnUntraced(function* (
   files: Files,
 ) {
   const writer = yield* Writer;
+  const { now } = yield* Office;
   const { _tag: actor } = yield* Actor;
   const notation = actor === "Mail" ? "plain" : "markdown";
   const isAnswer = author.author === "staff" && !internal && notation === "markdown";
@@ -144,6 +158,7 @@ const add = Effect.fnUntraced(function* (
           ticketId,
           internal,
           notation,
+          createdAt: now,
           message: isAnswer ? yield* signed(ticketId, author.adminId, message) : message,
         })
         .returning({ id: ticketReplies.id }),
@@ -157,6 +172,27 @@ const add = Effect.fnUntraced(function* (
 
 export const update = (id: TicketId, values: Partial<typeof tickets.$inferInsert>) =>
   Writer.use((writer) => writer.update(tickets).set(values).where(eq(tickets.id, id)));
+
+/**
+ * Takes from the messages of a ticket when the last one was written, and since
+ * when whoever asked has waited. At least one has to be there that both sides see.
+ */
+export const settle = Effect.fnUntraced(function* (id: TicketId) {
+  const writer = yield* Writer;
+  const said = yield* writer
+    .select({ author: ticketReplies.author, createdAt: ticketReplies.createdAt })
+    .from(ticketReplies)
+    .where(and(eq(ticketReplies.ticketId, id), eq(ticketReplies.internal, false)))
+    .orderBy(desc(ticketReplies.id));
+  if (!Array.isArrayNonEmpty(said)) return yield* refuse("ticket_without_message");
+  const { createdAt: lastReplyAt } = Array.headNonEmpty(said);
+  const unanswered = Array.takeWhile(said, ({ author }) => author !== "staff");
+  const queuedAt = Option.match(Array.last(unanswered), {
+    onNone: () => lastReplyAt,
+    onSome: ({ createdAt }) => createdAt,
+  });
+  return yield* update(id, { lastReplyAt, queuedAt });
+});
 
 type Name = { readonly number: TicketNumber } | { readonly id: TicketId };
 
@@ -222,7 +258,12 @@ type Question = Pick<TicketInput, "departmentId" | "message" | "priority" | "sub
 
 /** Makes a ticket that has no messages yet. */
 export const create = Effect.fnUntraced(function* (
-  values: Omit<typeof tickets.$inferInsert, "accessKey" | "id" | "number">,
+  values: Omit<
+    typeof tickets.$inferInsert,
+    "accessKey" | "createdAt" | "id" | "lastReplyAt" | "number" | "queuedAt"
+  > & {
+    readonly createdAt: DateTime.Utc;
+  },
 ) {
   const writer = yield* Writer;
   const isOfGuest = values.customerId === undefined || Predicate.isNull(values.customerId);
@@ -232,6 +273,8 @@ export const create = Effect.fnUntraced(function* (
         .insert(tickets)
         .values({
           ...values,
+          lastReplyAt: values.createdAt,
+          queuedAt: values.createdAt,
           number: TicketNumber.make(yield* Tokens.text(numberLength, numberAlphabet)),
           accessKey: isOfGuest ? yield* Tokens.text(32, numberAlphabet) : null,
         })
@@ -262,7 +305,6 @@ export const begin = Effect.fn("Support.begin")(function* (
     copies: [],
     status: isOurs ? "answered" : "open",
     createdAt: now,
-    lastReplyAt: now,
   });
   const replyId = yield* add(ticket.id, author, { message }, files);
   if (isOurs) yield* tellRequester(ticket, { _tag: "TicketReplied", replyId });
@@ -272,6 +314,83 @@ export const begin = Effect.fn("Support.begin")(function* (
   }
   yield* audit({ _tag: "TicketOpened", ...referenceOf(ticket) }, ticket.customerId);
   return openedOf(ticket);
+});
+
+/** The administrators who can work on tickets, with the departments that they belong to. */
+const workers = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const found = yield* read.query.admins.findMany({
+    where: { disabled: false },
+    orderBy: { name: "asc", id: "asc" },
+    columns: { id: true, name: true },
+    with: { role: { columns: { permissions: true } }, departments: { columns: { id: true } } },
+  });
+  return pipe(
+    found,
+    Array.filter(({ role }) => grants(role.permissions, "support")),
+    Array.map(({ departments: own, id, name }): ColleagueView => ({
+      id,
+      name,
+      departmentIds: Array.map(own, Struct.get("id")),
+    })),
+  );
+});
+
+/** Those of them who see a ticket. */
+const workersAt = Effect.fnUntraced(function* (id: TicketId) {
+  const { read } = yield* Database;
+  const { assigneeId, departmentId } = yield* known(
+    read.query.tickets.findFirst({ where: { id }, columns: { assigneeId: true, departmentId: true } }),
+  );
+  return Array.filter(
+    yield* workers,
+    (worker) =>
+      worker.id === assigneeId ||
+      Array.isReadonlyArrayEmpty(worker.departmentIds) ||
+      Array.contains(worker.departmentIds, departmentId),
+  );
+});
+
+/** Who gets a mail about everything that happens to a ticket, as long as they see it. */
+const watchersOf = Effect.fnUntraced(function* (ticketId: TicketId) {
+  const writer = yield* Writer;
+  const watching = yield* writer
+    .select({ adminId: ticketWatchers.adminId })
+    .from(ticketWatchers)
+    .where(eq(ticketWatchers.ticketId, ticketId));
+  if (Array.isReadonlyArrayEmpty(watching)) return [];
+  return Array.intersection(
+    Array.map(watching, Struct.get("adminId")),
+    Array.map(yield* workersAt(ticketId), Struct.get("id")),
+  );
+});
+
+/** Writes into the log what has happened to a ticket, and tells those who watch it, unless it was their own doing. */
+export const record = Effect.fnUntraced(function* (
+  { id }: Pick<Ticket, "id">,
+  activity: Activity,
+  {
+    customerId = null,
+    replyId = null,
+    told = [],
+  }: {
+    /** In whose account it stands as well. */
+    readonly customerId?: CustomerId | null;
+    /** The message that was written. */
+    readonly replyId?: TicketReplyId | null;
+    /** Who hears of it in another way. */
+    readonly told?: ReadonlyArray<AdminId>;
+  } = {},
+) {
+  const actor = yield* Actor;
+  yield* audit(activity, customerId);
+  const activityId = yield* known(Effect.map(latestEvent(id), (event) => event ?? undefined));
+  const others = Array.difference(yield* watchersOf(id), actor._tag === "Admin" ? [...told, actor.id] : told);
+  yield* Effect.forEach(
+    others,
+    (adminId) => mailAdmin(adminId, { _tag: "StaffTicketNews", activityId, ticketId: id, replyId }),
+    { discard: true },
+  );
 });
 
 /** Somebody has written, so that the rules of the operator begin to count anew. */
@@ -285,11 +404,12 @@ export const receive = Effect.fn("Support.receive")(function* (
   { message }: ReplyInput,
   files: Files,
 ) {
-  const { now } = yield* Office;
   const replyId = yield* add(ticket.id, author, { message }, files);
-  yield* update(ticket.id, { status: "customer_reply", lastReplyAt: now });
+  yield* update(ticket.id, { status: "customer_reply" });
+  yield* settle(ticket.id);
   yield* rulesBeginAnew(ticket.id);
-  yield* mailStaff({ _tag: "StaffTicket", replyId });
+  const also = yield* watchersOf(ticket.id);
+  yield* mail({ _tag: "Staff", notice: noticeOf.StaffTicket, also }, { _tag: "StaffTicket", replyId });
   yield* audit({ _tag: "TicketReplied", ...referenceOf(ticket) }, ticket.customerId);
 });
 
@@ -425,7 +545,7 @@ export const close = Effect.fn("Support.close")(function* (number: TicketNumber)
   const { meaning } = yield* known(read.query.ticketStatuses.findFirst({ where: { id: status } }));
   if (meaning === "done") return;
   yield* update(ticket.id, { status: "closed" });
-  yield* audit({ _tag: "TicketClosed", ...referenceOf(ticket) }, customerId);
+  yield* record(ticket, { _tag: "TicketClosed", ...referenceOf(ticket) }, { customerId });
 });
 
 /** Says how good an answer in one's own ticket was. */
@@ -499,6 +619,7 @@ const load = Effect.fnUntraced(function* (id: TicketId, notes: "with notes" | "w
         contact: person,
         assignee: { columns: { id: true, name: true } },
         aliases: { columns: { id: true, number: true }, orderBy: { id: "asc" } },
+        watchers: { columns: { id: true, name: true }, orderBy: { name: "asc", id: "asc" } },
         service: { columns: { id: true, domain: true }, with: { product: named } },
         replies: {
           where: notes === "with notes" ? {} : { internal: false },
@@ -674,17 +795,35 @@ export const say = Effect.fnUntraced(function* (
   { internal = false, message, status }: Omit<StaffReplyInput, "seen">,
   files: Files,
 ) {
-  const { id } = ticket;
-  const { now } = yield* Office;
+  const { customerId, id } = ticket;
   const replyId = yield* add(id, { author: "staff", adminId }, { message, internal }, files);
   if (internal) {
     if (status !== undefined) yield* update(id, { status });
-    yield* audit({ _tag: "TicketNoted", ...referenceOf(ticket) });
+    const named = mentionedIn(
+      message,
+      Array.filter(yield* workersAt(id), (worker) => worker.id !== adminId),
+    );
+    yield* Effect.forEach(named, (worker) => mailAdmin(worker.id, { _tag: "StaffMention", replyId }), {
+      discard: true,
+    });
+    const told = Array.map(named, Struct.get("id"));
+    yield* record(ticket, { _tag: "TicketNoted", ...referenceOf(ticket) }, { replyId, told });
   } else {
-    yield* update(id, { status: status ?? "answered", lastReplyAt: now });
+    yield* update(id, { status: status ?? "answered" });
+    yield* settle(id);
     yield* tellRequester(ticket, { _tag: "TicketReplied", replyId });
-    yield* audit({ _tag: "TicketReplied", ...referenceOf(ticket) }, ticket.customerId);
+    yield* record(ticket, { _tag: "TicketReplied", ...referenceOf(ticket) }, { customerId, replyId });
   }
+});
+
+/** Says whether the administrator gets a mail about everything that happens to a ticket. */
+export const watch = Effect.fn("Support.watch")(function* (id: TicketId, watches: boolean) {
+  const writer = yield* Writer;
+  yield* asStaff(id, (_, adminId) =>
+    watches
+      ? writer.insert(ticketWatchers).values({ ticketId: id, adminId }).onConflictDoNothing()
+      : writer.delete(ticketWatchers).where(and(eq(ticketWatchers.ticketId, id), eq(ticketWatchers.adminId, adminId))),
+  );
 });
 
 /** Answers a ticket, or adds a note to it. Answers what has happened to it last now. */
@@ -740,25 +879,59 @@ const having = (status: NonNullable<TicketFilter["status"]>) =>
       ? ({ state: { meaning: "waiting" } } as const)
       : { status };
 
-/** The tickets that an administrator works on, those with the latest messages first. */
+/**
+ * In which order the tickets stand that an administrator works on: those that
+ * are pinned, then their own, then all others. Of those that wait for staff,
+ * the one that has waited longest comes first, and of others the one in which
+ * somebody has written last.
+ */
+const placesFor = Effect.fnUntraced(function* (adminId: AdminId, isQueue: boolean) {
+  const { settings } = yield* Office;
+  return ({
+    assigneeId,
+    id,
+    lastReplyAt,
+    pinned,
+    queuedAt,
+  }: Pick<typeof tickets, "assigneeId" | "id" | "lastReplyAt" | "pinned" | "queuedAt">) => [
+    sql`not ${pinned}`,
+    sql`${assigneeId} is distinct from ${adminId}::uuid`,
+    isQueue ? sql`${settings.keepPlaceInQueue ? queuedAt : lastReplyAt}` : sql`- extract(epoch from ${lastReplyAt})`,
+    sql`${id}`,
+  ];
+});
+
+const row = (values: ReadonlyArray<SQL>) => sql`(${sql.join([...values], sql`, `)})`;
+
+/** The tickets that an administrator works on. Those that are not done yet stand in the order of the work. */
 export const staffList = Effect.fn("Support.staffList")(function* ({
   before,
   search,
   status,
+  tag,
   ...filter
 }: TicketFilter) {
   const { read } = yield* Database;
   const who = yield* colleague;
+  const places = yield* placesFor(who.adminId, status === "waiting");
+  const isWork = status === "waiting" || status === "pending";
   const person = { columns: { id: true, name: true, email: true } } as const;
   const found = yield* read.query.tickets.findMany({
     ...latest,
+    ...(isWork ? { orderBy: places } : {}),
     where: {
       AND: [
         seenBy(who),
         filter,
         status === undefined ? {} : having(status),
         search === undefined || search === "" ? {} : searched(search),
-        following(before),
+        tag === undefined ? {} : { RAW: ({ tags }) => sql`${tags} ? ${tag}` },
+        before !== undefined && isWork
+          ? {
+              RAW: (ticket) =>
+                sql`${row(places(ticket))} > (select ${sql.join(places(tickets), sql`, `)} from ${tickets} where ${eq(tickets.id, before)})`,
+            }
+          : following(before),
       ],
     },
     with: {
@@ -774,13 +947,13 @@ export const staffList = Effect.fn("Support.staffList")(function* ({
       ...entryOf(ticket),
       requester,
       assignee: ticket.assignee,
-      pinned: ticket.pinned,
+      ...Struct.pick(ticket, ["pinned", "tags"]),
     })),
   );
   return pageOf(entries);
 });
 
-/** The ticket that waits longest of those that an administrator works on, unless a colleague takes care of it. */
+/** The first ticket that waits for an administrator, unless a colleague takes care of it. */
 export const nextWaiting = Effect.gen(function* () {
   const { read } = yield* Database;
   const who = yield* colleague;
@@ -788,35 +961,48 @@ export const nextWaiting = Effect.gen(function* () {
     where: {
       AND: [seenBy(who), having("waiting"), { OR: [{ assigneeId: { isNull: true } }, { assigneeId: who.adminId }] }],
     },
-    orderBy: { lastReplyAt: "asc", id: "asc" },
+    orderBy: yield* placesFor(who.adminId, true),
     columns: { id: true },
   });
   return found?.id ?? null;
 }).pipe(Effect.withSpan("Support.nextWaiting"));
 
+/** Whether an administrator sees a ticket, for queries that count. */
+const isSeenBy = ({ adminId, departmentIds }: Colleague) =>
+  Array.isReadonlyArrayEmpty(departmentIds)
+    ? undefined
+    : or(inArray(tickets.departmentId, departmentIds), eq(tickets.assigneeId, adminId));
+
+/** The words by which an administrator can find tickets, those that most of them have first. */
+export const tagList = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const tag = sql<Tag>`tag`;
+  const found = yield* read
+    .select({ tag })
+    .from(tickets)
+    .crossJoin(sql`lateral jsonb_array_elements_text(${tickets.tags}) as tag`)
+    .where(isSeenBy(yield* colleague))
+    .groupBy(tag)
+    .orderBy(desc(count()), tag)
+    .limit(mostTags);
+  return Array.map(found, Struct.get("tag"));
+}).pipe(Effect.withSpan("Support.tagList"));
+
 /** How many tickets that are not done an administrator sees in each status. */
 export const counts = Effect.gen(function* () {
   const { read } = yield* Database;
-  const { adminId, departmentIds } = yield* colleague;
   return yield* read
     .select({ status: ticketStatuses.id, meaning: ticketStatuses.meaning, count: count() })
     .from(tickets)
     .innerJoin(ticketStatuses, eq(ticketStatuses.id, tickets.status))
-    .where(
-      and(
-        ne(ticketStatuses.meaning, "done"),
-        Array.isReadonlyArrayEmpty(departmentIds)
-          ? undefined
-          : or(inArray(tickets.departmentId, departmentIds), eq(tickets.assigneeId, adminId)),
-      ),
-    )
+    .where(and(ne(ticketStatuses.meaning, "done"), isSeenBy(yield* colleague)))
     .groupBy(ticketStatuses.id)
     .orderBy(asc(ticketStatuses.position), asc(ticketStatuses.id));
 }).pipe(Effect.withSpan("Support.counts"));
 
 /** What a rule or a plan does, as its record has it. */
-export const actionOf = (record: TicketAction): TicketAction =>
-  Struct.pick(record, ["departmentId", "status", "priority", "assigneeId", "pinned", "note", "answer"]);
+export const actionOf = (action: TicketAction): TicketAction =>
+  Struct.pick(action, ["departmentId", "status", "priority", "assigneeId", "pinned", "note", "answer"]);
 
 /** A ticket with its messages and notes. */
 export const staffView = Effect.fn("Support.staffView")(function* (name: TicketId) {
@@ -826,7 +1012,7 @@ export const staffView = Effect.fn("Support.staffView")(function* (name: TicketI
     read.query.tickets.findFirst({ where: { AND: [namedBy({ id: name }), seenBy(who)] }, columns: { id: true } }),
   );
   const ticket = yield* load(id, "with notes");
-  const { assignee, copies, createdAt, departmentId, pinned, replies } = ticket;
+  const { assignee, replies } = ticket;
   const events = yield* read.query.activities.findMany({
     where: { RAW: ({ activity }) => about(activity, [id, ...Array.map(ticket.aliases, (former) => former.id)]) },
     columns: { id: true, actor: true, activity: true, createdAt: true },
@@ -844,10 +1030,7 @@ export const staffView = Effect.fn("Support.staffView")(function* (name: TicketI
     requester: yield* requesterOf(ticket),
     service: serviceIn(ticket),
     assignee,
-    copies,
-    createdAt,
-    departmentId,
-    pinned,
+    ...Struct.pick(ticket, ["copies", "createdAt", "departmentId", "pinned", "tags", "watchers"]),
     formerNumbers: formerNumbers(ticket),
     language: ticket.language,
     replies: Array.map(replies, (message) => ({ ...replyOf(ticket)(message), internal: message.internal })),
@@ -882,21 +1065,8 @@ export const departmentChoices = Effect.fn("Support.departmentChoices")(function
   });
 });
 
-/** The administrators who can work on tickets. */
-export const colleagueList = Effect.gen(function* () {
-  const { read } = yield* Database;
-  const found = yield* read.query.admins.findMany({
-    where: { disabled: false },
-    orderBy: { name: "asc", id: "asc" },
-    columns: { id: true, name: true },
-    with: { role: { columns: { permissions: true } } },
-  });
-  return pipe(
-    found,
-    Array.filter(({ role }) => grants(role.permissions, "support")),
-    Array.map(({ id, name }) => ({ id, name })),
-  );
-}).pipe(Effect.withSpan("Support.colleagueList"));
+/** Everybody to whom a ticket can be given. */
+export const colleagueList = workers.pipe(Effect.withSpan("Support.colleagueList"));
 
 /** All departments, with the staff in them. */
 export const departmentList = Effect.gen(function* () {

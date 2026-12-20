@@ -9,7 +9,7 @@ import { Enclosures, Files, packing } from "#components/Files";
 import * as Form from "#components/Form";
 import { Words } from "#components/Words";
 import { quotesIn, Writing } from "#components/Writing";
-import { ActivityId, TicketId } from "#domain/Ids";
+import { ActivityId, DepartmentId, TicketId } from "#domain/Ids";
 import { endonyms, Language } from "#domain/Language";
 import { ReplyInput, StaffReplyInput, StaffReplyView } from "#domain/Support";
 import { TicketStatusId } from "#domain/TicketStatus";
@@ -18,7 +18,15 @@ import { statusName } from "#localization/Statuses";
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { cannedIn, ListCannedReplies, ListStatuses, placeholdersIn, statusesIn } from "./Desk.ts";
+import {
+  cannedIn,
+  ListCannedReplies,
+  ListColleagues,
+  ListStatuses,
+  mentionsIn,
+  placeholdersIn,
+  statusesIn,
+} from "./Desk.ts";
 
 const pack = packing(StaffReplyInput);
 
@@ -57,6 +65,7 @@ export const Composer = Html.component({
   name: "Composer",
   props: Schema.Struct({
     ticketId: TicketId,
+    departmentId: DepartmentId,
     /** Who gets the answer, and in which language. */
     requester: Schema.String,
     language: Language,
@@ -72,6 +81,7 @@ export const Composer = Html.component({
   queries: {
     canned: { query: ListCannedReplies, args: () => ({}) },
     statuses: { query: ListStatuses, args: () => ({}) },
+    colleagues: { query: ListColleagues, args: () => ({}) },
   },
 })
   .make({
@@ -80,8 +90,9 @@ export const Composer = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { ticket: own } = texts.support;
-      const { language, replies, requester, seen, ticketId } = h.props;
+      const { departmentId, language, replies, requester, seen, ticketId } = h.props;
       const canned = Option.getOrElse(AsyncResult.value(h.queries.canned), Array.empty);
+      const colleagues = Option.getOrElse(AsyncResult.value(h.queries.colleagues), Array.empty);
       const statuses = Option.getOrElse(AsyncResult.value(h.queries.statuses), Array.empty);
       const answered = Array.findFirst(statuses, (status) => status.id === "answered");
 
@@ -129,7 +140,7 @@ export const Composer = Html.component({
                     ({ author, name }) =>
                       name ?? { staff: own.staff, customer: own.customer, guest: own.guest }[author],
                   ),
-                  ...(isNote ? [] : [placeholdersIn(texts)]),
+                  isNote ? mentionsIn(texts, colleagues, departmentId, visit.session) : placeholdersIn(texts),
                 ],
                 field: (control) =>
                   fields.message(message, fields.cell("enclosures"), {
@@ -156,4 +167,4 @@ export const Composer = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListCannedReplies.layer, ListStatuses.layer, AnswerTicket.layer]));
+  .pipe(Component.provide([ListCannedReplies.layer, ListStatuses.layer, ListColleagues.layer, AnswerTicket.layer]));

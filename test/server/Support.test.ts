@@ -274,6 +274,7 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
         priority: "high",
         assigneeId: null,
         pinned: true,
+        tags: [],
         copies: [],
       } as const;
       const asSeller = <A, E, R>(effect: Effect.Effect<A, E, R>) => answerOf(effect.pipe(asAdmin(seller)));
@@ -362,6 +363,7 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
         Filing.edit(ticket.id, {
           departmentId,
           pinned,
+          tags: [],
           priority,
           subject,
           serviceId: null,

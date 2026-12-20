@@ -197,6 +197,19 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffTicketNews: {
+      subject: "Novidade: {{subject}}",
+      body: paragraphs(
+        "{{actor}} fez algo no chamado {{ticket}}, que você acompanha:",
+        "{{event}}",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffMention: {
+      subject: "{{actor}} citou você: {{subject}}",
+      body: paragraphs("{{actor}} citou você em uma nota do chamado {{ticket}}:", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "Falha: {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -216,6 +229,7 @@ export const mail: Messages["mail"] = {
     name: "Alex Souza",
     product: "Hospedagem M",
     reason: "Pagamento em atraso",
+    event: "Prioridade: média → alta",
     rule: "Sem resposta há um dia",
     subject: "Dúvida sobre o meu site",
   },

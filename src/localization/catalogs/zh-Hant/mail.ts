@@ -177,6 +177,14 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffTicketNews: {
+      subject: "動態：{{subject}}",
+      body: paragraphs("{{actor}} 更新了您關注的工單 {{ticket}}：", "{{event}}", "{{message}}", "{{link}}"),
+    },
+    StaffMention: {
+      subject: "{{actor}} 提到了您：{{subject}}",
+      body: paragraphs("{{actor}} 在工單 {{ticket}} 的備註中提到了您：", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -196,6 +204,7 @@ export const mail: Messages["mail"] = {
     name: "陳曉",
     product: "網站代管 M",
     reason: "逾期未付款",
+    event: "優先順序：中 → 高",
     rule: "一天無人回覆",
     subject: "關於我的網站的問題",
   },

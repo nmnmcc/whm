@@ -146,6 +146,10 @@ export const settings: Messages["settings"] = {
       label: "Fermer les demandes sans réponse (heures)",
       help: "Nombre d’heures après le dernier message au bout duquel une demande est fermée si le client ne répond pas. Il en est averti par e-mail. Cela vaut pour les demandes dont le statut indique qu’elles attendent le client. Laissez ce champ vide pour garder les demandes ouvertes.",
     },
+    keepPlaceInQueue: {
+      label: "Garder sa place dans la file",
+      help: "Les demandes en attente sont triées selon le premier message resté sans réponse. Écrire à nouveau ne fait pas reculer dans la file. Sinon, c’est le dernier message qui compte.",
+    },
     latestMessageFirst: {
       label: "Message le plus récent en premier",
       help: "Les messages d’une demande s’affichent du plus récent au plus ancien, pour l’équipe comme pour les clients. Sinon, ils suivent l’ordre dans lequel ils ont été écrits.",

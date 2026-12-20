@@ -30,6 +30,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffTicket: "To staff: message in a ticket",
     StaffAssignment: "To staff: ticket given to someone",
     StaffTicketRule: "To staff: ticket left waiting",
+    StaffTicketNews: "To staff: news in a watched ticket",
+    StaffMention: "To staff: named in a note",
     StaffFailure: "To staff: failed task",
   },
   variable: {
@@ -54,6 +56,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     product: "The name of the product",
     quote: "The number of the quote",
     reason: "Why it happened",
+    actor: "Who has done it",
+    event: "What has happened",
     rule: "The name of the rule for tickets",
     server: "The name of the server",
     signature: "The closing words, with the name of your company",

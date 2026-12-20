@@ -168,7 +168,7 @@ export interface MailWords {
   /** Says why someone gets news and offers. The link that stops them follows. */
   readonly unsubscribe: string;
   /** Made-up words for a look at a template. */
-  readonly sample: Names<"customer" | "message" | "name" | "product" | "reason" | "rule" | "subject">;
+  readonly sample: Names<"customer" | "event" | "message" | "name" | "product" | "reason" | "rule" | "subject">;
 }
 
 /** A rule of the operator in a form. */

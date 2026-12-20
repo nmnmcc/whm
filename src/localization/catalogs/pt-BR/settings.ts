@@ -143,6 +143,10 @@ export const settings: Messages["settings"] = {
       label: "Encerrar chamados sem resposta (horas)",
       help: "Quantas horas após a última mensagem um chamado é encerrado se o cliente não responder. O cliente recebe um e-mail sobre isso. Vale para chamados cujo status indica que aguardam o cliente. Deixe em branco para manter os chamados abertos.",
     },
+    keepPlaceInQueue: {
+      label: "Manter o lugar na fila",
+      help: "Os chamados em espera são ordenados pela primeira mensagem sem resposta. Quem escreve de novo não vai para o fim. Caso contrário, conta a última mensagem.",
+    },
     latestMessageFirst: {
       label: "Mensagem mais recente primeiro",
       help: "As mensagens de um chamado aparecem da mais recente para a mais antiga, para a equipe e para os clientes. Caso contrário, seguem a ordem em que foram escritas.",

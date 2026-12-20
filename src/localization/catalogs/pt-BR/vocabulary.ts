@@ -140,6 +140,7 @@ export const vocabulary: Messages["vocabulary"] = {
     assignee: "Responsável",
     service: "Serviço",
     copies: "Cópias para",
+    tags: "Etiquetas",
     pinned: "Fixado",
   },
   priority: {

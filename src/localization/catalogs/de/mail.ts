@@ -202,6 +202,19 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffTicketNews: {
+      subject: "Neues: {{subject}}",
+      body: paragraphs(
+        "{{actor}} hat etwas in der Anfrage {{ticket}} getan, die Sie beobachten:",
+        "{{event}}",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffMention: {
+      subject: "{{actor}} nennt Sie: {{subject}}",
+      body: paragraphs("{{actor}} nennt Sie in einer Notiz zur Anfrage {{ticket}}:", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "Fehlgeschlagen: {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -222,6 +235,7 @@ export const mail: Messages["mail"] = {
     name: "Kim Schneider",
     product: "Webhosting M",
     reason: "Zahlung überfällig",
+    event: "Priorität: Mittel → Hoch",
     rule: "Seit einem Tag ohne Antwort",
     subject: "Frage zu meiner Website",
   },

@@ -9,7 +9,8 @@ import * as Rate from "#domain/Rate";
 import { ReportName, reports } from "#domain/Reports";
 import { TicketNumber } from "#domain/Support";
 import * as Tax from "#domain/Tax";
-import { CountryCode, CurrencyCode } from "#domain/Text";
+import { CountryCode, CurrencyCode, Tag } from "#domain/Text";
+import type { TicketStatusId } from "#domain/TicketStatus";
 import { cellText } from "#localization/Cells";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -18,6 +19,7 @@ import { first, inquiry, known, Office, operation } from "#server/Operation";
 import * as Reports from "#server/Reports";
 import { wordingFor } from "#server/Wording";
 
+import { addDepartment, addStatus, open } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const yen = CurrencyCode.make("JPY");
@@ -343,6 +345,32 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
       );
       const german = yield* fileOf("credit", { language: "de", timeZone: null });
       assert.isTrue(String.includes("'=cmd();customer0@example.com;USD;1234,56\r\n")(german), german);
+    }),
+  );
+
+  test.effect("count tickets by their tags, and what is done goes by what the status means", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const desk = yield* addDepartment("Desk");
+      const parked = yield* addStatus("Parked", "done");
+      const tagged = (tags: ReadonlyArray<string>, status: TicketStatusId) =>
+        Effect.gen(function* () {
+          const ticket = yield* open(id, desk);
+          yield* operation(
+            Writer.use((writer) =>
+              writer
+                .update(tables.tickets)
+                .set({ status, tags: Array.map(tags, (tag) => Tag.make(tag)) })
+                .where(eq(tables.tickets.id, ticket.id)),
+            ),
+          );
+        });
+      yield* tagged(["urgent"], "open");
+      yield* tagged(["urgent", "spam"], parked);
+      yield* tagged([], "closed");
+      assert.deepStrictEqual(yield* tableOf("tags"), ["urgent | 2 | 1", "spam | 1 | 0"]);
+      const [desks] = yield* tableOf("support");
+      assert.match(desks ?? "", /^Desk \| 3 \| 1/);
     }),
   );
 

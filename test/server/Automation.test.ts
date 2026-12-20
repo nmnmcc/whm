@@ -114,7 +114,7 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
       const { assignee, service, status: state, ...rest } = seen;
       yield* operation(
         Filing.edit(ticket, {
-          ...Struct.pick(rest, ["subject", "departmentId", "priority", "pinned", "copies"]),
+          ...Struct.pick(rest, ["subject", "departmentId", "priority", "pinned", "tags", "copies"]),
           status: "open",
           assigneeId: assignee?.id ?? null,
           serviceId: service?.id ?? null,

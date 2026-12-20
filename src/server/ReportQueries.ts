@@ -33,6 +33,7 @@ const {
   serviceAddons,
   services,
   ticketReplies,
+  ticketStatuses,
   tickets,
   transactions,
   upgrades,
@@ -119,6 +120,9 @@ const monthly = ({ cycle, recurringAmount }: Readonly<Record<"cycle" | "recurrin
 
 const isRecurring = ({ cycle, status }: Readonly<Record<"cycle" | "status", AnyColumn>>) =>
   and(eq(status, "active"), inArray(cycle, Recurring.literals));
+
+/** How many of the tickets are not done. */
+const stillOpen = sql`count(*) filter (where ${ticketStatuses.meaning} <> 'done')`;
 
 export const queries: { readonly [Name in ReportName]: (question: Question) => Query<Name> } = {
   income: (question) => ({
@@ -408,7 +412,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
     columns: {
       department: departments.name,
       tickets: sql`count(*)`,
-      stillOpen: sql`count(*) filter (where ${tickets.status} <> 'closed')`,
+      stillOpen,
       // Half of the first replies came sooner.
       firstReplyHours: sql`round((percentile_cont(0.5) within group (
         order by extract(epoch from answers.first_at - ${tickets.createdAt})
@@ -417,6 +421,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
     },
     from: sql`from ${tickets}
       join ${departments} on ${departments.id} = ${tickets.departmentId}
+      join ${ticketStatuses} on ${ticketStatuses.id} = ${tickets.status}
       cross join lateral (
         select min(${ticketReplies.createdAt}) as first_at, avg(${ticketReplies.rating}) as rating
         from ${ticketReplies}
@@ -426,5 +431,14 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       where ${within(tickets.createdAt, question)}
       group by ${departments.id}
       order by ${departments.position}, ${departments.id}`,
+  }),
+  tags: (question) => ({
+    columns: { tag: sql`tag`, tickets: sql`count(*)`, stillOpen },
+    from: sql`from ${tickets}
+      join ${ticketStatuses} on ${ticketStatuses.id} = ${tickets.status}
+      cross join lateral jsonb_array_elements_text(${tickets.tags}) as tag
+      where ${within(tickets.createdAt, question)}
+      group by tag
+      order by count(*) desc, tag`,
   }),
 };

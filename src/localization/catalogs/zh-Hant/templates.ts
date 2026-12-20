@@ -30,6 +30,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffTicket: "致員工：工單新訊息",
     StaffAssignment: "致員工：分配的工單",
     StaffTicketRule: "致員工：等待過久的工單",
+    StaffTicketNews: "致員工：所關注工單的動態",
+    StaffMention: "致員工：備註中提到了您",
     StaffFailure: "致員工：工作失敗",
   },
   variable: {
@@ -54,6 +56,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     product: "產品名稱",
     quote: "報價單編號",
     reason: "原因",
+    actor: "操作者",
+    event: "發生的事情",
     rule: "工單規則的名稱",
     server: "伺服器名稱",
     signature: "結束語及貴公司的名稱",

@@ -9,6 +9,7 @@ import { MailKind } from "./Vocabulary.ts";
 
 /** The names by which a template refers to facts. A name means the same in every message that has it. */
 export const Variable = Schema.Literals([
+  "actor",
   "amount",
   "balance",
   "company",
@@ -16,6 +17,7 @@ export const Variable = Schema.Literals([
   "domain",
   "dueOn",
   "email",
+  "event",
   "expiresOn",
   "greeting",
   "invoice",
@@ -77,6 +79,8 @@ export const facts = {
   StaffTicket: ["ticket", "customer", "subject", "message", "link"],
   StaffAssignment: ["ticket", "customer", "subject", "message", "link"],
   StaffTicketRule: ["rule", "ticket", "customer", "subject", "message", "link"],
+  StaffTicketNews: ["actor", "event", "ticket", "subject", "message", "link"],
+  StaffMention: ["actor", "ticket", "subject", "message", "link"],
   StaffFailure: ["task", "subject", "reason", "link"],
 } as const satisfies Record<Exclude<MessageName, "Custom">, ReadonlyArray<Variable>>;
 

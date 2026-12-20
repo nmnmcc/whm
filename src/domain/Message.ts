@@ -4,7 +4,17 @@
  */
 import { Schema, Struct } from "effect";
 
-import { DomainId, FailureId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId, TicketReplyId } from "./Ids.ts";
+import {
+  ActivityId,
+  DomainId,
+  FailureId,
+  InvoiceId,
+  OrderId,
+  QuoteId,
+  ServiceId,
+  TicketId,
+  TicketReplyId,
+} from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { Body, Line } from "./Text.ts";
 import { inEach, inSomeLanguage } from "./Translated.ts";
@@ -60,6 +70,10 @@ export const Message = Schema.TaggedUnion({
   StaffAssignment: { ticketId: TicketId },
   /** A rule of the operator has found a ticket that is left waiting. */
   StaffTicketRule: { ticketId: TicketId, rule: Schema.String },
+  /** Something has happened to a ticket that the reader watches. The message is named if one was written. */
+  StaffTicketNews: { activityId: ActivityId, ticketId: TicketId, replyId: Schema.NullOr(TicketReplyId) },
+  /** A colleague has named the reader in a note. */
+  StaffMention: { replyId: TicketReplyId },
   /** Something that whm was to do by itself has failed for good. */
   StaffFailure: { failureId: FailureId },
 });
@@ -108,5 +122,7 @@ export const kinds: Record<MessageName, MailKind> = {
   StaffTicket: "staff",
   StaffAssignment: "staff",
   StaffTicketRule: "staff",
+  StaffTicketNews: "staff",
+  StaffMention: "staff",
   StaffFailure: "staff",
 };

@@ -30,6 +30,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffTicket: "Ans Team: Nachricht in einer Anfrage",
     StaffAssignment: "Ans Team: zugewiesene Anfrage",
     StaffTicketRule: "Ans Team: Anfrage wartet zu lange",
+    StaffTicketNews: "Ans Team: Neues in einer beobachteten Anfrage",
+    StaffMention: "Ans Team: in einer Notiz genannt",
     StaffFailure: "Ans Team: fehlgeschlagene Aufgabe",
   },
   variable: {
@@ -54,6 +56,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     product: "Der Name des Produkts",
     quote: "Die Nummer des Angebots",
     reason: "Der Grund",
+    actor: "Wer es getan hat",
+    event: "Was geschehen ist",
     rule: "Der Name der Regel für Anfragen",
     server: "Der Name des Servers",
     signature: "Die Grußformel mit dem Namen Ihrer Firma",

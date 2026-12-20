@@ -23,10 +23,12 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
   return {
     amount: money(25),
     balance: money(32),
+    actor: sample.customer,
     customer: sample.customer,
     domain: "example.com",
     dueOn: format.day(addDays(today, 14)),
     email: "reader@example.com",
+    event: sample.event,
     expiresOn: format.day(addDays(today, 365)),
     invoice: `${settings.invoicePrefix}1024`,
     ip: "192.0.2.10",

@@ -5,8 +5,9 @@ import { UiHttpApi } from "effect/ui";
 import type { Wording } from "#components/Words";
 import type { Ready } from "#components/Writing";
 import type { StaffSession } from "#domain/Access";
+import type { DepartmentId } from "#domain/Ids";
 import { Placeholder } from "#domain/Placeholders";
-import { type CannedReplyView, Colleague, DepartmentView } from "#domain/Support";
+import { type CannedReplyView, type Colleague, ColleagueView, DepartmentView } from "#domain/Support";
 import { TicketStatusView } from "#domain/TicketStatus";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { statusName } from "#localization/Statuses";
@@ -39,7 +40,7 @@ export class ListStatuses extends UiHttpApi.QueryService<ListStatuses>()("staff/
 export const Choices = Schema.Struct({
   departments: Schema.Array(DepartmentView),
   statuses: Schema.Array(TicketStatusView),
-  colleagues: Schema.Array(Colleague),
+  colleagues: Schema.Array(ColleagueView),
 });
 export type Choices = typeof Choices.Type;
 
@@ -79,6 +80,25 @@ export const statusesIn = (words: Wording, statuses: ReadonlyArray<TicketStatusV
 
 export const departmentsIn = ({ translate }: Wording, departments: Choices["departments"]) =>
   Array.map(departments, ({ id, name }) => ({ value: id, label: translate(name) }));
+
+/** The colleagues who see the tickets of a department, to be named in a note. */
+export const mentionsIn = (
+  { support: { ticket } }: StaffTexts,
+  colleagues: ReadonlyArray<ColleagueView>,
+  departmentId: DepartmentId,
+  session: StaffSession | null,
+): Ready => ({
+  title: ticket.mention,
+  texts: pipe(
+    colleagues,
+    Array.filter(
+      ({ departmentIds, id }) =>
+        id !== session?.id &&
+        (Array.isReadonlyArrayEmpty(departmentIds) || Array.contains(departmentIds, departmentId)),
+    ),
+    Array.map(({ id, name }) => ({ id, name, text: `@${name} ` })),
+  ),
+});
 
 /** The texts that staff have ready. */
 export const cannedIn = ({ support }: StaffTexts, replies: ReadonlyArray<typeof CannedReplyView.Type>): Ready => ({

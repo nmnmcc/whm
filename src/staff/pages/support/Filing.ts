@@ -1,5 +1,5 @@
 /** Who takes care of a ticket, how urgent it is, and what is to become of it. */
-import { Array, Schema, Struct } from "effect";
+import { Array, Function, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -83,7 +83,7 @@ export const Filing = Html.component({
       const { assignee, id: ticketId, requester, service } = ticket;
       const { session } = visit;
       const filing: TicketEdit = {
-        ...Struct.pick(ticket, ["subject", "departmentId", "priority", "pinned", "copies"]),
+        ...Struct.pick(ticket, ["subject", "departmentId", "priority", "pinned", "tags", "copies"]),
         status: ticket.status.id,
         assigneeId: assignee?.id ?? null,
         serviceId: service?.id ?? null,
@@ -152,6 +152,11 @@ export const Filing = Html.component({
                         }),
                     ),
                 }),
+              fields.series(
+                fields.cell("tags"),
+                { show: Function.identity, read: Function.identity },
+                { label: own.tags, hint: own.tagsHint },
+              ),
               fields.lines(fields.cell("copies"), { label: own.copies, hint: own.copiesHint, type: "email" }),
               fields.checkbox(fields.cell("pinned"), { label: own.pinned }),
               fields.submit(common.save),

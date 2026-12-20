@@ -143,6 +143,10 @@ export const settings: Messages["settings"] = {
       label: "Anfragen ohne Rückmeldung schließen (Stunden)",
       help: "Wie viele Stunden nach der letzten Nachricht eine Anfrage geschlossen wird, wenn keine Rückmeldung kommt. Darüber geht eine E-Mail an die Kundschaft. Das gilt für Anfragen mit einem Status, der auf die Kundschaft wartet. Lassen Sie das Feld leer, um Anfragen offen zu lassen.",
     },
+    keepPlaceInQueue: {
+      label: "Platz in der Warteschlange behalten",
+      help: "Wartende Anfragen stehen in der Reihenfolge der ersten unbeantworteten Nachricht. Wer noch einmal schreibt, rutscht nicht ans Ende. Sonst zählt die letzte Nachricht.",
+    },
     latestMessageFirst: {
       label: "Neueste Nachricht zuerst",
       help: "Die neueste Nachricht einer Anfrage steht ganz oben, für das Team und für die Kundschaft. Sonst stehen die Nachrichten in der Reihenfolge, in der sie geschrieben wurden.",

@@ -21,6 +21,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { choices, choicesLayer, colleaguesIn, departmentsIn } from "./Desk.ts";
+import { Choice, Handling, manyLayer, ManyForm, nothingChosen } from "./Many.ts";
 
 /** Customers write at any time, and colleagues answer. */
 const refetchInterval = "30 seconds";
@@ -38,6 +39,12 @@ class CountStates extends UiHttpApi.QueryService<CountStates>()("staff/CountStat
   refetchInterval,
 }) {}
 
+class ListTags extends UiHttpApi.QueryService<ListTags>()("staff/ListTags", {
+  ...queries,
+  group: "staffTickets",
+  endpoint: "tags",
+}) {}
+
 /** Whoever looks for something, or for the tickets of a customer, also wants the closed ones. Others see what is open. */
 const searchOf = (search: TicketFilter): TicketFilter =>
   search.status === undefined && search.search === undefined && search.customerId === undefined
@@ -53,6 +60,7 @@ export const Tickets = Html.component({
   queries: {
     tickets: { query: ListTickets, args: ({ props: { route } }) => ({ query: searchOf(route.search) }) },
     counts: { query: CountStates, args: () => ({}) },
+    tags: { query: ListTags, args: () => ({}) },
     ...choices,
   },
 })
@@ -64,10 +72,11 @@ export const Tickets = Html.component({
       const { format, messages, translate } = words;
       const { tickets: own } = texts.support;
       const filter = searchOf(h.props.route.search);
-      const { assigneeId, before, customerId, departmentId, search, status } = filter;
+      const { assigneeId, before, customerId, departmentId, search, status, tag } = filter;
       const kept = Struct.omit(filter, ["before", "status"]);
       const isNarrowed = Array.isReadonlyArrayNonEmpty(Struct.keys(kept));
       const counts = Option.getOrElse(AsyncResult.value(h.queries.counts), Array.empty);
+      const usual = Option.getOrElse(AsyncResult.value(h.queries.tags), Array.empty);
       const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
       const statuses = Option.getOrElse(AsyncResult.value(h.queries.statuses), Array.empty);
       const colleagues = Option.getOrElse(AsyncResult.value(h.queries.colleagues), Array.empty);
@@ -144,6 +153,16 @@ export const Tickets = Html.component({
                 value: assigneeId,
                 options: colleaguesIn(colleagues, visit.session, own.me),
               }),
+              (tag !== undefined || Array.isReadonlyArrayNonEmpty(usual)) &&
+                FilterChoice(h, words, {
+                  label: own.tag,
+                  name: "tag",
+                  value: tag,
+                  options: Array.map(Array.union(usual, Array.fromNullishOr(tag)), (value) => ({
+                    value,
+                    label: value,
+                  })),
+                }),
             ),
             Loaded(h, words, h.queries.tickets, (tickets) =>
               h.div.class("stack").children(
@@ -162,36 +181,58 @@ export const Tickets = Html.component({
                       )
                       .children(own.everyone),
                   ),
-                Table(h, words, {
-                  rows: tickets.entries,
-                  key: ({ id }) => id,
-                  empty: own.empty,
-                  columns: [
-                    {
-                      name: own.subject,
-                      cell: ({ id, number, pinned, priority, subject }) =>
-                        h.div(
-                          h.a.attr("href", StaffRoute.Ticket.href({ params: { id } })).children(subject),
-                          h.div
-                            .class("row faint small")
-                            .children(
-                              number,
-                              priority === "high" && Badge(h, "bad", own.high),
-                              pinned && Badge(h, "warn", own.pinned),
-                            ),
-                        ),
-                    },
-                    { name: own.requester, cell: (ticket) => requester(ticket.requester) },
-                    { name: own.department, cell: ({ department }) => translate(department) },
-                    { name: own.state, cell: (ticket) => TicketBadge(h, words, ticket.status) },
-                    {
-                      name: own.assignee,
-                      needsName: true,
-                      cell: ({ assignee }) =>
-                        assignee === null ? h.span.class("faint").children(own.nobody) : assignee.name,
-                    },
-                    { name: own.lastReply, needsName: true, cell: ({ lastReplyAt }) => Moment(h, words, lastReplyAt) },
-                  ],
+                ManyForm(h, {
+                  props: { subject: Array.map(tickets.entries, ({ id }) => id), initial: nothingChosen },
+                  view: (form) =>
+                    form.root(h.form.class("stack")).children(
+                      Table(h, words, {
+                        rows: tickets.entries,
+                        key: ({ id }) => id,
+                        empty: own.empty,
+                        columns: [
+                          { name: null, cell: (ticket) => Choice(h, texts, form, ticket) },
+                          {
+                            name: own.subject,
+                            cell: ({ id, number, pinned, priority, subject, tags }) =>
+                              h.div(
+                                h.a.attr("href", StaffRoute.Ticket.href({ params: { id } })).children(subject),
+                                h.div.class("row faint small").children(
+                                  number,
+                                  priority === "high" && Badge(h, "bad", own.high),
+                                  pinned && Badge(h, "warn", own.pinned),
+                                  ...Array.map(tags, (each) =>
+                                    h.a
+                                      .key(each)
+                                      .attr(
+                                        "href",
+                                        StaffRoute.Tickets.href({
+                                          search: { ...Struct.omit(filter, ["before"]), tag: each },
+                                        }),
+                                      )
+                                      .children(each),
+                                  ),
+                                ),
+                              ),
+                          },
+                          { name: own.requester, cell: (ticket) => requester(ticket.requester) },
+                          { name: own.department, cell: ({ department }) => translate(department) },
+                          { name: own.state, cell: (ticket) => TicketBadge(h, words, ticket.status) },
+                          {
+                            name: own.assignee,
+                            needsName: true,
+                            cell: ({ assignee }) =>
+                              assignee === null ? h.span.class("faint").children(own.nobody) : assignee.name,
+                          },
+                          {
+                            name: own.lastReply,
+                            needsName: true,
+                            cell: ({ lastReplyAt }) => Moment(h, words, lastReplyAt),
+                          },
+                        ],
+                      }),
+                      Array.isReadonlyArrayNonEmpty(tickets.entries) &&
+                        Handling(h, h.reads, form, visit.may("support.delete")),
+                    ),
                 }),
                 Pager(h, words, before, nextOf(tickets), (more) =>
                   StaffRoute.Tickets.href({ search: { ...Struct.omit(h.props.route.search, ["before"]), ...more } }),
@@ -202,4 +243,4 @@ export const Tickets = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListTickets.layer, CountStates.layer, choicesLayer]));
+  .pipe(Component.provide([ListTickets.layer, CountStates.layer, ListTags.layer, choicesLayer, manyLayer]));

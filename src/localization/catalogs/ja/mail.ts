@@ -196,6 +196,23 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffTicketNews: {
+      subject: "更新：{{subject}}",
+      body: paragraphs(
+        "ウォッチ中のお問い合わせ {{ticket}} に {{actor}} による更新がありました。",
+        "{{event}}",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffMention: {
+      subject: "{{actor}} からの指名：{{subject}}",
+      body: paragraphs(
+        "お問い合わせ {{ticket}} のメモで {{actor}} があなたを指名しました。",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}}（{{subject}}）{{/subject}}",
       body: paragraphs(
@@ -216,6 +233,7 @@ export const mail: Messages["mail"] = {
     name: "佐藤 薫",
     product: "ウェブホスティング M",
     reason: "お支払い期限を過ぎているため",
+    event: "優先度：中 → 高",
     rule: "1日以上返信がない",
     subject: "ウェブサイトについての質問",
   },

@@ -197,6 +197,19 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffTicketNews: {
+      subject: "News: {{subject}}",
+      body: paragraphs(
+        "{{actor}} has done something in ticket {{ticket}}, which you watch:",
+        "{{event}}",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffMention: {
+      subject: "{{actor}} names you: {{subject}}",
+      body: paragraphs("{{actor}} has named you in a note in ticket {{ticket}}:", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "Failed: {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -216,6 +229,7 @@ export const mail: Messages["mail"] = {
     name: "Sam Taylor",
     product: "Web hosting M",
     reason: "Payment overdue",
+    event: "Priority: Medium → High",
     rule: "Nobody has answered for a day",
     subject: "Question about my website",
   },

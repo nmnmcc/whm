@@ -39,6 +39,7 @@ const shapes = {
   totp_secret: "a secret that whm proposed",
   unique: "each only once",
   web_address: "a web address such as https://example.com",
+  word: "a single word",
   zone: "the name of a time zone",
 } as const;
 export type Shape = keyof typeof shapes;

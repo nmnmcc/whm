@@ -34,8 +34,13 @@ export const report: Messages["report"] = {
       title: "Support by department",
       about: "Tickets that were opened in the period, and how soon and how well they were answered.",
     },
+    tags: {
+      title: "Tickets by tag",
+      about: "Tickets that were opened in the period, by the tags that they have today.",
+    },
   },
   column: {
+    tag: "Tag",
     month: "Month",
     currency: "Currency",
     payments: "Payments",

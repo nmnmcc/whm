@@ -40,8 +40,10 @@ export const report: Messages["report"] = {
       title: "Suporte por departamento",
       about: "Chamados abertos no período e a rapidez e a qualidade das respostas.",
     },
+    tags: { title: "Chamados por etiqueta", about: "Chamados abertos no período, pelas etiquetas que têm hoje." },
   },
   column: {
+    tag: "Etiqueta",
     month: "Mês",
     currency: "Moeda",
     payments: "Pagamentos",

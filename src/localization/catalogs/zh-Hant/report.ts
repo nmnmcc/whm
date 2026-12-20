@@ -20,8 +20,10 @@ export const report: Messages["report"] = {
     domains: { title: "即將到期的網域", about: "60 天內到期的網域。" },
     servers: { title: "伺服器負載", about: "每台伺服器上的服務數量。" },
     support: { title: "按部門統計的支援", about: "期間內建立的工單，以及回覆的速度和評分。" },
+    tags: { title: "按標籤統計的工單", about: "期間內建立的工單，依目前標籤統計。" },
   },
   column: {
+    tag: "標籤",
     month: "月份",
     currency: "貨幣",
     payments: "付款筆數",

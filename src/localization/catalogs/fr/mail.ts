@@ -182,7 +182,7 @@ export const mail: Messages["mail"] = {
     },
     StaffTicket: {
       subject: "{{subject}}",
-      body: paragraphs("{{customer}} a écrit dans le ticket {{ticket}} :", "{{message}}", "{{link}}"),
+      body: paragraphs("{{customer}} a écrit dans la demande {{ticket}} :", "{{message}}", "{{link}}"),
     },
     StaffAssignment: {
       subject: "{{subject}}",
@@ -199,6 +199,19 @@ export const mail: Messages["mail"] = {
         "{{message}}",
         "{{link}}",
       ),
+    },
+    StaffTicketNews: {
+      subject: "Du nouveau : {{subject}}",
+      body: paragraphs(
+        "{{actor}} est intervenu dans la demande {{ticket}}, que vous suivez :",
+        "{{event}}",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffMention: {
+      subject: "{{actor}} vous cite : {{subject}}",
+      body: paragraphs("{{actor}} vous cite dans une note de la demande {{ticket}} :", "{{message}}", "{{link}}"),
     },
     StaffFailure: {
       subject: "Échec : {{task}}{{#subject}} – {{subject}}{{/subject}}",
@@ -220,6 +233,7 @@ export const mail: Messages["mail"] = {
     name: "Camille Martin",
     product: "Hébergement web M",
     reason: "Paiement en retard",
+    event: "Priorité : moyenne → haute",
     rule: "Sans réponse depuis un jour",
     subject: "Question sur mon site",
   },

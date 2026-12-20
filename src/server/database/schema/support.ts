@@ -39,7 +39,7 @@ import type {
 import { Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import type { TicketNumber } from "#domain/Support";
-import { Email } from "#domain/Text";
+import { Email, Tag } from "#domain/Text";
 import type { TicketStatusId } from "#domain/TicketStatus";
 import { TranslatedBody, TranslatedLine, TranslatedNotes } from "#domain/Translated";
 import {
@@ -170,7 +170,14 @@ export const tickets = snakeCase.table(
     priority: priority().notNull().default("medium"),
     /** Whether it stands at the top of the list. */
     pinned: boolean().notNull().default(false),
+    /** Words by which staff find it again. */
+    tags: json(Schema.Array(Tag)).notNull().default([]),
+    /** When somebody has written last, be it who asked or staff. */
     lastReplyAt: instant().notNull(),
+    /** When who asked has written first since staff have answered, or else the same as the last message. */
+    queuedAt: instant()
+      .notNull()
+      .default(sql`now()`),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -180,6 +187,7 @@ export const tickets = snakeCase.table(
     index().on(t.customerId, t.lastReplyAt),
     index().on(t.guestEmail),
     index().on(t.status, t.lastReplyAt),
+    index().using("gin", t.tags),
     check(
       "tickets_requester",
       sql`case when ${t.customerId} is null
@@ -204,6 +212,22 @@ export const ticketAliases = snakeCase.table(
       .references(() => tickets.id, { onDelete: "cascade" }),
   },
   (t) => [unique().on(t.number), index().on(t.ticketId)],
+);
+
+/** Who gets a mail about everything that happens to a ticket. */
+export const ticketWatchers = snakeCase.table(
+  "ticket_watchers",
+  {
+    ticketId: uuid()
+      .$type<TicketId>()
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+    adminId: uuid()
+      .$type<AdminId>()
+      .notNull()
+      .references(() => admins.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.ticketId, t.adminId] })],
 );
 
 /** One message of a ticket. Who wrote it is the administrator or contact it names, or else the requester. */

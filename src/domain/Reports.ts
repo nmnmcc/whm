@@ -142,6 +142,7 @@ export const reports = {
     firstReplyHours: "Decimal",
     rating: "Decimal",
   }),
+  tags: about(true, { tag: "Text", tickets: "Count", stillOpen: "Count" }),
 } as const;
 
 export const ReportName = Schema.Literals(Struct.keys(reports));

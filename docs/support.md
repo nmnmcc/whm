@@ -14,8 +14,29 @@ Every ticket is in one department. Whoever belongs to departments sees the ticke
 given. Whoever belongs to none sees all of them. Customers see their own, and a visitor sees the one whose link was in
 their mail.
 
-The requester gets every answer by mail, in the language in which they read whm. A **note** is only for staff: it goes to
-nobody, and no customer ever sees it.
+The requester gets every answer by mail, in the language in which they read whm. A **note** is only for staff, and no customer
+ever sees it. Whoever is named in it with an `@`, such as `@Ada Lovelace`, gets a mail with the note, if they see the ticket.
+
+## In which order they stand
+
+Under **Support → Tickets**, the tickets that wait for staff begin with those that are pinned. Then come your own, and then all
+others, with whoever has waited longest at the top. Somebody who writes again does not lose their place: what counts is the
+first message that nobody has answered. If the last message shall count, turn off **Keep the place in the queue** under
+**Setup → Settings → Support**. Open tickets that do not wait for staff stand in the same order, but with the latest message
+first. The list renews itself while it is open.
+
+Tick some tickets to close them, pin them, make one of them or delete them, all at once.
+
+## Finding them again
+
+**Tags** are words of your own by which you find tickets again, whatever their department or status is. You write them under
+**Handling**, and the list can be narrowed down to each of them. **Reports → Tickets by tag** counts them over any span of days.
+
+## Watching a ticket
+
+**Watch**, beside a ticket, sends you a mail about everything that others do there: messages of the customer, answers, notes, and
+every change. It shows your colleagues that you watch it. It ends when you say so, or when the ticket goes to a department that
+you do not see.
 
 ## Writing
 
@@ -33,7 +54,7 @@ Staff can also insert:
   They also work in canned replies and in signatures. In code they stay as they are.
 
 Everybody has a **signature** in their profile, which is put below each of their answers. There they also say where they want to
-be **once they have answered a ticket**: still there, back at the list, or at the ticket that has waited longest.
+be **once they have answered a ticket**: still there, back at the list, or at the first ticket that waits.
 
 Whether the latest message stands at the top or at the bottom is a setting, for both sides: **Setup → Settings → Support**.
 
@@ -47,7 +68,7 @@ Programs that use the [API](api.md) can have the same: they send the last entry 
 
 ## Changing what is there
 
-- **The subject, the service, the department, the priority and who looks after it** are under **Handling**.
+- **The subject, the service, the department, the priority, the tags and who looks after it** are under **Handling**.
 - **Give to another customer or contact** is for mail from an address that whm does not know. Whoever had the ticket before has
   no access to it any more. What they wrote stays, and has their address on it instead of their name.
 - **A message can be edited**, for example because there is a password in it. It is replaced in the ticket, and in the log of

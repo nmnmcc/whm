@@ -78,6 +78,8 @@ export const Settings = Schema.Struct({
   minimumPayout: setting(Amount.Price, Amount.Amount.make(2500)),
 
   closeTicketsAfter: setting(Schema.NullOr(Hours), 72),
+  /** Whether a customer who writes again waits since their first message that nobody has answered. */
+  keepPlaceInQueue: setting(Schema.Boolean, true),
   /** In which order the messages of a ticket stand. */
   latestMessageFirst: setting(Schema.Boolean, false),
   attachmentTypes: setting(Schema.Array(FileExtension), [
@@ -162,6 +164,7 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   commissionMaturesAfter: "affiliates",
   minimumPayout: "affiliates",
   closeTicketsAfter: "support",
+  keepPlaceInQueue: "support",
   latestMessageFirst: "support",
   attachmentTypes: "support",
   attachmentMegabytes: "support",
