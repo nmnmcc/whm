@@ -11,6 +11,7 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Prose } from "#components/Prose";
 import { QuoteLines } from "#components/QuoteLines";
+import { Head } from "#components/Record";
 import { Badge, Day, Facts } from "#components/Show";
 import { QuoteBadge } from "#components/Status";
 import { Words } from "#components/Words";
@@ -221,11 +222,12 @@ export const Quote = Html.component({
             [document.quotedOn, Day(h, words, quote.createdOn)],
             [document.validUntil, Day(h, words, quote.validUntil)],
           ]),
-          staffNotes !== "" &&
-            h.section.class("stack").children(h.h2(own.staffNotes), h.p.class("written").children(staffNotes)),
           introduction !== "" && Prose(h, introduction),
           QuoteLines(h, words, quote),
           notes !== "" && h.section.class("stack").children(h.h2(document.notes), h.p.class("written").children(notes)),
+          // After all that the customer reads, as nobody but staff sees them.
+          staffNotes !== "" &&
+            h.section.class("stack").children(h.h2(own.staffNotes), h.p.class("written").children(staffNotes)),
         ];
       };
 
@@ -280,21 +282,20 @@ export const Quote = Html.component({
           props: { title: subject },
           view: (page) =>
             h.article.class("stack stack-l").children(
-              h.div.class("row-apart").children(
-                h.div
-                  .class("row")
-                  .children(
-                    page.title(h.h1),
-                    isExpired && stage === "delivered"
-                      ? Badge(h, "quiet", billing.quotes.expired)
-                      : QuoteBadge(h, words, stage),
-                  ),
-                LinkButton(h, {
-                  label: billing.pdf,
-                  href: addressIn(visit.site, addresses.staffDocuments.quote({ params: { id } })),
-                  color: "outlined",
-                }).attr("rel", "external"),
-              ),
+              Head(h, {
+                title: page.title(h.h1),
+                state:
+                  isExpired && stage === "delivered"
+                    ? Badge(h, "quiet", billing.quotes.expired)
+                    : QuoteBadge(h, words, stage),
+                actions: [
+                  LinkButton(h, {
+                    label: billing.pdf,
+                    href: addressIn(visit.site, addresses.staffDocuments.quote({ params: { id } })),
+                    color: "outlined",
+                  }).attr("rel", "external"),
+                ],
+              }),
               ...(open === undefined || stage === "accepted"
                 ? details(quote)
                 : [open === "edit" ? editing(quote) : accepting(quote)]),

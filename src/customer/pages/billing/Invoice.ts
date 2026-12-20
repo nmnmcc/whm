@@ -8,6 +8,7 @@ import { Html } from "effect/ui/html";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
+import { Head } from "#components/Record";
 import { Day, Facts } from "#components/Show";
 import { HoldBadge, InvoiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
@@ -130,19 +131,17 @@ export const Invoice = Html.component({
           },
           view: (page) =>
             h.section.class("stack stack-l").children(
-              h.div.class("row-apart").children(
-                h.div
-                  .class("row")
-                  .children(
-                    page.title(h.h1),
-                    hold === null ? InvoiceBadge(h, words, status) : HoldBadge(h, words, hold),
-                  ),
-                LinkButton(h, {
-                  label: own.pdf,
-                  href: addressIn(visit.site, addresses.documents.invoice({ params: { id } })),
-                  color: "outlined",
-                }).attr("rel", "external"),
-              ),
+              Head(h, {
+                title: page.title(h.h1),
+                state: hold === null ? InvoiceBadge(h, words, status) : HoldBadge(h, words, hold),
+                actions: [
+                  LinkButton(h, {
+                    label: own.pdf,
+                    href: addressIn(visit.site, addresses.documents.invoice({ params: { id } })),
+                    color: "outlined",
+                  }).attr("rel", "external"),
+                ],
+              }),
               h.div.attr("role", "status").children(state(invoice)),
               Facts(h, [
                 [document.invoicedOn, Day(h, words, issuedOn)],

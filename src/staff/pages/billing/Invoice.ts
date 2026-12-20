@@ -8,6 +8,7 @@ import * as Action from "#components/Action";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
+import { Head } from "#components/Record";
 import { Badge, Day, Facts } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -289,14 +290,10 @@ export const Invoice = Html.component({
           props: { title: number === null ? own.draftTitle : title },
           view: (page) =>
             h.article.class("stack stack-l").children(
-              h.div.class("row-apart").children(
-                h.div
-                  .class("row")
-                  .children(
-                    page.title(h.h1),
-                    InvoiceState(h, words, texts, { dueOn, hold: hold?._tag ?? null, status }),
-                  ),
-                h.div.class("row").children(
+              Head(h, {
+                title: page.title(h.h1),
+                state: InvoiceState(h, words, texts, { dueOn, hold: hold?._tag ?? null, status }),
+                actions: [
                   status !== "draft" &&
                     visit.sees("Mailings") &&
                     LinkButton(h, {
@@ -309,8 +306,8 @@ export const Invoice = Html.component({
                     href: addressIn(visit.site, addresses.staffDocuments.invoice({ params: { id } })),
                     color: "outlined",
                   }).attr("rel", "external"),
-                ),
-              ),
+                ],
+              }),
               ...(open === undefined
                 ? details(invoice)
                 : [

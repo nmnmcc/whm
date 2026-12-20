@@ -9,6 +9,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Badge, Day, Facts, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -223,7 +224,7 @@ export const Transaction = Html.component({
             h.article
               .class("stack")
               .children(
-                h.div.class("row").children(page.title(h.h1), transaction.isStruck && Badge(h, "quiet", own.struck)),
+                Head(h, { title: page.title(h.h1), state: transaction.isStruck && Badge(h, "quiet", own.struck) }),
                 ...body,
               ),
         });

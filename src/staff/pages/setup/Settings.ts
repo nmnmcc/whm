@@ -215,19 +215,24 @@ export const Settings = Html.component({
             group(
               "issue",
               counted(cell("invoiceDaysBefore"), "beforeDue", said("invoiceDaysBefore")),
-              // Most operators invoice every cycle alike.
-              h.details.class("unfold").children(
-                h.summary(said("invoiceDaysFor").label),
-                h.p(said("invoiceDaysFor").hint),
-                ...Array.map(Renewed.literals, (kind) => {
-                  const days = Form.at(daysFor, kind);
-                  return fields.optionalInteger(days, {
-                    label: kind === "domains" ? titles.Domains : words.messages.vocabulary.cycle[kind],
-                    none: own.asAbove,
-                    unit: unitOf("beforeDue", days.value ?? noNumber),
-                  });
-                }),
-              ),
+              // Most operators invoice every cycle alike. Days of their own are seen.
+              h.details
+                .class("unfold")
+                .attr("open", Array.some(Renewed.literals, (kind) => daysFor.value[kind] !== null) ? "" : undefined)
+                .children(
+                  h.summary(said("invoiceDaysFor").label),
+                  h.div.class("stack").children(
+                    h.p(said("invoiceDaysFor").hint),
+                    ...Array.map(Renewed.literals, (kind) => {
+                      const days = Form.at(daysFor, kind);
+                      return fields.optionalInteger(days, {
+                        label: kind === "domains" ? titles.Domains : words.messages.vocabulary.cycle[kind],
+                        none: own.asAbove,
+                        unit: unitOf("beforeDue", days.value ?? noNumber),
+                      });
+                    }),
+                  ),
+                ),
               fields.checkbox(cell("onlyOneUnpaid"), said("onlyOneUnpaid")),
               fields.checkbox(cell("groupLines"), said("groupLines")),
               fields.checkbox(cell("applyCredit"), said("applyCredit")),
