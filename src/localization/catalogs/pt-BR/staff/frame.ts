@@ -14,4 +14,5 @@ export const frame: StaffTexts["frame"] = {
   },
   /** The button that leads to whatever staff make every day. */
   create: "Novo",
+  waiting: (count) => `Pendentes: ${count}`,
 };

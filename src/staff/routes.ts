@@ -179,7 +179,8 @@ export const StaffRoute = Route.union({
   NewExtension: Route.make("/admin/extensions/new"),
   Extension: Route.make("/admin/extensions/:extension", { params: { extension: Extension } }),
 
-  Settings: Route.make("/admin/settings", { search: { section: Schema.optionalKey(Section) } }),
+  Setup: Route.make("/admin/setup"),
+  Settings: Route.make("/admin/settings/:section", { params: { section: Section } }),
   Servers: Route.make("/admin/servers"),
   NewServer: Route.make("/admin/servers/new"),
   Server: Route.make("/admin/servers/:id", { params: { id: ServerId } }),
@@ -278,6 +279,8 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Extensions: "catalog",
   NewExtension: "catalog",
   Extension: "catalog",
+  // It has the places that somebody may get to, and no others.
+  Setup: "any",
   Settings: "settings",
   Servers: "settings",
   NewServer: "settings",

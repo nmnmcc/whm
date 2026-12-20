@@ -27,34 +27,16 @@ import { pages as staffPages } from "#staff/Pages";
 import * as Staff from "#staff/routes";
 import * as StaffTexts from "#staff/Texts";
 
-import * as Currencies from "../Currencies.ts";
 import { escaped } from "../Markup.ts";
 import { office } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
 import { Site } from "../Site.ts";
+import { siteView } from "../Surroundings.ts";
 import { Assets } from "./Assets.ts";
 import * as Backend from "./Backend.ts";
 import * as Icon from "./Icon.ts";
 import * as Look from "./Look.ts";
 import { type Preferences, readingOf, remembering } from "./Reader.ts";
-
-const siteOf = (settings: Settings) =>
-  Effect.map(Effect.all([Currencies.list, Site]), ([currencies, { source, url: address }]): SiteView => ({
-    url: address.href,
-    companyName: settings.companyName,
-    companyCountry: settings.companyCountry,
-    language: settings.language,
-    timeZone: settings.timeZone,
-    currencies: Array.map(currencies, ({ code, decimals }) => ({ code, decimals })),
-    termsUrl: settings.termsUrl?.href ?? null,
-    attachments: { types: settings.attachmentTypes, megabytes: settings.attachmentMegabytes },
-    sourceUrl: source.href,
-    footerLinks: Array.map(settings.footerLinks, ({ label, url }) => ({ label, url: url.href })),
-    registration: settings.registration,
-    affiliates: settings.affiliates,
-    cancellation: settings.cancellation,
-    verification: settings.verifyEmail,
-  }));
 
 interface Visit<Session> {
   readonly site: SiteView;
@@ -179,7 +161,7 @@ const answerOf = <Session extends Preferences, Clients, R>(
 
     const { settings } = yield* office;
     const reading = readingOf(request, settings, session);
-    const visit = { site: yield* siteOf(settings), reading, openedAt: yield* DateTime.now, session };
+    const visit = { site: yield* siteView(settings), reading, openedAt: yield* DateTime.now, session };
     const services = Context.merge(clients, yield* Layer.build(own(side.routes, here)));
     const { made: shown, status } = yield* Backend.inTheNameOf(
       request,

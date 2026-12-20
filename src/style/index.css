@@ -1163,6 +1163,11 @@
   .tabs > a[aria-current] {
     color: var(--md-sys-color-primary);
   }
+  .tab-label {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-xs);
+  }
   .tabs > a[aria-current]::after {
     content: "";
     position: absolute;
@@ -1240,6 +1245,38 @@
   }
   .unfold .columns {
     padding-block-end: var(--gap-m);
+  }
+
+  /* Places to go to, in columns that the groups fill one after the other. */
+  .directory {
+    columns: 24rem auto;
+    column-gap: var(--gap-l);
+    margin-block-end: calc(-1 * var(--gap-l));
+  }
+  .directory > section {
+    break-inside: avoid;
+    padding-block-end: var(--gap-l);
+  }
+  .directory .md-list {
+    margin-inline: 0;
+  }
+  .up > a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--gap-s);
+    min-block-size: 2rem;
+    color: var(--faint);
+    font: var(--label-large);
+    text-decoration: none;
+  }
+  .up > a:hover {
+    color: var(--md-sys-color-on-surface);
+  }
+  .up .md-icon {
+    font-size: 1.25rem;
+  }
+  .up .md-icon:dir(rtl) {
+    scale: -1 1;
   }
 
   /* Numbers that stand for themselves. */

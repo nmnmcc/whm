@@ -6,6 +6,7 @@ export const reports: StaffTexts["reports"] = {
     customers: "客户与销售",
     operations: "运营",
   },
+  find: "查找报表",
   from: "从",
   until: "到",
   present: (value: string) => `截至 ${value}`,

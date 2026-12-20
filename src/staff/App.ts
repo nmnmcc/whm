@@ -1,10 +1,13 @@
 /** The pages for staff, with what stands around each of them. */
+import { badgeText } from "@nmnmcc/material/Badge";
 import { ExtendedFab } from "@nmnmcc/material/Fab";
+import { Icon } from "@nmnmcc/material/Icon";
 import { IconButton } from "@nmnmcc/material/IconButton";
 import { Menu, MenuLinkItem } from "@nmnmcc/material/Menu";
 import { NavigationRail } from "@nmnmcc/material/NavigationRail";
-import { Array, Option, Schema } from "effect";
-import { Command, Component, Head, Router, UiSchema } from "effect/ui";
+import { Array, Number, Option, Record, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import { Command, Component, Head, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
 
 import { AccountMenu } from "#components/AccountMenu";
@@ -18,11 +21,13 @@ import { Mode, StaffVisit } from "#domain/Site";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import type { SharedMessages } from "#localization/Messages";
 
+import { outside } from "./Client.ts";
 import * as Navigation from "./Navigation.ts";
 import { show } from "./Pages.ts";
 import { StaffRoute } from "./routes.ts";
 import { Texts } from "./Texts.ts";
 import { Visit } from "./Visit.ts";
+import { CountTickets, GetCounts, waitingOf } from "./Waiting.ts";
 
 const Message = UiSchema.TaggedEnum({
   ChangedRoute: { route: StaffRoute },
@@ -32,14 +37,23 @@ const Message = UiSchema.TaggedEnum({
   SignedOut: {},
 });
 
+/** The page is made with what was true when it was opened, so this is asked for once it is there. */
+class GetSurroundings extends UiHttpApi.QueryService<GetSurroundings>()("staff/GetSurroundings", {
+  ...outside,
+  group: "staffSelf",
+  endpoint: "surroundings",
+}) {}
+
+const props = Schema.Struct({
+  route: StaffRoute,
+  visit: StaffVisit,
+  shared: catalog<SharedMessages>(),
+  texts: catalog<StaffTexts>(),
+});
+
 const Frame = Html.component({
-  name: "App",
-  props: Schema.Struct({
-    route: StaffRoute,
-    visit: StaffVisit,
-    shared: catalog<SharedMessages>(),
-    texts: catalog<StaffTexts>(),
-  }),
+  name: "Frame",
+  props,
   model: Schema.Struct({
     route: StaffRoute,
     /** The menu of areas: folded up, beside the page, or in front of it where there is no room. */
@@ -49,6 +63,10 @@ const Frame = Html.component({
   }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
+  queries: {
+    counts: { query: GetCounts, args: ({ props: { visit } }) => (visit.session === null ? undefined : {}) },
+    tickets: { query: CountTickets, args: ({ reads: { visit } }) => (visit.sees("Tickets") ? {} : undefined) },
+  },
 }).make({
   init: ($) => ({ route: $.props.route, menu: "folded", isCreating: false, mode: $.props.visit.reading.mode }),
   update: {
@@ -105,10 +123,25 @@ const Frame = Html.component({
 
     const sections = Navigation.sectionsFor(session);
     const here = Option.getOrNull(
-      Array.findFirst(sections, ({ entries }) =>
-        Array.some(entries, (entry) => Navigation.currentFor(entry, path) !== undefined),
+      Array.findFirst(
+        sections,
+        ({ entries, home }) =>
+          home?.() === path || Array.some(entries, (entry) => Navigation.currentFor(entry, path) !== undefined),
       ),
     );
+    const waiting: Record.ReadonlyRecord<string, number> = Option.match(AsyncResult.value(h.queries.counts), {
+      onNone: () => ({}),
+      onSome: (counts) =>
+        waitingOf(
+          counts,
+          Option.getOrElse(AsyncResult.value(h.queries.tickets), () => []),
+        ),
+    });
+    /** The number beside a link to pages on which something waits. */
+    const marked = (entries: ReadonlyArray<Navigation.Entry>) => {
+      const count = Number.sumAll(Array.getSomes(Array.map(entries, ({ tag }) => Record.get(waiting, tag))));
+      return count > 0 ? { badge: badgeText(count), badgeLabel: frame.waiting(words.format.number(count)) } : {};
+    };
     const made = Navigation.madeBy(session);
     const create = (isWide: boolean) =>
       Menu(h, {
@@ -153,10 +186,12 @@ const Frame = Html.component({
                   icon: "space_dashboard",
                   href: StaffRoute.Overview.href(),
                 },
-                ...Array.flatMap(sections, ({ area, entries, icon }) =>
+                ...Array.flatMap(sections, ({ area, entries, home, icon }) =>
                   Option.match(Array.head(entries), {
                     onNone: () => [],
-                    onSome: ({ href }) => [{ value: area, label: frame.areas[area], icon, href: href() }],
+                    onSome: ({ href }) => [
+                      { value: area, label: frame.areas[area], icon, href: (home ?? href)(), ...marked(entries) },
+                    ],
                   }),
                 ),
               ],
@@ -189,6 +224,7 @@ const Frame = Html.component({
             }),
           ),
           here !== null &&
+            here.home === undefined &&
             here.entries.length > 1 &&
             Tabs(
               h,
@@ -197,9 +233,15 @@ const Frame = Html.component({
                 href: entry.href(),
                 label: titles[entry.tag],
                 current: Navigation.currentFor(entry, path),
+                ...marked([entry]),
               })),
             ),
           main.children(
+            here?.home !== undefined &&
+              path !== here.home() &&
+              h.nav
+                .class("up")
+                .children(h.a.attr("href", here.home()).children(Icon(h, "arrow_back"), frame.areas[here.area])),
             Navigation.maySee(session, route._tag)
               ? show(h, words, route)
               : Page(h, {
@@ -215,8 +257,8 @@ const Frame = Html.component({
   },
 });
 
-/** The page with all that its parts read: the texts, the installation, and who looks at it. */
-export const App = Component.provide(Frame, [
+/** The frame with all that its parts read: the texts, the installation, and who looks at it. */
+const Provided = Component.provide(Frame, [
   {
     provider: Words,
     props: ({ shared, visit: { openedAt, reading, site } }) => ({ messages: shared, openedAt, reading, site }),
@@ -224,4 +266,32 @@ export const App = Component.provide(Frame, [
   { provider: Texts, props: ({ texts }) => ({ texts }) },
   { provider: Visit, props: ({ visit }) => visit },
   Address.layer,
+  GetCounts.layer,
+  CountTickets.layer,
 ]);
+
+/** The page as the installation is now. Whoever changes its name or a role sees that at once. */
+export const App = Html.component({
+  name: "App",
+  props,
+  model: Schema.Null,
+  message: Schema.Never,
+  queries: {
+    surroundings: {
+      query: GetSurroundings,
+      args: ({ props: { visit } }) => (visit.session === null ? undefined : {}),
+    },
+  },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) =>
+      Provided(h, {
+        props: {
+          ...h.props,
+          visit: { ...h.props.visit, ...Option.getOrNull(AsyncResult.value(h.queries.surroundings)) },
+        },
+      }),
+  })
+  .pipe(Component.provide(GetSurroundings.layer));

@@ -4,6 +4,7 @@ export const reports = {
     customers: "Customers and sales",
     operations: "Operations",
   },
+  find: "Find a report",
   from: "From",
   until: "Until",
   present: (value: string) => `As of ${value}`,

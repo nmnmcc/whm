@@ -6,6 +6,7 @@ export const reports: StaffTexts["reports"] = {
     customers: "Clientes e vendas",
     operations: "Operação",
   },
+  find: "Buscar um relatório",
   from: "De",
   until: "Até",
   present: (value: string) => `Em ${value}`,

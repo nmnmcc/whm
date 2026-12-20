@@ -1,6 +1,36 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const setup: StaffTexts["setup"] = {
+  hub: {
+    find: "設定を検索",
+    groups: {
+      company: "会社とメンバー",
+      money: "お金と税金",
+      delivery: "サービスの提供",
+      contact: "メールとサポート",
+    },
+    about: {
+      company: "会社名、住所、言語、タイムゾーン、各ページ下部のリンク。",
+      accounts: "登録できる人と、顧客が自分でできること。",
+      Admins: "ここで働く人と、それぞれが受け取るメール。",
+      Roles: "誰が何を見て、何をできるか。",
+      ApiKeys: "プログラムからのアクセスと、許可する操作。",
+      invoices: "番号、支払期限、督促、延滞料。",
+      taxes: "価格に税金を含めるかどうかと、端数の扱い。",
+      TaxRules: "どこで、どの税金を、何パーセント請求するか。",
+      Authorities: "VAT 番号を確認する当局。",
+      Currencies: "支払いに使える通貨と為替レート。",
+      Gateways: "カード、PayPal、銀行振込などの支払方法。",
+      affiliates: "顧客を紹介した人への報酬。",
+      services: "注文後の処理と、サービスを停止または終了する時期。",
+      Servers: "ホスティングアカウントを作成するサーバー。",
+      Registrars: "ドメインを登録する事業者。",
+      automation: "毎日の処理を行う時刻と、標準のネームサーバー。",
+      support: "お問い合わせを自動で閉じる時期と、添付できるファイル。",
+      MailTemplates: "すべてのメールの文面を言語ごとに編集します。",
+      WelcomeTemplates: "サービスの準備ができたときに顧客へ送る内容。",
+    },
+  },
   name: "名前",
   state: "状態",
   never: "しない",

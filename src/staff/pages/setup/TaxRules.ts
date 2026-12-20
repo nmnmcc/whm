@@ -189,7 +189,7 @@ export const TaxRules = Html.component({
                 .children(
                   own.areOff,
                   " ",
-                  h.a.attr("href", StaffRoute.Settings.href({ search: { section: "taxes" } })).children(own.switchOn),
+                  h.a.attr("href", StaffRoute.Settings.href({ params: { section: "taxes" } })).children(own.switchOn),
                 ),
             h.p
               .class("faint")

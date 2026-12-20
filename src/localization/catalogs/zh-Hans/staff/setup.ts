@@ -1,6 +1,36 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const setup: StaffTexts["setup"] = {
+  hub: {
+    find: "查找设置",
+    groups: {
+      company: "公司与人员",
+      money: "资金与税务",
+      delivery: "开通服务",
+      contact: "邮件与支持",
+    },
+    about: {
+      company: "名称、地址、语言、时区，以及每个页面底部的链接。",
+      accounts: "谁可以注册，客户可以自己做什么。",
+      Admins: "谁在这里工作，各自收到哪些邮件。",
+      Roles: "每个人可以看到和执行什么。",
+      ApiKeys: "程序的访问权限及其可以执行的操作。",
+      invoices: "编号、到期日、催款提醒和滞纳金。",
+      taxes: "价格是否含税，以及税额如何取整。",
+      TaxRules: "在哪里征收哪种税，税率是多少。",
+      Authorities: "由谁核实增值税号。",
+      Currencies: "客户可以使用的货币和汇率。",
+      Gateways: "银行卡、PayPal、银行转账等付款方式。",
+      affiliates: "带来客户的人可以获得多少报酬。",
+      services: "下单后会发生什么，服务何时暂停或终止。",
+      Servers: "在哪里开通主机账户。",
+      Registrars: "在哪里注册域名。",
+      automation: "每日任务的执行时间和默认域名服务器。",
+      support: "工单何时自动关闭，可以附带哪些文件。",
+      MailTemplates: "每封邮件在各种语言中的文字。",
+      WelcomeTemplates: "服务开通后客户收到的内容。",
+    },
+  },
   name: "名称",
   state: "状态",
   never: "从不",

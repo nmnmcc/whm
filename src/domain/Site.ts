@@ -62,11 +62,14 @@ const visit = {
 export const CustomerVisit = Schema.Struct({ ...visit, session: Schema.NullOr(CustomerSession) });
 export type CustomerVisit = typeof CustomerVisit.Type;
 
-/** Someone looks at a page for staff. */
-export const StaffVisit = Schema.Struct({
-  ...visit,
-  session: Schema.NullOr(StaffSession),
+const office = {
   /** Whether a line that they write by hand is taxed at first. */
   taxWrittenLines: Schema.Boolean,
-});
+};
+
+/** Someone looks at a page for staff. */
+export const StaffVisit = Schema.Struct({ ...visit, ...office, session: Schema.NullOr(StaffSession) });
 export type StaffVisit = typeof StaffVisit.Type;
+
+/** What staff can change while they look at a page that shows it: the installation, and what they may do themselves. */
+export const Surroundings = Schema.Struct({ ...office, site: SiteView, session: StaffSession });

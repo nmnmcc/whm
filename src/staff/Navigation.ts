@@ -2,13 +2,14 @@
 import { Array, String } from "effect";
 
 import { grants, type StaffSession } from "#domain/Access";
+import type { Section as Rules } from "#domain/Settings";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { needs, StaffRoute } from "./routes.ts";
 
 type Area = keyof StaffTexts["frame"]["areas"];
 
-interface Entry {
+export interface Entry {
   readonly tag: keyof StaffTexts["titles"];
   readonly href: () => string;
 }
@@ -16,6 +17,8 @@ interface Entry {
 interface Section {
   readonly area: Area;
   readonly icon: string;
+  /** The page that leads to all others, if there are too many of them to stand side by side. */
+  readonly home?: () => string;
   readonly entries: ReadonlyArray<Entry>;
 }
 
@@ -23,6 +26,72 @@ const entry = (tag: Entry["tag"], route: { readonly href: () => string }): Entry
   tag,
   href: route.href,
 });
+
+interface Linked extends Entry {
+  readonly icon: string;
+}
+
+type Hub = StaffTexts["setup"]["hub"];
+
+/** A page on which something is set up. The rules of the operator are one page for each of their sections. */
+interface Place extends Linked {
+  readonly name: keyof Hub["about"];
+}
+
+const rules = (name: Rules, icon: string): Place => ({
+  tag: "Settings",
+  name,
+  icon,
+  href: () => StaffRoute.Settings.href({ params: { section: name } }),
+});
+const place = (
+  tag: Extract<keyof Hub["about"], Entry["tag"]>,
+  route: { readonly href: () => string },
+  icon: string,
+): Place => ({ ...entry(tag, route), name: tag, icon });
+
+/** Everything that is set up, by what it is about. */
+const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly places: ReadonlyArray<Place> }> = [
+  {
+    group: "company",
+    places: [
+      rules("company", "storefront"),
+      rules("accounts", "how_to_reg"),
+      place("Admins", StaffRoute.Admins, "badge"),
+      place("Roles", StaffRoute.Roles, "admin_panel_settings"),
+      place("ApiKeys", StaffRoute.ApiKeys, "key"),
+    ],
+  },
+  {
+    group: "money",
+    places: [
+      rules("invoices", "receipt_long"),
+      place("Gateways", StaffRoute.Gateways, "credit_card"),
+      place("Currencies", StaffRoute.Currencies, "currency_exchange"),
+      rules("taxes", "percent"),
+      place("TaxRules", StaffRoute.TaxRules, "rule"),
+      place("Authorities", StaffRoute.Authorities, "account_balance"),
+      rules("affiliates", "handshake"),
+    ],
+  },
+  {
+    group: "delivery",
+    places: [
+      rules("services", "rocket_launch"),
+      place("Servers", StaffRoute.Servers, "dns"),
+      place("Registrars", StaffRoute.Registrars, "language"),
+      rules("automation", "schedule"),
+    ],
+  },
+  {
+    group: "contact",
+    places: [
+      rules("support", "support_agent"),
+      place("MailTemplates", StaffRoute.MailTemplates, "mail"),
+      place("WelcomeTemplates", StaffRoute.WelcomeTemplates, "waving_hand"),
+    ],
+  },
+];
 
 const all: ReadonlyArray<Section> = [
   {
@@ -89,22 +158,15 @@ const all: ReadonlyArray<Section> = [
   {
     area: "setup",
     icon: "settings",
-    entries: [
-      entry("Settings", StaffRoute.Settings),
-      entry("Servers", StaffRoute.Servers),
-      entry("Gateways", StaffRoute.Gateways),
-      entry("Registrars", StaffRoute.Registrars),
-      entry("Currencies", StaffRoute.Currencies),
-      entry("TaxRules", StaffRoute.TaxRules),
-      entry("Authorities", StaffRoute.Authorities),
-      entry("MailTemplates", StaffRoute.MailTemplates),
-      entry("WelcomeTemplates", StaffRoute.WelcomeTemplates),
-      entry("Admins", StaffRoute.Admins),
-      entry("Roles", StaffRoute.Roles),
-      entry("ApiKeys", StaffRoute.ApiKeys),
-    ],
+    home: StaffRoute.Setup.href,
+    entries: Array.flatMap(setup, ({ places }) => places),
   },
-  { area: "reports", icon: "monitoring", entries: [entry("Reports", StaffRoute.Reports)] },
+  {
+    area: "reports",
+    icon: "monitoring",
+    home: StaffRoute.Reports.href,
+    entries: [entry("Reports", StaffRoute.Reports)],
+  },
   {
     area: "logs",
     icon: "history",
@@ -133,9 +195,15 @@ export const sectionsFor = (session: StaffSession): ReadonlyArray<Section> =>
     ({ entries }) => Array.isReadonlyArrayNonEmpty(entries),
   );
 
-interface Linked extends Entry {
-  readonly icon: string;
-}
+/** The places to set something up that an administrator gets to. */
+export const setupFor = (session: StaffSession): typeof setup =>
+  Array.filter(
+    Array.map(setup, ({ group, places }) => ({
+      group,
+      places: Array.filter(places, ({ tag }) => maySee(session, tag)),
+    })),
+    ({ places }) => Array.isReadonlyArrayNonEmpty(places),
+  );
 
 /** The pages about whoever is signed in. */
 export const own: ReadonlyArray<Linked> = [

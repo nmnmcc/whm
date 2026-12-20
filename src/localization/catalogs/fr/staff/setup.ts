@@ -1,6 +1,36 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const setup: StaffTexts["setup"] = {
+  hub: {
+    find: "Rechercher un paramètre",
+    groups: {
+      company: "Entreprise et équipe",
+      money: "Argent et taxes",
+      delivery: "Mise en service",
+      contact: "E-mails et assistance",
+    },
+    about: {
+      company: "Nom, adresse, langue, fuseau horaire et liens au bas de chaque page.",
+      accounts: "Qui peut s’inscrire et ce que les clients peuvent faire eux-mêmes.",
+      Admins: "Qui travaille ici et quels e-mails chacun reçoit.",
+      Roles: "Ce que chacun peut voir et faire.",
+      ApiKeys: "L’accès des programmes et ce qu’ils peuvent faire.",
+      invoices: "Numéros, échéances, rappels et frais de retard.",
+      taxes: "Si les prix contiennent les taxes et comment elles sont arrondies.",
+      TaxRules: "Quelle taxe s’applique où, et à quel taux.",
+      Authorities: "Qui confirme les numéros de TVA.",
+      Currencies: "Les devises de paiement et leurs taux de change.",
+      Gateways: "Cartes, PayPal, virement et autres moyens de paiement.",
+      affiliates: "Ce que gagnent ceux qui amènent des clients.",
+      services: "Ce qui suit une commande, et quand un service est suspendu ou résilié.",
+      Servers: "Où sont créés les comptes d’hébergement.",
+      Registrars: "Où sont enregistrés les domaines.",
+      automation: "L’heure des tâches quotidiennes et les serveurs de noms habituels.",
+      support: "Quand les demandes se ferment d’elles-mêmes et quels fichiers sont acceptés.",
+      MailTemplates: "Le texte de chaque e-mail, dans chaque langue.",
+      WelcomeTemplates: "Ce que reçoivent les clients une fois leur service prêt.",
+    },
+  },
   name: "Nom",
   state: "État",
   never: "Jamais",

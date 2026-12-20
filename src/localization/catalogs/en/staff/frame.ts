@@ -13,4 +13,6 @@ export const frame = {
   },
   /** The button that leads to whatever staff make every day. */
   create: "New",
+  /** What a number beside a link means, for whoever does not see where it stands. */
+  waiting: (count: string) => `Waiting: ${count}`,
 };
