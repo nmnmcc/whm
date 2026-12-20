@@ -34,7 +34,6 @@ import { Site } from "../Site.ts";
 import { siteView } from "../Surroundings.ts";
 import { Assets } from "./Assets.ts";
 import * as Backend from "./Backend.ts";
-import * as Icon from "./Icon.ts";
 import * as Look from "./Look.ts";
 import { type Preferences, readingOf, remembering } from "./Reader.ts";
 
@@ -176,8 +175,7 @@ const answerOf = <Session extends Preferences, Clients, R>(
     const head = [
       tags(`${side.folder}/main.ts`, (source) => Array.some(wanted, (end) => String.endsWith(end)(source))),
       isOpen && isKnown ? alternates(new URL(here, url)) : "",
-      Look.tag(url),
-      Icon.tag(url),
+      Look.tags(url, settings),
     ];
     const response = HttpServerResponse.text(documentOf(shown, Array.join(head, "")), {
       status: model === undefined ? 500 : isKnown ? status : 404,

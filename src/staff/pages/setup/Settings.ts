@@ -1,11 +1,12 @@
 /** The business rules of the operator, one section at a time. */
 import { Array, Match, Option, pipe, Schema, String, Struct } from "effect";
-import { Component, UiHttpApi } from "effect/ui";
+import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { PlaceForm } from "#components/Address";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { languages, OwnZoneField } from "#components/Profile";
@@ -13,13 +14,15 @@ import { Words } from "#components/Words";
 import type { Charge } from "#domain/Charge";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
-import { Section, sectionOf, Settings as Rules, SettingsForm } from "#domain/Settings";
+import { Section, sectionOf, SettingsForm } from "#domain/Settings";
 import { countries } from "#localization/Names";
 
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { lookFields } from "./LookFields.ts";
+import { LookFiles } from "./LookFiles.ts";
 import { GetSettings } from "./Parts.ts";
 
 class SaveSettings extends UiHttpApi.CommandService<SaveSettings>()("staff/SaveSettings", {
@@ -34,30 +37,33 @@ const SectionForm = Form.about(
   "SectionForm",
   Schema.Struct({
     section: Section,
-    /** All rules as they are now. Those of the other sections may have changed since this one was opened. */
-    now: Rules,
   }),
   {
     input: SettingsForm,
     command: SaveSettings,
-    args: (payload, { now, section }) => ({ payload: { ...now, ...Struct.pick(payload, keysOf(section)) } }),
+    args: (payload, { section }) => ({ payload: Struct.pick(payload, keysOf(section)) }),
   },
 );
 const filled = Form.filled(SettingsForm);
 type Values = typeof SettingsForm.Encoded;
 type Off = typeof Charge.Encoded;
 
+const Message = UiSchema.TaggedEnum({ ChangedLook: {} });
+
 export const Settings = Html.component({
   name: "Settings",
   props: Schema.Struct({ route: StaffRoute.subset(["Settings"]) }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: { settings: { query: GetSettings, args: () => ({}) } },
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    update: {
+      // The page is still drawn with the style sheet from before.
+      ChangedLook: ($) => $.run(Leave.make({ to: StaffRoute.print($.props.route) }).pipe(Command.asNoop)),
+    },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { settings: labels, setup, titles } = texts;
@@ -65,7 +71,7 @@ export const Settings = Html.component({
       const { section } = h.props.route.params;
 
       const chargeFields = (
-        fields: Fields.Fields<typeof Schema.Never.Type, Values>,
+        fields: Fields.Fields<typeof Message.Type, Values>,
         cell: Form.Cell<Off, Values>,
         currency: Currency,
       ) =>
@@ -123,6 +129,7 @@ export const Settings = Html.component({
                   ),
             }),
           ],
+          look: () => lookFields(h, texts, fields, form, said),
           invoices: () => [
             fields.text(cell("invoicePrefix"), said("invoicePrefix")),
             fields.integer(cell("invoiceDaysBefore"), said("invoiceDaysBefore")),
@@ -255,20 +262,22 @@ export const Settings = Html.component({
           h.section.class("stack").children(
             page.title(h.h1),
             Loaded(h, words, h.queries.settings, (now) =>
-              h.div.children(
+              h.div.class("stack stack-l").children(
                 // The first one is the default one, in which the operator thinks.
                 Option.match(Array.head(visit.site.currencies), {
                   onNone: () => null,
                   onSome: (currency) =>
                     SectionForm(h, {
                       key: section,
-                      props: { subject: { now, section }, initial: filled(now) },
+                      props: { subject: { section }, initial: filled(now) },
                       view: (form) => {
                         const fields = Fields.of(h, words, form);
                         return fields.form(...inputs(form, currency), fields.submit(words.messages.common.save));
                       },
+                      ...(section === "look" ? { onEmit: { Sent: () => Message.ChangedLook() } } : {}),
                     }),
                 }),
+                section === "look" && LookFiles(h, {}),
               ),
             ),
           ),

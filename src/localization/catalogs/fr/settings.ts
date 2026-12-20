@@ -3,6 +3,7 @@ import type { Messages } from "../../Messages.ts";
 export const settings: Messages["settings"] = {
   section: {
     company: "Entreprise",
+    look: "Apparence",
     invoices: "Factures",
     services: "Commandes et services",
     taxes: "Taxes",
@@ -42,6 +43,18 @@ export const settings: Messages["settings"] = {
     termsUrl: {
       label: "Conditions générales",
       help: "Adresse de la page que les clients acceptent en passant commande.",
+    },
+    brandColor: {
+      label: "Couleur",
+      help: "Toutes les autres couleurs des pages et des e-mails en découlent, pour que tout reste lisible de jour comme de nuit.",
+    },
+    brandPalette: {
+      label: "Nuances",
+      help: "Comment les autres couleurs en sont tirées.",
+    },
+    brandCorners: {
+      label: "Angles",
+      help: "Des boutons, des cartes et des champs.",
     },
 
     invoicePrefix: {
@@ -218,6 +231,28 @@ export const settings: Messages["settings"] = {
     keepIncomingMails: {
       label: "Conserver les e-mails reçus (jours)",
       help: "Durée de conservation dans le journal des e-mails adressés aux services d’assistance. Ce qui figure dans une demande y reste.",
+    },
+  },
+  lookFile: {
+    logo: {
+      label: "Logo",
+      help: "En haut de chaque page, à la place du nom. SVG, PNG ou JPEG.",
+    },
+    darkLogo: {
+      label: "Logo sur les pages sombres",
+      help: "Sans lui, l’autre y figure aussi.",
+    },
+    paperLogo: {
+      label: "Logo dans les e-mails et les documents",
+      help: "PNG ou JPEG, car les messageries n’affichent pas les SVG. Sans lui, le logo des pages est utilisé s’il est dans l’un de ces formats.",
+    },
+    icon: {
+      label: "Icône",
+      help: "Dans l’onglet du navigateur, et pour les personnes qui installent les pages comme application. Un SVG carré, ou un PNG d’au moins 192 pixels. Sans lui, c’est la première lettre de votre entreprise.",
+    },
+    typeface: {
+      label: "Police de caractères",
+      help: "Un fichier WOFF2 pour toutes les pages, de préférence avec toutes les graisses. Les lettres qui y manquent viennent d’une autre police.",
     },
   },
 };

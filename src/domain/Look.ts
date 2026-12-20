@@ -1,0 +1,71 @@
+/**
+ * How the pages, the mails and the documents look like the company that runs
+ * the installation: one colour from which all others follow, and some files.
+ */
+import { Schema } from "effect";
+
+import { expects } from "./Problem.ts";
+
+/** A colour in the notation of the web, such as `#0a6549`. */
+export const Color = Schema.TemplateLiteral(["#", Schema.String]).check(
+  Schema.isPattern(/^#[0-9a-f]{6}$/i, expects("color")),
+);
+export type Color = typeof Color.Type;
+
+/** The colour of whm itself, for whoever has not chosen one. */
+export const usualColor: Color = "#0a6549";
+
+/** How far the other colours go away from the one that they follow from. */
+export const Palette = Schema.Literals(["tonalSpot", "fidelity", "vibrant", "neutral"]);
+export type Palette = typeof Palette.Type;
+
+export const Corners = Schema.Literals(["round", "soft", "sharp"]);
+export type Corners = typeof Corners.Type;
+
+/**
+ * The files that make the look: a logo for light pages, one for dark ones, one
+ * for mails and documents, the icon of the tab, and the typeface of the pages.
+ */
+export const LookFileKind = Schema.Literals(["logo", "darkLogo", "paperLogo", "icon", "typeface"]);
+export type LookFileKind = typeof LookFileKind.Type;
+
+export const LookFileType = Schema.Literals(["svg", "png", "jpeg", "woff2"]);
+export type LookFileType = typeof LookFileType.Type;
+
+/** Mail programs show no drawings, and neither do documents. */
+export const acceptedTypes: Readonly<Record<LookFileKind, ReadonlyArray<LookFileType>>> = {
+  logo: ["svg", "png", "jpeg"],
+  darkLogo: ["svg", "png", "jpeg"],
+  paperLogo: ["png", "jpeg"],
+  icon: ["svg", "png"],
+  typeface: ["woff2"],
+};
+
+/** In bytes. Everyone who opens a page waits for them. */
+export const largestLookFile = 1024 * 1024;
+
+export const LookFile = Schema.Struct({
+  type: LookFileType,
+  /** In pixels, or in the units of a drawing. A typeface has none. */
+  width: Schema.Finite,
+  height: Schema.Finite,
+  /** A random name in the directory of attachments, which is another one for each file that is sent. */
+  storedAs: Schema.String,
+});
+export type LookFile = typeof LookFile.Type;
+
+/** Something for each of the files. */
+export const forEachFile = <S extends Schema.Constraint>(schema: S) =>
+  Schema.Struct({ logo: schema, darkLogo: schema, paperLogo: schema, icon: schema, typeface: schema } satisfies Record<
+    LookFileKind,
+    S
+  >);
+
+/** A file of the look together with its address. */
+export const Shown = Schema.Struct({
+  type: LookFileType,
+  url: Schema.String,
+  width: Schema.Finite,
+  height: Schema.Finite,
+});
+export type Shown = typeof Shown.Type;

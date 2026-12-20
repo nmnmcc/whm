@@ -31,7 +31,7 @@ import type { Http } from "./modules/Http.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { inquiry, Office } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
-import { type Site, unsubscribeCall, unsubscribePage } from "./Site.ts";
+import { Site, unsubscribeCall, unsubscribePage } from "./Site.ts";
 import { wordingFor } from "./Wording.ts";
 
 /** A message and who is to get it. */
@@ -129,6 +129,7 @@ const senderOf = (
 const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader, address: Email) {
   const { transaction } = yield* Database;
   const { settings } = yield* Office;
+  const { url } = yield* Site;
   const mailer = yield* Mailer;
   const { copies, enclosures, mail, subject, template, way: taken } = work;
   const { id, message, recipient } = mail;
@@ -151,6 +152,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
     },
     wording,
     settings,
+    url,
   );
   const letter = {
     ...rendition,

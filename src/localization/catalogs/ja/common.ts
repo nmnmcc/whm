@@ -10,6 +10,7 @@ const shape: Readonly<Record<Shape, string>> = {
   whole_member_state: "税率が公表されるのは、EU 加盟国の国単位のものだけです。",
   cart_filled: "注文するものがまだありません。",
   cart_small: "一度に注文できる数を超えています。分けてご注文ください。",
+  color: "#0a6549 のような色を入力してください。",
   country: "国・地域を選択してください。",
   currency: "通貨をアルファベット3文字で入力してください（例：EUR、JPY）。",
   date: "日付を入力してください。",

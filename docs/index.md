@@ -36,9 +36,9 @@ If you come from another billing system, look here first.
 - **There is no importer.** whm cannot take over customers, services or invoices from WHMCS or any other system. Services
   that run already can be entered [one by one](first-steps.md#customers-you-already-have), by hand or
   [through the API](api.md). Invoices of the past cannot.
-- **There are no plugins, themes or hooks.** A panel, a registrar or a payment provider that is missing has to be added to
-  the source. [Contributing](contributing.md) says how. The texts of mails, and what stands above and below
-  them, can be changed on the pages. They are plain texts without pictures. The look of mails and pages cannot be changed.
+- **There are no plugins, templates or hooks.** A panel, a registrar or a payment provider that is missing has to be added to
+  the source. [Contributing](contributing.md) says how. Your [colour, your logo](customizing.md) and the texts of mails are
+  chosen on the pages. The order of what is on a page cannot be changed.
 - **It reads mailboxes by IMAP, not by POP3**, and sends through SMTP alone, also at Google, Microsoft, Mailgun, SendGrid and
   SparkPost.
 - **It sends no webhooks.** A program that wants to know what has changed has to ask the API.
@@ -67,7 +67,7 @@ To understand it:
 
 - [Billing](billing.md): the rules by which customers are charged, and the settings that change them.
 - [Panels, registrars and payments](integrations.md): what each can do and what it needs.
-- [Mail](mail.md), and [languages and places](languages.md).
+- [Mail](mail.md), [your look](customizing.md), and [languages and places](languages.md).
 - [Operating whm](operating.md) and [Security](security.md).
 - [Performance](performance.md): how fast it is, and how that was measured.
 

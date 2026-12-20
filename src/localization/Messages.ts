@@ -10,10 +10,11 @@ import type { CreditReason } from "#domain/Credit";
 import type { Cycle } from "#domain/Cycle";
 import type { Rule } from "#domain/Errors";
 import type { Task } from "#domain/Job";
+import type { LookFileKind } from "#domain/Look";
 import type { Draft, MessageName } from "#domain/Message";
 import type { ExplainedSetting, SettingName } from "#domain/Modules";
 import type { Age, ColumnName, ReportName, Source } from "#domain/Reports";
-import type { Section, Settings } from "#domain/Settings";
+import type { RuleName, Section } from "#domain/Settings";
 import type { Suspension } from "#domain/Suspension";
 import type { TemplateName, Variable } from "#domain/Templates";
 import type {
@@ -213,7 +214,9 @@ export interface Messages {
   /** The rules of the operator. */
   readonly settings: {
     readonly section: Names<Section>;
-    readonly setting: Readonly<Record<keyof Settings, Explained>>;
+    readonly setting: Readonly<Record<RuleName, Explained>>;
+    /** The files that make the look. */
+    readonly lookFile: Readonly<Record<LookFileKind, Explained>>;
   };
   readonly modules: ModuleWords;
   /** Why credit changed. */

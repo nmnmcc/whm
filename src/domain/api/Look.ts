@@ -1,0 +1,31 @@
+/** How the pages look and what they say: the files of the operator, which are sent one by one. */
+import { Schema } from "effect";
+import { Multipart } from "effect/http";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
+
+import { NotFound, Refused } from "../Errors.ts";
+import { forEachFile, LookFileKind, Shown } from "../Look.ts";
+import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+
+const error = [Refused, NotFound];
+const file = { kind: LookFileKind };
+
+/** A little more than is accepted arrives, so that people are told that it is too large. */
+const oneFile = Schema.Struct({ file: Multipart.SingleFileSchema }).pipe(
+  HttpApiSchema.asMultipart({ maxParts: 2, maxTotalSize: "4 MiB" }),
+);
+
+export class LookApi extends HttpApiGroup.make("look")
+  .add(
+    HttpApiEndpoint.get("files", "/look/files", {
+      success: forEachFile(Schema.NullOr(Shown)),
+      error,
+    }),
+    /** A form with the field `file`. What it is follows from what is in it, not from its name. */
+    HttpApiEndpoint.put("saveFile", "/look/files/:kind", { params: file, payload: oneFile, error }),
+    HttpApiEndpoint.delete("removeFile", "/look/files/:kind", { params: file, error }),
+  )
+  .annotate(NeedsOfStaff, "settings")
+  .middleware(StaffAccess)
+  .middleware(StaffIdentity)
+  .prefix("/staff") {}

@@ -3,6 +3,7 @@ import type { Messages } from "../../Messages.ts";
 export const settings: Messages["settings"] = {
   section: {
     company: "公司",
+    look: "外觀",
     invoices: "帳單",
     services: "訂單與服務",
     taxes: "稅項",
@@ -22,6 +23,18 @@ export const settings: Messages["settings"] = {
     footerLinks: { label: "頁面底部的連結", help: "例如法律要求公布的經營者資料。" },
     timeZone: { label: "時區", help: "決定一天何時開始，以及何時到期。" },
     termsUrl: { label: "服務條款", help: "客戶下單時所同意的頁面的網址。" },
+    brandColor: {
+      label: "顏色",
+      help: "頁面與郵件的其他顏色都由它推導而來，因此白天和夜間都清晰易讀。",
+    },
+    brandPalette: {
+      label: "色調",
+      help: "如何由它產生其他顏色。",
+    },
+    brandCorners: {
+      label: "邊角",
+      help: "按鈕、卡片和輸入欄的邊角。",
+    },
 
     invoicePrefix: { label: "帳單編號字首", help: "其後是連續的編號。" },
     invoiceDaysBefore: { label: "提前開立帳單（天）", help: "在到期日前多少天為續約開立帳單。" },
@@ -131,6 +144,28 @@ export const settings: Messages["settings"] = {
     keepIncomingMails: {
       label: "保留收到的郵件（天）",
       help: "寄給各部門的郵件在紀錄中保留多久。工單中的內容不受影響。",
+    },
+  },
+  lookFile: {
+    logo: {
+      label: "標誌",
+      help: "顯示在每個頁面頂端，取代公司名稱。支援 SVG、PNG 或 JPEG。",
+    },
+    darkLogo: {
+      label: "深色頁面的標誌",
+      help: "如未提供，則同樣使用一般標誌。",
+    },
+    paperLogo: {
+      label: "郵件與單據中的標誌",
+      help: "請使用 PNG 或 JPEG，因為郵件程式不顯示 SVG。如未提供，且頁面標誌屬於這類格式，則使用頁面標誌。",
+    },
+    icon: {
+      label: "圖示",
+      help: "顯示在瀏覽器分頁中，以及將頁面安裝為應用程式時。請使用正方形的 SVG，或至少 192 像素的 PNG。如未提供，則顯示公司名稱的第一個字。",
+    },
+    typeface: {
+      label: "字型",
+      help: "用於所有頁面的 WOFF2 檔案，最好包含所有字重。其中缺少的文字使用其他字型顯示。",
     },
   },
 };

@@ -1,5 +1,5 @@
 /** What a mail says in one language: the fields for it, and beside them how it arrives. */
-import { Array, Option, Record, Schema } from "effect";
+import { Array, Option, Record, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { UiHttpApi, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -61,15 +61,22 @@ const Preview = Html.component({
       // Why it cannot be read counts more than what it was before.
       onSome: (failure) => h.p.class("notice notice-bad").children(explain(failure, words)),
       onNone: () =>
-        Loaded(h, words, rendition, ({ subject, text }) =>
+        Loaded(h, words, rendition, ({ html, subject }) =>
           h.div
             .class("card stack")
             .attr("lang", language)
-            .children(h.strong(subject), h.div.class("written").children(text)),
+            .children(
+              h.strong(subject),
+              // As mail programs show it: nothing runs in there, and nobody gets away from here.
+              h.iframe.class("mail-sample").attrs({ srcdoc: byDay(html), sandbox: "", title: subject }),
+            ),
         ),
     });
   },
 });
+
+/** A mail without its style sheet, which no page lets in. It only says what is different at night. */
+const byDay = String.replace(/<style>.*?<\/style>/s, "");
 
 /** What a new mail begins with. */
 export const blankDraft = { subject: "", body: "{{greeting}}\n\n\n\n{{signature}}" };

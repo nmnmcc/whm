@@ -23,6 +23,8 @@ const site: SiteView = {
   url: "https://billing.example/",
   companyName: "Aoi Hosting",
   companyCountry: null,
+  corners: "round",
+  logo: null,
   language: "en",
   timeZone: DateTime.zoneMakeNamedUnsafe("Europe/Berlin"),
   currencies: [euro],

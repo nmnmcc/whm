@@ -3,6 +3,7 @@ import type { Messages } from "../../Messages.ts";
 export const settings: Messages["settings"] = {
   section: {
     company: "公司",
+    look: "外观",
     invoices: "账单",
     services: "订单与服务",
     taxes: "税费",
@@ -22,6 +23,18 @@ export const settings: Messages["settings"] = {
     footerLinks: { label: "页面底部的链接", help: "例如法律要求公示的经营者信息。" },
     timeZone: { label: "时区", help: "决定一天何时开始以及何时到期。" },
     termsUrl: { label: "服务条款", help: "客户下单时所同意的页面的地址。" },
+    brandColor: {
+      label: "颜色",
+      help: "页面和邮件的其他颜色都由它推导而来，因此白天和夜间都清晰易读。",
+    },
+    brandPalette: {
+      label: "色调",
+      help: "如何由它生成其他颜色。",
+    },
+    brandCorners: {
+      label: "边角",
+      help: "按钮、卡片和输入框的边角。",
+    },
 
     invoicePrefix: { label: "账单编号前缀", help: "其后是连续的编号。" },
     invoiceDaysBefore: { label: "提前出账（天）", help: "在到期日前多少天为续费开具账单。" },
@@ -131,6 +144,28 @@ export const settings: Messages["settings"] = {
     keepIncomingMails: {
       label: "保留收到的邮件（天）",
       help: "发给各部门的邮件在日志中保留多久。工单中的内容不受影响。",
+    },
+  },
+  lookFile: {
+    logo: {
+      label: "徽标",
+      help: "显示在每个页面顶部，代替公司名称。支持 SVG、PNG 或 JPEG。",
+    },
+    darkLogo: {
+      label: "深色页面的徽标",
+      help: "如未提供，则同样使用普通徽标。",
+    },
+    paperLogo: {
+      label: "邮件和单据中的徽标",
+      help: "请使用 PNG 或 JPEG，因为邮件程序不显示 SVG。如未提供，且页面徽标属于这类格式，则使用页面徽标。",
+    },
+    icon: {
+      label: "图标",
+      help: "显示在浏览器标签页中，以及将页面安装为应用时。请使用正方形的 SVG，或至少 192 像素的 PNG。如未提供，则显示公司名称的第一个字。",
+    },
+    typeface: {
+      label: "字体",
+      help: "用于所有页面的 WOFF2 文件，最好包含所有字重。其中缺少的文字使用其他字体显示。",
     },
   },
 };

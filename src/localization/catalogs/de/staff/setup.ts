@@ -5,6 +5,7 @@ export const setup: StaffTexts["setup"] = {
     find: "Einstellung suchen",
     groups: {
       company: "Unternehmen und Personen",
+      look: "Aussehen und Texte",
       money: "Geld und Steuern",
       delivery: "Bereitstellung",
       contact: "E-Mails und Support",
@@ -15,6 +16,7 @@ export const setup: StaffTexts["setup"] = {
       Admins: "Wer hier arbeitet und wer welche E-Mails bekommt.",
       Roles: "Was wer sehen und tun darf.",
       ApiKeys: "Zugang für Programme und was sie dürfen.",
+      look: "Ihre Farbe, Ihr Logo und das Symbol der Seiten.",
       invoices: "Nummern, Fälligkeit, Erinnerungen und Mahngebühren.",
       taxes: "Ob Preise Steuern enthalten und wie gerundet wird.",
       TaxRules: "Welche Steuer wo zu welchem Satz anfällt.",
@@ -53,6 +55,26 @@ export const setup: StaffTexts["setup"] = {
     linkText: "Text",
     linkUrl: "Adresse",
     addLink: "Link hinzufügen",
+  },
+  look: {
+    files: "Logos und Symbol",
+    choose: "Datei auswählen",
+    replace: "Ersetzen",
+    palette: {
+      tonalSpot: "Ruhig",
+      fidelity: "Nah an der Farbe",
+      vibrant: "Kräftig",
+      neutral: "Fast grau",
+    },
+    corners: {
+      round: "Rund",
+      soft: "Leicht gerundet",
+      sharp: "Eckig",
+    },
+    sampleText: "So werden Ihre Seiten aussehen.",
+    sampleLink: "Ein Link",
+    sampleButton: "Bestellen",
+    sampleOther: "Mehr",
   },
   servers: {
     empty: "Ohne Server richtet Ihr Team jeden Dienst selbst ein.",

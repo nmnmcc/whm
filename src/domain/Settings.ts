@@ -8,6 +8,7 @@ import * as Amount from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
 import { Language } from "./Language.ts";
+import { Color, Corners, forEachFile, LookFile, Palette, usualColor } from "./Look.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
 import { CountryCode, Email, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
@@ -21,15 +22,17 @@ const Hours = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 8760 }));
 
 const FileExtension = Schema.String.check(Schema.isPattern(/^\.[a-z0-9]{1,10}$/, expects("file_extension")));
 
-/** Nobody's services are deleted without a warning. */
-const suspendsFirst = fitting<{ readonly suspendAfter: number | null; readonly terminateAfter: number | null }>(
-  "terminateAfter",
-  "termination_after_suspension",
-  ({ suspendAfter, terminateAfter }) =>
-    Predicate.isNull(terminateAfter) || (Predicate.isNotNull(suspendAfter) && terminateAfter > suspendAfter),
-);
+interface Ending {
+  readonly suspendAfter: number | null;
+  readonly terminateAfter: number | null;
+}
 
-export const Settings = Schema.Struct({
+/** Nobody's services are deleted without a warning. */
+export const warnsFirst = ({ suspendAfter, terminateAfter }: Ending): boolean =>
+  Predicate.isNull(terminateAfter) || (Predicate.isNotNull(suspendAfter) && terminateAfter > suspendAfter);
+const suspendsFirst = fitting<Ending>("terminateAfter", "termination_after_suspension", warnsFirst);
+
+const rules = {
   companyName: setting(Line, "whm"),
   /** Where answers of customers go, and what concerns the staff. */
   companyEmail: setting(Schema.NullOr(Email), null),
@@ -47,6 +50,11 @@ export const Settings = Schema.Struct({
   /** Decides when a day begins. */
   timeZone: setting(Schema.TimeZoneNamedFromString, "UTC"),
   termsUrl: setting(Schema.NullOr(WebAddress), null),
+
+  /** The colour of the company, from which all others follow. */
+  brandColor: setting(Color, usualColor),
+  brandPalette: setting(Palette, "tonalSpot"),
+  brandCorners: setting(Corners, "round"),
 
   invoicePrefix: setting(OptionalLine, "INV-"),
   invoiceDaysBefore: setting(Days, 14),
@@ -120,6 +128,19 @@ export const Settings = Schema.Struct({
   keepModuleLogs: setting(Days, 90),
   /** The same for the mails that came in. What became a ticket stays there. */
   keepIncomingMails: setting(Days, 90),
+};
+export type RuleName = keyof typeof rules;
+
+export const Settings = Schema.Struct({
+  ...rules,
+  /** The files that make the look. They are sent one by one, so that no form has them. */
+  lookFiles: setting(forEachFile(Schema.NullOr(LookFile)), {
+    logo: null,
+    darkLogo: null,
+    paperLogo: null,
+    icon: null,
+    typeface: null,
+  }),
 }).check(suspendsFirst);
 export type Settings = typeof Settings.Type;
 
@@ -127,15 +148,20 @@ interface WithoutDefault extends Struct.Lambda {
   <S>(setting: { readonly to: S }): S;
   readonly "~lambda.out": this["~lambda.in"] extends { readonly to: infer S } ? S : never;
 }
+const written = Struct.map(rules, Struct.lambda<WithoutDefault>(Struct.get("to")));
 
-/** The same rules in a form, where each of them has a value. */
-export const SettingsForm = Schema.Struct(
-  Struct.map(Settings.fields, Struct.lambda<WithoutDefault>(Struct.get("to"))),
-).check(suspendsFirst);
+/** The rules in a form, where each of them has a value. */
+export const SettingsForm = Schema.Struct(written).check(suspendsFirst);
+export type SettingsForm = typeof SettingsForm.Type;
+
+/** Some of the rules. Those that are not among them stay as they are. */
+export const SettingsChange = Schema.Struct(Struct.map(written, Schema.optionalKey));
+export type SettingsChange = typeof SettingsChange.Type;
 
 /** The parts of the form in which the rules are edited. */
 export const Section = Schema.Literals([
   "company",
+  "look",
   "invoices",
   "services",
   "taxes",
@@ -148,7 +174,7 @@ export const Section = Schema.Literals([
 export type Section = typeof Section.Type;
 
 /** Where each rule is edited. */
-export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
+export const sectionOf: Readonly<Record<RuleName, Section>> = {
   companyName: "company",
   companyEmail: "company",
   companyAddress: "company",
@@ -158,6 +184,9 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   footerLinks: "company",
   timeZone: "company",
   termsUrl: "company",
+  brandColor: "look",
+  brandPalette: "look",
+  brandCorners: "look",
   invoicePrefix: "invoices",
   invoiceDaysBefore: "invoices",
   remindDaysBefore: "invoices",

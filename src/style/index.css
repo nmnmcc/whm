@@ -219,6 +219,40 @@
 }
 
 @layer parts {
+  /* How round things are. The buttons of the library have an own measure for each of their sizes. */
+  [data-corners="soft"] {
+    --md-sys-shape-corner-extra-small: 2px;
+    --md-sys-shape-corner-small: 4px;
+    --md-sys-shape-corner-medium: 6px;
+    --md-sys-shape-corner-large: 8px;
+    --md-sys-shape-corner-large-increased: 10px;
+    --md-sys-shape-corner-extra-large: 12px;
+    --md-sys-shape-corner-extra-large-increased: 14px;
+    --md-sys-shape-corner-extra-extra-large: 20px;
+    --md-sys-shape-corner-full: 8px;
+    :is(.md-button, .md-icon-button) {
+      --_radius-round: 8px;
+      --_radius-square: 6px;
+      --_radius-pressed: 4px;
+    }
+  }
+  [data-corners="sharp"] {
+    --md-sys-shape-corner-extra-small: 0px;
+    --md-sys-shape-corner-small: 0px;
+    --md-sys-shape-corner-medium: 0px;
+    --md-sys-shape-corner-large: 0px;
+    --md-sys-shape-corner-large-increased: 0px;
+    --md-sys-shape-corner-extra-large: 0px;
+    --md-sys-shape-corner-extra-large-increased: 0px;
+    --md-sys-shape-corner-extra-extra-large: 0px;
+    --md-sys-shape-corner-full: 0px;
+    :is(.md-button, .md-icon-button) {
+      --_radius-round: 0px;
+      --_radius-square: 0px;
+      --_radius-pressed: 0px;
+    }
+  }
+
   [hidden] {
     display: none !important;
   }
@@ -1581,6 +1615,35 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .brand-logo {
+    inline-size: auto;
+    block-size: 2.25rem;
+    max-inline-size: min(14rem, 45vw);
+    object-fit: contain;
+    object-position: left center;
+  }
+  /* What is drawn for pages that are light, or dark. */
+  .only-dark {
+    display: none;
+  }
+  :root[data-mode="dark"] {
+    .only-light {
+      display: none;
+    }
+    .only-dark {
+      display: block;
+    }
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-mode="light"]) {
+      .only-light {
+        display: none;
+      }
+      .only-dark {
+        display: block;
+      }
+    }
+  }
   .bar-links,
   .bar-end {
     align-items: center;
@@ -1738,6 +1801,96 @@
     .window:has(.office-bar) {
       --md-snackbar-bottom: 5rem;
     }
+  }
+
+  .mail-sample {
+    inline-size: 100%;
+    block-size: 32rem;
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-small);
+    background: #fff;
+  }
+  /* How the pages will look, and the files that make the look. */
+  .look-color {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--gap-m);
+  }
+  .look-color-chooser {
+    inline-size: 3.5rem;
+    block-size: 3.5rem;
+    padding: var(--gap-xs);
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: var(--md-sys-shape-corner-extra-small);
+    background: none;
+    cursor: pointer;
+  }
+  .look-samples {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: var(--gap-m);
+  }
+  .look-sample {
+    display: grid;
+    gap: var(--gap-m);
+    padding: var(--gap-m);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-large);
+    background: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+  }
+  .look-sample-title {
+    font: var(--title-large);
+  }
+  .look-sample-card {
+    display: grid;
+    gap: var(--gap-xs);
+    padding: var(--gap-m);
+    border-radius: var(--md-sys-shape-corner-medium);
+    background: var(--md-sys-color-surface-container-low);
+  }
+  .look-sample-link {
+    color: var(--md-sys-color-primary);
+    text-decoration: underline;
+  }
+  .look-files {
+    display: grid;
+    gap: var(--gap-m);
+    max-inline-size: var(--measure);
+    list-style: none;
+  }
+  .look-file {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr);
+    gap: var(--gap-s) var(--gap-m);
+    align-items: start;
+  }
+  .look-file > .row {
+    grid-column: 2;
+    align-items: center;
+  }
+  .look-file-about {
+    gap: var(--gap-xs);
+  }
+  .look-file-picture {
+    display: grid;
+    place-items: center;
+    inline-size: 5rem;
+    block-size: 5rem;
+    padding: var(--gap-s);
+    border: 1px solid var(--line);
+    border-radius: var(--md-sys-shape-corner-medium);
+    background: #fff;
+    color: #444;
+  }
+  .look-file-picture > img {
+    max-inline-size: 100%;
+    max-block-size: 100%;
+    object-fit: contain;
+  }
+  .look-dark {
+    background: #111;
+    color: #ddd;
   }
 }
 

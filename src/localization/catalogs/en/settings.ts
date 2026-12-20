@@ -3,6 +3,7 @@ import type { Messages } from "../../Messages.ts";
 export const settings: Messages["settings"] = {
   section: {
     company: "Company",
+    look: "Look",
     invoices: "Invoices",
     services: "Orders and services",
     taxes: "Taxes",
@@ -34,6 +35,18 @@ export const settings: Messages["settings"] = {
     },
     timeZone: { label: "Time zone", help: "Decides when a day begins and when something is due." },
     termsUrl: { label: "Terms of service", help: "Address of the page that customers agree to when they order." },
+    brandColor: {
+      label: "Colour",
+      help: "All other colours of pages and mails follow from it, so that everything can be read by day and by night.",
+    },
+    brandPalette: {
+      label: "Shades",
+      help: "How the other colours are made from it.",
+    },
+    brandCorners: {
+      label: "Corners",
+      help: "Of buttons, cards and fields.",
+    },
 
     invoicePrefix: { label: "Invoice number prefix", help: "Followed by a number that counts up without gaps." },
     invoiceDaysBefore: {
@@ -194,6 +207,28 @@ export const settings: Messages["settings"] = {
     keepIncomingMails: {
       label: "Keep received mails (days)",
       help: "How long the log keeps the mails that people write to the departments. What is in a ticket stays there.",
+    },
+  },
+  lookFile: {
+    logo: {
+      label: "Logo",
+      help: "At the top of every page, in the place of the name. SVG, PNG or JPEG.",
+    },
+    darkLogo: {
+      label: "Logo on dark pages",
+      help: "Without one, the other stands there as well.",
+    },
+    paperLogo: {
+      label: "Logo in mails and documents",
+      help: "PNG or JPEG, as mail programs show no SVG. Without one, the logo of the pages is used if it is such a file.",
+    },
+    icon: {
+      label: "Icon",
+      help: "In the tab of the browser, and for whoever keeps the pages as an app. A square SVG, or a PNG with at least 192 pixels. Without one, it is the first letter of your company.",
+    },
+    typeface: {
+      label: "Typeface",
+      help: "A file in WOFF2 for all pages, best one with all weights. Letters that it lacks come from another.",
     },
   },
 };

@@ -68,6 +68,7 @@ const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly place
       place("ApiKeys", StaffRoute.ApiKeys, "key"),
     ],
   },
+  { group: "look", places: [rules("look", "palette")] },
   {
     group: "money",
     places: [

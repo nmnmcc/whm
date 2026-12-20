@@ -49,7 +49,8 @@ them in their own language, and only hears of what their [role](first-steps.md#9
 - What nobody among the staff would get goes to the **Company e-mail address**, so that nothing is missed.
 
 The mails about invoices and quotes have the document with them, as PDF. Every mail ends with the name and the address of
-your company and the links of your pages. Mails have no pictures, and whm does not track who opens them.
+your company and the links of your pages. Your [logo](customizing.md#mails) is the only picture in them, and whm does not track who
+opens them.
 
 A mail is written at the moment when it goes out. What is no longer true by then is not sent, such as the reminder of an
 invoice that was paid a minute ago.

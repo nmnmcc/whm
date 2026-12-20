@@ -3,6 +3,7 @@ export const setup = {
     find: "Find a setting",
     groups: {
       company: "Company and people",
+      look: "Look and words",
       money: "Money and taxes",
       delivery: "Delivery",
       contact: "Mails and support",
@@ -13,6 +14,7 @@ export const setup = {
       Admins: "Who works here, and which mails they get.",
       Roles: "What each of them may see and do.",
       ApiKeys: "Access for programs, and what they may do.",
+      look: "Your colour, your logo, and the icon of the pages.",
       invoices: "Numbers, due dates, reminders and late fees.",
       taxes: "Whether prices contain taxes, and how they are rounded.",
       TaxRules: "Which tax is charged where, at which rate.",
@@ -51,6 +53,26 @@ export const setup = {
     linkText: "Text",
     linkUrl: "Address",
     addLink: "Add a link",
+  },
+  look: {
+    files: "Logos and icon",
+    choose: "Choose a file",
+    replace: "Replace",
+    palette: {
+      tonalSpot: "Calm",
+      fidelity: "Close to the colour",
+      vibrant: "Vivid",
+      neutral: "Nearly grey",
+    },
+    corners: {
+      round: "Round",
+      soft: "Slightly rounded",
+      sharp: "Square",
+    },
+    sampleText: "This is how your pages will look.",
+    sampleLink: "A link",
+    sampleButton: "Order",
+    sampleOther: "More",
   },
   servers: {
     empty: "Without a server, staff set up every service themselves.",

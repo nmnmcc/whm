@@ -47,6 +47,9 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "金額必須大於零。",
   attachment_refused: "無法附加此檔案，請檢查檔案類型與大小。",
   attachments_too_many: "每則訊息最多可附加十個檔案。",
+  picture_too_large: "檔案太大。上限為 1 MB，因為每個開啟頁面的人都要等待它載入。",
+  picture_unreadable: "此處不能使用該類型的檔案，或檔案已損毀。",
+  picture_unsafe: "此圖形包含形狀和文字以外的內容，例如指令碼或來自其他位址的內容。請另存為一般 SVG 或 PNG。",
   auth_code_required: "轉入此網域需要提供轉移碼。",
   cancellation_not_offered: "此處無法取消服務，請與我們聯絡。",
   credentials_wrong: "電子郵件地址或密碼錯誤。",
@@ -96,6 +99,7 @@ export const rule: Messages["rule"] = {
   template_variable_unknown: "範本使用了此郵件不支援的變數。",
   template_list_alone:
     "範本把清單當作單一文字使用。請將每一項要顯示的內容放在兩個標籤之間，例如 {{#lines}} 和 {{/lines}}。",
+  termination_before_suspension: "服務必須先暫停，之後才能刪除。",
   server_full: "沒有可容納此服務的伺服器。",
   too_many_attempts: "嘗試次數過多，請幾分鐘後再試。",
   totp_already_on: "兩步驟驗證已開啟。",

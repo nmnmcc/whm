@@ -12,7 +12,7 @@ import { Html, HtmlHead } from "effect/ui/html";
 import { AccountMenu } from "#components/AccountMenu";
 import * as Action from "#components/Action";
 import * as Address from "#components/Address";
-import { FabLink, Tabs, Telling } from "#components/Frame";
+import { Brand, FabLink, Tabs, Telling } from "#components/Frame";
 import { Languages } from "#components/Languages";
 import { Leave } from "#components/Leave";
 import { SignOut } from "#components/SignOut";
@@ -102,7 +102,7 @@ const Frame = Html.component({
       href: href(),
     }));
     const skip = h.a.class("skip").attr("href", "#content").children(common.skip);
-    const brand = h.a.class("brand").attr("href", CustomerRoute.Home.href()).children(site.companyName);
+    const brand = Brand(h, site, CustomerRoute.Home.href());
     const menuButton = IconButton(h, {
       icon: "menu",
       ariaLabel: common.menu,
@@ -271,6 +271,7 @@ const Frame = Html.component({
     Head.titleTemplate((title) => `${title} · ${visit.site.companyName}`),
     HtmlHead.lang(visit.reading.language),
     HtmlHead.htmlData("data-mode", mode),
+    HtmlHead.htmlData("data-corners", visit.site.corners),
   ],
 });
 

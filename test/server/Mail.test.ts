@@ -160,7 +160,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.strictEqual(letter.to.address, "kim@example.com");
       assert.strictEqual(letter.language, "ja");
       assert.include(letter.text, link);
-      assert.include(letter.html, `<a href="${link}">`);
+      assert.include(letter.html, `<a href="${link}"`);
       const entry = yield* onlyEntry;
       assert.notInclude(`${entry.subject}${entry.body}`, "secret-token");
       assert.include(entry.body, "••••••••");
@@ -680,7 +680,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const news = custom(id, "News", "{{greeting}} See https://example.org/new.", true);
       yield* Post.deliver(toCustomer(id), news);
       const letter = yield* Post.onlyLetter;
-      assert.include(letter.html, '<a href="https://example.org/new">https://example.org/new</a>.');
+      assert.include(letter.html, ">https://example.org/new</a>.");
       const call = letter.unsubscribe?.href ?? "";
       assert.match(call, /^https:\/\/my\.example\/api\/unsubscribe\//);
       const token = String.replace(/^.*\//, "")(call);

@@ -5,6 +5,7 @@ export const setup: StaffTexts["setup"] = {
     find: "查找设置",
     groups: {
       company: "公司与人员",
+      look: "外观与文字",
       money: "资金与税务",
       delivery: "开通服务",
       contact: "邮件与支持",
@@ -15,6 +16,7 @@ export const setup: StaffTexts["setup"] = {
       Admins: "谁在这里工作，各自收到哪些邮件。",
       Roles: "每个人可以看到和执行什么。",
       ApiKeys: "程序的访问权限及其可以执行的操作。",
+      look: "您的颜色、徽标和页面图标。",
       invoices: "编号、到期日、催款提醒和逾期费用。",
       taxes: "价格是否含税，以及税额如何取整。",
       TaxRules: "在哪里征收哪种税，税率是多少。",
@@ -52,6 +54,26 @@ export const setup: StaffTexts["setup"] = {
     linkText: "文字",
     linkUrl: "网址",
     addLink: "添加链接",
+  },
+  look: {
+    files: "徽标与图标",
+    choose: "选择文件",
+    replace: "替换",
+    palette: {
+      tonalSpot: "柔和",
+      fidelity: "贴近原色",
+      vibrant: "鲜明",
+      neutral: "接近灰色",
+    },
+    corners: {
+      round: "圆角",
+      soft: "小圆角",
+      sharp: "直角",
+    },
+    sampleText: "您的页面将呈现这样的效果。",
+    sampleLink: "链接",
+    sampleButton: "订购",
+    sampleOther: "更多",
   },
   servers: {
     empty: "没有服务器时，所有服务都由员工自行开通。",

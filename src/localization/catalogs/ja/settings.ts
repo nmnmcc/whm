@@ -3,6 +3,7 @@ import type { Messages } from "../../Messages.ts";
 export const settings: Messages["settings"] = {
   section: {
     company: "会社",
+    look: "外観",
     invoices: "請求書",
     services: "注文とサービス",
     taxes: "税金",
@@ -28,6 +29,18 @@ export const settings: Messages["settings"] = {
     footerLinks: { label: "各ページ下部のリンク", help: "法律で必要とされる事業者の表示などに使います。" },
     timeZone: { label: "タイムゾーン", help: "一日の始まりと期限の基準になります。" },
     termsUrl: { label: "利用規約", help: "顧客が注文時に同意するページのアドレスです。" },
+    brandColor: {
+      label: "色",
+      help: "ページとメールのほかの色はすべてこの色から作られるため、昼も夜も読みやすくなります。",
+    },
+    brandPalette: {
+      label: "色合い",
+      help: "ほかの色をどのように作るか。",
+    },
+    brandCorners: {
+      label: "角",
+      help: "ボタン、カード、入力欄の角の形。",
+    },
 
     invoicePrefix: { label: "請求書番号の接頭辞", help: "この後に、欠番のない通し番号が続きます。" },
     invoiceDaysBefore: {
@@ -191,6 +204,28 @@ export const settings: Messages["settings"] = {
     keepIncomingMails: {
       label: "受信メールの保存期間（日）",
       help: "部署宛てに届いたメールを記録に残す日数です。お問い合わせに登録された内容は削除されません。",
+    },
+  },
+  lookFile: {
+    logo: {
+      label: "ロゴ",
+      help: "各ページの上部に、会社名の代わりに表示されます。SVG、PNG、JPEG。",
+    },
+    darkLogo: {
+      label: "暗い画面用のロゴ",
+      help: "ない場合は、もう一方のロゴが表示されます。",
+    },
+    paperLogo: {
+      label: "メールと書類のロゴ",
+      help: "メールソフトは SVG を表示しないため、PNG か JPEG を使います。ない場合、ページのロゴがこの形式であればそれを使います。",
+    },
+    icon: {
+      label: "アイコン",
+      help: "ブラウザーのタブと、アプリとして追加したときに表示されます。正方形の SVG、または 192 ピクセル以上の PNG。ない場合は会社名の最初の文字になります。",
+    },
+    typeface: {
+      label: "書体",
+      help: "すべてのページで使う WOFF2 ファイル。すべての太さを含むものが最適です。含まれない文字は別の書体で表示されます。",
     },
   },
 };

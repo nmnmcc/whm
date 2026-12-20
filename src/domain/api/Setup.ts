@@ -8,7 +8,7 @@ import { MailAccountId, ServerId, TaxRuleId } from "../Ids.ts";
 import { MailAccountEdit, MailAccountInput, MailAccountView } from "../MailAccounts.ts";
 import { AuthorityInput, AuthorityView, GatewayInput, GatewayView, RegistrarInput, RegistrarView } from "../Modules.ts";
 import { ServerEdit, ServerInput, ServerView } from "../Servers.ts";
-import { Settings } from "../Settings.ts";
+import { SettingsChange, SettingsForm } from "../Settings.ts";
 import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRules.ts";
 import { CurrencyCode } from "../Text.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity, StaffInPerson } from "./Access.ts";
@@ -21,8 +21,9 @@ const taxRule = { id: TaxRuleId };
 
 export class SetupApi extends HttpApiGroup.make("setup")
   .add(
-    HttpApiEndpoint.get("settings", "/settings", { success: Settings, error }),
-    HttpApiEndpoint.put("saveSettings", "/settings", { payload: Settings, error }),
+    HttpApiEndpoint.get("settings", "/settings", { success: SettingsForm, error }),
+    /** Saves the rules that are sent. The others stay as they are. */
+    HttpApiEndpoint.put("saveSettings", "/settings", { payload: SettingsChange, error }),
 
     HttpApiEndpoint.get("servers", "/servers", { success: Schema.Array(ServerView), error }),
     HttpApiEndpoint.post("addServer", "/servers", { payload: ServerInput, success: ServerId, error }),

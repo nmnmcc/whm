@@ -3,6 +3,7 @@ import type { Messages } from "../../Messages.ts";
 export const settings: Messages["settings"] = {
   section: {
     company: "Empresa",
+    look: "Aparência",
     invoices: "Faturas",
     services: "Pedidos e serviços",
     taxes: "Impostos",
@@ -36,6 +37,18 @@ export const settings: Messages["settings"] = {
     termsUrl: {
       label: "Termos de serviço",
       help: "Endereço da página com a qual os clientes concordam ao fazer um pedido.",
+    },
+    brandColor: {
+      label: "Cor",
+      help: "Todas as outras cores das páginas e dos e-mails vêm dela, para que tudo possa ser lido de dia e de noite.",
+    },
+    brandPalette: {
+      label: "Tons",
+      help: "Como as outras cores são feitas a partir dela.",
+    },
+    brandCorners: {
+      label: "Cantos",
+      help: "De botões, cartões e campos.",
     },
 
     invoicePrefix: {
@@ -212,6 +225,28 @@ export const settings: Messages["settings"] = {
     keepIncomingMails: {
       label: "Manter os e-mails recebidos (dias)",
       help: "Por quanto tempo os e-mails enviados aos departamentos ficam registrados. O que está em um chamado continua lá.",
+    },
+  },
+  lookFile: {
+    logo: {
+      label: "Logotipo",
+      help: "No alto de cada página, no lugar do nome. SVG, PNG ou JPEG.",
+    },
+    darkLogo: {
+      label: "Logotipo em páginas escuras",
+      help: "Sem ele, o outro também aparece ali.",
+    },
+    paperLogo: {
+      label: "Logotipo em e-mails e documentos",
+      help: "PNG ou JPEG, pois programas de e-mail não mostram SVG. Sem ele, usa-se o logotipo das páginas, se for um arquivo desses.",
+    },
+    icon: {
+      label: "Ícone",
+      help: "Na aba do navegador e para quem instala as páginas como aplicativo. Um SVG quadrado ou um PNG com pelo menos 192 pixels. Sem ele, é a primeira letra da sua empresa.",
+    },
+    typeface: {
+      label: "Fonte",
+      help: "Um arquivo WOFF2 para todas as páginas, de preferência com todos os pesos. As letras que faltam nele vêm de outra fonte.",
     },
   },
 };

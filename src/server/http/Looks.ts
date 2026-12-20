@@ -1,0 +1,18 @@
+import { Effect, FileSystem, Stream } from "effect";
+import { HttpApiBuilder } from "effect/http-api";
+
+import { Api } from "#domain/api/Api";
+
+import * as Look from "../Look.ts";
+import { inquiry, operation } from "../Operation.ts";
+
+export const LookLive = HttpApiBuilder.group(Api, "look", (handlers) =>
+  handlers.handleAll({
+    files: () => inquiry(Look.files),
+    saveFile: ({ params, payload }) =>
+      Effect.flatMap(FileSystem.FileSystem, ({ stream }) =>
+        Look.save(params.kind, Stream.orDie(stream(payload.file.path))),
+      ),
+    removeFile: ({ params }) => operation(Look.remove(params.kind)),
+  }),
+);

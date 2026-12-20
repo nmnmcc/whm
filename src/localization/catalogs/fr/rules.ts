@@ -50,6 +50,11 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "Le montant doit être supérieur à zéro.",
   attachment_refused: "Ce fichier ne peut pas être joint. Vérifiez son type et sa taille.",
   attachments_too_many: "Un message ne peut pas comporter plus de dix pièces jointes.",
+  picture_too_large:
+    "Le fichier est trop volumineux. La limite est d’un mégaoctet, car toute personne qui ouvre une page doit l’attendre.",
+  picture_unreadable: "Ce type de fichier ne peut pas être utilisé ici, ou le fichier est endommagé.",
+  picture_unsafe:
+    "Ce dessin contient autre chose que des formes et du texte, par exemple un script ou un élément venant d’une autre adresse. Enregistrez-le en SVG simple ou en PNG.",
   auth_code_required: "Le transfert de ce domaine nécessite son code de transfert.",
   cancellation_not_offered: "Les services ne peuvent pas être résiliés ici. Veuillez nous écrire.",
   credentials_wrong: "L’adresse ou le mot de passe est incorrect.",
@@ -103,6 +108,7 @@ export const rule: Messages["rule"] = {
   template_variable_unknown: "Le modèle utilise une variable qui n’existe pas dans ce message.",
   template_list_alone:
     "Le modèle utilise une liste comme un simple texte. Placez ce qui doit être dit de chaque élément entre deux balises, par exemple {{#lines}} et {{/lines}}.",
+  termination_before_suspension: "Les services ne peuvent être supprimés qu’après leur suspension.",
   server_full: "Aucun serveur n’a de place pour ce service.",
   too_many_attempts: "Trop de tentatives. Veuillez patienter quelques minutes.",
   totp_already_on: "La connexion en deux étapes est déjà activée.",

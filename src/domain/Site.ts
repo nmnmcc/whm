@@ -3,6 +3,7 @@ import { Schema } from "effect";
 
 import { CustomerSession, StaffSession } from "./Access.ts";
 import { Language } from "./Language.ts";
+import { Corners, Shown } from "./Look.ts";
 import { Currency } from "./Money.ts";
 import { AttachmentLimits } from "./Support.ts";
 import { CountryCode, CurrencyCode } from "./Text.ts";
@@ -28,6 +29,9 @@ export const SiteView = Schema.Struct({
   url: Schema.String,
   companyName: Schema.String,
   companyCountry: Schema.NullOr(CountryCode),
+  corners: Corners,
+  /** Without one, the name of the company stands in its place. One for dark pages is only there besides the other. */
+  logo: Schema.NullOr(Schema.Struct({ light: Shown, dark: Schema.NullOr(Shown) })),
   /** For what the operator has not written in the language of the reader. */
   language: Language,
   timeZone: Schema.TimeZoneNamedFromString,

@@ -3,6 +3,7 @@ import type { Messages } from "../../Messages.ts";
 export const settings: Messages["settings"] = {
   section: {
     company: "Unternehmen",
+    look: "Aussehen",
     invoices: "Rechnungen",
     services: "Bestellungen und Dienste",
     taxes: "Steuern",
@@ -42,6 +43,18 @@ export const settings: Messages["settings"] = {
     termsUrl: {
       label: "Geschäftsbedingungen",
       help: "Adresse der Seite, deren Inhalt bei einer Bestellung zugestimmt wird.",
+    },
+    brandColor: {
+      label: "Farbe",
+      help: "Alle anderen Farben der Seiten und E-Mails ergeben sich daraus, sodass alles bei Tag und bei Nacht lesbar ist.",
+    },
+    brandPalette: {
+      label: "Farbtöne",
+      help: "Wie die anderen Farben daraus entstehen.",
+    },
+    brandCorners: {
+      label: "Ecken",
+      help: "Von Knöpfen, Karten und Feldern.",
     },
 
     invoicePrefix: { label: "Präfix der Rechnungsnummern", help: "Darauf folgt eine fortlaufende Nummer ohne Lücken." },
@@ -215,6 +228,28 @@ export const settings: Messages["settings"] = {
     keepIncomingMails: {
       label: "Empfangene E-Mails aufbewahren (Tage)",
       help: "Wie lange E-Mails an die Abteilungen im Protokoll bleiben. Was in einer Anfrage steht, bleibt dort.",
+    },
+  },
+  lookFile: {
+    logo: {
+      label: "Logo",
+      help: "Oben auf jeder Seite anstelle des Namens. SVG, PNG oder JPEG.",
+    },
+    darkLogo: {
+      label: "Logo auf dunklen Seiten",
+      help: "Ohne dieses steht auch dort das andere.",
+    },
+    paperLogo: {
+      label: "Logo in E-Mails und Dokumenten",
+      help: "PNG oder JPEG, denn E-Mail-Programme zeigen kein SVG. Ohne dieses wird das Logo der Seiten verwendet, falls es eine solche Datei ist.",
+    },
+    icon: {
+      label: "Symbol",
+      help: "Im Tab des Browsers und für alle, die die Seiten als App installieren. Ein quadratisches SVG oder ein PNG mit mindestens 192 Pixeln. Ohne dieses ist es der erste Buchstabe Ihres Unternehmens.",
+    },
+    typeface: {
+      label: "Schrift",
+      help: "Eine Datei in WOFF2 für alle Seiten, am besten mit allen Schriftstärken. Fehlende Zeichen kommen aus einer anderen Schrift.",
     },
   },
 };

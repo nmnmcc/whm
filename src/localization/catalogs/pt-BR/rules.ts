@@ -48,6 +48,10 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "O valor deve ser maior que zero.",
   attachment_refused: "Este arquivo não pode ser anexado. Verifique o tipo e o tamanho.",
   attachments_too_many: "Uma mensagem pode ter no máximo dez anexos.",
+  picture_too_large: "O arquivo é grande demais. O limite é de um megabyte, pois quem abre uma página espera por ele.",
+  picture_unreadable: "Este tipo de arquivo não pode ser usado aqui, ou o arquivo está danificado.",
+  picture_unsafe:
+    "Este desenho contém mais do que formas e texto, como um script ou algo de outro endereço. Salve-o como SVG simples ou como PNG.",
   auth_code_required: "A transferência deste domínio exige o código de transferência.",
   cancellation_not_offered: "Os serviços não podem ser cancelados aqui. Escreva para nós.",
   credentials_wrong: "O endereço ou a senha está incorreto.",
@@ -99,6 +103,7 @@ export const rule: Messages["rule"] = {
   template_variable_unknown: "O modelo usa uma variável que não existe nesta mensagem.",
   template_list_alone:
     "O modelo usa uma lista como se fosse um texto simples. Coloque o que deve ser dito sobre cada item entre duas marcações, como {{#lines}} e {{/lines}}.",
+  termination_before_suspension: "Os serviços só podem ser excluídos depois de suspensos.",
   server_full: "Nenhum servidor tem espaço para este serviço.",
   too_many_attempts: "Muitas tentativas. Aguarde alguns minutos.",
   totp_already_on: "O acesso em duas etapas já está ativado.",

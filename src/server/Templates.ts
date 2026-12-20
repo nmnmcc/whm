@@ -36,6 +36,7 @@ import { check, checkAll, inUse } from "./mail/Template.ts";
 import { sendTrial, whoAsks } from "./mail/Trial.ts";
 import { outgoing } from "./MailAccounts.ts";
 import { asked, audit, first, known, Office, officeWording } from "./Operation.ts";
+import { Site } from "./Site.ts";
 import { wordingFor } from "./Wording.ts";
 
 const { mailTemplates, templateFiles } = tables;
@@ -167,6 +168,7 @@ const attempt = Effect.fnUntraced(function* (
   reader: { readonly name: string; readonly timeZone: string | null },
 ) {
   const { settings } = yield* Office;
+  const { url } = yield* Site;
   const variables = variablesOf(purpose);
   yield* check(draft, variables);
   const wording = wordingFor({ language, region: settings.companyCountry, timeZone: reader.timeZone }, settings);
@@ -182,6 +184,7 @@ const attempt = Effect.fnUntraced(function* (
     },
     wording,
     settings,
+    url,
   ).rendition;
 });
 

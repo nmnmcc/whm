@@ -47,6 +47,9 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "金额必须大于零。",
   attachment_refused: "无法附加该文件，请检查文件类型和大小。",
   attachments_too_many: "每条消息最多可附加十个文件。",
+  picture_too_large: "文件太大。上限为 1 MB，因为每个打开页面的人都要等待它加载。",
+  picture_unreadable: "此处不能使用该类型的文件，或文件已损坏。",
+  picture_unsafe: "该图形包含形状和文字以外的内容，例如脚本或来自其他地址的内容。请另存为普通 SVG 或 PNG。",
   auth_code_required: "转入该域名需要提供转移码。",
   cancellation_not_offered: "此处无法取消服务，请与我们联系。",
   credentials_wrong: "电子邮箱或密码错误。",
@@ -96,6 +99,7 @@ export const rule: Messages["rule"] = {
   template_variable_unknown: "模板使用了此邮件不支持的变量。",
   template_list_alone:
     "模板把列表当作单个文本使用。请将每一项要显示的内容放在两个标签之间，例如 {{#lines}} 和 {{/lines}}。",
+  termination_before_suspension: "服务必须先暂停，之后才能删除。",
   server_full: "没有可容纳该服务的服务器。",
   too_many_attempts: "尝试次数过多，请几分钟后再试。",
   totp_already_on: "两步验证已开启。",

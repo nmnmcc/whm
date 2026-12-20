@@ -13,6 +13,7 @@ const shape: Readonly<Record<Shape, string>> = {
   whole_member_state: "Seuls les taux des États membres de l’Union européenne entiers sont publiés.",
   cart_filled: "Il n’y a encore rien à commander.",
   cart_small: "Cela dépasse ce qu’une commande peut contenir. Veuillez la diviser.",
+  color: "Saisissez une couleur, par exemple #0a6549.",
   country: "Choisissez un pays ou une région.",
   currency: "Saisissez les trois lettres d’une devise, par exemple EUR ou JPY.",
   date: "Saisissez une date.",

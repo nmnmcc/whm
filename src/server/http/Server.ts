@@ -39,8 +39,11 @@ const policy = (vite: URL | null): string => {
     "style-src-attr": "'unsafe-inline'",
     "img-src": own,
     "font-src": own,
+    "manifest-src": "'self'",
     "connect-src": vite === null ? own : `${own} ws://${vite.host}`,
     "form-action": "'self'",
+    // A page may only show a document that is written into it.
+    "frame-src": "'self'",
     "frame-ancestors": "'none'",
     "base-uri": "'none'",
   };
