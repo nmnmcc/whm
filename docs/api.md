@@ -72,7 +72,8 @@ Enter a bank transfer that has arrived:
 
 ```bash
 curl "$WHM/api/staff/invoices/$INVOICE/payments" --header "Authorization: Bearer $KEY" --json '{
-  "gateway": "banktransfer", "reference": "2027-01-14/0042", "amount": 18000, "fee": 0, "note": ""
+  "gateway": "banktransfer", "reference": "2027-01-14/0042", "paidOn": "2027-01-14",
+  "amount": 18000, "fee": 0, "note": ""
 }'
 ```
 

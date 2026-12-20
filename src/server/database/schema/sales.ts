@@ -127,7 +127,7 @@ export const orders = snakeCase.table(
 /**
  * A bill. Once it is an invoice with its number, what it says is final, and
  * only credit notes and debit notes change what there is to pay: `payable`.
- * What it holds is `paid + credit`, the sums of the transactions and credit
+ * What it holds is `paid + credit`, the sums of the allocations and credit
  * entries that name it. Triggers keep these sums and tie them to the status.
  */
 export const invoices = snakeCase.table(
@@ -160,7 +160,7 @@ export const invoices = snakeCase.table(
     /** The day that the invoice says, as soon as it is final. */
     dueAsIssued: day(),
     /** When all of it was paid for the first time. */
-    paidAt: instant(),
+    paidOn: day(),
     /** The language in which it is written. */
     language: text().$type<Language>().notNull(),
     /** Who issued it and who pays it, as they were when it was issued. */
@@ -217,7 +217,7 @@ export const invoices = snakeCase.table(
     check("invoices_paid_final", sql`${t.isFinal} or ${t.status} not in ('paid', 'refunded')`),
     check("invoices_hold", sql`${t.hold} is null or ${t.status} = 'unpaid'`),
     check("invoices_replaced", sql`${t.replacedById} is null or ${t.status} in ('cancelled', 'refunded')`),
-    check("invoices_paid_at", sql`${t.paidAt} is not null or ${t.status} not in ('paid', 'refunded')`),
+    check("invoices_paid_on", sql`${t.paidOn} is not null or ${t.status} not in ('paid', 'refunded')`),
     check("invoices_due_as_issued", sql`(${t.dueAsIssued} is not null) = ${t.isFinal}`),
   ],
 );
@@ -590,34 +590,78 @@ export const invoiceItems = snakeCase.table(
   ],
 );
 
-/** Money received for an invoice, or paid back if negative. Transactions are only ever added. */
+/**
+ * Money that came from a customer, or went to one if the amount is negative.
+ * `allocations` say how much of it each invoice got. What none got became
+ * credit, or is only noted. Entries are only ever added, but what staff have
+ * written about one can be put right.
+ */
 export const transactions = snakeCase.table(
   "transactions",
   {
     id: id<TransactionId>(),
-    invoiceId: uuid()
-      .$type<InvoiceId>()
+    customerId: uuid()
+      .$type<CustomerId>()
       .notNull()
-      .references(() => invoices.id),
+      .references(() => customers.id),
+    /** Who noted it. Without anyone, a processor told of it. */
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id),
     gateway: text().notNull(),
     /** The gateway's name for it, which makes a repeated notification harmless. */
     reference: text().notNull(),
+    /** The day on which the money moved. */
+    paidOn: day().notNull(),
     amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     fee: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
+    /** The payment that it pays back. */
     refundOf: uuid()
       .$type<TransactionId>()
       .references((): AnyPgColumn => transactions.id),
+    /** What it takes out of the books. */
+    strikeOf: uuid()
+      .$type<TransactionId>()
+      .references((): AnyPgColumn => transactions.id),
+    /** Whether another one takes it out of the books. A trigger keeps this. */
+    isStruck: boolean().notNull().default(false),
     note: text().notNull().default(""),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
   (t) => [
-    unique("transactions_reference_taken").on(t.gateway, t.reference),
-    index().on(t.invoiceId),
+    // Whoever has noted something wrong can note it again under the same name.
+    uniqueIndex("transactions_reference_taken")
+      .on(t.gateway, t.reference)
+      .where(sql`${t.strikeOf} is null and (${t.adminId} is null or not ${t.isStruck})`),
+    index().on(t.customerId, t.id),
     index().on(t.refundOf),
-    index().on(t.createdAt),
-    check("transactions_amount", sql`case when ${t.refundOf} is null then ${t.amount} > 0 else ${t.amount} < 0 end`),
+    uniqueIndex("transactions_struck_once").on(t.strikeOf),
+    index().on(t.paidOn),
+    check("transactions_amount", sql`${t.amount} <> 0 and (${t.refundOf} is null or ${t.amount} < 0)`),
+    check("transactions_kind", sql`${t.refundOf} is null or ${t.strikeOf} is null`),
+  ],
+);
+
+/** How much of some money an invoice got, or gave back if the amount is negative. */
+export const allocations = snakeCase.table(
+  "allocations",
+  {
+    transactionId: uuid()
+      .$type<TransactionId>()
+      .notNull()
+      .references(() => transactions.id),
+    invoiceId: uuid()
+      .$type<InvoiceId>()
+      .notNull()
+      .references(() => invoices.id),
+    amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.transactionId, t.invoiceId] }),
+    index().on(t.invoiceId),
+    check("allocations_amount", sql`${t.amount} <> 0`),
   ],
 );
 
@@ -637,6 +681,10 @@ export const creditEntries = snakeCase.table(
     invoiceId: uuid()
       .$type<InvoiceId>()
       .references(() => invoices.id),
+    /** The money that it came with or went with, if no invoice got it. */
+    transactionId: uuid()
+      .$type<TransactionId>()
+      .references(() => transactions.id),
     adminId: uuid()
       .$type<AdminId>()
       .references(() => admins.id),
@@ -649,7 +697,9 @@ export const creditEntries = snakeCase.table(
   (t) => [
     index().on(t.customerId, t.id),
     index().on(t.invoiceId),
+    index().on(t.transactionId),
     check("credit_entries_amount", sql`${t.amount} <> 0`),
+    check("credit_entries_source", sql`${t.invoiceId} is null or ${t.transactionId} is null`),
   ],
 );
 

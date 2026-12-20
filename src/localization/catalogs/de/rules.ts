@@ -99,6 +99,8 @@ export const rule: Messages["rule"] = {
   password_wrong: "Das Passwort ist falsch.",
   payment_currency_wrong: "Die Zahlung ist nicht in der Währung der Rechnung.",
   payment_declined: "Die Zahlung wurde abgelehnt.",
+  payment_by_processor: "Diese Zahlung hat der Zahlungsanbieter gemeldet. Ändern lässt sich nur Ihr Vermerk.",
+  payment_in_future: "Der Tag einer Zahlung kann nicht in der Zukunft liegen.",
   payment_under_way: "Für diese Rechnung ist bereits eine Zahlung unterwegs.",
   payout_below_minimum: "Das Guthaben hat den Mindestbetrag für eine Auszahlung noch nicht erreicht.",
   payout_exceeds_commission: "So viel Provision kann nicht ausgezahlt werden.",

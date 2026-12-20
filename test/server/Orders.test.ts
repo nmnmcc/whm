@@ -102,10 +102,10 @@ layer(World.layer, { buildPerTest: true })("Orders and payments", (test) => {
           id,
           Effect.gen(function* () {
             const { read } = yield* Database;
-            const payment = yield* read.query.transactions.findFirst({ where: { invoiceId: invoice.id } });
+            const payment = yield* read.query.transactions.findFirst({ where: { customerId: id } });
             assert(payment !== undefined);
-            const found = yield* Ledger.paymentOf(payment.id);
-            yield* Ledger.refundToCredit(found.invoice, found.payment, Amount.Amount.make(amount), "Goodwill");
+            const paid = yield* Ledger.invoiceOf(invoice.id);
+            yield* Ledger.refundToCredit(paid, payment, Amount.Amount.make(amount), "Goodwill");
           }),
         );
       yield* refund(1000);

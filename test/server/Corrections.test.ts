@@ -460,7 +460,7 @@ layer(World.layer, { buildPerTest: true })("Money that goes back", (test) => {
       const { entries } = yield* inquiry(Billing.staffList({ customerId }));
       const { id } = yield* known(Effect.succeed(entries[0]));
       yield* strike(id);
-      World.isWith(yield* World.invoiceNow(id), { status: "unpaid", paid: 0, payable: 1000, paidAt: null });
+      World.isWith(yield* World.invoiceNow(id), { status: "unpaid", paid: 0, payable: 1000, paidOn: null });
       World.isWith(yield* World.serviceNow(service.id), { status: "active", nextDue: "2025-01-15" });
       assert.deepStrictEqual(yield* notesOf(id), []);
       assert.strictEqual(yield* answerOf(strike(id)), "amount_exceeds_balance");

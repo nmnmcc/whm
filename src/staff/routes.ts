@@ -138,6 +138,18 @@ export const StaffRoute = Route.union({
   }),
   Corrections: Route.make("/admin/corrections", { search: StaffCorrectionFilter.fields }),
   Transactions: Route.make("/admin/transactions", { search: TransactionFilter.fields }),
+  NewTransaction: Route.make("/admin/customers/:id/new-transaction", {
+    params: { id: CustomerId },
+    search: {
+      kind: Schema.optionalKey(Schema.Literal("payout")),
+      /** One that was taken out of the books, to be noted again. */
+      from: Schema.optionalKey(TransactionId),
+    },
+  }),
+  Transaction: Route.make("/admin/transactions/:id", {
+    params: { id: TransactionId },
+    search: { form: Schema.optionalKey(Schema.Literals(["edit", "refund"])) },
+  }),
   Quotes: Route.make("/admin/quotes", { search: StaffQuoteFilter.fields }),
   NewQuote: Route.make("/admin/quotes/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
   Quote: Route.make("/admin/quotes/:id", {
@@ -263,6 +275,8 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Invoice: "billing",
   Corrections: "billing",
   Transactions: "billing",
+  NewTransaction: "billing",
+  Transaction: "billing",
   Quotes: "billing",
   NewQuote: "billing",
   Quote: "billing",

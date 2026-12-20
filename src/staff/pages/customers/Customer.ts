@@ -120,6 +120,7 @@ export const Customer = Html.component({
         }),
         button("NewInvoice", titles.NewInvoice, StaffRoute.NewInvoice.href({ params })),
         button("NewBillable", titles.NewBillable, StaffRoute.NewBillable.href({ params })),
+        button("NewTransaction", titles.NewTransaction, StaffRoute.NewTransaction.href({ params })),
         button("Renewals", titles.Renewals, StaffRoute.Renewals.href({ params })),
         button("NewTicket", titles.NewTicket, StaffRoute.NewTicket.href({ search: { customer: params.id } })),
         button("NewQuote", titles.NewQuote, StaffRoute.NewQuote.href({ search: { customer: params.id } })),

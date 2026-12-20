@@ -44,6 +44,8 @@ export const credit: Messages["credit"] = () => ({
   Applied: ({ invoice: number }) => `Verrechnet mit Rechnung ${number}`,
   Overpaid: ({ invoice: number }) => `Überzahlung der Rechnung ${number}`,
   FundsAdded: ({ invoice: number }) => `Aufgeladen mit Rechnung ${number}`,
+  Received: ({ payment }) => `Zahlung ${payment}`,
+  PaidOut: ({ payment }) => `Auszahlung ${payment}`,
   InvoiceCancelled: ({ invoice: number }) => `Rückbuchung aus stornierter Rechnung ${number}`,
   InvoiceReduced: ({ invoice: number }) => `Rückbuchung aus verringerter Rechnung ${number}`,
   PaymentCredited: ({ payment }) => `Gutschrift der Zahlung ${payment}`,
@@ -119,6 +121,12 @@ export const activity: Messages["activity"] = (format) => ({
     `${format.money(amount)} der Zahlung ${reference} für Rechnung ${number} in Guthaben umgewandelt`,
   ChargeFailed: ({ invoice: number, gateway, reason }) =>
     `Einzug der Rechnung ${number} über ${gateway} fehlgeschlagen: ${reason}`,
+  MoneyReceived: ({ amount, gateway, reference }) =>
+    `${format.money(amount)} ohne Rechnung über ${gateway} erhalten (${reference})`,
+  MoneyPaidOut: ({ amount, gateway, reference }) => `${format.money(amount)} über ${gateway} ausgezahlt (${reference})`,
+  MoneyReturned: ({ amount, reference }) => `${format.money(amount)} der Zahlung ${reference} ohne Rechnung erstattet`,
+  MoneyStruck: ({ amount, reference }) => `${format.money(amount)} des Zahlungsvorgangs ${reference} ausgebucht`,
+  TransactionEdited: ({ reference }) => `Zahlungsvorgang ${reference} bearbeitet`,
   PaymentMissing: ({ invoice: number }) => `Die erwartete Zahlung für Rechnung ${number} ist nicht eingetroffen`,
   CreditAdjusted: ({ amount, note }) => `Guthaben um ${format.money(amount)} geändert: ${note}`,
   PayMethodKept: ({ label }) => `Zahlungsmittel ${label} gespeichert`,

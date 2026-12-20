@@ -91,6 +91,8 @@ export const rule: Messages["rule"] = {
   password_wrong: "パスワードが正しくありません。",
   payment_currency_wrong: "お支払いの通貨が請求書の通貨と異なります。",
   payment_declined: "お支払いが承認されませんでした。",
+  payment_by_processor: "この入金は決済サービスから通知されたものです。変更できるのはメモだけです。",
+  payment_in_future: "入出金日に未来の日付は指定できません。",
   payment_under_way: "この請求書のお支払いはすでに処理中です。",
   payout_below_minimum: "報酬が最低支払額に達していません。",
   payout_exceeds_commission: "支払い可能な報酬額を超えています。",

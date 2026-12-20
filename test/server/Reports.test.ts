@@ -35,15 +35,23 @@ const untaxed: Tax.Policy = {
 
 const line = (value: number, taxable = true): Tax.Line => ({ amount: amount(value), taxable });
 
+/** Enters money that an invoice got as a whole. */
+const book = Effect.fnUntraced(function* (values: typeof tables.transactions.$inferInsert, invoiceId: InvoiceId) {
+  const writer = yield* Writer;
+  const { amount: got, id } = yield* known(first(writer.insert(tables.transactions).values(values).returning()));
+  yield* writer.insert(tables.allocations).values({ transactionId: id, invoiceId, amount: got });
+  return id;
+});
+
 /** Writes an invoice into the books, which was paid as a whole if it was. */
 const invoiced = (
   customerId: CustomerId,
   lines: ReadonlyArray<Tax.Line>,
   {
     dueOn = World.begin,
-    paidAt,
+    paidOn,
     policy = untaxed,
-  }: { readonly dueOn?: CalendarDate; readonly paidAt?: DateTime.Utc; readonly policy?: Tax.Policy } = {},
+  }: { readonly dueOn?: CalendarDate; readonly paidOn?: CalendarDate; readonly policy?: Tax.Policy } = {},
 ) =>
   operation(
     Effect.gen(function* () {
@@ -82,43 +90,35 @@ const invoiced = (
         .update(tables.invoices)
         .set({ status: "unpaid", number, dueAsIssued: dueOn })
         .where(eq(tables.invoices.id, id));
-      if (paidAt !== undefined) {
-        yield* writer.insert(tables.transactions).values({
-          invoiceId: id,
-          gateway: "stripe",
-          reference: number,
-          amount: totals.total,
-          createdAt: paidAt,
-        });
-        yield* writer.update(tables.invoices).set({ status: "paid", paidAt }).where(eq(tables.invoices.id, id));
+      if (paidOn !== undefined) {
+        yield* book(
+          {
+            customerId,
+            gateway: "stripe",
+            reference: number,
+            amount: totals.total,
+            paidOn,
+          },
+          id,
+        );
+        yield* writer.update(tables.invoices).set({ status: "paid", paidOn }).where(eq(tables.invoices.id, id));
       }
       return id;
     }),
   );
 
-/** Books money that moved at some moment. */
-const moved = (invoiceId: InvoiceId, at: string, value: number, fee = 0) =>
+/** Books money that moved on some day. */
+const moved = (invoiceId: InvoiceId, on: string, value: number, fee = 0) =>
   operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
-      const values = { invoiceId, gateway: "stripe", createdAt: DateTime.makeUnsafe(at) };
+      const { customerId } = yield* known(writer.query.invoices.findFirst({ where: { id: invoiceId } }));
+      const values = { customerId, gateway: "stripe", paidOn: CalendarDate.make(on) };
       const reference = `${yield* writer.$count(tables.transactions)}`;
-      const paid = yield* known(
-        first(
-          writer
-            .insert(tables.transactions)
-            .values({ ...values, reference, amount: amount(Math.abs(value)), fee: amount(fee) })
-            .returning(),
-        ),
-      );
+      const paid = yield* book({ ...values, reference, amount: amount(Math.abs(value)), fee: amount(fee) }, invoiceId);
       if (value > 0) return;
       // What is paid back was paid before.
-      yield* writer.insert(tables.transactions).values({
-        ...values,
-        reference: `back ${reference}`,
-        amount: amount(value),
-        refundOf: paid.id,
-      });
+      yield* book({ ...values, reference: `back ${reference}`, amount: amount(value), refundOf: paid }, invoiceId);
     }),
   );
 
@@ -154,13 +154,12 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
       const { id: ada } = yield* World.addCustomer();
       const { id: aiko } = yield* World.addCustomer("青木 愛子", { currency: yen });
       const [dollars, yens] = [yield* invoiced(ada, [line(1_000_000)]), yield* invoiced(aiko, [line(1_000_000)])];
-      yield* moved(dollars, "2024-10-31T14:59:59Z", 1000, 30);
-      // It is already November in Tokyo.
-      yield* moved(dollars, "2024-10-31T15:00:00Z", 2000);
-      yield* moved(yens, "2025-01-15T00:00:00Z", 500);
-      yield* moved(yens, "2025-01-15T00:00:00Z", -300);
+      yield* moved(dollars, "2024-10-31", 1000, 30);
+      yield* moved(dollars, "2024-11-01", 2000);
+      yield* moved(yens, "2025-01-15", 500);
+      yield* moved(yens, "2025-01-15", -300);
       // Outside of the period.
-      yield* moved(yens, "2025-01-31T15:00:00Z", 9999);
+      yield* moved(yens, "2025-02-01", 9999);
 
       const period = { from: CalendarDate.make("2024-10-01"), until: CalendarDate.make("2025-01-31") };
       assert.deepStrictEqual(yield* tableOf("income", period), [
@@ -192,10 +191,10 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
       const { id: ada } = yield* World.addCustomer();
       const { id: aiko } = yield* World.addCustomer("青木 愛子", { currency: yen });
       const [dollars, yens] = [yield* invoiced(ada, [line(1_000_000)]), yield* invoiced(aiko, [line(1_000_000)])];
-      yield* moved(dollars, "2025-01-15T08:00:00Z", 1000);
-      yield* moved(dollars, "2025-01-01T00:00:00Z", 200);
-      yield* moved(dollars, "2024-12-31T23:59:59Z", 5000);
-      yield* moved(yens, "2025-01-14T08:00:00Z", 300);
+      yield* moved(dollars, "2025-01-15", 1000);
+      yield* moved(dollars, "2025-01-01", 200);
+      yield* moved(dollars, "2024-12-31", 5000);
+      yield* moved(yens, "2025-01-14", 300);
       const income = yield* inquiry(Reports.income);
       const inYen = (value: number) => ({ amount: amount(value), currency: { code: yen, decimals: 0 } });
       assert.deepStrictEqual(income, {
@@ -232,16 +231,16 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
   test.effect("say on which amount each tax was charged", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
-      const paidAt = DateTime.makeUnsafe("2025-01-10T00:00:00Z");
+      const paidOn = CalendarDate.make("2025-01-10");
       const policy = {
         tax1: { name: "GST", rate: Rate.Rate.make(5000) },
         tax2: { name: "PST", rate: Rate.Rate.make(10_000) },
         compound: false,
         inclusive: false,
       };
-      yield* invoiced(id, [line(1000), line(400, false)], { paidAt, policy: { ...policy, compound: true } });
-      yield* invoiced(id, [line(1150)], { paidAt, policy: { ...policy, inclusive: true } });
-      yield* invoiced(id, [line(700, false)], { paidAt, policy });
+      yield* invoiced(id, [line(1000), line(400, false)], { paidOn, policy: { ...policy, compound: true } });
+      yield* invoiced(id, [line(1150)], { paidOn, policy: { ...policy, inclusive: true } });
+      yield* invoiced(id, [line(700, false)], { paidOn, policy });
       yield* invoiced(id, [line(9999)], { policy });
       assert.deepStrictEqual(yield* tableOf("taxes"), [
         "January 2025 | GST | 5% | USD | 2 | $20.00 | $1.00",
@@ -254,8 +253,8 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
       const policy = { ...untaxed, tax1: { name: "VAT", rate: Rate.Rate.make(20_000) } };
-      const paidAt = DateTime.makeUnsafe("2025-01-10T00:00:00Z");
-      const paid = yield* invoiced(id, [line(1000), line(500, false)], { paidAt, policy });
+      const paidOn = CalendarDate.make("2025-01-10");
+      const paid = yield* invoiced(id, [line(1000), line(500, false)], { paidOn, policy });
       const unpaid = yield* invoiced(id, [line(3000)], { policy });
       const credit = (invoiceId: InvoiceId, value: number) =>
         World.onAccount(

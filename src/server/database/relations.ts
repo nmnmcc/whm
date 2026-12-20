@@ -74,7 +74,7 @@ export const relations = defineRelations(schema, (r) => ({
   invoices: {
     customer: r.one.customers({ from: r.invoices.customerId, to: r.customers.id, optional: false }),
     items: r.many.invoiceItems(),
-    transactions: r.many.transactions(),
+    allocations: r.many.allocations(),
     corrections: r.many.corrections(),
     orders: r.many.orders(),
     replacedBy: r.one.invoices({ from: r.invoices.replacedById, to: r.invoices.id }),
@@ -98,10 +98,27 @@ export const relations = defineRelations(schema, (r) => ({
     correction: r.one.corrections({ from: r.invoiceItems.correctionId, to: r.corrections.id }),
   },
   transactions: {
-    invoice: r.one.invoices({ from: r.transactions.invoiceId, to: r.invoices.id, optional: false }),
+    customer: r.one.customers({ from: r.transactions.customerId, to: r.customers.id, optional: false }),
+    admin: r.one.admins({ from: r.transactions.adminId, to: r.admins.id }),
+    allocations: r.many.allocations(),
+    credit: r.many.creditEntries(),
     refunds: r.many.transactions({ from: r.transactions.id, to: r.transactions.refundOf }),
+    refunded: r.one.transactions({ from: r.transactions.refundOf, to: r.transactions.id }),
+    strike: r.one.transactions({ from: r.transactions.id, to: r.transactions.strikeOf }),
+    struck: r.one.transactions({ from: r.transactions.strikeOf, to: r.transactions.id }),
   },
-  creditEntries: { admin: r.one.admins({ from: r.creditEntries.adminId, to: r.admins.id }) },
+  allocations: {
+    transaction: r.one.transactions({
+      from: r.allocations.transactionId,
+      to: r.transactions.id,
+      optional: false,
+    }),
+    invoice: r.one.invoices({ from: r.allocations.invoiceId, to: r.invoices.id, optional: false }),
+  },
+  creditEntries: {
+    admin: r.one.admins({ from: r.creditEntries.adminId, to: r.admins.id }),
+    transaction: r.one.transactions({ from: r.creditEntries.transactionId, to: r.transactions.id }),
+  },
   activities: {
     /** Who acted is one of these three. */
     admin: r.one.admins({ from: r.activities.actorId, to: r.admins.id }),

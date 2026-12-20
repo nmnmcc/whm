@@ -489,6 +489,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   yield* office.staff.staffBilling.addPayment({
     params: { id: placed.invoice.id },
     payload: yield* given(ReceivedPayment, {
+      paidOn: invoice.issuedOn,
       gateway: "banktransfer",
       reference: "SEPA 4711",
       amount: invoice.total.amount,

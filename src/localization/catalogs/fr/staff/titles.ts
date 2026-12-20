@@ -35,6 +35,7 @@ export const titles: StaffTexts["titles"] = {
   Invoice: "Facture",
   Corrections: "Avoirs et notes de débit",
   Transactions: "Transactions",
+  NewTransaction: "Saisir un paiement",
   Quotes: "Devis",
   NewQuote: "Nouveau devis",
   Quote: "Devis",

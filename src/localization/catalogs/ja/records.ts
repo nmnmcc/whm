@@ -40,6 +40,8 @@ export const credit: Messages["credit"] = () => ({
   Applied: ({ invoice: number }) => `請求書 ${number} の支払いに充当`,
   Overpaid: ({ invoice: number }) => `請求書 ${number} の過払い分`,
   FundsAdded: ({ invoice: number }) => `請求書 ${number} によるチャージ`,
+  Received: ({ payment }) => `入金 ${payment}`,
+  PaidOut: ({ payment }) => `出金 ${payment}`,
   InvoiceCancelled: ({ invoice: number }) => `請求書 ${number} の取消による返還`,
   InvoiceReduced: ({ invoice: number }) => `請求書 ${number} の減額による返還`,
   PaymentCredited: ({ payment }) => `支払い ${payment} の残高への返金`,
@@ -113,6 +115,13 @@ export const activity: Messages["activity"] = (format) => ({
     `請求書 ${number} の支払い ${reference} のうち ${format.money(amount)} を残高に振替`,
   ChargeFailed: ({ invoice: number, gateway, reason }) =>
     `${gateway} による請求書 ${number} の自動決済に失敗：${reason}`,
+  MoneyReceived: ({ amount, gateway, reference }) =>
+    `${gateway} で請求書のない ${format.money(amount)} を受領（${reference}）`,
+  MoneyPaidOut: ({ amount, gateway, reference }) =>
+    `${gateway} で顧客に ${format.money(amount)} を出金（${reference}）`,
+  MoneyReturned: ({ amount, reference }) => `入金 ${reference} のうち請求書のない ${format.money(amount)} を返金`,
+  MoneyStruck: ({ amount, reference }) => `入出金 ${reference} の ${format.money(amount)} の記録を取消`,
+  TransactionEdited: ({ reference }) => `入出金 ${reference} を編集`,
   PaymentMissing: ({ invoice: number }) => `請求書 ${number} の入金が期日までに確認できませんでした`,
   CreditAdjusted: ({ amount, note }) => `残高を ${format.money(amount)} 調整：${note}`,
   PayMethodKept: ({ label }) => `お支払い方法 ${label} を保存`,

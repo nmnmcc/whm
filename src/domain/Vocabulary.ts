@@ -71,6 +71,10 @@ export type Standing = typeof Standing.Type;
 export const DocumentKind = Schema.Literals(["invoice", "proforma", "credit_note", "debit_note"]);
 export type DocumentKind = typeof DocumentKind.Type;
 
+/** What moved money, or took a movement out of the books that never was one. */
+export const TransactionKind = Schema.Literals(["payment", "payout", "refund", "strike"]);
+export type TransactionKind = typeof TransactionKind.Type;
+
 /** What corrects an invoice that was issued: it takes something back, or adds something. */
 export const CorrectionKind = DocumentKind.pick(["credit_note", "debit_note"]);
 export type CorrectionKind = typeof CorrectionKind.Type;

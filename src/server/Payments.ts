@@ -107,7 +107,7 @@ const bookPayment = Effect.fnUntraced(function* (gateway: GatewayName, event: Ex
 });
 
 /** What staff said about a refund that they make. */
-type Terms = Pick<Refund, "notify" | "reason">;
+type Terms = Pick<Refund, "invoiceId" | "notify" | "reason">;
 
 /** A refund that was made at the processor is news for the customer. */
 const unasked: Terms = { notify: true, reason: "" };
@@ -116,24 +116,38 @@ const unasked: Terms = { notify: true, reason: "" };
 const reasonFor = ({ reason }: Terms) =>
   reason === "" ? Effect.map(accountWording, ({ messages }) => messages.invoice.refunded) : Effect.succeed(reason);
 
+interface Returned {
+  readonly invoiceId: InvoiceId;
+  readonly amount: Amount.Amount;
+  readonly correctionId: CorrectionId | null;
+}
+
 /** Tells the customer about money that goes back, with the credit note that it took. */
 const tell = Effect.fnUntraced(function* (
   _tag: "PaymentCredited" | "PaymentRefunded",
-  invoiceId: InvoiceId,
-  amount: Amount.Amount,
-  { correctionId }: { readonly correctionId: CorrectionId | null },
+  { amount, ...returned }: Returned,
 ) {
   const { customer } = yield* Account;
-  yield* mailCustomer(customer.id, { _tag, invoiceId, correctionId, amount: yield* accountMoney(amount) });
+  yield* mailCustomer(customer.id, { _tag, ...returned, amount: yield* accountMoney(amount) });
 });
 
 /** Books a refund of the locked account. Answers whether it was new. */
 const payBack = Effect.fnUntraced(function* (id: TransactionId, amount: Amount.Amount, refund: string, terms: Terms) {
-  const { invoice, payment } = yield* Ledger.paymentOf(id);
-  const made = yield* Ledger.payBack(invoice, payment, amount, refund, yield* reasonFor(terms));
-  if (Option.isSome(made) && terms.notify) yield* tell("PaymentRefunded", invoice.id, amount, made.value);
-  return Option.isSome(made);
+  const payment = yield* Ledger.movementOf(id);
+  const sources = yield* Ledger.sourcesOf(payment, amount, terms.invoiceId);
+  const made = yield* Ledger.payBack(payment, sources, refund, yield* reasonFor(terms));
+  if (Option.isNone(made)) return false;
+  if (terms.notify) yield* Effect.forEach(made.value, (each) => tell("PaymentRefunded", each), { discard: true });
+  return true;
 });
+
+/** Whose some money is, for someone who may see that of every customer. */
+const ownerOf = (id: TransactionId) =>
+  Database.use(({ read }) => read.query.transactions.findFirst({ where: { id }, columns: { customerId: true } })).pipe(
+    asked,
+    inquiry,
+    Effect.map(Struct.get("customerId")),
+  );
 
 const bookRefund = Effect.fnUntraced(function* (
   gateway: GatewayName,
@@ -141,16 +155,11 @@ const bookRefund = Effect.fnUntraced(function* (
   terms: Terms,
 ) {
   const { read } = yield* Database;
-  const { id, invoice } = yield* inquiry(
-    asked(
-      read.query.transactions.findFirst({
-        where: { gateway, reference: event.payment },
-        with: { invoice: { columns: { customerId: true } } },
-      }),
-    ),
+  const { customerId, id } = yield* inquiry(
+    asked(read.query.transactions.findFirst({ where: Ledger.called(gateway, event.payment) })),
   );
   yield* operation(
-    withAccount(invoice.customerId)(
+    withAccount(customerId)(
       Effect.gen(function* () {
         yield* payBack(id, yield* inAccountCurrency(event.amount), event.reference, terms);
       }),
@@ -421,33 +430,31 @@ export const collect = Effect.fn("Payments.collect")(function* (id: InvoiceId, m
   return yield* chargeNow(yield* subjectOf(id), methodId);
 });
 
-/** What is left of a payment after its refunds. */
-const refundable = Effect.fnUntraced(function* ({ id, amount }: Ledger.Transaction) {
-  const { read } = yield* Database;
-  const refunds = yield* read.query.transactions.findMany({ where: { refundOf: id }, columns: { amount: true } });
-  return Amount.sum(amount, Amount.sumAll(Array.map(refunds, Struct.get("amount"))));
-});
-
 const refundThroughGateway = Effect.fnUntraced(function* (
   customerId: CustomerId,
   id: TransactionId,
   amount: Amount.Amount,
   terms: Terms,
 ) {
-  const { money, payment, rest } = yield* inquiry(
+  const { left, money, payment } = yield* inquiry(
     ofAccount(customerId)(
       Effect.gen(function* () {
         const { read } = yield* Database;
         const { customer } = yield* Account;
-        const { invoice, ...found } = yield* asked(
-          read.query.transactions.findFirst({ where: { id, refundOf: { isNull: true } }, with: { invoice: true } }),
+        const found = yield* asked(
+          read.query.transactions.findFirst({
+            where: { id, refundOf: { isNull: true }, strikeOf: { isNull: true } },
+            with: { ...Ledger.withShares, credit: { columns: { id: true } } },
+          }),
         );
-        const left = yield* refundable(found);
-        if (amount > left) return yield* Ledger.refuse("transactions_refund_limit");
-        // What the invoice does not hold any more has become credit, which the customer may have spent.
-        if (amount > Amount.sum(Ledger.heldBy(invoice), customer.credit))
-          return yield* Ledger.refuse("amount_exceeds_credit");
-        return { payment: found, rest: left, money: yield* accountMoney(amount) };
+        const sources = yield* Ledger.sourcesOf(found, amount, terms.invoiceId);
+        const ids = Array.filter(Array.map(sources, Struct.get("invoiceId")), Predicate.isNotNull);
+        const invoices = yield* read.query.invoices.findMany({ where: { id: { in: ids } } });
+        const noted = Array.isReadonlyArrayEmpty(found.credit) ? Ledger.leftOf(found).rest : Amount.zero;
+        // What nobody holds any more has become credit, which the customer may have spent.
+        const there = Amount.sumAll([noted, customer.credit, ...Array.map(invoices, Ledger.heldBy)]);
+        if (amount > there) return yield* Ledger.refuse("amount_exceeds_credit");
+        return { payment: found, left: Ledger.leftOf(found).total, money: yield* accountMoney(amount) };
       }),
     ),
   );
@@ -457,35 +464,37 @@ const refundThroughGateway = Effect.fnUntraced(function* (
   if (opened.refund === undefined) return yield* Ledger.refuse("module_unavailable");
   // What is left tells a second refund of the same amount from a repeated call.
   const events = yield* opened
-    .refund(reference, money, `${id}:${rest}`)
+    .refund(reference, money, `${id}:${left}`)
     .pipe(Modules.logged(gateway, "refund", reference));
   return yield* book(gateway, events, terms);
+});
+
+/** Turns a payment or a part of it into credit, which its invoices give. */
+const turnIntoCredit = Effect.fnUntraced(function* (id: TransactionId, amount: Amount.Amount, terms: Terms) {
+  const payment = yield* Ledger.movementOf(id);
+  const sources = yield* Ledger.sourcesOf(payment, amount, terms.invoiceId);
+  const reason = yield* reasonFor(terms);
+  yield* Effect.forEach(
+    sources,
+    Effect.fnUntraced(function* ({ amount: part, invoiceId }) {
+      // What no invoice got is credit already, or staff have said that it shall be none.
+      if (invoiceId === null) return yield* Ledger.refuse("amount_exceeds_balance");
+      const made = yield* Ledger.refundToCredit(yield* Ledger.invoiceOf(invoiceId), payment, part, reason);
+      return terms.notify ? yield* tell("PaymentCredited", { invoiceId, amount: part, ...made }) : undefined;
+    }),
+    { discard: true },
+  );
 });
 
 /** Pays back a payment or a part of it. Answers whether that is booked; if not, the processor will tell. */
 export const refund = Effect.fn("Payments.refund")(
   function* (id: TransactionId, { amount, way, ...terms }: Refund) {
-    const { read } = yield* Database;
-    const { invoice } = yield* inquiry(
-      asked(
-        read.query.transactions.findFirst({
-          where: { id },
-          columns: { id: true },
-          with: { invoice: { columns: { customerId: true } } },
-        }),
-      ),
-    );
-    const { customerId } = invoice;
+    const customerId = yield* ownerOf(id);
     if (way._tag === "Gateway") return yield* refundThroughGateway(customerId, id, amount, terms);
     yield* operation(
       withAccount(customerId)(
         Effect.gen(function* () {
-          if (way._tag === "Credit") {
-            const { invoice: held, payment } = yield* Ledger.paymentOf(id);
-            if (amount > (yield* refundable(payment))) return yield* Ledger.refuse("transactions_refund_limit");
-            const made = yield* Ledger.refundToCredit(held, payment, amount, yield* reasonFor(terms));
-            return terms.notify ? yield* tell("PaymentCredited", held.id, amount, made) : undefined;
-          }
+          if (way._tag === "Credit") return yield* turnIntoCredit(id, amount, terms);
           const isNew = yield* payBack(id, amount, way.reference, terms);
           return isNew ? undefined : yield* Ledger.refuse("transactions_reference_taken");
         }),
@@ -496,26 +505,14 @@ export const refund = Effect.fn("Payments.refund")(
   (effect, id) => exclusively(`payment:${id}`)(effect),
 );
 
-/** Takes a payment out of the books that never was one, so that its invoice is owed again. */
-export const strike = (id: TransactionId) =>
-  operation(
-    Effect.gen(function* () {
-      const writer = yield* Writer;
-      const { invoice } = yield* asked(
-        writer.query.transactions.findFirst({
-          where: { id },
-          columns: { id: true },
-          with: { invoice: { columns: { customerId: true } } },
-        }),
-      );
-      yield* withAccount(invoice.customerId)(
-        Effect.gen(function* () {
-          const found = yield* Ledger.paymentOf(id);
-          yield* Ledger.strike(found.invoice, found.payment);
-        }),
-      );
-    }),
-  ).pipe(exclusively(`payment:${id}`));
+/** Takes money out of the books that never moved. The invoices that it paid are owed again. */
+export const strike = Effect.fn("Payments.strike")(
+  function* (id: TransactionId) {
+    const customerId = yield* ownerOf(id);
+    yield* operation(withAccount(customerId)(Effect.flatMap(Ledger.movementOf(id), Ledger.strike)));
+  },
+  (effect, id) => exclusively(`payment:${id}`)(effect),
+);
 
 /** The processors that customers can pay with. */
 export const available = remembering<ReadonlyArray<GatewayName>>()(

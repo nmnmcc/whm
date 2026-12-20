@@ -17,7 +17,10 @@ const format = Format.make({ language: "en", region: null, timeZone: DateTime.zo
  * credit note took back and a debit note added.
  */
 const below = (status: InvoiceStatus, payments: ReadonlyArray<number>, credit = 0, returned = 0, added = 0) => {
-  const amounts = Array.map(payments, (amount) => ({ amount: Amount.make(amount) }));
+  const amounts = Array.map(payments, (amount) => ({
+    kind: amount < 0 ? ("refund" as const) : ("payment" as const),
+    amount: Amount.make(amount),
+  }));
   const rows = settlementOf(
     {
       total,

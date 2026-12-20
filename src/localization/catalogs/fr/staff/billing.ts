@@ -6,7 +6,6 @@ const plural = pluralOf("fr");
 export const billing: StaffTexts["billing"] = {
   overdue: "En retard",
   pdf: "Ouvrir en PDF",
-  refund: "Remboursement",
   fee: "Frais",
   internalNote: "Note interne",
   onlyStaff: "Seule l’équipe la voit.",
@@ -183,12 +182,36 @@ export const billing: StaffTexts["billing"] = {
     reasonHint: "Si le remboursement donne lieu à un avoir, il y figure.",
     notify: "Prévenir le client par e-mail",
     strike: "Retirer des comptes",
-    strikeQuestion: (reference: string) => `${reference} n’est-il pas un paiement de cette facture ?`,
-    strikeConsequence:
-      "La facture est de nouveau à payer, et la période concernée redevient impayée. Aucun argent ne circule.",
   },
   transactions: {
     search: "Référence",
+  },
+  money: {
+    paidOn: "Date du paiement",
+    receiveHint: "Pour l’argent reçu sans prestataire de paiement, par exemple un virement pour plusieurs factures.",
+    payOut: "Saisir un versement au client",
+    payOutHint:
+      "Pour l’argent que vous avez versé au client. Ceci ne fait que le noter : aucun argent n’est transféré. Ce qui concerne une facture se rembourse sur la page de la facture.",
+    invoices: "Quelles factures paie-t-il ?",
+    invoicesHint: "Elles sont réglées dans l’ordre où vous les choisissez, jusqu’à épuisement du montant.",
+    owed: (number, amount, due) => `${number} : ${amount}, échéance le ${due}`,
+    rest: "Reste",
+    asCredit: "Le reste devient du crédit du client",
+    fromCredit: "Le déduire du crédit du client",
+    notedHint: "Sinon, il est seulement noté.",
+    asCreditNow: "En crédit",
+    notedBy: "Saisi par",
+    notedOn: "Saisi le",
+    processor: "Prestataire de paiement",
+    struck: "Retiré des comptes",
+    again: "Saisir à nouveau",
+    editHint:
+      "Le montant et les factures réglées sont définitifs. S’ils sont faux, retirez le paiement des comptes et saisissez-le à nouveau.",
+    noteHint: "Le prestataire de paiement l’a signalé : seule votre note peut être modifiée.",
+    strikeQuestion: (reference) => `L’argent de ${reference} n’a-t-il jamais été transféré ?`,
+    strikeConsequence:
+      "Les factures qu’il a réglées sont de nouveau à payer, et le crédit obtenu est repris. Aucun argent n’est transféré.",
+    related: "Opérations liées",
   },
   quotes: {
     search: "Numéro ou objet",

@@ -2,6 +2,7 @@
 import { Predicate, Schema } from "effect";
 
 import { GatewayName, gateways, PanelName, panels, RegistrarName, registrars } from "#domain/Modules";
+import type { PaymentView } from "#domain/Payments";
 import { Cell } from "#domain/Reports";
 
 import type { Messages, ModuleWords } from "./Messages.ts";
@@ -20,6 +21,15 @@ export const moduleName = (name: string, { bankTransfer }: Pick<ModuleWords, "ba
       : isPanel(name)
         ? panels[name].label
         : name;
+
+/** How money moved, and what that was if it was no payment. */
+export const wayOf = (
+  { gateway, kind }: Pick<PaymentView, "gateway" | "kind">,
+  { bankTransfer, document, vocabulary }: Pick<Messages, "document" | "vocabulary"> & Pick<ModuleWords, "bankTransfer">,
+): string => {
+  const way = moduleName(gateway, { bankTransfer });
+  return kind === "payment" ? way : document.moved(vocabulary.transactionKind[kind], way);
+};
 
 export const cellText = (
   cell: Cell,

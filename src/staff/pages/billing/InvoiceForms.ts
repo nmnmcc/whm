@@ -8,17 +8,17 @@ import * as Form from "#components/Form";
 import { Words } from "#components/Words";
 import { addDays, max } from "#domain/CalendarDate";
 import { PaymentAwaited, usualWait } from "#domain/Hold";
-import { InvoiceId, TransactionId } from "#domain/Ids";
+import { InvoiceId } from "#domain/Ids";
 import { Deferral, InvoiceEdit, StaffInvoiceView, usualDays, Withdrawal } from "#domain/Invoices";
-import { GatewayName } from "#domain/Modules";
-import { ReceivedPayment, Refund, StaffPaymentView } from "#domain/Payments";
-import { moduleName } from "#localization/Cells";
+import { ReceivedPayment, StaffPaymentView } from "#domain/Payments";
 
 import { commands } from "../../Client.ts";
 import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { InvoiceFields } from "./InvoiceFields.ts";
+import { MoneyFields } from "./MoneyFields.ts";
+import { RefundForm } from "./RefundForm.ts";
 import { TimeField } from "./TimeField.ts";
 
 class EditInvoice extends UiHttpApi.CommandService<EditInvoice>()("staff/EditInvoice", {
@@ -46,11 +46,6 @@ class AwaitInvoice extends UiHttpApi.CommandService<AwaitInvoice>()("staff/Await
   group: "staffBilling",
   endpoint: "holdInvoice",
 }) {}
-class PayBack extends UiHttpApi.CommandService<PayBack>()("staff/PayBack", {
-  ...commands,
-  group: "staffBilling",
-  endpoint: "refund",
-}) {}
 
 const EditForm = Form.about("InvoiceForm", InvoiceId, {
   input: InvoiceEdit,
@@ -77,26 +72,11 @@ const AwaitForm = Form.about("AwaitForm", InvoiceId, {
   command: AwaitInvoice,
   args: (payload, id) => ({ params: { id }, payload }),
 });
-const RefundForm = Form.about("RefundForm", TransactionId, {
-  input: Refund,
-  command: PayBack,
-  args: (payload, id) => ({ params: { id }, payload }),
-});
 
 /** Whether it has happened already. If not, the processor will tell. */
 const Finished = { Finished: { isBooked: Schema.Boolean } };
 const Message = UiSchema.TaggedEnum(Finished);
 const Events = UiSchema.TaggedEnum(Finished);
-
-/** A processor that can send money back. A bank cannot be asked to. */
-const isProcessor = Schema.is(GatewayName.pick(["paypal", "stripe"]));
-
-type Way = (typeof Refund.Encoded)["way"];
-const ways: Readonly<Record<Way["_tag"], Way>> = {
-  Credit: { _tag: "Credit" },
-  Gateway: { _tag: "Gateway" },
-  External: { _tag: "External", reference: "" },
-};
 
 export const InvoiceForms = Html.component({
   name: "InvoiceForms",
@@ -122,7 +102,7 @@ export const InvoiceForms = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { messages, today } = words;
-      const { common, document } = messages;
+      const { common } = messages;
       const { billing } = texts;
       const { invoice: own, refunding } = billing;
       const { invoice, open } = h.props;
@@ -171,40 +151,42 @@ export const InvoiceForms = Html.component({
           },
         });
 
-      const paying = () => {
-        const gateways: ReadonlyArray<string> = invoice.ways?.gateways ?? [];
-        return PaymentForm(h, {
+      const paying = () =>
+        PaymentForm(h, {
           props: {
             subject: id,
-            initial: { gateway: gateways[0] ?? "", reference: "", amount: invoice.balance.amount, fee: 0, note: "" },
+            initial: {
+              paidOn: today,
+              gateway: invoice.ways?.gateways[0] ?? "",
+              reference: "",
+              amount: invoice.balance.amount,
+              fee: 0,
+              note: "",
+            },
           },
           onEmit,
           view: (form) => {
             const fields = Fields.of(h, words, form);
-            const gateway = fields.cell("gateway");
-            const isKnown = Array.contains(gateways, gateway.value);
             return fields.form(
               h.p(own.enterHint),
-              fields.select(
-                { ...gateway, path: "way", value: isKnown ? gateway.value : "" },
+              MoneyFields(
+                h,
+                { texts, words },
+                fields,
                 {
-                  label: document.method,
-                  options: [
-                    ...Array.map(gateways, (value) => ({ value, label: moduleName(value, words.messages) })),
-                    { value: "", label: own.otherWay },
-                  ],
+                  paidOn: fields.cell("paidOn"),
+                  gateway: fields.cell("gateway"),
+                  reference: fields.cell("reference"),
+                  amount: fields.cell("amount"),
+                  fee: fields.cell("fee"),
+                  note: fields.cell("note"),
                 },
+                currency,
               ),
-              !isKnown && fields.text(gateway, { label: own.nameOfWay }),
-              fields.text(fields.cell("reference"), { label: document.reference, hint: own.referenceHint }),
-              fields.amount(fields.cell("amount"), currency, { label: document.amount }),
-              fields.amount(fields.cell("fee"), currency, { label: billing.fee, hint: own.feeHint }),
-              fields.text(fields.cell("note"), { label: billing.internalNote, hint: billing.onlyStaff }),
               fields.finish(common.save, back),
             );
           },
         });
-      };
 
       const cancelling = () =>
         CancelForm(h, {
@@ -254,39 +236,8 @@ export const InvoiceForms = Html.component({
 
       const payingBack = ({ gateway, id: payment, refundable }: StaffPaymentView) =>
         RefundForm(h, {
-          props: { subject: payment, initial: { amount: refundable, way: ways.Credit, reason: "", notify: true } },
-          onEmit: { Sent: ({ result }) => Message.Finished(result) },
-          view: (form) => {
-            const fields = Fields.of(h, words, form);
-            const way = fields.cell("way");
-            const kind: Form.Cell<Way["_tag"], typeof Refund.Encoded> = {
-              path: "way",
-              value: way.value._tag,
-              set: (tag) => way.set(ways[tag]),
-            };
-            return fields.form(
-              fields.amount(fields.cell("amount"), currency, { label: document.amount }),
-              fields.select(kind, {
-                label: refunding.way,
-                options: [
-                  { value: "Credit", label: refunding.credit },
-                  ...(isProcessor(gateway)
-                    ? [{ value: "Gateway" as const, label: refunding.gateway(moduleName(gateway, words.messages)) }]
-                    : []),
-                  { value: "External", label: refunding.external },
-                ],
-              }),
-              way.value._tag === "Gateway" && h.p.class("notice notice-warn").children(refunding.gatewayHint),
-              way.value._tag === "External" &&
-                fields.text(Form.at({ ...way, value: way.value }, "reference"), {
-                  label: document.reference,
-                  hint: refunding.externalHint,
-                }),
-              fields.text(fields.cell("reason"), { label: refunding.reason, hint: refunding.reasonHint }),
-              fields.checkbox(fields.cell("notify"), { label: refunding.notify }),
-              fields.finish(refunding.title, back),
-            );
-          },
+          props: { id: payment, gateway, refundable, currency, invoiceId: id, back },
+          onEmit: { Sent: ({ isBooked }) => Message.Finished({ isBooked }) },
         });
 
       return h.section.class("card stack").children(
@@ -312,6 +263,5 @@ export const InvoiceForms = Html.component({
       CancelInvoice.layer,
       DeferInvoice.layer,
       AwaitInvoice.layer,
-      PayBack.layer,
     ]),
   );

@@ -18,11 +18,15 @@ export const CreditReason = Schema.TaggedUnion({
   /** What an invoice held when it was withdrawn or became cheaper. */
   InvoiceCancelled: Invoice,
   InvoiceReduced: Invoice,
+  /** Money arrived for no invoice, or more than its invoices needed. */
+  Received: { payment: Schema.String },
+  /** It was paid to the customer. */
+  PaidOut: { payment: Schema.String },
   /** A payment was turned into credit instead of being paid back. */
   PaymentCredited: { payment: Schema.String },
   /** Money was paid back that had become credit. */
   RefundTaken: { refund: Schema.String },
-  /** A payment whose money had become credit turned out to be none. */
+  /** A payment whose money had become credit turned out to be none, or one whose money was taken from it. */
   PaymentStruck: { payment: Schema.String },
   /** Money was paid back whose credit was spent already. */
   WrittenOff: { refund: Schema.String },

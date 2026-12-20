@@ -13,6 +13,7 @@ import { inquiry, operation } from "../Operation.ts";
 import * as Payments from "../Payments.ts";
 import * as Renewals from "../Renewals.ts";
 import * as Rewriting from "../Rewriting.ts";
+import * as Transactions from "../Transactions.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { change, read } from "./Customers.ts";
 import { explained, summarized } from "./Elsewhere.ts";
@@ -86,7 +87,12 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
       operation(Billing.withOwnerOf(params.id)(Billing.notePayment(params.id, payload))),
     charge: ({ params, payload }) => Effect.map(explained(Payments.collect(params.id, payload.payMethodId)), outcome),
     payFromCredit: ({ params }) => operation(Billing.withOwnerOf(params.id)(Billing.payFromCredit(params.id))),
-    transactions: ({ query }) => inquiry(Billing.transactions(query)),
+    transactions: ({ query }) => inquiry(Transactions.list(query)),
+    transaction: ({ params }) => inquiry(Transactions.view(params.id)),
+    editTransaction: ({ params, payload }) =>
+      operation(Transactions.withOwnerOf(params.id)(Transactions.edit(params.id, payload))),
+    receiveMoney: (request) => change(Transactions.receive(request.payload))(request),
+    payMoneyOut: (request) => change(Transactions.payOut(request.payload))(request),
     refund: ({ params, payload }) => Effect.map(explained(Payments.refund(params.id, payload)), outcome),
     strikePayment: ({ params }) => explained(Payments.strike(params.id)),
     credit: (request) => read(Billing.staffCreditList(request.query))(request),

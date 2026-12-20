@@ -35,6 +35,7 @@ export const titles: StaffTexts["titles"] = {
   Invoice: "帳單",
   Corrections: "貸項與借項通知單",
   Transactions: "交易紀錄",
+  NewTransaction: "登記付款",
   Quotes: "報價單",
   NewQuote: "新增報價單",
   Quote: "報價單",

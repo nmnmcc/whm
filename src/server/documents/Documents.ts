@@ -1,14 +1,13 @@
 /** Invoices, what corrects them, and quotes as files: what is written on them, in the language and with the customs of their reader. */
-import { Array, DateTime, Effect, HashSet, Layer, Match, Predicate, String, Struct } from "effect";
+import { Array, Effect, HashSet, Layer, Match, Predicate, String, Struct } from "effect";
 
 import type { Amount } from "#domain/Amount";
-import * as CalendarDate from "#domain/CalendarDate";
 import type { CorrectionId, CustomerId, InvoiceId, QuoteId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { Party } from "#domain/Party";
 import * as Tax from "#domain/Tax";
 import type { InvoiceStatus, QuoteStage } from "#domain/Vocabulary";
-import { moduleName } from "#localization/Cells";
+import { wayOf } from "#localization/Cells";
 import { settlementOf, sumsOf } from "#localization/Sums";
 import { taxIdOf } from "#localization/TaxId";
 
@@ -20,6 +19,7 @@ import * as Issuing from "../Issuing.ts";
 import { type Enclosure, Enclosures } from "../mail/Enclosures.ts";
 import { Account, asked, inquiry, Office } from "../Operation.ts";
 import * as Quotes from "../Quotes.ts";
+import { movementFrom } from "../Transactions.ts";
 import { type Wording, wordingFor } from "../Wording.ts";
 import { type Han, hanOf } from "./Fonts.ts";
 import { Printer } from "./Printer.ts";
@@ -102,7 +102,7 @@ const tones: Readonly<Record<InvoiceStatus, "calm" | "good" | "urgent">> = {
 export const invoicePdf = Effect.fn("Documents.invoicePdf")(function* (id: InvoiceId, customerId?: CustomerId) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
-  const { corrections, customer, items, replaces, transactions, ...invoice } = yield* asked(
+  const { allocations, corrections, customer, items, replaces, ...invoice } = yield* asked(
     read.query.invoices.findFirst({
       where: {
         id,
@@ -118,22 +118,21 @@ export const invoicePdf = Effect.fn("Documents.invoicePdf")(function* (id: Invoi
         },
         corrections: { columns: { kind: true, number: true, total: true }, orderBy: { id: "asc" } },
         replaces: { columns: { number: true }, orderBy: { id: "asc" } },
-        transactions: {
-          columns: { gateway: true, reference: true, amount: true, createdAt: true },
-          orderBy: { id: "asc" },
+        allocations: {
+          with: { transaction: true },
+          orderBy: { transactionId: "asc" },
         },
       },
     }),
   );
-  const { buyer, credit, dueAsIssued, dueOn, isFinal, language, notes, paid, paidAt, proforma, seller, status, total } =
+  const { buyer, credit, dueAsIssued, dueOn, isFinal, language, notes, paid, paidOn, proforma, seller, status, total } =
     invoice;
   const currency = customer.money;
+  const payments = Array.map(allocations, ({ amount, transaction }) => movementFrom(transaction, amount));
   const wording = wordingFor({ language, region: buyer.country, timeZone: null }, settings);
   const { format, messages } = wording;
   const { document } = messages;
   const money = (amount: Amount) => format.money({ amount, currency });
-  const dayOf = (instant: DateTime.Utc) =>
-    format.day(CalendarDate.ofInstant(DateTime.setZone(instant, settings.timeZone)));
   const policy = Corrections.policyOf(invoice);
   return yield* publish({
     ...letterhead({ buyer, seller, language, wording }),
@@ -153,7 +152,9 @@ export const invoicePdf = Effect.fn("Documents.invoicePdf")(function* (id: Invoi
         ? []
         : [{ label: document.replaces, value: format.list(Array.map(replaces, ({ number }) => number ?? "")) }]),
       // Something may have been added since it was paid.
-      ...(Predicate.isNull(paidAt) || status === "unpaid" ? [] : [{ label: document.paidOn, value: dayOf(paidAt) }]),
+      ...(Predicate.isNull(paidOn) || status === "unpaid"
+        ? []
+        : [{ label: document.paidOn, value: format.day(paidOn) }]),
     ],
     subject: "",
     items: {
@@ -176,9 +177,9 @@ export const invoicePdf = Effect.fn("Documents.invoicePdf")(function* (id: Invoi
         },
         wording,
       ),
-      ...settlementOf({ corrections, credit, currency, paid, payments: transactions, status, total }, wording),
+      ...settlementOf({ corrections, credit, currency, paid, payments, status, total }, wording),
     ],
-    payments: Array.isReadonlyArrayEmpty(transactions)
+    payments: Array.isReadonlyArrayEmpty(payments)
       ? null
       : {
           title: document.payments,
@@ -189,11 +190,11 @@ export const invoicePdf = Effect.fn("Documents.invoicePdf")(function* (id: Invoi
               { title: document.reference, kind: "text" },
               { title: document.amount, kind: "number" },
             ],
-            rows: Array.map(transactions, ({ amount, createdAt, gateway, reference }) => [
-              dayOf(createdAt),
-              moduleName(gateway, messages.modules),
-              reference,
-              money(amount),
+            rows: Array.map(payments, (moved) => [
+              format.day(moved.paidOn),
+              wayOf(moved, { ...messages, ...messages.modules }),
+              moved.reference,
+              money(moved.amount),
             ]),
           },
         },

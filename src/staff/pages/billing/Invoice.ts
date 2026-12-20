@@ -7,13 +7,13 @@ import * as Action from "#components/Action";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
-import { Badge, Day, Facts, Moment } from "#components/Show";
+import { Badge, Day, Facts } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { InvoiceId, TransactionId } from "#domain/Ids";
+import { InvoiceId } from "#domain/Ids";
 import type { StaffInvoiceView } from "#domain/Invoices";
 import { addressIn } from "#domain/Site";
-import { moduleName } from "#localization/Cells";
+import { wayOf } from "#localization/Cells";
 import { settlementOf, sumsOf } from "#localization/Sums";
 
 import { addresses, commands, queries } from "../../Client.ts";
@@ -33,22 +33,11 @@ class GetInvoice extends UiHttpApi.QueryService<GetInvoice>()("staff/GetInvoice"
   endpoint: "invoice",
 }) {}
 
-class StrikePayment extends UiHttpApi.CommandService<StrikePayment>()("staff/StrikePayment", {
-  ...commands,
-  group: "staffBilling",
-  endpoint: "strikePayment",
-}) {}
-
 class CopyInvoice extends UiHttpApi.CommandService<CopyInvoice>()("staff/CopyInvoice", {
   ...commands,
   group: "staffBilling",
   endpoint: "copyInvoice",
 }) {}
-
-const StrikeButton = Action.make("StrikeButton", TransactionId, {
-  command: StrikePayment,
-  args: (id) => ({ params: { id } }),
-});
 
 const CopyButton = Action.make("CopyInvoiceButton", InvoiceId, {
   command: CopyInvoice,
@@ -122,18 +111,24 @@ export const Invoice = Html.component({
             rows: all,
             key: (one) => one.id,
             columns: [
-              { name: document.day, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+              {
+                name: document.day,
+                cell: ({ id: transaction, paidOn }) =>
+                  h.a
+                    .attr("href", StaffRoute.Transaction.href({ params: { id: transaction } }))
+                    .children(format.day(paidOn)),
+              },
               {
                 name: document.method,
-                cell: ({ gateway, refundOf }) =>
-                  h.div
-                    .class("row")
-                    .children(moduleName(gateway, messages), refundOf !== null && Badge(h, "quiet", billing.refund)),
+                cell: (payment) => wayOf(payment, messages),
               },
               {
                 name: document.reference,
-                cell: ({ note, reference }) =>
-                  h.div(reference, note !== "" && h.div.class("faint small").children(note)),
+                cell: ({ isStruck, note, reference }) =>
+                  h.div(
+                    h.div.class("row").children(reference, isStruck && Badge(h, "quiet", billing.money.struck)),
+                    note !== "" && h.div.class("faint small").children(note),
+                  ),
               },
               {
                 name: billing.fee,
@@ -147,23 +142,9 @@ export const Invoice = Html.component({
                 cell: (payment) =>
                   payment.refundable > 0 &&
                   visit.may("billing.refunds") &&
-                  h.div.class("row").children(
-                    h.a
-                      .attr("href", StaffRoute.Invoice.href({ params: { id }, search: { refund: payment.id } }))
-                      .children(billing.refunding.title),
-                    StrikeButton(h, {
-                      key: payment.id,
-                      props: {
-                        subject: payment.id,
-                        label: billing.refunding.strike,
-                        look: "plain",
-                        doubt: {
-                          question: billing.refunding.strikeQuestion(payment.reference),
-                          consequence: billing.refunding.strikeConsequence,
-                        },
-                      },
-                    }),
-                  ),
+                  h.a
+                    .attr("href", StaffRoute.Invoice.href({ params: { id }, search: { refund: payment.id } }))
+                    .children(billing.refunding.title),
               },
             ],
           }),
@@ -195,7 +176,7 @@ export const Invoice = Html.component({
         );
 
       const details = (invoice: StaffInvoiceView) => {
-        const { customer, dueOn, hold, issuedOn, notes, orders, paidAt, replacedBy, replaces, status, total } = invoice;
+        const { customer, dueOn, hold, issuedOn, notes, orders, paidOn, replacedBy, replaces, status, total } = invoice;
         const { currency } = total;
         const money = (amount: (typeof total)["amount"]) => format.money({ amount, currency });
         // What debit notes added is on them.
@@ -233,7 +214,7 @@ export const Invoice = Html.component({
             [document.dueOn, Day(h, words, dueOn)],
             [own.awaited, hold?._tag === "Payment" ? Day(h, words, hold.until) : null],
             [own.awaitedReference, hold?._tag === "Payment" ? hold.reference : null],
-            [document.paidOn, paidAt === null ? null : Moment(h, words, paidAt)],
+            [document.paidOn, paidOn === null ? null : Day(h, words, paidOn)],
             [document.replacedBy, replacedBy === null ? null : InvoiceLink(h, words, visit, replacedBy)],
             [
               document.replaces,
@@ -348,4 +329,4 @@ export const Invoice = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetInvoice.layer, StrikePayment.layer, CopyInvoice.layer]));
+  .pipe(Component.provide([GetInvoice.layer, CopyInvoice.layer]));

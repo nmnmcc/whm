@@ -45,6 +45,8 @@ export const credit: Messages["credit"] = () => ({
   Applied: ({ invoice: number }) => `Used for invoice ${number}`,
   Overpaid: ({ invoice: number }) => `Overpayment of invoice ${number}`,
   FundsAdded: ({ invoice: number }) => `Bought with invoice ${number}`,
+  Received: ({ payment }) => `Payment ${payment}`,
+  PaidOut: ({ payment }) => `Paid out: ${payment}`,
   InvoiceCancelled: ({ invoice: number }) => `Returned from cancelled invoice ${number}`,
   InvoiceReduced: ({ invoice: number }) => `Returned from reduced invoice ${number}`,
   PaymentCredited: ({ payment }) => `Refund of payment ${payment}`,
@@ -87,6 +89,14 @@ export const activity: Messages["activity"] = (format) => ({
     `Turned ${format.money(amount)} of payment ${reference} for invoice ${number} into credit`,
   ChargeFailed: ({ invoice: number, gateway, reason }) =>
     `Could not charge invoice ${number} through ${gateway}: ${reason}`,
+  MoneyReceived: ({ amount, gateway, reference }) =>
+    `Received ${format.money(amount)} for no invoice through ${gateway} (${reference})`,
+  MoneyPaidOut: ({ amount, gateway, reference }) =>
+    `Paid ${format.money(amount)} to the customer through ${gateway} (${reference})`,
+  MoneyReturned: ({ amount, reference }) =>
+    `Paid back ${format.money(amount)} of payment ${reference} that was for no invoice`,
+  MoneyStruck: ({ amount, reference }) => `Took ${format.money(amount)} of transaction ${reference} out of the books`,
+  TransactionEdited: ({ reference }) => `Edited transaction ${reference}`,
   PaymentMissing: ({ invoice: number }) => `The payment for invoice ${number} did not arrive in time`,
   CreditAdjusted: ({ amount, note }) => `Changed the credit by ${format.money(amount)}: ${note}`,
   PayMethodKept: ({ label }) => `Saved the payment method ${label}`,

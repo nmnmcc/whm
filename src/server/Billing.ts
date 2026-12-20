@@ -25,13 +25,13 @@ import type {
   Withdrawal,
 } from "#domain/Invoices";
 import { pageOf, size } from "#domain/Page";
-import type { ReceivedPayment, TransactionEntry, TransactionFilter, WaysToPay } from "#domain/Payments";
+import type { ReceivedPayment, WaysToPay } from "#domain/Payments";
 import * as Tax from "#domain/Tax";
 
 import * as Billables from "./Billables.ts";
 import * as Corrections from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
-import { after, containing, given, matching } from "./database/Search.ts";
+import { after, containing, given } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
 import * as Holds from "./Holds.ts";
 import * as Invoices from "./Invoices.ts";
@@ -52,6 +52,7 @@ import {
 import * as Payments from "./Payments.ts";
 import { ofCustomer, ofInvoice, ofOrder } from "./Reference.ts";
 import * as Services from "./Services.ts";
+import { movementFrom } from "./Transactions.ts";
 import { wordingFor } from "./Wording.ts";
 
 /** Runs an effect on the locked account of the customer whose invoice it is. */
@@ -148,7 +149,7 @@ const find = Effect.fnUntraced(function* (id: InvoiceId, customerId?: CustomerId
         replaces: { ...ofInvoice, orderBy: { id: "asc" } },
         items: { orderBy: { id: "asc" } },
         corrections: { orderBy: { id: "asc" } },
-        transactions: { orderBy: { id: "asc" }, with: { refunds: { columns: { amount: true } } } },
+        allocations: { orderBy: { transactionId: "asc" }, with: { transaction: { with: Ledger.withShares } } },
       },
     }),
   );
@@ -177,12 +178,12 @@ const viewOf = Effect.fnUntraced(function* (invoice: Found) {
   const wording = wordingFor({ language: invoice.language, region: invoice.buyer.country, timeZone: null }, settings);
   return {
     ...Struct.omit(entryOf(invoice), ["customer"]),
-    ...Struct.pick(invoice, ["paidAt", "seller", "buyer", "subtotal", "taxInclusive", "paid", "credit", "notes"]),
+    ...Struct.pick(invoice, ["paidOn", "seller", "buyer", "subtotal", "taxInclusive", "paid", "credit", "notes"]),
     ...Struct.pick(invoice, ["replacedBy", "replaces"]),
     lines: Array.map(Invoices.shown(invoice, items, wording), Struct.pick(["id", "description", "amount"])),
     taxes: Tax.charges(Corrections.policyOf(invoice), items),
     corrections: Array.map(invoice.corrections, Struct.pick(["id", "kind", "number", "issuedOn", "reason", "total"])),
-    payments: Array.map(invoice.transactions, Struct.pick(["id", "gateway", "reference", "amount", "createdAt"])),
+    payments: Array.map(invoice.allocations, ({ amount, transaction }) => movementFrom(transaction, amount)),
     ways: invoice.status === "unpaid" ? yield* waysFor(invoice) : null,
   } satisfies InvoiceView;
 });
@@ -199,13 +200,19 @@ const coversTime = ({ kind, periodStart }: Pick<Invoices.Item, "kind" | "periodS
   Array.contains(["service", "addon", "domain_register", "domain_transfer", "domain_renew"], kind);
 const covering = Array.filter<Invoices.Item>(coversTime);
 
-/** What can be paid back of a payment: no more than is left of it, nor than the invoice and the customer still have. */
-const refundableOf = ({ customer, ...invoice }: Found, { amount, refundOf, refunds }: Found["transactions"][number]) =>
-  Predicate.isNotNull(refundOf)
+/** What can be paid back of a payment: no more than the invoice has left of it, nor than it and the customer still hold. */
+const refundableOf = (
+  { customer, ...invoice }: Found,
+  { invoiceId, transaction }: Pick<Found["allocations"][number], "invoiceId" | "transaction">,
+) =>
+  Predicate.isNotNull(transaction.refundOf) || Predicate.isNotNull(transaction.strikeOf)
     ? Amount.zero
-    : Amount.min(
-        Amount.sum(amount, Amount.sumAll(Array.map(refunds, Struct.get("amount")))),
-        Amount.sum(Ledger.heldBy(invoice), customer.credit),
+    : pipe(
+        Ledger.leftOf(transaction).parts,
+        Array.filter((part) => part.invoiceId === invoiceId),
+        Array.map(Struct.get("amount")),
+        Amount.sumAll,
+        (left) => Amount.min(left, Amount.sum(Ledger.heldBy(invoice), customer.credit)),
       );
 
 /** An invoice as staff see it. */
@@ -222,9 +229,10 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
       ...Struct.pick(item, ["serviceId", "domainId", "correctionId"]),
       coversTime: coversTime(item),
     })),
-    payments: Array.map(invoice.transactions, (transaction) => ({
-      ...Struct.omit(transaction, ["invoiceId", "refunds"]),
-      refundable: refundableOf(invoice, transaction),
+    payments: Array.map(invoice.allocations, (allocation) => ({
+      ...movementFrom(allocation.transaction, allocation.amount),
+      ...Struct.pick(allocation.transaction, ["note", "isStruck", "fee"]),
+      refundable: refundableOf(invoice, allocation),
     })),
   } satisfies StaffInvoiceView;
 });
@@ -461,36 +469,4 @@ export const staffCorrections = Effect.fn("Billing.staffCorrections")(function* 
 export const corrections = Effect.fn("Billing.corrections")(function* (filter: CorrectionFilter) {
   const { customer } = yield* Account;
   return pageOf(Array.map(yield* selectCorrections({ ...filter, customerId: customer.id }), Struct.omit(["customer"])));
-});
-
-/** The payments and refunds that match, the latest first. */
-export const transactions = Effect.fn("Billing.transactions")(function* ({
-  before,
-  customerId,
-  invoiceId,
-  search,
-}: TransactionFilter) {
-  const { read } = yield* Database;
-  const found = yield* read.query.transactions.findMany({
-    where: {
-      id: after(before),
-      invoiceId: given(invoiceId),
-      invoice: { customerId: given(customerId) },
-      RAW: ({ reference }) => given(matching(search, [reference])),
-    },
-    with: { invoice: { ...ofInvoice, with: { customer: ofCustomer } } },
-    orderBy: { id: "desc" },
-    limit: size + 1,
-  });
-  const entries = Array.map(found, ({ amount, fee, invoice, ...transaction }): TransactionEntry => {
-    const { money: currency, ...customer } = invoice.customer;
-    return {
-      ...Struct.omit(transaction, ["invoiceId"]),
-      amount: { amount, currency },
-      fee: { amount: fee, currency },
-      invoice: Struct.pick(invoice, ["id", "number", "status"]),
-      customer,
-    };
-  });
-  return pageOf(entries);
 });

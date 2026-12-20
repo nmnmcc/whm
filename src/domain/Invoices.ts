@@ -35,7 +35,7 @@ const InvoiceLine = Schema.Struct({ id: InvoiceItemId, description: Schema.Strin
 /** An invoice as its customer sees it, and what corrects it. All amounts are in the currency of the total. */
 export const InvoiceView = Schema.Struct({
   ...InvoiceEntry.fields,
-  paidAt: Schema.NullOr(Schema.DateTimeUtc),
+  paidOn: Schema.NullOr(CalendarDate),
   /** Who issued it and who pays it, as they were when it was issued. */
   seller: Party,
   buyer: Party,

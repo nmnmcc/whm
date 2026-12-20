@@ -42,6 +42,7 @@ export const document: Messages["document"] = {
   payments: "付款記錄",
   day: "日期",
   method: "付款方式",
+  moved: (kind, way) => `${kind}（${way}）`,
   reference: "交易編號",
   notes: "備註",
   page: (page, pages) => `第 ${page} 頁，共 ${pages} 頁`,

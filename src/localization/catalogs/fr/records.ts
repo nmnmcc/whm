@@ -44,6 +44,8 @@ export const credit: Messages["credit"] = () => ({
   Applied: ({ invoice: number }) => `Utilisé pour la facture ${number}`,
   Overpaid: ({ invoice: number }) => `Trop-perçu sur la facture ${number}`,
   FundsAdded: ({ invoice: number }) => `Acheté avec la facture ${number}`,
+  Received: ({ payment }) => `Paiement ${payment}`,
+  PaidOut: ({ payment }) => `Versement ${payment}`,
   InvoiceCancelled: ({ invoice: number }) => `Restitué par la facture annulée ${number}`,
   InvoiceReduced: ({ invoice: number }) => `Restitué par la facture réduite ${number}`,
   PaymentCredited: ({ payment }) => `Remboursement du paiement ${payment}`,
@@ -117,6 +119,13 @@ export const activity: Messages["activity"] = (format) => ({
     `Conversion en crédit de ${format.money(amount)} du paiement ${reference} de la facture ${number}`,
   ChargeFailed: ({ invoice: number, gateway, reason }) =>
     `Échec du prélèvement de la facture ${number} via ${gateway} : ${reason}`,
+  MoneyReceived: ({ amount, gateway, reference }) =>
+    `${format.money(amount)} reçus sans facture par ${gateway} (${reference})`,
+  MoneyPaidOut: ({ amount, gateway, reference }) =>
+    `${format.money(amount)} versés au client par ${gateway} (${reference})`,
+  MoneyReturned: ({ amount, reference }) => `${format.money(amount)} du paiement ${reference} sans facture remboursés`,
+  MoneyStruck: ({ amount, reference }) => `${format.money(amount)} de la transaction ${reference} retirés des comptes`,
+  TransactionEdited: ({ reference }) => `Transaction ${reference} modifiée`,
   PaymentMissing: ({ invoice: number }) => `Le paiement attendu pour la facture ${number} n’est pas arrivé à temps`,
   CreditAdjusted: ({ amount, note }) => `Ajustement du crédit de ${format.money(amount)} : ${note}`,
   PayMethodKept: ({ label }) => `Enregistrement du moyen de paiement ${label}`,

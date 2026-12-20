@@ -204,7 +204,8 @@ units only.
 
 Write the instructions in every language that your customers read: bank, account holder, account number. The customer sees
 them with the amount and the number of the invoice, which they give with the transfer. When the money is there, staff open
-the invoice and choose **Enter a payment**. whm does not read statements of accounts.
+the invoice and choose **Enter a payment**. If one transfer is for several invoices, note it from the page of the customer with
+**Note a payment**. whm does not read statements of accounts.
 
 ### If notifications do not arrive
 

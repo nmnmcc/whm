@@ -17,6 +17,7 @@ import * as Modules from "#server/Modules";
 import { ModuleError } from "#server/modules/ModuleError";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
+import * as Transactions from "#server/Transactions";
 import * as Worker from "#server/Worker";
 
 import { addAdmin, answerOf, asAdmin, telling } from "../support/desk.ts";
@@ -60,6 +61,7 @@ const note = (id: InvoiceId, amount: number, reference: string) =>
         amount: positive(amount),
         fee: Amount.make(0),
         note: "Came by post",
+        paidOn: World.begin,
       }),
     ),
   );
@@ -522,7 +524,7 @@ layer(World.layer, { buildPerTest: true })("The credit of a customer", (test) =>
 });
 
 const moved = (filter: TransactionFilter) =>
-  Effect.map(inquiry(Billing.transactions(filter)), ({ entries }) =>
+  Effect.map(inquiry(Transactions.list(filter)), ({ entries }) =>
     Array.map(entries, ({ amount, customer, reference }) => [
       reference,
       amount.amount,

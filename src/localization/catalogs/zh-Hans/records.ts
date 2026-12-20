@@ -40,6 +40,8 @@ export const credit: Messages["credit"] = () => ({
   Applied: ({ invoice: number }) => `用于支付账单 ${number}`,
   Overpaid: ({ invoice: number }) => `账单 ${number} 的多付款项`,
   FundsAdded: ({ invoice: number }) => `通过账单 ${number} 充值`,
+  Received: ({ payment }) => `付款 ${payment}`,
+  PaidOut: ({ payment }) => `已支付给您：${payment}`,
   InvoiceCancelled: ({ invoice: number }) => `账单 ${number} 取消后退回`,
   InvoiceReduced: ({ invoice: number }) => `账单 ${number} 减额后退回`,
   PaymentCredited: ({ payment }) => `付款 ${payment} 退至余额`,
@@ -112,6 +114,13 @@ export const activity: Messages["activity"] = (format) => ({
   PaymentCredited: ({ invoice: number, amount, reference }) =>
     `将账单 ${number} 的付款 ${reference} 中的 ${format.money(amount)} 转为余额`,
   ChargeFailed: ({ invoice: number, gateway, reason }) => `通过 ${gateway} 自动扣款账单 ${number} 失败：${reason}`,
+  MoneyReceived: ({ amount, gateway, reference }) =>
+    `通过 ${gateway} 收到 ${format.money(amount)}，不对应账单（${reference}）`,
+  MoneyPaidOut: ({ amount, gateway, reference }) =>
+    `通过 ${gateway} 向客户付款 ${format.money(amount)}（${reference}）`,
+  MoneyReturned: ({ amount, reference }) => `退还付款 ${reference} 中不对应账单的 ${format.money(amount)}`,
+  MoneyStruck: ({ amount, reference }) => `从账目中撤销交易 ${reference} 的 ${format.money(amount)}`,
+  TransactionEdited: ({ reference }) => `编辑了交易 ${reference}`,
   PaymentMissing: ({ invoice: number }) => `账单 ${number} 的付款未按时到账`,
   CreditAdjusted: ({ amount, note }) => `调整余额 ${format.money(amount)}：${note}`,
   PayMethodKept: ({ label }) => `保存付款方式 ${label}`,

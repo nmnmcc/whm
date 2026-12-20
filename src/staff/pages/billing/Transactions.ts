@@ -1,18 +1,18 @@
 /** All money that came in, and all that went back. */
-import { Schema, Struct } from "effect";
+import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Filter, FilterKept, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Badge, Moment, Pager } from "#components/Show";
+import { Badge, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { moduleName } from "#localization/Cells";
+import { wayOf } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
-import { CustomerLink } from "../../Links.ts";
+import { CustomerLink, InvoiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
 import { Texts } from "../../Texts.ts";
@@ -46,7 +46,14 @@ export const Transactions = Html.component({
         props: { title: titles.Transactions },
         view: (page) =>
           h.section.class("stack").children(
-            page.title(h.h1),
+            h.div.class("row-apart").children(
+              page.title(h.h1),
+              search.customerId !== undefined &&
+                h.a
+                  .class("button button-primary")
+                  .attr("href", StaffRoute.NewTransaction.href({ params: { id: search.customerId } }))
+                  .children(titles.NewTransaction),
+            ),
             Filter(
               h,
               words,
@@ -62,29 +69,29 @@ export const Transactions = Html.component({
                   rows: transactions.entries,
                   key: ({ id }) => id,
                   columns: [
-                    { name: document.day, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+                    {
+                      name: document.day,
+                      cell: ({ id, paidOn }) =>
+                        h.a.attr("href", StaffRoute.Transaction.href({ params: { id } })).children(format.day(paidOn)),
+                    },
                     { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, visit, customer) },
                     {
-                      name: titles.Invoice,
-                      cell: ({ invoice: { id, number } }) =>
-                        h.a
-                          .attr("href", StaffRoute.Invoice.href({ params: { id } }))
-                          .children(number ?? billing.invoices.draft),
+                      name: titles.Invoices,
+                      cell: ({ invoices }) =>
+                        Array.isReadonlyArrayNonEmpty(invoices) &&
+                        h.div(...Array.map(invoices, (invoice) => h.div(InvoiceLink(h, words, visit, invoice)))),
                     },
                     {
                       name: document.method,
-                      cell: ({ gateway, refundOf }) =>
-                        h.div
-                          .class("row")
-                          .children(
-                            moduleName(gateway, messages),
-                            refundOf !== null && Badge(h, "quiet", billing.refund),
-                          ),
+                      cell: (transaction) => wayOf(transaction, messages),
                     },
                     {
                       name: document.reference,
-                      cell: ({ note, reference }) =>
-                        h.div(reference, note !== "" && h.div.class("faint small").children(note)),
+                      cell: ({ isStruck, note, reference }) =>
+                        h.div(
+                          h.div.class("row").children(reference, isStruck && Badge(h, "quiet", billing.money.struck)),
+                          note !== "" && h.div.class("faint small").children(note),
+                        ),
                     },
                     {
                       name: billing.fee,

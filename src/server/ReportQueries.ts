@@ -84,22 +84,27 @@ const money = (amount: SQL) =>
 /** What an amount of the row is worth, by the rates of the operator, so that amounts can be put in an order. */
 const worth = (amount: SQL) => sql`${amount} / (10::float8 ^ ${currencies.decimals} * ${currencies.rate})`;
 
-/** The payments of the period, and what was paid back, as negative amounts. */
+/**
+ * The payments of the period, and what was paid back, as negative amounts.
+ * What takes a payment out of the books makes less of what came in, and is
+ * none that went back.
+ */
 const movements = (question: Question) =>
   sql`movements as (
-    select ${monthOf(transactions.createdAt, question)} as month, ${customers.currency} as currency,
+    select date_trunc('month', ${transactions.paidOn})::date as month, ${customers.currency} as currency,
       ${customers.id} as customer_id, ${transactions.gateway} as gateway,
-      ${transactions.amount} as amount, ${transactions.fee} as fee
+      ${transactions.amount} as amount, ${transactions.fee} as fee,
+      (${transactions.amount} > 0) = (${transactions.strikeOf} is null) as is_income,
+      case when ${transactions.strikeOf} is null then 1 else -1 end as count
     from ${transactions}
-    join ${invoices} on ${invoices.id} = ${transactions.invoiceId}
-    join ${customers} on ${customers.id} = ${invoices.customerId}
-    where ${within(transactions.createdAt, question)}
+    join ${customers} on ${customers.id} = ${transactions.customerId}
+    where ${transactions.paidOn} between ${question.from} and ${question.until}
   )`;
 
 const flows = {
-  payments: sql`count(*) filter (where movements.amount > 0)`,
-  received: money(sql`sum(movements.amount) filter (where movements.amount > 0)`),
-  refunded: money(sql`-sum(movements.amount) filter (where movements.amount < 0)`),
+  payments: sql`coalesce(sum(movements.count) filter (where movements.is_income), 0)`,
+  received: money(sql`sum(movements.amount) filter (where movements.is_income)`),
+  refunded: money(sql`-sum(movements.amount) filter (where not movements.is_income)`),
   fees: money(sql`sum(movements.fee)`),
   net: money(sql`sum(movements.amount - movements.fee)`),
 };
@@ -110,8 +115,8 @@ const flows = {
  * paid. So what was reported for a month stays true whatever comes later.
  */
 const entries = (question: Question) => {
-  const on = sql`greatest(${dayOf(invoices.paidAt, question)}, ${corrections.issuedOn})`;
-  const isMeant = sql`${invoices.paidAt} is not null and ${on} between ${question.from} and ${question.until}`;
+  const on = sql`greatest(${invoices.paidOn}, ${corrections.issuedOn})`;
+  const isMeant = sql`${invoices.paidOn} is not null and ${on} between ${question.from} and ${question.until}`;
   const month = sql`date_trunc('month', ${on})::date`;
   return sql`entries as (
     select ${invoiceItems.id} as item_id, ${invoiceItems.invoiceId} as invoice_id, ${corrections.id} as correction_id,

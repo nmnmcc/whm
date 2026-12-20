@@ -7,7 +7,6 @@ const plural = pluralOf("en");
 export const billing = {
   overdue: "Overdue",
   pdf: "Open as PDF",
-  refund: "Refund",
   fee: "Fee",
   internalNote: "Internal note",
   onlyStaff: "Only staff see it.",
@@ -177,12 +176,37 @@ export const billing = {
     reasonHint: "If the refund needs a credit note, it is printed there.",
     notify: "Tell the customer by mail",
     strike: "Take out of the books",
-    strikeQuestion: (reference: string) => `Was ${reference} not a payment for this invoice?`,
-    strikeConsequence:
-      "The invoice has to be paid again, and the time that it was for counts as unpaid. No money moves.",
   },
   transactions: {
     search: "Reference",
+  },
+  money: {
+    paidOn: "Day of the payment",
+    receiveHint:
+      "For money that has arrived without a payment provider, such as one bank transfer for several invoices.",
+    payOut: "Note money paid out",
+    payOutHint:
+      "For money that you have paid to the customer. This only notes it. No money moves. What goes back for an invoice is paid back on the page of the invoice.",
+    invoices: "Which invoices does it pay?",
+    invoicesHint:
+      "They are paid one after the other in the order in which you choose them, until the money is used up.",
+    owed: (number: string, amount: string, due: string) => `${number}: ${amount}, due on ${due}`,
+    rest: "Left over",
+    asCredit: "What is left over becomes credit of the customer",
+    fromCredit: "Take it from the credit of the customer",
+    notedHint: "Otherwise it is only noted.",
+    asCreditNow: "As credit",
+    notedBy: "Noted by",
+    notedOn: "Noted on",
+    processor: "Payment provider",
+    struck: "Taken out of the books",
+    again: "Note it again",
+    editHint: "The amount and what it paid are final. If they are wrong, take it out of the books and note it again.",
+    noteHint: "The payment provider told of it, so only your note can be changed.",
+    strikeQuestion: (reference: string) => `Did the money of ${reference} never move?`,
+    strikeConsequence:
+      "The invoices that it paid have to be paid again, and what became credit is taken back. No money moves.",
+    related: "What belongs to it",
   },
   quotes: {
     search: "Number or subject",

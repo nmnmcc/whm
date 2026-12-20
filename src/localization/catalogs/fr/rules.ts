@@ -97,6 +97,9 @@ export const rule: Messages["rule"] = {
   password_wrong: "Le mot de passe est incorrect.",
   payment_currency_wrong: "Le paiement n’est pas dans la devise de la facture.",
   payment_declined: "Le paiement a été refusé.",
+  payment_by_processor:
+    "Ce paiement a été signalé par le prestataire de paiement. Seule votre note peut être modifiée.",
+  payment_in_future: "La date d’un paiement ne peut pas être dans le futur.",
   payment_under_way: "Un paiement est déjà en cours pour cette facture.",
   payout_below_minimum: "Le solde n’a pas atteint le minimum requis pour un versement.",
   payout_exceeds_commission: "Le montant dépasse la commission disponible.",

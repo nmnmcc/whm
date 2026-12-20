@@ -88,6 +88,8 @@ export const rule: Messages["rule"] = {
   password_wrong: "密碼錯誤。",
   payment_currency_wrong: "付款貨幣與帳單貨幣不一致。",
   payment_declined: "付款遭拒。",
+  payment_by_processor: "此付款由支付服務商通知，只能修改您的備註。",
+  payment_in_future: "付款日期不能晚於今天。",
   payment_under_way: "該帳單已有一筆付款正在處理中。",
   payout_below_minimum: "佣金尚未達到最低支付金額。",
   payout_exceeds_commission: "金額超過了可支付的佣金。",

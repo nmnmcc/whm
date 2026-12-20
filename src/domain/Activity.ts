@@ -103,6 +103,12 @@ export const Activity = Schema.TaggedUnion({
   /** It was taken out of the books, as it never was one. */
   PaymentStruck: { ...Invoice, amount: Money, reference: Text },
   PaymentCredited: { ...Invoice, amount: Money, reference: Text },
+  /** Money that no invoice got. */
+  MoneyReceived: { amount: Money, gateway: Text, reference: Text },
+  MoneyPaidOut: { amount: Money, gateway: Text, reference: Text },
+  MoneyReturned: { amount: Money, reference: Text },
+  MoneyStruck: { amount: Money, reference: Text },
+  TransactionEdited: { reference: Text },
   ChargeFailed: { ...Invoice, gateway: Text, reason: Text },
   /** It was waited for, and did not arrive in time. */
   PaymentMissing: Invoice,

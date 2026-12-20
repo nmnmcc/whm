@@ -179,8 +179,21 @@ A customer can pay an invoice in parts. It is paid when the payments and the cre
 total, less credit notes, plus debit notes. Only then are services extended, set up or reactivated.
 
 A payment has a reference, and the same reference of the same payment provider is booked only once, however often it is told.
-For money that comes without a payment provider, staff use **Enter a payment**. The same rule protects you from entering one
-transfer twice.
+For money that comes without a payment provider, staff use **Enter a payment** on the page of the invoice. The same rule protects
+you from entering one transfer twice. The day of the payment is the day on which the money arrived, which may be before today,
+and reports count it there.
+
+**Note a payment** on the page of a customer is for everything else:
+
+- **One transfer for several invoices.** Choose the invoices in the order in which they are to be paid. Each gets what there is
+  left to pay for it, until the money is used up. What is left over becomes credit, if you leave that on.
+- **Money for no invoice**, such as a payment in advance. It becomes credit, or is only noted.
+- **Money paid out**, when you have paid a customer something that belongs to no invoice. It is taken from the credit, or only
+  noted.
+
+**Billing → Transactions** has all of it. The page of a transaction says which invoices got what. There you change the day, the
+way, the reference, the fee and the note of what staff have entered. Of what a payment provider told, only the note is yours.
+The amount is final: **Take out of the books**, and then **Note it again** takes you through the same form once more.
 
 A payment in another currency than that of the account is not booked. It is written down in **Logs → Module calls** as
 `booking`, as the money has moved all the same.
@@ -270,7 +283,8 @@ many days as its extension says, in which it can still be renewed, and as expire
 
 ## Refunds
 
-A payment can be paid back whole or in part, from the invoice, with **Refund**. There are three ways:
+A payment can be paid back whole or in part with **Pay back**, from the page of the invoice that got it. What no invoice got is
+paid back from the page of the transaction. There are three ways:
 
 | Way                          | What happens                                     |
 | ---------------------------- | ------------------------------------------------ |
@@ -279,7 +293,8 @@ A payment can be paid back whole or in part, from the invoice, with **Refund**. 
 | I have already paid it back  | whm only notes it, with your reference           |
 
 No more can be paid back than is left of the payment, nor more than the invoice and the credit of the customer hold together.
-A refund that you make at Stripe or PayPal itself is booked as well, when they tell whm. If the customer has spent the credit
+A refund that you make at Stripe or PayPal itself is booked as well, when they tell whm. If the payment was for several invoices,
+it comes first from what none of them got, and then from the newest. If the customer has spent the credit
 meanwhile, the difference is noted as written off.
 
 Whether the customer gets a mail about it is yours to choose with **Tell the customer by mail**.
@@ -294,8 +309,9 @@ What a refund does to the invoice depends on what was paid:
 **A refund ends nothing**: the service goes on until you end it.
 
 A payment that was none, such as one that was entered at the wrong invoice or that the bank has called back, is not a refund.
-**Take out of the books** books it out again, and the invoice is unpaid as it was before. The time that it paid for counts as
-unpaid.
+**Take out of the books** on the page of the transaction books it out again, and its invoices are unpaid as they were before. The
+time that they were for counts as unpaid, and credit that came of it is taken back. What staff entered by mistake disappears from
+the reports of its day. What a payment provider told counts as gone today.
 
 ## Correcting an invoice
 

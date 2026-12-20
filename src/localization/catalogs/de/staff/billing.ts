@@ -6,7 +6,6 @@ const plural = pluralOf("de");
 export const billing: StaffTexts["billing"] = {
   overdue: "Überfällig",
   pdf: "Als PDF öffnen",
-  refund: "Erstattung",
   fee: "Gebühr",
   internalNote: "Interne Notiz",
   onlyStaff: "Nur das Team sieht sie.",
@@ -180,12 +179,37 @@ export const billing: StaffTexts["billing"] = {
     reasonHint: "Falls die Erstattung eine Rechnungskorrektur braucht, steht er dort.",
     notify: "Per E-Mail Bescheid geben",
     strike: "Ausbuchen",
-    strikeQuestion: (reference: string) => `War ${reference} keine Zahlung für diese Rechnung?`,
-    strikeConsequence:
-      "Die Rechnung ist wieder offen, und die Zeit, für die sie ausgestellt ist, gilt als unbezahlt. Es fließt kein Geld.",
   },
   transactions: {
     search: "Referenz",
+  },
+  money: {
+    paidOn: "Tag der Zahlung",
+    receiveHint:
+      "Für Geld, das ohne Zahlungsanbieter eingegangen ist, zum Beispiel eine Überweisung für mehrere Rechnungen.",
+    payOut: "Auszahlung eintragen",
+    payOutHint:
+      "Für Geld, das Sie der Kundschaft ausgezahlt haben. Es wird nur vermerkt, es fließt kein Geld. Was für eine Rechnung zurückgeht, erstatten Sie auf der Seite der Rechnung.",
+    invoices: "Welche Rechnungen werden damit bezahlt?",
+    invoicesHint: "Sie werden in der Reihenfolge bezahlt, in der Sie sie auswählen, bis das Geld aufgebraucht ist.",
+    owed: (number, amount, due) => `${number}: ${amount}, fällig am ${due}`,
+    rest: "Bleibt übrig",
+    asCredit: "Was übrig bleibt, wird Guthaben des Kundenkontos",
+    fromCredit: "Vom Guthaben des Kundenkontos abziehen",
+    notedHint: "Andernfalls wird es nur vermerkt.",
+    asCreditNow: "Als Guthaben",
+    notedBy: "Eingetragen von",
+    notedOn: "Eingetragen am",
+    processor: "Zahlungsanbieter",
+    struck: "Ausgebucht",
+    again: "Neu eintragen",
+    editHint:
+      "Der Betrag und was damit bezahlt wurde, stehen fest. Ist daran etwas falsch, buchen Sie die Zahlung aus und tragen Sie sie neu ein.",
+    noteHint: "Der Zahlungsanbieter hat es gemeldet. Ändern lässt sich nur Ihr Vermerk.",
+    strikeQuestion: (reference) => `Ist bei ${reference} nie Geld geflossen?`,
+    strikeConsequence:
+      "Die damit bezahlten Rechnungen sind wieder offen, und daraus entstandenes Guthaben wird zurückgenommen. Es fließt kein Geld.",
+    related: "Dazu gehört",
   },
   quotes: {
     search: "Nummer oder Betreff",

@@ -28,6 +28,7 @@ import type {
   InvoiceStatus,
   Restart,
   Standing,
+  TransactionKind,
   IssueKind,
   IssueStatus,
   MailKind,
@@ -136,6 +137,8 @@ export interface DocumentWords {
   readonly payments: string;
   readonly day: string;
   readonly method: string;
+  /** How money moved, with what that was. */
+  readonly moved: (kind: string, way: string) => string;
   readonly reference: string;
   readonly notes: string;
   readonly page: (page: number, pages: number) => string;
@@ -157,6 +160,7 @@ export interface Vocabulary {
   readonly optionKind: Names<OptionKind>;
   readonly invoiceStatus: Names<InvoiceStatus>;
   readonly documentKind: Names<DocumentKind>;
+  readonly transactionKind: Names<TransactionKind>;
   readonly standing: Names<Standing>;
   readonly hold: Names<HoldKind>;
   readonly restart: Names<Restart>;

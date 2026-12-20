@@ -40,6 +40,7 @@ export const document: Messages["document"] = {
   payments: "Paiements",
   day: "Date",
   method: "Moyen de paiement",
+  moved: (kind, way) => `${kind} (${way})`,
   reference: "Référence",
   notes: "Remarques",
   page: (page, pages) => `Page ${page} sur ${pages}`,

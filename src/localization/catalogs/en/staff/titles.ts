@@ -34,6 +34,7 @@ export const titles = {
   Invoice: "Invoice",
   Corrections: "Credit and debit notes",
   Transactions: "Transactions",
+  NewTransaction: "Note a payment",
   Quotes: "Quotes",
   NewQuote: "New quote",
   Quote: "Quote",

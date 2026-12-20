@@ -7,13 +7,13 @@ import { Html } from "effect/ui/html";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
-import { Day, Facts, Moment } from "#components/Show";
+import { Day, Facts } from "#components/Show";
 import { HoldBadge, InvoiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { InvoiceView } from "#domain/Invoices";
 import { addressIn } from "#domain/Site";
-import { moduleName } from "#localization/Cells";
+import { wayOf } from "#localization/Cells";
 import { settlementOf, sumsOf } from "#localization/Sums";
 
 import { addresses, queries } from "../../Client.ts";
@@ -104,7 +104,7 @@ export const Invoice = Html.component({
           lines,
           notes,
           number,
-          paidAt,
+          paidOn,
           payments,
           replacedBy,
           replaces,
@@ -140,7 +140,7 @@ export const Invoice = Html.component({
               Facts(h, [
                 [document.invoicedOn, Day(h, words, issuedOn)],
                 [document.dueOn, Day(h, words, dueOn)],
-                [document.paidOn, paidAt === null ? null : Moment(h, words, paidAt)],
+                [document.paidOn, paidOn === null ? null : Day(h, words, paidOn)],
                 [document.replacedBy, replacedBy === null ? null : links([replacedBy])],
                 [document.replaces, Array.isReadonlyArrayEmpty(replaces) ? null : links(replaces)],
               ]),
@@ -197,8 +197,8 @@ export const Invoice = Html.component({
                     rows: payments,
                     key: (one) => one.id,
                     columns: [
-                      { name: document.day, cell: ({ createdAt }) => Moment(h, words, createdAt) },
-                      { name: document.method, cell: ({ gateway }) => moduleName(gateway, words.messages) },
+                      { name: document.day, cell: (moved) => Day(h, words, moved.paidOn) },
+                      { name: document.method, cell: (moved) => wayOf(moved, words.messages) },
                       { name: document.reference, cell: ({ reference }) => reference },
                       {
                         name: document.amount,

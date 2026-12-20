@@ -75,6 +75,12 @@ export const vocabulary: Messages["vocabulary"] = {
     credit_note: "Nota de crédito",
     debit_note: "Nota de débito",
   },
+  transactionKind: {
+    payment: "Pagamento",
+    payout: "Pagamento enviado",
+    refund: "Reembolso",
+    strike: "Estorno de lançamento",
+  },
   standing: { billed: "Cobrado", withdrawn: "Retirado", waived: "Isento" },
   hold: { Payment: "Pagamento em andamento", Collections: "Em cobrança externa" },
   restart: { never: "Contar sem recomeçar", yearly: "Recomeçar em 1 a cada ano", monthly: "Recomeçar em 1 a cada mês" },

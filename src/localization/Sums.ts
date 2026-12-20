@@ -1,5 +1,5 @@
 /** The sums below the lines of invoices and quotes, the same in print and on a page. */
-import { Array } from "effect";
+import { Array, pipe } from "effect";
 
 import * as Amount from "#domain/Amount";
 import type { CorrectionView } from "#domain/Corrections";
@@ -63,14 +63,20 @@ export const settlementOf = (
     readonly corrections: ReadonlyArray<Pick<CorrectionView, "kind" | "number" | "total">>;
     readonly currency: Currency;
     readonly total: Amount.Amount;
-    readonly payments: ReadonlyArray<Pick<PaymentView, "amount">>;
+    readonly payments: ReadonlyArray<Pick<PaymentView, "amount" | "kind">>;
   },
   { format, messages: { document, vocabulary } }: Wording,
 ): ReadonlyArray<Sum> => {
   const money = (amount: Amount.Amount) => format.money({ amount, currency });
   const row = (label: string, amount: Amount.Amount) =>
     amount === 0 ? [] : [{ label, value: money(amount), isTotal: false }];
-  const refunded = Amount.sumAll(Array.map(payments, ({ amount }) => Amount.max(Amount.zero, Amount.negate(amount))));
+  // What was taken out of the books was never paid, so that it is no refund.
+  const refunded = pipe(
+    payments,
+    Array.filter(({ kind }) => kind === "refund"),
+    Array.map(({ amount }) => Amount.negate(amount)),
+    Amount.sumAll,
+  );
   const changes = Array.map(corrections, ({ kind, number, total: amount }) => ({
     label: document.numbered(vocabulary.documentKind[kind], number),
     amount: kind === "credit_note" ? Amount.negate(amount) : amount,

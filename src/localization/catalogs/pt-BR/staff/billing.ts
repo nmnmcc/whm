@@ -6,7 +6,6 @@ const plural = pluralOf("pt-BR");
 export const billing: StaffTexts["billing"] = {
   overdue: "Vencida",
   pdf: "Abrir em PDF",
-  refund: "Reembolso",
   fee: "Taxa",
   internalNote: "Nota interna",
   onlyStaff: "Só a equipe vê.",
@@ -178,12 +177,36 @@ export const billing: StaffTexts["billing"] = {
     reasonHint: "Se o reembolso exigir uma nota de crédito, ele sai impresso nela.",
     notify: "Avisar o cliente por e-mail",
     strike: "Retirar dos registros",
-    strikeQuestion: (reference: string) => `${reference} não foi um pagamento desta fatura?`,
-    strikeConsequence:
-      "A fatura volta a ficar em aberto, e o período dela conta como não pago. Nenhum dinheiro é movimentado.",
   },
   transactions: {
     search: "Referência",
+  },
+  money: {
+    paidOn: "Data do pagamento",
+    receiveHint: "Para dinheiro recebido sem um provedor de pagamento, como uma transferência para várias faturas.",
+    payOut: "Registrar pagamento ao cliente",
+    payOutHint:
+      "Para dinheiro que você pagou ao cliente. Isto apenas registra, nenhum dinheiro é movimentado. O que se refere a uma fatura é reembolsado na página da fatura.",
+    invoices: "Quais faturas ele paga?",
+    invoicesHint: "São pagas na ordem em que você as escolhe, até o dinheiro acabar.",
+    owed: (number, amount, due) => `${number}: ${amount}, vence em ${due}`,
+    rest: "Sobra",
+    asCredit: "O que sobrar vira crédito do cliente",
+    fromCredit: "Descontar do crédito do cliente",
+    notedHint: "Caso contrário, apenas fica registrado.",
+    asCreditNow: "Como crédito",
+    notedBy: "Registrado por",
+    notedOn: "Registrado em",
+    processor: "Provedor de pagamento",
+    struck: "Retirado dos registros",
+    again: "Registrar novamente",
+    editHint:
+      "O valor e o que ele pagou são definitivos. Se estiverem errados, retire o pagamento dos registros e registre-o novamente.",
+    noteHint: "O provedor de pagamento informou esta transação, por isso só a sua anotação pode ser alterada.",
+    strikeQuestion: (reference) => `O dinheiro de ${reference} nunca foi movimentado?`,
+    strikeConsequence:
+      "As faturas que ele pagou voltam a ficar em aberto, e o que virou crédito é retirado. Nenhum dinheiro é movimentado.",
+    related: "Relacionadas",
   },
   quotes: {
     search: "Número ou assunto",

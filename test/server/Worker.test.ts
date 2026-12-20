@@ -135,7 +135,7 @@ layer(World.layer, { buildPerTest: true })("Payment processors", (test) => {
       const { calls } = yield* World.Outside;
       const { invoice } = yield* paidByCard;
       const { read } = yield* Database;
-      const payment = yield* read.query.transactions.findFirst({ where: { invoiceId: invoice.id } });
+      const payment = yield* read.query.transactions.findFirst({ where: { allocations: { invoiceId: invoice.id } } });
       assert(payment !== undefined);
       const refund = (amount: number) =>
         Payments.refund(payment.id, {
@@ -166,7 +166,7 @@ layer(World.layer, { buildPerTest: true })("Payment processors", (test) => {
       yield* Payments.returned(invoice.id, "stripe", { session: "session-1" });
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "paid" });
       const { read } = yield* Database;
-      const payment = yield* read.query.transactions.findFirst({ where: { invoiceId: invoice.id } });
+      const payment = yield* read.query.transactions.findFirst({ where: { allocations: { invoiceId: invoice.id } } });
       assert(payment !== undefined);
       const amount = Amount.Positive.make(1000);
       assert.isTrue(

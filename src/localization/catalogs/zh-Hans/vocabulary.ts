@@ -70,6 +70,7 @@ export const vocabulary: Messages["vocabulary"] = {
     refunded: "已退款",
   },
   documentKind: { invoice: "账单", proforma: "形式账单", credit_note: "贷项通知单", debit_note: "借项通知单" },
+  transactionKind: { payment: "收款", payout: "付款", refund: "退款", strike: "冲销" },
   standing: { billed: "已计费", withdrawn: "已撤回", waived: "已免除" },
   hold: { Payment: "付款处理中", Collections: "已委托催收" },
   restart: { never: "一直累计", yearly: "每年从 1 开始", monthly: "每月从 1 开始" },

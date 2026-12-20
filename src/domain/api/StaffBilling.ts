@@ -29,7 +29,18 @@ import {
   Withdrawal,
 } from "../Invoices.ts";
 import { Page } from "../Page.ts";
-import { Outcome, PayMethodView, ReceivedPayment, Refund, TransactionEntry, TransactionFilter } from "../Payments.ts";
+import {
+  MoneyIn,
+  MoneyOut,
+  Outcome,
+  PayMethodView,
+  ReceivedPayment,
+  Refund,
+  TransactionEdit,
+  TransactionEntry,
+  TransactionFilter,
+  TransactionView,
+} from "../Payments.ts";
 import { RenewalChoice, UpcomingRenewals } from "../Renewals.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
@@ -156,13 +167,37 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: Page(TransactionEntry),
       error,
     }),
+    HttpApiEndpoint.get("transaction", "/transactions/:id", {
+      params: { id: TransactionId },
+      success: TransactionView,
+      error,
+    }),
+    HttpApiEndpoint.put("editTransaction", "/transactions/:id", {
+      params: { id: TransactionId },
+      payload: TransactionEdit,
+      error,
+    }),
+    /** Notes money that has arrived, for several invoices or for none. */
+    HttpApiEndpoint.post("receiveMoney", "/customers/:id/payments", {
+      params: customer,
+      payload: MoneyIn,
+      success: TransactionId,
+      error,
+    }),
+    /** Notes money that was paid to the customer for no invoice. */
+    HttpApiEndpoint.post("payMoneyOut", "/customers/:id/payouts", {
+      params: customer,
+      payload: MoneyOut,
+      success: TransactionId,
+      error,
+    }).annotate(NeedsOfStaff, "billing.refunds"),
     HttpApiEndpoint.post("refund", "/transactions/:id/refunds", {
       params: { id: TransactionId },
       payload: Refund,
       success: Outcome,
       error,
     }).annotate(NeedsOfStaff, "billing.refunds"),
-    /** Takes a payment out of the books that never was one. The invoice is owed again. */
+    /** Takes money out of the books that never moved. The invoices that it paid are owed again. */
     HttpApiEndpoint.post("strikePayment", "/transactions/:id/strikes", {
       params: { id: TransactionId },
       error,
