@@ -65,7 +65,7 @@ interface Sight {
   readonly moved: string | null;
 }
 
-/** What the two sides of whm have in common: the one for customers and visitors, and the other for staff. */
+/** What the two sides of wsctl have in common: the one for customers and visitors, and the other for staff. */
 interface Side<Session, Clients, R> {
   readonly routes: Route.AnyUnion;
   /** The clients for the parts of the API that the pages call. They are the same for everyone. */

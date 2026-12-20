@@ -27,7 +27,7 @@ const load = (src, data = {}) => {
   script.src = src;
   document.head.append(script);
 };
-const paid = (tell) => addEventListener("whm:paid", ({ detail }) => tell(detail));
+const paid = (tell) => addEventListener("wsctl:paid", ({ detail }) => tell(detail));
 /** An address below which the service has its files. */
 const below = (url) => (url.endsWith("/") ? url : url + "/");
 `;

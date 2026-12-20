@@ -26,7 +26,7 @@ describe("Texts in the words of the operator", () => {
     assert.deepStrictEqual(placesIn("{{2}} and {{1}}, {{2}}"), ["{{1}}", "{{2}}"]);
   });
 
-  it("stand where those of whm were, and nowhere else", () => {
+  it("stand where those of wsctl were, and nowhere else", () => {
     const own = { "pages.hello": "Hi", "pages.deep.by": "{{2}}: {{1}}", "pages.years": "{{1}} y" };
     const said = inOwnWords("en", own, catalog, "pages");
     assert.strictEqual(said.hello, "Hi");

@@ -1,4 +1,7 @@
-/** Everything that answers over HTTP: the pages, the API, the files for browsers, and whoever looks whether whm is well. */
+/**
+ * Everything that answers over HTTP: the pages, the API, the files for browsers, and whoever looks whether wsctl is
+ * well.
+ */
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect listens on a server of Node's.
 import { createServer } from "node:http";
 
@@ -18,7 +21,7 @@ import * as Keeping from "./Keeping.ts";
 import { nobody, policy } from "./Policy.ts";
 import * as Websites from "./Websites.ts";
 
-/** Says whether whm can work, which it cannot without its database. */
+/** Says whether wsctl can work, which it cannot without its database. */
 const health = HttpRouter.add(
   "GET",
   "/healthz",
@@ -53,17 +56,17 @@ const guarded = HttpRouter.middleware(
 const largestBody = Layer.succeed(HttpIncomingMessage.MaxBodySize, ByteSize.mebibytes(2));
 
 const here = NodeHttpServer.layerConfig(createServer, {
-  host: Config.String("WHM_HOST").pipe(Config.withDefault("127.0.0.1")),
-  port: Config.Port("WHM_PORT").pipe(Config.withDefault(8080)),
-  /** How long requests may take that are not answered when whm ends. */
+  host: Config.String("WSCTL_HOST").pipe(Config.withDefault("127.0.0.1")),
+  port: Config.Port("WSCTL_PORT").pipe(Config.withDefault(8080)),
+  /** How long requests may take that are not answered when wsctl ends. */
   gracefulShutdownTimeout: Config.succeed("10 seconds"),
 });
 
 /**
- * `WHM_TRUSTED_PROXIES` lists the networks of the proxies before whm, such as
+ * `WSCTL_TRUSTED_PROXIES` lists the networks of the proxies before wsctl, such as
  * `10.0.0.0/8`. Only they are believed when they say for whom they ask.
  */
-const proxies = Config.Array(Schema.IpNetworkFromString, "WHM_TRUSTED_PROXIES").pipe(Config.withDefault([]));
+const proxies = Config.Array(Schema.IpNetworkFromString, "WSCTL_TRUSTED_PROXIES").pipe(Config.withDefault([]));
 
 /** In bytes. What fits into a few packets arrives no sooner if it is smaller. */
 const worthCompressing = 4096;

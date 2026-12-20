@@ -1,4 +1,4 @@
-/** Work that whm gave up, and the daily work, which staff can order at any time. */
+/** Work that wsctl gave up, and the daily work, which staff can order at any time. */
 import { Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";

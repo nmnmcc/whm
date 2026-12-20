@@ -94,11 +94,11 @@ export const settings: Messages["settings"] = {
     },
     indexed: {
       label: "Search engines may list the pages",
-      help: "Only those that everyone can read. whm makes a map of them for search engines.",
+      help: "Only those that everyone can read. wsctl makes a map of them for search engines.",
     },
     statistics: {
       label: "Statistics",
-      help: "A service that counts visits. whm writes its script, and tells it of each paid order without saying who ordered.",
+      help: "A service that counts visits. wsctl writes its script, and tells it of each paid order without saying who ordered.",
     },
     statisticsAsks: {
       label: "Ask visitors first",
@@ -118,7 +118,7 @@ export const settings: Messages["settings"] = {
     },
     maintenanceText: {
       label: "What the pages say then",
-      help: "Without a text, whm asks everyone to come back later.",
+      help: "Without a text, wsctl asks everyone to come back later.",
     },
     maintenanceUrl: {
       label: "Send everyone elsewhere",
@@ -271,7 +271,7 @@ export const settings: Messages["settings"] = {
 
     sendMails: {
       label: "Send mails",
-      help: "Otherwise whm only writes them down in the log, for example while you are moving your customers here.",
+      help: "Otherwise wsctl only writes them down in the log, for example while you are moving your customers here.",
     },
     copyOfAll: {
       label: "Copy of every mail",

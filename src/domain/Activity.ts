@@ -163,7 +163,7 @@ export const Activity = Schema.TaggedUnion({
   ActingBegun: {},
 
   RecordSaved: { record: RecordKind, name: Text },
-  /** The text is the one of whm for which the operator has words, or had some. */
+  /** The text is the one of wsctl for which the operator has words, or had some. */
   TextReworded: { language: Language, text: Text },
   RecordDeleted: { record: RecordKind, name: Text },
   RecordsArranged: { record: RecordKind },

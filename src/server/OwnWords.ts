@@ -1,4 +1,4 @@
-/** The texts of whm that customers read, and what the operator says in their place. */
+/** The texts of wsctl that customers read, and what the operator says in their place. */
 import { Array, Effect, Option, Record, Result, String, Struct } from "effect";
 
 import { load } from "#customer/Texts";

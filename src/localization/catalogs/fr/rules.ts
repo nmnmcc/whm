@@ -52,7 +52,7 @@ export const rule: Messages["rule"] = {
   attachments_too_many: "Un message ne peut pas comporter plus de dix pièces jointes.",
   documents_too_many: "Un fichier peut contenir 500 factures au plus. Choisissez une période plus courte.",
   text_places_wrong:
-    "Votre texte doit avoir les mêmes emplacements que celui de whm, chacun entre doubles accolades, et aucun autre.",
+    "Votre texte doit avoir les mêmes emplacements que celui de wsctl, chacun entre doubles accolades, et aucun autre.",
   picture_too_large:
     "Le fichier est trop volumineux. La limite est d’un mégaoctet, car toute personne qui ouvre une page doit l’attendre.",
   picture_unreadable: "Ce type de fichier ne peut pas être utilisé ici, ou le fichier est endommagé.",

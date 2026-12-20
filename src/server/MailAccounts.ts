@@ -1,6 +1,6 @@
 /**
  * The accounts at mail servers through which mails come and go. One is saved
- * only if it works, as far as that can be found out, and what lets whm in is
+ * only if it works, as far as that can be found out, and what lets wsctl in is
  * sealed.
  */
 import { and, eq, isNull, ne } from "drizzle-orm";
@@ -41,11 +41,11 @@ import { wordingFor } from "./Wording.ts";
 const { departments, mailAccounts } = tables;
 
 export type Account = typeof mailAccounts.$inferSelect;
-/** An account, be it stored or about to be, without what lets whm in. */
+/** An account, be it stored or about to be, without what lets wsctl in. */
 type Plain = Pick<Account, "address" | "departmentId" | "sends" | "service">;
 type Proof = NonNullable<Login["as"]>["proof"];
 
-/** Whether whm can sign in, as far as it knows. It cannot as long as somebody has to consent. */
+/** Whether wsctl can sign in, as far as it knows. It cannot as long as somebody has to consent. */
 export const isOpen = ({ grant, service }: Pick<Account, "grant" | "service">): boolean =>
   !isByConsent(service) || Predicate.isNotNull(grant);
 
@@ -80,7 +80,7 @@ const openGrant = Effect.fnUntraced(function* ({ grant }: Pick<Account, "grant">
   return yield* Effect.orDie(Schema.decodeEffect(Sealed)(Redacted.value(opened)));
 });
 
-/** The token that lets whm in for now. Two that renew it at the same time could each end what the other has got. */
+/** The token that lets wsctl in for now. Two that renew it at the same time could each end what the other has got. */
 const tokenOf = Effect.fnUntraced(function* ({ id }: Pick<Account, "id">, service: ByConsent) {
   const current = Effect.flatMap(inquiry(find(id)), (account) =>
     Effect.all({ grant: openGrant(account), secret: openSecret(account), now: DateTime.now }),
@@ -107,7 +107,7 @@ const proofOf = Effect.fnUntraced(function* (account: Account) {
   return proof;
 });
 
-/** The name with which whm signs in. Services that know programs by a key have the same one for all of them. */
+/** The name with which wsctl signs in. Services that know programs by a key have the same one for all of them. */
 const userOf = (service: MailService, address: Email): string =>
   MailService.match(service, {
     Password: ({ username }) => (username === "" ? address : username),
@@ -136,7 +136,7 @@ const routeOf = (account: Plain, smtp: MailServer, proof: Proof): Route => ({
   login: loginOf(account, "smtp", smtp, proof),
 });
 
-/** Finds out whether the servers let whm in, as far as it uses them. */
+/** Finds out whether the servers let wsctl in, as far as it uses them. */
 const tried = Effect.fn("MailAccounts.tried")(function* (account: Plain, proof: Proof) {
   const { imap, smtp } = serversOf(account.service);
   if (Predicate.isNotNull(account.departmentId) && Predicate.isNotNull(imap)) {
@@ -156,7 +156,7 @@ export const mailboxOf = Effect.fn("MailAccounts.mailboxOf")(function* (account:
   return loginOf(account, "imap", imap, yield* proofOf(account));
 });
 
-/** The route of the account from which whm sends, if there is one. */
+/** The route of the account from which wsctl sends, if there is one. */
 export const outgoing = Effect.gen(function* () {
   const { read } = yield* Database;
   const account = yield* read.query.mailAccounts.findFirst({ where: { sends: true } });
@@ -322,7 +322,7 @@ export const ask = Effect.fn("MailAccounts.ask")(function* (id: MailAccountId) {
   });
 });
 
-/** The account for which an administrator comes back, if it is they whom whm has sent. */
+/** The account for which an administrator comes back, if it is they whom wsctl has sent. */
 const returning = Effect.fnUntraced(function* (state: string, adminId: AdminId) {
   const sealed = Result.getSuccess(Base64Url.decode(state));
   if (Option.isNone(sealed)) return Option.none();
@@ -336,7 +336,7 @@ const note = (id: MailAccountId, trouble: string) =>
   operation(Writer.use((writer) => writer.update(mailAccounts).set({ trouble }).where(eq(mailAccounts.id, id))));
 
 /**
- * Keeps the consent with which an administrator comes back, if it lets whm
+ * Keeps the consent with which an administrator comes back, if it lets wsctl
  * in. What has gone wrong otherwise stands at the account. Answers which one it is.
  */
 export const consented = Effect.fn("MailAccounts.consented")(function* (

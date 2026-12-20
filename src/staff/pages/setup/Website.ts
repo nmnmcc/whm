@@ -89,7 +89,7 @@ export const Website = Html.component({
                         .children(
                           h.span(resolve(name, [words.house])),
                           " ",
-                          Copyable(h, { props: { text: `<span data-whm-price="${slug}"></span>` } }),
+                          Copyable(h, { props: { text: `<span data-wsctl-price="${slug}"></span>` } }),
                         ),
                   ),
                 ),
@@ -98,7 +98,7 @@ export const Website = Html.component({
             block(
               own.extensions,
               own.extensionsHint,
-              `<table data-whm-extensions><thead><tr>${heading(own.extension)}${heading(own.register)}${heading(own.transfer)}${heading(own.renew)}</tr></thead></table>`,
+              `<table data-wsctl-extensions><thead><tr>${heading(own.extension)}${heading(own.register)}${heading(own.transfer)}${heading(own.renew)}</tr></thead></table>`,
             ),
             block(
               own.search,

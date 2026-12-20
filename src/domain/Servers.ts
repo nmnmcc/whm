@@ -19,7 +19,7 @@ const server = {
   port: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 65_535 }))),
   /** Whether its certificate must be valid. */
   verified: Schema.Boolean,
-  /** Empty if the secret is a key that lets whm in by itself. */
+  /** Empty if the secret is a key that lets wsctl in by itself. */
   username: OptionalLine,
   nameservers: Nameservers,
   /** How many services it takes; no limit without a number. */

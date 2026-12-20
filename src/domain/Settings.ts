@@ -37,14 +37,14 @@ export const warnsFirst = ({ suspendAfter, terminateAfter }: Ending): boolean =>
 const suspendsFirst = fitting<Ending>("terminateAfter", "termination_after_suspension", warnsFirst);
 
 const rules = {
-  companyName: setting(Line, "whm"),
+  companyName: setting(Line, "wsctl"),
   /** Where answers of customers go, and what concerns the staff. */
   companyEmail: setting(Schema.NullOr(Email), null),
   companyAddress: setting(Notes, ""),
   companyTaxId: setting(OptionalLine, ""),
   /** Addresses there are written without the country. */
   companyCountry: setting(Schema.NullOr(CountryCode), null),
-  /** For visitors whose language whm does not speak, and for what is not translated into another. */
+  /** For visitors whose language wsctl does not speak, and for what is not translated into another. */
   language: setting(Language, "en"),
   /** Decides when a day begins. */
   timeZone: setting(Schema.TimeZoneNamedFromString, "UTC"),
@@ -64,7 +64,7 @@ const rules = {
   maintenanceText: setting(TranslatedNotes, {}),
   maintenanceUrl: setting(Schema.NullOr(WebAddress), null),
 
-  /** What visitors read first. Without a text of the operator, there is one of whm. */
+  /** What visitors read first. Without a text of the operator, there is one of wsctl. */
   startHeadline: setting(MaybeLine, {}),
   startText: setting(TranslatedNotes, {}),
   /** What is on the first page, from top to bottom. */
@@ -164,7 +164,7 @@ const rules = {
   staffSender: setting(OptionalLine, ""),
   /** Stands above every mail to customers. */
   mailHeader: setting(TranslatedNotes, {}),
-  /** What `{{signature}}` becomes. Without a text it is that of whm. */
+  /** What `{{signature}}` becomes. Without a text it is that of wsctl. */
   mailSignature: setting(TranslatedNotes, {}),
   /** Stands below every mail to customers, after the name and the address of the company. */
   mailFooter: setting(TranslatedNotes, {}),
@@ -184,7 +184,7 @@ export type RuleName = keyof typeof rules;
 export const Settings = Schema.Struct({
   ...rules,
   /** The files that make the look. They are sent one by one, so that no form has them. */
-  /** What is said in place of the texts of whm. */
+  /** What is said in place of the texts of wsctl. */
   ownWords: setting(inEach(OwnWords), {}),
 
   lookFiles: setting(forEachFile(Schema.NullOr(LookFile)), {

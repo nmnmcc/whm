@@ -1,4 +1,4 @@
-/** Puts the style of the site together with that of whm, from which it takes its colours and its parts. */
+/** Puts the style of the site together with that of wsctl, from which it takes its colours and its parts. */
 import { Effect, Path } from "effect";
 import { build } from "vite";
 

@@ -1,4 +1,4 @@
-/** What the operator says in place of the texts of whm, one language at a time. */
+/** What the operator says in place of the texts of wsctl, one language at a time. */
 import { Schema } from "effect";
 
 import { Language } from "./Language.ts";
@@ -20,7 +20,7 @@ export const TextSearch = Schema.Struct({
   search: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(200))),
 });
 
-/** An empty text brings back the one of whm. */
+/** An empty text brings back the one of wsctl. */
 export const OwnTextInput = Schema.Struct({
   language: Language,
   id: Schema.String.check(Schema.isMaxLength(200)),

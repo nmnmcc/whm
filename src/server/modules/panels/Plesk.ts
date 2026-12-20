@@ -161,7 +161,7 @@ const connect = (http: Http["Service"], server: Server) => {
   return { add, localeOf, one, remove };
 };
 
-/** The subscription of a service. One that whm did not create is known by its domain. */
+/** The subscription of a service. One that wsctl did not create is known by its domain. */
 const webspaceOf = ({ data: { webspaceId }, domain }: Account): Effect.Effect<Xml.Element, ModuleError> => {
   if (webspaceId !== undefined) return Effect.succeed(having("id", webspaceId));
   return domain === null
@@ -170,7 +170,7 @@ const webspaceOf = ({ data: { webspaceId }, domain }: Account): Effect.Effect<Xm
 };
 
 /**
- * The customer that was created for a service, if whm did that. Any other
+ * The customer that was created for a service, if wsctl did that. Any other
  * customer may have more than this one subscription, and is left alone.
  */
 const customerOf = ({ data: { customerId } }: Account): ReadonlyArray<Xml.Element> =>

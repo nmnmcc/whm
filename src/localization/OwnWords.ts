@@ -32,7 +32,7 @@ const stand = (index: number, value: number) => {
   return { text, value, toString: () => text };
 };
 
-/** What a text of whm says, for each form of its number that differs from the last one, `other`. */
+/** What a text of wsctl says, for each form of its number that differs from the last one, `other`. */
 const formsOf = (language: Language, text: unknown): Readonly<Record<string, string>> => {
   if (Predicate.isString(text)) return { [other]: text };
   if (!Predicate.isFunction(text)) return {};

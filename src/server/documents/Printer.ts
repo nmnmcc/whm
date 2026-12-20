@@ -6,4 +6,4 @@ import type { Printable } from "./Sheet.ts";
 export class Printer extends Context.Service<
   Printer,
   { readonly print: (printable: Printable) => Effect.Effect<Uint8Array> }
->()("whm/server/documents/Printer") {}
+>()("wsctl/server/documents/Printer") {}

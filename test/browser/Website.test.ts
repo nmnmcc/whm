@@ -13,7 +13,7 @@ const host = Layer.unwrap(
     const fs = yield* FileSystem.FileSystem;
     const root = yield* fs.makeTempDirectoryScoped();
     yield* Website.pages(root);
-    return Host.layer(root, "/whm");
+    return Host.layer(root, "/wsctl");
   }),
 ).pipe(Layer.provideMerge(NodeServices.layer));
 
@@ -62,7 +62,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The website", 
       yield* asked(() => page.getByRole("button", { name: /Search/u }).click());
       yield* asked(() => page.getByRole("searchbox").fill("late fee"));
       yield* asked(() => page.getByRole("dialog").getByRole("link", { name: "Billing" }).first().click());
-      yield* asked(() => page.waitForURL(/\/whm\/docs\/billing\//u));
+      yield* asked(() => page.waitForURL(/\/wsctl\/docs\/billing\//u));
       assert.strictEqual(yield* asked(() => page.getByRole("heading", { level: 1 }).textContent()), "Billing");
     }),
   );

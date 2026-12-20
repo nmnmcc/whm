@@ -221,7 +221,7 @@ const svg = Effect.fnUntraced(function* (bytes: Uint8Array) {
   return { type: "svg", ...size.value } satisfies Found;
 });
 
-/** Says what a file is, unless whm has no use for it. */
+/** Says what a file is, unless wsctl has no use for it. */
 export const recognise = Effect.fn("Picture.recognise")(function* (bytes: Uint8Array) {
   const found = Option.firstSomeOf([yield* png(bytes), jpeg(bytes), woff2(bytes)]);
   return Option.isSome(found) ? found.value : yield* svg(bytes);

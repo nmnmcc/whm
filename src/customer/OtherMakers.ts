@@ -33,7 +33,7 @@ const Message = UiSchema.TaggedEnum({
 type Script = OthersView["scripts"][number];
 
 /** The name under which the browser keeps the answer. */
-const kept = "whm_consent";
+const kept = "wsctl_consent";
 
 const askingOf = ({ scripts }: OthersView) => Array.filter(scripts, ({ asks }) => asks);
 
@@ -85,7 +85,7 @@ const Reload = Command.make("Reload", {}, () => Effect.sync(() => window.locatio
 /** The script that counts visits listens for these events. */
 const Tell = Command.make("Tell", { args: { orders: Schema.Array(PaidOrder) } }, ({ orders }) =>
   Effect.sync(() => {
-    for (const detail of orders) window.dispatchEvent(new CustomEvent("whm:paid", { detail }));
+    for (const detail of orders) window.dispatchEvent(new CustomEvent("wsctl:paid", { detail }));
   }),
 );
 

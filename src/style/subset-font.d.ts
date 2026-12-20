@@ -1,4 +1,4 @@
-/** The part of `subset-font` that whm uses. The package has no types. */
+/** The part of `subset-font` that wsctl uses. The package has no types. */
 declare module "subset-font" {
   export default function subsetFont(
     font: Uint8Array,

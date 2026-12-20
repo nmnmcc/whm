@@ -41,7 +41,7 @@ export const setup = {
       MailTemplates: "The words of every mail, in each language.",
       OwnTemplates:
         "Mails of your own: what customers get once a service is set up, and beginnings for what you write by hand.",
-      MailAccounts: "Mailboxes that whm reads, and accounts from which it sends.",
+      MailAccounts: "Mailboxes that wsctl reads, and accounts from which it sends.",
       MailFilters: "Which incoming mails are ignored.",
     },
   },
@@ -128,7 +128,7 @@ export const setup = {
     scriptHint: "Once in each page, best in its head.",
     prices: "Prices of products",
     pricesHint:
-      'Each shows the price for the shortest period. data-whm-cycle="annually" shows another, data-whm-currency="USD" another currency.',
+      'Each shows the price for the shortest period. data-wsctl-cycle="annually" shows another, data-wsctl-currency="USD" another currency.',
     extensions: "Prices of domains",
     extensionsHint: "The script adds a row for each extension: registration, transfer and renewal for one year.",
     search: "Domain search",
@@ -144,14 +144,14 @@ export const setup = {
   },
   ownWords: {
     intro:
-      "Every text that customers read on the pages and on invoices can be yours. Where you write nothing, whm says what it always does.",
+      "Every text that customers read on the pages and on invoices can be yours. Where you write nothing, wsctl says what it always does.",
     search: "Search in the texts",
     edit: "Say it differently",
-    usually: "whm says:",
+    usually: "wsctl says:",
     text: "Your text",
     textHint:
-      "What stands in double braces, such as {{1}}, has to stay: whm puts something there. Empty brings back the text of whm.",
-    usual: "Text of whm",
+      "What stands in double braces, such as {{1}}, has to stay: wsctl puts something there. Empty brings back the text of wsctl.",
+    usual: "Text of wsctl",
     yours: "Your text",
     key: "Where",
     more: (count: string) => `Further texts that fit: ${count}. Search for what the one you want says.`,
@@ -206,14 +206,14 @@ export const setup = {
     full: "Full",
     ofAll: (used: string, most: string) => `${used} of ${most}`,
     test: "Test the connection",
-    works: "The panel answers, and lets whm in.",
+    works: "The panel answers, and lets wsctl in.",
   },
   mailAccounts: {
     intro:
-      "whm takes mails to the departments out of their mailboxes, and sends its own mails from one of these accounts. As long as none is chosen for that, it sends through the mail server in its configuration.",
+      "wsctl takes mails to the departments out of their mailboxes, and sends its own mails from one of these accounts. As long as none is chosen for that, it sends through the mail server in its configuration.",
     empty: "There is no mail account yet.",
     address: "E-mail address",
-    addressHint: "What whm sends from here comes from this address.",
+    addressHint: "What wsctl sends from here comes from this address.",
     service: "Provider",
     password: "Password",
     byPassword: "A mail server with a password",
@@ -221,7 +221,7 @@ export const setup = {
     department: "Take in mails for",
     departmentHint: "Whatever arrives in the mailbox becomes a ticket or an answer, and is deleted there.",
     unread: "No department",
-    sends: "Send the mails of whm from here",
+    sends: "Send the mails of wsctl from here",
     sendsHint: "Only one account does this. The one that has done it until now stops.",
     usernameHint: "Leave it empty if it is the address.",
     imap: "Server for reading (IMAP)",
@@ -241,17 +241,17 @@ export const setup = {
     scopeHint: "As the provider names them, with spaces between them.",
     key: "API key",
     region: "Region",
-    register: "Register whm at the provider as a web application. People come back to this address from there:",
+    register: "Register wsctl at the provider as a web application. People come back to this address from there:",
     consent: "Sign in at the provider",
     consentWaits:
-      "Whoever this mailbox belongs to still has to let whm in. Sign in at the provider with this address for that.",
+      "Whoever this mailbox belongs to still has to let wsctl in. Sign in at the provider with this address for that.",
     waits: "Waits for consent",
     failing: "Does not work",
     working: "In use",
     unused: "Not in use",
     trouble: "What the provider said",
     readAt: "Last read",
-    works: "It works. If whm sends from here, a mail is on its way to you.",
+    works: "It works. If wsctl sends from here, a mail is on its way to you.",
     encryption: {
       implicit: "From the beginning (TLS)",
       starttls: "After the greeting (STARTTLS)",
@@ -268,7 +268,7 @@ export const setup = {
     use: "Use it for domains",
     useHint: "Choose it for each domain extension in the catalog as well.",
     notifications: "Notifications",
-    address: (name: string) => `This is how whm learns that a payment has arrived. Enter this address at ${name}:`,
+    address: (name: string) => `This is how wsctl learns that a payment has arrived. Enter this address at ${name}:`,
     events: "And switch on these events:",
   },
   currencies: {
@@ -305,7 +305,7 @@ export const setup = {
       "Where two taxes are due, such as one of the country and one of the province, each has a level of its own.",
     follows: "Follow the published rate",
     followsHint:
-      "The European Commission publishes the usual rate of each member state. whm asks for it every day before it issues invoices, and changes the rate of this rule on the day on which the state changes its own.",
+      "The European Commission publishes the usual rate of each member state. wsctl asks for it every day before it issues invoices, and changes the rate of this rule on the day on which the state changes its own.",
     isFollowing: "Follows the published rate",
     union: "Add the rules of the European Union",
     unionIntro:
@@ -342,7 +342,7 @@ export const setup = {
     previewHint: "With made-up names and numbers",
     test: "Send me a test",
     tested: "The test is on its way to you.",
-    reset: "Back to the text of whm",
+    reset: "Back to the text of wsctl",
     resetQuestion: "Give up your own text?",
   },
   ownTemplates: {

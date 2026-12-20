@@ -49,7 +49,7 @@ export const rule: Messages["rule"] = {
   attachment_refused: "This file cannot be attached. Check its type and size.",
   attachments_too_many: "At most ten files can be attached to a message.",
   documents_too_many: "One file can have at most 500 invoices. Choose a shorter time.",
-  text_places_wrong: "Your text needs the same places as the one of whm, each with its double braces, and no others.",
+  text_places_wrong: "Your text needs the same places as the one of wsctl, each with its double braces, and no others.",
   picture_too_large: "The file is too large. One megabyte is the limit, as everyone who opens a page waits for it.",
   picture_unreadable: "This file is not of a type that can be used here, or it is damaged.",
   picture_unsafe:

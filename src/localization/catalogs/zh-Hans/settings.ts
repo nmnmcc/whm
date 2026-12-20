@@ -82,11 +82,11 @@ export const settings: Messages["settings"] = {
     },
     indexed: {
       label: "允许搜索引擎收录页面",
-      help: "仅限所有人都能阅读的页面。whm 会为搜索引擎生成站点地图。",
+      help: "仅限所有人都能阅读的页面。wsctl 会为搜索引擎生成站点地图。",
     },
     statistics: {
       label: "访问统计",
-      help: "统计访问量的服务。whm 会生成其脚本，并告知每笔已付款的订单，但不透露下单人。",
+      help: "统计访问量的服务。wsctl 会生成其脚本，并告知每笔已付款的订单，但不透露下单人。",
     },
     statisticsAsks: {
       label: "先征得访客同意",
@@ -106,7 +106,7 @@ export const settings: Messages["settings"] = {
     },
     maintenanceText: {
       label: "关闭期间显示的内容",
-      help: "留空时，whm 会请访客稍后再来。",
+      help: "留空时，wsctl 会请访客稍后再来。",
     },
     maintenanceUrl: {
       label: "将所有人转到其他网址",
@@ -215,7 +215,7 @@ export const settings: Messages["settings"] = {
     attachmentTypes: { label: "允许的文件类型", help: "可以附加到工单的文件扩展名，例如 .pdf。" },
     attachmentMegabytes: { label: "文件大小上限（MB）", help: "适用于附加到工单的每个文件。" },
 
-    sendMails: { label: "发送邮件", help: "关闭后，whm 只把邮件写入日志而不发送，例如在您迁移客户期间。" },
+    sendMails: { label: "发送邮件", help: "关闭后，wsctl 只把邮件写入日志而不发送，例如在您迁移客户期间。" },
     copyOfAll: {
       label: "所有邮件的副本",
       help: "每封邮件也会发送到此邮箱，收件人看不到。密码以及可进入账户的链接不会包含在内。",

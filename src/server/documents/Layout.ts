@@ -398,7 +398,7 @@ export const print = ({ sheets, stationery }: Printable, library: Library): PDFK
         " – ",
       ),
       Author: first.seller.name,
-      Creator: "whm",
+      Creator: "wsctl",
       CreationDate: DateTime.toDateUtc(DateTime.makeUnsafe(`${last.day}T00:00:00Z`)),
     },
   });

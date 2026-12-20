@@ -88,11 +88,11 @@ export const settings: Messages["settings"] = {
     },
     indexed: {
       label: "検索エンジンへの掲載を許可する",
-      help: "誰でも読めるページだけが対象です。whm が検索エンジン用のサイトマップを作ります。",
+      help: "誰でも読めるページだけが対象です。wsctl が検索エンジン用のサイトマップを作ります。",
     },
     statistics: {
       label: "アクセス解析",
-      help: "訪問数を数えるサービスです。スクリプトは whm が作成し、支払い済みの注文を、注文者を伏せて伝えます。",
+      help: "訪問数を数えるサービスです。スクリプトは wsctl が作成し、支払い済みの注文を、注文者を伏せて伝えます。",
     },
     statisticsAsks: {
       label: "先に訪問者の同意を得る",
@@ -268,7 +268,7 @@ export const settings: Messages["settings"] = {
 
     sendMails: {
       label: "メールを送信する",
-      help: "オフにすると、whm はメールを記録するだけで送信しません。顧客データの移行中などに便利です。",
+      help: "オフにすると、wsctl はメールを記録するだけで送信しません。顧客データの移行中などに便利です。",
     },
     copyOfAll: {
       label: "すべてのメールのコピー",

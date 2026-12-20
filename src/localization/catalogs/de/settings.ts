@@ -103,11 +103,11 @@ export const settings: Messages["settings"] = {
     },
     indexed: {
       label: "Suchmaschinen dürfen die Seiten aufnehmen",
-      help: "Nur die, die jeder lesen kann. whm erstellt dafür eine Übersicht für Suchmaschinen.",
+      help: "Nur die, die jeder lesen kann. wsctl erstellt dafür eine Übersicht für Suchmaschinen.",
     },
     statistics: {
       label: "Statistik",
-      help: "Ein Dienst, der Besuche zählt. whm schreibt das Skript dafür und meldet jede bezahlte Bestellung, ohne zu sagen, wer bestellt hat.",
+      help: "Ein Dienst, der Besuche zählt. wsctl schreibt das Skript dafür und meldet jede bezahlte Bestellung, ohne zu sagen, wer bestellt hat.",
     },
     statisticsAsks: {
       label: "Besucher zuerst fragen",
@@ -127,7 +127,7 @@ export const settings: Messages["settings"] = {
     },
     maintenanceText: {
       label: "Was die Seiten dann sagen",
-      help: "Ohne Text bittet whm, später wiederzukommen.",
+      help: "Ohne Text bittet wsctl, später wiederzukommen.",
     },
     maintenanceUrl: {
       label: "Alle woandershin schicken",
@@ -292,7 +292,7 @@ export const settings: Messages["settings"] = {
 
     sendMails: {
       label: "E-Mails senden",
-      help: "Andernfalls schreibt whm sie nur ins Protokoll, zum Beispiel während Sie Ihre Kundschaft hierher umziehen.",
+      help: "Andernfalls schreibt wsctl sie nur ins Protokoll, zum Beispiel während Sie Ihre Kundschaft hierher umziehen.",
     },
     copyOfAll: {
       label: "Kopie aller E-Mails",

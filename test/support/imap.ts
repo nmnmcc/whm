@@ -128,7 +128,7 @@ const serve = Effect.fnUntraced(function* (mailbox: Mailbox) {
   return { address: server.address, left: Effect.map(Ref.get(mails), Record.keys) };
 });
 
-/** Opens a mailbox as whm does. Answers it with what is left in it. */
+/** Opens a mailbox as wsctl does. Answers it with what is left in it. */
 export const open = Effect.fnUntraced(function* (mailbox: Mailbox, proof: NonNullable<Login["as"]>["proof"]) {
   const { address, left } = yield* serve(mailbox);
   const services = yield* Layer.build(Imap.layer);

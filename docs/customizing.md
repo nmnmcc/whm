@@ -8,9 +8,9 @@ Customers should see your company, not the program that it uses. What makes the 
 
 ## Colour, shades and corners
 
-You choose one **Colour**, and whm makes all others from it: for buttons, links and surfaces, for light pages and for dark
-ones, and with more contrast for people whose system asks for that. So every text can be read, whichever colour you take. A very
-light colour becomes darker on a light page for that reason.
+You choose one **Colour**, and wsctl makes all others from it: for buttons, links and surfaces, for light pages and for
+dark ones, and with more contrast for people whose system asks for that. So every text can be read, whichever colour you
+take. A very light colour becomes darker on a light page for that reason.
 
 **Shades** says how far the others may go from your colour, and **Corners** how round buttons, cards and fields are. Beside the
 form you see what comes out, in the light and in the dark, before you save it.
@@ -28,8 +28,8 @@ form you see what comes out, in the light and in the dark, before you save it.
 None of them is necessary. Without a logo your name stands there, and the icon is its first letter in your colour. A file has at
 most one megabyte. The logo is shown 40 pixels high, so a PNG should have at least 80.
 
-whm looks into each file and does not trust its name. An SVG may only have shapes and text: with a script, or with something that
-it fetches from elsewhere, it is turned down.
+wsctl looks into each file and does not trust its name. An SVG may only have shapes and text: with a script, or with
+something that it fetches from elsewhere, it is turned down.
 
 The files are in the [directory for attachments](configuration.md), and belong into your backup like the others there.
 
@@ -65,19 +65,20 @@ languages. A visitor reads theirs, or else the language of your company.
 
 Every text on the pages for customers and on invoices can be yours, from the label of a button to the note below a field. Under
 **Setup → Texts of the pages**, choose the language, search for the text, and write your own. It shows at once, and the language
-keeps the text of whm wherever you have none. Clear the field to go back.
+keeps the text of wsctl wherever you have none. Clear the field to go back.
 
-Some texts have places like `{{1}}`, where whm puts a name, a number or an amount. Yours needs the same ones, in any order, and
-whm turns it down otherwise. A text that depends on a number is there once for each form that the language has, such as
-"1 year" and "2 years".
+Some texts have places like `{{1}}`, where wsctl puts a name, a number or an amount. Yours needs the same ones, in any
+order, and wsctl turns it down otherwise. A text that depends on a number is there once for each form that the language
+has, such as "1 year" and "2 years".
 
 What forms say about a field that is filled in wrongly cannot be changed. The texts of mails have pages of their own, which
 [Mail](mail.md#change-a-text) describes.
 
 ## Close the pages for a while
 
-**Setup → Maintenance** closes the pages for customers. Visitors read your text, or that of whm, in their language, or are sent to
-an address that you name. Programs and search engines are told that it is for a while (status 503), so nothing gets lost there.
+**Setup → Maintenance** closes the pages for customers. Visitors read your text, or that of wsctl, in their language, or
+are sent to an address that you name. Programs and search engines are told that it is for a while (status 503), so
+nothing gets lost there.
 
 Staff who are signed in see all pages as before, with a note that others do not. So you can try out what you have changed. The
 API, jobs, mails, payments and the health check go on.
@@ -87,10 +88,11 @@ API, jobs, mails, payments and the health check go on.
 Products, their groups and articles have **In search results**: a title and a description for search engines, in each language.
 Without them, the name and the beginning of the text stand there.
 
-The rest comes by itself. whm makes a map of all pages that everyone can read at `/sitemap.xml`, and `/robots.txt` names it. Each
-page says which address is its own, where it is in the other languages, and what is on it: products with their prices, articles,
-news, and your company with its accounts elsewhere. If whm runs below a path, such as `https://example.com/billing`, name the map
-in the `robots.txt` of your website, since search engines look for that only at the top.
+The rest comes by itself. wsctl makes a map of all pages that everyone can read at `/sitemap.xml`, and `/robots.txt`
+names it. Each page says which address is its own, where it is in the other languages, and what is on it: products with
+their prices, articles, news, and your company with its accounts elsewhere. If wsctl runs below a path, such as
+`https://example.com/billing`, name the map in the `robots.txt` of your website, since search engines look for that only
+at the top.
 
 Who wants none of this switches it off under **Setup → Search, statistics, scripts**. The pages tell search engines then not to
 list them.
@@ -99,11 +101,11 @@ list them.
 
 Also under **Setup → Search, statistics, scripts**:
 
-**Statistics** counts visits with Google Analytics, Matomo or Plausible. Give the measurement ID, the address of Matomo and the ID
-of the site there, or the address of Plausible and the domain by which it knows the site; whm writes the script. When a customer
-who is signed in has paid an order, the next page that they open tells the service once: the number of the order, the amount and
-what was bought, and nothing about who bought it. Google Analytics gets a purchase, Matomo an e-commerce order, and Plausible the
-goal "Purchase" with revenue, which you set up there with that name.
+**Statistics** counts visits with Google Analytics, Matomo or Plausible. Give the measurement ID, the address of Matomo
+and the ID of the site there, or the address of Plausible and the domain by which it knows the site; wsctl writes the
+script. When a customer who is signed in has paid an order, the next page that they open tells the service once: the
+number of the order, the amount and what was bought, and nothing about who bought it. Google Analytics gets a purchase,
+Matomo an e-commerce order, and Plausible the goal "Purchase" with revenue, which you set up there with that name.
 
 **A script of another maker**, such as that of a chat, takes the code that the maker gives you, without `<script>` around it, and
 the hosts that it loads from and talks to, one per line. The pages let it use exactly these hosts and nothing else. If it writes
@@ -116,13 +118,15 @@ again when what runs is something else.
 
 ## Prices on your own website
 
-Your own website can show the prices of the store, search for domains and lead to the sign-in. Under **Setup → Building blocks for
-your website**, whm makes the code to copy into its pages: the script, which belongs once into each page, a block for the price of
-each product, a table of the prices of domains, a form to search for domains, and the links to sign in and to create an account.
+Your own website can show the prices of the store, search for domains and lead to the sign-in. Under **Setup → Building
+blocks for your website**, wsctl makes the code to copy into its pages: the script, which belongs once into each page, a
+block for the price of each product, a table of the prices of domains, a form to search for domains, and the links to
+sign in and to create an account.
 
-The script asks the store from the browser, so only the addresses that you name under **Setup → Search, statistics, scripts →
-Your websites** get its answers. It writes text only, never markup, in the language of the page as far as whm has it, and the
-currency is the usual one unless `data-whm-currency` names another. The form and the links are plain HTML and need no script.
+The script asks the store from the browser, so only the addresses that you name under **Setup → Search, statistics,
+scripts → Your websites** get its answers. It writes text only, never markup, in the language of the page as far as
+wsctl has it, and the currency is the usual one unless `data-wsctl-currency` names another. The form and the links are
+plain HTML and need no script.
 
 ## Mails
 
@@ -144,9 +148,9 @@ reached from outside for that. How to change what mails say is in [Mail](mail.md
 - **Name of the file**, for example `{{company}}-{{number}}`. What cannot be in the name of a file becomes a hyphen.
 - **Mails carry the PDF**, or only a link to the page.
 
-Each text can be written in several languages, and the document takes the one it is written in. **See a sample** prints a made-up
-invoice with what was saved last. Whatever you change here shows on all documents, also on those of the past, since whm keeps what
-an invoice says and draws it when somebody asks for the file.
+Each text can be written in several languages, and the document takes the one it is written in. **See a sample** prints
+a made-up invoice with what was saved last. Whatever you change here shows on all documents, also on those of the past,
+since wsctl keeps what an invoice says and draws it when somebody asks for the file.
 
 Who files invoices or passes them on takes many in one: **Billing → Invoices → Many as one PDF** asks for the days, the payment
 method and the status, and says how many there are. One file can have 500.

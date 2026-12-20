@@ -5,7 +5,7 @@ import { SharedSide } from "#domain/api/SharedSide";
 
 /** Calls what customers and staff alike need: to sign in, and to write addresses. */
 export class SharedClient extends Context.Service<SharedClient, HttpApiClient.ForApi<typeof SharedSide>>()(
-  "whm/components/SharedClient",
+  "wsctl/components/SharedClient",
 ) {
   static readonly layer = Layer.effect(this, HttpApiClient.make(SharedSide));
 }

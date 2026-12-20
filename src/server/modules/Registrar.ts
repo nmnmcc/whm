@@ -1,4 +1,4 @@
-/** What whm asks of a company that registers domains. */
+/** What wsctl asks of a company that registers domains. */
 import { Context, Effect, type Redacted, Schema } from "effect";
 
 import type { CalendarDate } from "#domain/CalendarDate";
@@ -68,5 +68,5 @@ export const define = <Name extends RegistrarName>(
 });
 
 export class Registrars extends Context.Service<Registrars, Readonly<Record<RegistrarName, RegistrarDriver>>>()(
-  "whm/server/modules/Registrars",
+  "wsctl/server/modules/Registrars",
 ) {}

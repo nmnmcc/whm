@@ -39,7 +39,7 @@ export const StartPanel = Schema.Struct({
   url: Schema.NullOr(WebAddress),
 });
 
-/** A line that may be missing in every language. Then the one of whm stands there. */
+/** A line that may be missing in every language. Then the one of wsctl stands there. */
 export const MaybeLine = inEach(Line);
 
 /** What a visitor reads on the first page, in their language. */

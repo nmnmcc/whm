@@ -72,5 +72,5 @@ export const sheetOf = (brand: Hex, { palette = "tonalSpot", typeface = null }: 
     "",
   );
 
-/** The colour of whm itself, for whoever has not chosen one. */
+/** The colour of wsctl itself, for whoever has not chosen one. */
 export const usual: Hex = usualColor;

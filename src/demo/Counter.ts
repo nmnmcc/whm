@@ -1,4 +1,4 @@
-/** The pages of the other systems that the demo plays, where whm sends people: to pay, and to a control panel. */
+/** The pages of the other systems that the demo plays, where wsctl sends people: to pay, and to a control panel. */
 import { Array, DateTime, Effect, Layer, Option } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 

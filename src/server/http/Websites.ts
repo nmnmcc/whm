@@ -1,5 +1,5 @@
 /**
- * What the own websites of the operator get from whm: a script that shows
+ * What the own websites of the operator get from wsctl: a script that shows
  * prices of the store on their pages, and answers of the store to the
  * browsers that show them. Other sites do not get these answers.
  */
@@ -34,7 +34,7 @@ export const shared = HttpRouter.middleware(
 const Wanted = Schema.Struct({ store: Schema.String, languages: Schema.Array(Language), language: Language });
 const encode = Schema.encodeEffect(Schema.fromJsonString(Wanted));
 
-/** Fills elements of a page with text, never with markup, in the language of the page as far as whm has it. */
+/** Fills elements of a page with text, never with markup, in the language of the page as far as wsctl has it. */
 const filling = `
 const languageOf = (element) => {
   const wanted = (element.closest("[lang]")?.getAttribute("lang") ?? "").toLowerCase();
@@ -49,7 +49,7 @@ const languageOf = (element) => {
 const ask = async (path, element) => {
   const url = new URL(path, settings.store);
   url.searchParams.set("language", languageOf(element));
-  if (element.dataset.whmCurrency) url.searchParams.set("currency", element.dataset.whmCurrency);
+  if (element.dataset.wsctlCurrency) url.searchParams.set("currency", element.dataset.wsctlCurrency);
   const answer = await fetch(url);
   if (!answer.ok) throw new Error(url + " answered " + answer.status);
   return answer.json();
@@ -61,13 +61,13 @@ const money = (element, amount, { code, decimals }) =>
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(amount / 10 ** decimals);
-for (const element of document.querySelectorAll("[data-whm-price]")) {
-  ask("products/" + encodeURIComponent(element.dataset.whmPrice), element).then(({ currency, offers }) => {
-    const offer = offers.find(({ cycle }) => cycle === element.dataset.whmCycle) ?? offers[0];
+for (const element of document.querySelectorAll("[data-wsctl-price]")) {
+  ask("products/" + encodeURIComponent(element.dataset.wsctlPrice), element).then(({ currency, offers }) => {
+    const offer = offers.find(({ cycle }) => cycle === element.dataset.wsctlCycle) ?? offers[0];
     element.textContent = money(element, offer.price, currency);
   }, console.error);
 }
-for (const table of document.querySelectorAll("table[data-whm-extensions]")) {
+for (const table of document.querySelectorAll("table[data-wsctl-extensions]")) {
   ask("extensions", table).then(({ currency, extensions }) => {
     const rows = extensions.map(({ extension, prices }) => {
       const year = prices.find(({ years }) => years === 1);

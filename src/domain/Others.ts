@@ -4,7 +4,7 @@ import { Schema } from "effect";
 import { expects } from "./Problem.ts";
 import { HostName, Line, WebAddress } from "./Text.ts";
 
-/** A service that counts visits. whm writes its script from what identifies the site there. */
+/** A service that counts visits. wsctl writes its script from what identifies the site there. */
 export const Statistics = Schema.Union([
   Schema.TaggedStruct("Google", {
     measurementId: Schema.String.check(Schema.isPattern(/^G-[A-Z0-9]{4,16}$/, expects("measurement_id"))),
@@ -36,7 +36,7 @@ const ScriptCode = Schema.String.check(
   Schema.makeFilter((code) => !/<\/?script/i.test(code), expects("script")),
 );
 
-/** A script of another maker, such as that of a chat. It runs on the pages for customers as if whm had written it. */
+/** A script of another maker, such as that of a chat. It runs on the pages for customers as if wsctl had written it. */
 export const OwnScript = Schema.Struct({
   /** What visitors know it by, if they are asked. */
   name: Line,

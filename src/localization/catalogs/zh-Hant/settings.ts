@@ -82,11 +82,11 @@ export const settings: Messages["settings"] = {
     },
     indexed: {
       label: "允許搜尋引擎收錄頁面",
-      help: "僅限所有人都能閱讀的頁面。whm 會為搜尋引擎產生網站地圖。",
+      help: "僅限所有人都能閱讀的頁面。wsctl 會為搜尋引擎產生網站地圖。",
     },
     statistics: {
       label: "造訪統計",
-      help: "統計造訪量的服務。whm 會產生其指令碼，並告知每筆已付款的訂單，但不透露下單者。",
+      help: "統計造訪量的服務。wsctl 會產生其指令碼，並告知每筆已付款的訂單，但不透露下單者。",
     },
     statisticsAsks: {
       label: "先徵得訪客同意",
@@ -106,7 +106,7 @@ export const settings: Messages["settings"] = {
     },
     maintenanceText: {
       label: "關閉期間顯示的內容",
-      help: "留空時，whm 會請訪客稍後再來。",
+      help: "留空時，wsctl 會請訪客稍後再來。",
     },
     maintenanceUrl: {
       label: "將所有人轉到其他網址",
@@ -215,7 +215,7 @@ export const settings: Messages["settings"] = {
     attachmentTypes: { label: "允許的檔案類型", help: "可以附加到工單的檔案副檔名，例如 .pdf。" },
     attachmentMegabytes: { label: "檔案大小上限（MB）", help: "適用於附加到工單的每個檔案。" },
 
-    sendMails: { label: "寄送郵件", help: "關閉後，whm 只把郵件寫入記錄而不寄送，例如在您遷移客戶期間。" },
+    sendMails: { label: "寄送郵件", help: "關閉後，wsctl 只把郵件寫入記錄而不寄送，例如在您遷移客戶期間。" },
     copyOfAll: {
       label: "所有郵件的副本",
       help: "每封郵件也會寄到此地址，收件人看不到。密碼以及可進入帳戶的連結不會包含在內。",

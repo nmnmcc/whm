@@ -25,7 +25,7 @@ export class LookApi extends HttpApiGroup.make("look")
     /** A form with the field `file`. What it is follows from what is in it, not from its name. */
     HttpApiEndpoint.put("saveFile", "/look/files/:kind", { params: file, payload: oneFile, error }),
     HttpApiEndpoint.delete("removeFile", "/look/files/:kind", { params: file, error }),
-    /** The texts of whm in one language, with what is said instead. */
+    /** The texts of wsctl in one language, with what is said instead. */
     HttpApiEndpoint.get("texts", "/look/texts", {
       query: TextSearch,
       success: Schema.Struct({ texts: Schema.Array(UsualText), count: Schema.Int }),

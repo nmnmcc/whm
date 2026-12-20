@@ -1,4 +1,4 @@
-/** What whm answers to whoever asks over HTTP, whatever listens for them: the pages and the API. */
+/** What wsctl answers to whoever asks over HTTP, whatever listens for them: the pages and the API. */
 import { Effect, Layer } from "effect";
 import { HttpRouter } from "effect/http";
 

@@ -103,11 +103,11 @@ export const settings: Messages["settings"] = {
     },
     indexed: {
       label: "Les moteurs de recherche peuvent référencer les pages",
-      help: "Uniquement celles que tout le monde peut lire. whm en dresse un plan pour les moteurs de recherche.",
+      help: "Uniquement celles que tout le monde peut lire. wsctl en dresse un plan pour les moteurs de recherche.",
     },
     statistics: {
       label: "Statistiques",
-      help: "Un service qui compte les visites. whm en écrit le script et lui signale chaque commande payée, sans dire qui a commandé.",
+      help: "Un service qui compte les visites. wsctl en écrit le script et lui signale chaque commande payée, sans dire qui a commandé.",
     },
     statisticsAsks: {
       label: "Demander d’abord aux visiteurs",
@@ -127,7 +127,7 @@ export const settings: Messages["settings"] = {
     },
     maintenanceText: {
       label: "Ce que disent alors les pages",
-      help: "Sans texte, whm invite à revenir plus tard.",
+      help: "Sans texte, wsctl invite à revenir plus tard.",
     },
     maintenanceUrl: {
       label: "Envoyer tout le monde ailleurs",
@@ -295,7 +295,7 @@ export const settings: Messages["settings"] = {
 
     sendMails: {
       label: "Envoyer les e-mails",
-      help: "Sinon, whm les note seulement dans le journal, par exemple pendant que vous transférez vos clients ici.",
+      help: "Sinon, wsctl les note seulement dans le journal, par exemple pendant que vous transférez vos clients ici.",
     },
     copyOfAll: {
       label: "Copie de tous les e-mails",

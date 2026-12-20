@@ -117,7 +117,7 @@ layer(services)("What visitors find", (test) => {
     }),
   );
 
-  test.effect("says what the operator says, if it has what the text of whm has", () =>
+  test.effect("says what the operator says, if it has what the text of wsctl has", () =>
     Effect.gen(function* () {
       yield* World.setRules({});
       yield* save("pages.titles.Store", "Our offers");

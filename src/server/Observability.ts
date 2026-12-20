@@ -1,5 +1,5 @@
 /**
- * How whm tells those who run it what it does: a log, and for whoever
+ * How wsctl tells those who run it what it does: a log, and for whoever
  * collects them also traces and metrics. The variables of OpenTelemetry say
  * where they go to.
  */
@@ -37,7 +37,7 @@ export const reports = ErrorReporter.layer([
  * `OTEL_TRACES_EXPORTER`, `OTEL_METRICS_EXPORTER` and `OTEL_LOGS_EXPORTER` say what.
  */
 const telemetry = Otlp.layerFromConfig({
-  resource: { serviceName: "whm", serviceVersion: packageJson.version },
+  resource: { serviceName: "wsctl", serviceVersion: packageJson.version },
 }).pipe(Layer.provide([OtlpSerialization.layerProtobuf, NodeHttpClient.layerUndici]));
 
 /** What stands behind a question mark may be the key of a ticket, a credential, or what someone looks for. */

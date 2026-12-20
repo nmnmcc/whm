@@ -1,4 +1,4 @@
-/** The texts of whm that customers read, each with what the operator says in its place. */
+/** The texts of wsctl that customers read, each with what the operator says in its place. */
 import { Array, Option, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";

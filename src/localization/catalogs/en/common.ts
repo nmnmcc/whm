@@ -63,7 +63,7 @@ export const common = {
   notifications: "Notifications",
   signIn: "Sign in",
   signOut: "Sign out",
-  /** Of whm itself. */
+  /** Of wsctl itself. */
   source: "Source code (AGPL)",
   save: "Save",
   saved: "Saved.",

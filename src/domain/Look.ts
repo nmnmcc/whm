@@ -12,7 +12,7 @@ export const Color = Schema.TemplateLiteral(["#", Schema.String]).check(
 );
 export type Color = typeof Color.Type;
 
-/** The colour of whm itself, for whoever has not chosen one. */
+/** The colour of wsctl itself, for whoever has not chosen one. */
 export const usualColor: Color = "#0a6549";
 
 /** How far the other colours go away from the one that they follow from. */

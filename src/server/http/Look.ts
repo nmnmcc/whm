@@ -101,7 +101,7 @@ const colors = Effect.gen(function* () {
 
 const own = Effect.flatMap(office, ({ settings }) => answer(settings.ownStyles, "text/css; charset=utf-8"));
 
-/** One of the files, or the sign that whm draws where the operator has no icon. */
+/** One of the files, or the sign that wsctl draws where the operator has no icon. */
 const file = Effect.gen(function* () {
   const { settings } = yield* office;
   const { name = "" } = yield* HttpRouter.params;
