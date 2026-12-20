@@ -93,7 +93,7 @@ const takeBack = Effect.fnUntraced(function* (
   if (totals.total === invoice.payable) {
     yield* writer
       .update(invoices)
-      .set({ status: invoice.status === "paid" ? "refunded" : "cancelled" })
+      .set({ status: invoice.status === "paid" ? "refunded" : "cancelled", hold: null })
       .where(eq(invoices.id, invoice.id));
   }
   return id;

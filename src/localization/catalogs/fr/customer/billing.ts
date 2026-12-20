@@ -20,6 +20,8 @@ export const billing: CustomerTexts["billing"] = {
     refunded: "Le paiement de cette facture a été rendu. Il n’y a rien à payer.",
     pending:
       "Votre paiement est en cours. Cette page l’affichera dès son arrivée, ce qui peut prendre quelques minutes.",
+    awaited:
+      "Votre paiement est en cours. Avec certaines banques, cela prend quelques jours. Vous n’avez rien à faire.",
     failed: "Le paiement n’a pas abouti. Réessayez ou choisissez un autre moyen de paiement.",
     gateway: {
       banktransfer: "Payer par virement",

@@ -19,6 +19,7 @@ export const billing: StaffTexts["billing"] = {
     search: "番号または顧客名",
     all: "すべて",
     dueBefore: "期限がこの日より前",
+    hold: "保留",
     draft: "下書き",
   },
   invoice: {
@@ -58,6 +59,19 @@ export const billing: StaffTexts["billing"] = {
     defer: "支払期限を延ばす",
     deferHint: "請求書そのものは変わりません。お知らせは新しい期限に合わせて最初からやり直されます。",
     deferUntil: "いつまで",
+    await: "入金を待つ",
+    awaitHint: "入金されるまで、督促や延滞料の請求、サービスの停止は行われません。",
+    awaitUntil: "いつまで待ちますか？",
+    awaitUntilHint: "それまでに入金がなければ、通常の未払いの請求書と同じ扱いに戻ります。",
+    awaitNoMore: "待つのをやめる",
+    awaited: "入金予定日",
+    awaitedReference: "待っている入金",
+    collect: "回収を委託する",
+    collectQuestion: "この債権の回収を外部に委託しますか？",
+    collectConsequence:
+      "whm は督促、自動決済、延滞料の追加を行わなくなります。未払いのサービスは引き続き停止の対象です。",
+    collectHint: "この債権の回収は外部に委託されています。whm は督促、自動決済、延滞料の追加を行いません。",
+    collectNoMore: "回収の委託をやめる",
     copy: "複製",
     replace: "訂正した請求書に差し替える",
     replaceHint:

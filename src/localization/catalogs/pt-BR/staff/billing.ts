@@ -19,6 +19,7 @@ export const billing: StaffTexts["billing"] = {
     search: "Número ou cliente",
     all: "Todas",
     dueBefore: "Vence antes de",
+    hold: "Suspensa",
     draft: "Rascunho",
   },
   invoice: {
@@ -58,6 +59,21 @@ export const billing: StaffTexts["billing"] = {
     defer: "Dar mais prazo",
     deferHint: "A fatura em si não muda. Os lembretes recomeçam a partir da nova data.",
     deferUntil: "Até quando?",
+    await: "Há um pagamento em andamento",
+    awaitHint:
+      "Até que o pagamento chegue, o cliente não recebe lembretes nem paga multa por atraso, e nada é suspenso.",
+    awaitUntil: "Até quando você espera por ele?",
+    awaitUntilHint: "Se não chegar até lá, tudo continua como em qualquer fatura não paga.",
+    awaitNoMore: "Não esperar mais",
+    awaited: "Pagamento esperado até",
+    awaitedReference: "Pagamento esperado",
+    collect: "Enviar para cobrança externa",
+    collectQuestion: "Outra empresa vai cobrar esta dívida agora?",
+    collectConsequence:
+      "O whm não envia mais lembretes, não cobra nada automaticamente nem acrescenta multa por atraso. Serviços não pagos continuam sendo suspensos.",
+    collectHint:
+      "Outra empresa cobra esta dívida. O whm não envia lembretes, não cobra nada automaticamente nem acrescenta multa por atraso.",
+    collectNoMore: "Retirar da cobrança externa",
     copy: "Duplicar",
     replace: "Substituir por uma fatura corrigida",
     replaceHint:

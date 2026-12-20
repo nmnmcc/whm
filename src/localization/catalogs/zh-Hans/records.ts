@@ -92,6 +92,8 @@ export const activity: Messages["activity"] = (format) => ({
   LateFeeAdded: ({ invoice: number, fee }) => `为账单 ${number} 加收逾期费用 ${format.money(fee)}`,
   InvoiceDeferred: ({ invoice: number, due }) => `将账单 ${number} 的付款期限延至 ${format.day(due)}`,
   InvoiceReplaced: ({ invoice: number, by }) => `用 ${by} 替换了账单 ${number}`,
+  InvoiceHeld: ({ invoice: number, hold }) => `搁置账单 ${number}：${vocabulary.hold[hold]}`,
+  InvoiceReleased: ({ invoice: number }) => `解除搁置账单 ${number}`,
   InvoiceReopened: ({ invoice: number }) => `账单 ${number} 重新变为未付`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
     `针对账单 ${number} 开具贷项通知单 ${note}，金额 ${format.money(total)}`,
@@ -107,6 +109,7 @@ export const activity: Messages["activity"] = (format) => ({
   PaymentCredited: ({ invoice: number, amount, reference }) =>
     `将账单 ${number} 的付款 ${reference} 中的 ${format.money(amount)} 转为余额`,
   ChargeFailed: ({ invoice: number, gateway, reason }) => `通过 ${gateway} 自动扣款账单 ${number} 失败：${reason}`,
+  PaymentMissing: ({ invoice: number }) => `账单 ${number} 的付款未按时到账`,
   CreditAdjusted: ({ amount, note }) => `调整余额 ${format.money(amount)}：${note}`,
   PayMethodKept: ({ label }) => `保存付款方式 ${label}`,
   PayMethodPreferred: ({ label }) => `将付款方式 ${label} 设为自动扣款方式`,

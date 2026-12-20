@@ -81,7 +81,7 @@ export const mail: Messages["mail"] = {
     PaymentFailed: {
       subject: "账单 {{invoice}} 扣款失败",
       body: letter(
-        "我们未能使用您保存的付款方式支付账单 {{invoice}}。",
+        "您为账单 {{invoice}} 支付的款项未能成功。",
         "待付金额：{{balance}}\n付款期限：{{dueOn}}",
         "请检查该付款方式，或在此支付账单：\n{{link}}",
       ),

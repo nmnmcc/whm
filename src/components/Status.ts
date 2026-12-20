@@ -1,6 +1,7 @@
 /** The states of things, each in the colour that says whether someone has to care. */
 import type { Html } from "effect/ui/html";
 
+import type { HoldKind } from "#domain/Hold";
 import type {
   CustomerStatus,
   DomainStatus,
@@ -38,6 +39,8 @@ export const InvoiceBadge = badge<InvoiceStatus>((names) => names.invoiceStatus,
   cancelled: "quiet",
   refunded: "quiet",
 });
+
+export const HoldBadge = badge<HoldKind>((names) => names.hold, { Payment: "quiet", Collections: "bad" });
 
 export const QuoteBadge = badge<QuoteStage>((names) => names.quoteStage, {
   draft: "quiet",

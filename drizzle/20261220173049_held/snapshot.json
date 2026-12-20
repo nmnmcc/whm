@@ -1,0 +1,77 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ed9d42b7-d3b3-4ed8-afda-f3847351b6a7",
+  "prevIds": [
+    "62ebc861-694f-493b-b1ad-5373114614d4"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "hold"
+      ],
+      "writes": [
+        "s|col|public.invoices.hold",
+        "n|col|public.invoices.hold",
+        "e|col|public.invoices.hold"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoices"
+      ],
+      "writes": [
+        "s|ck|public.invoices.invoices_hold",
+        "n|ck|public.invoices.invoices_hold",
+        "e|ck|public.invoices.invoices_hold",
+        "n|con|public.invoices.invoices_hold"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.invoices.hold",
+        "n|col|public.invoices.status"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "hold",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "invoices_hold",
+        "value": "\"hold\" is null or \"status\" = 'unpaid'",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

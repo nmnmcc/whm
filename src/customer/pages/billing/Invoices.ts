@@ -7,7 +7,7 @@ import { Filter, FilterChoice } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Badge, Day, Pager } from "#components/Show";
-import { InvoiceBadge } from "#components/Status";
+import { HoldBadge, InvoiceBadge } from "#components/Status";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { IssuedStatus } from "#domain/Invoices";
@@ -74,14 +74,19 @@ export const Invoices = Html.component({
                             isProforma && Badge(h, "quiet", vocabulary.documentKind.proforma),
                           ),
                     },
-                    { name: own.status, cell: ({ status }) => InvoiceBadge(h, words, status) },
+                    {
+                      name: own.status,
+                      cell: ({ hold, status }) =>
+                        hold === null ? InvoiceBadge(h, words, status) : HoldBadge(h, words, hold),
+                    },
                     { name: document.invoicedOn, needsName: true, cell: ({ issuedOn }) => Day(h, words, issuedOn) },
                     { name: document.dueOn, needsName: true, cell: ({ dueOn }) => Day(h, words, dueOn) },
                     { name: document.total, cell: ({ total }) => words.format.money(total), isNumber: true },
                     {
                       name: null,
-                      cell: ({ id, status }) =>
+                      cell: ({ hold, id, status }) =>
                         status === "unpaid" &&
+                        hold !== "Payment" &&
                         h.a.attr("href", CustomerRoute.Invoice.href({ params: { id } })).children(own.pay),
                     },
                   ],

@@ -76,6 +76,7 @@ export const vocabulary: Messages["vocabulary"] = {
     debit_note: "Note de débit",
   },
   standing: { billed: "Facturé", withdrawn: "Retiré", waived: "Offert" },
+  hold: { Payment: "Paiement en cours", Collections: "En recouvrement" },
   restart: { never: "Compter sans fin", yearly: "Repartir de 1 chaque année", monthly: "Repartir de 1 chaque mois" },
   quoteStage: {
     draft: "Brouillon",

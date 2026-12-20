@@ -255,6 +255,8 @@ export const Reported = Schema.fromJsonString(
         fee: Schema.NullOr(Money),
         kept: Schema.Null,
       }),
+      Schema.TaggedStruct("Pending", { invoiceId: InvoiceId, reference: Schema.String }),
+      Schema.TaggedStruct("Failed", { invoiceId: InvoiceId, reference: Schema.String, reason: Schema.String }),
       Schema.TaggedStruct("Refunded", { payment: Schema.String, reference: Schema.String, amount: Money }),
     ]),
   ),
@@ -274,8 +276,13 @@ const gateway = (outside: Outer) =>
       headers["signature"] === "right"
         ? Effect.orDie(Schema.decodeEffect(Reported)(body))
         : refused("The signature is wrong."),
-    charge: (payable) =>
-      Effect.as(called(outside, `charge ${payable.number}`), [paidAt(payable, `charge-${payable.number}`)]),
+    // A bank takes some days for what it is asked.
+    charge: (payable, token) =>
+      Effect.as(called(outside, `charge ${payable.number}`), [
+        Redacted.value(token) === "bank"
+          ? { _tag: "Pending", invoiceId: payable.invoiceId, reference: `charge-${payable.number}` }
+          : paidAt(payable, `charge-${payable.number}`),
+      ]),
     refund: (payment, amount, key) =>
       Effect.as(called(outside, `refund ${payment}`), [
         { _tag: "Refunded", payment, reference: `back-${key}`, amount },
@@ -706,12 +713,10 @@ export const addAddon = (productId: ProductId, price: number, setupFee: number, 
     }),
   );
 
-export const addPayMethod = (customerId: CustomerId) =>
+export const addPayMethod = (customerId: CustomerId, token = "card") =>
   operation(
     Writer.use((writer) =>
-      writer
-        .insert(tables.payMethods)
-        .values({ customerId, gateway: "stripe", token: "card", label: "4242", isDefault: true }),
+      writer.insert(tables.payMethods).values({ customerId, gateway: "stripe", token, label: "4242", isDefault: true }),
     ),
   );
 

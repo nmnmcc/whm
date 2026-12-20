@@ -13,13 +13,14 @@ import { type NotFound, Refused } from "#domain/Errors";
 import type { CorrectionId, CustomerId, InvoiceId, PayMethodId, TransactionId } from "#domain/Ids";
 import { GatewayName } from "#domain/Modules";
 import { inDecimals, type Money } from "#domain/Money";
-import type { Checkout, PayMethodView, Refund } from "#domain/Payments";
+import type { Checkout, PayMethodView, Refund, Unpaid } from "#domain/Payments";
 
 import { Actor } from "./Actor.ts";
 import { remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { given } from "./database/Search.ts";
+import * as Holds from "./Holds.ts";
 import { mailCustomer } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
@@ -96,20 +97,13 @@ const subjectOf = (id: InvoiceId) =>
   ).pipe(asked, inquiry);
 
 const bookPayment = Effect.fnUntraced(function* (gateway: GatewayName, event: Extract<Event, { _tag: "Paid" }>) {
-  const { customerId } = yield* subjectOf(event.invoiceId);
-  yield* operation(
-    withAccount(customerId)(
-      Effect.gen(function* () {
-        yield* Ledger.receive(yield* Ledger.invoiceOf(event.invoiceId), {
-          gateway,
-          reference: event.reference,
-          amount: yield* inAccountCurrency(event.amount),
-          fee: yield* feeOf(event),
-        });
-        if (Predicate.isNotNull(event.kept)) yield* keep(gateway, event.kept);
-      }),
-    ),
-  );
+  yield* Ledger.receive(yield* Ledger.invoiceOf(event.invoiceId), {
+    gateway,
+    reference: event.reference,
+    amount: yield* inAccountCurrency(event.amount),
+    fee: yield* feeOf(event),
+  });
+  if (Predicate.isNotNull(event.kept)) yield* keep(gateway, event.kept);
 });
 
 /** What staff said about a refund that they make. */
@@ -166,7 +160,17 @@ const bookRefund = Effect.fnUntraced(function* (
 
 const bookEvent = Effect.fnUntraced(
   function* (gateway: GatewayName, event: Event, terms: Terms) {
-    return event._tag === "Paid" ? yield* bookPayment(gateway, event) : yield* bookRefund(gateway, event, terms);
+    if (event._tag === "Refunded") return yield* bookRefund(gateway, event, terms);
+    const { customerId, id } = yield* subjectOf(event.invoiceId);
+    const named = { gateway, reference: event.reference };
+    return yield* operation(
+      withAccount(customerId)(
+        Effect.gen(function* () {
+          if (event._tag === "Paid") return yield* bookPayment(gateway, event);
+          return event._tag === "Pending" ? yield* Holds.wait(id, named) : yield* Holds.fail(id, named, event.reason);
+        }),
+      ),
+    );
   },
   (effect, name) => Effect.provideService(effect, Actor, { _tag: "Gateway", name }),
 );
@@ -181,27 +185,38 @@ const unbooked = (gateway: GatewayName, event: Event) => (error: NotFound | Refu
     failed: true,
   });
 
-/** Books what a processor has answered. Answers whether it was anything: if not, it will be told later. */
+/** Whether money has moved, and will not only do so later. */
+const isDone = ({ _tag }: Event) => _tag === "Paid" || _tag === "Refunded";
+
+/** Books what a processor has answered. Answers whether money has moved: if not, it will be told later. */
 const book = (gateway: GatewayName, events: ReadonlyArray<Event>, terms: Terms = unasked) =>
   Effect.as(
     Effect.forEach(events, (event) => Effect.tapError(bookEvent(gateway, event, terms), unbooked(gateway, event)), {
       discard: true,
     }),
-    Array.isReadonlyArrayNonEmpty(events),
+    Array.some(events, isDone),
   );
 
 /** How often one customer may have processors do something. Whoever tries stolen cards needs many tries. */
 const tries = { limit: 30, window: "1 hour" } as const;
 const allow = (customerId: CustomerId) => Limits.allow(["pay", customerId], tries);
 
+const unpaidOf = Effect.fnUntraced(function* (id: InvoiceId) {
+  const { customer } = yield* Account;
+  const { read } = yield* Database;
+  const invoice = yield* asked(read.query.invoices.findFirst({ where: { id, customerId: customer.id } }));
+  return invoice.status === "unpaid" ? invoice : yield* Ledger.refuse("invoice_not_unpaid");
+});
+
 /** An unpaid invoice as a processor sees it. */
-const payableOf = Effect.fnUntraced(function* (id: InvoiceId, gateway: GatewayName) {
+const payableOf = Effect.fnUntraced(function* (
+  invoice: Effect.Success<ReturnType<typeof unpaidOf>>,
+  gateway: GatewayName,
+) {
   const { customer } = yield* Account;
   const { settings } = yield* Office;
   const { messages } = yield* accountWording;
-  const { read } = yield* Database;
-  const invoice = yield* asked(read.query.invoices.findFirst({ where: { id, customerId: customer.id } }));
-  if (invoice.status !== "unpaid") return yield* Ledger.refuse("invoice_not_unpaid");
+  const { id } = invoice;
   const number = Ledger.nameOf(invoice);
   return {
     invoiceId: id,
@@ -217,11 +232,20 @@ const payableOf = Effect.fnUntraced(function* (id: InvoiceId, gateway: GatewayNa
   } satisfies Payable;
 });
 
+/** The invoice for which a payment begins. Nobody pays again while another payment for it is under way. */
+const beginning = ({ customerId, id }: Subject, gateway: GatewayName) =>
+  unpaidOf(id).pipe(
+    Effect.tap(Holds.refusePaying),
+    Effect.flatMap((invoice) => payableOf(invoice, gateway)),
+    ofAccount(customerId),
+    inquiry,
+  );
+
 /** Begins a payment: where the customer goes to pay, or how they pay by themselves. */
-export const checkout = Effect.fn("Payments.checkout")(function* ({ customerId, id }: Subject, gateway: GatewayName) {
-  yield* allow(customerId);
+export const checkout = Effect.fn("Payments.checkout")(function* (subject: Subject, gateway: GatewayName) {
+  yield* allow(subject.customerId);
   const opened = yield* Modules.gateway(gateway);
-  const payable = yield* inquiry(ofAccount(customerId)(payableOf(id, gateway)));
+  const payable = yield* beginning(subject, gateway);
   const begun = yield* opened.checkout(payable).pipe(Modules.logged(gateway, "checkout", payable.number));
   return (
     begun._tag === "Redirect" ? begun : { ...begun, ...Struct.pick(payable, ["number", "amount"]) }
@@ -230,8 +254,8 @@ export const checkout = Effect.fn("Payments.checkout")(function* ({ customerId, 
 
 /**
  * Finishes a payment when someone comes back from the processor, whoever it
- * is: it counts only what the processor says. Answers whether the invoice is
- * paid.
+ * is: it counts only what the processor says. Answers why the invoice is
+ * not paid, if it is not.
  */
 export const returned = Effect.fn("Payments.returned")(function* (
   id: InvoiceId,
@@ -241,16 +265,21 @@ export const returned = Effect.fn("Payments.returned")(function* (
   const { customerId } = yield* subjectOf(id);
   yield* allow(customerId);
   const opened = yield* Modules.formerGateway(gateway);
-  const payable = yield* inquiry(ofAccount(customerId)(payableOf(id, gateway))).pipe(
+  const payable = yield* unpaidOf(id).pipe(
+    Effect.flatMap((invoice) => payableOf(invoice, gateway)),
+    ofAccount(customerId),
+    inquiry,
     Effect.asSome,
     Effect.catchTag("Refused", () => Effect.succeedNone),
   );
-  if (Option.isNone(payable)) return true;
-  if (opened.returned === undefined) return false;
+  if (Option.isNone(payable)) return null;
+  if (opened.returned === undefined) return "pending";
   const events = yield* opened
     .returned(payable.value, parameters)
     .pipe(Modules.logged(gateway, "return", payable.value.number));
-  return yield* book(gateway, events);
+  if (yield* book(gateway, events)) return null;
+  const unpaid: Unpaid = Array.some(events, ({ _tag }) => _tag === "Failed") ? "failed" : "pending";
+  return unpaid;
 });
 
 /** Whether an event could be booked later. A refund may be told before its payment. */
@@ -312,10 +341,10 @@ const methodOf = (customerId: CustomerId, id?: PayMethodId) =>
   );
 
 /** Charges a payment method for an invoice. Answers whether the payment is booked already. */
-const chargeBy = Effect.fnUntraced(function* ({ customerId, id }: Subject, { gateway, token }: Method) {
+const chargeBy = Effect.fnUntraced(function* (subject: Subject, { gateway, token }: Method) {
   const opened = yield* Modules.gateway(gateway);
   if (opened.charge === undefined) return yield* Ledger.refuse("gateway_disabled");
-  const payable = yield* inquiry(ofAccount(customerId)(payableOf(id, gateway)));
+  const payable = yield* beginning(subject, gateway);
   const events = yield* opened
     .charge(payable, Redacted.make(token))
     .pipe(Modules.logged(gateway, "charge", payable.number));
@@ -430,8 +459,7 @@ const refundThroughGateway = Effect.fnUntraced(function* (
   const events = yield* opened
     .refund(reference, money, `${id}:${rest}`)
     .pipe(Modules.logged(gateway, "refund", reference));
-  yield* book(gateway, events, terms);
-  return events.length > 0;
+  return yield* book(gateway, events, terms);
 });
 
 /** Pays back a payment or a part of it. Answers whether that is booked; if not, the processor will tell. */

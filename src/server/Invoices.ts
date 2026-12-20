@@ -318,7 +318,7 @@ const discard = Effect.fnUntraced(function* (invoice: Ledger.Invoice, fate: Fate
   const writer = yield* Writer;
   const { invoiceItems: items, invoices } = tables;
   yield* writer.update(items).set({ standing: fate }).where(eq(items.invoiceId, invoice.id));
-  yield* writer.update(invoices).set({ status: "cancelled" }).where(eq(invoices.id, invoice.id));
+  yield* writer.update(invoices).set({ status: "cancelled", hold: null }).where(eq(invoices.id, invoice.id));
   yield* auditAccount(
     invoice.status === "draft"
       ? { _tag: "DraftCancelled", invoiceId: invoice.id }
@@ -377,7 +377,8 @@ export const addLateFee = Effect.fn("Invoices.addLateFee")(function* (id: Invoic
   const { customer, currency } = yield* Account;
   const { settings } = yield* Office;
   const invoice = yield* Ledger.invoiceOf(id);
-  if (Predicate.isNull(settings.lateFee) || invoice.status !== "unpaid" || invoice.lateFeeAdded) return;
+  const isPursued = invoice.status === "unpaid" && Predicate.isNull(invoice.hold);
+  if (Predicate.isNull(settings.lateFee) || !isPursued || invoice.lateFeeAdded) return;
   const writer = yield* Writer;
   yield* writer.update(tables.invoices).set({ lateFeeAdded: true }).where(eq(tables.invoices.id, id));
   const amount = yield* Currencies.charge(settings.lateFee.fee, invoice.payable, currency);

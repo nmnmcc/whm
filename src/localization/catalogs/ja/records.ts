@@ -92,6 +92,8 @@ export const activity: Messages["activity"] = (format) => ({
   LateFeeAdded: ({ invoice: number, fee }) => `請求書 ${number} に遅延手数料 ${format.money(fee)} を追加`,
   InvoiceDeferred: ({ invoice: number, due }) => `請求書 ${number} の支払期限を ${format.day(due)} まで延長`,
   InvoiceReplaced: ({ invoice: number, by }) => `請求書 ${number} を ${by} に差し替え`,
+  InvoiceHeld: ({ invoice: number, hold }) => `請求書 ${number} を保留：${vocabulary.hold[hold]}`,
+  InvoiceReleased: ({ invoice: number }) => `請求書 ${number} の保留を解除`,
   InvoiceReopened: ({ invoice: number }) => `請求書 ${number} が再び未払いに`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
     `請求書 ${number} に対する返還請求書 ${note}（${format.money(total)}）を発行`,
@@ -108,6 +110,7 @@ export const activity: Messages["activity"] = (format) => ({
     `請求書 ${number} の支払い ${reference} のうち ${format.money(amount)} を残高に振替`,
   ChargeFailed: ({ invoice: number, gateway, reason }) =>
     `${gateway} による請求書 ${number} の自動決済に失敗：${reason}`,
+  PaymentMissing: ({ invoice: number }) => `請求書 ${number} の入金が期日までに確認できませんでした`,
   CreditAdjusted: ({ amount, note }) => `残高を ${format.money(amount)} 調整：${note}`,
   PayMethodKept: ({ label }) => `お支払い方法 ${label} を保存`,
   PayMethodPreferred: ({ label }) => `自動決済に使うお支払い方法を ${label} に変更`,

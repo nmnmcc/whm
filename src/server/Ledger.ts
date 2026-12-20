@@ -135,7 +135,7 @@ const pay = (invoice: Invoice) =>
     const { now } = yield* Office;
     yield* writer
       .update(tables.invoices)
-      .set({ status: "paid", paidAt: invoice.paidAt ?? now })
+      .set({ status: "paid", paidAt: invoice.paidAt ?? now, hold: null })
       .where(eq(tables.invoices.id, invoice.id));
     return yield* again(invoice);
   });
@@ -202,7 +202,7 @@ export const reopen = Effect.fn("Ledger.reopen")(function* (invoice: Invoice, du
 });
 
 /** Whether the books have an entry of a gateway already. */
-const isKnown = (gateway: string, named: string) =>
+export const isKnown = (gateway: string, named: string) =>
   Effect.gen(function* () {
     const writer = yield* Writer;
     const count = yield* writer.$count(
@@ -221,11 +221,19 @@ export interface Payment {
   readonly note?: string | undefined;
 }
 
+/** Whether it is the payment that the invoice waits for. Staff who wait for one do not know its name. */
+const isAwaited = ({ hold }: Invoice, payment: Payment) =>
+  hold?._tag === "Payment" &&
+  (hold.reference === null || (hold.gateway === payment.gateway && hold.reference === payment.reference));
+
 /** Books a payment and settles its invoice. Answers whether the payment was new. */
 export const receive = Effect.fn("Ledger.receive")(function* (invoice: Invoice, payment: Payment) {
   if (payment.amount <= 0) return yield* refuse("amount_not_positive");
   if (yield* isKnown(payment.gateway, payment.reference)) return false;
   const writer = yield* Writer;
+  if (isAwaited(invoice, payment)) {
+    yield* writer.update(tables.invoices).set({ hold: null }).where(eq(tables.invoices.id, invoice.id));
+  }
   yield* writer.insert(tables.transactions).values({
     invoiceId: invoice.id,
     gateway: payment.gateway,

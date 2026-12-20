@@ -76,6 +76,7 @@ export const vocabulary: Messages["vocabulary"] = {
     debit_note: "Nota de débito",
   },
   standing: { billed: "Cobrado", withdrawn: "Retirado", waived: "Isento" },
+  hold: { Payment: "Pagamento em andamento", Collections: "Em cobrança externa" },
   restart: { never: "Contar sem recomeçar", yearly: "Recomeçar em 1 a cada ano", monthly: "Recomeçar em 1 a cada mês" },
   quoteStage: {
     draft: "Rascunho",

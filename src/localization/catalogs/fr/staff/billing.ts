@@ -19,6 +19,7 @@ export const billing: StaffTexts["billing"] = {
     search: "Numéro ou client",
     all: "Toutes",
     dueBefore: "À payer avant le",
+    hold: "En attente",
     draft: "Brouillon",
   },
   invoice: {
@@ -59,6 +60,21 @@ export const billing: StaffTexts["billing"] = {
     defer: "Accorder un délai",
     deferHint: "La facture elle-même ne change pas. Les rappels repartent de la nouvelle échéance.",
     deferUntil: "Jusqu’à quand ?",
+    await: "Un paiement est en cours",
+    awaitHint:
+      "En attendant l’arrivée du paiement, le client ne reçoit aucun rappel, ne paie pas de frais de retard et rien n’est suspendu.",
+    awaitUntil: "Jusqu’à quand l’attendez-vous ?",
+    awaitUntilHint: "S’il n’est pas arrivé d’ici là, tout reprend comme pour n’importe quelle facture impayée.",
+    awaitNoMore: "Ne plus attendre",
+    awaited: "Paiement attendu avant le",
+    awaitedReference: "Paiement attendu",
+    collect: "Confier au recouvrement",
+    collectQuestion: "Cette créance est-elle désormais recouvrée par un tiers ?",
+    collectConsequence:
+      "whm n’envoie plus de rappels, ne prélève rien et n’ajoute pas de frais de retard. Les services impayés restent soumis à la suspension.",
+    collectHint:
+      "Cette créance est recouvrée par un tiers. whm n’envoie pas de rappels, ne prélève rien et n’ajoute pas de frais de retard.",
+    collectNoMore: "Retirer du recouvrement",
     copy: "Dupliquer",
     replace: "Remplacer par une facture corrigée",
     replaceHint:

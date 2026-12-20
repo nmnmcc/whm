@@ -19,6 +19,7 @@ import * as Attachments from "./Attachments.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
+import * as Holds from "./Holds.ts";
 import * as Invoices from "./Invoices.ts";
 import { charge, mailCustomer, provision, registrar } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
@@ -118,6 +119,24 @@ const daysReached = (
 ): number => Array.countBy(offsets, (offset) => CalendarDate.addDays(dueOn, offset) <= day);
 
 /** Tries to charge an invoice before it is due and on each day of a notice, not every day: processors count attempts. */
+/** Invoices about which something is done when they are not paid in time. */
+const pursued = { status: "unpaid", hold: { isNull: true } } as const;
+
+/** Payments that were waited for long enough. */
+const missingPayments = part(
+  "missing payments",
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { today } = yield* Office;
+    const waiting = yield* read.query.invoices.findMany({
+      columns: { id: true, customerId: true, hold: true },
+      where: { status: "unpaid", hold: { isNotNull: true } },
+    });
+    return Array.filter(waiting, ({ hold }) => hold?._tag === "Payment" && hold.until < today);
+  }),
+  ({ customerId, id }) => onAccount(customerId, Holds.lapse(id)),
+);
+
 const charges = part(
   "charges",
   Effect.gen(function* () {
@@ -127,7 +146,7 @@ const charges = part(
     const invoices = yield* read.query.invoices.findMany({
       columns: { id: true, customerId: true, dueOn: true, chargesTried: true },
       where: {
-        status: "unpaid",
+        ...pursued,
         owed: true,
         dueOn: { lte: CalendarDate.addDays(today, settings.chargeDaysBefore) },
         customer: { payMethods: true },
@@ -159,7 +178,7 @@ const reminders = part(
     const offsets = [...(Predicate.isNull(before) ? [] : [-before]), ...settings.overdueNoticeDays];
     const invoices = yield* read.query.invoices.findMany({
       columns: { id: true, customerId: true, issuedOn: true, dueOn: true, remindersSent: true },
-      where: { status: "unpaid", dueOn: { lte: CalendarDate.addDays(today, before ?? 0) } },
+      where: { ...pursued, dueOn: { lte: CalendarDate.addDays(today, before ?? 0) } },
     });
     return pipe(
       invoices,
@@ -179,7 +198,7 @@ const reminders = part(
       Effect.gen(function* () {
         const writer = yield* Writer;
         const invoice = yield* Ledger.invoiceOf(id);
-        if (invoice.status !== "unpaid") return;
+        if (invoice.status !== "unpaid" || Predicate.isNotNull(invoice.hold)) return;
         yield* writer.update(tables.invoices).set({ remindersSent: reached }).where(eq(tables.invoices.id, id));
         yield* mailCustomer(customerId, { _tag: isOverdue ? "InvoiceOverdue" : "InvoiceReminder", invoiceId: id });
       }),
@@ -195,7 +214,7 @@ const lateFees = part(
         read.query.invoices.findMany({
           columns: { id: true, customerId: true },
           where: {
-            status: "unpaid",
+            ...pursued,
             owed: true,
             lateFeeAdded: false,
             dueOn: { lt: today, lte: CalendarDate.addDays(today, -after) },
@@ -275,7 +294,7 @@ const unpaidOrders = part(
           columns: { id: true, customerId: true },
           where: {
             status: "pending",
-            invoice: { status: "unpaid", dueOn: { lte: CalendarDate.addDays(today, -after) } },
+            invoice: { ...pursued, dueOn: { lte: CalendarDate.addDays(today, -after) } },
             NOT: { services: { status: { in: [...LiveServiceStatus.literals] } } },
           },
         }),
@@ -396,6 +415,8 @@ export const run = Effect.gen(function* () {
   // What is raised first can be charged on the same day.
   const failures = yield* Effect.all([
     renewals,
+    // What is not waited for any more is reminded of on the same day.
+    missingPayments,
     charges,
     reminders,
     lateFees,

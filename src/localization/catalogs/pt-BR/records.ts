@@ -96,6 +96,8 @@ export const activity: Messages["activity"] = (format) => ({
   LateFeeAdded: ({ invoice: number, fee }) => `Taxa de atraso de ${format.money(fee)} adicionada à fatura ${number}`,
   InvoiceDeferred: ({ invoice: number, due }) => `Vencimento da fatura ${number} prorrogado até ${format.day(due)}`,
   InvoiceReplaced: ({ invoice: number, by }) => `Fatura ${number} substituída por ${by}`,
+  InvoiceHeld: ({ invoice: number, hold }) => `Fatura ${number} suspensa: ${vocabulary.hold[hold]}`,
+  InvoiceReleased: ({ invoice: number }) => `Fatura ${number} não está mais suspensa`,
   InvoiceReopened: ({ invoice: number }) => `Fatura ${number} novamente em aberto`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
     `Nota de crédito ${note} de ${format.money(total)} emitida para a fatura ${number}`,
@@ -112,6 +114,7 @@ export const activity: Messages["activity"] = (format) => ({
     `${format.money(amount)} do pagamento ${reference} da fatura ${number} convertido em crédito`,
   ChargeFailed: ({ invoice: number, gateway, reason }) =>
     `Falha na cobrança da fatura ${number} via ${gateway}: ${reason}`,
+  PaymentMissing: ({ invoice: number }) => `O pagamento esperado da fatura ${number} não chegou a tempo`,
   CreditAdjusted: ({ amount, note }) => `Crédito ajustado em ${format.money(amount)}: ${note}`,
   PayMethodKept: ({ label }) => `Forma de pagamento ${label} salva`,
   PayMethodPreferred: ({ label }) => `Forma de pagamento ${label} escolhida para pagamentos automáticos`,

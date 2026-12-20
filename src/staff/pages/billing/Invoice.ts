@@ -8,7 +8,6 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
 import { Badge, Day, Facts, Moment } from "#components/Show";
-import { InvoiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { InvoiceId, TransactionId } from "#domain/Ids";
@@ -25,6 +24,7 @@ import { Visit } from "../../Visit.ts";
 import { CorrectionForms } from "./CorrectionForms.ts";
 import { InvoiceActions } from "./InvoiceActions.ts";
 import { InvoiceForms } from "./InvoiceForms.ts";
+import { InvoiceState } from "./InvoiceState.ts";
 import { RewritingForms } from "./RewritingForms.ts";
 
 class GetInvoice extends UiHttpApi.QueryService<GetInvoice>()("staff/GetInvoice", {
@@ -83,7 +83,7 @@ export const Invoice = Html.component({
     },
     view: (h, { isWaiting }) => {
       const { texts, visit, words } = h.reads;
-      const { format, messages, today } = words;
+      const { format, messages } = words;
       const { document, vocabulary } = messages;
       const { billing, setup, titles } = texts;
       const own = billing.invoice;
@@ -109,6 +109,7 @@ export const Invoice = Html.component({
           cancel: status === "draft" || status === "unpaid",
           payment: status === "unpaid",
           defer: status === "unpaid",
+          await: status === "unpaid",
         };
         return isPossible[form] ? { _tag: form } : undefined;
       };
@@ -194,7 +195,7 @@ export const Invoice = Html.component({
         );
 
       const details = (invoice: StaffInvoiceView) => {
-        const { customer, dueOn, issuedOn, notes, orders, paidAt, replacedBy, replaces, status, total } = invoice;
+        const { customer, dueOn, hold, issuedOn, notes, orders, paidAt, replacedBy, replaces, status, total } = invoice;
         const { currency } = total;
         const money = (amount: (typeof total)["amount"]) => format.money({ amount, currency });
         // What debit notes added is on them.
@@ -208,6 +209,7 @@ export const Invoice = Html.component({
                 "balance",
                 "customer",
                 "dueOn",
+                "hold",
                 "id",
                 "isProforma",
                 "lines",
@@ -229,6 +231,8 @@ export const Invoice = Html.component({
             // A draft has the day on which it was written, and gets the one that counts when it is issued.
             [document.invoicedOn, status === "draft" ? null : Day(h, words, issuedOn)],
             [document.dueOn, Day(h, words, dueOn)],
+            [own.awaited, hold?._tag === "Payment" ? Day(h, words, hold.until) : null],
+            [own.awaitedReference, hold?._tag === "Payment" ? hold.reference : null],
             [document.paidOn, paidAt === null ? null : Moment(h, words, paidAt)],
             [document.replacedBy, replacedBy === null ? null : InvoiceLink(h, words, visit, replacedBy)],
             [
@@ -294,7 +298,7 @@ export const Invoice = Html.component({
       };
 
       return LoadedPage(h, words, h.queries.invoice, (invoice) => {
-        const { dueOn, id, isProforma, number, status } = invoice;
+        const { dueOn, hold, id, isProforma, number, status } = invoice;
         const open = openOf(invoice);
         const title = isProforma
           ? document.numbered(vocabulary.documentKind.proforma, number ?? "")
@@ -308,9 +312,7 @@ export const Invoice = Html.component({
                   .class("row")
                   .children(
                     page.title(h.h1),
-                    status === "unpaid" && dueOn < today
-                      ? Badge(h, "bad", billing.overdue)
-                      : InvoiceBadge(h, words, status),
+                    InvoiceState(h, words, texts, { dueOn, hold: hold?._tag ?? null, status }),
                   ),
                 h.a
                   .class("button")

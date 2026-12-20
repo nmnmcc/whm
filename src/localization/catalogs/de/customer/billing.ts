@@ -19,6 +19,7 @@ export const billing: CustomerTexts["billing"] = {
     cancelled: "Diese Rechnung ist storniert. Es ist nichts zu zahlen.",
     refunded: "Die Zahlung für diese Rechnung wurde zurückgegeben. Es ist nichts zu zahlen.",
     pending: "Ihre Zahlung ist unterwegs. Sobald sie eingeht, sehen Sie das hier. Das kann einige Minuten dauern.",
+    awaited: "Ihre Zahlung ist unterwegs. Bei manchen Banken dauert das einige Tage. Sie müssen nichts weiter tun.",
     failed:
       "Die Zahlung hat nicht geklappt. Bitte versuchen Sie es noch einmal oder wählen Sie ein anderes Zahlungsmittel.",
     gateway: {

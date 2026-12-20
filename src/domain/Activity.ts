@@ -5,6 +5,7 @@
 import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
+import { HoldKind } from "./Hold.ts";
 import { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "./Ids.ts";
 import { Task } from "./Job.ts";
 import { Money } from "./Money.ts";
@@ -87,6 +88,9 @@ export const Activity = Schema.TaggedUnion({
   InvoiceCancelled: Invoice,
   InvoiceDeferred: { ...Invoice, due: CalendarDate },
   InvoiceReplaced: { ...Invoice, by: Text },
+  /** It is left alone for now. */
+  InvoiceHeld: { ...Invoice, hold: HoldKind },
+  InvoiceReleased: Invoice,
   /** It was paid, and something is to be paid again. */
   InvoiceReopened: Invoice,
   CreditNoteIssued: { ...Invoice, note: Text, total: Money },
@@ -99,6 +103,8 @@ export const Activity = Schema.TaggedUnion({
   PaymentStruck: { ...Invoice, amount: Money, reference: Text },
   PaymentCredited: { ...Invoice, amount: Money, reference: Text },
   ChargeFailed: { ...Invoice, gateway: Text, reason: Text },
+  /** It was waited for, and did not arrive in time. */
+  PaymentMissing: Invoice,
   CreditAdjusted: { amount: Money, note: Text },
   PayMethodKept: { label: Text },
   /** It is the one that is charged by itself from now on. */

@@ -84,7 +84,7 @@ export const mail: Messages["mail"] = {
     PaymentFailed: {
       subject: "Falha no pagamento da fatura {{invoice}}",
       body: letter(
-        "Não foi possível cobrar a fatura {{invoice}} na sua forma de pagamento salva.",
+        "O pagamento da fatura {{invoice}} não foi concluído.",
         "Valor a pagar: {{balance}}\nVencimento: {{dueOn}}",
         "Verifique a forma de pagamento ou pague a fatura aqui:\n{{link}}",
       ),

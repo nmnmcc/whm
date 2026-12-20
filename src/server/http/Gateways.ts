@@ -21,7 +21,6 @@ const returned = Effect.gen(function* () {
   const { gateway, id } = yield* HttpRouter.schemaPathParams(Schema.Struct({ id: InvoiceId, gateway: GatewayName }));
   const parameters = Record.filter(yield* HttpServerRequest.ParsedSearchParams, Predicate.isString);
   const unpaid = yield* Payments.returned(id, gateway, parameters).pipe(
-    Effect.map((isPaid): Unpaid | null => (isPaid ? null : "pending")),
     Effect.catchTags({
       ModuleError: (error) => Effect.succeed<Unpaid>(isRefusal(error) ? "failed" : "pending"),
       // Something was paid that cannot be booked. The log says so to the staff.

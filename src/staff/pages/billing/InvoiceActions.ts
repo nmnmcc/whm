@@ -5,6 +5,7 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { Words } from "#components/Words";
+import { isPaying } from "#domain/Hold";
 import { InvoiceId, PayMethodId } from "#domain/Ids";
 import { StaffInvoiceView } from "#domain/Invoices";
 
@@ -26,6 +27,16 @@ class ChargeInvoice extends UiHttpApi.CommandService<ChargeInvoice>()("staff/Cha
   ...commands,
   group: "staffBilling",
   endpoint: "charge",
+}) {}
+class HoldInvoice extends UiHttpApi.CommandService<HoldInvoice>()("staff/HoldInvoice", {
+  ...commands,
+  group: "staffBilling",
+  endpoint: "holdInvoice",
+}) {}
+class ReleaseInvoice extends UiHttpApi.CommandService<ReleaseInvoice>()("staff/ReleaseInvoice", {
+  ...commands,
+  group: "staffBilling",
+  endpoint: "releaseInvoice",
 }) {}
 class PayFromCredit extends UiHttpApi.CommandService<PayFromCredit>()("staff/PayFromCredit", {
   ...commands,
@@ -50,6 +61,15 @@ const CreditButton = Action.make("CreditButton", InvoiceId, {
   args: (id) => ({ params: { id } }),
 });
 
+const CollectButton = Action.make("CollectButton", InvoiceId, {
+  command: HoldInvoice,
+  args: (id) => ({ params: { id }, payload: { _tag: "Collections" as const } }),
+});
+const ReleaseButton = Action.make("ReleaseButton", InvoiceId, {
+  command: ReleaseInvoice,
+  args: (id) => ({ params: { id } }),
+});
+
 /** Whether the money is there already. If not, the processor will tell. */
 const Charged = { Charged: { isBooked: Schema.Boolean } };
 const Message = UiSchema.TaggedEnum(Charged);
@@ -63,6 +83,7 @@ export const InvoiceActions = Html.component({
       "balance",
       "customer",
       "dueOn",
+      "hold",
       "id",
       "isProforma",
       "lines",
@@ -82,10 +103,10 @@ export const InvoiceActions = Html.component({
       const { texts, words } = h.reads;
       const { format, messages, today } = words;
       const { corrections, invoice: own } = texts.billing;
-      const { balance, customer, dueOn, id, isProforma, lines, status, ways } = h.props;
+      const { balance, customer, dueOn, hold, id, isProforma, lines, status, ways } = h.props;
 
       const opening = (
-        form: "cancel" | "credit" | "debit" | "defer" | "edit" | "payment" | "replace" | "split",
+        form: "await" | "cancel" | "credit" | "debit" | "defer" | "edit" | "payment" | "replace" | "split",
         label: string,
         look = "button",
       ) =>
@@ -99,7 +120,7 @@ export const InvoiceActions = Html.component({
       const correcting = () => [
         opening("credit", corrections.credit),
         opening("debit", corrections.debit),
-        opening("replace", own.replace),
+        ...(hold === null ? [opening("replace", own.replace)] : []),
       ];
       const changing = () => [
         ...(status === "draft" || isProforma
@@ -125,21 +146,43 @@ export const InvoiceActions = Html.component({
           ),
         );
       }
+      const holding = () =>
+        hold === null
+          ? [
+              opening("await", own.await),
+              CollectButton(h, {
+                key: "collect",
+                props: {
+                  subject: id,
+                  label: own.collect,
+                  doubt: { question: own.collectQuestion, consequence: own.collectConsequence },
+                },
+              }),
+            ]
+          : [
+              ReleaseButton(h, {
+                key: "release",
+                props: { subject: id, label: hold._tag === "Payment" ? own.awaitNoMore : own.collectNoMore },
+              }),
+            ];
+
       if (ways === null) return h.div.class("row").children(resending(own.receipt), ...correcting());
       const sum = format.money(balance);
       return h.section.class("card stack").children(
         h.h2(own.payment),
         h.p(h.strong((dueOn < today ? own.wasDue : own.due)(sum, format.day(dueOn)))),
+        hold !== null && h.p.class("notice").children(hold._tag === "Payment" ? own.awaitHint : own.collectHint),
         h.div.class("row").children(
           opening("payment", own.enter, "button button-primary"),
           ways.credit > 0 &&
+            !isPaying(hold) &&
             CreditButton(h, {
               props: {
                 subject: id,
                 label: own.fromCredit(format.money({ amount: ways.credit, currency: balance.currency })),
               },
             }),
-          ...Array.map(ways.payMethods, ({ id: payMethodId, label }) =>
+          ...Array.map(isPaying(hold) ? [] : ways.payMethods, ({ id: payMethodId, label }) =>
             ChargeButton(h, {
               key: payMethodId,
               props: {
@@ -153,14 +196,25 @@ export const InvoiceActions = Html.component({
         ),
         h.div.class("row").children(
           resending(own.resend),
-          h.a
-            .key("merge")
-            .class("button")
-            .attr("href", StaffRoute.MergeInvoices.href({ params: { id: customer.id }, search: { chosen: id } }))
-            .children(own.merge),
+          ...holding(),
+          hold === null &&
+            h.a
+              .key("merge")
+              .class("button")
+              .attr("href", StaffRoute.MergeInvoices.href({ params: { id: customer.id }, search: { chosen: id } }))
+              .children(own.merge),
           ...changing(),
         ),
       );
     },
   })
-  .pipe(Component.provide([IssueInvoice.layer, ResendInvoice.layer, ChargeInvoice.layer, PayFromCredit.layer]));
+  .pipe(
+    Component.provide([
+      IssueInvoice.layer,
+      ResendInvoice.layer,
+      ChargeInvoice.layer,
+      PayFromCredit.layer,
+      HoldInvoice.layer,
+      ReleaseInvoice.layer,
+    ]),
+  );

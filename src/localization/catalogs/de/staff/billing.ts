@@ -19,6 +19,7 @@ export const billing: StaffTexts["billing"] = {
     search: "Nummer oder Name",
     all: "Alle",
     dueBefore: "Fällig vor",
+    hold: "Zurückgestellt",
     draft: "Entwurf",
   },
   invoice: {
@@ -61,6 +62,20 @@ export const billing: StaffTexts["billing"] = {
     defer: "Zahlungsfrist verlängern",
     deferHint: "Die Rechnung selbst bleibt, wie sie ist. Erinnerungen beginnen ab dem späteren Tag von vorn.",
     deferUntil: "Bis wann?",
+    await: "Eine Zahlung ist unterwegs",
+    awaitHint: "Bis die Zahlung eintrifft, gibt es keine Mahnungen und keine Mahngebühr, und nichts wird gesperrt.",
+    awaitUntil: "Bis wann warten Sie darauf?",
+    awaitUntilHint: "Ist sie bis dahin nicht da, geht alles weiter wie bei jeder unbezahlten Rechnung.",
+    awaitNoMore: "Nicht länger warten",
+    awaited: "Zahlung erwartet bis",
+    awaitedReference: "Erwartete Zahlung",
+    collect: "Ans Inkasso übergeben",
+    collectQuestion: "Treibt jetzt jemand anderes diese Forderung ein?",
+    collectConsequence:
+      "whm mahnt sie nicht mehr an, zieht nichts ein und berechnet keine Mahngebühr. Unbezahlte Dienste werden weiterhin gesperrt.",
+    collectHint:
+      "Jemand anderes treibt diese Forderung ein. whm mahnt nicht, zieht nichts ein und berechnet keine Mahngebühr.",
+    collectNoMore: "Aus dem Inkasso zurückholen",
     copy: "Duplizieren",
     replace: "Durch eine korrigierte Rechnung ersetzen",
     replaceHint:

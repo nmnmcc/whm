@@ -80,6 +80,9 @@ const paid: Event = {
   kept: null,
 };
 
+const pending: Event = { _tag: "Pending", invoiceId, reference: "CAP1" };
+const declined: Event = { _tag: "Failed", invoiceId, reference: "CAP1", reason: "DECLINED" };
+
 const refunded: Event = { _tag: "Refunded", payment: "CAP1", reference: "REF1", amount: money(10_00, "USD", 2) };
 
 describe("PayPal", () => {
@@ -394,7 +397,7 @@ describe("Coming back from PayPal", () => {
         [look]: [order("APPROVED"), order("PAYER_ACTION_REQUIRED")],
         [take]: order("COMPLETED", capture("PENDING")),
       });
-      assert.deepStrictEqual(yield* gateway.returned(payable, parameters), []);
+      assert.deepStrictEqual(yield* gateway.returned(payable, parameters), [pending]);
       assert.deepStrictEqual(yield* gateway.returned(payable, parameters), []);
     }),
   );
@@ -407,7 +410,7 @@ describe("Coming back from PayPal", () => {
       });
       const failure = failureOf(gateway.returned(payable, parameters));
       assert.deepStrictEqual(yield* failure, { reason: "Refused", detail: "INSTRUMENT_DECLINED: No." });
-      assert.deepStrictEqual(yield* failure, { reason: "Refused", detail: "The payment is DECLINED." });
+      assert.deepStrictEqual(yield* gateway.returned(payable, parameters), [declined]);
     }),
   );
 
@@ -521,12 +524,25 @@ describe("Notifications of PayPal", () => {
       const notifications = [
         about("PAYMENT.CAPTURE.COMPLETED", capture("COMPLETED", sum("123.45"), foreign)),
         about("PAYMENT.CAPTURE.COMPLETED", capture("COMPLETED", sum("123.45"), '"custom_id":"42",')),
-        about("PAYMENT.CAPTURE.COMPLETED", capture("PENDING")),
         about("PAYMENT.CAPTURE.REFUNDED", refund("PENDING")),
         about("CHECKOUT.ORDER.APPROVED", '{"id":"ORDER1"}'),
       ];
       const events = yield* Effect.forEach(notifications, gateway.notified);
       assert.deepStrictEqual(Array.flatten(events), []);
+    }),
+  );
+
+  it.effect("report a payment that waits for a bank, and one that did not go through", () =>
+    Effect.gen(function* () {
+      const { gateway } = yield* open(genuine);
+      const notifications = [
+        about("PAYMENT.CAPTURE.PENDING", capture("PENDING")),
+        about("PAYMENT.CAPTURE.DENIED", capture("DECLINED")),
+        about("PAYMENT.CAPTURE.DECLINED", capture("DECLINED")),
+        about("PAYMENT.CAPTURE.PENDING", capture("PENDING", sum("123.45"), foreign)),
+      ];
+      const events = yield* Effect.forEach(notifications, gateway.notified);
+      assert.deepStrictEqual(events, [[pending], [declined], [declined], []]);
     }),
   );
 

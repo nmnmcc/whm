@@ -4,6 +4,7 @@ import { Schema } from "effect";
 import { Amount } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { CorrectionView, TimeLeft } from "./Corrections.ts";
+import { Hold, HoldKind } from "./Hold.ts";
 import { CorrectionId, CustomerId, DomainId, InvoiceId, InvoiceItemId, ServiceId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { Party } from "./Party.ts";
@@ -23,6 +24,8 @@ export const InvoiceEntry = Schema.Struct({
   balance: Money,
   /** Whether it is a proforma, which becomes an invoice with another number when it is paid. */
   isProforma: Schema.Boolean,
+  /** Why it is left alone although it is unpaid. */
+  hold: Schema.NullOr(HoldKind),
 });
 export type InvoiceEntry = typeof InvoiceEntry.Type;
 
@@ -83,6 +86,7 @@ export const StaffInvoiceView = Schema.Struct({
     }),
   ),
   payments: Schema.Array(StaffPaymentView),
+  hold: Schema.NullOr(Hold),
 });
 export type StaffInvoiceView = typeof StaffInvoiceView.Type;
 
@@ -99,6 +103,7 @@ export const StaffInvoiceFilter = Schema.Struct({
   status: Schema.optionalKey(InvoiceStatus),
   /** Due on an earlier day. Unpaid invoices that were due before today are overdue. */
   dueBefore: Schema.optionalKey(CalendarDate),
+  hold: Schema.optionalKey(HoldKind),
   /** Part of a number or of the name of a customer. */
   search: Schema.optionalKey(OptionalLine),
   customerId: Schema.optionalKey(CustomerId),

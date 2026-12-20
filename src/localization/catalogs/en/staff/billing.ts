@@ -17,6 +17,7 @@ export const billing = {
     search: "Number or customer",
     all: "All",
     dueBefore: "Due before",
+    hold: "On hold",
     draft: "Draft",
   },
   invoice: {
@@ -57,6 +58,19 @@ export const billing = {
     defer: "Give more time to pay",
     deferHint: "The invoice itself stays as it is. Reminders begin anew from the later day.",
     deferUntil: "Until when?",
+    await: "A payment is under way",
+    awaitHint: "Until the payment arrives, the customer gets no reminders, pays no late fee, and nothing is suspended.",
+    awaitUntil: "Until when do you wait for it?",
+    awaitUntilHint: "If it has not arrived by then, everything goes on as with any unpaid invoice.",
+    awaitNoMore: "Wait no longer",
+    awaited: "Payment expected by",
+    awaitedReference: "Expected payment",
+    collect: "Hand over to collection",
+    collectQuestion: "Does somebody else collect this debt now?",
+    collectConsequence:
+      "whm sends no more reminders for it, charges nothing and adds no late fee. Unpaid services are still suspended.",
+    collectHint: "Somebody else collects this debt. whm sends no reminders, charges nothing and adds no late fee.",
+    collectNoMore: "Take back from collection",
     copy: "Duplicate",
     replace: "Replace with a corrected invoice",
     replaceHint:

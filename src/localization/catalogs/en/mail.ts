@@ -84,7 +84,7 @@ export const mail: Messages["mail"] = {
     PaymentFailed: {
       subject: "Payment failed for invoice {{invoice}}",
       body: letter(
-        "We could not charge your saved payment method for invoice {{invoice}}.",
+        "Your payment for invoice {{invoice}} did not go through.",
         "Still to pay: {{balance}}\nDue date: {{dueOn}}",
         "Please check the payment method, or pay the invoice here:\n{{link}}",
       ),

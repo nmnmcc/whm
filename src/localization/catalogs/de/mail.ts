@@ -89,7 +89,7 @@ export const mail: Messages["mail"] = {
     PaymentFailed: {
       subject: "Zahlung für Rechnung {{invoice}} fehlgeschlagen",
       body: letter(
-        "die Rechnung {{invoice}} konnte nicht mit Ihrem gespeicherten Zahlungsmittel bezahlt werden.",
+        "Ihre Zahlung für die Rechnung {{invoice}} ist fehlgeschlagen.",
         "Noch zu zahlen: {{balance}}\nFällig am: {{dueOn}}",
         "Bitte prüfen Sie das Zahlungsmittel oder bezahlen Sie die Rechnung hier:\n{{link}}",
       ),

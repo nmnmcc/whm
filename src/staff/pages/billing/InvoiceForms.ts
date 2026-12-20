@@ -7,6 +7,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Words } from "#components/Words";
 import { addDays, max } from "#domain/CalendarDate";
+import { PaymentAwaited, usualWait } from "#domain/Hold";
 import { InvoiceId, TransactionId } from "#domain/Ids";
 import { Deferral, InvoiceEdit, StaffInvoiceView, usualDays, Withdrawal } from "#domain/Invoices";
 import { GatewayName } from "#domain/Modules";
@@ -39,6 +40,11 @@ class DeferInvoice extends UiHttpApi.CommandService<DeferInvoice>()("staff/Defer
   group: "staffBilling",
   endpoint: "deferInvoice",
 }) {}
+class AwaitInvoice extends UiHttpApi.CommandService<AwaitInvoice>()("staff/AwaitInvoice", {
+  ...commands,
+  group: "staffBilling",
+  endpoint: "holdInvoice",
+}) {}
 class PayBack extends UiHttpApi.CommandService<PayBack>()("staff/PayBack", {
   ...commands,
   group: "staffBilling",
@@ -63,6 +69,11 @@ const CancelForm = Form.about("CancelForm", InvoiceId, {
 const DeferForm = Form.about("DeferForm", InvoiceId, {
   input: Deferral,
   command: DeferInvoice,
+  args: (payload, id) => ({ params: { id }, payload }),
+});
+const AwaitForm = Form.about("AwaitForm", InvoiceId, {
+  input: PaymentAwaited,
+  command: AwaitInvoice,
   args: (payload, id) => ({ params: { id }, payload }),
 });
 const RefundForm = Form.about("RefundForm", TransactionId, {
@@ -90,7 +101,14 @@ export const InvoiceForms = Html.component({
   name: "InvoiceForms",
   props: Schema.Struct({
     invoice: StaffInvoiceView,
-    open: Schema.TaggedUnion({ edit: {}, payment: {}, cancel: {}, defer: {}, refund: { payment: StaffPaymentView } }),
+    open: Schema.TaggedUnion({
+      edit: {},
+      payment: {},
+      cancel: {},
+      defer: {},
+      await: {},
+      refund: { payment: StaffPaymentView },
+    }),
   }),
   model: Schema.Null,
   message: Message,
@@ -218,6 +236,20 @@ export const InvoiceForms = Html.component({
           },
         });
 
+      const awaiting = () =>
+        AwaitForm(h, {
+          props: { subject: id, initial: { _tag: "Payment", until: addDays(today, usualWait) } },
+          onEmit,
+          view: (form) => {
+            const fields = Fields.of(h, words, form);
+            return fields.form(
+              h.p(own.awaitHint),
+              fields.day(fields.cell("until"), { label: own.awaitUntil, hint: own.awaitUntilHint }),
+              fields.finish(common.save, back),
+            );
+          },
+        });
+
       const payingBack = ({ gateway, id: payment, refundable }: StaffPaymentView) =>
         RefundForm(h, {
           props: { subject: payment, initial: { amount: refundable, way: ways.Credit, reason: "", notify: true } },
@@ -263,6 +295,7 @@ export const InvoiceForms = Html.component({
             payment: () => [h.h2(own.enter), paying()] as const,
             cancel: () => [h.h2(own.cancel), cancelling()] as const,
             defer: () => [h.h2(own.defer), deferring()] as const,
+            await: () => [h.h2(own.await), awaiting()] as const,
             refund: ({ payment }) => [h.h2(refunding.title), payingBack(payment)] as const,
           }),
         ),
@@ -270,5 +303,12 @@ export const InvoiceForms = Html.component({
     },
   })
   .pipe(
-    Component.provide([EditInvoice.layer, AddPayment.layer, CancelInvoice.layer, DeferInvoice.layer, PayBack.layer]),
+    Component.provide([
+      EditInvoice.layer,
+      AddPayment.layer,
+      CancelInvoice.layer,
+      DeferInvoice.layer,
+      AwaitInvoice.layer,
+      PayBack.layer,
+    ]),
   );

@@ -67,6 +67,8 @@ export const activity: Messages["activity"] = (format) => ({
   LateFeeAdded: ({ invoice: number, fee }) => `Added a late fee of ${format.money(fee)} to invoice ${number}`,
   InvoiceDeferred: ({ invoice: number, due }) => `Gave more time to pay invoice ${number}: until ${format.day(due)}`,
   InvoiceReplaced: ({ invoice: number, by }) => `Replaced invoice ${number} with ${by}`,
+  InvoiceHeld: ({ invoice: number, hold }) => `Put invoice ${number} on hold: ${vocabulary.hold[hold]}`,
+  InvoiceReleased: ({ invoice: number }) => `Took invoice ${number} off hold`,
   InvoiceReopened: ({ invoice: number }) => `Invoice ${number} is to be paid again`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
     `Issued credit note ${note} for ${format.money(total)} on invoice ${number}`,
@@ -83,6 +85,7 @@ export const activity: Messages["activity"] = (format) => ({
     `Turned ${format.money(amount)} of payment ${reference} for invoice ${number} into credit`,
   ChargeFailed: ({ invoice: number, gateway, reason }) =>
     `Could not charge invoice ${number} through ${gateway}: ${reason}`,
+  PaymentMissing: ({ invoice: number }) => `The payment for invoice ${number} did not arrive in time`,
   CreditAdjusted: ({ amount, note }) => `Changed the credit by ${format.money(amount)}: ${note}`,
   PayMethodKept: ({ label }) => `Saved the payment method ${label}`,
   PayMethodPreferred: ({ label }) => `Chose the payment method ${label} for automatic payments`,

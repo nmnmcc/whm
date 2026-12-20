@@ -96,6 +96,8 @@ export const activity: Messages["activity"] = (format) => ({
   LateFeeAdded: ({ invoice: number, fee }) => `Ajout de frais de retard de ${format.money(fee)} à la facture ${number}`,
   InvoiceDeferred: ({ invoice: number, due }) => `Report de l’échéance de la facture ${number} au ${format.day(due)}`,
   InvoiceReplaced: ({ invoice: number, by }) => `Remplacement de la facture ${number} par ${by}`,
+  InvoiceHeld: ({ invoice: number, hold }) => `Mise en attente de la facture ${number} : ${vocabulary.hold[hold]}`,
+  InvoiceReleased: ({ invoice: number }) => `Fin de la mise en attente de la facture ${number}`,
   InvoiceReopened: ({ invoice: number }) => `Facture ${number} de nouveau à payer`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
     `Émission de l’avoir ${note} de ${format.money(total)} sur la facture ${number}`,
@@ -112,6 +114,7 @@ export const activity: Messages["activity"] = (format) => ({
     `Conversion en crédit de ${format.money(amount)} du paiement ${reference} de la facture ${number}`,
   ChargeFailed: ({ invoice: number, gateway, reason }) =>
     `Échec du prélèvement de la facture ${number} via ${gateway} : ${reason}`,
+  PaymentMissing: ({ invoice: number }) => `Le paiement attendu pour la facture ${number} n’est pas arrivé à temps`,
   CreditAdjusted: ({ amount, note }) => `Ajustement du crédit de ${format.money(amount)} : ${note}`,
   PayMethodKept: ({ label }) => `Enregistrement du moyen de paiement ${label}`,
   PayMethodPreferred: ({ label }) => `Choix du moyen de paiement ${label} pour les paiements automatiques`,

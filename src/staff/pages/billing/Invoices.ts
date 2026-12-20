@@ -7,9 +7,9 @@ import { Filter, FilterChoice, FilterDay, FilterKept, FilterText } from "#compon
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Badge, Day, Pager } from "#components/Show";
-import { InvoiceBadge } from "#components/Status";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
+import { HoldKind } from "#domain/Hold";
 import { InvoiceStatus } from "#domain/Vocabulary";
 
 import { queries } from "../../Client.ts";
@@ -18,6 +18,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { InvoiceState } from "./InvoiceState.ts";
 
 class ListInvoices extends UiHttpApi.QueryService<ListInvoices>()("staff/ListInvoices", {
   ...queries,
@@ -81,6 +82,12 @@ export const Invoices = Html.component({
                   label: vocabulary.invoiceStatus[value],
                 })),
               }),
+              FilterChoice(h, words, {
+                label: own.hold,
+                name: "hold",
+                value: search.hold,
+                options: Array.map(HoldKind.literals, (value) => ({ value, label: vocabulary.hold[value] })),
+              }),
               FilterDay(h, { label: own.dueBefore, name: "dueBefore", value: search.dueBefore }),
               FilterKept(h, "customerId", search.customerId),
             ),
@@ -103,10 +110,7 @@ export const Invoices = Html.component({
                     },
                     {
                       name: sales.state,
-                      cell: ({ dueOn, status }) =>
-                        status === "unpaid" && dueOn < today
-                          ? Badge(h, "bad", billing.overdue)
-                          : InvoiceBadge(h, words, status),
+                      cell: (invoice) => InvoiceState(h, words, texts, invoice),
                     },
                     { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, visit, customer) },
                     { name: document.invoicedOn, needsName: true, cell: ({ issuedOn }) => Day(h, words, issuedOn) },

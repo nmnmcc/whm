@@ -52,6 +52,18 @@ export interface Kept {
 
 export type Event =
   | {
+      /** The customer has paid, and the money takes some days, such as a bank debit. `Paid` or `Failed` follows. */
+      readonly _tag: "Pending";
+      readonly invoiceId: InvoiceId;
+      readonly reference: string;
+    }
+  | {
+      readonly _tag: "Failed";
+      readonly invoiceId: InvoiceId;
+      readonly reference: string;
+      readonly reason: string;
+    }
+  | {
       readonly _tag: "Paid";
       readonly invoiceId: InvoiceId;
       /** The processor's name for the payment. */
@@ -88,7 +100,7 @@ export interface Gateway {
   readonly notified?: (notification: Notification) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
   /**
    * Finishes a payment when the customer comes back, with the parameters of
-   * the address they came back to. Nothing is reported while it is pending.
+   * the address they came back to.
    */
   readonly returned?: (
     payable: Payable,
@@ -96,7 +108,7 @@ export interface Gateway {
   ) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
   /**
    * Charges a kept payment method without the customer. Repeating it for the
-   * same invoice and amount charges once. Nothing is reported while it is pending.
+   * same invoice and amount charges once.
    */
   readonly charge?: (payable: Payable, token: Redacted.Redacted) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
   /**

@@ -16,6 +16,7 @@ import * as Billing from "./Billing.ts";
 import * as Corrections from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Holds from "./Holds.ts";
 import * as Invoices from "./Invoices.ts";
 import * as Ledger from "./Ledger.ts";
 import { accountWording, auditAccount, Office } from "./Operation.ts";
@@ -124,6 +125,7 @@ export const replace = Effect.fn("Rewriting.replace")(function* (
   if (!invoice.isFinal) return yield* Ledger.refuse("invoice_not_final");
   if (invoice.status !== "unpaid" && invoice.status !== "paid") return yield* Ledger.refuse("invoice_not_unpaid");
   if (invoice.status === "paid" && Ledger.fundsOf(invoice) > 0) return yield* Ledger.refuse("invoice_sells_credit");
+  yield* Holds.refuseHeld(invoice);
   const billed = Corrections.billedOf(invoice);
   const written = yield* Effect.forEach(
     lines,
@@ -144,6 +146,7 @@ export const merge = Effect.fn("Rewriting.merge")(function* ({ invoices: ids }: 
   if (!Array.isReadonlyArrayNonEmpty(old) || !Array.every(old, ({ status }) => status === "unpaid")) {
     return yield* Ledger.refuse("invoice_not_unpaid");
   }
+  yield* Effect.forEach(old, Holds.refuseHeld, { discard: true });
   const lines = pipe(
     old,
     Array.flatMap(Corrections.billedOf),

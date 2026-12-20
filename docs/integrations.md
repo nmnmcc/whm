@@ -171,7 +171,10 @@ it as `booking`, since the money has moved.
    ```text
    checkout.session.completed
    checkout.session.async_payment_succeeded
+   checkout.session.async_payment_failed
+   payment_intent.processing
    payment_intent.succeeded
+   payment_intent.payment_failed
    charge.refunded
    refund.created
    refund.updated
@@ -188,7 +191,8 @@ The clock of your server has to be right: a notification that is more than five 
 
 1. In PayPal's developer dashboard, create an app and enter its **Client ID** and **Secret**.
 2. In the same app, create a webhook with the address `https://my.example.com/api/gateways/paypal/notifications` and the
-   events `PAYMENT.CAPTURE.COMPLETED` and `PAYMENT.CAPTURE.REFUNDED`. Enter its **Webhook ID**.
+   events `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.PENDING`, `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.DECLINED`
+   and `PAYMENT.CAPTURE.REFUNDED`. Enter its **Webhook ID**.
 
 PayPal takes the money only when the customer comes back to whm. Who closes the window before that has not paid.
 

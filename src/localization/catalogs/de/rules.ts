@@ -79,6 +79,8 @@ export const rule: Messages["rule"] = {
   invoice_not_draft: "Das geht nur mit einem Entwurf.",
   invoice_not_final: "Das ist noch keine Rechnung mit endgültiger Nummer. Bearbeiten Sie sie stattdessen.",
   invoice_not_unpaid: "Das ist nur möglich, solange die Rechnung unbezahlt ist.",
+  invoice_on_hold:
+    "Die Rechnung ist zurückgestellt, weil eine Zahlung unterwegs ist oder sie im Inkasso ist. Beenden Sie das zuerst.",
   invoice_renewal_exists: "Bitte bezahlen Sie zuerst die offene Rechnung für diesen Dienst.",
   invoice_sells_credit: "Einer Rechnung über Guthaben kann nichts hinzugefügt werden.",
   link_expired: "Dieser Link ist abgelaufen oder wurde bereits verwendet.",
@@ -94,6 +96,7 @@ export const rule: Messages["rule"] = {
   password_wrong: "Das Passwort ist falsch.",
   payment_currency_wrong: "Die Zahlung ist nicht in der Währung der Rechnung.",
   payment_declined: "Die Zahlung wurde abgelehnt.",
+  payment_under_way: "Für diese Rechnung ist bereits eine Zahlung unterwegs.",
   payout_below_minimum: "Das Guthaben hat den Mindestbetrag für eine Auszahlung noch nicht erreicht.",
   payout_exceeds_commission: "So viel Provision kann nicht ausgezahlt werden.",
   permission_not_yours: "Sie können nur Rechte vergeben, die Sie selbst haben.",

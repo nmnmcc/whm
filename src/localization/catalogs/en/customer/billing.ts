@@ -18,6 +18,7 @@ export const billing = {
     cancelled: "This invoice is cancelled. There is nothing to pay.",
     refunded: "The payment for this invoice was returned. There is nothing to pay.",
     pending: "Your payment is on its way. This page shows it as soon as it arrives, which can take a few minutes.",
+    awaited: "Your payment is under way. With some banks this takes a few days. There is nothing that you have to do.",
     failed: "The payment did not go through. Please try again or choose another way to pay.",
     gateway: {
       banktransfer: "Pay by bank transfer",

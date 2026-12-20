@@ -141,7 +141,7 @@ export const unpaidLines = Effect.fn("Services.unpaidLines")(function* (id: Serv
   const { read } = yield* Database;
   const { invoiceItems: items, invoices, serviceAddons, upgrades } = tables;
   return yield* read
-    .select(getColumns(items))
+    .select({ ...getColumns(items), hold: invoices.hold })
     .from(items)
     .innerJoin(invoices, eq(invoices.id, items.invoiceId))
     .where(

@@ -98,6 +98,8 @@ export const activity: Messages["activity"] = (format) => ({
   InvoiceDeferred: ({ invoice: number, due }) =>
     `Zahlungsfrist von Rechnung ${number} bis ${format.day(due)} verlängert`,
   InvoiceReplaced: ({ invoice: number, by }) => `Rechnung ${number} durch ${by} ersetzt`,
+  InvoiceHeld: ({ invoice: number, hold }) => `Rechnung ${number} zurückgestellt: ${vocabulary.hold[hold]}`,
+  InvoiceReleased: ({ invoice: number }) => `Rechnung ${number} wird wieder angemahnt`,
   InvoiceReopened: ({ invoice: number }) => `Rechnung ${number} ist wieder offen`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
     `Rechnungskorrektur ${note} über ${format.money(total)} zu Rechnung ${number} ausgestellt`,
@@ -114,6 +116,7 @@ export const activity: Messages["activity"] = (format) => ({
     `${format.money(amount)} der Zahlung ${reference} für Rechnung ${number} in Guthaben umgewandelt`,
   ChargeFailed: ({ invoice: number, gateway, reason }) =>
     `Einzug der Rechnung ${number} über ${gateway} fehlgeschlagen: ${reason}`,
+  PaymentMissing: ({ invoice: number }) => `Die erwartete Zahlung für Rechnung ${number} ist nicht eingetroffen`,
   CreditAdjusted: ({ amount, note }) => `Guthaben um ${format.money(amount)} geändert: ${note}`,
   PayMethodKept: ({ label }) => `Zahlungsmittel ${label} gespeichert`,
   PayMethodPreferred: ({ label }) => `Zahlungsmittel ${label} für automatische Zahlungen gewählt`,

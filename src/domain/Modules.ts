@@ -122,11 +122,20 @@ export const gateways = {
 
 /** What processors notify whm of, by the names of these events there. The operator switches them on. */
 export const notifications = {
-  paypal: ["PAYMENT.CAPTURE.COMPLETED", "PAYMENT.CAPTURE.REFUNDED"],
+  paypal: [
+    "PAYMENT.CAPTURE.COMPLETED",
+    "PAYMENT.CAPTURE.PENDING",
+    "PAYMENT.CAPTURE.DENIED",
+    "PAYMENT.CAPTURE.DECLINED",
+    "PAYMENT.CAPTURE.REFUNDED",
+  ],
   stripe: [
     "checkout.session.completed",
     "checkout.session.async_payment_succeeded",
+    "checkout.session.async_payment_failed",
+    "payment_intent.processing",
     "payment_intent.succeeded",
+    "payment_intent.payment_failed",
     "charge.refunded",
     "refund.created",
     "refund.updated",

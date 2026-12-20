@@ -73,6 +73,8 @@ export const rule: Messages["rule"] = {
   invoice_not_draft: "This is only possible with a draft.",
   invoice_not_final: "This is not an invoice with a final number yet. Edit it instead.",
   invoice_not_unpaid: "This is only possible while the invoice is unpaid.",
+  invoice_on_hold:
+    "The invoice is on hold, because a payment is under way or somebody else collects it. End that first.",
   invoice_renewal_exists: "Please pay the open invoice for this service first.",
   invoice_sells_credit: "Nothing can be added to an invoice that sells credit.",
   link_expired: "This link has expired or was already used.",
@@ -87,6 +89,7 @@ export const rule: Messages["rule"] = {
   password_wrong: "The password is wrong.",
   payment_currency_wrong: "The payment is not in the currency of the invoice.",
   payment_declined: "The payment was declined.",
+  payment_under_way: "A payment for this invoice is already under way.",
   payout_below_minimum: "The balance has not reached the minimum for a payout.",
   payout_exceeds_commission: "There is less commission than that to pay out.",
   permission_not_yours: "You can only grant permissions that you have yourself.",

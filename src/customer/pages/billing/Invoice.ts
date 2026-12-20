@@ -8,7 +8,7 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
 import { Day, Facts, Moment } from "#components/Show";
-import { InvoiceBadge } from "#components/Status";
+import { HoldBadge, InvoiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { InvoiceView } from "#domain/Invoices";
@@ -33,7 +33,9 @@ class AwaitPayment extends UiHttpApi.QueryService<AwaitPayment>()("customer/Awai
   group: "billing",
   endpoint: "invoice",
   refetchInterval: (result) =>
-    AsyncResult.isSuccess(result) && result.value.status !== "unpaid" ? undefined : "5 seconds",
+    AsyncResult.isSuccess(result) && (result.value.status !== "unpaid" || result.value.hold !== null)
+      ? undefined
+      : "5 seconds",
 }) {}
 
 export const Invoice = Html.component({
@@ -64,9 +66,10 @@ export const Invoice = Html.component({
       const { payment } = h.props.route.search;
 
       /** What the invoice asks of its reader, which is what they came for. */
-      const state = ({ balance, dueOn, id, status, ways }: InvoiceView) => {
+      const state = ({ balance, dueOn, hold, id, status, ways }: InvoiceView) => {
         if (status === "paid") return h.p.class("notice notice-good").children(own.paid);
         if (status === "refunded") return h.p.class("notice").children(own.refunded);
+        if (hold === "Payment") return h.p.class("notice").children(own.awaited);
         if (status !== "unpaid" || ways === null) return h.p.class("notice").children(own.cancelled);
         const sentence = dueOn < words.today ? own.overdue : own.due;
         return h.div.class("card stack").children(
@@ -93,6 +96,7 @@ export const Invoice = Html.component({
         const {
           buyer,
           corrections,
+          hold,
           id,
           issuedOn,
           isProforma,
@@ -118,7 +122,12 @@ export const Invoice = Html.component({
           view: (page) =>
             h.section.class("stack stack-l").children(
               h.div.class("row-apart").children(
-                h.div.class("row").children(page.title(h.h1), InvoiceBadge(h, words, status)),
+                h.div
+                  .class("row")
+                  .children(
+                    page.title(h.h1),
+                    hold === null ? InvoiceBadge(h, words, status) : HoldBadge(h, words, hold),
+                  ),
                 h.a
                   .class("button")
                   .attrs({

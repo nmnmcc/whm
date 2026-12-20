@@ -87,7 +87,7 @@ export const mail: Messages["mail"] = {
     PaymentFailed: {
       subject: "請求書 {{invoice}} の決済に失敗しました",
       body: letter(
-        "保存されているお支払い方法で、請求書 {{invoice}} の決済ができませんでした。",
+        "請求書 {{invoice}} のお支払いを完了できませんでした。",
         "お支払い残額：{{balance}}\nお支払い期限：{{dueOn}}",
         "お支払い方法をご確認いただくか、こちらからお支払いください。\n{{link}}",
       ),

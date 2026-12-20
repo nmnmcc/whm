@@ -22,6 +22,7 @@ import { Charge } from "#domain/Charge";
 import { Choices } from "#domain/Choice";
 import { CreditReason } from "#domain/Credit";
 import type { Agreed } from "#domain/Discount";
+import { Hold } from "#domain/Hold";
 import type {
   AddonId,
   AdminId,
@@ -150,6 +151,7 @@ export const invoices = snakeCase.table(
       .notNull()
       .generatedAlwaysAs(sql`number is not null and number is distinct from proforma`),
     status: invoiceStatus().notNull(),
+    hold: json(Hold),
     issuedOn: day().notNull(),
     /** Until when it can be paid. Staff can give more time than the invoice says. */
     dueOn: day().notNull(),
@@ -209,6 +211,7 @@ export const invoices = snakeCase.table(
     check("invoices_paid", sql`${t.paid} >= 0 and ${t.paid} + ${t.credit} >= 0`),
     check("invoices_numbered", sql`${t.number} is not null or ${t.status} in ('draft', 'cancelled')`),
     check("invoices_paid_final", sql`${t.isFinal} or ${t.status} not in ('paid', 'refunded')`),
+    check("invoices_hold", sql`${t.hold} is null or ${t.status} = 'unpaid'`),
     check("invoices_replaced", sql`${t.replacedById} is null or ${t.status} in ('cancelled', 'refunded')`),
     check("invoices_paid_at", sql`${t.paidAt} is not null or ${t.status} not in ('paid', 'refunded')`),
     check("invoices_due_as_issued", sql`(${t.dueAsIssued} is not null) = ${t.isFinal}`),

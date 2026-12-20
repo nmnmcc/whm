@@ -77,6 +77,8 @@ export const rule: Messages["rule"] = {
   invoice_not_draft: "Cela n’est possible qu’avec un brouillon.",
   invoice_not_final: "Ce n’est pas encore une facture avec un numéro définitif. Modifiez-la plutôt.",
   invoice_not_unpaid: "Cette opération n’est possible que tant que la facture est impayée.",
+  invoice_on_hold:
+    "La facture est en attente, car un paiement est en cours ou elle est en recouvrement. Mettez-y d’abord fin.",
   invoice_renewal_exists: "Veuillez d’abord payer la facture en attente de ce service.",
   invoice_sells_credit: "Rien ne peut être ajouté à une facture d’achat de crédit.",
   link_expired: "Ce lien a expiré ou a déjà été utilisé.",
@@ -93,6 +95,7 @@ export const rule: Messages["rule"] = {
   password_wrong: "Le mot de passe est incorrect.",
   payment_currency_wrong: "Le paiement n’est pas dans la devise de la facture.",
   payment_declined: "Le paiement a été refusé.",
+  payment_under_way: "Un paiement est déjà en cours pour cette facture.",
   payout_below_minimum: "Le solde n’a pas atteint le minimum requis pour un versement.",
   payout_exceeds_commission: "Le montant dépasse la commission disponible.",
   permission_not_yours: "Vous ne pouvez accorder que les droits dont vous disposez.",

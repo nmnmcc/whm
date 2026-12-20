@@ -178,6 +178,26 @@ It charges what a customer owes: renewals, and invoices that staff wrote. It doe
 change of plan or of credit, which the customer pays by themselves or not at all. If a charge is declined, the customer gets
 a mail. A payment that the bank wants the customer to confirm counts as declined.
 
+### Payments that take some days
+
+A bank debit or a transfer is under way for days. Stripe and PayPal tell whm when one begins, and the invoice then shows
+**Payment under way** for at most 14 days. For a payment that only you know of, staff open the invoice, choose **A payment
+is under way** and the day until which they wait for it. In the meantime
+
+- the customer gets no reminders, is not charged and pays no late fee,
+- what the invoice is for is neither suspended nor deleted, and
+- nobody can begin another payment for it. Staff can still enter what has arrived.
+
+If the provider says that it failed, the customer gets a mail and everything goes on at once. If it has not arrived on the
+last day, everything goes on as well, and the log says so. A service that was suspended before runs again only when the money
+is there.
+
+### Debts that somebody else collects
+
+**Hand over to collection** takes an invoice out of the automatic work: it is not reminded of, not charged and gets no late
+fee. Services that it is for are still suspended and deleted. The customer sees that it is in collection and can still pay
+it, and staff find all such invoices with the filter **On hold**.
+
 ### Late fee
 
 **Late fee** is a percentage of the total of the invoice, or a fixed amount in your default currency that is converted for
@@ -190,7 +210,7 @@ takes back the fee as well.
 A service is suspended when
 
 - its **Next due date** was at least so many days ago as **Suspend services (days)** says,
-- the customer was invoiced for that time and has not paid, and
+- the customer was invoiced for that time and has not paid, nor is a payment under way, and
 - neither the customer nor the group is marked as **Never suspended for not paying**, nor the service as **Never suspend it
   for not paying**.
 

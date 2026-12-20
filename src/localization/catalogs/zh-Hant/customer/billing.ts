@@ -19,6 +19,7 @@ export const billing: CustomerTexts["billing"] = {
     cancelled: "此帳單已取消，無需付款。",
     refunded: "此帳單的付款已退還，無需再付款。",
     pending: "您的付款正在處理，入帳後本頁會立即顯示，可能需要幾分鐘。",
+    awaited: "您的付款正在處理中。部分銀行需要幾天時間，您無需進行任何操作。",
     failed: "付款未成功。請重試，或選擇其他付款方式。",
     gateway: {
       banktransfer: "以銀行轉帳付款",

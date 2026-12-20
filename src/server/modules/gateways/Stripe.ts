@@ -98,6 +98,10 @@ const DetailedIntent = Schema.Struct({
   ...Intent.fields,
   amount_received: Amount,
   customer: Schema.NullOr(Schema.String),
+  /** Why it did not succeed the last time. */
+  last_payment_error: Schema.optionalKey(
+    Schema.NullOr(Schema.Struct({ message: Schema.optionalKey(Schema.NullOr(Schema.String)) })),
+  ),
   latest_charge: Schema.NullOr(
     Schema.Struct({ balance_transaction: Schema.NullOr(Schema.Struct({ fee: Amount, currency: Currency })) }),
   ),
@@ -163,10 +167,16 @@ const keptBy = (intent: typeof DetailedIntent.Type): Kept | null => {
   };
 };
 
-/** What a payment brought, if it is ours and has succeeded. */
-const paidBy = (intent: typeof DetailedIntent.Type): ReadonlyArray<Event> => {
+/** What has become of a payment, if it is ours. One that the customer has not finished yet is no news. */
+const outcomeOf = (intent: typeof DetailedIntent.Type): ReadonlyArray<Event> => {
   const invoiceId = invoiceIn(intent.metadata["whm"]);
-  if (Option.isNone(invoiceId) || intent.status !== "succeeded") return [];
+  if (Option.isNone(invoiceId)) return [];
+  const payment = { invoiceId: invoiceId.value, reference: intent.id };
+  if (intent.status === "processing") return [{ _tag: "Pending", ...payment }];
+  if (intent.status === "requires_payment_method" || intent.status === "canceled") {
+    return [{ _tag: "Failed", ...payment, reason: intent.last_payment_error?.message ?? intent.status }];
+  }
+  if (intent.status !== "succeeded") return [];
   // Stripe tells the fee in the currency that it pays the operator in. The
   // books have no place for one in another currency than the payment.
   const balance = intent.latest_charge?.balance_transaction;
@@ -174,8 +184,7 @@ const paidBy = (intent: typeof DetailedIntent.Type): ReadonlyArray<Event> => {
   return [
     {
       _tag: "Paid",
-      invoiceId: invoiceId.value,
-      reference: intent.id,
+      ...payment,
       amount: fromStripe(intent.amount_received, intent.currency),
       fee,
       kept: keptBy(intent),
@@ -291,7 +300,7 @@ export const stripe: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = Effec
     const { get, post } = connect(http, secretKey);
 
     const paymentOf = (id: string): Events =>
-      Effect.map(get(DetailedIntent, `/payment_intents/${id}`, { "expand[]": details }), paidBy);
+      Effect.map(get(DetailedIntent, `/payment_intents/${id}`, { "expand[]": details }), outcomeOf);
 
     const refundsOf = (payment: string) =>
       Effect.map(get(listOf(Refund), "/refunds", { payment_intent: payment, limit: 100 }), Struct.get("data"));
@@ -354,11 +363,14 @@ export const stripe: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = Effec
         const report = (about: (payment: string) => Events) =>
           Effect.flatMap(notice(AboutOther)(notification), ({ data }) => ifAny(data.object.payment_intent, about));
         return yield* Match.value(type).pipe(
-          Match.when("payment_intent.succeeded", () =>
+          Match.whenOr("payment_intent.succeeded", "payment_intent.processing", "payment_intent.payment_failed", () =>
             Effect.flatMap(notice(AboutPayment)(notification), ({ data }) => paymentOf(data.object.id)),
           ),
-          Match.whenOr("checkout.session.completed", "checkout.session.async_payment_succeeded", () =>
-            report(paymentOf),
+          Match.whenOr(
+            "checkout.session.completed",
+            "checkout.session.async_payment_succeeded",
+            "checkout.session.async_payment_failed",
+            () => report(paymentOf),
           ),
           Match.whenOr("charge.refunded", "refund.created", "refund.updated", () => report(refundsMade)),
           Match.orElse((): Events => Effect.succeed([])),
@@ -422,7 +434,7 @@ export const stripe: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = Effec
             ),
         });
         return isUnderway(intent.status)
-          ? paidBy(intent)
+          ? outcomeOf(intent)
           : yield* refused(`The payment needs the customer (${intent.status}).`);
       }),
 

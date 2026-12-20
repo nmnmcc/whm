@@ -5,6 +5,7 @@ import { Activity, DomainAction, RecordKind, ServiceAction } from "#domain/Activ
 import { CalendarDate } from "#domain/CalendarDate";
 import { CreditReason } from "#domain/Credit";
 import { Rule } from "#domain/Errors";
+import { HoldKind } from "#domain/Hold";
 import { Task } from "#domain/Job";
 import { Language } from "#domain/Language";
 import { Money } from "#domain/Money";
@@ -32,6 +33,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   failures: [0, 1, 7],
   fee: [money],
   gateway: ["Stripe"],
+  hold: HoldKind.literals,
   invoice: ["INV-2041"],
   kind: CancelKind.literals,
   label: ["Visa 4242"],
@@ -78,7 +80,7 @@ const entries = <S extends Schema.Top & { readonly DecodingServices: never }>(
   );
 
 /** Fields that a text says in words of its own, or that only refer to a record. */
-const inWords = HashSet.make("_tag", "action", "document", "kind", "record", "task");
+const inWords = HashSet.make("_tag", "action", "document", "hold", "kind", "record", "task");
 
 /** What a reader must find of an entry in its text. */
 const factsOf = (entry: object, format: Format.Format): ReadonlyArray<string> =>

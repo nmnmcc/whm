@@ -19,6 +19,7 @@ export const billing: CustomerTexts["billing"] = {
     cancelled: "Esta fatura foi cancelada. Não há nada a pagar.",
     refunded: "O pagamento desta fatura foi devolvido. Não há nada a pagar.",
     pending: "Seu pagamento está a caminho. Esta página o mostrará assim que chegar, o que pode levar alguns minutos.",
+    awaited: "Seu pagamento está em andamento. Com alguns bancos, isso leva alguns dias. Você não precisa fazer nada.",
     failed: "O pagamento não foi concluído. Tente novamente ou escolha outra forma de pagamento.",
     gateway: {
       banktransfer: "Pagar por transferência bancária",

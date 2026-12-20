@@ -6,6 +6,7 @@ import { Api } from "#domain/api/Api";
 import type { InvoiceId } from "#domain/Ids";
 
 import * as Billing from "../Billing.ts";
+import * as Holds from "../Holds.ts";
 import * as Invoices from "../Invoices.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Payments from "../Payments.ts";
@@ -66,6 +67,8 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     corrections: ({ query }) => inquiry(Billing.staffCorrections(query)),
     deferInvoice: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Invoices.defer(params.id, payload.due))),
+    holdInvoice: ({ params, payload }) => operation(Billing.withOwnerOf(params.id)(Holds.put(params.id, payload))),
+    releaseInvoice: ({ params }) => operation(Billing.withOwnerOf(params.id)(Holds.release(params.id))),
     resendInvoice: ({ params }) => operation(Billing.withOwnerOf(params.id)(Billing.resend(params.id))),
     addPayment: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Billing.notePayment(params.id, payload))),

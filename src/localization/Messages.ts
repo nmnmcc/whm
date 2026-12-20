@@ -9,6 +9,7 @@ import type { Activity } from "#domain/Activity";
 import type { CreditReason } from "#domain/Credit";
 import type { Cycle } from "#domain/Cycle";
 import type { Rule } from "#domain/Errors";
+import type { HoldKind } from "#domain/Hold";
 import type { Task } from "#domain/Job";
 import type { Draft, MessageName } from "#domain/Message";
 import type { ExplainedSetting, SettingName } from "#domain/Modules";
@@ -154,6 +155,7 @@ export interface Vocabulary {
   readonly invoiceStatus: Names<InvoiceStatus>;
   readonly documentKind: Names<DocumentKind>;
   readonly standing: Names<Standing>;
+  readonly hold: Names<HoldKind>;
   readonly restart: Names<Restart>;
   readonly quoteStage: Names<QuoteStage>;
   readonly orderStatus: Names<OrderStatus>;

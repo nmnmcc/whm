@@ -5,6 +5,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { CreditNoteInput, DebitNoteInput, StaffCorrectionEntry, StaffCorrectionFilter } from "../Corrections.ts";
 import { CreditChange, CreditFilter, StaffCreditEntryView } from "../Credit.ts";
 import { NotFound, Refused } from "../Errors.ts";
+import { HoldInput } from "../Hold.ts";
 import { CorrectionId, CustomerId, InvoiceId, PayMethodId, TransactionId } from "../Ids.ts";
 import {
   Deferral,
@@ -97,6 +98,9 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
     }),
     /** Gives the customer more time to pay. */
     HttpApiEndpoint.put("deferInvoice", "/invoices/:id/due-day", { params: invoice, payload: Deferral, error }),
+    /** Leaves an unpaid invoice alone: it is not reminded of, charged or fined. */
+    HttpApiEndpoint.put("holdInvoice", "/invoices/:id/hold", { params: invoice, payload: HoldInput, error }),
+    HttpApiEndpoint.delete("releaseInvoice", "/invoices/:id/hold", { params: invoice, error }),
     HttpApiEndpoint.post("resendInvoice", "/invoices/:id/mails", { params: invoice, error }),
     HttpApiEndpoint.post("addPayment", "/invoices/:id/payments", {
       params: invoice,

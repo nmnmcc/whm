@@ -74,6 +74,8 @@ export const rule: Messages["rule"] = {
   invoice_not_draft: "Isso só é possível com um rascunho.",
   invoice_not_final: "Esta ainda não é uma fatura com número definitivo. Edite-a em vez disso.",
   invoice_not_unpaid: "Isso só é possível enquanto a fatura não estiver paga.",
+  invoice_on_hold:
+    "A fatura está suspensa, porque há um pagamento em andamento ou ela está em cobrança externa. Encerre isso primeiro.",
   invoice_renewal_exists: "Pague primeiro a fatura em aberto deste serviço.",
   invoice_sells_credit: "Nada pode ser adicionado a uma fatura de compra de crédito.",
   link_expired: "Este link expirou ou já foi usado.",
@@ -89,6 +91,7 @@ export const rule: Messages["rule"] = {
   password_wrong: "A senha está incorreta.",
   payment_currency_wrong: "O pagamento não está na moeda da fatura.",
   payment_declined: "O pagamento foi recusado.",
+  payment_under_way: "Já há um pagamento em andamento para esta fatura.",
   payout_below_minimum: "O saldo não atingiu o mínimo para pagamento.",
   payout_exceeds_commission: "O valor é maior que a comissão disponível.",
   permission_not_yours: "Você só pode conceder permissões que você mesmo tem.",

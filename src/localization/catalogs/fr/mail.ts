@@ -87,7 +87,7 @@ export const mail: Messages["mail"] = {
     PaymentFailed: {
       subject: "Échec du paiement de la facture {{invoice}}",
       body: letter(
-        "Nous n’avons pas pu débiter votre moyen de paiement enregistré pour la facture {{invoice}}.",
+        "Votre paiement de la facture {{invoice}} n’a pas abouti.",
         "Reste à payer : {{balance}}\nÉchéance : {{dueOn}}",
         "Veuillez vérifier le moyen de paiement ou payer la facture ici :\n{{link}}",
       ),

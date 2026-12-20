@@ -110,20 +110,32 @@ const isSame = (some: Money, other: Money): boolean =>
   some.currency.code === other.currency.code &&
   Option.contains(inDecimals(some, other.currency.decimals), other.amount);
 
+/** What PayPal tells about a payment. Others tell that it went back. */
+const aboutPayments = [
+  "PAYMENT.CAPTURE.COMPLETED",
+  "PAYMENT.CAPTURE.PENDING",
+  "PAYMENT.CAPTURE.DECLINED",
+  "PAYMENT.CAPTURE.DENIED",
+];
+
 /** What has been taken stays a payment, even if it has been paid back since. */
 const taken = ["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"];
 
-/** What a payment brought, if it is ours and does not wait for anything. */
-const paidBy = Effect.fnUntraced(function* (capture: typeof Capture.Type) {
+/** What has become of a payment, if it is ours. */
+const outcomeOf = Effect.fnUntraced(function* (capture: typeof Capture.Type) {
   const invoiceId = invoiceIn(capture.custom_id);
-  if (Option.isNone(invoiceId) || capture.status === "PENDING") return [];
-  if (!Array.contains(taken, capture.status)) return yield* refused(`The payment is ${capture.status}.`);
+  if (Option.isNone(invoiceId)) return [];
+  const payment = { invoiceId: invoiceId.value, reference: capture.id };
+  // PayPal waits for the bank of the customer, or looks at the payment itself.
+  if (capture.status === "PENDING") return [{ _tag: "Pending", ...payment }] satisfies ReadonlyArray<Event>;
+  if (!Array.contains(taken, capture.status)) {
+    return [{ _tag: "Failed", ...payment, reason: capture.status }] satisfies ReadonlyArray<Event>;
+  }
   const fee = capture.seller_receivable_breakdown?.paypal_fee;
   return [
     {
       _tag: "Paid",
-      invoiceId: invoiceId.value,
-      reference: capture.id,
+      ...payment,
       amount: yield* moneyOf(capture.amount),
       fee: fee?.currency_code === capture.amount.currency_code ? yield* moneyOf(fee) : null,
       kept: null,
@@ -131,8 +143,8 @@ const paidBy = Effect.fnUntraced(function* (capture: typeof Capture.Type) {
   ] satisfies ReadonlyArray<Event>;
 });
 
-const paidFor = ({ purchase_units: [{ payments }] }: typeof Order.Type) =>
-  Effect.map(Effect.forEach(payments?.captures ?? [], paidBy), Array.flatten);
+const outcomeFor = ({ purchase_units: [{ payments }] }: typeof Order.Type) =>
+  Effect.map(Effect.forEach(payments?.captures ?? [], outcomeOf), Array.flatten);
 
 const refundedBy = Effect.fnUntraced(function* (payment: string, { amount, id, status }: typeof Refund.Type) {
   if (status === "PENDING") return [];
@@ -290,7 +302,7 @@ export const paypal: Effect.Effect<GatewayDriver, never, Digest.Digest | Http> =
         const order = yield* find;
         const [purchase] = order.purchase_units;
         if (purchase.custom_id !== invoiceId) return yield* refused("The payment is for another invoice.");
-        if (order.status === "COMPLETED") return yield* paidFor(order);
+        if (order.status === "COMPLETED") return yield* outcomeFor(order);
         if (order.status !== "APPROVED") return [];
 
         // The invoice may have changed since the customer went to PayPal.
@@ -306,14 +318,14 @@ export const paypal: Effect.Effect<GatewayDriver, never, Digest.Digest | Http> =
             () => find,
           ),
         );
-        return yield* paidFor(captured);
+        return yield* outcomeFor(captured);
       }),
 
       notified: Effect.fn("PayPal.notified")(function* (notification) {
         const { event_type: type } = yield* notice(Schema.Struct({ event_type: Schema.String }))(notification);
         yield* verify(notification);
-        if (type === "PAYMENT.CAPTURE.COMPLETED")
-          return yield* paidBy((yield* notice(AboutPayment)(notification)).resource);
+        if (Array.contains(aboutPayments, type))
+          return yield* outcomeOf((yield* notice(AboutPayment)(notification)).resource);
         if (type === "PAYMENT.CAPTURE.REFUNDED")
           return yield* refundOf((yield* notice(AboutRefund)(notification)).resource);
         return [];

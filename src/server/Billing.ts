@@ -1,4 +1,5 @@
 /** Invoices, payments and credit as customers and staff see them, and what staff do with them by hand. */
+import { sql } from "drizzle-orm";
 import { Array, Effect, Order, pipe, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -32,6 +33,7 @@ import * as Corrections from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { after, containing, given, matching } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
+import * as Holds from "./Holds.ts";
 import * as Invoices from "./Invoices.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
@@ -66,7 +68,7 @@ const searched = (text: string) => {
 };
 
 const select = Effect.fnUntraced(function* (
-  { before, customerId, dueBefore, search, status }: StaffInvoiceFilter,
+  { before, customerId, dueBefore, hold, search, status }: StaffInvoiceFilter,
   others: Partial<typeof issued> = {},
 ) {
   const { read } = yield* Database;
@@ -77,12 +79,14 @@ const select = Effect.fnUntraced(function* (
       status: given(status),
       dueOn: given(dueBefore === undefined ? undefined : { lt: dueBefore }),
       ...(search === undefined || search === "" ? {} : searched(search)),
+      ...(hold === undefined ? {} : { RAW: (invoices) => sql`${invoices.hold} ->> '_tag' = ${hold}` }),
       ...others,
     },
     columns: {
       id: true,
       number: true,
       status: true,
+      hold: true,
       issuedOn: true,
       dueOn: true,
       isFinal: true,
@@ -104,6 +108,7 @@ const entryOf = (invoice: Effect.Success<ReturnType<typeof select>>[number]): St
     total: { amount: invoice.total, currency },
     balance: { amount: balanceOf(invoice), currency },
     isProforma: Predicate.isNotNull(invoice.number) && !invoice.isFinal,
+    hold: invoice.hold?._tag ?? null,
     customer,
   };
 };
@@ -196,6 +201,7 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
   return {
     ...(yield* viewOf(invoice)),
     customer: entryOf(invoice).customer,
+    hold: invoice.hold,
     orders: invoice.orders,
     lines: Array.map(invoice.items, (item) => ({
       ...Struct.pick(item, ["id", "kind", "description", "amount", "taxable", "standing", "credited"]),
@@ -348,6 +354,7 @@ export const notePayment = Effect.fn("Billing.notePayment")(function* (id: Invoi
 export const payFromCredit = Effect.fn("Billing.payFromCredit")(function* (id: InvoiceId) {
   const invoice = yield* Ledger.invoiceOf(id);
   if (invoice.status !== "unpaid") return yield* Ledger.refuse("invoice_not_unpaid");
+  yield* Holds.refusePaying(invoice);
   const amount = Ledger.creditFor(invoice, yield* Ledger.creditNow);
   if (amount === 0) return yield* Ledger.refuse("amount_exceeds_credit");
   return yield* Effect.asVoid(Ledger.useCredit(invoice, amount));
