@@ -210,7 +210,7 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
       const foreign = yield* World.running(other.id, product, {}, "annually");
       const upcoming = inquiry(ofAccount(id)(Renewals.upcoming));
       const { addons, domains, services } = yield* upcoming;
-      const none = { services: [], addons: [], domains: [] };
+      const none = { services: [], addons: [], domains: [], billables: [] };
       const ahead = (choice: Partial<RenewalChoice>) =>
         World.onAccount(id, Renewals.invoiceAhead({ ...none, ...choice }));
       assert.deepStrictEqual<unknown>(

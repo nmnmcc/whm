@@ -8,6 +8,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { restOf } from "#domain/Corrections";
 import type { Period } from "#domain/Cycle";
 import type {
+  BillableId,
   CorrectionId,
   DomainId,
   InvoiceId,
@@ -37,9 +38,10 @@ type Subject =
   | { readonly kind: "addon"; readonly serviceAddonId: ServiceAddonId }
   | { readonly kind: "domain_register" | "domain_transfer" | "domain_renew"; readonly domainId: DomainId }
   | { readonly kind: "upgrade"; readonly upgradeId: UpgradeId }
-  | { readonly kind: "late_fee" | "funds" | "manual" }
+  | { readonly kind: "late_fee" | "funds" }
+  | { readonly kind: "manual"; readonly billableId?: BillableId }
   // What a line of another invoice was for, whatever that is.
-  | Pick<Item, "domainId" | "kind" | "moves" | "serviceAddonId" | "serviceId" | "upgradeId">;
+  | Pick<Item, "billableId" | "domainId" | "kind" | "moves" | "serviceAddonId" | "serviceId" | "upgradeId">;
 
 /** The words and the price of a line, and the time it pays for. */
 export interface Content {

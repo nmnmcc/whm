@@ -60,6 +60,7 @@ export const customers: StaffTexts["customers"] = {
       invoices: "Alle Rechnungen",
       orders: "Alle Bestellungen",
       quotes: "Alle Angebote",
+      billables: "Alle Abrechnungsposten",
       tickets: "Alle Anfragen",
       mails: "Alle E-Mails",
       activities: "Alle Aktivitäten",

@@ -2,11 +2,20 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
+import {
+  BillableEdit,
+  BillableEntry,
+  BillableFilter,
+  BillableInput,
+  BillableView,
+  ProductOffer,
+  ProductOfferFilter,
+} from "../Billables.ts";
 import { CreditNoteInput, DebitNoteInput, StaffCorrectionEntry, StaffCorrectionFilter } from "../Corrections.ts";
 import { CreditChange, CreditFilter, StaffCreditEntryView } from "../Credit.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { HoldInput } from "../Hold.ts";
-import { CorrectionId, CustomerId, InvoiceId, PayMethodId, TransactionId } from "../Ids.ts";
+import { BillableId, CorrectionId, CustomerId, InvoiceId, PayMethodId, TransactionId } from "../Ids.ts";
 import {
   Deferral,
   InvoiceEdit,
@@ -27,6 +36,7 @@ import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 const error = [Refused, NotFound];
 const invoice = { id: InvoiceId };
 const customer = { id: CustomerId };
+const billable = { id: BillableId };
 
 export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
   .add(
@@ -73,9 +83,25 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: InvoiceId,
       error,
     }),
+    HttpApiEndpoint.get("billables", "/billables", { query: BillableFilter, success: Page(BillableEntry), error }),
+    HttpApiEndpoint.post("addBillable", "/customers/:id/billables", {
+      params: customer,
+      payload: BillableInput,
+      success: BillableId,
+      error,
+    }),
+    HttpApiEndpoint.get("billable", "/billables/:id", { params: billable, success: BillableView, error }),
+    HttpApiEndpoint.put("editBillable", "/billables/:id", { params: billable, payload: BillableEdit, error }),
+    HttpApiEndpoint.delete("removeBillable", "/billables/:id", { params: billable, error }),
+    /** What each product costs, to write it on an invoice or a quote by hand. */
+    HttpApiEndpoint.get("productOffers", "/product-offers", {
+      query: ProductOfferFilter,
+      success: Schema.Array(ProductOffer),
+      error,
+    }),
     /** What the customer keeps, and what will be invoiced for it next. */
     HttpApiEndpoint.get("renewals", "/customers/:id/renewals", { params: customer, success: UpcomingRenewals, error }),
-    /** Invoices the next period of what is chosen before its time. */
+    /** Invoices the next period of what is chosen before its time, and other things once. */
     HttpApiEndpoint.post("invoiceAhead", "/customers/:id/renewals", {
       params: customer,
       payload: RenewalChoice,

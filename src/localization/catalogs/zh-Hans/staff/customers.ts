@@ -60,6 +60,7 @@ export const customers: StaffTexts["customers"] = {
       invoices: "所有账单",
       orders: "所有订单",
       quotes: "所有报价单",
+      billables: "全部待计费项目",
       tickets: "所有工单",
       mails: "所有邮件",
       activities: "所有活动",

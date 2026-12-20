@@ -18,6 +18,7 @@ import {
 import { Schema } from "effect";
 
 import * as Amount from "#domain/Amount";
+import { Plan, Worth } from "#domain/Billables";
 import { Charge } from "#domain/Charge";
 import { Choices } from "#domain/Choice";
 import { CreditReason } from "#domain/Credit";
@@ -27,6 +28,7 @@ import type {
   AddonId,
   AdminId,
   AffiliateId,
+  BillableId,
   CancelRequestId,
   CommissionId,
   CorrectionId,
@@ -497,6 +499,27 @@ export const creditedItems = snakeCase.table(
 );
 
 /** A line of a bill. Its kind says which of the things it may name it pays for. */
+/** Something that staff want to be paid for and that is no service. */
+export const billables = snakeCase.table(
+  "billables",
+  {
+    id: id<BillableId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id),
+    description: text().notNull(),
+    worth: json(Worth).notNull(),
+    taxable: boolean().notNull(),
+    /** When it is invoiced next. Nothing is left to invoice if there is none. */
+    plan: json(Plan),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index().on(t.customerId)],
+);
+
 export const invoiceItems = snakeCase.table(
   "invoice_items",
   {
@@ -522,6 +545,9 @@ export const invoiceItems = snakeCase.table(
     upgradeId: uuid()
       .$type<UpgradeId>()
       .references(() => upgrades.id),
+    billableId: uuid()
+      .$type<BillableId>()
+      .references(() => billables.id),
     description: text().notNull(),
     amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     taxable: boolean().notNull(),
@@ -540,6 +566,7 @@ export const invoiceItems = snakeCase.table(
     index().on(t.serviceAddonId, t.periodStart),
     index().on(t.domainId, t.periodStart),
     index().on(t.upgradeId),
+    index().on(t.billableId),
     check("invoice_items_service", sql`(${t.serviceId} is not null) = (${t.kind} in ('service', 'setup', 'promo'))`),
     check("invoice_items_moves", sql`not ${t.moves} or ${t.kind} = 'service'`),
     check("invoice_items_addon", sql`(${t.serviceAddonId} is not null) = (${t.kind} = 'addon')`),
@@ -548,6 +575,7 @@ export const invoiceItems = snakeCase.table(
       sql`(${t.domainId} is not null) = (${t.kind} in ('domain_register', 'domain_transfer', 'domain_renew'))`,
     ),
     check("invoice_items_upgrade", sql`(${t.upgradeId} is not null) = (${t.kind} = 'upgrade')`),
+    check("invoice_items_billable", sql`${t.billableId} is null or ${t.kind} = 'manual'`),
     check("invoice_items_funds", sql`${t.kind} <> 'funds' or (not ${t.taxable} and ${t.amount} > 0)`),
     check(
       "invoice_items_credited",

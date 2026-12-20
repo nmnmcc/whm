@@ -41,7 +41,7 @@ export const copy = Effect.fn("Rewriting.copy")(function* (id: InvoiceId) {
 
 /** What a line is for, and the time it pays for, which another invoice takes over. */
 const subjectOf = ({ periodEnd, periodStart, ...item }: Invoices.Item) => ({
-  ...Struct.pick(item, ["domainId", "kind", "moves", "serviceAddonId", "serviceId", "upgradeId"]),
+  ...Struct.pick(item, ["billableId", "domainId", "kind", "moves", "serviceAddonId", "serviceId", "upgradeId"]),
   period:
     Predicate.isNull(periodStart) || Predicate.isNull(periodEnd) ? undefined : { start: periodStart, end: periodEnd },
 });

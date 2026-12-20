@@ -12,6 +12,7 @@ import { InvoiceId } from "#domain/Ids";
 import { StaffInvoiceView, usualDays } from "#domain/Invoices";
 
 import { commands } from "../../Client.ts";
+import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { blank, LineFields } from "./InvoiceFields.ts";
@@ -144,7 +145,7 @@ export const CorrectionForms = Html.component({
             const fields = Fields.of(h, words, form);
             return fields.form(
               h.p(own.debitHint),
-              LineFields(h, { texts, words }, form, fields.cell("lines"), { currency }),
+              LineFields(h, { texts, words }, form, fields.cell("lines"), { currency, language: invoice.language }),
               fields.text(fields.cell("reason"), reason),
               fields.day(fields.cell("due"), { label: document.dueOn }),
               fields.checkbox(fields.cell("notify"), { label: own.notify }),
@@ -158,4 +159,4 @@ export const CorrectionForms = Html.component({
         .children(h.h2(open === "credit" ? own.credit : own.debit), open === "credit" ? crediting() : debiting());
     },
   })
-  .pipe(Component.provide([AddCreditNote.layer, AddDebitNote.layer]));
+  .pipe(Component.provide([AddCreditNote.layer, AddDebitNote.layer, ListProductOffers.layer]));

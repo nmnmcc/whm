@@ -1,0 +1,402 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "220999f5-0d67-475e-92f1-4cee8805e803",
+  "prevIds": [
+    "40a461ed-1c10-44a2-a5a9-d534033e64b4"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "billables"
+      ],
+      "writes": [
+        "s|tbl|public.billables",
+        "n|tbl|public.billables",
+        "e|tbl|public.billables",
+        "n|rel|public.billables",
+        "n|type|public.billables",
+        "n|rel|public.billables_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoice_items",
+        "billable_id"
+      ],
+      "writes": [
+        "s|col|public.invoice_items.billable_id",
+        "n|col|public.invoice_items.billable_id",
+        "e|col|public.invoice_items.billable_id"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "billables",
+        "billables_customer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.billables_customer_id_index",
+        "n|idx|public.billables_customer_id_index",
+        "e|idx|public.billables_customer_id_index",
+        "n|rel|public.billables_customer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.billables",
+        "n|sch|public",
+        "n|col|public.billables.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "invoice_items",
+        "invoice_items_billable_id_index"
+      ],
+      "writes": [
+        "s|idx|public.invoice_items_billable_id_index",
+        "n|idx|public.invoice_items_billable_id_index",
+        "e|idx|public.invoice_items_billable_id_index",
+        "n|rel|public.invoice_items_billable_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|col|public.invoice_items.billable_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "billables"
+      ],
+      "writes": [
+        "s|fk|public.billables.billables_customer_id_customers_id_fkey",
+        "n|fk|public.billables.billables_customer_id_customers_id_fkey",
+        "e|fk|public.billables.billables_customer_id_customers_id_fkey",
+        "n|con|public.billables.billables_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.billables",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.billables.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|fk|public.invoice_items.invoice_items_billable_id_billables_id_fkey",
+        "n|fk|public.invoice_items.invoice_items_billable_id_billables_id_fkey",
+        "e|fk|public.invoice_items.invoice_items_billable_id_billables_id_fkey",
+        "n|con|public.invoice_items.invoice_items_billable_id_billables_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|tbl|public.billables",
+        "n|sch|public",
+        "n|col|public.invoice_items.billable_id",
+        "n|col|public.billables.id",
+        "e|uniqueness|public.billables.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|ck|public.invoice_items.invoice_items_billable",
+        "n|ck|public.invoice_items.invoice_items_billable",
+        "e|ck|public.invoice_items.invoice_items_billable",
+        "n|con|public.invoice_items.invoice_items_billable"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|col|public.invoice_items.billable_id",
+        "n|col|public.invoice_items.kind"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "billables",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billables",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billables",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billables",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billables",
+        "name": "worth",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billables",
+        "name": "taxable",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billables",
+        "name": "plan",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billables",
+        "name": "created_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_items",
+        "name": "billable_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billables",
+        "name": "billables_customer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_items",
+        "name": "invoice_items_billable_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "billable_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billables",
+        "name": "billables_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_items",
+        "name": "invoice_items_billable_id_billables_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "billable_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "billables",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billables",
+        "name": "billables_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_items",
+        "name": "invoice_items_billable",
+        "value": "\"billable_id\" is null or \"kind\" = 'manual'",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

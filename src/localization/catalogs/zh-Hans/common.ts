@@ -37,6 +37,7 @@ const shape: Readonly<Record<Shape, string>> = {
   terms_accepted: "请先同意条款。",
   totp_code: "请输入身份验证器显示的六位数字。",
   totp_secret: "这个密钥已失效，请重新开始。",
+  two_decimals: "请输入最多两位小数的数字。",
   unique: "不能有重复的内容。",
   web_address: "请输入网址，例如 https://example.com。",
   zone: "请选择时区。",

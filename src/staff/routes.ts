@@ -4,6 +4,7 @@ import { Route } from "effect/ui";
 
 import { CustomerFilter } from "#domain/Accounts";
 import { AffiliateFilter } from "#domain/Affiliates";
+import { BillableFilter } from "#domain/Billables";
 import { ArticleFilter } from "#domain/Content";
 import { StaffCorrectionFilter } from "#domain/Corrections";
 import { CreditFilter } from "#domain/Credit";
@@ -17,6 +18,7 @@ import {
   CannedReplyId,
   CategoryId,
   CommissionId,
+  BillableId,
   ContactId,
   CustomerGroupId,
   CustomerId,
@@ -112,6 +114,12 @@ export const StaffRoute = Route.union({
 
   Invoices: Route.make("/admin/invoices", { search: StaffInvoiceFilter.fields }),
   NewInvoice: Route.make("/admin/customers/:id/new-invoice", { params: { id: CustomerId } }),
+  Billables: Route.make("/admin/billables", { search: BillableFilter.fields }),
+  NewBillable: Route.make("/admin/customers/:id/new-billable", { params: { id: CustomerId } }),
+  Billable: Route.make("/admin/billables/:id", {
+    params: { id: BillableId },
+    search: { form: Schema.optionalKey(Schema.Literal("edit")) },
+  }),
   Renewals: Route.make("/admin/customers/:id/renewals", { params: { id: CustomerId } }),
   MergeInvoices: Route.make("/admin/customers/:id/merged-invoices", {
     params: { id: CustomerId },
@@ -247,6 +255,9 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Domain: "services",
   Invoices: "billing",
   NewInvoice: "billing",
+  Billables: "billing",
+  NewBillable: "billing",
+  Billable: "billing",
   Renewals: "billing",
   MergeInvoices: "billing",
   Invoice: "billing",

@@ -39,6 +39,7 @@ const shapes = {
   terms_accepted: "that the terms are accepted",
   totp_code: "a code of six digits",
   totp_secret: "a secret that whm proposed",
+  two_decimals: "a number with at most two decimals",
   unique: "each only once",
   web_address: "a web address such as https://example.com",
   zone: "the name of a time zone",

@@ -3,7 +3,7 @@ import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { Recurring } from "./Cycle.ts";
-import { DomainId, ServiceAddonId, ServiceId } from "./Ids.ts";
+import { BillableId, DomainId, ServiceAddonId, ServiceId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { ServiceName } from "./Reference.ts";
 import { HostName } from "./Text.ts";
@@ -30,6 +30,8 @@ export const UpcomingRenewals = Schema.Struct({
     }),
   ),
   domains: Schema.Array(Schema.Struct({ id: DomainId, name: HostName, years: Schema.Int, ...next })),
+  /** What is invoiced for something else, whether that is planned or not. */
+  billables: Schema.Array(Schema.Struct({ id: BillableId, description: Schema.String, cost: Money })),
 });
 export type UpcomingRenewals = typeof UpcomingRenewals.Type;
 
@@ -44,5 +46,6 @@ export const RenewalChoice = Schema.Struct({
   services: chosen(ServiceId),
   addons: chosen(ServiceAddonId),
   domains: chosen(DomainId),
+  billables: chosen(BillableId),
 });
 export type RenewalChoice = typeof RenewalChoice.Type;

@@ -5,6 +5,7 @@ import { CurrentCustomer } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import type { InvoiceId } from "#domain/Ids";
 
+import * as Billables from "../Billables.ts";
 import * as Billing from "../Billing.ts";
 import * as Holds from "../Holds.ts";
 import * as Invoices from "../Invoices.ts";
@@ -60,6 +61,13 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     splitInvoice: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Rewriting.split(params.id, payload))),
     mergeInvoices: (request) => change(Rewriting.merge(request.payload))(request),
+    billables: ({ query }) => inquiry(Billables.list(query)),
+    addBillable: (request) => change(Billables.add(request.payload))(request),
+    billable: ({ params }) => inquiry(Billables.view(params.id)),
+    editBillable: ({ params, payload }) =>
+      operation(Billables.withOwnerOf(params.id)(Billables.edit(params.id, payload))),
+    removeBillable: ({ params }) => operation(Billables.withOwnerOf(params.id)(Billables.remove(params.id))),
+    productOffers: ({ query }) => inquiry(Billables.offers(query.currency)),
     renewals: read(Renewals.upcoming),
     invoiceAhead: (request) => change(Renewals.invoiceAhead(request.payload))(request),
     invoiceDue: change(Renewals.invoiceDue),

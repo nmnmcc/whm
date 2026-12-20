@@ -41,6 +41,7 @@ const shape: Readonly<Record<Shape, string>> = {
   terms_accepted: "Aceite os termos primeiro.",
   totp_code: "Digite os seis números que aparecem no seu aplicativo autenticador.",
   totp_secret: "Esta chave não é mais válida. Comece de novo, por favor.",
+  two_decimals: "Digite um número com no máximo duas casas decimais.",
   unique: "Nada pode aparecer duas vezes.",
   web_address: "Informe um endereço da web, por exemplo https://example.com.",
   zone: "Escolha um fuso horário.",

@@ -16,17 +16,17 @@ database. What you do there reaches nobody.
 
 ## What it does
 
-| Area          | What there is                                                                                                                                                                 |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Store         | Products with options and add-ons, domains to register and transfer, promotions, prices in several currencies                                                                 |
-| Billing       | Invoices and pro forma invoices, credit and debit notes, numbers without gaps, renewals, proration, taxes, credit, late fees, refunds, quotes, changes of plan, PDF documents |
-| Payments      | Stripe, PayPal and bank transfer, with stored cards through Stripe                                                                                                            |
-| Panels        | cPanel & WHM, DirectAdmin, Plesk, Proxmox VE                                                                                                                                  |
-| Registrars    | Namecheap, NameSilo, ResellerClub                                                                                                                                             |
-| Support       | Tickets on the web and by mail, departments, canned replies, help articles, news, network status                                                                              |
-| People        | Customers and their contacts, groups with terms of their own, affiliates, staff with roles, a log of who did what                                                             |
-| Languages     | English, German, French, Brazilian Portuguese, Japanese, Chinese in simplified and in traditional characters                                                                  |
-| [API](api.md) | What staff can do on the pages, a program can do over HTTP                                                                                                                    |
+| Area          | What there is                                                                                                                                                                                   |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Store         | Products with options and add-ons, domains to register and transfer, promotions, prices in several currencies                                                                                   |
+| Billing       | Invoices and pro forma invoices, credit and debit notes, numbers without gaps, renewals, proration, taxes, credit, late fees, refunds, work by the hour, quotes, changes of plan, PDF documents |
+| Payments      | Stripe, PayPal and bank transfer, with stored cards through Stripe                                                                                                                              |
+| Panels        | cPanel & WHM, DirectAdmin, Plesk, Proxmox VE                                                                                                                                                    |
+| Registrars    | Namecheap, NameSilo, ResellerClub                                                                                                                                                               |
+| Support       | Tickets on the web and by mail, departments, canned replies, help articles, news, network status                                                                                                |
+| People        | Customers and their contacts, groups with terms of their own, affiliates, staff with roles, a log of who did what                                                                               |
+| Languages     | English, German, French, Brazilian Portuguese, Japanese, Chinese in simplified and in traditional characters                                                                                    |
+| [API](api.md) | What staff can do on the pages, a program can do over HTTP                                                                                                                                      |
 
 ## What it does not do
 

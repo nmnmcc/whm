@@ -301,7 +301,10 @@ export const list = Effect.fn("Accounts.list")(function* ({ before, groupId, sea
   return pageOf(Array.map(found, ({ address, ...entry }) => ({ ...entry, country: address?.country ?? null })));
 });
 
-const cardOf = { ...ofCustomer, columns: { ...ofCustomer.columns, company: true, email: true } } as const;
+const cardOf = {
+  ...ofCustomer,
+  columns: { ...ofCustomer.columns, company: true, email: true, language: true },
+} as const;
 
 /** What a customer is recognised by. */
 export const card = Effect.gen(function* () {

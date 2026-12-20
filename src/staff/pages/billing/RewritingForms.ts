@@ -12,6 +12,7 @@ import { InvoiceId } from "#domain/Ids";
 import { InvoiceReplacement, InvoiceSplit, StaffInvoiceView, usualDays } from "#domain/Invoices";
 
 import { commands } from "../../Client.ts";
+import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { InvoiceFields } from "./InvoiceFields.ts";
@@ -96,6 +97,7 @@ export const RewritingForms = Html.component({
                 },
                 {
                   currency,
+                  language: invoice.language,
                   ...(Array.some(billed, ({ coversTime }) => coversTime) ? { linesHint: own.editHint } : {}),
                 },
               ),
@@ -128,4 +130,4 @@ export const RewritingForms = Html.component({
       return h.section.class("card stack").children(h.h2(own[open]), open === "replace" ? replacing() : splitting());
     },
   })
-  .pipe(Component.provide([ReplaceInvoice.layer, SplitInvoice.layer]));
+  .pipe(Component.provide([ReplaceInvoice.layer, SplitInvoice.layer, ListProductOffers.layer]));

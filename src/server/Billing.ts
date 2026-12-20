@@ -28,6 +28,7 @@ import { pageOf, size } from "#domain/Page";
 import type { ReceivedPayment, TransactionEntry, TransactionFilter, WaysToPay } from "#domain/Payments";
 import * as Tax from "#domain/Tax";
 
+import * as Billables from "./Billables.ts";
 import * as Corrections from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { after, containing, given, matching } from "./database/Search.ts";
@@ -210,6 +211,7 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
   return {
     ...(yield* viewOf(invoice)),
     customer: entryOf(invoice).customer,
+    language: invoice.language,
     hold: invoice.hold,
     orders: invoice.orders,
     lines: Array.map(invoice.items, (item) => ({
@@ -249,7 +251,7 @@ const rebill = Effect.fnUntraced(function* (line: Invoices.Item) {
 
 /** Has everything billed again whose lines were withdrawn. */
 export const rebillAll = (lines: ReadonlyArray<Invoices.Item>) =>
-  Effect.forEach(covering(lines), rebill, { discard: true });
+  Effect.andThen(Effect.forEach(covering(lines), rebill, { discard: true }), Billables.release(lines));
 
 /**
  * Writes a draft or a proforma anew. What a line was for that is

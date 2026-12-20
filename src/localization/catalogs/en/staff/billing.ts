@@ -1,3 +1,9 @@
+import type { Step } from "#domain/Billables";
+
+import { type Count, pluralOf } from "../../../Plural.ts";
+
+const plural = pluralOf("en");
+
 export const billing = {
   overdue: "Overdue",
   pdf: "Open as PDF",
@@ -113,6 +119,51 @@ export const billing = {
     due: "Invoice what is due",
     dueHint: "Invoices at once what the daily work would invoice today.",
     next: (what: string, price: string, day: string) => `${what}: ${price}, from ${day}`,
+    other: (what: string, price: string) => `${what}: ${price}`,
+  },
+  billables: {
+    hint: "Note here what you want to be paid for, such as work by the hour. It is invoiced when you say so.",
+    worth: "Price",
+    fixed: "An amount",
+    byHours: "Hours at a rate",
+    hours: "Hours",
+    rate: "Price of an hour",
+    cost: "Costs each time",
+    plan: "Invoiced",
+    held: "Not yet",
+    nextInvoice: "With the next invoice",
+    nextInvoiceHint: "It goes with what the daily work invoices next, such as a renewal.",
+    onDay: "On a day",
+    again: "Again and again",
+    over: "Nothing more",
+    day: "Day",
+    dayHint: "The daily work invoices it on this day.",
+    nextDay: "Next on",
+    every: "Every",
+    step: "Unit",
+    left: "How many more times",
+    endless: "no end",
+    invoiceNow: "Invoice now",
+    fromProduct: "Take from a product",
+    fromProductHint: "Fills in its name and price.",
+    interval: (step: Step, n: Count) =>
+      ({
+        day: plural(n, { one: `Every day`, other: `Every ${n.text} days` }),
+        week: plural(n, { one: `Every week`, other: `Every ${n.text} weeks` }),
+        month: plural(n, { one: `Every month`, other: `Every ${n.text} months` }),
+        year: plural(n, { one: `Every year`, other: `Every ${n.text} years` }),
+      })[step],
+    repeated: (every: string, day: string, left: Count | null) =>
+      left === null
+        ? `${every}, next on ${day}`
+        : plural(left, {
+            one: `${every}, once more on ${day}`,
+            other: `${every}, next on ${day}, ${left.text} more times`,
+          }),
+    steps: { day: "Days", week: "Weeks", month: "Months", year: "Years" },
+    states: { planned: "Planned", held: "Not planned yet", over: "Over" },
+    on: (day: string) => `On ${day}`,
+    offer: (name: string, cycle: string, price: string) => `${name}, ${cycle}: ${price}`,
   },
   refunding: {
     title: "Pay back",

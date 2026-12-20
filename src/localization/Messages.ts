@@ -60,6 +60,8 @@ export interface InvoiceWords {
   /** A service or add-on together with the domain it is for. */
   readonly named: (name: string, domain: string) => string;
   readonly during: (what: string, period: string) => string;
+  /** Work that is paid by the hour. */
+  readonly worked: (what: string, hours: string, rate: string) => string;
   /** A configurable option and what was chosen. */
   readonly option: (name: string, choice: string) => string;
   readonly setupFee: (name: string) => string;

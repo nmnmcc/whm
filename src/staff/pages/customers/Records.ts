@@ -23,6 +23,10 @@ export class ListCustomerInvoices extends UiHttpApi.QueryService<ListCustomerInv
   group: "staffBilling",
   endpoint: "invoices",
 }) {}
+export class ListCustomerBillables extends UiHttpApi.QueryService<ListCustomerBillables>()(
+  "staff/ListCustomerBillables",
+  { ...queries, group: "staffBilling", endpoint: "billables" },
+) {}
 export class ListCustomerOrders extends UiHttpApi.QueryService<ListCustomerOrders>()("staff/ListCustomerOrders", {
   ...queries,
   group: "staffOrders",

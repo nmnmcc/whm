@@ -111,6 +111,7 @@ export const CustomerCard = Schema.Struct({
   company: Schema.String,
   email: Email,
   currency: Currency,
+  language: Language,
 });
 export type CustomerCard = typeof CustomerCard.Type;
 

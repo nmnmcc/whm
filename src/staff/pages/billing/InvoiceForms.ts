@@ -15,6 +15,7 @@ import { ReceivedPayment, Refund, StaffPaymentView } from "#domain/Payments";
 import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
+import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { InvoiceFields } from "./InvoiceFields.ts";
@@ -161,6 +162,7 @@ export const InvoiceForms = Html.component({
                 },
                 {
                   currency,
+                  language: invoice.language,
                   ...(coversTime ? { linesHint: own.editHint } : {}),
                 },
               ),
@@ -305,6 +307,7 @@ export const InvoiceForms = Html.component({
   .pipe(
     Component.provide([
       EditInvoice.layer,
+      ListProductOffers.layer,
       AddPayment.layer,
       CancelInvoice.layer,
       DeferInvoice.layer,

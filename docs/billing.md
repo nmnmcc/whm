@@ -124,6 +124,20 @@ next period and its price. Those that you choose are invoiced at once, for that 
 begins. What has an unpaid invoice cannot be chosen, so nobody owes two periods because a button was pressed twice. The same
 page has a button for what the daily work would invoice today, for example after you have changed a setting.
 
+### Work by the hour, and whatever else you are paid for
+
+**Billing → Billable items** holds what is no service: an amount, or hours at a rate. You add one from the page of the customer,
+in words of your own or with the name and price of a product. Each has a plan:
+
+- **Not yet** keeps it until you decide.
+- **With the next invoice** puts it on what the daily work invoices next for that customer, such as a renewal.
+- **On a day** has the daily work invoice it on that day. Today means with the next daily work.
+- **Again and again** repeats this every so many days, weeks, months or years, without an end or as often as you say.
+
+**Invoice now** does it at once and once, whatever the plan says, and **Renewals** on the page of the customer does so together
+with services and domains. An invoice that has only such items on it is due after 14 days. The page of an item lists all invoices
+that it was on. If it is taken off an invoice, or the invoice is cancelled, it is back at **Not yet**, unless its plan goes on.
+
 ### Another due date
 
 A customer may want to pay on the first of the month. **Move the due date** on the page of a service invoices the days from the

@@ -59,6 +59,7 @@ export const customers = {
       invoices: "All invoices",
       orders: "All orders",
       quotes: "All quotes",
+      billables: "All billable items",
       tickets: "All tickets",
       mails: "All mails",
       activities: "All activities",

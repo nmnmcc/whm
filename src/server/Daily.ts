@@ -18,6 +18,7 @@ import { extensionOf } from "#domain/Text";
 import { LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
 
 import * as Attachments from "./Attachments.ts";
+import * as Billables from "./Billables.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
@@ -73,7 +74,8 @@ const renewals = part(
   "renewals",
   Effect.gen(function* () {
     const { read } = yield* Database;
-    const { customers, domains, serviceAddons, services } = tables;
+    const { billables, customers, domains, serviceAddons, services } = tables;
+    const { today } = yield* Office;
     const last = yield* Renewals.horizon;
     const begins = ({ cycle, nextInvoice }: typeof services | typeof serviceAddons) =>
       or(...Array.map(Recurring.literals, (each) => and(eq(cycle, each), lte(nextInvoice, last(each)))));
@@ -109,6 +111,14 @@ const renewals = part(
               ),
             ),
         ),
+      )
+      .union(
+        having(
+          read
+            .select({ one: sql`1` })
+            .from(billables)
+            .where(and(eq(billables.customerId, customers.id), Billables.isDue(billables, today))),
+        ),
       );
   }),
   ({ id }) => onAccount(id, Renewals.invoice),
@@ -121,7 +131,6 @@ const daysReached = (
   offsets: ReadonlyArray<number>,
 ): number => Array.countBy(offsets, (offset) => CalendarDate.addDays(dueOn, offset) <= day);
 
-/** Tries to charge an invoice before it is due and on each day of a notice, not every day: processors count attempts. */
 /** Invoices about which something is done when they are not paid in time. */
 const pursued = { status: "unpaid", hold: { isNull: true } } as const;
 
@@ -140,6 +149,7 @@ const missingPayments = part(
   ({ customerId, id }) => onAccount(customerId, Holds.lapse(id)),
 );
 
+/** Tries to charge an invoice before it is due and on each day of a notice, not every day: processors count attempts. */
 const charges = part(
   "charges",
   Effect.gen(function* () {

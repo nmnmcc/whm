@@ -38,6 +38,7 @@ const shape: Readonly<Record<Shape, string>> = {
   terms_accepted: "先に規約に同意してください。",
   totp_code: "認証アプリに表示される6桁の数字を入力してください。",
   totp_secret: "このキーはもう使えません。最初からやり直してください。",
+  two_decimals: "小数点以下 2 桁までの数を入力してください。",
   unique: "同じものを2回入力することはできません。",
   web_address: "https://example.com のようなウェブアドレスを入力してください。",
   zone: "タイムゾーンを選択してください。",

@@ -25,7 +25,7 @@ export const ofPayer = {
   with: { ...ofCustomer.with, group: { columns: { name: true, hue: true, discount: true } } },
 } as const;
 
-interface Payer extends Omit<typeof CustomerName.Type, "group"> {
+export interface Payer extends Omit<typeof CustomerName.Type, "group"> {
   readonly money: Currency;
   readonly group: (typeof GroupName.Type & { readonly discount: Rate.Rate }) | null;
 }

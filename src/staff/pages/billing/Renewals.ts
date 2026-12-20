@@ -67,7 +67,7 @@ export const Renewals = Html.component({
       const own = billing.ahead;
       const { id } = h.props.route.params;
 
-      return LoadedPage(h, words, h.queries.upcoming, ({ addons, domains, services }) => {
+      return LoadedPage(h, words, h.queries.upcoming, ({ addons, billables, domains, services }) => {
         const all = [...services, ...addons, ...domains];
         const isFree = ({ isOwed }: (typeof all)[number]) => !isOwed;
         const label = (what: string, domain: HostName | null, { begins, price }: (typeof all)[number]) =>
@@ -81,9 +81,9 @@ export const Renewals = Html.component({
           view: (page) =>
             h.section.class("stack").children(
               page.title(h.h1),
-              Array.some(all, isFree)
+              Array.some(all, isFree) || Array.isReadonlyArrayNonEmpty(billables)
                 ? AheadForm(h, {
-                    props: { subject: id, initial: { services: [], addons: [], domains: [] } },
+                    props: { subject: id, initial: { services: [], addons: [], domains: [], billables: [] } },
                     onEmit: { Sent: () => Message.Invoiced() },
                     view: (form) => {
                       const fields = Fields.of(h, words, form);
@@ -109,6 +109,14 @@ export const Renewals = Html.component({
                           fields.checks(fields.cell("addons"), { label: titles.Addons, options: offered.addons }),
                         offered.domains.length > 0 &&
                           fields.checks(fields.cell("domains"), { label: titles.Domains, options: offered.domains }),
+                        billables.length > 0 &&
+                          fields.checks(fields.cell("billables"), {
+                            label: titles.Billables,
+                            options: Array.map(billables, ({ cost, description, id: value }) => ({
+                              value,
+                              label: own.other(description, format.money(cost)),
+                            })),
+                          }),
                         !Array.every(all, isFree) && h.p.class("faint").children(own.owed),
                         fields.finish(own.submit, StaffRoute.Customer.href({ params: { id } })),
                       );

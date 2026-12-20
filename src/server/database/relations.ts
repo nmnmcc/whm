@@ -94,6 +94,7 @@ export const relations = defineRelations(schema, (r) => ({
   invoiceItems: {
     invoice: r.one.invoices({ from: r.invoiceItems.invoiceId, to: r.invoices.id, optional: false }),
     upgrade: r.one.upgrades({ from: r.invoiceItems.upgradeId, to: r.upgrades.id }),
+    billable: r.one.billables({ from: r.invoiceItems.billableId, to: r.billables.id }),
     correction: r.one.corrections({ from: r.invoiceItems.correctionId, to: r.corrections.id }),
   },
   transactions: {
@@ -141,6 +142,10 @@ export const relations = defineRelations(schema, (r) => ({
   domains: {
     customer: r.one.customers({ from: r.domains.customerId, to: r.customers.id, optional: false }),
     order: r.one.orders({ from: r.domains.orderId, to: r.orders.id }),
+  },
+  billables: {
+    customer: r.one.customers({ from: r.billables.customerId, to: r.customers.id, optional: false }),
+    lines: r.many.invoiceItems(),
   },
   quotes: {
     customer: r.one.customers({ from: r.quotes.customerId, to: r.customers.id }),

@@ -1,4 +1,7 @@
+import { pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("pt-BR");
 
 export const billing: StaffTexts["billing"] = {
   overdue: "Vencida",
@@ -116,6 +119,52 @@ export const billing: StaffTexts["billing"] = {
     due: "Faturar o que está na hora",
     dueHint: "Fatura já o que as tarefas diárias faturariam hoje.",
     next: (what, price, day) => `${what}: ${price}, a partir de ${day}`,
+    other: (what, price) => `${what}: ${price}`,
+  },
+  billables: {
+    hint: "Anote aqui o que você quer cobrar, como trabalho por hora. É faturado quando você decidir.",
+    worth: "Preço",
+    fixed: "Um valor",
+    byHours: "Horas a uma taxa",
+    hours: "Horas",
+    rate: "Preço por hora",
+    cost: "Custa a cada vez",
+    plan: "Faturamento",
+    held: "Ainda não",
+    nextInvoice: "Com a próxima fatura",
+    nextInvoiceHint: "Vai junto com o que as tarefas diárias faturarem a seguir, como uma renovação.",
+    onDay: "Em um dia",
+    again: "Repetidamente",
+    over: "Nada mais",
+    day: "Dia",
+    dayHint: "As tarefas diárias faturam neste dia.",
+    nextDay: "Próxima vez em",
+    every: "Intervalo",
+    step: "Unidade",
+    left: "Quantas vezes ainda",
+    endless: "sem fim",
+    invoiceNow: "Faturar agora",
+    fromProduct: "Usar um produto",
+    fromProductHint: "Preenche com o nome e o preço dele.",
+    interval: (step, n) =>
+      ({
+        day: plural(n, { one: `Todo dia`, many: `A cada ${n.text} dias`, other: `A cada ${n.text} dias` }),
+        week: plural(n, { one: `Toda semana`, many: `A cada ${n.text} semanas`, other: `A cada ${n.text} semanas` }),
+        month: plural(n, { one: `Todo mês`, many: `A cada ${n.text} meses`, other: `A cada ${n.text} meses` }),
+        year: plural(n, { one: `Todo ano`, many: `A cada ${n.text} anos`, other: `A cada ${n.text} anos` }),
+      })[step],
+    repeated: (every, day, left) =>
+      left === null
+        ? `${every}, próxima vez em ${day}`
+        : plural(left, {
+            one: `${every}, mais uma vez em ${day}`,
+            many: `${every}, próxima vez em ${day}, mais ${left.text} vezes`,
+            other: `${every}, próxima vez em ${day}, mais ${left.text} vezes`,
+          }),
+    steps: { day: "Dias", week: "Semanas", month: "Meses", year: "Anos" },
+    states: { planned: "Planejado", held: "Ainda não planejado", over: "Concluído" },
+    on: (day) => `Em ${day}`,
+    offer: (name, cycle, price) => `${name}, ${cycle}: ${price}`,
   },
   refunding: {
     title: "Reembolsar",

@@ -6,6 +6,7 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { CorrectionView, TimeLeft } from "./Corrections.ts";
 import { Hold, HoldKind } from "./Hold.ts";
 import { CorrectionId, CustomerId, DomainId, InvoiceId, InvoiceItemId, ServiceId } from "./Ids.ts";
+import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
 import { Party } from "./Party.ts";
 import { PaymentView, StaffPaymentView, WaysToPay } from "./Payments.ts";
@@ -67,6 +68,8 @@ export type StaffInvoiceEntry = typeof StaffInvoiceEntry.Type;
 export const StaffInvoiceView = Schema.Struct({
   ...InvoiceView.fields,
   customer: CustomerName,
+  /** The language in which the customer reads it. */
+  language: Language,
   /** The orders that it is the first payment of. */
   orders: Schema.Array(OrderName),
   lines: Schema.Array(

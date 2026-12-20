@@ -112,6 +112,9 @@ export type ProductId = typeof ProductId.Type;
 export const PromotionId = id.pipe(Schema.brand("PromotionId"));
 export type PromotionId = typeof PromotionId.Type;
 
+export const BillableId = id.pipe(Schema.brand("BillableId"));
+export type BillableId = typeof BillableId.Type;
+
 export const QuoteId = id.pipe(Schema.brand("QuoteId"));
 export type QuoteId = typeof QuoteId.Type;
 
