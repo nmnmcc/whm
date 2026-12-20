@@ -6,7 +6,7 @@ import { pipe, Schema, SchemaTransformation, String } from "effect";
 
 import { Amount, Price } from "./Amount.ts";
 import { Cycle, Period } from "./Cycle.ts";
-import { DomainPrices, LateTerm } from "./Extensions.ts";
+import { DomainPrices, LateTerm, NameLength } from "./Extensions.ts";
 import { AddonId, DomainId, ExtensionCategoryId, OptionId, OptionValueId, ProductGroupId, ProductId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Currency } from "./Money.ts";
@@ -93,6 +93,9 @@ export const StoreExtension = Schema.Struct({
   extension: Extension,
   /** Whether a transfer needs a code from the registrar before. */
   authCodeRequired: Schema.Boolean,
+  /** How many characters a name has before the extension, to be registered. */
+  shortest: NameLength,
+  longest: NameLength,
   label: Schema.NullOr(ExtensionLabel),
   categories: Schema.Array(ExtensionCategoryId),
   prices: Schema.Array(DomainPrices),
@@ -137,7 +140,8 @@ export const WantedDomain = Schema.String.check(Schema.isMaxLength(500))
  * `unknown` ones are checked by staff, and those `not_offered` have an
  * extension that is not on sale.
  */
-export const DomainState = Schema.Literals(["available", "premium", "taken", "unknown", "not_offered"]);
+/** `misfit` names are shorter or longer than names of their extension may be. */
+export const DomainState = Schema.Literals(["available", "premium", "taken", "unknown", "not_offered", "misfit"]);
 export type DomainState = typeof DomainState.Type;
 
 export const FoundDomain = Schema.Struct({

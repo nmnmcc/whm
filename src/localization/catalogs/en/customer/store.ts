@@ -53,7 +53,11 @@ export const store = {
       taken: "Taken",
       unknown: "We check it",
       not_offered: "Not offered",
+      misfit: "Wrong length",
     },
+    lengths: (extension: string, shortest: number, longest: number): string =>
+      `Names with ${extension} have ${shortest} to ${longest} characters before it.`,
+    whois: "Who has it?",
     unknownHint: "We cannot see at once whether every name is free. We check it after you have ordered.",
     price: "Price",
     term: (price: string, n: Count): string =>

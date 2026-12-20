@@ -126,4 +126,21 @@ export const registry: RegistryWords = {
     consequence:
       "この名前のウェブサイトとメールはすぐに使えなくなり、ほかの人が登録できるようになります。お支払い済みの料金は返金されません。",
   },
+  whois: {
+    link: "レジストリが公開している情報",
+    title: (name: string) => `${name} の登録情報`,
+    unregistered: "レジストリにこの名前の登録はありません。まだ誰も登録していません。",
+    unknown: "確認できませんでした。レジストリから応答がないか、問い合わせ先が分かりません。",
+    written: "レジストリの回答（原文のまま）：",
+    registrar: "レジストラ",
+    registrant: "登録者",
+    hidden: "非公開",
+    registeredOn: "登録日",
+    changedOn: "最終更新日",
+    expiresOn: "有効期限",
+    statuses: "レジストリでのステータス",
+    nameservers: "ネームサーバー",
+    isSigned: "署名付きの応答（DNSSEC）",
+    privacy: "登録者保護のため、レジストリが公開する情報はわずかです。ドメインのレジストラがメッセージを取り次ぎます。",
+  },
 };

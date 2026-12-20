@@ -152,6 +152,9 @@ export const Domain = Html.component({
                     : h.div.children(...Array.map(nameservers, (host) => h.div.key(host).children(format.host(host)))),
                 ],
               ]),
+              h.a
+                .attr("href", CustomerRoute.Whois.href({ params: { name } }))
+                .children(words.messages.registry.whois.link),
               isLiveDomain(status) && renewing(domain),
               Extras(h, {
                 props: { actions, id, extras: domain.extras, mayOrder: may("orders") && isLiveDomain(status) },

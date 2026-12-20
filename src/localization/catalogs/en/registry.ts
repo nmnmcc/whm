@@ -127,5 +127,23 @@ export const registry = {
     consequence:
       "Websites and mail under this name stop working at once, and someone else can register it. What was paid for it is not given back.",
   },
+  whois: {
+    link: "What the registry shows of it",
+    title: (name: string) => `Who has ${name}?`,
+    unregistered: "The registry does not know this name: nobody has registered it.",
+    unknown: "We could not find out. The registry did not answer, or we do not know where to ask.",
+    written: "What the registry answers, in its own words:",
+    registrar: "Registrar",
+    registrant: "Registrant",
+    hidden: "Not shown",
+    registeredOn: "Registered on",
+    changedOn: "Last changed on",
+    expiresOn: "Expires on",
+    statuses: "Status at the registry",
+    nameservers: "Name servers",
+    isSigned: "Signed answers (DNSSEC)",
+    privacy:
+      "Registries show little about who has a domain, to protect them. The registrar of a domain passes messages on.",
+  },
 };
 export type RegistryWords = typeof registry;

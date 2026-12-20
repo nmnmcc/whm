@@ -124,6 +124,10 @@ export const sales: StaffTexts["sales"] = {
     expiresOn: "Expire le",
     registrar: "Bureau d’enregistrement",
   },
+  whois: {
+    name: "Nom de domaine",
+    record: "Fiche au registre",
+  },
   findings: {
     intro:
       "Cette liste montre où un bureau d’enregistrement avait d’autres données sur un domaine que celles qui figurent ici. Avant de les reprendre, mieux vaut interroger la personne qui a modifié le domaine ailleurs.",

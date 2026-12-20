@@ -53,7 +53,11 @@ export const store: CustomerTexts["store"] = {
       taken: "Ocupado",
       unknown: "A verificar",
       not_offered: "Não oferecido",
+      misfit: "Tamanho não permitido",
     },
+    lengths: (extension: string, shortest: number, longest: number): string =>
+      `Nomes com ${extension} têm de ${shortest} a ${longest} caracteres antes da extensão.`,
+    whois: "Quem tem este domínio?",
     unknownHint: "Nem sempre vemos de imediato se um nome está livre. Verificamos isso depois do seu pedido.",
     price: "Preço",
     term: (price: string, n: Count): string =>

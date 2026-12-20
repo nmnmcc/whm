@@ -53,6 +53,7 @@ export const pages = {
   DomainFindings: Component.lazy("DomainFindings", () =>
     import("./pages/sales/DomainFindings.ts").then((file) => file.DomainFindings),
   ),
+  Whois: Component.lazy("Whois", () => import("./pages/sales/Whois.ts").then((file) => file.Whois)),
   Domain: Component.lazy("Domain", () => import("./pages/sales/Domain.ts").then((file) => file.Domain)),
   DomainPart: Component.lazy("DomainPart", () => import("./pages/sales/DomainPart.ts").then((file) => file.DomainPart)),
   Invoices: Component.lazy("Invoices", () => import("./pages/billing/Invoices.ts").then((file) => file.Invoices)),
@@ -198,6 +199,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Upgrades: (route) => pages.Upgrades(h, of(route)),
     Domains: (route) => pages.Domains(h, of(route)),
     DomainFindings: (route) => pages.DomainFindings(h, of(route)),
+    Whois: (route) => pages.Whois(h, of(route)),
     Domain: (route) => pages.Domain(h, of(route)),
     DomainPart: (route) => pages.DomainPart(h, of(route)),
     Invoices: (route) => pages.Invoices(h, of(route)),

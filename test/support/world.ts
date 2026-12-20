@@ -25,7 +25,7 @@ import { Kdf } from "effect/crypto";
 import { RateLimiter } from "effect/persistence";
 import { TestClock } from "effect/testing";
 
-import { play, type RegisteredDomain, registrarsOf } from "#demo/Registry";
+import { play, type RegisteredDomain, registrarsOf, registriesOf } from "#demo/Registry";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
@@ -59,6 +59,7 @@ import { banktransfer } from "#server/modules/gateways/BankTransfer";
 import { ModuleError, refused } from "#server/modules/ModuleError";
 import * as Panel from "#server/modules/Panel";
 import * as Registrar from "#server/modules/Registrar";
+import { Registries } from "#server/modules/Registries";
 import { known, first, operation, withAccount } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import { Postman } from "#server/Postman";
@@ -176,16 +177,13 @@ const panel = (outside: Outer) =>
     }),
   });
 
-const registrars = (outside: Outer) =>
-  registrarsOf(
-    play({
-      get: (name) => Effect.map(Ref.get(outside.domains), HashMap.get(name)),
-      put: (name, domain) => Ref.update(outside.domains, HashMap.set(name, domain)),
-      heard: (call) => called(outside, call),
-      journey: null,
-      isTaken: () => false,
-    }),
-  );
+const registry = (outside: Outer) => ({
+  get: (name: HostName) => Effect.map(Ref.get(outside.domains), HashMap.get(name)),
+  put: (name: HostName, domain: RegisteredDomain) => Ref.update(outside.domains, HashMap.set(name, domain)),
+  heard: (call: string) => called(outside, call),
+  journey: null,
+  isTaken: () => false,
+});
 
 const paidAt = ({ invoiceId, amount }: Gateway.Payable, reference: string): Gateway.Event => ({
   _tag: "Paid",
@@ -266,7 +264,14 @@ const outer = Layer.mergeAll(
       return { cpanel: panel(outside), directadmin: other, plesk: other, proxmox: other };
     }),
   ),
-  Layer.effect(Registrar.Registrars, Effect.map(Outside, registrars)),
+  Layer.effect(
+    Registrar.Registrars,
+    Effect.map(Outside, (outside) => registrarsOf(play(registry(outside)))),
+  ),
+  Layer.effect(
+    Registries,
+    Effect.map(Outside, (outside) => registriesOf(registry(outside))),
+  ),
   Layer.effect(
     Gateway.Gateways,
     Effect.map(Effect.all([Outside, banktransfer]), ([outside, transfer]) => ({
@@ -321,6 +326,9 @@ export const anExtension = (values: Partial<ExtensionEdit> = {}): ExtensionEdit 
   graceDays: null,
   redemptionDays: null,
   renewDaysBefore: null,
+  shortest: 1,
+  longest: 63,
+  lookup: null,
   prices: [],
   fees: [],
   ...values,

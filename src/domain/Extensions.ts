@@ -1,12 +1,13 @@
 /** The domain extensions on sale, as staff edit them. */
-import { Array, Number, Option, Record, Schema, String, Struct } from "effect";
+import { Array, Number, Option, pipe, Record, Schema, String, Struct } from "effect";
+import punycode from "punycode/punycode.js";
 
 import { Amount, Price, sum, times } from "./Amount.ts";
 import { Years } from "./Cart.ts";
 import { CustomerGroupId, ExtensionCategoryId } from "./Ids.ts";
 import { RegistrarName } from "./Modules.ts";
-import { expects } from "./Problem.ts";
-import { CurrencyCode, Extension } from "./Text.ts";
+import { expects, fitting } from "./Problem.ts";
+import { CurrencyCode, Extension, HostName, Line, SecureAddress } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import { DomainExtra, DomainStatus, ExtensionLabel } from "./Vocabulary.ts";
 
@@ -81,6 +82,32 @@ export type ExtensionCategoryInput = typeof ExtensionCategoryInput.Type;
 export const ExtensionCategoryView = Schema.Struct({ id: ExtensionCategoryId, ...ExtensionCategoryInput.fields });
 export type ExtensionCategoryView = typeof ExtensionCategoryView.Type;
 
+/** How many characters a name may have before its extension. No registry allows more than 63. */
+export const NameLength = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 63 }));
+
+/** How many characters a name has before its extension, as people write them: `bücher.example` has six. */
+export const lengthOf = (name: HostName): number =>
+  pipe(String.split(name, "."), Array.headNonEmpty, punycode.toUnicode, (label) => Array.fromIterable(label).length);
+
+/** Whether a name is as long as names of its extension may be. */
+export const fits = (name: HostName, { longest, shortest }: { readonly shortest: number; readonly longest: number }) =>
+  Number.between(lengthOf(name), { minimum: shortest, maximum: longest });
+
+/** The server of a registry that tells about the names of an extension. */
+export const Lookup = Schema.Union([
+  /** RDAP: what is below the address at `domain/<name>`. */
+  Schema.TaggedStruct("rdap", { server: SecureAddress }),
+  /** WHOIS on port 43, whose answers are text. Those about a free name say something that the others do not. */
+  Schema.TaggedStruct("whois", { server: HostName, free: Line.check(Schema.isMaxLength(200)) }),
+]);
+export type Lookup = typeof Lookup.Type;
+
+const lengths = fitting<{ readonly shortest: number; readonly longest: number }>(
+  "longest",
+  "maximum_after_minimum",
+  ({ longest, shortest }) => shortest <= longest,
+);
+
 /** What is changed of an extension that is on sale. */
 export const ExtensionEdit = Schema.Struct({
   /** The registrar that its domains are registered at; staff register them if there is none. */
@@ -96,6 +123,11 @@ export const ExtensionEdit = Schema.Struct({
   redemptionDays: Days,
   /** From how many days before its expiry a domain can be renewed by its customer. Empty is as usual. */
   renewDaysBefore: Days,
+  /** How many characters the names have that are registered here. Transfers bring names that exist already. */
+  shortest: NameLength,
+  longest: NameLength,
+  /** Where whm asks about names itself, instead of the RDAP server that IANA lists for the extension. */
+  lookup: Schema.NullOr(Lookup),
   prices: Schema.Array(Schema.Struct({ ...payer, ...DomainPrices.fields })).check(
     Schema.isMaxLength(5000),
     oneEach(({ currency, groupId, years }) => `${currency} ${years} ${groupId}`),
@@ -104,10 +136,10 @@ export const ExtensionEdit = Schema.Struct({
     Schema.isMaxLength(500),
     oneEach(({ currency, groupId }) => `${currency} ${groupId}`),
   ),
-});
+}).check(lengths);
 export type ExtensionEdit = typeof ExtensionEdit.Type;
 
-export const ExtensionInput = Schema.Struct({ extension: Extension, ...ExtensionEdit.fields });
+export const ExtensionInput = Schema.Struct({ extension: Extension, ...ExtensionEdit.fields }).check(lengths);
 export type ExtensionInput = typeof ExtensionInput.Type;
 
 /** A line in the list of extensions. */

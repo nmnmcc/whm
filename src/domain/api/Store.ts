@@ -15,7 +15,8 @@ import {
   StoreSection,
   WantedDomain,
 } from "../Store.ts";
-import { Slug } from "../Text.ts";
+import { HostName, Slug } from "../Text.ts";
+import { DomainRecord } from "../Whois.ts";
 import { VisitorAccess } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -44,6 +45,8 @@ export class StoreApi extends HttpApiGroup.make("store")
       success: FoundDomains,
       error,
     }),
+    /** What the registry says of a name with an extension that is on sale, such as who has it. */
+    HttpApiEndpoint.get("whois", "/whois/:name", { params: { name: HostName }, success: DomainRecord, error }),
     /** What a cart costs. Nothing is ordered. */
     HttpApiEndpoint.post("quote", "/quotes", { query: Look, payload: Cart, success: CartQuote, error }),
   )

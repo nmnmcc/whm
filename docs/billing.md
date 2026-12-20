@@ -186,6 +186,10 @@ Domains are not suspended. [What becomes of one that is not renewed](#domains-th
 ten years and in each of your currencies. What has no price is not offered. **Work out further years** fills in the years after
 the first: a new domain costs a registration and then renewals.
 
+**Shortest name** and **Longest name** say how many characters a new name may have before the extension, counted as people
+write them: `bücher` has six. The search marks names that are shorter or longer, and they cannot be ordered. Transfers bring
+names that their registry has already, of any length.
+
 A **label** (popular, new, on sale) draws attention to an extension in the store. **Categories**, such as countries, let
 customers narrow the list down. You name them in every language in **Extension categories**, and an extension can be in several.
 
@@ -232,10 +236,16 @@ has changed, so that nobody pays less than you do.
 
 Whoever looks for a name sees it with the extensions that you sell, twelve names at most. **Extensions that come first** are at
 the top. Below them are other names that are free, with words before or after what was typed. **Number of
-suggestions** and **Extensions for suggestions** say how many there are and how they end.
+suggestions** and **Extensions for suggestions** say how many there are and how they end. Extensions without a registrar have
+none, as their registries would have to be asked about each.
 
 Before an order is placed, whm asks the registrar once more whether its names are free. If the registrar does not answer, the
 order is taken all the same.
+
+**Who has it?** beside a name that is taken shows what its registry says: its registrar, when it was registered and when it
+expires, its status and its name servers. Registries show little about the people who have domains, and so does whm. The
+registry is asked at the RDAP server that IANA lists for the extension, unless the extension has [its own
+server](integrations.md#domains-without-a-registrar). Staff look up any name in **Orders and services → Look up a domain**.
 
 ## Extras of domains
 

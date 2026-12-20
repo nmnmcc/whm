@@ -16,6 +16,7 @@ import type { PremiumCosts } from "#domain/Costs";
 import * as Cycle from "#domain/Cycle";
 import { charged, due, type Fees } from "#domain/Discount";
 import { Refused } from "#domain/Errors";
+import { fits } from "#domain/Extensions";
 import type { CustomerId, ExtensionCategoryId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import * as Rate from "#domain/Rate";
@@ -43,6 +44,7 @@ import * as Premiums from "./Premiums.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Registration from "./Registration.ts";
 import * as Renewals from "./Renewals.ts";
+import * as Whois from "./Whois.ts";
 import { wordingFor } from "./Wording.ts";
 
 /** Who looks at the store, and how. */
@@ -250,7 +252,7 @@ const extensionsFor = Effect.fnUntraced(function* (buyer: Pricing.Buyer) {
     found,
     Array.map(({ late, prices, ...extension }): StoreExtension => ({
       extension: extension.tld,
-      ...Struct.pick(extension, ["authCodeRequired", "label"]),
+      ...Struct.pick(extension, ["authCodeRequired", "label", "shortest", "longest"]),
       categories: Array.map(extension.categories, Struct.get("id")),
       extras: Array.map(Pricing.extrasAt(extension.registrar, extension), ({ extra, price }) => ({
         extra,
@@ -334,18 +336,23 @@ const counterFor = (visitor: Visitor) =>
           ? null
           : { register: charged(prices.register, buyer.discount), renew: charged(prices.renew, buyer.discount) };
       };
+      const extensionFor = (name: HostName) =>
+        Option.getOrNull(Array.findFirst(offered, (one) => Option.contains(extensionOf(name), one.extension)));
+      /** Whether a name is shorter or longer than names of its extension may be here. */
+      const misfits = (name: HostName) => {
+        const extension = extensionFor(name);
+        return Predicate.isNotNull(extension) && !fits(name, extension);
+      };
       const domainOf = (name: HostName, { costs, status }: Pick<Registration.Availability, "costs" | "status">) => {
-        const extension = Option.getOrNull(
-          Array.findFirst(offered, (one) => Option.contains(extensionOf(name), one.extension)),
-        );
+        const extension = extensionFor(name);
         return {
           name,
-          state: Predicate.isNull(extension) ? "not_offered" : status,
+          state: Predicate.isNull(extension) ? "not_offered" : fits(name, extension) ? status : "misfit",
           extension,
           premium: premiumOf(costs),
         } satisfies FoundDomain;
       };
-      return { buyer, currency, domainOf, offered, settings };
+      return { buyer, currency, domainOf, misfits, offered, settings };
     }),
   );
 
@@ -354,7 +361,7 @@ const uncertain = { status: "unknown", costs: null } as const;
 /** Looks whether a domain can be had, and the same name with other extensions. This asks the registrars. */
 export const findDomains = Effect.fn("Store.findDomains")(function* ({ category, wanted }: Search, visitor: Visitor) {
   yield* countSearch;
-  const { currency, domainOf, offered, settings } = yield* counterFor(visitor);
+  const { currency, domainOf, misfits, offered, settings } = yield* counterFor(visitor);
   /** Those that the operator puts first come in their order, and the others as they stand in the store. */
   const rankOf = (extension: Extension) =>
     Option.getOrElse(
@@ -370,7 +377,8 @@ export const findDomains = Effect.fn("Store.findDomains")(function* ({ category,
       Array.sortBy(Order.mapInput(Order.Number, rankOf)),
     ),
   );
-  const answers = yield* Registration.check(names);
+  // Nobody is asked about names that could not be registered here anyway.
+  const answers = yield* Registration.check(Array.filter(names, (name) => !misfits(name)));
   const found = HashMap.fromIterable(Array.map(answers, (answer) => [answer.name, answer] as const));
   return {
     currency,
@@ -386,13 +394,22 @@ export const findDomains = Effect.fn("Store.findDomains")(function* ({ category,
 /** How many extensions suggestions have if the operator does not choose them. */
 const usualExtensions = 4;
 
+/** What the registry says of a name with an extension that is on sale. This asks the registry. */
+export const whois = Effect.fn("Store.whois")(function* (name: HostName) {
+  yield* countSearch;
+  const { read } = yield* Database;
+  const tld = yield* asked(Effect.succeed(Option.getOrUndefined(extensionOf(name))));
+  yield* asked(inquiry(read.query.tlds.findFirst({ columns: { tld: true }, where: { tld } })));
+  return yield* Whois.record(name);
+});
+
 /** Other names that are free, for whoever looks for one. */
 export const suggestDomains = Effect.fn("Store.suggestDomains")(function* (
   { wanted }: Pick<Search, "wanted">,
   visitor: Visitor,
 ) {
   yield* countSearch;
-  const { buyer, currency, domainOf, offered, settings } = yield* counterFor(visitor);
+  const { buyer, currency, domainOf, misfits, offered, settings } = yield* counterFor(visitor);
   const { suggestedExtensions, suggestions: most } = settings;
   const sold = pipe(
     offered,
@@ -411,7 +428,11 @@ export const suggestDomains = Effect.fn("Store.suggestDomains")(function* (
         });
   return {
     currency,
-    domains: Array.map(answers, (answer) => domainOf(answer.name, answer)),
+    domains: pipe(
+      answers,
+      Array.filter(({ name }) => !misfits(name)),
+      Array.map((answer) => domainOf(answer.name, answer)),
+    ),
   } satisfies FoundDomains;
 });
 

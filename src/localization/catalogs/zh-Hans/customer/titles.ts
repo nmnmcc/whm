@@ -6,6 +6,7 @@ export const titles: CustomerTexts["titles"] = {
   ProductGroup: "产品",
   Product: "产品",
   DomainSearch: "查找域名",
+  Whois: "域名注册信息",
   Cart: "购物车",
   Referral: "欢迎",
   Checkout: "结账",

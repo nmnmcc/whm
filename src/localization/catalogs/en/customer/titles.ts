@@ -5,6 +5,7 @@ export const titles = {
   ProductGroup: "Products",
   Product: "Product",
   DomainSearch: "Find a domain",
+  Whois: "Who has a domain",
   Cart: "Cart",
   Referral: "Welcome",
   Checkout: "Checkout",

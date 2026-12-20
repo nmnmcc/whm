@@ -51,7 +51,11 @@ export const store: CustomerTexts["store"] = {
       taken: "已被註冊",
       unknown: "待確認",
       not_offered: "不提供",
+      misfit: "長度不符",
     },
+    lengths: (extension: string, shortest: number, longest: number): string =>
+      `${extension} 的名稱在後綴前須有 ${shortest} 至 ${longest} 個字元。`,
+    whois: "查看註冊資訊",
     unknownHint: "部分網域無法立即確認是否可註冊，我們會在您下單後確認。",
     price: "價格",
     term: (price: string, n: Count): string => `${n.text} 年 ${price}`,

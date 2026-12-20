@@ -120,6 +120,10 @@ export const sales = {
     expiresOn: "Expires on",
     registrar: "Registrar",
   },
+  whois: {
+    name: "Domain name",
+    record: "Record at the registry",
+  },
   findings: {
     intro:
       "This is where registrars knew something else of a domain than what was recorded here. Whoever has changed the domain somewhere else is asked best before it is taken over.",

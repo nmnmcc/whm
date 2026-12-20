@@ -127,4 +127,22 @@ export const registry: RegistryWords = {
     consequence:
       "Les sites et la messagerie sous ce nom cessent aussitôt de fonctionner, et quelqu’un d’autre peut l’enregistrer. Ce qui a été payé n’est pas remboursé.",
   },
+  whois: {
+    link: "Ce que le registre en montre",
+    title: (name: string) => `Qui détient ${name} ?`,
+    unregistered: "Le registre ne connaît pas ce nom : personne ne l’a enregistré.",
+    unknown: "Nous n’avons pas pu le savoir. Le registre n’a pas répondu, ou nous ne savons pas où le demander.",
+    written: "La réponse du registre, dans ses propres termes :",
+    registrar: "Bureau d’enregistrement",
+    registrant: "Titulaire",
+    hidden: "Non affiché",
+    registeredOn: "Enregistré le",
+    changedOn: "Dernière modification le",
+    expiresOn: "Expire le",
+    statuses: "Statut au registre",
+    nameservers: "Serveurs de noms",
+    isSigned: "Réponses signées (DNSSEC)",
+    privacy:
+      "Pour les protéger, les registres publient peu de chose sur les titulaires. Le bureau d’enregistrement d’un domaine transmet les messages.",
+  },
 };

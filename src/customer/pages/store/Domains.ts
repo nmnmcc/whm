@@ -125,12 +125,14 @@ const moods: Readonly<Record<DomainState, Mood>> = {
   taken: "quiet",
   unknown: "quiet",
   not_offered: "quiet",
+  misfit: "quiet",
 };
 
 /** Whether a name that was found can be put into the cart as a new domain. */
 export const canOrder = ({ extension, premium, state }: FoundDomain): boolean =>
   extension !== null &&
   state !== "taken" &&
+  state !== "misfit" &&
   (state !== "premium" || premium !== null) &&
   Array.some(extension.prices, ({ register }) => register !== null);
 
@@ -157,12 +159,19 @@ export const Finds = <M, C extends View.Children<M>[number]>(
                 Badge(h, moods[state], texts.domain.states[state]),
                 state === "available" && extension !== null && LabelBadge(h, words, extension.label),
               ),
+            state === "misfit" &&
+              extension !== null &&
+              h.div
+                .class("faint small")
+                .children(
+                  texts.domain.lengths(words.format.host(extension.extension), extension.shortest, extension.longest),
+                ),
           ),
       },
       {
         name: texts.domain.price,
         cell: ({ extension, premium, state }) =>
-          extension === null || state === "premium" || state === "taken"
+          extension === null || state === "premium" || state === "taken" || state === "misfit"
             ? premium !== null &&
               texts.domain.premiumTerm(
                 words.format.money({ amount: premium.register, currency }),

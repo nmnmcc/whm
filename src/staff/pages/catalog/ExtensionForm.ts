@@ -52,9 +52,16 @@ export const blank = (registrar: Values["registrar"]): typeof ExtensionInput.Enc
   graceDays: null,
   redemptionDays: null,
   renewDaysBefore: null,
+  shortest: 1,
+  longest: 63,
+  lookup: null,
   prices: [],
   fees: [],
 });
+
+/** A server to look up names at, before staff have said where it is. */
+const lookupOf = (kind: "rdap" | "whois"): NonNullable<Values["lookup"]> =>
+  kind === "rdap" ? { _tag: "rdap", server: "" } : { _tag: "whois", server: "", free: "" };
 
 /** What draws attention to an extension in the store, to choose from. */
 export const labelsOf = ({ messages: { vocabulary } }: Wording) =>
@@ -90,10 +97,13 @@ export const ExtensionInputs = <M, Whole extends Values>(
     fees,
     graceDays,
     label,
+    longest,
+    lookup,
     prices,
     redemptionDays,
     registrar,
     renewDaysBefore,
+    shortest,
   } = whole.value;
   const priced: Form.Cell<Values["prices"], Whole> = {
     path: "prices",
@@ -214,6 +224,55 @@ export const ExtensionInputs = <M, Whole extends Values>(
               set: (is) => ({ ...whole.value, acceptanceRequired: is }),
             },
             { label: own.acceptanceRequired, hint: own.acceptanceHint },
+          ),
+      ),
+    h.div
+      .key("names")
+      .class("form")
+      .children(
+        fields.integer(
+          { path: "shortest", value: shortest, set: (next) => ({ ...whole.value, shortest: next }) },
+          { label: own.shortest, hint: own.lengthsHint, unit: own.characters },
+        ),
+        fields.integer(
+          { path: "longest", value: longest, set: (next) => ({ ...whole.value, longest: next }) },
+          { label: own.longest, unit: own.characters },
+        ),
+        fields.optionalSelect(
+          {
+            path: "lookup",
+            value: lookup?._tag ?? null,
+            set: (kind) => ({ ...whole.value, lookup: kind === null ? null : lookupOf(kind) }),
+          },
+          {
+            label: own.lookup,
+            hint: own.lookupHint,
+            none: own.iana,
+            options: [
+              { value: "rdap", label: own.rdap },
+              { value: "whois", label: own.whois },
+            ],
+          },
+        ),
+        lookup !== null &&
+          fields.text(
+            {
+              path: "lookup.server",
+              value: lookup.server,
+              set: (server) => ({ ...whole.value, lookup: { ...lookup, server } }),
+            },
+            lookup._tag === "rdap"
+              ? { label: own.rdapServer, hint: own.rdapServerHint, type: "url" }
+              : { label: own.whoisServer, hint: own.whoisServerHint },
+          ),
+        lookup?._tag === "whois" &&
+          fields.text(
+            {
+              path: "lookup.free",
+              value: lookup.free,
+              set: (free) => ({ ...whole.value, lookup: { ...lookup, free } }),
+            },
+            { label: own.free, hint: own.freeHint },
           ),
       ),
     h.div.key("submit").children(fields.submit(words.messages.common.save)),

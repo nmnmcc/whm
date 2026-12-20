@@ -20,6 +20,7 @@ import { Schema } from "effect";
 import type { Amount } from "#domain/Amount";
 import { Cycle } from "#domain/Cycle";
 import { Discount } from "#domain/Discount";
+import { Lookup } from "#domain/Extensions";
 import type {
   AddonId,
   CustomerGroupId,
@@ -341,10 +342,18 @@ export const tlds = snakeCase.table(
     redemptionDays: integer(),
     /** From how many days before its expiry a domain can be renewed by its customer. Without a number it is as usual. */
     renewDaysBefore: integer(),
+    /** How many characters names have before the extension, to be registered. */
+    shortest: integer().notNull().default(1),
+    longest: integer().notNull().default(63),
+    /** Where whm asks about names itself. Without it, IANA's list of RDAP servers says where. */
+    lookup: json(Lookup),
     label: extensionLabel(),
     position: integer().notNull().default(0),
   },
-  (t) => [check("tlds_days", sql`least(${t.graceDays}, ${t.redemptionDays}, ${t.renewDaysBefore}) >= 0`)],
+  (t) => [
+    check("tlds_days", sql`least(${t.graceDays}, ${t.redemptionDays}, ${t.renewDaysBefore}) >= 0`),
+    check("tlds_lengths", sql`1 <= ${t.shortest} and ${t.shortest} <= ${t.longest} and ${t.longest} <= 63`),
+  ],
 );
 
 /** What extensions have in common, such as a country. Customers look for extensions by it. */

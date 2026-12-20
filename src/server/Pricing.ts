@@ -14,7 +14,7 @@ import type { Choice, Choices } from "#domain/Choice";
 import * as Cycle from "#domain/Cycle";
 import * as Discount from "#domain/Discount";
 import { Refused } from "#domain/Errors";
-import { type DomainFees, type DomainPrices, type LateTerm, usualPeriods } from "#domain/Extensions";
+import { type DomainFees, type DomainPrices, fits, type LateTerm, usualPeriods } from "#domain/Extensions";
 import type { AddonId, CustomerGroupId, CustomerId, OptionValueId, ProductId } from "#domain/Ids";
 import { canHave, type RegistrarName } from "#domain/Modules";
 import type { PromotionCode } from "#domain/Promotions";
@@ -561,6 +561,8 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
   );
   if (Option.isNone(offer)) return yield* refuse("domain_not_offered");
   const { tld, price: listed } = offer.value;
+  // A transfer brings a name that its registry has already.
+  if (item.kind === "register" && !fits(item.name, tld)) return yield* refuse("domain_misfit");
   const premium = Option.getOrNull(HashMap.get(premiums, item.name));
   if (Predicate.isNotNull(premium) && item.years > 1) return yield* refuse("premium_yearly");
   const price = { ...listed, ...premium };

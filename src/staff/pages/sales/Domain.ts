@@ -121,6 +121,10 @@ export const Domain = Html.component({
               [domains.registrar, registrar === null ? null : moduleName(registrar, messages)],
               [own.syncedAt, domain.syncedAt === null ? null : Moment(h, words, domain.syncedAt)],
               [
+                sales.whois.record,
+                h.a.attr("href", StaffRoute.Whois.href({ search: { name: domain.name } })).children(name),
+              ],
+              [
                 own.nameservers,
                 Array.isReadonlyArrayEmpty(domain.nameservers)
                   ? null

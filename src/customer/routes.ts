@@ -46,6 +46,8 @@ export const CustomerRoute = Route.union({
       category: Schema.optionalKey(ExtensionCategoryId),
     },
   }),
+  /** What the registry says of a name, such as who has it. */
+  Whois: Route.make("/domain-search/:name", { params: { name: HostName } }),
   Cart: Route.make("/cart"),
   /** Where the links of affiliates lead. */
   Referral: Route.make("/a/:code", { params: { code: Line } }),
@@ -111,6 +113,7 @@ const open: ReadonlyArray<Tag> = [
   "ProductGroup",
   "Product",
   "DomainSearch",
+  "Whois",
   "Cart",
   "Referral",
   "Checkout",

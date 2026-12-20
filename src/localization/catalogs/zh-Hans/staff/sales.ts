@@ -117,6 +117,10 @@ export const sales: StaffTexts["sales"] = {
     expiresOn: "到期日",
     registrar: "注册商",
   },
+  whois: {
+    name: "域名",
+    record: "注册局记录",
+  },
   findings: {
     intro: "此处列出注册商的信息与本系统记录不一致的域名。采用之前，最好先询问在别处更改域名的人。",
     none: "注册商的信息与记录一致。",

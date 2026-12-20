@@ -119,6 +119,10 @@ export const sales: StaffTexts["sales"] = {
     expiresOn: "有効期限",
     registrar: "レジストラ",
   },
+  whois: {
+    name: "ドメイン名",
+    record: "レジストリの登録情報",
+  },
   findings: {
     intro:
       "レジストラの情報が、ここに記録されている内容と異なっていたドメインの一覧です。別の場所でドメインを変更した人がいる場合は、反映する前に確認することをおすすめします。",

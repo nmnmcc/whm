@@ -360,6 +360,10 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         graceDays: null,
         redemptionDays: null,
         renewDaysBefore: null,
+        // Some registries hold back names of one and two characters.
+        shortest: extension === "org" ? 3 : 1,
+        longest: 63,
+        lookup: null,
         fees: Array.map(["EUR", "USD", "JPY"], (currency) => ({
           currency,
           groupId: null,

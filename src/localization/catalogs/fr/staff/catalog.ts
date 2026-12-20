@@ -182,6 +182,23 @@ export const catalog: StaffTexts["catalog"] = {
     extraFee: (name) => `${name}, par an`,
     graceFee: "Frais pendant le délai de grâce",
     redemptionFee: "Frais pendant la période de rédemption",
+    shortest: "Nom le plus court",
+    longest: "Nom le plus long",
+    characters: "caractères",
+    lengthsHint:
+      "Caractères avant l’extension de domaine, pour les enregistrements. Les transferts apportent des noms qui existent déjà.",
+    lookup: "Où les noms sont consultés",
+    lookupHint:
+      "Sans bureau d’enregistrement, il indique si un nom est libre. Il montre aussi aux clients et à l’équipe qui détient un nom déjà pris.",
+    iana: "Le serveur RDAP que l’IANA indique",
+    rdap: "Un serveur RDAP",
+    whois: "Un serveur WHOIS",
+    rdapServer: "Adresse du serveur RDAP",
+    rdapServerHint: "Par exemple https://rdap.nic.example/. Les noms y sont demandés sous domain/<nom>.",
+    whoisServer: "Serveur WHOIS",
+    whoisServerHint: "Par exemple whois.nic.example. Il est interrogé sur le port 43.",
+    free: "Sa réponse pour un nom libre",
+    freeHint: "Par exemple « No match for ». Une réponse qui contient ce texte signifie que le nom est libre.",
     renewDaysBefore: "Renouvellement à l’avance",
     renewDaysBeforeHint: (days) =>
       `Tant de jours avant l’expiration, les clients peuvent renouveler eux-mêmes un domaine. Si ce champ est vide : ${days}.`,

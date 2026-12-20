@@ -26,6 +26,7 @@ const shapes = {
   ipv6_address: "an IPv6 address such as 2001:db8::10",
   mailbox: "what stands before the @ of an e-mail address, or *",
   registry_tag: "a tag such as EXAMPLE-TAG",
+  secure_address: "a web address that begins with https://",
   maximum_after_minimum: "a maximum that is not less than the minimum",
   network: "an IP address or a network such as 203.0.113.0/24",
   not_zero: "an amount other than zero",

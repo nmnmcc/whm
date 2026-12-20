@@ -51,7 +51,11 @@ export const store: CustomerTexts["store"] = {
       taken: "取得済み",
       unknown: "確認が必要",
       not_offered: "取り扱いなし",
+      misfit: "長さが対象外",
     },
+    lengths: (extension: string, shortest: number, longest: number): string =>
+      `${extension} の名前は、拡張子の前が ${shortest}～${longest} 文字です。`,
+    whois: "登録者を見る",
     unknownHint: "空き状況をすぐに確認できないドメインもあります。その場合は、ご注文後に確認いたします。",
     price: "料金",
     term: (price: string, n: Count): string => `${n.text} 年 ${price}`,

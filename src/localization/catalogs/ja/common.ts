@@ -40,6 +40,7 @@ const shape: Readonly<Record<Shape, string>> = {
   totp_code: "認証アプリに表示される6桁の数字を入力してください。",
   totp_secret: "このキーはもう使えません。最初からやり直してください。",
   unique: "同じものを2回入力することはできません。",
+  secure_address: "https:// で始まるアドレスを入力してください。",
   web_address: "https://example.com のようなウェブアドレスを入力してください。",
   zone: "タイムゾーンを選択してください。",
 };

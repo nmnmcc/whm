@@ -79,6 +79,11 @@ export const WebAddress = Schema.String.check(
   Schema.makeFilter((text) => /^https?:\/\//i.test(text) && URL.canParse(text), expects("web_address")),
 ).pipe(Schema.decodeTo(Schema.URLFromString));
 
+/** The address of a server that whm speaks to over HTTPS only, so that nobody between can change what it says. */
+export const SecureAddress = Schema.String.check(
+  Schema.makeFilter((text) => /^https:\/\//i.test(text) && URL.canParse(text), expects("secure_address")),
+).pipe(Schema.decodeTo(Schema.URLFromString));
+
 /** An ISO 3166 code of a country or region. */
 export const CountryCode = Schema.String.check(Schema.isPattern(/^[A-Z]{2}$/, expects("country"))).pipe(
   Schema.brand("CountryCode"),

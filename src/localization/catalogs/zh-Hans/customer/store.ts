@@ -51,7 +51,11 @@ export const store: CustomerTexts["store"] = {
       taken: "已被注册",
       unknown: "待核实",
       not_offered: "不提供",
+      misfit: "长度不符",
     },
+    lengths: (extension: string, shortest: number, longest: number): string =>
+      `${extension} 的名称在后缀前须有 ${shortest} 至 ${longest} 个字符。`,
+    whois: "查看注册信息",
     unknownHint: "部分域名无法立即确认是否可注册，我们会在您下单后核实。",
     price: "价格",
     term: (price: string, n: Count): string => `${n.text} 年 ${price}`,

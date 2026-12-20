@@ -113,6 +113,8 @@ export const StaffRoute = Route.union({
     search: { form: Schema.optionalKey(Schema.Literals(["edit", "nameservers"])) },
   }),
   DomainFindings: Route.make("/admin/domain-findings", { search: DomainFindingFilter.fields }),
+  /** What the registry says of any name. */
+  Whois: Route.make("/admin/whois", { search: { name: Schema.optionalKey(Schema.String) } }),
   DomainPart: Route.make("/admin/domains/:id/:part", { params: { id: DomainId, part: DomainPart } }),
 
   Invoices: Route.make("/admin/invoices", { search: StaffInvoiceFilter.fields }),
@@ -249,6 +251,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Domains: "services",
   Domain: "services",
   DomainFindings: "services",
+  Whois: "services",
   DomainPart: "services",
   Invoices: "billing",
   NewInvoice: "billing",

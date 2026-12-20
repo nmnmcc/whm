@@ -40,6 +40,7 @@ const shape: Readonly<Record<Shape, string>> = {
   totp_code: "请输入身份验证器显示的六位数字。",
   totp_secret: "这个密钥已失效，请重新开始。",
   unique: "不能有重复的内容。",
+  secure_address: "请输入以 https:// 开头的地址。",
   web_address: "请输入网址，例如 https://example.com。",
   zone: "请选择时区。",
 };

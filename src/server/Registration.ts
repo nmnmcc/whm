@@ -34,6 +34,7 @@ import { inquiry, Office, operation } from "./Operation.ts";
 import * as Premiums from "./Premiums.ts";
 import { consult, domainAt, inState, offered, perform, type Subject } from "./Registrars.ts";
 import { Vault } from "./security/Vault.ts";
+import * as Whois from "./Whois.ts";
 
 /** What the registrar is told of a new domain. */
 const orderOf = Effect.fnUntraced(function* (domain: Domains.Domain) {
@@ -276,7 +277,7 @@ export const information = (subject: Subject) =>
 
 export interface Availability {
   readonly name: HostName;
-  /** `unknown` if there is no registrar to ask: staff find out when they register it. */
+  /** `unknown` if nobody could tell: staff find out when they register it. */
   readonly status: "available" | "premium" | "taken" | "unknown";
   /** What the registrar asks for a `premium` one, if it says so. */
   readonly costs: PremiumCosts | null;
@@ -336,15 +337,15 @@ export const check = Effect.fn("Registration.check")(function* (names: ReadonlyA
   // Each registrar is asked once, about all the names that it would register.
   const answers = yield* Effect.forEach(
     registrars,
-    (registrar) => {
+    Effect.fnUntraced(function* (registrar) {
       const theirs = Array.filter(sold, (one) => one.registrar === registrar);
       const wanted = Array.filter(open, (name) =>
         Array.some(theirs, ({ tld }) => Option.contains(extensionOf(name), tld)),
       );
-      return Predicate.isNull(registrar) || wanted.length === 0
-        ? Effect.succeed(all("unknown", wanted))
-        : ask(registrar, wanted);
-    },
+      if (wanted.length === 0) return [];
+      // Where no registrar can tell, the registry may.
+      return Predicate.isNull(registrar) ? yield* Whois.availability(wanted) : yield* ask(registrar, wanted);
+    }),
     { concurrency: "unbounded" },
   );
   const ours = Array.filter(names, (name) => HashSet.has(taken, name));

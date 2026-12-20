@@ -43,6 +43,7 @@ const shape: Readonly<Record<Shape, string>> = {
   totp_code: "Geben Sie die sechs Ziffern aus Ihrer Authenticator-App ein.",
   totp_secret: "Dieser Schlüssel gilt nicht mehr. Bitte beginnen Sie von vorn.",
   unique: "Nichts darf doppelt vorkommen.",
+  secure_address: "Geben Sie eine Adresse ein, die mit https:// beginnt.",
   web_address: "Geben Sie eine Webadresse ein, zum Beispiel https://example.com.",
   zone: "Wählen Sie eine Zeitzone.",
 };

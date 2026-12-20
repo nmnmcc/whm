@@ -1,8 +1,10 @@
 /**
  * A registrar that is played. It does everything that any of them can do and
- * remembers what it was told, for the demo and for tests alike.
+ * remembers what it was told, for the demo and for tests alike. The registries
+ * behind it know what it has registered.
  */
 import { Array, BigDecimal, DateTime, Effect, Equal, Option, pipe, Redacted, Schema, String, Struct } from "effect";
+import { Headers } from "effect/http";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Cost } from "#domain/Costs";
@@ -13,6 +15,7 @@ import { isComingDomain } from "#domain/Vocabulary";
 import { Forward, Host, ZoneRecord } from "#domain/Zone";
 import { type ModuleError, refused } from "#server/modules/ModuleError";
 import * as Registrar from "#server/modules/Registrar";
+import { Registries } from "#server/modules/Registries";
 
 /** What the registrar knows of a domain. */
 export const RegisteredDomain = Schema.Struct({
@@ -224,3 +227,75 @@ export const registrarsOf = (all: ReturnType<typeof play>) =>
     namesilo: Registrar.define("namesilo", () => Struct.omit(all, ["release", "removal", "suggestions"])),
     resellerclub: Registrar.define("resellerclub", () => Struct.omit(all, ["forwards"])),
   });
+
+/** A domain as an RDAP server describes it (RFC 9083). */
+const described = (
+  name: HostName,
+  registrar: string,
+  { expiresOn, isLocked, nameservers }: Pick<RegisteredDomain, "expiresOn" | "isLocked" | "nameservers">,
+) => ({
+  objectClassName: "domain",
+  ldhName: name,
+  status: isLocked ? ["client transfer prohibited"] : ["active"],
+  events: [{ eventAction: "expiration", eventDate: `${expiresOn}T00:00:00Z` }],
+  entities: [
+    {
+      objectClassName: "entity",
+      roles: ["registrar"],
+      vcardArray: [
+        "vcard",
+        [
+          ["version", {}, "text", "4.0"],
+          ["fn", {}, "text", registrar],
+        ],
+      ],
+    },
+  ],
+  nameservers: Array.map(nameservers, (ldhName) => ({ objectClassName: "nameserver", ldhName })),
+  secureDNS: { delegationSigned: false },
+});
+
+/** The registries of all extensions. They know what the played registrar has registered, and what others have. */
+export const registriesOf = ({ get, isTaken }: Pick<Play, "get" | "isTaken">) => {
+  const describe = (name: HostName) =>
+    Effect.flatMap(get(name), (found) =>
+      Option.isSome(found)
+        ? Effect.succeedSome(described(name, "Played Registrar", found.value))
+        : Effect.map(today, (day) =>
+            isTaken(name)
+              ? Option.some(
+                  described(name, "Another Registrar", {
+                    expiresOn: CalendarDate.addYears(day, 1),
+                    isLocked: true,
+                    nameservers: [HostName.make("ns1.elsewhere.example"), HostName.make("ns2.elsewhere.example")],
+                  }),
+                )
+              : Option.none(),
+          ),
+    );
+  return Registries.of({
+    rdapServer: () => Effect.succeedSome(new URL("https://rdap.registry.example/")),
+    rdap: (_, name) =>
+      Effect.flatMap(
+        describe(name),
+        Option.match({
+          onNone: () => Effect.succeed({ status: 404, headers: Headers.empty, text: "" }),
+          onSome: (domain) =>
+            Effect.map(Effect.orDie(Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(domain)), (text) => ({
+              status: 200,
+              headers: Headers.empty,
+              text,
+            })),
+        }),
+      ),
+    whois: (_, name) =>
+      Effect.map(
+        describe(name),
+        Option.match({
+          onNone: () => `No match for "${String.toUpperCase(name)}".\r\n`,
+          onSome: ({ status }) =>
+            `Domain Name: ${String.toUpperCase(name)}\r\nDomain Status: ${Array.join(status, ", ")}\r\n`,
+        }),
+      ),
+  });
+};

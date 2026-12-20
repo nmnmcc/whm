@@ -215,8 +215,13 @@ copy: what somebody changes at the registrar itself is on the page the next time
 
 ### Domains without a registrar
 
-If an extension has no registrar, or whm cannot do what it takes, staff do it. whm cannot tell whether a name is free, and
-takes the order all the same.
+If an extension has no registrar, or whm cannot do what it takes, staff do it. Whether a name is free is then asked of the
+registry itself: at the RDAP server that IANA lists for the extension, or at the server that you enter for it in **Where names
+are looked up**. That is an RDAP server, or a WHOIS server together with what its answers say about a free name, such as
+`No match for`. If the registry does not answer, or answers neither that the name is free nor with a record of it, the name is
+shown as one that staff check, and the order is taken all the same.
+
+whm reaches these servers only at addresses on the internet. A name that leads into your own network is not asked.
 
 When such a domain is paid, **Logs → Failed work** has an entry that says that the registrar cannot do this, and the staff
 get a mail. Register the domain, then choose **Edit the domain**, enter the status and the day when it expires, and dismiss

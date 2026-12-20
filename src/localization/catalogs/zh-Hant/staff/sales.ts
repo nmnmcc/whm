@@ -117,6 +117,10 @@ export const sales: StaffTexts["sales"] = {
     expiresOn: "到期日",
     registrar: "註冊商",
   },
+  whois: {
+    name: "網域",
+    record: "註冊局紀錄",
+  },
   findings: {
     intro: "此處列出註冊商的資料與本系統記錄不一致的網域。採用之前，最好先詢問在別處更改網域的人。",
     none: "註冊商的資料與記錄一致。",

@@ -18,6 +18,7 @@ export const pages = {
   DomainSearch: Component.lazy("DomainSearch", () =>
     import("./pages/store/DomainSearch.ts").then((file) => file.DomainSearch),
   ),
+  Whois: Component.lazy("Whois", () => import("./pages/store/Whois.ts").then((file) => file.Whois)),
   Cart: Component.lazy("Cart", () => import("./pages/store/Cart.ts").then((file) => file.Cart)),
   Referral: Component.lazy("Referral", () => import("./pages/store/Referral.ts").then((file) => file.Referral)),
   Checkout: Component.lazy("Checkout", () => import("./pages/store/Checkout.ts").then((file) => file.Checkout)),
@@ -89,6 +90,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute) => {
     ProductGroup: (route) => pages.ProductGroup(h, of(route)),
     Product: (route) => pages.Product(h, of(route)),
     DomainSearch: (route) => pages.DomainSearch(h, of(route)),
+    Whois: (route) => pages.Whois(h, of(route)),
     Cart: (route) => pages.Cart(h, of(route)),
     Referral: (route) => pages.Referral(h, of(route)),
     Checkout: (route) => pages.Checkout(h, of(route)),

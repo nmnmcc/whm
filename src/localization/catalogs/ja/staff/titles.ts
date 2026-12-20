@@ -86,5 +86,6 @@ export const titles: StaffTexts["titles"] = {
   Mails: "送信メール",
   Mail: "メール",
   DomainFindings: "レジストラとの差異",
+  Whois: "ドメインを照会",
   Failures: "失敗した処理",
 };

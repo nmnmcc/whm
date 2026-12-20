@@ -110,6 +110,8 @@ export const DomainSearch = Html.component({
                 CustomerRoute.DomainSearch.href({ search: { ...within({ category }), name, transfer: host } }),
               )
               .children(domain.bring),
+          state === "taken" &&
+            h.a.attr("href", CustomerRoute.Whois.href({ params: { name: host } })).children(domain.whois),
         );
       };
 

@@ -313,21 +313,23 @@ layer(World.layer, { buildPerTest: true })("The search for a domain", (test) => 
     }),
   );
 
-  test.effect("knows domains that customers have here, and does without a registrar that fails", () =>
-    Effect.gen(function* () {
-      yield* sell(".de", null);
-      yield* sell(".net", "namecheap");
-      const { id } = yield* World.addCustomer();
-      yield* World.order(id, { domains: [World.cartDomain("ada.com")] });
-      assert.deepStrictEqual(yield* search("ada"), [
-        ["ada.com", "taken"],
-        ["ada.de", "unknown"],
-        ["ada.net", "unknown"],
-      ]);
-      const { trouble } = yield* World.Outside;
-      yield* Ref.set(trouble, World.unreachable);
-      assert.deepStrictEqual((yield* search("bob"))[0], ["bob.com", "unknown"]);
-    }),
+  test.effect(
+    "knows domains that customers have here, asks the registry where there is no registrar, and does without a registrar that fails",
+    () =>
+      Effect.gen(function* () {
+        yield* sell(".de", null);
+        yield* sell(".net", "namecheap");
+        const { id } = yield* World.addCustomer();
+        yield* World.order(id, { domains: [World.cartDomain("ada.com")] });
+        assert.deepStrictEqual(yield* search("ada"), [
+          ["ada.com", "taken"],
+          ["ada.de", "available"],
+          ["ada.net", "unknown"],
+        ]);
+        const { trouble } = yield* World.Outside;
+        yield* Ref.set(trouble, World.unreachable);
+        assert.deepStrictEqual((yield* search("bob"))[0], ["bob.com", "unknown"]);
+      }),
   );
 
   test.effect("is refused if it is no name, or comes too often", () =>

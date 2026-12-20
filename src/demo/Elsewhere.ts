@@ -10,14 +10,16 @@ import { Amount } from "#domain/Amount";
 import { InvoiceId } from "#domain/Ids";
 import { Money } from "#domain/Money";
 import { addressIn } from "#domain/Site";
+import type { HostName } from "#domain/Text";
 import * as Gateway from "#server/modules/Gateway";
 import { banktransfer } from "#server/modules/gateways/BankTransfer";
 import { type ModuleError, refused } from "#server/modules/ModuleError";
 import * as Panel from "#server/modules/Panel";
 import * as Registrar from "#server/modules/Registrar";
+import { Registries } from "#server/modules/Registries";
 import { Site } from "#server/Site";
 
-import { play, RegisteredDomain, registrarsOf } from "./Registry.ts";
+import { play, RegisteredDomain, registrarsOf, registriesOf } from "./Registry.ts";
 
 /** A hosting account at the panel. */
 const PanelAccount = Schema.Struct({ plan: Schema.String, isSuspended: Schema.Boolean });
@@ -110,17 +112,13 @@ const journey = 5;
 /** Names as short as this were all taken long ago. */
 const longestTaken = 4;
 
-const registrars = Effect.map(Elsewhere, ({ domains }) =>
-  registrarsOf(
-    play({
-      get: (name) => Effect.orDie(domains.get(name)),
-      put: (name, domain) => Effect.orDie(domains.set(name, domain)),
-      heard: () => Effect.void,
-      journey,
-      isTaken: (name) => String.split(".")(name)[0].length <= longestTaken,
-    }),
-  ),
-);
+const registry = Effect.map(Elsewhere, ({ domains }) => ({
+  get: (name: HostName) => Effect.orDie(domains.get(name)),
+  put: (name: HostName, domain: RegisteredDomain) => Effect.orDie(domains.set(name, domain)),
+  heard: () => Effect.void,
+  journey,
+  isTaken: (name: HostName) => String.split(".")(name)[0].length <= longestTaken,
+}));
 
 /** What the processor keeps of a payment: one and a half percent. */
 const feeOf = ({ amount, currency }: Money): Money => ({ currency, amount: Amount.make(Math.round(amount * 0.015)) });
@@ -176,6 +174,10 @@ const gateways = Effect.map(Effect.all([Elsewhere, Site, banktransfer]), ([{ bil
 /** Every system that whm knows how to speak to. */
 export const layer = Layer.mergeAll(
   Layer.effect(Panel.Panels, panels),
-  Layer.effect(Registrar.Registrars, registrars),
+  Layer.effect(
+    Registrar.Registrars,
+    Effect.map(registry, (played) => registrarsOf(play(played))),
+  ),
+  Layer.effect(Registries, Effect.map(registry, registriesOf)),
   Layer.effect(Gateway.Gateways, gateways),
 ).pipe(Layer.provideMerge(Elsewhere.layer));

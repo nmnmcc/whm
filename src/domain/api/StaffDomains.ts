@@ -14,6 +14,8 @@ import { NotFound, Refused } from "../Errors.ts";
 import { DomainId } from "../Ids.ts";
 import { DomainJob } from "../Job.ts";
 import { Page } from "../Page.ts";
+import { HostName } from "../Text.ts";
+import { DomainRecord } from "../Whois.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 import { registrarEndpoints } from "./Registrar.ts";
 
@@ -38,6 +40,8 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
       success: Page(DomainFinding),
       error,
     }),
+    /** What the registry of its extension says of any name, whoever has it. */
+    HttpApiEndpoint.get("whois", "/whois/:name", { params: { name: HostName }, success: DomainRecord, error }),
     ...registrarEndpoints,
   )
   .annotate(NeedsOfStaff, "services")

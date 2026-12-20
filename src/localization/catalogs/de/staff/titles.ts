@@ -86,5 +86,6 @@ export const titles: StaffTexts["titles"] = {
   Mails: "Gesendete E-Mails",
   Mail: "E-Mail",
   DomainFindings: "Abweichungen bei Registraren",
+  Whois: "Domain nachschlagen",
   Failures: "Fehlgeschlagene Aufgaben",
 };

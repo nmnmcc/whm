@@ -17,6 +17,7 @@ import { inquiry, operation } from "../Operation.ts";
 import type { Subject } from "../Registrars.ts";
 import * as Registration from "../Registration.ts";
 import * as Renewals from "../Renewals.ts";
+import * as Whois from "../Whois.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { explained, summarized, wisher } from "./Elsewhere.ts";
 
@@ -86,6 +87,7 @@ export const StaffDomainsLive = HttpApiBuilder.group(Api, "staffDomains", (handl
   handlers.handleAll({
     list: ({ query }) => inquiry(Domains.staffList(query)),
     findings: ({ query }) => inquiry(Findings.list(query)),
+    whois: ({ params }) => Whois.record(params.name),
     get: ({ params }) => inquiry(Domains.staffView(params.id)),
     edit: ({ params, payload }) =>
       operation(

@@ -34,6 +34,11 @@ export class SuggestDomains extends UiHttpApi.QueryService<SuggestDomains>()("cu
   group: "store",
   endpoint: "suggestDomains",
 }) {}
+export class LookUpDomain extends UiHttpApi.QueryService<LookUpDomain>()("customer/LookUpDomain", {
+  ...outside,
+  group: "store",
+  endpoint: "whois",
+}) {}
 export class QuoteCart extends UiHttpApi.QueryService<QuoteCart>()("customer/QuoteCart", {
   ...from,
   endpoint: "quote",

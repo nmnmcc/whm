@@ -122,6 +122,10 @@ export const sales: StaffTexts["sales"] = {
     expiresOn: "Läuft ab am",
     registrar: "Registrar",
   },
+  whois: {
+    name: "Domainname",
+    record: "Eintrag bei der Registrierungsstelle",
+  },
   findings: {
     intro:
       "Hier steht, wo Registrare über eine Domain etwas anderes wussten, als hier eingetragen war. Vor dem Übernehmen hilft eine Nachfrage bei der Person, die die Domain anderswo geändert hat.",

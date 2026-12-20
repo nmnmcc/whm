@@ -98,6 +98,7 @@ describe("The contract", () => {
       "store.extensions",
       "store.findDomains",
       "store.suggestDomains",
+      "store.whois",
       "store.quote",
     ]);
   });
