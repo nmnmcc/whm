@@ -106,6 +106,8 @@ export const activity: Messages["activity"] = (format) => ({
   PaymentMissing: ({ invoice: number }) => `The payment for invoice ${number} did not arrive in time`,
   CreditAdjusted: ({ amount, note }) => `Changed the credit by ${format.money(amount)}: ${note}`,
   StatementSent: ({ span }) => `Sent the statement for ${format.span(span)}`,
+  CustomerDataExported: ({ parts }) =>
+    `Took the data of the account as a file: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Saved the payment method ${label}`,
   PayMethodPreferred: ({ label }) => `Chose the payment method ${label} for automatic payments`,
   PayMethodRemoved: ({ label }) => `Removed the payment method ${label}`,

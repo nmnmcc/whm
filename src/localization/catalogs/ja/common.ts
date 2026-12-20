@@ -15,6 +15,7 @@ const shape: Readonly<Record<Shape, string>> = {
   document_name: "{{number}} を含めてください。ほかに使えるのは {{title}}、{{date}}、{{company}} だけです。",
   country: "国・地域を選択してください。",
   currency: "通貨をアルファベット3文字で入力してください（例：EUR、JPY）。",
+  data_parts: "表示されている項目から選んでください。",
   date: "日付を入力してください。",
   email: "メールアドレスの形式が正しくありません。",
   end_after_start: "終了は開始より後にしてください。",

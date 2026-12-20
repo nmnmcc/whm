@@ -1,6 +1,16 @@
 import type { Messages } from "../../Messages.ts";
 
 export const vocabulary: Messages["vocabulary"] = {
+  dataPart: {
+    profile: "Profil et contacts",
+    orders: "Commandes",
+    services: "Services",
+    domains: "Domaines",
+    billing: "Factures, devis et paiements",
+    support: "Tickets",
+    mails: "E-mails",
+    activity: "Journal d’activité",
+  },
   cycle: {
     free: "Gratuit",
     onetime: "Paiement unique",

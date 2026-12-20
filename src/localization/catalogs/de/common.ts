@@ -18,6 +18,7 @@ const shape: Readonly<Record<Shape, string>> = {
   document_name: "Der Name braucht {{number}} und darf sonst nur {{title}}, {{date}} und {{company}} enthalten.",
   country: "Wählen Sie ein Land oder eine Region.",
   currency: "Geben Sie die drei Buchstaben einer Währung ein, etwa EUR oder JPY.",
+  data_parts: "Wählen Sie die Teile unter den angebotenen.",
   date: "Geben Sie ein Datum ein.",
   email: "Das ist keine E-Mail-Adresse.",
   end_after_start: "Das Ende muss nach dem Anfang liegen.",

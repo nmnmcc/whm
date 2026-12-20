@@ -3,6 +3,7 @@ import { HttpApi, HttpApiMiddleware } from "effect/http-api";
 
 import { SameOrigin } from "./Access.ts";
 import { CatalogApi } from "./Catalog.ts";
+import { CustomerDataApi } from "./CustomerData.ts";
 import { CustomersApi } from "./Customers.ts";
 import { StaffDocumentsApi } from "./Documents.ts";
 import { EntranceApi } from "./Entrance.ts";
@@ -46,6 +47,7 @@ export class StaffSide extends HttpApi.make("staff")
   )
   .add(StaffBillingApi, StaffAffiliatesApi, LogsApi, OverviewApi)
   .add(StaffOrdersApi, StaffServicesApi, StaffDomainsApi, CatalogApi, SetupApi, StaffStatementsApi, LookApi)
+  .add(CustomerDataApi)
   .middleware(SameOrigin)
   .middleware(HttpApiMiddleware.ProblemDetails)
   .prefix("/api") {}

@@ -130,6 +130,13 @@ export const customers: StaffTexts["customers"] = {
     send: "通过邮件发送",
     sent: "正在发送给客户。",
   },
+  data: {
+    about:
+      "将保存的该客户的全部信息汇成一个 JSON 文件，例如在客户询问您掌握了其哪些信息时使用。其中不含密码、机密信息和工单的文件。每次下载都会记入该客户的活动日志。",
+    parts: "包含的内容",
+    download: "下载（JSON）",
+    nothing: "请至少选择一项。",
+  },
   groups: {
     intro: "适用于同一类客户的规则，例如所有订购项目的折扣。",
     add: "新建客户组",

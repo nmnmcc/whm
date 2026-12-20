@@ -8,6 +8,7 @@ import { BillableFilter } from "#domain/Billables";
 import { ArticleFilter } from "#domain/Content";
 import { StaffCorrectionFilter } from "#domain/Corrections";
 import { CreditFilter } from "#domain/Credit";
+import { DataQuery } from "#domain/CustomerData";
 import { InvoicesInFile } from "#domain/Documents";
 import { StaffDomainFilter } from "#domain/Domains";
 import { DownloadFilter } from "#domain/Downloads";
@@ -108,6 +109,7 @@ export const StaffRoute = Route.union({
     params: { id: CustomerId },
     search: SpanFilter.fields,
   }),
+  CustomerData: Route.make("/admin/customers/:id/data", { params: { id: CustomerId }, search: DataQuery.fields }),
   CustomerTaxId: Route.make("/admin/customers/:id/tax-id", {
     params: { id: CustomerId },
     search: TaxIdCheckFilter.fields,
@@ -340,6 +342,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   CustomerContacts: "customers",
   CustomerCredit: ["customers", "billing"],
   CustomerStatement: ["customers", "billing"],
+  CustomerData: ["customers", "customers.close"],
   CustomerTaxId: "customers",
   CustomerMails: "customers",
   CustomerMail: "customers",

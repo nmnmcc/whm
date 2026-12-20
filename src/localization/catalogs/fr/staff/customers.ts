@@ -132,6 +132,13 @@ export const customers: StaffTexts["customers"] = {
     send: "Envoyer par e-mail",
     sent: "Il est en route vers le client.",
   },
+  data: {
+    about:
+      "Tout ce qui est conservé sur le client, dans un seul fichier JSON, par exemple pour un client qui demande ce que vous savez de lui. Les mots de passe, les secrets et les fichiers des tickets n’y figurent pas. Chaque téléchargement figure dans le journal d’activité du client.",
+    parts: "Contenu",
+    download: "Télécharger (JSON)",
+    nothing: "Choisissez au moins une partie.",
+  },
   groups: {
     intro: "Ce qui vaut pour des clients qui vont ensemble, par exemple une remise sur tout ce qu’ils commandent.",
     add: "Nouveau groupe",

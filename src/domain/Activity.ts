@@ -5,6 +5,7 @@
 import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
+import { DataPart } from "./CustomerData.ts";
 import { HoldKind } from "./Hold.ts";
 import { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "./Ids.ts";
 import { Task } from "./Job.ts";
@@ -135,6 +136,8 @@ export const Activity = Schema.TaggedUnion({
   PaymentMissing: Invoice,
   CreditAdjusted: { amount: Money, note: Text },
   StatementSent: { span: Span },
+  /** Staff took what is kept about the customer as a file. */
+  CustomerDataExported: { parts: Schema.Array(DataPart) },
   PayMethodKept: { label: Text },
   /** It is the one that is charged by itself from now on. */
   PayMethodPreferred: { label: Text },

@@ -142,6 +142,8 @@ export const activity: Messages["activity"] = (format) => ({
   PaymentMissing: ({ invoice: number }) => `账单 ${number} 的付款未按时到账`,
   CreditAdjusted: ({ amount, note }) => `调整余额 ${format.money(amount)}：${note}`,
   StatementSent: ({ span }) => `发送 ${format.span(span)} 的对账单`,
+  CustomerDataExported: ({ parts }) =>
+    `将账户数据导出为文件：${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `保存付款方式 ${label}`,
   PayMethodPreferred: ({ label }) => `将付款方式 ${label} 设为自动扣款方式`,
   PayMethodRemoved: ({ label }) => `移除付款方式 ${label}`,

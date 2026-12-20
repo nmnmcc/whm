@@ -37,6 +37,7 @@ type Tab =
   | "CustomerContacts"
   | "CustomerCredit"
   | "CustomerStatement"
+  | "CustomerData"
   | "CustomerTaxId"
   | "CustomerMails";
 
@@ -52,6 +53,7 @@ const tabsOf = (id: CustomerId, { customers, titles }: StaffTexts) => {
     tab("CustomerStatement", titles.CustomerStatement, StaffRoute.CustomerStatement.href({ params })),
     tab("CustomerTaxId", titles.CustomerTaxId, StaffRoute.CustomerTaxId.href({ params })),
     tab("CustomerMails", titles.CustomerMails, StaffRoute.CustomerMails.href({ params })),
+    tab("CustomerData", titles.CustomerData, StaffRoute.CustomerData.href({ params })),
   ];
 };
 

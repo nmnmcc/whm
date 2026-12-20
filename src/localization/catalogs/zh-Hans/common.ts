@@ -15,6 +15,7 @@ const shape: Readonly<Record<Shape, string>> = {
   document_name: "名称中必须有 {{number}}，此外只能使用 {{title}}、{{date}} 和 {{company}}。",
   country: "请选择国家或地区。",
   currency: "请输入三个字母的货币代码，例如 EUR 或 JPY。",
+  data_parts: "请从提供的项目中选择。",
   date: "请输入日期。",
   email: "请输入有效的电子邮箱。",
   end_after_start: "结束时间必须晚于开始时间。",

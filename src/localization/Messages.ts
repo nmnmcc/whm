@@ -8,6 +8,7 @@
 import type { Activity } from "#domain/Activity";
 import type { JournalColumn } from "#domain/Books";
 import type { CreditReason } from "#domain/Credit";
+import type { DataPart } from "#domain/CustomerData";
 import type { Cycle } from "#domain/Cycle";
 import type { Rule } from "#domain/Errors";
 import type { ExportColumn } from "#domain/Exports";
@@ -198,6 +199,7 @@ type Names<Word extends string> = Readonly<Record<Word, string>>;
 
 export interface Vocabulary {
   readonly cycle: Names<Cycle>;
+  readonly dataPart: Names<DataPart>;
   readonly customerStatus: Names<CustomerStatus>;
   readonly contactPermission: Names<ContactPermission>;
   readonly permission: Names<Permission>;

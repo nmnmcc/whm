@@ -14,6 +14,7 @@ const shapes = {
   color: "a colour such as #0a6549",
   country: "a country",
   currency: "a currency code of three capitals",
+  data_parts: "names of parts of the data of a customer, between commas",
   date: "a date written YYYY-MM-DD",
   document_name: "a name with {{number}}, and otherwise only {{title}}, {{date}} and {{company}}",
   email: "an e-mail address",

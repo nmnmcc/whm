@@ -130,6 +130,13 @@ export const customers = {
     send: "Send by mail",
     sent: "It is on its way to the customer.",
   },
+  data: {
+    about:
+      "Everything that is kept about the customer, as one JSON file, such as for a customer who asks what you know about them. Passwords, secrets and the files of tickets are not in it. Each download is in the activity log of the customer.",
+    parts: "What it has",
+    download: "Download (JSON)",
+    nothing: "Choose at least one part.",
+  },
   groups: {
     intro: "What holds for customers who belong together, such as a discount on everything that they order.",
     add: "New group",

@@ -125,8 +125,11 @@ wsctl sends nothing to its makers.
 
 If a customer asks for their data or for its deletion, you have to know this:
 
-- **There is no export of all that is stored about a person.** Customers see most of it in their account, and can save
-  invoices as PDF. The rest can be read [through the API](api.md).
+- **Data** among the pages of a customer gives all that is stored about them as one JSON file: profile and contacts,
+  orders, services, domains, invoices with their notes, quotes and payments, tickets, mails and the activity log, each part
+  as you choose. Passwords, the secrets of two-step sign-in, sealed secrets and the tokens of payment providers are never
+  in it, nor are the files of tickets, only their names. It needs the permission to close accounts, and each download is
+  in the activity log of the customer, with the parts that it had.
 - **There is no deletion of a customer.** **Close the account** ends the sign-in and keeps the records. In most countries
   invoices have to be kept for years anyway. What you have to remove before that can be overwritten in the account by hand.
   The invoices keep what they were issued with.
