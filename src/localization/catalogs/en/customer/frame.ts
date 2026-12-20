@@ -9,6 +9,14 @@ export const frame = {
   },
   terms: "Terms of service",
   privacy: "Privacy policy",
+  others: {
+    title: "Services of other makers",
+    text: (company: string, names: string) =>
+      `${company} would like to use ${names} on these pages. They may store cookies and learn which pages you visit.`,
+    allow: "Allow",
+    decline: "Decline",
+    choose: "Privacy choices",
+  },
   closed: {
     title: "We will be right back",
     text: "These pages are closed for maintenance. Please come back later.",

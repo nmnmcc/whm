@@ -42,6 +42,8 @@ const shape: Readonly<Record<Shape, string>> = {
   totp_secret: "這個金鑰已失效，請重新開始。",
   unique: "不能有重複的內容。",
   web_address: "請輸入網址，例如 https://example.com。",
+  measurement_id: "請輸入評估 ID，例如 G-ABC123DEF4。",
+  script: "請只輸入程式碼，不要包含 <script> 和 </script>。",
   zone: "請選擇時區。",
 };
 

@@ -97,6 +97,8 @@ export const orders = snakeCase.table(
     placedOn: day().notNull(),
     ip: text().notNull().default(""),
     notes: text().notNull().default(""),
+    /** Whether the statistics of the operator have yet to learn that it was paid. */
+    toTell: boolean().notNull().default(false),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),

@@ -39,7 +39,7 @@ const colorsOf = ({ brandColor, brandPalette, lookFiles: { typeface } }: Setting
 
 const digest = (parts: ReadonlyArray<string>): string => (Hash.string(Array.join(parts, "\n")) >>> 0).toString(36);
 
-const versioned = (path: string, parts: ReadonlyArray<string>): `/${string}` =>
+export const versioned = (path: string, parts: ReadonlyArray<string>): `/${string}` =>
   `/${String.slice(1)(path)}?v=${digest(parts)}`;
 
 const colorsIn = ({ brandColor, brandPalette }: Settings, isDark: boolean) =>
@@ -77,7 +77,7 @@ const lasting = Effect.map(HttpServerRequest.HttpServerRequest, ({ url }) =>
   String.includes("?v=")(url) ? "public, max-age=31536000, immutable" : "public, max-age=300",
 );
 
-const answer = (body: string, contentType: string) =>
+export const answer = (body: string, contentType: string) =>
   Effect.map(lasting, (control) =>
     HttpServerResponse.text(body, { contentType, headers: { "cache-control": control } }),
   );

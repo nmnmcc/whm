@@ -26,6 +26,7 @@ import { frameFields, frontFields } from "./FrontFields.ts";
 import { lookFields } from "./LookFields.ts";
 import { LookFiles } from "./LookFiles.ts";
 import { GetSettings } from "./Parts.ts";
+import { webFields } from "./WebFields.ts";
 
 class SaveSettings extends UiHttpApi.CommandService<SaveSettings>()("staff/SaveSettings", {
   ...commands,
@@ -128,7 +129,7 @@ export const Settings = Html.component({
             fields.translated(cell("maintenanceText"), { ...said("maintenanceText"), rows: 3 }),
             fields.optionalText(cell("maintenanceUrl"), { ...said("maintenanceUrl"), type: "url" }),
           ],
-          web: () => [fields.checkbox(cell("indexed"), said("indexed"))],
+          web: () => webFields(texts, fields, said),
           documents: () => documentFields(texts, fields, said),
           invoices: () => [
             fields.text(cell("invoicePrefix"), said("invoicePrefix")),

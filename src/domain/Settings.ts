@@ -11,6 +11,7 @@ import { FileNamePattern, PaperChoice } from "./Documents.ts";
 import { MaybeLine, Menu, OwnLink, SocialAccount, StartPanel, StartPart } from "./Front.ts";
 import { Language } from "./Language.ts";
 import { Color, Corners, forEachFile, LookFile, Palette, usualColor } from "./Look.ts";
+import { OwnScript, Statistics } from "./Others.ts";
 import { OwnWords } from "./OwnWords.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
@@ -86,6 +87,11 @@ const rules = {
 
   /** Whether search engines may list the pages that everyone can read. */
   indexed: setting(Schema.Boolean, true),
+  /** The service that counts visits on the pages for customers, and whether visitors are asked first. */
+  statistics: setting(Schema.NullOr(Statistics), null),
+  statisticsAsks: setting(Schema.Boolean, true),
+  /** A script of another maker on the pages for customers, such as that of a chat. */
+  ownScript: setting(Schema.NullOr(OwnScript), null),
 
   documentPaper: setting(PaperChoice, "reader"),
   /** In millimetres. */
@@ -251,6 +257,9 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   pageHeader: "frame",
   pageFooter: "frame",
   indexed: "web",
+  statistics: "web",
+  statisticsAsks: "web",
+  ownScript: "web",
   documentPaper: "documents",
   documentLogoWidth: "documents",
   documentHeader: "documents",

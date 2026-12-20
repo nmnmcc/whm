@@ -95,6 +95,25 @@ in the `robots.txt` of your website, since search engines look for that only at 
 Who wants none of this switches it off under **Setup → Search, statistics, scripts**. The pages tell search engines then not to
 list them.
 
+## Statistics and a chat
+
+Also under **Setup → Search, statistics, scripts**:
+
+**Statistics** counts visits with Google Analytics, Matomo or Plausible. Give the measurement ID, the address of Matomo and the ID
+of the site there, or the address of Plausible and the domain by which it knows the site; whm writes the script. When a customer
+who is signed in has paid an order, the next page that they open tells the service once: the number of the order, the amount and
+what was bought, and nothing about who bought it. Google Analytics gets a purchase, Matomo an e-commerce order, and Plausible the
+goal "Purchase" with revenue, which you set up there with that name.
+
+**A script of another maker**, such as that of a chat, takes the code that the maker gives you, without `<script>` around it, and
+the hosts that it loads from and talks to, one per line. The pages let it use exactly these hosts and nothing else. If it writes
+styles into the page, as many chats do, say so: the pages otherwise do not allow that.
+
+Both run on the pages for customers, and never on those of staff. With **Ask visitors first**, they run only once a visitor has
+agreed, in a sheet at the bottom of the page that names them and links to your privacy policy. **Privacy choices** in the foot of
+every page asks again; whoever takes back their consent gets the page again without them. The browser keeps the answer, and asks
+again when what runs is something else.
+
 ## Mails
 
 Mails have your logo and your colour too, in light and in dark mail programs. Most programs show a picture only after the

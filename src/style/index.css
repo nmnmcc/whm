@@ -1747,6 +1747,13 @@
   .foot a {
     color: inherit;
   }
+  .choices {
+    display: contents;
+  }
+  /* The question about scripts of other makers. The sheet leaves the space at its sides to what it holds. */
+  .others {
+    padding: var(--gap-m) var(--gap-m) var(--gap-l);
+  }
 
   .app {
     display: grid;

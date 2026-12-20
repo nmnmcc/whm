@@ -3,13 +3,16 @@ import { Effect, Layer, Redacted } from "effect";
 import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { staffCookie } from "#domain/api/Access";
+import { Slug } from "#domain/Text";
 import * as Front from "#server/Front";
 import { Assets } from "#server/http/Assets";
 import { Backend } from "#server/http/Backend";
 import * as Look from "#server/http/Look";
+import * as Others from "#server/http/Others";
 import * as Pages from "#server/http/Pages";
 import * as Robots from "#server/http/Robots";
 import { inquiry, operation } from "#server/Operation";
+import * as Orders from "#server/Orders";
 import * as OwnWords from "#server/OwnWords";
 import * as Sessions from "#server/Sessions";
 
@@ -24,7 +27,7 @@ const services = Layer.merge(Backend.layer, Layer.succeed(Assets, { vite: null, 
 
 const answered = (path: string, headers: Readonly<Record<string, string>> = {}) =>
   Effect.gen(function* () {
-    const answer = yield* HttpRouter.toHttpEffect(Layer.mergeAll(Pages.layer, Look.layer, Robots.layer));
+    const answer = yield* HttpRouter.toHttpEffect(Layer.mergeAll(Pages.layer, Look.layer, Others.layer, Robots.layer));
     const request = new Request(`https://my.example.com${path}`, { headers: { "accept-language": "en", ...headers } });
     const response = HttpServerResponse.toWeb(
       yield* Effect.provideService(answer, HttpServerRequest.HttpServerRequest, HttpServerRequest.fromWeb(request)),
@@ -176,6 +179,53 @@ layer(services)("What visitors find", (test) => {
       assert.strictEqual((yield* answered("/sitemap.xml")).status, 404);
       assert.strictEqual((yield* answered("/store")).headers.get("x-robots-tag"), "noindex");
       assert.notInclude(yield* asked("/robots.txt"), "Sitemap");
+    }),
+  );
+
+  test.effect("run what other makers have written, with nothing else from their hosts, and never for staff", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({
+        statistics: { _tag: "Matomo", url: "https://stats.example/matomo", site: 3 },
+        ownScript: { name: "Chat", code: "window.chat = 1;", hosts: ["*.chat.example"], asks: true, styles: true },
+      });
+      const page = yield* answered("/store");
+      const policy = page.headers.get("content-security-policy") ?? "";
+      assert.include(policy, "script-src 'self' https://stats.example https://*.chat.example;");
+      assert.include(policy, "style-src 'self' 'unsafe-inline' https://stats.example https://*.chat.example;");
+      assert.include(page.text, "/look/statistics.js?v=");
+      assert.include(page.text, "/look/own.js?v=");
+      assert.include(yield* asked("/look/statistics.js"), '"url":"https://stats.example/matomo"');
+      assert.strictEqual(yield* asked("/look/own.js"), "window.chat = 1;");
+      const forStaff = yield* answered("/admin/login");
+      assert.isNull(forStaff.headers.get("content-security-policy"));
+      assert.notInclude(forStaff.text, "/look/own.js");
+    }),
+  );
+
+  test.effect("tell statistics of each paid order once, and not who ordered", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({});
+      const { id: customer } = yield* World.addCustomer();
+      const product = yield* World.addProduct({
+        prices: { monthly: 1000 },
+        values: { slug: Slug.make("pro"), name: { en: "Pro" } },
+      });
+      const before = yield* World.order(customer, { products: [World.cartProduct(product)] });
+      yield* World.pay(before.invoice, "before");
+      yield* World.setRules({ statistics: { _tag: "Google", measurementId: "G-ABC123" } });
+      const { invoice, order } = yield* World.order(customer, { products: [World.cartProduct(product)] });
+      assert.deepStrictEqual(yield* World.onAccount(customer, Orders.tellPaid), []);
+      yield* World.pay(invoice, "after");
+      const told = yield* World.onAccount(customer, Orders.tellPaid);
+      assert.deepStrictEqual(told, [
+        {
+          number: order.number,
+          value: "10.00",
+          currency: "USD",
+          items: [{ id: "pro", name: "Pro", category: "hosting", price: "10.00" }],
+        },
+      ]);
+      assert.deepStrictEqual(yield* World.onAccount(customer, Orders.tellPaid), []);
     }),
   );
 });

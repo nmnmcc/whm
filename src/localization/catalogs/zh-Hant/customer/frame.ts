@@ -10,6 +10,14 @@ export const frame: CustomerTexts["frame"] = {
   },
   terms: "服務條款",
   privacy: "隱私權政策",
+  others: {
+    title: "其他廠商的服務",
+    text: (company: string, names: string) =>
+      `${company} 希望在這些頁面上使用 ${names}。這些服務可能會儲存 Cookie，並得知您造訪了哪些頁面。`,
+    allow: "允許",
+    decline: "拒絕",
+    choose: "隱私選項",
+  },
   closed: {
     title: "我們很快回來",
     text: "頁面正在維護，暫時關閉。請您稍後再來。",

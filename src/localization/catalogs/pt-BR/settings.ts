@@ -99,6 +99,18 @@ export const settings: Messages["settings"] = {
       label: "Buscadores podem listar as páginas",
       help: "Só as que todos podem ler. O whm faz um mapa delas para os buscadores.",
     },
+    statistics: {
+      label: "Estatísticas",
+      help: "Um serviço que conta as visitas. O whm escreve o script e informa cada pedido pago, sem dizer quem pediu.",
+    },
+    statisticsAsks: {
+      label: "Perguntar aos visitantes primeiro",
+      help: "Só quem concordar é contado. Deixe ligado, a não ser que o serviço não precise de consentimento onde seus clientes vivem.",
+    },
+    ownScript: {
+      label: "Um script de outro fornecedor",
+      help: "Como o de um chat. Ele roda nas páginas para clientes, nunca nas da equipe.",
+    },
     maintenance: {
       label: "Fechar as páginas dos clientes",
       help: "A equipe conectada continua a vê-las. A API, os e-mails, as tarefas e os pagamentos continuam.",

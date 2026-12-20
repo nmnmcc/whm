@@ -105,6 +105,18 @@ export const settings: Messages["settings"] = {
       label: "Suchmaschinen dürfen die Seiten aufnehmen",
       help: "Nur die, die jeder lesen kann. whm erstellt dafür eine Übersicht für Suchmaschinen.",
     },
+    statistics: {
+      label: "Statistik",
+      help: "Ein Dienst, der Besuche zählt. whm schreibt das Skript dafür und meldet jede bezahlte Bestellung, ohne zu sagen, wer bestellt hat.",
+    },
+    statisticsAsks: {
+      label: "Besucher zuerst fragen",
+      help: "Gezählt wird nur, wer zustimmt. Lassen Sie es eingeschaltet, sofern der Dienst dort, wo Ihre Kunden leben, keine Einwilligung braucht.",
+    },
+    ownScript: {
+      label: "Ein Skript eines anderen Anbieters",
+      help: "Zum Beispiel das eines Chats. Es läuft auf den Seiten für Kunden, nie auf denen des Teams.",
+    },
     maintenance: {
       label: "Seiten für die Kundschaft schließen",
       help: "Wer als Teammitglied angemeldet ist, sieht sie weiter. API, Mails, Aufgaben und Zahlungen laufen weiter.",

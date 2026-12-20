@@ -105,6 +105,18 @@ export const settings: Messages["settings"] = {
       label: "Les moteurs de recherche peuvent référencer les pages",
       help: "Uniquement celles que tout le monde peut lire. whm en dresse un plan pour les moteurs de recherche.",
     },
+    statistics: {
+      label: "Statistiques",
+      help: "Un service qui compte les visites. whm en écrit le script et lui signale chaque commande payée, sans dire qui a commandé.",
+    },
+    statisticsAsks: {
+      label: "Demander d’abord aux visiteurs",
+      help: "Seuls ceux qui acceptent sont comptés. Laissez cette option activée, sauf si le service ne demande aucun consentement là où vivent vos clients.",
+    },
+    ownScript: {
+      label: "Un script d’un autre éditeur",
+      help: "Par exemple celui d’un chat. Il s’exécute sur les pages des clients, jamais sur celles de l’équipe.",
+    },
     maintenance: {
       label: "Fermer les pages des clients",
       help: "Les membres de l’équipe connectés les voient toujours. L’API, les e-mails, les tâches et les paiements continuent.",

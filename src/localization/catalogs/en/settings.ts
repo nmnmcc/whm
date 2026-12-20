@@ -96,6 +96,18 @@ export const settings: Messages["settings"] = {
       label: "Search engines may list the pages",
       help: "Only those that everyone can read. whm makes a map of them for search engines.",
     },
+    statistics: {
+      label: "Statistics",
+      help: "A service that counts visits. whm writes its script, and tells it of each paid order without saying who ordered.",
+    },
+    statisticsAsks: {
+      label: "Ask visitors first",
+      help: "Only those who agree are counted. Leave it on unless the service needs no consent where your customers live.",
+    },
+    ownScript: {
+      label: "A script of another maker",
+      help: "Such as that of a chat. It runs on the pages for customers, never on those of staff.",
+    },
     maintenance: {
       label: "Close the pages for customers",
       help: "Staff who are signed in still see them. The API, mails, jobs and payments go on.",

@@ -10,6 +10,14 @@ export const frame: CustomerTexts["frame"] = {
   },
   terms: "利用規約",
   privacy: "プライバシーポリシー",
+  others: {
+    title: "外部サービス",
+    text: (company: string, names: string) =>
+      `${company} は、このサイトで ${names} を利用したいと考えています。これらのサービスは Cookie を保存し、閲覧したページを把握する場合があります。`,
+    allow: "許可する",
+    decline: "拒否する",
+    choose: "プライバシー設定",
+  },
   closed: {
     title: "ただいまメンテナンス中です",
     text: "メンテナンスのため、ページを閉じています。後でもう一度アクセスしてください。",

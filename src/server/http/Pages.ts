@@ -30,12 +30,15 @@ import * as StaffTexts from "#staff/Texts";
 import { closedIn, frameOf } from "../Front.ts";
 import { escaped } from "../Markup.ts";
 import { office } from "../Operation.ts";
+import { admittedBy } from "../Others.ts";
 import * as Sessions from "../Sessions.ts";
 import { Site } from "../Site.ts";
 import { siteView } from "../Surroundings.ts";
 import { Assets } from "./Assets.ts";
 import * as Backend from "./Backend.ts";
 import * as Look from "./Look.ts";
+import { othersOf } from "./Others.ts";
+import { policy } from "./Policy.ts";
 import { type Preferences, readingOf, remembering } from "./Reader.ts";
 
 interface Visit<Session> {
@@ -187,7 +190,7 @@ const answerOf = <Session extends Preferences, Clients, R>(
     yield* Effect.forEach(failures, ({ cause, path }) => Effect.logError(`A part of a page failed: ${path}`, cause), {
       discard: true,
     });
-    const { tags } = yield* Assets;
+    const { tags, vite } = yield* Assets;
     const wanted = [`/${page}.ts`, `/${reading.language}/${side.folder}/index.ts`];
     const head = [
       tags(`${side.folder}/main.ts`, (source) => Array.some(wanted, (end) => String.endsWith(end)(source))),
@@ -205,6 +208,8 @@ const answerOf = <Session extends Preferences, Clients, R>(
         // Search engines come back, and do not forget the page. Nobody knows how long it takes.
         ...(isClosed ? { "retry-after": "3600" } : {}),
         ...(side.folder === "staff" || !settings.indexed ? { "x-robots-tag": "noindex" } : {}),
+        // Only the pages for customers let in what the operator admits. Staff are never at the mercy of other makers.
+        ...(side.folder === "customer" ? { "content-security-policy": policy(vite, admittedBy(settings)) } : {}),
       },
     });
     return yield* remembering(request, response);
@@ -250,27 +255,29 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
         ? Effect.map(Effect.flatMap(HttpApiBuilder.securityDecode(staffCookie), Sessions.staffOf), Option.isNone)
         : Effect.succeed(false),
     folder: "customer",
-    render: (seen: Visit<CustomerSession>, settings, isClosed) => {
-      const { language } = seen.reading;
-      const visit: CustomerVisit = {
-        ...seen,
-        closed: isClosed ? closedIn(settings, language) : null,
-        frame: frameOf(settings, language),
-        words: settings.ownWords[language] ?? {},
-      };
-      return Effect.all({
-        rendered: HtmlServer.renderToHtml(
-          App,
-          Effect.map(Router.props(CustomerRoute), ({ route }) => ({
-            route,
-            visit,
-            ...CustomerTexts.reworded(visit, catalogs[language]),
-          })),
-          whole,
-        ),
-        visit: Effect.orDie(encodeCustomerVisit(visit)),
-      });
-    },
+    render: (seen: Visit<CustomerSession>, settings, isClosed) =>
+      Effect.gen(function* () {
+        const { language } = seen.reading;
+        const visit: CustomerVisit = {
+          ...seen,
+          closed: isClosed ? closedIn(settings, language) : null,
+          frame: frameOf(settings, language),
+          others: yield* othersOf(seen.site.url, settings),
+          words: settings.ownWords[language] ?? {},
+        };
+        return yield* Effect.all({
+          rendered: HtmlServer.renderToHtml(
+            App,
+            Effect.map(Router.props(CustomerRoute), ({ route }) => ({
+              route,
+              visit,
+              ...CustomerTexts.reworded(visit, catalogs[language]),
+            })),
+            whole,
+          ),
+          visit: Effect.orDie(encodeCustomerVisit(visit)),
+        });
+      }),
   }),
 );
 

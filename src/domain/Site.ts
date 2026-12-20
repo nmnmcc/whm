@@ -6,6 +6,7 @@ import { FrameView } from "./Front.ts";
 import { Language } from "./Language.ts";
 import { Corners, Shown } from "./Look.ts";
 import { Currency } from "./Money.ts";
+import { OthersView } from "./Others.ts";
 import { OwnWords } from "./OwnWords.ts";
 import { AttachmentLimits } from "./Support.ts";
 import { CountryCode, CurrencyCode } from "./Text.ts";
@@ -71,6 +72,7 @@ export const CustomerVisit = Schema.Struct({
   frame: FrameView,
   words: OwnWords,
   session: Schema.NullOr(CustomerSession),
+  others: OthersView,
   /** What someone reads who finds the pages closed. */
   closed: Schema.NullOr(Schema.Struct({ text: Schema.NullOr(FoundText) })),
 });

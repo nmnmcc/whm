@@ -6,6 +6,7 @@ import { Site } from "../Site.ts";
 import { Backend } from "./Backend.ts";
 import * as Keeping from "./Keeping.ts";
 import * as Look from "./Look.ts";
+import * as Others from "./Others.ts";
 import * as Pages from "./Pages.ts";
 import * as Robots from "./Robots.ts";
 
@@ -16,6 +17,7 @@ const api = HttpRouter.use((router) => Effect.flatMap(Backend, ({ answer }) => r
 export const layer = Layer.mergeAll(
   Layer.mergeAll(api, Pages.layer, Robots.layer).pipe(Layer.provide(Keeping.layer)),
   Look.layer,
+  Others.layer,
 );
 
 /** Puts routes below the path that the installation has on its host. */

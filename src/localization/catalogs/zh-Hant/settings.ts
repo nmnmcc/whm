@@ -84,6 +84,18 @@ export const settings: Messages["settings"] = {
       label: "允許搜尋引擎收錄頁面",
       help: "僅限所有人都能閱讀的頁面。whm 會為搜尋引擎產生網站地圖。",
     },
+    statistics: {
+      label: "造訪統計",
+      help: "統計造訪量的服務。whm 會產生其指令碼，並告知每筆已付款的訂單，但不透露下單者。",
+    },
+    statisticsAsks: {
+      label: "先徵得訪客同意",
+      help: "只統計同意的訪客。除非在您的客戶所在地使用該服務無須徵得同意，否則請保持開啟。",
+    },
+    ownScript: {
+      label: "其他廠商的指令碼",
+      help: "例如線上聊天的指令碼。它只在面向客戶的頁面上執行，絕不會在員工頁面上執行。",
+    },
     maintenance: {
       label: "關閉客戶頁面",
       help: "已登入的員工仍可看到。API、郵件、工作和付款照常進行。",

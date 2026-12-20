@@ -42,6 +42,8 @@ const shape: Readonly<Record<Shape, string>> = {
   totp_secret: "このキーはもう使えません。最初からやり直してください。",
   unique: "同じものを2回入力することはできません。",
   web_address: "https://example.com のようなウェブアドレスを入力してください。",
+  measurement_id: "G-ABC123DEF4 のような測定 ID を入力してください。",
+  script: "<script> と </script> を除いたコードだけを入力してください。",
   zone: "タイムゾーンを選択してください。",
 };
 

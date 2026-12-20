@@ -84,6 +84,18 @@ export const settings: Messages["settings"] = {
       label: "允许搜索引擎收录页面",
       help: "仅限所有人都能阅读的页面。whm 会为搜索引擎生成站点地图。",
     },
+    statistics: {
+      label: "访问统计",
+      help: "统计访问量的服务。whm 会生成其脚本，并告知每笔已付款的订单，但不透露下单人。",
+    },
+    statisticsAsks: {
+      label: "先征得访客同意",
+      help: "只统计同意的访客。除非在您的客户所在地使用该服务无需征得同意，否则请保持开启。",
+    },
+    ownScript: {
+      label: "其他厂商的脚本",
+      help: "例如在线聊天的脚本。它只在面向客户的页面上运行，绝不会在员工页面上运行。",
+    },
     maintenance: {
       label: "关闭客户页面",
       help: "已登录的员工仍可看到。API、邮件、任务和付款照常进行。",

@@ -29,6 +29,7 @@ import * as Basket from "./Basket.ts";
 import { CartLink } from "./CartLink.ts";
 import { commands } from "./Client.ts";
 import * as Navigation from "./Navigation.ts";
+import { OtherMakers, TellPaid } from "./OtherMakers.ts";
 import { show } from "./Pages.ts";
 import { CustomerRoute } from "./routes.ts";
 import { Texts } from "./Texts.ts";
@@ -149,6 +150,7 @@ const Frame = Html.component({
       h.div.class("row").children(
         site.termsUrl !== null && h.a.attr("href", site.termsUrl).children(frame.terms),
         own.privacyUrl !== null && h.a.attr("href", own.privacyUrl).children(frame.privacy),
+        OtherMakers(h, { props: { others: visit.others } }),
         ...Array.map(own.links, ({ label, url }) =>
           h.a
             .key(url)
@@ -351,4 +353,5 @@ export const App = Component.provide(Frame, [
   Basket.layer,
   Address.layer,
   AskForLink.layer,
+  TellPaid.layer,
 ]);

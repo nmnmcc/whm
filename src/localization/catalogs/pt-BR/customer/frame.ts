@@ -10,6 +10,14 @@ export const frame: CustomerTexts["frame"] = {
   },
   terms: "Termos de serviço",
   privacy: "Política de privacidade",
+  others: {
+    title: "Serviços de outros fornecedores",
+    text: (company: string, names: string) =>
+      `${company} gostaria de usar ${names} nestas páginas. Esses serviços podem armazenar cookies e saber quais páginas você visita.`,
+    allow: "Permitir",
+    decline: "Recusar",
+    choose: "Opções de privacidade",
+  },
   closed: {
     title: "Voltamos já",
     text: "Estas páginas estão fechadas para manutenção. Volte mais tarde.",

@@ -10,6 +10,14 @@ export const frame: CustomerTexts["frame"] = {
   },
   terms: "Geschäftsbedingungen",
   privacy: "Datenschutzerklärung",
+  others: {
+    title: "Dienste anderer Anbieter",
+    text: (company: string, names: string) =>
+      `${company} möchte auf diesen Seiten ${names} verwenden. Diese Dienste können Cookies speichern und erfahren, welche Seiten Sie besuchen.`,
+    allow: "Erlauben",
+    decline: "Ablehnen",
+    choose: "Datenschutz-Einstellungen",
+  },
   closed: {
     title: "Wir sind gleich wieder da",
     text: "Diese Seiten sind wegen Wartung geschlossen. Bitte kommen Sie später wieder.",

@@ -54,6 +54,25 @@ export const setup: StaffTexts["setup"] = {
   isOff: "Désactivé",
   settings: {
     noLateFee: "Pas de frais de retard",
+    others: {
+      none: "Aucune",
+      measurementId: "ID de mesure",
+      url: "Adresse du service",
+      urlHint: "Celle où il est joignable, par exemple https://stats.example.com ou https://plausible.io.",
+      site: "ID du site",
+      domain: "Domaine du site",
+      scriptName: "Nom",
+      scriptNameHint: "Ce sur quoi les visiteurs sont interrogés, par exemple « Chat d’Example ».",
+      code: "Code",
+      codeHint: "Ce que l’éditeur vous fournit, sans <script> ni </script>.",
+      hosts: "Hôtes",
+      hostsHint:
+        "Un par ligne, par exemple widget.example.com ou *.example.com. Les pages ne chargent rien d’ailleurs.",
+      asks: "Demander d’abord aux visiteurs",
+      styles: "Il écrit des styles dans la page",
+      stylesHint:
+        "C’est le cas de nombreux chats. Sinon, laissez cette option désactivée : les pages sont plus sûres sans.",
+    },
     share: "Un pourcentage",
     fixed: "Un montant fixe",
     rate: "Pourcentage",

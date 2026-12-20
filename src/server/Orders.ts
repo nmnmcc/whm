@@ -1,7 +1,8 @@
 /** From a cart to services, domains and the invoice that pays for them. */
-import { and, eq, inArray, sql } from "drizzle-orm";
-import { Array, Effect, Order, Predicate, Record, Redacted, Struct } from "effect";
+import { and, eq, exists, inArray, sql } from "drizzle-orm";
+import { Array, Effect, Order, Predicate, Record, Redacted, Result, Struct } from "effect";
 
+import * as Amount from "#domain/Amount";
 import type { CartDomain } from "#domain/Cart";
 import { isRecurring } from "#domain/Cycle";
 import type { CustomerId, OrderId, ProductId } from "#domain/Ids";
@@ -14,8 +15,10 @@ import type {
   StaffOrderView,
   Withdrawal,
 } from "#domain/Orders";
+import type { PaidOrder } from "#domain/Others";
 import { pageOf, size } from "#domain/Page";
 import type { Registrant } from "#domain/Registrant";
+import { resolve } from "#domain/Translated";
 import { isLiveService, type ServiceStatus } from "#domain/Vocabulary";
 
 import { Actor, columns } from "./Actor.ts";
@@ -201,6 +204,7 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
           placedOn: today,
           ip: columns(actor).ip,
           notes,
+          toTell: settings.statistics !== null,
         })
         .returning(),
     ),
@@ -226,6 +230,60 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
     announce: true,
   });
   return { order, invoice };
+});
+
+/**
+ * The paid orders that the statistics of the operator have yet to learn of,
+ * which they learn of now. A browser that fails to tell them does not try
+ * again, as an order counted twice is worse than one not counted.
+ */
+export const tellPaid = Effect.gen(function* () {
+  const writer = yield* Writer;
+  const { currency, customer } = yield* Account;
+  const { settings } = yield* Office;
+  const { invoices, orders } = tables;
+  const paid = writer
+    .select({ id: invoices.id })
+    .from(invoices)
+    .where(and(eq(invoices.orderId, orders.id), eq(invoices.status, "paid")));
+  const told = yield* writer
+    .update(orders)
+    .set({ toTell: false })
+    .where(and(eq(orders.customerId, customer.id), eq(orders.toTell, true), exists(paid)))
+    .returning({ id: orders.id, number: orders.number, total: orders.total });
+  const ids = Array.map(told, Struct.get("id"));
+  const services = yield* writer.query.services.findMany({
+    columns: { orderId: true, firstAmount: true },
+    where: { orderId: { in: ids } },
+    with: { product: { columns: { slug: true, name: true, kind: true } } },
+  });
+  const domains = yield* writer.query.domains.findMany({
+    columns: { orderId: true, extension: true, firstAmount: true },
+    where: { orderId: { in: ids } },
+  });
+  const shown = (amount: Amount.Amount) => Amount.format(amount, currency.decimals);
+  return Array.map(told, ({ id, number, total }): PaidOrder => ({
+    number,
+    value: shown(total),
+    currency: currency.code,
+    items: [
+      ...Array.filterMap(services, ({ firstAmount, orderId, product }) =>
+        orderId === id
+          ? Result.succeed({
+              id: product.slug,
+              name: resolve(product.name, [settings.language]),
+              category: product.kind,
+              price: shown(firstAmount),
+            })
+          : Result.failVoid,
+      ),
+      ...Array.filterMap(domains, ({ extension, firstAmount, orderId }) =>
+        orderId === id && extension !== null
+          ? Result.succeed({ id: extension, name: extension, category: "domain", price: shown(firstAmount) })
+          : Result.failVoid,
+      ),
+    ],
+  }));
 });
 
 const find = (id: OrderId) =>
