@@ -100,6 +100,8 @@ export const Settings = Schema.Struct({
   nameservers: setting(Nameservers, []),
   /** Who looks after all domains for their registrants. Without anyone the registrants do so themselves. */
   domainContact: setting(Schema.NullOr(Registrant), null),
+  /** Whether an expired domain can still be renewed for a while, as its extension says. */
+  lateRenewals: setting(Schema.Boolean, true),
   /** What customers may have done by themselves: give a domain to another registrar by its tag, and delete it. */
   customersRelease: setting(Schema.Boolean, true),
   customersRemove: setting(Schema.Boolean, false),
@@ -179,6 +181,7 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   syncDomainsEvery: "domains",
   nameservers: "domains",
   domainContact: "domains",
+  lateRenewals: "domains",
   customersRelease: "domains",
   customersRemove: "domains",
   dailyHour: "automation",

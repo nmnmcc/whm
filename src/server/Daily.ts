@@ -8,29 +8,16 @@
  * cause trouble does not stop the others.
  */
 import { and, eq, exists, lt, lte, sql } from "drizzle-orm";
-import {
-  Array,
-  Cause,
-  DateTime,
-  Duration,
-  Effect,
-  HashMap,
-  Number,
-  Option,
-  Order,
-  pipe,
-  Predicate,
-  Result,
-} from "effect";
+import { Array, Cause, DateTime, Duration, Effect, Number, Order, pipe, Predicate, Result } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import type { CustomerId } from "#domain/Ids";
-import { extensionOf } from "#domain/Text";
 import { LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
 
 import * as Attachments from "./Attachments.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as DomainExtras from "./DomainExtras.ts";
 import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
 import { charge, mailCustomer, provision, registrar } from "./Jobs.ts";
@@ -303,34 +290,25 @@ const expiries = part(
   Effect.gen(function* () {
     const { read } = yield* Database;
     const { today } = yield* Office;
-    const tlds = yield* read.query.tlds.findMany({ columns: { tld: true, graceDays: true } });
-    const grace = HashMap.fromIterable(Array.map(tlds, ({ tld, graceDays }) => [tld, graceDays] as const));
     const domains = yield* read.query.domains.findMany({
       where: { status: { in: [...LiveDomainStatus.literals] }, expiresOn: { lt: today } },
     });
-    return pipe(
-      domains,
-      Array.filter((domain) => !Domains.awaitsRenewal(domain)),
-      Array.map((domain) => {
-        const days = pipe(
-          extensionOf(domain.name),
-          Option.flatMap((extension) => HashMap.get(grace, extension)),
-          Option.getOrElse(() => 0),
-        );
-        const isOver = Predicate.isNull(domain.expiresOn) || CalendarDate.addDays(domain.expiresOn, days) < today;
-        return { id: domain.id, customerId: domain.customerId, was: domain.status, isOver };
-      }),
-      Array.filter(({ isOver, was }) => isOver || was === "active"),
-    );
+    return Array.filter(domains, (domain) => !Domains.awaitsRenewal(domain));
   }),
-  ({ customerId, id, isOver }) =>
-    onAccount(
-      customerId,
-      Effect.gen(function* () {
-        const domain = yield* Domains.domainFrom(id);
-        return isOver ? yield* Domains.ended(domain, "expired") : yield* Domains.update(id, { status: "grace" });
-      }),
-    ),
+  ({ customerId, id }) => onAccount(customerId, Renewals.expire(id)),
+);
+
+const extraEnds = part(
+  "extras of domains",
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { today } = yield* Office;
+    return yield* read.query.domainExtras.findMany({
+      where: { status: "active", endsOn: { lte: today } },
+      with: { domain: { columns: { customerId: true } } },
+    });
+  }),
+  ({ domain, domainId, id }) => onAccount(domain.customerId, DomainExtras.over(domainId, id)),
 );
 
 /**
@@ -391,7 +369,7 @@ const missedRenewals = part(
     const { read } = yield* Database;
     const domains = yield* read.query.domains.findMany({
       where: {
-        status: { in: ["active", "grace", "expired"] },
+        status: { in: [...LiveDomainStatus.literals, "expired"] },
         RAW: ({ expiresOn, nextDue }) => sql`${expiresOn} < ${nextDue}`,
       },
     });
@@ -468,6 +446,7 @@ export const run = Effect.gen(function* () {
     terminations,
     unpaidOrders,
     expiries,
+    extraEnds,
     expiryNotices,
     missedRenewals,
     domainSyncs,

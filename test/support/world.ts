@@ -30,6 +30,7 @@ import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
 import type { Recurring } from "#domain/Cycle";
+import type { DomainFees } from "#domain/Extensions";
 import { type AddonId, type CustomerId, type DomainId, InvoiceId, type ProductId, type ServiceId } from "#domain/Ids";
 import { type Job, taskOf } from "#domain/Job";
 import type { Message } from "#domain/Message";
@@ -47,6 +48,7 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Printer } from "#server/documents/Printer";
 import { Sheet } from "#server/documents/Sheet";
+import * as Domains from "#server/Domains";
 import * as Fulfilment from "#server/Fulfilment";
 import { Jobs, make as makeJobs } from "#server/Jobs";
 import * as Ledger from "#server/Ledger";
@@ -322,6 +324,14 @@ export const addExtension = Effect.fnUntraced(function* (
     .values({ tld, currency: usd, years: 1, register: price, transfer: price, renew: price });
 });
 
+/** What is charged for domains that end in .com beside their years. */
+export const charge = (fees: Partial<DomainFees>) =>
+  operation(
+    Writer.use((writer) =>
+      writer.insert(tables.tldFees).values({ ...fees, tld: Extension.make(".com"), currency: usd }),
+    ),
+  );
+
 const furnish = Effect.gen(function* () {
   yield* setDay(begin);
   const vault = yield* Vault;
@@ -552,7 +562,7 @@ export const cartDomain = (name: string, values: Partial<CartDomain> = {}): Cart
   kind: "register",
   years: 1,
   authCode: null,
-  idProtection: false,
+  extras: [],
   nameservers: [],
   ...values,
 });
@@ -591,7 +601,7 @@ export const serviceNow = (id: ServiceId) =>
   Database.use(({ read }) => known(read.query.services.findFirst({ where: { id } })));
 
 export const domainNow = (id: DomainId) =>
-  Database.use(({ read }) => known(read.query.domains.findFirst({ where: { id } })));
+  Database.use(({ read }) => known(read.query.domains.findFirst({ where: { id }, with: Domains.withExtras })));
 
 export const creditOf = (id: CustomerId) =>
   Database.use(({ read }) =>
@@ -688,7 +698,7 @@ export const addPayMethod = (customerId: CustomerId) =>
   );
 
 /** The domain of a test that has one. */
-export const onlyDomain = Database.use(({ read }) => known(read.query.domains.findFirst()));
+export const onlyDomain = Database.use(({ read }) => known(read.query.domains.findFirst({ with: Domains.withExtras })));
 
 /** A customer with the domain example.com, or another one, that is paid for and runs, or whose transfer has begun. */
 export const holding = Effect.fnUntraced(function* (

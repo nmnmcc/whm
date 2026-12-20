@@ -69,6 +69,12 @@ export const store: CustomerTexts["store"] = {
     register: "Registro",
     transfer: "Transferência",
     renew: "Renovação",
+    late: {
+      title: "Renovação após o vencimento",
+      none: "Não é possível",
+      usual: (days) => `${days} pelo preço normal`,
+      withFee: (days, fee) => `${days} com taxa de ${fee}`,
+    },
     prices: "Quanto custam os domínios por um ano",
     noExtensions: "No momento, não oferecemos domínios.",
     noExtension: "Não oferecemos domínios com esta extensão.",
@@ -79,8 +85,11 @@ export const store: CustomerTexts["store"] = {
     authCode: "Código de transferência",
     authCodeHint: "Seu provedor atual o fornece. Também é chamado de código de autorização ou código EPP.",
     years: "Por quanto tempo",
-    idProtection: "Proteção de identidade",
-    idProtectionHint: "Seu nome e endereço ficam fora do diretório público.",
+    extraHints: {
+      idProtection: "Seu nome e endereço ficam fora do diretório público.",
+      records: "Você decide para onde seu domínio leva: um site, um servidor de e-mail ou outro lugar.",
+      forwards: "Os e-mails para endereços do seu domínio chegam a uma caixa que você já tem.",
+    },
     transferTo: (name: string, company: string): string => `Transferir ${name} para ${company}`,
     transferHint:
       "Primeiro, desbloqueie o domínio no seu provedor atual e peça o código de transferência. Seu site e seus e-mails continuam funcionando.",

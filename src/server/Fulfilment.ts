@@ -4,6 +4,7 @@ import { Array, Effect, HashSet, Layer, pipe, Predicate, Result, Struct } from "
 import * as Amount from "#domain/Amount";
 
 import * as Affiliates from "./Affiliates.ts";
+import * as DomainExtras from "./DomainExtras.ts";
 import * as Domains from "./Domains.ts";
 import type { Item } from "./Invoices.ts";
 import { mailCustomer } from "./Jobs.ts";
@@ -14,8 +15,10 @@ import * as Services from "./Services.ts";
 import * as Upgrades from "./Upgrades.ts";
 
 /** The records of one kind that lines name, each once. */
-const named = <K extends "domainId" | "serviceAddonId" | "serviceId">(items: ReadonlyArray<Item>, key: K) =>
-  HashSet.fromIterable(Array.filterMap(items, (item) => Result.fromNullishOr(item[key], () => undefined)));
+const named = <K extends "domainExtraId" | "domainId" | "serviceAddonId" | "serviceId">(
+  items: ReadonlyArray<Item>,
+  key: K,
+) => HashSet.fromIterable(Array.filterMap(items, (item) => Result.fromNullishOr(item[key], () => undefined)));
 
 const deliver = Effect.fn("Fulfilment.deliver")(function* (invoice: Ledger.Invoice) {
   const { items } = invoice;
@@ -34,6 +37,8 @@ const deliver = Effect.fn("Fulfilment.deliver")(function* (invoice: Ledger.Invoi
   );
   yield* Effect.forEach(named(items, "serviceAddonId"), Services.addonPaid, { discard: true });
   yield* Effect.forEach(named(items, "domainId"), Domains.paid, { discard: true });
+  // How long an extra is paid for depends on its domain.
+  yield* Effect.forEach(named(items, "domainExtraId"), DomainExtras.paid, { discard: true });
   yield* Effect.forEach(
     items,
     ({ upgradeId, periodStart, periodEnd }) =>

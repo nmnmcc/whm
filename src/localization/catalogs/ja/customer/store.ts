@@ -62,6 +62,12 @@ export const store: CustomerTexts["store"] = {
     register: "新規登録",
     transfer: "移管",
     renew: "更新",
+    late: {
+      title: "期限後の更新",
+      none: "不可",
+      usual: (days) => `${days}：通常料金`,
+      withFee: (days, fee) => `${days}：手数料 ${fee}`,
+    },
     prices: "ドメインの料金（1 年分）",
     noExtensions: "現在、ドメインの取り扱いはありません。",
     noExtension: "この拡張子のドメインは取り扱っておりません。",
@@ -72,8 +78,11 @@ export const store: CustomerTexts["store"] = {
     authCode: "認証コード（AuthCode）",
     authCodeHint: "現在の管理会社から取得してください。オースコードや EPP コードとも呼ばれます。",
     years: "期間",
-    idProtection: "登録者情報の非公開",
-    idProtectionHint: "お名前やご住所が公開の登録情報（Whois）に表示されません。",
+    extraHints: {
+      idProtection: "お名前やご住所が公開の登録情報（Whois）に表示されません。",
+      records: "ウェブサイトやメールサーバーなど、ドメインの接続先をご自身で設定できます。",
+      forwards: "ドメインのアドレス宛てのメールが、すでにお持ちのメールボックスに届きます。",
+    },
     transferTo: (name: string, company: string): string => `${name} を${company} へ移管`,
     transferHint:
       "先に現在の管理会社でドメインのロックを解除し、認証コードを取得してください。ウェブサイトとメールは引き続きご利用いただけます。",

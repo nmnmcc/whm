@@ -22,13 +22,13 @@ export const domains: CustomerTexts["domains"] = {
     pendingTransfer: "Der Transfer zu uns läuft. Das kann mehrere Tage dauern.",
     grace:
       "Diese Domain ist abgelaufen, lässt sich aber noch verlängern. Bezahlen Sie bald ihre Rechnung, um sie zu behalten.",
+    redemption:
+      "Diese Domain ist abgelaufen, und die Registrierungsstelle löscht sie bald. Sie lässt sich noch zurückholen; dafür fällt neben der Verlängerung eine Gebühr an.",
     expired: "Diese Domain ist abgelaufen. Schreiben Sie uns, wenn Sie sie zurückhaben möchten.",
     toOrder: "Zur Bestellung",
     toInvoices: "Offene Rechnungen anzeigen",
     since: "Bei uns seit",
     order: "Bestellung",
-    idProtection: "Inhaberschutz",
-    idProtected: "Ihre Daten sind nicht öffentlich.",
   },
   renewal: {
     title: "Verlängerung",
@@ -40,6 +40,25 @@ export const domains: CustomerTexts["domains"] = {
     question: (name: string) => `${name} auslaufen lassen?`,
     consequence:
       "Nach Ablauf funktionieren Websites und E-Mails unter diesem Namen nicht mehr, und andere können ihn registrieren.",
+  },
+  extras: {
+    title: "Zusatzleistungen",
+    extra: "Zusatzleistung",
+    available: "Für diese Domain verfügbar",
+    yearly: "Preis pro Jahr",
+    dueNow: "Jetzt zu zahlen",
+    endsOn: (day) => `Endet am ${day}`,
+    question: (name) => `„${name}“ hinzufügen?`,
+    consequence: (amount) =>
+      `Sie erhalten eine Rechnung über ${amount}. Sobald sie bezahlt ist, wird die Leistung eingeschaltet.`,
+    free: "Die Leistung wird sofort eingeschaltet, und Sie zahlen jetzt nichts.",
+    end: "Kündigen",
+    endQuestion: (name) => `„${name}“ kündigen?`,
+    endConsequence: {
+      idProtection: "Dann sind Ihr Name und Ihre Adresse im öffentlichen Verzeichnis zu sehen.",
+      records: "Die Einträge bleiben, wie sie sind, aber Sie können sie nicht mehr ändern.",
+      forwards: "E-Mails an die Adressen dieser Domain werden dann nicht mehr weitergeleitet.",
+    },
   },
   nameservers: {
     title: "Nameserver",

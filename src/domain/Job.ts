@@ -25,8 +25,17 @@ export const ServiceJob = Schema.Literals([
 ]);
 export type ServiceJob = typeof ServiceJob.Type;
 
-/** What is done to a domain at its registrar. The last two bring that in line with what is recorded here. */
-export const DomainJob = Schema.Literals(["register", "transfer", "renew", "sync", "nameservers", "contacts"]);
+/** What is done to a domain at its registrar. All but the first four bring that in line with what is recorded here. */
+export const DomainJob = Schema.Literals([
+  "register",
+  "transfer",
+  "renew",
+  "sync",
+  "nameservers",
+  "contacts",
+  "idProtection",
+  "forwards",
+]);
 export type DomainJob = typeof DomainJob.Type;
 
 /** Who gets a message: a customer and the contacts who asked for copies, one person alone, or the addresses given. */

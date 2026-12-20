@@ -21,6 +21,7 @@ import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { Extras } from "./Extras.ts";
 import { Registrar } from "./Registrar.ts";
 
 class GetDomain extends UiHttpApi.QueryService<GetDomain>()("customer/GetDomain", {
@@ -77,11 +78,11 @@ export const Domain = Html.component({
             );
         }
         if (status === "pending_transfer") return h.p.class("notice notice-warn").children(own.pendingTransfer);
-        if (status === "grace") {
+        if (status === "grace" || status === "redemption") {
           return h.div
             .class("notice notice-bad row")
             .children(
-              h.p(own.grace),
+              h.p(own[status]),
               may("billing") &&
                 h.a
                   .attr("href", CustomerRoute.Invoices.href({ search: { status: "unpaid" } }))
@@ -115,19 +116,7 @@ export const Domain = Html.component({
         );
 
       return LoadedPage(h, words, h.queries.domain, (domain) => {
-        const {
-          actions,
-          expiresOn,
-          id,
-          idProtection,
-          name,
-          nameservers,
-          order,
-          postal,
-          registeredOn,
-          registrant,
-          status,
-        } = domain;
+        const { actions, expiresOn, id, name, nameservers, order, postal, registeredOn, registrant, status } = domain;
         return Page(h, {
           props: { title: format.host(name), isPrivate: true },
           view: (page) =>
@@ -138,7 +127,6 @@ export const Domain = Html.component({
               Facts(h, [
                 [list.expires, expiresOn === null ? null : Day(h, words, expiresOn)],
                 [own.since, Day(h, words, registeredOn)],
-                [own.idProtection, idProtection ? own.idProtected : null],
                 [
                   own.order,
                   order === null
@@ -155,6 +143,7 @@ export const Domain = Html.component({
                 ],
               ]),
               isLiveDomain(status) && renewing(domain),
+              Extras(h, { props: { id, extras: domain.extras, mayOrder: may("orders") && isLiveDomain(status) } }),
               Array.isReadonlyArrayNonEmpty(actions) &&
                 Registrar(h, {
                   props: Struct.pick(domain, ["actions", "id", "name", "nameservers", "registrant"]),

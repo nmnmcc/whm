@@ -32,6 +32,7 @@ import type {
   PromotionId,
   ServerId,
   TaxRuleId,
+  TldFeeId,
   TldPriceId,
   WelcomeTemplateId,
 } from "#domain/Ids";
@@ -331,12 +332,12 @@ export const tlds = snakeCase.table(
     /** The module that registers its domains; staff do if there is none. */
     registrar: text().$type<RegistrarName>(),
     authCodeRequired: boolean().notNull().default(true),
-    idProtection: boolean().notNull().default(false),
-    /** How long an expired domain can still be renewed. */
-    graceDays: integer().notNull().default(0),
+    /** How long an expired domain can still be renewed, and after that be bought back. Without a number it is as usual. */
+    graceDays: integer(),
+    redemptionDays: integer(),
     position: integer().notNull().default(0),
   },
-  (t) => [check("tlds_grace_days", sql`${t.graceDays} >= 0`)],
+  (t) => [check("tlds_late_days", sql`least(${t.graceDays}, ${t.redemptionDays}) >= 0`)],
 );
 
 /** What a domain costs for a number of years. Without a price it is not offered. */
@@ -366,6 +367,39 @@ export const tldPrices = snakeCase.table(
     index().on(t.groupId),
     check("tld_prices_years", sql`${t.years} between 1 and 10`),
     check("tld_prices_not_negative", sql`least(${t.register}, ${t.transfer}, ${t.renew}) >= 0`),
+  ],
+);
+
+/** What is charged for the domains of an extension beside their years. `DomainFees` says what it means if there is none. */
+export const tldFees = snakeCase.table(
+  "tld_fees",
+  {
+    id: id<TldFeeId>(),
+    tld: text()
+      .$type<Extension>()
+      .notNull()
+      .references(() => tlds.tld, { onDelete: "cascade" }),
+    currency: text()
+      .$type<CurrencyCode>()
+      .notNull()
+      .references(() => currencies.code),
+    /** The group whose customers it is for; everyone if there is none. */
+    groupId: uuid()
+      .$type<CustomerGroupId>()
+      .references(() => customerGroups.id, { onDelete: "cascade" }),
+    idProtection: bigint({ mode: "number" }).$type<Amount>(),
+    records: bigint({ mode: "number" }).$type<Amount>(),
+    forwards: bigint({ mode: "number" }).$type<Amount>(),
+    grace: bigint({ mode: "number" }).$type<Amount>(),
+    redemption: bigint({ mode: "number" }).$type<Amount>(),
+  },
+  (t) => [
+    unique().on(t.tld, t.currency, t.groupId).nullsNotDistinct(),
+    index().on(t.groupId),
+    check(
+      "tld_fees_not_negative",
+      sql`least(${t.idProtection}, ${t.records}, ${t.forwards}, ${t.grace}, ${t.redemption}) >= 0`,
+    ),
   ],
 );
 

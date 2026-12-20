@@ -8,6 +8,7 @@ import type { DomainId } from "#domain/Ids";
 import type { ContactsInput } from "#domain/Registrant";
 import type { HostInput, HostLabel, RegistryTag } from "#domain/Zone";
 
+import * as DomainExtras from "../DomainExtras.ts";
 import * as Domains from "../Domains.ts";
 import * as Management from "../Management.ts";
 import type { ModuleError } from "../modules/ModuleError.ts";
@@ -63,6 +64,10 @@ export const DomainsLive = HttpApiBuilder.group(Api, "domains", (handlers) =>
     get: ({ params }) => readOwn(Domains.view(params.id)),
     ...atRegistrar((id) => Effect.map(wisher, (customerId) => ({ customerId, id })), summarized),
     setAutoRenew: ({ params, payload }) => changeOwn(Domains.setAutoRenew(params.id, payload.isAutomatic)),
+    extras: ({ params }) => readOwn(DomainExtras.offers(params.id)),
+    orderExtra: ({ params, payload }) =>
+      Effect.map(changeOwn(DomainExtras.order(params.id, payload.extra)), (invoice) => invoice ?? null),
+    endExtra: ({ params }) => changeOwn(DomainExtras.end(params.id, params.extra)),
   }),
 );
 
@@ -72,7 +77,12 @@ export const StaffDomainsLive = HttpApiBuilder.group(Api, "staffDomains", (handl
   handlers.handleAll({
     list: ({ query }) => inquiry(Domains.staffList(query)),
     get: ({ params }) => inquiry(Domains.staffView(params.id)),
-    edit: ({ params, payload }) => operation(Domains.withOwnerOf(params.id)(Domains.edit(params.id, payload))),
+    edit: ({ params, payload }) =>
+      operation(
+        Domains.withOwnerOf(params.id)(
+          Effect.andThen(Domains.edit(params.id, payload), DomainExtras.settle(params.id, payload.agreedExtras)),
+        ),
+      ),
     work: ({ params, payload }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Registration.run(subject, payload.work))),
     ...atRegistrar(subjectOf, explained),

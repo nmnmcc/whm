@@ -126,7 +126,12 @@ export const sales = {
     turnOff: "Turn off",
     turnOffQuestion: (name: string) => `No longer renew ${name}?`,
     turnOffConsequence: "Unpaid invoices for its renewal are withdrawn, and the domain expires at the end of its term.",
-    idProtection: "Private registration data",
+    extras: "Extras",
+    extra: (name: string, price: string) => `${name} for ${price} a year`,
+    endsOn: (day: string) => `ends on ${day}`,
+    extraPrice: (name: string) => `${name}, per year`,
+    extraPriceHint:
+      "Before the discount of the customer’s group. Empty if the domain does not have it. Nothing is invoiced for the current term.",
     nameservers: "Name servers",
     nameserversHint:
       "At least two, one in each line. It can take some hours until the whole internet knows the new ones.",
@@ -164,7 +169,7 @@ export const sales = {
     showAuthCode: "Show the transfer code",
     mailed: "The registrar mails the code to the registrant.",
     edit: "Edit the domain",
-    editHint: "This changes only what is noted here, and nothing at the registrar.",
+    editHint: "This changes only what is noted here. At the registrar, it changes nothing but the extras.",
     byHand: "None, staff manage it",
     years: "Years for each renewal",
   },

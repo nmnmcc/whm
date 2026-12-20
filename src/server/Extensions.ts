@@ -8,7 +8,7 @@ import type { Extension } from "#domain/Text";
 import { last, placeIn } from "./Catalog.ts";
 import { standard } from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
-import { tldPrices, tlds } from "./database/schema/index.ts";
+import { tldFees, tldPrices, tlds } from "./database/schema/index.ts";
 import { asked, audit, first } from "./Operation.ts";
 
 /** All extensions in the order of the store, with what a year costs in the default currency. */
@@ -37,38 +37,45 @@ export const view = Effect.fn("Extensions.view")(function* (extension: Extension
   const {
     tld,
     position: _,
+    fees,
     prices,
     ...columns
   } = yield* asked(
     read.query.tlds.findFirst({
       where: { tld: extension },
-      with: { prices: { orderBy: { currency: "asc", groupId: "asc", years: "asc" } } },
+      with: {
+        prices: { orderBy: { currency: "asc", groupId: "asc", years: "asc" } },
+        fees: { orderBy: { currency: "asc", groupId: "asc" } },
+      },
     }),
   );
   return {
     ...columns,
     extension: tld,
     prices: Array.map(prices, Struct.pick(["currency", "groupId", "years", "register", "transfer", "renew"])),
+    fees: Array.map(fees, Struct.omit(["id", "tld"])),
   } satisfies ExtensionInput;
 });
 
-const finish = Effect.fnUntraced(function* (tld: Extension, { prices }: ExtensionEdit) {
+const finish = Effect.fnUntraced(function* (tld: Extension, { fees, prices }: ExtensionEdit) {
   const writer = yield* Writer;
   yield* writer.delete(tldPrices).where(eq(tldPrices.tld, tld));
   if (prices.length > 0) yield* writer.insert(tldPrices).values(Array.map(prices, (price) => ({ ...price, tld })));
+  yield* writer.delete(tldFees).where(eq(tldFees.tld, tld));
+  if (fees.length > 0) yield* writer.insert(tldFees).values(Array.map(fees, (fee) => ({ ...fee, tld })));
   yield* audit({ _tag: "RecordSaved", record: "tld", name: tld });
 });
 
 export const add = Effect.fn("Extensions.add")(function* ({ extension, ...input }: ExtensionInput) {
   const writer = yield* Writer;
-  const { prices: _, ...columns } = input;
+  const columns = Struct.omit(input, ["fees", "prices"]);
   yield* writer.insert(tlds).values({ ...columns, tld: extension, position: last(tlds.position) });
   yield* finish(extension, input);
 });
 
 export const edit = Effect.fn("Extensions.edit")(function* (extension: Extension, input: ExtensionEdit) {
   const writer = yield* Writer;
-  const { prices: _, ...columns } = input;
+  const columns = Struct.omit(input, ["fees", "prices"]);
   yield* asked(first(writer.update(tlds).set(columns).where(eq(tlds.tld, extension)).returning({ tld: tlds.tld })));
   yield* finish(extension, input);
 });

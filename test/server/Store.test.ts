@@ -97,8 +97,9 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
           extension: Extension.make(".net"),
           registrar: null,
           authCodeRequired: false,
-          idProtection: false,
           graceDays: 0,
+          redemptionDays: null,
+          fees: [],
           prices: [
             { ...price, groupId, years: 2, renew: Amount.make(1500) },
             { ...price, groupId: null, transfer: Amount.make(900), renew: Amount.make(1100) },
@@ -264,8 +265,9 @@ const sell = (extension: string, registrar: "namecheap" | "namesilo" | null) =>
       extension: Extension.make(extension),
       registrar,
       authCodeRequired: true,
-      idProtection: false,
       graceDays: 0,
+      redemptionDays: null,
+      fees: [],
       prices: [
         { currency: World.usd, groupId: null, years: 1, register: Amount.make(900), transfer: null, renew: null },
       ],

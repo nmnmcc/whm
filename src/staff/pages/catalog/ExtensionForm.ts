@@ -8,13 +8,14 @@ import * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
 import type { CatalogChoices } from "#domain/Catalog";
 import type { CurrencyView } from "#domain/Currencies";
-import { ExtensionEdit, ExtensionInput } from "#domain/Extensions";
-import { registrars } from "#domain/Modules";
+import { ExtensionEdit, ExtensionInput, usualPeriods } from "#domain/Extensions";
+import { canHave, registrars } from "#domain/Modules";
 import { Extension } from "#domain/Text";
+import { DomainExtra } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
-import { ExtensionPriceFields } from "./PriceFields.ts";
+import { ExtensionFeeFields, ExtensionPriceFields } from "./PriceFields.ts";
 
 export class AddExtension extends UiHttpApi.CommandService<AddExtension>()("staff/AddExtension", {
   ...commands,
@@ -45,9 +46,10 @@ export const blank = (registrar: Values["registrar"]): typeof ExtensionInput.Enc
   extension: "",
   registrar,
   authCodeRequired: true,
-  idProtection: false,
-  graceDays: 30,
+  graceDays: null,
+  redemptionDays: null,
   prices: [],
+  fees: [],
 });
 
 /** The fields that a new extension and one that is there already have in common. */
@@ -57,16 +59,33 @@ export const ExtensionInputs = <M, Whole extends Values>(
   texts: StaffTexts,
   form: Fields.Parts<Whole>,
   fields: Fields.Fields<M, Whole>,
-  { currencies, others }: { readonly currencies: ReadonlyArray<CurrencyView>; readonly others: CatalogChoices },
+  {
+    currencies,
+    extension,
+    others,
+  }: {
+    readonly currencies: ReadonlyArray<CurrencyView>;
+    /** As far as it is known. */
+    readonly extension: string;
+    readonly others: CatalogChoices;
+  },
 ) => {
   const own = texts.catalog.extensions;
   const { whole } = form;
-  const { authCodeRequired, graceDays, idProtection, prices, registrar } = whole.value;
+  const { authCodeRequired, fees, graceDays, prices, redemptionDays, registrar } = whole.value;
   const priced: Form.Cell<Values["prices"], Whole> = {
     path: "prices",
     value: prices,
     set: (next) => ({ ...whole.value, prices: next }),
   };
+  const charged: Form.Cell<Values["fees"], Whole> = {
+    path: "fees",
+    value: fees,
+    set: (next) => ({ ...whole.value, fees: next }),
+  };
+  const extras = Array.filter(DomainExtra.literals, (extra) => canHave(registrar, extra));
+  const usual = usualPeriods(extension);
+  const { days } = texts.catalog.products;
   const choices = registrar === null ? others.registrars : Array.union(others.registrars, [registrar]);
   return [
     h.div
@@ -101,12 +120,38 @@ export const ExtensionInputs = <M, Whole extends Values>(
         ),
       ),
     h.div
+      .key("fees")
+      .class("stack")
+      .children(
+        ExtensionFeeFields(h, words, texts, form, charged, currencies, null, extras),
+        ...Array.map(others.customerGroups, (group) =>
+          h.details
+            .key(group.id)
+            .children(
+              h.summary(own.groupFees(group.name)),
+              ExtensionFeeFields(h, words, texts, form, charged, currencies, group, extras),
+            ),
+        ),
+      ),
+    h.div
       .key("rules")
       .class("form")
       .children(
-        fields.integer(
-          { path: "graceDays", value: graceDays, set: (days) => ({ ...whole.value, graceDays: days }) },
-          { label: own.graceDays, unit: texts.catalog.products.days },
+        fields.optionalInteger(
+          { path: "graceDays", value: graceDays, set: (next) => ({ ...whole.value, graceDays: next }) },
+          { label: own.graceDays, hint: own.graceDaysHint(words.format.days(usual.graceDays)), unit: days },
+        ),
+        fields.optionalInteger(
+          {
+            path: "redemptionDays",
+            value: redemptionDays,
+            set: (next) => ({ ...whole.value, redemptionDays: next }),
+          },
+          {
+            label: own.redemptionDays,
+            hint: own.redemptionDaysHint(words.format.days(usual.redemptionDays)),
+            unit: days,
+          },
         ),
         fields.checkbox(
           {
@@ -115,10 +160,6 @@ export const ExtensionInputs = <M, Whole extends Values>(
             set: (is) => ({ ...whole.value, authCodeRequired: is }),
           },
           { label: own.authCodeRequired, hint: own.authCodeHint },
-        ),
-        fields.checkbox(
-          { path: "idProtection", value: idProtection, set: (is) => ({ ...whole.value, idProtection: is }) },
-          { label: own.idProtection, hint: own.idProtectionHint },
         ),
       ),
     h.div.key("submit").children(fields.submit(words.messages.common.save)),

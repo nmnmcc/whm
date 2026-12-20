@@ -1,11 +1,13 @@
 /** Raises the invoices for what a customer keeps: services, their add-ons and domains. */
 import { Array, Effect, Option, Predicate, Record, Struct } from "effect";
 
+import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import * as Cycle from "#domain/Cycle";
-import { agree, due } from "#domain/Discount";
+import { agree, charged, due } from "#domain/Discount";
+import { type LateTerm, stageAfter } from "#domain/Extensions";
 import type { DomainId, ServiceId } from "#domain/Ids";
-import { LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
+import { isLiveDomain, LiveServiceStatus } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
 import * as Domains from "./Domains.ts";
@@ -81,6 +83,65 @@ const serviceLines = Effect.fnUntraced(function* (
     })),
   );
   yield* Services.update(service.id, { nextInvoice: endOf(periods, nextInvoice) });
+  return lines;
+});
+
+/** The fee for renewing a domain in a stage after its expiry. */
+const lateLine = Effect.fnUntraced(function* (
+  { id, name }: Domains.Domain,
+  { fee, stage }: LateTerm,
+  { discount, wording }: Pricing.Buyer,
+) {
+  const { settings } = yield* Office;
+  return {
+    kind: "domain_late",
+    domainId: id,
+    description: wording.messages.invoice.late[stage](wording.format.host(name)),
+    amount: charged(fee, discount),
+    taxable: settings.taxDomains,
+  } satisfies Invoices.Line;
+});
+
+/** What a renewal of a domain costs: its years, its extras during them, and a fee if it has expired. */
+const domainLines = Effect.fnUntraced(function* (
+  domain: Domains.Domain,
+  buyer: Pricing.Buyer,
+  { amount, period, years }: { readonly amount: Amount.Amount; readonly period: Cycle.Period; readonly years: number },
+) {
+  const { settings } = yield* Office;
+  const { discount, wording } = buyer;
+  const { extras, id, name, nextDue, status } = domain;
+  const late = yield* Domains.lateTerms(domain, buyer);
+  const stage = Array.findFirst(late, (term) => term.stage === status && term.fee > 0);
+  const kept = Array.filter(
+    extras,
+    ({ endsOn, recurringAmount, status: state }) =>
+      state === "active" && Predicate.isNull(endsOn) && recurringAmount > 0,
+  );
+  const extraLines = yield* Effect.forEach(
+    kept,
+    Effect.fnUntraced(function* ({ extra, id: domainExtraId, recurringAmount }) {
+      const open = yield* Invoices.uninvoiced({ domainExtraId }, nextDue, [period]);
+      return yield* Effect.forEach(open, () =>
+        Effect.map(
+          Pricing.extraLine(wording, { extra, name, period }, Amount.times(due(recurringAmount, discount), years)),
+          (line) => ({ ...line, domainExtraId }),
+        ),
+      );
+    }),
+  );
+  const lines: ReadonlyArray<Invoices.Line> = [
+    {
+      kind: "domain_renew",
+      domainId: id,
+      description: wording.messages.invoice.renewal(wording.format.host(name), wording.format.count(years)),
+      amount,
+      taxable: settings.taxDomains,
+      period,
+    },
+    ...Array.flatten(extraLines),
+    ...(Option.isSome(stage) ? [yield* lateLine(domain, stage.value, buyer)] : []),
+  ];
   return lines;
 });
 
@@ -169,25 +230,23 @@ export const invoice = Effect.gen(function* () {
       customerId: customer.id,
       autoRenew: true,
       nextInvoice: { lte: last },
-      status: { in: [...LiveDomainStatus.literals] },
+      // Who wants a domain back from redemption has to say so, as that costs much more.
+      status: { in: ["active", "grace"] },
     },
+    with: Domains.withExtras,
     orderBy: { id: "asc" },
   });
   const kept = yield* Effect.forEach(
     domains,
-    Effect.fnUntraced(function* ({ id, name, years, nextDue, nextInvoice: start, recurringAmount }) {
+    Effect.fnUntraced(function* (domain) {
+      const { id, nextDue, nextInvoice: start, recurringAmount, years } = domain;
       const end = CalendarDate.addYears(start, years);
       yield* Domains.update(id, { nextInvoice: end });
       const open = yield* Invoices.uninvoiced({ domainId: id }, nextDue, [{ start, end }]);
-      const lines = Array.map(open, (period): Invoices.Line => ({
-        kind: "domain_renew",
-        domainId: id,
-        description: wording.messages.invoice.renewal(wording.format.host(name), wording.format.count(years)),
-        amount: due(recurringAmount, buyer.discount),
-        taxable: settings.taxDomains,
-        period,
-      }));
-      return { about: id, lines };
+      const lines = yield* Effect.forEach(open, (period) =>
+        domainLines(domain, buyer, { amount: due(recurringAmount, buyer.discount), period, years }),
+      );
+      return { about: id, lines: Array.flatten(lines) };
     }),
   );
 
@@ -196,3 +255,46 @@ export const invoice = Effect.gen(function* () {
   const invoices = separateInvoices ? Record.values(Array.groupBy(all, Struct.get("about"))) : [all];
   yield* Effect.forEach(invoices, (parts) => raise(Array.flatMap(parts, Struct.get("lines"))), { discard: true });
 }).pipe(Effect.withSpan("Renewals.invoice"));
+
+/** What a line for a domain or one of its extras says, for another invoice. */
+const again = ({ domainExtraId, domainId, ...item }: Invoices.Item): Option.Option<Invoices.Line> => {
+  const { amount, description, kind, periodEnd, periodStart, taxable } = item;
+  const period =
+    Predicate.isNull(periodStart) || Predicate.isNull(periodEnd) ? undefined : { start: periodStart, end: periodEnd };
+  const content = { amount, description, taxable, period };
+  if (kind === "domain_renew" && Predicate.isNotNull(domainId)) return Option.some({ kind, domainId, ...content });
+  return kind === "domain_extra" && Predicate.isNotNull(domainExtraId)
+    ? Option.some({ kind, domainExtraId, ...content })
+    : Option.none();
+};
+
+/** Brings a domain into a stage after its expiry. A renewal that is not paid yet is billed anew, with the fee of the stage. */
+const enter = Effect.fnUntraced(function* (domain: Domains.Domain, term: LateTerm, buyer: Pricing.Buyer) {
+  yield* Domains.update(domain.id, { status: term.stage });
+  if (term.fee === 0) return;
+  const { today } = yield* Office;
+  const open = yield* Domains.unpaidRenewals(domain);
+  const lines = Array.getSomes(Array.map(open, again));
+  if (Array.isReadonlyArrayEmpty(lines)) return;
+  yield* Invoices.unbill(open);
+  yield* Invoices.raise({
+    lines: [...lines, yield* lateLine(domain, term, buyer)],
+    due: today,
+    // Nobody shall be charged for a redemption without wanting it.
+    owed: term.stage === "grace",
+    announce: true,
+  });
+});
+
+/** Has a domain that was not renewed come to the stage that its extension has for it now, or to its end. */
+export const expire = Effect.fn("Renewals.expire")(function* (id: DomainId) {
+  const { customer } = yield* Account;
+  const { today } = yield* Office;
+  const domain = yield* Domains.domainFrom(id);
+  const { expiresOn, status } = domain;
+  if (!isLiveDomain(status) || Predicate.isNull(expiresOn) || Domains.awaitsRenewal(domain)) return;
+  const buyer = yield* Pricing.buyerOf(customer);
+  const stage = stageAfter(yield* Domains.lateTerms(domain, buyer), CalendarDate.daysUntil(expiresOn, today));
+  if (Option.isNone(stage)) yield* Domains.ended(domain, "expired");
+  else if (stage.value.stage !== status) yield* enter(domain, stage.value, buyer);
+});

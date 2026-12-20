@@ -271,8 +271,9 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
       const input: ExtensionEdit = {
         registrar: null,
         authCodeRequired: true,
-        idProtection: false,
         graceDays: 30,
+        redemptionDays: null,
+        fees: [],
         prices: [{ currency: World.usd, groupId: null, ...year }],
       };
       yield* operation(Extensions.add({ extension, ...input }));
@@ -336,7 +337,7 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
           { name: "Shared", module: "plesk" },
         ],
         welcomeTemplates: [{ id: welcome, name: "Servers" }],
-        registrars: ["namesilo"],
+        registrars: ["namesilo", "resellerclub"],
         customerGroups: [],
       });
     }),

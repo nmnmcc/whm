@@ -86,8 +86,9 @@ order it, which is how you try one out.
 
 1. Enter your account in **Setup → Registrars**, and switch on **Use it for domains**.
 2. Add each extension in **Catalog → Domain extensions**, with its **Registrar** and the prices to register, transfer and
-   renew it. Each price is for all the years together.
-3. The **Default name servers** are in **Setup → Settings → Automation**.
+   renew it. Each price is for all the years together. There are also prices for [extras](billing.md#extras-of-domains), such as
+   hiding the registrant, and fees for [domains that have expired](billing.md#domains-that-expire).
+3. The **Default name servers** are in **Setup → Settings → Domains**.
 
 An extension can do without a registrar. Then staff register each domain by hand, and
 [whm tells them to](integrations.md#domains-without-a-registrar).

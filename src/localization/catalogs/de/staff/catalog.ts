@@ -165,10 +165,21 @@ export const catalog: StaffTexts["catalog"] = {
     groupPrices: (name: string) => `Preise für ${name}`,
     groupPricesHint: "Wo ein Feld leer ist, zahlt die Gruppe, was alle zahlen. Ihr Rabatt gilt auch für diese Preise.",
     perYear: "Für ein Jahr, in Ihrer Standardwährung",
-    idProtection: "Inhaberdaten können verborgen werden",
-    idProtectionHint: "Nur, wenn der Registrar das für diese Endung anbietet.",
     authCodeRequired: "Übertragungen brauchen einen Code",
     authCodeHint: "Man erhält ihn beim bisherigen Registrar der Domain.",
-    graceDays: "Verlängerung nach Ablauf möglich",
+    fees: "Zusatzleistungen und verspätete Verlängerung",
+    feesHint:
+      "Was leer bleibt, wird nicht angeboten: Die Zusatzleistung kann nicht bestellt und eine Domain in der Wiederherstellungsfrist nicht verlängert werden. In der Nachfrist fällt dann nichts zusätzlich an. Mit 0 ist eine Zusatzleistung kostenlos.",
+    groupFees: (name) => `Zusatzleistungen und verspätete Verlängerung für ${name}`,
+    fee: "Preis",
+    extraFee: (name) => `${name}, pro Jahr`,
+    graceFee: "Gebühr in der Nachfrist",
+    redemptionFee: "Gebühr in der Wiederherstellungsfrist",
+    graceDays: "Nachfrist",
+    graceDaysHint: (days) =>
+      `In ihr lässt sich eine abgelaufene Domain wie jede andere verlängern. Wenn das Feld leer ist: ${days}. Mit 0 gibt es keine.`,
+    redemptionDays: "Wiederherstellungsfrist",
+    redemptionDaysHint: (days) =>
+      `Nach der Nachfrist verlangt die Registrierungsstelle mehr, um eine Domain zurückzugeben. Wenn das Feld leer ist: ${days}. Ohne Gebühr gibt es keine.`,
   },
 };

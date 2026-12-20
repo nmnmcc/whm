@@ -29,6 +29,7 @@ import type {
   CommissionId,
   CreditEntryId,
   CustomerId,
+  DomainExtraId,
   DomainId,
   DomainNoticeId,
   InvoiceId,
@@ -59,8 +60,10 @@ import { type CurrencyCode, type Extension, HostName } from "#domain/Text";
 import { TranslatedLine } from "#domain/Translated";
 import {
   CancelKind,
+  DomainExtra,
   DomainKind,
   DomainStatus,
+  ExtraStatus,
   InvoiceItemKind,
   InvoiceStatus,
   OrderStatus,
@@ -74,8 +77,10 @@ import { customers } from "./customers.ts";
 import { admins } from "./system.ts";
 
 export const cancelKind = pgEnum("cancel_kind", CancelKind.literals);
+export const domainExtra = pgEnum("domain_extra", DomainExtra.literals);
 export const domainKind = pgEnum("domain_kind", DomainKind.literals);
 export const domainStatus = pgEnum("domain_status", DomainStatus.literals);
+export const extraStatus = pgEnum("extra_status", ExtraStatus.literals);
 export const invoiceItemKind = pgEnum("invoice_item_kind", InvoiceItemKind.literals);
 export const invoiceStatus = pgEnum("invoice_status", InvoiceStatus.literals);
 export const orderStatus = pgEnum("order_status", OrderStatus.literals);
@@ -381,6 +386,7 @@ export const domains = snakeCase.table(
     /** What follows the first label of the name. */
     extension: text()
       .$type<Extension>()
+      .notNull()
       .generatedAlwaysAs(sql`substring(name from position('.' in name))`)
       .references(() => tlds.tld),
     registrar: text().$type<RegistrarName>(),
@@ -396,7 +402,6 @@ export const domains = snakeCase.table(
     /** The first day that is not invoiced. */
     nextInvoice: day().notNull(),
     autoRenew: boolean().notNull().default(true),
-    idProtection: boolean().notNull().default(false),
     authCode: bytes(),
     registrant: json(Registrant).notNull(),
     nameservers: json(Schema.Array(HostName)).notNull(),
@@ -411,13 +416,49 @@ export const domains = snakeCase.table(
     index().on(t.orderId),
     uniqueIndex("domains_name_taken")
       .on(t.name)
-      .where(sql`${t.status} in ('pending', 'pending_transfer', 'active', 'grace')`),
+      .where(sql`${t.status} not in ('expired', 'cancelled', 'transferred_away', 'fraud')`),
     index("domains_next_invoice")
       .on(t.nextInvoice)
-      .where(sql`${t.status} in ('active', 'grace')`),
+      .where(
+        sql`${t.status} not in ('pending', 'pending_transfer', 'expired', 'cancelled', 'transferred_away', 'fraud')`,
+      ),
     check("domains_name_lower", sql`${t.name} = lower(${t.name})`),
     check("domains_years", sql`${t.years} between 1 and 10`),
     check("domains_amounts", sql`${t.firstAmount} >= 0 and ${t.recurringAmount} >= 0`),
+  ],
+);
+
+/**
+ * What a domain has beside its name. It is billed with each renewal of the
+ * domain, and is therefore paid for as long as that is.
+ */
+export const domainExtras = snakeCase.table(
+  "domain_extras",
+  {
+    id: id<DomainExtraId>(),
+    domainId: uuid()
+      .$type<DomainId>()
+      .notNull()
+      .references(() => domains.id),
+    extra: domainExtra().notNull(),
+    status: extraStatus().notNull().default("pending"),
+    /** What a year of it costs. */
+    recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
+    /** The first day without it, if it is not renewed any more. */
+    endsOn: day(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index().on(t.domainId),
+    uniqueIndex("domain_extras_once")
+      .on(t.domainId, t.extra)
+      .where(sql`${t.status} in ('pending', 'active')`),
+    index("domain_extras_end")
+      .on(t.endsOn)
+      .where(sql`${t.status} = 'active'`),
+    check("domain_extras_amount", sql`${t.recurringAmount} >= 0`),
   ],
 );
 
@@ -464,6 +505,9 @@ export const invoiceItems = snakeCase.table(
     domainId: uuid()
       .$type<DomainId>()
       .references(() => domains.id),
+    domainExtraId: uuid()
+      .$type<DomainExtraId>()
+      .references(() => domainExtras.id),
     upgradeId: uuid()
       .$type<UpgradeId>()
       .references(() => upgrades.id),
@@ -478,13 +522,16 @@ export const invoiceItems = snakeCase.table(
     index().on(t.serviceId, t.periodStart),
     index().on(t.serviceAddonId, t.periodStart),
     index().on(t.domainId, t.periodStart),
+    index().on(t.domainExtraId),
     index().on(t.upgradeId),
     check("invoice_items_service", sql`(${t.serviceId} is not null) = (${t.kind} in ('service', 'setup', 'promo'))`),
     check("invoice_items_addon", sql`(${t.serviceAddonId} is not null) = (${t.kind} = 'addon')`),
+    // As text, because a kind that a migration has added cannot be used before the migrations are done.
     check(
       "invoice_items_domain",
-      sql`(${t.domainId} is not null) = (${t.kind} in ('domain_register', 'domain_transfer', 'domain_renew'))`,
+      sql`(${t.domainId} is not null) = (${t.kind}::text in ('domain_register', 'domain_transfer', 'domain_renew', 'domain_late'))`,
     ),
+    check("invoice_items_domain_extra", sql`(${t.domainExtraId} is not null) = (${t.kind}::text = 'domain_extra')`),
     check("invoice_items_upgrade", sql`(${t.upgradeId} is not null) = (${t.kind} = 'upgrade')`),
     check("invoice_items_funds", sql`${t.kind} <> 'funds' or (not ${t.taxable} and ${t.amount} > 0)`),
     check(

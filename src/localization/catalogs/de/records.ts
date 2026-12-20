@@ -22,6 +22,10 @@ export const invoice: Messages["invoice"] = {
   quote: (number, subject) => `Angebot ${number}: ${subject}`,
   times: (count, what) => `${count} × ${what}`,
   lateFee: "Gebühr für verspätete Zahlung",
+  late: {
+    grace: (domain) => `Gebühr für die verspätete Verlängerung von ${domain}`,
+    redemption: (domain) => `Gebühr für die Wiederherstellung von ${domain}`,
+  },
   funds: "Kontoguthaben",
 };
 
@@ -136,12 +140,19 @@ export const activity: Messages["activity"] = (format) => ({
       authCode: `Transfercode der Domain ${format.host(domain)} abgerufen`,
       contacts: `Kontakte der Domain ${format.host(domain)} geändert`,
       verification: `Inhaber der Domain ${format.host(domain)} um Bestätigung der E-Mail-Adresse gebeten`,
+      records: `DNS-Einträge der Domain ${format.host(domain)} geändert`,
+      forwards: `E-Mail-Weiterleitung der Domain ${format.host(domain)} geändert`,
+      idProtection: `Inhaberschutz der Domain ${format.host(domain)} gesetzt`,
       hosts: `Nameserver unterhalb der Domain ${format.host(domain)} geändert`,
       release: `Domain ${format.host(domain)} an einen anderen Registrar übergeben`,
       removal: `Domain ${format.host(domain)} löschen lassen`,
     })[action],
   AutoRenewChanged: ({ domain, on }) =>
     `Automatische Verlängerung der Domain ${format.host(domain)} ${on ? "eingeschaltet" : "ausgeschaltet"}`,
+  DomainExtraOrdered: ({ domain, extra }) =>
+    `${vocabulary.domainExtra[extra]} für die Domain ${format.host(domain)} bestellt`,
+  DomainExtraEnded: ({ domain, endsOn, extra }) =>
+    `${vocabulary.domainExtra[extra]} der Domain ${format.host(domain)} endet am ${format.day(endsOn)}`,
   AffiliateJoined: () => "Am Partnerprogramm teilgenommen",
   CommissionPaid: ({ amount }) => `${format.money(amount)} Provision als Guthaben ausgezahlt`,
   CommissionApproved: ({ amount }) => `${format.money(amount)} Provision freigegeben`,

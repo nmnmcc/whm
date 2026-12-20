@@ -20,13 +20,13 @@ export const domains: CustomerTexts["domains"] = {
     pending: "Este domínio ainda não foi registrado. Faremos isso assim que o pedido for pago e verificado.",
     pendingTransfer: "A transferência para nós está em andamento. Pode levar vários dias.",
     grace: "Este domínio expirou, mas ainda pode ser renovado. Pague logo a fatura para mantê-lo.",
+    redemption:
+      "Este domínio expirou e o registro vai excluí-lo em breve. Ainda é possível recuperá-lo, com uma taxa além da renovação.",
     expired: "Este domínio expirou. Escreva para nós se quiser recuperá-lo.",
     toOrder: "Ver o pedido",
     toInvoices: "Ver faturas em aberto",
     since: "Conosco desde",
     order: "Pedido",
-    idProtection: "Proteção de identidade",
-    idProtected: "Seus dados não ficam públicos.",
   },
   renewal: {
     title: "Renovação",
@@ -38,6 +38,24 @@ export const domains: CustomerTexts["domains"] = {
     question: (name: string) => `Deixar ${name} expirar?`,
     consequence:
       "Quando expirar, sites e e-mails com este nome deixam de funcionar, e outra pessoa poderá registrá-lo.",
+  },
+  extras: {
+    title: "Adicionais",
+    extra: "Adicional",
+    available: "Disponíveis para este domínio",
+    yearly: "Preço por ano",
+    dueNow: "A pagar agora",
+    endsOn: (day) => `Termina em ${day}`,
+    question: (name) => `Adicionar “${name}”?`,
+    consequence: (amount) => `Você recebe uma fatura de ${amount}. O adicional é ativado assim que ela for paga.`,
+    free: "O adicional é ativado na hora, e você não paga nada agora.",
+    end: "Cancelar",
+    endQuestion: (name) => `Cancelar “${name}”?`,
+    endConsequence: {
+      idProtection: "Seu nome e endereço passam a aparecer no diretório público.",
+      records: "Os registros ficam como estão, mas você não poderá mais alterá-los.",
+      forwards: "Os e-mails para os endereços deste domínio deixam de ser encaminhados.",
+    },
   },
   nameservers: {
     title: "Servidores de nomes",

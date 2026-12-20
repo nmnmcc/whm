@@ -9,6 +9,7 @@ import type { Activity } from "#domain/Activity";
 import type { CreditReason } from "#domain/Credit";
 import type { Cycle } from "#domain/Cycle";
 import type { Rule } from "#domain/Errors";
+import type { LateStage } from "#domain/Extensions";
 import type { Task } from "#domain/Job";
 import type { Draft, MessageName } from "#domain/Message";
 import type { ExplainedSetting, SettingName } from "#domain/Modules";
@@ -21,8 +22,10 @@ import type {
   CancelKind,
   ContactPermission,
   CustomerStatus,
+  DomainExtra,
   DomainKind,
   DomainStatus,
+  ExtraStatus,
   InvoiceStatus,
   IssueKind,
   IssueStatus,
@@ -70,6 +73,8 @@ export interface InvoiceWords {
   /** Several of the same. */
   readonly times: (count: string, what: string) => string;
   readonly lateFee: string;
+  /** The fee for a domain that is renewed after its expiry. */
+  readonly late: Readonly<Record<LateStage, (domain: string) => string>>;
   readonly funds: string;
 }
 
@@ -135,6 +140,8 @@ export interface Vocabulary {
   readonly cancelKind: Names<CancelKind>;
   readonly domainKind: Names<DomainKind>;
   readonly domainStatus: Names<DomainStatus>;
+  readonly domainExtra: Names<DomainExtra>;
+  readonly extraStatus: Names<ExtraStatus>;
   readonly ticketStatus: Names<TicketStatus>;
   readonly priority: Names<Priority>;
   readonly issueKind: Names<IssueKind>;

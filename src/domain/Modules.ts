@@ -7,6 +7,7 @@ import { Array, Option, pipe, Schema, SchemaAST, SchemaIssue, Struct } from "eff
 import { secretly } from "./Problem.ts";
 import { Line, OptionalLine } from "./Text.ts";
 import { TranslatedBody } from "./Translated.ts";
+import type { DomainExtra } from "./Vocabulary.ts";
 import type { RecordKind } from "./Zone.ts";
 
 /** A secret of the operator at another system. It is stored sealed and never shown again. */
@@ -214,6 +215,10 @@ export const recordKinds = {
   namesilo: ["A", "AAAA", "CNAME", "MX", "TXT"],
   resellerclub: ["A", "AAAA", "CNAME", "MX", "TXT", "SRV"],
 } as const satisfies Record<RegistrarName, ReadonlyArray<RecordKind>>;
+
+/** Whether a domain can have an extra. Hiding the registrant is the one that staff can order by hand where there is no registrar. */
+export const canHave = (registrar: RegistrarName | null, extra: DomainExtra): boolean =>
+  registrar === null ? extra === "idProtection" : isAble(registrar, extra);
 
 /** Whether a registrar can do something. Without a registrar staff do by hand what there is to do. */
 export const isAble = (registrar: RegistrarName | null, ability: Ability): boolean =>

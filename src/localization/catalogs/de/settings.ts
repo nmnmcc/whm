@@ -177,6 +177,10 @@ export const settings: Messages["settings"] = {
       label: "Kontakt für alle Domains",
       help: "Wer sich für die Registrierungsstellen um Verwaltung, Technik und Rechnungen aller Domains kümmert. Ist niemand eingetragen, ist das der Inhaber der jeweiligen Domain.",
     },
+    lateRenewals: {
+      label: "Abgelaufene Domains lassen sich noch verlängern",
+      help: "So lange, wie ihre Endung es vorsieht, und mit den Gebühren, die bei ihr stehen. Sonst ist eine Domain hier am Tag nach ihrem Ablauf verloren.",
+    },
     customersRelease: {
       label: "Kundenkonten dürfen Domains übergeben",
       help: "Britische Domains gehen an das Tag eines anderen Registrars. Sonst kann das nur das Team.",

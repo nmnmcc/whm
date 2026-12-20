@@ -70,6 +70,12 @@ export const store: CustomerTexts["store"] = {
     register: "Enregistrement",
     transfer: "Transfert",
     renew: "Renouvellement",
+    late: {
+      title: "Renouvellement après expiration",
+      none: "Impossible",
+      usual: (days) => `${days} au prix habituel`,
+      withFee: (days, fee) => `${days} avec des frais de ${fee}`,
+    },
     prices: "Prix des noms de domaine pour un an",
     noExtensions: "Nous ne proposons pas de noms de domaine pour le moment.",
     noExtension: "Nous ne proposons pas cette extension.",
@@ -80,8 +86,11 @@ export const store: CustomerTexts["store"] = {
     authCode: "Code de transfert",
     authCodeHint: "Votre prestataire actuel vous le fournit. On l’appelle aussi code d’autorisation ou code EPP.",
     years: "Durée",
-    idProtection: "Protection des données du titulaire",
-    idProtectionHint: "Votre nom et votre adresse ne figurent pas dans l’annuaire public.",
+    extraHints: {
+      idProtection: "Votre nom et votre adresse ne figurent pas dans l’annuaire public.",
+      records: "Vous décidez où mène votre domaine : vers un site, un serveur de messagerie ou ailleurs.",
+      forwards: "Les e-mails envoyés aux adresses de votre domaine arrivent dans une boîte que vous avez déjà.",
+    },
     transferTo: (name: string, company: string): string => `Transférer ${name} chez ${company}`,
     transferHint:
       "Déverrouillez d’abord le nom de domaine chez votre prestataire actuel et demandez-lui le code de transfert. Votre site et vos e-mails continuent de fonctionner.",

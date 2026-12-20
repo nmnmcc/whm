@@ -165,10 +165,21 @@ export const catalog = {
     groupPricesHint:
       "Where a field is empty, the group pays what everyone pays. Its discount comes off these prices too.",
     perYear: "For one year, in your default currency",
-    idProtection: "Can hide the owner",
-    idProtectionHint: "Only if the registrar offers that for this extension.",
     authCodeRequired: "Transfers need a code",
     authCodeHint: "Customers get it from the registrar where the domain is now.",
-    graceDays: "Can still be renewed after it expired",
+    fees: "Extras and late renewals",
+    feesHint:
+      "What is left empty is not offered: the extra cannot be ordered, and a domain in redemption cannot be renewed. The grace period then costs nothing more. With 0 an extra is free.",
+    groupFees: (name: string) => `Extras and late renewals for ${name}`,
+    fee: "Price",
+    extraFee: (name: string) => `${name}, per year`,
+    graceFee: "Fee in the grace period",
+    redemptionFee: "Fee in redemption",
+    graceDays: "Grace period",
+    graceDaysHint: (days: string) =>
+      `In it an expired domain can be renewed like any other. If this is empty: ${days}. With 0 there is none.`,
+    redemptionDays: "Redemption",
+    redemptionDaysHint: (days: string) =>
+      `After the grace period the registry wants more to give a domain back. If this is empty: ${days}. There is none without a fee.`,
   },
 };

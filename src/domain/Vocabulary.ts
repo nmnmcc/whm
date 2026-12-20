@@ -52,6 +52,8 @@ export const InvoiceItemKind = Schema.Literals([
   "domain_register",
   "domain_transfer",
   "domain_renew",
+  "domain_late",
+  "domain_extra",
   "upgrade",
   "late_fee",
   "funds",
@@ -82,12 +84,17 @@ export type CancelKind = typeof CancelKind.Type;
 export const DomainKind = Schema.Literals(["register", "transfer"]);
 export type DomainKind = typeof DomainKind.Type;
 
-/** In its `grace` period an expired domain can still be renewed. */
+/**
+ * In its `grace` period an expired domain can still be renewed like any other.
+ * In `redemption` the registry is about to delete it, and wants more to give
+ * it back.
+ */
 export const DomainStatus = Schema.Literals([
   "pending",
   "pending_transfer",
   "active",
   "grace",
+  "redemption",
   "expired",
   "cancelled",
   "transferred_away",
@@ -96,8 +103,16 @@ export const DomainStatus = Schema.Literals([
 export type DomainStatus = typeof DomainStatus.Type;
 
 /** A domain that exists for its customer and is therefore billed. */
-export const LiveDomainStatus = DomainStatus.pick(["active", "grace"]);
+export const LiveDomainStatus = DomainStatus.pick(["active", "grace", "redemption"]);
 export const isLiveDomain = Schema.is(LiveDomainStatus);
+
+/** What a domain can have beside its name, each for a price of its own. Their names are those of the abilities of registrars. */
+export const DomainExtra = Schema.Literals(["idProtection", "records", "forwards"]);
+export type DomainExtra = typeof DomainExtra.Type;
+
+/** A `pending` one waits for its payment. */
+export const ExtraStatus = Schema.Literals(["pending", "active", "ended"]);
+export type ExtraStatus = typeof ExtraStatus.Type;
 
 export const TicketStatus = Schema.Literals(["open", "answered", "customer_reply", "on_hold", "in_progress", "closed"]);
 export type TicketStatus = typeof TicketStatus.Type;

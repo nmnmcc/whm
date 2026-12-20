@@ -15,9 +15,9 @@ import type { Wanted } from "./Trial.ts";
 export const Source = Schema.Literals(["register", "transfer", "own"]);
 export type Source = typeof Source.Type;
 
-const { authCode, idProtection, name, years } = CartDomain.fields;
+const { authCode, extras, name, years } = CartDomain.fields;
 
-const Domain = Schema.Struct({ source: Source, name, years, authCode, idProtection });
+const Domain = Schema.Struct({ source: Source, name, years, authCode, extras });
 
 /** What was chosen for an option. None of it means that the option is switched off. */
 const Setting = Schema.Struct({
@@ -61,7 +61,7 @@ export const usual = ({ offers, options, requireDomain }: StoreProduct): Written
     ]),
   ),
   addons: [],
-  domain: requireDomain ? { source: "register", name: "", years: 1, authCode: null, idProtection: false } : null,
+  domain: requireDomain ? { source: "register", name: "", years: 1, authCode: null, extras: [] } : null,
 });
 
 const productOf = (

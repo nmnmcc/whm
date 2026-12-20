@@ -164,10 +164,21 @@ export const catalog: StaffTexts["catalog"] = {
     groupPrices: (name: string) => `${name} 向けの料金`,
     groupPricesHint: "空欄の場合は、通常の料金が適用されます。グループの割引は、この料金にも適用されます。",
     perYear: "1 年分、既定の通貨での料金です",
-    idProtection: "登録者情報を非公開にできる",
-    idProtectionHint: "レジストラがこの拡張子で対応している場合のみ選んでください。",
     authCodeRequired: "移管にコードが必要",
     authCodeHint: "顧客が現在のレジストラから取得します。",
-    graceDays: "期限後に更新できる期間",
+    fees: "追加オプションと期限後の更新",
+    feesHint:
+      "空欄のものは提供されません。追加追加オプションは注文できず、請戻期間中のドメインは更新できません。猶予期間中の追加料金はなくなります。0 にすると追加オプションは無料です。",
+    groupFees: (name) => `${name} の追加オプションと期限後の更新`,
+    fee: "料金",
+    extraFee: (name) => `${name}（年額）`,
+    graceFee: "猶予期間中の手数料",
+    redemptionFee: "請戻期間中の手数料",
+    graceDays: "猶予期間",
+    graceDaysHint: (days) =>
+      `この間は、期限切れのドメインも通常どおり更新できます。空欄の場合は ${days}、0 の場合は猶予なしです。`,
+    redemptionDays: "請戻期間",
+    redemptionDaysHint: (days) =>
+      `猶予期間が過ぎると、レジストリはドメインを戻すのに追加料金を求めます。空欄の場合は ${days}です。手数料を設定しなければ請戻はできません。`,
   },
 };

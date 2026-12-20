@@ -18,6 +18,10 @@ export const invoice: Messages["invoice"] = {
   quote: (number, subject) => `見積書 ${number}：${subject}`,
   times: (count, what) => `${what} × ${count}`,
   lateFee: "支払遅延手数料",
+  late: {
+    grace: (domain) => `${domain} の期限後更新の手数料`,
+    redemption: (domain) => `${domain} の請戻手数料`,
+  },
   funds: "アカウント残高のチャージ",
 };
 
@@ -131,11 +135,18 @@ export const activity: Messages["activity"] = (format) => ({
       authCode: `ドメイン ${format.host(domain)} の認証コードを取得`,
       contacts: `ドメイン ${format.host(domain)} の連絡先を変更`,
       verification: `ドメイン ${format.host(domain)} の登録者にメールアドレスの確認を依頼`,
+      records: `ドメイン ${format.host(domain)} の DNS レコードを変更`,
+      forwards: `ドメイン ${format.host(domain)} のメール転送を変更`,
+      idProtection: `ドメイン ${format.host(domain)} の登録者情報の非公開を設定`,
       hosts: `ドメイン ${format.host(domain)} のネームサーバー名の登録を変更`,
       release: `ドメイン ${format.host(domain)} をほかのレジストラに引き渡し`,
       removal: `ドメイン ${format.host(domain)} の削除を依頼`,
     })[action],
   AutoRenewChanged: ({ domain, on }) => `ドメイン ${format.host(domain)} の自動更新を${on ? "有効化" : "無効化"}`,
+  DomainExtraOrdered: ({ domain, extra }) =>
+    `ドメイン ${format.host(domain)} に「${vocabulary.domainExtra[extra]}」を注文`,
+  DomainExtraEnded: ({ domain, endsOn, extra }) =>
+    `ドメイン ${format.host(domain)} の「${vocabulary.domainExtra[extra]}」は ${format.day(endsOn)} に終了`,
   AffiliateJoined: () => "アフィリエイトプログラムに参加",
   CommissionPaid: ({ amount }) => `報酬 ${format.money(amount)} を残高に振替`,
   CommissionApproved: ({ amount }) => `報酬 ${format.money(amount)} を承認`,

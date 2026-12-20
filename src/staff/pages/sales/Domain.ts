@@ -11,10 +11,11 @@ import { PartyLines } from "#components/PartyLines";
 import { Day, Facts, Moment } from "#components/Show";
 import { DomainBadge } from "#components/Status";
 import { Table } from "#components/Table";
-import { Words } from "#components/Words";
-import type { DomainNotice } from "#domain/Domains";
+import { Words, type Wording } from "#components/Words";
+import type { DomainExtraView, DomainNotice } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
 import { nameOf } from "#domain/Registrant";
+import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
 
 import { commands, queries } from "../../Client.ts";
@@ -50,6 +51,19 @@ const unsent: Mail = { recipient: "", sentAt: null, error: null };
 const proofsOf = ({ mails, ...notice }: DomainNotice) => {
   const proofs: ReadonlyArray<Mail> = Array.isReadonlyArrayEmpty(mails) ? [unsent] : mails;
   return Array.map(proofs, (mail) => ({ ...notice, mail }));
+};
+
+/** An extra with its price, and what becomes of it. */
+const ExtraLine = (
+  { format, messages }: Wording,
+  own: StaffTexts["sales"]["domain"],
+  { endsOn, extra, status, yearly }: DomainExtraView,
+): string => {
+  const { domainExtra, extraStatus } = messages.vocabulary;
+  return format.list([
+    own.extra(domainExtra[extra], format.money(yearly)),
+    endsOn === null ? extraStatus[status] : own.endsOn(format.day(endsOn)),
+  ]);
 };
 
 const Message = UiSchema.TaggedEnum({ Finished: {} });
@@ -116,7 +130,16 @@ export const Domain = Html.component({
                   ? null
                   : h.div(...Array.map(domain.nameservers, (host) => h.div.key(host).children(host))),
               ],
-              [own.idProtection, domain.idProtection ? common.yes : common.no],
+              [
+                own.extras,
+                Array.isReadonlyArrayEmpty(domain.extras)
+                  ? null
+                  : h.div(
+                      ...Array.map(domain.extras, (extra) =>
+                        h.div.key(extra.extra).children(ExtraLine(words, own, extra)),
+                      ),
+                    ),
+              ],
               [sales.notes, domain.notes === "" ? null : h.span.class("written").children(domain.notes)],
             ]),
             h.a

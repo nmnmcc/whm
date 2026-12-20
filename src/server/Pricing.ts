@@ -14,13 +14,15 @@ import type { Choice, Choices } from "#domain/Choice";
 import * as Cycle from "#domain/Cycle";
 import * as Discount from "#domain/Discount";
 import { Refused } from "#domain/Errors";
-import type { DomainPrices } from "#domain/Extensions";
+import { type DomainFees, type DomainPrices, type LateTerm, usualPeriods } from "#domain/Extensions";
 import type { AddonId, CustomerGroupId, CustomerId, OptionValueId, ProductId } from "#domain/Ids";
+import { canHave, type RegistrarName } from "#domain/Modules";
 import type { PromotionCode } from "#domain/Promotions";
 import * as Proration from "#domain/Proration";
 import type * as Rate from "#domain/Rate";
 import * as Tax from "#domain/Tax";
 import { type CurrencyCode, type Extension, extensionOf, type HostName, type Slug } from "#domain/Text";
+import { DomainExtra } from "#domain/Vocabulary";
 
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -413,23 +415,52 @@ const pricedProduct = Effect.fn("Pricing.product")(function* (
 });
 export type PricedProduct = Effect.Success<ReturnType<typeof pricedProduct>>;
 
-/** The prices by years. Where there is none for the group of the buyer, which comes first, the one for everyone counts. */
+/** One of the prices for the group of the buyer, which come first. Where there is none, the one for everyone counts. */
+const firstPrice = <Name extends string>(
+  found: ReadonlyArray<Readonly<Record<Name, Amount.Amount | null>>>,
+  name: Name,
+): Amount.Amount | null =>
+  pipe(
+    Array.map(found, (prices) => prices[name]),
+    Array.findFirst(Predicate.isNotNull),
+    Option.getOrNull,
+  );
+
 const pricesFor = (prices: ReadonlyArray<DomainPrices>): ReadonlyArray<DomainPrices> =>
   pipe(
     prices,
     Array.groupBy(({ years }) => `${years}`),
     Record.values,
-    Array.map((found) => {
-      const firstOf = (name: "register" | "renew" | "transfer") =>
-        pipe(Array.map(found, Struct.get(name)), Array.findFirst(Predicate.isNotNull), Option.getOrNull);
-      return {
-        years: found[0].years,
-        register: firstOf("register"),
-        transfer: firstOf("transfer"),
-        renew: firstOf("renew"),
-      };
-    }),
+    Array.map((found) => ({
+      years: found[0].years,
+      register: firstPrice(found, "register"),
+      transfer: firstPrice(found, "transfer"),
+      renew: firstPrice(found, "renew"),
+    })),
   );
+
+const feesFor = (fees: ReadonlyArray<DomainFees>): DomainFees => ({
+  idProtection: firstPrice(fees, "idProtection"),
+  records: firstPrice(fees, "records"),
+  forwards: firstPrice(fees, "forwards"),
+  grace: firstPrice(fees, "grace"),
+  redemption: firstPrice(fees, "redemption"),
+});
+
+/** What an expired domain goes through here, with the fees before any discount. */
+const lateFor = (
+  { graceDays, redemptionDays, tld }: typeof tables.tlds.$inferSelect,
+  { grace, redemption }: DomainFees,
+): ReadonlyArray<LateTerm> => {
+  const usual = usualPeriods(tld);
+  const terms: ReadonlyArray<LateTerm> = [
+    { stage: "grace", days: graceDays ?? usual.graceDays, fee: grace ?? Amount.zero },
+    ...(Predicate.isNull(redemption)
+      ? []
+      : [{ stage: "redemption" as const, days: redemptionDays ?? usual.redemptionDays, fee: redemption }]),
+  ];
+  return Array.filter(terms, ({ days }) => days > 0);
+};
 
 /**
  * The extensions on sale with what their domains cost the buyer before any
@@ -440,19 +471,57 @@ export const findExtensions = Effect.fn("Pricing.findExtensions")(function* (
   extensions?: ReadonlyArray<Extension>,
 ) {
   const { read } = yield* Database;
+  const { settings } = yield* Office;
+  const where = { currency, OR: [{ groupId: { isNull: true as const } }, ...(groupId === null ? [] : [{ groupId }])] };
   const found = yield* read.query.tlds.findMany({
     ...(extensions === undefined ? {} : { where: { tld: { in: [...extensions] } } }),
     with: {
-      prices: {
-        where: { currency, OR: [{ groupId: { isNull: true } }, ...(groupId === null ? [] : [{ groupId }])] },
-        orderBy: { years: "asc", groupId: "asc" },
-      },
+      prices: { where, orderBy: { years: "asc", groupId: "asc" } },
+      fees: { where, orderBy: { groupId: "asc" } },
     },
     orderBy: { position: "asc", tld: "asc" },
   });
-  return Array.map(found, ({ prices, ...extension }) => ({ ...extension, prices: pricesFor(prices) }));
+  return Array.map(found, ({ fees: all, prices, ...extension }) => {
+    const fees = feesFor(all);
+    return {
+      ...extension,
+      prices: pricesFor(prices),
+      fees,
+      late: settings.lateRenewals ? lateFor(extension, fees) : [],
+    };
+  });
 });
 type OfferedExtension = Effect.Success<ReturnType<typeof findExtensions>>[number];
+
+/** An extension that a domain here has, whether or not it is still sold. */
+export const findExtension = (buyer: Pick<Buyer, "currency" | "groupId">, extension: Extension) =>
+  known(first(findExtensions(buyer, [extension])));
+
+/** What the domains of an extension can have beside their name at a registrar, with what a year of it costs before any discount. */
+export const extrasAt = (
+  registrar: RegistrarName | null,
+  { fees }: Pick<OfferedExtension, "fees">,
+): ReadonlyArray<{ readonly extra: DomainExtra; readonly price: Amount.Amount }> =>
+  Array.flatMap(DomainExtra.literals, (extra) => {
+    const price = fees[extra];
+    return Predicate.isNull(price) || !canHave(registrar, extra) ? [] : [{ extra, price }];
+  });
+
+/** The line for an extra of a domain during a period. */
+export const extraLine = Effect.fnUntraced(function* (
+  wording: Wording,
+  { extra, name, period }: { readonly extra: DomainExtra; readonly name: HostName; readonly period: Cycle.Period },
+  amount: Amount.Amount,
+) {
+  const { settings } = yield* Office;
+  return {
+    kind: "domain_extra",
+    description: during(wording, named(wording, wording.messages.vocabulary.domainExtra[extra], name), period),
+    amount,
+    taxable: settings.taxDomains,
+    period,
+  } as const;
+});
 
 const pricedDomain = Effect.fn("Pricing.domain")(function* (
   offered: ReadonlyArray<OfferedExtension>,
@@ -478,13 +547,32 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
   if (item.kind === "transfer" && tld.authCodeRequired && Predicate.isNull(item.authCode)) {
     return yield* refuse("auth_code_required");
   }
-  const end = CalendarDate.addMonths(today, 12 * item.years, CalendarDate.dayOfMonth(today));
+  const period = { start: today, end: CalendarDate.addYears(today, item.years) };
+  const offeredExtras = extrasAt(tld.registrar, tld);
+  const extras = yield* Effect.forEach(item.extras, (extra) =>
+    Option.match(
+      Array.findFirst(offeredExtras, (one) => one.extra === extra),
+      {
+        onNone: () => refuse("domain_extra_not_offered"),
+        onSome: ({ price: yearly }) =>
+          Effect.map(
+            extraLine(
+              buyer.wording,
+              { extra, name: item.name, period },
+              Amount.times(Discount.charged(yearly, buyer.discount), item.years),
+            ),
+            (line) => ({ extra, recurringAmount: Discount.agree(yearly), line }),
+          ),
+      },
+    ),
+  );
   return {
     item,
     tld,
+    extras,
     firstAmount: amount,
     recurringAmount: Discount.agree(price.renew ?? full),
-    period: { start: today, end },
+    period,
     line: {
       kind: ({ register: "domain_register", transfer: "domain_transfer" } as const)[item.kind],
       description: { register: messages.invoice.registration, transfer: messages.invoice.transfer }[item.kind](
@@ -493,7 +581,7 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
       ),
       amount,
       taxable: settings.taxDomains,
-      period: { start: today, end },
+      period,
     },
   };
 });
@@ -540,7 +628,7 @@ export const cart = Effect.fn("Pricing.cart")(function* (given: Cart, buyer: Buy
   const policy = yield* taxPolicy(buyer, buyer.wording);
   const lines = [
     ...Array.flatMap(products, ({ lines: own, addons }) => [...own, ...Array.map(addons, Struct.get("line"))]),
-    ...Array.map(domains, Struct.get("line")),
+    ...Array.flatMap(domains, ({ extras, line }) => [line, ...Array.map(extras, Struct.get("line"))]),
   ];
   return {
     products,

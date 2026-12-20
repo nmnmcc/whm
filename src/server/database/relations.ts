@@ -51,8 +51,9 @@ export const relations = defineRelations(schema, (r) => ({
     addon: r.one.addons({ from: r.prices.addonId, to: r.addons.id }),
     value: r.one.optionValues({ from: r.prices.valueId, to: r.optionValues.id }),
   },
-  tlds: { prices: r.many.tldPrices() },
+  tlds: { prices: r.many.tldPrices(), fees: r.many.tldFees() },
   tldPrices: { extension: r.one.tlds({ from: r.tldPrices.tld, to: r.tlds.tld, optional: false }) },
+  tldFees: { extension: r.one.tlds({ from: r.tldFees.tld, to: r.tlds.tld, optional: false }) },
   promotions: {
     products: r.many.products({
       from: r.promotions.id.through(r.promotionProducts.promotionId),
@@ -80,6 +81,7 @@ export const relations = defineRelations(schema, (r) => ({
   invoiceItems: {
     invoice: r.one.invoices({ from: r.invoiceItems.invoiceId, to: r.invoices.id, optional: false }),
     upgrade: r.one.upgrades({ from: r.invoiceItems.upgradeId, to: r.upgrades.id }),
+    domainExtra: r.one.domainExtras({ from: r.invoiceItems.domainExtraId, to: r.domainExtras.id }),
   },
   transactions: {
     invoice: r.one.invoices({ from: r.transactions.invoiceId, to: r.invoices.id, optional: false }),
@@ -128,6 +130,11 @@ export const relations = defineRelations(schema, (r) => ({
     order: r.one.orders({ from: r.domains.orderId, to: r.orders.id }),
     tld: r.one.tlds({ from: r.domains.extension, to: r.tlds.tld, optional: false }),
     notices: r.many.domainNotices(),
+    extras: r.many.domainExtras(),
+  },
+  domainExtras: {
+    domain: r.one.domains({ from: r.domainExtras.domainId, to: r.domains.id, optional: false }),
+    lines: r.many.invoiceItems(),
   },
   domainNotices: {
     domain: r.one.domains({ from: r.domainNotices.domainId, to: r.domains.id, optional: false }),

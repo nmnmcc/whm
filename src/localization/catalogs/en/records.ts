@@ -23,6 +23,10 @@ export const invoice: Messages["invoice"] = {
   quote: (number, subject) => `Quote ${number}: ${subject}`,
   times: (count, what) => `${count} × ${what}`,
   lateFee: "Fee for late payment",
+  late: {
+    grace: (domain) => `Fee for the late renewal of ${domain}`,
+    redemption: (domain) => `Fee for getting ${domain} back`,
+  },
   funds: "Account credit",
 };
 
@@ -106,6 +110,9 @@ export const activity: Messages["activity"] = (format) => ({
       authCode: `Requested the transfer code of ${format.host(domain)}`,
       contacts: `Changed the contacts of ${format.host(domain)}`,
       verification: `Asked the registrant of ${format.host(domain)} to confirm their e-mail address`,
+      records: `Changed the DNS records of ${format.host(domain)}`,
+      forwards: `Changed the e-mail forwarding of ${format.host(domain)}`,
+      idProtection: `Set the ID protection of ${format.host(domain)}`,
       hosts: `Changed the name servers below ${format.host(domain)}`,
       release: `Handed ${format.host(domain)} over to another registrar`,
       removal: `Had ${format.host(domain)} deleted`,
@@ -114,6 +121,9 @@ export const activity: Messages["activity"] = (format) => ({
     on
       ? `Turned on automatic renewal of ${format.host(domain)}`
       : `Turned off automatic renewal of ${format.host(domain)}`,
+  DomainExtraOrdered: ({ domain, extra }) => `Ordered ${vocabulary.domainExtra[extra]} for ${format.host(domain)}`,
+  DomainExtraEnded: ({ domain, endsOn, extra }) =>
+    `${vocabulary.domainExtra[extra]} of ${format.host(domain)} ends on ${format.day(endsOn)}`,
   AffiliateJoined: () => "Joined the affiliate programme",
   CommissionPaid: ({ amount }) => `Paid out ${format.money(amount)} of commission as credit`,
   CommissionApproved: ({ amount }) => `Approved ${format.money(amount)} of commission`,

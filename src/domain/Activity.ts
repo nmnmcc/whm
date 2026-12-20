@@ -4,11 +4,12 @@
  */
 import { Schema } from "effect";
 
+import { CalendarDate } from "./CalendarDate.ts";
 import { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "./Ids.ts";
 import { Task } from "./Job.ts";
 import { Money } from "./Money.ts";
 import { HostName } from "./Text.ts";
-import { CancelKind } from "./Vocabulary.ts";
+import { CancelKind, DomainExtra } from "./Vocabulary.ts";
 
 /** What is done to the account of a service at its panel. */
 export const ServiceAction = Schema.Literals([
@@ -34,6 +35,9 @@ export const DomainAction = Schema.Literals([
   "authCode",
   "contacts",
   "verification",
+  "records",
+  "forwards",
+  "idProtection",
   "hosts",
   "release",
   "removal",
@@ -120,6 +124,8 @@ export const Activity = Schema.TaggedUnion({
   DomainEdited: Domain,
   DomainActed: { ...Domain, action: DomainAction },
   AutoRenewChanged: { ...Domain, on: Schema.Boolean },
+  DomainExtraOrdered: { ...Domain, extra: DomainExtra },
+  DomainExtraEnded: { ...Domain, extra: DomainExtra, endsOn: CalendarDate },
 
   AffiliateJoined: {},
   CommissionPaid: { amount: Money },

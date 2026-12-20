@@ -130,7 +130,12 @@ export const sales: StaffTexts["sales"] = {
     turnOff: "Desativar",
     turnOffQuestion: (name: string) => `Não renovar mais ${name}?`,
     turnOffConsequence: "As faturas de renovação em aberto são retiradas, e o domínio expira ao fim do período.",
-    idProtection: "Proteção dos dados do titular",
+    extras: "Adicionais",
+    extra: (name, price) => `${name} por ${price} ao ano`,
+    endsOn: (day) => `termina em ${day}`,
+    extraPrice: (name) => `${name}, por ano`,
+    extraPriceHint:
+      "Antes do desconto do grupo de clientes. Vazio se o domínio não tiver. Nada é cobrado pelo período atual.",
     nameservers: "Servidores de nomes",
     nameserversHint:
       "Pelo menos dois, um por linha. Pode levar algumas horas até que os novos sejam conhecidos em toda a internet.",
@@ -172,7 +177,7 @@ export const sales: StaffTexts["sales"] = {
     showAuthCode: "Mostrar o código de transferência",
     mailed: "O registrador envia o código por e-mail ao titular.",
     edit: "Editar o domínio",
-    editHint: "Isso muda só os dados daqui, e nada no registrador.",
+    editHint: "Isso muda só os dados daqui. No registrador, só os adicionais mudam.",
     byHand: "Nenhum, gestão manual",
     years: "Anos por renovação",
   },

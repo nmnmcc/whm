@@ -22,6 +22,10 @@ export const invoice: Messages["invoice"] = {
   quote: (number, subject) => `Devis ${number} : ${subject}`,
   times: (count, what) => `${count} × ${what}`,
   lateFee: "Frais de retard de paiement",
+  late: {
+    grace: (domain) => `Frais pour le renouvellement tardif de ${domain}`,
+    redemption: (domain) => `Frais pour la récupération de ${domain}`,
+  },
   funds: "Crédit du compte",
 };
 
@@ -135,12 +139,19 @@ export const activity: Messages["activity"] = (format) => ({
       authCode: `Obtention du code de transfert du domaine ${format.host(domain)}`,
       contacts: `Modification des contacts du domaine ${format.host(domain)}`,
       verification: `Demande au titulaire du domaine ${format.host(domain)} de confirmer son adresse e-mail`,
+      records: `Modification des enregistrements DNS du domaine ${format.host(domain)}`,
+      forwards: `Modification de la redirection d’e-mails du domaine ${format.host(domain)}`,
+      idProtection: `Réglage de la protection des données du titulaire du domaine ${format.host(domain)}`,
       hosts: `Modification des serveurs de noms sous le domaine ${format.host(domain)}`,
       release: `Remise du domaine ${format.host(domain)} à un autre bureau d’enregistrement`,
       removal: `Suppression du domaine ${format.host(domain)} demandée`,
     })[action],
   AutoRenewChanged: ({ domain, on }) =>
     `${on ? "Activation" : "Désactivation"} du renouvellement automatique du domaine ${format.host(domain)}`,
+  DomainExtraOrdered: ({ domain, extra }) =>
+    `Commande de l’option « ${vocabulary.domainExtra[extra]} » pour le domaine ${format.host(domain)}`,
+  DomainExtraEnded: ({ domain, endsOn, extra }) =>
+    `Fin de l’option « ${vocabulary.domainExtra[extra]} » du domaine ${format.host(domain)} le ${format.day(endsOn)}`,
   AffiliateJoined: () => "Adhésion au programme d’affiliation",
   CommissionPaid: ({ amount }) => `Versement de ${format.money(amount)} de commission en crédit`,
   CommissionApproved: ({ amount }) => `Validation de ${format.money(amount)} de commission`,

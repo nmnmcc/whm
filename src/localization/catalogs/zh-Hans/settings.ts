@@ -105,6 +105,10 @@ export const settings: Messages["settings"] = {
       label: "所有域名的联系人",
       help: "在注册局负责所有域名的管理、技术和付款事宜的人。如果留空，则由各域名的注册人负责。",
     },
+    lateRenewals: {
+      label: "过期域名仍可续费",
+      help: "在其后缀规定的期限内可续费，并收取该后缀设定的费用。否则域名在到期次日即视为失效。",
+    },
     customersRelease: {
       label: "允许客户自行移交域名",
       help: "将英国的域名移交到其他注册商的标签。关闭后只有员工可以操作。",

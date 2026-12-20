@@ -175,8 +175,43 @@ lifted by staff.
 only touches services that whm suspended for late payment and that are still not paid. It has to be later than the
 suspension.
 
-Domains are not suspended. One that is not renewed expires at the registrar. whm then shows it as in its grace period for as
-many days as its extension says, in which it can still be renewed, and as expired after that.
+Domains are not suspended. [What becomes of one that is not renewed](#domains-that-expire) depends on its extension.
+
+## Extras of domains
+
+A domain can have more than its name: its registrant can be hidden (**ID protection**), and where your registrar offers it,
+customers can keep **DNS records** there and have mail forwarded (**E-mail forwarding**). **Catalog → Domain extensions** has a
+price per year for each. 0 gives an extra away, and one without a price is not offered.
+
+- Customers choose extras when they order a domain, or later at the domain. Later, they pay the share of the price, by days,
+  until the domain is renewed. An extra is switched on once it is paid.
+- From then on it is invoiced with each renewal of the domain, at the price that was agreed when it was ordered.
+- A customer who cancels an extra has it until the domain is renewed the next time, and one that is free ends at once.
+- When forwarding ends, whm deletes the forwards at the registrar. Records stay as they are, so that nothing breaks, but
+  they cannot be changed any more.
+
+Staff give a domain extras at a price of their own with **Edit the domain**. Nothing is invoiced for the time until the next
+renewal then.
+
+## Domains that expire
+
+A domain that is not renewed goes through two periods at its registry, which can be as long as nothing. whm knows how long
+they usually are, and each extension can have other days:
+
+| Period       | What it means                                             | What whm charges                                         |
+| ------------ | --------------------------------------------------------- | -------------------------------------------------------- |
+| Grace period | The domain is renewed like any other                      | The renewal, and the **Fee in the grace period**, if any |
+| Redemption   | The registry is about to delete it, and wants more for it | The renewal, and the **Fee in redemption**               |
+
+Without a fee for the redemption, a domain is lost here when its grace period is over, as you would pay for getting it back.
+
+When a period with a fee begins, whm takes the unpaid renewal off its invoice, and writes a new one for it with the fee.
+Nobody is charged automatically for a redemption: the customer pays that invoice, or loses the domain. When the last day is
+over, the renewal is taken off its invoice, or the invoice is cancelled if nothing else is on it, the domain is **Expired**, and
+the customer gets a mail.
+
+**Setup → Settings → Domains → Expired domains can still be renewed** switches all of that off. The store shows until when and
+for which fee a domain can still be renewed beside the prices of its extension, as ICANN demands.
 
 ## Refunds
 

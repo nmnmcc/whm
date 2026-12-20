@@ -105,6 +105,10 @@ export const settings: Messages["settings"] = {
       label: "所有網域的聯絡人",
       help: "在註冊局負責所有網域的管理、技術和付款事宜的人。如留空，則由各網域的註冊人負責。",
     },
+    lateRenewals: {
+      label: "過期網域仍可續費",
+      help: "在其後綴規定的期限內可續費，並收取該後綴設定的費用。否則網域在到期隔日即視為失效。",
+    },
     customersRelease: {
       label: "允許客戶自行移交網域",
       help: "將英國的網域移交至其他註冊商的標籤。關閉後只有員工可以操作。",

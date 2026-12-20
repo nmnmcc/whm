@@ -67,6 +67,7 @@ export const DomainBadge = badge<DomainStatus>((names) => names.domainStatus, {
   pending_transfer: "warn",
   active: "good",
   grace: "bad",
+  redemption: "bad",
   expired: "bad",
   cancelled: "quiet",
   transferred_away: "quiet",

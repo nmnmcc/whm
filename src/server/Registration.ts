@@ -14,6 +14,7 @@ import type { DomainJob } from "#domain/Job";
 import type { RegistrarName } from "#domain/Modules";
 import { inRoles, onlyRegistrant } from "#domain/Registrant";
 import { extensionOf, type HostName } from "#domain/Text";
+import { LiveDomainStatus } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -23,14 +24,15 @@ import { mailCustomer, registrar as orderWork } from "./Jobs.ts";
 import * as Management from "./Management.ts";
 import * as Modules from "./Modules.ts";
 import { inquiry, Office } from "./Operation.ts";
-import { consult, domainAt, inState, perform, type Subject } from "./Registrars.ts";
+import { consult, domainAt, inState, offered, perform, type Subject } from "./Registrars.ts";
 import { Vault } from "./security/Vault.ts";
 
 /** What the registrar is told of a new domain. */
 const orderOf = Effect.fnUntraced(function* (domain: Domains.Domain) {
   const { settings, today } = yield* Office;
   return {
-    ...Struct.pick(domain, ["name", "years", "idProtection"]),
+    ...Struct.pick(domain, ["name", "years"]),
+    idProtection: Domains.has(domain, "idProtection"),
     contacts: inRoles(onlyRegistrant(domain.registrant), settings.domainContact),
     premium: null,
     language: null,
@@ -93,6 +95,9 @@ export const renew = (subject: Subject) =>
     begin: (domain) => Effect.succeed(domain),
     ask: (registrar, domain) =>
       Effect.gen(function* () {
+        if (domain.status === "redemption") {
+          yield* Effect.flatMap(offered(registrar.restore), (restore) => restore(domain.name, null));
+        }
         const before = yield* registrar.find(domain.name);
         const expiresOn = before.expiresOn ?? domain.expiresOn ?? domain.nextDue;
         const years = Domains.yearsOwed(expiresOn, domain.nextDue);
@@ -166,6 +171,8 @@ const jobs = {
     Effect.flatMap(domainAt(subject), ({ registrant }) =>
       Management.applyContacts(subject, onlyRegistrant(registrant)),
     ),
+  idProtection: Management.applyProtection,
+  forwards: Management.applyForwards,
 } satisfies Record<DomainJob, (subject: Subject) => unknown>;
 
 export const run = Effect.fnUntraced(function* (subject: Subject, job: DomainJob) {
@@ -218,7 +225,7 @@ export const check = Effect.fn("Registration.check")(function* (names: ReadonlyA
         .where(
           and(
             inArray(domains.name, [...names]),
-            inArray(domains.status, ["pending", "pending_transfer", "active", "grace"]),
+            inArray(domains.status, ["pending", "pending_transfer", ...LiveDomainStatus.literals]),
           ),
         ),
       sold: read.select({ tld: tlds.tld, registrar: tlds.registrar }).from(tlds).where(inArray(tlds.tld, extensions)),

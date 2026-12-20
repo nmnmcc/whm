@@ -23,7 +23,7 @@ import {
   type StoreExtensions,
 } from "#domain/Store";
 import { extensionOf, HostName } from "#domain/Text";
-import type { DomainKind } from "#domain/Vocabulary";
+import { DomainExtra, type DomainKind } from "#domain/Vocabulary";
 
 import { ListExtensions } from "./Queries.ts";
 import type { StoreTexts } from "./Shelf.ts";
@@ -45,6 +45,18 @@ const firstTerm = (prices: ReadonlyArray<DomainPrices>, kind: DomainKind | "rene
 /** Such as "€12.00 for 1 year". */
 const termText = ({ format }: Wording, { domain }: StoreTexts, currency: Currency, { price, years }: Term): string =>
   domain.term(format.money({ amount: price, currency }), format.count(years));
+
+/** Such as "ID protection (+ €2.00 per year)". */
+const extraText = (
+  { format, messages }: Wording,
+  texts: StoreTexts,
+  currency: Currency,
+  extra: DomainExtra,
+  price: Amount,
+): string => {
+  const name = messages.vocabulary.domainExtra[extra];
+  return price === 0 ? name : texts.plus(name, texts.price.annually(format.money({ amount: price, currency })));
+};
 
 /** What each extension costs for a year, or for the shortest time that it can be had. */
 export const PriceList = <M>(
@@ -75,6 +87,23 @@ export const PriceList = <M>(
       column(domain.register, "register"),
       column(domain.transfer, "transfer"),
       column(domain.renew, "renew"),
+      {
+        name: domain.late.title,
+        cell: ({ late }) =>
+          Array.isReadonlyArrayEmpty(late)
+            ? domain.late.none
+            : h.div(
+                ...Array.map(late, ({ days, fee, stage }) =>
+                  h.div
+                    .key(stage)
+                    .children(
+                      fee === 0
+                        ? domain.late.usual(words.format.days(days))
+                        : domain.late.withFee(words.format.days(days), words.format.money({ amount: fee, currency })),
+                    ),
+                ),
+              ),
+      },
     ],
     empty: domain.noExtensions,
   });
@@ -134,7 +163,7 @@ interface Chosen<Whole> {
   readonly name: string;
   readonly years: Form.Cell<number, Whole>;
   readonly authCode: Form.Cell<string | null, Whole>;
-  readonly idProtection: Form.Cell<boolean, Whole>;
+  readonly extras: Form.Cell<ReadonlyArray<DomainExtra>, Whole>;
 }
 
 const inText: Form.Notation<number> = {
@@ -149,7 +178,7 @@ export const TermFields = <M, Whole extends object>(
   texts: StoreTexts,
   fields: Fields<M, Whole>,
   look: Look,
-  { authCode, idProtection, kind, name, years }: Chosen<Whole>,
+  { authCode, extras, kind, name, years }: Chosen<Whole>,
 ) => {
   const { domain } = texts;
   const wanted = Option.flatMap(Schema.decodeOption(HostName)(name), extensionOf);
@@ -163,11 +192,17 @@ export const TermFields = <M, Whole extends object>(
               Array.findFirst(extensions, ({ extension }) => extension === wanted.value),
               Option.match({
                 onNone: () => h.p.class("notice notice-warn").children(domain.noExtension),
-                onSome: ({ authCodeRequired, idProtection: canProtect, prices }) => {
+                onSome: ({ authCodeRequired, extras: offered, prices }) => {
                   const terms = termsOf(prices, kind);
                   if (Array.isReadonlyArrayEmpty(terms)) {
                     return h.p.class("notice notice-warn").children(domain.noKind[kind]);
                   }
+                  const priceOf = (extra: DomainExtra) => Array.findFirst(offered, (one) => one.extra === extra);
+                  // What was chosen for another extension stays in sight, so that it can be taken back.
+                  const shown = Array.filter(
+                    DomainExtra.literals,
+                    (extra) => Option.isSome(priceOf(extra)) || Array.contains(extras.value, extra),
+                  );
                   return h.div.class("stack").children(
                     kind === "transfer" &&
                       authCodeRequired &&
@@ -183,8 +218,27 @@ export const TermFields = <M, Whole extends object>(
                         label: termText(words, texts, currency, term),
                       })),
                     }),
-                    canProtect &&
-                      fields.checkbox(idProtection, { label: domain.idProtection, hint: domain.idProtectionHint }),
+                    ...Array.map(shown, (extra) =>
+                      fields.checkbox(
+                        {
+                          path: `${extras.path}.${extra}`,
+                          value: Array.contains(extras.value, extra),
+                          set: (isWanted) =>
+                            extras.set(
+                              isWanted
+                                ? Array.append(extras.value, extra)
+                                : Array.filter(extras.value, (other) => other !== extra),
+                            ),
+                        },
+                        {
+                          label: Option.match(priceOf(extra), {
+                            onNone: () => words.messages.vocabulary.domainExtra[extra],
+                            onSome: ({ price }) => extraText(words, texts, currency, extra, price),
+                          }),
+                          hint: domain.extraHints[extra],
+                        },
+                      ),
+                    ),
                   );
                 },
               }),
@@ -206,6 +260,6 @@ export const usualDomain = (name: HostName, kind: DomainKind): CartDomain => ({
   kind,
   years: 1,
   authCode: null,
-  idProtection: false,
+  extras: [],
   nameservers: [],
 });

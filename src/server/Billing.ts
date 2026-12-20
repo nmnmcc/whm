@@ -20,6 +20,7 @@ import * as Tax from "#domain/Tax";
 
 import { Database, Writer } from "./database/Database.ts";
 import { after, containing, given, matching } from "./database/Search.ts";
+import * as DomainExtras from "./DomainExtras.ts";
 import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
 import { mailCustomer } from "./Jobs.ts";
@@ -159,7 +160,7 @@ const covering = (invoice: Ledger.Invoice) =>
     invoice.items,
     ({ kind, periodStart }) =>
       Predicate.isNotNull(periodStart) &&
-      Array.contains(["service", "addon", "domain_register", "domain_transfer", "domain_renew"], kind),
+      Array.contains(["service", "addon", "domain_register", "domain_transfer", "domain_renew", "domain_extra"], kind),
   );
 
 /** What can be paid back of a payment: no more than is left of it, nor than the invoice and the customer still have. */
@@ -203,15 +204,22 @@ export const write = Effect.fn("Billing.write")(function* ({ due, lines, notes }
   return draft.id;
 });
 
-/** Has something billed again whose line was withdrawn. */
-const rebill = Effect.fnUntraced(function* (line: Invoices.Item) {
+/** Has everything billed again whose lines were withdrawn. */
+const rebill = Effect.fnUntraced(function* (lines: ReadonlyArray<Invoices.Item>) {
   const { read } = yield* Database;
-  const { domainId, serviceAddonId, serviceId } = line;
-  if (Predicate.isNotNull(serviceId)) yield* Services.rebill(yield* Services.serviceFrom(serviceId), [line]);
-  if (Predicate.isNotNull(domainId)) yield* Domains.rebill(yield* Domains.domainFrom(domainId), [line]);
-  if (Predicate.isNull(serviceAddonId)) return;
-  const addon = yield* known(read.query.serviceAddons.findFirst({ where: { id: serviceAddonId } }));
-  yield* Services.rebillAddon(addon, [line]);
+  yield* Effect.forEach(
+    lines,
+    Effect.fnUntraced(function* (line) {
+      const { domainExtraId, domainId, serviceAddonId, serviceId } = line;
+      if (Predicate.isNotNull(serviceId)) yield* Services.rebill(yield* Services.serviceFrom(serviceId), [line]);
+      if (Predicate.isNotNull(domainId)) yield* Domains.rebill(yield* Domains.domainFrom(domainId), [line]);
+      if (Predicate.isNotNull(domainExtraId)) yield* DomainExtras.dropped(domainExtraId, line, lines);
+      if (Predicate.isNull(serviceAddonId)) return;
+      const addon = yield* known(read.query.serviceAddons.findFirst({ where: { id: serviceAddonId } }));
+      yield* Services.rebillAddon(addon, [line]);
+    }),
+    { discard: true },
+  );
 });
 
 /**
@@ -223,14 +231,15 @@ export const edit = Effect.fn("Billing.edit")(function* (id: InvoiceId, input: I
   const invoice = yield* Ledger.invoiceOf(id);
   yield* Invoices.edit({ id, ...input });
   const removed = Array.filter(covering(invoice), (item) => !Array.some(input.lines, (line) => line.id === item.id));
-  yield* Effect.forEach(removed, rebill, { discard: true });
+  yield* rebill(removed);
 });
 
 /** Gives the customer what a line was for, whose invoice was waived. */
-const give = Effect.fnUntraced(function* ({ domainId, serviceAddonId, serviceId }: Invoices.Item) {
+const give = Effect.fnUntraced(function* ({ domainExtraId, domainId, serviceAddonId, serviceId }: Invoices.Item) {
   if (Predicate.isNotNull(serviceId)) yield* Services.paid(serviceId);
   if (Predicate.isNotNull(serviceAddonId)) yield* Services.addonPaid(serviceAddonId);
   if (Predicate.isNotNull(domainId)) yield* Domains.paid(domainId);
+  if (Predicate.isNotNull(domainExtraId)) yield* DomainExtras.paid(domainExtraId);
 });
 
 /**
@@ -247,7 +256,7 @@ export const cancel = Effect.fn("Billing.cancel")(function* (id: InvoiceId, { ti
     return yield* Effect.forEach(lines, give, { discard: true });
   }
   yield* Invoices.cancel(invoice);
-  return yield* Effect.forEach(lines, rebill, { discard: true });
+  return yield* rebill(lines);
 });
 
 /** Books money that has arrived without a processor telling so. */

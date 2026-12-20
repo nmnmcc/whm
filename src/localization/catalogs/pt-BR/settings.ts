@@ -177,6 +177,10 @@ export const settings: Messages["settings"] = {
       label: "Contato de todos os domínios",
       help: "Quem cuida da administração, da parte técnica e da cobrança de todos os domínios perante os registros. Se ninguém for informado, é o titular de cada domínio.",
     },
+    lateRenewals: {
+      label: "Domínios expirados ainda podem ser renovados",
+      help: "Pelo tempo que a extensão prevê e com as taxas indicadas nela. Caso contrário, o domínio é perdido aqui no dia seguinte ao vencimento.",
+    },
     customersRelease: {
       label: "Clientes entregam domínios por conta própria",
       help: "Os domínios do Reino Unido vão para a tag de outro registrador. Caso contrário, só a equipe faz isso.",

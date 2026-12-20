@@ -40,7 +40,7 @@ const domain = (name: string, years = 1): CartDomain => ({
   kind: "register",
   years,
   authCode: null,
-  idProtection: false,
+  extras: [],
   nameservers: [],
 });
 

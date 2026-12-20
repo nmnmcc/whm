@@ -21,13 +21,13 @@ export const domains: CustomerTexts["domains"] = {
       "Ce nom de domaine n’est pas encore enregistré. Nous nous en chargerons dès que sa commande sera payée et vérifiée.",
     pendingTransfer: "Le transfert vers nous est en cours. Il peut prendre plusieurs jours.",
     grace: "Ce nom de domaine a expiré, mais peut encore être renouvelé. Payez vite sa facture pour le garder.",
+    redemption:
+      "Ce nom de domaine a expiré et le registre va bientôt le supprimer. Il est encore possible de le récupérer, moyennant des frais en plus du renouvellement.",
     expired: "Ce nom de domaine a expiré. Écrivez-nous si vous souhaitez le récupérer.",
     toOrder: "Voir la commande",
     toInvoices: "Voir les factures impayées",
     since: "Chez nous depuis le",
     order: "Commande",
-    idProtection: "Protection des données du titulaire",
-    idProtected: "Vos données ne sont pas publiques.",
   },
   renewal: {
     title: "Renouvellement",
@@ -39,6 +39,24 @@ export const domains: CustomerTexts["domains"] = {
     question: (name: string) => `Laisser expirer ${name} ?`,
     consequence:
       "À l’expiration, les sites et les e-mails sous ce nom ne fonctionneront plus, et quelqu’un d’autre pourra l’enregistrer.",
+  },
+  extras: {
+    title: "Options supplémentaires",
+    extra: "Option",
+    available: "Disponibles pour ce domaine",
+    yearly: "Prix par an",
+    dueNow: "À payer maintenant",
+    endsOn: (day) => `Prend fin le ${day}`,
+    question: (name) => `Ajouter « ${name} » ?`,
+    consequence: (amount) => `Vous recevrez une facture de ${amount}. L’option est activée dès qu’elle est payée.`,
+    free: "L’option est activée immédiatement et vous ne payez rien maintenant.",
+    end: "Résilier",
+    endQuestion: (name) => `Résilier « ${name} » ?`,
+    endConsequence: {
+      idProtection: "Votre nom et votre adresse seront alors visibles dans l’annuaire public.",
+      records: "Les enregistrements restent tels quels, mais vous ne pourrez plus les modifier.",
+      forwards: "Les e-mails envoyés aux adresses de ce domaine ne seront alors plus redirigés.",
+    },
   },
   nameservers: {
     title: "Serveurs de noms",

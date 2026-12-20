@@ -7,7 +7,7 @@ import { AddonId, ProductId } from "./Ids.ts";
 import { expects } from "./Problem.ts";
 import { PromotionCode } from "./Promotions.ts";
 import { HostName, Line } from "./Text.ts";
-import { DomainKind } from "./Vocabulary.ts";
+import { DomainExtra, DomainKind } from "./Vocabulary.ts";
 
 const isUnique = (items: ReadonlyArray<unknown>): boolean => new Set(items).size === items.length;
 
@@ -33,7 +33,7 @@ export const CartDomain = Schema.Struct({
   years: Years,
   /** Allows the transfer from another registrar. */
   authCode: Schema.NullOr(Line),
-  idProtection: Schema.Boolean,
+  extras: Schema.Array(DomainExtra).check(Schema.makeFilter(isUnique, expects("unique"))),
   nameservers: Nameservers,
 });
 export type CartDomain = typeof CartDomain.Type;

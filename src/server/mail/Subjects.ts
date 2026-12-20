@@ -6,8 +6,9 @@
 import { Array, Effect, pipe, Predicate, Redacted, String, Struct } from "effect";
 
 import type * as Amount from "#domain/Amount";
-import type { CalendarDate } from "#domain/CalendarDate";
+import { addDays, type CalendarDate } from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
+import { daysOf } from "#domain/Extensions";
 import type { DomainId, InvoiceId, OrderId, ServiceId, TicketReplyId } from "#domain/Ids";
 import { taskOf, Trouble } from "#domain/Job";
 import { type Draft, Message } from "#domain/Message";
@@ -165,16 +166,13 @@ const prospectOf = (
 const aboutExpiry = (...statuses: ReadonlyArray<DomainStatus>) =>
   Effect.fnUntraced(function* ({ domainId: id }: { readonly domainId: DomainId }) {
     const { read } = yield* Database;
-    const {
-      customer: payer,
-      tld,
-      ...domain
-    } = yield* asked(
+    const { customer: payer, ...domain } = yield* asked(
       read.query.domains.findFirst({
         where: { id, status: { in: [...statuses] }, expiresOn: { isNotNull: true } },
-        with: { customer: ofPayer, tld: { columns: { graceDays: true } } },
+        with: { customer: { ...ofPayer, columns: { ...ofPayer.columns, groupId: true } } },
       }),
     );
+    const late = yield* Domains.lateTerms(domain, { currency: payer.money.code, groupId: payer.groupId });
     const { href } = yield* Site.domainPage(id);
     const { due } = payerFrom(payer);
     return {
@@ -184,7 +182,7 @@ const aboutExpiry = (...statuses: ReadonlyArray<DomainStatus>) =>
         return {
           domain: format.host(domain.name),
           expiresOn: day(domain.expiresOn),
-          renewableUntil: day(domain.expiresOn && Domains.renewableUntil(domain.expiresOn, tld)),
+          renewableUntil: day(domain.expiresOn && addDays(domain.expiresOn, daysOf(late))),
           renewal: prospectOf(domain, format.money(due(domain.recurringAmount)), messages.mail),
           link: customerId === domain.customerId ? href : "",
         };

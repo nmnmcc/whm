@@ -1,5 +1,5 @@
 /** The domains of customers: what is asked of them, and how customers and staff see them. */
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 
 import { DomainAction } from "./Activity.ts";
 import { CalendarDate } from "./CalendarDate.ts";
@@ -9,10 +9,11 @@ import { CustomerId, DomainId, DomainNoticeId, OrderId } from "./Ids.ts";
 import { ExpiryMessage } from "./Message.ts";
 import { RegistrarName } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { expects } from "./Problem.ts";
 import { CustomerName, OrderName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
 import { HostName, Notes, OptionalLine } from "./Text.ts";
-import { DomainKind, DomainStatus } from "./Vocabulary.ts";
+import { DomainExtra, DomainKind, DomainStatus, ExtraStatus } from "./Vocabulary.ts";
 
 /** The name servers that a domain is led to. Registries want at least two. */
 export const Delegation = Nameservers.check(Schema.isMinLength(2));
@@ -21,6 +22,21 @@ export type Delegation = typeof Delegation.Type;
 /** What a page of its own is about, of a domain at its registrar. */
 export const DomainPart = DomainAction.pick(["contacts", "hosts"]);
 export type DomainPart = typeof DomainPart.Type;
+
+/** Something that a domain has beside its name. */
+export const DomainExtraView = Schema.Struct({
+  extra: DomainExtra,
+  status: ExtraStatus,
+  /** What a year of it costs. */
+  yearly: Money,
+  /** The day on which it ends, if it is not renewed with the domain. */
+  endsOn: Schema.NullOr(CalendarDate),
+});
+export type DomainExtraView = typeof DomainExtraView.Type;
+
+/** An extra that a domain can get, with what is to be paid until the domain is renewed, taxes included. */
+export const ExtraOffer = Schema.Struct({ extra: DomainExtra, yearly: Money, due: Money });
+export type ExtraOffer = typeof ExtraOffer.Type;
 
 /** What staff change in the records of a domain. */
 export const DomainEdit = Schema.Struct({
@@ -34,7 +50,13 @@ export const DomainEdit = Schema.Struct({
   /** Left out if it shall stay. */
   nextDue: Schema.optionalKey(CalendarDate),
   registrant: Registrant,
-  idProtection: Schema.Boolean,
+  /** The extras that it shall have from now on, with what a year of each costs before that discount. */
+  agreedExtras: Schema.Array(Schema.Struct({ extra: DomainExtra, agreed: Agreed })).check(
+    Schema.makeFilter(
+      (extras) => new Set(Array.map(extras, ({ extra }) => extra)).size === extras.length,
+      expects("unique"),
+    ),
+  ),
   notes: Notes,
 });
 export type DomainEdit = typeof DomainEdit.Type;
@@ -85,7 +107,7 @@ export const DomainView = Schema.Struct({
   /** The address of the registrant, line by line as it is written there, without the country. */
   postal: Schema.Array(Schema.String),
   nameservers: Nameservers,
-  idProtection: Schema.Boolean,
+  extras: Schema.Array(DomainExtraView),
   /** What the reader can have done at its registrar as it is now. */
   actions: Schema.Array(DomainAction),
 });
@@ -125,8 +147,9 @@ export const StaffDomainView = Schema.Struct({
   registrar: Schema.NullOr(RegistrarName),
   /** What the first years cost. */
   first: Money,
-  /** What each renewal costs before the discount of the customer's group. */
+  /** What each renewal costs before the discount of the customer's group, and what a year of each extra does. */
   agreed: Agreed,
+  agreedExtras: DomainEdit.fields.agreedExtras,
   /** When its records were last brought up to date with the registrar. */
   syncedAt: Schema.NullOr(Schema.DateTimeUtc),
   notes: Schema.String,

@@ -130,7 +130,12 @@ export const sales: StaffTexts["sales"] = {
     turnOff: "Désactiver",
     turnOffQuestion: (name: string) => `Ne plus renouveler ${name} ?`,
     turnOffConsequence: "Les factures de renouvellement impayées sont retirées, et le domaine expire à l’échéance.",
-    idProtection: "Protection des données du titulaire",
+    extras: "Options supplémentaires",
+    extra: (name, price) => `${name} pour ${price} par an`,
+    endsOn: (day) => `fin le ${day}`,
+    extraPrice: (name) => `${name}, par an`,
+    extraPriceHint:
+      "Avant la remise du groupe de clients. Vide si le domaine n’a pas cette option. Rien n’est facturé pour la période en cours.",
     nameservers: "Serveurs de noms",
     nameserversHint: "Au moins deux, un par ligne. Il peut falloir quelques heures avant qu’ils soient connus partout.",
     registrant: "Titulaire",
@@ -167,7 +172,8 @@ export const sales: StaffTexts["sales"] = {
     showAuthCode: "Afficher le code de transfert",
     mailed: "Le bureau d’enregistrement envoie le code au titulaire par e-mail.",
     edit: "Modifier le domaine",
-    editHint: "Cela ne modifie que les données d’ici, et rien chez le bureau d’enregistrement.",
+    editHint:
+      "Cela ne modifie que les données d’ici. Chez le bureau d’enregistrement, seules les options supplémentaires changent.",
     byHand: "Aucun, gestion manuelle",
     years: "Années par renouvellement",
   },

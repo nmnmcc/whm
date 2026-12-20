@@ -117,7 +117,7 @@ export const DomainSearch = Html.component({
                         name: transfer,
                         years: fields.cell("years"),
                         authCode: fields.cell("authCode"),
-                        idProtection: fields.cell("idProtection"),
+                        extras: fields.cell("extras"),
                       }),
                       fields.submit(store.put, store.cart.added),
                     );

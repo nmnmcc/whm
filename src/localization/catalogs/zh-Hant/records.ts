@@ -18,6 +18,10 @@ export const invoice: Messages["invoice"] = {
   quote: (number, subject) => `報價單 ${number}：${subject}`,
   times: (count, what) => `${what} × ${count}`,
   lateFee: "逾期付款費用",
+  late: {
+    grace: (domain) => `${domain} 逾期續費的費用`,
+    redemption: (domain) => `${domain} 的贖回費用`,
+  },
   funds: "帳戶餘額儲值",
 };
 
@@ -130,11 +134,17 @@ export const activity: Messages["activity"] = (format) => ({
       authCode: `取得網域 ${format.host(domain)} 的轉移碼`,
       contacts: `修改網域 ${format.host(domain)} 的聯絡資料`,
       verification: `請網域 ${format.host(domain)} 的註冊人驗證電子郵件地址`,
+      records: `變更網域 ${format.host(domain)} 的 DNS 記錄`,
+      forwards: `變更網域 ${format.host(domain)} 的郵件轉寄`,
+      idProtection: `設定網域 ${format.host(domain)} 的註冊資訊保護`,
       hosts: `更改網域 ${format.host(domain)} 之下的名稱伺服器`,
       release: `將網域 ${format.host(domain)} 移交給其他註冊商`,
       removal: `申請刪除網域 ${format.host(domain)}`,
     })[action],
   AutoRenewChanged: ({ domain, on }) => `${on ? "開啟" : "關閉"}網域 ${format.host(domain)} 的自動續費`,
+  DomainExtraOrdered: ({ domain, extra }) => `為網域 ${format.host(domain)} 訂購「${vocabulary.domainExtra[extra]}」`,
+  DomainExtraEnded: ({ domain, endsOn, extra }) =>
+    `網域 ${format.host(domain)} 的「${vocabulary.domainExtra[extra]}」將於 ${format.day(endsOn)} 結束`,
   AffiliateJoined: () => "加入推廣計畫",
   CommissionPaid: ({ amount }) => `將佣金 ${format.money(amount)} 轉為餘額`,
   CommissionApproved: ({ amount }) => `核准佣金 ${format.money(amount)}`,

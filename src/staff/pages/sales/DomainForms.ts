@@ -1,5 +1,5 @@
 /** The forms about one domain: its record, and its name servers. */
-import { Array, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -10,8 +10,8 @@ import { Words } from "#components/Words";
 import { CalendarDate } from "#domain/CalendarDate";
 import { Delegation, DomainEdit, StaffDomainView } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
-import { RegistrarName } from "#domain/Modules";
-import { DomainStatus } from "#domain/Vocabulary";
+import { canHave, RegistrarName } from "#domain/Modules";
+import { DomainExtra, DomainStatus } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
@@ -101,7 +101,32 @@ export const DomainForms = Html.component({
                 label: sales.price,
                 hint: sales.agreedHint,
               }),
-              fields.checkbox(fields.cell("idProtection"), { label: own.idProtection }),
+              ...Array.map(
+                Array.filter(
+                  DomainExtra.literals,
+                  (extra) =>
+                    canHave(form.whole.value.registrar, extra) ||
+                    Array.some(form.whole.value.agreedExtras, (held) => held.extra === extra),
+                ),
+                (extra) => {
+                  const cell = fields.cell("agreedExtras");
+                  const others = Array.filter(cell.value, (held) => held.extra !== extra);
+                  return fields.optionalAmount(
+                    {
+                      path: `${cell.path}.${extra}`,
+                      value: Option.getOrNull(
+                        Option.map(
+                          Array.findFirst(cell.value, (held) => held.extra === extra),
+                          ({ agreed }) => agreed,
+                        ),
+                      ),
+                      set: (agreed) => cell.set(agreed === null ? others : [...others, { extra, agreed }]),
+                    },
+                    domain.recurring.currency,
+                    { label: own.extraPrice(vocabulary.domainExtra[extra]), hint: own.extraPriceHint },
+                  );
+                },
+              ),
               fields.area(fields.cell("notes"), { label: sales.notes, hint: sales.notesHint }),
               h.fieldset
                 .class("stack")

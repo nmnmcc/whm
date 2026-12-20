@@ -180,6 +180,10 @@ export const settings: Messages["settings"] = {
       label: "Contact pour tous les domaines",
       help: "La personne qui s’occupe, auprès des registres, de l’administration, de la technique et de la facturation de tous les domaines. Si personne n’est indiqué, c’est le titulaire de chaque domaine.",
     },
+    lateRenewals: {
+      label: "Les domaines expirés peuvent encore être renouvelés",
+      help: "Aussi longtemps que leur extension le prévoit, avec les frais qui y sont indiqués. Sinon, un domaine est perdu ici dès le lendemain de son expiration.",
+    },
     customersRelease: {
       label: "Les clients remettent eux-mêmes leurs domaines",
       help: "Les domaines du Royaume-Uni sont remis au tag d’un autre bureau d’enregistrement. Sinon, seule l’équipe peut le faire.",

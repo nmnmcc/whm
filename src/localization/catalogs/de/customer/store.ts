@@ -66,6 +66,12 @@ export const store: CustomerTexts["store"] = {
     register: "Registrierung",
     transfer: "Transfer",
     renew: "Verlängerung",
+    late: {
+      title: "Verlängerung nach Ablauf",
+      none: "Nicht möglich",
+      usual: (days) => `${days} zum üblichen Preis`,
+      withFee: (days, fee) => `${days} mit einer Gebühr von ${fee}`,
+    },
     prices: "Was Domains für ein Jahr kosten",
     noExtensions: "Zurzeit bieten wir keine Domains an.",
     noExtension: "Domains mit dieser Endung bieten wir nicht an.",
@@ -76,8 +82,11 @@ export const store: CustomerTexts["store"] = {
     authCode: "Transfercode",
     authCodeHint: "Sie bekommen ihn bei Ihrem jetzigen Anbieter. Er heißt auch Auth-Code oder AuthInfo.",
     years: "Laufzeit",
-    idProtection: "Inhaberschutz",
-    idProtectionHint: "Ihr Name und Ihre Adresse stehen dann nicht im öffentlichen Verzeichnis.",
+    extraHints: {
+      idProtection: "Ihr Name und Ihre Adresse stehen dann nicht im öffentlichen Verzeichnis.",
+      records: "Sie bestimmen, wohin Ihre Domain führt: zu einer Website, zu einem Mailserver oder anderswohin.",
+      forwards: "E-Mails an Adressen Ihrer Domain kommen in einem Postfach an, das Sie schon haben.",
+    },
     transferTo: (name: string, company: string): string => `${name} zu ${company} holen`,
     transferHint:
       "Entsperren Sie die Domain zuerst bei Ihrem jetzigen Anbieter und lassen Sie sich den Transfercode geben. Website und E-Mail funktionieren weiter.",

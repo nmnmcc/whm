@@ -156,6 +156,10 @@ export const settings: Messages["settings"] = {
       label: "Contact for all domains",
       help: "Whoever looks after the administration, the technology and the bills of all domains, for registries. If nobody is entered, the registrant of each domain does so.",
     },
+    lateRenewals: {
+      label: "Expired domains can still be renewed",
+      help: "For as long as their extension says, with the fees that it has. Otherwise a domain is lost here on the day after it expires.",
+    },
     customersRelease: {
       label: "Customers hand over domains by themselves",
       help: "Domains of the United Kingdom go to the tag of another registrar. Otherwise only staff do that.",

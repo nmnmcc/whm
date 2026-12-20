@@ -65,6 +65,12 @@ export const store = {
     register: "Registration",
     transfer: "Transfer",
     renew: "Renewal",
+    late: {
+      title: "Renewal after expiry",
+      none: "Not possible",
+      usual: (days: string) => `${days} at the usual price`,
+      withFee: (days: string, fee: string) => `${days} with a fee of ${fee}`,
+    },
     prices: "What domains cost for one year",
     noExtensions: "We have no domains on sale at the moment.",
     noExtension: "We do not offer domains with this extension.",
@@ -75,8 +81,11 @@ export const store = {
     authCode: "Transfer code",
     authCodeHint: "Your current provider gives it to you. It is also called auth code or EPP code.",
     years: "For how long",
-    idProtection: "ID protection",
-    idProtectionHint: "Keeps your name and address out of the public directory.",
+    extraHints: {
+      idProtection: "Keeps your name and address out of the public directory.",
+      records: "You decide where your domain leads: to a website, to a mail server, or elsewhere.",
+      forwards: "Mail to addresses of your domain arrives in a mailbox that you have already.",
+    },
     transferTo: (name: string, company: string): string => `Transfer ${name} to ${company}`,
     transferHint:
       "First unlock the domain at your current provider and ask them for the transfer code. Your website and mail go on working.",

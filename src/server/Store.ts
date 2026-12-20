@@ -10,7 +10,7 @@
  */
 import { Array, Effect, HashMap, Option, pipe, Predicate, Schema, String, Struct } from "effect";
 
-import { type Amount, sumAll } from "#domain/Amount";
+import { type Amount, sumAll, times } from "#domain/Amount";
 import type { Cart } from "#domain/Cart";
 import * as Cycle from "#domain/Cycle";
 import { charged, due, type Fees } from "#domain/Discount";
@@ -244,10 +244,14 @@ const extensionsFor = Effect.fnUntraced(function* (buyer: Pricing.Buyer) {
   const shown = (price: Amount | null) => (Predicate.isNull(price) ? null : charged(price, buyer.discount));
   return pipe(
     found,
-    Array.map(({ tld, authCodeRequired, idProtection, prices }): StoreExtension => ({
-      extension: tld,
-      authCodeRequired,
-      idProtection,
+    Array.map(({ late, prices, ...extension }): StoreExtension => ({
+      extension: extension.tld,
+      authCodeRequired: extension.authCodeRequired,
+      extras: Array.map(Pricing.extrasAt(extension.registrar, extension), ({ extra, price }) => ({
+        extra,
+        price: charged(price, buyer.discount),
+      })),
+      late: Array.map(late, (term) => ({ ...term, fee: charged(term.fee, buyer.discount) })),
       prices: Array.map(prices, ({ register, renew, transfer, years }) => ({
         years,
         register: shown(register),
@@ -332,11 +336,14 @@ export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Vi
           ])
         : null,
     })),
-    domains: Array.map(domains, ({ item, line, recurringAmount }) => ({
+    domains: Array.map(domains, ({ extras, item, line, recurringAmount }) => ({
       name: item.name,
       kind: item.kind,
-      lines: [shownLine(line)],
-      renewal: due(recurringAmount, buyer.discount),
+      lines: Array.map([line, ...Array.map(extras, Struct.get("line"))], shownLine),
+      renewal: sumAll([
+        due(recurringAmount, buyer.discount),
+        ...Array.map(extras, (extra) => times(due(extra.recurringAmount, buyer.discount), item.years)),
+      ]),
     })),
     promotion: promotion?.code ?? null,
     subtotal: totals.subtotal,

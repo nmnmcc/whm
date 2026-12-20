@@ -20,13 +20,13 @@ export const domains = {
     pending: "This domain is not registered yet. We do that as soon as its order is paid and checked.",
     pendingTransfer: "The transfer to us is under way. It can take several days.",
     grace: "This domain has expired and can still be renewed. Pay its invoice soon to keep it.",
+    redemption:
+      "This domain has expired, and the registry will soon delete it. It can still be had back, for a fee beside the renewal.",
     expired: "This domain has expired. Write to us if you want it back.",
     toOrder: "Go to the order",
     toInvoices: "Show unpaid invoices",
     since: "With us since",
     order: "Order",
-    idProtection: "ID protection",
-    idProtected: "Your details are not shown to the public.",
   },
   renewal: {
     title: "Renewal",
@@ -38,6 +38,24 @@ export const domains = {
     question: (name: string) => `Let ${name} expire?`,
     consequence:
       "Websites and mail under this name stop working when its time is over, and someone else can register it.",
+  },
+  extras: {
+    title: "Extras",
+    extra: "Extra",
+    available: "Available for this domain",
+    yearly: "Price per year",
+    dueNow: "Due now",
+    endsOn: (day: string) => `Ends on ${day}`,
+    question: (name: string) => `Add “${name}”?`,
+    consequence: (amount: string) => `You get an invoice for ${amount}. It is switched on once that is paid.`,
+    free: "It is switched on at once, and you pay nothing now.",
+    end: "Cancel",
+    endQuestion: (name: string) => `Cancel “${name}”?`,
+    endConsequence: {
+      idProtection: "Then your name and address can be seen in the public directory.",
+      records: "The records stay as they are, but you cannot change them any more.",
+      forwards: "Mail to the addresses of this domain is then not forwarded any more.",
+    },
   },
   nameservers: {
     title: "Name servers",

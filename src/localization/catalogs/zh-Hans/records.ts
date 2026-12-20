@@ -18,6 +18,10 @@ export const invoice: Messages["invoice"] = {
   quote: (number, subject) => `报价单 ${number}：${subject}`,
   times: (count, what) => `${what} × ${count}`,
   lateFee: "逾期付款费用",
+  late: {
+    grace: (domain) => `${domain} 逾期续费的费用`,
+    redemption: (domain) => `${domain} 的赎回费用`,
+  },
   funds: "账户余额充值",
 };
 
@@ -130,11 +134,17 @@ export const activity: Messages["activity"] = (format) => ({
       authCode: `获取域名 ${format.host(domain)} 的转移码`,
       contacts: `修改域名 ${format.host(domain)} 的联系信息`,
       verification: `请域名 ${format.host(domain)} 的注册人验证电子邮箱`,
+      records: `修改域名 ${format.host(domain)} 的 DNS 记录`,
+      forwards: `修改域名 ${format.host(domain)} 的邮件转发`,
+      idProtection: `设置域名 ${format.host(domain)} 的注册信息保护`,
       hosts: `更改域名 ${format.host(domain)} 下的域名服务器`,
       release: `将域名 ${format.host(domain)} 移交给其他注册商`,
       removal: `申请删除域名 ${format.host(domain)}`,
     })[action],
   AutoRenewChanged: ({ domain, on }) => `${on ? "开启" : "关闭"}域名 ${format.host(domain)} 的自动续费`,
+  DomainExtraOrdered: ({ domain, extra }) => `为域名 ${format.host(domain)} 订购“${vocabulary.domainExtra[extra]}”`,
+  DomainExtraEnded: ({ domain, endsOn, extra }) =>
+    `域名 ${format.host(domain)} 的“${vocabulary.domainExtra[extra]}”将于 ${format.day(endsOn)} 结束`,
   AffiliateJoined: () => "加入推广计划",
   CommissionPaid: ({ amount }) => `将佣金 ${format.money(amount)} 转为余额`,
   CommissionApproved: ({ amount }) => `批准佣金 ${format.money(amount)}`,

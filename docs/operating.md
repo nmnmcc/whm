@@ -16,7 +16,7 @@ Once a day, from the **Hour of the daily tasks** on, whm does this, in this orde
 6. suspends services,
 7. deletes services, if you have set that,
 8. cancels unpaid orders, if you have set that,
-9. marks domains as in grace or expired,
+9. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
 10. sends the notices about domains that expire or have expired,
 11. orders renewals of domains again that were paid and did not happen,
 12. compares domains with their registrars,

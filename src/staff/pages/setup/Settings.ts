@@ -197,6 +197,7 @@ export const Settings = Html.component({
                 value: domainContact,
                 set: (next) => ({ ...form.whole.value, domainContact: next }),
               }),
+            fields.checkbox(cell("lateRenewals"), said("lateRenewals")),
             fields.checkbox(cell("customersRelease"), said("customersRelease")),
             fields.checkbox(cell("customersRemove"), said("customersRemove")),
           ],

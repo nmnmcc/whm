@@ -324,8 +324,17 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         extension,
         registrar: null,
         authCodeRequired: true,
-        idProtection: extension !== "jp",
-        graceDays: 30,
+        graceDays: null,
+        redemptionDays: null,
+        fees: Array.map(["EUR", "USD", "JPY"], (currency) => ({
+          currency,
+          groupId: null,
+          idProtection: extension === "jp" ? null : 300,
+          records: null,
+          forwards: null,
+          grace: null,
+          redemption: 8000,
+        })),
         prices: Array.flatMap([1, 2, 5], (years) =>
           Array.map(["EUR", "USD", "JPY"], (currency) => {
             const price = (1000 + index * 300) * years;
@@ -483,7 +492,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
           kind: "register" as const,
           years: 1,
           authCode: null,
-          idProtection: false,
+          extras: [],
           nameservers: [],
         })),
         promotion: "WELCOME",

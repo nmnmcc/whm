@@ -169,10 +169,21 @@ export const catalog: StaffTexts["catalog"] = {
     groupPricesHint:
       "Si un champ est vide, le groupe paie le prix de tout le monde. Sa remise s’applique aussi à ces prix.",
     perYear: "Pour un an, dans votre devise par défaut",
-    idProtection: "Peut masquer le titulaire",
-    idProtectionHint: "Uniquement si le bureau d’enregistrement le propose pour cette extension.",
     authCodeRequired: "Les transferts exigent un code",
     authCodeHint: "Les clients l’obtiennent auprès du bureau d’enregistrement actuel du domaine.",
-    graceDays: "Renouvelable après l’expiration",
+    fees: "Options supplémentaires et renouvellements tardifs",
+    feesHint:
+      "Ce qui reste vide n’est pas proposé : l’option ne peut pas être commandée et un domaine en période de rédemption ne peut pas être renouvelé. Le délai de grâce ne coûte alors rien de plus. Avec 0, une option est gratuite.",
+    groupFees: (name) => `Options supplémentaires et renouvellements tardifs pour ${name}`,
+    fee: "Prix",
+    extraFee: (name) => `${name}, par an`,
+    graceFee: "Frais pendant le délai de grâce",
+    redemptionFee: "Frais pendant la période de rédemption",
+    graceDays: "Délai de grâce",
+    graceDaysHint: (days) =>
+      `Un domaine expiré s’y renouvelle comme les autres. Si ce champ est vide : ${days}. Avec 0, il n’y en a pas.`,
+    redemptionDays: "Période de rédemption",
+    redemptionDaysHint: (days) =>
+      `Après le délai de grâce, le registre demande davantage pour rendre un domaine. Si ce champ est vide : ${days}. Sans frais indiqués, il n’y en a pas.`,
   },
 };

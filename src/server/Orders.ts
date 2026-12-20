@@ -23,6 +23,7 @@ import * as Affiliates from "./Affiliates.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching } from "./database/Search.ts";
+import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
 import { mailCustomer, mailStaff, provision } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
@@ -128,7 +129,7 @@ const sealed = (domain: CartDomain) =>
 const addDomain = Effect.fnUntraced(function* (orderId: OrderId, priced: Pricing.PricedDomain, registrant: Registrant) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
-  const { item, tld, firstAmount, recurringAmount, period, line } = priced;
+  const { item, tld, extras, firstAmount, recurringAmount, period, line } = priced;
   const { id } = yield* known(
     first(
       writer
@@ -145,7 +146,6 @@ const addDomain = Effect.fnUntraced(function* (orderId: OrderId, priced: Pricing
           registeredOn: period.start,
           nextDue: period.start,
           nextInvoice: period.end,
-          idProtection: item.idProtection && tld.idProtection,
           authCode: yield* sealed(item),
           registrant,
           nameservers: item.nameservers,
@@ -153,7 +153,10 @@ const addDomain = Effect.fnUntraced(function* (orderId: OrderId, priced: Pricing
         .returning({ id: tables.domains.id }),
     ),
   );
-  return { ...line, domainId: id } satisfies Invoices.Line;
+  const extraLines = yield* Effect.forEach(extras, (extra) =>
+    Effect.map(Domains.addExtra(id, extra), (domainExtraId) => ({ ...extra.line, domainExtraId })),
+  );
+  return [{ ...line, domainId: id }, ...extraLines] satisfies ReadonlyArray<Invoices.Line>;
 });
 
 const addDomains = Effect.fnUntraced(function* (
@@ -163,7 +166,7 @@ const addDomains = Effect.fnUntraced(function* (
 ) {
   if (domains.length === 0) return [];
   if (Predicate.isNull(registrant)) return yield* Ledger.refuse("registrant_required");
-  return yield* Effect.forEach(domains, (domain) => addDomain(orderId, domain, registrant));
+  return Array.flatten(yield* Effect.forEach(domains, (domain) => addDomain(orderId, domain, registrant)));
 });
 
 /**
@@ -302,10 +305,12 @@ export const withdraw = Effect.fn("Orders.withdraw")(function* (id: OrderId, sta
     .update(serviceAddons)
     .set({ status })
     .where(and(eq(serviceAddons.orderId, id), eq(serviceAddons.status, "pending")));
-  yield* writer
+  const withdrawn = yield* writer
     .update(domains)
     .set({ status })
-    .where(and(eq(domains.orderId, id), inArray(domains.status, ["pending", "pending_transfer"])));
+    .where(and(eq(domains.orderId, id), inArray(domains.status, ["pending", "pending_transfer"])))
+    .returning({ id: domains.id });
+  yield* Effect.forEach(withdrawn, (domain) => Domains.endExtras(domain.id), { discard: true });
   yield* takeStock(Array.map(ended, Struct.get("productId")), -1);
   if (Predicate.isNotNullish(order.invoice) && order.invoice.status === "unpaid") {
     const running = new Set(Array.map(Array.filter(order.services, isRunning), Struct.get("id")));

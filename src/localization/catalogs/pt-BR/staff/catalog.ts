@@ -166,10 +166,21 @@ export const catalog: StaffTexts["catalog"] = {
     groupPricesHint:
       "Onde um campo está vazio, o grupo paga o preço de todos. O desconto do grupo também vale para estes preços.",
     perYear: "Por um ano, na sua moeda padrão",
-    idProtection: "Pode ocultar o titular",
-    idProtectionHint: "Só se o registrador oferecer isso para esta extensão.",
     authCodeRequired: "Transferências exigem um código",
     authCodeHint: "Os clientes o obtêm no registrador atual do domínio.",
-    graceDays: "Pode ser renovado após expirar",
+    fees: "Adicionais e renovações atrasadas",
+    feesHint:
+      "O que fica vazio não é oferecido: o adicional não pode ser pedido, e um domínio em período de resgate não pode ser renovado. O período de carência, nesse caso, não custa nada a mais. Com 0, o adicional é gratuito.",
+    groupFees: (name) => `Adicionais e renovações atrasadas para ${name}`,
+    fee: "Preço",
+    extraFee: (name) => `${name}, por ano`,
+    graceFee: "Taxa no período de carência",
+    redemptionFee: "Taxa no período de resgate",
+    graceDays: "Período de carência",
+    graceDaysHint: (days) =>
+      `Nele, um domínio expirado é renovado como qualquer outro. Se ficar vazio: ${days}. Com 0, não há carência.`,
+    redemptionDays: "Período de resgate",
+    redemptionDaysHint: (days) =>
+      `Depois da carência, o registro cobra mais para devolver um domínio. Se ficar vazio: ${days}. Sem taxa, não há resgate.`,
   },
 };

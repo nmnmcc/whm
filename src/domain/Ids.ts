@@ -60,6 +60,9 @@ export type DomainId = typeof DomainId.Type;
 export const DomainNoticeId = id.pipe(Schema.brand("DomainNoticeId"));
 export type DomainNoticeId = typeof DomainNoticeId.Type;
 
+export const DomainExtraId = id.pipe(Schema.brand("DomainExtraId"));
+export type DomainExtraId = typeof DomainExtraId.Type;
+
 export const EmailLogId = id.pipe(Schema.brand("EmailLogId"));
 export type EmailLogId = typeof EmailLogId.Type;
 
@@ -144,6 +147,9 @@ export type TicketReplyId = typeof TicketReplyId.Type;
 
 export const TldPriceId = id.pipe(Schema.brand("TldPriceId"));
 export type TldPriceId = typeof TldPriceId.Type;
+
+export const TldFeeId = id.pipe(Schema.brand("TldFeeId"));
+export type TldFeeId = typeof TldFeeId.Type;
 
 export const TransactionId = id.pipe(Schema.brand("TransactionId"));
 export type TransactionId = typeof TransactionId.Type;

@@ -77,7 +77,9 @@ export const Extension = Html.component({
                 view: (form) =>
                   form
                     .root(h.form.class("stack stack-l"))
-                    .children(...ExtensionInputs(h, words, texts, form, Fields.of(h, words, form), data)),
+                    .children(
+                      ...ExtensionInputs(h, words, texts, form, Fields.of(h, words, form), { ...data, extension }),
+                    ),
               }),
             ),
         }),

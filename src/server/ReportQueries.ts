@@ -21,6 +21,7 @@ const {
   customerGroups,
   customers,
   departments,
+  domainExtras,
   domainNotices,
   domains,
   emailLogs,
@@ -195,7 +196,10 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       where ${isRecurring(serviceAddons)}
       union all
       select 'domain', to_jsonb(${domains.extension}), ${customers.currency},
-        ${due(domains.recurringAmount)} / (12 * ${domains.years})
+        ${due(domains.recurringAmount)} / (12 * ${domains.years}) + coalesce((
+          select sum(${due(domainExtras.recurringAmount)}) / 12 from ${domainExtras}
+          where ${domainExtras.domainId} = ${domains.id} and ${domainExtras.status} = 'active' and ${domainExtras.endsOn} is null
+        ), 0)
       from ${domains}
       join ${customers} on ${customers.id} = ${domains.customerId}
       ${theirGroup}

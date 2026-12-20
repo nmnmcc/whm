@@ -129,7 +129,12 @@ export const sales: StaffTexts["sales"] = {
     turnOffQuestion: (name: string) => `${name} nicht mehr verlängern?`,
     turnOffConsequence:
       "Offene Rechnungen für die Verlängerung werden zurückgezogen, und die Domain läuft zum Ende der Laufzeit ab.",
-    idProtection: "Schutz der Inhaberdaten",
+    extras: "Zusatzleistungen",
+    extra: (name, price) => `${name} für ${price} pro Jahr`,
+    endsOn: (day) => `endet am ${day}`,
+    extraPrice: (name) => `${name}, pro Jahr`,
+    extraPriceHint:
+      "Vor dem Rabatt der Kundengruppe. Leer, wenn die Domain das nicht hat. Für die laufende Zeit wird nichts berechnet.",
     nameservers: "Nameserver",
     nameserversHint:
       "Mindestens zwei, je Zeile einer. Es kann einige Stunden dauern, bis die neuen überall bekannt sind.",
@@ -167,7 +172,7 @@ export const sales: StaffTexts["sales"] = {
     showAuthCode: "Transfercode anzeigen",
     mailed: "Der Registrar schickt den Code per E-Mail an die eingetragene Person.",
     edit: "Domain bearbeiten",
-    editHint: "Das ändert nur die Angaben hier und nichts beim Registrar.",
+    editHint: "Das ändert nur die Angaben hier. Beim Registrar ändert es nichts außer den Zusatzleistungen.",
     byHand: "Keiner, Verwaltung von Hand",
     years: "Jahre je Verlängerung",
   },

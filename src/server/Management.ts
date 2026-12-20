@@ -113,6 +113,25 @@ export const setContacts = Effect.fn("Management.setContacts")(function* (subjec
     : applyContacts(subject, input);
 });
 
+/** Has the registrar hide the registrant of a domain that has this as an extra, and show whoever else has one. */
+export const applyProtection = (subject: Subject) =>
+  perform(subject, {
+    name: "idProtection",
+    begin: (domain) => Effect.succeed({ name: domain.name, isOn: Domains.has(domain, "idProtection") }),
+    ask: (registrar, { isOn, name }) => Effect.flatMap(offered(registrar.idProtection), (set) => set(name, isOn)),
+    record: () => Effect.void,
+  });
+
+/** Has the registrar forward nothing any more for a domain that does not have this as an extra. */
+export const applyForwards = (subject: Subject) =>
+  perform(subject, {
+    name: "forwards",
+    begin: (domain) => Effect.succeed({ name: domain.name, isOn: Domains.has(domain, "forwards") }),
+    ask: (registrar, { isOn, name }) =>
+      isOn ? Effect.void : Effect.flatMap(offered(registrar.forwards), ({ set }) => set(name, [])),
+    record: () => Effect.void,
+  });
+
 /** Whether the registrant has proven that they read their mail, and whether somebody has to agree to a new one. */
 export const verification = (subject: Subject) =>
   consult(subject, allow("verification"), (registrar, { name }) =>

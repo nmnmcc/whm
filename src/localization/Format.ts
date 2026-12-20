@@ -120,6 +120,9 @@ const build = (reader: Reader) => {
     /** An amount where its currency is said elsewhere, such as in a field to fill in. */
     amount: ({ amount, currency }: Money): string => written(amount, currency.decimals, null),
     day: (day: CalendarDate.CalendarDate): string => days.format(midnight(day)),
+    /** How long some days are, such as "30 days". */
+    days: (count: number): string =>
+      new Intl.NumberFormat(locale, { style: "unit", unit: "day", unitDisplay: "long" }).format(count),
     /** A full hour of the day. Only a setting needs it, so that nobody else waits for its making. */
     hour: (hour: number): string =>
       new Intl.DateTimeFormat(locale, { timeStyle: "short", ...utc }).format(Date.UTC(2000, 0, 1, hour)),
