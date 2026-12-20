@@ -109,6 +109,15 @@ export const billing: StaffTexts["billing"] = {
     submit: "Regrouper",
     tooFew: "Ce client a moins de deux factures impayées.",
   },
+  ahead: {
+    hint: "Les renouvellements sont facturés automatiquement quelques jours avant leur début. Ici, vous pouvez facturer immédiatement la période suivante. L’échéance est le jour où elle commence.",
+    none: "Rien ne peut être facturé à l’avance pour ce client.",
+    owed: "Ce qui figure déjà sur une facture impayée n’apparaît pas ici.",
+    submit: "Facturer maintenant",
+    due: "Facturer ce qui est dû",
+    dueHint: "Facture immédiatement ce que les travaux quotidiens factureraient aujourd’hui.",
+    next: (what, price, day) => `${what} : ${price}, à partir du ${day}`,
+  },
   refunding: {
     title: "Rembourser",
     way: "Comment l’argent est-il rendu ?",

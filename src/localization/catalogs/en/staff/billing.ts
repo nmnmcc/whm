@@ -105,6 +105,15 @@ export const billing = {
     submit: "Merge",
     tooFew: "This customer has fewer than two unpaid invoices.",
   },
+  ahead: {
+    hint: "Renewals are invoiced by themselves a few days before they begin. Here you can invoice the next period at once. It is due on the day that it begins.",
+    none: "Nothing of this customer can be invoiced in advance.",
+    owed: "What has an unpaid invoice is not listed.",
+    submit: "Invoice now",
+    due: "Invoice what is due",
+    dueHint: "Invoices at once what the daily work would invoice today.",
+    next: (what: string, price: string, day: string) => `${what}: ${price}, from ${day}`,
+  },
   refunding: {
     title: "Pay back",
     way: "How does the money go back?",

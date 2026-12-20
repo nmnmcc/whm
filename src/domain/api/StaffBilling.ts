@@ -21,6 +21,7 @@ import {
 } from "../Invoices.ts";
 import { Page } from "../Page.ts";
 import { Outcome, PayMethodView, ReceivedPayment, Refund, TransactionEntry, TransactionFilter } from "../Payments.ts";
+import { RenewalChoice, UpcomingRenewals } from "../Renewals.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -72,6 +73,16 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: InvoiceId,
       error,
     }),
+    /** What the customer keeps, and what will be invoiced for it next. */
+    HttpApiEndpoint.get("renewals", "/customers/:id/renewals", { params: customer, success: UpcomingRenewals, error }),
+    /** Invoices the next period of what is chosen before its time. */
+    HttpApiEndpoint.post("invoiceAhead", "/customers/:id/renewals", {
+      params: customer,
+      payload: RenewalChoice,
+      error,
+    }),
+    /** Invoices at once what the daily work would invoice today. */
+    HttpApiEndpoint.post("invoiceDue", "/customers/:id/due-invoices", { params: customer, error }),
     HttpApiEndpoint.post("cancelInvoice", "/invoices/:id/cancellation", {
       params: invoice,
       payload: Withdrawal,

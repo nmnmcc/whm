@@ -76,8 +76,9 @@ export const rule: Messages["rule"] = {
   invoice_not_unpaid: "Isso só é possível enquanto a fatura não estiver paga.",
   invoice_on_hold:
     "A fatura está suspensa, porque há um pagamento em andamento ou ela está em cobrança externa. Encerre isso primeiro.",
-  invoice_renewal_exists: "Pague primeiro a fatura em aberto deste serviço.",
+  invoice_renewal_exists: "Já existe uma fatura não paga para isso. Ela precisa ser paga primeiro.",
   invoice_sells_credit: "Nada pode ser adicionado a uma fatura de compra de crédito.",
+  nothing_to_invoice: "Não há nada para faturar agora.",
   link_expired: "Este link expirou ou já foi usado.",
   module_refused: "O painel, o registrador ou o serviço de pagamento não aceitou esta operação.",
   module_settings_incomplete: "Preencha todas as configurações, inclusive as secretas.",

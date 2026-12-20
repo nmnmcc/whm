@@ -108,6 +108,15 @@ export const billing: StaffTexts["billing"] = {
     submit: "Juntar",
     tooFew: "Este cliente tem menos de duas faturas em aberto.",
   },
+  ahead: {
+    hint: "As renovações são faturadas automaticamente alguns dias antes de começar. Aqui você pode faturar já o próximo período. O vencimento é o dia em que ele começa.",
+    none: "Não há nada deste cliente que possa ser faturado com antecedência.",
+    owed: "O que já tem uma fatura não paga não aparece aqui.",
+    submit: "Faturar agora",
+    due: "Faturar o que está na hora",
+    dueHint: "Fatura já o que as tarefas diárias faturariam hoje.",
+    next: (what, price, day) => `${what}: ${price}, a partir de ${day}`,
+  },
   refunding: {
     title: "Reembolsar",
     way: "Como o dinheiro volta?",

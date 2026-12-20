@@ -13,8 +13,7 @@ import {
   type TimeLeft,
 } from "#domain/Corrections";
 import type { CreditChange, CreditFilter, CreditPurchase, CreditView, StaffCreditEntryView } from "#domain/Credit";
-import { NotFound } from "#domain/Errors";
-import type { CreditEntryId, CustomerId, InvoiceId, InvoiceItemId } from "#domain/Ids";
+import type { CreditEntryId, CustomerId, InvoiceId } from "#domain/Ids";
 import type {
   InvoiceEdit,
   InvoiceFilter,
@@ -38,7 +37,17 @@ import * as Invoices from "./Invoices.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import { Account, accountMoney, accountWording, asked, auditAccount, known, Office, withAccount } from "./Operation.ts";
+import {
+  Account,
+  accountMoney,
+  accountWording,
+  among,
+  asked,
+  auditAccount,
+  known,
+  Office,
+  withAccount,
+} from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import { ofCustomer, ofInvoice, ofOrder } from "./Reference.ts";
 import * as Services from "./Services.ts";
@@ -242,13 +251,6 @@ const rebill = Effect.fnUntraced(function* (line: Invoices.Item) {
 export const rebillAll = (lines: ReadonlyArray<Invoices.Item>) =>
   Effect.forEach(covering(lines), rebill, { discard: true });
 
-/** The line that somebody means. */
-export const lineOf = (lines: ReadonlyArray<Invoices.Item>, id: InvoiceItemId) =>
-  Array.findFirst(lines, (item) => item.id === id).pipe(
-    Effect.fromOption,
-    Effect.mapError(() => new NotFound()),
-  );
-
 /**
  * Writes a draft or a proforma anew. What a line was for that is
  * taken off would otherwise never be invoiced, so it is billed again. Staff
@@ -299,7 +301,7 @@ export const credit = Effect.fn("Billing.credit")(function* (
   if (!invoice.isFinal) return yield* Ledger.refuse("invoice_not_final");
   const billed = Corrections.billedOf(invoice);
   const taken = yield* Effect.forEach(lines, ({ amount, id: itemId }) =>
-    Effect.map(lineOf(billed, itemId), (item) => ({ item, amount })),
+    Effect.map(among(billed, itemId), (item) => ({ item, amount })),
   );
   const whole = pipe(
     taken,

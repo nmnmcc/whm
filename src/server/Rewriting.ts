@@ -19,7 +19,7 @@ import * as tables from "./database/schema/index.ts";
 import * as Holds from "./Holds.ts";
 import * as Invoices from "./Invoices.ts";
 import * as Ledger from "./Ledger.ts";
-import { accountWording, auditAccount, Office } from "./Operation.ts";
+import { accountWording, among, auditAccount, Office } from "./Operation.ts";
 
 /** Writes a draft with the lines of an invoice. It sells nothing twice: its lines are only words and amounts. */
 export const copy = Effect.fn("Rewriting.copy")(function* (id: InvoiceId) {
@@ -131,7 +131,7 @@ export const replace = Effect.fn("Rewriting.replace")(function* (
     lines,
     Effect.fnUntraced(function* ({ id: lineId, ...content }) {
       if (lineId === undefined) return { kind: "manual" as const, ...content };
-      return { ...subjectOf(yield* Billing.lineOf(billed, lineId)), ...content };
+      return { ...subjectOf(yield* among(billed, lineId)), ...content };
     }),
   );
   const newId = yield* replaceAll([invoice], { due, lines: written, notes }, reason);
@@ -170,7 +170,7 @@ export const split = Effect.fn("Rewriting.split")(function* (id: InvoiceId, { li
   const writer = yield* Writer;
   const draft = yield* Ledger.invoiceOf(id);
   if (draft.status !== "draft") return yield* Ledger.refuse("invoice_not_draft");
-  yield* Effect.forEach(lines, (line) => Billing.lineOf(draft.items, line), { discard: true });
+  yield* Effect.forEach(lines, (line) => among(draft.items, line), { discard: true });
   if (lines.length === draft.items.length) return yield* Ledger.refuse("draft_keeps_no_line");
   const other = yield* Invoices.raise({
     lines: [],

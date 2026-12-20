@@ -88,6 +88,7 @@ export const ProgramRule = Schema.Literals([
   "module_settings_incomplete",
   "module_unavailable",
   "module_unreachable",
+  "nothing_to_invoice",
   "number_given",
   "option_quantity_out_of_range",
   "order_not_pending",

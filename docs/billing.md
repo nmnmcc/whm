@@ -119,6 +119,11 @@ Without **One unpaid invoice at a time**, each period is invoiced at its time, a
 service, an add-on or a domain gets no further invoice while one for it is unpaid. As soon as that is paid, the periods that
 were missed follow, one with each daily work.
 
+Staff can invoice earlier: **Renewals** on the page of a customer lists all services, add-ons and domains that go on, with the
+next period and its price. Those that you choose are invoiced at once, for that one period, and are due on the day that it
+begins. What has an unpaid invoice cannot be chosen, so nobody owes two periods because a button was pressed twice. The same
+page has a button for what the daily work would invoice today, for example after you have changed a setting.
+
 Nothing is invoiced for a service whose end was asked for, and nothing for an account that is closed.
 
 ## Taxes

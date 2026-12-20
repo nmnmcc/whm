@@ -3,6 +3,7 @@ import { Array, Effect, pipe, Ref, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { Rate } from "#domain/Rate";
+import type { RenewalChoice } from "#domain/Renewals";
 import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -10,7 +11,7 @@ import * as Domains from "#server/Domains";
 import * as Holds from "#server/Holds";
 import * as Invoices from "#server/Invoices";
 import * as Ledger from "#server/Ledger";
-import { operation } from "#server/Operation";
+import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Provisioning from "#server/Provisioning";
 import * as Renewals from "#server/Renewals";
@@ -185,6 +186,77 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
       yield* World.liveThrough("2025-05-03");
       yield* World.liveThrough("2025-05-04");
       assert.deepStrictEqual<unknown>(yield* periods, ["2025-04-15"]);
+    }),
+  );
+
+  test.effect("staff can invoice the next period of what they choose before its time, but not two", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const other = yield* World.addCustomer("Lena");
+      const product = yield* World.addProduct({ prices: { annually: 10_000 } });
+      const addon = yield* World.addAddon(product, 1000, 0, "annually");
+      const service = yield* World.running(
+        id,
+        product,
+        {
+          products: [{ ...World.cartProduct(product, "annually"), addons: [addon] }],
+          domains: [World.cartDomain("example.com")],
+        },
+        "annually",
+      );
+      const foreign = yield* World.running(other.id, product, {}, "annually");
+      const upcoming = inquiry(ofAccount(id)(Renewals.upcoming));
+      const { addons, domains, services } = yield* upcoming;
+      const none = { services: [], addons: [], domains: [] };
+      const ahead = (choice: Partial<RenewalChoice>) =>
+        World.onAccount(id, Renewals.invoiceAhead({ ...none, ...choice }));
+      assert.deepStrictEqual<unknown>(
+        Array.map([...services, ...addons, ...domains], ({ begins, isOwed, price }) => [begins, price.amount, isOwed]),
+        [
+          ["2026-01-15", 10_000, false],
+          ["2026-01-15", 1000, false],
+          ["2026-01-15", 1200, false],
+        ],
+      );
+
+      yield* ahead({ services: [service.id], domains: Array.map(domains, Struct.get("id")) });
+      const [invoice, ...more] = yield* World.unpaid(id);
+      assert(invoice !== undefined);
+      assert.lengthOf(more, 0);
+      World.isWith(invoice, { dueOn: "2026-01-15", total: 11_200 });
+      const refused = yield* Effect.flip(ahead({ services: [service.id] }));
+      assert.deepInclude(refused, { _tag: "Refused", rule: "invoice_renewal_exists" });
+      assert.deepInclude(yield* Effect.flip(ahead(none)), { rule: "nothing_to_invoice" });
+      assert.deepInclude(yield* Effect.flip(ahead({ services: [foreign.id] })), { _tag: "NotFound" });
+      const after = yield* upcoming;
+      assert.deepStrictEqual(Array.map(after.services, Struct.get("isOwed")), [true]);
+      assert.deepStrictEqual(Array.map(after.addons, Struct.get("isOwed")), [false]);
+
+      // The daily work goes on from there, and so can staff once it is paid.
+      yield* World.pay(invoice, "early");
+      World.isWith(yield* World.serviceNow(service.id), { nextDue: "2027-01-15" });
+      yield* ahead({ services: [service.id] });
+      yield* World.liveThrough("2026-01-05");
+      assert.deepStrictEqual<unknown>(
+        Array.map(yield* World.unpaid(id), ({ dueOn, total }) => [dueOn, total]),
+        [
+          ["2027-01-15", 10_000],
+          ["2026-01-15", 1000],
+        ],
+      );
+    }),
+  );
+
+  test.effect("staff can have done today's renewals at once", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const now = World.onAccount(id, Renewals.invoiceDue);
+      assert.deepInclude(yield* Effect.flip(now), { rule: "nothing_to_invoice" });
+      yield* World.setDay("2025-02-05");
+      yield* now;
+      assert.lengthOf(yield* World.unpaid(id), 1);
+      assert.deepInclude(yield* Effect.flip(now), { rule: "nothing_to_invoice" });
     }),
   );
 

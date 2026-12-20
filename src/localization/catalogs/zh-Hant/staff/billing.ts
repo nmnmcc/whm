@@ -104,6 +104,15 @@ export const billing: StaffTexts["billing"] = {
     submit: "合併",
     tooFew: "此客戶的未付帳單不足兩張。",
   },
+  ahead: {
+    hint: "續費會在週期開始前幾天自動出帳。您可以在此立即為下一個週期開立帳單，到期日為該週期的開始日。",
+    none: "此客戶沒有可提前出帳的項目。",
+    owed: "已有未付帳單的項目不在此列出。",
+    submit: "立即出帳",
+    due: "為到期項目出帳",
+    dueHint: "立即為每日工作今天會出帳的項目開立帳單。",
+    next: (what, price, day) => `${what}：${price}，自 ${day} 起`,
+  },
   refunding: {
     title: "退款",
     way: "如何退還？",

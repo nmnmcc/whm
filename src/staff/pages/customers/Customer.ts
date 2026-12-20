@@ -112,6 +112,7 @@ export const Customer = Html.component({
           onEmit: { Done: () => Message.Acting() },
         }),
         button("NewInvoice", titles.NewInvoice, StaffRoute.NewInvoice.href({ params })),
+        button("Renewals", titles.Renewals, StaffRoute.Renewals.href({ params })),
         button("NewTicket", titles.NewTicket, StaffRoute.NewTicket.href({ search: { customer: params.id } })),
         button("NewQuote", titles.NewQuote, StaffRoute.NewQuote.href({ search: { customer: params.id } })),
         button("Mailings", own.write, StaffRoute.Mailings.href({ search: { customer: params.id } })),

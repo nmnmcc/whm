@@ -112,6 +112,7 @@ export const StaffRoute = Route.union({
 
   Invoices: Route.make("/admin/invoices", { search: StaffInvoiceFilter.fields }),
   NewInvoice: Route.make("/admin/customers/:id/new-invoice", { params: { id: CustomerId } }),
+  Renewals: Route.make("/admin/customers/:id/renewals", { params: { id: CustomerId } }),
   MergeInvoices: Route.make("/admin/customers/:id/merged-invoices", {
     params: { id: CustomerId },
     /** The invoice from which one comes. */
@@ -246,6 +247,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Domain: "services",
   Invoices: "billing",
   NewInvoice: "billing",
+  Renewals: "billing",
   MergeInvoices: "billing",
   Invoice: "billing",
   Corrections: "billing",

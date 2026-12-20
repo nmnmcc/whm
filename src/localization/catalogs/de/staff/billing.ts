@@ -110,6 +110,15 @@ export const billing: StaffTexts["billing"] = {
     submit: "Zusammenfassen",
     tooFew: "Für dieses Kundenkonto gibt es weniger als zwei unbezahlte Rechnungen.",
   },
+  ahead: {
+    hint: "Verlängerungen werden einige Tage vor ihrem Beginn von selbst in Rechnung gestellt. Hier können Sie den nächsten Zeitraum sofort in Rechnung stellen. Fällig ist er an dem Tag, an dem er beginnt.",
+    none: "Bei diesem Kunden kann nichts im Voraus in Rechnung gestellt werden.",
+    owed: "Was bereits auf einer unbezahlten Rechnung steht, ist nicht aufgeführt.",
+    submit: "Jetzt in Rechnung stellen",
+    due: "Fälliges in Rechnung stellen",
+    dueHint: "Stellt sofort in Rechnung, was die täglichen Arbeiten heute in Rechnung stellen würden.",
+    next: (what, price, day) => `${what}: ${price}, ab ${day}`,
+  },
   refunding: {
     title: "Geld erstatten",
     way: "Wie geht das Geld zurück?",

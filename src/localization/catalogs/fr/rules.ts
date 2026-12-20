@@ -79,8 +79,9 @@ export const rule: Messages["rule"] = {
   invoice_not_unpaid: "Cette opération n’est possible que tant que la facture est impayée.",
   invoice_on_hold:
     "La facture est en attente, car un paiement est en cours ou elle est en recouvrement. Mettez-y d’abord fin.",
-  invoice_renewal_exists: "Veuillez d’abord payer la facture en attente de ce service.",
+  invoice_renewal_exists: "Une facture impayée existe déjà pour cela. Elle doit d’abord être payée.",
   invoice_sells_credit: "Rien ne peut être ajouté à une facture d’achat de crédit.",
+  nothing_to_invoice: "Il n’y a rien à facturer pour le moment.",
   link_expired: "Ce lien a expiré ou a déjà été utilisé.",
   module_refused:
     "Le panneau, le bureau d’enregistrement ou le prestataire de paiement n’a pas accepté cette opération.",

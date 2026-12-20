@@ -105,6 +105,15 @@ export const billing: StaffTexts["billing"] = {
     submit: "まとめる",
     tooFew: "この顧客の未払いの請求書は 2 通未満です。",
   },
+  ahead: {
+    hint: "更新は、開始の数日前に自動で請求されます。ここでは次の期間をすぐに請求できます。支払期日は、その期間の開始日です。",
+    none: "この顧客に、前もって請求できるものはありません。",
+    owed: "未払いの請求書があるものは表示されません。",
+    submit: "今すぐ請求",
+    due: "請求時期のものを請求",
+    dueHint: "日次処理が本日請求するものを、すぐに請求します。",
+    next: (what, price, day) => `${what}：${price}、${day}から`,
+  },
   refunding: {
     title: "返金",
     way: "返金方法",
