@@ -133,6 +133,10 @@
     line-height: 1.25;
     letter-spacing: 0;
   }
+  /* Chinese has no spaces, and would be torn apart in the middle of a word. */
+  .landing h1:lang(zh) {
+    word-break: keep-all;
+  }
   .landing h2 {
     font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
     letter-spacing: -0.015em;
