@@ -40,18 +40,17 @@ says so.
 wsctl chooses the user name, from the domain and four random characters, and a password of 20 characters. Both are in
 the welcome mail.
 
-| What wsctl does there                | cPanel & WHM       | DirectAdmin                    | Plesk             | Proxmox VE                                     |
-| ------------------------------------ | ------------------ | ------------------------------ | ----------------- | ---------------------------------------------- |
-| Usual port                           | 2087               | 2222                           | 8443              | 8006                                           |
-| Signs in with                        | user and API token | user and login key or password | user and password | API token                                      |
-| Set up, suspend, reactivate, delete  | yes                | yes                            | yes               | yes                                            |
-| Change the plan                      | yes                | yes                            | yes               | cores and memory, a larger disk for containers |
-| Change the password                  | yes                | yes                            | yes               | machines with cloud-init, from the next start  |
-| Show what is used                    | disk               | disk and traffic               | no                | disk of containers                             |
-| Sign the customer in                 | yes                | no                             | no                | no                                             |
-| Limits from options                  | 11                 | 20                             | add-on plans      | cores, memory, disk                            |
-| Start, shut down, restart, reinstall | no                 | no                             | no                | yes                                            |
-| Needs a domain                       | yes                | yes                            | yes               | no                                             |
+Each panel sets up, suspends, reactivates and deletes accounts, changes their plan and their password. Beyond that:
+
+| Panel        | Usual port | Signs in with                  | Shows what is used | Signs the customer in | Limits from options | Start, shut down, restart, reinstall | Lists its accounts |
+| ------------ | ---------- | ------------------------------ | ------------------ | --------------------- | ------------------- | ------------------------------------ | ------------------ |
+| cPanel & WHM | 2087       | user and API token             | disk               | yes                   | 11                  | no                                   | yes                |
+| DirectAdmin  | 2222       | user and login key or password | disk and traffic   | no                    | 20                  | no                                   | yes                |
+| Plesk        | 8443       | user and password, or a key    | no                 | no                    | add-on plans        | no                                   | yes                |
+| Proxmox VE   | 8006       | API token                      | disk of containers | no                    | cores, memory, disk | yes                                  | no                 |
+
+All panels but Proxmox VE need a domain. Proxmox VE changes cores and memory, and a larger disk for containers, and the
+password of virtual machines only if they have cloud-init, from their next start.
 
 Once a day, wsctl asks each server what its running services use, and keeps the answer of each day. The page of a
 service shows what it uses now and the most of the last 30 days. **Reports → Fullest accounts** has every service that
