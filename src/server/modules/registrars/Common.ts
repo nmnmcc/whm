@@ -6,6 +6,7 @@ import type { Information } from "#domain/Domains";
 import * as Phone from "#domain/Phone";
 import type { RecordedContacts, Registrant } from "#domain/Registrant";
 import { CountryCode, type HostName } from "#domain/Text";
+import { isComingDomain } from "#domain/Vocabulary";
 import type { ZoneRecord } from "#domain/Zone";
 
 import { addressLines, placeOf } from "../../Places.ts";
@@ -94,6 +95,9 @@ export const onItsWay: Information = {
   isLocked: null,
 };
 
+/** What is known of a domain that the registry has not given to the account yet. */
+export const beingRegistered: Information = { ...onItsWay, status: "pending_registration" };
+
 /** What is known of a domain whose transfer came to nothing. */
 export const didNotCome = (reason: string): Information => ({ ...onItsWay, status: "cancelled", reason });
 
@@ -115,17 +119,18 @@ export const findOrAwait = (
 
 /**
  * Orders a domain, unless the account has it or awaits it already: then the
- * answer to an earlier order got lost. This is looked up first, because it is
- * not certain that a registrar refuses a second order and its price.
+ * answer to an earlier order got lost, and there is none. This is looked up
+ * first, because it is not certain that a registrar refuses a second order and
+ * its price.
  */
-export const orderOnce = (
+export const orderOnce = <A>(
   find: Effect.Effect<Information, ModuleError>,
-  order: Effect.Effect<unknown, ModuleError>,
-): Effect.Effect<void, ModuleError> =>
+  order: Effect.Effect<A, ModuleError>,
+): Effect.Effect<Option.Option<A>, ModuleError> =>
   find.pipe(
-    Effect.map(({ status }) => status === "active" || status === "pending_transfer"),
+    Effect.map(({ status }) => status === "active" || isComingDomain(status)),
     Effect.catchIf(isRefusal, () => Effect.succeed(false)),
-    Effect.flatMap((isOurs) => (isOurs ? Effect.void : Effect.asVoid(order))),
+    Effect.flatMap((isOurs) => (isOurs ? Effect.succeedNone : Effect.asSome(order))),
   );
 
 /**

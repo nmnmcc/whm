@@ -148,12 +148,22 @@ enter it in whm as well.
 - Names that the registry wants more for are sold [if you want that](billing.md#names-that-cost-more), at Namecheap and
   ResellerClub. NameSilo has no way to order them.
 
-Once a day, or as often as **Check domains (hours)** says, whm compares each domain with its registrar and takes over the day
-when it expires, its name servers, and whether it left. So it notices by itself when a transfer has arrived. A renewal that
-was paid and did not happen is ordered again with each daily work.
+### What registrars know
 
-If a transfer comes to nothing, the customer gets a mail with the reason that the registrar gives, and **Logs → Failed work**
-has an entry. Remove the cause with the customer, such as a lock at the previous registrar, and choose **Try again** there.
+whm asks the registrar about each domain once in so many hours, as **Check domains (hours)** says, and about those that are on
+their way more often: **Check domains on their way (hours)**. A transfer takes days, and some registries take hours or days with a
+registration too; customers get their mail when the domain has come. A renewal that was paid and did not happen is ordered again
+with each daily work.
+
+If a registrar knows another expiry date, state or other name servers than whm, because somebody renewed the domain elsewhere or
+moved it away, the record follows, with **Take over what registrars say**. Without it the differences wait for staff in
+**Orders and services → Differences at registrars**, and **Take over** there brings the record in line. Either way the list keeps what was found,
+and staff who want **Differences at registrars** in their profile get a summary once a day. A year that was added elsewhere has
+not been paid for here: the domain is billed for it as usual.
+
+If a registration or a transfer comes to nothing, **Logs → Failed work** has an entry with the reason that the registrar gives,
+and the customer of a transfer gets a mail with it. Remove the cause, such as a lock at the previous registrar, and choose **Try
+again** there.
 
 ### Contacts
 

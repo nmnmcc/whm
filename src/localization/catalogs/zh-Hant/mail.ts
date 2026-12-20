@@ -201,6 +201,10 @@ export const mail: Messages["mail"] = {
       subject: "{{subject}}",
       body: paragraphs("工單 {{ticket}} 已分配給您。{{customer}} 的最新訊息：", "{{message}}", "{{link}}"),
     },
+    StaffDomains: {
+      subject: "與註冊商的差異",
+      body: paragraphs("註冊商對以下網域的記錄與此處不同：", "{{items}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -213,6 +217,7 @@ export const mail: Messages["mail"] = {
   greeting: (name) => (name === null ? "您好！" : `${name}，您好！`),
   signature: (company) => `此致\n${company}`,
   item: (description, amount) => `${description}：${amount}`,
+  findings: { taken: "已採用：", open: "等待您決定：", more: "頁面上還有更多。" },
   renewal: {
     automatic: (price) => `付款後網域即會續約，費用為 ${price}。`,
     paid: "續約款項已支付，我們會為您辦理續約，您無需任何操作。",

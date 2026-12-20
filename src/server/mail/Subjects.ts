@@ -24,6 +24,7 @@ import {
   LiveServiceStatus,
   type ServiceStatus,
 } from "#domain/Vocabulary";
+import { differencesOf } from "#localization/Cells";
 
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
@@ -81,6 +82,9 @@ const itemsOf = (
     Array.map(({ description, amount }) => messages.mail.item(description, format.money(money(amount, currency)))),
     Array.join("\n"),
   );
+
+/** How many differences at registrars a mail tells. The page has all of them. */
+const mostFindings = 50;
 
 const itemsOfInvoice = (invoice: Invoice, currency: Currency, wording: Wording): string => {
   const policy = policyOf(invoice);
@@ -356,6 +360,48 @@ const abouts = {
       }),
     );
     return yield* aboutTicketForStaff(id);
+  }),
+  StaffDomains: Effect.fnUntraced(function* ({ day }) {
+    const { read } = yield* Database;
+    const found = yield* read.query.domainFindings.findMany({
+      where: { toldOn: day },
+      columns: { found: true, isTaken: true, recorded: true },
+      with: { domain: { columns: { name: true } } },
+      orderBy: { id: "asc" },
+      limit: mostFindings + 1,
+    });
+    if (!Array.isReadonlyArrayNonEmpty(found)) return yield* new NotFound();
+    const { href: link } = yield* Site.staffFindingsPage;
+    const shown = Array.take(found, mostFindings);
+    const [open, taken] = [Array.filter(shown, (one) => !one.isTaken), Array.filter(shown, (one) => one.isTaken)];
+    return {
+      facts: (wording) => {
+        const { format, messages } = wording;
+        const { findings, item } = messages.mail;
+        const listed = (title: string, some: typeof open) =>
+          some.length === 0
+            ? []
+            : [
+                Array.join(
+                  [
+                    title,
+                    ...Array.flatMap(some, ({ domain, ...finding }) =>
+                      Array.map(differencesOf(finding, wording), ({ change }) =>
+                        item(format.host(domain.name), change),
+                      ),
+                    ),
+                  ],
+                  "\n",
+                ),
+              ];
+        const parts = [
+          ...listed(findings.open, open),
+          ...listed(findings.taken, taken),
+          ...(found.length > mostFindings ? [findings.more] : []),
+        ];
+        return { items: Array.join(parts, "\n\n"), link };
+      },
+    };
   }),
   StaffFailure: Effect.fnUntraced(function* ({ failureId: id }) {
     const { read } = yield* Database;

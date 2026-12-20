@@ -99,6 +99,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   domainStatus: {
     pending: "Pendente",
+    pending_registration: "Registro em andamento",
     pending_transfer: "Transferência em andamento",
     active: "Ativo",
     grace: "Expirado, renovável",

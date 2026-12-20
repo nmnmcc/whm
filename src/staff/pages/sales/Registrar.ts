@@ -18,7 +18,7 @@ import { commands, outside } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 
-class WorkAtRegistrar extends UiHttpApi.CommandService<WorkAtRegistrar>()("staff/WorkAtRegistrar", {
+export class WorkAtRegistrar extends UiHttpApi.CommandService<WorkAtRegistrar>()("staff/WorkAtRegistrar", {
   ...commands,
   group: "staffDomains",
   endpoint: "work",
@@ -40,7 +40,7 @@ class ShowAuthCode extends UiHttpApi.CommandService<ShowAuthCode>()("staff/ShowA
   invalidates: () => [],
 }) {}
 
-const WorkButton = Action.make("WorkButton", Schema.Struct({ id: DomainId, work: DomainJob }), {
+export const WorkButton = Action.make("WorkButton", Schema.Struct({ id: DomainId, work: DomainJob }), {
   command: WorkAtRegistrar,
   args: ({ id, work }) => ({ params: { id }, payload: { work } }),
 });

@@ -2,7 +2,14 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { DomainEdit, StaffDomainEntry, StaffDomainFilter, StaffDomainView } from "../Domains.ts";
+import {
+  DomainEdit,
+  DomainFinding,
+  DomainFindingFilter,
+  StaffDomainEntry,
+  StaffDomainFilter,
+  StaffDomainView,
+} from "../Domains.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { DomainId } from "../Ids.ts";
 import { DomainJob } from "../Job.ts";
@@ -23,6 +30,12 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
     HttpApiEndpoint.post("work", "/domains/:id/work", {
       params,
       payload: Schema.Struct({ work: DomainJob }),
+      error,
+    }),
+    /** Where registrars knew something else than what was recorded. A record follows its registrar with `sync`. */
+    HttpApiEndpoint.get("findings", "/domain-findings", {
+      query: DomainFindingFilter,
+      success: Page(DomainFinding),
       error,
     }),
     ...registrarEndpoints,

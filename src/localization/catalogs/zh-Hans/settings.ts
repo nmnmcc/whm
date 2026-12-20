@@ -96,7 +96,19 @@ export const settings: Messages["settings"] = {
       label: "到期后通知（天）",
       help: "在域名到期后多少天通知，例如 3。对于通用域名，ICANN 要求在 5 天内通知一次。",
     },
-    syncDomainsEvery: { label: "核对域名（小时）", help: "每隔多少小时与注册商核对一次域名信息。" },
+    domainsDueBefore: {
+      label: "域名续费的到期付款日（过期前天数）",
+      help: "设为 0 时，付款日就是域名过期当天。提前几天可留出余地，因为续费过晚可能费用更高，甚至失去域名。",
+    },
+    syncDomainsEvery: { label: "核对域名（小时）", help: "每隔多少小时向注册商查询一次域名信息。" },
+    syncComingEvery: {
+      label: "核对办理中的域名（小时）",
+      help: "适用于需要时间的注册和转入。域名到位后，客户会立即收到通知。",
+    },
+    followRegistrars: {
+      label: "采用注册商的信息",
+      help: "如果注册商记录的过期日期、状态或域名服务器不同，此处的记录会随之更新。否则差异会列出，由员工逐一决定。",
+    },
     nameservers: {
       label: "默认域名服务器",
       help: "客户未填写时用于新域名。如果留空，则使用注册商的域名服务器。",

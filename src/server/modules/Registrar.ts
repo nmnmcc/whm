@@ -69,8 +69,11 @@ interface Basics {
   /**
    * Registers a domain. An answer may get lost and the call be repeated, so a
    * driver that finds the domain in the operator's account reports success.
+   * Some registries take days, which the registrar tells at once or with `find`.
    */
-  readonly register: (registration: Registration) => Effect.Effect<void, ModuleError>;
+  readonly register: (
+    registration: Registration,
+  ) => Effect.Effect<Extract<Information["status"], "active" | "pending_registration">, ModuleError>;
   readonly transfer: (transfer: Transfer) => Effect.Effect<void, ModuleError>;
   readonly renew: (renewal: Renewal) => Effect.Effect<void, ModuleError>;
   readonly find: (name: HostName) => Effect.Effect<Information, ModuleError>;

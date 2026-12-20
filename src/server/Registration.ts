@@ -7,26 +7,30 @@
  * customer has paid, and first asks the registrar how far it is from that.
  */
 import { and, inArray } from "drizzle-orm";
-import { Array, Effect, HashSet, Option, pipe, Predicate, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, HashSet, Option, pipe, Predicate, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import type { PremiumCosts } from "#domain/Costs";
 import { type Ideas, namesNear } from "#domain/DomainIdeas";
+import type { DomainFacts, Information } from "#domain/Domains";
 import type { DomainJob } from "#domain/Job";
 import { isAble, type RegistrarName } from "#domain/Modules";
 import { inRoles, onlyRegistrant } from "#domain/Registrant";
 import { type Extension, extensionOf, type HostName } from "#domain/Text";
-import { LiveDomainStatus } from "#domain/Vocabulary";
+import { ComingDomainStatus, isComingDomain, LiveDomainStatus } from "#domain/Vocabulary";
 
-import { Database } from "./database/Database.ts";
+import { Actor } from "./Actor.ts";
+import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
 import * as Failures from "./Failures.ts";
+import * as Findings from "./Findings.ts";
 import { mailCustomer, registrar as orderWork } from "./Jobs.ts";
 import * as Management from "./Management.ts";
 import * as Modules from "./Modules.ts";
+import { isRefusal } from "./modules/ModuleError.ts";
 import type { Premium } from "./modules/Registrar.ts";
-import { inquiry, Office } from "./Operation.ts";
+import { inquiry, Office, operation } from "./Operation.ts";
 import * as Premiums from "./Premiums.ts";
 import { consult, domainAt, inState, offered, perform, type Subject } from "./Registrars.ts";
 import { Vault } from "./security/Vault.ts";
@@ -52,24 +56,30 @@ export const register = (subject: Subject) =>
     begin: orderOf,
     ask: (registrar, { expiresOn, ...order }) =>
       Effect.gen(function* () {
-        yield* registrar.register(order);
-        // The domain is registered now, whether or not this answers.
+        const status = yield* registrar.register(order);
+        // The domain is ordered now, whether or not this answers.
         const found = yield* Effect.option(registrar.find(order.name));
-        return {
-          nameservers: order.nameservers,
-          expiresOn: Option.match(found, { onNone: () => expiresOn, onSome: (known) => known.expiresOn ?? expiresOn }),
-        };
+        return Option.match(found, {
+          onNone: () => ({ status, expiresOn, nameservers: order.nameservers }),
+          onSome: (known) => ({
+            status: known.status === "pending_registration" ? known.status : status,
+            expiresOn: known.expiresOn ?? expiresOn,
+            // Without any of its own the domain leads to those of the registrar.
+            nameservers: known.nameservers.length > 0 ? known.nameservers : order.nameservers,
+          }),
+        });
       }),
-    record: (domain, { nameservers, expiresOn }) =>
+    record: (domain, { expiresOn, nameservers, status }) =>
       Effect.gen(function* () {
         const { today } = yield* Office;
+        const isThere = status === "active";
         yield* Domains.update(domain.id, {
-          ...Domains.expiring(domain, expiresOn),
-          status: "active",
+          ...(isThere ? Domains.expiring(domain, expiresOn) : {}),
+          status,
           registeredOn: today,
           nameservers,
         });
-        yield* mailCustomer(domain.customerId, { _tag: "DomainRegistered", domainId: domain.id });
+        if (isThere) yield* mailCustomer(domain.customerId, { _tag: "DomainRegistered", domainId: domain.id });
       }),
   });
 
@@ -124,44 +134,120 @@ export const renew = (subject: Subject) =>
   });
 
 /**
- * Records that a domain did not come. The customer and the staff learn why,
- * and the transfer can begin again when the reason is removed.
+ * Records that a domain did not come. Staff learn why, and the customer of a
+ * transfer too, as most reasons are theirs to remove. Then it can begin again.
  */
-const failedTransfer = Effect.fnUntraced(function* ({ customerId, id, name }: Domains.Domain, reason: string) {
+const didNotCome = Effect.fnUntraced(function* ({ customerId, id, kind, name }: Domains.Domain, reason: string) {
   yield* Domains.update(id, { status: "pending" });
-  const job = { _tag: "Registrar", domainId: id, work: "transfer" } as const;
-  yield* Failures.record(job, name, { _tag: "Elsewhere", detail: reason });
-  yield* mailCustomer(customerId, { _tag: "DomainTransferFailed", domainId: id, reason });
+  yield* Failures.record({ _tag: "Registrar", domainId: id, work: kind }, name, { _tag: "Elsewhere", detail: reason });
+  if (kind === "transfer") yield* mailCustomer(customerId, { _tag: "DomainTransferFailed", domainId: id, reason });
 });
 
-/** Brings the record of a domain up to date with its registrar. */
+const hasCome = Effect.fnUntraced(function* ({ customerId, id, kind }: Domains.Domain) {
+  const { settings } = yield* Office;
+  yield* Domains.update(id, { status: "active" });
+  yield* mailCustomer(customerId, {
+    _tag: kind === "transfer" ? "DomainTransferred" : "DomainRegistered",
+    domainId: id,
+  });
+  // Not every registrar takes more than the registrant with a transfer.
+  if (kind === "transfer" && Predicate.isNotNull(settings.domainContact)) yield* orderWork(id, "contacts");
+});
+
+/** What the record of a domain says once it follows what its registrar knows. */
+const followed = (
+  domain: Domains.Domain,
+  { expiresOn, nameservers, status }: Information,
+  today: CalendarDate.CalendarDate,
+): DomainFacts => {
+  const isRunning = status === "active" && (Predicate.isNull(expiresOn) || expiresOn >= today);
+  const isOver = status === "cancelled" || status === "transferred_away";
+  return {
+    // That a domain has expired is worked out here, as its extension says what becomes of it then.
+    status: isOver && isComingDomain(domain.status) ? "pending" : isRunning || isOver ? status : domain.status,
+    expiresOn: expiresOn ?? domain.expiresOn,
+    nameservers: nameservers.length > 0 ? nameservers : domain.nameservers,
+  };
+};
+
+/** What is known of a domain that is being registered, as long as the registrar does not tell of it. */
+const stillComing: Information = {
+  status: "pending_registration",
+  expiresOn: null,
+  nameservers: [],
+  isLocked: null,
+};
+
+/**
+ * Brings the record of a domain up to date with its registrar. If the operator
+ * wants to decide about differences, only what was waited for is taken over by
+ * itself, and everything else when staff ask for it.
+ */
 export const sync = (subject: Subject) =>
   perform(subject, {
     name: "sync",
-    begin: ({ name }) => Effect.succeed(name),
-    ask: (registrar, name) => registrar.find(name),
-    record: (domain, { reason = "", status, expiresOn, nameservers }) =>
+    begin: (domain) => Effect.succeed(domain),
+    ask: (registrar, { name, status }) =>
+      Effect.catchIf(
+        registrar.find(name),
+        (error) => isRefusal(error) && status === "pending_registration",
+        () => Effect.succeed(stillComing),
+      ),
+    record: (domain, information) =>
       Effect.gen(function* () {
         const { now, settings, today } = yield* Office;
-        yield* Domains.update(domain.id, {
+        const actor = yield* Actor;
+        const { id, status: before } = domain;
+        const isComing = isComingDomain(before);
+        const isTaken = settings.followRegistrars || isComing || actor._tag !== "System";
+        const found = followed(domain, information, today);
+        const recorded = Struct.pick(domain, ["status", "expiresOn", "nameservers"]);
+        yield* Domains.update(id, { syncedAt: now });
+        yield* Findings.note(id, { recorded, found, isTaken });
+        if (!isTaken) return;
+        const { expiresOn, nameservers, status } = found;
+        yield* Domains.update(id, {
           ...(Predicate.isNull(expiresOn) ? {} : Domains.expiring(domain, expiresOn)),
-          ...(nameservers.length > 0 ? { nameservers } : {}),
-          syncedAt: now,
+          nameservers,
         });
-        if (status === "cancelled" && domain.status === "pending_transfer") {
-          yield* failedTransfer(domain, reason);
-        } else if (status === "cancelled" || status === "transferred_away") {
-          yield* Domains.ended(domain, status);
-        }
-        const isRunning = status === "active" && (Predicate.isNull(expiresOn) || expiresOn >= today);
-        if (isRunning && domain.status !== "active") yield* Domains.update(domain.id, { status: "active" });
-        if (isRunning && domain.status === "pending_transfer") {
-          yield* mailCustomer(domain.customerId, { _tag: "DomainTransferred", domainId: domain.id });
-          // Not every registrar takes more than the registrant with a transfer.
-          if (Predicate.isNotNull(settings.domainContact)) yield* orderWork(domain.id, "contacts");
-        }
+        if (status === before) return;
+        if (status === "pending") yield* didNotCome(domain, information.reason ?? "");
+        else if (status === "cancelled" || status === "transferred_away") yield* Domains.ended(domain, status);
+        else if (isComing) yield* hasCome(domain);
+        else yield* Domains.update(id, { status });
       }),
   });
+
+/**
+ * Has registrars asked about the domains whose turn it is. This runs all the
+ * time, so it writes only if there is one: whatever is written makes the pages
+ * that were kept be read anew.
+ */
+export const orderSyncs = operation(
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const writer = yield* Writer;
+    const { now, settings } = yield* Office;
+    const isTurn = (hours: number) => [
+      { syncAskedAt: { isNull: true as const } },
+      { syncAskedAt: { lte: DateTime.subtractDuration(now, Duration.hours(hours)) } },
+    ];
+    const asked = yield* read.query.domains.findMany({
+      columns: { id: true },
+      where: {
+        registrar: { isNotNull: true },
+        OR: [
+          { status: { in: [...LiveDomainStatus.literals] }, OR: isTurn(settings.syncDomainsEvery) },
+          { status: { in: [...ComingDomainStatus.literals] }, OR: isTurn(settings.syncComingEvery) },
+        ],
+      },
+    });
+    const ids = Array.map(asked, Struct.get("id"));
+    if (ids.length === 0) return;
+    yield* writer.update(tables.domains).set({ syncAskedAt: now }).where(inArray(tables.domains.id, ids));
+    yield* Effect.forEach(ids, (id) => orderWork(id, "sync"), { discard: true });
+  }),
+).pipe(Effect.withSpan("Registration.orderSyncs"));
 
 const jobs = {
   register,
@@ -238,7 +324,7 @@ export const check = Effect.fn("Registration.check")(function* (names: ReadonlyA
         .where(
           and(
             inArray(domains.name, [...names]),
-            inArray(domains.status, ["pending", "pending_transfer", ...LiveDomainStatus.literals]),
+            inArray(domains.status, ["pending", ...ComingDomainStatus.literals, ...LiveDomainStatus.literals]),
           ),
         ),
       sold: read.select({ tld: tlds.tld, registrar: tlds.registrar }).from(tlds).where(inArray(tlds.tld, extensions)),

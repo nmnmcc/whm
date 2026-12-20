@@ -117,6 +117,16 @@ export const sales: StaffTexts["sales"] = {
     expiresOn: "到期日",
     registrar: "注册商",
   },
+  findings: {
+    intro: "此处列出注册商的信息与本系统记录不一致的域名。采用之前，最好先询问在别处更改域名的人。",
+    none: "注册商的信息与记录一致。",
+    difference: "差异",
+    onlyOpen: "尚未决定",
+    state: "记录",
+    isTaken: "已与注册商一致",
+    take: "采用",
+    taken: "记录现已与注册商一致。",
+  },
   domain: {
     autoRenew: "自动续费",
     isOn: "已开启",

@@ -64,6 +64,7 @@ export const ServiceBadge = badge<ServiceStatus>((names) => names.serviceStatus,
 
 export const DomainBadge = badge<DomainStatus>((names) => names.domainStatus, {
   pending: "warn",
+  pending_registration: "warn",
   pending_transfer: "warn",
   active: "good",
   grace: "bad",

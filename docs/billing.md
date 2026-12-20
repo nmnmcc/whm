@@ -255,7 +255,9 @@ renewal then.
 
 ## Domains paid ahead
 
-A domain is renewed by itself, for the years and at the price that were agreed. Customers can also renew it whenever they like:
+A domain is renewed by itself, for the years and at the price that were agreed. Its renewal is due on the day on which it
+expires, or some days before with **Renewals of domains are due (days before expiry)**: the invoice comes that much earlier too,
+so that a late payment still leaves time. Customers can also renew it whenever they like:
 **Domains → Renew domains** lists what they have, those that expire first before the others, and each can be put in the cart for
 as many years as its extension has a price for.
 

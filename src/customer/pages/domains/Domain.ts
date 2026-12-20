@@ -79,6 +79,9 @@ export const Domain = Html.component({
                 h.a.attr("href", CustomerRoute.Order.href({ params: { id: order.id } })).children(own.toOrder),
             );
         }
+        if (status === "pending_registration") {
+          return h.p.class("notice notice-warn").children(own.pendingRegistration);
+        }
         if (status === "pending_transfer") return h.p.class("notice notice-warn").children(own.pendingTransfer);
         if (status === "grace" || status === "redemption") {
           return h.div

@@ -1,16 +1,16 @@
 /** The domains of customers: what is asked of them, and how customers and staff see them. */
-import { Array, Schema } from "effect";
+import { Array, Equal, Order, Schema, Struct } from "effect";
 
 import { DomainAction } from "./Activity.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Nameservers, Years } from "./Cart.ts";
 import { Agreed } from "./Discount.ts";
-import { CustomerId, DomainId, DomainNoticeId, OrderId } from "./Ids.ts";
+import { CustomerId, DomainFindingId, DomainId, DomainNoticeId, OrderId } from "./Ids.ts";
 import { ExpiryMessage } from "./Message.ts";
 import { RegistrarName } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { expects } from "./Problem.ts";
-import { CustomerName, OrderName } from "./Reference.ts";
+import { CustomerName, DomainName, OrderName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
 import { CurrencyCode, HostName, Notes, OptionalLine } from "./Text.ts";
 import { DomainExtra, DomainKind, DomainStatus, ExtraStatus } from "./Vocabulary.ts";
@@ -84,17 +84,64 @@ export const DomainEdit = Schema.Struct({
 });
 export type DomainEdit = typeof DomainEdit.Type;
 
-/** What the registrar knows of a domain. A transfer that came to nothing is `cancelled`. */
+/** What the registrar knows of a domain. A registration or transfer that came to nothing is `cancelled`. */
 export const Information = Schema.Struct({
-  status: DomainStatus.pick(["active", "cancelled", "expired", "pending_transfer", "transferred_away"]),
+  status: DomainStatus.pick([
+    "active",
+    "cancelled",
+    "expired",
+    "pending_registration",
+    "pending_transfer",
+    "transferred_away",
+  ]),
   expiresOn: Schema.NullOr(CalendarDate),
   nameservers: Schema.Array(HostName),
   /** Whether it is locked against transfers; nothing if the registrar does not tell. */
   isLocked: Schema.NullOr(Schema.Boolean),
-  /** Why a transfer came to nothing, in the words of the registrar. */
+  /** Why it came to nothing, in the words of the registrar. */
   reason: Schema.optionalKey(Schema.String),
 });
 export type Information = typeof Information.Type;
+
+/** What both whm and the registrar have on record of a domain. */
+export const DomainFacts = Schema.Struct({
+  status: DomainStatus,
+  expiresOn: Schema.NullOr(CalendarDate),
+  nameservers: Schema.Array(HostName),
+});
+export type DomainFacts = typeof DomainFacts.Type;
+
+/** The order of name servers means nothing. */
+const comparable = ({ nameservers, ...facts }: DomainFacts) => ({
+  ...facts,
+  nameservers: Array.sort(nameservers, Order.String),
+});
+
+/** What is not the same in two records of a domain. */
+export const differing = (one: DomainFacts, other: DomainFacts): ReadonlyArray<keyof DomainFacts> => {
+  const [left, right] = [comparable(one), comparable(other)];
+  return Array.filter(Struct.keys(DomainFacts.fields), (fact) => !Equal.equals(left[fact], right[fact]));
+};
+
+/** Where a registrar knew something else of a domain than what was recorded here. */
+export const DomainFinding = Schema.Struct({
+  id: DomainFindingId,
+  domain: DomainName,
+  customer: CustomerName,
+  recorded: DomainFacts,
+  found: DomainFacts,
+  /** Whether the record says the same by now. Staff decide about all others. */
+  isTaken: Schema.Boolean,
+  foundAt: Schema.DateTimeUtc,
+});
+export type DomainFinding = typeof DomainFinding.Type;
+
+export const DomainFindingFilter = Schema.Struct({
+  /** Only those that staff have not decided about. */
+  only: Schema.optionalKey(Schema.Literal("open")),
+  before: Schema.optionalKey(DomainFindingId),
+});
+export type DomainFindingFilter = typeof DomainFindingFilter.Type;
 
 /** Whether the registrant has proven that they read their mail. */
 export const Verification = Schema.Struct({

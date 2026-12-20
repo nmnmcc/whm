@@ -38,11 +38,12 @@ import { CurrencyCode, Extension, HostName } from "#domain/Text";
 import { type Host, Ipv4, Ipv6, ZoneRecord } from "#domain/Zone";
 
 import { exchange, Http, json } from "../Http.ts";
-import { isRefusal, type ModuleError, refused, unreachable, unsupported } from "../ModuleError.ts";
+import { isRefusal, type ModuleError, refused, unsupported } from "../ModuleError.ts";
 import { define, type ExtensionCosts, type Premium, type RegistrarDriver, type Transfer } from "../Registrar.ts";
 import {
   contactOf,
   excludes,
+  beingRegistered,
   haveSame,
   isAlike,
   isRenewed,
@@ -224,18 +225,16 @@ const nameserversOf = (order: Order): ReadonlyArray<HostName> =>
 /** The registrar lock, which LogicBoxes calls theft protection. */
 const isLocked = ({ orderstatus = [] }: Order): boolean => Array.contains(Array.ensure(orderstatus), "transferlock");
 
-const informationOf = (order: Order): Effect.Effect<Information, ModuleError> => {
+const informationOf = (order: Order): Information => {
   if (String.toLowerCase(order.currentstatus) === "inactive") {
-    return order.actiontype === "AddTransferDomain"
-      ? Effect.succeed(onItsWay)
-      : unreachable("ResellerClub has not finished the order yet.");
+    return order.actiontype === "AddTransferDomain" ? onItsWay : beingRegistered;
   }
-  return Effect.succeed({
+  return {
     status: Option.getOrElse(endOf(order), () => "active" as const),
     expiresOn: dayOf(order),
     nameservers: nameserversOf(order),
     isLocked: isLocked(order),
-  });
+  };
 };
 
 /** What some registries want to know, as `attr-name1`, `attr-value1`, `attr-name2` and so on. */
@@ -844,7 +843,7 @@ const connect = (http: Http["Service"], settings: RegistrarSettings<"resellerclu
     own: Effect.Effect<Parameters, ModuleError>,
   ) =>
     orderOnce(
-      Effect.flatMap(details(name), informationOf),
+      Effect.map(details(name), informationOf),
       Effect.gen(function* () {
         const parameters = yield* own;
         const ids = yield* identify(contacts, [], (role) => isWithout(name, role));
@@ -860,7 +859,7 @@ const connect = (http: Http["Service"], settings: RegistrarSettings<"resellerclu
           ...parameters,
         });
       }),
-    );
+    ).pipe(Effect.asVoid);
 
   /** The currency of what the reseller pays, which is the one that its parent sells for. */
   const currency = Effect.map(get("resellers/details.json", {}, Reseller), Struct.get("parentsellingcurrencysymbol"));
@@ -1038,7 +1037,8 @@ export const resellerclub: Effect.Effect<RegistrarDriver, never, Http> = Effect.
               }),
             };
           }),
-        ),
+          // Whether the registry is still busy with it is known by the order.
+        ).pipe(Effect.as("active" as const)),
       // A transfer gives one year, whatever was ordered.
       transfer: ({ authCode, nameservers, ...registration }) =>
         order(
@@ -1061,7 +1061,7 @@ export const resellerclub: Effect.Effect<RegistrarDriver, never, Http> = Effect.
           ...attributes(accepted),
         });
       }),
-      find: (name) => Effect.flatMap(details(name), informationOf),
+      find: (name) => Effect.map(details(name), informationOf),
       setNameservers: Effect.fn("ResellerClub.setNameservers")(function* (name, nameservers) {
         const known = yield* details(name);
         const ns = yield* account.nameserversOr(nameservers);

@@ -91,6 +91,7 @@ export type DomainKind = typeof DomainKind.Type;
  */
 export const DomainStatus = Schema.Literals([
   "pending",
+  "pending_registration",
   "pending_transfer",
   "active",
   "grace",
@@ -101,6 +102,10 @@ export const DomainStatus = Schema.Literals([
   "fraud",
 ]);
 export type DomainStatus = typeof DomainStatus.Type;
+
+/** A domain that the registrar was told to get, and that the registry has not given yet. */
+export const ComingDomainStatus = DomainStatus.pick(["pending_registration", "pending_transfer"]);
+export const isComingDomain = Schema.is(ComingDomainStatus);
 
 /** A domain that exists for its customer and is therefore billed. */
 export const LiveDomainStatus = DomainStatus.pick(["active", "grace", "redemption"]);
@@ -149,7 +154,7 @@ export const ContactMailKind = MailKind.pick(["general", "invoice", "product", "
 export type ContactMailKind = typeof ContactMailKind.Type;
 
 /** What administrators can have mails about. */
-export const StaffNotice = Schema.Literals(["tickets", "orders", "failures"]);
+export const StaffNotice = Schema.Literals(["tickets", "orders", "failures", "domains"]);
 export type StaffNotice = typeof StaffNotice.Type;
 
 /** Who did something, for the audit log. */

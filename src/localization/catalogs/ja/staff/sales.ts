@@ -119,6 +119,17 @@ export const sales: StaffTexts["sales"] = {
     expiresOn: "有効期限",
     registrar: "レジストラ",
   },
+  findings: {
+    intro:
+      "レジストラの情報が、ここに記録されている内容と異なっていたドメインの一覧です。別の場所でドメインを変更した人がいる場合は、反映する前に確認することをおすすめします。",
+    none: "レジストラの情報と記録は一致しています。",
+    difference: "差異",
+    onlyOpen: "未判断のみ",
+    state: "記録",
+    isTaken: "レジストラの情報を反映済み",
+    take: "反映する",
+    taken: "レジストラの情報を記録に反映しました。",
+  },
   domain: {
     autoRenew: "自動更新",
     isOn: "有効",

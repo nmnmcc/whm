@@ -82,6 +82,7 @@ export const facts = {
   StaffTicket: ["ticket", "customer", "subject", "message", "link"],
   StaffAssignment: ["ticket", "customer", "subject", "message", "link"],
   StaffFailure: ["task", "subject", "reason", "link"],
+  StaffDomains: ["items", "link"],
 } as const satisfies Record<Exclude<MessageName, "Custom">, ReadonlyArray<Variable>>;
 
 /** A message that has a template. */

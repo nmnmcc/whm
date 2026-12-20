@@ -60,6 +60,9 @@ export type DomainId = typeof DomainId.Type;
 export const DomainNoticeId = id.pipe(Schema.brand("DomainNoticeId"));
 export type DomainNoticeId = typeof DomainNoticeId.Type;
 
+export const DomainFindingId = id.pipe(Schema.brand("DomainFindingId"));
+export type DomainFindingId = typeof DomainFindingId.Type;
+
 export const DomainExtraId = id.pipe(Schema.brand("DomainExtraId"));
 export type DomainExtraId = typeof DomainExtraId.Type;
 

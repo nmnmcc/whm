@@ -33,6 +33,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffNewOrder: "致员工：新订单",
     StaffTicket: "致员工：工单新消息",
     StaffAssignment: "致员工：分配的工单",
+    StaffDomains: "致员工：与注册商的差异",
     StaffFailure: "致员工：任务失败",
   },
   variable: {

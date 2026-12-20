@@ -155,6 +155,13 @@ export const orderDaily = Effect.gen(function* () {
   yield* jobs.offer({ _tag: "Daily", day }, { id: `daily:${day}`, once: true });
 });
 
+/** What has to be looked at all the time, as the hour of the day says nothing about it. */
+export const orderAll = Effect.forEach(
+  [orderDaily, Registration.orderSyncs],
+  Effect.catchCause((cause) => Effect.logError("Some work was not ordered", cause)),
+  { discard: true },
+);
+
 /** Does jobs as long as the program runs. */
 export const layer = Layer.effectDiscard(
   Effect.gen(function* () {
@@ -163,10 +170,6 @@ export const layer = Layer.effectDiscard(
       (lane) => Effect.forkScoped(work(lane)),
       { discard: true },
     );
-    yield* orderDaily.pipe(
-      Effect.catchCause((cause) => Effect.logError("The daily work was not ordered", cause)),
-      Effect.repeat(Schedule.spaced(Duration.minutes(1))),
-      Effect.forkScoped,
-    );
+    yield* orderAll.pipe(Effect.repeat(Schedule.spaced(Duration.minutes(1))), Effect.forkScoped);
   }),
 );

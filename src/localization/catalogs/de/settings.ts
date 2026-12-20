@@ -165,9 +165,21 @@ export const settings: Messages["settings"] = {
       label: "Hinweise nach dem Ablauf (Tage)",
       help: "Wie viele Tage nach dem Ablauf einer Domain sie benachrichtigt werden, zum Beispiel 3. Für generische Domains verlangt die ICANN einen Hinweis innerhalb von 5 Tagen.",
     },
+    domainsDueBefore: {
+      label: "Verlängerungen von Domains werden fällig (Tage vor Ablauf)",
+      help: "Bei 0 an dem Tag, an dem die Domain abläuft. Ein paar Tage früher schaffen Luft, denn eine zu spät verlängerte Domain kann mehr kosten oder verloren gehen.",
+    },
     syncDomainsEvery: {
       label: "Domains abgleichen (Stunden)",
-      help: "Nach wie vielen Stunden eine Domain erneut mit dem Registrar abgeglichen wird.",
+      help: "Nach wie vielen Stunden ein Registrar erneut nach einer Domain gefragt wird.",
+    },
+    syncComingEvery: {
+      label: "Erwartete Domains abgleichen (Stunden)",
+      help: "Dasselbe für Registrierungen und Transfers, die eine Weile dauern. Kunden erfahren es, sobald eine Domain da ist.",
+    },
+    followRegistrars: {
+      label: "Angaben der Registrare übernehmen",
+      help: "Kennt ein Registrar ein anderes Ablaufdatum, einen anderen Zustand oder andere Nameserver, gilt das auch hier. Andernfalls stehen die Abweichungen in einer Liste, und das Team entscheidet über jede.",
     },
     nameservers: {
       label: "Standard-Nameserver",

@@ -122,6 +122,17 @@ export const sales: StaffTexts["sales"] = {
     expiresOn: "Läuft ab am",
     registrar: "Registrar",
   },
+  findings: {
+    intro:
+      "Hier steht, wo Registrare über eine Domain etwas anderes wussten, als hier eingetragen war. Vor dem Übernehmen hilft eine Nachfrage bei der Person, die die Domain anderswo geändert hat.",
+    none: "Registrare und Einträge stimmen überein.",
+    difference: "Abweichung",
+    onlyOpen: "Noch nicht entschieden",
+    state: "Eintrag",
+    isTaken: "Folgt dem Registrar",
+    take: "Übernehmen",
+    taken: "Der Eintrag folgt jetzt dem Registrar.",
+  },
   domain: {
     autoRenew: "Automatische Verlängerung",
     isOn: "Ein",

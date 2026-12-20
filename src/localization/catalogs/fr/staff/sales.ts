@@ -124,6 +124,17 @@ export const sales: StaffTexts["sales"] = {
     expiresOn: "Expire le",
     registrar: "Bureau d’enregistrement",
   },
+  findings: {
+    intro:
+      "Cette liste montre où un bureau d’enregistrement avait d’autres données sur un domaine que celles qui figurent ici. Avant de les reprendre, mieux vaut interroger la personne qui a modifié le domaine ailleurs.",
+    none: "Les bureaux d’enregistrement et les fiches concordent.",
+    difference: "Écart",
+    onlyOpen: "À décider",
+    state: "Fiche",
+    isTaken: "Suit le bureau d’enregistrement",
+    take: "Reprendre",
+    taken: "La fiche suit désormais le bureau d’enregistrement.",
+  },
   domain: {
     autoRenew: "Renouvellement automatique",
     isOn: "Activé",

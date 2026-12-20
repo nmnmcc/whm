@@ -165,9 +165,21 @@ export const settings: Messages["settings"] = {
       label: "Avisos após a expiração (dias)",
       help: "Quantos dias após a expiração de um domínio eles são avisados, por exemplo 3. Para domínios genéricos, a ICANN exige um aviso em até 5 dias.",
     },
+    domainsDueBefore: {
+      label: "Vencimento da renovação de domínios (dias antes da expiração)",
+      help: "Com 0, a renovação vence no dia em que o domínio expira. Alguns dias antes dão folga, pois um domínio renovado com atraso pode custar mais ou ser perdido.",
+    },
     syncDomainsEvery: {
       label: "Verificar domínios (horas)",
-      help: "Quantas horas se passam até que um domínio seja comparado novamente com os dados do registrador.",
+      help: "Quantas horas se passam até que o registrador seja consultado novamente sobre um domínio.",
+    },
+    syncComingEvery: {
+      label: "Verificar domínios a caminho (horas)",
+      help: "O mesmo para registros e transferências que demoram. Os clientes são avisados assim que o domínio chega.",
+    },
+    followRegistrars: {
+      label: "Adotar os dados dos registradores",
+      help: "Se o registrador tiver outra data de expiração, outra situação ou outros servidores de nomes, o cadastro é atualizado. Caso contrário, as diferenças ficam em uma lista e a equipe decide sobre cada uma.",
     },
     nameservers: {
       label: "Servidores de nomes padrão",

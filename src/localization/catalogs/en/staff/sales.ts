@@ -120,6 +120,17 @@ export const sales = {
     expiresOn: "Expires on",
     registrar: "Registrar",
   },
+  findings: {
+    intro:
+      "This is where registrars knew something else of a domain than what was recorded here. Whoever has changed the domain somewhere else is asked best before it is taken over.",
+    none: "Registrars and records agree.",
+    difference: "Difference",
+    onlyOpen: "Not decided yet",
+    state: "Record",
+    isTaken: "Follows the registrar",
+    take: "Take over",
+    taken: "The record follows the registrar now.",
+  },
   domain: {
     autoRenew: "Automatic renewal",
     isOn: "On",

@@ -22,6 +22,7 @@ import { Choices } from "#domain/Choice";
 import { PremiumCosts } from "#domain/Costs";
 import { CreditReason } from "#domain/Credit";
 import type { Agreed } from "#domain/Discount";
+import { DomainFacts } from "#domain/Domains";
 import type {
   AddonId,
   AdminId,
@@ -31,6 +32,7 @@ import type {
   CreditEntryId,
   CustomerId,
   DomainExtraId,
+  DomainFindingId,
   DomainId,
   DomainNoticeId,
   InvoiceId,
@@ -409,7 +411,9 @@ export const domains = snakeCase.table(
     registrant: json(Registrant).notNull(),
     nameservers: json(Schema.Array(HostName)).notNull(),
     notes: text().notNull().default(""),
+    /** When the registrar told of it last, and when it was asked last. */
     syncedAt: instant(),
+    syncAskedAt: instant(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -422,13 +426,39 @@ export const domains = snakeCase.table(
       .where(sql`${t.status} not in ('expired', 'cancelled', 'transferred_away', 'fraud')`),
     index("domains_next_invoice")
       .on(t.nextInvoice)
-      .where(
-        sql`${t.status} not in ('pending', 'pending_transfer', 'expired', 'cancelled', 'transferred_away', 'fraud')`,
-      ),
+      .where(sql`${t.status} in ('active', 'grace')`),
     check("domains_name_lower", sql`${t.name} = lower(${t.name})`),
     check("domains_years", sql`${t.years} between 1 and 10`),
     check("domains_amounts", sql`${t.firstAmount} >= 0 and ${t.recurringAmount} >= 0`),
     check("domains_premium_yearly", sql`${t.premium} is null or ${t.years} = 1`),
+  ],
+);
+
+/** Where a registrar knew something else of a domain than what was recorded, and whether the record follows it. */
+export const domainFindings = snakeCase.table(
+  "domain_findings",
+  {
+    id: id<DomainFindingId>(),
+    domainId: uuid()
+      .$type<DomainId>()
+      .notNull()
+      .references(() => domains.id),
+    recorded: json(DomainFacts).notNull(),
+    found: json(DomainFacts).notNull(),
+    isTaken: boolean().notNull(),
+    foundAt: instant().notNull(),
+    /** The day on which staff were told. */
+    toldOn: day(),
+  },
+  (t) => [
+    index().on(t.domainId),
+    uniqueIndex("domain_findings_one_open")
+      .on(t.domainId)
+      .where(sql`not ${t.isTaken}`),
+    index("domain_findings_untold")
+      .on(t.id)
+      .where(sql`${t.toldOn} is null`),
+    index().on(t.toldOn),
   ],
 );
 

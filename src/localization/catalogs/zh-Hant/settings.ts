@@ -96,7 +96,19 @@ export const settings: Messages["settings"] = {
       label: "到期後通知（天）",
       help: "在網域到期後多少天通知，例如 3。對於通用網域，ICANN 要求在 5 天內通知一次。",
     },
-    syncDomainsEvery: { label: "核對網域（小時）", help: "每隔多少小時與註冊商核對一次網域資料。" },
+    domainsDueBefore: {
+      label: "網域續費的付款期限（過期前天數）",
+      help: "設為 0 時，付款期限就是網域過期當天。提前幾天可留出餘地，因為續費過晚可能費用更高，甚至失去網域。",
+    },
+    syncDomainsEvery: { label: "核對網域（小時）", help: "每隔多少小時向註冊商查詢一次網域資料。" },
+    syncComingEvery: {
+      label: "核對辦理中的網域（小時）",
+      help: "適用於需要時間的註冊和轉入。網域到位後，客戶會立即收到通知。",
+    },
+    followRegistrars: {
+      label: "採用註冊商的資料",
+      help: "如果註冊商記錄的過期日期、狀態或名稱伺服器不同，此處的記錄會隨之更新。否則差異會列出，由員工逐一決定。",
+    },
     nameservers: {
       label: "預設名稱伺服器",
       help: "客戶沒有填寫時用於新的網域。如留空，則使用註冊商的名稱伺服器。",

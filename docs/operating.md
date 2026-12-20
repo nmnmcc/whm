@@ -19,12 +19,12 @@ Once a day, from the **Hour of the daily tasks** on, whm does this, in this orde
 9. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
 10. sends the notices about domains that expire or have expired,
 11. orders renewals of domains again that were paid and did not happen,
-12. compares domains with their registrars,
+12. tells staff where registrars knew something else of domains,
 13. closes tickets that were answered long ago,
 14. deletes old entries of the log of calls, old sessions, and files that belong to nothing.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done only
-once. If whm was not running at that hour, it begins as soon as it runs again on that day. After several days without it, the
+once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If whm was not running at that hour, it begins as soon as it runs again on that day. After several days without it, the
 first daily work does what is left.
 
 The records decide and not the calendar. So it does no harm to have it done twice: **Logs → Failed work** has the button **Do

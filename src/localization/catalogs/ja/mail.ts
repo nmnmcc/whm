@@ -220,6 +220,10 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffDomains: {
+      subject: "レジストラとの差異",
+      body: paragraphs("次のドメインについて、記録と異なる情報がレジストラにあります。", "{{items}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}}（{{subject}}）{{/subject}}",
       body: paragraphs(
@@ -232,6 +236,7 @@ export const mail: Messages["mail"] = {
   greeting: (name) => (name === null ? "お客様" : `${name} 様`),
   signature: (company) => `今後ともよろしくお願いいたします。\n${company}`,
   item: (description, amount) => `${description}：${amount}`,
+  findings: { taken: "反映済み：", open: "判断待ち：", more: "ほかの差異はページでご覧ください。" },
   renewal: {
     automatic: (price) => `更新料のお支払いが確認でき次第、更新されます。更新料は ${price} です。`,
     paid: "更新料はお支払い済みで、まもなく更新されます。お手続きは必要ありません。",

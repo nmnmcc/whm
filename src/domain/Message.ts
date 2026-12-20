@@ -4,6 +4,7 @@
  */
 import { Schema, Struct } from "effect";
 
+import { CalendarDate } from "./CalendarDate.ts";
 import { DomainId, FailureId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId, TicketReplyId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { Body, Line } from "./Text.ts";
@@ -65,6 +66,8 @@ export const Message = Schema.TaggedUnion({
   StaffAssignment: { ticketId: TicketId },
   /** Something that whm was to do by itself has failed for good. */
   StaffFailure: { failureId: FailureId },
+  /** Where registrars knew something else of domains than what was recorded here, as it was summed up on a day. */
+  StaffDomains: { day: CalendarDate },
 });
 export type Message = typeof Message.Type;
 
@@ -84,6 +87,7 @@ export const noticeOf = {
   StaffNewOrder: "orders",
   StaffTicket: "tickets",
   StaffFailure: "failures",
+  StaffDomains: "domains",
 } as const satisfies Partial<Record<MessageName, StaffNotice>>;
 export type StaffMessage = Extract<Message, { readonly _tag: keyof typeof noticeOf }>;
 
@@ -119,4 +123,5 @@ export const kinds: Record<MessageName, MailKind> = {
   StaffTicket: "staff",
   StaffAssignment: "staff",
   StaffFailure: "staff",
+  StaffDomains: "staff",
 };

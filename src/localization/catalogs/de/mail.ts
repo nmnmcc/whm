@@ -226,6 +226,10 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffDomains: {
+      subject: "Abweichungen bei Registraren",
+      body: paragraphs("Registrare wissen über diese Domains etwas anderes, als hier stand:", "{{items}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "Fehlgeschlagen: {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -238,6 +242,7 @@ export const mail: Messages["mail"] = {
   greeting: (name) => (name === null ? "Guten Tag," : `Guten Tag ${name},`),
   signature: (company) => `Mit freundlichen Grüßen\n${company}`,
   item: (description, amount) => `${description}: ${amount}`,
+  findings: { taken: "Übernommen:", open: "Warten auf Ihre Entscheidung:", more: "Auf der Seite stehen weitere." },
   renewal: {
     automatic: (price) => `Sie wird verlängert, sobald die Verlängerung bezahlt ist. Die Verlängerung kostet ${price}.`,
     paid: "Die Verlängerung ist bezahlt und wird ausgeführt. Sie müssen nichts tun.",

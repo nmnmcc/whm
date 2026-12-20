@@ -168,9 +168,21 @@ export const settings: Messages["settings"] = {
       label: "Avis après l’expiration (jours)",
       help: "Combien de jours après l’expiration d’un domaine ils sont prévenus, par exemple 3. Pour les domaines génériques, l’ICANN exige un avis dans les 5 jours.",
     },
+    domainsDueBefore: {
+      label: "Échéance du renouvellement des domaines (jours avant l’expiration)",
+      help: "Avec 0, le renouvellement est dû le jour où le domaine expire. Quelques jours d’avance laissent une marge, car un domaine renouvelé trop tard peut coûter plus cher ou être perdu.",
+    },
     syncDomainsEvery: {
       label: "Vérifier les domaines (heures)",
-      help: "Nombre d’heures avant qu’un domaine soit de nouveau comparé aux données de son bureau d’enregistrement.",
+      help: "Nombre d’heures avant qu’un bureau d’enregistrement soit de nouveau interrogé sur un domaine.",
+    },
+    syncComingEvery: {
+      label: "Vérifier les domaines attendus (heures)",
+      help: "Même chose pour les enregistrements et les transferts qui prennent du temps. Les clients sont prévenus dès qu’un domaine est arrivé.",
+    },
+    followRegistrars: {
+      label: "Reprendre les données des bureaux d’enregistrement",
+      help: "Si un bureau d’enregistrement connaît une autre date d’expiration, un autre état ou d’autres serveurs de noms, la fiche est mise à jour. Sinon, les écarts figurent dans une liste et l’équipe décide de chacun.",
     },
     nameservers: {
       label: "Serveurs de noms par défaut",

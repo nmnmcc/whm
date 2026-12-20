@@ -346,12 +346,17 @@ interface Renewed {
 }
 
 const raise = Effect.fnUntraced(function* (lines: ReadonlyArray<Invoices.Line>) {
-  const { today } = yield* Office;
-  const starts = Array.map(lines, ({ period }) => period?.start ?? today);
-  if (!Array.isReadonlyArrayNonEmpty(starts)) return;
+  const { settings, today } = yield* Office;
+  // A domain can be due some days earlier, as it is lost if its renewal is late.
+  const daysBefore = (kind: Invoices.Line["kind"]) =>
+    kind === "domain_renew" || kind === "domain_extra" ? settings.domainsDueBefore : 0;
+  const days = Array.map(lines, ({ kind, period }) =>
+    CalendarDate.addDays(period?.start ?? today, 0 - daysBefore(kind)),
+  );
+  if (!Array.isReadonlyArrayNonEmpty(days)) return;
   yield* Invoices.raise({
     lines,
-    due: Array.reduce(starts, starts[0], CalendarDate.min),
+    due: Array.reduce(days, days[0], CalendarDate.min),
     owed: true,
     announce: true,
   });
@@ -423,7 +428,7 @@ export const invoice = Effect.gen(function* () {
     where: {
       customerId: customer.id,
       autoRenew: true,
-      nextInvoice: { lte: last },
+      nextInvoice: { lte: CalendarDate.addDays(last, settings.domainsDueBefore) },
       // Who wants a domain back from redemption has to say so, as that costs much more.
       status: { in: ["active", "grace"] },
     },

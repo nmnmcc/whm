@@ -519,13 +519,19 @@ describe("ResellerClub", () => {
     }),
   );
 
-  it.effect("waits for a registration that is not finished", () =>
+  it.effect("orders no domain twice, and tells of one that the registry has not given yet", () =>
     Effect.gen(function* () {
       const { calls, registrar } = yield* open({
         "domains/details-by-name": told({ orderid: 1, currentstatus: "InActive", actiontype: "AddNewDomain" }),
       });
-      assert.strictEqual((yield* failureOf(registrar.register(registration))).reason, "Unreachable");
+      yield* registrar.register(registration);
       assert.deepStrictEqual(yield* calls, [lookup]);
+      assert.deepStrictEqual(yield* registrar.find(name), {
+        status: "pending_registration",
+        expiresOn: null,
+        nameservers: [],
+        isLocked: null,
+      });
     }),
   );
 

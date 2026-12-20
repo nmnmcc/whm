@@ -62,6 +62,7 @@ import * as Registrar from "#server/modules/Registrar";
 import { known, first, operation, withAccount } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import { Postman } from "#server/Postman";
+import * as Registration from "#server/Registration";
 import { Passwords } from "#server/security/Passwords";
 import { Vault } from "#server/security/Vault";
 import { Site } from "#server/Site";
@@ -659,6 +660,7 @@ export const liveThrough = (day: string) =>
   Effect.gen(function* () {
     yield* setDay(day);
     assert.strictEqual(yield* Daily.run, 0);
+    yield* Registration.orderSyncs;
     yield* work;
   });
 

@@ -124,6 +124,17 @@ export const sales: StaffTexts["sales"] = {
     expiresOn: "Expira em",
     registrar: "Registrador",
   },
+  findings: {
+    intro:
+      "Esta lista mostra onde um registrador tinha dados de um domínio diferentes dos cadastrados aqui. Antes de adotá-los, convém perguntar a quem alterou o domínio em outro lugar.",
+    none: "Registradores e cadastros coincidem.",
+    difference: "Diferença",
+    onlyOpen: "Ainda sem decisão",
+    state: "Cadastro",
+    isTaken: "Segue o registrador",
+    take: "Adotar",
+    taken: "O cadastro agora segue o registrador.",
+  },
   domain: {
     autoRenew: "Renovação automática",
     isOn: "Ativada",

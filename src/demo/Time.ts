@@ -34,6 +34,6 @@ export const settled = Effect.gen(function* () {
 /** Lets a day pass, with the work that it brings. */
 export const passDay = Effect.gen(function* () {
   yield* set((yield* Clock.currentTimeMillis) + Duration.toMillis("1 day"));
-  yield* Worker.orderDaily;
+  yield* Worker.orderAll;
   yield* settled;
 });

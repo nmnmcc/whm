@@ -144,9 +144,21 @@ export const settings: Messages["settings"] = {
       label: "Notices after expiry (days)",
       help: "How many days after a domain has expired they are told, such as 3. For generic domains, ICANN demands one within 5 days.",
     },
+    domainsDueBefore: {
+      label: "Renewals of domains are due (days before expiry)",
+      help: "With 0 they are due on the day on which the domain expires. A few days earlier leave time, as a domain that is renewed late can cost more or be lost.",
+    },
     syncDomainsEvery: {
       label: "Check domains (hours)",
-      help: "How many hours pass before a domain is compared with its registrar again.",
+      help: "How many hours pass before a registrar is asked about a domain again.",
+    },
+    syncComingEvery: {
+      label: "Check domains on their way (hours)",
+      help: "The same for registrations and transfers that take a while. Customers are told as soon as a domain has arrived.",
+    },
+    followRegistrars: {
+      label: "Take over what registrars say",
+      help: "If a registrar knows another expiry date, state or other name servers, the record follows. Otherwise staff find the differences in a list and decide about each.",
     },
     nameservers: {
       label: "Default name servers",

@@ -19,6 +19,7 @@ export const domains: CustomerTexts["domains"] = {
   domain: {
     pending:
       "Ce nom de domaine n’est pas encore enregistré. Nous nous en chargerons dès que sa commande sera payée et vérifiée.",
+    pendingRegistration: "Le registre traite cet enregistrement. Il peut prendre plusieurs jours.",
     pendingTransfer: "Le transfert vers nous est en cours. Il peut prendre plusieurs jours.",
     grace: "Ce nom de domaine a expiré, mais peut encore être renouvelé. Faites-le vite pour le garder.",
     redemption:

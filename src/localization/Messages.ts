@@ -173,6 +173,8 @@ export interface MailWords {
     readonly paid: string;
     readonly off: string;
   };
+  /** What registrars know differently, in two lists. */
+  readonly findings: Names<"more" | "open" | "taken">;
   /** Says why someone gets news and offers. The link that stops them follows. */
   readonly unsubscribe: string;
   /** Made-up words for a look at a template. */

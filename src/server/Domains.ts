@@ -19,7 +19,7 @@ import { Ability, isAble, type RegistrarName } from "#domain/Modules";
 import { pageOf, size } from "#domain/Page";
 import type { Settings } from "#domain/Settings";
 import { toAscii } from "#domain/Text";
-import { type DomainExtra, isLiveDomain } from "#domain/Vocabulary";
+import { type DomainExtra, isComingDomain, isLiveDomain } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -100,7 +100,7 @@ export const isInState = (
     register: status === "pending" && kind === "register",
     transfer: status === "pending" && kind === "transfer",
     renew: awaitsRenewal(domain),
-    sync: isLive || status === "expired" || status === "pending_transfer",
+    sync: isLive || status === "expired" || isComingDomain(status),
     nameservers: isOpen,
     lock: isOpen,
     unlock: isOpen,

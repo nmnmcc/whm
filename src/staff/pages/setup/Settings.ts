@@ -213,7 +213,10 @@ export const Settings = Html.component({
           domains: () => [
             fields.integers(cell("domainNoticesBefore"), { ...said("domainNoticesBefore"), none: setup.never }),
             fields.integers(cell("domainNoticesAfter"), { ...said("domainNoticesAfter"), none: setup.never }),
+            fields.integer(cell("domainsDueBefore"), said("domainsDueBefore")),
             fields.integer(cell("syncDomainsEvery"), said("syncDomainsEvery")),
+            fields.integer(cell("syncComingEvery"), said("syncComingEvery")),
+            fields.checkbox(cell("followRegistrars"), said("followRegistrars")),
             fields.lines(cell("nameservers"), { ...said("nameservers"), rows: 3 }),
             fields.checkbox(
               {

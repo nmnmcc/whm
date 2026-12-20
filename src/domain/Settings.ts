@@ -98,7 +98,13 @@ export const Settings = Schema.Struct({
   /** How many days before and after its expiry someone is told of a domain. */
   domainNoticesBefore: setting(NoticeDays, [30, 7]),
   domainNoticesAfter: setting(NoticeDays, [3]),
+  /** After how many hours a registrar is asked about a domain again, and about one that has not come yet. */
   syncDomainsEvery: setting(Hours, 24),
+  syncComingEvery: setting(Hours, 4),
+  /** Whether the record of a domain follows its registrar. Otherwise staff decide about each difference. */
+  followRegistrars: setting(Schema.Boolean, true),
+  /** How many days before its expiry the renewal of a domain is due. */
+  domainsDueBefore: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 60 })), 0),
   /** Where a new domain leads if its customer does not say. Without any the registrar decides. */
   nameservers: setting(Nameservers, []),
   /** Who looks after all domains for their registrants. Without anyone the registrants do so themselves. */
@@ -190,6 +196,9 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   domainNoticesBefore: "domains",
   domainNoticesAfter: "domains",
   syncDomainsEvery: "domains",
+  syncComingEvery: "domains",
+  followRegistrars: "domains",
+  domainsDueBefore: "domains",
   nameservers: "domains",
   domainContact: "domains",
   lateRenewals: "domains",

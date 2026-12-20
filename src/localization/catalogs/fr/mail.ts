@@ -224,6 +224,14 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffDomains: {
+      subject: "Écarts avec les bureaux d’enregistrement",
+      body: paragraphs(
+        "Pour ces domaines, les bureaux d’enregistrement ont d’autres données que celles qui figuraient ici :",
+        "{{items}}",
+        "{{link}}",
+      ),
+    },
     StaffFailure: {
       subject: "Échec : {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -236,6 +244,7 @@ export const mail: Messages["mail"] = {
   greeting: (name) => (name === null ? "Bonjour," : `Bonjour ${name},`),
   signature: (company) => `Cordialement,\n${company}`,
   item: (description, amount) => `${description} : ${amount}`,
+  findings: { taken: "Repris :", open: "En attente de votre décision :", more: "La page en montre d’autres." },
   renewal: {
     automatic: (price) => `Il sera renouvelé dès que le renouvellement sera payé. Le renouvellement coûte ${price}.`,
     paid: "Le renouvellement est payé et sera effectué. Vous n’avez rien à faire.",

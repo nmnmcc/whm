@@ -594,7 +594,7 @@ export const namesilo: Effect.Effect<RegistrarDriver, never, Http> = Effect.map(
       }),
       register: ({ premium, years, ...registration }) =>
         Predicate.isNull(premium)
-          ? order("registerDomain", registration, { years })
+          ? Effect.as(order("registerDomain", registration, { years }), "active" as const)
           : // An order cannot say which price is accepted.
             refused("NameSilo has no way to order a premium name at an agreed price."),
       // A transfer gives one year, whatever was ordered.
@@ -612,7 +612,7 @@ export const namesilo: Effect.Effect<RegistrarDriver, never, Http> = Effect.map(
       }),
       // NameSilo has no operation for this: to renew a domain in its restoration
       // period is to restore it, unless the operator has forbidden that there.
-      restore: (domain) => orderOnce(details(domain), run("renewDomain", { domain, years: 1 })),
+      restore: (domain) => Effect.asVoid(orderOnce(details(domain), run("renewDomain", { domain, years: 1 }))),
       find,
       setNameservers: (domain, nameservers) =>
         Effect.asVoid(

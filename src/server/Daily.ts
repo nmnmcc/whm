@@ -19,6 +19,7 @@ import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as DomainExtras from "./DomainExtras.ts";
 import * as Domains from "./Domains.ts";
+import * as Findings from "./Findings.ts";
 import * as Invoices from "./Invoices.ts";
 import { charge, mailCustomer, provision, registrar } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
@@ -74,6 +75,7 @@ const renewals = part(
     const { settings, today } = yield* Office;
     const { customers, domains, serviceAddons, services } = tables;
     const last = CalendarDate.addDays(today, settings.invoiceDaysBefore);
+    const lastOfDomains = CalendarDate.addDays(last, settings.domainsDueBefore);
     const having = (query: Parameters<typeof exists>[0]) =>
       read.select({ id: customers.id }).from(customers).where(exists(query));
     const isRunning = sql`${services.status} in ('active', 'suspended')`;
@@ -102,7 +104,7 @@ const renewals = part(
                 eq(domains.customerId, customers.id),
                 eq(domains.autoRenew, true),
                 sql`${domains.status} in ('active', 'grace')`,
-                lte(domains.nextInvoice, last),
+                lte(domains.nextInvoice, lastOfDomains),
               ),
             ),
         ),
@@ -391,28 +393,10 @@ const missedRenewals = part(
   ({ id }) => operation(registrar(id, "renew")),
 );
 
-const domainSyncs = part(
-  "domain syncs",
-  Effect.gen(function* () {
-    const { read } = yield* Database;
-    const { now, settings } = yield* Office;
-    return yield* read.query.domains.findMany({
-      columns: { id: true },
-      where: {
-        status: { in: ["pending_transfer", ...LiveDomainStatus.literals] },
-        registrar: { isNotNull: true },
-        OR: [
-          { syncedAt: { isNull: true } },
-          { syncedAt: { lt: DateTime.subtractDuration(now, Duration.hours(settings.syncDomainsEvery)) } },
-        ],
-      },
-    });
-  }),
-  ({ id }) => operation(registrar(id, "sync")),
-);
-
-const changeAll = (name: string, change: Effect.Effect<unknown, Failure, Writer | Office>) =>
+const changeAll = <R>(name: string, change: Effect.Effect<unknown, Failure, R>) =>
   reported(operation(change), name).pipe(Effect.withSpan(`Daily.${name}`));
+
+const domainFindings = changeAll("findings about domains", Findings.sumUp);
 
 const staleTickets = changeAll(
   "stale tickets",
@@ -435,7 +419,7 @@ const leftovers = changeAll(
   Effect.gen(function* () {
     const writer = yield* Writer;
     const { now, settings } = yield* Office;
-    const { changes, failures, leases, moduleLogs, premiumNames, sessions, tokens } = tables;
+    const { changes, domainFindings: findings, failures, leases, moduleLogs, premiumNames, sessions, tokens } = tables;
     const old = DateTime.subtractDuration(now, Duration.days(settings.keepModuleLogs));
     yield* writer.delete(changes).where(lt(changes.at, sql`now() - interval '1 day'`));
     yield* writer.delete(tokens).where(lt(tokens.expiresAt, now));
@@ -444,6 +428,7 @@ const leftovers = changeAll(
     yield* writer.delete(premiumNames).where(lt(premiumNames.foundAt, Premiums.outdated(now)));
     yield* writer.delete(moduleLogs).where(lt(moduleLogs.createdAt, old));
     yield* writer.delete(failures).where(lt(failures.createdAt, old));
+    yield* writer.delete(findings).where(and(findings.isTaken, lt(findings.foundAt, old)));
   }),
 );
 
@@ -464,7 +449,7 @@ export const run = Effect.gen(function* () {
     extraEnds,
     expiryNotices,
     missedRenewals,
-    domainSyncs,
+    domainFindings,
     staleTickets,
     leftovers,
     reported(Attachments.sweep, "attachments"),

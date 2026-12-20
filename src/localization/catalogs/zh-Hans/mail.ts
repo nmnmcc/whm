@@ -201,6 +201,10 @@ export const mail: Messages["mail"] = {
       subject: "{{subject}}",
       body: paragraphs("工单 {{ticket}} 已分配给您。{{customer}} 的最新消息：", "{{message}}", "{{link}}"),
     },
+    StaffDomains: {
+      subject: "与注册商的差异",
+      body: paragraphs("注册商对以下域名的记录与此处不同：", "{{items}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "失败：{{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -213,6 +217,7 @@ export const mail: Messages["mail"] = {
   greeting: (name) => (name === null ? "您好！" : `${name}，您好！`),
   signature: (company) => `此致\n${company}`,
   item: (description, amount) => `${description}：${amount}`,
+  findings: { taken: "已采用：", open: "等待您决定：", more: "页面上还有更多。" },
   renewal: {
     automatic: (price) => `付款后域名即会续费，费用为 ${price}。`,
     paid: "续费款项已支付，我们会为您办理续费，您无需任何操作。",

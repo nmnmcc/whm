@@ -85,5 +85,6 @@ export const titles: StaffTexts["titles"] = {
   ModuleCalls: "模块调用",
   Mails: "已发邮件",
   Mail: "邮件",
+  DomainFindings: "与注册商的差异",
   Failures: "失败的任务",
 };

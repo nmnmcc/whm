@@ -10,6 +10,7 @@ import type { ForwardsInput, HostInput, HostLabel, RegistryTag, ZoneInput } from
 
 import * as DomainExtras from "../DomainExtras.ts";
 import * as Domains from "../Domains.ts";
+import * as Findings from "../Findings.ts";
 import * as Management from "../Management.ts";
 import type { ModuleError } from "../modules/ModuleError.ts";
 import { inquiry, operation } from "../Operation.ts";
@@ -84,6 +85,7 @@ const subjectOf = (id: DomainId) => inquiry(Domains.subjectOf(id));
 export const StaffDomainsLive = HttpApiBuilder.group(Api, "staffDomains", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => inquiry(Domains.staffList(query)),
+    findings: ({ query }) => inquiry(Findings.list(query)),
     get: ({ params }) => inquiry(Domains.staffView(params.id)),
     edit: ({ params, payload }) =>
       operation(

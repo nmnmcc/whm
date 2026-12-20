@@ -221,6 +221,14 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffDomains: {
+      subject: "Differences at registrars",
+      body: paragraphs(
+        "Registrars know something else of these domains than what was recorded here:",
+        "{{items}}",
+        "{{link}}",
+      ),
+    },
     StaffFailure: {
       subject: "Failed: {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -233,6 +241,7 @@ export const mail: Messages["mail"] = {
   greeting: (name) => (name === null ? "Hello," : `Hello ${name},`),
   signature: (company) => `Kind regards\n${company}`,
   item: (description, amount) => `${description}: ${amount}`,
+  findings: { taken: "Taken over:", open: "Waiting for your decision:", more: "The page has more of them." },
   renewal: {
     automatic: (price) => `It will be renewed as soon as the renewal is paid. The renewal costs ${price}.`,
     paid: "The renewal is paid and will be carried out. You do not need to do anything.",

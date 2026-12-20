@@ -9,6 +9,7 @@ import type { Cost } from "#domain/Costs";
 import { Information } from "#domain/Domains";
 import { Contacts } from "#domain/Registrant";
 import { CurrencyCode, Extension, HostName } from "#domain/Text";
+import { isComingDomain } from "#domain/Vocabulary";
 import { Forward, Host, ZoneRecord } from "#domain/Zone";
 import { type ModuleError, refused } from "#server/modules/ModuleError";
 import * as Registrar from "#server/modules/Registrar";
@@ -17,7 +18,7 @@ import * as Registrar from "#server/modules/Registrar";
 export const RegisteredDomain = Schema.Struct({
   status: Information.fields.status,
   reason: Schema.optionalKey(Schema.String),
-  /** When a domain arrives that comes from another registrar. Nothing if that is not foreseen. */
+  /** When a domain arrives that the registry has not given yet. Nothing if that is not foreseen. */
   arrivesOn: Schema.NullOr(CalendarDate.CalendarDate),
   expiresOn: CalendarDate.CalendarDate,
   nameservers: Schema.Array(HostName),
@@ -67,6 +68,9 @@ const isServedBy = (nameservers: ReadonlyArray<HostName>) =>
 const premium: Registrar.Premium = { register: costs("240.00"), renew: costs("180.00") };
 const premiumOf = (name: HostName) => (String.startsWith("premium")(name) ? premium : null);
 
+/** The registry takes as long with names that begin like this as with a transfer. */
+const isSlow = String.startsWith("slow");
+
 /** Refuses a name for another price than it has, and tells the price of those that have one of their own. */
 const charged = (name: HostName, kind: keyof Registrar.Premium, accepted: Cost | null) => {
   const asked = premiumOf(name)?.[kind] ?? null;
@@ -90,11 +94,12 @@ export const play = ({ get, heard, isTaken, journey, put }: Play) => {
   const begin = Effect.fnUntraced(function* (
     call: string,
     { contacts, idProtection, name, nameservers, years }: Registrar.Transfer | Registrar.Registration,
-    values: Pick<RegisteredDomain, "arrivesOn" | "status">,
+    status: RegisteredDomain["status"],
   ) {
     yield* heard(call);
     yield* put(name, {
-      ...values,
+      status,
+      arrivesOn: status === "active" || journey === null ? null : CalendarDate.addDays(yield* today, journey),
       expiresOn: CalendarDate.addYears(yield* today, years),
       nameservers: Array.isReadonlyArrayNonEmpty(nameservers) ? nameservers : ownNameservers,
       isLocked: true,
@@ -118,14 +123,14 @@ export const play = ({ get, heard, isTaken, journey, put }: Play) => {
         })),
       );
     }),
-    register: (registration: Registrar.Registration) =>
-      Effect.flatMap(charged(registration.name, "register", registration.premium), (what) =>
-        begin(`register ${what}`, registration, { status: "active", arrivesOn: null }),
-      ),
-    transfer: Effect.fnUntraced(function* (transfer: Registrar.Transfer) {
-      const arrivesOn = journey === null ? null : CalendarDate.addDays(yield* today, journey);
-      yield* begin(`transfer ${transfer.name}`, transfer, { status: "pending_transfer", arrivesOn });
+    register: Effect.fnUntraced(function* (registration: Registrar.Registration) {
+      const { name } = registration;
+      const what = yield* charged(name, "register", registration.premium);
+      const status = isSlow(name) ? "pending_registration" : "active";
+      yield* begin(`register ${what}`, registration, status);
+      return status;
     }),
+    transfer: (transfer: Registrar.Transfer) => begin(`transfer ${transfer.name}`, transfer, "pending_transfer"),
     renew: Effect.fnUntraced(function* ({ expiresOn, name, premium: accepted, years }: Registrar.Renewal) {
       const what = yield* charged(name, "renew", accepted);
       yield* heard(`renew ${years} ${what}`);
@@ -134,7 +139,7 @@ export const play = ({ get, heard, isTaken, journey, put }: Play) => {
     find: Effect.fnUntraced(function* (name: HostName) {
       const { arrivesOn, status, ...domain } = yield* find(name);
       const day = yield* today;
-      const hasArrived = status === "pending_transfer" && arrivesOn !== null && arrivesOn <= day;
+      const hasArrived = isComingDomain(status) && arrivesOn !== null && arrivesOn <= day;
       const now = hasArrived ? "active" : status;
       return {
         ...Struct.pick(domain, ["expiresOn", "isLocked", "nameservers"]),

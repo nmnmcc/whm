@@ -33,6 +33,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffNewOrder: "Ans Team: neue Bestellung",
     StaffTicket: "Ans Team: Nachricht in einer Anfrage",
     StaffAssignment: "Ans Team: zugewiesene Anfrage",
+    StaffDomains: "Ans Team: Abweichungen bei Registraren",
     StaffFailure: "Ans Team: fehlgeschlagene Aufgabe",
   },
   variable: {

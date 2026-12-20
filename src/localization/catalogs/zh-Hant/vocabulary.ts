@@ -99,6 +99,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   domainStatus: {
     pending: "待註冊",
+    pending_registration: "註冊中",
     pending_transfer: "轉入中",
     active: "正常",
     grace: "已過期，可續費",

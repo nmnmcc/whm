@@ -295,7 +295,7 @@ describe("Namecheap", () => {
   it.effect("registers a domain with a contact in each role", () =>
     Effect.gen(function* () {
       const { calls, registrar } = yield* open({ ...nothing, create: registered });
-      yield* registrar.register(registration);
+      assert.strictEqual(yield* registrar.register(registration), "active");
       assert.deepStrictEqual(yield* calls, [
         ["getInfo", { DomainName: name }],
         ["transfer.getList", { ListType: "ALL", SearchTerm: name, SortBy: "TRANSFERDATE_DESC", PageSize: "100" }],
@@ -311,6 +311,16 @@ describe("Namecheap", () => {
           },
         ],
       ]);
+    }),
+  );
+
+  it.effect("tells of a registration that the registry finishes later", () =>
+    Effect.gen(function* () {
+      const later = ok(
+        '<DomainCreateResult Domain="example.co.uk" Registered="true" ChargedAmount="20.1600" DomainID="9007" OrderID="196074" TransactionID="380716" WhoisguardEnable="false" NonRealTimeDomain="true" />',
+      );
+      const { registrar } = yield* open({ ...nothing, create: later });
+      assert.strictEqual(yield* registrar.register(registration), "pending_registration");
     }),
   );
 

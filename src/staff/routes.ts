@@ -6,7 +6,7 @@ import { CustomerFilter } from "#domain/Accounts";
 import { AffiliateFilter } from "#domain/Affiliates";
 import { ArticleFilter } from "#domain/Content";
 import { CreditFilter } from "#domain/Credit";
-import { DomainPart, StaffDomainFilter } from "#domain/Domains";
+import { DomainFindingFilter, DomainPart, StaffDomainFilter } from "#domain/Domains";
 import {
   AddonId,
   AdminId,
@@ -112,6 +112,7 @@ export const StaffRoute = Route.union({
     params: { id: DomainId },
     search: { form: Schema.optionalKey(Schema.Literals(["edit", "nameservers"])) },
   }),
+  DomainFindings: Route.make("/admin/domain-findings", { search: DomainFindingFilter.fields }),
   DomainPart: Route.make("/admin/domains/:id/:part", { params: { id: DomainId, part: DomainPart } }),
 
   Invoices: Route.make("/admin/invoices", { search: StaffInvoiceFilter.fields }),
@@ -247,6 +248,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Upgrades: "services",
   Domains: "services",
   Domain: "services",
+  DomainFindings: "services",
   DomainPart: "services",
   Invoices: "billing",
   NewInvoice: "billing",

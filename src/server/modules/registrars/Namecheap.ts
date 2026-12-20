@@ -125,6 +125,8 @@ const Day = Schema.Trim.pipe(
   ),
 );
 
+/** The registries of some extensions take days, about which the last one tells. */
+const Creation = Schema.Tuple([Schema.Struct({ registered: Flag, nonrealtimedomain: Schema.optionalKey(Flag) })]);
 const Outcome = Schema.Tuple([Schema.Struct({ status: Schema.Literals(["OK", "ERROR"]) })]);
 const Errors = Schema.NonEmptyArray(Schema.Struct({ number: Schema.String, text: Schema.Trim }));
 const maybeMissing = Schema.optionalKey(Schema.String);
@@ -726,7 +728,7 @@ export const namecheap: Effect.Effect<RegistrarDriver, never, Http> = Effect.map
         Effect.flatMap(priceOf(premium), (price) =>
           orderOnce(
             find(name),
-            order(
+            ask(
               "domains.create",
               {
                 DomainName: name,
@@ -738,9 +740,19 @@ export const namecheap: Effect.Effect<RegistrarDriver, never, Http> = Effect.map
                 ...price,
                 ...contactsIn(contacts),
               },
-              "DomainCreateResult",
-              "registered",
+              ["DomainCreateResult"],
+              Creation,
             ),
+          ),
+        ).pipe(
+          Effect.flatMap(
+            Option.match({
+              onNone: () => Effect.succeed("active" as const),
+              onSome: ([{ nonrealtimedomain: isLater, registered }]) =>
+                registered
+                  ? Effect.succeed(isLater === true ? ("pending_registration" as const) : ("active" as const))
+                  : refused(noReason),
+            }),
           ),
         ),
       // The domain keeps its contacts and nameservers, and gets one year, whatever was ordered.
@@ -763,7 +775,7 @@ export const namecheap: Effect.Effect<RegistrarDriver, never, Http> = Effect.map
               transfer === false ? refused(statusdescription ?? noReason) : Effect.void,
             ),
           ),
-        ),
+        ).pipe(Effect.asVoid),
       renew: Effect.fn("Namecheap.renew")(function* ({ expiresOn, name, premium, years }) {
         const known = yield* details(name);
         if (isRenewed(expiresOn, known.expiresOn)) return;

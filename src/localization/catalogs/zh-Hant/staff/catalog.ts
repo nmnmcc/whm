@@ -167,7 +167,7 @@ export const catalog: StaffTexts["catalog"] = {
     authCodeHint: "客戶需向網域目前的註冊商索取。",
     acceptanceRequired: "等待訂單被接受",
     acceptanceHint:
-      "啟用後，含有此副檔名的訂單一律等待員工接受，即使已付款的訂單會自動接受。否則，網域付款後會立即註冊。",
+      "啟用後，含有此後綴的訂單一律等待員工接受，即使已付款的訂單會自動接受。否則，網域付款後會立即註冊。",
     fees: "附加服務與逾期續費",
     feesHint: "留空表示不提供：附加服務無法訂購，贖回期內的網域無法續費；寬限期則不另收費。填 0 表示附加服務免費。",
     groupFees: (name) => `${name} 的附加服務與逾期續費`,
