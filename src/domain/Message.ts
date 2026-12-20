@@ -4,7 +4,17 @@
  */
 import { Schema, Struct } from "effect";
 
-import { DomainId, FailureId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId, TicketReplyId } from "./Ids.ts";
+import {
+  CancelRequestId,
+  DomainId,
+  FailureId,
+  InvoiceId,
+  OrderId,
+  QuoteId,
+  ServiceId,
+  TicketId,
+  TicketReplyId,
+} from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { Body, Line } from "./Text.ts";
 import { inEach, inSomeLanguage } from "./Translated.ts";
@@ -39,6 +49,9 @@ export const Message = Schema.TaggedUnion({
   ServiceWelcome: { serviceId: ServiceId },
   ServiceSuspended: { serviceId: ServiceId },
   ServiceUnsuspended: { serviceId: ServiceId },
+  /** It has another plan, another term or other options. */
+  ServiceChanged: { serviceId: ServiceId },
+  CancellationReceived: { requestId: CancelRequestId },
   ServiceEnded: { serviceId: ServiceId },
   DomainRegistered: { domainId: DomainId },
   DomainTransferred: { domainId: DomainId },
@@ -92,6 +105,8 @@ export const kinds: Record<MessageName, MailKind> = {
   ServiceWelcome: "product",
   ServiceSuspended: "product",
   ServiceUnsuspended: "product",
+  ServiceChanged: "product",
+  CancellationReceived: "product",
   ServiceEnded: "product",
   DomainRegistered: "domain",
   DomainTransferred: "domain",

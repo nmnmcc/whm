@@ -34,7 +34,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given } from "./database/Search.ts";
 import * as Invoices from "./Invoices.ts";
-import { changePlan } from "./Jobs.ts";
+import { changePlan, mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { Account, accountMoney, accountWording, auditAccount, first, known, Office } from "./Operation.ts";
@@ -356,6 +356,7 @@ export const apply = Effect.fn("Upgrades.apply")(function* (id: UpgradeId, perio
     ...(yield* limits(service, upgrade, cycle === service.cycle ? service.nextDue : end)),
   });
   yield* changePlan(serviceId, id);
+  yield* mailCustomer(service.customerId, { _tag: "ServiceChanged", serviceId });
   yield* auditAccount({ _tag: "UpgradeApplied", ...(yield* Services.reference(service)) });
 });
 

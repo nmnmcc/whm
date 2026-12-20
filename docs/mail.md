@@ -23,6 +23,8 @@ for. whm does not sign mails itself.
 | Payment reminder, Overdue notice                                          | [By your rules](billing.md#a-renewal-from-invoice-to-suspension) |
 | Payment received, Automatic payment failed                                | An invoice was paid, or a stored card was declined               |
 | Service ready, Service suspended, Service active again, Service ended     | The panel has done it                                            |
+| Service changed                                                           | A change of plan, term or options was made                       |
+| Cancellation received                                                     | Somebody has cancelled a service                                 |
 | Domain registered, Domain transferred, Domain renewed                     | The registrar has done it                                        |
 | Request received, Reply to a ticket                                       | A ticket was opened, staff answered                              |
 | Quote                                                                     | Staff sent it                                                    |

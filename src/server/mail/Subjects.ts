@@ -7,7 +7,7 @@ import { Array, Effect, pipe, Predicate, Redacted, String, Struct } from "effect
 
 import type * as Amount from "#domain/Amount";
 import { NotFound } from "#domain/Errors";
-import type { DomainId, InvoiceId, OrderId, ServiceId, TicketReplyId } from "#domain/Ids";
+import type { CancelRequestId, DomainId, InvoiceId, OrderId, ServiceId, TicketReplyId } from "#domain/Ids";
 import { taskOf, Trouble } from "#domain/Job";
 import { type Draft, Message } from "#domain/Message";
 import type { Currency } from "#domain/Money";
@@ -15,7 +15,7 @@ import { Suspension } from "#domain/Suspension";
 import * as Tax from "#domain/Tax";
 import type { TemplateName, VariableOf } from "#domain/Templates";
 import type { InEach } from "#domain/Translated";
-import { type InvoiceStatus, LiveServiceStatus, RunningServiceStatus, type ServiceStatus } from "#domain/Vocabulary";
+import { type InvoiceStatus, LiveServiceStatus, RunningServiceStatus, ServiceStatus } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
 
 import { Database } from "../database/Database.ts";
@@ -24,7 +24,7 @@ import { policyOf } from "../Invoices.ts";
 import { balanceOf, type Invoice } from "../Ledger.ts";
 import { asked } from "../Operation.ts";
 import * as Quotes from "../Quotes.ts";
-import { itemName } from "../Reference.ts";
+import { itemName, ofPayer, payerFrom } from "../Reference.ts";
 import { Vault } from "../security/Vault.ts";
 import * as Site from "../Site.ts";
 import type { Wording } from "../Wording.ts";
@@ -122,7 +122,7 @@ const aboutService = (...statuses: ReadonlyArray<ServiceStatus>) =>
     const service = yield* asked(
       read.query.services.findFirst({
         where: { id, status: { in: [...statuses] } },
-        with: { product: { with: { farewell: true, welcome: true } }, server: true },
+        with: { customer: ofPayer, product: { with: { farewell: true, welcome: true } }, server: true },
       }),
     );
     const link = yield* Site.servicePage(id);
@@ -133,6 +133,20 @@ const aboutService = (...statuses: ReadonlyArray<ServiceStatus>) =>
     });
     return { service, factsOf };
   });
+
+/** A cancellation, also one that was carried out before the mail about it is written. */
+const aboutCancellation = Effect.fnUntraced(function* (id: CancelRequestId) {
+  const { read } = yield* Database;
+  const request = yield* asked(read.query.cancelRequests.findFirst({ where: { id } }));
+  const { service, factsOf } = yield* aboutService(...ServiceStatus.literals)(request.serviceId);
+  const day = request.kind === "immediate" ? null : service.nextDue;
+  return {
+    facts: (wording: Wording) => ({
+      ...factsOf(wording),
+      endsOn: day === null ? "" : wording.format.day(day),
+    }),
+  };
+});
 
 /** A service with its account at a panel. */
 const aboutAccount = (...statuses: ReadonlyArray<ServiceStatus>) =>
@@ -265,6 +279,19 @@ const abouts = {
   }),
   ServiceUnsuspended: ({ serviceId }) =>
     Effect.map(aboutService(...RunningServiceStatus.literals)(serviceId), ({ factsOf }) => ({ facts: factsOf })),
+  ServiceChanged: Effect.fnUntraced(function* ({ serviceId }) {
+    const { service, factsOf } = yield* aboutService(...RunningServiceStatus.literals)(serviceId);
+    const { cycle, recurringAmount } = service;
+    const price = payerFrom(service.customer).due(recurringAmount);
+    return {
+      facts: (wording) => ({
+        ...factsOf(wording),
+        price: price.amount > 0 ? wording.format.money(price) : "",
+        cycle: wording.messages.vocabulary.cycle[cycle],
+      }),
+    };
+  }),
+  CancellationReceived: ({ requestId }) => aboutCancellation(requestId),
   // A product can have a farewell of its own, which is written with the same words as its welcome.
   ServiceEnded: Effect.fnUntraced(function* ({ serviceId }) {
     const { service, facts } = yield* aboutAccount("terminated", "cancelled")(serviceId);

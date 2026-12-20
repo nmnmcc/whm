@@ -55,7 +55,6 @@ export const services: CustomerTexts["services"] = {
     title: "Zusatzleistungen",
     addon: "Zusatzleistung",
     available: "Für diesen Dienst erhältlich",
-    dueNow: "Jetzt zu zahlen",
   },
   renewals: {
     title: "Jetzt verlängern",
@@ -71,25 +70,17 @@ export const services: CustomerTexts["services"] = {
     immediate:
       "Der Dienst wird sofort mit allen Daten gelöscht. Was Sie im Voraus bezahlt haben, wird nicht erstattet.",
     endOfPeriod: (day: string) => `Der Dienst läuft bis zum ${day}. Danach wird er mit allen Daten gelöscht.`,
+    stopDomain: (domain: string) => `Auch ${domain} nicht mehr verlängern`,
+    stopDomainHint: "Sonst bleibt die Domain bei uns und wird wie bisher verlängert und berechnet.",
     reason: "Warum kündigen Sie?",
     submit: "Dienst kündigen",
   },
   upgrade: {
     link: "Tarif oder Optionen ändern",
     now: (plan: string, cycle: string, amount: string) => `Sie haben zurzeit ${plan} (${cycle}, ${amount}).`,
-    plans: "Tarife und Laufzeiten",
-    plan: "Tarif",
-    after: "Preis danach",
-    none: "Für diesen Dienst gibt es keinen anderen Tarif und keine andere Laufzeit.",
-    choose: "Wechseln",
-    question: (plan: string, cycle: string) => `Zu ${plan} (${cycle}) wechseln?`,
     asInvoice: (amount: string) =>
       `Sie erhalten eine Rechnung über ${amount}. Sobald sie bezahlt ist, wird die Änderung wirksam.`,
     asCredit: (amount: string) => `Die Änderung wird sofort wirksam, und Sie erhalten ${amount} als Guthaben.`,
-    atOnce: "Die Änderung wird sofort wirksam. Jetzt ist nichts zu zahlen.",
-    options: "Optionen",
-    priced: (name: string, price: string) => `${name} (${price})`,
-    each: (price: string) => `Je ${price}`,
     apply: "Änderung bestellen",
   },
   orders: {

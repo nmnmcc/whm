@@ -1,7 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Predicate, Schema, Struct } from "effect";
 
-import * as Amount from "#domain/Amount";
 import type { Refused } from "#domain/Errors";
 import type { CustomerId, ServiceId } from "#domain/Ids";
 import { OrderView } from "#domain/Orders";
@@ -79,18 +78,19 @@ layer(World.layer, { buildPerTest: true })("A renewal ahead of time", (test) => 
       });
       const quoted = yield* quote(id, service.id);
       yield* Schema.decodeEffect(Schema.toType(CartQuote), exact)(quoted);
-      assert.deepStrictEqual(quoted.renewals, [
-        {
-          serviceId: service.id,
-          lines: [{ description: "Plan 1 – example.com (15 Feb – 14 Mar 2025)", amount: Amount.Amount.make(1000) }],
-        },
-      ]);
+      const [renewed] = quoted.renewals;
+      World.isWith(renewed, { serviceId: service.id });
 
       const { invoice, order } = yield* World.order(id, {
         products: [World.cartProduct(product)],
         renewals: [service.id],
       });
       assert.strictEqual(invoice.total, 2000);
+      const billed = Array.filter((yield* World.invoiceNow(invoice.id)).items, (item) => item.serviceId === service.id);
+      assert.deepStrictEqual(
+        renewed?.lines,
+        Array.map(billed, ({ amount, description }) => ({ amount, description })),
+      );
       World.isWith(yield* World.serviceNow(service.id), { nextDue: "2025-02-15", nextInvoice: "2025-02-15" });
       assert.deepStrictEqual(yield* namesOf(id), [], "it is on an open invoice already");
       yield* refused(renew(id, service.id), { rule: "invoice_renewal_exists" });
@@ -103,6 +103,7 @@ layer(World.layer, { buildPerTest: true })("A renewal ahead of time", (test) => 
 
       yield* World.pay(invoice, "1");
       World.isWith(yield* World.serviceNow(service.id), { nextDue: "2025-03-15", nextInvoice: "2025-03-15" });
+      yield* World.work;
       yield* World.liveThrough("2025-02-28");
       assert.deepStrictEqual(yield* linesOf(id), ["1000 from 2025-02-15 to 2025-03-15"], "only the other service");
       yield* World.liveThrough("2025-03-01");
@@ -188,7 +189,10 @@ layer(World.layer, { buildPerTest: true })("A renewal ahead of time", (test) => 
       const free = yield* World.running(id, yield* World.addProduct({ prices: {}, values: { payType: "free" } }));
       yield* refused(renew(id, free.id), refusal);
 
-      yield* World.onAccount(id, Services.requestCancellation(service.id, { kind: "end_of_period", reason: "" }));
+      yield* World.onAccount(
+        id,
+        Services.requestCancellation(service.id, { kind: "end_of_period", reason: "", stopDomain: false }),
+      );
       yield* refused(renew(id, service.id), { rule: "cancel_requests_one_open" });
       yield* World.onAccount(id, Services.dismissCancellation(service.id));
       yield* operation(

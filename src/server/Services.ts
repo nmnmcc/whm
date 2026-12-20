@@ -28,6 +28,7 @@ import {
   isBilledService,
   isLiveService,
   isRunningService,
+  LiveDomainStatus,
   LiveServiceStatus,
   OpenServiceStatus,
   RunningServiceStatus,
@@ -38,10 +39,11 @@ import { Actor } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching } from "./database/Search.ts";
+import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
-import { provision } from "./Jobs.ts";
+import { mailCustomer, provision } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
-import { Account, asked, auditAccount, known, Office, officeWording, withAccount } from "./Operation.ts";
+import { Account, asked, auditAccount, first, known, Office, officeWording, withAccount } from "./Operation.ts";
 import { itemName, ofName, ofOrder, ofPayer, ofProduct, ofService, payerFrom, serviceName } from "./Reference.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Stock from "./Stock.ts";
@@ -212,13 +214,23 @@ export const requireChangeable = Effect.fn("Services.requireChangeable")(functio
   return Array.some(unpaid, ({ kind }) => kind === "service") ? yield* refuse("invoice_renewal_exists") : undefined;
 });
 
+/** The domain of a service, if its customer has it here too and it renews itself. */
+const renewedDomain = Effect.fnUntraced(function* ({ customerId, domain }: Pick<Service, "customerId" | "domain">) {
+  if (Predicate.isNull(domain)) return undefined;
+  const { read } = yield* Database;
+  return yield* read.query.domains.findFirst({
+    where: { customerId, name: domain, autoRenew: true, status: { in: [...LiveDomainStatus.literals] } },
+    columns: { id: true },
+  });
+});
+
 /**
  * Asks for the end of a service, now or when the time that is paid for ends.
  * Nothing more is billed for it, nor for its add-ons, which end with it.
  */
 export const requestCancellation = Effect.fn("Services.requestCancellation")(function* (
   id: ServiceId,
-  { kind, reason }: Cancellation,
+  { kind, reason, stopDomain }: Cancellation,
 ) {
   const writer = yield* Writer;
   const actor = yield* Actor;
@@ -226,9 +238,21 @@ export const requestCancellation = Effect.fn("Services.requestCancellation")(fun
   if (actor._tag === "Customer" && !settings.cancellation) return yield* refuse("cancellation_not_offered");
   const service = yield* serviceOf(id);
   if (!isLiveService(service.status)) return yield* refuse("service_not_active");
-  yield* writer.insert(tables.cancelRequests).values({ serviceId: id, kind, reason });
+  const request = yield* known(
+    first(
+      writer
+        .insert(tables.cancelRequests)
+        .values({ serviceId: id, kind, reason })
+        .returning({ id: tables.cancelRequests.id }),
+    ),
+  );
   yield* Effect.forEach([service, ...(yield* addonsOf(id))], unbill, { discard: true });
+  if (stopDomain) {
+    const domain = yield* renewedDomain(service);
+    if (domain !== undefined) yield* Domains.setAutoRenew(domain.id, false);
+  }
   if (kind === "immediate") yield* provision(id, "terminateRequested");
+  yield* mailCustomer(service.customerId, { _tag: "CancellationReceived", requestId: request.id });
   return yield* auditAccount({ _tag: "CancellationRequested", ...(yield* reference(service)), kind });
 });
 
@@ -512,6 +536,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
     quantities: rest.product?.quantities ?? "one",
     addons: Array.map(addons, (addon) => entryOf(addon, paying)),
     cancellation: cancelRequests[0]?.kind ?? null,
+    isDomainRenewed: (yield* renewedDomain({ customerId: customer.id, domain: rest.domain })) !== undefined,
   };
   return { own, rest, customer, first: money(firstAmount), panel: rest.product?.module ?? null };
 });
@@ -524,7 +549,7 @@ export const view = Effect.fn("Services.view")(function* (id: ServiceId) {
 
 /** A service as staff see it. */
 export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceId) {
-  const { own, rest, customer, first, panel } = yield* details(id);
+  const { own, rest, customer, first: firstPeriod, panel } = yield* details(id);
   return {
     ...own,
     ...Struct.pick(rest, [
@@ -538,7 +563,7 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
     ]),
     customer,
     item: yield* known(Effect.succeed(itemIn(rest))),
-    first,
+    first: firstPeriod,
     billing: yield* known(Effect.succeed(billingIn(rest))),
     promotion: rest.promotion?.code ?? null,
     hasPassword: Predicate.isNotNull(rest.password),

@@ -11,8 +11,13 @@ import { Refused } from "#domain/Errors";
 import type { CustomerId } from "#domain/Ids";
 import { Placed, Placement } from "#domain/Orders";
 import { Page } from "#domain/Page";
-import { ServiceEntry } from "#domain/Services";
+import { InvoiceName } from "#domain/Reference";
+import { ServiceEntry, ServiceView } from "#domain/Services";
 import { CartQuote } from "#domain/Store";
+import { Email } from "#domain/Text";
+import { ChangeQuote, ServiceOption } from "#domain/Upgrades";
+import type { ContactPermission } from "#domain/Vocabulary";
+import * as Accounts from "#server/Accounts";
 import { Database } from "#server/database/Database";
 import { Backend } from "#server/http/Backend";
 import { inquiry, known, operation } from "#server/Operation";
@@ -185,6 +190,63 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
     }),
   );
 
+  test.effect("has staff see what a change costs, and make it for the customer", () =>
+    Effect.gen(function* () {
+      const { plan, service } = yield* served;
+      const large = yield* World.addProduct({ prices: { monthly: 3000 } });
+      yield* World.makeExchangeable(plan, large);
+      const admin = yield* staff;
+      const path = `/staff/services/${service.id}`;
+      const offered = yield* onlyOne(yield* read(Schema.Array(ChangeQuote))(`${path}/changes`, admin));
+      const change = { productId: large, cycle: "monthly", quantity: 1, choices: [] };
+      const quote = yield* read(ChangeQuote)(`${path}/quotes`, admin, "POST", change);
+      assert.strictEqual(quote.due.amount, 2000);
+      assert.deepStrictEqual(offered, quote);
+      assert.deepStrictEqual(yield* read(Schema.Array(ServiceOption))(`${path}/options`, admin), []);
+      World.isWith(yield* World.serviceNow(service.id), { productId: plan });
+      const invoice = yield* read(InvoiceName)(`${path}/changes`, admin, "POST", change);
+      const billed = yield* World.invoiceNow(invoice.id);
+      World.isWith(billed, { total: 2000, status: "unpaid" });
+      yield* World.pay(billed, "change");
+      World.isWith(yield* World.serviceNow(service.id), { productId: large });
+    }),
+  );
+
+  test.effect("stops the renewal of a domain with its service, if whoever cancels may change domains", () =>
+    Effect.gen(function* () {
+      const { cookie, domain, service } = yield* served;
+      const { customerId } = yield* World.serviceNow(service.id);
+      const contactWith = (permissions: ReadonlyArray<ContactPermission>) =>
+        Effect.gen(function* () {
+          const id = yield* World.onAccount(
+            customerId,
+            Accounts.addContact({
+              name: "Kim",
+              email: Email.make(`kim${permissions.length}@example.org`),
+              phone: null,
+              language: "en",
+              canSignIn: true,
+              permissions,
+              copies: [],
+            }),
+          );
+          const token = yield* operation(Sessions.begin({ _tag: "Contact", id, customerId }));
+          return `${customerCookie.key}=${Redacted.value(token)}`;
+        });
+      const path = `/services/${service.id}`;
+      assert.isTrue((yield* read(ServiceView)(path, cookie)).isDomainRenewed);
+      const both = { kind: "end_of_period", reason: "", stopDomain: true };
+      assert.strictEqual(yield* statusOf(`${path}/cancellation`, yield* contactWith(["services"]), "POST", both), 404);
+      World.isWith(yield* read(ServiceView)(path, cookie), { cancellation: null, isDomainRenewed: true });
+      const other = yield* contactWith(["services", "domains"]);
+      assert.strictEqual(yield* statusOf(`${path}/cancellation`, other, "POST", both), 204);
+      World.isWith(yield* read(ServiceView)(path, cookie), { cancellation: "end_of_period", isDomainRenewed: false });
+      World.isWith(yield* World.domainNow(domain.id), { autoRenew: false, status: "active" });
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("CancellationReceived"), 1);
+    }),
+  );
+
   test.effect("does nothing with what belongs to someone else", () =>
     Effect.gen(function* () {
       const { domain, placed, service } = yield* served;
@@ -199,7 +261,7 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
         [`/services/${service.id}/usage`, "GET"],
         [`/services/${service.id}/sign-ins`, "POST"],
         [`/services/${service.id}/password`, "PUT", { password: "correct horse battery" }],
-        [`/services/${service.id}/cancellation`, "POST", { kind: "immediate", reason: "" }],
+        [`/services/${service.id}/cancellation`, "POST", { kind: "immediate", reason: "", stopDomain: false }],
         [`/services/${service.id}/changes`, "GET"],
         [`/services/${service.id}/addons`, "GET"],
         [`/domains/${domain.id}`, "GET"],

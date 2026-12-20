@@ -109,6 +109,7 @@ export const sales = {
     cancel: "End the service",
     when: "When does it end?",
     cancelHint: "Nothing more is billed for it from now on.",
+    stopDomain: (domain: string) => `Stop renewing ${domain} as well`,
     cancelNow: "End it now",
     requested: "Cancellation requested",
     endsOn: (day: string) => `The service ends on ${day}.`,
@@ -123,6 +124,14 @@ export const sales = {
     requestedOn: "Requested on",
     end: "End",
     empty: "Nobody wants to leave at the moment.",
+  },
+  change: {
+    link: "Change plan or options",
+    now: (plan: string, cycle: string, amount: string) => `${plan} at the moment (${cycle}, ${amount}).`,
+    asInvoice: (amount: string) =>
+      `The customer gets an invoice for ${amount}. The change is made as soon as it is paid.`,
+    asCredit: (amount: string) => `The change is made at once, and the customer gets ${amount} as credit.`,
+    apply: "Make this change",
   },
   upgrades: {
     to: "Changes to",

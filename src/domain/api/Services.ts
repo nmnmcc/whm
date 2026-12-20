@@ -19,6 +19,7 @@ export class ServicesApi extends HttpApiGroup.make("services")
   .add(
     HttpApiEndpoint.get("list", "/services", { query: ServiceFilter, success: Page(ServiceEntry), error }),
     HttpApiEndpoint.get("get", "/services/:id", { params, success: ServiceView, error }),
+    /** Only who may change domains can stop the renewal of one with it. */
     HttpApiEndpoint.post("cancel", "/services/:id/cancellation", { params, payload: Cancellation, error }),
     /** The services that can be renewed before they are invoiced. They are ordered in a cart that names them. */
     HttpApiEndpoint.get("renewals", "/renewals", {

@@ -1,11 +1,14 @@
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
+import { mayAccess } from "#domain/Access";
+import { CurrentCustomer } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
+import { NotFound } from "#domain/Errors";
 import type { ServiceId } from "#domain/Ids";
 import { PanelWork } from "#domain/Services";
 
-import { inquiry, operation } from "../Operation.ts";
+import { inquiry, ofAccount, operation } from "../Operation.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Renewals from "../Renewals.ts";
 import * as Services from "../Services.ts";
@@ -18,7 +21,13 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
     list: ({ query }) => readOwn(Services.list(query)),
     get: ({ params }) => readOwn(Services.view(params.id)),
     renewals: ({ query }) => readOwn(Renewals.offers(query)),
-    cancel: ({ params, payload }) => changeOwn(Services.requestCancellation(params.id, payload)),
+    cancel: ({ params, payload }) =>
+      Effect.flatMap(CurrentCustomer, ({ session }) =>
+        // For a contact who may not see domains there are none.
+        payload.stopDomain && !mayAccess(session, "domains")
+          ? Effect.fail(new NotFound())
+          : changeOwn(Services.requestCancellation(params.id, payload)),
+      ),
 
     abilities: ({ params: { id } }) => own((customerId) => Provisioning.abilities({ customerId, id })),
     usage: ({ params: { id } }) => wished((customerId) => Provisioning.usage({ customerId, id })),
@@ -37,6 +46,10 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
 );
 
 const subjectOf = (id: ServiceId) => inquiry(Services.subjectOf(id));
+
+/** Reads the account of the customer whose service it is. */
+const readOwner = <A, E, R>(id: ServiceId, effect: Effect.Effect<A, E, R>) =>
+  Effect.flatMap(subjectOf(id), ({ customerId }) => inquiry(ofAccount(customerId)(effect)));
 
 const work = (subject: Provisioning.Subject) =>
   PanelWork.match({
@@ -71,6 +84,11 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
     dismissCancellation: ({ params }) =>
       operation(Services.withOwnerOf(params.id)(Services.dismissCancellation(params.id))),
 
+    changes: ({ params: { id } }) => readOwner(id, Upgrades.offers(id)),
+    options: ({ params: { id } }) => readOwner(id, Upgrades.options(id)),
+    quoteChange: ({ params: { id }, payload }) => readOwner(id, Upgrades.quote(id, payload)),
+    change: ({ params: { id }, payload }) =>
+      Effect.map(operation(Services.withOwnerOf(id)(Upgrades.order(id, payload))), (invoice) => invoice ?? null),
     upgrades: ({ query }) => inquiry(Upgrades.staffList(query)),
   }),
 );

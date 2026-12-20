@@ -268,6 +268,22 @@ nothing is paid back. A change of cycle that would leave something over is refus
 
 The quantity of a service can be changed too, if its product has several in one service. It is priced like any other change.
 
+Staff can make the same changes for a customer, with **Change plan or options** at the service. The page shows what each
+would cost before it is made, and the customer gets the invoice. To change a service without any of this, such as to a
+product that is not in the list or for a price of its own, edit it. The customer gets a mail when a change was made, but not
+when staff edit the service.
+
+## Cancelling a service
+
+Customers can cancel a service at once or at the end of the time that is paid for, unless you switch off **Customers can
+cancel services**. Staff can do it for them, whatever the setting says. From then on nothing more is billed for the service
+and its add-ons, and what was billed and not paid is taken off its invoices. An invoice with nothing else on it is cancelled.
+
+The customer gets a mail that says when the service ends. If the domain of the service is with you too and renews itself, the
+form offers to stop that as well.
+
+Until the service has ended, staff can let it go on.
+
 ## Quantities
 
 A product says in **Quantity** what it means to order several:

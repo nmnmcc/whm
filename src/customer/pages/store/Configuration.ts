@@ -1,10 +1,10 @@
 /** How a product is ordered: the form for it, and what becomes of it in the cart. */
 import { Array, Option, pipe, Record, Schema } from "effect";
 
+import { choicesOf, Settings } from "#components/Choices";
 import { type Cart, CartDomain, CartProduct, Quantity } from "#domain/Cart";
-import type { Choices } from "#domain/Choice";
 import { Cycle } from "#domain/Cycle";
-import { OptionId, OptionValueId, ProductId } from "#domain/Ids";
+import { ProductId } from "#domain/Ids";
 import { Look, type StoreProduct } from "#domain/Store";
 import { HostName } from "#domain/Text";
 
@@ -18,18 +18,6 @@ export type Source = typeof Source.Type;
 const { authCode, idProtection, name, years } = CartDomain.fields;
 
 const Domain = Schema.Struct({ source: Source, name, years, authCode, idProtection });
-
-/** What was chosen for an option. None of it means that the option is switched off. */
-const Setting = Schema.Struct({
-  value: OptionValueId,
-  quantity: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1_000_000 })),
-});
-
-/** What was chosen for each option. */
-export const Settings = Schema.Record(OptionId, Setting);
-
-export const choicesOf = (settings: typeof Settings.Type): Choices =>
-  Array.filter(Record.values(settings), ({ quantity }) => quantity > 0);
 
 /** How many of each add-on. None of it means that it is not wanted. */
 const Extras = Schema.Record(ProductId, Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1000 })));

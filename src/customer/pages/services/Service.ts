@@ -46,7 +46,8 @@ export const Service = Html.component({
       const { vocabulary } = words.messages;
       const { cancel, list, service: own, upgrade } = texts.services;
       const { session, site } = visit;
-      const may = (needed: "billing" | "orders" | "support") => session !== null && mayAccess(session, needed);
+      const may = (needed: "billing" | "domains" | "orders" | "support") =>
+        session !== null && mayAccess(session, needed);
       /** Staff who act for the customer can end a service also where customers cannot. */
       const mayCancel = site.cancellation || session?.as._tag === "Staff";
 
@@ -172,7 +173,16 @@ export const Service = Html.component({
               isLiveService(status) &&
                 cancellation === null &&
                 mayCancel &&
-                h.details(h.summary(cancel.title), CancelForm(h, { props: { id, nextDue } })),
+                h.details(
+                  h.summary(cancel.title),
+                  CancelForm(h, {
+                    props: {
+                      id,
+                      nextDue,
+                      renewedDomain: service.isDomainRenewed && may("domains") ? domain : null,
+                    },
+                  }),
+                ),
             ),
         });
       });

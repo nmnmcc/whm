@@ -55,7 +55,6 @@ export const services: CustomerTexts["services"] = {
     title: "Options supplémentaires",
     addon: "Option supplémentaire",
     available: "Disponibles pour ce service",
-    dueNow: "À payer maintenant",
   },
   renewals: {
     title: "Renouveler maintenant",
@@ -72,25 +71,17 @@ export const services: CustomerTexts["services"] = {
       "Le service est supprimé immédiatement avec toutes ses données. Ce que vous avez payé d’avance n’est pas remboursé.",
     endOfPeriod: (day: string) =>
       `Le service fonctionne jusqu’au ${day}. Il est ensuite supprimé avec toutes ses données.`,
+    stopDomain: (domain: string) => `Ne plus renouveler ${domain} non plus`,
+    stopDomainHint: "Sinon, le domaine reste chez nous et continue d’être renouvelé et facturé.",
     reason: "Pourquoi partez-vous ?",
     submit: "Résilier le service",
   },
   upgrade: {
     link: "Modifier la formule ou les options",
     now: (plan: string, cycle: string, amount: string) => `Vous avez actuellement ${plan} (${cycle}, ${amount}).`,
-    plans: "Formules et durées",
-    plan: "Formule",
-    after: "Prix ensuite",
-    none: "Il n’y a pas d’autre formule ni d’autre durée pour ce service.",
-    choose: "Changer",
-    question: (plan: string, cycle: string) => `Passer à ${plan} (${cycle}) ?`,
     asInvoice: (amount: string) =>
       `Vous recevrez une facture de ${amount}. La modification prend effet dès qu’elle est payée.`,
     asCredit: (amount: string) => `La modification prend effet immédiatement et vous recevez ${amount} de crédit.`,
-    atOnce: "La modification prend effet immédiatement. Il n’y a rien à payer maintenant.",
-    options: "Options",
-    priced: (name: string, price: string) => `${name} (${price})`,
-    each: (price: string) => `${price} l’unité`,
     apply: "Commander cette modification",
   },
   orders: {

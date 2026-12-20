@@ -114,6 +114,7 @@ export const sales: StaffTexts["sales"] = {
     cancel: "Résilier le service",
     when: "Quand prend-il fin ?",
     cancelHint: "Plus rien n’est facturé à partir de maintenant.",
+    stopDomain: (domain: string) => `Ne plus renouveler ${domain} non plus`,
     cancelNow: "Résilier maintenant",
     requested: "Résiliation demandée",
     endsOn: (day: string) => `Le service prend fin le ${day}.`,
@@ -128,6 +129,14 @@ export const sales: StaffTexts["sales"] = {
     requestedOn: "Demandée le",
     end: "Fin",
     empty: "Aucune demande de résiliation pour le moment.",
+  },
+  change: {
+    link: "Modifier la formule ou les options",
+    now: (plan: string, cycle: string, amount: string) => `Actuellement ${plan} (${cycle}, ${amount}).`,
+    asInvoice: (amount: string) =>
+      `Le client recevra une facture de ${amount}. La modification prend effet dès qu’elle est payée.`,
+    asCredit: (amount: string) => `La modification prend effet immédiatement et le client reçoit ${amount} de crédit.`,
+    apply: "Effectuer cette modification",
   },
   upgrades: {
     to: "Nouvelle formule",

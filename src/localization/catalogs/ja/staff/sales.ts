@@ -108,6 +108,7 @@ export const sales: StaffTexts["sales"] = {
     cancel: "解約する",
     when: "解約の時期",
     cancelHint: "今後の請求はなくなります。",
+    stopDomain: (domain: string) => `${domain} の更新も停止する`,
     cancelNow: "今すぐ解約する",
     requested: "解約申請中",
     endsOn: (day: string) => `${day} にサービスが終了します。`,
@@ -122,6 +123,13 @@ export const sales: StaffTexts["sales"] = {
     requestedOn: "申請日",
     end: "終了",
     empty: "現在、解約申請はありません。",
+  },
+  change: {
+    link: "プランやオプションを変更",
+    now: (plan: string, cycle: string, amount: string) => `現在のプランは ${plan}（${cycle}、${amount}）です。`,
+    asInvoice: (amount: string) => `顧客に ${amount} の請求書が発行されます。支払い後に変更が適用されます。`,
+    asCredit: (amount: string) => `変更はすぐに適用され、${amount} が顧客の残高に加算されます。`,
+    apply: "この内容で変更",
   },
   upgrades: {
     to: "変更後のプラン",

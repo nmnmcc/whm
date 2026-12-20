@@ -21,6 +21,7 @@ export const titles: StaffTexts["titles"] = {
   Order: "Bestellung",
   Services: "Dienste",
   Service: "Dienst",
+  ServiceChange: "Dienst ändern",
   CancelRequests: "Kündigungen",
   Upgrades: "Dienständerungen",
   Domains: "Domains",

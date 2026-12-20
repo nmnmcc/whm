@@ -4,6 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Offered } from "#components/Changes";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { foreign } from "#components/Prose";
@@ -28,7 +29,6 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { lookOf } from "../store/Queries.ts";
 import { Trial, Wanted } from "../store/Trial.ts";
-import { Offered } from "./Change.ts";
 
 class ListAddonOffers extends UiHttpApi.QueryService<ListAddonOffers>()("customer/ListAddonOffers", {
   ...queries,
@@ -80,7 +80,7 @@ export const Addons = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format } = words;
-      const { document, vocabulary } = words.messages;
+      const { common, document, vocabulary } = words.messages;
       const { addons: own, list } = texts.services;
       const { addons, canAdd, id } = h.props;
       const look = lookOf(visit.reading);
@@ -134,7 +134,7 @@ export const Addons = Html.component({
               },
               { name: list.price, cell: price, isNumber: true },
               {
-                name: own.dueNow,
+                name: common.change.dueNow,
                 needsName: true,
                 cell: ({ due, period }) =>
                   h.div(

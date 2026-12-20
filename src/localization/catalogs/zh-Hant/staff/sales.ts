@@ -106,6 +106,7 @@ export const sales: StaffTexts["sales"] = {
     cancel: "終止服務",
     when: "何時終止",
     cancelHint: "從現在起不再計費。",
+    stopDomain: (domain: string) => `同時停止續費 ${domain}`,
     cancelNow: "立即終止",
     requested: "已申請取消",
     endsOn: (day: string) => `服務將於 ${day} 終止。`,
@@ -120,6 +121,13 @@ export const sales: StaffTexts["sales"] = {
     requestedOn: "申請日期",
     end: "終止",
     empty: "目前沒有取消申請。",
+  },
+  change: {
+    link: "變更方案或選項",
+    now: (plan: string, cycle: string, amount: string) => `目前為 ${plan}（${cycle}，${amount}）。`,
+    asInvoice: (amount: string) => `客戶將收到金額為 ${amount} 的帳單，付清後變更立即生效。`,
+    asCredit: (amount: string) => `變更立即生效，並有 ${amount} 轉入客戶的餘額。`,
+    apply: "進行此變更",
   },
   upgrades: {
     to: "變更為",

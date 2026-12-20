@@ -113,6 +113,7 @@ export const sales: StaffTexts["sales"] = {
     cancel: "Encerrar o serviço",
     when: "Quando termina?",
     cancelHint: "Nada mais é cobrado a partir de agora.",
+    stopDomain: (domain: string) => `Também não renovar mais ${domain}`,
     cancelNow: "Encerrar agora",
     requested: "Cancelamento solicitado",
     endsOn: (day: string) => `O serviço termina em ${day}.`,
@@ -127,6 +128,14 @@ export const sales: StaffTexts["sales"] = {
     requestedOn: "Solicitado em",
     end: "Término",
     empty: "Nenhum pedido de cancelamento no momento.",
+  },
+  change: {
+    link: "Alterar plano ou opções",
+    now: (plan: string, cycle: string, amount: string) => `No momento, ${plan} (${cycle}, ${amount}).`,
+    asInvoice: (amount: string) =>
+      `O cliente receberá uma fatura de ${amount}. A mudança é feita assim que ela for paga.`,
+    asCredit: (amount: string) => `A mudança é feita na hora, e o cliente recebe ${amount} como crédito.`,
+    apply: "Fazer a mudança",
   },
   upgrades: {
     to: "Muda para",

@@ -81,6 +81,7 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
         nextDue: "2025-02-15",
       });
       assert.deepStrictEqual(yield* Ref.get(calls), ["create example.com", "change example.com"]);
+      assert.strictEqual(yield* World.mailsOf("ServiceChanged"), 1);
       yield* refusal(upgrade(id, service.id, { productId: big }), "upgrade_changes_nothing");
     }),
   );
@@ -265,7 +266,10 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
         return Array.map(yield* World.unpaid(id), ({ total }): number => total);
       });
       assert.deepStrictEqual(yield* billed, [1440 + 279]);
-      yield* World.onAccount(id, Services.requestCancellation(service.id, { kind: "end_of_period", reason: "" }));
+      yield* World.onAccount(
+        id,
+        Services.requestCancellation(service.id, { kind: "end_of_period", reason: "", stopDomain: false }),
+      );
       assert.deepStrictEqual(yield* billed, []);
       yield* World.onAccount(id, Services.dismissCancellation(service.id));
       assert.deepStrictEqual(yield* billed, [1440 + 279]);

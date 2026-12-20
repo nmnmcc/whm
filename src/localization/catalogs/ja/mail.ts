@@ -114,6 +114,20 @@ export const mail: Messages["mail"] = {
       subject: `サービスを再開しました：${service}`,
       body: letter(`${service} を再開しました。`, "サービスの管理はこちらから行えます。\n{{link}}"),
     },
+    ServiceChanged: {
+      subject: `サービスを変更しました：${service}`,
+      body: letter(
+        `サービスの変更が完了しました。現在のサービスは ${service} です。{{#price}}料金は {{price}}（{{cycle}}）です。{{/price}}`,
+        "サービスの管理はこちらから行えます。\n{{link}}",
+      ),
+    },
+    CancellationReceived: {
+      subject: `解約を受け付けました：${service}`,
+      body: letter(
+        `${service} の解約を受け付けました。{{#endsOn}}サービスは{{endsOn}}までご利用いただけます。その後、すべてのデータとともに削除されます。{{/endsOn}}{{^endsOn}}サービスはすべてのデータとともに直ちに削除されます。{{/endsOn}}`,
+        "お心当たりのない場合は、すぐにお問い合わせください。\n{{link}}",
+      ),
+    },
     ServiceEnded: {
       subject: `サービスが終了しました：${service}`,
       body: letter(

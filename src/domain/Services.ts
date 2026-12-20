@@ -26,7 +26,12 @@ export const Item = Schema.TaggedUnion({ Product: { productId: ProductId }, Cust
 export type Item = typeof Item.Type;
 
 /** Asks for the end of a service. */
-export const Cancellation = Schema.Struct({ kind: CancelKind, reason: Notes });
+export const Cancellation = Schema.Struct({
+  kind: CancelKind,
+  reason: Notes,
+  /** Whether the domain of the service shall not be renewed any more either. */
+  stopDomain: Schema.Boolean,
+});
 export type Cancellation = typeof Cancellation.Type;
 
 /** How something is billed. Only what recurs has a day on which it is due. */
@@ -151,6 +156,8 @@ export const ServiceView = Schema.Struct({
   addons: Schema.Array(ServiceEntry),
   /** How the customer wants it to end, if that was asked for. */
   cancellation: Schema.NullOr(CancelKind),
+  /** Whether the customer has its domain here too, and it renews itself. */
+  isDomainRenewed: Schema.Boolean,
 });
 export type ServiceView = typeof ServiceView.Type;
 

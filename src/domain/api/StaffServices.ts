@@ -6,6 +6,7 @@ import { NotFound, Refused } from "../Errors.ts";
 import { ServiceId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { NewPassword } from "../Password.ts";
+import { InvoiceName } from "../Reference.ts";
 import {
   Cancellation,
   CancelRequestEntry,
@@ -19,7 +20,7 @@ import {
   StaffServiceView,
   Usage,
 } from "../Services.ts";
-import { StaffUpgradeEntry, StaffUpgradeFilter } from "../Upgrades.ts";
+import { ChangeQuote, ServiceChange, ServiceOption, StaffUpgradeEntry, StaffUpgradeFilter } from "../Upgrades.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -57,6 +58,24 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
     /** Lets the service go on. */
     HttpApiEndpoint.delete("dismissCancellation", "/services/:id/cancellation", { params, error }),
 
+    /** What the service can be changed to as it is, with what each change costs. */
+    HttpApiEndpoint.get("changes", "/services/:id/changes", { params, success: Schema.Array(ChangeQuote), error }),
+    /** The options that its plan has in its cycle. */
+    HttpApiEndpoint.get("options", "/services/:id/options", { params, success: Schema.Array(ServiceOption), error }),
+    /** What a change costs. Nothing is changed. */
+    HttpApiEndpoint.post("quoteChange", "/services/:id/quotes", {
+      params,
+      payload: ServiceChange,
+      success: ChangeQuote,
+      error,
+    }),
+    /** Answers with the invoice after whose payment it is made, or with nothing if it is made already. */
+    HttpApiEndpoint.post("change", "/services/:id/changes", {
+      params,
+      payload: ServiceChange,
+      success: Schema.NullOr(InvoiceName),
+      error,
+    }),
     HttpApiEndpoint.get("upgrades", "/upgrades", {
       query: StaffUpgradeFilter,
       success: Page(StaffUpgradeEntry),

@@ -26,7 +26,7 @@ import { Visit } from "../../Visit.ts";
 import { Panel } from "./Panel.ts";
 import { ServiceForms } from "./ServiceForms.ts";
 
-class GetService extends UiHttpApi.QueryService<GetService>()("staff/GetService", {
+export class GetService extends UiHttpApi.QueryService<GetService>()("staff/GetService", {
   ...queries,
   group: "staffServices",
   endpoint: "get",
@@ -120,12 +120,16 @@ export const Service = Html.component({
               [own.spareUntil, dayOf(service.spareUntil)],
               [sales.notes, service.notes === "" ? null : h.span.class("written").children(service.notes)],
             ]),
-            h.div
-              .class("row")
-              .children(
-                opening("edit", common.edit),
-                isLiveService(status) && cancellation === null && opening("cancel", own.cancel),
-              ),
+            h.div.class("row").children(
+              opening("edit", common.edit),
+              status === "active" &&
+                service.productId !== null &&
+                h.a
+                  .class("button")
+                  .attr("href", StaffRoute.ServiceChange.href({ params: { id } }))
+                  .children(sales.change.link),
+              isLiveService(status) && cancellation === null && opening("cancel", own.cancel),
+            ),
           ),
           Array.isReadonlyArrayNonEmpty(service.actions) &&
             Panel(h, { props: { id, name: title, actions: service.actions, panel: service.panel } }),

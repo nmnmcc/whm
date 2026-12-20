@@ -123,6 +123,21 @@ export const common = {
     stale: "New messages cannot be loaded at the moment. We keep trying.",
     stars: (count: string): string => `${count} of 5 stars`,
   },
+  /** Another plan, another term or other options for a running service. */
+  change: {
+    cycle: "Billed",
+    dueNow: "Due now",
+    plans: "Plans and terms",
+    plan: "Plan",
+    after: "Price from then on",
+    none: "There is no other plan or term for this service.",
+    choose: "Change",
+    question: (plan: string, cycle: string) => `Change to ${plan} (${cycle})?`,
+    atOnce: "The change is made at once. There is nothing to pay now.",
+    options: "Options",
+    priced: (name: string, price: string) => `${name} (${price})`,
+    each: (price: string) => `${price} each`,
+  },
   /** Files that come with a message. There can always be several. */
   files: {
     add: "Add files",

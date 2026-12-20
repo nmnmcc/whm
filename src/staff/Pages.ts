@@ -48,6 +48,9 @@ export const pages = {
   CancelRequests: Component.lazy("CancelRequests", () =>
     import("./pages/sales/CancelRequests.ts").then((file) => file.CancelRequests),
   ),
+  ServiceChange: Component.lazy("ServiceChange", () =>
+    import("./pages/sales/ServiceChange.ts").then((file) => file.ServiceChange),
+  ),
   Upgrades: Component.lazy("Upgrades", () => import("./pages/sales/Upgrades.ts").then((file) => file.Upgrades)),
   Domains: Component.lazy("Domains", () => import("./pages/sales/Domains.ts").then((file) => file.Domains)),
   Domain: Component.lazy("Domain", () => import("./pages/sales/Domain.ts").then((file) => file.Domain)),
@@ -181,6 +184,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Services: (route) => pages.Services(h, of(route)),
     Service: (route) => pages.Service(h, of(route)),
     CancelRequests: (route) => pages.CancelRequests(h, of(route)),
+    ServiceChange: (route) => pages.ServiceChange(h, of(route)),
     Upgrades: (route) => pages.Upgrades(h, of(route)),
     Domains: (route) => pages.Domains(h, of(route)),
     Domain: (route) => pages.Domain(h, of(route)),

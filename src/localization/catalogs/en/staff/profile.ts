@@ -9,7 +9,11 @@ export const profile = {
     notices: "Mails about",
     noticesHint:
       "Only about what the role lets one see. Every colleague in a department hears of its tickets. Once a ticket is given to someone, it is told to them alone.",
-    notice: { tickets: "New messages in tickets", orders: "New orders", failures: "Failed tasks" },
+    notice: {
+      tickets: "New messages in tickets",
+      orders: "New orders",
+      failures: "Failed tasks",
+    },
   },
   keys: {
     intro: "With a key, a program of yours can do through the API whatever you may do here.",

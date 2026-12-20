@@ -243,7 +243,7 @@ export const ServiceForms = Html.component({
 
       const cancelling = () =>
         CancelForm(h, {
-          props: { subject: id, initial: { kind: "end_of_period", reason: "" } },
+          props: { subject: id, initial: { kind: "end_of_period", reason: "", stopDomain: false } },
           onEmit,
           view: (form) => {
             const fields = Fields.of(h, words, form);
@@ -255,6 +255,11 @@ export const ServiceForms = Html.component({
                 label: own.when,
                 options: Array.map(CancelKind.literals, (value) => ({ value, label: vocabulary.cancelKind[value] })),
               }),
+              service.isDomainRenewed &&
+                service.domain !== null &&
+                fields.checkbox(fields.cell("stopDomain"), {
+                  label: own.stopDomain(words.format.host(service.domain)),
+                }),
               fields.area(fields.cell("reason"), { label: sales.reason }),
               isNow &&
                 h.p

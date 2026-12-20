@@ -115,6 +115,20 @@ export const mail: Messages["mail"] = {
       subject: `Serviço reativado: ${service}`,
       body: letter(`O seu serviço ${service} está ativo novamente.`, "Você pode gerenciá-lo aqui:\n{{link}}"),
     },
+    ServiceChanged: {
+      subject: `Serviço alterado: ${service}`,
+      body: letter(
+        `O seu serviço foi alterado. Agora você tem ${service}.{{#price}} Ele custa {{price}} ({{cycle}}).{{/price}}`,
+        "Você pode gerenciá-lo aqui:\n{{link}}",
+      ),
+    },
+    CancellationReceived: {
+      subject: `O seu cancelamento: ${service}`,
+      body: letter(
+        `Recebemos o seu pedido de cancelamento de ${service}. {{#endsOn}}O serviço funciona até {{endsOn}} e depois é excluído com todos os dados.{{/endsOn}}{{^endsOn}}O serviço está sendo excluído com todos os dados.{{/endsOn}}`,
+        "Se não era isso que você queria, escreva para nós imediatamente:\n{{link}}",
+      ),
+    },
     ServiceEnded: {
       subject: `Serviço encerrado: ${service}`,
       body: letter(
