@@ -10,9 +10,9 @@ export const texts: Texts = {
     languages: "Language",
     license: "Free software under the AGPL 3.0",
   },
-  title: "whm: billing, provisioning and support for web hosts",
+  title: "Web System Control (whm): billing, provisioning and support for web hosts",
   description:
-    "Free software that bills your hosting customers, sets up their servers, renews their domains and answers their tickets. Try all of it in your browser.",
+    "Web System Control (whm) is free software that bills your hosting customers, sets up their servers, renews their domains and takes in their tickets. Try all of it in your browser.",
   opening: {
     kind: "Billing, provisioning and support for web hosts",
     title: "The night shift of your hosting company",

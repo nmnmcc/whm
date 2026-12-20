@@ -10,9 +10,9 @@ export const texts: Texts = {
     languages: "Langue",
     license: "Logiciel libre sous AGPL 3.0",
   },
-  title: "whm : facturation, mise en service et assistance pour hébergeurs",
+  title: "Web System Control (whm) : facturation, mise en service et assistance pour hébergeurs",
   description:
-    "Un logiciel libre qui facture vos clients, met leurs serveurs en service, renouvelle leurs noms de domaine et reçoit leurs demandes. Essayez-le en entier dans votre navigateur.",
+    "Web System Control (whm) est un logiciel libre qui facture vos clients, met leurs serveurs en service, renouvelle leurs noms de domaine et reçoit leurs demandes. Essayez-le en entier dans votre navigateur.",
   opening: {
     kind: "Facturation, mise en service et assistance pour hébergeurs",
     title: "L’équipe de nuit de votre hébergement",

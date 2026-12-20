@@ -124,6 +124,12 @@
   }
   .opening-kind {
     font: 500 clamp(1rem, 0.9rem + 0.4vw, 1.25rem) / 1.4 var(--md-ref-typeface-plain);
+    /* Japanese is not broken within a word. */
+    word-break: auto-phrase;
+  }
+  .opening-kind > strong {
+    display: block;
+    font-weight: 800;
   }
   h1.poster {
     font-size: clamp(3.25rem, 1.4rem + 8vw, 10rem);

@@ -10,9 +10,9 @@ export const texts: Texts = {
     languages: "Sprache",
     license: "Freie Software unter der AGPL 3.0",
   },
-  title: "whm: Abrechnung, Bereitstellung und Support für Webhoster",
+  title: "Web System Control (whm): Abrechnung, Bereitstellung und Support für Webhoster",
   description:
-    "Freie Software, die für Ihr Hosting Rechnungen schreibt, Server einrichtet, Domains verlängert und Anfragen annimmt. Alles davon lässt sich im Browser ausprobieren.",
+    "Web System Control (whm) ist freie Software, die für Ihr Hosting Rechnungen schreibt, Server einrichtet, Domains verlängert und Anfragen annimmt. Alles davon lässt sich im Browser ausprobieren.",
   opening: {
     kind: "Abrechnung, Bereitstellung und Support für Webhoster",
     title: "Die Nachtschicht Ihres Hostings",

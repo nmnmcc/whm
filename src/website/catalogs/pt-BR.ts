@@ -10,9 +10,9 @@ export const texts: Texts = {
     languages: "Idioma",
     license: "Software livre sob a AGPL 3.0",
   },
-  title: "whm: faturamento, ativação e suporte para provedores de hospedagem",
+  title: "Web System Control (whm): faturamento, ativação e suporte para provedores de hospedagem",
   description:
-    "Software livre que emite as faturas dos seus clientes, ativa os servidores, renova os domínios e recebe os chamados. Experimente tudo no navegador.",
+    "O Web System Control (whm) é um software livre que emite as faturas dos seus clientes, ativa os servidores, renova os domínios e recebe os chamados. Experimente tudo no navegador.",
   opening: {
     kind: "Faturamento, ativação e suporte para provedores de hospedagem",
     title: "O turno da noite da sua empresa de hospedagem",

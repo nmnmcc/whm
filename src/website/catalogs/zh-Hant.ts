@@ -10,8 +10,9 @@ export const texts: Texts = {
     languages: "語言",
     license: "自由軟體，以 AGPL 3.0 發布",
   },
-  title: "whm：主機服務商的計費、開通與客服系統",
-  description: "為主機服務商而寫的自由軟體：給客戶開帳單、開通伺服器、續費網域、處理工單。打開瀏覽器就能完整試用。",
+  title: "Web System Control（whm）：主機服務商的計費、開通與客服系統",
+  description:
+    "Web System Control（whm）是為主機服務商而寫的自由軟體：給客戶開帳單、開通伺服器、續費網域、處理工單。打開瀏覽器就能完整試用。",
   opening: {
     kind: "主機服務商的計費、開通與客服系統",
     title: "主機公司的夜班，交給 whm",
