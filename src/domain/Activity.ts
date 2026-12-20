@@ -70,6 +70,7 @@ export const RecordKind = Schema.Literals([
   "registrar",
   "role",
   "server",
+  "serverGroup",
   "settings",
   "taxRule",
   "template",

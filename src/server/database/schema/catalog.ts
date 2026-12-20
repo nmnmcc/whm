@@ -39,6 +39,7 @@ import type { PanelName, RegistrarName } from "#domain/Modules";
 import type { PaidCycle } from "#domain/Prices";
 import type { PromotionCode } from "#domain/Promotions";
 import type { Rate } from "#domain/Rate";
+import { Filling } from "#domain/Servers";
 import type { TaxLevel } from "#domain/TaxRules";
 import { type CountryCode, type CurrencyCode, type Extension, HostName, type Slug } from "#domain/Text";
 import { TranslatedLine, TranslatedNotes } from "#domain/Translated";
@@ -120,6 +121,22 @@ export const servers = snakeCase.table(
     check("servers_port", sql`${t.port} between 1 and 65535`),
     check("servers_max_accounts", sql`${t.maxAccounts} >= 0`),
   ],
+);
+
+export const filling = pgEnum("filling", Filling.literals);
+
+/** How the servers of a group take new services. A group without a row here fills the emptiest first. */
+export const serverGroups = snakeCase.table(
+  "server_groups",
+  {
+    name: text().primaryKey(),
+    filling: filling().notNull(),
+    /** The server that took the latest service, after which the next one comes in turn. */
+    latestServerId: uuid()
+      .$type<ServerId>()
+      .references(() => servers.id, { onDelete: "set null" }),
+  },
+  (t) => [check("server_groups_name", sql`${t.name} <> ''`)],
 );
 
 export const products = snakeCase.table(

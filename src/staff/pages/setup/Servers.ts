@@ -15,6 +15,7 @@ import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { ServerState } from "./ServerForm.ts";
+import { ServerGroups } from "./ServerGroups.ts";
 
 class ListServers extends UiHttpApi.QueryService<ListServers>()("staff/ListServers", {
   ...queries,
@@ -84,6 +85,7 @@ export const Servers = Html.component({
                     ],
                   }),
             ),
+            ServerGroups(h, { key: "groups", props: {} }),
           ),
       });
     },

@@ -111,6 +111,24 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
     }),
   );
 
+  test.effect("of a group take new services by its rule", () =>
+    Effect.gen(function* () {
+      const shared = { ...server, groupName: "shared" };
+      const a = yield* operation(Servers.add({ ...shared, name: "A", maxAccounts: 10 }));
+      const b = yield* operation(Servers.add({ ...shared, name: "B", maxAccounts: 2 }));
+      const product = yield* World.addProduct({ prices: { monthly: 1000 }, values: { serverGroup: "shared" } });
+      const { id: customerId } = yield* World.addCustomer();
+      const placed = Effect.map(World.running(customerId, product), ({ serverId }) => serverId);
+      const threeMore = Effect.forEach(Array.range(1, 3), () => placed);
+      // The emptiest by the share of its limit.
+      assert.deepStrictEqual(yield* threeMore, [a, b, a]);
+      yield* operation(Servers.saveGroup({ name: "shared", filling: "inTurn" }));
+      assert.deepStrictEqual(yield* inquiry(Servers.groups), [{ name: "shared", filling: "inTurn" }]);
+      // One after the other, from the first, and B is full after its second.
+      assert.deepStrictEqual(yield* threeMore, [a, b, a]);
+    }),
+  );
+
   test.effect("tell how full they are, and stay while a service is on them", () =>
     Effect.gen(function* () {
       yield* operation(Servers.add(server));

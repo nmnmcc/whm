@@ -30,6 +30,17 @@ const server = {
   groupName: OptionalLine,
 };
 
+/**
+ * How the servers of a group take new services: the emptiest first, by the
+ * share of its limit if all of them have one and else by their number of
+ * services, or one after the other in the order in which they were added.
+ */
+export const Filling = Schema.Literals(["emptiest", "inTurn"]);
+export type Filling = typeof Filling.Type;
+
+export const ServerGroup = Schema.Struct({ name: Line, filling: Filling });
+export type ServerGroup = typeof ServerGroup.Type;
+
 /** Wherever there are no such keys, a secret has to have a user. */
 export const hasUser = Schema.makeFilter(
   ({ module, username }: { readonly module: PanelName; readonly username: string }) =>

@@ -143,7 +143,14 @@ export const setup: StaffTexts["setup"] = {
     panelHint: "Il ne pourra plus être changé.",
     group: "Groupe",
     groupHint:
-      "Un produit peut être mis en place sur tout serveur d’un groupe. Celui qui a le moins de services est choisi.",
+      "Un produit peut être mis en place sur n’importe quel serveur d’un groupe. La manière dont le groupe se remplit est indiquée sous la liste des serveurs.",
+    groups: "Groupes",
+    groupsHint:
+      "Comment chaque groupe choisit le serveur d’un nouveau service. Les serveurs désactivés ou pleins sont ignorés.",
+    filling: "Remplissage",
+    fillings: { emptiest: "Le plus vide d’abord", inTurn: "L’un après l’autre" },
+    fillAs: { emptiest: "Remplir le plus vide d’abord", inTurn: "Remplir l’un après l’autre" },
+    filled: "Enregistré",
     hostname: "Nom d’hôte",
     port: "Port",
     usualPort: "Le port habituel",

@@ -8,27 +8,14 @@
  * the panel did not do, and an action that broke off can be done again.
  */
 import { and, asc, count, eq, inArray } from "drizzle-orm";
-import {
-  Array,
-  Effect,
-  Option,
-  Order,
-  pipe,
-  Predicate,
-  Record,
-  Redacted,
-  Result,
-  Schema,
-  String,
-  Struct,
-} from "effect";
+import { Array, Effect, Option, Order, pipe, Predicate, Record, Redacted, Schema, String, Struct } from "effect";
 
 import { HandAction, type ServiceAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Choices } from "#domain/Choice";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
 import type { MachineAction, PanelName } from "#domain/Modules";
-import type { ServerConnection, ServerTrouble } from "#domain/Servers";
+import type { Filling, ServerConnection, ServerTrouble } from "#domain/Servers";
 import type { PanelAbilities } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
 import { isLiveService, OpenServiceStatus } from "#domain/Vocabulary";
@@ -196,11 +183,43 @@ const usernameFor = Effect.fnUntraced(function* (module: PanelName, domain: stri
   return String.slice(0, driver.usernameLength - suffix.length)(isReserved ? `u${plain}` : plain) + suffix;
 });
 
-/** The server of the product's group that has the fewest accounts, if one has room. */
+/** Puts the servers with room in the order in which they take new services. */
+const fillers: Readonly<
+  Record<
+    Filling,
+    (
+      roomy: ReadonlyArray<Candidate>,
+      all: ReadonlyArray<Candidate>,
+      latest: ServerId | undefined,
+    ) => ReadonlyArray<Candidate>
+  >
+> = {
+  emptiest: (roomy, all) => {
+    const fewest = Order.mapInput(Order.Number, ({ accounts }: Candidate) => accounts);
+    const isLimited = Array.every(all, ({ maxAccounts }) => Predicate.isNotNull(maxAccounts));
+    const emptiest = Order.mapInput(Order.Number, ({ accounts, maxAccounts }: Candidate) =>
+      Predicate.isNull(maxAccounts) ? 0 : accounts / Math.max(1, maxAccounts),
+    );
+    return Array.sort(roomy, isLimited ? Order.combine(emptiest, fewest) : fewest);
+  },
+  inTurn: (roomy, all, latest) => {
+    const after = Array.findFirstIndex(all, ({ id }) => id === latest).pipe(Option.getOrElse(() => -1));
+    const isLater = (candidate: Candidate) => all.indexOf(candidate) > after;
+    return [...Array.filter(roomy, isLater), ...Array.filter(roomy, (candidate) => !isLater(candidate))];
+  },
+};
+
+interface Candidate {
+  readonly id: ServerId;
+  readonly maxAccounts: number | null;
+  readonly accounts: number;
+}
+
+/** The server of the product's group that is next by the rule of the group, if one has room. */
 const chooseServer = Effect.fnUntraced(function* (module: PanelName, group: string) {
   const writer = yield* Writer;
-  const { servers, services } = tables;
-  const candidates = yield* writer
+  const { serverGroups, servers, services } = tables;
+  const found = yield* writer
     .select({ id: servers.id, maxAccounts: servers.maxAccounts })
     .from(servers)
     .where(
@@ -210,14 +229,14 @@ const chooseServer = Effect.fnUntraced(function* (module: PanelName, group: stri
         group === "" ? undefined : eq(servers.groupName, group),
       ),
     )
-    .orderBy(asc(servers.id))
+    .orderBy(asc(servers.createdAt), asc(servers.id))
     .for("update");
   const occupied = yield* writer
     .select({ id: services.serverId, accounts: count() })
     .from(services)
     .where(
       and(
-        inArray(services.serverId, Array.map(candidates, Struct.get("id"))),
+        inArray(services.serverId, Array.map(found, Struct.get("id"))),
         inArray(services.status, OpenServiceStatus.literals),
       ),
     )
@@ -227,15 +246,18 @@ const chooseServer = Effect.fnUntraced(function* (module: PanelName, group: stri
       Array.findFirst(occupied, (row) => row.id === id),
       Option.match({ onNone: () => 0, onSome: Struct.get("accounts") }),
     );
-  const roomy = Array.filterMap(candidates, ({ id, maxAccounts }) => {
-    const accounts = accountsAt(id);
-    return Predicate.isNull(maxAccounts) || accounts < maxAccounts ? Result.succeed({ id, accounts }) : Result.failVoid;
-  });
-  const [best] = Array.sort(
-    roomy,
-    Order.mapInput(Order.Number, ({ accounts }: (typeof roomy)[number]) => accounts),
+  const candidates = Array.map(found, (server): Candidate => ({ ...server, accounts: accountsAt(server.id) }));
+  const roomy = Array.filter(
+    candidates,
+    ({ accounts, maxAccounts }) => Predicate.isNull(maxAccounts) || accounts < maxAccounts,
   );
-  return best === undefined ? yield* refuse("server_full") : best.id;
+  const [rule] = yield* writer.select().from(serverGroups).where(eq(serverGroups.name, group)).for("update");
+  const [best] = fillers[rule?.filling ?? "emptiest"](roomy, candidates, rule?.latestServerId ?? undefined);
+  if (best === undefined) return yield* refuse("server_full");
+  if (rule !== undefined) {
+    yield* writer.update(serverGroups).set({ latestServerId: best.id }).where(eq(serverGroups.name, group));
+  }
+  return best.id;
 });
 
 /** Decides where the account will be and how it is signed in to. A repeated attempt finds the same. */

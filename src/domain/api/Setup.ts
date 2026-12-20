@@ -7,7 +7,7 @@ import { NotFound, Refused } from "../Errors.ts";
 import { MailAccountId, ServerId, TaxRuleId } from "../Ids.ts";
 import { MailAccountEdit, MailAccountInput, MailAccountView } from "../MailAccounts.ts";
 import { AuthorityInput, AuthorityView, GatewayInput, GatewayView, RegistrarInput, RegistrarView } from "../Modules.ts";
-import { ServerConnection, ServerEdit, ServerInput, ServerView } from "../Servers.ts";
+import { ServerConnection, ServerEdit, ServerGroup, ServerInput, ServerView } from "../Servers.ts";
 import { Settings } from "../Settings.ts";
 import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRules.ts";
 import { CurrencyCode } from "../Text.ts";
@@ -29,6 +29,9 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.get("server", "/servers/:id", { params: server, success: ServerView, error }),
     HttpApiEndpoint.put("editServer", "/servers/:id", { params: server, payload: ServerEdit, error }),
     HttpApiEndpoint.delete("removeServer", "/servers/:id", { params: server, error }),
+    /** The groups that servers name, and how each of them fills. */
+    HttpApiEndpoint.get("serverGroups", "/server-groups", { success: Schema.Array(ServerGroup), error }),
+    HttpApiEndpoint.put("saveServerGroup", "/server-groups", { payload: ServerGroup, error }),
     /** Finds out whether the panel can be reached and lets wsctl in. */
     HttpApiEndpoint.get("serverConnection", "/servers/:id/connection", {
       params: server,

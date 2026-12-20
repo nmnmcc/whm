@@ -34,8 +34,15 @@ is made twice and no domain is ordered twice.
 ## Panels
 
 A server is added in **Setup → Servers**. The product says what the panel is told, and which group of servers it can be set
-up on. Of those with room, the one with the fewest services is taken. If none has room, the work fails with a message that
-says so.
+up on. Disabled servers and those that are full take nothing new. Of the others, each group takes, as **Setup → Servers**
+says below the list of servers:
+
+- **The emptiest first**: the server with the smallest share of its limit if all servers of the group have a limit, and
+  else the one with the fewest services. Groups fill so unless they are told otherwise, and so do products without a group.
+- **One after the other**: each server in turn, in the order in which they were added, after the one that took the
+  latest service.
+
+If none has room, the work fails with a message that says so.
 
 wsctl chooses the user name, from the domain and four random characters, and a password of 20 characters. Both are in
 the welcome mail.

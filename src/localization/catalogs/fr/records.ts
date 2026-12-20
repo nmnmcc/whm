@@ -71,6 +71,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   registrar: "bureau d’enregistrement",
   role: "rôle",
   server: "serveur",
+  serverGroup: "groupe de serveurs",
   settings: "paramètres",
   taxRule: "règle de taxe",
   template: "modèle d’e-mail",

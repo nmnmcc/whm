@@ -67,6 +67,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   registrar: "注册商",
   role: "角色",
   server: "服务器",
+  serverGroup: "服务器组",
   settings: "设置",
   taxRule: "税务规则",
   template: "邮件模板",
