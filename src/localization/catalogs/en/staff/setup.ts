@@ -275,6 +275,8 @@ export const setup = {
     group: "Group",
     groupHint:
       "A product can be set up on any server of a group. How the group fills is said below the list of servers.",
+    location: "Data centre",
+    locationHint: "Where the server stands, for staff only.",
     groups: "Groups",
     enter: "Sign in to the panel",
     groupsHint: "How each group chooses the server for a new service. Disabled and full servers are left out.",

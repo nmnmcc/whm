@@ -1,0 +1,49 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "389bf76e-f931-4711-ab7c-42cfb9f13915",
+  "prevIds": [
+    "5c7aeb60-f241-43c6-834e-b7638b2c2596",
+    "7a603bbe-3cec-4828-8ce5-d7379f956443",
+    "36235cab-ff69-40fe-93d1-30f0b1b63877"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "servers",
+        "location"
+      ],
+      "writes": [
+        "s|col|public.servers.location",
+        "n|col|public.servers.location",
+        "e|col|public.servers.location"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "location",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

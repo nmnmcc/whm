@@ -115,6 +115,7 @@ export const servers = snakeCase.table(
     maxAccounts: integer(),
     disabled: boolean().notNull().default(false),
     groupName: text().notNull().default(""),
+    location: text().notNull().default(""),
     /** Customers do not see the server among the others without one. */
     publicName: text().notNull().default(""),
     statusUrl: address(),

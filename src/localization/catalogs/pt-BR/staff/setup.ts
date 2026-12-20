@@ -305,6 +305,8 @@ export const setup: StaffTexts["setup"] = {
     group: "Grupo",
     groupHint:
       "Um produto pode ser configurado em qualquer servidor de um grupo. Como o grupo é preenchido aparece abaixo da lista de servidores.",
+    location: "Data center",
+    locationHint: "Onde o servidor fica, visível só para a equipe.",
     groups: "Grupos",
     enter: "Entrar no painel",
     groupsHint: "Como cada grupo escolhe o servidor de um novo serviço. Servidores desativados e cheios ficam de fora.",

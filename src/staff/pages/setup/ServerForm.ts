@@ -60,6 +60,7 @@ export const blank: Values = {
   maxAccounts: null,
   disabled: false,
   groupName: "",
+  location: "",
   publicName: "",
   checks: [],
   statusUrl: null,
@@ -146,6 +147,7 @@ export const ServerInputs = <M>(
       { label: own.room },
       fields.text(fields.cell("name"), { label: setup.name, hint: own.nameHint }),
       fields.text(fields.cell("groupName"), { label: own.group, hint: own.groupHint }),
+      fields.text(fields.cell("location"), { label: own.location, hint: own.locationHint }),
       fields.switched(fields.cell("maxAccounts"), { label: own.limited, start: 200 }, (cell) =>
         fields.integer(cell, { label: own.maxAccounts }),
       ),

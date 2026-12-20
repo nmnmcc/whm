@@ -308,6 +308,8 @@ export const setup: StaffTexts["setup"] = {
     group: "Groupe",
     groupHint:
       "Un produit peut être mis en place sur n’importe quel serveur d’un groupe. La manière dont le groupe se remplit est indiquée sous la liste des serveurs.",
+    location: "Centre de données",
+    locationHint: "L’endroit où se trouve le serveur, visible uniquement par l’équipe.",
     groups: "Groupes",
     enter: "Se connecter au panneau",
     groupsHint:

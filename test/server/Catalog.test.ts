@@ -336,6 +336,7 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
         maxAccounts: null,
         disabled: false,
         groupName: "Shared",
+        location: "",
         publicName: "",
         checks: [],
         statusUrl: null,

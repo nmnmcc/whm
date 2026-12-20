@@ -29,6 +29,8 @@ const server = {
   disabled: Schema.Boolean,
   /** Products choose among the servers of a group by its name. */
   groupName: OptionalLine,
+  /** The data centre where it stands, for staff. */
+  location: OptionalLine,
   /** By which customers know it on the page with the state of the network. Without one it is not there. */
   publicName: OptionalLine,
   /** What is asked every minute whether it answers. */

@@ -63,6 +63,7 @@ export const Servers = Html.component({
                       { name: own.hostname, cell: ({ hostname }) => hostname },
                       { name: own.panel, cell: ({ module }) => panels[module].label },
                       { name: own.group, cell: ({ groupName }) => groupName, needsName: true },
+                      { name: own.location, cell: ({ location }) => location, needsName: true },
                       { name: setup.state, cell: (server) => ServerState(h, texts, server) },
                       {
                         name: own.network,

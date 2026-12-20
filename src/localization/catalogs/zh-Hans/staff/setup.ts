@@ -271,6 +271,8 @@ export const setup: StaffTexts["setup"] = {
     panelHint: "以后无法更改。",
     group: "分组",
     groupHint: "产品可在分组内的任一服务器上开通。分组的分配方式见服务器列表下方。",
+    location: "数据中心",
+    locationHint: "服务器所在的位置，仅工作人员可见。",
     groups: "分组",
     enter: "登录控制面板",
     groupsHint: "各分组为新服务选择服务器的方式。已停用和已满的服务器不参与分配。",

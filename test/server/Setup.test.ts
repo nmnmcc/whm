@@ -31,6 +31,7 @@ const server: ServerInput = {
   maxAccounts: 10,
   disabled: false,
   groupName: "",
+  location: "",
   publicName: "",
   checks: [],
   statusUrl: null,

@@ -1,5 +1,5 @@
 import { LinkButton } from "@nmnmcc/material/Button";
-import { Array, Schema } from "effect";
+import { Array, Schema, String } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -57,7 +57,7 @@ export const Server = Html.component({
       const { instant, number } = words.format;
       const { vocabulary } = words.messages;
       return LoadedPage(h, words, h.queries.server, (server) => {
-        const { accounts, answers, hostname, id, maxAccounts, module, name, vitals } = server;
+        const { accounts, answers, hostname, id, location, maxAccounts, module, name, vitals } = server;
         const used =
           maxAccounts === null
             ? own.used(words.format.count(accounts))
@@ -70,7 +70,7 @@ export const Server = Html.component({
                 title: page.title(h.h1),
                 state: ServerState(h, texts, server),
                 about: h.span(
-                  `${panels[module].label} · ${hostname} · `,
+                  `${Array.join(Array.filter([panels[module].label, hostname, location], String.isNonEmpty), " · ")} · `,
                   visit.sees("Services")
                     ? h.a.attr("href", StaffRoute.Services.href({ search: { serverId: id } })).children(used)
                     : used,
