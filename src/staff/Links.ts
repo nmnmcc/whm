@@ -1,6 +1,7 @@
 /** The names of things. They lead to their pages whoever may open those. */
 import type { Html } from "effect/ui/html";
 
+import { Tag } from "#components/Show";
 import { InvoiceBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
 import type { DomainId } from "#domain/Ids";
@@ -18,8 +19,7 @@ const link = <M>(h: Html.H<M>, isOpen: boolean, href: string, name: string) =>
   isOpen ? h.a.attr("href", href).children(name) : name;
 
 /** The name of a group of customers, with its colour. */
-export const GroupTag = <M>(h: Html.H<M>, { hue, name }: typeof GroupName.Type) =>
-  h.span.class(hue === null ? "tag" : `tag tag-${hue}`).children(name);
+export const GroupTag = <M>(h: Html.H<M>, { hue, name }: typeof GroupName.Type) => Tag(h, hue, name);
 
 /** A customer, with the group if it has a colour to be recognised by. */
 export const CustomerLink = <M>(h: Html.H<M>, { sees }: Reader, { group, id, name }: typeof CustomerName.Type) =>

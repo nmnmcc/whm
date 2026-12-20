@@ -1,7 +1,7 @@
 ---
 title: Security
 description: How wsctl protects accounts, secrets and money, what it leaves to you, and what it stores about people.
-order: 10
+order: 12
 ---
 
 ## Signing in

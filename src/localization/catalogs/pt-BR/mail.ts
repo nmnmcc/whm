@@ -190,6 +190,21 @@ export const mail: Messages["mail"] = {
         given("link", "Você pode responder aqui:\n{{link}}"),
       ),
     },
+    TicketClosed: {
+      subject: "{{subject}}",
+      body: letter(
+        "Como não tivemos notícias suas há algum tempo, encerramos a sua solicitação {{ticket}}. Se ainda houver algo em aberto, basta responder a este e-mail para reabri-la.",
+        given("link", "Todas as mensagens estão aqui:\n{{link}}"),
+        given("opinion", "Como foi a nossa ajuda? Conte para nós aqui:\n{{opinion}}"),
+      ),
+    },
+    TicketOpinion: {
+      subject: "Como foi a nossa ajuda? {{subject}}",
+      body: letter(
+        "Encerramos a sua solicitação {{ticket}}. Como foi a nossa ajuda?",
+        given("link", "Leva só um minuto para nos contar:\n{{link}}"),
+      ),
+    },
     MailRefused: {
       subject: "Sua mensagem não foi aceita",
       body: letter("Sua mensagem{{#subject}} “{{subject}}”{{/subject}} não foi aceita, e ninguém a leu.", "{{reason}}"),
@@ -241,6 +256,27 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffTicketRule: {
+      subject: "Chamado à espera: {{subject}} ({{rule}})",
+      body: paragraphs(
+        "O chamado {{ticket}} está esperando há tempo demais, segundo a regra “{{rule}}”. A última mensagem, de {{customer}}:",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffTicketNews: {
+      subject: "Novidade: {{subject}}",
+      body: paragraphs(
+        "{{actor}} fez algo no chamado {{ticket}}, que você acompanha:",
+        "{{event}}",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffMention: {
+      subject: "{{actor}} citou você: {{subject}}",
+      body: paragraphs("{{actor}} citou você em uma nota do chamado {{ticket}}:", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "Falha: {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -260,6 +296,7 @@ export const mail: Messages["mail"] = {
     empty: "Esta mensagem está vazia.",
     no_department: "Este endereço não existe aqui.",
     customers_only: "Este endereço só aceita mensagens de clientes.",
+    replies_only: "Este endereço só aceita respostas a chamados existentes. Escreva para nós pelo nosso site.",
     ticket_closed: "Este chamado está encerrado. Escreva uma nova mensagem, sem o número dele no assunto.",
   },
   trial: {
@@ -274,6 +311,8 @@ export const mail: Messages["mail"] = {
     name: "Alex Souza",
     product: "Hospedagem M",
     reason: "Pagamento em atraso",
+    event: "Prioridade: média → alta",
+    rule: "Sem resposta há um dia",
     subject: "Dúvida sobre o meu site",
   },
 };

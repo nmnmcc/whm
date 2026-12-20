@@ -9,6 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "Contas",
     affiliates: "Afiliados",
     support: "Suporte",
+    content: "Ajuda, novidades e rede",
     mails: "E-mails",
     automation: "Automação",
   },
@@ -193,7 +194,22 @@ export const settings: Messages["settings"] = {
       help: "Saldo, na moeda padrão, a partir do qual os clientes podem receber suas comissões.",
     },
 
-    closeTicketsAfter: { label: "Fechar chamados respondidos", help: "Quando o cliente não responde." },
+    closeTicketsAfter: {
+      label: "Encerrar chamados sem resposta",
+      help: "Quando o cliente não responde a um chamado cujo status indica que o aguarda. O cliente recebe um e-mail sobre isso.",
+    },
+    ticketNumbers: {
+      label: "Números dos chamados",
+      help: "{{code}} é um código que ninguém adivinha, e {{number}} aumenta a cada chamado. Você pode acrescentar {{year}}, {{month}}, {{day}}, letras maiúsculas, algarismos e hifens, por exemplo AJUDA-{{year}}-{{number}}. Os chamados existentes mantêm seus números.",
+    },
+    keepPlaceInQueue: {
+      label: "Manter o lugar na fila",
+      help: "Os chamados em espera são ordenados pela primeira mensagem sem resposta. Quem escreve de novo não vai para o fim. Caso contrário, conta a última mensagem.",
+    },
+    latestMessageFirst: {
+      label: "Mensagem mais recente primeiro",
+      help: "As mensagens de um chamado aparecem da mais recente para a mais antiga, para a equipe e para os clientes. Caso contrário, seguem a ordem em que foram escritas.",
+    },
     reopenByMail: {
       label: "Um e-mail reabre um chamado encerrado",
       help: "Caso contrário, o e-mail é recusado e o remetente é orientado a escrever um novo.",
@@ -208,6 +224,18 @@ export const settings: Messages["settings"] = {
     },
     attachmentMegabytes: { label: "Tamanho máximo do arquivo", help: "Vale para cada arquivo anexado a um chamado." },
 
+    networkReaders: {
+      label: "Quem vê o status da rede",
+      help: "Em todo caso, os clientes ficam sabendo na conta o que afeta um servidor com um serviço deles.",
+    },
+    shareOn: {
+      label: "Compartilhar novidades em",
+      help: "Abaixo de cada novidade há um link para estas redes. Elas só ficam sabendo dos leitores quando alguém segue o link.",
+    },
+    downloadMegabytes: {
+      label: "Tamanho máximo dos arquivos para baixar",
+      help: "Para arquivos que a equipe oferece aos clientes. O servidor web à frente do wsctl precisa deixar passar requisições desse tamanho.",
+    },
     sendMails: {
       label: "Enviar e-mails",
       help: "Caso contrário, o wsctl apenas os anota no registro, por exemplo enquanto você traz seus clientes para cá.",

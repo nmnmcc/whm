@@ -40,7 +40,9 @@ const shape: Readonly<Record<Shape, string>> = {
   share: "Enter a percentage from 0 to 100.",
   single_line: "This must be a single line.",
   slug: "Use only letters and digits, with hyphens between them.",
+  some_action: "Please choose something to do.",
   some_language: "Enter this in at least one language.",
+  some_product: "Please choose at least one product or add-on.",
   some_text: "Please write something.",
   termination_after_suspension: "Services can only be ended after they were suspended.",
   terms_accepted: "Please accept the terms first.",
@@ -48,6 +50,9 @@ const shape: Readonly<Record<Shape, string>> = {
   totp_secret: "This key does not work any more. Please start again.",
   two_decimals: "Enter a number with at most two decimals.",
   unique: "Nothing may appear twice.",
+  word: "Use a single word without spaces and commas.",
+  number_pattern:
+    "Use capital letters, digits and hyphens, and {{number}} or {{code}}. Numbers can have up to 20 characters.",
   web_address: "Enter a web address, such as https://example.com.",
   zone: "Choose a time zone.",
 };
@@ -138,6 +143,21 @@ export const common = {
     earlier: (count: string): string => `Earlier messages (${count})`,
     stale: "New messages cannot be loaded at the moment. We keep trying.",
     stars: (count: string): string => `${count} of 5 stars`,
+    edited: "Edited",
+    formerNumbers: "Former numbers",
+  },
+  /** The field for a text with Markdown. */
+  writing: {
+    seek: "Search by name",
+    marks: "Formatting",
+    bold: "Bold",
+    italic: "Italic",
+    code: "Code",
+    link: "Link",
+    list: "List",
+    quote: "Quote",
+    preview: "Preview",
+    quoteFrom: "Quote a message",
   },
   /** Files that come with a message. There can always be several. */
   files: {
@@ -146,6 +166,8 @@ export const common = {
     hint: (most: string, size: string, types: string): string =>
       `Up to ${most} files with at most ${size} each: ${types}.`,
     drop: "You can also drop them here, or paste a picture into the text.",
+    choose: "Choose a file",
+    one: (size: string): string => `At most ${size}.`,
   },
   /** Why something could not be shown or done, apart from the rules. */
   failure: {

@@ -12,9 +12,9 @@ import {
   ApiKeyInput,
   ApiKeySecret,
   ApiKeyView,
+  OwnProfile,
   RoleInput,
   RoleView,
-  StaffProfile,
 } from "../Staff.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity, StaffInPerson } from "./Access.ts";
 import { signInEndpoints } from "./SignIn.ts";
@@ -24,7 +24,7 @@ const error = [Refused, NotFound];
 export class StaffSelfApi extends HttpApiGroup.make("staffSelf")
   .add(
     HttpApiEndpoint.get("get", "/", { success: StaffSession, error }),
-    HttpApiEndpoint.put("edit", "/", { payload: StaffProfile, error }),
+    HttpApiEndpoint.put("edit", "/", { payload: OwnProfile, error }),
     HttpApiEndpoint.get("surroundings", "/surroundings", { success: Surroundings, error }),
   )
   .annotate(NeedsOfStaff, "any")

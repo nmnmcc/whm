@@ -195,6 +195,21 @@ export const mail: Messages["mail"] = {
         given("link", "Hier können Sie darauf antworten:\n{{link}}"),
       ),
     },
+    TicketClosed: {
+      subject: "{{subject}}",
+      body: letter(
+        "wir haben seit einiger Zeit nichts mehr von Ihnen gehört und Ihre Anfrage {{ticket}} deshalb geschlossen. Ist noch etwas offen, antworten Sie einfach auf diese E-Mail. Damit öffnen Sie die Anfrage wieder.",
+        given("link", "Hier finden Sie alle Nachrichten:\n{{link}}"),
+        given("opinion", "Wie gut war unsere Hilfe? Das können Sie uns hier sagen:\n{{opinion}}"),
+      ),
+    },
+    TicketOpinion: {
+      subject: "Wie gut war unsere Hilfe? {{subject}}",
+      body: letter(
+        "wir haben Ihre Anfrage {{ticket}} geschlossen. Wie gut war unsere Hilfe?",
+        given("link", "Es dauert nur eine Minute, uns das zu sagen:\n{{link}}"),
+      ),
+    },
     MailRefused: {
       subject: "Ihre Nachricht wurde nicht angenommen",
       body: letter(
@@ -249,6 +264,27 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffTicketRule: {
+      subject: "Anfrage wartet: {{subject}} ({{rule}})",
+      body: paragraphs(
+        "Die Anfrage {{ticket}} wartet zu lange. Gefunden hat sie die Regel „{{rule}}“. Die letzte Nachricht, von {{customer}}:",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffTicketNews: {
+      subject: "Neues: {{subject}}",
+      body: paragraphs(
+        "{{actor}} hat etwas in der Anfrage {{ticket}} getan, die Sie beobachten:",
+        "{{event}}",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffMention: {
+      subject: "{{actor}} nennt Sie: {{subject}}",
+      body: paragraphs("{{actor}} nennt Sie in einer Notiz zur Anfrage {{ticket}}:", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "Fehlgeschlagen: {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -268,6 +304,8 @@ export const mail: Messages["mail"] = {
     empty: "Diese Nachricht ist leer.",
     no_department: "Diese Adresse gibt es hier nicht.",
     customers_only: "Diese Adresse nimmt nur Nachrichten unserer Kundschaft an.",
+    replies_only:
+      "Diese Adresse nimmt nur Antworten auf bestehende Anfragen an. Bitte schreiben Sie uns stattdessen über unsere Website.",
     ticket_closed:
       "Diese Anfrage ist geschlossen. Bitte schreiben Sie eine neue Nachricht, ohne deren Nummer im Betreff.",
   },
@@ -284,6 +322,8 @@ export const mail: Messages["mail"] = {
     name: "Kim Schneider",
     product: "Webhosting M",
     reason: "Zahlung überfällig",
+    event: "Priorität: Mittel → Hoch",
+    rule: "Seit einem Tag ohne Antwort",
     subject: "Frage zu meiner Website",
   },
 };

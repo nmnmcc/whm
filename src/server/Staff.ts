@@ -10,7 +10,7 @@ import { IpNetwork, NetAddress } from "effect/net";
 import { covers, type StaffSession } from "#domain/Access";
 import type { AdminId, ApiKeyId, DepartmentId, RoleId } from "#domain/Ids";
 import type { Person } from "#domain/Person";
-import type { AdminInput, ApiKeyInput, RoleInput, StaffProfile } from "#domain/Staff";
+import type { AdminInput, ApiKeyInput, OwnProfile, RoleInput } from "#domain/Staff";
 import type { Permission } from "#domain/Vocabulary";
 
 import { Actor } from "./Actor.ts";
@@ -149,7 +149,7 @@ export const list = Effect.gen(function* () {
 }).pipe(Effect.withSpan("Staff.list"));
 
 /** Changes what administrators say about themselves. */
-export const changeProfile = Effect.fn("Staff.changeProfile")(function* (id: AdminId, profile: StaffProfile) {
+export const changeProfile = Effect.fn("Staff.changeProfile")(function* (id: AdminId, profile: OwnProfile) {
   const writer = yield* Writer;
   yield* writer.update(admins).set(profile).where(eq(admins.id, id));
   yield* audit({ _tag: "ProfileChanged" });

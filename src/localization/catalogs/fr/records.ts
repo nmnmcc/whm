@@ -1,4 +1,6 @@
-import type { RecordKind } from "#domain/Activity";
+import { Array } from "effect";
+
+import type { RecordKind, TicketChange } from "#domain/Activity";
 
 import type { Messages } from "../../Messages.ts";
 import { type Count, pluralOf } from "../../Plural.ts";
@@ -59,6 +61,10 @@ export const credit: Messages["credit"] = () => ({
   Adjusted: ({ note }) => note,
 });
 
+/** What was there before is named if there was something. */
+const changed = ({ field, from, to }: TicketChange): string =>
+  `${vocabulary.ticketField[field]} : ${from === null ? "" : `${from} → `}${to ?? "–"}`;
+
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "service complémentaire",
   admin: "compte d’administration",
@@ -75,11 +81,13 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "client",
   customerGroup: "groupe de clients",
   department: "service d’assistance",
+  download: "fichier à télécharger",
   gateway: "moyen de paiement",
   mailAccount: "compte de messagerie",
   mailFilter: "filtre d’e-mails",
   networkIssue: "incident réseau",
   optionGroup: "groupe d’options",
+  picture: "image",
   product: "produit",
   productGroup: "groupe de produits",
   promotion: "promotion",
@@ -90,6 +98,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   settings: "paramètres",
   taxRule: "règle de taxe",
   template: "modèle d’e-mail",
+  ticketRule: "règle pour les demandes",
+  ticketStatus: "statut de demande",
   tld: "extension de domaine",
 };
 
@@ -199,7 +209,22 @@ export const activity: Messages["activity"] = (format) => ({
   TicketNoted: ({ ticket }) => `Ajout d’une note interne à la demande ${ticket}`,
   TicketMailAdmitted: ({ sender, ticket }) => `E-mail de ${sender} admis dans la demande ${ticket}`,
   TicketMailDismissed: ({ sender, ticket }) => `E-mail de ${sender} écarté de la demande ${ticket}`,
-  TicketEdited: ({ ticket }) => `Modification de la demande ${ticket}`,
+  TicketEdited: ({ ticket, changes }) =>
+    `Modification de la demande ${ticket} : ${Array.join(Array.map(changes, changed), " ; ")}`,
+  TicketDeleted: ({ ticket }) => `Suppression de la demande ${ticket}`,
+  TicketsMerged: ({ ticket, merged }) => `Fusion de ${format.list(merged)} avec la demande ${ticket}`,
+  TicketSplit: ({ ticket, into }) => `Déplacement de messages de la demande ${ticket} vers la nouvelle demande ${into}`,
+  TicketMessageEdited: ({ ticket }) => `Modification d’un message de la demande ${ticket}`,
+  TicketMessageDeleted: ({ ticket }) => `Suppression d’un message de la demande ${ticket}`,
+  TicketRuled: ({ rule, ticket }) => `Application de la règle « ${rule} » à la demande ${ticket}`,
+  TicketPlanned: ({ ticket }) => `Action planifiée pour la demande ${ticket}`,
+  TicketPlanSettled: ({ state, ticket }) =>
+    ({
+      done: `Exécution de l’action planifiée pour la demande ${ticket}`,
+      dropped: `Abandon de l’action planifiée pour la demande ${ticket}`,
+      failed: `Échec de l’action planifiée pour la demande ${ticket}`,
+    })[state],
+  TicketJudged: ({ ticket }) => `Avis sur l’aide reçue dans la demande ${ticket}`,
   TicketClosed: ({ ticket }) => `Fermeture de la demande ${ticket}`,
   AccountCreated: () => "Création du compte",
   AccountClosed: () => "Fermeture du compte",
@@ -239,4 +264,6 @@ export const installation: Messages["installation"] = {
   full: "Accès complet",
   support: "Assistance",
   billing: "Facturation",
+  onHold: "En suspens",
+  inProgress: "En cours",
 };

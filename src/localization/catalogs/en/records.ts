@@ -1,4 +1,6 @@
-import type { RecordKind } from "#domain/Activity";
+import { Array } from "effect";
+
+import type { RecordKind, TicketChange } from "#domain/Activity";
 
 import type { Messages } from "../../Messages.ts";
 import { pluralOf } from "../../Plural.ts";
@@ -168,7 +170,21 @@ export const activity: Messages["activity"] = (format) => ({
   TicketNoted: ({ ticket }) => `Added an internal note to ticket ${ticket}`,
   TicketMailAdmitted: ({ sender, ticket }) => `Let a mail from ${sender} into ticket ${ticket}`,
   TicketMailDismissed: ({ sender, ticket }) => `Dismissed a mail from ${sender} in ticket ${ticket}`,
-  TicketEdited: ({ ticket }) => `Edited ticket ${ticket}`,
+  TicketEdited: ({ ticket, changes }) => `Edited ticket ${ticket}: ${Array.join(Array.map(changes, changed), "; ")}`,
+  TicketDeleted: ({ ticket }) => `Deleted ticket ${ticket}`,
+  TicketsMerged: ({ ticket, merged }) => `Merged ${format.list(merged)} into ticket ${ticket}`,
+  TicketSplit: ({ ticket, into }) => `Moved messages of ticket ${ticket} to the new ticket ${into}`,
+  TicketMessageEdited: ({ ticket }) => `Edited a message in ticket ${ticket}`,
+  TicketMessageDeleted: ({ ticket }) => `Deleted a message in ticket ${ticket}`,
+  TicketRuled: ({ rule, ticket }) => `Followed the rule “${rule}” in ticket ${ticket}`,
+  TicketPlanned: ({ ticket }) => `Planned something for ticket ${ticket}`,
+  TicketPlanSettled: ({ state, ticket }) =>
+    ({
+      done: `Did what was planned for ticket ${ticket}`,
+      dropped: `Gave up what was planned for ticket ${ticket}`,
+      failed: `Could not do what was planned for ticket ${ticket}`,
+    })[state],
+  TicketJudged: ({ ticket }) => `Said how good the help in ticket ${ticket} was`,
   TicketClosed: ({ ticket }) => `Closed ticket ${ticket}`,
   AccountCreated: () => "Created the account",
   AccountClosed: () => "Closed the account",
@@ -203,6 +219,10 @@ export const activity: Messages["activity"] = (format) => ({
         })}`,
 });
 
+/** What was there before is named if there was something. */
+const changed = ({ field, from, to }: TicketChange): string =>
+  `${vocabulary.ticketField[field]}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
+
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "add-on",
   admin: "administrator",
@@ -219,11 +239,13 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "customer",
   customerGroup: "customer group",
   department: "department",
+  download: "file to download",
   gateway: "payment provider",
   mailAccount: "mail account",
   mailFilter: "mail filter",
   networkIssue: "network issue",
   optionGroup: "option group",
+  picture: "picture",
   product: "product",
   productGroup: "product group",
   promotion: "promotion",
@@ -234,6 +256,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   settings: "settings",
   taxRule: "tax rule",
   template: "mail template",
+  ticketRule: "rule for tickets",
+  ticketStatus: "status of tickets",
   tld: "domain extension",
 };
 
@@ -241,4 +265,6 @@ export const installation: Messages["installation"] = {
   full: "Full access",
   support: "Support",
   billing: "Billing",
+  onHold: "On hold",
+  inProgress: "In progress",
 };

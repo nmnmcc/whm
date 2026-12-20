@@ -9,6 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "帳戶",
     affiliates: "推廣計畫",
     support: "支援",
+    content: "說明、最新消息與網路",
     mails: "郵件",
     automation: "自動化",
   },
@@ -106,7 +107,22 @@ export const settings: Messages["settings"] = {
     commissionMaturesAfter: { label: "等候期", help: "付款有時會被退款，因此佣金在等候期之後才能提取。" },
     minimumPayout: { label: "最低提取金額", help: "佣金達到此金額後，客戶才能提取。以預設貨幣計算。" },
 
-    closeTicketsAfter: { label: "關閉已回覆的工單", help: "在客戶沒有回覆時關閉。" },
+    closeTicketsAfter: {
+      label: "關閉無回應的工單",
+      help: "狀態表示等待客戶的工單，在客戶沒有回應時關閉，並以電子郵件通知客戶。",
+    },
+    ticketNumbers: {
+      label: "工單編號",
+      help: "{{code}} 是無法猜測的代碼，{{number}} 依次遞增。還可以加入 {{year}}、{{month}}、{{day}}、大寫字母、數字與連字號，例如 HELP-{{year}}-{{number}}。現有工單的編號不變。",
+    },
+    keepPlaceInQueue: {
+      label: "保留排隊位置",
+      help: "等待處理的工單依最早一則未回覆的訊息排序，客戶再次留言不會排到末尾。否則依最後一則訊息排序。",
+    },
+    latestMessageFirst: {
+      label: "最新訊息在前",
+      help: "工單訊息依由新到舊排列，員工與客戶看到的順序相同。否則依撰寫順序排列。",
+    },
     reopenByMail: {
       label: "收到郵件時重新開啟已關閉的工單",
       help: "停用此項後，郵件會被拒收，並提示寄件人另寫一封新郵件。",
@@ -118,6 +134,18 @@ export const settings: Messages["settings"] = {
     attachmentTypes: { label: "允許的檔案類型", help: "可以附加到工單的檔案副檔名，例如 .pdf。" },
     attachmentMegabytes: { label: "檔案大小上限", help: "適用於附加到工單的每個檔案。" },
 
+    networkReaders: {
+      label: "誰可以查看網路狀態",
+      help: "無論如何設定，客戶都會在帳戶中得知其服務所在伺服器的問題。",
+    },
+    shareOn: {
+      label: "最新消息分享到",
+      help: "每則消息下方會顯示這些網路的連結。只有讀者點選後，對方才會得知。",
+    },
+    downloadMegabytes: {
+      label: "下載檔案的大小上限",
+      help: "適用於員工提供給客戶的檔案。wsctl 前端的網頁伺服器也必須允許這麼大的請求通過。",
+    },
     sendMails: { label: "寄送郵件", help: "關閉後，wsctl 只把郵件寫入記錄而不寄送，例如在您遷移客戶期間。" },
     copyOfAll: {
       label: "所有郵件的副本",

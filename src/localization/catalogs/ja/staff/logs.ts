@@ -71,6 +71,7 @@ export const logs: StaffTexts["logs"] = {
       empty: "引用以外の内容がありません。",
       no_department: "宛先のアドレスに該当する部署がありません。",
       customers_only: "この部署は顧客からのメールのみ受け付けます。",
+      replies_only: "この部署は新しいお問い合わせをウェブサイトでのみ受け付けます。",
       ticket_closed: "お問い合わせは終了しており、メールでは再開されません。",
     },
   },

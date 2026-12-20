@@ -1,0 +1,481 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7025eb3b-776c-4e3d-84fb-4e1c66074847",
+  "prevIds": [
+    "c4785321-6520-438f-894f-711c19d8f76a"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "server_check"
+      ],
+      "writes": [
+        "s|enum|public.server_check",
+        "n|enum|public.server_check",
+        "e|enum|public.server_check",
+        "n|type|public.server_check"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_checks"
+      ],
+      "writes": [
+        "s|tbl|public.server_checks",
+        "n|tbl|public.server_checks",
+        "e|tbl|public.server_checks",
+        "n|rel|public.server_checks",
+        "n|type|public.server_checks",
+        "n|rel|public.server_checks_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.server_check"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_vitals"
+      ],
+      "writes": [
+        "s|tbl|public.server_vitals",
+        "n|tbl|public.server_vitals",
+        "e|tbl|public.server_vitals",
+        "n|rel|public.server_vitals",
+        "n|type|public.server_vitals",
+        "n|rel|public.server_vitals_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "servers",
+        "public_name"
+      ],
+      "writes": [
+        "s|col|public.servers.public_name",
+        "n|col|public.servers.public_name",
+        "e|col|public.servers.public_name"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "servers",
+        "status_url"
+      ],
+      "writes": [
+        "s|col|public.servers.status_url",
+        "n|col|public.servers.status_url",
+        "e|col|public.servers.status_url"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "announcements",
+        "updated_at"
+      ],
+      "writes": [
+        "s|col|public.announcements.updated_at",
+        "n|col|public.announcements.updated_at",
+        "e|col|public.announcements.updated_at"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "network_issues",
+        "updated_at"
+      ],
+      "writes": [
+        "s|col|public.network_issues.updated_at",
+        "n|col|public.network_issues.updated_at",
+        "e|col|public.network_issues.updated_at"
+      ],
+      "reads": [
+        "n|tbl|public.network_issues",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_checks"
+      ],
+      "writes": [
+        "s|fk|public.server_checks.server_checks_server_id_servers_id_fkey",
+        "n|fk|public.server_checks.server_checks_server_id_servers_id_fkey",
+        "e|fk|public.server_checks.server_checks_server_id_servers_id_fkey",
+        "n|con|public.server_checks.server_checks_server_id_servers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.server_checks",
+        "n|sch|public",
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.server_checks.server_id",
+        "n|col|public.servers.id",
+        "e|uniqueness|public.servers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_vitals"
+      ],
+      "writes": [
+        "s|fk|public.server_vitals.server_vitals_server_id_servers_id_fkey",
+        "n|fk|public.server_vitals.server_vitals_server_id_servers_id_fkey",
+        "e|fk|public.server_vitals.server_vitals_server_id_servers_id_fkey",
+        "n|con|public.server_vitals.server_vitals_server_id_servers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.server_vitals",
+        "n|sch|public",
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.server_vitals.server_id",
+        "n|col|public.servers.id",
+        "e|uniqueness|public.servers.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "server_checks",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "server_vitals",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "server_check",
+        "values": [
+          "web",
+          "mail",
+          "ftp"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_checks",
+        "name": "server_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_checks",
+        "name": "check",
+        "type": "server_check",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_checks",
+        "name": "is_answering",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_checks",
+        "name": "since",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_vitals",
+        "name": "server_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_vitals",
+        "name": "load",
+        "type": "double precision",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_vitals",
+        "name": "started_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "public_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "status_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "updated_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "network_issues",
+        "name": "updated_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_checks",
+        "name": "server_checks_server_id_servers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "server_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "servers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_vitals",
+        "name": "server_vitals_server_id_servers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "server_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "servers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_checks",
+        "name": "server_checks_pkey",
+        "columns": [
+          "server_id",
+          "check"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_vitals",
+        "name": "server_vitals_pkey",
+        "columns": [
+          "server_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_checks",
+        "name": "server_checks_since",
+        "value": "(\"is_answering\" is null) = (\"since\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_vitals",
+        "name": "server_vitals_load",
+        "value": "\"load\" >= 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

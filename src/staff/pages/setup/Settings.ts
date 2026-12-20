@@ -16,6 +16,7 @@ import type { Charge } from "#domain/Charge";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
 import { Renewed, Section, sectionOf, Settings as Rules, SettingsForm, usualSeries } from "#domain/Settings";
+import { networkName, ShareNetwork } from "#domain/Sharing";
 import { Restart } from "#domain/Vocabulary";
 import { countries } from "#localization/Names";
 
@@ -23,6 +24,7 @@ import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { readersIn } from "../content/ArticleFields.ts";
 import { DueDates, Letterhead, TaxExample } from "./Consequences.ts";
 import { GetSettings } from "./Parts.ts";
 
@@ -337,7 +339,10 @@ export const Settings = Html.component({
           support: () => [
             group(
               "tickets",
-              possibly("closeTicketsAfter", 72, "afterAnswer"),
+              possibly("closeTicketsAfter", 72, "afterLast"),
+              fields.text(cell("ticketNumbers"), said("ticketNumbers")),
+              fields.checkbox(cell("keepPlaceInQueue"), said("keepPlaceInQueue")),
+              fields.checkbox(cell("latestMessageFirst"), said("latestMessageFirst")),
               fields.checkbox(cell("reopenByMail"), said("reopenByMail")),
               fields.checkbox(cell("copiesByMail"), said("copiesByMail")),
             ),
@@ -353,6 +358,20 @@ export const Settings = Html.component({
                 said("attachmentTypes"),
               ),
               fields.integer(cell("attachmentMegabytes"), { ...said("attachmentMegabytes"), unit: own.megabytes }),
+            ),
+          ],
+          content: () => [
+            group(
+              "published",
+              fields.select(cell("networkReaders"), { ...said("networkReaders"), options: readersIn(words) }),
+              fields.checks(cell("shareOn"), {
+                ...said("shareOn"),
+                options: Array.map(ShareNetwork.literals, (value) => ({ value, label: networkName(value) })),
+              }),
+            ),
+            group(
+              "downloads",
+              fields.integer(cell("downloadMegabytes"), { ...said("downloadMegabytes"), unit: own.megabytes }),
             ),
           ],
           mails: () => [

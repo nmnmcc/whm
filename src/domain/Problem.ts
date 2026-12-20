@@ -28,6 +28,7 @@ const shapes = {
   not_zero: "an amount other than zero",
   number_format: "{NUMBER} once, and nothing in braces but {YEAR}, {MONTH} and {DAY}",
   number_formats: "another format than other documents have",
+  number_pattern: "letters, digits and hyphens with {{number}} or {{code}}",
   number_period: "{YEAR} if numbers begin anew, and {MONTH} if they do so each month",
   phone: "a telephone number that begins with + and the country calling code",
   promotion_code: "letters, digits, hyphens and underscores",
@@ -35,7 +36,9 @@ const shapes = {
   share: "a share of at most all",
   single_line: "a single line",
   slug: "letters, digits and hyphens",
+  some_action: "at least one thing to do",
   some_language: "a text in at least one language",
+  some_product: "at least one product or add-on",
   some_text: "some text",
   termination_after_suspension: "a termination that follows a suspension",
   terms_accepted: "that the terms are accepted",
@@ -45,6 +48,7 @@ const shapes = {
   unique: "each only once",
   whole_member_state: "a member state of the European Union, without an area",
   web_address: "a web address such as https://example.com",
+  word: "a single word",
   zone: "the name of a time zone",
 } as const;
 export type Shape = keyof typeof shapes;

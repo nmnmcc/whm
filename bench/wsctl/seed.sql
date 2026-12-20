@@ -49,7 +49,7 @@ update counters set last = 200000 where document = 'invoice';
 
 insert into tickets (id, number, department_id, customer_id, copies, language, subject, status, last_reply_at, created_at)
 select pg_temp.id(n), translate('B' || lpad(n::text, 7, '0'), '0123456789B', 'ACDEFGHJKMN'), department.id, pg_temp.id(n), '[]',
-  'en', 'A question ' || n, case when n % 10 = 0 then 'open'::ticket_status else 'closed' end, now() - n * interval '1 hour',
+  'en', 'A question ' || n, case when n % 10 = 0 then 'open' else 'closed' end, now() - n * interval '1 hour',
   now() - n * interval '1 hour'
 from generate_series(1, 10000) n, (select id from departments limit 1) department;
 

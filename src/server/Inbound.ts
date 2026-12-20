@@ -54,6 +54,7 @@ const exitCodes: Readonly<Record<RefusedMail, number>> = {
   empty: 65,
   no_department: 67,
   customers_only: 77,
+  replies_only: 77,
   ticket_closed: 77,
 };
 
@@ -196,7 +197,12 @@ const uploadsOf = ({ attachments }: Mail, settings: Settings): ReadonlyArray<Upl
 const recipientsOf = (mail: Mail): ReadonlyArray<Email> =>
   Array.flatMap(["delivered-to", "x-original-to", "envelope-to", "to", "cc"], (name) => addressesIn(mail, name));
 
-type Department = { readonly id: DepartmentId; readonly email: Email | null; readonly customersOnly: boolean };
+interface Department {
+  readonly id: DepartmentId;
+  readonly email: Email | null;
+  readonly customersOnly: boolean;
+  readonly opensByMail: boolean;
+}
 
 const departmentOf = (mail: Mail, departments: ReadonlyArray<Department>) =>
   Array.findFirst(recipientsOf(mail), (address) => Array.findFirst(departments, ({ email }) => email === address));
@@ -318,15 +324,11 @@ const senderOf = Effect.fnUntraced(function* (email: Email) {
     : Option.none<Sender>();
 });
 
-/** The ticket that a message answers. */
+/** The ticket that a message answers. What looks like a number may be a part of the subject, so that the thread counts then. */
 const ticketOf = Effect.fnUntraced(function* ({ number, thread }: Letter) {
-  const named = Option.orElse(
-    Option.map(number, (value) => ({ number: value })),
-    () => Option.map(thread, (id) => ({ id })),
-  );
-  if (Option.isNone(named)) return Option.none();
-  const { read } = yield* Database;
-  return Option.fromUndefinedOr(yield* read.query.tickets.findFirst({ where: named.value }));
+  const numbered = Option.isNone(number) ? undefined : yield* Support.findNamed({ number: number.value });
+  if (numbered !== undefined || Option.isNone(thread)) return Option.fromUndefinedOr(numbered);
+  return Option.fromUndefinedOr(yield* Support.findNamed({ id: thread.value }));
 });
 
 /** Who the sender of a message is in a ticket, if they have a part in it. */
@@ -358,17 +360,25 @@ const colleagueOf = Effect.fnUntraced(function* (
   if (Array.isReadonlyArrayEmpty(genuine) || Option.isNone(department)) return Option.none();
   const admin = yield* read.query.admins.findFirst({ where: { email: from, disabled: false }, with: { role: true } });
   if (admin === undefined || !grants(admin.role.permissions, "support")) return Option.none();
+  const named = { id: { in: Array.map(genuine, Struct.get("ticketId")) } };
   const tickets = yield* read.query.tickets.findMany({
     columns: { id: true, number: true },
-    where: { id: { in: Array.map(genuine, Struct.get("ticketId")) }, departmentId: department.value.id },
+    where: { OR: [named, { aliases: named }], departmentId: department.value.id },
+    with: { aliases: { columns: { id: true, number: true } } },
   });
   return pipe(
     genuine,
     Array.findFirst(({ ticketId }) =>
-      Array.findFirst(
-        tickets,
-        (ticket) => ticket.id === ticketId && Option.getOrElse(number, () => ticket.number) === ticket.number,
-      ),
+      Array.findFirst(tickets, (ticket) => {
+        const names = [ticket, ...ticket.aliases];
+        return (
+          Array.some(names, ({ id }) => id === ticketId) &&
+          Option.match(number, {
+            onNone: () => true,
+            onSome: (value) => Array.some(names, (name) => name.number === value),
+          })
+        );
+      }),
     ),
     Option.map(({ id: ticketId }) => ({ adminId: admin.id, ticketId })),
   );
@@ -376,7 +386,7 @@ const colleagueOf = Effect.fnUntraced(function* (
 
 /** Puts what an administrator has written into the ticket, unless somebody else works on it by now, whose work they do not see. */
 const answerAs = (adminId: AdminId, ticketId: TicketId, message: string, files: ReadonlyArray<StoredFile>) =>
-  Support.answer(ticketId, { message }, files).pipe(
+  Support.answerByMail(ticketId, message, files).pipe(
     Effect.provideService(Actor, { _tag: "Admin", id: adminId, ip: "" }),
     Effect.map((replyId) => Option.some({ outcome: "answered", ticketId, replyId } satisfies Incoming.Verdict)),
     Effect.catchTag("NotFound", () => Effect.succeedNone),
@@ -411,13 +421,13 @@ const file = Effect.fnUntraced(function* (
   const copies = settings.copiesByMail ? letter.others : [];
   const ticket = yield* ticketOf(letter);
   if (Option.isSome(ticket)) {
-    const { customerId, id: ticketId, status } = ticket.value;
+    const { customerId, id: ticketId, state } = ticket.value;
     const author = partIn(ticket.value, letter, sender);
     if (Option.isNone(author)) {
       const replyId = yield* Support.hold(ticketId, from, { message }, files);
       return { outcome: "held", ticketId, replyId } satisfies Incoming.Verdict;
     }
-    if (status === "closed" && !settings.reopenByMail) return yield* refuse("ticket_closed", ticketId);
+    if (state.meaning === "done" && !settings.reopenByMail) return yield* refuse("ticket_closed", ticketId);
     const replyId = yield* inAccount(customerId)(
       Support.receive(ticket.value, author.value, { message }, files, copies),
     );
@@ -425,6 +435,7 @@ const file = Effect.fnUntraced(function* (
   }
   if (Option.isNone(department)) return yield* refuse("no_department");
   const question = { departmentId: department.value.id, priority: "medium", subject, message } as const;
+  if (!department.value.opensByMail) return yield* refuse("replies_only");
   if (Option.isNone(sender) && department.value.customersOnly) return yield* refuse("customers_only");
   const opened = yield* Option.match(sender, {
     onNone: () =>
@@ -453,7 +464,13 @@ export interface Origin {
 }
 
 /** What a sender is told by mail. Of the rest there is no sender, or the message was not for anybody here. */
-const worthAnAnswer: ReadonlyArray<RefusedMail> = ["too_large", "empty", "customers_only", "ticket_closed"];
+const worthAnAnswer: ReadonlyArray<RefusedMail> = [
+  "too_large",
+  "empty",
+  "customers_only",
+  "replies_only",
+  "ticket_closed",
+];
 /** Somebody can write under the address of another, who shall not get any number of mails for that. */
 const mostAnswers = 3;
 
@@ -471,7 +488,7 @@ const take = Effect.fn("Inbound.take")(function* (bytes: Uint8Array, isWhole: bo
   const { settings } = yield* office;
   const { read } = yield* Database;
   const departments = yield* read.query.departments.findMany({
-    columns: { id: true, email: true, customersOnly: true },
+    columns: { id: true, email: true, customersOnly: true, opensByMail: true },
   });
   const accounts = yield* read.query.mailAccounts.findMany({ columns: { address: true } });
   // What wsctl sends to a department comes back if the department has no other mailbox.

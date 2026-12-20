@@ -444,21 +444,6 @@ const taxIds = part("tax numbers", Effect.filter(AuthorityName.literals, Modules
 const changeAll = (name: string, change: Effect.Effect<unknown, Failure, Writer | Office>) =>
   reported(operation(change), name).pipe(Effect.withSpan(`Daily.${name}`));
 
-const staleTickets = changeAll(
-  "stale tickets",
-  Effect.gen(function* () {
-    const writer = yield* Writer;
-    const { now, settings } = yield* Office;
-    const { tickets } = tables;
-    if (Predicate.isNull(settings.closeTicketsAfter)) return;
-    const before = DateTime.subtractDuration(now, Duration.hours(settings.closeTicketsAfter));
-    yield* writer
-      .update(tickets)
-      .set({ status: "closed" })
-      .where(and(eq(tickets.status, "answered"), lt(tickets.lastReplyAt, before)));
-  }),
-);
-
 /** Deletes what has no use any more. */
 const leftovers = changeAll(
   "leftovers",
@@ -501,7 +486,6 @@ export const run = Effect.gen(function* () {
     missedRenewals,
     domainSyncs,
     taxIds,
-    staleTickets,
     leftovers,
     reported(Attachments.sweep, "attachments"),
   ]);

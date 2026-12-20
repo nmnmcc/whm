@@ -68,6 +68,7 @@ export const logs = {
       empty: "There is nothing in it but what it quotes.",
       no_department: "No department has the address to which it was sent.",
       customers_only: "The department only takes mail from customers.",
+      replies_only: "The department takes new tickets only on the website.",
       ticket_closed: "The ticket is closed, and mails do not open it again.",
     },
   },

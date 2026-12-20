@@ -9,6 +9,7 @@ import { ArticleFilter } from "#domain/Content";
 import { StaffCorrectionFilter } from "#domain/Corrections";
 import { CreditFilter } from "#domain/Credit";
 import { StaffDomainFilter } from "#domain/Domains";
+import { DownloadFilter } from "#domain/Downloads";
 import {
   AddonId,
   AdminId,
@@ -24,6 +25,7 @@ import {
   CustomerId,
   DepartmentId,
   DomainId,
+  DownloadId,
   EmailLogId,
   IncomingMailId,
   InvoiceId,
@@ -32,7 +34,9 @@ import {
   NetworkIssueId,
   OptionGroupId,
   OrderId,
+  OwnTicketStatusId,
   PayoutId,
+  PictureId,
   ProductGroupId,
   ProductId,
   PromotionId,
@@ -42,6 +46,8 @@ import {
   ServiceId,
   TaxRuleId,
   TicketId,
+  TicketReplyId,
+  TicketRuleId,
   TransactionId,
   TemplateId,
 } from "#domain/Ids";
@@ -62,6 +68,7 @@ import { TicketFilter } from "#domain/Support";
 import { TaxIdCheckFilter } from "#domain/TaxId";
 import { TemplateName } from "#domain/Templates";
 import { CurrencyCode, Extension } from "#domain/Text";
+import { TicketStatusId } from "#domain/TicketStatus";
 import { StaffUpgradeFilter } from "#domain/Upgrades";
 import { DocumentKind, type Permission } from "#domain/Vocabulary";
 
@@ -190,10 +197,28 @@ export const StaffRoute = Route.union({
 
   Tickets: Route.make("/admin/tickets", { search: TicketFilter.fields }),
   NewTicket: Route.make("/admin/tickets/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
-  Ticket: Route.make("/admin/tickets/:id", { params: { id: TicketId } }),
+  Ticket: Route.make("/admin/tickets/:id", {
+    params: { id: TicketId },
+    search: {
+      form: Schema.optionalKey(Schema.Literals(["requester", "plan"])),
+      /** The message that is edited. */
+      reply: Schema.optionalKey(TicketReplyId),
+    },
+  }),
+  SplitTicket: Route.make("/admin/tickets/:id/split", {
+    params: { id: TicketId },
+    // The message from which somebody came, which is chosen already.
+    search: { reply: Schema.optionalKey(TicketReplyId) },
+  }),
   CannedReplies: Route.make("/admin/canned-replies", { search: { edit: editing(CannedReplyId) } }),
   MailFilters: Route.make("/admin/mail-filters", { search: { edit: Schema.optionalKey(New) } }),
-  Departments: Route.make("/admin/departments", { search: { edit: editing(DepartmentId) } }),
+  Departments: Route.make("/admin/departments", {
+    search: { edit: editing(DepartmentId), remove: Schema.optionalKey(DepartmentId) },
+  }),
+  TicketStatuses: Route.make("/admin/ticket-statuses", {
+    search: { edit: editing(TicketStatusId), remove: Schema.optionalKey(OwnTicketStatusId) },
+  }),
+  TicketRules: Route.make("/admin/ticket-rules", { search: { edit: editing(TicketRuleId) } }),
 
   Announcements: Route.make("/admin/announcements", {
     search: { before: Schema.optionalKey(AnnouncementId), edit: editing(AnnouncementId) },
@@ -202,6 +227,10 @@ export const StaffRoute = Route.union({
   NewArticle: Route.make("/admin/articles/new"),
   Article: Route.make("/admin/articles/:id", { params: { id: ArticleId } }),
   Categories: Route.make("/admin/categories", { search: { edit: editing(CategoryId) } }),
+  Downloads: Route.make("/admin/downloads", { search: DownloadFilter.fields }),
+  NewDownload: Route.make("/admin/downloads/new"),
+  Download: Route.make("/admin/downloads/:id", { params: { id: DownloadId } }),
+  Pictures: Route.make("/admin/pictures", { search: { before: Schema.optionalKey(PictureId) } }),
   NetworkIssues: Route.make("/admin/network-issues", {
     search: { before: Schema.optionalKey(NetworkIssueId), edit: editing(NetworkIssueId) },
   }),
@@ -324,14 +353,21 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Tickets: "support",
   NewTicket: "support",
   Ticket: "support",
+  SplitTicket: "support",
   CannedReplies: "support",
   MailFilters: "support",
   Departments: "settings",
+  TicketStatuses: "settings",
+  TicketRules: "settings",
   Announcements: "content",
   Articles: "content",
   NewArticle: "content",
   Article: "content",
   Categories: "content",
+  Downloads: "content",
+  NewDownload: "content",
+  Download: "content",
+  Pictures: "content",
   NetworkIssues: "content",
   Products: "catalog",
   NewProduct: "catalog",

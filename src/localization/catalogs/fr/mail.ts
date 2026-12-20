@@ -193,6 +193,21 @@ export const mail: Messages["mail"] = {
         given("link", "Vous pouvez y répondre ici :\n{{link}}"),
       ),
     },
+    TicketClosed: {
+      subject: "{{subject}}",
+      body: letter(
+        "Sans nouvelles de votre part depuis quelque temps, nous avons fermé votre demande {{ticket}}. S’il reste un point à régler, répondez simplement à cet e-mail : la demande sera rouverte.",
+        given("link", "Vous retrouverez tous les messages ici :\n{{link}}"),
+        given("opinion", "Notre aide vous a-t-elle été utile ? Dites-le-nous ici :\n{{opinion}}"),
+      ),
+    },
+    TicketOpinion: {
+      subject: "Votre avis sur notre aide : {{subject}}",
+      body: letter(
+        "Nous avons fermé votre demande {{ticket}}. Notre aide vous a-t-elle été utile ?",
+        given("link", "Une minute suffit pour nous le dire :\n{{link}}"),
+      ),
+    },
     MailRefused: {
       subject: "Votre message n’a pas été accepté",
       body: letter(
@@ -229,7 +244,7 @@ export const mail: Messages["mail"] = {
     },
     StaffTicket: {
       subject: "{{subject}}",
-      body: paragraphs("{{customer}} a écrit dans le ticket {{ticket}} :", "{{message}}", "{{link}}"),
+      body: paragraphs("{{customer}} a écrit dans la demande {{ticket}} :", "{{message}}", "{{link}}"),
     },
     StaffHeldMail: {
       subject: "{{subject}}",
@@ -246,6 +261,27 @@ export const mail: Messages["mail"] = {
         "{{message}}",
         "{{link}}",
       ),
+    },
+    StaffTicketRule: {
+      subject: "Demande en attente : {{subject}} ({{rule}})",
+      body: paragraphs(
+        "La demande {{ticket}} attend depuis trop longtemps, selon la règle « {{rule}} ». Le dernier message, de {{customer}} :",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffTicketNews: {
+      subject: "Du nouveau : {{subject}}",
+      body: paragraphs(
+        "{{actor}} est intervenu dans la demande {{ticket}}, que vous suivez :",
+        "{{event}}",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffMention: {
+      subject: "{{actor}} vous cite : {{subject}}",
+      body: paragraphs("{{actor}} vous cite dans une note de la demande {{ticket}} :", "{{message}}", "{{link}}"),
     },
     StaffFailure: {
       subject: "Échec : {{task}}{{#subject}} – {{subject}}{{/subject}}",
@@ -266,6 +302,8 @@ export const mail: Messages["mail"] = {
     empty: "Ce message est vide.",
     no_department: "Cette adresse n’existe pas ici.",
     customers_only: "Cette adresse n’accepte que les messages de nos clients.",
+    replies_only:
+      "Cette adresse n’accepte que les réponses à des demandes existantes. Veuillez plutôt nous écrire depuis notre site.",
     ticket_closed: "Cette demande est close. Veuillez écrire un nouveau message, sans son numéro dans l’objet.",
   },
   trial: {
@@ -281,6 +319,8 @@ export const mail: Messages["mail"] = {
     name: "Camille Martin",
     product: "Hébergement web M",
     reason: "Paiement en retard",
+    event: "Priorité : moyenne → haute",
+    rule: "Sans réponse depuis un jour",
     subject: "Question sur mon site",
   },
 };

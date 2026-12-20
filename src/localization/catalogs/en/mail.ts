@@ -190,6 +190,21 @@ export const mail: Messages["mail"] = {
         given("link", "You can reply here:\n{{link}}"),
       ),
     },
+    TicketClosed: {
+      subject: "{{subject}}",
+      body: letter(
+        "We have not heard from you for a while, so we have closed your request {{ticket}}. If something is still open, just answer this mail. That opens it again.",
+        given("link", "Here is all that was said:\n{{link}}"),
+        given("opinion", "How did we do? You can tell us here:\n{{opinion}}"),
+      ),
+    },
+    TicketOpinion: {
+      subject: "How good was our help? {{subject}}",
+      body: letter(
+        "We have closed your request {{ticket}}. How good was our help?",
+        given("link", "It takes a minute to tell us:\n{{link}}"),
+      ),
+    },
     MailRefused: {
       subject: "Your message was not accepted",
       body: letter(
@@ -244,6 +259,27 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffTicketRule: {
+      subject: "Ticket left waiting: {{subject}} ({{rule}})",
+      body: paragraphs(
+        "Ticket {{ticket}} is left waiting. The rule “{{rule}}” has found it. The latest message, from {{customer}}:",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffTicketNews: {
+      subject: "News: {{subject}}",
+      body: paragraphs(
+        "{{actor}} has done something in ticket {{ticket}}, which you watch:",
+        "{{event}}",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffMention: {
+      subject: "{{actor}} names you: {{subject}}",
+      body: paragraphs("{{actor}} has named you in a note in ticket {{ticket}}:", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "Failed: {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -263,6 +299,7 @@ export const mail: Messages["mail"] = {
     empty: "This message is empty.",
     no_department: "Nobody here has this address.",
     customers_only: "This address only takes messages from customers.",
+    replies_only: "This address only takes answers to tickets. Please write to us on our website instead.",
     ticket_closed: "This ticket is closed. Please write a new message, without its number in the subject.",
   },
   trial: {
@@ -277,6 +314,8 @@ export const mail: Messages["mail"] = {
     name: "Sam Taylor",
     product: "Web hosting M",
     reason: "Payment overdue",
+    event: "Priority: Medium → High",
+    rule: "Nobody has answered for a day",
     subject: "Question about my website",
   },
 };

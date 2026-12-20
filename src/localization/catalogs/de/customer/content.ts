@@ -4,6 +4,9 @@ export const content: CustomerTexts["content"] = {
   news: {
     empty: "Es gibt noch keine Neuigkeiten.",
     all: "Alle Neuigkeiten",
+    archive: "Nach Monaten",
+    share: "Teilen",
+    feed: "Newsfeed",
   },
   help: {
     search: "Wonach suchen Sie?",
@@ -17,6 +20,12 @@ export const content: CustomerTexts["content"] = {
     thanks: "Vielen Dank für Ihre Rückmeldung.",
     sorry: "Das tut uns leid. Fragen Sie uns, wir helfen Ihnen gern.",
     ask: "Nicht gefunden, was Sie brauchen?",
+    files: "Dateien",
+    elsewhere: "auf einer anderen Website",
+    tags: "Schlagwörter",
+    related: "Verwandte Artikel",
+    tagged: (tag) => `Artikel mit dem Schlagwort „${tag}“`,
+    votes: (useful, all) => `Hat ${useful} von ${all} Lesenden geholfen.`,
   },
   status: {
     kind: "Art",
@@ -25,5 +34,14 @@ export const content: CustomerTexts["content"] = {
     past: "Früher",
     begin: "Beginn",
     end: "Ende",
+    servers: "Server",
+    server: "Server",
+    answers: "Erreichbar",
+    silent: "Nicht erreichbar",
+    since: (moment: string) => `seit ${moment}`,
+    load: "Auslastung (Load)",
+    running: "In Betrieb seit",
+    feed: "Feed zum Netzwerkstatus",
+    own: "Betrifft Ihre Dienste",
   },
 };

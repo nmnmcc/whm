@@ -62,8 +62,23 @@ export const report: Messages["report"] = {
       title: "Support nach Abteilung",
       about: "Im Zeitraum eröffnete Anfragen und wie schnell und wie gut sie beantwortet wurden.",
     },
+    tags: {
+      title: "Anfragen nach Schlagwort",
+      about: "Im Zeitraum eröffnete Anfragen nach den Schlagwörtern, die sie heute haben.",
+    },
+    scores: {
+      title: "Meinungen zum Team",
+      about: "Wie gut die Hilfe jedes Teammitglieds war, nach den Angaben der Kundschaft zu geschlossenen Anfragen.",
+    },
+    opinions: { title: "Meinungen zu Anfragen", about: "Was die Kundschaft zu geschlossenen Anfragen gesagt hat." },
   },
   column: {
+    administrator: "Teammitglied",
+    opinions: "Meinungen",
+    givenOn: "Abgegeben am",
+    comment: "Kommentar",
+    ticket: "Anfrage",
+    tag: "Schlagwort",
     month: "Monat",
     currency: "Währung",
     payments: "Zahlungen",

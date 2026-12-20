@@ -1,4 +1,6 @@
-import type { RecordKind } from "#domain/Activity";
+import { Array } from "effect";
+
+import type { RecordKind, TicketChange } from "#domain/Activity";
 
 import type { Messages } from "../../Messages.ts";
 import { type Count, pluralOf } from "../../Plural.ts";
@@ -59,6 +61,10 @@ export const credit: Messages["credit"] = () => ({
   Adjusted: ({ note }) => note,
 });
 
+/** What was there before is named if there was something. */
+const changed = ({ field, from, to }: TicketChange): string =>
+  `${vocabulary.ticketField[field]}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
+
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "adicional",
   admin: "conta de administrador",
@@ -75,11 +81,13 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "cliente",
   customerGroup: "grupo de clientes",
   department: "departamento",
+  download: "arquivo para baixar",
   gateway: "forma de pagamento",
   mailAccount: "conta de e-mail",
   mailFilter: "filtro de e-mails",
   networkIssue: "incidente de rede",
   optionGroup: "grupo de opções",
+  picture: "imagem",
   product: "produto",
   productGroup: "grupo de produtos",
   promotion: "promoção",
@@ -90,6 +98,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   settings: "configurações",
   taxRule: "regra de imposto",
   template: "modelo de e-mail",
+  ticketRule: "regra de chamados",
+  ticketStatus: "status de chamados",
   tld: "extensão de domínio",
 };
 
@@ -198,7 +208,21 @@ export const activity: Messages["activity"] = (format) => ({
   TicketNoted: ({ ticket }) => `Nota interna adicionada ao chamado ${ticket}`,
   TicketMailAdmitted: ({ sender, ticket }) => `E-mail de ${sender} aceito no chamado ${ticket}`,
   TicketMailDismissed: ({ sender, ticket }) => `E-mail de ${sender} descartado do chamado ${ticket}`,
-  TicketEdited: ({ ticket }) => `Chamado ${ticket} editado`,
+  TicketEdited: ({ ticket, changes }) => `Chamado ${ticket} editado: ${Array.join(Array.map(changes, changed), "; ")}`,
+  TicketDeleted: ({ ticket }) => `Chamado ${ticket} excluído`,
+  TicketsMerged: ({ ticket, merged }) => `${format.list(merged)} unidos ao chamado ${ticket}`,
+  TicketSplit: ({ ticket, into }) => `Mensagens do chamado ${ticket} movidas para o novo chamado ${into}`,
+  TicketMessageEdited: ({ ticket }) => `Mensagem do chamado ${ticket} editada`,
+  TicketMessageDeleted: ({ ticket }) => `Mensagem do chamado ${ticket} excluída`,
+  TicketRuled: ({ rule, ticket }) => `Regra “${rule}” aplicada ao chamado ${ticket}`,
+  TicketPlanned: ({ ticket }) => `Ação agendada para o chamado ${ticket}`,
+  TicketPlanSettled: ({ state, ticket }) =>
+    ({
+      done: `Ação agendada executada no chamado ${ticket}`,
+      dropped: `Ação agendada descartada no chamado ${ticket}`,
+      failed: `Ação agendada falhou no chamado ${ticket}`,
+    })[state],
+  TicketJudged: ({ ticket }) => `Ajuda no chamado ${ticket} avaliada`,
   TicketClosed: ({ ticket }) => `Chamado ${ticket} encerrado`,
   AccountCreated: () => "Conta criada",
   AccountClosed: () => "Conta encerrada",
@@ -238,4 +262,6 @@ export const installation: Messages["installation"] = {
   full: "Acesso total",
   support: "Suporte",
   billing: "Financeiro",
+  onHold: "Em espera",
+  inProgress: "Em andamento",
 };

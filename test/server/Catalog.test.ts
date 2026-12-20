@@ -324,6 +324,9 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
         maxAccounts: null,
         disabled: false,
         groupName: "Shared",
+        publicName: "",
+        checks: [],
+        statusUrl: null,
         secret: Redacted.make("secret"),
       } as const;
       yield* operation(Servers.add({ ...server, module: "cpanel" }));

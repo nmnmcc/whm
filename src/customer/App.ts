@@ -95,7 +95,7 @@ const Frame = Html.component({
     const { common } = words.messages;
     const { frame, titles } = texts;
 
-    const open = Array.map(Navigation.open, ({ href, icon, tag }) => ({
+    const open = Array.map(Navigation.openFor(session, site), ({ href, icon, tag }) => ({
       value: tag,
       label: titles[tag],
       icon,

@@ -12,9 +12,11 @@ import { Language } from "./Language.ts";
 import { areDistinct, Series } from "./Numbering.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
+import { ShareNetwork } from "./Sharing.ts";
+import { NumberPattern } from "./Support.ts";
 import { CountryCode, Email, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
-import type { DocumentKind } from "./Vocabulary.ts";
+import { type DocumentKind, Readers } from "./Vocabulary.ts";
 
 const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
   Schema.withDecodingDefaultKey<S>(Effect.succeed(value))(schema);
@@ -139,6 +141,12 @@ export const Settings = Schema.Struct({
   minimumPayout: setting(Amount.Price, Amount.Amount.make(2500)),
 
   closeTicketsAfter: setting(Schema.NullOr(Hours), 72),
+  /** How the numbers of tickets are made, such as `{{year}}-{{number}}`. */
+  ticketNumbers: setting(NumberPattern, "{{code}}"),
+  /** Whether a customer who writes again waits since their first message that nobody has answered. */
+  keepPlaceInQueue: setting(Schema.Boolean, true),
+  /** In which order the messages of a ticket stand. */
+  latestMessageFirst: setting(Schema.Boolean, false),
   /** Otherwise a mail to a closed ticket is refused. */
   reopenByMail: setting(Schema.Boolean, true),
   /** Whether those who are named in a mail besides get copies of the ticket from then on. */
@@ -154,6 +162,14 @@ export const Settings = Schema.Struct({
     ".zip",
   ]),
   attachmentMegabytes: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 })), 8),
+
+  /** Who sees the state of the network. Customers learn in their account what their own services suffer from in any case. */
+  networkReaders: setting(Readers, "everyone"),
+  /** The networks on which readers can tell others about the news. */
+  shareOn: setting(Schema.UniqueArray(ShareNetwork), []),
+
+  /** How large a file can be that customers can download. */
+  downloadMegabytes: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 2000 })), 100),
 
   /** Otherwise all mails are only written down. */
   sendMails: setting(Schema.Boolean, true),
@@ -199,6 +215,7 @@ export const Section = Schema.Literals([
   "accounts",
   "affiliates",
   "support",
+  "content",
   "mails",
   "automation",
 ]);
@@ -257,8 +274,14 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   closeTicketsAfter: "support",
   reopenByMail: "support",
   copiesByMail: "support",
+  ticketNumbers: "support",
+  keepPlaceInQueue: "support",
+  latestMessageFirst: "support",
   attachmentTypes: "support",
   attachmentMegabytes: "support",
+  networkReaders: "content",
+  shareOn: "content",
+  downloadMegabytes: "content",
   sendMails: "mails",
   copyOfAll: "mails",
   staffSender: "mails",

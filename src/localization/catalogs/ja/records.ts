@@ -1,4 +1,6 @@
-import type { RecordKind } from "#domain/Activity";
+import { Array } from "effect";
+
+import type { RecordKind, TicketChange } from "#domain/Activity";
 
 import type { Messages } from "../../Messages.ts";
 import { vocabulary } from "./vocabulary.ts";
@@ -55,6 +57,10 @@ export const credit: Messages["credit"] = () => ({
   Adjusted: ({ note }) => note,
 });
 
+/** What was there before is named if there was something. */
+const changed = ({ field, from, to }: TicketChange): string =>
+  `${vocabulary.ticketField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
+
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "追加オプション",
   admin: "管理者",
@@ -71,11 +77,13 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "顧客",
   customerGroup: "顧客グループ",
   department: "部署",
+  download: "ダウンロード",
   gateway: "お支払い方法",
   mailAccount: "メールアカウント",
   mailFilter: "メールフィルター",
   networkIssue: "ネットワーク障害情報",
   optionGroup: "オプショングループ",
+  picture: "画像",
   product: "商品",
   productGroup: "商品グループ",
   promotion: "プロモーション",
@@ -86,6 +94,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   settings: "設定",
   taxRule: "税規則",
   template: "メールテンプレート",
+  ticketRule: "お問い合わせのルール",
+  ticketStatus: "お問い合わせのステータス",
   tld: "ドメイン拡張子",
 };
 
@@ -187,7 +197,22 @@ export const activity: Messages["activity"] = (format) => ({
   TicketNoted: ({ ticket }) => `お問い合わせ ${ticket} に内部メモを追加`,
   TicketMailAdmitted: ({ sender, ticket }) => `${sender} からのメールをお問い合わせ ${ticket} に追加`,
   TicketMailDismissed: ({ sender, ticket }) => `お問い合わせ ${ticket} に届いた ${sender} からのメールを破棄`,
-  TicketEdited: ({ ticket }) => `お問い合わせ ${ticket} を編集`,
+  TicketEdited: ({ ticket, changes }) =>
+    `お問い合わせ ${ticket} を編集：${Array.join(Array.map(changes, changed), "、")}`,
+  TicketDeleted: ({ ticket }) => `お問い合わせ ${ticket} を削除`,
+  TicketsMerged: ({ ticket, merged }) => `${format.list(merged)} をお問い合わせ ${ticket} に統合`,
+  TicketSplit: ({ ticket, into }) => `お問い合わせ ${ticket} のメッセージを新しいお問い合わせ ${into} に分割`,
+  TicketMessageEdited: ({ ticket }) => `お問い合わせ ${ticket} のメッセージを編集`,
+  TicketMessageDeleted: ({ ticket }) => `お問い合わせ ${ticket} のメッセージを削除`,
+  TicketRuled: ({ rule, ticket }) => `お問い合わせ ${ticket} にルール「${rule}」を適用`,
+  TicketPlanned: ({ ticket }) => `お問い合わせ ${ticket} に操作を予定`,
+  TicketPlanSettled: ({ state, ticket }) =>
+    ({
+      done: `お問い合わせ ${ticket} に予定した操作を実行`,
+      dropped: `お問い合わせ ${ticket} に予定した操作を取り消し`,
+      failed: `お問い合わせ ${ticket} に予定した操作に失敗`,
+    })[state],
+  TicketJudged: ({ ticket }) => `お問い合わせ ${ticket} の対応を評価`,
   TicketClosed: ({ ticket }) => `お問い合わせ ${ticket} を終了`,
   AccountCreated: () => "アカウントを作成",
   AccountClosed: () => "アカウントを閉鎖",
@@ -220,4 +245,6 @@ export const installation: Messages["installation"] = {
   full: "フルアクセス",
   support: "サポート",
   billing: "お支払い",
+  onHold: "保留",
+  inProgress: "対応中",
 };

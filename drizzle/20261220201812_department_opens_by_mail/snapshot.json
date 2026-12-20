@@ -1,0 +1,49 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6973e471-e878-49a9-9772-8a0811b9bbcb",
+  "prevIds": [
+    "4dce5fb9-0e22-427b-8d07-8331d4f6d9d4",
+    "ae2eca51-7728-4515-8d5d-d947a24a3d6f",
+    "ed700b74-ccbf-40a4-92b1-38cac49d5b75"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "departments",
+        "opens_by_mail"
+      ],
+      "writes": [
+        "s|col|public.departments.opens_by_mail",
+        "n|col|public.departments.opens_by_mail",
+        "e|col|public.departments.opens_by_mail"
+      ],
+      "reads": [
+        "n|tbl|public.departments",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "departments",
+        "name": "opens_by_mail",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

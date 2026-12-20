@@ -70,6 +70,7 @@ export const logs: StaffTexts["logs"] = {
       empty: "Não há nada nele além do que ele cita.",
       no_department: "Nenhum departamento tem o endereço para o qual foi enviado.",
       customers_only: "O departamento só aceita e-mails de clientes.",
+      replies_only: "O departamento só aceita novos chamados pelo site.",
       ticket_closed: "O chamado está encerrado e e-mails não o reabrem.",
     },
   },

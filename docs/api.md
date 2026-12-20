@@ -1,7 +1,7 @@
 ---
 title: API
 description: How a program works with wsctl over HTTP, with keys, calls to try with curl, errors, lists, amounts and limits.
-order: 11
+order: 13
 ---
 
 The pages of wsctl use an HTTP API that is open to your programs too. What you may do on the pages of the staff, a

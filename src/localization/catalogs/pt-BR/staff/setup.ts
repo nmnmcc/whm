@@ -30,7 +30,10 @@ export const setup: StaffTexts["setup"] = {
       Servers: "Onde as contas de hospedagem são criadas.",
       Registrars: "Onde os domínios são registrados.",
       automation: "A hora das tarefas diárias e os servidores de nomes padrão.",
-      support: "Quando os chamados se fecham sozinhos e quais arquivos são aceitos.",
+      support: "Quando os chamados se fecham sozinhos, como são numerados e quais arquivos são aceitos.",
+      content: "O que aparece da ajuda, das novidades e da rede, e para quem.",
+      TicketStatuses: "O que um chamado pode estar aguardando, com as suas palavras.",
+      TicketRules: "O que acontece sozinho quando um chamado atende a condições ou espera demais.",
       Departments: "Quem responde a quais perguntas, e onde chegam os e-mails.",
       mails: "Se os e-mails são enviados, por quem, e o que aparece em volta de cada um.",
       MailTemplates: "O texto de cada e-mail, em cada idioma.",
@@ -86,6 +89,8 @@ export const setup: StaffTexts["setup"] = {
       logs: "Registros",
       signUp: "Cadastro",
       payout: "Pagamento",
+      published: "O que é publicado",
+      downloads: "Downloads",
     },
     units: {
       beforeDue: (count: Count) =>
@@ -102,11 +107,11 @@ export const setup: StaffTexts["setup"] = {
         }),
       days: (count: Count) => plural(count, { one: `dia`, many: `de dias`, other: `dias` }),
       hours: (count: Count) => plural(count, { one: `hora`, many: `de horas`, other: `horas` }),
-      afterAnswer: (count: Count) =>
+      afterLast: (count: Count) =>
         plural(count, {
-          one: `hora após a sua resposta`,
-          many: `de horas após a sua resposta`,
-          other: `horas após a sua resposta`,
+          one: `hora após a última mensagem`,
+          many: `de horas após a última mensagem`,
+          other: `horas após a última mensagem`,
         }),
     },
     megabytes: "MB",
@@ -216,6 +221,20 @@ export const setup: StaffTexts["setup"] = {
       checkUser: "Confira abaixo o nome de usuário e o segredo, e se podem ser usados a partir desta máquina.",
       again: "Enquanto esta página estiver aberta, o wsctl tenta de novo a cada 30 segundos.",
     },
+    network: "Status da rede",
+    publicName: "Nome para os clientes",
+    publicNameHint: "O status da rede mostra com este nome como está o servidor. Sem nome, ele não aparece lá.",
+    checks: "Verificar a cada minuto",
+    checksHint:
+      "De onde está em execução, o wsctl se conecta ao nome do host: na porta 443 para a web, 993 para e-mail e 21 para FTP.",
+    statusUrl: "Endereço de status",
+    statusUrlHint:
+      "Um endereço no servidor que responde com a carga e o tempo de atividade. O manual mostra como criá-lo.",
+    answers: "Disponível",
+    silent: "Indisponível",
+    since: (moment: string) => `desde ${moment}`,
+    load: "Carga",
+    running: "No ar desde",
   },
   mailAccounts: {
     empty:
@@ -380,6 +399,7 @@ export const setup: StaffTexts["setup"] = {
     insertHint:
       "Digite { para escolher algo para inserir. O que está entre chaves duplas é substituído em cada e-mail.",
     short: {
+      actor: "Quem fez",
       amount: "Valor",
       balance: "Falta pagar",
       company: "Sua empresa",
@@ -389,6 +409,7 @@ export const setup: StaffTexts["setup"] = {
       domains: "Domínios",
       dueOn: "Vencimento",
       email: "Endereço de acesso",
+      event: "O que aconteceu",
       expiresOn: "Data de expiração",
       greeting: "Saudação",
       invoice: "Número da fatura",
@@ -401,11 +422,13 @@ export const setup: StaffTexts["setup"] = {
       name: "Nome de quem lê",
       nameservers: "Servidores de nomes",
       note: "Número da nota",
+      opinion: "Pergunta sobre o atendimento",
       order: "Número do pedido",
       password: "Senha",
       product: "Produto",
       quote: "Número do orçamento",
       reason: "Motivo",
+      rule: "Regra",
       server: "Servidor",
       services: "Serviços",
       signature: "Despedida",
