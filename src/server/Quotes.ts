@@ -37,6 +37,7 @@ import * as Ledger from "./Ledger.ts";
 import { Account, accountWording, asked, audit, first, known, Office, withAccount } from "./Operation.ts";
 import { ofCustomer } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
+import * as Taxes from "./Taxes.ts";
 import { wordingFor } from "./Wording.ts";
 
 const { quotes, quoteItems } = tables;
@@ -348,7 +349,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
   const side = yield* sideOf({ customer, money, prospect });
   const buyer = side._tag === "Customer" ? side.customer : { ...side.prospect, taxExempt: false, timeZone: null };
   const wording = wordingFor({ ...buyer, region: buyer.address?.country ?? null }, settings);
-  const policy = Predicate.isNull(invoice) ? yield* Invoices.taxPolicy(buyer, wording) : Invoices.policyOf(invoice);
+  const policy = Predicate.isNull(invoice) ? (yield* Taxes.of(buyer)).taxes : Invoices.policyOf(invoice);
   const lines = Array.map(items, (line) => ({ ...line, amount: amountOf(line) }));
   const { subtotal, total } = Tax.compute(policy, lines);
   const own: QuoteView = {
@@ -363,7 +364,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
     currency: side.currency,
     lines,
     subtotal,
-    taxes: Tax.charges(policy, lines),
+    taxes: Tax.charges(policy, lines, wording.translate),
     taxInclusive: policy.inclusive,
     total,
     invoice: Predicate.isNull(invoice) ? null : Struct.pick(invoice, ["id", "number", "status"]),

@@ -60,8 +60,9 @@ export const settings: Messages["settings"] = {
     },
 
     taxes: { label: "收取稅項", help: "依稅務規則計算。" },
-    taxInclusive: { label: "價格含稅", help: "關閉後，稅項會另外加到價格上。" },
+    taxInclusive: { label: "價格含稅", help: "不繳稅的客戶按扣除貴國稅項後的價格付款。關閉後，稅項會另外加到價格上。" },
     taxCompound: { label: "第二種稅按含第一種稅的金額計算", help: "計算第二種稅時，金額中包含第一種稅。" },
+    taxPerLine: { label: "按明細逐行捨入稅額", help: "每種稅先按明細逐行捨入，再相加。關閉後，每張帳單只捨入一次。" },
     taxDomains: { label: "對網域徵稅", help: "對網域的註冊、轉入及續約徵稅。" },
     taxLateFees: { label: "對逾期費用徵稅", help: "是否需要徵稅，視乎適用於您的法律。" },
 

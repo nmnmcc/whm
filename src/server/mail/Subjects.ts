@@ -73,7 +73,8 @@ const itemsOf = (
 
 const itemsOfInvoice = (invoice: Invoice, currency: Currency, wording: Wording): string => {
   const policy = policyOf(invoice);
-  return itemsOf(invoice.items, Tax.charges(policy, invoice.items), policy.inclusive, currency, wording);
+  const taxes = Tax.charges(policy, invoice.items, wording.translate);
+  return itemsOf(invoice.items, taxes, policy.inclusive, currency, wording);
 };
 
 const withItems = { items: { orderBy: { id: "asc" } } } as const;

@@ -75,7 +75,7 @@ const serviceLines = Effect.fnUntraced(function* (
       kind: "service",
       serviceId: service.id,
       description: Pricing.during(wording, name, period),
-      amount: due(agreed, buyer.discount),
+      amount: due(agreed, buyer.terms, product),
       taxable: product.taxable,
       period,
     })),
@@ -156,7 +156,7 @@ export const invoice = Effect.gen(function* () {
         kind: "addon",
         serviceAddonId: id,
         description: Pricing.during(wording, Pricing.named(wording, wording.translate(name), service.domain), period),
-        amount: due(recurringAmount, buyer.discount),
+        amount: due(recurringAmount, buyer.terms, { taxable }),
         taxable,
         period,
       }));
@@ -164,6 +164,7 @@ export const invoice = Effect.gen(function* () {
     }),
   );
 
+  const taxed = { taxable: settings.taxDomains };
   const domains = yield* read.query.domains.findMany({
     where: {
       customerId: customer.id,
@@ -183,8 +184,8 @@ export const invoice = Effect.gen(function* () {
         kind: "domain_renew",
         domainId: id,
         description: wording.messages.invoice.renewal(wording.format.host(name), wording.format.count(years)),
-        amount: due(recurringAmount, buyer.discount),
-        taxable: settings.taxDomains,
+        amount: due(recurringAmount, buyer.terms, taxed),
+        ...taxed,
         period,
       }));
       return { about: id, lines };

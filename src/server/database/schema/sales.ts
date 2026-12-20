@@ -53,7 +53,7 @@ import type { Rate } from "#domain/Rate";
 import { Registrant } from "#domain/Registrant";
 import { Suspension } from "#domain/Suspension";
 import { type CurrencyCode, type Extension, HostName } from "#domain/Text";
-import { TranslatedLine } from "#domain/Translated";
+import { TranslatedLine, TranslatedNotes } from "#domain/Translated";
 import {
   CancelKind,
   DomainKind,
@@ -149,12 +149,14 @@ export const invoices = snakeCase.table(
     tax1: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     tax2: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     total: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
-    tax1Name: text().notNull(),
-    tax2Name: text().notNull(),
+    /** In every language that the operator wrote them in. The invoice shows one of them, and a report adds up all. */
+    tax1Name: json(TranslatedNotes).notNull(),
+    tax2Name: json(TranslatedNotes).notNull(),
     tax1Rate: bigint({ mode: "number" }).$type<Rate>().notNull(),
     tax2Rate: bigint({ mode: "number" }).$type<Rate>().notNull(),
     taxCompound: boolean().notNull(),
     taxInclusive: boolean().notNull(),
+    taxPerLine: boolean().notNull(),
     /** Money received less what was paid back. */
     paid: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     /** What came from the customer's credit less what went there. */

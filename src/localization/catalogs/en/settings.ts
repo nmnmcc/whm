@@ -90,10 +90,17 @@ export const settings: Messages["settings"] = {
     },
 
     taxes: { label: "Charge taxes", help: "Taxes are calculated with the tax rules." },
-    taxInclusive: { label: "Prices include taxes", help: "Otherwise, taxes are added to the prices." },
+    taxInclusive: {
+      label: "Prices include taxes",
+      help: "Whoever pays no taxes is charged the price without the tax of your country. If this is off, taxes are added to the prices.",
+    },
     taxCompound: {
       label: "Apply the second tax to the first",
       help: "The second tax is calculated on the amount including the first tax.",
+    },
+    taxPerLine: {
+      label: "Round taxes for each line",
+      help: "Each tax is rounded for each line and then added up. Otherwise, it is rounded once for the whole invoice.",
     },
     taxDomains: { label: "Tax domains", help: "Registrations, transfers and renewals of domains are taxed." },
     taxLateFees: { label: "Tax late fees", help: "Whether this is required depends on the law that applies to you." },

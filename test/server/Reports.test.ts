@@ -26,10 +26,11 @@ const reader = { language: "en", timeZone: null } as const;
 
 const party = { name: "", company: "", taxId: "", country: null, address: [] };
 const untaxed: Tax.Policy = {
-  tax1: { name: "", rate: Rate.zero },
-  tax2: { name: "", rate: Rate.zero },
+  tax1: { name: {}, rate: Rate.zero },
+  tax2: { name: {}, rate: Rate.zero },
   compound: false,
   inclusive: false,
+  perLine: false,
 };
 
 const line = (value: number, taxable = true): Tax.Line => ({ amount: amount(value), taxable });
@@ -70,6 +71,7 @@ const invoiced = (
               tax2Rate: policy.tax2.rate,
               taxCompound: policy.compound,
               taxInclusive: policy.inclusive,
+              taxPerLine: policy.perLine,
             })
             .returning(),
         ),
@@ -229,10 +231,11 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
       const { id } = yield* World.addCustomer();
       const paidAt = DateTime.makeUnsafe("2025-01-10T00:00:00Z");
       const policy = {
-        tax1: { name: "GST", rate: Rate.Rate.make(5000) },
-        tax2: { name: "PST", rate: Rate.Rate.make(10_000) },
+        tax1: { name: { en: "GST" }, rate: Rate.Rate.make(5000) },
+        tax2: { name: { en: "PST" }, rate: Rate.Rate.make(10_000) },
         compound: false,
         inclusive: false,
+        perLine: false,
       };
       yield* invoiced(id, [line(1000), line(400, false)], { paidAt, policy: { ...policy, compound: true } });
       yield* invoiced(id, [line(1150)], { paidAt, policy: { ...policy, inclusive: true } });

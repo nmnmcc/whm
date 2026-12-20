@@ -84,10 +84,17 @@ export const settings: Messages["settings"] = {
     },
 
     taxes: { label: "税金を請求する", help: "税率ルールに従って計算されます。" },
-    taxInclusive: { label: "税込価格", help: "オフにすると、価格に税金が加算されます。" },
+    taxInclusive: {
+      label: "税込価格",
+      help: "税金を支払わない顧客には、自社の国の税を除いた金額を請求します。オフにすると、価格に税金が加算されます。",
+    },
     taxCompound: {
       label: "二つ目の税を一つ目の税にも課す",
       help: "二つ目の税を、一つ目の税を含む金額に対して計算します。",
+    },
+    taxPerLine: {
+      label: "税額を明細ごとに端数処理する",
+      help: "税ごとに明細単位で端数を処理してから合計します。オフにすると、請求書ごとに1回だけ端数を処理します。",
     },
     taxDomains: { label: "ドメインに課税する", help: "ドメインの登録、移管、更新に課税します。" },
     taxLateFees: { label: "延滞料に課税する", help: "課税が必要かどうかは、適用される法律によって異なります。" },

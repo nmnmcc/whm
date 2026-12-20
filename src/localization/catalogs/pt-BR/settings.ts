@@ -98,11 +98,15 @@ export const settings: Messages["settings"] = {
     taxes: { label: "Cobrar impostos", help: "São calculados de acordo com as regras de impostos." },
     taxInclusive: {
       label: "Preços com impostos incluídos",
-      help: "Caso contrário, os impostos são acrescentados aos preços.",
+      help: "Quem não paga impostos paga o preço sem o imposto do seu país. Caso contrário, os impostos são acrescentados aos preços.",
     },
     taxCompound: {
       label: "Aplicar o segundo imposto sobre o primeiro",
       help: "O segundo imposto é calculado sobre o valor que já inclui o primeiro.",
+    },
+    taxPerLine: {
+      label: "Arredondar os impostos por item",
+      help: "Cada imposto é arredondado em cada item e depois somado. Caso contrário, é arredondado uma única vez para a fatura inteira.",
     },
     taxDomains: {
       label: "Tributar domínios",

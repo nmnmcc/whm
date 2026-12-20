@@ -151,7 +151,7 @@ export const invoicePdf = Effect.fn("Documents.invoicePdf")(function* (id: Invoi
         {
           ...Tax.compute(policy, items),
           currency,
-          taxes: Tax.charges(policy, items),
+          taxes: Tax.charges(policy, items, wording.translate),
           taxInclusive: policy.inclusive,
         },
         wording,

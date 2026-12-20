@@ -226,9 +226,10 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
       const [service] = yield* operation(Writer.use((writer) => writer.select().from(tables.services)));
       const [extra] = yield* operation(Writer.use((writer) => writer.select().from(tables.serviceAddons)));
       assert(service !== undefined && extra !== undefined);
+      const terms = { discount: Rate.make(20_000), relief: null };
       assert.strictEqual(
         quoted.products[0]?.renewal,
-        due(service.recurringAmount, Rate.make(20_000)) + due(extra.recurringAmount, Rate.make(20_000)),
+        due(service.recurringAmount, terms, { taxable: true }) + due(extra.recurringAmount, terms, { taxable: true }),
       );
     }),
   );

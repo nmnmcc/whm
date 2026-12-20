@@ -60,8 +60,9 @@ export const settings: Messages["settings"] = {
     },
 
     taxes: { label: "收取税费", help: "按照税务规则计算。" },
-    taxInclusive: { label: "价格含税", help: "关闭后，税费会另外加到价格上。" },
+    taxInclusive: { label: "价格含税", help: "不缴税的客户按扣除贵国税费后的价格付款。关闭后，税费会另外加到价格上。" },
     taxCompound: { label: "第二种税按含第一种税的金额计算", help: "计算第二种税时，金额中包含第一种税。" },
+    taxPerLine: { label: "按明细逐行舍入税额", help: "每种税先按明细逐行舍入，再相加。关闭后，每张账单只舍入一次。" },
     taxDomains: { label: "对域名征税", help: "对域名的注册、转入和续费征税。" },
     taxLateFees: { label: "对逾期费用征税", help: "是否需要征税取决于适用于您的法律。" },
 

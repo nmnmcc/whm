@@ -102,10 +102,17 @@ export const settings: Messages["settings"] = {
     },
 
     taxes: { label: "Appliquer les taxes", help: "Elles sont calculées d’après les règles de taxation." },
-    taxInclusive: { label: "Prix taxes comprises", help: "Sinon, les taxes s’ajoutent aux prix." },
+    taxInclusive: {
+      label: "Prix taxes comprises",
+      help: "Les clients qui ne paient pas de taxes paient le prix sans la taxe de votre pays. Si l’option est désactivée, les taxes s’ajoutent aux prix.",
+    },
     taxCompound: {
       label: "Appliquer la seconde taxe à la première",
       help: "La seconde taxe est calculée sur le montant qui comprend déjà la première.",
+    },
+    taxPerLine: {
+      label: "Arrondir les taxes ligne par ligne",
+      help: "Chaque taxe est arrondie pour chaque ligne, puis additionnée. Sinon, elle est arrondie une seule fois pour toute la facture.",
     },
     taxDomains: {
       label: "Taxer les domaines",

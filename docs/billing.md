@@ -94,11 +94,16 @@ Nothing is invoiced for a service whose end was asked for, and nothing for an ac
 
 With **Charge taxes** on, whm looks for the [tax rules](first-steps.md#2-taxes) that fit the address of the customer. There
 are two levels, for countries where two taxes are due. On each level the most specific rule counts: one for the area before
-one for the country before one for everywhere. Customers without an address get the rules for everywhere.
+one for the country before one for everywhere. As long as the address of a customer is not known, they count as someone in
+your own country.
 
-- Taxes are charged on the sum of the taxed lines, and each tax is rounded once, not line by line.
+- Taxes are charged on the sum of the taxed lines, and each tax is rounded once. Where the law wants it, **Round taxes for
+  each line** rounds each tax on each line and adds up the results.
 - With **Prices include taxes**, the total is the sum of the prices, and the taxes are taken out of it. The net amount is
   rounded, and the taxes are exactly what is left, so that they always add up.
+- Prices that include taxes include those of your own country. Who pays no taxes does not pay them either: of 11.90 with 19 %
+  in it, they pay 10.00. This is so everywhere, in the shop, in renewals, changes of plan and fixed late fees, and in the
+  lists of what recurs. What you write on an invoice or a quote by hand for such a customer is charged as you write it.
 - With **Apply the second tax to the first**, the second one is charged on the amount with the first.
 - Rates have up to three decimals.
 - A rule with a rate of 0 % stands on the invoice with its name. That is a place for the reason why no tax is due.
@@ -106,8 +111,8 @@ one for the country before one for everywhere. Customers without an address get 
   domains** and **Tax late fees**, which are off at first.
 - Buying credit is never taxed. The invoice that is paid from it is.
 
-The rates are fixed when the invoice is written, for a draft on the day of the draft. A change of a rule counts for the
-invoices that follow.
+The rates and the names are fixed when the invoice is written, for a draft on the day of the draft. A change of a rule
+counts for the invoices that follow.
 
 ## Rounding
 

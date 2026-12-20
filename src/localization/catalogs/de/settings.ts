@@ -99,10 +99,17 @@ export const settings: Messages["settings"] = {
     },
 
     taxes: { label: "Steuern berechnen", help: "Maßgeblich sind die Steuerregeln." },
-    taxInclusive: { label: "Preise enthalten Steuern", help: "Andernfalls kommen Steuern zu den Preisen hinzu." },
+    taxInclusive: {
+      label: "Preise enthalten Steuern",
+      help: "Wer keine Steuern zahlt, zahlt den Preis ohne die Steuer Ihres Landes. Andernfalls kommen Steuern zu den Preisen hinzu.",
+    },
     taxCompound: {
       label: "Zweite Steuer auf die erste erheben",
       help: "Die zweite Steuer wird auf den Betrag einschließlich der ersten berechnet.",
+    },
+    taxPerLine: {
+      label: "Steuern je Position runden",
+      help: "Jede Steuer wird für jede Position gerundet und dann addiert. Andernfalls wird sie einmal für die ganze Rechnung gerundet.",
     },
     taxDomains: {
       label: "Domains besteuern",
