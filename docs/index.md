@@ -64,7 +64,7 @@ To understand it:
 
 - [Billing](billing.md): the rules by which customers are charged, and the settings that change them.
 - [Panels, registrars and payments](integrations.md): what each can do and what it needs.
-- [Mail](mail.md), [support](support.md), [help and files](content.md), and [languages and places](languages.md).
+- [Mail](mail.md), [support](support.md), [help and news](content.md), and [languages and places](languages.md).
 - [Operating whm](operating.md) and [Security](security.md).
 - [Performance](performance.md): how fast it is, and how that was measured.
 

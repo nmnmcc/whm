@@ -14,6 +14,7 @@ import type { Charge } from "#domain/Charge";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
 import { Section, sectionOf, Settings as Rules, SettingsForm } from "#domain/Settings";
+import { networkName, ShareNetwork } from "#domain/Sharing";
 import { countries } from "#localization/Names";
 
 import { commands } from "../../Client.ts";
@@ -217,7 +218,13 @@ export const Settings = Html.component({
             ),
             fields.integer(cell("attachmentMegabytes"), said("attachmentMegabytes")),
           ],
-          content: () => [fields.integer(cell("downloadMegabytes"), said("downloadMegabytes"))],
+          content: () => [
+            fields.checks(cell("shareOn"), {
+              ...said("shareOn"),
+              options: Array.map(ShareNetwork.literals, (value) => ({ value, label: networkName(value) })),
+            }),
+            fields.integer(cell("downloadMegabytes"), said("downloadMegabytes")),
+          ],
           automation: () => [
             fields.select(
               {

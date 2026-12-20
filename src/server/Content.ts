@@ -3,11 +3,12 @@
  * state of the network. Staff edit the texts in every language; a reader gets
  * each in their own, or else in another one that there is.
  */
-import { and, asc, count, desc, eq, inArray, ne, sql } from "drizzle-orm";
-import { Array, Effect, Option, Order, pipe, Struct } from "effect";
+import { and, asc, count, desc, eq, inArray, lte, ne, sql } from "drizzle-orm";
+import { Array, DateTime, Effect, Option, Order, pipe, Struct } from "effect";
 
 import type { Activity, RecordKind } from "#domain/Activity";
 import type {
+  AnnouncementFilter,
   AnnouncementInput,
   ArticleCounts,
   ArticleEntry,
@@ -109,18 +110,49 @@ const announcementView = Effect.fnUntraced(function* (language: Language) {
   });
 });
 
+/** The month in which something was announced, on the clocks of the operator. */
+const monthOf = Effect.map(
+  Office,
+  ({ settings }) =>
+    ({ publishedAt }: Pick<typeof announcements, "publishedAt">) =>
+      sql<string>`to_char(${publishedAt} at time zone ${DateTime.zoneToString(settings.timeZone)}, 'YYYY-MM')`,
+);
+
 /** The announcements that everybody can read, the latest first. */
 export const announcementList = Effect.fn("Content.announcementList")(function* (
   language: Language,
-  before?: AnnouncementId,
+  { before, month }: AnnouncementFilter = {},
 ) {
   const { read } = yield* Database;
+  const inMonth = yield* monthOf;
   const found = yield* read.query.announcements.findMany({
     ...latestAnnouncements,
-    where: { ...(yield* announced), ...announcementsAfter(before) },
+    where: {
+      AND: [
+        yield* announced,
+        announcementsAfter(before),
+        ...(month === undefined
+          ? []
+          : [{ RAW: (table: Pick<typeof announcements, "publishedAt">) => sql`${inMonth(table)} = ${month}` }]),
+      ],
+    },
   });
   return pageOf(Array.map(found, yield* announcementView(language)));
 });
+
+/** The months with announcements that everybody can read, the latest first. */
+export const announcementMonths = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const month = (yield* monthOf)(announcements);
+  // The time zone is a parameter, which would not be the same one in each place. So the first column is named by its place.
+  return yield* read
+    .select({ month, announcements: count() })
+    .from(announcements)
+    .where(and(eq(announcements.published, true), lte(announcements.publishedAt, now)))
+    .groupBy(sql`1`)
+    .orderBy(sql`1 desc`);
+}).pipe(Effect.withSpan("Content.announcementMonths"));
 
 export const announcement = Effect.fn("Content.announcement")(function* (id: AnnouncementId, language: Language) {
   const { read } = yield* Database;

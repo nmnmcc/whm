@@ -100,6 +100,16 @@ const counted = (id: ArticleId) =>
     Struct.pick(["useful", "useless", "views"]),
   );
 
+const publish = (title: string, at: string, published = true) =>
+  operation(
+    Content.addAnnouncement({
+      title: { en: title },
+      body: { en: "Text" },
+      published,
+      publishedAt: DateTime.makeUnsafe(at),
+    }),
+  );
+
 layer(World.layer, { buildPerTest: true })("Content", (test) => {
   test.effect("shows announcements when their time has come", () =>
     Effect.gen(function* () {
@@ -124,11 +134,31 @@ layer(World.layer, { buildPerTest: true })("Content", (test) => {
       assert.deepStrictEqual(yield* titles, ["Heute", "Gestern"]);
       assert.strictEqual(yield* answerOf(inquiry(Content.announcement(draft, "de"))), "NotFound");
       assert.strictEqual(yield* answerOf(inquiry(Content.announcement(planned, "de"))), "NotFound");
-      const { entries } = yield* inquiry(Content.announcementList("ja", id));
+      const { entries } = yield* inquiry(Content.announcementList("ja", { before: id }));
       assert.lengthOf(entries, 1);
       yield* World.setDay("2025-01-17");
       assert.deepStrictEqual(yield* titles, ["Morgen", "Heute", "Gestern"]);
       assert.lengthOf((yield* inquiry(Content.announcementRecords())).entries, 4);
+    }),
+  );
+
+  test.effect("keeps the news by months, as the clocks of the operator show them", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ timeZone: "Asia/Tokyo" });
+      yield* publish("Old", "2024-12-31T14:59:00Z");
+      yield* publish("New year", "2024-12-31T15:00:00Z");
+      yield* publish("Second", "2025-01-03T00:00:00Z");
+      yield* publish("Draft", "2024-11-03T00:00:00Z", false);
+      yield* publish("Later", "2025-03-03T00:00:00Z");
+      assert.deepStrictEqual(yield* inquiry(Content.announcementMonths), [
+        { month: "2025-01", announcements: 2 },
+        { month: "2024-12", announcements: 1 },
+      ]);
+      const { entries } = yield* inquiry(Content.announcementList("en", { month: "2025-01" }));
+      assert.deepStrictEqual(
+        Array.map(entries, ({ title }) => title.text),
+        ["Second", "New year"],
+      );
     }),
   );
 

@@ -165,6 +165,10 @@ export const settings: Messages["settings"] = {
       help: "Gilt für jede Datei, die an eine Anfrage angehängt wird.",
     },
 
+    shareOn: {
+      label: "Neuigkeiten teilen auf",
+      help: "Unter jeder Neuigkeit steht ein Link zu diesen Netzwerken. Sie erfahren von Lesenden erst, wenn jemand ihm folgt.",
+    },
     downloadMegabytes: {
       label: "Höchstgröße von Dateien zum Herunterladen (MB)",
       help: "Für Dateien, die das Team für Kunden bereitstellt. Der Webserver vor whm muss Anfragen dieser Größe durchlassen.",

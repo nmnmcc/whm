@@ -168,6 +168,10 @@ export const settings: Messages["settings"] = {
       help: "S’applique à chaque fichier joint à un ticket.",
     },
 
+    shareOn: {
+      label: "Partager les actualités sur",
+      help: "Sous chaque actualité se trouve un lien vers ces réseaux. Ils n’apprennent rien des lecteurs tant que personne ne le suit.",
+    },
     downloadMegabytes: {
       label: "Taille maximale des fichiers à télécharger (Mo)",
       help: "Pour les fichiers que l’équipe met à la disposition des clients. Le serveur web placé devant whm doit laisser passer des requêtes de cette taille.",

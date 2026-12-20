@@ -141,6 +141,10 @@ export const settings: Messages["settings"] = {
     },
     attachmentMegabytes: { label: "ファイルの最大サイズ（MB）", help: "チケットに添付するファイルごとの上限です。" },
 
+    shareOn: {
+      label: "お知らせの共有先",
+      help: "お知らせの下に、選んだサービスへのリンクが表示されます。リンクが開かれるまで、閲覧者の情報が渡ることはありません。",
+    },
     downloadMegabytes: {
       label: "ダウンロード用ファイルの最大サイズ（MB）",
       help: "スタッフがお客様向けに用意するファイルの上限です。whmの前段にあるウェブサーバーも、このサイズのリクエストを通すように設定してください。",

@@ -96,6 +96,10 @@ export const settings: Messages["settings"] = {
     attachmentTypes: { label: "允許的檔案類型", help: "可以附加到工單的檔案副檔名，例如 .pdf。" },
     attachmentMegabytes: { label: "檔案大小上限（MB）", help: "適用於附加到工單的每個檔案。" },
 
+    shareOn: {
+      label: "最新消息分享到",
+      help: "每則消息下方會顯示這些網路的連結。只有讀者點選後，對方才會得知。",
+    },
     downloadMegabytes: {
       label: "下載檔案的大小上限（MB）",
       help: "適用於員工提供給客戶的檔案。whm 前端的網頁伺服器也必須允許這麼大的請求通過。",

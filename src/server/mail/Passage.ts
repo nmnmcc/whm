@@ -11,6 +11,20 @@ import { pictureAddresses } from "../Site.ts";
 /** A text as it was written, and as HTML that shows what its marks mean. */
 export class Passage extends Data.Class<{ readonly text: string; readonly html: string }> {}
 
+/** A text with the marks of Markdown for where no page is around it, so that a picture is a link there. */
+export const drawn = Effect.fn("Passage.drawn")(function* (written: string, { isOwn }: { readonly isOwn: boolean }) {
+  const text = withAddresses(written, yield* pictureAddresses);
+  const Drawn = Html.component({ name: "Passage", model: Schema.Null, message: Schema.Never }).make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => (isOwn ? Prose(h, text) : Unlinked(h, text)),
+  });
+  const { failures, html } = yield* HtmlServer.renderToHtml(Drawn, {}, { static: true });
+  yield* Effect.forEach(failures, ({ cause }) => Effect.die(Cause.squash(cause)), { discard: true });
+  // It is the only comment there can be, and only means something to a page with a script.
+  return new Passage({ text, html: String.replaceAll(/<!--.*?-->/g, "")(html) });
+});
+
 interface Written {
   readonly author: ReplyAuthor;
   readonly message: string;
@@ -18,17 +32,6 @@ interface Written {
 }
 
 /** A message as its page shows it. In what was written in a mail the marks mean nothing. */
-export const passageOf = Effect.fn("Passage.passageOf")(function* ({ author, message, notation }: Written) {
-  if (notation === "plain") return message;
-  // No page is around a mail, so that a picture is a link there.
-  const text = withAddresses(message, yield* pictureAddresses);
-  const Drawn = Html.component({ name: "Passage", model: Schema.Null, message: Schema.Never }).make({
-    init: () => null,
-    update: ($) => $.model,
-    view: (h) => (author === "staff" ? Prose(h, text) : Unlinked(h, text)),
-  });
-  const { failures, html } = yield* HtmlServer.renderToHtml(Drawn, {}, { static: true });
-  yield* Effect.forEach(failures, ({ cause }) => Effect.die(Cause.squash(cause)), { discard: true });
-  // It is the only comment there can be, and only means something to a page with a script.
-  return new Passage({ text, html: String.replaceAll(/<!--.*?-->/g, "")(html) });
+export const passageOf = Effect.fnUntraced(function* ({ author, message, notation }: Written) {
+  return notation === "plain" ? message : yield* drawn(message, { isOwn: author === "staff" });
 });

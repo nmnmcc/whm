@@ -165,6 +165,10 @@ export const settings: Messages["settings"] = {
       help: "Vale para cada arquivo anexado a um chamado.",
     },
 
+    shareOn: {
+      label: "Compartilhar novidades em",
+      help: "Abaixo de cada novidade há um link para estas redes. Elas só ficam sabendo dos leitores quando alguém segue o link.",
+    },
     downloadMegabytes: {
       label: "Tamanho máximo dos arquivos para baixar (MB)",
       help: "Para arquivos que a equipe oferece aos clientes. O servidor web à frente do whm precisa deixar passar requisições desse tamanho.",

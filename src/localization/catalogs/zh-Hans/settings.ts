@@ -96,6 +96,10 @@ export const settings: Messages["settings"] = {
     attachmentTypes: { label: "允许的文件类型", help: "可以附加到工单的文件扩展名，例如 .pdf。" },
     attachmentMegabytes: { label: "文件大小上限（MB）", help: "适用于附加到工单的每个文件。" },
 
+    shareOn: {
+      label: "新闻分享到",
+      help: "每条新闻下方会显示这些网络的链接。只有读者点击后，对方才会得知。",
+    },
     downloadMegabytes: {
       label: "下载文件的大小上限（MB）",
       help: "适用于员工提供给客户的文件。whm 前面的 Web 服务器也必须允许这么大的请求通过。",

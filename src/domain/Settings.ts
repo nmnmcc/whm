@@ -10,6 +10,7 @@ import { Charge } from "./Charge.ts";
 import { Language } from "./Language.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
+import { ShareNetwork } from "./Sharing.ts";
 import { NumberPattern } from "./Support.ts";
 import { CountryCode, Email, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
@@ -97,6 +98,9 @@ export const Settings = Schema.Struct({
   ]),
   attachmentMegabytes: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 })), 8),
 
+  /** The networks on which readers can tell others about the news. */
+  shareOn: setting(Schema.UniqueArray(ShareNetwork), []),
+
   /** How large a file can be that customers can download. */
   downloadMegabytes: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 2000 })), 100),
 
@@ -176,6 +180,7 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   latestMessageFirst: "support",
   attachmentTypes: "support",
   attachmentMegabytes: "support",
+  shareOn: "content",
   downloadMegabytes: "content",
   dailyHour: "automation",
   syncDomainsEvery: "automation",

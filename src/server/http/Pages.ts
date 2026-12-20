@@ -47,6 +47,7 @@ const siteOf = (settings: Settings) =>
     currencies: Array.map(currencies, ({ code, decimals }) => ({ code, decimals })),
     termsUrl: settings.termsUrl?.href ?? null,
     files: limitsOf(settings),
+    shareOn: settings.shareOn,
     sourceUrl: source.href,
     footerLinks: Array.map(settings.footerLinks, ({ label, url }) => ({ label, url: url.href })),
     registration: settings.registration,

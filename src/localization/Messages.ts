@@ -193,6 +193,11 @@ export interface ModuleWords {
   readonly guest: Names<"lxc" | "qemu">;
 }
 
+/** The names by which people know what they follow in a feed reader. */
+interface FeedWords {
+  readonly news: (company: string) => string;
+}
+
 /** The words of reports, which only staff read. */
 export interface ReportWords {
   readonly report: Readonly<Record<ReportName, { readonly title: string; readonly about: string }>>;
@@ -211,6 +216,7 @@ export interface Messages {
   readonly mail: MailWords;
   readonly invoice: InvoiceWords;
   readonly document: DocumentWords;
+  readonly feed: FeedWords;
   readonly report: ReportWords;
   /** The names of what a new installation begins with: the role that may do everything, two departments, and two statuses of tickets. */
   readonly installation: {

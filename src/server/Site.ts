@@ -1,9 +1,21 @@
 /** Where people reach this installation, and the addresses that go out in mails and to payment processors. */
 import { Array, Config, Context, Effect, Layer, Redacted, Schema, SchemaTransformation, String } from "effect";
+import { HttpApiClient } from "effect/http-api";
 
 import { PictureRoute } from "#components/Pictures";
 import { CustomerRoute } from "#customer/routes";
-import type { DomainId, InvoiceId, OrderId, PictureId, QuoteId, ServiceId, TicketId } from "#domain/Ids";
+import { CustomerSide } from "#domain/api/CustomerSide";
+import type {
+  AnnouncementId,
+  DomainId,
+  InvoiceId,
+  OrderId,
+  PictureId,
+  QuoteId,
+  ServiceId,
+  TicketId,
+} from "#domain/Ids";
+import type { Language } from "#domain/Language";
 import type { GatewayName } from "#domain/Modules";
 import { addressIn } from "#domain/Site";
 import type { TicketNumber } from "#domain/Support";
@@ -13,6 +25,9 @@ import packageJson from "../../package.json" with { type: "json" };
 
 /** Where the source of an unchanged whm is. */
 const source = new URL(String.replace(/^git\+(.*)\.git$/, "$1")(packageJson.repository.url));
+
+/** The addresses of the API below that of the installation. */
+const addresses = HttpApiClient.urlBuilder(CustomerSide);
 
 const ownMachine = ["localhost", "127.0.0.1", "[::1]"];
 
@@ -99,6 +114,11 @@ export const pictureAddresses = Effect.map(
     (id: PictureId): string =>
       new URL(PictureRoute.Picture.href({ params: { id } }), url).href,
 );
+
+/** The pages and the addresses of what feed readers get of the news. */
+export const newsPage = link(() => CustomerRoute.News.href());
+export const announcementPage = (id: AnnouncementId) => link(() => CustomerRoute.Announcement.href({ params: { id } }));
+export const newsFeed = (language: Language) => call(addresses.content.newsFeed({ query: { language } }));
 
 export const staffOrderPage = (id: OrderId) => link(() => StaffRoute.Order.href({ params: { id } }));
 export const staffTicketPage = (id: TicketId) => link(() => StaffRoute.Ticket.href({ params: { id } }));

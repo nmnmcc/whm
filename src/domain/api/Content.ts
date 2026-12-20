@@ -1,8 +1,10 @@
 /** What the operator publishes, for everyone who reads it. Each text comes in the language of the reader, if there is one. */
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import {
+  AnnouncementFilter,
+  AnnouncementMonth,
   AnnouncementView,
   ArticleTag,
   ArticleView,
@@ -20,6 +22,7 @@ import { VisitorAccess } from "./Access.ts";
 import { Download } from "./Files.ts";
 
 const error = [Refused, NotFound];
+const Feed = Schema.String.pipe(HttpApiSchema.asText({ contentType: "application/atom+xml" }));
 /** Some of it is only for whoever is signed in. */
 const guarded = [...error, Unauthorized];
 const query = { language: Language };
@@ -28,10 +31,17 @@ const article = { id: ArticleId };
 export class ContentApi extends HttpApiGroup.make("content")
   .add(
     HttpApiEndpoint.get("announcements", "/announcements", {
-      query: { ...query, before: Schema.optionalKey(AnnouncementId) },
+      query: { ...query, ...AnnouncementFilter.fields },
       success: Page(AnnouncementView),
       error,
     }),
+    /** The months that have news, the latest first. */
+    HttpApiEndpoint.get("announcementMonths", "/announcement-months", {
+      success: Schema.Array(AnnouncementMonth),
+      error,
+    }),
+    /** The latest news for feed readers, as Atom. */
+    HttpApiEndpoint.get("newsFeed", "/feeds/news", { query, success: Feed, error }),
     HttpApiEndpoint.get("announcement", "/announcements/:id", {
       params: { id: AnnouncementId },
       query,

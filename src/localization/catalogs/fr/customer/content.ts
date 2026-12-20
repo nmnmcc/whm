@@ -4,6 +4,9 @@ export const content: CustomerTexts["content"] = {
   news: {
     empty: "Il n’y a pas encore d’actualités.",
     all: "Toutes les actualités",
+    archive: "Par mois",
+    share: "Partager",
+    feed: "Flux d’actualités",
   },
   help: {
     search: "Que cherchez-vous ?",

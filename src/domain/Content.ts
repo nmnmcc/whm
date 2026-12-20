@@ -28,6 +28,18 @@ export const AnnouncementView = Schema.Struct({
   publishedAt: Schema.DateTimeUtc,
 });
 
+/** A month on the clocks of the operator, such as `2026-01`. */
+export const NewsMonth = Schema.String.check(Schema.isPattern(/^\d{4}-(?:0[1-9]|1[0-2])$/));
+
+export const AnnouncementFilter = Schema.Struct({
+  month: Schema.optionalKey(NewsMonth),
+  before: Schema.optionalKey(AnnouncementId),
+});
+export type AnnouncementFilter = typeof AnnouncementFilter.Type;
+
+/** A month with news, and how many there are. */
+export const AnnouncementMonth = Schema.Struct({ month: NewsMonth, announcements: Schema.Int });
+
 /** A section of the knowledge base. */
 export const CategoryInput = Schema.Struct({
   /** The section that it is in. */

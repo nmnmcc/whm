@@ -24,7 +24,7 @@ const room = 64 * 1024 * 1024;
 /** The only headers that an answer may depend on. Whoever makes it does not get to see the others. */
 const deciding = ["accept", "accept-language", "authorization", "cookie"] as const;
 
-const kinds = ["text/html", "application/json"];
+const kinds = ["text/html", "application/json", "application/atom+xml"];
 
 const answers = Metric.counter("whm.answers", {
   description: "Answers to requests that only read, by whether they were made or kept",

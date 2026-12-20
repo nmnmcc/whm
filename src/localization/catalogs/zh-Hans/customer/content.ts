@@ -4,6 +4,9 @@ export const content: CustomerTexts["content"] = {
   news: {
     empty: "暂无新闻。",
     all: "所有新闻",
+    archive: "按月份",
+    share: "分享",
+    feed: "新闻订阅源",
   },
   help: {
     search: "您在找什么？",

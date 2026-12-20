@@ -5,6 +5,7 @@ import { CustomerSession, StaffSession } from "./Access.ts";
 import { FileLimits } from "./Files.ts";
 import { Language } from "./Language.ts";
 import { Currency } from "./Money.ts";
+import { ShareNetwork } from "./Sharing.ts";
 import { CountryCode, CurrencyCode } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 
@@ -31,6 +32,8 @@ export const SiteView = Schema.Struct({
   termsUrl: Schema.NullOr(Schema.String),
   /** Which files are accepted, by what they are for. */
   files: Schema.Struct({ messages: FileLimits, downloads: FileLimits, pictures: FileLimits }),
+  /** The networks on which readers can tell others about the news. */
+  shareOn: Schema.Array(ShareNetwork),
   /** Where everyone can get the source of the program that they use here, as its license promises them. */
   sourceUrl: Schema.String,
   footerLinks: Schema.Array(Schema.Struct({ label: TranslatedLine, url: Schema.String })),

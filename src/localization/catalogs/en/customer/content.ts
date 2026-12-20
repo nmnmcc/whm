@@ -2,6 +2,9 @@ export const content = {
   news: {
     empty: "There is no news yet.",
     all: "All news",
+    archive: "By month",
+    share: "Share",
+    feed: "News feed",
   },
   help: {
     search: "What are you looking for?",

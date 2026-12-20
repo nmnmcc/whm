@@ -144,6 +144,10 @@ export const settings: Messages["settings"] = {
     },
     attachmentMegabytes: { label: "Maximum file size (MB)", help: "Applies to each file attached to a ticket." },
 
+    shareOn: {
+      label: "Share news on",
+      help: "Below each piece of news there is a link to these networks. They learn of readers only when somebody follows it.",
+    },
     downloadMegabytes: {
       label: "Maximum size of files to download (MB)",
       help: "For files that staff offer to customers. The web server in front of whm must let requests of this size through.",

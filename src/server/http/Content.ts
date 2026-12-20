@@ -10,6 +10,7 @@ import type { Language } from "#domain/Language";
 import { withFiles } from "../Attachments.ts";
 import * as Content from "../Content.ts";
 import * as Downloads from "../Downloads.ts";
+import * as Feeds from "../Feeds.ts";
 import { inquiry, office, operation } from "../Operation.ts";
 import * as Pictures from "../Pictures.ts";
 import { categoryRecords, type Reader } from "../Readers.ts";
@@ -30,7 +31,9 @@ const forAnyone = <A, E, R>(run: (reader: Reader) => Effect.Effect<A, E, R>) =>
 
 export const ContentLive = HttpApiBuilder.group(Api, "content", (handlers) =>
   handlers.handleAll({
-    announcements: ({ query }) => inquiry(Content.announcementList(query.language, query.before)),
+    announcements: ({ query }) => inquiry(Content.announcementList(query.language, query)),
+    announcementMonths: () => inquiry(Content.announcementMonths),
+    newsFeed: ({ query }) => inquiry(Feeds.news(query.language)),
     announcement: ({ params, query }) => inquiry(Content.announcement(params.id, query.language)),
     sections: ({ query }) => forReader(query.language, (reader) => inquiry(Content.knowledgeBase(reader))),
     section: ({ params, query }) => forReader(query.language, (reader) => inquiry(Content.section(params.id, reader))),

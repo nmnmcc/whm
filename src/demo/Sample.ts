@@ -130,6 +130,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       ...settings,
       ...(yield* given(Settings, {
         ...(yield* Effect.orDie(Schema.encodeEffect(Settings)(settings))),
+        shareOn: ["facebook", "linkedin", "line"],
         companyEmail: "hello@example.com",
         companyAddress: "千代田区丸の内1-1-1",
         affiliates: true,

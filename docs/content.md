@@ -1,6 +1,6 @@
 ---
-title: Help and files
-description: How help articles, files to download and pictures are written and ordered, and who sees them.
+title: Help and news
+description: How help articles, files to download, pictures and news are written and ordered, and who sees them.
 order: 9
 ---
 
@@ -57,3 +57,14 @@ whm counts how often each file was downloaded, once a day for each visitor.
 Files can have up to 100 MB, unless you change that under **Setup → Settings → Help and news**. The web server in front of whm must
 [let uploads of that size through](installation.md#put-a-web-server-in-front). To replace a file, choose another one. Its address
 stays the same.
+
+## News
+
+News appears at the time that you enter, and not before. A draft is only for staff. Once there is news from more than one month,
+readers can look at each of them, as the clocks of your company show it.
+
+Programs can follow the news too. Each language has a **feed** in the Atom format, which every feed reader knows. Browsers and
+readers find it by themselves on the page with the news, where there is also a link to it.
+
+Under **Setup → Settings → Help and news** you choose the networks on which readers can **share** news. Below each piece of news there
+is a plain link to them then. No script of these networks is in your pages, and they learn nothing of who reads them.

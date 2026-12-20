@@ -2,6 +2,7 @@
 import { Array, Schema } from "effect";
 import { Route } from "effect/ui";
 
+import { AnnouncementFilter } from "#domain/Content";
 import { CreditFilter } from "#domain/Credit";
 import { DomainFilter } from "#domain/Domains";
 import {
@@ -86,7 +87,7 @@ export const CustomerRoute = Route.union({
   Help: Route.make("/help", { search: { search: text, tag: Schema.optionalKey(Tag) } }),
   HelpCategory: Route.make("/help/categories/:id", { params: { id: CategoryId } }),
   Article: Route.make("/help/:id", { params: { id: ArticleId } }),
-  News: Route.make("/news", { search: { before: Schema.optionalKey(AnnouncementId) } }),
+  News: Route.make("/news", { search: AnnouncementFilter.fields }),
   Announcement: Route.make("/news/:id", { params: { id: AnnouncementId } }),
   Status: Route.make("/status", { search: { before: Schema.optionalKey(NetworkIssueId) } }),
 
