@@ -19,7 +19,7 @@ export const domains = {
   domain: {
     pending: "This domain is not registered yet. We do that as soon as its order is paid and checked.",
     pendingTransfer: "The transfer to us is under way. It can take several days.",
-    grace: "This domain has expired and can still be renewed. Pay its invoice soon to keep it.",
+    grace: "This domain has expired and can still be renewed. Do so soon to keep it.",
     redemption:
       "This domain has expired, and the registry will soon delete it. It can still be had back, for a fee beside the renewal.",
     expired: "This domain has expired. Write to us if you want it back.",
@@ -38,6 +38,16 @@ export const domains = {
     question: (name: string) => `Let ${name} expire?`,
     consequence:
       "Websites and mail under this name stop working when its time is over, and someone else can register it.",
+  },
+  renewals: {
+    now: "Renew now",
+    hint: "Pay for your domains ahead, for as many years as you like and at today’s prices. Their extras are renewed with them.",
+    term: "For how long",
+    none: "You have no domains to renew.",
+    until: (day: string) => `Renewal until ${day}`,
+    from: (day: string) => `Possible from ${day}`,
+    withFee: (fee: string) => `In this price is a fee of ${fee}, as the domain has expired.`,
+    more: "These are the domains that expire first. You find the others by their names.",
   },
   extras: {
     title: "Extras",

@@ -53,7 +53,13 @@ export const Domains = Html.component({
               .class("row-apart")
               .children(
                 page.title(h.h1),
-                mayOrder && h.a.class("button").attr("href", CustomerRoute.DomainSearch.href()).children(own.find),
+                mayOrder &&
+                  h.div
+                    .class("row")
+                    .children(
+                      h.a.class("button").attr("href", CustomerRoute.Renewals.href()).children(texts.titles.Renewals),
+                      h.a.class("button").attr("href", CustomerRoute.DomainSearch.href()).children(own.find),
+                    ),
               ),
             Filter(
               h,

@@ -179,6 +179,10 @@ export const catalog: StaffTexts["catalog"] = {
     extraFee: (name) => `${name}, par an`,
     graceFee: "Frais pendant le délai de grâce",
     redemptionFee: "Frais pendant la période de rédemption",
+    renewDaysBefore: "Renouvellement à l’avance",
+    renewDaysBeforeHint: (days) =>
+      `Tant de jours avant l’expiration, les clients peuvent renouveler eux-mêmes un domaine. Si ce champ est vide : ${days}.`,
+    renewAnyTime: "à tout moment",
     graceDays: "Délai de grâce",
     graceDaysHint: (days) =>
       `Un domaine expiré s’y renouvelle comme les autres. Si ce champ est vide : ${days}. Avec 0, il n’y en a pas.`,

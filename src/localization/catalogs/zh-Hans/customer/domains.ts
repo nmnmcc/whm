@@ -17,7 +17,7 @@ export const domains: CustomerTexts["domains"] = {
   domain: {
     pending: "此域名尚未注册。订单付款并审核后，我们会立即办理。",
     pendingTransfer: "正在转入我们这里，可能需要几天。",
-    grace: "此域名已过期，但仍可续费。请尽快支付账单以保留它。",
+    grace: "此域名已过期，但仍可续费。请尽快续费以保留它。",
     redemption: "此域名已过期，注册局即将删除它。除续费外另付一笔费用，仍可将其赎回。",
     expired: "此域名已过期。如需找回，请与我们联系。",
     toOrder: "查看订单",
@@ -34,6 +34,16 @@ export const domains: CustomerTexts["domains"] = {
     turnOff: "不再续费",
     question: (name: string) => `要让 ${name} 到期吗？`,
     consequence: "到期后，使用该名称的网站和邮箱将停止工作，其他人也可以注册它。",
+  },
+  renewals: {
+    now: "立即续费",
+    hint: "您可以按今天的价格为域名预付任意年数。附加服务会一并续费。",
+    term: "年限",
+    none: "您没有可续费的域名。",
+    until: (day) => `续费至 ${day}`,
+    from: (day) => `${day}起可续费`,
+    withFee: (fee) => `域名已过期，此价格包含 ${fee} 的费用。`,
+    more: "这里显示最先到期的域名。其他域名请按名称查找。",
   },
   extras: {
     title: "附加服务",

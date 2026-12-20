@@ -343,8 +343,26 @@ const withdraw = Effect.fn("Invoices.withdraw")(function* (invoice: Ledger.Invoi
   return yield* Ledger.settle(yield* Ledger.again(invoice), "InvoiceCancelled");
 });
 
+/** An order of nothing but renewals is over together with the invoice for them. */
+const dropOrder = Effect.fnUntraced(function* (id: OrderId) {
+  const writer = yield* Writer;
+  const { read } = yield* Database;
+  const { orders } = tables;
+  const order = yield* read.query.orders.findFirst({
+    where: { id, status: "pending", NOT: { OR: [{ services: true }, { addons: true }, { domains: true }] } },
+  });
+  if (order === undefined) return;
+  yield* writer.update(orders).set({ status: "cancelled" }).where(eq(orders.id, id));
+  yield* auditAccount({ _tag: "OrderCancelled", orderId: id, order: order.number });
+});
+
 /** Withdraws an invoice. What was paid for it becomes credit. */
-export const cancel = (invoice: Ledger.Invoice) => withdraw(invoice, false);
+export const cancel = Effect.fn("Invoices.cancel")(function* (invoice: Ledger.Invoice) {
+  const { orderId } = invoice;
+  const cancelled = yield* withdraw(invoice, false);
+  if (Predicate.isNotNull(orderId)) yield* dropOrder(orderId);
+  return cancelled;
+});
 
 /** Withdraws an invoice, but the time that it was for counts as paid. */
 export const waive = (invoice: Ledger.Invoice) => withdraw(invoice, true);

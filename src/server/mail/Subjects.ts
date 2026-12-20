@@ -31,6 +31,7 @@ import * as Domains from "../Domains.ts";
 import { policyOf } from "../Invoices.ts";
 import { balanceOf, type Invoice } from "../Ledger.ts";
 import { asked } from "../Operation.ts";
+import * as Pricing from "../Pricing.ts";
 import * as Quotes from "../Quotes.ts";
 import { ofPayer, payerFrom } from "../Reference.ts";
 import { Vault } from "../security/Vault.ts";
@@ -172,7 +173,8 @@ const aboutExpiry = (...statuses: ReadonlyArray<DomainStatus>) =>
         with: { customer: { ...ofPayer, columns: { ...ofPayer.columns, groupId: true } } },
       }),
     );
-    const late = yield* Domains.lateTerms(domain, { currency: payer.money.code, groupId: payer.groupId });
+    const prices = { currency: payer.money.code, groupId: payer.groupId };
+    const late = Domains.lateTerms(domain, yield* Pricing.findExtension(prices, domain.extension));
     const { href } = yield* Site.domainPage(id);
     const { due } = payerFrom(payer);
     return {

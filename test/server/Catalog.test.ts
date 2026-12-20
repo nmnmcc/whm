@@ -273,6 +273,7 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
         authCodeRequired: true,
         graceDays: 30,
         redemptionDays: null,
+        renewDaysBefore: null,
         fees: [],
         prices: [{ currency: World.usd, groupId: null, ...year }],
       };

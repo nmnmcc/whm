@@ -48,6 +48,7 @@ export const blank = (registrar: Values["registrar"]): typeof ExtensionInput.Enc
   authCodeRequired: true,
   graceDays: null,
   redemptionDays: null,
+  renewDaysBefore: null,
   prices: [],
   fees: [],
 });
@@ -72,7 +73,7 @@ export const ExtensionInputs = <M, Whole extends Values>(
 ) => {
   const own = texts.catalog.extensions;
   const { whole } = form;
-  const { authCodeRequired, fees, graceDays, prices, redemptionDays, registrar } = whole.value;
+  const { authCodeRequired, fees, graceDays, prices, redemptionDays, registrar, renewDaysBefore } = whole.value;
   const priced: Form.Cell<Values["prices"], Whole> = {
     path: "prices",
     value: prices,
@@ -137,6 +138,20 @@ export const ExtensionInputs = <M, Whole extends Values>(
       .key("rules")
       .class("form")
       .children(
+        fields.optionalInteger(
+          {
+            path: "renewDaysBefore",
+            value: renewDaysBefore,
+            set: (next) => ({ ...whole.value, renewDaysBefore: next }),
+          },
+          {
+            label: own.renewDaysBefore,
+            hint: own.renewDaysBeforeHint(
+              usual.renewDaysBefore === undefined ? own.renewAnyTime : words.format.days(usual.renewDaysBefore),
+            ),
+            unit: days,
+          },
+        ),
         fields.optionalInteger(
           { path: "graceDays", value: graceDays, set: (next) => ({ ...whole.value, graceDays: next }) },
           { label: own.graceDays, hint: own.graceDaysHint(words.format.days(usual.graceDays)), unit: days },

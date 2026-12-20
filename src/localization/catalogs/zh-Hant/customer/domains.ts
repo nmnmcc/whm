@@ -17,7 +17,7 @@ export const domains: CustomerTexts["domains"] = {
   domain: {
     pending: "此網域尚未註冊。訂單付款並審核後，我們會立即辦理。",
     pendingTransfer: "正在轉入我們這裡，可能需要幾天。",
-    grace: "此網域已過期，但仍可續費。請儘快支付帳單以保留它。",
+    grace: "此網域已過期，但仍可續費。請儘快續費以保留它。",
     redemption: "此網域已過期，註冊局即將刪除它。除續費外另付一筆費用，仍可將其贖回。",
     expired: "此網域已過期。如需取回，請與我們聯絡。",
     toOrder: "檢視訂單",
@@ -34,6 +34,16 @@ export const domains: CustomerTexts["domains"] = {
     turnOff: "不再續費",
     question: (name: string) => `要讓 ${name} 到期嗎？`,
     consequence: "到期後，使用此名稱的網站和信箱將停止運作，其他人也可以註冊它。",
+  },
+  renewals: {
+    now: "立即續費",
+    hint: "您可以按今天的價格為網域預付任意年數。附加服務會一併續費。",
+    term: "年限",
+    none: "您沒有可續費的網域。",
+    until: (day) => `續費至 ${day}`,
+    from: (day) => `${day}起可續費`,
+    withFee: (fee) => `網域已過期，此價格包含 ${fee} 的費用。`,
+    more: "這裡顯示最先到期的網域。其他網域請按名稱尋找。",
   },
   extras: {
     title: "附加服務",

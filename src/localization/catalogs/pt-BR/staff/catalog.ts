@@ -176,6 +176,10 @@ export const catalog: StaffTexts["catalog"] = {
     extraFee: (name) => `${name}, por ano`,
     graceFee: "Taxa no período de carência",
     redemptionFee: "Taxa no período de resgate",
+    renewDaysBefore: "Renovação antecipada",
+    renewDaysBeforeHint: (days) =>
+      `Tantos dias antes de expirar, os clientes podem renovar um domínio por conta própria. Se ficar vazio: ${days}.`,
+    renewAnyTime: "a qualquer momento",
     graceDays: "Período de carência",
     graceDaysHint: (days) =>
       `Nele, um domínio expirado é renovado como qualquer outro. Se ficar vazio: ${days}. Com 0, não há carência.`,

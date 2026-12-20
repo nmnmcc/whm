@@ -20,8 +20,7 @@ export const domains: CustomerTexts["domains"] = {
     pending:
       "Diese Domain ist noch nicht registriert. Wir erledigen das, sobald ihre Bestellung bezahlt und geprüft ist.",
     pendingTransfer: "Der Transfer zu uns läuft. Das kann mehrere Tage dauern.",
-    grace:
-      "Diese Domain ist abgelaufen, lässt sich aber noch verlängern. Bezahlen Sie bald ihre Rechnung, um sie zu behalten.",
+    grace: "Diese Domain ist abgelaufen, lässt sich aber noch verlängern. Tun Sie das bald, um sie zu behalten.",
     redemption:
       "Diese Domain ist abgelaufen, und die Registrierungsstelle löscht sie bald. Sie lässt sich noch zurückholen; dafür fällt neben der Verlängerung eine Gebühr an.",
     expired: "Diese Domain ist abgelaufen. Schreiben Sie uns, wenn Sie sie zurückhaben möchten.",
@@ -40,6 +39,16 @@ export const domains: CustomerTexts["domains"] = {
     question: (name: string) => `${name} auslaufen lassen?`,
     consequence:
       "Nach Ablauf funktionieren Websites und E-Mails unter diesem Namen nicht mehr, und andere können ihn registrieren.",
+  },
+  renewals: {
+    now: "Jetzt verlängern",
+    hint: "Bezahlen Sie Ihre Domains im Voraus: für so viele Jahre, wie Sie möchten, und zu den heutigen Preisen. Zusatzleistungen werden mit verlängert.",
+    term: "Laufzeit",
+    none: "Sie haben keine Domains, die sich verlängern lassen.",
+    until: (day) => `Verlängerung bis ${day}`,
+    from: (day) => `Möglich ab ${day}`,
+    withFee: (fee) => `Darin ist eine Gebühr von ${fee} enthalten, weil die Domain abgelaufen ist.`,
+    more: "Das sind die Domains, die zuerst ablaufen. Die übrigen finden Sie über ihren Namen.",
   },
   extras: {
     title: "Zusatzleistungen",

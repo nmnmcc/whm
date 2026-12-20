@@ -572,7 +572,7 @@ export const order = (id: CustomerId, cart: Partial<Cart>, referrer: string | nu
   onAccount(
     id,
     Orders.place({
-      cart: { products: [], domains: [], promotion: null, ...cart },
+      cart: { products: [], domains: [], renewals: [], promotion: null, ...cart },
       registrant,
       gateway: null,
       notes: "",

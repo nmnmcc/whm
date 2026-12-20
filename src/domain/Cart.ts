@@ -3,7 +3,7 @@ import { Array, Schema, Struct } from "effect";
 
 import { Choices } from "./Choice.ts";
 import { Cycle } from "./Cycle.ts";
-import { AddonId, ProductId } from "./Ids.ts";
+import { AddonId, DomainId, ProductId } from "./Ids.ts";
 import { expects } from "./Problem.ts";
 import { PromotionCode } from "./Promotions.ts";
 import { HostName, Line } from "./Text.ts";
@@ -38,13 +38,25 @@ export const CartDomain = Schema.Struct({
 });
 export type CartDomain = typeof CartDomain.Type;
 
+/** A domain that its customer has here already and wants to pay for in advance. */
+export const CartRenewal = Schema.Struct({ domainId: DomainId, years: Years });
+export type CartRenewal = typeof CartRenewal.Type;
+
 export const Cart = Schema.Struct({
   products: Schema.Array(CartProduct),
   domains: Schema.Array(CartDomain),
+  renewals: Schema.Array(CartRenewal),
   promotion: Schema.NullOr(PromotionCode),
 }).check(
-  Schema.makeFilter(({ products, domains }) => products.length + domains.length <= 50, expects("cart_small")),
-  Schema.makeFilter(({ products, domains }) => products.length + domains.length > 0, expects("cart_filled")),
+  Schema.makeFilter(
+    ({ products, domains, renewals }) => products.length + domains.length + renewals.length <= 50,
+    expects("cart_small"),
+  ),
+  Schema.makeFilter(
+    ({ products, domains, renewals }) => products.length + domains.length + renewals.length > 0,
+    expects("cart_filled"),
+  ),
   Schema.makeFilter(({ domains }) => isUnique(Array.map(domains, Struct.get("name"))), expects("unique")),
+  Schema.makeFilter(({ renewals }) => isUnique(Array.map(renewals, Struct.get("domainId"))), expects("unique")),
 );
 export type Cart = typeof Cart.Type;

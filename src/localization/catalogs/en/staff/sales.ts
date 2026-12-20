@@ -45,6 +45,8 @@ export const sales = {
     fraudQuestion: (number: string) => `Mark order ${number} as fraud?`,
     consequence:
       "Everything in it that is not set up yet is cancelled, and so is its unpaid invoice. What was already paid towards that becomes credit. Services and domains that are active already stay, and have to be ended one by one. This cannot be taken back.",
+    until: "Renewal until",
+    renewals: "Renewed domains",
     kind: "Kind",
     years: (count: Count) => plural(count, { one: `${count.text} year`, other: `${count.text} years` }),
     time: "Term",

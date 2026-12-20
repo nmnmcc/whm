@@ -15,6 +15,7 @@ import { mayAccess } from "#domain/Access";
 import type { DomainView } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
 import { nameOf } from "#domain/Registrant";
+import type { HostName } from "#domain/Text";
 import { isLiveDomain } from "#domain/Vocabulary";
 
 import { commands } from "../../Client.ts";
@@ -56,13 +57,18 @@ export const Domain = Html.component({
         nameservers: ownServers,
         registrant: ownRegistrant,
         renewal,
+        renewals,
         years: yearsOf,
       } = texts.domains;
       const { session } = visit;
       const may = (needed: "billing" | "orders") => session !== null && mayAccess(session, needed);
 
+      const renewNow = (name: HostName) =>
+        may("orders") &&
+        h.a.attr("href", CustomerRoute.Renewals.href({ search: { search: name } })).children(renewals.now);
+
       /** What its customer should know first. */
-      const state = ({ order, status }: DomainView) => {
+      const state = ({ name, order, status }: DomainView) => {
         if (status === "pending") {
           return h.div
             .class("notice notice-warn row")
@@ -79,6 +85,7 @@ export const Domain = Html.component({
             .class("notice notice-bad row")
             .children(
               h.p(own[status]),
+              renewNow(name),
               may("billing") &&
                 h.a
                   .attr("href", CustomerRoute.Invoices.href({ search: { status: "unpaid" } }))
@@ -96,19 +103,22 @@ export const Domain = Html.component({
               ? renewal.isOn(format.day(nextDue), yearsOf(format.count(years)), format.money(recurring))
               : renewal.isOff,
           ),
-          autoRenew
-            ? RenewalButton(h, {
-                key: "off",
-                props: {
-                  subject: { id, isAutomatic: false },
-                  label: renewal.turnOff,
-                  doubt: { question: renewal.question(format.host(name)), consequence: renewal.consequence },
-                },
-              })
-            : RenewalButton(h, {
-                key: "on",
-                props: { subject: { id, isAutomatic: true }, label: renewal.turnOn },
-              }),
+          h.div.class("row").children(
+            autoRenew
+              ? RenewalButton(h, {
+                  key: "off",
+                  props: {
+                    subject: { id, isAutomatic: false },
+                    label: renewal.turnOff,
+                    doubt: { question: renewal.question(format.host(name)), consequence: renewal.consequence },
+                  },
+                })
+              : RenewalButton(h, {
+                  key: "on",
+                  props: { subject: { id, isAutomatic: true }, label: renewal.turnOn },
+                }),
+            renewNow(name),
+          ),
         );
 
       return LoadedPage(h, words, h.queries.domain, (domain) => {

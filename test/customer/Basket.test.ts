@@ -44,13 +44,13 @@ const domain = (name: string, years = 1): CartDomain => ({
   nameservers: [],
 });
 
-const both = Change.cases.Added.make({ items: [plan], domains: [domain("ada.com")] });
+const both = Change.cases.Added.make({ items: [plan], domains: [domain("ada.com")], renewals: [] });
 
 describe("What is in the basket", () => {
   it("is one of each domain, as it was last chosen", () => {
     const { domains } = changed(
       changed(empty, both),
-      Change.cases.Added.make({ items: [], domains: [domain("bob.com"), domain("ada.com", 2)] }),
+      Change.cases.Added.make({ items: [], domains: [domain("bob.com"), domain("ada.com", 2)], renewals: [] }),
     );
     assert.deepStrictEqual(domains, [domain("ada.com", 2), domain("bob.com")]);
   });

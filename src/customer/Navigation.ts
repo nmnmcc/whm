@@ -59,6 +59,7 @@ const areaOf: Partial<Record<Tag, Area>> = {
   Domains: "domains",
   Domain: "domains",
   DomainPart: "domains",
+  Renewals: "domains",
   Invoices: "billing",
   Invoice: "billing",
   Credit: "billing",

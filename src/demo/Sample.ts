@@ -326,6 +326,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         authCodeRequired: true,
         graceDays: null,
         redemptionDays: null,
+        renewDaysBefore: null,
         fees: Array.map(["EUR", "USD", "JPY"], (currency) => ({
           currency,
           groupId: null,
@@ -495,6 +496,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
           extras: [],
           nameservers: [],
         })),
+        renewals: [],
         promotion: "WELCOME",
       },
     }),
@@ -529,6 +531,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       cart: {
         products: [{ productId: machine, cycle: "annually", domain: null, choices: [], addons: [] }],
         domains: [],
+        renewals: [],
         promotion: null,
       },
     }),

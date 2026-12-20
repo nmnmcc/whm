@@ -20,7 +20,7 @@ export const domains: CustomerTexts["domains"] = {
     pending:
       "Ce nom de domaine n’est pas encore enregistré. Nous nous en chargerons dès que sa commande sera payée et vérifiée.",
     pendingTransfer: "Le transfert vers nous est en cours. Il peut prendre plusieurs jours.",
-    grace: "Ce nom de domaine a expiré, mais peut encore être renouvelé. Payez vite sa facture pour le garder.",
+    grace: "Ce nom de domaine a expiré, mais peut encore être renouvelé. Faites-le vite pour le garder.",
     redemption:
       "Ce nom de domaine a expiré et le registre va bientôt le supprimer. Il est encore possible de le récupérer, moyennant des frais en plus du renouvellement.",
     expired: "Ce nom de domaine a expiré. Écrivez-nous si vous souhaitez le récupérer.",
@@ -39,6 +39,16 @@ export const domains: CustomerTexts["domains"] = {
     question: (name: string) => `Laisser expirer ${name} ?`,
     consequence:
       "À l’expiration, les sites et les e-mails sous ce nom ne fonctionneront plus, et quelqu’un d’autre pourra l’enregistrer.",
+  },
+  renewals: {
+    now: "Renouveler maintenant",
+    hint: "Payez vos noms de domaine d’avance, pour autant d’années que vous voulez et aux prix d’aujourd’hui. Leurs options sont renouvelées avec eux.",
+    term: "Durée",
+    none: "Vous n’avez pas de nom de domaine à renouveler.",
+    until: (day) => `Renouvellement jusqu’au ${day}`,
+    from: (day) => `Possible à partir du ${day}`,
+    withFee: (fee) => `Ce prix comprend des frais de ${fee}, car le nom de domaine a expiré.`,
+    more: "Voici les noms de domaine qui expirent en premier. Vous trouverez les autres par leur nom.",
   },
   extras: {
     title: "Options supplémentaires",

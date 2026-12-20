@@ -59,6 +59,8 @@ export const rule: Messages["rule"] = {
   domain_extra_not_offered: "Cette option n’est pas proposée pour ce domaine, ou il en dispose déjà.",
   domain_not_available: "Ce domaine ne peut plus être enregistré.",
   domain_not_in_state: "L’état du domaine ne permet pas cette opération.",
+  domain_not_renewable:
+    "Ce domaine ne peut pas être renouvelé pour l’instant : il est trop tôt ou trop tard, ou il appartient à un autre compte.",
   domain_not_offered: "Nous ne proposons pas ce domaine pour cette durée.",
   domain_required: "Ce produit nécessite un nom de domaine.",
   email_not_verified: "Veuillez d’abord confirmer votre adresse e-mail.",

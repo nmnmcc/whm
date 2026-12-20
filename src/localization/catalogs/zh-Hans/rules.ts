@@ -56,6 +56,7 @@ export const rule: Messages["rule"] = {
   domain_extra_not_offered: "该域名不提供此附加服务，或已经开通。",
   domain_not_available: "该域名已无法注册。",
   domain_not_in_state: "域名当前的状态不允许此操作。",
+  domain_not_renewable: "该域名目前无法续费：尚未到可续费的时间、已经太晚，或它属于其他账户。",
   domain_not_offered: "我们不提供该域名或所选年限。",
   domain_required: "该产品需要填写域名。",
   email_not_verified: "请先验证您的电子邮箱。",

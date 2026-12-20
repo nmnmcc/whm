@@ -2,7 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { DomainEntry, DomainFilter, DomainView, ExtraOffer } from "../Domains.ts";
+import { DomainEntry, DomainFilter, DomainView, ExtraOffer, Renewable, RenewableFilter } from "../Domains.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { DomainId } from "../Ids.ts";
 import { Page } from "../Page.ts";
@@ -18,6 +18,12 @@ export class DomainsApi extends HttpApiGroup.make("domains")
   .add(
     HttpApiEndpoint.get("list", "/domains", { query: DomainFilter, success: Page(DomainEntry), error }),
     HttpApiEndpoint.get("get", "/domains/:id", { params, success: DomainView, error }),
+    /** What can be renewed, the domains that expire first before the others. A renewal is ordered in a cart. */
+    HttpApiEndpoint.get("renewals", "/domains/renewals", {
+      query: RenewableFilter,
+      success: Page(Renewable),
+      error,
+    }).annotate(NeedsOfCustomer, "orders"),
     ...registrarEndpoints,
     /** What a domain can still get beside its name, with what each costs until the domain is renewed. */
     HttpApiEndpoint.get("extras", "/domains/:id/extras", {

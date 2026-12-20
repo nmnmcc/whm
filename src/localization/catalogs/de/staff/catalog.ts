@@ -175,6 +175,10 @@ export const catalog: StaffTexts["catalog"] = {
     extraFee: (name) => `${name}, pro Jahr`,
     graceFee: "Gebühr in der Nachfrist",
     redemptionFee: "Gebühr in der Wiederherstellungsfrist",
+    renewDaysBefore: "Verlängerung im Voraus",
+    renewDaysBeforeHint: (days) =>
+      `So viele Tage vor dem Ablauf können Kunden eine Domain selbst verlängern. Wenn das Feld leer ist: ${days}.`,
+    renewAnyTime: "jederzeit",
     graceDays: "Nachfrist",
     graceDaysHint: (days) =>
       `In ihr lässt sich eine abgelaufene Domain wie jede andere verlängern. Wenn das Feld leer ist: ${days}. Mit 0 gibt es keine.`,

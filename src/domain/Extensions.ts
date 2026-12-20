@@ -64,6 +64,8 @@ export const ExtensionEdit = Schema.Struct({
   /** How long an expired domain can still be renewed, and after that be bought back. Empty ones are as usual. */
   graceDays: Days,
   redemptionDays: Days,
+  /** From how many days before its expiry a domain can be renewed by its customer. Empty is as usual. */
+  renewDaysBefore: Days,
   prices: Schema.Array(Schema.Struct({ ...payer, ...DomainPrices.fields })).check(
     Schema.isMaxLength(5000),
     oneEach(({ currency, groupId, years }) => `${currency} ${years} ${groupId}`),
@@ -90,6 +92,8 @@ export type ExtensionEntry = typeof ExtensionEntry.Type;
 interface Periods {
   readonly graceDays: number;
   readonly redemptionDays: number;
+  /** Nothing if a domain can be renewed at any time. */
+  readonly renewDaysBefore?: number;
 }
 
 /** What ICANN has agreed with the registries of generic extensions, at most of which registrars make use. */
@@ -97,7 +101,7 @@ const generic: Periods = { graceDays: 30, redemptionDays: 30 };
 
 /** Countries whose registries have rules of their own. */
 const national: Readonly<Record<string, Periods>> = {
-  au: { graceDays: 30, redemptionDays: 0 },
+  au: { graceDays: 30, redemptionDays: 0, renewDaysBefore: 90 },
   be: { graceDays: 0, redemptionDays: 40 },
   ca: { graceDays: 30, redemptionDays: 30 },
   ch: { graceDays: 0, redemptionDays: 40 },
@@ -106,10 +110,10 @@ const national: Readonly<Record<string, Periods>> = {
   fr: { graceDays: 0, redemptionDays: 30 },
   li: { graceDays: 0, redemptionDays: 40 },
   nl: { graceDays: 0, redemptionDays: 40 },
-  uk: { graceDays: 90, redemptionDays: 0 },
+  uk: { graceDays: 90, redemptionDays: 0, renewDaysBefore: 180 },
 };
 
-/** How long the domains of an extension can usually be renewed after they have expired. */
+/** When the domains of an extension can usually be renewed, before their expiry and after it. */
 export const usualPeriods = (extension: string): Periods =>
   Option.getOrElse(
     Option.flatMap(Array.last(String.split(extension, ".")), (last) => Record.get(national, last)),

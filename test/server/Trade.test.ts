@@ -78,6 +78,7 @@ const served = Effect.gen(function* () {
   const cart: Cart = {
     products: [World.cartProduct(plan)],
     domains: [World.cartDomain("example.com")],
+    renewals: [],
     promotion: null,
   };
   const quote = yield* read(CartQuote)(

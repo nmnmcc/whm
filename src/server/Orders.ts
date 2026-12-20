@@ -1,6 +1,6 @@
 /** From a cart to services, domains and the invoice that pays for them. */
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { Array, Effect, Order, Predicate, Record, Redacted, Struct } from "effect";
+import { Array, Effect, Order, Predicate, Record, Redacted, Result, Struct } from "effect";
 
 import type { CartDomain } from "#domain/Cart";
 import { isRecurring } from "#domain/Cycle";
@@ -31,6 +31,7 @@ import * as Limits from "./Limits.ts";
 import { Account, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
 import { ofCustomer, ofInvoice, ofProduct } from "./Reference.ts";
+import * as Renewals from "./Renewals.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
 
@@ -185,7 +186,9 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
     return yield* Ledger.refuse("email_not_verified");
   }
   if (Predicate.isNotNull(cart.promotion)) yield* Pricing.lockPromotion(cart.promotion);
-  const priced = yield* Pricing.cart(cart, yield* Pricing.buyerOf(customer));
+  const buyer = yield* Pricing.buyerOf(customer);
+  const renewals = yield* Renewals.priced(cart.renewals, buyer);
+  const priced = yield* Pricing.cart(cart, buyer, renewals);
   const { total } = priced.totals;
   if (placement.total !== undefined && placement.total !== total) return yield* Ledger.refuse("price_changed");
   yield* takeStock(
@@ -210,6 +213,7 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   );
   const services = yield* Effect.forEach(priced.products, (product) => addService(order.id, product));
   const domains = yield* addDomains(order.id, priced.domains, registrant);
+  yield* Renewals.take(renewals);
   const affiliate = yield* Affiliates.referrerOf(referrer);
   if (affiliate !== undefined) yield* Affiliates.refer(affiliate.id, Array.map(services, Struct.get("id")));
 
@@ -222,9 +226,16 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
     { discard: true },
   );
   const invoice = yield* Invoices.raise({
-    lines: [...Array.flatMap(services, Struct.get("lines")), ...domains],
+    lines: [
+      ...Array.flatMap(services, Struct.get("lines")),
+      ...domains,
+      ...Array.flatMap(renewals, Struct.get("lines")),
+    ],
     due: today,
     orderId: order.id,
+    // It takes the place of a bill that would have been charged.
+    owed:
+      priced.products.length + priced.domains.length === 0 && Array.every(renewals, ({ domain }) => domain.autoRenew),
     gateway: gateway ?? undefined,
     announce: true,
   });
@@ -315,7 +326,9 @@ export const withdraw = Effect.fn("Orders.withdraw")(function* (id: OrderId, sta
   if (Predicate.isNotNullish(order.invoice) && order.invoice.status === "unpaid") {
     const running = new Set(Array.map(Array.filter(order.services, isRunning), Struct.get("id")));
     const { items } = yield* Ledger.invoiceOf(order.invoice.id);
-    yield* Invoices.unbill(Array.filter(items, ({ serviceId }) => serviceId === null || !running.has(serviceId)));
+    const dropped = Array.filter(items, ({ serviceId }) => serviceId === null || !running.has(serviceId));
+    yield* Invoices.unbill(dropped);
+    yield* Renewals.resume(dropped);
   }
   return yield* auditAccount({ _tag: status === "fraud" ? "OrderMarkedFraud" : "OrderCancelled", ...reference(order) });
 });
@@ -360,13 +373,23 @@ export const list = Effect.fn("Orders.list")(function* (filter: OrderFilter) {
 
 const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerId) {
   const { read } = yield* Database;
-  const { ip, customer, promotion, services, total, ...order } = yield* asked(
+  const { ip, customer, invoice, promotion, services, total, ...order } = yield* asked(
     read.query.orders.findFirst({
       where: { id, customerId: given(customerId) },
       columns: { id: true, number: true, status: true, total: true, placedOn: true, notes: true, ip: true },
       with: {
         customer: ofCustomer,
-        invoice: ofInvoice,
+        invoice: {
+          ...ofInvoice,
+          with: {
+            items: {
+              columns: { periodEnd: true },
+              where: { kind: "domain_renew" },
+              with: { domain: { columns: { id: true, name: true } } },
+              orderBy: { id: "asc" },
+            },
+          },
+        },
         promotion: { columns: { code: true } },
         services: {
           columns: { id: true, domain: true, status: true },
@@ -384,8 +407,14 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
   const { money: currency, ...owner } = customer;
   const own: OrderView = {
     ...order,
+    invoice: invoice === null ? null : Struct.omit(invoice, ["items"]),
     total: { amount: total, currency },
     promotion: promotion?.code ?? null,
+    renewals: Array.filterMap(invoice?.items ?? [], ({ domain, periodEnd }) =>
+      Predicate.isNull(domain) || Predicate.isNull(periodEnd)
+        ? Result.failVoid
+        : Result.succeed({ ...domain, until: periodEnd }),
+    ),
     services: Array.map(services, ({ product, ...service }) => ({ ...service, product: product.name })),
   };
   return { own, customer: owner, ip };

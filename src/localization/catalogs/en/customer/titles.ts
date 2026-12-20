@@ -24,6 +24,7 @@ export const titles = {
   ServiceUpgrade: "Change service",
   Orders: "Orders",
   Order: "Order",
+  Renewals: "Renew domains",
   Domains: "Domains",
   Domain: "Domain",
   DomainPart: "Domain",

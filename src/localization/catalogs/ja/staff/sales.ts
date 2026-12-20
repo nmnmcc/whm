@@ -45,6 +45,8 @@ export const sales: StaffTexts["sales"] = {
     fraudQuestion: (number: string) => `注文 ${number} を不正注文にしますか？`,
     consequence:
       "まだ開設されていないものと未払いの請求書は取り消され、すでに支払われた分は残高に入ります。稼働中のサービスや有効なドメインはそのまま残るため、個別に終了してください。この操作は元に戻せません。",
+    until: "更新後の期限",
+    renewals: "更新するドメイン",
     kind: "種類",
     years: (count: Count) => plural(count, { other: `${count.text} 年` }),
     time: "期間",

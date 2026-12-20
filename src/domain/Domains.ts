@@ -38,6 +38,27 @@ export type DomainExtraView = typeof DomainExtraView.Type;
 export const ExtraOffer = Schema.Struct({ extra: DomainExtra, yearly: Money, due: Money });
 export type ExtraOffer = typeof ExtraOffer.Type;
 
+/** A domain that its customer can renew at any time, or from a day on. */
+export const Renewable = Schema.Struct({
+  id: DomainId,
+  name: HostName,
+  status: DomainStatus,
+  expiresOn: Schema.NullOr(CalendarDate),
+  /** The day up to which it is paid. */
+  nextDue: CalendarDate,
+  /** The first day on which it can be renewed, unless that has come already. */
+  from: Schema.NullOr(CalendarDate),
+  /** For how many years it can be renewed today, and what that costs with its extras and the fee, before taxes. */
+  offers: Schema.Array(Schema.Struct({ years: Years, price: Money })),
+  /** The fee that is in each of these prices because the domain has expired. */
+  fee: Money,
+});
+export type Renewable = typeof Renewable.Type;
+
+/** Which of them, by a part of their names. */
+export const RenewableFilter = Schema.Struct({ search: Schema.optionalKey(OptionalLine) });
+export type RenewableFilter = typeof RenewableFilter.Type;
+
 /** What staff change in the records of a domain. */
 export const DomainEdit = Schema.Struct({
   /** The registrar that manages it; staff do if there is none. */

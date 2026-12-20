@@ -251,7 +251,7 @@ export const TermFields = <M, Whole extends object>(
 export const DomainForm = Form.about("DomainForm", Look, {
   input: CartDomain,
   command: Trial,
-  args: (domain, look) => ({ wanted: { items: [], domains: [domain] }, look }),
+  args: (domain, look) => ({ wanted: { items: [], domains: [domain], renewals: [] }, look }),
 });
 
 /** A domain as it is wanted at first. */

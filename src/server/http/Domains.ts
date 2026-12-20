@@ -15,6 +15,7 @@ import type { ModuleError } from "../modules/ModuleError.ts";
 import { inquiry, operation } from "../Operation.ts";
 import type { Subject } from "../Registrars.ts";
 import * as Registration from "../Registration.ts";
+import * as Renewals from "../Renewals.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { explained, summarized, wisher } from "./Elsewhere.ts";
 
@@ -68,6 +69,7 @@ export const DomainsLive = HttpApiBuilder.group(Api, "domains", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => readOwn(Domains.list(query)),
     get: ({ params }) => readOwn(Domains.view(params.id)),
+    renewals: ({ query }) => readOwn(Renewals.renewable(query)),
     ...atRegistrar((id) => Effect.map(wisher, (customerId) => ({ customerId, id })), summarized),
     setAutoRenew: ({ params, payload }) => changeOwn(Domains.setAutoRenew(params.id, payload.isAutomatic)),
     extras: ({ params }) => readOwn(DomainExtras.offers(params.id)),

@@ -46,6 +46,8 @@ export const sales: StaffTexts["sales"] = {
     fraudQuestion: (number: string) => `Bestellung ${number} als Betrug markieren?`,
     consequence:
       "Alles, was noch nicht eingerichtet ist, wird storniert, ebenso die offene Rechnung. Was darauf schon gezahlt wurde, wird zu Guthaben. Bereits aktive Dienste und Domains bleiben bestehen und müssen einzeln beendet werden. Das lässt sich nicht rückgängig machen.",
+    until: "Verlängerung bis",
+    renewals: "Verlängerte Domains",
     kind: "Art",
     years: (count: Count) => plural(count, { one: `${count.text} Jahr`, other: `${count.text} Jahre` }),
     time: "Laufzeit",

@@ -491,7 +491,7 @@ export const findExtensions = Effect.fn("Pricing.findExtensions")(function* (
     };
   });
 });
-type OfferedExtension = Effect.Success<ReturnType<typeof findExtensions>>[number];
+export type OfferedExtension = Effect.Success<ReturnType<typeof findExtensions>>[number];
 
 /** An extension that a domain here has, whether or not it is still sold. */
 export const findExtension = (buyer: Pick<Buyer, "currency" | "groupId">, extension: Extension) =>
@@ -599,8 +599,12 @@ const about =
   <A, R>(effect: Effect.Effect<A, Failure | Refused, R>) =>
     Effect.mapError(effect, (error) => (error._tag === "Refused" ? new Refused({ rule: error.rule, part }) : error));
 
-/** Prices everything in a cart. */
-export const cart = Effect.fn("Pricing.cart")(function* (given: Cart, buyer: Buyer) {
+/** Prices everything in a cart. What its renewals cost is known already (see `Renewals.ts`). */
+export const cart = Effect.fn("Pricing.cart")(function* (
+  given: Cart,
+  buyer: Buyer,
+  renewals: ReadonlyArray<{ readonly lines: ReadonlyArray<Content> }>,
+) {
   const promotion = Predicate.isNull(given.promotion)
     ? undefined
     : yield* usablePromotion(given.promotion, buyer).pipe(about("promotion"));
@@ -629,6 +633,7 @@ export const cart = Effect.fn("Pricing.cart")(function* (given: Cart, buyer: Buy
   const lines = [
     ...Array.flatMap(products, ({ lines: own, addons }) => [...own, ...Array.map(addons, Struct.get("line"))]),
     ...Array.flatMap(domains, ({ extras, line }) => [line, ...Array.map(extras, Struct.get("line"))]),
+    ...Array.flatMap(renewals, Struct.get("lines")),
   ];
   return {
     products,

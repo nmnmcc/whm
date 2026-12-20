@@ -174,6 +174,10 @@ export const catalog: StaffTexts["catalog"] = {
     extraFee: (name) => `${name}（年額）`,
     graceFee: "猶予期間中の手数料",
     redemptionFee: "請戻期間中の手数料",
+    renewDaysBefore: "事前の更新",
+    renewDaysBeforeHint: (days) =>
+      `期限の何日前から、顧客がドメインを更新できるかを指定します。空欄の場合は${days}です。`,
+    renewAnyTime: "いつでも",
     graceDays: "猶予期間",
     graceDaysHint: (days) =>
       `この間は、期限切れのドメインも通常どおり更新できます。空欄の場合は ${days}、0 の場合は猶予なしです。`,

@@ -45,6 +45,8 @@ export const sales: StaffTexts["sales"] = {
     fraudQuestion: (number: string) => `要將訂單 ${number} 標記為詐騙嗎？`,
     consequence:
       "其中尚未開通的內容和未付的帳單都會取消，已支付的部分會轉為餘額。已開通的服務和網域會保留，需要逐一終止。此操作無法復原。",
+    until: "續費至",
+    renewals: "續費的網域",
     kind: "類型",
     years: (count: Count) => plural(count, { other: `${count.text} 年` }),
     time: "期限",

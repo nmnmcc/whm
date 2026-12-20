@@ -7,7 +7,7 @@ import { pipe, Schema, SchemaTransformation, String } from "effect";
 import { Amount, Price } from "./Amount.ts";
 import { Cycle, Period } from "./Cycle.ts";
 import { DomainPrices, LateTerm } from "./Extensions.ts";
-import { AddonId, OptionId, OptionValueId, ProductGroupId, ProductId } from "./Ids.ts";
+import { AddonId, DomainId, OptionId, OptionValueId, ProductGroupId, ProductId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Currency } from "./Money.ts";
 import { expects } from "./Problem.ts";
@@ -164,6 +164,7 @@ export const CartQuote = Schema.Struct({
   domains: Schema.Array(
     Schema.Struct({ name: HostName, kind: DomainKind, lines: Schema.Array(QuotedLine), renewal: Amount }),
   ),
+  renewals: Schema.Array(Schema.Struct({ domainId: DomainId, lines: Schema.Array(QuotedLine) })),
   promotion: Schema.NullOr(PromotionCode),
   /** Less the taxes, if the prices contain them. */
   subtotal: Amount,

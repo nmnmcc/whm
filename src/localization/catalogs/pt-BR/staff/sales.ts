@@ -50,6 +50,8 @@ export const sales: StaffTexts["sales"] = {
     fraudQuestion: (number: string) => `Marcar o pedido ${number} como fraude?`,
     consequence:
       "Tudo o que ainda não foi instalado é cancelado, assim como a fatura em aberto. O que já foi pago nela vira crédito. Serviços e domínios já ativos continuam e precisam ser encerrados um a um. Isso não pode ser desfeito.",
+    until: "Renovação até",
+    renewals: "Domínios renovados",
     kind: "Tipo",
     years: (count: Count) =>
       plural(count, { one: `${count.text} ano`, many: `${count.text} de anos`, other: `${count.text} anos` }),

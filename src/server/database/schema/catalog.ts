@@ -335,9 +335,11 @@ export const tlds = snakeCase.table(
     /** How long an expired domain can still be renewed, and after that be bought back. Without a number it is as usual. */
     graceDays: integer(),
     redemptionDays: integer(),
+    /** From how many days before its expiry a domain can be renewed by its customer. Without a number it is as usual. */
+    renewDaysBefore: integer(),
     position: integer().notNull().default(0),
   },
-  (t) => [check("tlds_late_days", sql`least(${t.graceDays}, ${t.redemptionDays}) >= 0`)],
+  (t) => [check("tlds_days", sql`least(${t.graceDays}, ${t.redemptionDays}, ${t.renewDaysBefore}) >= 0`)],
 );
 
 /** What a domain costs for a number of years. Without a price it is not offered. */

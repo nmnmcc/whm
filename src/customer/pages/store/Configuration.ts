@@ -92,6 +92,7 @@ export const wantedOf = (configuration: Configuration, { group, name: called, pr
     },
   ],
   domains: domainsOf(configuration.domain),
+  renewals: [],
 });
 
 /** Stand for what is not written yet. No price depends on them. */
@@ -108,6 +109,7 @@ export const pricedOf = (written: Written, productId: CartProduct["productId"]):
       return {
         products: [productOf(configuration, productId, host)],
         domains: Array.map(domainsOf(domain), (one) => ({ ...one, authCode: one.authCode ?? anyCode })),
+        renewals: [],
         promotion: null,
       };
     }),

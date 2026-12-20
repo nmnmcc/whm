@@ -57,6 +57,8 @@ export const rule: Messages["rule"] = {
   domain_extra_not_offered: "Este adicional não é oferecido para o domínio, ou ele já o tem.",
   domain_not_available: "Este domínio não pode mais ser registrado.",
   domain_not_in_state: "A situação do domínio não permite esta operação.",
+  domain_not_renewable:
+    "Este domínio não pode ser renovado no momento: é cedo ou tarde demais, ou ele pertence a outra conta.",
   domain_not_offered: "Não oferecemos este domínio por este período.",
   domain_required: "Este produto precisa de um nome de domínio.",
   email_not_verified: "Confirme primeiro o seu endereço de e-mail.",

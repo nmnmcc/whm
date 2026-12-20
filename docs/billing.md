@@ -193,6 +193,23 @@ price per year for each. 0 gives an extra away, and one without a price is not o
 Staff give a domain extras at a price of their own with **Edit the domain**. Nothing is invoiced for the time until the next
 renewal then.
 
+## Domains paid ahead
+
+A domain is renewed by itself, for the years and at the price that were agreed. Customers can also renew it whenever they like:
+**Domains → Renew domains** lists what they have, those that expire first before the others, and each can be put in the cart for
+as many years as its extension has a price for.
+
+- It costs what the price list says **today**, for the group of the customer. What each later renewal costs stays as agreed.
+- The [extras](#extras-of-domains) of the domain are renewed with it, and so is the fee if it
+  [has expired](#domains-that-expire).
+- Nobody can pay for more than ten years from today.
+- Some registries only renew for a while before the expiry, such as 180 days for `.uk` and 90 days for `.au`. whm knows these,
+  and each extension can have another number in **Renewal in advance**.
+
+A renewal that was invoiced already is withdrawn when the customer orders another one, so that nothing is paid twice. When the
+order is withdrawn, the domain is invoiced as usual again. If the domain renews automatically and nothing else is in the order,
+its invoice is charged to a [stored card](#stored-cards) like that of any renewal.
+
 ## Domains that expire
 
 A domain that is not renewed goes through two periods at its registry, which can be as long as nothing. whm knows how long
@@ -205,7 +222,8 @@ they usually are, and each extension can have other days:
 
 Without a fee for the redemption, a domain is lost here when its grace period is over, as you would pay for getting it back.
 
-When a period with a fee begins, whm takes the unpaid renewal off its invoice, and writes a new one for it with the fee.
+When a period with a fee begins, whm takes the unpaid renewal off its invoice, and writes a new one for it with the fee. Where
+there is no invoice, because the domain does not renew automatically, the customer can still [renew it](#domains-paid-ahead).
 Nobody is charged automatically for a redemption: the customer pays that invoice, or loses the domain. When the last day is
 over, the renewal is taken off its invoice, or the invoice is cancelled if nothing else is on it, the domain is **Expired**, and
 the customer gets a mail.

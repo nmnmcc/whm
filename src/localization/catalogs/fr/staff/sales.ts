@@ -50,6 +50,8 @@ export const sales: StaffTexts["sales"] = {
     fraudQuestion: (number: string) => `Signaler la commande ${number} comme fraude ?`,
     consequence:
       "Tout ce qui n’est pas encore en place est annulé, ainsi que la facture impayée. Ce qui a déjà été versé devient du crédit. Les services et les domaines déjà actifs restent en place et doivent être résiliés un par un. Cette action est définitive.",
+    until: "Renouvellement jusqu’au",
+    renewals: "Domaines renouvelés",
     kind: "Type",
     years: (count: Count) =>
       plural(count, { one: `${count.text} an`, many: `${count.text} d’ans`, other: `${count.text} ans` }),

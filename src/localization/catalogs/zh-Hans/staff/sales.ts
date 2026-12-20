@@ -45,6 +45,8 @@ export const sales: StaffTexts["sales"] = {
     fraudQuestion: (number: string) => `要将订单 ${number} 标记为欺诈吗？`,
     consequence:
       "其中尚未开通的内容和未付的账单都会取消，已支付的部分会转为余额。已开通的服务和域名会保留，需要逐个终止。此操作无法撤销。",
+    until: "续费至",
+    renewals: "续费的域名",
     kind: "类型",
     years: (count: Count) => plural(count, { other: `${count.text} 年` }),
     time: "期限",

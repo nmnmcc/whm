@@ -12,7 +12,7 @@ import { CartDomain } from "#domain/Cart";
 import type { Currency } from "#domain/Money";
 import type { CartQuote } from "#domain/Store";
 
-import { Basket, Change, changing, countOf, type Item } from "../../Basket.ts";
+import { Basket, Change, changing, countOf, type Item, type Renewal } from "../../Basket.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -168,6 +168,26 @@ export const Cart = Html.component({
           );
       };
 
+      const renewal = ({ domainId, name }: Renewal, index: number) => {
+        const host = format.host(name);
+        return h.li
+          .key(`renewal ${domainId}`)
+          .class("card stack")
+          .children(
+            h.div.class("row-apart").children(h.h2(host), removing(Change.RenewalRemoved({ domainId }), host)),
+            refusalAt(`renewals.${index}`),
+            Option.match(
+              Option.flatMap(quoted, ({ currency, renewals }) =>
+                Option.map(Array.get(renewals, index), ({ lines }) => ({ currency, lines })),
+              ),
+              {
+                onNone: () => h.p(texts.domains.renewal.title),
+                onSome: ({ currency, lines }) => Priced(currency, { lines }, null),
+              },
+            ),
+          );
+      };
+
       const empty = () =>
         h.div
           .class("empty stack")
@@ -189,7 +209,13 @@ export const Cart = Html.component({
 
       const full = () =>
         h.div.class("beside").children(
-          h.ul.class("stack").children(...Array.map(contents.items, item), ...Array.map(contents.domains, domain)),
+          h.ul
+            .class("stack")
+            .children(
+              ...Array.map(contents.items, item),
+              ...Array.map(contents.domains, domain),
+              ...Array.map(contents.renewals, renewal),
+            ),
           h.section
             .class("card stack")
             .attr("aria-label", own.sum)

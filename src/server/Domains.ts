@@ -12,6 +12,7 @@ import type {
   StaffDomainFilter,
   StaffDomainView,
 } from "#domain/Domains";
+import type { LateTerm } from "#domain/Extensions";
 import type { CustomerId, DomainId } from "#domain/Ids";
 import type { ExpiryMessage } from "#domain/Message";
 import { Ability, isAble, type RegistrarName } from "#domain/Modules";
@@ -27,7 +28,7 @@ import * as Invoices from "./Invoices.ts";
 import { mail, registrar } from "./Jobs.ts";
 import { Account, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import { addressLines } from "./Places.ts";
-import * as Pricing from "./Pricing.ts";
+import type * as Pricing from "./Pricing.ts";
 import { ofOrder, ofPayer, payerFrom } from "./Reference.ts";
 
 /** What a domain has beside its name. Those that have ended are left out. */
@@ -169,12 +170,15 @@ export const paid = Effect.fn("Domains.paid")(function* (id: DomainId) {
 export const rebill = ({ id, nextInvoice }: Pick<Domain, "id" | "nextInvoice">, lines: ReadonlyArray<Invoices.Item>) =>
   update(id, { nextInvoice: Invoices.resumeAt(nextInvoice, lines) });
 
+/** Whether a renewal was billed by itself, or ordered by the customer. */
+type Origin = "any" | "automatic";
+
 /** The lines of invoices for renewals that are not paid yet: the domain, its extras, and the fee for being late. */
-export const unpaidRenewals = Effect.fnUntraced(function* ({ id }: Pick<Domain, "id">) {
+export const unpaidRenewals = Effect.fnUntraced(function* ({ id }: Pick<Domain, "id">, origin: Origin) {
   const { read } = yield* Database;
   return yield* read.query.invoiceItems.findMany({
     where: {
-      invoice: { status: "unpaid" },
+      invoice: { status: "unpaid", ...(origin === "automatic" ? { orderId: { isNull: true } } : {}) },
       OR: [
         { domainId: id, kind: { in: ["domain_renew", "domain_late"] } },
         { domainExtra: { domainId: id, status: "active" } },
@@ -184,8 +188,8 @@ export const unpaidRenewals = Effect.fnUntraced(function* ({ id }: Pick<Domain, 
 });
 
 /** Takes the unpaid renewals of a domain off their invoices. */
-const unbill = Effect.fnUntraced(function* (domain: Domain) {
-  const lines = yield* unpaidRenewals(domain);
+export const unbill = Effect.fnUntraced(function* (domain: Domain, origin: Origin) {
+  const lines = yield* unpaidRenewals(domain, origin);
   yield* Invoices.unbill(lines);
   yield* rebill(
     domain,
@@ -194,13 +198,11 @@ const unbill = Effect.fnUntraced(function* (domain: Domain) {
 });
 
 /** What a domain goes through once it has expired, with the fees before any discount. */
-export const lateTerms = Effect.fnUntraced(function* (
-  { extension, registrar: at }: Pick<Domain, "extension" | "registrar">,
-  payer: Pick<Pricing.Buyer, "currency" | "groupId">,
-) {
-  const { late } = yield* Pricing.findExtension(payer, extension);
-  return Array.filter(late, ({ stage }) => stage === "grace" || Predicate.isNull(at) || isAble(at, "restore"));
-});
+export const lateTerms = (
+  { registrar: at }: Pick<Domain, "registrar">,
+  { late }: Pick<Pricing.OfferedExtension, "late">,
+): ReadonlyArray<LateTerm> =>
+  Array.filter(late, ({ stage }) => stage === "grace" || Predicate.isNull(at) || isAble(at, "restore"));
 
 /** Adds an extra to a domain, which waits for its payment unless it is given away. */
 export const addExtra = Effect.fnUntraced(function* (
@@ -258,7 +260,7 @@ export const ended = Effect.fn("Domains.ended")(function* (
   domain: Domain,
   status: "cancelled" | "expired" | "transferred_away",
 ) {
-  yield* unbill(domain);
+  yield* unbill(domain, "any");
   yield* endExtras(domain.id);
   yield* update(domain.id, { status });
   if (status === "expired" && Predicate.isNotNull(domain.expiresOn)) {
@@ -268,12 +270,12 @@ export const ended = Effect.fn("Domains.ended")(function* (
   }
 });
 
-/** Turns the renewal of a domain on or off. A renewal that is not paid yet is withdrawn. */
+/** Turns the renewal of a domain on or off. One that is billed but not paid yet is withdrawn, unless it was ordered. */
 export const setAutoRenew = Effect.fn("Domains.setAutoRenew")(function* (id: DomainId, on: boolean) {
   const domain = yield* domainOf(id);
   if (domain.autoRenew === on) return;
   yield* update(id, { autoRenew: on });
-  if (!on) yield* unbill(domain);
+  if (!on) yield* unbill(domain, "automatic");
   yield* auditAccount({ _tag: "AutoRenewChanged", ...reference(domain), on });
 });
 

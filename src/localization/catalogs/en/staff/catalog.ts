@@ -175,6 +175,10 @@ export const catalog = {
     extraFee: (name: string) => `${name}, per year`,
     graceFee: "Fee in the grace period",
     redemptionFee: "Fee in redemption",
+    renewDaysBefore: "Renewal in advance",
+    renewDaysBeforeHint: (days: string) =>
+      `For so many days before its expiry a domain can be renewed by its customer. If this is empty: ${days}.`,
+    renewAnyTime: "any time",
     graceDays: "Grace period",
     graceDaysHint: (days: string) =>
       `In it an expired domain can be renewed like any other. If this is empty: ${days}. With 0 there is none.`,

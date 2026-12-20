@@ -264,6 +264,7 @@ const arrive = Effect.fnUntraced(function* (newcomer: Newcomer) {
       cart: {
         products: [{ productId: offer.id, cycle: "monthly", domain, choices: [], addons: [] }],
         domains: [],
+        renewals: [],
         promotion: null,
       },
       registrant: null,
