@@ -20,6 +20,7 @@ import type { Money } from "#domain/Money";
 import { Settings } from "#domain/Settings";
 
 import { Actor, columns } from "./Actor.ts";
+import { remembering } from "./database/Changes.ts";
 import { Database, explain, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { wordingFor } from "./Wording.ts";
@@ -43,27 +44,30 @@ const officeOf = (settings: Settings) =>
     Office.of({ settings, now, today: ofInstant(DateTime.setZone(now, settings.timeZone)) }),
   );
 
-/** The rules and the day for someone who only reads. */
-export const office = Database.use(({ read }) =>
-  read
-    .select({ value: tables.settings.value })
-    .from(tables.settings)
-    .where(eq(tables.settings.key, settingsKey))
-    .pipe(Effect.orDie, Effect.flatMap(decodeSettings), Effect.flatMap(officeOf)),
+const rules = remembering<Settings>()(
+  settingsKey,
+  Database.use(({ read }) =>
+    read
+      .select({ value: tables.settings.value })
+      .from(tables.settings)
+      .where(eq(tables.settings.key, settingsKey))
+      .pipe(Effect.orDie, Effect.flatMap(decodeSettings)),
+  ),
 );
+
+/** The rules and the day for someone who only reads. */
+export const office = Effect.flatMap(rules, officeOf);
 
 export const operation = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.gen(function* () {
     const { transaction } = yield* Database;
-    const rules = yield* office;
-    return yield* transaction(Effect.provideService(effect, Office, rules));
+    return yield* transaction(Effect.provideService(effect, Office, yield* office));
   });
 
 /** Runs an effect that only reads, with the rules of the operator as they are now. */
 export const inquiry = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.gen(function* () {
-    const rules = yield* office;
-    return yield* Effect.provideService(effect, Office, rules).pipe(Effect.catch(explain));
+    return yield* Effect.provideService(effect, Office, yield* office).pipe(Effect.catch(explain));
   });
 
 /** The first row of a query, if it has one. */

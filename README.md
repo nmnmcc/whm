@@ -48,6 +48,8 @@ time zone. [GLOSSARY.md](GLOSSARY.md) has the words that the translations share.
   server is called only if the change that asks for it was committed.
 - **Secrets stay sealed.** Credentials are encrypted with AES-256-GCM, passwords are hashed with argon2id, and of tokens only
   digests are stored.
+- **Nothing is worked out twice.** An answer is given again for as long as it would come out the same. whm finds out by itself
+  which tables it was made from, and the database says when they change, whoever changes them.
 - **Pages that are there at once.** They are rendered at the server and continued in the browser, under a content security
   policy that allows nothing from elsewhere.
 
@@ -97,6 +99,27 @@ same variables, and let the web server share the requests among them, always the
 must agree on is in the database, and each takes its part of the work in the background. Only the limits on how often someone
 may try something are counted by each for itself. Each also opens up to `WHM_DATABASE_CONNECTIONS` connections, and on several
 machines they need one common `WHM_DATA_DIR`.
+
+**Watching it.** The log has one line for each event. With the usual variables of [OpenTelemetry](https://opentelemetry.io) whm
+also sends traces, metrics and logs to a collector, over HTTP and in protobuf:
+
+```bash
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+export OTEL_TRACES_EXPORTER=otlp OTEL_METRICS_EXPORTER=otlp OTEL_LOGS_EXPORTER=otlp   # or only some of them
+```
+
+A trace follows a request through pages, operations and queries, and a job to the panel or registrar that it calls. The metrics:
+
+| Metric                         | What it tells                                                                              |
+| ------------------------------ | ------------------------------------------------------------------------------------------ |
+| `http.server.request.duration` | How long requests take, by method and status                                               |
+| `whm.job.duration`             | How long jobs take, by kind and by whether they were done, will be tried again or given up |
+| `whm.call.duration`            | How long panels, registrars and payment providers take, by host and whether they answered  |
+| `whm.answers`                  | How many answers were made, and how many could be given again                              |
+| `whm.change.checks`            | How often the database was asked what has changed                                          |
+
+Queries are sent without their values, addresses without what is behind the question mark, and no cookies or keys at all. The
+addresses of visitors and the IDs in paths are sent, so the collector holds personal data.
 
 **Updates.** Stop whm, fetch the new source, then `pnpm install --frozen-lockfile && pnpm build && pnpm whm migrate`, and start
 it again. **Backups** are a dump of the database, the directory `WHM_DATA_DIR`, and the key.

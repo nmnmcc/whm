@@ -34,6 +34,8 @@ Import from the same top-level folder with a relative path, from elsewhere with 
   Everything else that fails is a defect.
 - The records of other customers are `NotFound` to a customer. Views hold what their reader may see and nothing more.
 - Money is `Amount`, a day is `CalendarDate`, a moment is `DateTime.Utc`, a secret is `Redacted`, an ID has the brand of its record.
+- What a `GET` answers is kept and given again until the database changes (`database/Changes.ts`, `http/Keeping.ts`). Nobody
+  declares what it depends on, as every query is seen. What an answer takes from elsewhere runs `beyond`, and is never kept.
 - Text from outside is never markup, and names from outside never become paths.
 
 ## Languages and places

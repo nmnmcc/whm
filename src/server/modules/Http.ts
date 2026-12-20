@@ -4,15 +4,16 @@
  * address or a header, which may hold a secret.
  */
 import { NodeHttpClient } from "@effect/platform-node";
-import { Context, Effect, Layer, Option, Schema, Stream } from "effect";
+import { Context, Effect, Exit, Function, Layer, Option, Schema, Stream } from "effect";
 import { type Headers, HttpClient, type HttpClientRequest } from "effect/http";
 
+import { beyond } from "../database/Changes.ts";
+import { calls, measured } from "../Measures.ts";
 import { ModuleError, unreachable } from "./ModuleError.ts";
 
 const clientOf = (rejectUnauthorized: boolean) =>
-  Effect.map(
-    Layer.build(NodeHttpClient.layerUndiciOptions({ connect: { rejectUnauthorized } })),
-    Context.get(HttpClient.HttpClient),
+  Effect.map(Layer.build(NodeHttpClient.layerUndiciOptions({ connect: { rejectUnauthorized } })), (services) =>
+    HttpClient.mapRequestEffect(Context.get(services, HttpClient.HttpClient), (request) => Effect.as(beyond, request)),
   );
 
 /**
@@ -48,8 +49,24 @@ const codeOf = (cause: unknown): string =>
     onSome: ({ code }) => ` (${code})`,
   });
 
+/** Measures a call. Of its address only the host is told, as the rest may hold a secret. */
+const observed = <R>(
+  call: Effect.Effect<Answer, ModuleError, R>,
+  _: HttpClient.HttpClient,
+  { method, url }: HttpClientRequest.HttpClientRequest,
+) => {
+  const host = URL.parse(url)?.host ?? "";
+  return call.pipe(
+    Effect.tap(({ status }) => Effect.annotateCurrentSpan("http.response.status_code", status)),
+    Effect.provideService(HttpClient.TracerDisabledWhen, Function.constTrue),
+    measured(calls, (exit) => ({ host, answered: Exit.isSuccess(exit) ? "yes" : "no" })),
+    (observing) =>
+      Effect.andThen(Effect.annotateCurrentSpan({ "http.request.method": method, "server.address": host }), observing),
+  );
+};
+
 /** Sends a request and reads the whole answer, whatever its status: many systems explain errors in the body. */
-export const exchange = Effect.fn("Http.exchange")(
+export const exchange = Effect.fn("Http.exchange", { kind: "client" })(
   function* (client: HttpClient.HttpClient, request: HttpClientRequest.HttpClientRequest) {
     const response = yield* client.execute(request);
     const text = yield* response.stream.pipe(
@@ -67,6 +84,7 @@ export const exchange = Effect.fn("Http.exchange")(
     TimeoutError: () => unreachable("There was no answer within a minute."),
     HttpClientError: ({ reason }) => unreachable(`The connection failed${codeOf(reason.cause)}.`),
   }),
+  observed,
 );
 
 export const isSuccess = ({ status }: Pick<Answer, "status">): boolean => status >= 200 && status < 300;

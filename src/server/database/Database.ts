@@ -30,6 +30,7 @@ import { SqlClient, SqlError } from "effect/sql";
 
 import { Refused, StoredRule } from "#domain/Errors";
 
+import { changing } from "./Changes.ts";
 import { relations } from "./relations.ts";
 
 const drizzle = Drizzle.makeWithDefaults({ relations });
@@ -128,6 +129,7 @@ export class Database extends Context.Service<
               schedule: Schedule.jittered(Schedule.exponential("20 millis")),
             }),
             Effect.catch(explain),
+            changing,
           ),
       });
     }),

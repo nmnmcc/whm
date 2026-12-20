@@ -5,7 +5,7 @@
  * only in the operator's time zone, through `today` and `ofInstant`. Days in
  * this form compare as text.
  */
-import { DateTime, Effect, Option, Order, Schema } from "effect";
+import { DateTime, Effect, MutableHashMap, Number, Option, Order, pipe, Schema } from "effect";
 
 import { expects } from "./Problem.ts";
 
@@ -26,8 +26,28 @@ export type CalendarDate = typeof CalendarDate.Type;
 const midnight = (self: CalendarDate): DateTime.Utc => DateTime.makeUnsafe(`${self}T00:00:00Z`);
 const fromMidnight = (instant: DateTime.Utc): CalendarDate => CalendarDate.make(DateTime.formatIsoDateUtc(instant));
 
+/** The day that was last asked for in each time zone, with when it begins and ends. It takes long to find out. */
+const found = MutableHashMap.empty<
+  string,
+  { readonly date: CalendarDate; readonly from: number; readonly to: number }
+>();
+
 /** The day an instant falls on in its own time zone. */
-export const ofInstant = (instant: DateTime.Zoned): CalendarDate => CalendarDate.make(DateTime.formatIsoDate(instant));
+export const ofInstant = (instant: DateTime.Zoned): CalendarDate => {
+  const zone = DateTime.zoneToString(instant.zone);
+  const millis = DateTime.toEpochMillis(instant);
+  return pipe(
+    MutableHashMap.get(found, zone),
+    Option.filter(({ from, to }) => Number.between(millis, { minimum: from, maximum: to })),
+    Option.map(({ date }) => date),
+    Option.getOrElse(() => {
+      const date = CalendarDate.make(DateTime.formatIsoDate(instant));
+      const from = DateTime.toEpochMillis(DateTime.startOf(instant, "day"));
+      MutableHashMap.set(found, zone, { date, from, to: DateTime.toEpochMillis(DateTime.endOf(instant, "day")) });
+      return date;
+    }),
+  );
+};
 
 /** The current day in the operator's time zone. */
 export const today: Effect.Effect<CalendarDate, never, DateTime.CurrentTimeZone> = Effect.map(

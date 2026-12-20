@@ -4,14 +4,17 @@ import { createServer } from "node:http";
 
 import { NodeHttpServer } from "@effect/platform-node";
 import { Array, ByteSize, Config, Effect, flow, Layer, pipe, Record, Schema } from "effect";
-import { HttpIncomingMessage, HttpMiddleware, HttpRouter, HttpServerResponse } from "effect/http";
+import { HttpEffect, HttpIncomingMessage, HttpMiddleware, HttpRouter, HttpServerResponse } from "effect/http";
 
+import { Changes } from "../database/Changes.ts";
 import { Database } from "../database/Database.ts";
 import { currencies } from "../database/schema/index.ts";
+import { begin, requests } from "../Measures.ts";
 import { Site } from "../Site.ts";
 import * as Assets from "./Assets.ts";
 import { Backend } from "./Backend.ts";
 import * as Icon from "./Icon.ts";
+import * as Keeping from "./Keeping.ts";
 import * as Pages from "./Pages.ts";
 
 /** Says whether whm can work, which it cannot without its database. */
@@ -66,8 +69,7 @@ const guarded = HttpRouter.middleware(
         HttpServerResponse.setHeaders(response, { ...headers, ...response.headers }),
       );
   }),
-  { global: true },
-);
+).layer;
 
 /** Nothing that people write is longer. Files have a limit of their own. */
 const largestBody = ByteSize.mebibytes(2);
@@ -90,16 +92,35 @@ const api = HttpRouter.use((router) => Effect.flatMap(Backend, ({ answer }) => r
 
 /** Compresses what browsers get, and reads no more of a request than anyone writes. */
 const frugal = HttpRouter.middleware(
-  flow(HttpMiddleware.compression(), Effect.provideService(HttpIncomingMessage.MaxBodySize, largestBody)),
+  Effect.map(Keeping.compression, (compress) =>
+    flow(compress, Effect.provideService(HttpIncomingMessage.MaxBodySize, largestBody)),
+  ),
   { global: true },
 );
 
-const routes = Layer.mergeAll(health, api, Assets.files, Icon.layer, Pages.layer).pipe(
-  Layer.provide([guarded, frugal]),
+/** Measures how long everyone waits for an answer. */
+const timed = HttpMiddleware.make((httpEffect) =>
+  Effect.flatMap(begin(requests), (end) =>
+    Effect.andThen(
+      HttpEffect.appendPreResponseHandler(({ method }, response) =>
+        Effect.as(end({ "http.request.method": method, "http.response.status_code": `${response.status}` }), response),
+      ),
+      httpEffect,
+    ),
+  ),
 );
+
+/** What is made from the database is kept for as long as that does not change. */
+const answers = Layer.merge(api, Pages.layer).pipe(Layer.provide(guarded), Layer.provide(Keeping.layer));
+const others = Layer.mergeAll(health, Assets.files, Icon.layer).pipe(Layer.provide(guarded));
+
+const routes = Layer.merge(answers, others).pipe(Layer.provide(frugal));
 
 export const layer = Layer.unwrap(
   Effect.map(proxies, (trustedProxies) =>
-    HttpRouter.serve(routes, { middleware: HttpMiddleware.xForwardedHeaders({ trustedProxies }) }),
+    HttpRouter.serve(routes, { middleware: flow(HttpMiddleware.xForwardedHeaders({ trustedProxies }), timed) }),
   ),
-).pipe(Layer.provide([here, Assets.Assets.layer, Backend.layer]), Layer.provide(NodeHttpServer.layerHttpServices));
+).pipe(
+  Layer.provide([here, Assets.Assets.layer, Backend.layer, Changes.layer]),
+  Layer.provide(NodeHttpServer.layerHttpServices),
+);

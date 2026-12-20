@@ -8,12 +8,14 @@
  */
 import { and, eq, gt, isNotNull, isNull, ne } from "drizzle-orm";
 import { DateTime, Duration, Effect, Option, Predicate, type Redacted } from "effect";
+import { Base64 } from "effect/encoding";
 
 import { type CustomerSession, grants, type StaffSession } from "#domain/Access";
 import { Person } from "#domain/Person";
 import { ContactPermission } from "#domain/Vocabulary";
 
 import { Actor, columns } from "./Actor.ts";
+import { remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
@@ -106,10 +108,8 @@ export const staffColumns = {
   timeZone: admins.timeZone,
 };
 
-/** The administrator whose session has the token. */
-export const staffOf = Effect.fn("Sessions.staffOf")(function* (token: Redacted.Redacted) {
+const findStaff = Effect.fn("Sessions.staffOf")(function* (digest: Uint8Array) {
   const { read } = yield* Database;
-  const digest = yield* Tokens.digestOf(token);
   const now = yield* DateTime.now;
   const found = yield* first(
     read
@@ -124,10 +124,8 @@ export const staffOf = Effect.fn("Sessions.staffOf")(function* (token: Redacted.
   return Option.some<StaffSession>({ ...found.staff, permissions: found.permissions });
 });
 
-/** The customer whose session has the token, and who it is that acts for them. */
-export const customerOf = Effect.fn("Sessions.customerOf")(function* (token: Redacted.Redacted) {
+const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Array) {
   const { read } = yield* Database;
-  const digest = yield* Tokens.digestOf(token);
   const now = yield* DateTime.now;
   const found = yield* first(
     read
@@ -186,3 +184,14 @@ export const customerOf = Effect.fn("Sessions.customerOf")(function* (token: Red
         },
   );
 });
+
+const rememberedStaff = remembering<Option.Option<StaffSession>>();
+const rememberedCustomers = remembering<Option.Option<CustomerSession>>();
+
+/** The administrator whose session has the token. */
+export const staffOf = (token: Redacted.Redacted) =>
+  Effect.flatMap(Tokens.digestOf(token), (digest) => rememberedStaff(Base64.encode(digest), findStaff(digest)));
+
+/** The customer whose session has the token, and who it is that acts for them. */
+export const customerOf = (token: Redacted.Redacted) =>
+  Effect.flatMap(Tokens.digestOf(token), (digest) => rememberedCustomers(Base64.encode(digest), findCustomer(digest)));

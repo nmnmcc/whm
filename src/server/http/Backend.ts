@@ -1,5 +1,5 @@
 /** The API as one effect, which the server calls for requests from outside, and for the pages it renders. */
-import { Context, Effect, Layer, Number, Ref, Scope } from "effect";
+import { Context, Deferred, Effect, Layer, Number, Ref, Scope } from "effect";
 import { Headers, HttpClient, HttpClientRequest, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { Site } from "../Site.ts";
@@ -44,8 +44,36 @@ class Visitor extends Context.Service<
      * says so, and nothing is wrong with it.
      */
     readonly status: Ref.Ref<number>;
+    /** What the page has asked and not heard yet. */
+    readonly open: Ref.Ref<Questions>;
   }
 >()("whm/server/http/Visitor") {}
+
+interface Questions {
+  readonly count: number;
+  readonly allAnswered: Deferred.Deferred<void>;
+}
+
+const none = Effect.map(Deferred.make<void>(), (allAnswered): Questions => ({ count: 0, allAnswered }));
+
+/**
+ * Holds back the answer to a question until all others are answered that the
+ * page asked meanwhile. It would be drawn anew for each of them, and only
+ * the last time counts.
+ */
+const together =
+  (open: Ref.Ref<Questions>) =>
+  <A, E, R>(question: Effect.Effect<A, E, R>) =>
+    Effect.gen(function* () {
+      const { allAnswered } = yield* Ref.updateAndGet(open, ({ count, ...rest }) => ({ ...rest, count: count + 1 }));
+      const next = yield* none;
+      const answered = Ref.modify(open, ({ count, ...rest }): readonly [boolean, Questions] =>
+        count === 1 ? [true, next] : [false, { ...rest, count: count - 1 }],
+      ).pipe(Effect.flatMap((isLast) => Effect.when(Deferred.succeed(allAnswered, undefined), Effect.succeed(isLast))));
+      const answer = yield* Effect.ensuring(question, answered);
+      yield* Deferred.await(allAnswered);
+      return answer;
+    });
 
 /**
  * Calls the API in the name of whoever looks at the page that asks: with
@@ -73,6 +101,7 @@ export const client = Effect.gen(function* () {
       const response = yield* answer.pipe(
         Effect.provideService(HttpServerRequest.HttpServerRequest, asked),
         Effect.provideService(Scope.Scope, visitor.scope),
+        together(visitor.open),
       );
       if (response.status !== refused) yield* Ref.update(visitor.status, Number.max(response.status));
       return HttpServerResponse.toClientResponse(response, { request });
@@ -88,7 +117,12 @@ export const inTheNameOf = Effect.fnUntraced(function* <A, E, R>(
   request: HttpServerRequest.HttpServerRequest,
   page: Effect.Effect<A, E, R>,
 ) {
-  const visitor = { request, scope: yield* Scope.Scope, status: yield* Ref.make(200) };
+  const visitor = {
+    request,
+    scope: yield* Scope.Scope,
+    status: yield* Ref.make(200),
+    open: yield* Ref.make(yield* none),
+  };
   const made = yield* Effect.provideService(page, Visitor, visitor);
   return { made, status: yield* Ref.get(visitor.status) };
 });

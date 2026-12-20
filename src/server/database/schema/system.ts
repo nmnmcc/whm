@@ -1,6 +1,6 @@
 /** The installation itself: its settings, its staff and its records of outside calls. */
 import { sql } from "drizzle-orm";
-import { bigint, boolean, check, snakeCase, text, unique, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, customType, primaryKey, snakeCase, text, unique, uuid } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
 import type { AdminId, ApiKeyId, FailureId, ModuleLogId, RoleId, WelcomeTemplateId } from "#domain/Ids";
@@ -34,6 +34,27 @@ export const leases = snakeCase.table("leases", {
   holder: uuid().notNull(),
   until: instant().notNull(),
 });
+
+const transactionId = customType<{ data: string }>({ dataType: () => "xid8" });
+
+/**
+ * Which transactions have changed which tables. Triggers note it, and
+ * `Changes` finds out with it what is still as it was read. The notes of
+ * yesterday serve nobody.
+ */
+export const changes = snakeCase.table(
+  "changes",
+  {
+    transaction: transactionId()
+      .notNull()
+      .default(sql`pg_current_xact_id()`),
+    relation: text().notNull(),
+    at: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [primaryKey({ columns: [t.transaction, t.relation] })],
+);
 
 /** Permissions shared by administrators. */
 export const roles = snakeCase.table(

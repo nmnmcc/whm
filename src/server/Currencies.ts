@@ -12,6 +12,7 @@ import { convert, type Quoted } from "#domain/Money";
 import * as Rate from "#domain/Rate";
 import type { CurrencyCode } from "#domain/Text";
 
+import { remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { affiliates, currencies } from "./database/schema/index.ts";
 import { asked, audit, first, known } from "./Operation.ts";
@@ -34,9 +35,13 @@ export const charge = (self: Charge, amount: Amount.Amount, currency: Quoted) =>
   });
 
 /** All currencies, the default one first. */
-export const list = Database.use(({ read }) =>
-  read.query.currencies.findMany({ orderBy: { isDefault: "desc", code: "asc" } }),
-).pipe(Effect.withSpan("Currencies.list"));
+export const list = remembering<ReadonlyArray<typeof currencies.$inferSelect>>()(
+  "list",
+  Database.use(({ read }) => read.query.currencies.findMany({ orderBy: { isDefault: "desc", code: "asc" } })).pipe(
+    Effect.orDie,
+    Effect.withSpan("Currencies.list"),
+  ),
+);
 
 export const add = Effect.fn("Currencies.add")(function* (input: CurrencyInput) {
   const writer = yield* Writer;

@@ -6,6 +6,7 @@ import { RateLimiter } from "effect/persistence";
 import type { Refused } from "#domain/Errors";
 import type { CustomerId } from "#domain/Ids";
 
+import { beyond } from "./database/Changes.ts";
 import { refuse } from "./Ledger.ts";
 
 /**
@@ -26,11 +27,15 @@ export interface Limit {
   readonly window: Duration.Input;
 }
 
-/** Counts a try for a key, which is refused if there were too many. Tries come back one by one as time passes. */
+/**
+ * Counts a try for a key, which is refused if there were too many. Tries come
+ * back one by one as time passes. What counts does more than to answer.
+ */
 export const allow = (key: ReadonlyArray<string>, { limit, window }: Limit) =>
-  RateLimiter.RateLimiter.use((limiter) =>
-    limiter.consume({ algorithm: "token-bucket", key: Array.join(key, " "), limit, window }),
-  ).pipe(
+  Effect.andThen(beyond, RateLimiter.RateLimiter).pipe(
+    Effect.flatMap((limiter) =>
+      limiter.consume({ algorithm: "token-bucket", key: Array.join(key, " "), limit, window }),
+    ),
     Effect.catch((error): Effect.Effect<never, Refused> =>
       error.reason._tag === "RateLimitExceeded" ? refuse("too_many_attempts") : Effect.die(error),
     ),
