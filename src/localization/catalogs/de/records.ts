@@ -190,6 +190,9 @@ export const activity: Messages["activity"] = (format) => ({
   SignedIn: () => "Angemeldet",
   SignInFailed: () => "Anmeldung fehlgeschlagen",
   EntryLinkMade: ({ name }) => `Einen Link erstellt, der ${name} anmeldet`,
+  PhonePinMade: () => "Eine Telefon-PIN erstellt",
+  PhonePinCompared: ({ isRight }) =>
+    isRight ? "Die richtige Telefon-PIN wurde genannt" : "Eine falsche Telefon-PIN wurde genannt",
   EntryLinksAllowed: ({ on }) => (on ? "Links zum Anmelden erlaubt" : "Links zum Anmelden abgelehnt"),
   VisitorBlocked: ({ network }) =>
     `Anmeldung ans Team aus ${network} nach zu vielen Fehlversuchen vorübergehend gesperrt`,

@@ -131,6 +131,13 @@ invitation.
 **Staff can act for a customer**, with **Act for this customer**. They see what the customer sees, and the log names the
 administrator for all that is done that way. It ends when they sign out as staff.
 
+### On the phone
+
+With **Telephone PIN** in the settings, everybody who signs in as a customer can have a PIN of six digits, which they see
+under **Sign-in and security**. When they call, staff enter it in **Customers → People** on the page of the person, and learn
+only whether it is right. The log has who asked and what came out. After five tries in an hour not even the right PIN is
+confirmed. whm has no security questions: what can be found out about somebody does not show who they are.
+
 ## Roles
 
 A role is a list of permissions, and each administrator has one role. For each part of whm there is a permission to **See**

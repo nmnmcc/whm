@@ -188,6 +188,7 @@ export const Settings = Html.component({
             fields.integer(cell("passwordHistory"), said("passwordHistory")),
             fields.checkbox(cell("askForLeaks"), said("askForLeaks")),
             fields.checkbox(cell("entryLinks"), said("entryLinks")),
+            fields.checkbox(cell("phonePin"), said("phonePin")),
             fields.checkbox(cell("staffReset"), said("staffReset")),
             fields.optionalInteger(cell("blockStaffAfter"), { ...said("blockStaffAfter"), none: setup.never }),
             fields.integer(cell("blockStaffFor"), said("blockStaffFor")),

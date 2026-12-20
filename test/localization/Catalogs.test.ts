@@ -30,6 +30,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   gateway: ["Stripe"],
   invoice: ["INV-2041"],
   kind: CancelKind.literals,
+  isRight: [true, false],
   label: ["Visa 4242"],
   name: ["Example"],
   network: ["203.0.113.0/24"],

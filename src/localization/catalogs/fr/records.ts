@@ -192,6 +192,9 @@ export const activity: Messages["activity"] = (format) => ({
   SignedIn: () => "Connexion",
   SignInFailed: () => "Échec de la connexion",
   EntryLinkMade: ({ name }) => `A créé un lien qui connecte ${name}`,
+  PhonePinMade: () => "A créé un code téléphonique",
+  PhonePinCompared: ({ isRight }) =>
+    isRight ? "Le bon code téléphonique a été donné" : "Un mauvais code téléphonique a été donné",
   EntryLinksAllowed: ({ on }) => (on ? "A autorisé les liens de connexion" : "A refusé les liens de connexion"),
   VisitorBlocked: ({ network }) =>
     `Connexion à l’espace de l’équipe bloquée un moment depuis ${network} après trop d’échecs`,

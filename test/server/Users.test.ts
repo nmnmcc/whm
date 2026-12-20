@@ -17,6 +17,7 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as EntryLinks from "#server/EntryLinks";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as PhonePins from "#server/PhonePins";
 import * as Sessions from "#server/Sessions";
 import * as Support from "#server/Support";
 import * as Users from "#server/Users";
@@ -307,6 +308,27 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       // Without the contact the account pays for itself again.
       yield* World.onAccount(id, Accounts.removeContact(payer));
       World.isWith((yield* invoiced).buyer, { name: "Ada Lovelace" });
+    }),
+  );
+
+  test.effect("show on the phone who they are, with a PIN that staff can only compare", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.ownerOf((yield* World.addCustomer()).id);
+      const compare = (heard: string) => operation(PhonePins.compare(id, Redacted.make(heard)));
+      assert.strictEqual(yield* outcome(operation(PhonePins.renew(id))), "phone_pin_off");
+      yield* World.setRules({ phonePin: true });
+      assert.isTrue(Option.isNone(yield* inquiry(PhonePins.of(id))));
+      assert.isFalse(yield* compare(""));
+
+      const pin = Redacted.value(yield* operation(PhonePins.renew(id)));
+      assert.match(pin, /^\d{6}$/);
+      assert.deepStrictEqual(Option.map(yield* inquiry(PhonePins.of(id)), Redacted.value), Option.some(pin));
+      assert.isTrue(yield* compare(`${String.slice(0, 3)(pin)} ${String.slice(3)(pin)}`));
+      assert.isFalse(yield* compare(String.slice(1)(pin)));
+      yield* Effect.ignore(compare(pin));
+      yield* Effect.ignore(compare(pin));
+      // Not even the right one is confirmed any more, so that nobody finds it by trying.
+      assert.strictEqual(yield* outcome(compare(pin)), "too_many_attempts");
     }),
   );
 

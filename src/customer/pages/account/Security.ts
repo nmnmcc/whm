@@ -4,6 +4,7 @@ import { HttpApiClientError } from "effect/http-api";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import * as Action from "#components/Action";
 import { Everything } from "#components/Everything";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -34,6 +35,18 @@ class EditSelf extends UiHttpApi.CommandService<EditSelf>()("customer/EditSelf",
   group,
   endpoint: "edit",
 }) {}
+class GetPhonePin extends UiHttpApi.QueryService<GetPhonePin>()("customer/GetPhonePin", {
+  ...queries,
+  group,
+  endpoint: "phonePin",
+}) {}
+class RenewPhonePin extends UiHttpApi.CommandService<RenewPhonePin>()("customer/RenewPhonePin", {
+  ...commands,
+  group,
+  endpoint: "renewPhonePin",
+}) {}
+const RenewPinButton = Action.make("RenewPinButton", Schema.Null, { command: RenewPhonePin, args: () => ({}) });
+
 class RemoveSelf extends UiHttpApi.CommandService<RemoveSelf>()("customer/RemoveSelf", {
   ...commands,
   group,
@@ -132,7 +145,11 @@ export const Security = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { self: { query: GetSelf, args: () => ({}) }, signIn: { query: GetSignIn, args: () => ({}) } },
+  queries: {
+    self: { query: GetSelf, args: () => ({}) },
+    signIn: { query: GetSignIn, args: () => ({}) },
+    phonePin: { query: GetPhonePin, args: ({ reads: { visit } }) => (visit.site.phonePin ? {} : undefined) },
+  },
 })
   .make({
     init: () => null,
@@ -142,6 +159,23 @@ export const Security = Html.component({
       const { email: emailTexts, person: own, profile } = texts.account;
       // The rules would refuse everyone else.
       const isAlone = visit.person?.accounts === 0;
+
+      const phonePin = h.section.class("stack").children(
+        h.h2(texts.account.phonePin.title),
+        h.p(texts.account.phonePin.intro),
+        Loaded(h, words, h.queries.phonePin, ({ pin }) =>
+          h.div.class("stack").children(
+            pin !== null && h.p(h.code(Redacted.value(pin))),
+            RenewPinButton(h, {
+              props: {
+                subject: null,
+                label: pin === null ? texts.account.phonePin.make : texts.account.phonePin.renew,
+              },
+            }),
+          ),
+        ),
+      );
+
       return Page(h, {
         props: { title: texts.titles.Security },
         view: (page) =>
@@ -197,6 +231,7 @@ export const Security = Html.component({
                     },
                   }),
                 ),
+                visit.site.phonePin && phonePin,
                 Protection(h, {
                   props: {
                     signIn,
@@ -232,6 +267,8 @@ export const Security = Html.component({
     Component.provide([
       GetSelf.layer,
       EditSelf.layer,
+      GetPhonePin.layer,
+      RenewPhonePin.layer,
       RemoveSelf.layer,
       GetSignIn.layer,
       ChangeEmail.layer,

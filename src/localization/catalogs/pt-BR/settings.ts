@@ -170,6 +170,10 @@ export const settings: Messages["settings"] = {
       label: "Links que conectam clientes",
       help: "Um programa seu, como um portal, pode pedir à API um link com o qual o cliente entra sem senha. Os clientes podem recusar isso.",
     },
+    phonePin: {
+      label: "PIN de telefone",
+      help: "Os clientes veem um PIN na conta e o informam ao telefonar. A equipe o digita na página da pessoa e fica sabendo apenas se está certo.",
+    },
     staffReset: {
       label: "A equipe pode pedir um link para escolher uma nova senha",
       help: "Sem isso, ler uma caixa de correio não basta para entrar. Um colega ou a linha de comando ainda pode gerar um link.",

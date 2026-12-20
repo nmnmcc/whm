@@ -188,6 +188,9 @@ export const activity: Messages["activity"] = (format) => ({
   SignedIn: () => "Acesso à conta",
   SignInFailed: () => "Falha no acesso à conta",
   EntryLinkMade: ({ name }) => `Criou um link que conecta ${name}`,
+  PhonePinMade: () => "Criou um PIN de telefone",
+  PhonePinCompared: ({ isRight }) =>
+    isRight ? "O PIN de telefone informado estava certo" : "O PIN de telefone informado estava errado",
   EntryLinksAllowed: ({ on }) => (on ? "Permitiu links que conectam" : "Recusou links que conectam"),
   VisitorBlocked: ({ network }) =>
     `Acesso da equipe bloqueado por um tempo a partir de ${network} após tentativas demais sem sucesso`,

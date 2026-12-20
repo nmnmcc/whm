@@ -74,6 +74,7 @@ export const rule: Messages["rule"] = {
   invoice_renewal_exists: "请先支付该服务的未付账单。",
   link_expired: "该链接已过期或已被使用。",
   entry_links_off: "此账户已关闭直接登录链接。",
+  phone_pin_off: "此处未启用电话 PIN 码。",
   module_refused: "控制面板、注册商或支付平台未接受此操作。",
   module_settings_incomplete: "请填写全部设置，包括密钥。",
   module_unavailable: "控制面板或注册商不支持此操作。",

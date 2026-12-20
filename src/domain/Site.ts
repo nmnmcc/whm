@@ -46,6 +46,8 @@ export const SiteView = Schema.Struct({
   verification: Schema.Boolean,
   /** How long a password has to be that someone chooses. */
   passwordLength: Schema.Int,
+  /** Whether people show on the phone with a PIN who they are. */
+  phonePin: Schema.Boolean,
   /** Whether staff who have forgotten their password can have a link sent by themselves. */
   staffReset: Schema.Boolean,
 });

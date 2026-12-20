@@ -173,6 +173,8 @@ export const activity: Messages["activity"] = (format) => ({
   SignedIn: () => "登入",
   SignInFailed: () => "登入失敗",
   EntryLinkMade: ({ name }) => `建立了讓 ${name} 直接登入的連結`,
+  PhonePinMade: () => "產生了電話 PIN 碼",
+  PhonePinCompared: ({ isRight }) => (isRight ? "報出的電話 PIN 碼正確" : "報出的電話 PIN 碼錯誤"),
   EntryLinksAllowed: ({ on }) => (on ? "允許了直接登入的連結" : "拒絕了直接登入的連結"),
   VisitorBlocked: ({ network }) => `失敗次數過多，暫時禁止從 ${network} 登入員工後台`,
   ActingBegun: () => "開始代客戶操作",

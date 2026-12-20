@@ -1,5 +1,5 @@
 /** Someone who signs in on the side of customers: who they are, where they get in, and help with signing in. */
-import { Array, Schema } from "effect";
+import { Array, Redacted, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -13,7 +13,7 @@ import { Badge, Facts, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { UserId } from "#domain/Ids";
-import { UserEdit } from "#domain/Users";
+import { HeardPin, PinVerdict, UserEdit } from "#domain/Users";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerLink } from "../../Links.ts";
@@ -66,22 +66,37 @@ const EditForm = Form.about("EditForm", UserId, {
 });
 const filled = Form.filled(UserEdit);
 
-const Message = UiSchema.TaggedEnum({ Removed: {} });
+class ComparePin extends UiHttpApi.CommandService<ComparePin>()("staff/ComparePin", {
+  ...commands,
+  group: "users",
+  endpoint: "comparePhonePin",
+}) {}
+const PinForm = Form.about("PinForm", UserId, {
+  input: HeardPin,
+  command: ComparePin,
+  args: (payload, id) => ({ params: { id }, payload }),
+  isOnceOnly: true,
+});
+
+const Message = UiSchema.TaggedEnum({ Removed: {}, PinCompared: PinVerdict.fields });
 
 const { Users: list } = Router.navigable(StaffRoute);
 
 export const User = Html.component({
   name: "User",
   props: Schema.Struct({ route: StaffRoute.subset(["User"]) }),
-  model: Schema.Null,
+  model: Schema.Struct({ isPinRight: Schema.NullOr(Schema.Boolean) }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: { user: { query: GetUser, args: ({ props }) => ({ params: props.route.params }) } },
 })
   .make({
-    init: () => null,
-    update: { Removed: ($) => $.run(list.replace().pipe(Command.asNoop)) },
-    view: (h) => {
+    init: () => ({ isPinRight: null }),
+    update: {
+      Removed: ($) => $.run(list.replace().pipe(Command.asNoop)),
+      PinCompared: ($, { isRight }) => $.set({ isPinRight: isRight }),
+    },
+    view: (h, { isPinRight }) => {
       const { texts, visit, words } = h.reads;
       const { common, entrance } = words.messages;
       const { access, fields, people: own } = texts.customers;
@@ -150,6 +165,27 @@ export const User = Html.component({
                       .children(own.activities),
                 ),
               ),
+              visit.site.phonePin &&
+                h.section.class("narrow stack").children(
+                  h.h2(own.pin.title),
+                  h.p(own.pin.intro),
+                  isPinRight !== null &&
+                    h.p
+                      .class(isPinRight ? "notice notice-good" : "notice notice-bad")
+                      .attr("role", "status")
+                      .children(isPinRight ? own.pin.right : own.pin.wrong),
+                  PinForm(h, {
+                    props: { subject: id, initial: { pin: Redacted.make("") } },
+                    onEmit: { Sent: ({ result }) => Message.PinCompared(result) },
+                    view: (form) => {
+                      const parts = Fields.of(h, words, form);
+                      return parts.form(
+                        parts.password(parts.cell("pin"), { label: own.pin.heard, autocomplete: "off" }),
+                        parts.submit(own.pin.compare, null),
+                      );
+                    },
+                  }),
+                ),
               h.section.class("narrow stack").children(
                 h.h2(own.details),
                 EditForm(h, {
@@ -188,4 +224,13 @@ export const User = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetUser.layer, EditUser.layer, SendReset.layer, RemoveSteps.layer, RemoveUser.layer]));
+  .pipe(
+    Component.provide([
+      GetUser.layer,
+      EditUser.layer,
+      SendReset.layer,
+      RemoveSteps.layer,
+      RemoveUser.layer,
+      ComparePin.layer,
+    ]),
+  );

@@ -170,6 +170,10 @@ export const settings: Messages["settings"] = {
       label: "Links, die Kundinnen und Kunden anmelden",
       help: "Ein eigenes Programm, etwa ein Portal, kann über die API einen Link anfordern, mit dem jemand ohne Passwort hineinkommt. Kundinnen und Kunden können das ablehnen.",
     },
+    phonePin: {
+      label: "Telefon-PIN",
+      help: "Kundinnen und Kunden sehen im Konto eine PIN, die sie am Telefon nennen. Das Team gibt sie auf der Seite der Person ein und erfährt nur, ob sie stimmt.",
+    },
     staffReset: {
       label: "Das Team kann sich einen Link für ein neues Passwort schicken lassen",
       help: "Ohne das kommt niemand allein dadurch hinein, dass er ein Postfach lesen kann. Aus dem Team heraus oder auf der Kommandozeile lässt sich weiterhin ein Link erzeugen.",

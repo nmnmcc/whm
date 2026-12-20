@@ -55,6 +55,7 @@ const siteOf = (settings: Settings) =>
     cancellation: settings.cancellation,
     verification: settings.verifyEmail,
     passwordLength: settings.passwordLength,
+    phonePin: settings.phonePin,
     staffReset: settings.staffReset,
   }));
 

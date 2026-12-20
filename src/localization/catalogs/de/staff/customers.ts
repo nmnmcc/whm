@@ -103,6 +103,14 @@ export const customers: StaffTexts["customers"] = {
     emailHint:
       "Mit dieser Adresse meldet sich die Person an. Nach einer Änderung muss sie die neue Adresse bestätigen.",
     languageHint: "Für die Seiten und für die E-Mails zur Anmeldung.",
+    pin: {
+      title: "Telefon-PIN",
+      intro: "Die Person sieht sie im Konto unter „Anmeldung und Sicherheit“.",
+      heard: "Was am Telefon genannt wird",
+      compare: "Vergleichen",
+      right: "Die PIN stimmt.",
+      wrong: "Die PIN stimmt nicht.",
+    },
     twoStep: "Anmeldung in zwei Schritten",
     on: "Ein",
     off: "Aus",

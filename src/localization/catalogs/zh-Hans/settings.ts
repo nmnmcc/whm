@@ -119,6 +119,10 @@ export const settings: Messages["settings"] = {
       label: "让客户直接登录的链接",
       help: "您自己的程序（例如门户）可以通过 API 获取让客户免密码登录的链接。客户可以拒绝。",
     },
+    phonePin: {
+      label: "电话 PIN 码",
+      help: "客户在账户中看到 PIN 码，来电时报出。员工在该人员的页面输入后，只会得知是否正确。",
+    },
     staffReset: {
       label: "员工可以申请重置密码的链接",
       help: "关闭后，仅能读取邮箱的人无法借此登录。同事仍可发送链接，也可以通过命令行生成。",

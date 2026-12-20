@@ -174,6 +174,9 @@ export const Activity = Schema.TaggedUnion({
   SignInFailed: {},
   /** Someone can come into the account with a link, for some minutes. */
   EntryLinkMade: { name: Text },
+  PhonePinMade: {},
+  /** Staff compared what somebody said on the phone with the PIN of this person. */
+  PhonePinCompared: { isRight: Schema.Boolean },
   EntryLinksAllowed: { on: Schema.Boolean },
   /** Nobody signs in as staff from there for a while, as too many have failed. */
   VisitorBlocked: { network: Text },

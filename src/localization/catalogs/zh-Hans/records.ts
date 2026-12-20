@@ -173,6 +173,8 @@ export const activity: Messages["activity"] = (format) => ({
   SignedIn: () => "登录",
   SignInFailed: () => "登录失败",
   EntryLinkMade: ({ name }) => `创建了让 ${name} 直接登录的链接`,
+  PhonePinMade: () => "生成了电话 PIN 码",
+  PhonePinCompared: ({ isRight }) => (isRight ? "报出的电话 PIN 码正确" : "报出的电话 PIN 码错误"),
   EntryLinksAllowed: ({ on }) => (on ? "允许了直接登录的链接" : "拒绝了直接登录的链接"),
   VisitorBlocked: ({ network }) => `失败次数过多，暂时禁止从 ${network} 登录员工后台`,
   ActingBegun: () => "开始代客户操作",

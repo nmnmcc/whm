@@ -155,6 +155,10 @@ export const settings: Messages["settings"] = {
       label: "Links that sign customers in",
       help: "A program of yours, such as a portal, can ask the API for a link with which a customer comes in without a password. Customers can refuse that.",
     },
+    phonePin: {
+      label: "Telephone PIN",
+      help: "Customers see a PIN in their account and say it when they call. Staff enter it on the page of the person, and learn only whether it is right.",
+    },
     staffReset: {
       label: "Staff can have a link sent to choose a new password",
       help: "Without it, whoever reads a mailbox does not get in by that alone. A colleague can still send a link, and so can the command line.",

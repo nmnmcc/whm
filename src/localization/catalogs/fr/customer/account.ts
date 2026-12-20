@@ -33,6 +33,13 @@ export const account: CustomerTexts["account"] = {
     save: "Changer l’adresse",
     done: "L’adresse est changée. Nous en avons informé l’ancienne.",
   },
+  phonePin: {
+    title: "Code téléphonique",
+    intro:
+      "Notre équipe vous le demande quand vous nous appelez, pour s’assurer qu’il s’agit bien de vous. Nous ne le demandons jamais quand nous vous appelons, ni par e-mail.",
+    make: "Créer un code",
+    renew: "Créer un nouveau code",
+  },
   mailKinds: {
     title: "Ce que nous y envoyons",
     intro:

@@ -33,6 +33,13 @@ export const account: CustomerTexts["account"] = {
     save: "アドレスを変更する",
     done: "アドレスを変更しました。以前のアドレスにもお知らせをお送りしました。",
   },
+  phonePin: {
+    title: "電話用 PIN",
+    intro:
+      "お電話をいただいた際に、ご本人であることを確認するためにお尋ねします。こちらからのお電話やメールでお尋ねすることはありません。",
+    make: "PIN を作成する",
+    renew: "新しい PIN を作成する",
+  },
   mailKinds: {
     title: "お送りするメール",
     intro:

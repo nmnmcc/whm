@@ -19,8 +19,11 @@ export const pending: Submission = { _tag: "Pending" };
 export const done: Submission = { _tag: "Done" };
 export const failed = (failure: Failure): Submission => ({ _tag: "Failed", failure });
 
-/** Says what came of it. The place for it is always there, so that screen readers notice when it is filled. */
-export const Outcome = <M>(h: Html.H<M>, words: Wording, submission: Submission, success?: string) =>
+/**
+ * Says what came of it, unless the page says that itself (`success` is null). The place for it is always there, so
+ * that screen readers notice when it is filled.
+ */
+export const Outcome = <M>(h: Html.H<M>, words: Wording, submission: Submission, success?: string | null) =>
   h.div
     .class("outcome")
     .attr("role", "status")
@@ -29,7 +32,8 @@ export const Outcome = <M>(h: Html.H<M>, words: Wording, submission: Submission,
         Idle: () => null,
         Pending: () => null,
         Failed: ({ failure }) => h.p.class("notice notice-bad").children(explain(failure, words)),
-        Done: () => h.p.class("notice notice-good").children(success ?? words.messages.common.saved),
+        Done: () =>
+          success === null ? null : h.p.class("notice notice-good").children(success ?? words.messages.common.saved),
       }),
     );
 

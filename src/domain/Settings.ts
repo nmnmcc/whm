@@ -93,6 +93,7 @@ export const Settings = Schema.Struct({
   /** Whether a service that knows leaked passwords is asked as well. It is not told the password. */
   askForLeaks: setting(Schema.Boolean, false),
   entryLinks: setting(Schema.Boolean, false),
+  phonePin: setting(Schema.Boolean, false),
   /** Whether staff who have forgotten their password can have a link sent by themselves. */
   staffReset: setting(Schema.Boolean, true),
 
@@ -198,6 +199,7 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   passwordHistory: "security",
   askForLeaks: "security",
   entryLinks: "security",
+  phonePin: "security",
   staffReset: "security",
   blockStaffAfter: "security",
   blockStaffFor: "security",

@@ -31,6 +31,13 @@ export const account = {
     save: "Change address",
     done: "The address is changed. We told whoever reads the old one.",
   },
+  phonePin: {
+    title: "Telephone PIN",
+    intro:
+      "Our team asks for it when you call us, to know that it is you. We never ask for it when we call you, nor in a mail.",
+    make: "Make a PIN",
+    renew: "Make a new PIN",
+  },
   mailKinds: {
     title: "What we send there",
     intro:

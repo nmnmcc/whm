@@ -69,6 +69,8 @@ export const users = snakeCase.table(
     totpSecret: bytes(),
     /** When they showed that the address is theirs. */
     verifiedAt: instant(),
+    /** What they say on the phone to show who they are. It is sealed, as they see it in their account. */
+    phonePin: bytes(),
     lastLoginAt: instant(),
     lastLoginIp: text().notNull().default(""),
     createdAt: instant()

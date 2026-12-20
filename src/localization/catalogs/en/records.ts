@@ -156,6 +156,8 @@ export const activity: Messages["activity"] = (format) => ({
   SignedIn: () => "Signed in",
   SignInFailed: () => "Failed to sign in",
   EntryLinkMade: ({ name }) => `Made a link that signs in ${name}`,
+  PhonePinMade: () => "Made a telephone PIN",
+  PhonePinCompared: ({ isRight }) => (isRight ? "The right telephone PIN was said" : "A wrong telephone PIN was said"),
   EntryLinksAllowed: ({ on }) => (on ? "Allowed links that sign in" : "Refused links that sign in"),
   VisitorBlocked: ({ network }) =>
     `Nobody can sign in as staff from ${network} for a while after too many failed attempts`,

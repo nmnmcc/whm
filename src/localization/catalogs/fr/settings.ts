@@ -173,6 +173,10 @@ export const settings: Messages["settings"] = {
       label: "Liens qui connectent les clients",
       help: "Un de vos programmes, un portail par exemple, peut demander à l’API un lien qui connecte un client sans mot de passe. Les clients peuvent le refuser.",
     },
+    phonePin: {
+      label: "Code téléphonique",
+      help: "Les clients voient dans leur compte un code qu’ils donnent au téléphone. L’équipe le saisit sur la page de la personne et apprend seulement s’il est exact.",
+    },
     staffReset: {
       label: "L’équipe peut se faire envoyer un lien pour choisir un nouveau mot de passe",
       help: "Sans cela, lire une boîte aux lettres ne suffit pas pour entrer. Un collègue ou la ligne de commande peut toujours produire un lien.",

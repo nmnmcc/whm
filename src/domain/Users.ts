@@ -95,3 +95,11 @@ export const EntryLink = Schema.Struct({
   url: Schema.Redacted(Schema.String),
   expiresAt: Schema.DateTimeUtc,
 });
+
+/** What someone says on the phone to show who they are, or nothing as long as they have made none. */
+export const PhonePin = Schema.Struct({ pin: Schema.NullOr(Schema.Redacted(Schema.String)) });
+
+/** What somebody has said on the phone, as staff have heard it. */
+export const HeardPin = Schema.Struct({ pin: Schema.Redacted(Schema.String.check(Schema.isMaxLength(20))) });
+
+export const PinVerdict = Schema.Struct({ isRight: Schema.Boolean });

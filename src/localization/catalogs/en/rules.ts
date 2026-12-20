@@ -76,6 +76,7 @@ export const rule: Messages["rule"] = {
   invoice_renewal_exists: "Please pay the open invoice for this service first.",
   link_expired: "This link has expired or was already used.",
   entry_links_off: "Links that sign in are switched off for this account.",
+  phone_pin_off: "There are no telephone PINs here.",
   module_refused: "The panel, registrar or payment provider did not accept this.",
   module_settings_incomplete: "Please fill in every setting, including the secrets.",
   module_unavailable: "The panel or registrar cannot do this.",

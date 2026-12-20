@@ -33,6 +33,12 @@ export const account: CustomerTexts["account"] = {
     save: "更改地址",
     done: "地址已更改，我们也已通知原来的地址。",
   },
+  phonePin: {
+    title: "电话 PIN 码",
+    intro: "您来电时，我们的员工会询问此 PIN 码以确认您的身份。我们主动致电或发送邮件时绝不会询问。",
+    make: "生成 PIN 码",
+    renew: "生成新的 PIN 码",
+  },
   mailKinds: {
     title: "发送到该地址的邮件",
     intro:

@@ -595,7 +595,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     /** A long form, around the sections that it has. */
     sections: around("stack stack-l"),
     /** Sends the form, and says what came of it. */
-    submit: (label: string, success?: string) =>
+    submit: (label: string, success?: string | null) =>
       h.div.class("stack").children(Outcome(h, words, form.submission, success), Submit(h, label, form.submission)),
     /** The end of a form that stands beside what it changes: one way on, and one back. */
     finish: (label: string, back: string) =>

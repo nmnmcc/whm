@@ -175,6 +175,9 @@ export const activity: Messages["activity"] = (format) => ({
   SignedIn: () => "ログイン",
   SignInFailed: () => "ログインに失敗",
   EntryLinkMade: ({ name }) => `${name} を自動でログインさせるリンクを作成しました`,
+  PhonePinMade: () => "電話用 PIN を作成しました",
+  PhonePinCompared: ({ isRight }) =>
+    isRight ? "正しい電話用 PIN が伝えられました" : "誤った電話用 PIN が伝えられました",
   EntryLinksAllowed: ({ on }) =>
     on ? "自動でログインするリンクを許可しました" : "自動でログインするリンクを拒否しました",
   VisitorBlocked: ({ network }) => `ログイン失敗が続いたため、${network} からのスタッフのログインを一時的に停止`,
