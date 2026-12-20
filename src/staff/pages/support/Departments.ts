@@ -3,7 +3,6 @@ import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
 import { Editing, Heading } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -18,7 +17,8 @@ import { DepartmentInput } from "#domain/Support";
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { ListDepartments } from "./Desk.ts";
+import { departmentsIn, ListDepartments } from "./Desk.ts";
+import { Succession } from "./Succession.ts";
 
 class AddDepartment extends UiHttpApi.CommandService<AddDepartment>()("staff/AddDepartment", {
   ...commands,
@@ -48,9 +48,10 @@ const EditForm = Form.about("EditForm", DepartmentId, {
 });
 const filled = Form.filled(DepartmentInput);
 
-const RemoveButton = Action.make("RemoveButton", DepartmentId, {
+const RemoveForm = Form.about("RemoveForm", DepartmentId, {
+  input: Schema.Struct({ successor: Schema.NullOr(DepartmentId) }),
   command: RemoveDepartment,
-  args: (id) => ({ params: { id } }),
+  args: ({ successor }, id) => ({ params: { id }, query: successor === null ? {} : { successor } }),
 });
 
 const Message = UiSchema.TaggedEnum({ Saved: {} });
@@ -128,6 +129,31 @@ export const Departments = Html.component({
                       }),
                   },
                 }),
+                ...Array.map(
+                  Array.filter(departments, ({ id }) => id === h.props.route.search.remove),
+                  ({ id, name }) =>
+                    h.section
+                      .key(id)
+                      .class("card stack")
+                      .children(
+                        h.h2(texts.support.succession.remove(words.translate(name))),
+                        RemoveForm(h, {
+                          props: { subject: id, initial: { successor: null } },
+                          onEmit: { Sent: () => Message.Saved() },
+                          view: (form) =>
+                            Succession(
+                              h,
+                              h.reads,
+                              form,
+                              departmentsIn(
+                                words,
+                                Array.filter(departments, (other) => other.id !== id),
+                              ),
+                              StaffRoute.Departments.href(),
+                            ),
+                        }),
+                      ),
+                ),
                 Table(h, words, {
                   rows: departments,
                   key: ({ id }) => id,
@@ -157,15 +183,12 @@ export const Departments = Html.component({
                     {
                       name: null,
                       cell: ({ id, name }) =>
-                        RemoveButton(h, {
-                          key: id,
-                          props: {
-                            subject: id,
-                            label: common.remove,
-                            look: "plain",
-                            doubt: { question: own.question(words.translate(name)), consequence: own.consequence },
-                          },
-                        }),
+                        h.a
+                          .attrs({
+                            href: StaffRoute.Departments.href({ search: { remove: id } }),
+                            "aria-label": texts.support.succession.remove(words.translate(name)),
+                          })
+                          .children(common.remove),
                     },
                   ],
                 }),

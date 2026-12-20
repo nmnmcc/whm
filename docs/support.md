@@ -57,6 +57,51 @@ Programs that use the [API](api.md) can have the same: they send the last entry 
 
 What was changed, by whom and when is beside the ticket under **What has happened**, and in the **Activity log**.
 
+## Statuses
+
+whm sets four statuses by itself: **Open** for a new ticket, **Customer-Reply** once its requester has written again, **Answered** once
+staff have, and **Closed**. They can have another name and colour, but cannot be removed. Under **Support → Statuses of tickets** you
+add your own, such as the two that are there from the beginning, **On hold** and **In progress**. whm does not need to know what
+you call a status, only what it means:
+
+| Meaning                                      | What whm does with such a ticket                                                   |
+| -------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Waits for staff                              | It is among the waiting ones, and counts on the first page                         |
+| Open, with nothing to do for now             | It is among the open ones                                                          |
+| Waits for the customer, and closes by itself | It is among the open ones until it [has been silent for too long](#silent-tickets) |
+| Counts as closed                             | It is in no list but that of its status                                            |
+
+If you remove a status, you choose the one that takes its place: at tickets, in rules and in what is planned. The same goes for
+a department.
+
+## Tickets left waiting
+
+Under **Support → Rules for tickets** you say what happens when nobody has written in a ticket for some minutes. A rule can look at the
+department, the status and the priority. It can change all of these, give the ticket to somebody, pin it to the top of the
+list, leave a note, answer the requester, and tell people by mail: those whom you choose, the whole department, or both.
+
+- A rule does its work **once per ticket**, and again only after somebody has written there. A note does not count.
+- It is about tickets that were **opened after the rule was made**, so a new rule does not write to everybody who has ever
+  asked something.
+- Its answers have no name on them but that of your company, and no signature. [Placeholders](#writing) work.
+- If several rules fit, the oldest comes first, and the next one looks at what that has left.
+
+## Planning something
+
+Beside each ticket, staff can plan the same things for a later time: after some hours, or at a certain moment. “Close this in
+three days, unless the customer writes” is one. You choose whether it happens in any case, only if the customer has not written
+before, or only if nothing at all has happened to the ticket. What whm itself does in the meantime does not count.
+
+What is planned for the same moment happens in the order in which it was planned. If something does not work, whm tries it
+again for an hour before it gives up, and what comes after it waits. The ticket shows what is planned, what was done, what was
+dropped, and what has failed and why.
+
+## Silent tickets
+
+A ticket whose status **waits for the customer** closes by itself once its requester has been silent for long enough. They get a mail
+that says so, with the way back: any answer opens it again. **Setup → Settings → Support** has the number of hours. If it is
+empty, nothing closes by itself.
+
 ## Merging and splitting
 
 **Merge** makes one ticket of two. The older one takes in all messages, files and notes, and belongs to whoever asked there.

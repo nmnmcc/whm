@@ -10,12 +10,12 @@ import { Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { FailureId } from "#domain/Ids";
-import { Trouble } from "#domain/Job";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { TroubleText } from "./TroubleText.ts";
 
 const group = "logs";
 
@@ -63,16 +63,9 @@ export const Failures = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { common, rule: rules, vocabulary } = words.messages;
+      const { common, vocabulary } = words.messages;
       const { daily, failures: own, when } = texts.logs;
       const mayChange = visit.may("settings");
-
-      const troubleOf = Trouble.match({
-        Rule: ({ detail, rule }) =>
-          h.div(rules[rule], detail !== null && h.div.class("written small").children(detail)),
-        Elsewhere: ({ detail }) => h.div.class("written").children(detail),
-        Fault: ({ detail }) => h.details(h.summary(own.fault), h.pre.class("small").children(detail)),
-      });
 
       return Page(h, {
         props: { title: texts.titles.Failures },
@@ -93,7 +86,7 @@ export const Failures = Html.component({
                         cell: ({ subject, task }) =>
                           h.div(vocabulary.task[task], h.div.class("faint small").children(subject)),
                       },
-                      { name: own.trouble, cell: ({ trouble }) => troubleOf(trouble) },
+                      { name: own.trouble, cell: ({ trouble }) => TroubleText(h, h.reads, trouble) },
                       { name: when, cell: ({ createdAt }) => Moment(h, words, createdAt) },
                       {
                         name: null,

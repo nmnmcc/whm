@@ -150,6 +150,13 @@ export const mail: Messages["mail"] = {
         given("link", "ご返信はこちらからお願いします。\n{{link}}"),
       ),
     },
+    TicketClosed: {
+      subject: "{{subject}}",
+      body: letter(
+        "しばらくご返信がなかったため、お問い合わせ {{ticket}} を終了しました。まだ解決していないことがございましたら、このメールにご返信ください。お問い合わせを再開いたします。",
+        given("link", "これまでのやり取りはこちらでご覧いただけます。\n{{link}}"),
+      ),
+    },
     QuoteDelivered: {
       subject: "見積書 {{quote}}：{{subject}}",
       body: letter(
@@ -181,6 +188,14 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffTicketRule: {
+      subject: "未対応のお問い合わせ：{{subject}}（{{rule}}）",
+      body: paragraphs(
+        "お問い合わせ {{ticket}} が対応されないまま残っています（ルール「{{rule}}」）。{{customer}} 様からの最新のメッセージは次のとおりです。",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}}（{{subject}}）{{/subject}}",
       body: paragraphs(
@@ -201,6 +216,7 @@ export const mail: Messages["mail"] = {
     name: "佐藤 薫",
     product: "ウェブホスティング M",
     reason: "お支払い期限を過ぎているため",
+    rule: "1日以上返信がない",
     subject: "ウェブサイトについての質問",
   },
 };

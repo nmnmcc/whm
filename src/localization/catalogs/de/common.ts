@@ -31,6 +31,7 @@ const shape: Readonly<Record<Shape, string>> = {
   share: "Geben Sie einen Prozentsatz von 0 bis 100 ein.",
   single_line: "Das darf nur eine Zeile sein.",
   slug: "Verwenden Sie nur Buchstaben und Ziffern, dazwischen Bindestriche.",
+  some_action: "Bitte legen Sie fest, was geschehen soll.",
   some_language: "Füllen Sie das in mindestens einer Sprache aus.",
   some_text: "Bitte schreiben Sie etwas.",
   termination_after_suspension: "Dienste können erst nach einer Sperrung beendet werden.",

@@ -27,6 +27,8 @@ export const rule: Messages["rule"] = {
   welcome_templates_name_taken: "已存在同名的开通通知。",
   categories_tree: "分类不能位于其自身之内。",
   departments_email_taken: "其他部门已使用该地址接收邮件。",
+  ticket_statuses_name: "状态需要有名称。",
+  ticket_statuses_meaning: "此状态由 whm 自动设置，因此不能更改其含义。",
   domains_name_taken: "该域名已在我们的系统中。",
   cancel_requests_one_open: "该服务已提交过取消申请。",
   affiliates_one_per_customer: "该账户已加入推广计划。",

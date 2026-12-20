@@ -160,6 +160,30 @@ export const relations = defineRelations(schema, (r) => ({
     assignee: r.one.admins({ from: r.tickets.assigneeId, to: r.admins.id }),
     replies: r.many.ticketReplies(),
     aliases: r.many.ticketAliases(),
+    state: r.one.ticketStatuses({ from: r.tickets.status, to: r.ticketStatuses.id, optional: false }),
+    plans: r.many.ticketPlans(),
+    runs: r.many.ticketRuleRuns(),
+  },
+  ticketRules: {
+    departments: r.many.ticketRuleDepartments(),
+    statuses: r.many.ticketRuleStatuses(),
+    readers: r.many.ticketRuleReaders(),
+  },
+  ticketRuleDepartments: {
+    rule: r.one.ticketRules({ from: r.ticketRuleDepartments.ruleId, to: r.ticketRules.id, optional: false }),
+  },
+  ticketRuleStatuses: {
+    rule: r.one.ticketRules({ from: r.ticketRuleStatuses.ruleId, to: r.ticketRules.id, optional: false }),
+  },
+  ticketRuleReaders: {
+    rule: r.one.ticketRules({ from: r.ticketRuleReaders.ruleId, to: r.ticketRules.id, optional: false }),
+  },
+  ticketRuleRuns: {
+    ticket: r.one.tickets({ from: r.ticketRuleRuns.ticketId, to: r.tickets.id, optional: false }),
+  },
+  ticketPlans: {
+    ticket: r.one.tickets({ from: r.ticketPlans.ticketId, to: r.tickets.id, optional: false }),
+    planner: r.one.admins({ from: r.ticketPlans.plannerId, to: r.admins.id }),
   },
   ticketAliases: {
     ticket: r.one.tickets({ from: r.ticketAliases.ticketId, to: r.tickets.id, optional: false }),

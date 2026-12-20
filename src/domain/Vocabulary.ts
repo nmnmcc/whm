@@ -100,12 +100,24 @@ export type DomainStatus = typeof DomainStatus.Type;
 export const LiveDomainStatus = DomainStatus.pick(["active", "grace"]);
 export const isLiveDomain = Schema.is(LiveDomainStatus);
 
-export const TicketStatus = Schema.Literals(["open", "answered", "customer_reply", "on_hold", "in_progress", "closed"]);
-export type TicketStatus = typeof TicketStatus.Type;
+/** The statuses that whm gives to tickets by itself. An operator can have more. */
+export const UsualTicketStatus = Schema.Literals(["open", "customer_reply", "answered", "closed"]);
+export type UsualTicketStatus = typeof UsualTicketStatus.Type;
 
-/** A ticket in which the next word is with the staff. */
-export const WaitingTicketStatus = TicketStatus.pick(["open", "customer_reply"]);
-export const isWaitingTicket = Schema.is(WaitingTicketStatus);
+/**
+ * What a status says about a ticket: the next word is with the staff, nobody
+ * has to do anything for now, the next word is with the side that asked and
+ * the ticket closes if it never comes, or the matter is done.
+ */
+export const TicketMeaning = Schema.Literals(["waiting", "held", "resting", "done"]);
+export type TicketMeaning = typeof TicketMeaning.Type;
+
+/** Until when something planned for a ticket shall happen: in any case, or only if nobody writes or does anything before. */
+export const PlanLimit = Schema.Literals(["always", "until_reply", "until_change"]);
+export type PlanLimit = typeof PlanLimit.Type;
+
+export const PlanState = Schema.Literals(["planned", "done", "dropped", "failed"]);
+export type PlanState = typeof PlanState.Type;
 
 export const Priority = Schema.Literals(["low", "medium", "high"]);
 export type Priority = typeof Priority.Type;
@@ -120,7 +132,7 @@ export const TicketField = Schema.Literals([
   "assignee",
   "service",
   "copies",
-  "flagged",
+  "pinned",
 ]);
 export type TicketField = typeof TicketField.Type;
 

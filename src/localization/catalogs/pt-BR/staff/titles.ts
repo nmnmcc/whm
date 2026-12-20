@@ -39,6 +39,8 @@ export const titles: StaffTexts["titles"] = {
   SplitTicket: "Dividir um chamado",
   Ticket: "Chamado",
   CannedReplies: "Respostas prontas",
+  TicketStatuses: "Status de chamados",
+  TicketRules: "Regras de chamados",
   Departments: "Departamentos",
   Announcements: "Novidades",
   Articles: "Artigos de ajuda",

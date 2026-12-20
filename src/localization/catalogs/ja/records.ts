@@ -73,6 +73,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   settings: "設定",
   taxRule: "税規則",
   template: "メールテンプレート",
+  ticketRule: "お問い合わせのルール",
+  ticketStatus: "お問い合わせのステータス",
   tld: "ドメイン拡張子",
 };
 
@@ -156,6 +158,14 @@ export const activity: Messages["activity"] = (format) => ({
   TicketSplit: ({ ticket, into }) => `お問い合わせ ${ticket} のメッセージを新しいお問い合わせ ${into} に分割`,
   TicketMessageEdited: ({ ticket }) => `お問い合わせ ${ticket} のメッセージを編集`,
   TicketMessageDeleted: ({ ticket }) => `お問い合わせ ${ticket} のメッセージを削除`,
+  TicketRuled: ({ rule, ticket }) => `お問い合わせ ${ticket} にルール「${rule}」を適用`,
+  TicketPlanned: ({ ticket }) => `お問い合わせ ${ticket} に操作を予定`,
+  TicketPlanSettled: ({ state, ticket }) =>
+    ({
+      done: `お問い合わせ ${ticket} に予定した操作を実行`,
+      dropped: `お問い合わせ ${ticket} に予定した操作を取り消し`,
+      failed: `お問い合わせ ${ticket} に予定した操作に失敗`,
+    })[state],
   TicketClosed: ({ ticket }) => `お問い合わせ ${ticket} を終了`,
   AccountCreated: () => "アカウントを作成",
   AccountClosed: () => "アカウントを閉鎖",
@@ -183,4 +193,6 @@ export const installation: Messages["installation"] = {
   full: "フルアクセス",
   support: "サポート",
   billing: "お支払い",
+  onHold: "保留",
+  inProgress: "対応中",
 };

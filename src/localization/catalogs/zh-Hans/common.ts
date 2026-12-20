@@ -28,6 +28,7 @@ const shape: Readonly<Record<Shape, string>> = {
   share: "请输入 0 到 100 之间的百分比。",
   single_line: "这里只能填写一行。",
   slug: "只能使用文字和数字，中间可以用连字符。",
+  some_action: "请至少选择一项操作。",
   some_language: "请至少用一种语言填写。",
   some_text: "请写些内容。",
   termination_after_suspension: "服务只有在暂停之后才能终止。",

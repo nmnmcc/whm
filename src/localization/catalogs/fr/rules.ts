@@ -29,6 +29,8 @@ export const rule: Messages["rule"] = {
   welcome_templates_name_taken: "Un message de bienvenue porte déjà ce nom.",
   categories_tree: "Une catégorie ne peut pas se trouver à l’intérieur d’elle-même.",
   departments_email_taken: "Un autre service reçoit déjà les e-mails à cette adresse.",
+  ticket_statuses_name: "Un statut doit avoir un nom.",
+  ticket_statuses_meaning: "whm attribue lui-même ce statut : sa signification ne peut donc pas changer.",
   domains_name_taken: "Ce domaine figure déjà dans notre système.",
   cancel_requests_one_open: "La résiliation de ce service a déjà été demandée.",
   affiliates_one_per_customer: "Ce compte participe déjà au programme d’affiliation.",

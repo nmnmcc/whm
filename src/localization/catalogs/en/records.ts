@@ -134,6 +134,14 @@ export const activity: Messages["activity"] = (format) => ({
   TicketSplit: ({ ticket, into }) => `Moved messages of ticket ${ticket} to the new ticket ${into}`,
   TicketMessageEdited: ({ ticket }) => `Edited a message in ticket ${ticket}`,
   TicketMessageDeleted: ({ ticket }) => `Deleted a message in ticket ${ticket}`,
+  TicketRuled: ({ rule, ticket }) => `Followed the rule “${rule}” in ticket ${ticket}`,
+  TicketPlanned: ({ ticket }) => `Planned something for ticket ${ticket}`,
+  TicketPlanSettled: ({ state, ticket }) =>
+    ({
+      done: `Did what was planned for ticket ${ticket}`,
+      dropped: `Gave up what was planned for ticket ${ticket}`,
+      failed: `Could not do what was planned for ticket ${ticket}`,
+    })[state],
   TicketClosed: ({ ticket }) => `Closed ticket ${ticket}`,
   AccountCreated: () => "Created the account",
   AccountClosed: () => "Closed the account",
@@ -193,6 +201,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   settings: "settings",
   taxRule: "tax rule",
   template: "mail template",
+  ticketRule: "rule for tickets",
+  ticketStatus: "status of tickets",
   tld: "domain extension",
 };
 
@@ -200,4 +210,6 @@ export const installation: Messages["installation"] = {
   full: "Full access",
   support: "Support",
   billing: "Billing",
+  onHold: "On hold",
+  inProgress: "In progress",
 };

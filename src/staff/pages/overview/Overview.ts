@@ -8,7 +8,6 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { isWaitingTicket } from "#domain/Vocabulary";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -74,7 +73,7 @@ export const Overview = Html.component({
       const waitingTickets = pipe(
         AsyncResult.value(h.queries.tickets),
         Option.map((counts) =>
-          Number.sumAll(Array.map(counts, ({ count, status }) => (isWaitingTicket(status) ? count : 0))),
+          Number.sumAll(Array.map(counts, ({ count, meaning }) => (meaning === "waiting" ? count : 0))),
         ),
         Option.getOrElse(() => 0),
       );

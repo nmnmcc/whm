@@ -29,6 +29,8 @@ export const rule: Messages["rule"] = {
   welcome_templates_name_taken: "Eine Willkommensnachricht mit diesem Namen gibt es bereits.",
   categories_tree: "Eine Kategorie kann nicht in sich selbst liegen.",
   departments_email_taken: "Eine andere Abteilung empfängt bereits E-Mails an dieser Adresse.",
+  ticket_statuses_name: "Ein Status braucht einen Namen.",
+  ticket_statuses_meaning: "Diesen Status vergibt whm von selbst, deshalb muss seine Bedeutung bleiben.",
   domains_name_taken: "Diese Domain ist bereits in unserem System.",
   cancel_requests_one_open: "Die Kündigung dieses Dienstes wurde bereits beantragt.",
   affiliates_one_per_customer: "Dieses Konto nimmt bereits am Partnerprogramm teil.",

@@ -160,7 +160,7 @@ export const Ticket = Html.component({
                       : h.p.class("faint small").children(own.live),
                     h.section.class("card stack").children(
                       h.h2(own.reply),
-                      status === "closed" && h.p.children(own.closed),
+                      status.meaning === "done" && h.p.children(own.closed),
                       ReplyForm(h, {
                         props: {
                           subject: reference,
@@ -205,7 +205,7 @@ export const Ticket = Html.component({
                       ]),
                     ),
                     isGuest && h.p.class("notice small").children(own.guest),
-                    status !== "closed" &&
+                    status.meaning !== "done" &&
                       h.div
                         .class("stack")
                         .children(

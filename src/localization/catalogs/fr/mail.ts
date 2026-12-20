@@ -154,6 +154,13 @@ export const mail: Messages["mail"] = {
         given("link", "Vous pouvez y répondre ici :\n{{link}}"),
       ),
     },
+    TicketClosed: {
+      subject: "{{subject}}",
+      body: letter(
+        "Sans nouvelles de votre part depuis quelque temps, nous avons fermé votre demande {{ticket}}. S’il reste un point à régler, répondez simplement à cet e-mail : la demande sera rouverte.",
+        given("link", "Vous retrouverez tous les messages ici :\n{{link}}"),
+      ),
+    },
     QuoteDelivered: {
       subject: "Devis {{quote}} : {{subject}}",
       body: letter(
@@ -185,6 +192,14 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffTicketRule: {
+      subject: "Demande en attente : {{subject}} ({{rule}})",
+      body: paragraphs(
+        "La demande {{ticket}} attend depuis trop longtemps, selon la règle « {{rule}} ». Le dernier message, de {{customer}} :",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffFailure: {
       subject: "Échec : {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -205,6 +220,7 @@ export const mail: Messages["mail"] = {
     name: "Camille Martin",
     product: "Hébergement web M",
     reason: "Paiement en retard",
+    rule: "Sans réponse depuis un jour",
     subject: "Question sur mon site",
   },
 };

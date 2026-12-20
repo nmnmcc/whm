@@ -151,6 +151,13 @@ export const mail: Messages["mail"] = {
         given("link", "Você pode responder aqui:\n{{link}}"),
       ),
     },
+    TicketClosed: {
+      subject: "{{subject}}",
+      body: letter(
+        "Como não tivemos notícias suas há algum tempo, encerramos a sua solicitação {{ticket}}. Se ainda houver algo em aberto, basta responder a este e-mail para reabri-la.",
+        given("link", "Todas as mensagens estão aqui:\n{{link}}"),
+      ),
+    },
     QuoteDelivered: {
       subject: "Orçamento {{quote}}: {{subject}}",
       body: letter(
@@ -182,6 +189,14 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffTicketRule: {
+      subject: "Chamado à espera: {{subject}} ({{rule}})",
+      body: paragraphs(
+        "O chamado {{ticket}} está esperando há tempo demais, segundo a regra “{{rule}}”. A última mensagem, de {{customer}}:",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffFailure: {
       subject: "Falha: {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -201,6 +216,7 @@ export const mail: Messages["mail"] = {
     name: "Alex Souza",
     product: "Hospedagem M",
     reason: "Pagamento em atraso",
+    rule: "Sem resposta há um dia",
     subject: "Dúvida sobre o meu site",
   },
 };

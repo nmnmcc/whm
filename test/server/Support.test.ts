@@ -16,6 +16,7 @@ import {
   addAdmin,
   addContact,
   addDepartment,
+  addStatus,
   answer,
   answerOf,
   as,
@@ -272,7 +273,7 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
         departmentId: sales,
         priority: "high",
         assigneeId: null,
-        flagged: true,
+        pinned: true,
         copies: [],
       } as const;
       const asSeller = <A, E, R>(effect: Effect.Effect<A, E, R>) => answerOf(effect.pipe(asAdmin(seller)));
@@ -288,11 +289,15 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
 
       assert.sameMembers(yield* pending(admin), [ticket, forSales.id]);
       assert.deepStrictEqual(yield* pending(seller), [forSales.id]);
-      assert.deepStrictEqual(yield* inquiry(Support.counts).pipe(asAdmin(seller)), [{ status: "open", count: 1 }]);
+      assert.deepStrictEqual(yield* inquiry(Support.counts).pipe(asAdmin(seller)), [
+        { status: "open", meaning: "waiting", count: 1 },
+      ]);
 
-      yield* operation(Filing.edit(ticket, { ...edit, status: "on_hold" })).pipe(asAdmin(admin));
+      const held = yield* addStatus("With the maker", "held");
+      yield* operation(Filing.edit(ticket, { ...edit, status: held })).pipe(asAdmin(admin));
       const moved = yield* staffView(seller, ticket);
-      World.isWith(moved, { status: "on_hold", priority: "high", flagged: true, department: { en: "Sales" } });
+      World.isWith(moved, { priority: "high", pinned: true, department: { en: "Sales" } });
+      assert.deepStrictEqual(moved.status, { id: held, name: { en: "With the maker" }, hue: null, meaning: "held" });
       yield* Schema.encodeEffect(StaffTicketView)(moved);
     }),
   );
@@ -351,12 +356,12 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       assert.strictEqual(seen.replies[0]?.name, "Charles Babbage");
 
       const colleague = Email.make("colleague@example.net");
-      const { departmentId, flagged, priority, subject } = seen;
+      const { departmentId, pinned, priority, subject } = seen;
       const copies = [colleague, customer.email, informed.email, contact.email];
       yield* operation(
         Filing.edit(ticket.id, {
           departmentId,
-          flagged,
+          pinned,
           priority,
           subject,
           serviceId: null,
@@ -447,8 +452,8 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       const desk = yield* addDepartment("Desk");
       const empty = yield* addDepartment("Empty");
       yield* openAsGuest(desk);
-      assert.strictEqual(yield* answerOf(operation(Support.removeDepartment(desk))), "in_use");
-      yield* operation(Support.removeDepartment(empty));
+      assert.strictEqual(yield* answerOf(operation(Support.removeDepartment(desk, {}))), "in_use");
+      yield* operation(Support.removeDepartment(empty, {}));
       const admin = yield* addAdmin("Grace", [desk]);
       const list = yield* inquiry(Support.departmentList);
       assert.lengthOf(list, 1);

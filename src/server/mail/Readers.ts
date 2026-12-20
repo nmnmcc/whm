@@ -2,7 +2,7 @@
 import { Array, Effect, Option, Predicate } from "effect";
 
 import { grants, noticeNeeds } from "#domain/Access";
-import type { CustomerId, QuoteId } from "#domain/Ids";
+import type { AdminId, CustomerId, QuoteId } from "#domain/Ids";
 import { Recipient } from "#domain/Job";
 import { kinds, type Message } from "#domain/Message";
 import { Person } from "#domain/Person";
@@ -159,14 +159,19 @@ const handles = ({ departments, id }: Colleague, { assigneeId, department }: Tic
  * and the department if it has an address. What nobody would get otherwise
  * goes to the company.
  */
-const ofStaff = Effect.fnUntraced(function* (notice: StaffNotice, ticket: Ticket | undefined) {
+const ofStaff = Effect.fnUntraced(function* (
+  notice: StaffNotice,
+  ticket: Ticket | undefined,
+  also: ReadonlyArray<AdminId>,
+) {
   const { settings } = yield* Office;
   const told = Array.filter(
     yield* staffWithTheirWork,
     (admin) =>
-      Array.contains(admin.notices, notice) &&
-      grants(admin.role.permissions, noticeNeeds[notice]) &&
-      (ticket === undefined || handles(admin, ticket)),
+      Array.contains(also, admin.id) ||
+      (Array.contains(admin.notices, notice) &&
+        grants(admin.role.permissions, noticeNeeds[notice]) &&
+        (ticket === undefined || handles(admin, ticket))),
   );
   const office = ticket?.department.email ?? (Array.isReadonlyArrayEmpty(told) ? settings.companyEmail : null);
   const reads = { language: settings.language, region: settings.companyCountry, timeZone: null };
@@ -191,7 +196,7 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
     Person: ({ person }) => ofPerson(person),
     Addresses: ({ customerId, to }) => ofAddresses(to, customerId, ticket),
     Prospect: ({ quoteId }) => ofProspect(quoteId),
-    Staff: ({ notice }) => ofStaff(notice, ticket),
+    Staff: ({ also = [], notice }) => ofStaff(notice, ticket, also),
   });
   return Array.dedupeWith(readers, (one, other) => one.address === other.address);
 });

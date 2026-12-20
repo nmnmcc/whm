@@ -38,6 +38,8 @@ export const titles = {
   SplitTicket: "Split a ticket",
   Ticket: "Ticket",
   CannedReplies: "Canned replies",
+  TicketStatuses: "Statuses of tickets",
+  TicketRules: "Rules for tickets",
   Departments: "Departments",
   Announcements: "News",
   Articles: "Help articles",

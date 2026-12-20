@@ -32,8 +32,9 @@ import {
 import * as Post from "../support/mail.ts";
 import * as World from "../support/world.ts";
 
-const filingOf = ({ assignee, service, ...ticket }: StaffTicketView): TicketEdit => ({
-  ...Struct.pick(ticket, ["subject", "departmentId", "status", "priority", "flagged", "copies"]),
+const filingOf = ({ assignee, service, status, ...ticket }: StaffTicketView): TicketEdit => ({
+  ...Struct.pick(ticket, ["subject", "departmentId", "priority", "pinned", "copies"]),
+  status: status.id,
   assigneeId: assignee?.id ?? null,
   serviceId: service?.id ?? null,
 });
@@ -61,7 +62,7 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
         operation(Filing.edit(ticket.id, { ...filing, ...values })).pipe(asAdmin(admin));
       yield* file({});
       assert.lengthOf((yield* staffView(admin, ticket.id)).events, 1);
-      yield* file({ departmentId: sales, flagged: true, subject: "My password is in here" });
+      yield* file({ departmentId: sales, pinned: true, subject: "My password is in here" });
       yield* file({ subject: "Lost" });
       const { events } = yield* staffView(admin, ticket.id);
       const changes = Array.map(events, ({ activity }) => (activity._tag === "TicketEdited" ? activity.changes : []));
@@ -69,12 +70,12 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
         [
           { field: "subject", from: null, to: "Lost" },
           { field: "department", from: "Sales", to: "Desk" },
-          { field: "flagged", from: "Yes", to: null },
+          { field: "pinned", from: "Yes", to: null },
         ],
         [
           { field: "subject", from: null, to: "My password is in here" },
           { field: "department", from: "Desk", to: "Sales" },
-          { field: "flagged", from: null, to: "Yes" },
+          { field: "pinned", from: null, to: "Yes" },
         ],
         [],
       ]);
@@ -206,7 +207,8 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
 
       assert.strictEqual(yield* merge(admin, two.id, one.id), one.id);
       const merged = yield* view(id, two.number);
-      World.isWith(merged, { id: one.id, number: one.number, status: "customer_reply", formerNumbers: [two.number] });
+      World.isWith(merged, { id: one.id, number: one.number, formerNumbers: [two.number] });
+      assert.strictEqual(merged.status.id, "customer_reply");
       assert.strictEqual((yield* staffView(admin, two.id)).id, one.id);
       World.isWith(yield* inquiry(Support.findNamed({ number: two.number })), { id: one.id });
       assert.deepStrictEqual(Array.map(merged.replies, Struct.get("message")), [
@@ -270,7 +272,8 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
       assert.strictEqual(event?.activity._tag, "TicketSplit");
       const [own] = (yield* inquiry(Support.staffList({ search: "A domain" })).pipe(asAdmin(admin))).entries;
       const made = yield* view(id, yield* known(Effect.succeed(own?.number)));
-      World.isWith(made, { subject: "A domain", status: "open", priority: "low" });
+      World.isWith(made, { subject: "A domain", priority: "low" });
+      assert.strictEqual(made.status.id, "open");
       assert.deepStrictEqual(Array.map(made.replies, Struct.get("message")), ["And what does a domain cost?"]);
     }),
   );

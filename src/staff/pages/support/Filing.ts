@@ -9,15 +9,15 @@ import * as Form from "#components/Form";
 import { serviceChoices } from "#components/ServiceChoices";
 import { Words } from "#components/Words";
 import { ActivityId, TicketId } from "#domain/Ids";
-import { DepartmentView, StaffTicketView, TicketEdit } from "#domain/Support";
-import { Priority, TicketStatus } from "#domain/Vocabulary";
+import { StaffTicketView, TicketEdit } from "#domain/Support";
+import { Priority } from "#domain/Vocabulary";
 
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListCustomerServices } from "../customers/Records.ts";
-import { colleaguesIn, isSeenBy } from "./Desk.ts";
+import { Choices, colleaguesIn, departmentsIn, isSeenBy, statusesIn } from "./Desk.ts";
 import { ServicesOf } from "./ServicesOf.ts";
 
 class EditTicket extends UiHttpApi.CommandService<EditTicket>()("staff/EditTicket", {
@@ -57,7 +57,7 @@ export const Filing = Html.component({
     ticket: StaffTicketView,
     /** The last thing of the ticket that the reader knows of. */
     seen: Latest,
-    departments: Schema.Array(DepartmentView),
+    choices: Choices,
   }),
   model: Schema.Null,
   message: Message,
@@ -69,7 +69,7 @@ export const Filing = Html.component({
     update: {
       // Whoever gave the ticket away cannot go on with it here.
       Filed: ($, { departmentId, latest }) =>
-        isSeenBy($.reads.visit.session, $.props.departments, departmentId)
+        isSeenBy($.reads.visit.session, $.props.choices.departments, departmentId)
           ? $.emit(Events.Filed({ latest }))
           : $.run(address.push().pipe(Command.asNoop)),
       Changed: ($, { latest }) => $.emit(Events.Filed({ latest })),
@@ -78,11 +78,13 @@ export const Filing = Html.component({
       const { texts, visit, words } = h.reads;
       const { common, vocabulary } = words.messages;
       const { newTicket, ticket: own, tickets } = texts.support;
-      const { departments, seen, ticket } = h.props;
+      const { choices, seen, ticket } = h.props;
+      const { colleagues, departments, statuses } = choices;
       const { assignee, id: ticketId, requester, service } = ticket;
       const { session } = visit;
       const filing: TicketEdit = {
-        ...Struct.pick(ticket, ["subject", "departmentId", "status", "priority", "flagged", "copies"]),
+        ...Struct.pick(ticket, ["subject", "departmentId", "priority", "pinned", "copies"]),
+        status: ticket.status.id,
         assigneeId: assignee?.id ?? null,
         serviceId: service?.id ?? null,
       };
@@ -100,7 +102,7 @@ export const Filing = Html.component({
               },
               onEmit: { Done: changed },
             }),
-          filing.status !== "closed" &&
+          ticket.status.meaning !== "done" &&
             ChangeButton(h, {
               key: "close",
               props: { subject: { id: ticketId, seen, filing: { ...filing, status: "closed" } }, label: own.close },
@@ -120,10 +122,7 @@ export const Filing = Html.component({
               fields.text(fields.cell("subject"), { label: tickets.subject }),
               fields.select(fields.cell("status"), {
                 label: tickets.state,
-                options: Array.map(TicketStatus.literals, (value) => ({
-                  value,
-                  label: vocabulary.ticketStatus[value],
-                })),
+                options: statusesIn(words, statuses),
               }),
               fields.select(fields.cell("priority"), {
                 label: newTicket.priority,
@@ -132,13 +131,13 @@ export const Filing = Html.component({
               fields.select(department, {
                 label: tickets.department,
                 hint: isSeenBy(session, departments, department.value) ? undefined : own.elsewhere,
-                options: Array.map(departments, ({ id, name }) => ({ value: id, label: words.translate(name) })),
+                options: departmentsIn(words, departments),
               }),
               fields.optionalSelect(fields.cell("assigneeId"), {
                 label: tickets.assignee,
                 none: tickets.nobody,
                 isExpected: true,
-                options: colleaguesIn(departments, session, tickets.me, ...(assignee === null ? [] : [assignee])),
+                options: colleaguesIn(colleagues, session, tickets.me, ...(assignee === null ? [] : [assignee])),
               }),
               requester._tag === "Customer" &&
                 ServicesOf(h, {
@@ -154,7 +153,7 @@ export const Filing = Html.component({
                     ),
                 }),
               fields.lines(fields.cell("copies"), { label: own.copies, hint: own.copiesHint, type: "email" }),
-              fields.checkbox(fields.cell("flagged"), { label: own.flagged }),
+              fields.checkbox(fields.cell("pinned"), { label: own.pinned }),
               fields.submit(common.save),
             );
           },

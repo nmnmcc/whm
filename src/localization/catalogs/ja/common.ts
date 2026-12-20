@@ -28,6 +28,7 @@ const shape: Readonly<Record<Shape, string>> = {
   share: "0 から 100 までのパーセントを入力してください。",
   single_line: "1行で入力してください。",
   slug: "文字と数字、その間のハイフンだけが使えます。",
+  some_action: "実行する内容を 1 つ以上選んでください。",
   some_language: "少なくとも1つの言語で入力してください。",
   some_text: "内容を入力してください。",
   termination_after_suspension: "サービスを終了できるのは、停止した後だけです。",

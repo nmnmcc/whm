@@ -3,6 +3,7 @@
  * they began to work on it, and tells them what others have done since.
  */
 import { Array, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -25,10 +26,11 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { activityText } from "../logs/ActivityText.ts";
 import { Composer } from "./Composer.ts";
-import { ListDepartments } from "./Desk.ts";
+import { choices, choicesLayer } from "./Desk.ts";
 import { Filing } from "./Filing.ts";
 import { Moving } from "./Moving.ts";
 import { Others } from "./Others.ts";
+import { Plans } from "./Plans.ts";
 import { Rewriting } from "./Rewriting.ts";
 
 class RemoveTicket extends UiHttpApi.CommandService<RemoveTicket>()("staff/RemoveTicket", {
@@ -82,7 +84,7 @@ export const Talk = Html.component({
     /** Whether it could not be loaded again. */
     isStale: Schema.Boolean,
     search: Schema.Struct({
-      form: Schema.optionalKey(Schema.Literal("requester")),
+      form: Schema.optionalKey(Schema.Literals(["requester", "plan"])),
       reply: Schema.optionalKey(TicketReplyId),
     }),
   }),
@@ -90,7 +92,7 @@ export const Talk = Html.component({
   model: Schema.Struct({ seen: Latest }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { departments: { query: ListDepartments, args: () => ({}) } },
+  queries: choices,
 })
   .make({
     init: ($) => ({ seen: latestOf($.props.ticket) }),
@@ -124,6 +126,7 @@ export const Talk = Html.component({
       const { ticket: own, tickets } = texts.support;
       const { common, vocabulary } = words.messages;
       const { isStale, search, ticket } = h.props;
+      const { colleagues, departments, statuses } = h.queries;
       const { id, language, requester } = ticket;
       const asking = requester._tag === "Customer" ? (requester.contact ?? requester) : requester;
       const roles = { staff: own.staff, customer: own.customer, guest: own.guest };
@@ -186,7 +189,7 @@ export const Talk = Html.component({
                   .class("row")
                   .children(
                     ticket.priority === "high" && Badge(h, "bad", tickets.high),
-                    ticket.flagged && Badge(h, "warn", tickets.flagged),
+                    ticket.pinned && Badge(h, "warn", tickets.pinned),
                     TicketBadge(h, words, ticket.status),
                   ),
               ),
@@ -242,11 +245,20 @@ export const Talk = Html.component({
                           .attr("href", StaffRoute.Ticket.href({ params: { id }, search: { form: "requester" } }))
                           .children(own.move),
                 ),
-                Loaded(h, words, h.queries.departments, (departments) =>
-                  Filing(h, {
-                    props: { ticket, seen, departments },
-                    onEmit: { Filed: ({ latest }) => Message.Known({ latest }) },
-                  }),
+                Loaded(h, words, AsyncResult.all({ colleagues, departments, statuses }), (offered) =>
+                  h.div.class("stack").children(
+                    Filing(h, {
+                      props: { ticket, seen, choices: offered },
+                      onEmit: { Filed: ({ latest }) => Message.Known({ latest }) },
+                    }),
+                    Plans(h, {
+                      props: { ticketId: id, plans: ticket.plans, choices: offered, isOpen: search.form === "plan" },
+                      onEmit: {
+                        Planned: ({ latest }) => Message.Finished({ latest }),
+                        Dropped: ({ latest }) => Message.Known({ latest }),
+                      },
+                    }),
+                  ),
                 ),
                 requester._tag === "Customer" && Others(h, { props: { customerId: requester.id, ticketId: id } }),
                 h.section.class("card stack").children(
@@ -274,4 +286,4 @@ export const Talk = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListDepartments.layer, RemoveTicket.layer, RemoveReply.layer, FindWaiting.layer]));
+  .pipe(Component.provide([choicesLayer, RemoveTicket.layer, RemoveReply.layer, FindWaiting.layer]));

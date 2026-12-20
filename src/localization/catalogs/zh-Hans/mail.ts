@@ -137,6 +137,13 @@ export const mail: Messages["mail"] = {
       subject: "{{subject}}",
       body: letter("您的请求 {{ticket}} 有新回复：", "{{message}}", given("link", "您可以在此回复：\n{{link}}")),
     },
+    TicketClosed: {
+      subject: "{{subject}}",
+      body: letter(
+        "由于一段时间未收到您的回复，我们已关闭您的请求 {{ticket}}。如果问题尚未解决，直接回复此邮件即可重新打开。",
+        given("link", "您可以在此查看全部消息：\n{{link}}"),
+      ),
+    },
     QuoteDelivered: {
       subject: "报价单 {{quote}}：{{subject}}",
       body: letter(
@@ -162,6 +169,14 @@ export const mail: Messages["mail"] = {
       subject: "{{subject}}",
       body: paragraphs("工单 {{ticket}} 已分配给您。{{customer}} 的最新消息：", "{{message}}", "{{link}}"),
     },
+    StaffTicketRule: {
+      subject: "工单等待处理：{{subject}}（{{rule}}）",
+      body: paragraphs(
+        "工单 {{ticket}} 等待过久（规则“{{rule}}”）。{{customer}} 的最新消息：",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffFailure: {
       subject: "失败：{{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -181,6 +196,7 @@ export const mail: Messages["mail"] = {
     name: "陈晓",
     product: "网站托管 M",
     reason: "逾期未付款",
+    rule: "一天无人回复",
     subject: "关于我的网站的问题",
   },
 };

@@ -4,9 +4,11 @@ import { HttpApiBuilder } from "effect/http-api";
 import { CurrentVisitor } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 
+import * as Automation from "../Automation.ts";
 import * as Filing from "../Filing.ts";
 import { inquiry, operation, withAccount } from "../Operation.ts";
 import * as Support from "../Support.ts";
+import * as TicketStatuses from "../TicketStatuses.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { download, keeping, uploadsOf } from "./Files.ts";
 
@@ -63,6 +65,8 @@ export const StaffTicketsLive = HttpApiBuilder.group(Api, "staffTickets", (handl
     removeReply: ({ params }) => operation(Filing.removeReply(params.id, params.replyId)),
     answer: ({ params, payload }) =>
       keeping(payload, (input, files) => operation(Support.answer(params.id, input, files))),
+    plan: ({ params, payload }) => operation(Automation.plan(params.id, payload)),
+    dropPlan: ({ params }) => operation(Automation.drop(params.id, params.planId)),
     download: ({ params }) => Effect.map(inquiry(Support.staffAttachment(params.id)), download),
   }),
 );
@@ -72,7 +76,16 @@ export const DeskLive = HttpApiBuilder.group(Api, "desk", (handlers) =>
     departments: () => inquiry(Support.departmentList),
     addDepartment: ({ payload }) => operation(Support.addDepartment(payload)),
     editDepartment: ({ params, payload }) => operation(Support.editDepartment(params.id, payload)),
-    removeDepartment: ({ params }) => operation(Support.removeDepartment(params.id)),
+    removeDepartment: ({ params, query }) => operation(Support.removeDepartment(params.id, query)),
+    colleagues: () => inquiry(Support.colleagueList),
+    statuses: () => inquiry(TicketStatuses.list),
+    addStatus: ({ payload }) => operation(TicketStatuses.add(payload)),
+    editStatus: ({ params, payload }) => operation(TicketStatuses.edit(params.id, payload)),
+    removeStatus: ({ params, query }) => operation(TicketStatuses.remove(params.id, query)),
+    rules: () => inquiry(Automation.ruleList),
+    addRule: ({ payload }) => operation(Automation.addRule(payload)),
+    editRule: ({ params, payload }) => operation(Automation.editRule(params.id, payload)),
+    removeRule: ({ params }) => operation(Automation.removeRule(params.id)),
     cannedReplies: () => inquiry(Support.cannedReplyList),
     addCannedReply: ({ payload }) => operation(Support.addCannedReply(payload)),
     editCannedReply: ({ params, payload }) => operation(Support.editCannedReply(params.id, payload)),

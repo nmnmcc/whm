@@ -30,6 +30,7 @@ const shapes = {
   share: "a share of at most all",
   single_line: "a single line",
   slug: "letters, digits and hyphens",
+  some_action: "at least one thing to do",
   some_language: "a text in at least one language",
   some_text: "some text",
   termination_after_suspension: "a termination that follows a suspension",

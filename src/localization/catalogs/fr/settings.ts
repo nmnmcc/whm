@@ -143,8 +143,8 @@ export const settings: Messages["settings"] = {
     },
 
     closeTicketsAfter: {
-      label: "Fermer les tickets traités (heures)",
-      help: "Nombre d’heures après votre réponse où un ticket est fermé si le client ne réagit pas. Laissez ce champ vide pour garder les tickets ouverts.",
+      label: "Fermer les demandes sans réponse (heures)",
+      help: "Nombre d’heures après le dernier message au bout duquel une demande est fermée si le client ne répond pas. Il en est averti par e-mail. Cela vaut pour les demandes dont le statut indique qu’elles attendent le client. Laissez ce champ vide pour garder les demandes ouvertes.",
     },
     latestMessageFirst: {
       label: "Message le plus récent en premier",

@@ -18,6 +18,7 @@ import {
 import { Schema } from "effect";
 
 import type {
+  ActivityId,
   AdminId,
   AnnouncementId,
   ArticleId,
@@ -31,13 +32,27 @@ import type {
   ServerId,
   ServiceId,
   TicketId,
+  TicketPlanId,
   TicketReplyId,
+  TicketRuleId,
 } from "#domain/Ids";
+import { Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import type { TicketNumber } from "#domain/Support";
 import { Email } from "#domain/Text";
+import type { TicketStatusId } from "#domain/TicketStatus";
 import { TranslatedBody, TranslatedLine, TranslatedNotes } from "#domain/Translated";
-import { IssueKind, IssueStatus, type Notation, Priority, ReplyAuthor, TicketStatus } from "#domain/Vocabulary";
+import {
+  type Hue,
+  IssueKind,
+  IssueStatus,
+  type Notation,
+  PlanLimit,
+  PlanState,
+  Priority,
+  ReplyAuthor,
+  TicketMeaning,
+} from "#domain/Vocabulary";
 
 import { id, instant, json } from "../columns.ts";
 import { servers } from "./catalog.ts";
@@ -49,7 +64,9 @@ export const issueKind = pgEnum("issue_kind", IssueKind.literals);
 export const issueStatus = pgEnum("issue_status", IssueStatus.literals);
 export const priority = pgEnum("priority", Priority.literals);
 export const replyAuthor = pgEnum("reply_author", ReplyAuthor.literals);
-export const ticketStatus = pgEnum("ticket_status", TicketStatus.literals);
+export const ticketMeaning = pgEnum("ticket_meaning", TicketMeaning.literals);
+export const planLimit = pgEnum("plan_limit", PlanLimit.literals);
+export const planState = pgEnum("plan_state", PlanState.literals);
 
 /** Receives tickets, also those that arrive as mail to its address. */
 export const departments = snakeCase.table(
@@ -84,6 +101,36 @@ export const adminDepartments = snakeCase.table(
   (t) => [primaryKey({ columns: [t.adminId, t.departmentId] })],
 );
 
+/** What can be the matter with a ticket. Those that whm gives by itself have words for names, and always exist. */
+export const ticketStatuses = snakeCase.table(
+  "ticket_statuses",
+  {
+    id: text()
+      .$type<TicketStatusId>()
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    name: json(TranslatedNotes).notNull(),
+    hue: text().$type<Hue>(),
+    meaning: ticketMeaning().notNull(),
+    position: integer().notNull().default(0),
+  },
+  (t) => [
+    check(
+      "ticket_statuses_name",
+      sql`${t.id} in ('open', 'customer_reply', 'answered', 'closed') or ${t.name} <> '{}'`,
+    ),
+    check(
+      "ticket_statuses_meaning",
+      sql`case ${t.id}
+        when 'open' then ${t.meaning} = 'waiting'
+        when 'customer_reply' then ${t.meaning} = 'waiting'
+        when 'answered' then ${t.meaning} in ('resting', 'held')
+        when 'closed' then ${t.meaning} = 'done'
+        else true end`,
+    ),
+  ],
+);
+
 /** A conversation opened by a customer, a contact, or a guest of whom only name and address are known. */
 export const tickets = snakeCase.table(
   "tickets",
@@ -115,9 +162,14 @@ export const tickets = snakeCase.table(
     /** The language the requester writes in. */
     language: text().$type<Language>().notNull(),
     subject: text().notNull(),
-    status: ticketStatus().notNull().default("open"),
+    status: text()
+      .$type<TicketStatusId>()
+      .notNull()
+      .default("open")
+      .references(() => ticketStatuses.id),
     priority: priority().notNull().default("medium"),
-    flagged: boolean().notNull().default(false),
+    /** Whether it stands at the top of the list. */
+    pinned: boolean().notNull().default(false),
     lastReplyAt: instant().notNull(),
     createdAt: instant()
       .notNull()
@@ -127,9 +179,7 @@ export const tickets = snakeCase.table(
     unique().on(t.number),
     index().on(t.customerId, t.lastReplyAt),
     index().on(t.guestEmail),
-    index("tickets_open")
-      .on(t.status, t.lastReplyAt)
-      .where(sql`${t.status} <> 'closed'`),
+    index().on(t.status, t.lastReplyAt),
     check(
       "tickets_requester",
       sql`case when ${t.customerId} is null
@@ -218,6 +268,138 @@ export const attachments = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [index().on(t.replyId), unique().on(t.storedAs)],
+);
+
+/** What a rule or a plan does with a ticket. Those who are gone cannot be given any, which the two see in their own ways. */
+const action = () => ({
+  departmentId: uuid()
+    .$type<DepartmentId>()
+    .references(() => departments.id),
+  status: text()
+    .$type<TicketStatusId>()
+    .references(() => ticketStatuses.id),
+  priority: priority(),
+  pinned: boolean(),
+  note: text().notNull(),
+  answer: text().notNull(),
+});
+
+/** What is done with every ticket that is left waiting for too long. */
+export const ticketRules = snakeCase.table(
+  "ticket_rules",
+  {
+    id: id<TicketRuleId>(),
+    name: text().notNull(),
+    priorities: json(Schema.Array(Priority)).notNull(),
+    silentMinutes: integer().notNull(),
+    ...action(),
+    /** Somebody to whom a rule gives tickets cannot be deleted before that is settled. */
+    assigneeId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id),
+    tellsDepartment: boolean().notNull(),
+    /** Tickets that are older are not its matter. */
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [check("ticket_rules_silent_minutes", sql`${t.silentMinutes} > 0`)],
+);
+
+const ofRule = () =>
+  uuid()
+    .$type<TicketRuleId>()
+    .notNull()
+    .references(() => ticketRules.id, { onDelete: "cascade" });
+
+/**
+ * The departments that a rule is about. One of them cannot be deleted without
+ * another in its place, as a rule without any is about all.
+ */
+export const ticketRuleDepartments = snakeCase.table(
+  "ticket_rule_departments",
+  {
+    ruleId: ofRule(),
+    departmentId: uuid()
+      .$type<DepartmentId>()
+      .notNull()
+      .references(() => departments.id),
+  },
+  (t) => [primaryKey({ columns: [t.ruleId, t.departmentId] })],
+);
+
+/** The statuses that a rule is about. */
+export const ticketRuleStatuses = snakeCase.table(
+  "ticket_rule_statuses",
+  {
+    ruleId: ofRule(),
+    status: text()
+      .$type<TicketStatusId>()
+      .notNull()
+      .references(() => ticketStatuses.id),
+  },
+  (t) => [primaryKey({ columns: [t.ruleId, t.status] })],
+);
+
+/** Who gets a mail when a rule has done something. */
+export const ticketRuleReaders = snakeCase.table(
+  "ticket_rule_readers",
+  {
+    ruleId: ofRule(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .notNull()
+      .references(() => admins.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.ruleId, t.adminId] })],
+);
+
+/** The tickets with which a rule is done, until somebody writes in them again. */
+export const ticketRuleRuns = snakeCase.table(
+  "ticket_rule_runs",
+  {
+    ruleId: ofRule(),
+    ticketId: uuid()
+      .$type<TicketId>()
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.ruleId, t.ticketId] }), index().on(t.ticketId)],
+);
+
+/** What is done once with one ticket. */
+export const ticketPlans = snakeCase.table(
+  "ticket_plans",
+  {
+    id: id<TicketPlanId>(),
+    ticketId: uuid()
+      .$type<TicketId>()
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+    /** Who has planned it, and writes what is written then. */
+    plannerId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    dueAt: instant().notNull(),
+    limit: planLimit().notNull(),
+    /** The last thing that had happened to the ticket when it was planned. */
+    since: uuid().$type<ActivityId>().notNull(),
+    ...action(),
+    assigneeId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    state: planState().notNull().default("planned"),
+    /** When it was tried first, if it did not work at once. */
+    triedAt: instant(),
+    trouble: json(Trouble),
+  },
+  (t) => [
+    index().on(t.ticketId, t.dueAt),
+    index("ticket_plans_open")
+      .on(t.dueAt)
+      .where(sql`${t.state} = 'planned'`),
+    check("ticket_plans_failed", sql`${t.state} <> 'failed' or ${t.trouble} is not null`),
+  ],
 );
 
 /** An answer staff can insert. */

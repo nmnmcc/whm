@@ -10,6 +10,7 @@ import { NotFound } from "#domain/Errors";
 import type { AdminId, TicketId, TicketReplyId } from "#domain/Ids";
 import type { TicketEditInput, TicketMerger, TicketOwner, TicketSplit } from "#domain/Support";
 import { TicketField } from "#domain/Vocabulary";
+import { statusName } from "#localization/Statuses";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -26,26 +27,29 @@ import {
   ownerOf,
   referenceOf,
   seenBy,
+  state as stateShown,
   tellRequester,
   type Ticket,
   update,
 } from "./Support.ts";
 
-const { emailLogs, ticketAliases, ticketReplies, tickets } = tables;
+const { emailLogs, ticketAliases, ticketPlans, ticketReplies, tickets } = tables;
 
 type Described = Readonly<Record<TicketField, string | null>>;
 
 /** What each part of a ticket says, in the words of the operator. */
 const described = Effect.fnUntraced(function* (id: TicketId) {
   const { read } = yield* Database;
-  const { format, messages, translate } = yield* officeWording;
+  const wording = yield* officeWording;
+  const { format, messages, translate } = wording;
   const { report, vocabulary } = messages;
   const named = { columns: { name: true } } as const;
-  const { assignee, contact, copies, customer, department, flagged, guestName, priority, service, status, subject } =
+  const { assignee, contact, copies, customer, department, guestName, pinned, priority, service, state, subject } =
     yield* known(
       read.query.tickets.findFirst({
         where: { id },
         with: {
+          state: stateShown,
           assignee: named,
           contact: named,
           customer: named,
@@ -60,12 +64,12 @@ const described = Effect.fnUntraced(function* (id: TicketId) {
     requester: contact?.name ?? customer?.name ?? guestName,
     subject,
     department: translate(department.name),
-    status: vocabulary.ticketStatus[status],
+    status: statusName(wording, state),
     priority: vocabulary.priority[priority],
     assignee: assignee?.name ?? null,
     service: product === null || domain === null ? product : messages.invoice.named(product, format.host(domain)),
     copies: Array.isReadonlyArrayNonEmpty(copies) ? format.list(copies) : null,
-    flagged: flagged ? report.answer.yes : null,
+    pinned: pinned ? report.answer.yes : null,
   } satisfies Described;
 });
 
@@ -86,7 +90,7 @@ export const changing = Effect.fnUntraced(function* <A, E, R>(ticket: Ticket, ch
 });
 
 /** Tells an administrator that a colleague has given them a ticket, if they want such mails. */
-const tellAssignee = Effect.fnUntraced(function* (ticketId: TicketId, assigneeId: AdminId) {
+export const tellAssignee = Effect.fnUntraced(function* (ticketId: TicketId, assigneeId: AdminId) {
   const { read } = yield* Database;
   const { notices } = yield* asked(
     read.query.admins.findFirst({ where: { id: assigneeId }, columns: { notices: true } }),
@@ -278,6 +282,7 @@ export const merge = Effect.fn("Filing.merge")(function* ({ tickets: ids }: Tick
       );
       yield* writer.update(ticketAliases).set({ accessKey: null }).where(inArray(ticketAliases.ticketId, strangers));
       yield* writer.update(ticketAliases).set({ ticketId: id }).where(inArray(ticketAliases.ticketId, formerIds));
+      yield* writer.update(ticketPlans).set({ ticketId: id }).where(inArray(ticketPlans.ticketId, formerIds));
       yield* writer.delete(tickets).where(inArray(tickets.id, formerIds));
       yield* writer.insert(ticketAliases).values(
         Array.map(others, (other) => ({
@@ -299,7 +304,7 @@ export const merge = Effect.fn("Filing.merge")(function* ({ tickets: ids }: Tick
           Option.getOrNull,
         ),
         copies: Array.dedupe(Array.flatMap(all, Struct.get("copies"))),
-        flagged: Array.some(all, Struct.get("flagged")),
+        pinned: Array.some(all, Struct.get("pinned")),
       });
       yield* audit(
         { _tag: "TicketsMerged", ...referenceOf(ticket), merged: Array.map(others, Struct.get("number")) },

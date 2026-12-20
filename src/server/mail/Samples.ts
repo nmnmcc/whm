@@ -39,6 +39,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     product: sample.product,
     quote: "Q-1024",
     reason: sample.reason,
+    rule: sample.rule,
     server: "server1.example.net",
     subject: sample.subject,
     task: messages.vocabulary.task.create,

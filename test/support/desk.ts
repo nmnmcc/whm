@@ -2,16 +2,25 @@
 import { Array, DateTime, Effect, Predicate, type Redacted, Ref, Schema, Stream, String, Struct } from "effect";
 
 import { Refused } from "#domain/Errors";
-import type { AdminId, CustomerId, DepartmentId, ServiceId, TicketId } from "#domain/Ids";
+import {
+  type AdminId,
+  type CustomerId,
+  type DepartmentId,
+  OwnTicketStatusId,
+  type ServiceId,
+  type TicketId,
+} from "#domain/Ids";
 import type { Recipient } from "#domain/Job";
 import type { DepartmentInput, GuestTicketInput, StaffReplyInput, TicketNumber } from "#domain/Support";
 import { Email } from "#domain/Text";
+import type { TicketMeaning } from "#domain/Vocabulary";
 import { Actor, type ActorKind } from "#server/Actor";
 import { Storage, type Upload } from "#server/Attachments";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Support from "#server/Support";
+import * as TicketStatuses from "#server/TicketStatuses";
 
 import * as World from "./world.ts";
 
@@ -157,6 +166,11 @@ export const reply = (id: CustomerId, ticket: TicketNumber, message = "Still not
 
 export const answer = (admin: AdminId, ticket: TicketId, values: Partial<StaffReplyInput> = {}) =>
   operation(Support.answer(ticket, { message: "It works now.", ...values }, [])).pipe(asAdmin(admin));
+
+export const addStatus = (name: string, meaning: TicketMeaning) =>
+  Effect.map(operation(TicketStatuses.add({ name: { en: name }, hue: null, meaning, position: 9 })), (id) =>
+    OwnTicketStatusId.make(id),
+  );
 
 export const view = (id: CustomerId, ticket: TicketNumber) =>
   inquiry(ofAccount(id)(Support.asCustomer(Support.view(ticket))));

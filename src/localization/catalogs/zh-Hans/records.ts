@@ -73,6 +73,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   settings: "设置",
   taxRule: "税务规则",
   template: "邮件模板",
+  ticketRule: "工单规则",
+  ticketStatus: "工单状态",
   tld: "域名后缀",
 };
 
@@ -154,6 +156,14 @@ export const activity: Messages["activity"] = (format) => ({
   TicketSplit: ({ ticket, into }) => `将工单 ${ticket} 的部分消息拆分为新工单 ${into}`,
   TicketMessageEdited: ({ ticket }) => `修改工单 ${ticket} 中的一条消息`,
   TicketMessageDeleted: ({ ticket }) => `删除工单 ${ticket} 中的一条消息`,
+  TicketRuled: ({ rule, ticket }) => `对工单 ${ticket} 执行了规则“${rule}”`,
+  TicketPlanned: ({ ticket }) => `为工单 ${ticket} 安排了计划操作`,
+  TicketPlanSettled: ({ state, ticket }) =>
+    ({
+      done: `执行了工单 ${ticket} 的计划操作`,
+      dropped: `取消了工单 ${ticket} 的计划操作`,
+      failed: `工单 ${ticket} 的计划操作失败`,
+    })[state],
   TicketClosed: ({ ticket }) => `关闭工单 ${ticket}`,
   AccountCreated: () => "创建账户",
   AccountClosed: () => "关闭账户",
@@ -181,4 +191,6 @@ export const installation: Messages["installation"] = {
   full: "完全访问权限",
   support: "技术支持",
   billing: "账单与付款",
+  onHold: "搁置",
+  inProgress: "处理中",
 };

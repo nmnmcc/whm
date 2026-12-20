@@ -156,6 +156,13 @@ export const mail: Messages["mail"] = {
         given("link", "Hier können Sie darauf antworten:\n{{link}}"),
       ),
     },
+    TicketClosed: {
+      subject: "{{subject}}",
+      body: letter(
+        "wir haben seit einiger Zeit nichts mehr von Ihnen gehört und Ihre Anfrage {{ticket}} deshalb geschlossen. Ist noch etwas offen, antworten Sie einfach auf diese E-Mail. Damit öffnen Sie die Anfrage wieder.",
+        given("link", "Hier finden Sie alle Nachrichten:\n{{link}}"),
+      ),
+    },
     QuoteDelivered: {
       subject: "Angebot {{quote}}: {{subject}}",
       body: letter(
@@ -187,6 +194,14 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffTicketRule: {
+      subject: "Anfrage wartet: {{subject}} ({{rule}})",
+      body: paragraphs(
+        "Die Anfrage {{ticket}} wartet zu lange. Gefunden hat sie die Regel „{{rule}}“. Die letzte Nachricht, von {{customer}}:",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffFailure: {
       subject: "Fehlgeschlagen: {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -207,6 +222,7 @@ export const mail: Messages["mail"] = {
     name: "Kim Schneider",
     product: "Webhosting M",
     reason: "Zahlung überfällig",
+    rule: "Seit einem Tag ohne Antwort",
     subject: "Frage zu meiner Website",
   },
 };

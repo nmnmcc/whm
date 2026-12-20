@@ -25,10 +25,12 @@ for. whm does not sign mails itself.
 | Service ready, Service suspended, Service active again                    | The panel has done it                                            |
 | Domain registered, Domain transferred, Domain renewed                     | The registrar has done it                                        |
 | Request received, Reply to a ticket                                       | A ticket was opened, staff answered                              |
+| Ticket closed without an answer                                           | [Nobody has answered staff](support.md#silent-tickets)           |
 | Quote                                                                     | Staff sent it                                                    |
 | Commission paid out                                                       | A commission became credit                                       |
 | To staff: new order, To staff: message in a ticket, To staff: failed task | Somebody should look                                             |
 | To staff: ticket given to someone                                         | A colleague has chosen who looks after a ticket                  |
+| To staff: ticket left waiting                                             | [A rule](support.md#tickets-left-waiting) says so                |
 
 **Customers** get mails in their language. **Contacts** get copies of the kinds that are chosen for them: general, invoices,
 services, domains and support. Mails with a link to a password go to the person alone.

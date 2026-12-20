@@ -78,6 +78,12 @@ export const pages = {
   Departments: Component.lazy("Departments", () =>
     import("./pages/support/Departments.ts").then((file) => file.Departments),
   ),
+  TicketStatuses: Component.lazy("TicketStatuses", () =>
+    import("./pages/support/TicketStatuses.ts").then((file) => file.TicketStatuses),
+  ),
+  TicketRules: Component.lazy("TicketRules", () =>
+    import("./pages/support/TicketRules.ts").then((file) => file.TicketRules),
+  ),
   Announcements: Component.lazy("Announcements", () =>
     import("./pages/content/Announcements.ts").then((file) => file.Announcements),
   ),
@@ -203,6 +209,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     SplitTicket: (route) => pages.SplitTicket(h, of(route)),
     CannedReplies: (route) => pages.CannedReplies(h, of(route)),
     Departments: (route) => pages.Departments(h, of(route)),
+    TicketStatuses: (route) => pages.TicketStatuses(h, of(route)),
+    TicketRules: (route) => pages.TicketRules(h, of(route)),
     Announcements: (route) => pages.Announcements(h, of(route)),
     Articles: (route) => pages.Articles(h, of(route)),
     NewArticle: (route) => pages.NewArticle(h, of(route)),

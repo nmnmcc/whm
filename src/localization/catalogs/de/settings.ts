@@ -140,8 +140,8 @@ export const settings: Messages["settings"] = {
     },
 
     closeTicketsAfter: {
-      label: "Beantwortete Anfragen schließen (Stunden)",
-      help: "Wie viele Stunden nach Ihrer Antwort eine Anfrage geschlossen wird, wenn keine Rückmeldung kommt. Lassen Sie das Feld leer, um Anfragen offen zu lassen.",
+      label: "Anfragen ohne Rückmeldung schließen (Stunden)",
+      help: "Wie viele Stunden nach der letzten Nachricht eine Anfrage geschlossen wird, wenn keine Rückmeldung kommt. Darüber geht eine E-Mail an die Kundschaft. Das gilt für Anfragen mit einem Status, der auf die Kundschaft wartet. Lassen Sie das Feld leer, um Anfragen offen zu lassen.",
     },
     latestMessageFirst: {
       label: "Neueste Nachricht zuerst",

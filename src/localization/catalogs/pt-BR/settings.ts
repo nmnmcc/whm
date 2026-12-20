@@ -140,8 +140,8 @@ export const settings: Messages["settings"] = {
     },
 
     closeTicketsAfter: {
-      label: "Fechar chamados respondidos (horas)",
-      help: "Quantas horas após a sua resposta um chamado é fechado se o cliente não responder. Deixe em branco para manter os chamados abertos.",
+      label: "Encerrar chamados sem resposta (horas)",
+      help: "Quantas horas após a última mensagem um chamado é encerrado se o cliente não responder. O cliente recebe um e-mail sobre isso. Vale para chamados cujo status indica que aguardam o cliente. Deixe em branco para manter os chamados abertos.",
     },
     latestMessageFirst: {
       label: "Mensagem mais recente primeiro",

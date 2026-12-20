@@ -30,6 +30,8 @@ import type {
   OptionKind,
   OrderStatus,
   PayType,
+  PlanLimit,
+  PlanState,
   Permission,
   Priority,
   ProductKind,
@@ -37,7 +39,8 @@ import type {
   ServiceStatus,
   Setup,
   TicketField,
-  TicketStatus,
+  TicketMeaning,
+  UsualTicketStatus,
 } from "#domain/Vocabulary";
 
 import type { Common } from "./catalogs/en/common.ts";
@@ -135,7 +138,10 @@ export interface Vocabulary {
   readonly cancelKind: Names<CancelKind>;
   readonly domainKind: Names<DomainKind>;
   readonly domainStatus: Names<DomainStatus>;
-  readonly ticketStatus: Names<TicketStatus>;
+  readonly ticketStatus: Names<UsualTicketStatus>;
+  readonly ticketMeaning: Names<TicketMeaning>;
+  readonly planLimit: Names<PlanLimit>;
+  readonly planState: Names<PlanState>;
   /** What staff can change about a ticket. */
   readonly ticketField: Names<TicketField>;
   readonly priority: Names<Priority>;
@@ -162,7 +168,7 @@ export interface MailWords {
   /** Says why someone gets news and offers. The link that stops them follows. */
   readonly unsubscribe: string;
   /** Made-up words for a look at a template. */
-  readonly sample: Names<"customer" | "message" | "name" | "product" | "reason" | "subject">;
+  readonly sample: Names<"customer" | "message" | "name" | "product" | "reason" | "rule" | "subject">;
 }
 
 /** A rule of the operator in a form. */
@@ -200,8 +206,14 @@ export interface Messages {
   readonly invoice: InvoiceWords;
   readonly document: DocumentWords;
   readonly report: ReportWords;
-  /** The names of what a new installation begins with: the role that may do everything, and two departments. */
-  readonly installation: { readonly full: string; readonly support: string; readonly billing: string };
+  /** The names of what a new installation begins with: the role that may do everything, two departments, and two statuses of tickets. */
+  readonly installation: {
+    readonly full: string;
+    readonly support: string;
+    readonly billing: string;
+    readonly onHold: string;
+    readonly inProgress: string;
+  };
   /** The rules of the operator. */
   readonly settings: {
     readonly section: Names<Section>;

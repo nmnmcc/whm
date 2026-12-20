@@ -77,6 +77,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   settings: "paramètres",
   taxRule: "règle de taxe",
   template: "modèle d’e-mail",
+  ticketRule: "règle pour les demandes",
+  ticketStatus: "statut de demande",
   tld: "extension de domaine",
 };
 
@@ -167,6 +169,14 @@ export const activity: Messages["activity"] = (format) => ({
   TicketSplit: ({ ticket, into }) => `Déplacement de messages de la demande ${ticket} vers la nouvelle demande ${into}`,
   TicketMessageEdited: ({ ticket }) => `Modification d’un message de la demande ${ticket}`,
   TicketMessageDeleted: ({ ticket }) => `Suppression d’un message de la demande ${ticket}`,
+  TicketRuled: ({ rule, ticket }) => `Application de la règle « ${rule} » à la demande ${ticket}`,
+  TicketPlanned: ({ ticket }) => `Action planifiée pour la demande ${ticket}`,
+  TicketPlanSettled: ({ state, ticket }) =>
+    ({
+      done: `Exécution de l’action planifiée pour la demande ${ticket}`,
+      dropped: `Abandon de l’action planifiée pour la demande ${ticket}`,
+      failed: `Échec de l’action planifiée pour la demande ${ticket}`,
+    })[state],
   TicketClosed: ({ ticket }) => `Fermeture de la demande ${ticket}`,
   AccountCreated: () => "Création du compte",
   AccountClosed: () => "Fermeture du compte",
@@ -200,4 +210,6 @@ export const installation: Messages["installation"] = {
   full: "Accès complet",
   support: "Assistance",
   billing: "Facturation",
+  onHold: "En suspens",
+  inProgress: "En cours",
 };

@@ -31,6 +31,7 @@ const shape: Readonly<Record<Shape, string>> = {
   share: "Digite uma porcentagem de 0 a 100.",
   single_line: "Só é possível usar uma linha aqui.",
   slug: "Use apenas letras e números, com hifens entre eles.",
+  some_action: "Escolha pelo menos uma ação.",
   some_language: "Preencha em pelo menos um idioma.",
   some_text: "Escreva alguma coisa, por favor.",
   termination_after_suspension: "Um serviço só pode ser encerrado depois de suspenso.",

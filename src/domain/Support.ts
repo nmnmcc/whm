@@ -2,6 +2,7 @@
 import { Array, Option, pipe, Schema, String } from "effect";
 
 import { Activity } from "./Activity.ts";
+import { TicketPlanView } from "./Automation.ts";
 import {
   ActivityId,
   AdminId,
@@ -18,8 +19,9 @@ import { Language } from "./Language.ts";
 import { expects } from "./Problem.ts";
 import { GroupName, ServiceName } from "./Reference.ts";
 import { Body, Email, Line, OptionalLine } from "./Text.ts";
+import { TicketStatus, TicketStatusId } from "./TicketStatus.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
-import { ActorKind, Notation, Priority, ReplyAuthor, TicketStatus } from "./Vocabulary.ts";
+import { ActorKind, Notation, Priority, ReplyAuthor, TicketMeaning } from "./Vocabulary.ts";
 
 /** Characters that nobody takes for one another. */
 export const numberAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -112,7 +114,7 @@ export const StaffReplyInput = Schema.Struct({
   /** A note that only staff see. */
   internal: Schema.optionalKey(Schema.Boolean),
   /** What becomes of the ticket. Left out, an answer makes it answered and a note changes nothing. */
-  status: Schema.optionalKey(TicketStatus),
+  status: Schema.optionalKey(TicketStatusId),
 });
 export type StaffReplyInput = typeof StaffReplyInput.Type;
 
@@ -122,10 +124,11 @@ export const TicketEdit = Schema.Struct({
   /** The service of the customer that it is about. */
   serviceId: Schema.NullOr(ServiceId),
   departmentId: DepartmentId,
-  status: TicketStatus,
+  status: TicketStatusId,
   priority: Priority,
   assigneeId: Schema.NullOr(AdminId),
-  flagged: Schema.Boolean,
+  /** Whether it stands at the top of the list. */
+  pinned: Schema.Boolean,
   /** Who gets a copy of each answer and may answer by mail. */
   copies: Schema.Array(Email).check(
     Schema.isMaxLength(20),
@@ -226,14 +229,16 @@ export const Requester = Schema.TaggedUnion({
 });
 export type Requester = typeof Requester.Type;
 
-const Colleague = Schema.Struct({ id: AdminId, name: Schema.String });
+/** Someone who works on tickets. */
+export const Colleague = Schema.Struct({ id: AdminId, name: Schema.String });
+export type Colleague = typeof Colleague.Type;
 
 /** A line in the list of tickets that staff work on. */
 export const StaffTicketEntry = Schema.Struct({
   ...TicketEntry.fields,
   requester: Requester,
   assignee: Schema.NullOr(Colleague),
-  flagged: Schema.Boolean,
+  pinned: Schema.Boolean,
 });
 export type StaffTicketEntry = typeof StaffTicketEntry.Type;
 
@@ -266,14 +271,16 @@ export const StaffTicketView = Schema.Struct({
   replies: Schema.Array(StaffReplyView),
   /** What happened to it, the latest first. */
   events: Schema.Array(TicketEvent),
+  /** What is to happen to it later, or was. */
+  plans: Schema.Array(TicketPlanView),
 });
 export type StaffTicketView = typeof StaffTicketView.Type;
 
 export const TicketFilter = Schema.Struct({
   /** Part of a subject, a name or an address, or a number. */
   search: Schema.optionalKey(OptionalLine),
-  /** `pending` stands for every ticket that is not closed, `waiting` for those where the next word is with the staff. */
-  status: Schema.optionalKey(Schema.Literals([...TicketStatus.literals, "pending", "waiting"])),
+  /** `pending` stands for every ticket that is not done, `waiting` for those where the next word is with the staff. */
+  status: Schema.optionalKey(Schema.Union([Schema.Literals(["pending", "waiting"]), TicketStatusId])),
   departmentId: Schema.optionalKey(DepartmentId),
   customerId: Schema.optionalKey(CustomerId),
   assigneeId: Schema.optionalKey(AdminId),
@@ -282,7 +289,7 @@ export const TicketFilter = Schema.Struct({
 export type TicketFilter = typeof TicketFilter.Type;
 
 /** How many tickets have a status. */
-export const TicketCount = Schema.Struct({ status: TicketStatus, count: Schema.Int });
+export const TicketCount = Schema.Struct({ status: TicketStatusId, meaning: TicketMeaning, count: Schema.Int });
 
 /** A department that someone can write to. */
 export const DepartmentChoice = Schema.Struct({

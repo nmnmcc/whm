@@ -27,6 +27,8 @@ export const rule: Messages["rule"] = {
   welcome_templates_name_taken: "同じ名前の開設案内メールがすでにあります。",
   categories_tree: "カテゴリーをそれ自身の中に置くことはできません。",
   departments_email_taken: "このアドレスは別の部署の受信に使用されています。",
+  ticket_statuses_name: "ステータスには名前が必要です。",
+  ticket_statuses_meaning: "whm が自動で設定するステータスのため、意味は変更できません。",
   domains_name_taken: "このドメインはすでに当システムに登録されています。",
   cancel_requests_one_open: "このサービスの解約はすでに申請されています。",
   affiliates_one_per_customer: "このアカウントはすでにアフィリエイトプログラムに参加しています。",

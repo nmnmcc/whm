@@ -77,8 +77,8 @@ export const settings: Messages["settings"] = {
     minimumPayout: { label: "最低提取金額", help: "佣金達到此金額後，客戶才能提取。以預設貨幣計算。" },
 
     closeTicketsAfter: {
-      label: "關閉已回覆的工單（小時）",
-      help: "您回覆後，客戶多少小時沒有回應便關閉工單。留空則不自動關閉。",
+      label: "關閉無回應的工單（小時）",
+      help: "最後一則訊息之後，客戶多少小時沒有回應便關閉工單，並以電子郵件通知客戶。適用於狀態表示等待客戶的工單。留空則不自動關閉。",
     },
     latestMessageFirst: {
       label: "最新訊息在前",

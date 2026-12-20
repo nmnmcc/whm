@@ -10,6 +10,7 @@ import type { DomainId, InvoiceId, ServiceId } from "#domain/Ids";
 import { Job, type ServiceJob, type Trouble } from "#domain/Job";
 
 import { Actor, system } from "./Actor.ts";
+import * as Automation from "./Automation.ts";
 import * as Daily from "./Daily.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -22,6 +23,7 @@ import { Postman } from "./Postman.ts";
 import * as Provisioning from "./Provisioning.ts";
 import * as Registration from "./Registration.ts";
 import * as Services from "./Services.ts";
+import { troubleOf } from "./Trouble.ts";
 
 /** Parts of the daily work failed. The whole may run again. */
 class Unfinished extends Schema.TaggedError<Unfinished, { readonly brand: unique symbol }>()("Unfinished", {
@@ -74,17 +76,16 @@ type Verdict =
 const judge = (job: Job, cause: Cause.Cause<unknown>): Verdict => {
   const error = Option.getOrUndefined(Cause.findErrorOption(cause));
   if (Schema.is(NotFound)(error)) return { _tag: "Settled" };
+  const trouble = troubleOf(cause);
   if (Schema.is(Refused)(error)) {
-    const { rule, detail = null } = error;
-    const trouble: Trouble = { _tag: "Rule", rule, detail };
+    const { rule } = error;
     const isSettled = Array.contains(settled, rule) && (rule !== "gateway_disabled" || job._tag === "Charge");
     return isSettled ? { _tag: "Settled" } : { _tag: rule === "action_in_progress" ? "Again" : "GivenUp", trouble };
   }
   if (Schema.is(ModuleError)(error)) {
-    const trouble: Trouble = { _tag: "Elsewhere", detail: error.detail };
     return { _tag: error.reason === "Unreachable" ? "Again" : "GivenUp", trouble };
   }
-  return { _tag: "Again", trouble: { _tag: "Fault", detail: Cause.pretty(cause) } };
+  return { _tag: "Again", trouble };
 };
 
 /** What a job is about, in a word that staff know it by. */
@@ -172,10 +173,13 @@ export const layer = Layer.effectDiscard(
       (lane) => Effect.forkScoped(work(lane)),
       { discard: true },
     );
-    yield* orderDaily.pipe(
-      Effect.catchCause((cause) => Effect.logError("The daily work was not ordered", cause)),
-      Effect.repeat(Schedule.spaced(Duration.minutes(1))),
-      Effect.forkScoped,
+    yield* Effect.forEach(
+      [
+        orderDaily.pipe(Effect.catchCause((cause) => Effect.logError("The daily work was not ordered", cause))),
+        Automation.run,
+      ],
+      (minutely) => minutely.pipe(Effect.repeat(Schedule.spaced(Duration.minutes(1))), Effect.forkScoped),
+      { discard: true },
     );
   }),
 );

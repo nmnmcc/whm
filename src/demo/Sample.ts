@@ -6,6 +6,7 @@ import { Array, DateTime, Effect, Redacted, Schema, Struct } from "effect";
 
 import { CustomerEdit, GroupInput, Registration } from "#domain/Accounts";
 import { AddonInput } from "#domain/Addons";
+import { noAction, TicketPlanInput, TicketRuleInput } from "#domain/Automation";
 import * as CalendarDate from "#domain/CalendarDate";
 import { AnnouncementInput, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
 import { CurrencyInput } from "#domain/Currencies";
@@ -508,6 +509,14 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   });
   yield* visitor.customer.affiliate.join();
 
+  yield* office.staff.desk.addRule({
+    payload: yield* given(TicketRuleInput, {
+      name: "Nobody has answered for four hours",
+      when: { departmentIds: [], statuses: ["open", "customer_reply"], priorities: [], silentMinutes: 240 },
+      does: { ...noAction, priority: "high", note: "This one has waited **too long**." },
+      tells: { adminIds: [], department: true },
+    }),
+  });
   const ticket = yield* visitor.customer.tickets.open({
     payload: yield* written(TicketInput, {
       departmentId,
@@ -519,7 +528,10 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   });
   yield* office.staff.staffTickets.answer({
     params: { id: ticket.id },
-    payload: yield* written(StaffReplyInput, { message: "Ja, gern. Suchen Sie einfach danach im Shop." }),
+    payload: yield* written(StaffReplyInput, {
+      message:
+        "Ja, gern. Suchen Sie einfach im Shop danach:\n\n- `töchter.de` ist noch frei,\n- `toechter.de` ist **vergeben**.",
+    }),
   });
   yield* office.staff.staffTickets.answer({
     params: { id: ticket.id },
@@ -528,6 +540,14 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   yield* visitor.customer.tickets.reply({
     params: { number: ticket.number },
     payload: yield* written(ReplyInput, { message: "Vielen Dank!" }),
+  });
+  yield* office.staff.staffTickets.plan({
+    params: { id: ticket.id },
+    payload: yield* given(TicketPlanInput, {
+      due: { _tag: "After", hours: 72 },
+      limit: "until_reply",
+      does: { ...noAction, status: "closed" },
+    }),
   });
   yield* office.staff.staffTickets.openForGuest({
     payload: yield* written(GuestTicketInput, {

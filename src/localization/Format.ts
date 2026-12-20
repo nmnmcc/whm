@@ -74,6 +74,7 @@ const build = (reader: Reader) => {
   const kilobytes = new Intl.NumberFormat(locale, { style: "unit", unit: "kilobyte" });
   const megabytes = new Intl.NumberFormat(locale, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 });
   const gigabytes = new Intl.NumberFormat(locale, { style: "unit", unit: "gigabyte", maximumFractionDigits: 1 });
+  const minutes = new Intl.NumberFormat(locale, { style: "unit", unit: "minute", unitDisplay: "long" });
   const days = new Intl.DateTimeFormat(locale, { dateStyle: "medium", ...utc });
   const instants = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone });
   const instantsWithZone = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "long", timeZone });
@@ -106,6 +107,7 @@ const build = (reader: Reader) => {
     /** A round number in few letters, such as 12K. Only charts need it, so that nobody else waits for its making. */
     compact: (value: number): string => new Intl.NumberFormat(locale, { notation: "compact" }).format(value),
     count: (value: number): Count => ({ value, text: numbers.format(value) }),
+    minutes: (count: number): string => minutes.format(count),
     /** The size of a file or of many, rounded up where it is small. */
     fileSize: (bytes: number): string =>
       bytes < 2 ** 20

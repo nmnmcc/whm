@@ -13,14 +13,14 @@ import { TicketBadge } from "#components/Status";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { Requester, TicketFilter } from "#domain/Support";
-import { isWaitingTicket, TicketStatus } from "#domain/Vocabulary";
+import { statusName } from "#localization/Statuses";
 
 import { queries } from "../../Client.ts";
 import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { colleaguesIn, ListDepartments } from "./Desk.ts";
+import { choices, choicesLayer, colleaguesIn, departmentsIn } from "./Desk.ts";
 
 /** Customers write at any time, and colleagues answer. */
 const refetchInterval = "30 seconds";
@@ -53,7 +53,7 @@ export const Tickets = Html.component({
   queries: {
     tickets: { query: ListTickets, args: ({ props: { route } }) => ({ query: searchOf(route.search) }) },
     counts: { query: CountStates, args: () => ({}) },
-    departments: { query: ListDepartments, args: () => ({}) },
+    ...choices,
   },
 })
   .make({
@@ -62,7 +62,6 @@ export const Tickets = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages, translate } = words;
-      const { vocabulary } = messages;
       const { tickets: own } = texts.support;
       const filter = searchOf(h.props.route.search);
       const { assigneeId, before, customerId, departmentId, search, status } = filter;
@@ -70,9 +69,11 @@ export const Tickets = Html.component({
       const isNarrowed = Array.isReadonlyArrayNonEmpty(Struct.keys(kept));
       const counts = Option.getOrElse(AsyncResult.value(h.queries.counts), Array.empty);
       const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
+      const statuses = Option.getOrElse(AsyncResult.value(h.queries.statuses), Array.empty);
+      const colleagues = Option.getOrElse(AsyncResult.value(h.queries.colleagues), Array.empty);
 
-      const countOf = (isCounted: (status: TicketStatus) => boolean): number =>
-        Array.reduce(counts, 0, (sum, each) => (isCounted(each.status) ? sum + each.count : sum));
+      const countOf = (isCounted: (status: (typeof counts)[number]) => boolean): number =>
+        Array.reduce(counts, 0, (sum, each) => (isCounted(each) ? sum + each.count : sum));
       const tab = (value: TicketFilter["status"], label: string, count: number) =>
         h.a
           .key(value ?? "all")
@@ -102,27 +103,25 @@ export const Tickets = Html.component({
               .class("tabs")
               .attr("aria-label", own.states)
               .children(
-                tab("waiting", own.waiting, countOf(isWaitingTicket)),
+                tab(
+                  "waiting",
+                  own.waiting,
+                  countOf(({ meaning }) => meaning === "waiting"),
+                ),
                 tab(
                   "pending",
                   own.pending,
-                  countOf((each) => each !== "closed"),
+                  countOf(() => true),
                 ),
                 ...pipe(
-                  TicketStatus.literals,
+                  statuses,
+                  Array.map((each) => ({ ...each, count: countOf((counted) => counted.status === each.id) })),
+                  // Those that wait are told together, and those without a ticket are not told at all.
                   Array.filter(
-                    (each) =>
-                      each === status ||
-                      each === "closed" ||
-                      (!isWaitingTicket(each) && countOf((counted) => counted === each) > 0),
+                    ({ count, id, meaning }) =>
+                      id === status || id === "closed" || (meaning !== "waiting" && count > 0),
                   ),
-                  Array.map((each) =>
-                    tab(
-                      each,
-                      vocabulary.ticketStatus[each],
-                      countOf((counted) => counted === each),
-                    ),
-                  ),
+                  Array.map((each) => tab(each.id, statusName(words, each), each.count)),
                 ),
                 (search !== undefined || customerId !== undefined) && tab(undefined, own.all, 0),
               ),
@@ -137,13 +136,13 @@ export const Tickets = Html.component({
                 label: own.department,
                 name: "departmentId",
                 value: departmentId,
-                options: Array.map(departments, ({ id, name }) => ({ value: id, label: translate(name) })),
+                options: departmentsIn(words, departments),
               }),
               FilterChoice(h, words, {
                 label: own.assignee,
                 name: "assigneeId",
                 value: assigneeId,
-                options: colleaguesIn(departments, visit.session, own.me),
+                options: colleaguesIn(colleagues, visit.session, own.me),
               }),
             ),
             Loaded(h, words, h.queries.tickets, (tickets) =>
@@ -170,7 +169,7 @@ export const Tickets = Html.component({
                   columns: [
                     {
                       name: own.subject,
-                      cell: ({ flagged, id, number, priority, subject }) =>
+                      cell: ({ id, number, pinned, priority, subject }) =>
                         h.div(
                           h.a.attr("href", StaffRoute.Ticket.href({ params: { id } })).children(subject),
                           h.div
@@ -178,7 +177,7 @@ export const Tickets = Html.component({
                             .children(
                               number,
                               priority === "high" && Badge(h, "bad", own.high),
-                              flagged && Badge(h, "warn", own.flagged),
+                              pinned && Badge(h, "warn", own.pinned),
                             ),
                         ),
                     },
@@ -203,4 +202,4 @@ export const Tickets = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListTickets.layer, CountStates.layer, ListDepartments.layer]));
+  .pipe(Component.provide([ListTickets.layer, CountStates.layer, choicesLayer]));

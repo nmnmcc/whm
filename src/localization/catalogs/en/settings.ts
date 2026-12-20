@@ -122,8 +122,8 @@ export const settings: Messages["settings"] = {
     },
 
     closeTicketsAfter: {
-      label: "Close answered tickets (hours)",
-      help: "How many hours after your answer a ticket is closed if the customer does not reply. Leave it empty to keep tickets open.",
+      label: "Close silent tickets (hours)",
+      help: "How many hours after the last message a ticket is closed if the customer does not reply. They get a mail about it. This is for tickets whose status says that it waits for the customer. Leave it empty to keep tickets open.",
     },
     latestMessageFirst: {
       label: "Latest message first",

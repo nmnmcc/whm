@@ -498,7 +498,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         departmentId,
         priority: "medium",
         status: "open",
-        flagged: false,
+        pinned: false,
         copies: [],
       } as const;
       const give = (assigneeId: AdminId, by: AdminId) =>

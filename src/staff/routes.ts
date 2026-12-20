@@ -26,6 +26,7 @@ import {
   NetworkIssueId,
   OptionGroupId,
   OrderId,
+  OwnTicketStatusId,
   PayoutId,
   ProductGroupId,
   ProductId,
@@ -37,6 +38,7 @@ import {
   TaxRuleId,
   TicketId,
   TicketReplyId,
+  TicketRuleId,
   TransactionId,
   WelcomeTemplateId,
 } from "#domain/Ids";
@@ -54,6 +56,7 @@ import { Section } from "#domain/Settings";
 import { TicketFilter } from "#domain/Support";
 import { TemplateName } from "#domain/Templates";
 import { CurrencyCode, Extension } from "#domain/Text";
+import { TicketStatusId } from "#domain/TicketStatus";
 import { StaffUpgradeFilter } from "#domain/Upgrades";
 import type { Permission } from "#domain/Vocabulary";
 
@@ -142,14 +145,20 @@ export const StaffRoute = Route.union({
   Ticket: Route.make("/admin/tickets/:id", {
     params: { id: TicketId },
     search: {
-      form: Schema.optionalKey(Schema.Literal("requester")),
+      form: Schema.optionalKey(Schema.Literals(["requester", "plan"])),
       /** The message that is edited. */
       reply: Schema.optionalKey(TicketReplyId),
     },
   }),
   SplitTicket: Route.make("/admin/tickets/:id/split", { params: { id: TicketId } }),
   CannedReplies: Route.make("/admin/canned-replies", { search: { edit: editing(CannedReplyId) } }),
-  Departments: Route.make("/admin/departments", { search: { edit: editing(DepartmentId) } }),
+  Departments: Route.make("/admin/departments", {
+    search: { edit: editing(DepartmentId), remove: Schema.optionalKey(DepartmentId) },
+  }),
+  TicketStatuses: Route.make("/admin/ticket-statuses", {
+    search: { edit: editing(TicketStatusId), remove: Schema.optionalKey(OwnTicketStatusId) },
+  }),
+  TicketRules: Route.make("/admin/ticket-rules", { search: { edit: editing(TicketRuleId) } }),
 
   Announcements: Route.make("/admin/announcements", {
     search: { before: Schema.optionalKey(AnnouncementId), edit: editing(AnnouncementId) },
@@ -258,6 +267,8 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   SplitTicket: "support",
   CannedReplies: "support",
   Departments: "settings",
+  TicketStatuses: "settings",
+  TicketRules: "settings",
   Announcements: "content",
   Articles: "content",
   NewArticle: "content",

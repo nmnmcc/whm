@@ -110,11 +110,26 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   ticketStatus: {
     open: "Open",
-    answered: "Answered",
     customer_reply: "Customer replied",
-    on_hold: "On hold",
-    in_progress: "In progress",
+    answered: "Answered",
     closed: "Closed",
+  },
+  ticketMeaning: {
+    waiting: "Waits for staff",
+    held: "Open, with nothing to do for now",
+    resting: "Waits for the customer, and closes by itself",
+    done: "Counts as closed",
+  },
+  planLimit: {
+    always: "In any case",
+    until_reply: "Only if the customer does not write before",
+    until_change: "Only if nothing happens to the ticket before",
+  },
+  planState: {
+    planned: "Planned",
+    done: "Done",
+    dropped: "Given up",
+    failed: "Failed",
   },
   ticketField: {
     requester: "Requester",
@@ -125,7 +140,7 @@ export const vocabulary: Messages["vocabulary"] = {
     assignee: "Assigned to",
     service: "Service",
     copies: "Copies to",
-    flagged: "Flagged",
+    pinned: "Pinned",
   },
   priority: {
     low: "Low",

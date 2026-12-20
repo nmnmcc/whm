@@ -110,11 +110,26 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   ticketStatus: {
     open: "新建",
-    answered: "已回复",
     customer_reply: "客户已回复",
-    on_hold: "搁置",
-    in_progress: "处理中",
+    answered: "已回复",
     closed: "已关闭",
+  },
+  ticketMeaning: {
+    waiting: "等待员工处理",
+    held: "未完结，暂时无需处理",
+    resting: "等待客户回复，逾期自动关闭",
+    done: "视为已关闭",
+  },
+  planLimit: {
+    always: "无论如何都执行",
+    until_reply: "仅当客户在此之前没有来信时",
+    until_change: "仅当工单在此之前没有任何变动时",
+  },
+  planState: {
+    planned: "已计划",
+    done: "已执行",
+    dropped: "已取消",
+    failed: "失败",
   },
   ticketField: {
     requester: "提交人",
@@ -125,7 +140,7 @@ export const vocabulary: Messages["vocabulary"] = {
     assignee: "负责人",
     service: "相关服务",
     copies: "抄送",
-    flagged: "标记",
+    pinned: "置顶",
   },
   priority: {
     low: "低",

@@ -12,12 +12,13 @@ import { quotesIn, Writing } from "#components/Writing";
 import { ActivityId, TicketId } from "#domain/Ids";
 import { endonyms, Language } from "#domain/Language";
 import { ReplyInput, StaffReplyInput, StaffReplyView } from "#domain/Support";
-import { TicketStatus } from "#domain/Vocabulary";
+import { TicketStatusId } from "#domain/TicketStatus";
+import { statusName } from "#localization/Statuses";
 
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { cannedIn, ListCannedReplies, placeholdersIn } from "./Desk.ts";
+import { cannedIn, ListCannedReplies, ListStatuses, placeholdersIn, statusesIn } from "./Desk.ts";
 
 const pack = packing(StaffReplyInput);
 
@@ -36,7 +37,7 @@ const AnswerForm = Form.about("AnswerForm", Schema.Struct({ id: TicketId, seen: 
     ...ReplyInput.fields,
     internal: Schema.Boolean,
     /** Nothing leaves it to the server what becomes of the ticket. */
-    status: Schema.NullOr(TicketStatus),
+    status: Schema.NullOr(TicketStatusId),
     enclosures: Enclosures,
   }),
   command: AnswerTicket,
@@ -48,9 +49,6 @@ const AnswerForm = Form.about("AnswerForm", Schema.Struct({ id: TicketId, seen: 
   // After a note the next message is a note again, so that nothing goes to the other side that was not meant for it.
   forget: (values) => ({ ...values, message: "", status: null, enclosures: { ...values.enclosures, files: [] } }),
 });
-
-/** What a message can do besides what it does anyway. */
-const outcomes = TicketStatus.pick(["in_progress", "on_hold", "closed"]).literals;
 
 const Message = UiSchema.TaggedEnum({ Sent: { latest: Latest, isNote: Schema.Boolean } });
 const Events = UiSchema.TaggedEnum({ Written: { latest: Latest, isNote: Schema.Boolean } });
@@ -71,17 +69,21 @@ export const Composer = Html.component({
   message: Message,
   events: Events,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { canned: { query: ListCannedReplies, args: () => ({}) } },
+  queries: {
+    canned: { query: ListCannedReplies, args: () => ({}) },
+    statuses: { query: ListStatuses, args: () => ({}) },
+  },
 })
   .make({
     init: () => null,
     update: { Sent: ($, { isNote, latest }) => $.emit(Events.Written({ latest, isNote })) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { vocabulary } = words.messages;
       const { ticket: own } = texts.support;
       const { language, replies, requester, seen, ticketId } = h.props;
       const canned = Option.getOrElse(AsyncResult.value(h.queries.canned), Array.empty);
+      const statuses = Option.getOrElse(AsyncResult.value(h.queries.statuses), Array.empty);
+      const answered = Array.findFirst(statuses, (status) => status.id === "answered");
 
       return AnswerForm(h, {
         props: {
@@ -139,9 +141,13 @@ export const Composer = Html.component({
               }),
               fields.optionalSelect(fields.cell("status"), {
                 label: own.after,
-                none: isNote ? own.unchanged : vocabulary.ticketStatus.answered,
+                none: isNote || Option.isNone(answered) ? own.unchanged : statusName(words, answered.value),
                 isExpected: true,
-                options: Array.map(outcomes, (value) => ({ value, label: vocabulary.ticketStatus[value] })),
+                // A message does not make a ticket one that waits for staff.
+                options: statusesIn(
+                  words,
+                  Array.filter(statuses, ({ id, meaning }) => id !== "answered" && meaning !== "waiting"),
+                ),
               }),
               fields.submit(isNote ? own.saveNote : own.send, own.sent),
             ),
@@ -150,4 +156,4 @@ export const Composer = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListCannedReplies.layer, AnswerTicket.layer]));
+  .pipe(Component.provide([ListCannedReplies.layer, ListStatuses.layer, AnswerTicket.layer]));

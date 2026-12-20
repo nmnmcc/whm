@@ -44,6 +44,8 @@ export const Message = Schema.TaggedUnion({
   DomainRenewed: { domainId: DomainId },
   TicketOpened: { replyId: TicketReplyId },
   TicketReplied: { replyId: TicketReplyId },
+  /** whm has closed a ticket because nobody answered any more. */
+  TicketClosed: { ticketId: TicketId },
   QuoteDelivered: { quoteId: QuoteId },
   CommissionPaid: { amount: Money },
   /** Written by staff for one occasion. */
@@ -56,6 +58,8 @@ export const Message = Schema.TaggedUnion({
   StaffTicket: { replyId: TicketReplyId },
   /** Goes to the one to whom a colleague has given a ticket. */
   StaffAssignment: { ticketId: TicketId },
+  /** A rule of the operator has found a ticket that is left waiting. */
+  StaffTicketRule: { ticketId: TicketId, rule: Schema.String },
   /** Something that whm was to do by itself has failed for good. */
   StaffFailure: { failureId: FailureId },
 });
@@ -96,11 +100,13 @@ export const kinds: Record<MessageName, MailKind> = {
   DomainRenewed: "domain",
   TicketOpened: "support",
   TicketReplied: "support",
+  TicketClosed: "support",
   QuoteDelivered: "invoice",
   CommissionPaid: "affiliate",
   Custom: "general",
   StaffNewOrder: "staff",
   StaffTicket: "staff",
   StaffAssignment: "staff",
+  StaffTicketRule: "staff",
   StaffFailure: "staff",
 };

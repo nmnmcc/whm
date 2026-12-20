@@ -19,8 +19,7 @@ Once a day, from the **Hour of the daily tasks** on, whm does this, in this orde
 9. marks domains as in grace or expired,
 10. orders renewals of domains again that were paid and did not happen,
 11. compares domains with their registrars,
-12. closes tickets that were answered long ago,
-13. deletes old entries of the log of calls, old sessions, and files that belong to nothing.
+12. deletes old entries of the log of calls, old sessions, and files that belong to nothing.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done only
 once. If whm was not running at that hour, it begins as soon as it runs again on that day. After several days without it, the
@@ -31,6 +30,11 @@ it now** under **Daily work**. When it ends, it writes a line into the **Activit
 trouble of one customer does not stop the others. The whole is tried again then, and does only what is missing.
 
 [Billing](billing.md) has the rules for each step.
+
+## What is done every minute
+
+Tickets do not wait for the daily work. Once a minute whm follows your [rules for tickets](support.md#tickets-left-waiting), does
+what [was planned](support.md#planning-something), and [closes](support.md#silent-tickets) those in which nobody answers any more.
 
 ## Work in the background
 

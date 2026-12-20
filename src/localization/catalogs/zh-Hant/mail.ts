@@ -137,6 +137,13 @@ export const mail: Messages["mail"] = {
       subject: "{{subject}}",
       body: letter("您的請求 {{ticket}} 有新回覆：", "{{message}}", given("link", "您可以在此回覆：\n{{link}}")),
     },
+    TicketClosed: {
+      subject: "{{subject}}",
+      body: letter(
+        "由於一段時間未收到您的回覆，我們已關閉您的請求 {{ticket}}。如果問題尚未解決，直接回覆此郵件即可重新開啟。",
+        given("link", "您可以在此檢視全部訊息：\n{{link}}"),
+      ),
+    },
     QuoteDelivered: {
       subject: "報價單 {{quote}}：{{subject}}",
       body: letter(
@@ -162,6 +169,14 @@ export const mail: Messages["mail"] = {
       subject: "{{subject}}",
       body: paragraphs("工單 {{ticket}} 已分配給您。{{customer}} 的最新訊息：", "{{message}}", "{{link}}"),
     },
+    StaffTicketRule: {
+      subject: "工單等待處理：{{subject}}（{{rule}}）",
+      body: paragraphs(
+        "工單 {{ticket}} 等待過久（規則「{{rule}}」）。{{customer}} 的最新訊息：",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -181,6 +196,7 @@ export const mail: Messages["mail"] = {
     name: "陳曉",
     product: "網站代管 M",
     reason: "逾期未付款",
+    rule: "一天無人回覆",
     subject: "關於我的網站的問題",
   },
 };

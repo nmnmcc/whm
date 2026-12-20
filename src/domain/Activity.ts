@@ -8,7 +8,7 @@ import { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "./Id
 import { Task } from "./Job.ts";
 import { Money } from "./Money.ts";
 import { HostName } from "./Text.ts";
-import { CancelKind, TicketField } from "./Vocabulary.ts";
+import { CancelKind, PlanState, TicketField } from "./Vocabulary.ts";
 
 /** What is done to the account of a service at its panel. */
 export const ServiceAction = Schema.Literals([
@@ -63,6 +63,8 @@ export const RecordKind = Schema.Literals([
   "settings",
   "taxRule",
   "template",
+  "ticketRule",
+  "ticketStatus",
   "tld",
 ]);
 export type RecordKind = typeof RecordKind.Type;
@@ -148,6 +150,11 @@ export const Activity = Schema.TaggedUnion({
   TicketSplit: { ...Ticket, into: Text },
   TicketMessageEdited: Ticket,
   TicketMessageDeleted: Ticket,
+  /** A rule of the operator has done something with it. */
+  TicketRuled: { ...Ticket, rule: Text },
+  TicketPlanned: Ticket,
+  /** Something planned was done, or will not be any more. */
+  TicketPlanSettled: { ...Ticket, state: PlanState.pick(["done", "dropped", "failed"]) },
 
   /** What staff wrote to one customer or to several. */
   MessageSent: { subject: Text, customers: Schema.Int },
