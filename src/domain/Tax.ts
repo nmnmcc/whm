@@ -21,6 +21,8 @@ export const Policy = Schema.Struct({
   inclusive: Schema.Boolean,
   /** Whether each tax is rounded for each line and then added up, and not once for the sum. */
   perLine: Schema.Boolean,
+  /** Whether no tax is charged because the buyer, a company in another country, owes it there. */
+  reverseCharge: Schema.Boolean,
 });
 export type Policy = typeof Policy.Type;
 

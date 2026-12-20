@@ -99,6 +99,8 @@ export interface DocumentWords {
   readonly gross: string;
   /** A tax that the prices contain. */
   readonly taxIncluded: (name: string, rate: string, base: string) => string;
+  /** What the law demands to be written if the buyer owes the tax. It stands where the name of a tax does. */
+  readonly reverseCharge: string;
   /** The sum where there is no tax. */
   readonly total: string;
   /** What the credit of the account paid, and what was paid in excess and is credit now. */

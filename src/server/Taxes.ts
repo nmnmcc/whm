@@ -1,10 +1,11 @@
 /** Which taxes someone pays, and what comes off the prices that contain others. */
-import { Array, Effect, pipe, Predicate, Struct } from "effect";
+import { Array, Effect, pipe, Predicate, Record, Struct } from "effect";
 
 import { Amount } from "#domain/Amount";
 import type { CustomerId } from "#domain/Ids";
 import * as Tax from "#domain/Tax";
 import { taxation, type Taxed, type TaxRuleView } from "#domain/TaxRules";
+import { catalogs } from "#localization/Catalogs";
 
 import { remembering } from "./database/Changes.ts";
 import { Database } from "./database/Database.ts";
@@ -15,10 +16,12 @@ const rules = remembering<ReadonlyArray<TaxRuleView>>()(
   Database.use(({ read }) => read.query.taxRules.findMany()).pipe(Effect.orDie, Effect.withSpan("Taxes.rules")),
 );
 
+const reverseCharge = Record.map(catalogs, ({ document }) => document.reverseCharge);
+
 /** How the operator charges taxes now. */
 export const now = Effect.gen(function* () {
   const { settings } = yield* Office;
-  return taxation(settings.taxes ? yield* rules : [], settings);
+  return taxation(yield* rules, settings, reverseCharge);
 });
 
 /** The taxes that someone pays now, and those that prices contain without them paying any. */
@@ -41,7 +44,9 @@ export const relieved = Effect.gen(function* () {
   const { read } = yield* Database;
   const { contained, policyFor } = yield* now;
   if (Predicate.isNull(contained)) return nobody;
-  const customers = yield* read.query.customers.findMany({ columns: { id: true, address: true, taxExempt: true } });
+  const customers = yield* read.query.customers.findMany({
+    columns: { id: true, address: true, taxExempt: true, taxId: true, confirmedTaxId: true },
+  });
   const much = Amount.make(1_000_000_000);
   return {
     customers: pipe(

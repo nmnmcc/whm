@@ -1,6 +1,6 @@
 /**
  * The other systems that whm speaks to, as the demo plays them: a panel, a
- * registrar and a payment processor. They remember what they were told in the
+ * registrar, a payment processor and tax authorities. They remember what they were told in the
  * same database, so that a world that was put away comes back as a whole.
  */
 import { Context, DateTime, Effect, Hash, Layer, Option, Redacted, Schema, String, Struct } from "effect";
@@ -12,6 +12,7 @@ import { InvoiceId } from "#domain/Ids";
 import { Money } from "#domain/Money";
 import { addressIn } from "#domain/Site";
 import { HostName } from "#domain/Text";
+import * as Authority from "#server/modules/Authority";
 import * as Gateway from "#server/modules/Gateway";
 import { banktransfer } from "#server/modules/gateways/BankTransfer";
 import { type ModuleError, refused } from "#server/modules/ModuleError";
@@ -218,9 +219,25 @@ const gateways = Effect.map(Effect.all([Elsewhere, Site, banktransfer]), ([{ bil
   });
 });
 
+/** The authorities of the demo know every number but those that end with two zeros. */
+const authority: Authority.Authority = {
+  check: ({ text }, asker) =>
+    Effect.succeed(
+      String.endsWith("00")(text)
+        ? Authority.notFound
+        : { isValid: true, name: "", address: "", reference: asker === null ? "" : `DEMO-${text}` },
+    ),
+};
+
+const authorities = Authority.Authorities.of({
+  hmrc: Authority.define("hmrc", () => authority),
+  vies: Authority.define("vies", () => authority),
+});
+
 /** Every system that whm knows how to speak to. */
 export const layer = Layer.mergeAll(
   Layer.effect(Panel.Panels, panels),
   Layer.effect(Registrar.Registrars, registrars),
   Layer.effect(Gateway.Gateways, gateways),
+  Layer.succeed(Authority.Authorities, authorities),
 ).pipe(Layer.provideMerge(Elsewhere.layer));

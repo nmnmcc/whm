@@ -98,6 +98,16 @@ export const setup: StaffTexts["setup"] = {
     second: "Zweite Steuer",
     levelHint: "Wo zwei Steuern anfallen, etwa eine des Landes und eine der Provinz, hat jede ihre eigene Stufe.",
   },
+  authorities: {
+    intro:
+      "Sie sagen, ob die USt-IdNr. eines Kundenkontos gültig ist. Ein Unternehmen in einem anderen Land, dessen Nummer bestätigt ist, zahlt Ihnen keine Steuer, weil es sie selbst schuldet. Das steht dann auf seinen Rechnungen.",
+    use: "Nach USt-IdNrn. fragen",
+    useHint: "Neue Nummern werden sofort geprüft, und alle erneut nach jeweils 30 Tagen.",
+    about: {
+      hmrc: "Kennt die Nummern des Vereinigten Königreichs, die mit GB beginnen. Sie müssen Ihre Installation dort als Anwendung registrieren.",
+      vies: "Kennt die Nummern aller Mitgliedstaaten der Europäischen Union und die von Nordirland, die mit XI beginnen. Sie brauchen kein Konto. Steht Ihre eigene USt-IdNr. in den Einstellungen, hat jede Antwort ein Aktenzeichen, das Ihre Anfrage beweist.",
+    },
+  },
   mails: {
     about: "Thema",
     changedIn: "Geändert in",

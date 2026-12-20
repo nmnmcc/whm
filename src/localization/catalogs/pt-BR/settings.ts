@@ -183,6 +183,7 @@ export const modules: Messages["modules"] = {
     apiUser: "Usuário da API",
     bridge: "Ponte de rede",
     clientId: "ID do cliente da API",
+    clientSecret: "Segredo do cliente da API",
     clientIp: "Endereço IP deste servidor",
     clone: "Máquina virtual a ser clonada",
     cloudInit: "Usar cloud-init",
@@ -216,6 +217,9 @@ export const modules: Messages["modules"] = {
     "cpanel.package": "Nome do pacote no WHM, com o prefixo da revenda, se houver, por exemplo reseller_basic.",
     "cpanel.reseller": "Os clientes podem criar e administrar as próprias contas.",
     "directadmin.ip": "Deixe em branco para usar o endereço IP do servidor.",
+    "hmrc.clientId":
+      "No Developer Hub do HMRC, no seu aplicativo, junto com o segredo. Ele precisa da API “Check a UK VAT number”, versão 2.",
+    "hmrc.sandbox": "Usa test-api.service.hmrc.gov.uk, que só conhece números fictícios.",
     "namecheap.account": "A conta em que os domínios são registrados. Deixe em branco se for a do usuário da API.",
     "namecheap.apiKey": "Na sua conta da Namecheap, em Profile > Tools > API Access.",
     "namecheap.clientIp":

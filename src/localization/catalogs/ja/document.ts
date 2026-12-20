@@ -25,6 +25,7 @@ export const document: Messages["document"] = {
   tax: (name, rate, base) => `${name}（${rate}対象 ${base}）`,
   gross: "合計（税込）",
   taxIncluded: (name, rate, base) => `うち${name}（${rate}対象 ${base}）`,
+  reverseCharge: "リバースチャージ（Reverse charge）",
   total: "合計",
   fromCredit: "残高からの充当",
   toCredit: "残高への繰り入れ",

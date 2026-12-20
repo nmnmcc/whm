@@ -166,6 +166,14 @@ export const mail: Messages["mail"] = {
         "Adicionamos {{amount}} de comissão de afiliado ao crédito da sua conta. Agradecemos pelas indicações.",
       ),
     },
+    TaxIdUnknown: {
+      subject: "Não foi possível confirmar seu número de IVA",
+      body: letter(
+        "A autoridade fiscal não conhece o número de IVA {{taxId}} que está na sua conta.",
+        "Enquanto seu número não for confirmado, cobramos impostos como de quem não tem um.",
+        "Verifique o número aqui:\n{{link}}",
+      ),
+    },
     StaffNewOrder: {
       subject: "Novo pedido {{order}}",
       body: paragraphs("Pedido {{order}} de {{customer}}:", "{{items}}", "Total: {{total}}", "{{link}}"),

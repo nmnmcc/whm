@@ -32,15 +32,18 @@ const rules = [
   rule("IVA", 21, "ES"),
 ];
 
-const usual = { companyCountry: de, taxCompound: false, taxInclusive: true, taxPerLine: false };
+const usual = { companyCountry: de, taxCompound: false, taxes: true, taxInclusive: true, taxPerLine: false };
+const reverseCharge = { en: "Reverse charge" };
 
 const at = (country: string, area = ""): Taxed => ({
   address: { country: CountryCode.make(country), area },
   taxExempt: false,
+  taxId: "",
+  confirmedTaxId: null,
 });
 
 const namesFor = (who: Taxed, settings = usual) => {
-  const { tax1, tax2 } = taxation(rules, settings).policyFor(who);
+  const { tax1, tax2 } = taxation(rules, settings, reverseCharge).policyFor(who);
   return [tax1.name.en, tax2.name.en];
 };
 
@@ -54,7 +57,7 @@ describe("The taxes someone pays", () => {
   });
 
   it("are those of the operator's country as long as their place is not known", () => {
-    const nowhere = { address: null, taxExempt: false };
+    const nowhere = { ...at("DE"), address: null };
     assert.deepStrictEqual(namesFor(nowhere), ["USt.", undefined]);
     assert.deepStrictEqual(namesFor(nowhere, { ...usual, companyCountry: CountryCode.make("FR") }), [
       "Anywhere",
@@ -63,9 +66,62 @@ describe("The taxes someone pays", () => {
   });
 });
 
+const company = (country: string, taxId: string): Taxed => ({ ...at(country), taxId, confirmedTaxId: taxId });
+const policyOf = (who: Taxed, settings = usual) => taxation(rules, settings, reverseCharge).policyFor(who);
+
+describe("Whoever is a company in another country", () => {
+  it("owes the tax there, which the invoice says", () => {
+    assert.deepStrictEqual(policyOf(company("ES", "ESB12345678")), {
+      tax1: { name: reverseCharge, rate: Rate.zero },
+      tax2: { name: {}, rate: Rate.zero },
+      compound: false,
+      perLine: false,
+      inclusive: false,
+      reverseCharge: true,
+    });
+    assert.isTrue(policyOf({ ...company("ES", "ESB12345678"), taxExempt: true }).reverseCharge);
+  });
+
+  it("pays it here if the company or its number is from here, or if its number is not confirmed", () => {
+    const spanish = company("ES", "ESB12345678");
+    assert.deepStrictEqual(
+      Array.map(
+        [
+          company("DE", "DE123456789"),
+          company("DE", "ESB12345678"),
+          company("ES", "DE123456789"),
+          { ...spanish, taxId: "ESB12345679" },
+          { ...spanish, confirmedTaxId: null },
+          { ...spanish, address: null },
+        ],
+        (who) => policyOf(who).reverseCharge,
+      ),
+      Array.makeBy(6, () => false),
+    );
+    assert.isFalse(policyOf(spanish, { ...usual, taxes: false }).reverseCharge);
+  });
+
+  it("awaits that only as long as it pays taxes because of it", () => {
+    const { awaits } = taxation(rules, usual, reverseCharge);
+    const spanish = { ...at("ES"), taxId: "ESB12345678" };
+    assert.deepStrictEqual(
+      Array.map(
+        [
+          spanish,
+          { ...spanish, confirmedTaxId: "ESB12345678" },
+          { ...spanish, taxExempt: true },
+          { ...at("DE"), taxId: "DE123456789" },
+        ],
+        awaits,
+      ),
+      [true, false, false, false],
+    );
+  });
+});
+
 /** What someone pays of 11.90, and whether that contains taxes. */
 const chargedTo = (who: Taxed, settings = usual, what = { taxable: true }) => {
-  const { policyFor, reliefFor } = taxation(rules, settings);
+  const { policyFor, reliefFor } = taxation(rules, settings, reverseCharge);
   const policy = policyFor(who);
   const terms = { discount: Rate.zero, relief: reliefFor(policy) };
   return [charged(Amount.make(1190), terms, what), policy.inclusive];
@@ -89,7 +145,7 @@ describe("A price that contains the tax of the operator's country", () => {
     const both = [rule("GST", 5, "CA"), rule("QST", 10, "CA", null, 2)];
     const net = (taxCompound: boolean) => {
       const settings = { ...usual, companyCountry: CountryCode.make("CA"), taxCompound };
-      const { policyFor, reliefFor } = taxation(both, settings);
+      const { policyFor, reliefFor } = taxation(both, settings, reverseCharge);
       const relief = reliefFor(policyFor({ ...at("CA"), taxExempt: true }));
       return charged(Amount.make(11_550), { discount: Rate.zero, relief }, { taxable: true });
     };

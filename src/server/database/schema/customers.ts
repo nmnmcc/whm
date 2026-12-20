@@ -15,10 +15,11 @@ import type {
   EmailLogId,
   MailId,
   PayMethodId,
+  TaxIdCheckId,
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { MessageName } from "#domain/Message";
-import type { GatewayName } from "#domain/Modules";
+import type { AuthorityName, GatewayName } from "#domain/Modules";
 import type { Phone } from "#domain/Phone";
 import type { CurrencyCode, Email } from "#domain/Text";
 import { ActorKind, ContactMailKind, ContactPermission, CustomerStatus, TokenPurpose } from "#domain/Vocabulary";
@@ -58,6 +59,8 @@ export const customers = snakeCase.table(
     address: json(Address),
     phone: text().$type<Phone>(),
     taxId: text().notNull().default(""),
+    /** The number that an authority has confirmed last, without spaces. It counts only as long as `taxId` is that number. */
+    confirmedTaxId: text(),
     language: text().$type<Language>().notNull(),
     /** Where the customer lives, if that is not where the operator does. */
     timeZone: text(),
@@ -82,6 +85,26 @@ export const customers = snakeCase.table(
     check("customers_email_lower", sql`${t.email} = lower(${t.email})`),
     check("customers_credit_covers", sql`${t.credit} >= 0`),
   ],
+);
+
+/** What an authority answered about the tax number of a customer. It is evidence, so a trigger keeps it as it is. */
+export const taxIdChecks = snakeCase.table(
+  "tax_id_checks",
+  {
+    id: id<TaxIdCheckId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    number: text().notNull(),
+    authority: text().$type<AuthorityName>().notNull(),
+    isValid: boolean().notNull(),
+    name: text().notNull(),
+    address: text().notNull(),
+    reference: text().notNull(),
+    checkedAt: instant().notNull(),
+  },
+  (t) => [index().on(t.customerId)],
 );
 
 /** Someone a customer lets into the account, or tells about it. */

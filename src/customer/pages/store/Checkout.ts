@@ -218,6 +218,14 @@ export const Checkout = Html.component({
               fields.area(fields.cell("notes"), { label: own.notes }),
               h.h2(store.cart.sum),
               Summary(h, words, quote),
+              quote.awaitsTaxId &&
+                h.p
+                  .class("notice")
+                  .children(
+                    own.awaitsTaxId,
+                    " ",
+                    h.a.attr("href", CustomerRoute.Account.href()).children(own.toProfile),
+                  ),
               site.termsUrl !== null &&
                 h.div
                   .class("stack")

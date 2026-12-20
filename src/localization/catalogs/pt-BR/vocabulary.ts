@@ -161,6 +161,8 @@ export const vocabulary: Messages["vocabulary"] = {
     renew: "Renovar um domínio",
     sync: "Consultar um domínio",
     charge: "Cobrar uma fatura",
+    taxId: "Verificar um número de registro fiscal",
+    taxIds: "Verificar novamente os números de registro fiscal",
     mail: "Enviar um e-mail",
     daily: "Tarefas diárias",
   },

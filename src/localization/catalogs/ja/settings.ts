@@ -162,6 +162,7 @@ export const modules: Messages["modules"] = {
     apiUser: "API ユーザー",
     bridge: "ネットワークブリッジ",
     clientId: "クライアント ID",
+    clientSecret: "クライアントシークレット",
     clientIp: "このサーバーの IP アドレス",
     clone: "複製元の仮想マシン",
     cloudInit: "cloud-init を使う",
@@ -195,6 +196,9 @@ export const modules: Messages["modules"] = {
     "cpanel.package": "WHM でのパッケージ名です。リセラーの接頭辞がある場合は、それも含めます（例：reseller_basic）。",
     "cpanel.reseller": "顧客が自分でアカウントを作成し、管理できるようになります。",
     "directadmin.ip": "空欄の場合は、サーバーの IP アドレスを使います。",
+    "hmrc.clientId":
+      "HMRC Developer Hub のアプリケーションに、シークレットとともに表示されます。API「Check a UK VAT number」のバージョン 2 が必要です。",
+    "hmrc.sandbox": "test-api.service.hmrc.gov.uk を使います。架空の番号しか登録されていません。",
     "namecheap.account": "ドメインを登録するアカウントです。API ユーザーのものと同じ場合は空欄にしてください。",
     "namecheap.apiKey": "Namecheap のアカウントの Profile > Tools > API Access にあります。",
     "namecheap.clientIp":

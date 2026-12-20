@@ -7,8 +7,9 @@ import { fitting } from "./Problem.ts";
 import { Rate, zero } from "./Rate.ts";
 import type { Settings } from "./Settings.ts";
 import { isFree, type Level, type Policy } from "./Tax.ts";
+import { type Confirmable, confirmed, read } from "./TaxId.ts";
 import { CountryCode, Line } from "./Text.ts";
-import { TranslatedLine } from "./Translated.ts";
+import { type Translated, TranslatedLine } from "./Translated.ts";
 
 /** A place can have two taxes, such as one of the country and one of the province. */
 export const TaxLevel = Schema.Literals([1, 2]);
@@ -31,7 +32,7 @@ export const TaxRuleView = Schema.Struct({ ...TaxRuleInput.fields, id: TaxRuleId
 export type TaxRuleView = typeof TaxRuleView.Type;
 
 /** What decides which taxes someone pays. */
-export interface Taxed {
+export interface Taxed extends Confirmable {
   /** As long as it is not known, they count as someone in the country of the operator. */
   readonly address: Pick<Address, "area" | "country"> | null;
   readonly taxExempt: boolean;
@@ -58,16 +59,23 @@ const specificFirst: (rules: ReadonlyArray<Rule>) => ReadonlyArray<Rule> = Array
 
 const none: Level = { name: {}, rate: zero };
 
-/** How the operator charges taxes: the rules, and what is set for all of them. */
+/**
+ * How the operator charges taxes: the rules, and what is set for all of them.
+ * `reverseCharge` is what the law wants an invoice to say if its buyer owes
+ * the tax.
+ */
 export const taxation = (
-  rules: ReadonlyArray<Rule>,
+  all: ReadonlyArray<Rule>,
   {
     companyCountry,
     taxCompound: compound,
+    taxes,
     taxInclusive,
     taxPerLine: perLine,
-  }: Pick<Settings, "companyCountry" | "taxCompound" | "taxInclusive" | "taxPerLine">,
+  }: Pick<Settings, "companyCountry" | "taxCompound" | "taxes" | "taxInclusive" | "taxPerLine">,
+  reverseCharge: Translated,
 ) => {
+  const rules = taxes ? all : [];
   const levelAt = (region: Region, wanted: TaxLevel): Level =>
     pipe(
       Array.filter(rules, ({ level }) => level === wanted),
@@ -80,15 +88,33 @@ export const taxation = (
   const at = (region: Region): Policy => {
     const levels = { tax1: levelAt(region, 1), tax2: levelAt(region, 2) };
     // Who pays nothing is charged net amounts, whatever the prices in the list contain.
-    return { ...levels, compound, perLine, inclusive: taxInclusive && !isFree(levels) };
+    return { ...levels, compound, perLine, inclusive: taxInclusive && !isFree(levels), reverseCharge: false };
   };
-  const exempt: Policy = { tax1: none, tax2: none, compound, perLine, inclusive: false };
+  const exempt: Policy = { tax1: none, tax2: none, compound, perLine, inclusive: false, reverseCharge: false };
+  const reversed: Policy = { ...exempt, tax1: { name: reverseCharge, rate: zero }, reverseCharge: true };
   const contained = taxInclusive ? at(home) : null;
+  const isAbroad = (country: CountryCode) => companyCountry !== null && country !== companyCountry;
+
+  /** Whether someone is a company in another country, with a number of another country, and so owes the tax there. */
+  const isReversed = ({ address, ...who }: Taxed): boolean =>
+    taxes &&
+    Predicate.isNotNull(address) &&
+    isAbroad(address.country) &&
+    Option.exists(confirmed(who), ({ country }) => isAbroad(country));
+  const policyFor = (who: Taxed): Policy =>
+    isReversed(who) ? reversed : who.taxExempt ? exempt : at(who.address ?? home);
+
   return {
     /** The taxes that prices contain, if they do: those of the country of the operator, where the prices were made. */
     contained,
     /** The taxes someone pays. */
-    policyFor: ({ address, taxExempt }: Taxed): Policy => (taxExempt ? exempt : at(address ?? home)),
+    policyFor,
+    /** Whether someone pays taxes only because nobody has confirmed their number yet. */
+    awaits: (who: Taxed): boolean => {
+      const number = read(who.taxId);
+      const confirmedTaxId = Option.getOrNull(Option.map(number, ({ text }) => text));
+      return !isFree(policyFor(who)) && isReversed({ ...who, confirmedTaxId });
+    },
     /** What comes off the prices for someone who pays nothing of what they contain. */
     reliefFor: (policy: Policy): Policy | null => (isFree(policy) ? contained : null),
   };

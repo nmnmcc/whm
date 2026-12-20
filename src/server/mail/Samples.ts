@@ -42,6 +42,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     server: "server1.example.net",
     subject: sample.subject,
     task: messages.vocabulary.task.create,
+    taxId: "DE123456789",
     ticket: ticketNumber,
     total: money(32),
     username: "example",

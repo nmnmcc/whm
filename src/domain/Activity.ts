@@ -43,6 +43,7 @@ export const RecordKind = Schema.Literals([
   "announcement",
   "apiKey",
   "article",
+  "authority",
   "cannedReply",
   "category",
   "contact",
@@ -142,6 +143,9 @@ export const Activity = Schema.TaggedUnion({
   ProfileChanged: {},
   EmailChanged: { email: Text },
   EmailVerified: {},
+  /** What an authority said about the number of the customer. */
+  TaxIdConfirmed: { taxId: Text },
+  TaxIdUnknown: { taxId: Text },
   PasswordChanged: {},
   PasswordResetRequested: {},
   TotpEnabled: {},

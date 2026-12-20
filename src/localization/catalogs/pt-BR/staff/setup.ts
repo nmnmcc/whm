@@ -98,6 +98,16 @@ export const setup: StaffTexts["setup"] = {
     second: "Segundo imposto",
     levelHint: "Onde há dois impostos, como um do país e um da província, cada um tem o seu nível.",
   },
+  authorities: {
+    intro:
+      "Informam se o número de IVA de um cliente é válido. Uma empresa de outro país com número confirmado não paga imposto a você, porque ela mesma deve recolhê-lo. Isso consta nas faturas dela.",
+    use: "Consultar números de IVA",
+    useHint: "Números novos são verificados na hora, e todos novamente a cada 30 dias.",
+    about: {
+      hmrc: "Conhece os números do Reino Unido, que começam com GB. É preciso registrar sua instalação lá como aplicativo.",
+      vies: "Conhece os números de todos os Estados-membros da União Europeia e os da Irlanda do Norte, que começam com XI. Não é preciso ter conta. Se o seu próprio número de IVA estiver nas configurações, cada resposta traz uma referência que comprova a consulta.",
+    },
+  },
   mails: {
     about: "Sobre",
     changedIn: "Alterado em",

@@ -1,11 +1,16 @@
 /**
- * The settings of registrars and payment processors, and the log of what
- * modules were asked to do. Settings hold secrets and are sealed as a whole.
+ * The settings of registrars, payment processors and tax authorities, and the
+ * log of what modules were asked to do. Settings hold secrets and are sealed as a whole.
  */
 import { eq } from "drizzle-orm";
 import { Array, Effect, Function, Option, type Predicate, Record, Redacted, Schema, Struct } from "effect";
 
 import {
+  authorities,
+  AuthorityAccount,
+  AuthorityInput,
+  AuthorityName,
+  AuthorityView,
   GatewayAccount,
   GatewayInput,
   GatewayName,
@@ -21,6 +26,7 @@ import {
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
+import { Authorities } from "./modules/Authority.ts";
 import { Gateways } from "./modules/Gateway.ts";
 import type { ModuleError } from "./modules/ModuleError.ts";
 import { Registrars } from "./modules/Registrar.ts";
@@ -30,7 +36,7 @@ import { Vault } from "./security/Vault.ts";
 const Stored = Schema.Struct({ enabled: Schema.Boolean, sealed: Schema.Uint8ArrayFromBase64 });
 const Settings = Schema.fromJsonString(Schema.JsonObject);
 
-type Key = `gateway:${GatewayName}` | `registrar:${RegistrarName}`;
+type Key = `authority:${AuthorityName}` | `gateway:${GatewayName}` | `registrar:${RegistrarName}`;
 
 const opened = Effect.fnUntraced(function* (rows: ReadonlyArray<{ readonly value: Schema.Json }>) {
   const vault = yield* Vault;
@@ -61,6 +67,12 @@ const RegistrarJson = {
   shown: Schema.toCodecJson(RegistrarView),
 };
 
+const AuthorityJson = {
+  given: Schema.toCodecJson(AuthorityInput),
+  whole: Schema.toCodecJson(AuthorityAccount),
+  shown: Schema.toCodecJson(AuthorityView),
+};
+
 const WithSettings = Schema.Struct({ settings: Schema.JsonObject });
 
 /** The settings of a module as they are stored. */
@@ -77,7 +89,7 @@ const settingsIn = <A>(schema: Schema.Codec<A, Schema.Json>, value: A) =>
  */
 const save = Effect.fnUntraced(function* <Whole>(
   key: Key,
-  { enabled, name }: GatewayInput | RegistrarInput,
+  { enabled, name }: AuthorityInput | GatewayInput | RegistrarInput,
   given: Schema.JsonObject,
   whole: Schema.Codec<Whole, Schema.Json>,
 ) {
@@ -110,10 +122,15 @@ export const saveRegistrar = Effect.fn("Modules.saveRegistrar")(function* (input
   yield* audit({ _tag: "RecordSaved", record: "registrar", name: registrars[input.name].label });
 });
 
+export const saveAuthority = Effect.fn("Modules.saveAuthority")(function* (input: AuthorityInput) {
+  yield* save(`authority:${input.name}`, input, yield* settingsIn(AuthorityJson.given, input), AuthorityJson.whole);
+  yield* audit({ _tag: "RecordSaved", record: "authority", name: authorities[input.name].label });
+});
+
 /** What a form shows of a module: its secrets only by name. */
 const shown = Effect.fnUntraced(function* <A, E>(
   key: Key,
-  name: GatewayName | RegistrarName,
+  name: AuthorityName | GatewayName | RegistrarName,
   secrets: ReadonlyArray<string>,
   decode: (view: Schema.Json) => Effect.Effect<A, E>,
 ) {
@@ -135,6 +152,11 @@ export const gatewayList = Effect.forEach(GatewayName.literals, (name) =>
 export const registrarList = Effect.forEach(RegistrarName.literals, (name) =>
   shown(`registrar:${name}`, name, registrars[name].secrets, Schema.decodeEffect(RegistrarJson.shown)),
 ).pipe(Effect.withSpan("Modules.registrarList"));
+
+/** Every authority there is, in use or not. */
+export const authorityList = Effect.forEach(AuthorityName.literals, (name) =>
+  shown(`authority:${name}`, name, authorities[name].secrets, Schema.decodeEffect(AuthorityJson.shown)),
+).pipe(Effect.withSpan("Modules.authorityList"));
 
 const openGateway = Effect.fnUntraced(function* (
   name: GatewayName,
@@ -159,10 +181,20 @@ export const formerGateway = Effect.fn("Modules.formerGateway")((name: GatewayNa
 /** A registrar that is in use. */
 export const registrar = Effect.fn("Modules.registrar")(function* (name: RegistrarName) {
   const drivers = yield* Registrars;
-  const found = yield* settingsOf(`registrar:${name}`);
-  return Option.isSome(found) && found.value.enabled
-    ? yield* drivers[name].open(found.value.settings)
-    : yield* refuse("module_unavailable");
+  const found = yield* settingsInUse(`registrar:${name}`);
+  return Option.isSome(found) ? yield* drivers[name].open(found.value.settings) : yield* refuse("module_unavailable");
+});
+
+const settingsInUse = (key: Key) => Effect.map(settingsOf(key), Option.filter(Struct.get("enabled")));
+
+/** Whether an authority is asked about numbers. */
+export const isAsked = (name: AuthorityName) => Effect.map(settingsInUse(`authority:${name}`), Option.isSome);
+
+/** An authority that is in use, if it is. */
+export const authority = Effect.fn("Modules.authority")(function* (name: AuthorityName) {
+  const drivers = yield* Authorities;
+  const found = yield* settingsInUse(`authority:${name}`);
+  return yield* Effect.transposeOption(Option.map(found, ({ settings }) => drivers[name].open(settings)));
 });
 
 /** Writes into the log what a module was asked to do, or has told. */

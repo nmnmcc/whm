@@ -28,6 +28,9 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     registrars: () => inquiry(Modules.registrarList),
     saveRegistrar: ({ payload }) => operation(Modules.saveRegistrar(payload)),
 
+    authorities: () => inquiry(Modules.authorityList),
+    saveAuthority: ({ payload }) => operation(Modules.saveAuthority(payload)),
+
     currencies: () => inquiry(Currencies.list),
     addCurrency: ({ payload }) => operation(Currencies.add(payload)),
     editCurrency: ({ params, payload }) => operation(Currencies.edit(params.code, payload)),

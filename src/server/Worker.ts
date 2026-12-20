@@ -8,6 +8,7 @@ import { Array, Cause, DateTime, Duration, Effect, Exit, Layer, Option, Schedule
 import { NotFound, Refused, type Rule } from "#domain/Errors";
 import type { DomainId, InvoiceId, ServiceId } from "#domain/Ids";
 import { Job, type ServiceJob, type Trouble } from "#domain/Job";
+import { authorities } from "#domain/Modules";
 
 import { Actor, system } from "./Actor.ts";
 import * as Daily from "./Daily.ts";
@@ -22,6 +23,7 @@ import { Postman } from "./Postman.ts";
 import * as Provisioning from "./Provisioning.ts";
 import * as Registration from "./Registration.ts";
 import * as Services from "./Services.ts";
+import * as TaxIds from "./TaxIds.ts";
 
 /** Parts of the daily work failed. The whole may run again. */
 class Unfinished extends Schema.TaggedError<Unfinished, { readonly brand: unique symbol }>()("Unfinished", {
@@ -53,6 +55,8 @@ const perform = Job.match({
   Registrar: ({ domainId, work }) => Effect.flatMap(findDomain(domainId), (domain) => Registration.run(domain, work)),
   Charge: ({ invoiceId }) => Effect.flatMap(findInvoice(invoiceId), Payments.charge),
   Mail: (mail) => Postman.use((postman) => postman.deliver(mail)),
+  TaxId: ({ customerId, number }) => TaxIds.check(customerId, number),
+  TaxIds: ({ authority }) => TaxIds.checkAll(authority),
   Daily: () =>
     Effect.flatMap(Daily.run, (failures) => (failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })))),
 });
@@ -98,6 +102,8 @@ const subjectOf = Job.match({
   Registrar: ({ domainId }) => Effect.map(findDomain(domainId), ({ name }) => name),
   Charge: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
   Mail: ({ message }) => Effect.succeed(message._tag),
+  TaxId: ({ number }) => Effect.succeed(number),
+  TaxIds: ({ authority }) => Effect.succeed(authorities[authority].label),
   Daily: ({ day }) => Effect.succeed(day),
 });
 

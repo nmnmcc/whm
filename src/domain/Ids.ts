@@ -130,6 +130,9 @@ export type ServiceAddonId = typeof ServiceAddonId.Type;
 export const ServiceId = id.pipe(Schema.brand("ServiceId"));
 export type ServiceId = typeof ServiceId.Type;
 
+export const TaxIdCheckId = id.pipe(Schema.brand("TaxIdCheckId"));
+export type TaxIdCheckId = typeof TaxIdCheckId.Type;
+
 export const TaxRuleId = id.pipe(Schema.brand("TaxRuleId"));
 export type TaxRuleId = typeof TaxRuleId.Type;
 

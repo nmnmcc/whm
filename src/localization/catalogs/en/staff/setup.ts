@@ -95,6 +95,16 @@ export const setup = {
     levelHint:
       "Where two taxes are due, such as one of the country and one of the province, each has a level of its own.",
   },
+  authorities: {
+    intro:
+      "They say whether the VAT number of a customer is valid. A company in another country whose number is confirmed pays no tax to you, because it owes the tax itself. Its invoices say so.",
+    use: "Ask it about VAT numbers",
+    useHint: "New numbers are checked at once, and all of them again every 30 days.",
+    about: {
+      hmrc: "Knows the numbers of the United Kingdom, which begin with GB. You have to register your installation there as an application.",
+      vies: "Knows the numbers of all member states of the European Union, and those of Northern Ireland, which begin with XI. You need no account. If your own VAT number is in the settings, each answer comes with a reference that proves your question.",
+    },
+  },
   mails: {
     about: "About",
     changedIn: "Changed in",

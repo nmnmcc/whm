@@ -36,10 +36,11 @@ import type { Translated } from "#domain/Translated";
 import { Actor, columns } from "./Actor.ts";
 import { Database } from "./database/Database.ts";
 import * as Limits from "./Limits.ts";
-import { asked, first, inquiry, known, Office } from "./Operation.ts";
+import { asked, first, inquiry, known, ofAccount, Office } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Registration from "./Registration.ts";
 import * as Taxes from "./Taxes.ts";
+import * as TaxIds from "./TaxIds.ts";
 import { wordingFor } from "./Wording.ts";
 
 /** Who looks at the store, and how. */
@@ -73,7 +74,7 @@ const shopperOf = Effect.fn("Store.shopperOf")(function* ({ customerId, language
       orderBy: { isDefault: "asc" },
     }),
   );
-  const { relief, taxes } = yield* Taxes.of({ address: null, taxExempt: false });
+  const { relief, taxes } = yield* Taxes.of({ address: null, taxId: "", confirmedTaxId: null, taxExempt: false });
   return {
     buyer: {
       id: null,
@@ -348,6 +349,7 @@ export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Vi
     subtotal: totals.subtotal,
     taxes,
     taxInclusive,
+    awaitsTaxId: Predicate.isNotNull(buyer.id) && (yield* ofAccount(buyer.id)(TaxIds.isAwaited)),
     total: totals.total,
   } satisfies CartQuote;
 });

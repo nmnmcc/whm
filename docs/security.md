@@ -111,8 +111,8 @@ whm stores of a customer: name, company, addresses, phone number and tax number;
 that they got; what they did, with the time and the IP address; and for domains the data of the registrant.
 
 Some of it goes to others, because it has to: to the registrar (the registrant of a domain), to the payment provider (the
-invoice with name and address), to the panel (the name and the e-mail address), to your mail server, and to a collector of
-OpenTelemetry if you have one.
+invoice with name and address), to the panel (the name and the e-mail address), to your mail server, to a tax authority that
+you have switched on (the VAT number, with your own), and to a collector of OpenTelemetry if you have one.
 
 whm sends nothing to its makers.
 

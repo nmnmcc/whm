@@ -24,6 +24,7 @@ const policy = (
   compound,
   inclusive,
   perLine,
+  reverseCharge: false,
 });
 
 const taxedLines = (...amounts: ReadonlyArray<number>) =>

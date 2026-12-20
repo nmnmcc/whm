@@ -157,6 +157,8 @@ export const invoices = snakeCase.table(
     taxCompound: boolean().notNull(),
     taxInclusive: boolean().notNull(),
     taxPerLine: boolean().notNull(),
+    /** The buyer owes the tax. */
+    reverseCharge: boolean().notNull(),
     /** Money received less what was paid back. */
     paid: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     /** What came from the customer's credit less what went there. */
@@ -181,6 +183,10 @@ export const invoices = snakeCase.table(
       .on(t.dueOn)
       .where(sql`${t.status} = 'unpaid'`),
     check("invoices_total", sql`${t.total} >= 0 and ${t.total} = ${t.subtotal} + ${t.tax1} + ${t.tax2}`),
+    check(
+      "invoices_reverse_charge",
+      sql`not ${t.reverseCharge} or (${t.tax1Rate} = 0 and ${t.tax2Rate} = 0 and ${t.tax1} = 0 and ${t.tax2} = 0)`,
+    ),
     check("invoices_paid", sql`${t.paid} >= 0 and ${t.paid} + ${t.credit} >= 0`),
     check("invoices_numbered", sql`${t.number} is not null or ${t.status} in ('draft', 'cancelled')`),
     check("invoices_paid_at", sql`(${t.paidAt} is not null) = (${t.status} in ('paid', 'refunded'))`),

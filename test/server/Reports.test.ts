@@ -31,6 +31,7 @@ const untaxed: Tax.Policy = {
   compound: false,
   inclusive: false,
   perLine: false,
+  reverseCharge: false,
 };
 
 const line = (value: number, taxable = true): Tax.Line => ({ amount: amount(value), taxable });
@@ -72,6 +73,7 @@ const invoiced = (
               taxCompound: policy.compound,
               taxInclusive: policy.inclusive,
               taxPerLine: policy.perLine,
+              reverseCharge: policy.reverseCharge,
             })
             .returning(),
         ),
@@ -236,6 +238,7 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
         compound: false,
         inclusive: false,
         perLine: false,
+        reverseCharge: false,
       };
       yield* invoiced(id, [line(1000), line(400, false)], { paidAt, policy: { ...policy, compound: true } });
       yield* invoiced(id, [line(1150)], { paidAt, policy: { ...policy, inclusive: true } });

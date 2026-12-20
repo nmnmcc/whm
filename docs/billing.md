@@ -114,6 +114,32 @@ your own country.
 The rates and the names are fixed when the invoice is written, for a draft on the day of the draft. A change of a rule
 counts for the invoices that follow.
 
+### Reverse charge
+
+A company in another country that buys from you owes the tax there itself, if it has a valid VAT number. Its invoice then has
+no tax and says why, in the words that the law wants in the language of the customer. whm does this when all of these are
+true:
+
+- Taxes are charged, and your own country is in the settings.
+- The address of the customer is in another country than yours.
+- A tax authority has confirmed their VAT number, and the number is not one of your country.
+
+whm asks the authorities that are switched on in **Setup → Tax authorities**. It asks as soon as a number is entered, and
+again when the last answer is older than 30 days. **Until a number is confirmed, taxes are charged.** A customer sees in the
+account and at the checkout what is known about the number. If an authority does not know it, they get a mail. Nobody is
+told anything while the authority does not answer: whm tries again for some hours, then shows it in **Logs → Failed work**, and
+asks again with the next daily work.
+
+Each answer is kept, with the name and address that the authority has for the number, and with a reference that proves your
+question if your own VAT number is in **Setup → Settings → Company**. You find them at the customer, under **VAT number**,
+where you can ask again as well. Nobody can change them.
+
+What is written already stays as it is: if a number is confirmed later, an invoice with taxes keeps them. Cancel it and write
+a new one if it is not paid.
+
+Whether your service falls under the reverse charge, and what you have to report about it, is for you and your tax adviser to
+decide. With the authorities switched off, whm never applies it.
+
 ## Rounding
 
 Amounts are whole numbers of the smallest unit of a currency, such as cents. Shares and percentages are rounded to it, and a

@@ -152,6 +152,7 @@ export const raise = Effect.fn("Invoices.raise")(function* (bill: Bill) {
           taxCompound: policy.compound,
           taxInclusive: policy.inclusive,
           taxPerLine: policy.perLine,
+          reverseCharge: policy.reverseCharge,
           orderId: bill.orderId ?? null,
           gateway: bill.gateway ?? null,
           language: customer.language,
@@ -208,7 +209,7 @@ export const publish = Effect.fn("Invoices.publish")(function* (id: InvoiceId, a
 export const policyOf = (
   invoice: Pick<
     Ledger.Invoice,
-    "tax1Name" | "tax1Rate" | "tax2Name" | "tax2Rate" | "taxCompound" | "taxInclusive" | "taxPerLine"
+    "reverseCharge" | "tax1Name" | "tax1Rate" | "tax2Name" | "tax2Rate" | "taxCompound" | "taxInclusive" | "taxPerLine"
   >,
 ): Tax.Policy => ({
   tax1: { name: invoice.tax1Name, rate: invoice.tax1Rate },
@@ -216,6 +217,7 @@ export const policyOf = (
   compound: invoice.taxCompound,
   inclusive: invoice.taxInclusive,
   perLine: invoice.taxPerLine,
+  reverseCharge: invoice.reverseCharge,
 });
 
 /** Makes the totals those of the lines, which have changed, and settles the invoice. */

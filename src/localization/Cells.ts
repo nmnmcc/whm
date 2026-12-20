@@ -1,17 +1,27 @@
 /** The values of reports as their readers see them. */
 import { Predicate, Schema } from "effect";
 
-import { GatewayName, gateways, PanelName, panels, RegistrarName, registrars } from "#domain/Modules";
+import {
+  authorities,
+  AuthorityName,
+  GatewayName,
+  gateways,
+  PanelName,
+  panels,
+  RegistrarName,
+  registrars,
+} from "#domain/Modules";
 import { Cell } from "#domain/Reports";
 
 import type { Messages, ModuleWords } from "./Messages.ts";
 import type { Words } from "./Words.ts";
 
+const isAuthority = Schema.is(AuthorityName);
 const isGateway = Schema.is(GatewayName);
 const isPanel = Schema.is(PanelName);
 const isRegistrar = Schema.is(RegistrarName);
 
-/** What people call a panel, a registrar or a processor. Only a bank transfer has a name in each language. */
+/** What people call a panel, a registrar, a processor or an authority. Only a bank transfer has a name in each language. */
 export const moduleName = (name: string, { bankTransfer }: Pick<ModuleWords, "bankTransfer">): string =>
   isGateway(name)
     ? gateways[name].label || bankTransfer
@@ -19,7 +29,9 @@ export const moduleName = (name: string, { bankTransfer }: Pick<ModuleWords, "ba
       ? registrars[name].label
       : isPanel(name)
         ? panels[name].label
-        : name;
+        : isAuthority(name)
+          ? authorities[name].label
+          : name;
 
 export const cellText = (
   cell: Cell,

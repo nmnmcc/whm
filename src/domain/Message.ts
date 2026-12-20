@@ -4,7 +4,17 @@
  */
 import { Schema, Struct } from "effect";
 
-import { DomainId, FailureId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId, TicketReplyId } from "./Ids.ts";
+import {
+  DomainId,
+  FailureId,
+  InvoiceId,
+  OrderId,
+  QuoteId,
+  ServiceId,
+  TaxIdCheckId,
+  TicketId,
+  TicketReplyId,
+} from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { Body, Line } from "./Text.ts";
 import { inEach, inSomeLanguage } from "./Translated.ts";
@@ -46,6 +56,8 @@ export const Message = Schema.TaggedUnion({
   TicketReplied: { replyId: TicketReplyId },
   QuoteDelivered: { quoteId: QuoteId },
   CommissionPaid: { amount: Money },
+  /** An authority says that the tax number of the customer is not valid. */
+  TaxIdUnknown: { checkId: TaxIdCheckId },
   /** Written by staff for one occasion. */
   Custom: {
     draft: TranslatedDraft,
@@ -98,6 +110,7 @@ export const kinds: Record<MessageName, MailKind> = {
   TicketReplied: "support",
   QuoteDelivered: "invoice",
   CommissionPaid: "affiliate",
+  TaxIdUnknown: "invoice",
   Custom: "general",
   StaffNewOrder: "staff",
   StaffTicket: "staff",

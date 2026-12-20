@@ -23,7 +23,7 @@ export const ofCustomer = {
 /** A customer with everything that decides what they pay for what was agreed. */
 export const ofPayer = {
   ...ofCustomer,
-  columns: { ...ofCustomer.columns, address: true, taxExempt: true },
+  columns: { ...ofCustomer.columns, address: true, taxExempt: true, taxId: true, confirmedTaxId: true },
   with: { ...ofCustomer.with, group: { columns: { name: true, hue: true, discount: true } } },
 } as const;
 

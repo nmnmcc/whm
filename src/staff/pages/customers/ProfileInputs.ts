@@ -38,7 +38,7 @@ export const ProfileInputs = <M, Whole extends object>(
       { label: own.hasAddress },
     ),
     address.value !== null && AddressFields(h, words, fields, { ...address, value: address.value }),
-    fields.text(Form.at(profile, "taxId"), { label: own.taxId }),
+    fields.text(Form.at(profile, "taxId"), { label: own.taxId, hint: own.taxIdHint }),
     fields.select(Form.at(profile, "language"), {
       label: own.language,
       hint: own.languageHint,
