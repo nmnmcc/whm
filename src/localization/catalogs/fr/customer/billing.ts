@@ -12,6 +12,8 @@ export const billing: CustomerTexts["billing"] = {
   invoice: {
     title: (number: string) => `Facture ${number}`,
     pdf: "Ouvrir en PDF",
+    together: "Vous pouvez aussi la régler avec d’autres factures, en un seul paiement.",
+    payTogether: "Les payer ensemble",
     issuer: "Émise par",
     pay: "Payer",
     due: (amount: string, day: string) => `${amount} sont à payer avant le ${day} inclus.`,

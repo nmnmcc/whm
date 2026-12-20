@@ -153,7 +153,7 @@ export const Quote = Html.component({
       };
 
       const setBack = (id: QuoteId, stage: QuoteSetback["stage"], label: string) =>
-        SetBackButton(h, { props: { subject: { id, stage }, label } });
+        SetBackButton(h, { key: stage, props: { subject: { id, stage }, label } });
 
       const actions = ({ id, isExpired, recipient, stage, subject }: StaffQuoteView) =>
         h.div.class("row").children(

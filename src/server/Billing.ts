@@ -161,6 +161,7 @@ const find = Effect.fnUntraced(function* (id: InvoiceId, customerId?: CustomerId
         items: { orderBy: { id: "asc" } },
         corrections: { orderBy: { id: "asc" } },
         allocations: { orderBy: { transactionId: "asc" }, with: { transaction: { with: Ledger.withShares } } },
+        jointPayments: { columns: { id: true }, orderBy: { id: "desc" }, limit: 1 },
       },
     }),
   );
@@ -205,6 +206,7 @@ const viewOf = Effect.fnUntraced(function* (invoice: Found) {
     corrections: Array.map(invoice.corrections, Struct.pick(["id", "kind", "number", "issuedOn", "reason", "total"])),
     payments: Array.map(invoice.allocations, ({ amount, transaction }) => movementFrom(transaction, amount)),
     ways: invoice.status === "unpaid" ? yield* waysFor(invoice.customer, [invoice]) : null,
+    together: invoice.status === "unpaid" ? (invoice.jointPayments[0]?.id ?? null) : null,
   } satisfies InvoiceView;
 });
 

@@ -109,13 +109,9 @@ export const InvoiceActions = Html.component({
       const opening = (
         form: "await" | "cancel" | "credit" | "debit" | "defer" | "edit" | "payment" | "replace" | "split",
         label: string,
-        look = "button",
+        color: "filled" | "outlined" = "outlined",
       ) =>
-        h.a
-          .key(form)
-          .class(look)
-          .attr("href", StaffRoute.Invoice.href({ params: { id }, search: { form } }))
-          .children(label);
+        LinkButton(h, { label, color, href: StaffRoute.Invoice.href({ params: { id }, search: { form } }) }).key(form);
       const resending = (label: string) => ResendButton(h, { props: { subject: id, label, success: own.resent } });
       // What an invoice says is final as soon as it is issued.
       const correcting = () => [
@@ -127,7 +123,8 @@ export const InvoiceActions = Html.component({
         ...(status === "draft" || isProforma
           ? [opening("edit", messages.common.edit)]
           : [opening("defer", own.defer), ...correcting()]),
-        opening("cancel", own.cancel, "button button-bad"),
+        // It destroys what was asked for.
+        h.span.key("cancel").class("danger").children(opening("cancel", own.cancel)),
       ];
 
       if (status === "draft") {
@@ -174,7 +171,7 @@ export const InvoiceActions = Html.component({
         h.p(h.strong((dueOn < today ? own.wasDue : own.due)(sum, format.day(dueOn)))),
         hold !== null && h.p.class("notice").children(hold._tag === "Payment" ? own.awaitHint : own.collectHint),
         h.div.class("row").children(
-          opening("payment", own.enter, "button button-primary"),
+          opening("payment", own.enter, "filled"),
           ways.credit > 0 &&
             !isPaying(hold) &&
             CreditButton(h, {

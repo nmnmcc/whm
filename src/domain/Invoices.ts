@@ -57,6 +57,8 @@ export const InvoiceView = Schema.Struct({
   notes: Schema.String,
   /** Nothing unless it is unpaid. */
   ways: Schema.NullOr(WaysToPay),
+  /** The latest payment of several invoices at once that it can be paid with, as long as it is unpaid. */
+  together: Schema.NullOr(JointPaymentId),
 });
 export type InvoiceView = typeof InvoiceView.Type;
 

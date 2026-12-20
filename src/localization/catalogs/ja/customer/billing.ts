@@ -12,6 +12,8 @@ export const billing: CustomerTexts["billing"] = {
   invoice: {
     title: (number: string) => `請求書 ${number}`,
     pdf: "PDF で開く",
+    together: "ほかの請求書とまとめて、一度に支払うこともできます。",
+    payTogether: "まとめて支払う",
     issuer: "発行元",
     pay: "お支払い",
     due: (amount: string, day: string) => `${day}までに ${amount} をお支払いください。`,

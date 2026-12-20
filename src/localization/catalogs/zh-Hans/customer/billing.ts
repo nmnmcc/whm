@@ -12,6 +12,8 @@ export const billing: CustomerTexts["billing"] = {
   invoice: {
     title: (number: string) => `账单 ${number}`,
     pdf: "打开 PDF",
+    together: "您也可以将它与其他账单合并，一次付清。",
+    payTogether: "合并支付",
     issuer: "开具方",
     pay: "付款",
     due: (amount: string, day: string) => `请在 ${day}前支付 ${amount}。`,

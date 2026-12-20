@@ -75,7 +75,7 @@ export const Invoice = Html.component({
       const { payment } = h.props.route.search;
 
       /** What the invoice asks of its reader, which is what they came for. */
-      const state = ({ balance, dueOn, hold, id, status, ways }: InvoiceView) => {
+      const state = ({ balance, dueOn, hold, id, status, together, ways }: InvoiceView) => {
         if (status === "paid") return h.p.class("notice notice-good").children(own.paid);
         if (status === "refunded") return h.p.class("notice").children(own.refunded);
         if (hold === "Payment") return h.p.class("notice").children(own.awaited);
@@ -89,6 +89,17 @@ export const Invoice = Html.component({
           // Whoever waits for a payment shall not pay twice. The ways to pay are back without it in the address.
           payment !== "pending" &&
             Payment(h, { props: { id, balance, ways }, onEmit: { Begun: () => Message.Begun() } }),
+          together !== null &&
+            h.div.class("stack").children(
+              h.p(own.together),
+              h.div(
+                LinkButton(h, {
+                  label: own.payTogether,
+                  href: CustomerRoute.JointPayment.href({ params: { id: together } }),
+                  color: "tonal",
+                }),
+              ),
+            ),
         );
       };
 

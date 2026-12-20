@@ -11,6 +11,8 @@ export const billing = {
   invoice: {
     title: (number: string) => `Invoice ${number}`,
     pdf: "Open as PDF",
+    together: "It can also be paid with other invoices, in one payment.",
+    payTogether: "Pay them at once",
     issuer: "Issued by",
     pay: "Pay",
     due: (amount: string, day: string) => `${amount} is due by ${day}.`,

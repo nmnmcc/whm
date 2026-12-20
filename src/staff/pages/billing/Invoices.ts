@@ -1,8 +1,10 @@
 /** The invoices of all customers. Those that are overdue are one step away. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Heading } from "#components/Editing";
 import { Filter, FilterChoice, FilterDay, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -10,6 +12,7 @@ import { Badge, Day, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { HoldKind } from "#domain/Hold";
+import type { CustomerId } from "#domain/Ids";
 import { InvoiceStatus } from "#domain/Vocabulary";
 
 import { queries } from "../../Client.ts";
@@ -49,6 +52,20 @@ export const Invoices = Html.component({
       const showsAll = search.status === undefined && search.dueBefore === undefined;
       // What is asked for besides the state stays when one goes from one to the other.
       const others = Struct.omit(search, ["before", "dueBefore", "status"]);
+      /** What can be done with the invoices of one customer, which are chosen there. */
+      const forCustomer = (id: CustomerId) =>
+        h.div.class("row").children(
+          LinkButton(h, {
+            label: titles.MergeInvoices,
+            href: StaffRoute.MergeInvoices.href({ params: { id } }),
+            color: "outlined",
+          }),
+          LinkButton(h, {
+            label: titles.GatherInvoices,
+            href: StaffRoute.GatherInvoices.href({ params: { id } }),
+            color: "outlined",
+          }),
+        );
       const tab = (label: string, isOpen: boolean, chosen: typeof search) =>
         h.a
           .key(label)
@@ -60,7 +77,13 @@ export const Invoices = Html.component({
         props: { title: titles.Invoices },
         view: (page) =>
           h.section.class("stack").children(
-            page.title(h.h1),
+            search.customerId === undefined
+              ? page.title(h.h1)
+              : Heading(h, page.title(h.h1), {
+                  label: titles.NewInvoice,
+                  href: StaffRoute.NewInvoice.href({ params: { id: search.customerId } }),
+                }),
+            search.customerId !== undefined && forCustomer(search.customerId),
             h.nav
               .class("tabs")
               .attr("aria-label", titles.Invoices)
