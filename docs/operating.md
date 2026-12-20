@@ -17,10 +17,11 @@ Once a day, from the **Hour of the daily tasks** on, whm does this, in this orde
 7. deletes services, if you have set that,
 8. cancels unpaid orders, if you have set that,
 9. marks domains as in grace or expired,
-10. orders renewals of domains again that were paid and did not happen,
-11. compares domains with their registrars,
-12. closes tickets that were answered long ago,
-13. deletes old entries of the log of calls, old sessions, and files that belong to nothing.
+10. sends the notices about domains that expire or have expired,
+11. orders renewals of domains again that were paid and did not happen,
+12. compares domains with their registrars,
+13. closes tickets that were answered long ago,
+14. deletes old entries of the log of calls, old sessions, and files that belong to nothing.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done only
 once. If whm was not running at that hour, it begins as soon as it runs again on that day. After several days without it, the

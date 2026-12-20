@@ -125,6 +125,13 @@ export const mail: Messages["mail"] = {
         "Vous pouvez le gérer ici :\n{{link}}",
       ),
     },
+    DomainTransferBegun: {
+      subject: "Le transfert de {{domain}} a commencé",
+      body: letter(
+        "Nous avons demandé le transfert du domaine {{domain}} chez nous. Cela peut prendre plusieurs jours. Le bureau d’enregistrement actuel vous demandera peut-être votre accord par e-mail.",
+        "Nous vous écrirons dès que le transfert sera terminé. Vous pouvez le suivre ici :\n{{link}}",
+      ),
+    },
     DomainTransferred: {
       subject: "Le transfert de {{domain}} est terminé",
       body: letter(
@@ -132,11 +139,43 @@ export const mail: Messages["mail"] = {
         "Vous pouvez le gérer ici :\n{{link}}",
       ),
     },
+    DomainTransferFailed: {
+      subject: "Le transfert de {{domain}} a échoué",
+      body: letter(
+        "Le domaine {{domain}} n’a pas pu être transféré chez nous.{{#reason}} Le bureau d’enregistrement donne ce motif :\n{{reason}}{{/reason}}",
+        "Souvent, le domaine est encore verrouillé chez le bureau d’enregistrement actuel ou le code de transfert n’est plus valable. Prévenez-nous lorsque ce point est réglé et nous relancerons le transfert.",
+        "Vous trouverez le domaine ici :\n{{link}}",
+      ),
+    },
     DomainRenewed: {
       subject: "Le domaine {{domain}} est renouvelé",
       body: letter(
         "Le domaine {{domain}} a été renouvelé{{#expiresOn}} jusqu’au {{expiresOn}}{{/expiresOn}}.",
         "Vous pouvez le gérer ici :\n{{link}}",
+      ),
+    },
+    DomainExpiring: {
+      subject: "Le domaine {{domain}} expire le {{expiresOn}}",
+      body: letter(
+        "L’enregistrement du domaine {{domain}} prend fin le {{expiresOn}}.",
+        "{{renewal}}",
+        given("link", "Vous pouvez le gérer ici :\n{{link}}"),
+      ),
+    },
+    DomainExpired: {
+      subject: "Le domaine {{domain}} a expiré",
+      body: letter(
+        "L’enregistrement du domaine {{domain}} a pris fin le {{expiresOn}}. Les sites web et les adresses e-mail qui l’utilisent risquent de ne plus fonctionner.",
+        "Vous pouvez encore le renouveler jusqu’au {{renewableUntil}}. Ensuite, il risque d’être perdu et d’autres pourront l’enregistrer.",
+        "{{renewal}}",
+        given("link", "Vous pouvez le gérer ici :\n{{link}}"),
+      ),
+    },
+    DomainEnded: {
+      subject: "Le domaine {{domain}} ne peut plus être renouvelé",
+      body: letter(
+        "L’enregistrement du domaine {{domain}} a pris fin le {{expiresOn}} et n’a pas été renouvelé à temps. Nous ne pouvons plus le renouveler pour vous.",
+        "Dès que le registre libérera le domaine, n’importe qui pourra l’enregistrer.",
       ),
     },
     TicketOpened: {
@@ -197,6 +236,11 @@ export const mail: Messages["mail"] = {
   greeting: (name) => (name === null ? "Bonjour," : `Bonjour ${name},`),
   signature: (company) => `Cordialement,\n${company}`,
   item: (description, amount) => `${description} : ${amount}`,
+  renewal: {
+    automatic: (price) => `Il sera renouvelé dès que le renouvellement sera payé. Le renouvellement coûte ${price}.`,
+    paid: "Le renouvellement est payé et sera effectué. Vous n’avez rien à faire.",
+    off: "Le renouvellement automatique est désactivé. Si vous souhaitez conserver le domaine, veuillez le renouveler à temps.",
+  },
   unsubscribe:
     "Vous recevez ce message parce que vous avez demandé nos actualités et nos offres. Vous pouvez vous désabonner ici :",
   sample: {

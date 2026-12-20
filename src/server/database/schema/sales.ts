@@ -30,8 +30,10 @@ import type {
   CreditEntryId,
   CustomerId,
   DomainId,
+  DomainNoticeId,
   InvoiceId,
   InvoiceItemId,
+  MailId,
   OrderId,
   PayoutId,
   ProductId,
@@ -46,6 +48,7 @@ import type {
   UpgradeId,
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
+import type { ExpiryMessage } from "#domain/Message";
 import type { RegistrarName } from "#domain/Modules";
 import { Party } from "#domain/Party";
 import { Prospect } from "#domain/Quotes";
@@ -416,6 +419,30 @@ export const domains = snakeCase.table(
     check("domains_years", sql`${t.years} between 1 and 10`),
     check("domains_amounts", sql`${t.firstAmount} >= 0 and ${t.recurringAmount} >= 0`),
   ],
+);
+
+/**
+ * A notice about the expiry of a domain. The log of mails says who got it and
+ * when. None is sent twice for the same day of the same term.
+ */
+export const domainNotices = snakeCase.table(
+  "domain_notices",
+  {
+    id: id<DomainNoticeId>(),
+    domainId: uuid()
+      .$type<DomainId>()
+      .notNull()
+      .references(() => domains.id),
+    mailId: uuid().$type<MailId>().notNull(),
+    message: text().$type<ExpiryMessage>().notNull(),
+    expiresOn: day().notNull(),
+    /** How long after the expiry it was due; before it the number is negative. */
+    days: integer().notNull(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [unique("domain_notices_once").on(t.domainId, t.expiresOn, t.days), index().on(t.createdAt)],
 );
 
 /** A line of a bill. Its kind says which of the things it may name it pays for. */

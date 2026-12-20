@@ -29,6 +29,11 @@ export const report: Messages["report"] = {
     affiliates: { title: "Affiliates", about: "Whom your affiliates brought, and what they earned with it." },
     cancellations: { title: "Cancellations", about: "Which services customers asked to end, and why." },
     domains: { title: "Expiring domains", about: "Domains that expire within 60 days." },
+    domain_notices: {
+      title: "Notices of expiry",
+      about:
+        "Who was told when that a domain expires or has expired, as proof for registries. Days before the expiry are negative.",
+    },
     servers: { title: "Server load", about: "How many services there are on each server." },
     support: {
       title: "Support by department",
@@ -77,6 +82,9 @@ export const report: Messages["report"] = {
     reason: "Reason",
     registrar: "Registrar",
     expiresOn: "Expires on",
+    daysFromExpiry: "Days from expiry",
+    recipient: "Recipient",
+    sentOn: "Sent on",
     autoRenew: "Renews automatically",
     server: "Server",
     module: "Module",

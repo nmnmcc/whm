@@ -5,6 +5,7 @@ export const settings: Messages["settings"] = {
     company: "公司",
     invoices: "账单",
     services: "订单与服务",
+    domains: "域名",
     taxes: "税费",
     accounts: "账户",
     affiliates: "推广计划",
@@ -86,6 +87,14 @@ export const settings: Messages["settings"] = {
     dailyHour: {
       label: "每日任务的时间（时）",
       help: "续费、提醒、暂停等任务每天执行一次，从您所在时区的这个钟点开始。",
+    },
+    domainNoticesBefore: {
+      label: "到期前通知（天）",
+      help: "在域名到期前多少天通知客户和注册人，例如 30 和 7。对于通用域名，ICANN 要求在到期前约一个月和约一周各通知一次。",
+    },
+    domainNoticesAfter: {
+      label: "到期后通知（天）",
+      help: "在域名到期后多少天通知，例如 3。对于通用域名，ICANN 要求在 5 天内通知一次。",
     },
     syncDomainsEvery: { label: "核对域名（小时）", help: "每隔多少小时与注册商核对一次域名信息。" },
     nameservers: {

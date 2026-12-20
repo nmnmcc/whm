@@ -17,6 +17,7 @@ const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
   Schema.withDecodingDefaultKey<S>(Effect.succeed(value))(schema);
 
 const Days = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }));
+const NoticeDays = Schema.UniqueArray(Days).check(Schema.isMaxLength(10));
 const Hours = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 8760 }));
 
 const FileExtension = Schema.String.check(Schema.isPattern(/^\.[a-z0-9]{1,10}$/, expects("file_extension")));
@@ -90,11 +91,15 @@ export const Settings = Schema.Struct({
   ]),
   attachmentMegabytes: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 })), 8),
 
-  /** The hour of the day at which the daily work begins. */
-  dailyHour: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 23 })), 3),
+  /** How many days before and after its expiry someone is told of a domain. */
+  domainNoticesBefore: setting(NoticeDays, [30, 7]),
+  domainNoticesAfter: setting(NoticeDays, [3]),
   syncDomainsEvery: setting(Hours, 24),
   /** Where a new domain leads if its customer does not say. Without any the registrar decides. */
   nameservers: setting(Nameservers, []),
+
+  /** The hour of the day at which the daily work begins. */
+  dailyHour: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 23 })), 3),
   /** How many days the calls to panels, registrars and gateways stay in their log. */
   keepModuleLogs: setting(Days, 90),
 }).check(suspendsFirst);
@@ -115,6 +120,7 @@ export const Section = Schema.Literals([
   "company",
   "invoices",
   "services",
+  "domains",
   "taxes",
   "accounts",
   "affiliates",
@@ -162,8 +168,10 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   closeTicketsAfter: "support",
   attachmentTypes: "support",
   attachmentMegabytes: "support",
+  domainNoticesBefore: "domains",
+  domainNoticesAfter: "domains",
+  syncDomainsEvery: "domains",
+  nameservers: "domains",
   dailyHour: "automation",
-  syncDomainsEvery: "automation",
-  nameservers: "automation",
   keepModuleLogs: "automation",
 };

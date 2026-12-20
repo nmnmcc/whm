@@ -43,6 +43,11 @@ export const report: Messages["report"] = {
     },
     cancellations: { title: "Kündigungen", about: "Welche Dienste gekündigt wurden und warum." },
     domains: { title: "Ablaufende Domains", about: "Domains, die innerhalb von 60 Tagen ablaufen." },
+    domain_notices: {
+      title: "Ablaufhinweise",
+      about:
+        "Wer wann darüber benachrichtigt wurde, dass eine Domain abläuft oder abgelaufen ist, als Nachweis für Registries. Tage vor dem Ablauf sind negativ.",
+    },
     servers: { title: "Serverauslastung", about: "Wie viele Dienste auf jedem Server laufen." },
     support: {
       title: "Support nach Abteilung",
@@ -91,6 +96,9 @@ export const report: Messages["report"] = {
     reason: "Grund",
     registrar: "Registrar",
     expiresOn: "Läuft ab am",
+    daysFromExpiry: "Tage ab Ablauf",
+    recipient: "Empfänger",
+    sentOn: "Gesendet am",
     autoRenew: "Verlängert sich automatisch",
     server: "Server",
     module: "Modul",

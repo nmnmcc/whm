@@ -29,7 +29,7 @@ import { HostName } from "#domain/Text";
 import { type Answer, exchange, Http } from "../Http.ts";
 import { isRefusal, ModuleError, refused, unreachable, unsupported } from "../ModuleError.ts";
 import { define, type RegistrarDriver } from "../Registrar.ts";
-import { contactOf, findOrAwait, isRenewed, orderOnce, split } from "./Common.ts";
+import { contactOf, didNotCome, findOrAwait, isRenewed, onItsWay, orderOnce, split } from "./Common.ts";
 
 /** How many names may be checked at once. */
 const mostNames = 50;
@@ -86,7 +86,9 @@ const Checks = Schema.Array(Schema.Struct({ domain: HostName, available: Flag, i
 const Transfer = Schema.Tuple([
   Schema.Struct({ transfer: Schema.optionalKey(Flag), statusdescription: Schema.optionalKey(Schema.String) }),
 ]);
-const Transfers = Schema.Array(Schema.Struct({ domainname: HostName }));
+const Transfers = Schema.Array(
+  Schema.Struct({ domainname: HostName, status: Schema.String, statusdescription: Schema.String }),
+);
 /** A domain that is shared with the account may come without a status. */
 const Details = Schema.Tuple([Schema.Struct({ status: Schema.optionalKey(Schema.String) })]);
 const Expiry = Schema.Tuple([Schema.Struct({ text: Day })]);
@@ -180,14 +182,24 @@ const connect = (http: Http["Service"], settings: RegistrarSettings<"namecheap">
     } satisfies Partial<Information>;
   });
 
-  /** Whether a transfer to the account has begun and not ended. */
-  const isOnItsWay = (name: HostName) =>
+  /** How the latest transfer to the account stands, unless it has brought the domain. */
+  const transferOf = (name: HostName) =>
     ask(
       "transfer.getList",
-      { ListType: "INPROGRESS", SearchTerm: name, PageSize: 100 },
+      { ListType: "ALL", SearchTerm: name, SortBy: "TRANSFERDATE_DESC", PageSize: 100 },
       ["TransferGetListResult", "Transfer"],
       Transfers,
-    ).pipe(Effect.map(Array.some(({ domainname }) => domainname === name)));
+    ).pipe(
+      Effect.map((transfers) =>
+        pipe(
+          Array.findFirst(transfers, ({ domainname }) => domainname === name),
+          Option.filter(({ status }) => status !== "COMPLETED"),
+          Option.map(({ status, statusdescription }) =>
+            status === "CANCELLED" ? didNotCome(statusdescription) : onItsWay,
+          ),
+        ),
+      ),
+    );
 
   /** Not every registry has such a lock. */
   const isLocked = (name: HostName) =>
@@ -201,7 +213,7 @@ const connect = (http: Http["Service"], settings: RegistrarSettings<"namecheap">
       Effect.flatMap(details(name), (known) =>
         Effect.map(isLocked(name), (locked) => ({ ...known, isLocked: locked })),
       ),
-      isOnItsWay(name),
+      transferOf(name),
     );
 
   return { ask, order, details, find };

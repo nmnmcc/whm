@@ -2,10 +2,11 @@
 import { Array, Effect, Option, Predicate } from "effect";
 
 import { grants, noticeNeeds } from "#domain/Access";
-import type { CustomerId, QuoteId } from "#domain/Ids";
+import type { CustomerId, DomainId, QuoteId } from "#domain/Ids";
 import { Recipient } from "#domain/Job";
 import { kinds, type Message } from "#domain/Message";
 import { Person } from "#domain/Person";
+import { nameOf } from "#domain/Registrant";
 import type { Settings } from "#domain/Settings";
 import type { Email } from "#domain/Text";
 import type { StaffNotice } from "#domain/Vocabulary";
@@ -72,6 +73,19 @@ const ofCustomer = Effect.fnUntraced(function* (id: CustomerId, message: Message
   }
   const copied = Array.filter(contacts, ({ copies }) => Array.some(copies, (kind) => kind === kinds[message._tag]));
   return [ownerOf(customer), ...Array.map(copied, (contact) => contactOf(contact, customer))];
+});
+
+/** Those who get mails about the domains of a customer, and whoever a domain is registered for. */
+const ofRegistrant = Effect.fnUntraced(function* (customerId: CustomerId, id: DomainId, message: Message) {
+  const { read } = yield* Database;
+  const { customer, registrant } = yield* asked(
+    read.query.domains.findFirst({ where: { id, customerId }, with: { customer: true } }),
+  );
+  const own = yield* ofCustomer(customerId, message);
+  return [
+    ...own,
+    { address: registrant.email, name: nameOf(registrant), reads: customerReads(customer), customerId: null },
+  ] satisfies ReadonlyArray<Reader>;
 });
 
 /** One person alone, unless they cannot sign in any more. */
@@ -188,6 +202,7 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
   }
   const readers: ReadonlyArray<Reader> = yield* Recipient.match(recipient, {
     Customer: ({ id }) => ofCustomer(id, message),
+    Registrant: ({ customerId, domainId }) => ofRegistrant(customerId, domainId, message),
     Person: ({ person }) => ofPerson(person),
     Addresses: ({ customerId, to }) => ofAddresses(to, customerId, ticket),
     Prospect: ({ quoteId }) => ofProspect(quoteId),

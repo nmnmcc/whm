@@ -115,6 +115,13 @@ export const mail: Messages["mail"] = {
         "您可以在此管理域名：\n{{link}}",
       ),
     },
+    DomainTransferBegun: {
+      subject: "域名 {{domain}} 已开始转入",
+      body: letter(
+        "我们已申请将域名 {{domain}} 转入，可能需要几天时间。原注册商可能会发邮件请您确认。",
+        "转入完成后我们会通知您。您可以在此查看进展：\n{{link}}",
+      ),
+    },
     DomainTransferred: {
       subject: "域名 {{domain}} 已转入",
       body: letter(
@@ -122,11 +129,43 @@ export const mail: Messages["mail"] = {
         "您可以在此管理域名：\n{{link}}",
       ),
     },
+    DomainTransferFailed: {
+      subject: "域名 {{domain}} 转入失败",
+      body: letter(
+        "域名 {{domain}} 未能转入。{{#reason}}注册商给出的原因：\n{{reason}}{{/reason}}",
+        "常见的原因是域名在原注册商处仍处于锁定状态，或转移码已失效。问题解决后请告诉我们，我们会重新开始转入。",
+        "您可以在此查看域名：\n{{link}}",
+      ),
+    },
     DomainRenewed: {
       subject: "域名 {{domain}} 已续费",
       body: letter(
         "域名 {{domain}} 已续费{{#expiresOn}}，有效期延至 {{expiresOn}}{{/expiresOn}}。",
         "您可以在此管理域名：\n{{link}}",
+      ),
+    },
+    DomainExpiring: {
+      subject: "域名 {{domain}} 将于 {{expiresOn}} 到期",
+      body: letter(
+        "域名 {{domain}} 的注册有效期至 {{expiresOn}}。",
+        "{{renewal}}",
+        given("link", "您可以在此管理域名：\n{{link}}"),
+      ),
+    },
+    DomainExpired: {
+      subject: "域名 {{domain}} 已到期",
+      body: letter(
+        "域名 {{domain}} 已于 {{expiresOn}} 到期。使用该域名的网站和邮箱可能已无法使用。",
+        "在 {{renewableUntil}} 之前您仍可续费。逾期后域名可能丢失，并可被他人注册。",
+        "{{renewal}}",
+        given("link", "您可以在此管理域名：\n{{link}}"),
+      ),
+    },
+    DomainEnded: {
+      subject: "域名 {{domain}} 已无法续费",
+      body: letter(
+        "域名 {{domain}} 已于 {{expiresOn}} 到期，且未及时续费。我们已无法再为您续费。",
+        "注册局释放该域名后，任何人都可以注册。",
       ),
     },
     TicketOpened: {
@@ -174,6 +213,11 @@ export const mail: Messages["mail"] = {
   greeting: (name) => (name === null ? "您好！" : `${name}，您好！`),
   signature: (company) => `此致\n${company}`,
   item: (description, amount) => `${description}：${amount}`,
+  renewal: {
+    automatic: (price) => `付款后域名即会续费，费用为 ${price}。`,
+    paid: "续费款项已支付，我们会为您办理续费，您无需任何操作。",
+    off: "自动续费已关闭。如果您想保留该域名，请及时续费。",
+  },
   unsubscribe: "您收到此邮件，是因为您选择了接收新闻和优惠信息。您可以在此退订：",
   sample: {
     customer: "陈晓",

@@ -81,11 +81,12 @@ interface PanelAccount {
   readonly isSuspended: boolean;
 }
 
-interface RegisteredDomain {
+export interface RegisteredDomain {
   readonly expiresOn: CalendarDate;
   readonly nameservers: ReadonlyArray<HostName>;
   readonly isLocked: boolean;
   readonly status: Information["status"];
+  readonly reason?: string;
 }
 
 interface Waiting {

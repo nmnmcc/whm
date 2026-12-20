@@ -31,6 +31,8 @@ export type DomainJob = typeof DomainJob.Type;
 /** Who gets a message: a customer and the contacts who asked for copies, one person alone, or the addresses given. */
 export const Recipient = Schema.TaggedUnion({
   Customer: { id: CustomerId },
+  /** The customer who has a domain, and whoever it is registered for, if that is somebody else. */
+  Registrant: { customerId: CustomerId, domainId: DomainId },
   /** For what nobody else may see, such as a link that sets a new password. */
   Person: { person: Person },
   Addresses: { customerId: Schema.NullOr(CustomerId), to: Schema.Array(Email) },

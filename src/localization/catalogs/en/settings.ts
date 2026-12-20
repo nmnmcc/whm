@@ -5,6 +5,7 @@ export const settings: Messages["settings"] = {
     company: "Company",
     invoices: "Invoices",
     services: "Orders and services",
+    domains: "Domains",
     taxes: "Taxes",
     accounts: "Accounts",
     affiliates: "Affiliates",
@@ -134,6 +135,14 @@ export const settings: Messages["settings"] = {
     dailyHour: {
       label: "Hour of the daily tasks",
       help: "Renewals, reminders, suspensions and the like run once a day from this hour on, in your time zone.",
+    },
+    domainNoticesBefore: {
+      label: "Notices before expiry (days)",
+      help: "How many days before a domain expires its customer and registrant are told, such as 30 and 7. For generic domains, ICANN demands one notice about a month and one about a week before.",
+    },
+    domainNoticesAfter: {
+      label: "Notices after expiry (days)",
+      help: "How many days after a domain has expired they are told, such as 3. For generic domains, ICANN demands one within 5 days.",
     },
     syncDomainsEvery: {
       label: "Check domains (hours)",

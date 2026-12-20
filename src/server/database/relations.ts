@@ -126,6 +126,12 @@ export const relations = defineRelations(schema, (r) => ({
   domains: {
     customer: r.one.customers({ from: r.domains.customerId, to: r.customers.id, optional: false }),
     order: r.one.orders({ from: r.domains.orderId, to: r.orders.id }),
+    tld: r.one.tlds({ from: r.domains.extension, to: r.tlds.tld, optional: false }),
+    notices: r.many.domainNotices(),
+  },
+  domainNotices: {
+    domain: r.one.domains({ from: r.domainNotices.domainId, to: r.domains.id, optional: false }),
+    mails: r.many.emailLogs({ from: r.domainNotices.mailId, to: r.emailLogs.mailId }),
   },
   quotes: {
     customer: r.one.customers({ from: r.quotes.customerId, to: r.customers.id }),

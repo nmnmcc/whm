@@ -166,6 +166,12 @@ export const Settings = Html.component({
             fields.checkbox(cell("cancellation"), said("cancellation")),
             fields.checkbox(cell("creditDowngrades"), said("creditDowngrades")),
           ],
+          domains: () => [
+            fields.integers(cell("domainNoticesBefore"), { ...said("domainNoticesBefore"), none: setup.never }),
+            fields.integers(cell("domainNoticesAfter"), { ...said("domainNoticesAfter"), none: setup.never }),
+            fields.integer(cell("syncDomainsEvery"), said("syncDomainsEvery")),
+            fields.lines(cell("nameservers"), { ...said("nameservers"), rows: 3 }),
+          ],
           taxes: () => [
             fields.checkbox(cell("taxes"), said("taxes")),
             h.p(h.a.attr("href", StaffRoute.TaxRules.href()).children(titles.TaxRules)),
@@ -229,8 +235,6 @@ export const Settings = Html.component({
                 })),
               },
             ),
-            fields.integer(cell("syncDomainsEvery"), said("syncDomainsEvery")),
-            fields.lines(cell("nameservers"), { ...said("nameservers"), rows: 3 }),
             fields.integer(cell("keepModuleLogs"), said("keepModuleLogs")),
           ],
         }[section]();

@@ -1,5 +1,5 @@
 /** What the drivers of registrars have in common. */
-import { Array, Effect, pipe, Predicate, String } from "effect";
+import { Array, Effect, type Option, pipe, Predicate, String } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Information } from "#domain/Domains";
@@ -60,18 +60,22 @@ export const onItsWay: Information = {
   isLocked: null,
 };
 
+/** What is known of a domain whose transfer came to nothing. */
+export const didNotCome = (reason: string): Information => ({ ...onItsWay, status: "cancelled", reason });
+
 /**
  * What is known of a domain, also while it is on its way and the account does
- * not have it yet. A refusal to tell of a transfer means that there is none.
+ * not have it yet, or if it did not come. A refusal to tell of a transfer means
+ * that there is none.
  */
 export const findOrAwait = (
   details: Effect.Effect<Information, ModuleError>,
-  isOnItsWay: Effect.Effect<boolean, ModuleError>,
+  transfer: Effect.Effect<Option.Option<Information>, ModuleError>,
 ): Effect.Effect<Information, ModuleError> =>
   Effect.catchIf(details, isRefusal, (refusal) =>
-    isOnItsWay.pipe(
-      Effect.catchIf(isRefusal, () => Effect.succeed(false)),
-      Effect.flatMap((isComing) => (isComing ? Effect.succeed(onItsWay) : Effect.fail(refusal))),
+    transfer.pipe(
+      Effect.catchIf(isRefusal, () => Effect.succeedNone),
+      Effect.flatMap((known) => Effect.mapError(Effect.fromOption(known), () => refusal)),
     ),
   );
 

@@ -1,0 +1,269 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "83cf90ed-2d4c-4694-9ba5-56cb83e552c5",
+  "prevIds": [
+    "e7875aa9-75ef-4a7c-bdf9-3e474997f0e0"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "domain_notices"
+      ],
+      "writes": [
+        "s|tbl|public.domain_notices",
+        "n|tbl|public.domain_notices",
+        "e|tbl|public.domain_notices",
+        "n|rel|public.domain_notices",
+        "n|type|public.domain_notices",
+        "n|rel|public.domain_notices_pkey",
+        "n|rel|public.domain_notices_once"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "domain_notices",
+        "domain_notices_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.domain_notices_created_at_index",
+        "n|idx|public.domain_notices_created_at_index",
+        "e|idx|public.domain_notices_created_at_index",
+        "n|rel|public.domain_notices_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.domain_notices",
+        "n|sch|public",
+        "n|col|public.domain_notices.created_at"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "domain_notices"
+      ],
+      "writes": [
+        "s|fk|public.domain_notices.domain_notices_domain_id_domains_id_fkey",
+        "n|fk|public.domain_notices.domain_notices_domain_id_domains_id_fkey",
+        "e|fk|public.domain_notices.domain_notices_domain_id_domains_id_fkey",
+        "n|con|public.domain_notices.domain_notices_domain_id_domains_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.domain_notices",
+        "n|sch|public",
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|col|public.domain_notices.domain_id",
+        "n|col|public.domains.id",
+        "e|uniqueness|public.domains.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "domain_notices",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_notices",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_notices",
+        "name": "domain_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_notices",
+        "name": "mail_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_notices",
+        "name": "message",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_notices",
+        "name": "expires_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_notices",
+        "name": "days",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_notices",
+        "name": "created_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_notices",
+        "name": "domain_notices_created_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_notices",
+        "name": "domain_notices_domain_id_domains_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "domain_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "domains",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_notices",
+        "name": "domain_notices_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_notices",
+        "name": "domain_notices_once",
+        "nameExplicit": true,
+        "columns": [
+          "domain_id",
+          "expires_on",
+          "days"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

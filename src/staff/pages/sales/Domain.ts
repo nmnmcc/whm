@@ -9,7 +9,9 @@ import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
 import { Day, Facts, Moment } from "#components/Show";
 import { DomainBadge } from "#components/Status";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
+import type { DomainNotice } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
 import { nameOf } from "#domain/Registrant";
 import { moduleName } from "#localization/Cells";
@@ -19,6 +21,7 @@ import { CustomerLink, OrderLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { MailBadge } from "../logs/MailParts.ts";
 import { DomainForms } from "./DomainForms.ts";
 import { Registrar } from "./Registrar.ts";
 
@@ -37,6 +40,16 @@ const RenewalButton = Action.make("RenewalButton", Schema.Struct({ id: DomainId,
   command: SetAutoRenew,
   args: ({ id, isAutomatic }) => ({ params: { id }, payload: { isAutomatic } }),
 });
+
+type Mail = DomainNotice["mails"][number];
+/** Stands for the mails of a notice that is not sent yet. */
+const unsent: Mail = { recipient: "", sentAt: null, error: null };
+
+/** Each reader of a notice is a proof of its own. */
+const proofsOf = ({ mails, ...notice }: DomainNotice) => {
+  const proofs: ReadonlyArray<Mail> = Array.isReadonlyArrayEmpty(mails) ? [unsent] : mails;
+  return Array.map(proofs, (mail) => ({ ...notice, mail }));
+};
 
 const Message = UiSchema.TaggedEnum({ Finished: {} });
 
@@ -57,13 +70,14 @@ export const Domain = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { common, vocabulary } = messages;
-      const { sales, titles } = texts;
+      const { logs, sales, titles } = texts;
       const { domains, domain: own } = sales;
       const { form } = h.props.route.search;
 
       return LoadedPage(h, words, h.queries.domain, (domain) => {
         const { actions, customer, expiresOn, id, order, registrant, registrar } = domain;
         const name = format.host(domain.name);
+        const proofs = Array.flatMap(domain.notices, proofsOf);
 
         const renewal = domain.autoRenew
           ? RenewalButton(h, {
@@ -123,6 +137,22 @@ export const Domain = Html.component({
               [own.email, h.a.attr("href", `mailto:${registrant.email}`).children(registrant.email)],
               [own.phone, h.a.attr("href", `tel:${registrant.phone}`).children(format.phone(registrant.phone))],
             ]),
+          ),
+          h.section.class("stack").children(
+            h.h2(own.notices.title),
+            Table(h, words, {
+              rows: proofs,
+              key: ({ id: notice, mail }) => `${notice} ${mail.recipient}`,
+              empty: own.notices.none,
+              columns: [
+                { name: own.notices.message, cell: ({ message }) => own.notices.about[message] },
+                { name: domains.expiresOn, cell: (notice) => Day(h, words, notice.expiresOn), needsName: true },
+                { name: own.notices.days, cell: ({ days }) => format.number(days), isNumber: true, needsName: true },
+                { name: logs.mails.to, cell: ({ mail }) => mail.recipient },
+                { name: logs.mails.date, cell: ({ createdAt, mail }) => Moment(h, words, mail.sentAt ?? createdAt) },
+                { name: logs.mails.state, cell: ({ mail }) => MailBadge(h, texts, mail) },
+              ],
+            }),
           ),
         ];
 

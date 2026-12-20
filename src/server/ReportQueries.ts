@@ -21,7 +21,9 @@ const {
   customerGroups,
   customers,
   departments,
+  domainNotices,
   domains,
+  emailLogs,
   invoiceItems,
   invoices,
   orders,
@@ -389,6 +391,22 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
         lt(domains.expiresOn, CalendarDate.addDays(today, 60)),
       )}
       order by ${domains.expiresOn}, ${domains.name}`,
+  }),
+  domain_notices: (question) => ({
+    columns: {
+      domain: domains.name,
+      customer: customers.name,
+      expiresOn: domainNotices.expiresOn,
+      daysFromExpiry: domainNotices.days,
+      recipient: emailLogs.recipient,
+      sentOn: dayOf(emailLogs.sentAt, question),
+    },
+    from: sql`from ${domainNotices}
+      join ${domains} on ${domains.id} = ${domainNotices.domainId}
+      join ${customers} on ${customers.id} = ${domains.customerId}
+      left join ${emailLogs} on ${emailLogs.mailId} = ${domainNotices.mailId}
+      where ${within(domainNotices.createdAt, question)}
+      order by ${domainNotices.id}, ${emailLogs.recipient}`,
   }),
   servers: () => ({
     columns: {

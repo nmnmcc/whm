@@ -75,12 +75,22 @@ const transferred = ok(
   '<DomainTransferCreateResult Domainname="example.co.uk" Transfer="true" TransferID="15" StatusID="-1" OrderID="1234" TransactionID="5678" ChargedAmount="9.98" />',
 );
 
-const underWay = ok(
-  `<TransferGetListResult>
-    <Transfer TransferID="14" DomainName="my-example.co.uk" User="reseller" TransferDate="05/20/2026" OrderID="9001" StatusID="5" Status="Transfer in progress" />
-    <Transfer TransferID="15" DomainName="example.co.uk" User="reseller" TransferDate="05/21/2026" OrderID="9002" StatusID="5" Status="Transfer in progress" />
-  </TransferGetListResult>`,
-);
+const canceled = "Canceled - Domain is locked";
+/** The transfers to the account, the latest first, as their domain and status. */
+const transfers = (
+  ...all: ReadonlyArray<readonly [domain: string, status: "CANCELLED" | "COMPLETED" | "INPROGRESS"]>
+) =>
+  ok(
+    `<TransferGetListResult>${Array.join(
+      Array.map(
+        all,
+        ([domain, status], index) =>
+          `<Transfer ID="${99 - index}" Domainname="${domain}" User="reseller" TransferDate="05/21/2026" OrderID="9002" StatusID="5" Status="${status}" StatusDate="05/22/2026" StatusDescription="${status === "CANCELLED" ? canceled : "Submitted"}" />`,
+      ),
+      "",
+    )}</TransferGetListResult>`,
+  );
+const underWay = transfers(["my-example.co.uk", "CANCELLED"], [name, "INPROGRESS"]);
 
 const contact = {
   FirstName: "Ada",
@@ -175,7 +185,7 @@ describe("Namecheap", () => {
       yield* registrar.register(registration);
       assert.deepStrictEqual(yield* calls, [
         ["getInfo", { DomainName: name }],
-        ["transfer.getList", { ListType: "INPROGRESS", SearchTerm: name, PageSize: "100" }],
+        ["transfer.getList", { ListType: "ALL", SearchTerm: name, SortBy: "TRANSFERDATE_DESC", PageSize: "100" }],
         [
           "create",
           {
@@ -259,6 +269,28 @@ describe("Namecheap", () => {
         nameservers: [],
         isLocked: null,
       });
+    }),
+  );
+
+  it.effect("knows why a transfer came to nothing, unless a later one is on its way, and orders it again", () =>
+    Effect.gen(function* () {
+      const { calls, registrar } = yield* open({
+        getInfo: unknown,
+        "transfer.getList": transfers([name, "CANCELLED"], [name, "INPROGRESS"]),
+        "transfer.create": transferred,
+      });
+      const { reason, status } = yield* registrar.find(name);
+      assert.deepStrictEqual([status, reason], ["cancelled", canceled]);
+      yield* registrar.transfer(transfer);
+      assert.strictEqual(Array.length(yield* calls), 5);
+
+      const again = yield* open({
+        getInfo: unknown,
+        "transfer.getList": transfers([name, "INPROGRESS"], [name, "CANCELLED"]),
+      });
+      assert.strictEqual((yield* again.registrar.find(name)).status, "pending_transfer");
+      const over = yield* open({ getInfo: unknown, "transfer.getList": transfers([name, "COMPLETED"]) });
+      assert.strictEqual((yield* failureOf(over.registrar.find(name))).reason, "Refused");
     }),
   );
 

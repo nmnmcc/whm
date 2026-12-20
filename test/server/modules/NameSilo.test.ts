@@ -225,9 +225,15 @@ describe("NameSilo", () => {
     Effect.gen(function* () {
       const { lastCall, registrar } = yield* open({
         getDomainInfo: notOurs,
-        checkTransferStatus: ok({ date: "2026-12-01", status: "Transfer Rejected" }),
+        checkTransferStatus: ok({
+          date: "2026-12-01",
+          status: "Transfer Rejected",
+          message: "The domain is locked at its registrar.",
+        }),
         transferDomain: ok(),
       });
+      const { reason, status } = yield* registrar.find(name);
+      assert.deepStrictEqual([status, reason], ["cancelled", "The domain is locked at its registrar."]);
       yield* registrar.transfer(transfer);
       assert.strictEqual((yield* lastCall)[0], "transferDomain");
     }),

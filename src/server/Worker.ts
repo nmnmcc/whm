@@ -11,12 +11,12 @@ import { Job, type ServiceJob, type Trouble } from "#domain/Job";
 
 import { Actor, system } from "./Actor.ts";
 import * as Daily from "./Daily.ts";
-import { Database, Writer } from "./database/Database.ts";
-import * as tables from "./database/schema/index.ts";
-import { Jobs, type Lane, mailStaff, maxAttempts } from "./Jobs.ts";
+import { Database } from "./database/Database.ts";
+import * as Failures from "./Failures.ts";
+import { Jobs, type Lane, maxAttempts } from "./Jobs.ts";
 import { measured, tries } from "./Measures.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
-import { asked, first, inquiry, known, ofAccount, office, operation } from "./Operation.ts";
+import { asked, inquiry, ofAccount, office, operation } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import { Postman } from "./Postman.ts";
 import * as Provisioning from "./Provisioning.ts";
@@ -104,16 +104,7 @@ const subjectOf = Job.match({
 const giveUp = Effect.fnUntraced(function* (job: Job, trouble: Trouble) {
   const subject = yield* Effect.catchTag(subjectOf(job), "NotFound", () => Effect.succeed(""));
   yield* Effect.logError("A job was given up", { job: job._tag, subject, trouble });
-  yield* operation(
-    Effect.gen(function* () {
-      const writer = yield* Writer;
-      const { id } = yield* known(
-        first(writer.insert(tables.failures).values({ job, subject, trouble }).returning({ id: tables.failures.id })),
-      );
-      // A mail about mail that cannot be sent would not be sent either.
-      if (job._tag !== "Mail") yield* mailStaff({ _tag: "StaffFailure", failureId: id });
-    }),
-  );
+  yield* operation(Failures.record(job, subject, trouble));
 });
 
 /** Does a job. It fails only if it shall be tried again. */

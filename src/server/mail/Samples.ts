@@ -17,7 +17,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
   const { settings, today } = yield* Office;
   const { code, decimals } = yield* standard;
   const { href: link } = yield* signInPage;
-  const { item, sample } = messages.mail;
+  const { item, renewal, sample } = messages.mail;
   const money = (whole: number) =>
     format.money({ amount: Amount.Amount.make(whole * 10 ** decimals), currency: { code, decimals } });
   return {
@@ -39,6 +39,8 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     product: sample.product,
     quote: "Q-1024",
     reason: sample.reason,
+    renewableUntil: format.day(addDays(today, 395)),
+    renewal: renewal.automatic(money(12)),
     server: "server1.example.net",
     subject: sample.subject,
     task: messages.vocabulary.task.create,

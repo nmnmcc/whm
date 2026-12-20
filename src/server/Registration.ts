@@ -21,6 +21,7 @@ import { isLiveDomain } from "#domain/Vocabulary";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
+import * as Failures from "./Failures.ts";
 import { mailCustomer } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import { refuse } from "./Ledger.ts";
@@ -131,7 +132,11 @@ export const transfer = (subject: Subject) =>
         return { ...order, authCode: authCode === null ? null : yield* vault.open("authCode", authCode) };
       }),
     ask: (registrar, order) => registrar.transfer(order),
-    record: ({ id }) => Domains.update(id, { status: "pending_transfer" }),
+    record: ({ customerId, id }) =>
+      Effect.andThen(
+        Domains.update(id, { status: "pending_transfer" }),
+        mailCustomer(customerId, { _tag: "DomainTransferBegun", domainId: id }),
+      ),
   });
 
 /** Renews a domain for the years that are paid for and that it does not have yet. */
@@ -161,13 +166,24 @@ export const renew = (subject: Subject) =>
       }),
   });
 
+/**
+ * Records that a domain did not come. The customer and the staff learn why,
+ * and the transfer can begin again when the reason is removed.
+ */
+const failedTransfer = Effect.fnUntraced(function* ({ customerId, id, name }: Domains.Domain, reason: string) {
+  yield* Domains.update(id, { status: "pending" });
+  const job = { _tag: "Registrar", domainId: id, work: "transfer" } as const;
+  yield* Failures.record(job, name, { _tag: "Elsewhere", detail: reason });
+  yield* mailCustomer(customerId, { _tag: "DomainTransferFailed", domainId: id, reason });
+});
+
 /** Brings the record of a domain up to date with its registrar. */
 export const sync = (subject: Subject) =>
   perform(subject, {
     name: "sync",
     begin: (domain) => Effect.as(allow("sync", domain), domain.name),
     ask: (registrar, name) => registrar.find(name),
-    record: (domain, { status, expiresOn, nameservers }) =>
+    record: (domain, { reason = "", status, expiresOn, nameservers }) =>
       Effect.gen(function* () {
         const { now, today } = yield* Office;
         yield* Domains.update(domain.id, {
@@ -175,7 +191,11 @@ export const sync = (subject: Subject) =>
           ...(nameservers.length > 0 ? { nameservers } : {}),
           syncedAt: now,
         });
-        if (status === "cancelled" || status === "transferred_away") yield* Domains.ended(domain, status);
+        if (status === "cancelled" && domain.status === "pending_transfer") {
+          yield* failedTransfer(domain, reason);
+        } else if (status === "cancelled" || status === "transferred_away") {
+          yield* Domains.ended(domain, status);
+        }
         const isRunning = status === "active" && (Predicate.isNull(expiresOn) || expiresOn >= today);
         if (isRunning && domain.status !== "active") yield* Domains.update(domain.id, { status: "active" });
         if (isRunning && domain.status === "pending_transfer") {

@@ -94,7 +94,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (
   const outcome = Result.isSuccess(result)
     ? { sentAt: yield* DateTime.now, error: null }
     : { sentAt: null, error: result.failure.detail };
-  const customerId = recipient._tag === "Addresses" ? recipient.customerId : reader.customerId;
+  const customerId = "customerId" in recipient ? recipient.customerId : reader.customerId;
   const entry = { language, subject: record.subject, body: record.text, ...outcome };
   yield* transaction(
     Writer.use((writer) =>

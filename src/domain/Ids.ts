@@ -57,6 +57,9 @@ export type DepartmentId = typeof DepartmentId.Type;
 export const DomainId = id.pipe(Schema.brand("DomainId"));
 export type DomainId = typeof DomainId.Type;
 
+export const DomainNoticeId = id.pipe(Schema.brand("DomainNoticeId"));
+export type DomainNoticeId = typeof DomainNoticeId.Type;
+
 export const EmailLogId = id.pipe(Schema.brand("EmailLogId"));
 export type EmailLogId = typeof EmailLogId.Type;
 

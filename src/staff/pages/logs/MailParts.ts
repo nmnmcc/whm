@@ -12,7 +12,8 @@ interface Reads {
   readonly texts: StaffTexts;
 }
 
-const MailBadge = <M>(
+/** Whether a mail has gone out. */
+export const MailBadge = <M>(
   h: Html.H<M>,
   { logs }: StaffTexts,
   { error, sentAt }: Pick<StaffMailEntry, "error" | "sentAt">,

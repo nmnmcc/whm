@@ -141,6 +141,17 @@ export const sales: StaffTexts["sales"] = {
     phone: "Telefone",
     email: "E-mail",
     syncedAt: "Última sincronização",
+    notices: {
+      title: "Avisos de expiração",
+      none: "Nenhum aviso foi enviado ainda.",
+      message: "Aviso",
+      days: "Dias desde a expiração",
+      about: {
+        DomainExpiring: "Prestes a expirar",
+        DomainExpired: "Expirado",
+        DomainEnded: "Não pode mais ser renovado",
+      },
+    },
     section: "No registrador",
     noRegistrar:
       "Nenhum registrador está definido para este domínio. Registre e renove manualmente e anote o resultado aqui.",

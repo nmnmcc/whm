@@ -136,6 +136,13 @@ export const sales: StaffTexts["sales"] = {
     phone: "電話番号",
     email: "メールアドレス",
     syncedAt: "最終同期",
+    notices: {
+      title: "有効期限のお知らせ",
+      none: "お知らせはまだ送信されていません。",
+      message: "お知らせ",
+      days: "期限からの日数",
+      about: { DomainExpiring: "期限間近", DomainExpired: "期限切れ", DomainEnded: "更新不可" },
+    },
     section: "レジストラでの操作",
     noRegistrar:
       "このドメインにはレジストラが設定されていません。登録と更新は手動で行い、結果をここに記録してください。",

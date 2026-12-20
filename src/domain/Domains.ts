@@ -5,7 +5,8 @@ import { DomainAction } from "./Activity.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Nameservers, Years } from "./Cart.ts";
 import { Agreed } from "./Discount.ts";
-import { CustomerId, DomainId, OrderId } from "./Ids.ts";
+import { CustomerId, DomainId, DomainNoticeId, OrderId } from "./Ids.ts";
+import { ExpiryMessage } from "./Message.ts";
 import { RegistrarName } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { CustomerName, OrderName } from "./Reference.ts";
@@ -34,13 +35,15 @@ export const DomainEdit = Schema.Struct({
 });
 export type DomainEdit = typeof DomainEdit.Type;
 
-/** What the registrar knows of a domain. */
+/** What the registrar knows of a domain. A transfer that came to nothing is `cancelled`. */
 export const Information = Schema.Struct({
   status: DomainStatus.pick(["active", "cancelled", "expired", "pending_transfer", "transferred_away"]),
   expiresOn: Schema.NullOr(CalendarDate),
   nameservers: Schema.Array(HostName),
   /** Whether it is locked against transfers; nothing if the registrar does not tell. */
   isLocked: Schema.NullOr(Schema.Boolean),
+  /** Why a transfer came to nothing, in the words of the registrar. */
+  reason: Schema.optionalKey(Schema.String),
 });
 export type Information = typeof Information.Type;
 
@@ -83,6 +86,25 @@ export const StaffDomainEntry = Schema.Struct({
 });
 export type StaffDomainEntry = typeof StaffDomainEntry.Type;
 
+/** A notice about the expiry of a domain, as it can be shown to whoever asks whether it was sent. */
+export const DomainNotice = Schema.Struct({
+  id: DomainNoticeId,
+  message: ExpiryMessage,
+  /** The expiry that it told of, and how many days after that it was sent; before it the number is negative. */
+  expiresOn: CalendarDate,
+  days: Schema.Int,
+  createdAt: Schema.DateTimeUtc,
+  /** Who got it when, or why not. */
+  mails: Schema.Array(
+    Schema.Struct({
+      recipient: Schema.String,
+      sentAt: Schema.NullOr(Schema.DateTimeUtc),
+      error: Schema.NullOr(Schema.String),
+    }),
+  ),
+});
+export type DomainNotice = typeof DomainNotice.Type;
+
 /** A domain as staff see it. */
 export const StaffDomainView = Schema.Struct({
   ...DomainView.fields,
@@ -95,6 +117,8 @@ export const StaffDomainView = Schema.Struct({
   /** When its records were last brought up to date with the registrar. */
   syncedAt: Schema.NullOr(Schema.DateTimeUtc),
   notes: Schema.String,
+  /** The latest first. */
+  notices: Schema.Array(DomainNotice),
 });
 export type StaffDomainView = typeof StaffDomainView.Type;
 

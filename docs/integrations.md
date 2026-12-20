@@ -137,6 +137,21 @@ Once a day, or as often as **Check domains (hours)** says, whm compares each dom
 when it expires, its name servers, and whether it left. So it notices by itself when a transfer has arrived. A renewal that
 was paid and did not happen is ordered again with each daily work.
 
+If a transfer comes to nothing, the customer gets a mail with the reason that the registrar gives, and **Logs → Failed work**
+has an entry. Remove the cause with the customer, such as a lock at the previous registrar, and choose **Try again** there.
+
+### Notices of expiry
+
+Registrars, and whoever sells for them, have to tell people before a domain of theirs expires and after it has. For generic
+domains ICANN demands a notice about a month before, one about a week before, and one within 5 days after the expiry, also if
+the domain is renewed automatically. So whm sends one 30 and one 7 days before and one 3 days after. **Setup → Settings →
+Domains** has other days. When nobody can renew a domain any more, whm says that as well.
+
+The notices go to the customer, to the contacts who get copies about domains, and to the registrant, if that is somebody else.
+Each is written down with who got it and when: at the domain, and for all domains in **Reports → Notices of expiry**, which
+you can download as a file if a registry asks for proof. There is no exception for domains that cost nothing, as the duty has
+none. If you switch off one of the messages in **Setup → Mail templates**, it is not sent and not written down.
+
 ### Domains without a registrar
 
 If an extension has no registrar, or whm cannot do what it takes, staff do it. whm cannot tell whether a name is free, and

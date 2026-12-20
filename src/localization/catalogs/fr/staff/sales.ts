@@ -140,6 +140,13 @@ export const sales: StaffTexts["sales"] = {
     phone: "Téléphone",
     email: "Adresse e-mail",
     syncedAt: "Dernière synchronisation",
+    notices: {
+      title: "Avis d’expiration",
+      none: "Aucun avis n’a encore été envoyé.",
+      message: "Avis",
+      days: "Jours depuis l’expiration",
+      about: { DomainExpiring: "Expire bientôt", DomainExpired: "Expiré", DomainEnded: "Non renouvelable" },
+    },
     section: "Chez le bureau d’enregistrement",
     noRegistrar:
       "Aucun bureau d’enregistrement n’est défini pour ce domaine. Veuillez l’enregistrer et le renouveler à la main, puis noter le résultat ici.",

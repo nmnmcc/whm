@@ -140,6 +140,13 @@ export const sales: StaffTexts["sales"] = {
     phone: "Telefon",
     email: "E-Mail-Adresse",
     syncedAt: "Zuletzt mit dem Registrar abgeglichen",
+    notices: {
+      title: "Ablaufhinweise",
+      none: "Bisher wurde kein Hinweis gesendet.",
+      message: "Hinweis",
+      days: "Tage ab Ablauf",
+      about: { DomainExpiring: "Läuft bald ab", DomainExpired: "Abgelaufen", DomainEnded: "Nicht mehr verlängerbar" },
+    },
     section: "Beim Registrar",
     noRegistrar:
       "Für diese Domain ist kein Registrar eingetragen. Bitte registrieren und verlängern Sie sie von Hand und tragen Sie das Ergebnis hier ein.",

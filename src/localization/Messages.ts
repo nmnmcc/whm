@@ -156,6 +156,12 @@ export interface MailWords {
   readonly signature: (company: string) => string;
   /** Something that costs an amount, such as a line of an invoice. */
   readonly item: (description: string, amount: string) => string;
+  /** What becomes of a domain that expires if nobody does anything. */
+  readonly renewal: {
+    readonly automatic: (price: string) => string;
+    readonly paid: string;
+    readonly off: string;
+  };
   /** Says why someone gets news and offers. The link that stops them follows. */
   readonly unsubscribe: string;
   /** Made-up words for a look at a template. */

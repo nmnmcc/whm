@@ -5,6 +5,7 @@ export const settings: Messages["settings"] = {
     company: "Unternehmen",
     invoices: "Rechnungen",
     services: "Bestellungen und Dienste",
+    domains: "Domains",
     taxes: "Steuern",
     accounts: "Konten",
     affiliates: "Partnerprogramm",
@@ -155,6 +156,14 @@ export const settings: Messages["settings"] = {
     dailyHour: {
       label: "Stunde der täglichen Aufgaben",
       help: "Verlängerungen, Erinnerungen, Sperren und Ähnliches laufen einmal am Tag ab dieser Stunde in Ihrer Zeitzone.",
+    },
+    domainNoticesBefore: {
+      label: "Hinweise vor dem Ablauf (Tage)",
+      help: "Wie viele Tage vor dem Ablauf einer Domain Kunde und Inhaber benachrichtigt werden, zum Beispiel 30 und 7. Für generische Domains verlangt die ICANN einen Hinweis etwa einen Monat und einen etwa eine Woche vorher.",
+    },
+    domainNoticesAfter: {
+      label: "Hinweise nach dem Ablauf (Tage)",
+      help: "Wie viele Tage nach dem Ablauf einer Domain sie benachrichtigt werden, zum Beispiel 3. Für generische Domains verlangt die ICANN einen Hinweis innerhalb von 5 Tagen.",
     },
     syncDomainsEvery: {
       label: "Domains abgleichen (Stunden)",

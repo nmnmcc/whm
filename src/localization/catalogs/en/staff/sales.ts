@@ -137,6 +137,13 @@ export const sales = {
     phone: "Phone",
     email: "E-mail address",
     syncedAt: "Last compared with the registrar",
+    notices: {
+      title: "Notices of expiry",
+      none: "No notice has been sent yet.",
+      message: "Notice",
+      days: "Days from expiry",
+      about: { DomainExpiring: "Expires soon", DomainExpired: "Expired", DomainEnded: "No longer renewable" },
+    },
     section: "At the registrar",
     noRegistrar:
       "No registrar is set for this domain. Please register and renew it by hand, and note here what came of it.",

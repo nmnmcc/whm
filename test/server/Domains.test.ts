@@ -1,0 +1,193 @@
+import { assert, layer } from "@effect/vitest";
+import { Array, Effect, HashMap, pipe, Ref, Struct } from "effect";
+
+import { CalendarDate } from "#domain/CalendarDate";
+import { Email, HostName } from "#domain/Text";
+import { Database, Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
+import * as Domains from "#server/Domains";
+import { inquiry, operation } from "#server/Operation";
+import * as Registration from "#server/Registration";
+import * as Reports from "#server/Reports";
+import * as Templates from "#server/Templates";
+
+import * as Post from "../support/mail.ts";
+import * as World from "../support/world.ts";
+
+const name = HostName.make("example.com");
+
+/** Orders a domain for a year, pays for it, and has it registered or its transfer begun. */
+const holding = Effect.fnUntraced(function* (kind: "register" | "transfer" = "register") {
+  yield* operation(Writer.use((writer) => writer.update(tables.tlds).set({ graceDays: 30 })));
+  const customer = yield* World.addCustomer();
+  const { invoice } = yield* World.order(customer.id, {
+    domains: [World.cartDomain(name, { kind, authCode: "code" })],
+  });
+  yield* World.pay(invoice, "domain");
+  yield* World.work;
+  return { customer, domain: yield* World.onlyDomain };
+});
+
+const setAutoRenew = (domain: Domains.Domain, isOn: boolean) =>
+  World.onAccount(domain.customerId, Domains.setAutoRenew(domain.id, isOn));
+
+/** The notices that are written down, as their message and their distance from the expiry. */
+const notices = Database.use(({ read }) =>
+  Effect.map(
+    read.query.domainNotices.findMany({ orderBy: { id: "asc" } }),
+    Array.map(({ days, expiresOn, message }) => `${message} ${days} ${expiresOn}`),
+  ),
+);
+
+/** Changes what the registrar knows of the domain. */
+const atRegistrar = (values: Partial<World.RegisteredDomain>) =>
+  World.Outside.use(({ domains }) =>
+    Ref.update(
+      domains,
+      HashMap.modify(name, (known) => ({ ...known, ...values })),
+    ),
+  );
+
+layer(Post.layer, { buildPerTest: true })("The expiry of a domain", (test) => {
+  test.effect("is told before and after, on each day once, and when nobody can renew the domain any more", () =>
+    Effect.gen(function* () {
+      const { customer, domain } = yield* holding();
+      yield* setAutoRenew(domain, false);
+      yield* Post.clear;
+      for (const day of ["2025-12-15", "2025-12-16", "2025-12-17", "2026-01-08", "2026-01-15", "2026-01-18"]) {
+        yield* World.liveThrough(day);
+        yield* World.liveThrough(day);
+      }
+      assert.deepStrictEqual(yield* notices, [
+        "DomainExpiring -30 2026-01-15",
+        "DomainExpiring -7 2026-01-15",
+        "DomainExpired 3 2026-01-15",
+      ]);
+      yield* World.liveThrough("2026-03-01");
+      assert.deepStrictEqual(Array.drop(yield* notices, 3), ["DomainEnded 45 2026-01-15"]);
+
+      const subjects = pipe(
+        yield* Post.letters,
+        Array.filter(({ to }) => to.address === customer.email),
+        Array.map(Struct.get("subject")),
+      );
+      assert.deepStrictEqual(subjects, [
+        "example.com expires on 15 Jan 2026",
+        "example.com expires on 15 Jan 2026",
+        "example.com has expired",
+        "example.com can no longer be renewed",
+      ]);
+    }),
+  );
+
+  test.effect("is told with the latest notice alone after some days without the daily work", () =>
+    Effect.gen(function* () {
+      yield* holding();
+      yield* World.liveThrough("2026-01-10");
+      assert.deepStrictEqual(yield* notices, ["DomainExpiring -7 2026-01-15"]);
+    }),
+  );
+
+  test.effect("is told although the domain renews by itself, and begins anew after it was renewed", () =>
+    Effect.gen(function* () {
+      const { customer } = yield* holding();
+      yield* Post.clear;
+      yield* World.liveThrough("2025-12-16");
+      assert.include((yield* Post.letterTo(customer.email)).text, "The renewal costs US$12.00.");
+      yield* World.liveThrough("2026-01-05");
+      const [renewal] = yield* World.unpaid(customer.id);
+      assert(renewal !== undefined);
+      yield* World.pay(renewal, "renewal");
+      yield* World.work;
+      yield* World.liveThrough("2026-01-16");
+      yield* World.liveThrough("2026-12-16");
+      assert.deepStrictEqual(yield* notices, ["DomainExpiring -30 2026-01-15", "DomainExpiring -30 2027-01-15"]);
+    }),
+  );
+
+  test.effect("is told to the registrant as well, who sees no page of the account, and the proof names both", () =>
+    Effect.gen(function* () {
+      const { customer, domain } = yield* holding();
+      const holder = Email.make("holder@example.net");
+      yield* operation(
+        Writer.use((writer) =>
+          writer.update(tables.domains).set({ registrant: { ...World.registrant, email: holder } }),
+        ),
+      );
+      yield* Post.clear;
+      yield* World.liveThrough("2025-12-16");
+      assert.notInclude((yield* Post.letterTo(holder)).text, "https://");
+      assert.include((yield* Post.letterTo(customer.email)).text, `https://my.example/domains/${domain.id}`);
+
+      const { notices: proofs } = yield* inquiry(Domains.staffView(domain.id));
+      assert.sameMembers(
+        Array.flatMap(proofs, ({ mails }) => Array.map(mails, ({ error, recipient }) => `${recipient} ${error}`)),
+        [`${customer.email} null`, `${holder} null`],
+      );
+      const { rows } = yield* inquiry(
+        Reports.view("domain_notices", {
+          from: CalendarDate.make("2025-12-01"),
+          // The moment is that of the database, whose clock the tests do not set.
+          until: CalendarDate.make("2099-12-31"),
+        }),
+      );
+      assert.lengthOf(rows, 2);
+    }),
+  );
+
+  test.effect("is not written down as told while staff do not want the message to be sent", () =>
+    Effect.gen(function* () {
+      yield* holding();
+      yield* operation(Templates.mark("DomainExpiring", true));
+      yield* World.liveThrough("2025-12-16");
+      assert.deepStrictEqual(yield* notices, []);
+      yield* operation(Templates.mark("DomainExpiring", false));
+      yield* World.liveThrough("2025-12-17");
+      assert.deepStrictEqual(yield* notices, ["DomainExpiring -30 2026-01-15"]);
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("The transfer of a domain", (test) => {
+  test.effect("is told when it begins and when the domain has come", () =>
+    Effect.gen(function* () {
+      const { domain } = yield* holding("transfer");
+      assert.strictEqual(yield* World.mailsOf("DomainTransferBegun"), 1);
+      assert.strictEqual(yield* World.mailsOf("DomainTransferred"), 0);
+      yield* atRegistrar({ status: "active" });
+      yield* Registration.sync(domain);
+      yield* Registration.sync(domain);
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("DomainTransferred"), 1);
+      World.isWith(yield* World.domainNow(domain.id), { status: "active" });
+    }),
+  );
+
+  test.effect("that came to nothing is told with its reason, and staff can begin it again", () =>
+    Effect.gen(function* () {
+      const { calls, mails } = yield* World.Outside;
+      const { domain } = yield* holding("transfer");
+      const reason = "The code was rejected.";
+      yield* atRegistrar({ status: "cancelled", reason });
+      yield* Registration.sync(domain);
+      yield* World.work;
+      World.isWith(yield* World.domainNow(domain.id), { status: "pending" });
+      const told = Array.filter(yield* Ref.get(mails), ({ _tag }) => _tag === "DomainTransferFailed");
+      assert.deepStrictEqual<unknown>(told, [{ _tag: "DomainTransferFailed", domainId: domain.id, reason }]);
+      assert.strictEqual(yield* World.mailsOf("StaffFailure"), 1);
+
+      const { read } = yield* Database;
+      const [failure, ...others] = yield* read.query.failures.findMany();
+      assert(failure !== undefined);
+      assert.lengthOf(others, 0);
+      World.isWith(failure, { subject: name, trouble: { _tag: "Elsewhere", detail: reason } });
+
+      yield* Registration.transfer(domain);
+      World.isWith(yield* World.domainNow(domain.id), { status: "pending_transfer" });
+      assert.lengthOf(
+        Array.filter(yield* Ref.get(calls), (call) => call === "transfer example.com"),
+        2,
+      );
+    }),
+  );
+});

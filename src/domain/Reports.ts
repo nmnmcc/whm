@@ -127,6 +127,14 @@ export const reports = {
     expiresOn: "Day",
     autoRenew: "Answer",
   }),
+  domain_notices: about(true, {
+    domain: "Domain",
+    customer: "Text",
+    expiresOn: "Day",
+    daysFromExpiry: "Count",
+    recipient: "Text",
+    sentOn: "Day",
+  }),
   servers: about(false, {
     server: "Text",
     module: "Module",

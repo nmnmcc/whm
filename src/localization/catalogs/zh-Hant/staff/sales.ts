@@ -133,6 +133,13 @@ export const sales: StaffTexts["sales"] = {
     phone: "電話",
     email: "電子郵件地址",
     syncedAt: "上次同步",
+    notices: {
+      title: "到期通知",
+      none: "尚未寄送任何通知。",
+      message: "通知",
+      days: "距到期天數",
+      about: { DomainExpiring: "即將到期", DomainExpired: "已到期", DomainEnded: "無法再續約" },
+    },
     section: "註冊商操作",
     noRegistrar: "此網域沒有設定註冊商。請手動註冊和續費，並在這裡登記結果。",
     register: "立即註冊",

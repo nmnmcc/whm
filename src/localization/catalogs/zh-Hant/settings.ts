@@ -5,6 +5,7 @@ export const settings: Messages["settings"] = {
     company: "公司",
     invoices: "帳單",
     services: "訂單與服務",
+    domains: "網域",
     taxes: "稅項",
     accounts: "帳戶",
     affiliates: "推廣計畫",
@@ -86,6 +87,14 @@ export const settings: Messages["settings"] = {
     dailyHour: {
       label: "每日工作的時間（時）",
       help: "續約、提醒、暫停等工作每天執行一次，從您所在時區的這個鐘點開始。",
+    },
+    domainNoticesBefore: {
+      label: "到期前通知（天）",
+      help: "在網域到期前多少天通知客戶和註冊人，例如 30 和 7。對於通用網域，ICANN 要求在到期前約一個月和約一週各通知一次。",
+    },
+    domainNoticesAfter: {
+      label: "到期後通知（天）",
+      help: "在網域到期後多少天通知，例如 3。對於通用網域，ICANN 要求在 5 天內通知一次。",
     },
     syncDomainsEvery: { label: "核對網域（小時）", help: "每隔多少小時與註冊商核對一次網域資料。" },
     nameservers: {

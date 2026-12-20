@@ -29,7 +29,7 @@ import { HostName } from "#domain/Text";
 import { exchange, Http, json } from "../Http.ts";
 import { refused, unreachable } from "../ModuleError.ts";
 import { define, type RegistrarDriver, type Registration } from "../Registrar.ts";
-import { contactOf, findOrAwait, isRenewed, orderOnce } from "./Common.ts";
+import { contactOf, didNotCome, findOrAwait, isRenewed, onItsWay, orderOnce } from "./Common.ts";
 
 /** How many names may be checked at once. */
 const mostNames = 200;
@@ -63,10 +63,12 @@ const Details = Schema.Struct({
   }),
 });
 
-const TransferStatus = Schema.Struct({ reply: Schema.Struct({ status: Schema.String }) });
+const TransferStatus = Schema.Struct({
+  reply: Schema.Struct({ status: Schema.String, message: Schema.optionalKey(Schema.String) }),
+});
 
-/** NameSilo has many words for how a transfer stands. These are in those for one that has ended. */
-const ended = /complete|reject|fail|cancel|timed? out|elsewhere/i;
+/** NameSilo has many words for how a transfer stands. These are in those for one that came to nothing. */
+const failed = /reject|fail|cancel|timed? out|elsewhere/i;
 
 type Parameters = Readonly<Record<string, UrlParams.Coercible>>;
 
@@ -137,13 +139,17 @@ const connect = (http: Http["Service"], settings: RegistrarSettings<"namesilo">)
       ),
     );
 
-  /** Whether a transfer to the account has begun and not ended. */
-  const isOnItsWay = (domain: HostName) =>
+  /** How the latest transfer to the account stands, unless it has brought the domain. */
+  const transferOf = (domain: HostName) =>
     Effect.flatMap(run("checkTransferStatus", { domain }), json(TransferStatus)).pipe(
-      Effect.map(({ reply }) => !ended.test(reply.status)),
+      Effect.map(({ reply: { message = "", status } }) =>
+        /complete/i.test(status)
+          ? Option.none()
+          : Option.some(failed.test(status) ? didNotCome(message || status) : onItsWay),
+      ),
     );
 
-  const find = (name: HostName) => findOrAwait(details(name), isOnItsWay(name));
+  const find = (name: HostName) => findOrAwait(details(name), transferOf(name));
 
   /** Orders a domain. That it got another contact than ours, for example, must not go unnoticed. */
   const order = (operation: string, registration: Registration, own: Parameters) =>

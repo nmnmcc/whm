@@ -8,7 +8,20 @@
  * cause trouble does not stop the others.
  */
 import { and, eq, exists, lt, lte, sql } from "drizzle-orm";
-import { Array, Cause, DateTime, Duration, Effect, HashMap, Number, Option, pipe, Predicate } from "effect";
+import {
+  Array,
+  Cause,
+  DateTime,
+  Duration,
+  Effect,
+  HashMap,
+  Number,
+  Option,
+  Order,
+  pipe,
+  Predicate,
+  Result,
+} from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import type { CustomerId } from "#domain/Ids";
@@ -320,6 +333,57 @@ const expiries = part(
     ),
 );
 
+/**
+ * Notices before and after a domain expires, each on its day. If the work was
+ * not done for some days, only the latest notice that is due then is sent.
+ */
+const expiryNotices = part(
+  "expiry notices",
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { settings, today } = yield* Office;
+    const offsets = [...Array.map(settings.domainNoticesBefore, (days) => 0 - days), ...settings.domainNoticesAfter];
+    const first = Array.reduce(offsets, 0, Math.min);
+    const domains = yield* read.query.domains.findMany({
+      columns: { id: true, customerId: true, expiresOn: true },
+      where: {
+        status: { in: [...LiveDomainStatus.literals] },
+        expiresOn: { lte: CalendarDate.addDays(today, -first) },
+      },
+      with: { notices: { columns: { expiresOn: true, days: true } } },
+    });
+    return pipe(
+      domains,
+      Array.filterMap(({ expiresOn, notices, ...domain }) => {
+        if (Predicate.isNull(expiresOn)) return Result.failVoid;
+        const told = Array.filter(notices, (notice) => notice.expiresOn === expiresOn);
+        return pipe(
+          offsets,
+          Array.filter((days) => CalendarDate.addDays(expiresOn, days) <= today),
+          Array.match({
+            onEmpty: () => Result.failVoid,
+            onNonEmpty: (reached) => {
+              const days = Array.max(reached, Order.Number);
+              return Array.every(told, (notice) => notice.days < days)
+                ? Result.succeed({ ...domain, expiresOn, days })
+                : Result.failVoid;
+            },
+          }),
+        );
+      }),
+    );
+  }),
+  ({ days, expiresOn, ...domain }) =>
+    onAccount(
+      domain.customerId,
+      Effect.gen(function* () {
+        const { today } = yield* Office;
+        const message = CalendarDate.isBefore(expiresOn, today) ? "DomainExpired" : "DomainExpiring";
+        yield* Domains.notify(domain, message, expiresOn, days);
+      }),
+    ),
+);
+
 /** Renewals that were paid for and did not happen. */
 const missedRenewals = part(
   "missed renewals",
@@ -404,6 +468,7 @@ export const run = Effect.gen(function* () {
     terminations,
     unpaidOrders,
     expiries,
+    expiryNotices,
     missedRenewals,
     domainSyncs,
     staleTickets,

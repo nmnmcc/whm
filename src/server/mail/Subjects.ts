@@ -6,6 +6,7 @@
 import { Array, Effect, pipe, Predicate, Redacted, String, Struct } from "effect";
 
 import type * as Amount from "#domain/Amount";
+import type { CalendarDate } from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
 import type { DomainId, InvoiceId, OrderId, ServiceId, TicketReplyId } from "#domain/Ids";
 import { taskOf, Trouble } from "#domain/Job";
@@ -15,14 +16,22 @@ import { Suspension } from "#domain/Suspension";
 import * as Tax from "#domain/Tax";
 import type { TemplateName, VariableOf } from "#domain/Templates";
 import type { InEach } from "#domain/Translated";
-import { type InvoiceStatus, LiveServiceStatus, type ServiceStatus } from "#domain/Vocabulary";
+import {
+  type DomainStatus,
+  type InvoiceStatus,
+  LiveDomainStatus,
+  LiveServiceStatus,
+  type ServiceStatus,
+} from "#domain/Vocabulary";
 
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
+import * as Domains from "../Domains.ts";
 import { policyOf } from "../Invoices.ts";
 import { balanceOf, type Invoice } from "../Ledger.ts";
 import { asked } from "../Operation.ts";
 import * as Quotes from "../Quotes.ts";
+import { ofPayer, payerFrom } from "../Reference.ts";
 import { Vault } from "../security/Vault.ts";
 import * as Site from "../Site.ts";
 import type { Wording } from "../Wording.ts";
@@ -145,6 +154,44 @@ const aboutDomain = Effect.fnUntraced(function* ({ domainId: id }: { readonly do
   };
 });
 
+/** What becomes of a domain that expires, unless someone does something. */
+const prospectOf = (
+  domain: Pick<typeof tables.domains.$inferSelect, "autoRenew" | "expiresOn" | "nextDue" | "status">,
+  price: string,
+  { renewal }: Wording["messages"]["mail"],
+): string => (Domains.awaitsRenewal(domain) ? renewal.paid : domain.autoRenew ? renewal.automatic(price) : renewal.off);
+
+/** The expiry of a domain. Whoever it is registered for may not have the account that its page belongs to. */
+const aboutExpiry = (...statuses: ReadonlyArray<DomainStatus>) =>
+  Effect.fnUntraced(function* ({ domainId: id }: { readonly domainId: DomainId }) {
+    const { read } = yield* Database;
+    const {
+      customer: payer,
+      tld,
+      ...domain
+    } = yield* asked(
+      read.query.domains.findFirst({
+        where: { id, status: { in: [...statuses] }, expiresOn: { isNotNull: true } },
+        with: { customer: ofPayer, tld: { columns: { graceDays: true } } },
+      }),
+    );
+    const { href } = yield* Site.domainPage(id);
+    const { due } = payerFrom(payer);
+    return {
+      facts: (wording: Wording, { customerId }: Reader) => {
+        const { format, messages } = wording;
+        const day = (one: CalendarDate | null) => (Predicate.isNull(one) ? "" : format.day(one));
+        return {
+          domain: format.host(domain.name),
+          expiresOn: day(domain.expiresOn),
+          renewableUntil: day(domain.expiresOn && Domains.renewableUntil(domain.expiresOn, tld)),
+          renewal: prospectOf(domain, format.money(due(domain.recurringAmount)), messages.mail),
+          link: customerId === domain.customerId ? href : "",
+        };
+      },
+    };
+  });
+
 /** A message in a ticket. Notes among staff are not for anybody else. */
 const findReply = Effect.fnUntraced(function* (id: TicketReplyId) {
   const { read } = yield* Database;
@@ -259,8 +306,14 @@ const abouts = {
   ServiceUnsuspended: ({ serviceId }) =>
     Effect.map(aboutService("active")(serviceId), ({ factsOf }) => ({ facts: factsOf })),
   DomainRegistered: aboutDomain,
+  DomainTransferBegun: aboutDomain,
   DomainTransferred: aboutDomain,
+  DomainTransferFailed: ({ domainId, reason }) =>
+    Effect.map(aboutDomain({ domainId }), ({ facts }) => ({ facts: (wording) => ({ ...facts(wording), reason }) })),
   DomainRenewed: aboutDomain,
+  DomainExpiring: aboutExpiry(...LiveDomainStatus.literals),
+  DomainExpired: aboutExpiry(...LiveDomainStatus.literals),
+  DomainEnded: aboutExpiry("expired"),
   TicketOpened: aboutTicket,
   TicketReplied: aboutTicket,
   QuoteDelivered: Effect.fnUntraced(function* ({ quoteId: id }) {

@@ -5,6 +5,7 @@ export const settings: Messages["settings"] = {
     company: "会社",
     invoices: "請求書",
     services: "注文とサービス",
+    domains: "ドメイン",
     taxes: "税金",
     accounts: "アカウント",
     affiliates: "アフィリエイト",
@@ -131,6 +132,14 @@ export const settings: Messages["settings"] = {
     dailyHour: {
       label: "日次処理の開始時刻",
       help: "更新、お知らせ、停止などの処理を、設定したタイムゾーンのこの時刻以降に一日一回行います。",
+    },
+    domainNoticesBefore: {
+      label: "期限前のお知らせ（日）",
+      help: "有効期限の何日前に顧客と登録者に知らせるかを指定します（例：30 と 7）。ICANN は、汎用ドメインについて約 1 か月前と約 1 週間前の通知を義務付けています。",
+    },
+    domainNoticesAfter: {
+      label: "期限後のお知らせ（日）",
+      help: "有効期限の何日後に知らせるかを指定します（例：3）。ICANN は、汎用ドメインについて 5 日以内の通知を義務付けています。",
     },
     syncDomainsEvery: {
       label: "ドメインの照合（時間ごと）",

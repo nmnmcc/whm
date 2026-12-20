@@ -13,6 +13,7 @@ import type {
   StaffDomainView,
 } from "#domain/Domains";
 import type { CustomerId, DomainId } from "#domain/Ids";
+import type { ExpiryMessage } from "#domain/Message";
 import { pageOf, size } from "#domain/Page";
 import { toAscii } from "#domain/Text";
 import { isLiveDomain } from "#domain/Vocabulary";
@@ -21,8 +22,8 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching } from "./database/Search.ts";
 import * as Invoices from "./Invoices.ts";
-import { registrar } from "./Jobs.ts";
-import { Account, asked, auditAccount, known, withAccount } from "./Operation.ts";
+import { mail, registrar } from "./Jobs.ts";
+import { Account, asked, auditAccount, known, Office, withAccount } from "./Operation.ts";
 import { addressLines } from "./Places.ts";
 import { ofOrder, ofPayer, payerFrom } from "./Reference.ts";
 
@@ -128,6 +129,30 @@ const unbill = Effect.fnUntraced(function* (domain: Domain) {
   yield* rebill(domain, lines);
 });
 
+/** Until when a domain can be renewed, if it expires and nobody does anything. */
+export const renewableUntil = (
+  expiresOn: CalendarDate.CalendarDate,
+  { graceDays }: Pick<typeof tables.tlds.$inferSelect, "graceDays">,
+) => CalendarDate.addDays(expiresOn, graceDays);
+
+/**
+ * Tells everyone concerned of the expiry of a domain, and writes down that
+ * they were told: registries demand it, and may ask for the proof.
+ */
+export const notify = Effect.fn("Domains.notify")(function* (
+  { id: domainId, customerId }: Pick<Domain, "customerId" | "id">,
+  message: ExpiryMessage,
+  expiresOn: CalendarDate.CalendarDate,
+  days: number,
+) {
+  const writer = yield* Writer;
+  const { read } = yield* Database;
+  // What staff do not want to be sent is not written down as sent.
+  if (yield* read.query.emailTemplates.findFirst({ where: { message, disabled: true } })) return;
+  const mailId = yield* mail({ _tag: "Registrant", customerId, domainId }, { _tag: message, domainId });
+  yield* writer.insert(tables.domainNotices).values({ domainId, mailId, message, expiresOn, days });
+});
+
 /** Records that a domain cannot be renewed here any more. Nothing more is billed for it. */
 export const ended = Effect.fn("Domains.ended")(function* (
   domain: Domain,
@@ -135,6 +160,11 @@ export const ended = Effect.fn("Domains.ended")(function* (
 ) {
   yield* unbill(domain);
   yield* update(domain.id, { status });
+  if (status === "expired" && Predicate.isNotNull(domain.expiresOn)) {
+    const { today } = yield* Office;
+    const days = CalendarDate.daysUntil(domain.expiresOn, today);
+    yield* notify(domain, "DomainEnded", domain.expiresOn, days);
+  }
 });
 
 /** Turns the renewal of a domain on or off. A renewal that is not paid yet is withdrawn. */
@@ -230,7 +260,15 @@ const details = Effect.fnUntraced(function* (
     read.query.domains.findFirst({
       where: { id, customerId: given(customerId) },
       columns: { authCode: false, customerId: false, orderId: false },
-      with: { customer: ofPayer, order: ofOrder },
+      with: {
+        customer: ofPayer,
+        order: ofOrder,
+        notices: {
+          columns: { domainId: false, mailId: false },
+          with: { mails: { columns: { recipient: true, sentAt: true, error: true }, orderBy: { id: "asc" } } },
+          orderBy: { id: "desc" },
+        },
+      },
     }),
   );
   const { customer, due, money } = payerFrom(domain.customer);
@@ -268,7 +306,7 @@ export const staffView = Effect.fn("Domains.staffView")(function* (id: DomainId)
   const { own, domain, customer, first } = yield* details(id, DomainAction.literals);
   return {
     ...own,
-    ...Struct.pick(domain, ["registrar", "syncedAt", "notes"]),
+    ...Struct.pick(domain, ["registrar", "syncedAt", "notes", "notices"]),
     customer,
     first,
     agreed: domain.recurringAmount,

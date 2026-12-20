@@ -40,8 +40,15 @@ export const Message = Schema.TaggedUnion({
   ServiceSuspended: { serviceId: ServiceId },
   ServiceUnsuspended: { serviceId: ServiceId },
   DomainRegistered: { domainId: DomainId },
+  DomainTransferBegun: { domainId: DomainId },
   DomainTransferred: { domainId: DomainId },
+  /** It did not come, for a reason in the words of the registrar. */
+  DomainTransferFailed: { domainId: DomainId, reason: Schema.String },
   DomainRenewed: { domainId: DomainId },
+  /** Before a domain expires, after it has, and when nobody can renew it any more. */
+  DomainExpiring: { domainId: DomainId },
+  DomainExpired: { domainId: DomainId },
+  DomainEnded: { domainId: DomainId },
   TicketOpened: { replyId: TicketReplyId },
   TicketReplied: { replyId: TicketReplyId },
   QuoteDelivered: { quoteId: QuoteId },
@@ -63,6 +70,10 @@ export type Message = typeof Message.Type;
 
 export const MessageName = Schema.Literals(Struct.keys(Message.cases));
 export type MessageName = typeof MessageName.Type;
+
+/** The messages that tell of the expiry of a domain. Registrars have to prove that they were sent. */
+export const ExpiryMessage = MessageName.pick(["DomainExpiring", "DomainExpired", "DomainEnded"]);
+export type ExpiryMessage = typeof ExpiryMessage.Type;
 
 /** A message whose link lets its reader into an account. Nobody else may get it. */
 export type PrivateMessage = Extract<Message, { readonly link: string }>;
@@ -92,8 +103,13 @@ export const kinds: Record<MessageName, MailKind> = {
   ServiceSuspended: "product",
   ServiceUnsuspended: "product",
   DomainRegistered: "domain",
+  DomainTransferBegun: "domain",
   DomainTransferred: "domain",
+  DomainTransferFailed: "domain",
   DomainRenewed: "domain",
+  DomainExpiring: "domain",
+  DomainExpired: "domain",
+  DomainEnded: "domain",
   TicketOpened: "support",
   TicketReplied: "support",
   QuoteDelivered: "invoice",
