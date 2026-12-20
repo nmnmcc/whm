@@ -1,0 +1,140 @@
+import { type Count, pluralOf } from "../../../Plural.ts";
+import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("fr");
+
+export const health: StaffTexts["health"] = {
+  health: {
+    well: "Tout ce que whm vérifie est en ordre.",
+    fine: "Ce qui est en ordre",
+    check: {
+      DailyWorkLate: "Les tâches quotidiennes sont effectuées",
+      JobsWaiting: "Les tâches sont traitées à temps",
+      MailsOnlyLogged: "Un serveur de messagerie est configuré",
+      MailsNotSent: "Les e-mails partent",
+      WorkFailed: "Aucune tâche n’a été abandonnée",
+      SystemSilent: "Les autres systèmes répondent",
+      HookFailing: "Les notifications arrivent",
+      TestMode: "Les prestataires de paiement et les bureaux d’enregistrement fonctionnent en réel",
+      OneStepOnly: "Les comptes à accès complet se connectent en deux étapes",
+    },
+    DailyWorkLate: {
+      never:
+        "Les tâches quotidiennes n’ont jamais été effectuées. D’ici là, rien n’est facturé, relancé ni suspendu. whm fonctionne-t-il en permanence ?",
+      since: (moment: string) =>
+        `Les tâches quotidiennes ont été effectuées pour la dernière fois le ${moment}. D’ici la prochaine fois, rien n’est facturé, relancé ni suspendu. whm fonctionne-t-il en permanence ?`,
+    },
+    JobsWaiting: (jobs: Count, moment: string) =>
+      plural(jobs, {
+        one: `${jobs.text} tâche attend depuis le ${moment}. whm fonctionne-t-il en permanence ?`,
+        many: `${jobs.text} tâches attendent, la plus ancienne depuis le ${moment}. whm fonctionne-t-il en permanence ?`,
+        other: `${jobs.text} tâches attendent, la plus ancienne depuis le ${moment}. whm fonctionne-t-il en permanence ?`,
+      }),
+    MailsOnlyLogged:
+      "Aucun serveur de messagerie n’est configuré. Les e-mails sont seulement écrits dans le journal du programme. La personne qui exploite whm définit WHM_SMTP_HOST.",
+    MailsNotSent: (mails: Count) =>
+      plural(mails, {
+        one: `${mails.text} e-mail des sept derniers jours n’est pas parti.`,
+        many: `${mails.text} e-mails des sept derniers jours ne sont pas partis.`,
+        other: `${mails.text} e-mails des sept derniers jours ne sont pas partis.`,
+      }),
+    WorkFailed: (jobs: Count) =>
+      plural(jobs, {
+        one: `${jobs.text} tâche a été abandonnée.`,
+        many: `${jobs.text} tâches ont été abandonnées.`,
+        other: `${jobs.text} tâches ont été abandonnées.`,
+      }),
+    SystemSilent: (name: string, calls: Count) =>
+      plural(calls, {
+        one: `${name} n’a pas répondu la dernière fois, et ${calls.text} fois en un jour.`,
+        many: `${name} n’a pas répondu la dernière fois, et ${calls.text} fois en un jour.`,
+        other: `${name} n’a pas répondu la dernière fois, et ${calls.text} fois en un jour.`,
+      }),
+    HookFailing: (name: string, moment: string) => `La notification « ${name} » n’arrive plus depuis le ${moment}.`,
+    TestMode: (name: string) => `${name} est en mode test. Rien de ce qui y passe n’est réel.`,
+    OneStepOnly: (admins: Count) =>
+      plural(admins, {
+        one: `${admins.text} compte d’administration a un accès complet et n’est protégé que par un mot de passe.`,
+        many: `${admins.text} comptes d’administration ont un accès complet et ne sont protégés que par un mot de passe.`,
+        other: `${admins.text} comptes d’administration ont un accès complet et ne sont protégés que par un mot de passe.`,
+      }),
+    vitals: "Sur quoi whm fonctionne",
+    engine: "Fonctionne avec",
+    database: "Taille de la base de données",
+    attachments: "Pièces jointes",
+    files: (files: Count, size: string) =>
+      plural(files, {
+        one: `${files.text} fichier, ${size}`,
+        many: `${files.text} fichiers, ${size}`,
+        other: `${files.text} fichiers, ${size}`,
+      }),
+    jobs: "Tâches en attente",
+    backups:
+      "whm ne fait aucune sauvegarde. La vôtre doit contenir la base de données, le répertoire des pièces jointes et la clé secrète.",
+  },
+  first: {
+    intro:
+      "D’une installation vide à la première commande. Une étape est terminée dès que son objet existe, et vous pouvez revenir à chacune plus tard.",
+    done: "Terminé",
+    optional: "Facultatif",
+    open: "À faire",
+    ready: "Vos clients peuvent venir. Tout ce dont ils ont besoin est là.",
+    left: (steps: Count) =>
+      plural(steps, {
+        one: `Il reste ${steps.text} étape avant que vos clients puissent venir.`,
+        many: `Il reste ${steps.text} étapes avant que vos clients puissent venir.`,
+        other: `Il reste ${steps.text} étapes avant que vos clients puissent venir.`,
+      }),
+    go: "Afficher les premiers pas",
+    step: {
+      company: {
+        title: "L’entreprise",
+        text: "Son nom, son adresse et son adresse e-mail figurent sur les factures et dans les e-mails.",
+      },
+      security: {
+        title: "Une deuxième étape de connexion",
+        text: "Un accès complet devrait exiger plus qu’un mot de passe avant que les identifiants de vos serveurs se trouvent ici.",
+      },
+      mail: {
+        title: "Les e-mails",
+        text: "La personne qui exploite whm définit un serveur de messagerie avec WHM_SMTP_HOST. Envoyez-vous ensuite un test depuis un modèle d’e-mail.",
+      },
+      taxes: {
+        title: "Les taxes",
+        text: "Seulement si vous en facturez : activez-les dans les paramètres et ajoutez une règle pour chaque taxe.",
+      },
+      currencies: {
+        title: "D’autres devises",
+        text: "Les prix peuvent être indiqués en plusieurs devises. Celle de l’installation existe déjà.",
+      },
+      payment: {
+        title: "Un moyen de paiement",
+        text: "Activez au moins un prestataire de paiement ou le virement bancaire. Commencez par le mode test du prestataire.",
+      },
+      server: {
+        title: "Un serveur",
+        text: "Si un panneau doit créer les comptes. Sans serveur, votre équipe le fait à la main.",
+      },
+      product: {
+        title: "Un produit",
+        text: "Ajoutez un groupe, puis un produit avec ses prix. Il est aussitôt dans la boutique.",
+      },
+      registrar: {
+        title: "Un bureau d’enregistrement",
+        text: "Si vous vendez des domaines. Sans lui, votre équipe enregistre chacun d’eux à la main.",
+      },
+      extensions: {
+        title: "Les extensions de domaine",
+        text: "Chaque extension que vous vendez, avec ses prix.",
+      },
+      colleagues: {
+        title: "L’équipe",
+        text: "Un rôle définit ce qu’une personne peut voir et faire. Chaque membre reçoit un e-mail pour choisir un mot de passe.",
+      },
+      order: {
+        title: "La première commande",
+        text: "Commandez quelque chose dans votre propre boutique et payez en mode test, pour voir ce que verront vos clients.",
+      },
+    },
+  },
+};

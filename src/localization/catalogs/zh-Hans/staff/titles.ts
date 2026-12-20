@@ -89,6 +89,8 @@ export const titles: StaffTexts["titles"] = {
   Todos: "待办事项",
   Board: "便笺板",
   Notebook: "笔记本",
+  Health: "运行状况",
+  FirstSteps: "入门步骤",
   DailyWork: "每日任务",
   DailyDay: "每日任务",
 };

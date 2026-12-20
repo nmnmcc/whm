@@ -14,7 +14,8 @@ import { Vault } from "./security/Vault.ts";
 import { Site } from "./Site.ts";
 import * as Worker from "./Worker.ts";
 
-const queue = PersistedQueue.layer.pipe(
+/** Keeps jobs in the database, so that none is lost. */
+export const queue = PersistedQueue.layer.pipe(
   Layer.provideMerge(PersistedQueue.layerStoreSql({ tableName: "jobs" })),
   Layer.orDie,
 );

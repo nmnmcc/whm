@@ -9,6 +9,7 @@ import { content } from "./content.ts";
 import { customers } from "./customers.ts";
 import { entrance } from "./entrance.ts";
 import { frame } from "./frame.ts";
+import { health } from "./health.ts";
 import { hooks } from "./hooks.ts";
 import { logs } from "./logs.ts";
 import { overview } from "./overview.ts";
@@ -44,4 +45,5 @@ export const texts: StaffTexts = {
   titles,
   hooks,
   planning,
+  health,
 };

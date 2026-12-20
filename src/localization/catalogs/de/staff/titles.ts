@@ -89,6 +89,8 @@ export const titles: StaffTexts["titles"] = {
   Todos: "Aufgaben",
   Board: "Pinnwand",
   Notebook: "Notizbuch",
+  Health: "Zustand",
+  FirstSteps: "Erste Schritte",
   DailyWork: "Tägliche Arbeiten",
   DailyDay: "Tägliche Arbeiten",
 };

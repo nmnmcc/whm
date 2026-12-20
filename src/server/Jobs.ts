@@ -3,9 +3,10 @@
  * speaking to a panel. A job offered in a transaction exists if, and only if,
  * that commits.
  */
-import { Context, Duration, Effect, Layer, Schedule } from "effect";
+import { Context, type DateTime, Duration, Effect, Layer, Schedule, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { PersistedQueue } from "effect/persistence";
+import { SqlClient } from "effect/sql";
 
 import {
   type AdminId,
@@ -44,6 +45,33 @@ const laneQueue = (name: Lane) =>
     ),
   });
 
+/** How long a job that can be done may wait until somebody has to look. */
+const patience = Duration.minutes(10);
+
+/** The jobs that are not done yet, and those that should be under way by now. */
+export interface Backlog {
+  readonly jobs: number;
+  readonly late: { readonly jobs: number; readonly since: DateTime.Utc } | null;
+}
+
+const Counted = Schema.Tuple([
+  Schema.Struct({ jobs: Schema.Int, late: Schema.Int, since: Schema.NullOr(Schema.DateTimeUtcFromMillis) }),
+]);
+
+const backlog = Effect.map(SqlClient.SqlClient, (sql) => {
+  const then = sql`now() - ${Duration.toSeconds(patience)} * interval '1 second'`;
+  const isLate = sql`visible_at < ${then} and (acquired_at is null or acquired_at < ${then})`;
+  return sql`
+    select count(*)::int as jobs, count(*) filter (where ${isLate})::int as late,
+      floor(extract(epoch from min(visible_at) filter (where ${isLate}) at time zone current_setting('TimeZone')) * 1000)::float8 as since
+    from jobs where state = 'pending'
+  `.pipe(
+    Effect.flatMap(Schema.decodeUnknownEffect(Counted)),
+    Effect.map(([{ jobs, late, since }]): Backlog => ({ jobs, late: since === null ? null : { jobs: late, since } })),
+    Effect.orDie,
+  );
+});
+
 type Queue = Effect.Success<ReturnType<typeof laneQueue>>;
 
 export class Jobs extends Context.Service<
@@ -59,6 +87,8 @@ export class Jobs extends Context.Service<
     ) => Effect.Effect<void>;
     /** Adds a mail, which gets its ID here. */
     readonly mail: (recipient: Recipient, message: Message) => Effect.Effect<void>;
+    /** What is still to be done. */
+    readonly backlog: Effect.Effect<Backlog>;
     /** Waits for a job of a lane and runs it. */
     readonly take: (lane: Lane) => Queue["take"];
   }
@@ -82,6 +112,7 @@ export class Jobs extends Context.Service<
                 : { id: options.id, deduplicate: options.once === true ? "untilRemoved" : "untilExecuted" },
             )
             .pipe(Effect.orDie, Effect.asVoid),
+        backlog: yield* backlog,
         take: (lane) => queues[lane].take,
       });
     }),
@@ -89,7 +120,7 @@ export class Jobs extends Context.Service<
 }
 
 /** The jobs of a queue, which each mail enters with an ID of its own. */
-export const make = (queue: Pick<Jobs["Service"], "offer" | "take">) =>
+export const make = (queue: Omit<Jobs["Service"], "mail">) =>
   Effect.map(SecureRandom.SecureRandom, (random) =>
     Jobs.of({
       ...queue,

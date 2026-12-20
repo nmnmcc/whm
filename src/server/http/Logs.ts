@@ -3,6 +3,7 @@ import { HttpApiBuilder } from "effect/http-api";
 import { Api } from "#domain/api/Api";
 
 import * as DailyHistory from "../DailyHistory.ts";
+import * as Health from "../Health.ts";
 import * as Logs from "../Logs.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Reports from "../Reports.ts";
@@ -23,6 +24,8 @@ export const LogsLive = HttpApiBuilder.group(Api, "logs", (handlers) =>
 export const OverviewLive = HttpApiBuilder.group(Api, "overview", (handlers) =>
   handlers.handleAll({
     counts: () => inquiry(Reports.overview),
+    health: () => inquiry(Health.state),
+    firstSteps: () => inquiry(Health.firstSteps),
     income: () => inquiry(Reports.income),
   }),
 );

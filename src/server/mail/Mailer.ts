@@ -24,5 +24,9 @@ export interface Letter extends Rendition {
 
 export class Mailer extends Context.Service<
   Mailer,
-  { readonly send: (letter: Letter) => Effect.Effect<void, ModuleError> }
+  {
+    readonly send: (letter: Letter) => Effect.Effect<void, ModuleError>;
+    /** Whether letters leave, and are not only written into the log of the program. */
+    readonly isReal: boolean;
+  }
 >()("whm/server/mail/Mailer") {}

@@ -5,6 +5,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { CalendarDate } from "../CalendarDate.ts";
 import { DailyEntry, DailyEntryFilter, DailyFilter, DailySummary } from "../DailyWork.ts";
 import { NotFound, Refused } from "../Errors.ts";
+import { Health, StepState } from "../Health.ts";
 import { FailureId } from "../Ids.ts";
 import {
   ActivityEntry,
@@ -48,6 +49,13 @@ export class LogsApi extends HttpApiGroup.make("logs")
 export class OverviewApi extends HttpApiGroup.make("overview")
   .add(
     HttpApiEndpoint.get("counts", "/overview", { success: Overview, error }).annotate(NeedsOfStaff, "any"),
+    /** What the staff should look at, and what whm runs on. */
+    HttpApiEndpoint.get("health", "/health", { success: Health, error }).annotate(NeedsOfStaff, "logs"),
+    /** What is done, and what is still to be done, until customers can come. */
+    HttpApiEndpoint.get("firstSteps", "/first-steps", { success: Schema.Array(StepState), error }).annotate(
+      NeedsOfStaff,
+      "settings",
+    ),
     HttpApiEndpoint.get("income", "/income", { success: Income, error }).annotate(NeedsOfStaff, "reports"),
   )
   .middleware(StaffAccess)

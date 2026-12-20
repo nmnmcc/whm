@@ -3,7 +3,7 @@
  * modules were asked to do. Settings hold secrets and are sealed as a whole.
  */
 import { eq } from "drizzle-orm";
-import { Array, Effect, Function, Option, type Predicate, Record, Redacted, Schema, Struct } from "effect";
+import { Array, Effect, Function, Option, Predicate, Record, Redacted, Schema, Struct } from "effect";
 
 import {
   GatewayAccount,
@@ -130,6 +130,24 @@ const shown = Effect.fnUntraced(function* <A, E>(
 export const gatewayList = Effect.forEach(GatewayName.literals, (name) =>
   shown(`gateway:${name}`, name, gateways[name].secrets, Schema.decodeEffect(GatewayJson.shown)),
 ).pipe(Effect.withSpan("Modules.gatewayList"));
+
+/** The keys of Stripe say whether they move real money. */
+const isTest = (settings: Schema.JsonObject): boolean =>
+  settings["sandbox"] === true ||
+  (Predicate.isString(settings["secretKey"]) && /^[rs]k_test_/.test(settings["secretKey"]));
+
+/** The processors and registrars that are in use but do nothing real. */
+export const inTestMode = Effect.filter(
+  [
+    ...Array.map(GatewayName.literals, (name) => ({ key: `gateway:${name}`, name }) as const),
+    ...Array.map(RegistrarName.literals, (name) => ({ key: `registrar:${name}`, name }) as const),
+  ],
+  ({ key }) =>
+    Effect.map(
+      settingsOf(key),
+      Option.exists(({ enabled, settings }) => enabled && isTest(settings)),
+    ),
+).pipe(Effect.map(Array.map(Struct.get("name"))), Effect.withSpan("Modules.inTestMode"));
 
 /** Every registrar there is, set up or not. */
 export const registrarList = Effect.forEach(RegistrarName.literals, (name) =>

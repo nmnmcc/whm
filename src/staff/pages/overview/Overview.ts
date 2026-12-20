@@ -8,6 +8,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
+import { isRequired } from "#domain/Health";
 import { isWaitingTicket } from "#domain/Vocabulary";
 
 import { queries } from "../../Client.ts";
@@ -15,7 +16,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Tile } from "../../Tile.ts";
 import { Visit } from "../../Visit.ts";
-import { GetCounts } from "./Counts.ts";
+import { GetCounts, GetFirstSteps } from "./Counts.ts";
 
 class GetIncome extends UiHttpApi.QueryService<GetIncome>()("staff/GetIncome", {
   ...queries,
@@ -37,6 +38,7 @@ export const Overview = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     counts: { query: GetCounts, args: () => ({}) },
+    steps: { query: GetFirstSteps, args: ({ reads: { visit } }) => (visit.sees("FirstSteps") ? {} : undefined) },
     tickets: { query: CountTickets, args: ({ reads: { visit } }) => (visit.sees("Tickets") ? {} : undefined) },
     income: { query: GetIncome, args: ({ reads: { visit } }) => (visit.sees("Report") ? {} : undefined) },
   },
@@ -75,11 +77,25 @@ export const Overview = Html.component({
         Option.getOrElse(() => 0),
       );
 
+      const left = pipe(
+        AsyncResult.value(h.queries.steps),
+        Option.map(Array.countBy(({ isDone, step }) => !isDone && isRequired(step))),
+        Option.getOrElse(() => 0),
+      );
+
       return Page(h, {
         props: { title: texts.titles.Overview },
         view: (page) =>
           h.section.class("stack-l stack").children(
             page.title(h.h1),
+            left > 0 &&
+              h.p
+                .class("notice")
+                .children(
+                  texts.health.first.left(format.count(left)),
+                  " ",
+                  h.a.attr("href", StaffRoute.FirstSteps.href()).children(texts.health.first.go),
+                ),
             Loaded(h, words, h.queries.counts, (counts) => {
               const waiting = seen([
                 {
@@ -204,4 +220,4 @@ export const Overview = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetCounts.layer, GetIncome.layer, CountTickets.layer]));
+  .pipe(Component.provide([GetCounts.layer, GetFirstSteps.layer, GetIncome.layer, CountTickets.layer]));

@@ -8,6 +8,9 @@ After the [installation](installation.md) there is one administrator, one curren
 page goes through the rest in an order in which each step finds what it needs. Names in bold are the names on the pages, and
 **Setup → Settings** means the page **Settings** in the part **Setup** of the menu.
 
+**Setup → First steps** has the same way as a list, with what is done already and what customers cannot come without. The
+**Overview** reminds you of it until then.
+
 Sign in at `/admin` first. Under your name there is **Sign-in and security**: switch on two-step sign-in there before you
 enter the credentials of your servers.
 

@@ -72,6 +72,7 @@ const overSmtp = Effect.gen(function* () {
   const nameOf = (id: string) => `<${id}@${domain}>`;
 
   return Mailer.of({
+    isReal: true,
     send: Effect.fn("Mailer.send")((letter) =>
       Effect.tryPromise({
         try: () =>
@@ -112,6 +113,7 @@ const overSmtp = Effect.gen(function* () {
 const toLog = Effect.gen(function* () {
   yield* Effect.logWarning("Mails are only logged and not sent, because WHM_SMTP_HOST is not set.");
   return Mailer.of({
+    isReal: false,
     send: ({ to, subject, text }) =>
       Effect.andThen(Effect.logInfo("A mail", { to: to.address, subject }), Effect.logDebug(text)),
   });

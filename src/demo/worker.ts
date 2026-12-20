@@ -72,6 +72,7 @@ const mailer = Layer.effect(
   Mailer,
   Effect.map(Mailbox, (mailbox) =>
     Mailer.of({
+      isReal: true,
       send: (letter) => SubscriptionRef.update(mailbox, (before) => Array.take(Array.prepend(before, letter), room)),
     }),
   ),

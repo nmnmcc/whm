@@ -63,6 +63,12 @@ An entry that is not touched stays for as many days as **Keep the log of other s
 
 ## Watching it
 
+**Logs → Health** is the page to open first. It says what is not well, with the way to where you see more: the daily work did
+not run, jobs wait, no mail server is set up or mails did not leave, work was given up, a panel, registrar or payment
+provider does not answer, a notification does not arrive, something is in test mode, or somebody who may do everything signs
+in with a password alone. It also has the versions of whm and PostgreSQL, and how large the database and the attachments
+are. whm cannot know whether your [backups](#backups) are made, nor does it ask anybody whether there is a newer version.
+
 **`/healthz`** answers 200 when the database can be reached and the tables are there, and 503 otherwise. It does not tell
 whether mails leave or panels answer.
 

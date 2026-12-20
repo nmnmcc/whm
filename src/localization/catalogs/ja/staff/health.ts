@@ -1,0 +1,111 @@
+import { type Count, pluralOf } from "../../../Plural.ts";
+import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("ja");
+
+export const health: StaffTexts["health"] = {
+  health: {
+    well: "whm が確認する項目はすべて正常です。",
+    fine: "正常な項目",
+    check: {
+      DailyWorkLate: "日次処理が実行されている",
+      JobsWaiting: "処理が時間どおりに進んでいる",
+      MailsOnlyLogged: "メールサーバーが設定されている",
+      MailsNotSent: "メールが送信されている",
+      WorkFailed: "断念した処理がない",
+      SystemSilent: "外部システムが応答している",
+      HookFailing: "通知が届いている",
+      TestMode: "決済サービスとレジストラが本番で動いている",
+      OneStepOnly: "フルアクセスの管理者が 2 段階認証を使っている",
+    },
+    DailyWorkLate: {
+      never:
+        "日次処理が一度も実行されていません。実行されるまで、請求、督促、停止は行われません。whm は常に動いていますか？",
+      since: (moment: string) =>
+        `日次処理が最後に完了したのは ${moment} です。次に実行されるまで、請求、督促、停止は行われません。whm は常に動いていますか？`,
+    },
+    JobsWaiting: (jobs: Count, moment: string) =>
+      plural(jobs, { other: `${jobs.text} 件の処理が ${moment} から待機しています。whm は常に動いていますか？` }),
+    MailsOnlyLogged:
+      "メールサーバーが設定されていません。メールはプログラムのログに書き出されるだけです。whm の運用担当者が WHM_SMTP_HOST を設定してください。",
+    MailsNotSent: (mails: Count) =>
+      plural(mails, { other: `過去 7 日間のメール ${mails.text} 通が送信できませんでした。` }),
+    WorkFailed: (jobs: Count) => plural(jobs, { other: `${jobs.text} 件の処理を断念しました。` }),
+    SystemSilent: (name: string, calls: Count) =>
+      plural(calls, {
+        other: `${name} から最後の呼び出しへの応答がありませんでした。1 日以内に ${calls.text} 回ありました。`,
+      }),
+    HookFailing: (name: string, moment: string) => `通知「${name}」は ${moment} から届いていません。`,
+    TestMode: (name: string) => `${name} はテストモードです。ここを通る処理はすべて本物ではありません。`,
+    OneStepOnly: (admins: Count) =>
+      plural(admins, { other: `フルアクセスの管理者 ${admins.text} 人がパスワードだけでログインしています。` }),
+    vitals: "動作環境",
+    engine: "実行環境",
+    database: "データベースの容量",
+    attachments: "添付ファイル",
+    files: (files: Count, size: string) => plural(files, { other: `${files.text} 件、${size}` }),
+    jobs: "待機中の処理",
+    backups:
+      "whm はバックアップを作成しません。データベース、添付ファイルのディレクトリ、秘密鍵をご自身のバックアップに含めてください。",
+  },
+  first: {
+    intro:
+      "空の状態から最初の注文までの手順です。必要なものがそろうと、その手順は完了になります。あとからいつでも戻れます。",
+    done: "完了",
+    optional: "任意",
+    open: "未完了",
+    ready: "顧客を迎える準備が整いました。必要なものはすべてそろっています。",
+    left: (steps: Count) => plural(steps, { other: `顧客を迎えるまで、あと ${steps.text} 件の手順が残っています。` }),
+    go: "はじめの手順を表示",
+    step: {
+      company: {
+        title: "会社情報",
+        text: "名称、住所、メールアドレスは請求書とメールに記載されます。",
+      },
+      security: {
+        title: "ログインの 2 段階認証",
+        text: "サーバーの認証情報を登録する前に、フルアクセスの管理者にはパスワード以外の確認も必要にしてください。",
+      },
+      mail: {
+        title: "メール",
+        text: "whm の運用担当者が WHM_SMTP_HOST でメールサーバーを設定します。その後、メールテンプレートから自分宛てにテストを送信してください。",
+      },
+      taxes: {
+        title: "税",
+        text: "課税する場合のみです。設定で有効にし、税ごとにルールを追加してください。",
+      },
+      currencies: {
+        title: "その他の通貨",
+        text: "価格は複数の通貨で設定できます。インストール時の通貨はすでにあります。",
+      },
+      payment: {
+        title: "支払い方法",
+        text: "決済サービスまたは銀行振込を 1 つ以上有効にしてください。まずは決済サービスのテストモードから始めてください。",
+      },
+      server: {
+        title: "サーバー",
+        text: "コントロールパネルでアカウントを作成する場合に必要です。サーバーがない場合はスタッフが手作業で行います。",
+      },
+      product: {
+        title: "商品",
+        text: "グループを追加し、その中に価格を設定した商品を追加してください。すぐにストアに表示されます。",
+      },
+      registrar: {
+        title: "レジストラ",
+        text: "ドメインを販売する場合に必要です。レジストラがない場合はスタッフが 1 件ずつ手作業で登録します。",
+      },
+      extensions: {
+        title: "ドメイン拡張子",
+        text: "販売する拡張子ごとに価格を設定します。",
+      },
+      colleagues: {
+        title: "スタッフ",
+        text: "役割によって、見られるものとできることが決まります。追加した人にはパスワードを設定するためのメールが届きます。",
+      },
+      order: {
+        title: "最初の注文",
+        text: "自分のストアで注文し、テストモードで支払ってみてください。顧客に何が見えるかを確認できます。",
+      },
+    },
+  },
+};

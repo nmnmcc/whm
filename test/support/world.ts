@@ -298,6 +298,7 @@ const gateway = (outside: Outer) =>
 
 const mailer = ({ letters, returned }: Outer) =>
   Mailer.of({
+    isReal: true,
     send: (letter) =>
       Effect.gen(function* () {
         const answer = HashMap.get(yield* Ref.get(returned), letter.to.address);
@@ -314,6 +315,7 @@ const jobs = ({ waiting }: Outer) =>
           ? all
           : Array.append(all, { id: options?.id, job }),
       ),
+    backlog: Effect.map(Ref.get(waiting), (all) => ({ jobs: all.length, late: null })),
     take: () => () => Effect.die("Tests have jobs done with `work`."),
   });
 

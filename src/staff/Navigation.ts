@@ -90,6 +90,7 @@ const all: ReadonlyArray<Section> = [
   {
     area: "setup",
     entries: [
+      entry("FirstSteps", StaffRoute.FirstSteps),
       entry("Settings", StaffRoute.Settings),
       entry("Servers", StaffRoute.Servers),
       entry("Gateways", StaffRoute.Gateways),
@@ -108,6 +109,7 @@ const all: ReadonlyArray<Section> = [
   {
     area: "logs",
     entries: [
+      entry("Health", StaffRoute.Health),
       entry("Activities", StaffRoute.Activities),
       entry("ModuleCalls", StaffRoute.ModuleCalls),
       entry("Mails", StaffRoute.Mails),

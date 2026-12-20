@@ -88,6 +88,8 @@ export const titles = {
   Todos: "To-do",
   Board: "Board",
   Notebook: "Notebook",
+  Health: "Health",
+  FirstSteps: "First steps",
   DailyWork: "Daily work",
   DailyDay: "Daily work",
 };
