@@ -224,6 +224,47 @@ export const panels = {
     actions: ["start", "shutdown", "reboot", "reinstall"],
     settings: Schema.Struct({ serverType: Line, image: Line, location: Line }),
   },
+  pterodactyl: {
+    label: "Pterodactyl",
+    lists: false,
+    plan: null,
+    options: [
+      "eggId",
+      "dockerImage",
+      "startup",
+      "locationId",
+      "memoryMegabytes",
+      "swapMegabytes",
+      "diskMegabytes",
+      "cpuPercent",
+      "io",
+      "databases",
+      "allocations",
+      "backups",
+    ],
+    actions: ["start", "shutdown", "reboot", "reinstall"],
+    settings: Schema.Struct({
+      eggId: Whole,
+      dockerImage: Line,
+      startup: Line,
+      /** The variables of the egg, as a JSON object. */
+      environment: OptionalLine,
+      /** Where a node is chosen for each server. */
+      locationId: Whole,
+      memoryMegabytes: Whole,
+      /** -1 is no limit, 0 no swap. */
+      swapMegabytes: Schema.Int.check(Schema.isBetween({ minimum: -1, maximum: 1_000_000_000 })),
+      /** 0 is no limit, as for the processor. */
+      diskMegabytes: Count,
+      /** 100 for each core. */
+      cpuPercent: Count,
+      io: Schema.Int.check(Schema.isBetween({ minimum: 10, maximum: 1000 })),
+      databases: Count,
+      /** Ports besides the first one. */
+      allocations: Count,
+      backups: Count,
+    }),
+  },
 } as const;
 
 /** The setting that names the plan of an account, at panels where the operator sets up plans. */
@@ -239,13 +280,14 @@ export const planNamed = (panel: PanelName, name: string): PanelPlan | null => {
     virtualizor: null,
     solusvm2: null,
     hetzner: null,
+    pterodactyl: null,
   };
   return named[panel];
 };
 
 /** Whether a secret key alone lets a program into a panel. Elsewhere it belongs to a user. */
 export const hasSecretKeys = (panel: PanelName): boolean =>
-  panel === "plesk" || panel === "solusvm2" || panel === "hetzner";
+  panel === "plesk" || panel === "solusvm2" || panel === "hetzner" || panel === "pterodactyl";
 
 /**
  * A system that the operator has an account at. A form is filled in with
@@ -323,6 +365,7 @@ export const PanelName = Schema.Literals([
   "virtualizor",
   "solusvm2",
   "hetzner",
+  "pterodactyl",
 ]);
 export type PanelName = typeof PanelName.Type;
 export const RegistrarName = Schema.Literals(["namecheap", "namesilo", "resellerclub"]);
@@ -392,6 +435,12 @@ export type ExplainedSetting =
   | "proxmox.clone"
   | "proxmox.cloudInit"
   | "proxmox.template"
+  | "pterodactyl.cpuPercent"
+  | "pterodactyl.diskMegabytes"
+  | "pterodactyl.environment"
+  | "pterodactyl.io"
+  | "pterodactyl.locationId"
+  | "pterodactyl.swapMegabytes"
   | "resellerclub.apiKey"
   | "resellerclub.customerId"
   | "resellerclub.resellerId"
@@ -419,6 +468,7 @@ export const PanelPlan = Schema.Union([
   planOf("virtualizor"),
   planOf("solusvm2"),
   planOf("hetzner"),
+  planOf("pterodactyl"),
 ]);
 export type PanelPlan = typeof PanelPlan.Type;
 

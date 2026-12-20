@@ -135,6 +135,7 @@ const inputs: Readonly<Record<PanelName, Inputs>> = {
   virtualizor: fieldsOf(panels.virtualizor.settings),
   solusvm2: fieldsOf(panels.solusvm2.settings),
   hetzner: fieldsOf(panels.hetzner.settings),
+  pterodactyl: fieldsOf(panels.pterodactyl.settings),
 };
 
 const named = <A extends string>(names: Readonly<Record<A, string>>, values: ReadonlyArray<A>) =>

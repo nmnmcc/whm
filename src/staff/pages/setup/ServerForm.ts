@@ -94,6 +94,7 @@ export const ServerInputs = <M>(
     virtualizor: { username: { label: own.apiKey, hint: own.apiKeyHint }, secret: { label: own.apiPassword } },
     solusvm2: { username: null, secret: { label: own.token } },
     hetzner: { username: null, secret: { label: own.token } },
+    pterodactyl: { username: null, secret: { label: own.apiKey } },
   }[module];
 
   return fields.sheet(

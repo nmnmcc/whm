@@ -236,6 +236,13 @@ const panels = Effect.map(Effect.all([Elsewhere, Site]), ([{ accounts }, { url }
         act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
       }),
     }),
+    pterodactyl: Panel.define("pterodactyl", {
+      ...definition,
+      open: (_, settings) => ({
+        ...panelOf(`${settings.eggId}`),
+        act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
+      }),
+    }),
   });
 });
 

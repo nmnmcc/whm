@@ -51,8 +51,9 @@ Each panel sets up, suspends, reactivates and deletes accounts, changes their pl
 | Virtualizor   | 4085       | API key and API password       | disk and traffic   | no                    | cores, memory, disk, traffic | yes                                  | no                 |
 | SolusVM 2     | 443        | API token                      | disk and traffic   | no                    | plan                         | yes                                  | no                 |
 | Hetzner Cloud | 443        | API token                      | no                 | no                    | server type                  | yes                                  | no                 |
+| Pterodactyl   | 443        | API key                        | disk               | no                    | all of its settings          | yes                                  | no                 |
 
-All panels but Proxmox VE, Virtualizor, SolusVM 2 and Hetzner Cloud need a domain. Proxmox VE changes cores and memory,
+All panels but Proxmox VE, Virtualizor, SolusVM 2, Hetzner Cloud and Pterodactyl need a domain. Proxmox VE changes cores and memory,
 and a larger disk for containers, and the password of virtual machines only if they have cloud-init, from their next
 start. Virtualizor changes neither the plan nor the password of a machine, SolusVM 2 and Hetzner Cloud not its password.
 
@@ -183,6 +184,33 @@ as `nbg1`.
 wsctl cannot set the password of a machine later, as Hetzner only makes a new one of its own. It does not show what a
 machine uses: Hetzner tells its traffic, but not how full its disk is.
 
+### Pterodactyl
+
+wsctl speaks to Pterodactyl 1.x and 2.0. On 2.0, enter the Client API key of a root administrator, which opens both the
+Application API and the Client API. On 1.x, enter an Application API key: it makes, suspends, changes, reinstalls and
+deletes servers and changes passwords, but Pterodactyl refuses it for starting, stopping and restarting a server and for
+what a server uses, as those are in the Client API alone. The server needs no user name; its port is the one of the web
+server of the panel.
+
+A product names the **Egg ID**, the **Docker image** and the **Startup command** of the egg, its **Variables** as a JSON
+object such as `{"SERVER_JARFILE": "server.jar"}`, the **Location ID** where Pterodactyl chooses a node and free ports,
+and the limits: memory, swap, disk, processor, block I/O weight, databases, additional ports and backups.
+
+- A server belongs to the user of Pterodactyl with the e-mail address of the customer. wsctl makes the user with the
+  first server of a customer, with the password of that service, and all later servers of the customer belong to the same
+  user. Users stay when their servers are deleted. Pterodactyl 2.0 sends a new user a mail.
+- Pterodactyl wants the name of a user in two parts. wsctl proposes them from the name of the customer, as for domains; a
+  person with one name has it in both.
+- Each server has the ID of its service as its external ID, which is how wsctl finds it, also when an earlier attempt
+  made it. Leave the external ID as it is.
+- To suspend and to reactivate are those of Pterodactyl. To shut down sends the signal that stops a server gracefully,
+  and to restart one that stops it and starts it again.
+- A new password is that of the user, so it is the same for all servers of the customer.
+- What a server uses is its disk. Pterodactyl does not say for which time it counts traffic, so wsctl does not show it.
+
+When the product or an option changes, the limits change with it; the egg, the image, the startup command and the
+variables stay those that the server was made with.
+
 ### Options that change a setting
 
 A configurable option can change what the panel is told. Its **Name at the panel** is a setting of the product, a limit
@@ -201,6 +229,7 @@ choice is the value. For a quantity, the panel is told the number.
   as limits disk space and traffic, in whole gigabytes.
 - **SolusVM 2**: the plan, the location and the operating system. The plan alone can change later.
 - **Hetzner Cloud**: the server type, the image and the location. The server type alone can change later.
+- **Pterodactyl**: all of its settings but the variables. Only the limits can change later.
 
 Disk space and traffic are in gigabytes; a value of `unlimited` lifts the limit. Counts are whole numbers. What can be
 switched on or off is `1` or `0`. A limit from an option counts instead of the one of the package, both when the account
@@ -225,7 +254,7 @@ user name at cPanel and DirectAdmin, and by its domain at Plesk.
 - Plesk names the plan of a subscription only if it is one of the administrator's. The user name is the one of its files.
 - Guests of Proxmox VE that wsctl did not make cannot be compared or taken over: wsctl would not touch them. Neither can
   machines of Virtualizor, which tells neither their plan nor whether they are suspended, nor those of SolusVM 2 and
-  Hetzner Cloud.
+  Hetzner Cloud, nor servers of Pterodactyl.
 
 ## Registrars
 
