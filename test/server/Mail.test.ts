@@ -28,9 +28,11 @@ import * as World from "../support/world.ts";
 
 const email = (text: string) => Email.make(text);
 
-const custom = (subject: string, body: string, isMarketing = false): Extract<Message, { _tag: "Custom" }> => ({
+const custom = (id: CustomerId, subject: string, body: string, isMarketing = false): Message => ({
   _tag: "Custom",
   draft: { en: { subject, body } },
+  about: { _tag: "Customer", id },
+  templateId: null,
   isMarketing,
 });
 
@@ -637,8 +639,8 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const send = (audience: Audience, isMarketing: boolean) =>
         Effect.gen(function* () {
           yield* Ref.set(waiting, []);
-          const { draft } = custom("News", "{{greeting}}");
-          const mailing = { audience, draft, isMarketing };
+          const draft = { en: { subject: "News", body: "{{greeting}}" } };
+          const mailing = { audience, draft, templateId: null, isMarketing };
           const counted = yield* inquiry(Mails.count(mailing));
           assert.isEmpty(yield* Ref.get(waiting));
           const { customers } = yield* operation(Mails.send(mailing));
@@ -659,6 +661,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
           Mails.send({
             audience: { _tag: "Everyone" },
             draft: { de: { subject: "News", body: "{{invoice}}" } },
+            templateId: null,
             isMarketing: false,
           }),
         ),
@@ -674,7 +677,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer("Ada", { marketing: true });
       yield* Desk.addContact(id, { email: email("kim@example.com"), copies: ["general"] });
-      const news = custom("News", "{{greeting}} See https://example.org/new.", true);
+      const news = custom(id, "News", "{{greeting}} See https://example.org/new.", true);
       yield* Post.deliver(toCustomer(id), news);
       const letter = yield* Post.onlyLetter;
       assert.include(letter.html, '<a href="https://example.org/new">https://example.org/new</a>.');
@@ -697,7 +700,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       yield* update(id, { language: "ja" });
       yield* Post.deliver(
         toCustomer(id),
-        custom("Maintenance", "{{greeting}}"),
+        custom(id, "Maintenance", "{{greeting}}"),
         MailId.make("8f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1e2f"),
       );
       const [, notice, copy, ...more] = yield* Post.letters;

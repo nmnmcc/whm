@@ -26,7 +26,6 @@ export const rule: Messages["rule"] = {
   tax_rules_region_taken: "Für dieses Gebiet gibt es auf dieser Ebene bereits eine Steuerregel.",
   servers_username: "Dieses Panel braucht einen Benutzernamen.",
   tlds_pkey: "Diese Domainendung wird bereits angeboten.",
-  welcome_templates_name_taken: "Eine Willkommensnachricht mit diesem Namen gibt es bereits.",
   categories_tree: "Eine Kategorie kann nicht in sich selbst liegen.",
   departments_email_taken: "Eine andere Abteilung empfängt bereits E-Mails an dieser Adresse.",
   mail_accounts_read_once: "Dieses Postfach liest bereits ein anderes Konto.",
@@ -100,7 +99,10 @@ export const rule: Messages["rule"] = {
   service_not_in_state: "Der Status des Dienstes lässt das nicht zu.",
   template_unreadable:
     "Die Vorlage ist nicht lesbar: Eine Markierung wird nicht geschlossen oder schließt etwas, das nicht geöffnet wurde.",
+  mail_templates_name_taken: "Eine Vorlage mit diesem Namen gibt es bereits.",
   template_variable_unknown: "Die Vorlage verwendet eine Variable, die es in dieser Nachricht nicht gibt.",
+  template_list_alone:
+    "Die Vorlage verwendet eine Liste wie einen einzelnen Text. Setzen Sie, was zu jedem Eintrag gesagt werden soll, zwischen zwei Markierungen, etwa {{#lines}} und {{/lines}}.",
   server_full: "Kein Server hat Platz für diesen Dienst.",
   too_many_attempts: "Zu viele Versuche. Bitte warten Sie einige Minuten.",
   totp_already_on: "Die Anmeldung in zwei Schritten ist bereits eingeschaltet.",

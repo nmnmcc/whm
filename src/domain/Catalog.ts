@@ -1,13 +1,13 @@
 /** What staff choose from when they edit what is on sale, whether or not they may change it in the settings. */
 import { Schema } from "effect";
 
-import { CustomerGroupId, WelcomeTemplateId } from "./Ids.ts";
+import { CustomerGroupId, TemplateId } from "./Ids.ts";
 import { PanelName, RegistrarName } from "./Modules.ts";
 
 export const CatalogChoices = Schema.Struct({
   /** The groups of servers, each with the panels that it has. A server may be in none. */
   serverGroups: Schema.Array(Schema.Struct({ name: Schema.String, module: PanelName })),
-  welcomeTemplates: Schema.Array(Schema.Struct({ id: WelcomeTemplateId, name: Schema.String })),
+  welcomeTemplates: Schema.Array(Schema.Struct({ id: TemplateId, name: Schema.String })),
   /** Those that are switched on. */
   registrars: Schema.Array(RegistrarName),
   /** The groups of customers, which can have prices of their own. */

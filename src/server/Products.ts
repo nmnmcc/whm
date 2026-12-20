@@ -13,6 +13,7 @@ import { last, logged, placeIn, savePrices, shownPrice } from "./Catalog.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { addonProducts, optionGroupProducts, products, productUpgrades, services } from "./database/schema/index.ts";
 import { asked, audit, first, known } from "./Operation.ts";
+import { ownTemplate } from "./Templates.ts";
 
 /** All products in the order of the store, those that are not sold any more too. */
 export const list = Database.use(({ read }) =>
@@ -66,6 +67,8 @@ const pricesIn = Payment.match({
 
 const columnsOf = Effect.fnUntraced(function* (input: ProductInput) {
   const { addons: _addons, optionGroups: _options, upgrades: _upgrades, payment, plan, ...columns } = input;
+  const { welcomeTemplateId } = columns;
+  if (welcomeTemplateId !== null) yield* ownTemplate(welcomeTemplateId, "Service");
   return { ...columns, ...paymentColumns(payment), ...(yield* planColumns(plan)) };
 });
 

@@ -123,8 +123,8 @@ export const common: Common = {
   files: {
     add: "Adicionar arquivos",
     remove: (name) => `Remover ${name}`,
-    hint: (most, size, types) =>
-      `Até ${most} arquivos de no máximo ${size} cada: ${types}. Você também pode arrastá-los para cá ou colar uma imagem no texto.`,
+    hint: (most, size, types) => `Até ${most} arquivos de no máximo ${size} cada: ${types}.`,
+    drop: "Você também pode arrastá-los para cá ou colar uma imagem no texto.",
   },
   failure: {
     title: "Algo deu errado",

@@ -64,8 +64,10 @@ const mailOf = (from: Email, letter: Letter) => {
       onNone: () => ({}),
       onSome: (thread) => ({ inReplyTo: nameOf(thread), references: Array.map(letter.references, nameOf) }),
     }),
-    from: { name: letter.sender, address: from },
+    from: { name: letter.from.name, address: letter.from.address ?? from },
     to: { name: letter.to.name ?? "", address: letter.to.address },
+    cc: [...letter.copies],
+    envelope: { from, to: letter.recipient },
     ...(letter.replyTo === null ? {} : { replyTo: letter.replyTo }),
     subject: letter.subject,
     text: letter.text,
@@ -94,8 +96,8 @@ const sendOn = ({ from, login }: Route, letter: Letter) =>
   );
 
 /** Only says what it would send. Links in letters let people in, so the log has them only if it is to have details. */
-const toLog = ({ subject, text, to }: Letter) =>
-  Effect.andThen(Effect.logInfo("A mail", { to: to.address, subject }), Effect.logDebug(text));
+const toLog = ({ recipient, subject, text }: Letter) =>
+  Effect.andThen(Effect.logInfo("A mail", { to: recipient, subject }), Effect.logDebug(text));
 
 const server = Config.all({
   hostname: Config.NonEmptyString("WHM_SMTP_HOST"),

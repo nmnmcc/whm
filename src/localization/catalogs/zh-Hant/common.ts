@@ -117,8 +117,8 @@ export const common: Common = {
   files: {
     add: "新增檔案",
     remove: (name) => `移除 ${name}`,
-    hint: (most, size, types) =>
-      `最多可新增 ${most} 個檔案，每個不超過 ${size}（${types}）。您也可以將檔案拖曳至此處，或在內文中貼上圖片。`,
+    hint: (most, size, types) => `最多可新增 ${most} 個檔案，每個不超過 ${size}（${types}）。`,
+    drop: "您也可以將檔案拖曳至此處，或在內文中貼上圖片。",
   },
   failure: {
     title: "發生錯誤",

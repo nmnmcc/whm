@@ -24,7 +24,6 @@ export const rule: Messages["rule"] = {
   tax_rules_region_taken: "此地區在該級別已有稅務規則。",
   servers_username: "此面板需要使用者名稱。",
   tlds_pkey: "此網域後綴已存在。",
-  welcome_templates_name_taken: "已有同名的開通通知。",
   categories_tree: "分類不能位於其自身之內。",
   departments_email_taken: "其他部門已使用此地址接收郵件。",
   mail_accounts_read_once: "已有另一個帳戶在讀取此信箱。",
@@ -93,7 +92,10 @@ export const rule: Messages["rule"] = {
   service_not_active: "此服務並非有效狀態。",
   service_not_in_state: "服務目前的狀態不允許此操作。",
   template_unreadable: "無法解析此範本：有標籤未關閉，或有結束標籤缺少對應的開始標籤。",
+  mail_templates_name_taken: "已有同名的範本。",
   template_variable_unknown: "範本使用了此郵件不支援的變數。",
+  template_list_alone:
+    "範本把清單當作單一文字使用。請將每一項要顯示的內容放在兩個標籤之間，例如 {{#lines}} 和 {{/lines}}。",
   server_full: "沒有可容納此服務的伺服器。",
   too_many_attempts: "嘗試次數過多，請幾分鐘後再試。",
   totp_already_on: "兩步驟驗證已開啟。",

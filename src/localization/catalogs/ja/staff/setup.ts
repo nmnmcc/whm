@@ -160,6 +160,7 @@ export const setup: StaffTexts["setup"] = {
     text: "本文",
     variables: "挿入できる項目",
     variablesHint: "{{#domain}} と {{/domain}} の間の文は、ドメインがある場合にのみ送信されます。",
+    within: "項目ごとに繰り返されます。この間に挿入できるもの：",
     preview: "プレビュー",
     previewWaits: "件名と本文を入力すると、ここに表示されます。",
     previewHint: "名前や数字は架空のものです",
@@ -168,14 +169,38 @@ export const setup: StaffTexts["setup"] = {
     reset: "whm の文面に戻す",
     resetQuestion: "独自の文面を破棄しますか？",
   },
-  welcomes: {
-    add: "開通メールの追加",
-    edit: "開通メールの編集",
-    intro: "サーバーなど、標準とは異なる案内が必要な商品に使います。商品の設定で選択してください。",
-    usual: "標準のメールを編集",
+  ownTemplates: {
+    add: "テンプレートの追加",
+    edit: "テンプレートの編集",
+    intro:
+      "手動で書くメールに使います。宛先は 1 件でも多数でもかまいません。サービスに関するテンプレートは、商品の開通メールとしても使えます。商品の設定で選択してください。",
+    usual: "標準の開通メールを編集",
     nameHint: "スタッフだけに表示されます。",
     languages: "対応言語",
     blankHint: "文面のない言語には、既定の言語の文面が使われます。",
+    topic: "対象",
+    topicHint: "対象によって挿入できる項目が決まります。後から変更することはできません。",
+    topics: {
+      Customer: "顧客と、その契約内容全体",
+      Service: "サービス",
+      Domain: "ドメイン",
+      Invoice: "請求書",
+    },
+  },
+  delivery: {
+    title: "差出人・コピー・添付ファイル",
+    senderName: "差出人の名前",
+    senderNameHint: "空欄の場合は貴社の名称になります。",
+    senderAddress: "差出人のアドレス",
+    senderAddressHint:
+      "空欄の場合はメールアカウントのアドレスになります。メールサーバーがこのアドレスを受け付ける必要があります。返信はこのアドレスに届きます（お問い合わせに関するメールを除く）。",
+    copies: "CC",
+    copiesHint: "1 行に 1 件、最大 10 件です。受信者に表示されます。",
+    blindCopies: "BCC",
+    blindCopiesHint:
+      "1 行に 1 件、最大 10 件です。受信者には表示されません。どのコピーにも、パスワードや、アカウントに入れるリンクは含まれません。",
+    files: "添付するファイル",
+    filesHint: "チェックを外したファイルは、保存すると削除されます。",
   },
   admins: {
     add: "管理者の追加",

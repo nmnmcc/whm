@@ -93,6 +93,26 @@ export const settings: Messages["settings"] = {
     attachmentMegabytes: { label: "檔案大小上限（MB）", help: "適用於附加到工單的每個檔案。" },
 
     sendMails: { label: "寄送郵件", help: "關閉後，whm 只把郵件寫入記錄而不寄送，例如在您遷移客戶期間。" },
+    copyOfAll: {
+      label: "所有郵件的副本",
+      help: "每封郵件也會寄到此地址，收件人看不到。密碼以及可進入帳戶的連結不會包含在內。",
+    },
+    staffSender: {
+      label: "寄給員工的郵件的寄件人名稱",
+      help: "留空則使用貴公司的名稱。",
+    },
+    mailHeader: {
+      label: "每封郵件的開頭",
+      help: "顯示在寄給客戶的每封郵件內文上方。網址會變成連結。",
+    },
+    mailSignature: {
+      label: "簽名",
+      help: "在所有郵件中取代 {{signature}}。留空則使用帶有貴公司名稱的簡短結束語。",
+    },
+    mailFooter: {
+      label: "每封郵件的結尾",
+      help: "顯示在寄給客戶的每封郵件末尾，位於貴公司名稱和地址之後，例如法律要求在商業信函中註明的資訊。",
+    },
     dailyHour: {
       label: "每日工作的時間（時）",
       help: "續約、提醒、暫停等工作每天執行一次，從您所在時區的這個鐘點開始。",

@@ -74,7 +74,7 @@ export const titles = {
   TaxRules: "Tax rules",
   MailTemplates: "Mail templates",
   MailTemplate: "Mail template",
-  WelcomeTemplates: "Welcome mails",
+  OwnTemplates: "Templates of your own",
   Admins: "Administrators",
   Roles: "Roles",
   ApiKeys: "API keys",

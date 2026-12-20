@@ -196,63 +196,67 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     );
   };
 
+  /** Files to send, and what else can be done with them here. */
+  const files = (enclosures: Form.Cell<Enclosures, Whole>, also?: string) => {
+    const { files: added, limits } = enclosures.value;
+    const chosen = Form.at(enclosures, "files");
+    const idOf = (name: string) => form.id(`${chosen.path}-${name}`);
+    const tooMany = problemOfAll(added);
+    const problems = Array.map(added, (file) => problemOf(file, limits));
+    const isWrong = tooMany !== undefined || Array.some(problems, Predicate.isNotUndefined);
+    return h.div.class("field").children(
+      h.ul.class("files").children(
+        ...Array.map(added, (file, index) => {
+          const problem = problems[index];
+          return h.li
+            .key(`${index}`)
+            .children(
+              h.span(file.name, h.span.class("faint small").children(` ${format.fileSize(file.size)}`)),
+              form
+                .changes(h.button.class("button button-plain"), Form.removed(chosen, index))
+                .attr("aria-label", common.files.remove(file.name))
+                .children(common.remove),
+              problem !== undefined && h.p.class("field-problem").children(said(problem)),
+            );
+        }),
+      ),
+      tooMany !== undefined && h.p.class("field-problem").children(said(tooMany)),
+      h.div(
+        h.label.class("button").children(
+          common.files.add,
+          form.files(
+            h.input.class("hidden").attrs({
+              accept: Array.join(limits.types, ","),
+              "aria-describedby": idOf("hint"),
+              "aria-invalid": isWrong ? "true" : undefined,
+            }),
+            chosen,
+          ),
+        ),
+      ),
+      h.p
+        .class("field-hint")
+        .id(idOf("hint"))
+        .children(
+          common.files.hint(
+            format.number(maxAttachments),
+            format.fileSize(limits.megabytes * 2 ** 20),
+            format.list(limits.types),
+          ),
+          also !== undefined && ` ${also}`,
+        ),
+    );
+  };
+
   /** What someone writes, with files. Those can also be dropped on it, and a picture can be pasted into the text. */
   const message = (
     cell: Form.Cell<string, Whole>,
     enclosures: Form.Cell<Enclosures, Whole>,
     options: Parameters<typeof area>[1],
-  ) => {
-    const { files, limits } = enclosures.value;
-    const chosen = Form.at(enclosures, "files");
-    const idOf = (name: string) => form.id(`${chosen.path}-${name}`);
-    const tooMany = problemOfAll(files);
-    const problems = Array.map(files, (file) => problemOf(file, limits));
-    const isWrong = tooMany !== undefined || Array.some(problems, Predicate.isNotUndefined);
-    return form.receives(h.div.class("stack"), chosen).children(
-      area(cell, options),
-      h.div.class("field").children(
-        h.ul.class("files").children(
-          ...Array.map(files, (file, index) => {
-            const problem = problems[index];
-            return h.li
-              .key(`${index}`)
-              .children(
-                h.span(file.name, h.span.class("faint small").children(` ${format.fileSize(file.size)}`)),
-                form
-                  .changes(h.button.class("button button-plain"), Form.removed(chosen, index))
-                  .attr("aria-label", common.files.remove(file.name))
-                  .children(common.remove),
-                problem !== undefined && h.p.class("field-problem").children(said(problem)),
-              );
-          }),
-        ),
-        tooMany !== undefined && h.p.class("field-problem").children(said(tooMany)),
-        h.div(
-          h.label.class("button").children(
-            common.files.add,
-            form.files(
-              h.input.class("hidden").attrs({
-                accept: Array.join(limits.types, ","),
-                "aria-describedby": idOf("hint"),
-                "aria-invalid": isWrong ? "true" : undefined,
-              }),
-              chosen,
-            ),
-          ),
-        ),
-        h.p
-          .class("field-hint")
-          .id(idOf("hint"))
-          .children(
-            common.files.hint(
-              format.number(maxAttachments),
-              format.fileSize(limits.megabytes * 2 ** 20),
-              format.list(limits.types),
-            ),
-          ),
-      ),
-    );
-  };
+  ) =>
+    form
+      .receives(h.div.class("stack"), Form.at(enclosures, "files"))
+      .children(area(cell, options), files(enclosures, common.files.drop));
 
   /** Each line is an entry of its own. */
   const lines = (cell: Form.Cell<ReadonlyArray<string>, Whole>, options: Texted & { readonly rows?: number }) => {
@@ -582,6 +586,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     text,
     optionalText,
     area,
+    files: (enclosures: Form.Cell<Enclosures, Whole>) => files(enclosures),
     message,
     lines,
     translated,

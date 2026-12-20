@@ -165,6 +165,26 @@ export const settings: Messages["settings"] = {
       label: "E-Mails senden",
       help: "Andernfalls schreibt whm sie nur ins Protokoll, zum Beispiel während Sie Ihre Kundschaft hierher umziehen.",
     },
+    copyOfAll: {
+      label: "Kopie aller E-Mails",
+      help: "Jede E-Mail geht auch an diese Adresse, ohne dass es jemand sieht. Passwörter und Links, mit denen man in ein Konto kommt, fehlen darin.",
+    },
+    staffSender: {
+      label: "Absender der E-Mails ans Team",
+      help: "Andernfalls steht dort der Name Ihrer Firma.",
+    },
+    mailHeader: {
+      label: "Über jeder E-Mail",
+      help: "Steht über dem Text jeder E-Mail an Ihre Kundschaft. Adressen von Seiten werden zu Links.",
+    },
+    mailSignature: {
+      label: "Signatur",
+      help: "Steht in allen E-Mails anstelle von {{signature}}. Ohne Text ist es eine kurze Grußformel mit dem Namen Ihrer Firma.",
+    },
+    mailFooter: {
+      label: "Unter jeder E-Mail",
+      help: "Steht unter jeder E-Mail an Ihre Kundschaft, nach Name und Anschrift Ihrer Firma, zum Beispiel die Pflichtangaben für Geschäftsbriefe.",
+    },
     dailyHour: {
       label: "Stunde der täglichen Aufgaben",
       help: "Verlängerungen, Erinnerungen, Sperren und Ähnliches laufen einmal am Tag ab dieser Stunde in Ihrer Zeitzone.",

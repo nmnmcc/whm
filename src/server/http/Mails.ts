@@ -11,6 +11,7 @@ import { unsubscribePage } from "../Site.ts";
 import * as Templates from "../Templates.ts";
 import { readOwn } from "./Account.ts";
 import { explained } from "./Elsewhere.ts";
+import { keeping } from "./Files.ts";
 
 export const MailTemplatesLive = HttpApiBuilder.group(Api, "mailTemplates", (handlers) =>
   handlers.handleAll({
@@ -19,12 +20,14 @@ export const MailTemplatesLive = HttpApiBuilder.group(Api, "mailTemplates", (han
     mark: ({ params, payload }) => operation(Templates.mark(params.message, payload.disabled)),
     save: ({ params, payload }) => operation(Templates.save(params.message, params.language, payload)),
     reset: ({ params }) => operation(Templates.reset(params.message, params.language)),
-    preview: ({ params, payload }) => inquiry(Templates.preview(params.message, payload)),
-    sendTest: ({ params, payload }) => explained(inquiry(Templates.sendTest(params.message, payload))),
-    welcomes: () => inquiry(Templates.welcomes),
-    addWelcome: ({ payload }) => operation(Templates.addWelcome(payload)),
-    editWelcome: ({ params, payload }) => operation(Templates.editWelcome(params.id, payload)),
-    removeWelcome: ({ params }) => operation(Templates.removeWelcome(params.id)),
+    deliver: ({ params, payload }) =>
+      keeping(payload, (input, files) => operation(Templates.deliver(params.template, input, files))),
+    own: () => inquiry(Templates.own()),
+    add: ({ payload }) => operation(Templates.add(payload)),
+    edit: ({ params, payload }) => operation(Templates.edit(params.id, payload)),
+    remove: ({ params }) => operation(Templates.remove(params.id)),
+    preview: ({ payload }) => inquiry(Templates.preview(payload)),
+    sendTest: ({ payload }) => explained(inquiry(Templates.sendTest(payload))),
   }),
 );
 
@@ -32,8 +35,6 @@ export const MailingsLive = HttpApiBuilder.group(Api, "mailings", (handlers) =>
   handlers.handleAll({
     send: ({ payload }) => operation(Mails.send(payload)),
     count: ({ payload }) => inquiry(Mails.count(payload)),
-    preview: ({ payload }) => inquiry(Templates.preview("Custom", payload)),
-    sendTest: ({ payload }) => explained(inquiry(Templates.sendTest("Custom", payload))),
   }),
 );
 

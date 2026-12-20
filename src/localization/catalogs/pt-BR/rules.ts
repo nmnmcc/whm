@@ -25,7 +25,6 @@ export const rule: Messages["rule"] = {
   tax_rules_region_taken: "Já existe uma regra de imposto para esta região neste nível.",
   servers_username: "Este painel precisa de um nome de usuário.",
   tlds_pkey: "Esta extensão de domínio já está disponível.",
-  welcome_templates_name_taken: "Já existe uma mensagem de boas-vindas com este nome.",
   categories_tree: "Uma categoria não pode ficar dentro dela mesma.",
   departments_email_taken: "Outro departamento já recebe e-mails neste endereço.",
   mail_accounts_read_once: "Outra conta já lê esta caixa de correio.",
@@ -96,7 +95,10 @@ export const rule: Messages["rule"] = {
   service_not_active: "O serviço não está ativo.",
   service_not_in_state: "A situação do serviço não permite esta operação.",
   template_unreadable: "Não foi possível ler o modelo: uma marcação não foi fechada ou fecha algo que não foi aberto.",
+  mail_templates_name_taken: "Já existe um modelo com este nome.",
   template_variable_unknown: "O modelo usa uma variável que não existe nesta mensagem.",
+  template_list_alone:
+    "O modelo usa uma lista como se fosse um texto simples. Coloque o que deve ser dito sobre cada item entre duas marcações, como {{#lines}} e {{/lines}}.",
   server_full: "Nenhum servidor tem espaço para este serviço.",
   too_many_attempts: "Muitas tentativas. Aguarde alguns minutos.",
   totp_already_on: "O acesso em duas etapas já está ativado.",

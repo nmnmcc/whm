@@ -149,8 +149,8 @@ export const pages = {
   MailTemplate: Component.lazy("MailTemplate", () =>
     import("./pages/setup/MailTemplate.ts").then((file) => file.MailTemplate),
   ),
-  WelcomeTemplates: Component.lazy("WelcomeTemplates", () =>
-    import("./pages/setup/WelcomeTemplates.ts").then((file) => file.WelcomeTemplates),
+  OwnTemplates: Component.lazy("OwnTemplates", () =>
+    import("./pages/setup/OwnTemplates.ts").then((file) => file.OwnTemplates),
   ),
   Admins: Component.lazy("Admins", () => import("./pages/setup/Admins.ts").then((file) => file.Admins)),
   Roles: Component.lazy("Roles", () => import("./pages/setup/Roles.ts").then((file) => file.Roles)),
@@ -253,7 +253,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     TaxRules: (route) => pages.TaxRules(h, of(route)),
     MailTemplates: (route) => pages.MailTemplates(h, of(route)),
     MailTemplate: (route) => pages.MailTemplate(h, of(route)),
-    WelcomeTemplates: (route) => pages.WelcomeTemplates(h, of(route)),
+    OwnTemplates: (route) => pages.OwnTemplates(h, of(route)),
     Admins: (route) => pages.Admins(h, of(route)),
     Roles: (route) => pages.Roles(h, of(route)),
     ApiKeys: (route) => pages.ApiKeys(h, of(route)),

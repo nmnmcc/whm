@@ -168,6 +168,26 @@ export const settings: Messages["settings"] = {
       label: "Envoyer les e-mails",
       help: "Sinon, whm les note seulement dans le journal, par exemple pendant que vous transférez vos clients ici.",
     },
+    copyOfAll: {
+      label: "Copie de tous les e-mails",
+      help: "Chaque e-mail est aussi envoyé à cette adresse, sans que les destinataires le voient. Les mots de passe et les liens qui donnent accès à un compte n’y figurent pas.",
+    },
+    staffSender: {
+      label: "Expéditeur des e-mails à l’équipe",
+      help: "Sinon, ils portent le nom de votre entreprise.",
+    },
+    mailHeader: {
+      label: "En haut de chaque e-mail",
+      help: "Figure au-dessus du texte de chaque e-mail aux clients. Les adresses de pages deviennent des liens.",
+    },
+    mailSignature: {
+      label: "Signature",
+      help: "Remplace {{signature}} dans tous les e-mails. Sans texte, c’est une courte formule de politesse avec le nom de votre entreprise.",
+    },
+    mailFooter: {
+      label: "En bas de chaque e-mail",
+      help: "Figure en bas de chaque e-mail aux clients, après le nom et l’adresse de votre entreprise, par exemple les mentions obligatoires des courriers commerciaux.",
+    },
     dailyHour: {
       label: "Heure des tâches quotidiennes",
       help: "Les renouvellements, rappels, suspensions et autres tâches sont exécutés une fois par jour à partir de cette heure, dans votre fuseau horaire.",

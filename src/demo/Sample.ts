@@ -34,6 +34,7 @@ import {
   ticketTag,
 } from "#domain/Support";
 import { TaxRuleInput } from "#domain/TaxRules";
+import { OwnTemplateInput } from "#domain/Templates";
 
 import { type Browser, given, open, password, signIn } from "./Browser.ts";
 
@@ -145,7 +146,7 @@ export const people = [
 ] as const satisfies ReadonlyArray<Omit<typeof Registration.Encoded, "password">>;
 
 const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
-  const { catalog, setup } = staff;
+  const { catalog, mailTemplates, setup } = staff;
   yield* setup.addCurrency({ payload: yield* given(CurrencyInput, { code: "USD", decimals: 2, rate: 1.1 }) });
   yield* setup.addCurrency({ payload: yield* given(CurrencyInput, { code: "JPY", decimals: 0, rate: 160 }) });
   const settings = yield* setup.settings();
@@ -209,6 +210,34 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       departmentId: null,
       sends: false,
       secret: Redacted.make("not a secret"),
+    }),
+  });
+  yield* mailTemplates.add({
+    payload: yield* given(OwnTemplateInput, {
+      name: "Move to another server",
+      topic: "Service",
+      drafts: {
+        en: {
+          subject: "{{product}}{{#domain}} for {{domain}}{{/domain}} moves to a faster server",
+          body: "{{greeting}}\n\nOn Sunday night we move your service to a faster server. It may be out of reach for a few minutes. You do not have to do anything.\n\n{{signature}}",
+        },
+        de: {
+          subject: "{{product}}{{#domain}} für {{domain}}{{/domain}} zieht auf einen schnelleren Server um",
+          body: "{{greeting}}\n\nin der Nacht auf Montag ziehen wir Ihren Dienst auf einen schnelleren Server um. Er kann einige Minuten lang nicht erreichbar sein. Sie müssen nichts tun.\n\n{{signature}}",
+        },
+      },
+    }),
+  });
+  yield* mailTemplates.add({
+    payload: yield* given(OwnTemplateInput, {
+      name: "What you have with us",
+      topic: "Customer",
+      drafts: {
+        en: {
+          subject: "What you have with us",
+          body: "{{greeting}}\n\nThese services are running for you:\n\n{{#services}}\n- {{product}}{{#domain}} for {{domain}}{{/domain}}\n{{/services}}\n\n{{#domains}}\n- {{domain}}, registered until {{expiresOn}}\n{{/domains}}\n\nStill to be paid: {{unpaid}}\n\n{{signature}}",
+        },
+      },
     }),
   });
 

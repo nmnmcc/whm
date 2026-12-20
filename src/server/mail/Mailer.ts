@@ -14,8 +14,13 @@ export interface Letter extends Rendition {
   readonly id: string;
   /** Programs show letters together that have one of these in common, and repeat them when someone answers. */
   readonly references: ReadonlyArray<string>;
-  readonly sender: string;
+  /** Without an address it comes from that of the route. */
+  readonly from: { readonly name: string; readonly address: Email | null };
   readonly to: { readonly address: Email; readonly name: string | null };
+  /** Who gets a copy, for all to see. Each copy is a letter of its own. */
+  readonly copies: ReadonlyArray<Email>;
+  /** Who gets this very letter: the one whom it is to, or whoever gets a copy. */
+  readonly recipient: Email;
   readonly replyTo: Email | null;
   readonly language: Language;
   /** What programs call for a reader who wants no more letters of this kind. */

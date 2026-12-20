@@ -120,8 +120,8 @@ export const common: Common = {
   files: {
     add: "ファイルを添付",
     remove: (name) => `${name}を削除`,
-    hint: (most, size, types) =>
-      `${types}形式のファイルを最大${most}件、1件あたり${size}まで添付できます。ここにドラッグ＆ドロップしたり、画像を本文に貼り付けたりすることもできます。`,
+    hint: (most, size, types) => `${types}形式のファイルを最大${most}件、1件あたり${size}まで添付できます。`,
+    drop: "ここにドラッグ＆ドロップしたり、画像を本文に貼り付けたりすることもできます。",
   },
   failure: {
     title: "エラーが発生しました",

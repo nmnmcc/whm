@@ -165,6 +165,26 @@ export const settings: Messages["settings"] = {
       label: "Enviar e-mails",
       help: "Caso contrário, o whm apenas os anota no registro, por exemplo enquanto você traz seus clientes para cá.",
     },
+    copyOfAll: {
+      label: "Cópia de todos os e-mails",
+      help: "Todo e-mail também vai para este endereço, sem que os destinatários vejam. Senhas e links que dão acesso a uma conta ficam de fora.",
+    },
+    staffSender: {
+      label: "Remetente dos e-mails para a equipe",
+      help: "Caso contrário, aparece o nome da sua empresa.",
+    },
+    mailHeader: {
+      label: "No início de cada e-mail",
+      help: "Fica acima do texto de cada e-mail para clientes. Endereços de páginas viram links.",
+    },
+    mailSignature: {
+      label: "Assinatura",
+      help: "Substitui {{signature}} em todos os e-mails. Sem texto, é uma despedida curta com o nome da sua empresa.",
+    },
+    mailFooter: {
+      label: "No fim de cada e-mail",
+      help: "Fica abaixo de cada e-mail para clientes, depois do nome e do endereço da sua empresa, por exemplo com os dados que a lei exige em comunicações comerciais.",
+    },
     dailyHour: {
       label: "Hora das tarefas diárias",
       help: "Renovações, lembretes, suspensões e outras tarefas são executados uma vez por dia a partir desta hora, no seu fuso horário.",

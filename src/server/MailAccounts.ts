@@ -277,7 +277,7 @@ export const test = Effect.fn("MailAccounts.test")(function* (id: MailAccountId)
     const wording = wordingFor({ language, region: settings.companyCountry, timeZone }, settings);
     const { rendition } = compose(
       {
-        message: "Custom",
+        purpose: "Customer",
         draft: wording.messages.mail.trial,
         facts: { account: account.address },
         reader: name,

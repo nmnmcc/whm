@@ -4,7 +4,7 @@ import { Array, Effect, Option, Predicate } from "effect";
 import { grants, noticeNeeds } from "#domain/Access";
 import type { CustomerId, QuoteId } from "#domain/Ids";
 import { Recipient } from "#domain/Job";
-import { kinds, type Message } from "#domain/Message";
+import { kinds, type Message, purposeOf } from "#domain/Message";
 import { Person } from "#domain/Person";
 import type { Settings } from "#domain/Settings";
 import type { Email } from "#domain/Text";
@@ -70,7 +70,9 @@ const ofCustomer = Effect.fnUntraced(function* (id: CustomerId, message: Message
   if (message._tag === "Custom" && message.isMarketing) {
     return customer.marketing && customer.status !== "closed" ? [ownerOf(customer)] : nobody;
   }
-  const copied = Array.filter(contacts, ({ copies }) => Array.some(copies, (kind) => kind === kinds[message._tag]));
+  const copied = Array.filter(contacts, ({ copies }) =>
+    Array.some(copies, (kind) => kind === kinds[purposeOf(message)]),
+  );
   return [ownerOf(customer), ...Array.map(copied, (contact) => contactOf(contact, customer))];
 });
 
@@ -155,7 +157,7 @@ const handles = ({ departments, id }: Colleague, { assigneeId, department }: Tic
     : Array.isReadonlyArrayEmpty(departments) || Array.some(departments, (own) => own.id === department.id);
 
 /** An address, if people read what arrives there. From a mailbox that whm empties, a notice would come back to it. */
-const readByPeople = Effect.fnUntraced(function* (address: Email | null) {
+export const readByPeople = Effect.fnUntraced(function* (address: Email | null) {
   if (Predicate.isNull(address)) return null;
   const { read } = yield* Database;
   const account = yield* read.query.mailAccounts.findFirst({

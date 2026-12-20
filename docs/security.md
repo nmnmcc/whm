@@ -66,7 +66,8 @@ What whm has to read again, such as the token of a server, is [sealed with your 
 never shown again, not to staff either. There are two exceptions: the password of a service, which staff with the right
 permission can look at, and the log keeps that they did, and the transfer code of a domain.
 
-Passwords and keys are left out of **Module calls** and **Sent mails**. A welcome mail does have the password of the service
+Passwords and keys are left out of **Module calls**, of **Sent mails**, and of the [copies](mail.md#sender-copies-and-files) of
+mails. A welcome mail does have the password of the service
 in it. If you do not want that, take `{{password}}` out of its [text](mail.md#change-a-text).
 
 ## What the pages allow

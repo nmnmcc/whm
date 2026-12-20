@@ -144,6 +144,26 @@ export const settings: Messages["settings"] = {
       label: "Send mails",
       help: "Otherwise whm only writes them down in the log, for example while you are moving your customers here.",
     },
+    copyOfAll: {
+      label: "Copy of every mail",
+      help: "Every mail also goes to this address, and its readers do not see that. Passwords, and links with which someone gets into an account, are left out.",
+    },
+    staffSender: {
+      label: "Sender of mails to your colleagues",
+      help: "Otherwise they come from the name of your company.",
+    },
+    mailHeader: {
+      label: "Above every mail",
+      help: "Stands above the text of every mail to customers. Addresses of pages become links.",
+    },
+    mailSignature: {
+      label: "Signature",
+      help: "Is what {{signature}} becomes in all mails. Without a text it is a short closing with the name of your company.",
+    },
+    mailFooter: {
+      label: "Below every mail",
+      help: "Stands below every mail to customers, after the name and the address of your company, such as what the law demands in business letters.",
+    },
     dailyHour: {
       label: "Hour of the daily tasks",
       help: "Renewals, reminders, suspensions and the like run once a day from this hour on, in your time zone.",

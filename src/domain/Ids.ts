@@ -157,5 +157,7 @@ export type TransactionId = typeof TransactionId.Type;
 export const UpgradeId = id.pipe(Schema.brand("UpgradeId"));
 export type UpgradeId = typeof UpgradeId.Type;
 
-export const WelcomeTemplateId = id.pipe(Schema.brand("WelcomeTemplateId"));
-export type WelcomeTemplateId = typeof WelcomeTemplateId.Type;
+export const TemplateFileId = id.pipe(Schema.brand("TemplateFileId"));
+export type TemplateFileId = typeof TemplateFileId.Type;
+export const TemplateId = id.pipe(Schema.brand("TemplateId"));
+export type TemplateId = typeof TemplateId.Type;

@@ -74,16 +74,55 @@ Your service {{product}}{{#domain}} for {{domain}}{{/domain}} is ready.
 - What stands between `{{#domain}}` and `{{/domain}}` is only sent if there is a domain, and between `{{^domain}}` and
   `{{/domain}}` only if there is none.
 - Every mail knows `{{greeting}}`, `{{name}}`, `{{company}}` and `{{signature}}`.
+- Some words are lists, such as `{{#lines}}` in the mails about orders, invoices and quotes. What stands between it and
+  `{{/lines}}` is said once for each entry, and there you can insert what an entry has:
+
+```text
+{{#lines}}
+- {{description}}: {{amount}}
+{{/lines}}
+```
 
 A text with a word that the mail does not know is refused, so a typing error never reaches a customer.
 
-A product can have a welcome of its own: write it in **Setup → Welcome mails** and choose it at the product.
+### Sender, copies and files
+
+Each mail can have its own sender, people who get a copy, and up to ten files that go along. They are below its text.
+
+- Your mail server has to accept another **Address of the sender**. Answers go to that address as well, except for mails about
+  tickets.
+- The readers see who gets **Copies**, but not who gets **Blind copies**. When a mail goes to a customer and to their contacts,
+  each address gets one copy, in the language of the customer.
+- Copies come without passwords and without links with which someone gets into an account.
+- An address whose [mailbox whm reads](#from-a-mailbox) gets no copies, because they would become tickets.
+
+### Around every mail
+
+In **Setup → Settings → Mails** are the texts that stand above and below every mail to customers, and the **Signature** that
+takes the place of `{{signature}}`. Each can be in any language. The name and the address of your company, and the links of
+your pages, are always below.
+
+**Copy of every mail** is an address that gets all that whm sends, for an archive. Your tests are not among it.
 
 ## Write to customers
 
-- **Write a mail** on the page of a customer is for one of them.
+- **Write a mail** on the page of a customer is for one of them. The same on the page of a service, a domain or an invoice
+  is for its customer, and the text can insert what there is to say about it.
 - **Customers → Mailing** is for all, for a group, for those with a product, or for those on a server. Use it for news of
   works on one server. **Check who gets it** counts before you send.
+
+The text can insert the same words as a template. In a mail to a customer these are lists of their services, their domains and
+the invoices that they still have to pay.
+
+### Templates of your own
+
+What you write again and again, write once in **Setup → Templates of your own**. Say first what it is about, as that decides
+what you can insert: a customer, a service, a domain or an invoice. Then choose it in **Begin with a template** when you write
+a mail, and change what is different this time. Its sender, its copies and its files go with the mail.
+
+A template about a service can also welcome customers. Choose it at the product, and it takes the place of **Service ready**.
+
+### News and offers
 
 Mark the mail with **This is news or an offer** if it is one. Then only those get it who have said that they want such mails,
 and each has a link to unsubscribe. The law of many countries demands both.

@@ -216,7 +216,14 @@ export const Settings = Html.component({
             ),
             fields.integer(cell("attachmentMegabytes"), said("attachmentMegabytes")),
           ],
-          mails: () => [fields.checkbox(cell("sendMails"), said("sendMails"))],
+          mails: () => [
+            fields.checkbox(cell("sendMails"), said("sendMails")),
+            fields.text(cell("staffSender"), said("staffSender")),
+            fields.optionalText(cell("copyOfAll"), { ...said("copyOfAll"), type: "email" }),
+            fields.translated(cell("mailHeader"), { ...said("mailHeader"), rows: 3 }),
+            fields.translated(cell("mailSignature"), { ...said("mailSignature"), rows: 3 }),
+            fields.translated(cell("mailFooter"), { ...said("mailFooter"), rows: 3 }),
+          ],
           automation: () => [
             fields.select(
               {

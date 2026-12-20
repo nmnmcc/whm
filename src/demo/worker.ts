@@ -79,10 +79,10 @@ const mailer = Layer.effect(
 );
 
 /** A mail as someone sees it who looks at all of them. */
-const shown = ({ enclosures, html, id, sender, subject, to }: Sent): Letter => ({
+const shown = ({ enclosures, from, html, id, recipient, subject }: Sent): Letter => ({
   id,
-  sender,
-  recipient: to.address,
+  sender: from.name,
+  recipient,
   subject,
   html,
   enclosures: Array.map(enclosures, ({ name }) => name),

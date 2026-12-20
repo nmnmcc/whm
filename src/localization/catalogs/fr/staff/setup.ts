@@ -163,6 +163,7 @@ export const setup: StaffTexts["setup"] = {
     text: "Texte",
     variables: "Ce que vous pouvez insérer",
     variablesHint: "Ce qui se trouve entre {{#domain}} et {{/domain}} n’est envoyé que s’il y a un domaine.",
+    within: "Pour chacun d’eux. Entre les deux, vous pouvez insérer :",
     preview: "Aperçu",
     previewWaits: "Apparaît ici dès qu’il y a un objet et un texte.",
     previewHint: "Avec des noms et des nombres inventés",
@@ -171,15 +172,38 @@ export const setup: StaffTexts["setup"] = {
     reset: "Revenir au texte de whm",
     resetQuestion: "Abandonner votre texte ?",
   },
-  welcomes: {
-    add: "Nouvel e-mail de bienvenue",
-    edit: "Modifier l’e-mail de bienvenue",
+  ownTemplates: {
+    add: "Nouveau modèle",
+    edit: "Modifier le modèle",
     intro:
-      "Pour les produits qui demandent un autre message que l’habituel, par exemple un serveur. Vous le choisissez dans le produit.",
-    usual: "Modifier l’e-mail habituel",
+      "Pour les e-mails que vous écrivez à la main, à un client ou à plusieurs. Un modèle sur un service peut aussi servir de message de bienvenue pour un produit. Vous le choisissez dans le produit.",
+    usual: "Modifier le message de bienvenue habituel",
     nameHint: "Seule l’équipe le voit.",
     languages: "Dans ces langues",
     blankHint: "Une langue sans texte reçoit celui de la langue par défaut.",
+    topic: "Sujet du modèle",
+    topicHint: "Il détermine ce que vous pouvez insérer, et ne peut plus être modifié ensuite.",
+    topics: {
+      Customer: "Un client et tout ce qu’il possède",
+      Service: "Un service",
+      Domain: "Un domaine",
+      Invoice: "Une facture",
+    },
+  },
+  delivery: {
+    title: "Expéditeur, copies et fichiers",
+    senderName: "Nom de l’expéditeur",
+    senderNameHint: "Sinon, c’est le nom de votre entreprise.",
+    senderAddress: "Adresse de l’expéditeur",
+    senderAddressHint:
+      "Sinon, c’est celle du compte de messagerie. Votre serveur de messagerie doit l’accepter. Les réponses y arrivent, sauf pour les e-mails qui concernent une demande.",
+    copies: "Copies à",
+    copiesHint: "Une adresse par ligne, 10 au plus. Les destinataires les voient.",
+    blindCopies: "Copies cachées à",
+    blindCopiesHint:
+      "Une adresse par ligne, 10 au plus. Les destinataires ne les voient pas. Aucune copie ne contient de mot de passe ni de lien qui donne accès à un compte.",
+    files: "Fichiers joints",
+    filesHint: "Ceux qui ne sont pas cochés sont retirés à l’enregistrement.",
   },
   admins: {
     add: "Nouveau compte d’administration",

@@ -12,8 +12,10 @@ import * as World from "../support/world.ts";
 const letter: Letter = {
   id: "one",
   references: [],
-  sender: "Müller & Söhne",
+  from: { name: "Müller & Söhne", address: null },
   to: { address: Email.make("ada@example.net"), name: "Ada, Countess <x@example.org>" },
+  copies: [],
+  recipient: Email.make("ada@example.net"),
   replyTo: null,
   language: "zh-Hant",
   subject: "您好",
@@ -89,12 +91,32 @@ describe("Mailer", () => {
     }),
   );
 
+  it.live("names another sender and the copies, and sends a copy only to whom it is for", () =>
+    Effect.gen(function* () {
+      const { commands, mailer, taken } = yield* Smtp.start();
+      yield* mailer.send(null, {
+        ...letter,
+        from: { name: "Sales", address: Email.make("sales@example.org") },
+        copies: [Email.make("books@example.org")],
+        recipient: Email.make("archive@example.org"),
+      });
+      const { header, mail } = yield* read(taken);
+      assert.strictEqual(mail.from?.address, "sales@example.org");
+      assert.strictEqual(mail.messageId, "<one@example.com>");
+      assert.strictEqual(header("cc"), "books@example.org");
+      assert.notInclude(header("to"), "archive");
+      assert.isUndefined(header("bcc"));
+      const said = Array.filter(yield* commands, (line) => /^(MAIL|RCPT)/.test(line));
+      assert.deepStrictEqual(said, ["MAIL FROM:<whm@example.com>", "RCPT TO:<archive@example.org>"]);
+    }),
+  );
+
   it.live("does not let a line break into the header", () =>
     Effect.gen(function* () {
       const { mailer, taken } = yield* Smtp.start();
       yield* mailer.send(null, {
         ...letter,
-        sender: "Ada\r\nBcc: one@example.org",
+        from: { name: "Ada\r\nBcc: one@example.org", address: null },
         to: { ...letter.to, name: "Ada\nBcc: two@example.org" },
         subject: "Hello\r\nBcc: three@example.org\r\n\r\nHello",
       });

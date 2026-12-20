@@ -159,6 +159,7 @@ export const setup = {
     text: "Text",
     variables: "What you can insert",
     variablesHint: "What stands between {{#domain}} and {{/domain}} is only sent if there is a domain.",
+    within: "For each of them. In between you can insert:",
     preview: "Preview",
     previewWaits: "Appears here once there is a subject and a text.",
     previewHint: "With made-up names and numbers",
@@ -167,14 +168,38 @@ export const setup = {
     reset: "Back to the text of whm",
     resetQuestion: "Give up your own text?",
   },
-  welcomes: {
-    add: "New welcome mail",
-    edit: "Edit welcome mail",
-    intro: "For products that need another welcome than the usual one, such as a server. Choose it at the product.",
-    usual: "Edit the usual one",
+  ownTemplates: {
+    add: "New template",
+    edit: "Edit template",
+    intro:
+      "For mails that you write by hand, to one customer or to many. One about a service can also welcome the customers of a product. Choose it at the product.",
+    usual: "Edit the usual welcome",
     nameHint: "Only staff see it.",
     languages: "In these languages",
     blankHint: "A language without a text gets the one in the default language.",
+    topic: "What it is about",
+    topicHint: "This decides what you can insert. It cannot be changed later.",
+    topics: {
+      Customer: "A customer and all that they have",
+      Service: "A service",
+      Domain: "A domain",
+      Invoice: "An invoice",
+    },
+  },
+  delivery: {
+    title: "Sender, copies and files",
+    senderName: "Name of the sender",
+    senderNameHint: "Otherwise it is the name of your company.",
+    senderAddress: "Address of the sender",
+    senderAddressHint:
+      "Otherwise it is that of the mail account. Your mail server has to accept it. Answers go there, unless the mail is about a ticket.",
+    copies: "Copies to",
+    copiesHint: "One address per line, at most 10. The readers see them.",
+    blindCopies: "Blind copies to",
+    blindCopiesHint:
+      "One address per line, at most 10. The readers do not see them. All copies come without passwords, and without links with which someone gets into an account.",
+    files: "Files that go along",
+    filesHint: "Those that are not ticked are removed when you save.",
   },
   admins: {
     add: "New administrator",

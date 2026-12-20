@@ -130,7 +130,8 @@ export const common = {
     add: "Add files",
     remove: (name: string): string => `Remove ${name}`,
     hint: (most: string, size: string, types: string): string =>
-      `Up to ${most} files with at most ${size} each: ${types}. You can also drop them here, or paste a picture into the text.`,
+      `Up to ${most} files with at most ${size} each: ${types}.`,
+    drop: "You can also drop them here, or paste a picture into the text.",
   },
   /** Why something could not be shown or done, apart from the rules. */
   failure: {

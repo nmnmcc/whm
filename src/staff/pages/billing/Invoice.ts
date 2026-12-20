@@ -184,13 +184,21 @@ export const Invoice = Html.component({
                       ? Badge(h, "bad", billing.overdue)
                       : InvoiceBadge(h, words, status),
                   ),
-                h.a
-                  .class("button")
-                  .attrs({
-                    href: addressIn(visit.site, addresses.staffDocuments.invoice({ params: { id } })),
-                    rel: "external",
-                  })
-                  .children(billing.pdf),
+                h.div.class("row").children(
+                  status !== "draft" &&
+                    visit.sees("Mailings") &&
+                    h.a
+                      .class("button")
+                      .attr("href", StaffRoute.Mailings.href({ search: { invoice: id } }))
+                      .children(texts.customers.customer.write),
+                  h.a
+                    .class("button")
+                    .attrs({
+                      href: addressIn(visit.site, addresses.staffDocuments.invoice({ params: { id } })),
+                      rel: "external",
+                    })
+                    .children(billing.pdf),
+                ),
               ),
               ...(open === undefined
                 ? details(invoice)

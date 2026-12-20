@@ -39,7 +39,7 @@ import {
   TaxRuleId,
   TicketId,
   TransactionId,
-  WelcomeTemplateId,
+  TemplateId,
 } from "#domain/Ids";
 import { IncomingFilter } from "#domain/Incoming";
 import { StaffInvoiceFilter } from "#domain/Invoices";
@@ -95,7 +95,15 @@ export const StaffRoute = Route.union({
   CustomerMail: Route.make("/admin/customers/:id/mails/:mail", { params: { id: CustomerId, mail: EmailLogId } }),
   CustomerGroups: Route.make("/admin/customer-groups", { search: { edit: editing(CustomerGroupId) } }),
   /** To one customer, or to those that are chosen there. */
-  Mailings: Route.make("/admin/mailing", { search: { customer: Schema.optionalKey(CustomerId) } }),
+  /** A mail to many, to one customer, or to that of a record which the mail is about. */
+  Mailings: Route.make("/admin/mailing", {
+    search: {
+      customer: Schema.optionalKey(CustomerId),
+      service: Schema.optionalKey(ServiceId),
+      domain: Schema.optionalKey(DomainId),
+      invoice: Schema.optionalKey(InvoiceId),
+    },
+  }),
 
   Orders: Route.make("/admin/orders", { search: StaffOrderFilter.fields }),
   Order: Route.make("/admin/orders/:id", { params: { id: OrderId } }),
@@ -196,7 +204,7 @@ export const StaffRoute = Route.union({
     params: { message: TemplateName },
     search: { language: Schema.optionalKey(Language) },
   }),
-  WelcomeTemplates: Route.make("/admin/welcome-templates", { search: { edit: editing(WelcomeTemplateId) } }),
+  OwnTemplates: Route.make("/admin/own-mail-templates", { search: { edit: editing(TemplateId) } }),
   Admins: Route.make("/admin/admins", { search: { edit: editing(AdminId) } }),
   Roles: Route.make("/admin/roles", { search: { edit: editing(RoleId) } }),
   ApiKeys: Route.make("/admin/keys"),
@@ -293,7 +301,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   TaxRules: "settings",
   MailTemplates: "settings",
   MailTemplate: "settings",
-  WelcomeTemplates: "settings",
+  OwnTemplates: "settings",
   Admins: "admins",
   Roles: "admins",
   ApiKeys: "admins",

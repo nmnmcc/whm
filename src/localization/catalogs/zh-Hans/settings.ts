@@ -93,6 +93,26 @@ export const settings: Messages["settings"] = {
     attachmentMegabytes: { label: "文件大小上限（MB）", help: "适用于附加到工单的每个文件。" },
 
     sendMails: { label: "发送邮件", help: "关闭后，whm 只把邮件写入日志而不发送，例如在您迁移客户期间。" },
+    copyOfAll: {
+      label: "所有邮件的副本",
+      help: "每封邮件也会发送到此邮箱，收件人看不到。密码以及可进入账户的链接不会包含在内。",
+    },
+    staffSender: {
+      label: "发给员工的邮件的发件人名称",
+      help: "留空则使用贵公司的名称。",
+    },
+    mailHeader: {
+      label: "每封邮件的开头",
+      help: "显示在发给客户的每封邮件正文上方。网址会变成链接。",
+    },
+    mailSignature: {
+      label: "签名",
+      help: "在所有邮件中替换 {{signature}}。留空则使用带有贵公司名称的简短结束语。",
+    },
+    mailFooter: {
+      label: "每封邮件的结尾",
+      help: "显示在发给客户的每封邮件末尾，位于贵公司名称和地址之后，例如法律要求在商务信函中注明的信息。",
+    },
     dailyHour: {
       label: "每日任务的时间（时）",
       help: "续费、提醒、暂停等任务每天执行一次，从您所在时区的这个钟点开始。",

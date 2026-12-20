@@ -1,23 +1,47 @@
 /** Makes a mail of a template: a plain text, and simple HTML that says the same. */
-import { Array, Function, Option, Order, pipe, Record, Redacted, String } from "effect";
+import { Array, Function, Option, Order, pipe, Predicate, Record, Redacted, String } from "effect";
 
 import { addressesIn } from "#domain/Links";
-import { type Draft, kinds, type MessageName } from "#domain/Message";
+import { type Draft, kinds, type Purpose } from "#domain/Message";
 import type { Settings } from "#domain/Settings";
 import { taggedNumber, ticketTag } from "#domain/Support";
-import type { Rendition } from "#domain/Templates";
+import type { List, lists, Rendition, Variable } from "#domain/Templates";
 
 import { escaped } from "../Markup.ts";
 import type { Wording } from "../Wording.ts";
+import { framed } from "./Frame.ts";
 import { borderOf } from "./Quoted.ts";
 import { fill, type Texts } from "./Template.ts";
 
 /** What is said for a variable. The log does not repeat what is `Redacted`. */
 export type Fact = string | Redacted.Redacted;
-export type Facts = Readonly<Record<string, Fact>>;
+export type Facts = Readonly<Record<string, Fact | ReadonlyArray<Readonly<Record<string, Fact>>>>>;
+
+/** What is said for some variables: a fact for each, or for a list those of every entry. */
+export type FactsFor<Name extends Variable> = {
+  readonly [Each in Name]: Each extends List
+    ? ReadonlyArray<{ readonly [Part in (typeof lists)[Each][number]]: Fact }>
+    : Fact;
+};
 
 const reveal = (fact: Fact): string => (Redacted.isRedacted(fact) ? Redacted.value(fact) : fact);
 const conceal = (fact: Fact): string => (Redacted.isRedacted(fact) ? "••••••••" : fact);
+
+const textsOf = (facts: Facts, say: (fact: Fact) => string): Texts =>
+  Record.map(facts, (told) =>
+    Predicate.isString(told) || Redacted.isRedacted(told) ? say(told) : Array.map(told, Record.map(say)),
+  );
+
+/** The same facts for somebody else, without what only the reader may know. */
+export const concealed = (facts: Facts): Facts => textsOf(facts, conceal);
+
+/** The addresses to which the facts lead. */
+const linksIn = ({ link, ...texts }: Texts): ReadonlyArray<string> => [
+  ...(Predicate.isString(link) && String.startsWith("http")(link) ? [link] : []),
+  ...Array.flatMap(Record.values(texts), (told) =>
+    Predicate.isString(told) ? [] : Array.flatMap(told, (entry) => linksIn(entry)),
+  ),
+];
 
 const write = ({ subject, body }: Draft, texts: Texts) => ({
   subject: pipe(fill(subject, texts), String.replaceAll(/\s+/g, " "), String.trim),
@@ -31,6 +55,7 @@ const write = ({ subject, body }: Draft, texts: Texts) => ({
  * the name of an account.
  */
 const toHtml = (text: string, addresses: ReadonlyArray<string>): string => {
+  if (text === "") return "";
   const longestFirst = Array.sort(
     Array.map(addresses, escaped),
     Order.mapInput(Order.flip(Order.Number), (address: string) => address.length),
@@ -54,15 +79,16 @@ const toHtml = (text: string, addresses: ReadonlyArray<string>): string => {
   );
 };
 
-/** What is below every mail to customers: who sends it, and the links that the operator wants there. */
+/** What is below every mail to customers: who sends it, and what else the operator wants there. */
 const footerOf = (
-  { companyName, companyAddress, footerLinks }: Settings,
+  { companyName, companyAddress, footerLinks, mailFooter }: Settings,
   { messages, translate }: Wording,
   unsubscribe: string | null,
 ): string =>
   pipe(
     [
       Array.join([companyName, ...Array.filter([companyAddress], String.isNonEmpty)], "\n"),
+      translate(mailFooter),
       Array.join(
         Array.map(footerLinks, ({ label, url }) => messages.mail.item(translate(label), url.href)),
         "\n",
@@ -78,7 +104,7 @@ const withTag = (subject: string, number: string | undefined): string =>
   number === undefined || Option.contains(taggedNumber(subject), number) ? subject : `${ticketTag(number)} ${subject}`;
 
 export interface Words {
-  readonly message: MessageName;
+  readonly purpose: Purpose;
   readonly draft: Draft;
   readonly facts: Facts;
   /** The name of the reader, if it is known. */
@@ -93,48 +119,46 @@ export interface Words {
 
 /** Writes a mail: as its reader gets it, and as the log keeps it. */
 export const compose = (
-  { message, draft, facts, isAnswerable, reader, ticket, unsubscribe }: Words,
+  { purpose, draft, facts, isAnswerable, reader, ticket, unsubscribe }: Words,
   wording: Wording,
   settings: Settings,
 ): { readonly rendition: Rendition; readonly record: Pick<Rendition, "subject" | "text"> } => {
-  const { language, messages } = wording;
+  const { language, messages, translate } = wording;
+  const signature = translate(settings.mailSignature);
   const all: Facts = {
     ...facts,
     name: reader ?? "",
     greeting: messages.mail.greeting(reader),
     company: settings.companyName,
-    signature: messages.mail.signature(settings.companyName),
+    signature: signature === "" ? messages.mail.signature(settings.companyName) : signature,
   };
-  const texts = Record.map(all, reveal);
+  const texts = textsOf(all, reveal);
   const written = write(draft, texts);
-  const concealed = write(draft, Record.map(all, conceal));
+  const logged = write(draft, textsOf(all, conceal));
   const subject = withTag(written.subject, ticket);
-  const footer = kinds[message] === "staff" ? "" : footerOf(settings, wording, unsubscribe);
-  const link = texts["link"] ?? "";
-  const links = [...addressesIn(draft.body), ...(link === "" ? [] : [link])];
+  const isForStaff = kinds[purpose] === "staff";
+  const header = isForStaff ? "" : translate(settings.mailHeader);
+  const footer = isForStaff ? "" : footerOf(settings, wording, unsubscribe);
+  const links = [...addressesIn(draft.body), ...addressesIn(signature), ...linksIn(texts)];
   const border = isAnswerable ? borderOf(messages.mail.border) : "";
-  const text = border === "" ? written.body : `${border}\n\n${written.body}`;
-  const above = border === "" ? "" : `<p style="color: #666; font-size: 0.85em">${escaped(border)}</p>\n`;
-  const below =
-    footer === ""
-      ? ""
-      : `<div style="color: #666; font-size: 0.85em">\n${toHtml(footer, addressesIn(footer))}\n</div>\n`;
+  const above = Array.filter([border, header], String.isNonEmpty);
+  const text = Array.join([...above, written.body], "\n\n");
   return {
-    record: { subject: withTag(concealed.subject, ticket), text: concealed.body },
+    record: { subject: withTag(logged.subject, ticket), text: logged.body },
     rendition: {
       subject,
       // Programs know by this line where the mail itself ends.
       text: footer === "" ? `${text}\n` : `${text}\n\n-- \n${footer}\n`,
-      html: `<!doctype html>
-<html lang="${language}">
-<head><meta charset="utf-8"><title>${escaped(subject)}</title></head>
-<body style="font-family: sans-serif; line-height: 1.5">
-<div style="max-width: 40em">
-${above}${toHtml(written.body, links)}
-${below}</div>
-</body>
-</html>
-`,
+      html: framed(
+        {
+          subject,
+          border: toHtml(border, []),
+          header: toHtml(header, addressesIn(header)),
+          content: toHtml(written.body, links),
+          footer: toHtml(footer, addressesIn(footer)),
+        },
+        language,
+      ),
     },
   };
 };

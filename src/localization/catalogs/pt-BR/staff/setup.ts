@@ -162,6 +162,7 @@ export const setup: StaffTexts["setup"] = {
     text: "Texto",
     variables: "O que você pode inserir",
     variablesHint: "O que está entre {{#domain}} e {{/domain}} só é enviado se houver um domínio.",
+    within: "Para cada um deles. Entre as duas marcações, você pode inserir:",
     preview: "Prévia",
     previewWaits: "Aparece aqui quando houver assunto e texto.",
     previewHint: "Com nomes e números inventados",
@@ -170,14 +171,38 @@ export const setup: StaffTexts["setup"] = {
     reset: "Voltar ao texto do whm",
     resetQuestion: "Descartar o seu texto?",
   },
-  welcomes: {
-    add: "Novo e-mail de boas-vindas",
-    edit: "Editar e-mail de boas-vindas",
-    intro: "Para produtos que precisam de outra mensagem em vez da usual, como um servidor. Você a escolhe no produto.",
-    usual: "Editar o de costume",
+  ownTemplates: {
+    add: "Novo modelo",
+    edit: "Editar modelo",
+    intro:
+      "Para os e-mails que você escreve à mão, a um cliente ou a muitos. Um modelo sobre um serviço também pode dar as boas-vindas aos clientes de um produto. Você o escolhe no produto.",
+    usual: "Editar as boas-vindas de costume",
     nameHint: "Só a equipe vê.",
     languages: "Nestes idiomas",
     blankHint: "Um idioma sem texto recebe o do idioma padrão.",
+    topic: "Sobre o que é",
+    topicHint: "Isso define o que você pode inserir e não pode ser alterado depois.",
+    topics: {
+      Customer: "Um cliente e tudo o que ele tem",
+      Service: "Um serviço",
+      Domain: "Um domínio",
+      Invoice: "Uma fatura",
+    },
+  },
+  delivery: {
+    title: "Remetente, cópias e arquivos",
+    senderName: "Nome do remetente",
+    senderNameHint: "Caso contrário, é o nome da sua empresa.",
+    senderAddress: "Endereço do remetente",
+    senderAddressHint:
+      "Caso contrário, é o da conta de e-mail. Seu servidor de e-mail precisa aceitá-lo. As respostas vão para lá, exceto nos e-mails sobre chamados.",
+    copies: "Cópias para",
+    copiesHint: "Um endereço por linha, no máximo 10. Quem recebe o e-mail os vê.",
+    blindCopies: "Cópias ocultas para",
+    blindCopiesHint:
+      "Um endereço por linha, no máximo 10. Quem recebe o e-mail não os vê. Nenhuma cópia traz senhas nem links que dão acesso a uma conta.",
+    files: "Arquivos que vão junto",
+    filesHint: "Os que não estiverem marcados são removidos ao salvar.",
   },
   admins: {
     add: "Nova conta de administrador",

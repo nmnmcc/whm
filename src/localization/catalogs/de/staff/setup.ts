@@ -162,6 +162,7 @@ export const setup: StaffTexts["setup"] = {
     text: "Text",
     variables: "Was Sie einfügen können",
     variablesHint: "Was zwischen {{#domain}} und {{/domain}} steht, wird nur verschickt, wenn es eine Domain gibt.",
+    within: "Für jeden Eintrag. Dazwischen können Sie einfügen:",
     preview: "Vorschau",
     previewWaits: "Erscheint hier, sobald es einen Betreff und einen Text gibt.",
     previewHint: "Mit erfundenen Namen und Zahlen",
@@ -170,15 +171,38 @@ export const setup: StaffTexts["setup"] = {
     reset: "Zurück zum Text von whm",
     resetQuestion: "Ihren eigenen Text aufgeben?",
   },
-  welcomes: {
-    add: "Neue Willkommensmail",
-    edit: "Willkommensmail bearbeiten",
+  ownTemplates: {
+    add: "Neue Vorlage",
+    edit: "Vorlage bearbeiten",
     intro:
-      "Für Produkte, die eine andere Begrüßung brauchen als die übliche, etwa einen Server. Sie wählen sie beim Produkt aus.",
-    usual: "Die übliche bearbeiten",
+      "Für E-Mails, die Sie von Hand schreiben, an ein Konto oder an viele. Eine Vorlage zu einem Dienst kann auch die Begrüßung für ein Produkt sein. Sie wählen sie beim Produkt aus.",
+    usual: "Die übliche Begrüßung bearbeiten",
     nameHint: "Nur das Team sieht ihn.",
     languages: "In diesen Sprachen",
     blankHint: "Wo in einer Sprache nichts steht, gilt der Text in der Standardsprache.",
+    topic: "Worum es geht",
+    topicHint: "Davon hängt ab, was Sie einfügen können. Später lässt es sich nicht mehr ändern.",
+    topics: {
+      Customer: "Ein Kundenkonto und alles, was dazugehört",
+      Service: "Ein Dienst",
+      Domain: "Eine Domain",
+      Invoice: "Eine Rechnung",
+    },
+  },
+  delivery: {
+    title: "Absender, Kopien und Dateien",
+    senderName: "Name des Absenders",
+    senderNameHint: "Andernfalls ist es der Name Ihrer Firma.",
+    senderAddress: "Adresse des Absenders",
+    senderAddressHint:
+      "Andernfalls ist es die des E-Mail-Kontos. Ihr Mailserver muss sie annehmen. Antworten gehen dorthin, außer bei E-Mails zu Anfragen.",
+    copies: "Kopien an",
+    copiesHint: "Eine Adresse pro Zeile, höchstens 10. Alle, die die E-Mail bekommen, sehen sie.",
+    blindCopies: "Blindkopien an",
+    blindCopiesHint:
+      "Eine Adresse pro Zeile, höchstens 10. Niemand sonst sieht sie. In allen Kopien fehlen Passwörter und Links, mit denen man in ein Konto kommt.",
+    files: "Dateien, die mitgeschickt werden",
+    filesHint: "Was nicht angekreuzt ist, wird beim Speichern entfernt.",
   },
   admins: {
     add: "Neues Administrationskonto",

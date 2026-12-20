@@ -305,7 +305,7 @@ const mailer = (outside: Outer) => {
     send: (route, letter) =>
       Effect.gen(function* () {
         yield* Ref.update(routes, Array.append(route));
-        const answer = HashMap.get(yield* Ref.get(returned), letter.to.address);
+        const answer = HashMap.get(yield* Ref.get(returned), letter.recipient);
         if (Option.isSome(answer)) return yield* answer.value;
         return yield* Ref.update(letters, Array.append(letter));
       }),

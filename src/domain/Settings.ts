@@ -11,7 +11,7 @@ import { Language } from "./Language.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
 import { CountryCode, Email, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
-import { TranslatedLine } from "./Translated.ts";
+import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
 
 const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
   Schema.withDecodingDefaultKey<S>(Effect.succeed(value))(schema);
@@ -96,6 +96,16 @@ export const Settings = Schema.Struct({
 
   /** Otherwise all mails are only written down. */
   sendMails: setting(Schema.Boolean, true),
+  /** Gets a copy of every mail, which its readers do not see. */
+  copyOfAll: setting(Schema.NullOr(Email), null),
+  /** Who sends what goes to the staff. Without a name it is the company. */
+  staffSender: setting(OptionalLine, ""),
+  /** Stands above every mail to customers. */
+  mailHeader: setting(TranslatedNotes, {}),
+  /** What `{{signature}}` becomes. Without a text it is that of whm. */
+  mailSignature: setting(TranslatedNotes, {}),
+  /** Stands below every mail to customers, after the name and the address of the company. */
+  mailFooter: setting(TranslatedNotes, {}),
 
   /** The hour of the day at which the daily work begins. */
   dailyHour: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 23 })), 3),
@@ -175,6 +185,11 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   attachmentTypes: "support",
   attachmentMegabytes: "support",
   sendMails: "mails",
+  copyOfAll: "mails",
+  staffSender: "mails",
+  mailHeader: "mails",
+  mailSignature: "mails",
+  mailFooter: "mails",
   dailyHour: "automation",
   syncDomainsEvery: "automation",
   nameservers: "automation",

@@ -15,7 +15,7 @@ export const relations = defineRelations(schema, (r) => ({
   productGroups: { products: r.many.products() },
   products: {
     group: r.one.productGroups({ from: r.products.groupId, to: r.productGroups.id, optional: false }),
-    welcome: r.one.welcomeTemplates({ from: r.products.welcomeTemplateId, to: r.welcomeTemplates.id }),
+    welcome: r.one.mailTemplates({ from: r.products.welcomeTemplateId, to: r.mailTemplates.id }),
     prices: r.many.prices(),
     upgrades: r.many.products({
       from: r.products.id.through(r.productUpgrades.productId),
@@ -58,6 +58,10 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.promotions.id.through(r.promotionProducts.promotionId),
       to: r.products.id.through(r.promotionProducts.productId),
     }),
+  },
+  mailTemplates: { files: r.many.templateFiles() },
+  templateFiles: {
+    template: r.one.mailTemplates({ from: r.templateFiles.templateId, to: r.mailTemplates.id, optional: false }),
   },
   customers: {
     group: r.one.customerGroups({ from: r.customers.groupId, to: r.customerGroups.id }),

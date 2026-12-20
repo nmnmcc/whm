@@ -24,7 +24,6 @@ export const rule: Messages["rule"] = {
   tax_rules_region_taken: "この地域の同じ階層の税規則はすでにあります。",
   servers_username: "このパネルにはユーザー名が必要です。",
   tlds_pkey: "このドメイン拡張子はすでに登録されています。",
-  welcome_templates_name_taken: "同じ名前の開設案内メールがすでにあります。",
   categories_tree: "カテゴリーをそれ自身の中に置くことはできません。",
   departments_email_taken: "このアドレスは別の部署の受信に使用されています。",
   mail_accounts_read_once: "このメールボックスは、別のアカウントですでに読み込まれています。",
@@ -97,7 +96,10 @@ export const rule: Messages["rule"] = {
   service_not_in_state: "サービスの現在の状態では、この操作はできません。",
   template_unreadable:
     "テンプレートを解釈できません。閉じられていないタグ、または対応する開始タグのない終了タグがあります。",
+  mail_templates_name_taken: "同じ名前のテンプレートがすでにあります。",
   template_variable_unknown: "このメールでは使用できない変数がテンプレートに含まれています。",
+  template_list_alone:
+    "テンプレートで一覧が単独の値として使われています。各項目の文面を {{#lines}} と {{/lines}} のような 2 つのタグで囲んでください。",
   server_full: "このサービスを収容できるサーバーがありません。",
   too_many_attempts: "試行回数が多すぎます。数分後にもう一度お試しください。",
   totp_already_on: "2 段階認証はすでに有効です。",

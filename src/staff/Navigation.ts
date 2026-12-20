@@ -91,7 +91,7 @@ const all: ReadonlyArray<Section> = [
       entry("Currencies", StaffRoute.Currencies),
       entry("TaxRules", StaffRoute.TaxRules),
       entry("MailTemplates", StaffRoute.MailTemplates),
-      entry("WelcomeTemplates", StaffRoute.WelcomeTemplates),
+      entry("OwnTemplates", StaffRoute.OwnTemplates),
       entry("Admins", StaffRoute.Admins),
       entry("Roles", StaffRoute.Roles),
       entry("ApiKeys", StaffRoute.ApiKeys),
