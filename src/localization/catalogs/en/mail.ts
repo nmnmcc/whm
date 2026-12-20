@@ -82,11 +82,19 @@ export const mail: Messages["mail"] = {
       ),
     },
     PaymentFailed: {
-      subject: "Payment failed for invoice {{invoice}}",
+      subject: "Payment failed: {{invoice}}",
       body: letter(
-        "Your payment for invoice {{invoice}} did not go through.",
+        "Your payment for {{invoice}} did not go through.",
         "Still to pay: {{balance}}\nDue date: {{dueOn}}",
-        "Please check the payment method, or pay the invoice here:\n{{link}}",
+        "Please check the payment method, or pay here:\n{{link}}",
+      ),
+    },
+    PaymentRequested: {
+      subject: "Pay {{invoice}} together",
+      body: letter(
+        "You can pay these invoices with one payment: {{invoice}}.",
+        "To pay for all of them: {{balance}}\nFirst due date: {{dueOn}}",
+        "You can pay them here:\n{{link}}",
       ),
     },
     PaymentRefunded: {

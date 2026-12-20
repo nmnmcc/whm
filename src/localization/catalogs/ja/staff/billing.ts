@@ -79,6 +79,7 @@ export const billing: StaffTexts["billing"] = {
     splitHint: "選んだ明細を別の下書きに移します。",
     splitLines: "どの明細を移しますか？",
     merge: "他の請求書とまとめる",
+    gather: "他の請求書とまとめて支払ってもらう",
   },
   corrections: {
     search: "番号または顧客",
@@ -103,6 +104,13 @@ export const billing: StaffTexts["billing"] = {
     choose: "どの請求書をまとめますか？",
     submit: "まとめる",
     tooFew: "この顧客の未払いの請求書は 2 通未満です。",
+  },
+  gathering: {
+    hint: "顧客は合計額を 1 回で支払います。請求書はそれぞれそのまま残り、入金が割り当てられます。",
+    announce: "リンクを顧客にメールで送信する",
+    submit: "リンクを作成",
+    link: "顧客用のリンク",
+    none: "この顧客に未払いの請求書はありません。",
   },
   ahead: {
     hint: "更新は、開始の数日前に自動で請求されます。ここでは次の期間をすぐに請求できます。支払期日は、その期間の開始日です。",

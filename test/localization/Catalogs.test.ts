@@ -35,6 +35,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   gateway: ["Stripe"],
   hold: HoldKind.literals,
   invoice: ["INV-2041"],
+  invoices: ["INV-2041, INV-2042"],
   kind: CancelKind.literals,
   label: ["Visa 4242"],
   name: ["Example"],

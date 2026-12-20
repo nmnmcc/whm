@@ -87,6 +87,10 @@ export const settings: Messages["settings"] = {
       label: "Regrouper les lignes identiques",
       help: "Une facture indique « 5 × Hébergement web » au lieu de cinq lignes. Vous pouvez le désactiver pour un client ou un groupe.",
     },
+    jointPayments: {
+      label: "Permettre de payer plusieurs factures ensemble",
+      help: "Les clients choisissent des factures impayées et paient la somme en une fois. Chaque facture reste et reçoit sa part. Votre équipe peut toujours le proposer.",
+    },
     chargeDaysBefore: {
       label: "Prélèvement à l’avance (jours)",
       help: "Nombre de jours avant l’échéance où le moyen de paiement enregistré est débité. Avec 0, il l’est le jour de l’échéance.",

@@ -48,6 +48,10 @@ export const settings: Messages["settings"] = {
       label: "合併相同的明細",
       help: "帳單上顯示「虛擬主機 × 5」，而不是五條明細。可以對個別客戶或客戶群組關閉。",
     },
+    jointPayments: {
+      label: "允許客戶合併支付帳單",
+      help: "客戶可選擇未付帳單並一次付清總額。每張帳單保持不變，並分得各自的款項。員工始終可以發起合併付款。",
+    },
     chargeDaysBefore: {
       label: "提前扣款（天）",
       help: "在到期日前多少天從已儲存的付款方式扣款。填 0 則在到期日當天扣款。",

@@ -82,11 +82,19 @@ export const mail: Messages["mail"] = {
       ),
     },
     PaymentFailed: {
-      subject: "Falha no pagamento da fatura {{invoice}}",
+      subject: "Falha no pagamento: {{invoice}}",
       body: letter(
-        "O pagamento da fatura {{invoice}} não foi concluído.",
+        "O pagamento de {{invoice}} não foi concluído.",
         "Valor a pagar: {{balance}}\nVencimento: {{dueOn}}",
-        "Verifique a forma de pagamento ou pague a fatura aqui:\n{{link}}",
+        "Verifique a forma de pagamento ou pague aqui:\n{{link}}",
+      ),
+    },
+    PaymentRequested: {
+      subject: "Pagar em conjunto: {{invoice}}",
+      body: letter(
+        "Você pode pagar estas faturas com um único pagamento: {{invoice}}.",
+        "Total a pagar: {{balance}}\nPrimeiro vencimento: {{dueOn}}",
+        "Você pode pagar aqui:\n{{link}}",
       ),
     },
     PaymentRefunded: {

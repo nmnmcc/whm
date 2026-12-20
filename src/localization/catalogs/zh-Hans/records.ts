@@ -121,6 +121,7 @@ export const activity: Messages["activity"] = (format) => ({
   MoneyReturned: ({ amount, reference }) => `退还付款 ${reference} 中不对应账单的 ${format.money(amount)}`,
   MoneyStruck: ({ amount, reference }) => `从账目中撤销交易 ${reference} 的 ${format.money(amount)}`,
   TransactionEdited: ({ reference }) => `编辑了交易 ${reference}`,
+  InvoicesGathered: ({ amount, invoices }) => `将 ${invoices} 合并为一笔 ${format.money(amount)} 的付款`,
   PaymentMissing: ({ invoice: number }) => `账单 ${number} 的付款未按时到账`,
   CreditAdjusted: ({ amount, note }) => `调整余额 ${format.money(amount)}：${note}`,
   PayMethodKept: ({ label }) => `保存付款方式 ${label}`,

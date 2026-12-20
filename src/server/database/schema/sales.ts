@@ -37,6 +37,7 @@ import type {
   DomainId,
   InvoiceId,
   InvoiceItemId,
+  JointPaymentId,
   OrderId,
   PayoutId,
   ProductId,
@@ -663,6 +664,37 @@ export const allocations = snakeCase.table(
     index().on(t.invoiceId),
     check("allocations_amount", sql`${t.amount} <> 0`),
   ],
+);
+
+/** One payment for several invoices, as long as the customer has not made it. */
+export const jointPayments = snakeCase.table(
+  "joint_payments",
+  {
+    id: id<JointPaymentId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index().on(t.customerId)],
+);
+
+export const jointPaymentInvoices = snakeCase.table(
+  "joint_payment_invoices",
+  {
+    jointPaymentId: uuid()
+      .$type<JointPaymentId>()
+      .notNull()
+      .references(() => jointPayments.id),
+    invoiceId: uuid()
+      .$type<InvoiceId>()
+      .notNull()
+      .references(() => invoices.id),
+  },
+  (t) => [primaryKey({ columns: [t.jointPaymentId, t.invoiceId] }), index().on(t.invoiceId)],
 );
 
 /**

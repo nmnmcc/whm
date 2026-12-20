@@ -3,13 +3,14 @@ import { HttpApiBuilder } from "effect/http-api";
 
 import { CurrentCustomer } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
-import type { InvoiceId } from "#domain/Ids";
+import type { PayableId } from "#domain/Ids";
 
 import * as Billables from "../Billables.ts";
 import * as Billing from "../Billing.ts";
 import * as Holds from "../Holds.ts";
 import * as Invoices from "../Invoices.ts";
 import { inquiry, operation } from "../Operation.ts";
+import * as Payables from "../Payables.ts";
 import * as Payments from "../Payments.ts";
 import * as Renewals from "../Renewals.ts";
 import * as Rewriting from "../Rewriting.ts";
@@ -18,8 +19,8 @@ import { changeOwn, readOwn } from "./Account.ts";
 import { change, read } from "./Customers.ts";
 import { explained, summarized } from "./Elsewhere.ts";
 
-/** An invoice that someone wants to pay who is signed in. */
-const own = (id: InvoiceId) => Effect.map(CurrentCustomer, ({ session }) => ({ customerId: session.id, id }));
+/** What someone wants to pay who is signed in. */
+const own = (id: PayableId) => Effect.map(CurrentCustomer, ({ session }) => ({ customerId: session.id, id }));
 
 const outcome = (isBooked: boolean) => ({ isBooked });
 
@@ -28,6 +29,8 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
     invoices: ({ query }) => readOwn(Billing.list(query)),
     invoice: ({ params }) => readOwn(Billing.view(params.id)),
     corrections: ({ query }) => readOwn(Billing.corrections(query)),
+    gatherInvoices: ({ payload }) => changeOwn(Payables.gatherOwn(payload)),
+    jointPayment: ({ params }) => readOwn(Billing.jointView(params.id)),
     checkOut: ({ params, payload }) =>
       Effect.flatMap(own(params.id), (subject) => summarized(Payments.checkout(subject, payload.gateway))),
     pay: ({ params, payload }) =>
@@ -62,6 +65,7 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     splitInvoice: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Rewriting.split(params.id, payload))),
     mergeInvoices: (request) => change(Rewriting.merge(request.payload))(request),
+    gatherInvoices: (request) => change(Payables.request(request.payload))(request),
     billables: ({ query }) => inquiry(Billables.list(query)),
     addBillable: (request) => change(Billables.add(request.payload))(request),
     billable: ({ params }) => inquiry(Billables.view(params.id)),

@@ -78,6 +78,10 @@ export const settings: Messages["settings"] = {
       label: "Group lines that are alike",
       help: "An invoice says “5 × Web hosting” instead of five lines. You can switch it off for a customer or a group.",
     },
+    jointPayments: {
+      label: "Let customers pay several invoices at once",
+      help: "They choose unpaid invoices and pay the sum once. Each invoice stays and gets its part. Staff can ask for it in any case.",
+    },
     chargeDaysBefore: {
       label: "Charge in advance (days)",
       help: "How many days before the due date a saved payment method is charged. With 0, it is charged on the due date.",

@@ -73,6 +73,9 @@ export const InvoiceItemId = id.pipe(Schema.brand("InvoiceItemId"));
 export type InvoiceItemId = typeof InvoiceItemId.Type;
 
 /** A mail as it was ordered, for however many recipients. */
+export const JointPaymentId = id.pipe(Schema.brand("JointPaymentId"));
+export type JointPaymentId = typeof JointPaymentId.Type;
+
 export const MailId = id.pipe(Schema.brand("MailId"));
 export type MailId = typeof MailId.Type;
 
@@ -156,3 +159,7 @@ export type UpgradeId = typeof UpgradeId.Type;
 
 export const WelcomeTemplateId = id.pipe(Schema.brand("WelcomeTemplateId"));
 export type WelcomeTemplateId = typeof WelcomeTemplateId.Type;
+
+/** What a customer pays at once: an invoice, or several of them together. */
+export const PayableId = Schema.Union([InvoiceId, JointPaymentId]);
+export type PayableId = typeof PayableId.Type;

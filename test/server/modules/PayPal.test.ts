@@ -73,15 +73,15 @@ const refund = (status: string, amount = sum("10.00")): string =>
 
 const paid: Event = {
   _tag: "Paid",
-  invoiceId,
+  payableId: invoiceId,
   reference: "CAP1",
   amount: money(123_45, "USD", 2),
   fee: money(3_88, "USD", 2),
   kept: null,
 };
 
-const pending: Event = { _tag: "Pending", invoiceId, reference: "CAP1" };
-const declined: Event = { _tag: "Failed", invoiceId, reference: "CAP1", reason: "DECLINED" };
+const pending: Event = { _tag: "Pending", payableId: invoiceId, reference: "CAP1" };
+const declined: Event = { _tag: "Failed", payableId: invoiceId, reference: "CAP1", reason: "DECLINED" };
 
 const refunded: Event = { _tag: "Refunded", payment: "CAP1", reference: "REF1", amount: money(10_00, "USD", 2) };
 
@@ -381,7 +381,7 @@ describe("Coming back from PayPal", () => {
         ],
       });
       const failure = failureOf(gateway.returned(payable, parameters));
-      const isOther = { reason: "Refused", detail: "The payment is for another invoice." } as const;
+      const isOther = { reason: "Refused", detail: "The payment is for something else." } as const;
       const differs = {
         reason: "Refused",
         detail: "The customer approved another amount than is left to pay.",

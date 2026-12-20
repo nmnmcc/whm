@@ -78,6 +78,7 @@ export const rule: Messages["rule"] = {
     "The invoice is on hold, because a payment is under way or somebody else collects it. End that first.",
   invoice_renewal_exists: "There is an unpaid invoice for this. It has to be paid first.",
   invoice_sells_credit: "Nothing can be added to an invoice that sells credit.",
+  joint_payments_disabled: "Invoices can only be paid one by one.",
   nothing_to_invoice: "There is nothing to invoice now.",
   link_expired: "This link has expired or was already used.",
   module_refused: "The panel, registrar or payment provider did not accept this.",

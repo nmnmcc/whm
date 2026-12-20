@@ -6,6 +6,7 @@ export const billing: CustomerTexts["billing"] = {
     status: "状態",
     pay: "支払う",
     empty: "請求書はまだありません。",
+    together: "まとめて支払う",
     none: "この状態の請求書はありません。",
   },
   invoice: {
@@ -34,6 +35,15 @@ export const billing: CustomerTexts["billing"] = {
       number: "振込時の記載事項",
       hint: "お客様のお支払いを確認できるよう、この番号を必ずご記載ください。",
     },
+  },
+  joint: {
+    none: "未払いの請求書はありません。",
+    choose: "どの請求書をお支払いになりますか？",
+    option: (number, amount, due) => `${number}：${amount}（お支払い期限：${due}）`,
+    next: "お支払いへ進む",
+    due: (amount) => `お支払い額は合計 ${amount} です。`,
+    paid: "これらの請求書はお支払い済みです。ありがとうございました。",
+    over: "お支払いいただくものはもうありません。",
   },
   credit: {
     balance: "現在の残高",

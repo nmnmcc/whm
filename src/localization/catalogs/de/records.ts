@@ -127,6 +127,8 @@ export const activity: Messages["activity"] = (format) => ({
   MoneyReturned: ({ amount, reference }) => `${format.money(amount)} der Zahlung ${reference} ohne Rechnung erstattet`,
   MoneyStruck: ({ amount, reference }) => `${format.money(amount)} des Zahlungsvorgangs ${reference} ausgebucht`,
   TransactionEdited: ({ reference }) => `Zahlungsvorgang ${reference} bearbeitet`,
+  InvoicesGathered: ({ amount, invoices }) =>
+    `${invoices} für eine Zahlung über ${format.money(amount)} zusammengestellt`,
   PaymentMissing: ({ invoice: number }) => `Die erwartete Zahlung für Rechnung ${number} ist nicht eingetroffen`,
   CreditAdjusted: ({ amount, note }) => `Guthaben um ${format.money(amount)} geändert: ${note}`,
   PayMethodKept: ({ label }) => `Zahlungsmittel ${label} gespeichert`,

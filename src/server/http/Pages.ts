@@ -52,6 +52,7 @@ const siteOf = (settings: Settings) =>
     affiliates: settings.affiliates,
     cancellation: settings.cancellation,
     verification: settings.verifyEmail,
+    jointPayments: settings.jointPayments,
   }));
 
 interface Visit<Session> {

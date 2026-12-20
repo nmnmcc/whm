@@ -28,6 +28,7 @@ export const titles: StaffTexts["titles"] = {
   Invoices: "請求書",
   NewInvoice: "請求書の作成",
   MergeInvoices: "請求書をまとめる",
+  GatherInvoices: "複数の請求書をまとめて支払う",
   Renewals: "更新",
   Billables: "請求項目",
   Billable: "請求項目",

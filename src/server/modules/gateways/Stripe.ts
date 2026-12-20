@@ -35,7 +35,7 @@ import { define, type Event, type GatewayDriver, type Kept, type Notification, t
 import { exchange, Http, isSuccess, json } from "../Http.ts";
 import { type ModuleError, refused } from "../ModuleError.ts";
 import { fromStripe, toStripe } from "./MinorUnits.ts";
-import { failure, invoiceIn, localeOf, named, notice, Page } from "./Processor.ts";
+import { failure, localeOf, named, notice, Page, payableIn } from "./Processor.ts";
 
 const base = "https://api.stripe.com/v1";
 const version = "2026-12-16.endive";
@@ -169,9 +169,9 @@ const keptBy = (intent: typeof DetailedIntent.Type): Kept | null => {
 
 /** What has become of a payment, if it is ours. One that the customer has not finished yet is no news. */
 const outcomeOf = (intent: typeof DetailedIntent.Type): ReadonlyArray<Event> => {
-  const invoiceId = invoiceIn(intent.metadata["whm"]);
-  if (Option.isNone(invoiceId)) return [];
-  const payment = { invoiceId: invoiceId.value, reference: intent.id };
+  const payableId = payableIn(intent.metadata["whm"]);
+  if (Option.isNone(payableId)) return [];
+  const payment = { payableId: payableId.value, reference: intent.id };
   if (intent.status === "processing") return [{ _tag: "Pending", ...payment }];
   if (intent.status === "requires_payment_method" || intent.status === "canceled") {
     return [{ _tag: "Failed", ...payment, reason: intent.last_payment_error?.message ?? intent.status }];
@@ -200,7 +200,7 @@ const refundedBy = (payment: string, { amount, currency, id }: typeof Refund.Typ
 });
 
 /** Says what a payment is for: to us, and to people who look at it at Stripe. */
-const metadataOf = (payable: Payable) => ({ whm: payable.invoiceId, invoice: payable.number });
+const metadataOf = (payable: Payable) => ({ whm: payable.payableId, invoice: payable.number });
 
 /** Marks a payment that was made without the customer. */
 const automatically = "automatically";
@@ -308,7 +308,7 @@ export const stripe: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = Effec
     /** The refunds of a payment that have succeeded, if the payment is ours. */
     const refundsMade = Effect.fn("Stripe.refundsMade")(function* (payment: string) {
       const { metadata } = yield* get(Intent, `/payment_intents/${payment}`);
-      if (Option.isNone(invoiceIn(metadata["whm"]))) return [];
+      if (Option.isNone(payableIn(metadata["whm"]))) return [];
       const made = Array.filter(yield* refundsOf(payment), ({ status }) => status === "succeeded");
       return Array.map(made, (refund) => refundedBy(payment, refund));
     });
@@ -324,7 +324,7 @@ export const stripe: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = Effec
 
     return {
       checkout: Effect.fn("Stripe.checkout")(function* (payable) {
-        const { amount, cancelUrl, customer, description, invoiceId, returnUrl } = payable;
+        const { amount, cancelUrl, customer, description, payableId, returnUrl } = payable;
         const units = yield* toStripe(amount);
         // Only cards are asked to be kept. Asked of every way to pay, Stripe
         // would hide those that cannot be charged again.
@@ -337,7 +337,7 @@ export const stripe: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = Effec
         const { url } = yield* post(Schema.Struct({ url: Page }), "/checkout/sessions", {
           ...payer,
           mode: "payment",
-          client_reference_id: invoiceId,
+          client_reference_id: payableId,
           locale: localeOf(locales, customer),
           success_url: returnAddress(returnUrl),
           cancel_url: cancelUrl.href,
@@ -377,12 +377,12 @@ export const stripe: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = Effec
         );
       }),
 
-      returned: Effect.fn("Stripe.returned")(function* ({ invoiceId }, parameters) {
+      returned: Effect.fn("Stripe.returned")(function* ({ payableId }, parameters) {
         const id = yield* named(SessionId, parameters["session_id"]);
         const session = yield* get(Session, `/checkout/sessions/${id}`);
-        return session.client_reference_id === invoiceId
+        return session.client_reference_id === payableId
           ? yield* ifAny(session.payment_intent, paymentOf)
-          : yield* refused("The payment is for another invoice.");
+          : yield* refused("The payment is for something else.");
       }),
 
       charge: Effect.fn("Stripe.charge")(function* (payable, token) {

@@ -84,6 +84,7 @@ export const billing = {
     splitHint: "The lines that you choose move to a draft of their own.",
     splitLines: "Which lines?",
     merge: "Merge with others",
+    gather: "Have it paid with others",
   },
   corrections: {
     search: "Number or customer",
@@ -109,6 +110,13 @@ export const billing = {
     choose: "Which invoices?",
     submit: "Merge",
     tooFew: "This customer has fewer than two unpaid invoices.",
+  },
+  gathering: {
+    hint: "The customer pays the sum once. Every invoice stays as it is and gets its part of the money.",
+    announce: "Send the customer the link by mail",
+    submit: "Make the link",
+    link: "Link for the customer",
+    none: "This customer has no unpaid invoice.",
   },
   ahead: {
     hint: "Renewals are invoiced by themselves a few days before they begin. Here you can invoice the next period at once. It is due on the day that it begins.",

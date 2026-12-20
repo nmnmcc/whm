@@ -5,7 +5,7 @@ import { Amount } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { CorrectionView, TimeLeft } from "./Corrections.ts";
 import { Hold, HoldKind } from "./Hold.ts";
-import { CorrectionId, CustomerId, DomainId, InvoiceId, InvoiceItemId, ServiceId } from "./Ids.ts";
+import { CorrectionId, CustomerId, DomainId, InvoiceId, InvoiceItemId, JointPaymentId, ServiceId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
 import { Party } from "./Party.ts";
@@ -59,6 +59,17 @@ export const InvoiceView = Schema.Struct({
   ways: Schema.NullOr(WaysToPay),
 });
 export type InvoiceView = typeof InvoiceView.Type;
+
+/** Several invoices that are paid at once. What was paid in another way meanwhile is not asked for again. */
+export const JointPaymentView = Schema.Struct({
+  id: JointPaymentId,
+  invoices: Schema.Array(InvoiceEntry),
+  /** What is left to pay for all of them. */
+  balance: Money,
+  /** Nothing is left to pay without it. */
+  ways: Schema.NullOr(WaysToPay),
+});
+export type JointPaymentView = typeof JointPaymentView.Type;
 
 /** A line in the list of invoices that staff see. */
 export const StaffInvoiceEntry = Schema.Struct({ ...InvoiceEntry.fields, customer: CustomerName });

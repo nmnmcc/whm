@@ -203,6 +203,12 @@ export const InvoiceActions = Html.component({
               .class("button")
               .attr("href", StaffRoute.MergeInvoices.href({ params: { id: customer.id }, search: { chosen: id } }))
               .children(own.merge),
+          hold?._tag !== "Payment" &&
+            h.a
+              .key("gather")
+              .class("button")
+              .attr("href", StaffRoute.GatherInvoices.href({ params: { id: customer.id }, search: { chosen: id } }))
+              .children(own.gather),
           ...changing(),
         ),
       );

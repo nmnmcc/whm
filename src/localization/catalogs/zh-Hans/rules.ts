@@ -75,6 +75,7 @@ export const rule: Messages["rule"] = {
   invoice_on_hold: "该账单已搁置，因为付款正在处理中或已委托催收。请先解除搁置。",
   invoice_renewal_exists: "此项目已有未付账单，需先付清。",
   invoice_sells_credit: "不能向购买余额的账单添加任何内容。",
+  joint_payments_disabled: "账单只能逐张支付。",
   nothing_to_invoice: "目前没有可出账的项目。",
   link_expired: "该链接已过期或已被使用。",
   module_refused: "控制面板、注册商或支付平台未接受此操作。",

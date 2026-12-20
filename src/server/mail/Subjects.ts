@@ -7,7 +7,7 @@ import { Array, Effect, pipe, Predicate, Redacted, String, Struct } from "effect
 
 import type * as Amount from "#domain/Amount";
 import { NotFound } from "#domain/Errors";
-import type { CorrectionId, DomainId, InvoiceId, OrderId, ServiceId, TicketReplyId } from "#domain/Ids";
+import type { CorrectionId, DomainId, InvoiceId, OrderId, PayableId, ServiceId, TicketReplyId } from "#domain/Ids";
 import { taskOf, Trouble } from "#domain/Job";
 import { type Draft, Message, type Returned } from "#domain/Message";
 import type { Currency } from "#domain/Money";
@@ -21,8 +21,9 @@ import { policyOf } from "../Corrections.ts";
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
 import { shown } from "../Invoices.ts";
-import { balanceOf, type Invoice } from "../Ledger.ts";
+import { balanceOf, type Invoice, nameOf } from "../Ledger.ts";
 import { asked } from "../Operation.ts";
+import * as Payables from "../Payables.ts";
 import * as Quotes from "../Quotes.ts";
 import { Vault } from "../security/Vault.ts";
 import * as Site from "../Site.ts";
@@ -106,6 +107,28 @@ const aboutInvoice = (status: InvoiceStatus) =>
       }),
     };
   });
+
+const aboutPayable = Effect.fnUntraced(function* ({ payableId: id }: { readonly payableId: PayableId }) {
+  const invoices = Array.filter(
+    yield* Payables.invoicesOf(id, yield* Payables.ownerOf(id)),
+    ({ status }) => status === "unpaid",
+  );
+  if (!Array.isReadonlyArrayNonEmpty(invoices)) return yield* new NotFound();
+  const { read } = yield* Database;
+  const { customerId, dueOn } = invoices[0];
+  const { money: currency } = yield* asked(
+    read.query.customers.findFirst({ where: { id: customerId }, with: { money: true } }),
+  );
+  const { href: link } = yield* Payables.pageOf(id);
+  return {
+    facts: ({ format }: Wording) => ({
+      invoice: format.list(Array.map(invoices, nameOf)),
+      balance: format.money(money(Payables.balanceOf(invoices), currency)),
+      dueOn: format.day(dueOn),
+      link,
+    }),
+  };
+});
 
 const aboutReturn = Effect.fnUntraced(function* ({ amount, invoiceId: id }: Returned) {
   const { read } = yield* Database;
@@ -265,7 +288,8 @@ const abouts = {
   InvoiceReminder: aboutInvoice("unpaid"),
   InvoiceOverdue: aboutInvoice("unpaid"),
   InvoicePaid: aboutInvoice("paid"),
-  PaymentFailed: aboutInvoice("unpaid"),
+  PaymentFailed: aboutPayable,
+  PaymentRequested: aboutPayable,
   PaymentRefunded: aboutReturn,
   PaymentCredited: aboutReturn,
   CreditNoteIssued: aboutCorrection,

@@ -262,9 +262,10 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       yield* World.pay(invoice, "one");
       yield* World.work;
       yield* Post.clear;
-      yield* Effect.forEach(["InvoiceCreated", "InvoiceReminder", "InvoiceOverdue", "PaymentFailed"] as const, (_tag) =>
+      yield* Effect.forEach(["InvoiceCreated", "InvoiceReminder", "InvoiceOverdue"] as const, (_tag) =>
         Post.deliver(toCustomer(id), { _tag, invoiceId: invoice.id }),
       );
+      yield* Post.deliver(toCustomer(id), { _tag: "PaymentFailed", payableId: invoice.id });
       const gone = InvoiceId.make("01948a3e-0000-7000-8000-000000000000");
       yield* Post.deliver(toCustomer(id), { _tag: "InvoicePaid", invoiceId: gone });
       const { replyId } = yield* converse(

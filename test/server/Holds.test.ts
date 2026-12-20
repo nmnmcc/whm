@@ -1,6 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Ref, Schema, String, Struct } from "effect";
-import { Headers } from "effect/http";
+import { Array, Effect, Ref, String, Struct } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import type { HoldInput } from "#domain/Hold";
@@ -19,12 +18,6 @@ import * as World from "../support/world.ts";
 const hold = (id: InvoiceId, input: HoldInput) => operation(Billing.withOwnerOf(id)(Holds.put(id, input)));
 const release = (id: InvoiceId) => operation(Billing.withOwnerOf(id)(Holds.release(id)));
 const until = (day: string) => ({ _tag: "Payment" as const, until: CalendarDate.make(day) });
-
-/** What the processor says in a notification. */
-const tell = Effect.fnUntraced(function* (...events: typeof World.Reported.Type) {
-  const body = yield* Schema.encodeEffect(World.Reported)(events);
-  yield* Payments.notified("stripe", { headers: Headers.fromInput({ signature: "right" }), body }, "192.0.2.1");
-});
 
 const tags = Effect.map(
   inquiry(Database.use(({ read }) => read.query.activities.findMany({ columns: { activity: true } }))),
@@ -67,12 +60,12 @@ layer(World.layer, { buildPerTest: true })("While a payment is under way", (test
       World.isWith(yield* World.invoiceNow(invoice.id), { payable: 1000, lateFeeAdded: false });
       World.isWith(yield* World.serviceNow(service.id), { status: "active" });
 
-      const paid = { _tag: "Paid", invoiceId: invoice.id, reference: "charge-INV-2", fee: null, kept: null } as const;
-      yield* tell({ ...paid, amount: World.dollars(1000) });
+      const paid = { _tag: "Paid", payableId: invoice.id, reference: "charge-INV-2", fee: null, kept: null } as const;
+      yield* World.tell({ ...paid, amount: World.dollars(1000) });
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "paid", hold: null });
       World.isWith(yield* World.serviceNow(service.id), { nextDue: "2025-03-15" });
       // What the processor told before may arrive once more.
-      yield* tell({ _tag: "Pending", invoiceId: invoice.id, reference: "charge-INV-2" });
+      yield* World.tell({ _tag: "Pending", payableId: invoice.id, reference: "charge-INV-2" });
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "paid", hold: null });
     }),
   );
@@ -84,7 +77,7 @@ layer(World.layer, { buildPerTest: true })("While a payment is under way", (test
       yield* World.addPayMethod(customerId);
       yield* World.onAccount(customerId, Billing.adjustCredit({ amount: World.dollars(400).amount, note: "Gift" }));
       const { id: method } = yield* known(Effect.map(inquiry(Payments.methodsOf(customerId)), (methods) => methods[0]));
-      yield* tell({ _tag: "Pending", invoiceId: id, reference: "debit-1" });
+      yield* World.tell({ _tag: "Pending", payableId: id, reference: "debit-1" });
       const answers = yield* Effect.all([
         answerOf(Payments.checkout({ customerId, id }, "stripe")),
         answerOf(Payments.pay({ customerId, id }, method)),
@@ -103,15 +96,15 @@ layer(World.layer, { buildPerTest: true })("While a payment is under way", (test
     Effect.gen(function* () {
       const { invoice, service } = yield* renewed();
       const { id } = invoice;
-      const failed = { _tag: "Failed", invoiceId: id, reason: "The account is closed." } as const;
+      const failed = { _tag: "Failed", payableId: id, reason: "The account is closed." } as const;
       yield* World.liveThrough("2025-02-14");
-      yield* tell({ _tag: "Pending", invoiceId: id, reference: "debit-1" });
-      yield* tell({ ...failed, reference: "debit-0" });
+      yield* World.tell({ _tag: "Pending", payableId: id, reference: "debit-1" });
+      yield* World.tell({ ...failed, reference: "debit-0" });
       assert.isNotNull((yield* World.invoiceNow(id)).hold);
       yield* World.liveThrough("2025-02-19");
       World.isWith(yield* World.serviceNow(service.id), { status: "active" });
 
-      yield* tell({ ...failed, reference: "debit-1" }, { ...failed, reference: "debit-1" });
+      yield* World.tell({ ...failed, reference: "debit-1" }, { ...failed, reference: "debit-1" });
       World.isWith(yield* World.invoiceNow(id), { status: "unpaid", hold: null });
       yield* World.liveThrough("2025-02-20");
       assert.strictEqual(yield* World.mailsOf("PaymentFailed"), 1);
@@ -124,7 +117,7 @@ layer(World.layer, { buildPerTest: true })("While a payment is under way", (test
   test.effect("that failed on the page of the processor, nobody is told again", () =>
     Effect.gen(function* () {
       const { invoice } = yield* renewed();
-      yield* tell({ _tag: "Failed", invoiceId: invoice.id, reference: "card-1", reason: "Declined" });
+      yield* World.tell({ _tag: "Failed", payableId: invoice.id, reference: "card-1", reason: "Declined" });
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("PaymentFailed"), 0);
       assert.notInclude(yield* tags, "ChargeFailed");
@@ -136,7 +129,7 @@ layer(World.layer, { buildPerTest: true })("While a payment is under way", (test
       const { invoice, service } = yield* renewed();
       yield* World.liveThrough("2025-02-18");
       World.isWith(yield* World.serviceNow(service.id), { status: "suspended" });
-      yield* tell({ _tag: "Pending", invoiceId: invoice.id, reference: "debit-1" });
+      yield* World.tell({ _tag: "Pending", payableId: invoice.id, reference: "debit-1" });
       yield* World.liveThrough("2025-02-26");
       World.isWith(yield* World.serviceNow(service.id), { status: "suspended" });
       yield* World.pay(invoice, "debit-1");

@@ -28,6 +28,7 @@ export const titles: StaffTexts["titles"] = {
   Invoices: "帳單",
   NewInvoice: "新增帳單",
   MergeInvoices: "合併帳單",
+  GatherInvoices: "一次支付多張帳單",
   Renewals: "續費",
   Billables: "待計費項目",
   Billable: "待計費項目",

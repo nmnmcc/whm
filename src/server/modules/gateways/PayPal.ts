@@ -19,7 +19,7 @@ import { define, type Event, type GatewayDriver, type Notification } from "../Ga
 import { type Answer, exchange, Http, isSuccess, json } from "../Http.ts";
 import { refused, unreachable } from "../ModuleError.ts";
 import { fromPayPal, toPayPal } from "./MinorUnits.ts";
-import { failure, invoiceIn, localeOf, named, notice, Page } from "./Processor.ts";
+import { failure, localeOf, named, notice, Page, payableIn } from "./Processor.ts";
 
 type Settings = GatewaySettings<"paypal">;
 
@@ -123,9 +123,9 @@ const taken = ["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"];
 
 /** What has become of a payment, if it is ours. */
 const outcomeOf = Effect.fnUntraced(function* (capture: typeof Capture.Type) {
-  const invoiceId = invoiceIn(capture.custom_id);
-  if (Option.isNone(invoiceId)) return [];
-  const payment = { invoiceId: invoiceId.value, reference: capture.id };
+  const payableId = payableIn(capture.custom_id);
+  if (Option.isNone(payableId)) return [];
+  const payment = { payableId: payableId.value, reference: capture.id };
   // PayPal waits for the bank of the customer, or looks at the payment itself.
   if (capture.status === "PENDING") return [{ _tag: "Pending", ...payment }] satisfies ReadonlyArray<Event>;
   if (!Array.contains(taken, capture.status)) {
@@ -253,17 +253,17 @@ export const paypal: Effect.Effect<GatewayDriver, never, Digest.Digest | Http> =
       );
       if (Option.isNone(payment)) return yield* unreachable("The refund does not say what it belongs to.");
       const capture = yield* ask(Capture, HttpClientRequest.get(`${base}/v2/payments/captures/${payment.value}`));
-      return Option.isNone(invoiceIn(capture.custom_id)) ? [] : yield* refundedBy(capture.id, refund);
+      return Option.isNone(payableIn(capture.custom_id)) ? [] : yield* refundedBy(capture.id, refund);
     });
 
     return {
       checkout: Effect.fn("PayPal.checkout")(function* (payable) {
-        const { amount, cancelUrl, customer, description, invoiceId, number, returnUrl } = payable;
+        const { amount, cancelUrl, customer, description, payableId, number, returnUrl } = payable;
         const order = {
           intent: "CAPTURE",
           purchase_units: [
             {
-              custom_id: invoiceId,
+              custom_id: payableId,
               // The customer sees this one. Unless the operator has told it
               // otherwise, PayPal takes no second payment for the same number.
               invoice_id: number,
@@ -287,7 +287,7 @@ export const paypal: Effect.Effect<GatewayDriver, never, Digest.Digest | Http> =
         const { links } = yield* ask(
           Created,
           HttpClientRequest.post(`${base}/v2/checkout/orders`, {
-            headers: yield* nameRequest(`order/${invoiceId}/${now}`),
+            headers: yield* nameRequest(`order/${payableId}/${now}`),
           }).pipe(HttpClientRequest.bodyJsonUnsafe(order)),
         );
         const approval = Array.findFirst(links, ({ rel }) => rel === "payer-action" || rel === "approve");
@@ -296,12 +296,12 @@ export const paypal: Effect.Effect<GatewayDriver, never, Digest.Digest | Http> =
           : yield* unreachable("PayPal does not say where the customer can pay.");
       }),
 
-      returned: Effect.fn("PayPal.returned")(function* ({ amount, invoiceId }, parameters) {
+      returned: Effect.fn("PayPal.returned")(function* ({ amount, payableId }, parameters) {
         const id = yield* named(Name, parameters["token"]);
         const find = ask(Order, HttpClientRequest.get(`${base}/v2/checkout/orders/${id}`));
         const order = yield* find;
         const [purchase] = order.purchase_units;
-        if (purchase.custom_id !== invoiceId) return yield* refused("The payment is for another invoice.");
+        if (purchase.custom_id !== payableId) return yield* refused("The payment is for something else.");
         if (order.status === "COMPLETED") return yield* outcomeFor(order);
         if (order.status !== "APPROVED") return [];
 

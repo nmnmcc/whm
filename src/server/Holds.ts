@@ -7,12 +7,11 @@ import { eq } from "drizzle-orm";
 import { Effect, Predicate } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
-import { type Hold, type HoldInput, isPaying, usualWait } from "#domain/Hold";
+import { type Hold, type HoldInput, usualWait } from "#domain/Hold";
 import type { InvoiceId } from "#domain/Ids";
 
 import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import { auditAccount, Office } from "./Operation.ts";
 
@@ -60,17 +59,17 @@ export const wait = Effect.fn("Holds.wait")(function* (id: InvoiceId, { gateway,
 });
 
 /**
- * Stops waiting for a payment that did not go through, and tells the
- * customer. One that nobody waits for was tried on the page of the processor,
+ * Stops waiting for a payment that did not go through. Answers whether
+ * somebody has waited. Otherwise it was tried on the page of the processor,
  * where the customer has read it already.
  */
 export const fail = Effect.fn("Holds.fail")(function* (id: InvoiceId, { gateway, reference }: Named, reason: string) {
   const invoice = yield* Ledger.invoiceOf(id);
-  const { customerId, hold: held } = invoice;
-  if (held?._tag !== "Payment" || held.gateway !== gateway || held.reference !== reference) return;
+  const { hold: held } = invoice;
+  if (held?._tag !== "Payment" || held.gateway !== gateway || held.reference !== reference) return false;
   yield* set(invoice, null);
   yield* auditAccount({ _tag: "ChargeFailed", ...Ledger.reference(invoice), gateway, reason });
-  yield* mailCustomer(customerId, { _tag: "PaymentFailed", invoiceId: id });
+  return true;
 });
 
 /** Stops waiting for a payment that did not arrive in time. */
@@ -81,10 +80,6 @@ export const lapse = Effect.fn("Holds.lapse")(function* (id: InvoiceId) {
   yield* set(invoice, null);
   yield* auditAccount({ _tag: "PaymentMissing", ...Ledger.reference(invoice) });
 });
-
-/** Refuses what would pay an invoice a second time. */
-export const refusePaying = ({ hold: held }: Pick<Ledger.Invoice, "hold">) =>
-  isPaying(held) ? Ledger.refuse("payment_under_way") : Effect.void;
 
 /** Refuses what would end an invoice that is on hold without anybody noticing. */
 export const refuseHeld = ({ hold: held }: Pick<Ledger.Invoice, "hold">) =>

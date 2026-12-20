@@ -1,6 +1,6 @@
-/** How an unpaid invoice is paid: from the credit, with a payment method that is kept, or at a processor. */
+/** How something is paid, an invoice or several at once: from the credit, with a payment method that is kept, or at a processor. */
 import { Array, Schema } from "effect";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
@@ -9,13 +9,12 @@ import { Leave } from "#components/Leave";
 import { foreign, Prose } from "#components/Prose";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
-import { InvoiceId, PayMethodId } from "#domain/Ids";
+import { PayableId, PayMethodId } from "#domain/Ids";
 import { GatewayName } from "#domain/Modules";
 import { Money } from "#domain/Money";
 import { Checkout, WaysToPay } from "#domain/Payments";
 
 import { commands } from "../../Client.ts";
-import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 
 class CheckOut extends UiHttpApi.CommandService<CheckOut>()("customer/CheckOut", {
@@ -24,7 +23,7 @@ class CheckOut extends UiHttpApi.CommandService<CheckOut>()("customer/CheckOut",
   endpoint: "checkOut",
   invalidates: () => [],
 }) {}
-class PayInvoice extends UiHttpApi.CommandService<PayInvoice>()("customer/PayInvoice", {
+class Pay extends UiHttpApi.CommandService<Pay>()("customer/Pay", {
   ...commands,
   group: "billing",
   endpoint: "pay",
@@ -35,15 +34,15 @@ class PayFromCredit extends UiHttpApi.CommandService<PayFromCredit>()("customer/
   endpoint: "payFromCredit",
 }) {}
 
-const CheckOutButton = Action.make("CheckOutButton", Schema.Struct({ id: InvoiceId, gateway: GatewayName }), {
+const CheckOutButton = Action.make("CheckOutButton", Schema.Struct({ id: PayableId, gateway: GatewayName }), {
   command: CheckOut,
   args: ({ gateway, id }) => ({ params: { id }, payload: { gateway } }),
 });
-const PayButton = Action.make("PayButton", Schema.Struct({ id: InvoiceId, payMethodId: PayMethodId }), {
-  command: PayInvoice,
+const PayButton = Action.make("PayButton", Schema.Struct({ id: PayableId, payMethodId: PayMethodId }), {
+  command: Pay,
   args: ({ id, payMethodId }) => ({ params: { id }, payload: { payMethodId } }),
 });
-const CreditButton = Action.make("CreditButton", InvoiceId, {
+const CreditButton = Action.make("CreditButton", PayableId, {
   command: PayFromCredit,
   args: (id) => ({ params: { id } }),
 });
@@ -52,13 +51,17 @@ const Instructions = Checkout.cases.Instructions;
 
 const Message = UiSchema.TaggedEnum({ CheckedOut: { checkout: Checkout }, Charged: { isBooked: Schema.Boolean } });
 
-const { Invoice: address } = Router.navigable(CustomerRoute);
+const Events = UiSchema.TaggedEnum({
+  /** The processor tells later what became of it. The page waits as it does for someone who comes back from there. */
+  Begun: {},
+});
 
 export const Payment = Html.component({
   name: "Payment",
-  props: Schema.Struct({ id: InvoiceId, balance: Money, ways: WaysToPay }),
+  props: Schema.Struct({ id: PayableId, balance: Money, ways: WaysToPay }),
   model: Schema.Struct({ instructions: Schema.NullOr(Instructions) }),
   message: Message,
+  events: Events,
   reads: { words: Words, texts: Texts },
 })
   .make({
@@ -69,11 +72,7 @@ export const Payment = Html.component({
           Redirect: ({ url }) => $.run(Leave.make({ to: url.href }).pipe(Command.asNoop)),
           Instructions: (instructions) => ({ instructions }),
         }),
-      // The processor tells later what became of it, so the page waits as it does for someone who comes back from there.
-      Charged: ($, { isBooked }) =>
-        isBooked
-          ? $.model
-          : $.run(address.replace({ params: { id: $.props.id }, search: { payment: "pending" } }).pipe(Command.asNoop)),
+      Charged: ($, { isBooked }) => (isBooked ? $.model : $.emit(Events.Begun())),
     },
     view: (h, { instructions }) => {
       const { texts, words } = h.reads;
@@ -141,4 +140,4 @@ export const Payment = Html.component({
       );
     },
   })
-  .pipe(Component.provide([CheckOut.layer, PayInvoice.layer, PayFromCredit.layer]));
+  .pipe(Component.provide([CheckOut.layer, Pay.layer, PayFromCredit.layer]));

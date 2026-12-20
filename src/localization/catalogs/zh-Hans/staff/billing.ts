@@ -78,6 +78,7 @@ export const billing: StaffTexts["billing"] = {
     splitHint: "所选条目将移至单独的草稿。",
     splitLines: "移动哪些条目？",
     merge: "与其他账单合并",
+    gather: "与其他账单一起付款",
   },
   corrections: {
     search: "编号或客户",
@@ -102,6 +103,13 @@ export const billing: StaffTexts["billing"] = {
     choose: "合并哪些账单？",
     submit: "合并",
     tooFew: "该客户的未付账单不足两张。",
+  },
+  gathering: {
+    hint: "客户一次付清总额。每张账单保持不变，并分得各自的款项。",
+    announce: "通过邮件将链接发送给客户",
+    submit: "生成链接",
+    link: "客户付款链接",
+    none: "该客户没有未付账单。",
   },
   ahead: {
     hint: "续费会在周期开始前几天自动出账。您可以在此立即为下一个周期开具账单，到期日为该周期的开始日。",

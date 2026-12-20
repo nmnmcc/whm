@@ -78,6 +78,7 @@ export const billing: StaffTexts["billing"] = {
     splitHint: "所選項目將移至單獨的草稿。",
     splitLines: "移動哪些項目？",
     merge: "與其他帳單合併",
+    gather: "與其他帳單一起付款",
   },
   corrections: {
     search: "編號或客戶",
@@ -102,6 +103,13 @@ export const billing: StaffTexts["billing"] = {
     choose: "合併哪些帳單？",
     submit: "合併",
     tooFew: "此客戶的未付帳單不足兩張。",
+  },
+  gathering: {
+    hint: "客戶一次付清總額。每張帳單保持不變，並分得各自的款項。",
+    announce: "透過郵件將連結傳送給客戶",
+    submit: "產生連結",
+    link: "客戶付款連結",
+    none: "該客戶沒有未付帳單。",
   },
   ahead: {
     hint: "續費會在週期開始前幾天自動出帳。您可以在此立即為下一個週期開立帳單，到期日為該週期的開始日。",

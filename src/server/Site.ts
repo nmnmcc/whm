@@ -2,7 +2,16 @@
 import { Array, Config, Context, Effect, Layer, Redacted, Schema, SchemaTransformation, String } from "effect";
 
 import { CustomerRoute } from "#customer/routes";
-import type { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "#domain/Ids";
+import type {
+  DomainId,
+  InvoiceId,
+  JointPaymentId,
+  PayableId,
+  OrderId,
+  QuoteId,
+  ServiceId,
+  TicketId,
+} from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import { addressIn } from "#domain/Site";
 import type { TicketNumber } from "#domain/Support";
@@ -69,8 +78,11 @@ const call = (path: string) => Effect.map(Site, ({ url }) => new URL(addressIn({
 
 export const invoicePage = (id: InvoiceId) => link(() => CustomerRoute.Invoice.href({ params: { id } }));
 
+/** Where several invoices are paid at once. */
+export const jointPaymentPage = (id: JointPaymentId) => link(() => CustomerRoute.JointPayment.href({ params: { id } }));
+
 /** Where a customer comes back to from the page of a payment processor, which is told of what came of it. */
-export const returnPage = (id: InvoiceId, gateway: GatewayName) => call(`/api/invoices/${id}/return/${gateway}`);
+export const returnPage = (id: PayableId, gateway: GatewayName) => call(`/api/payables/${id}/return/${gateway}`);
 
 /** Where customers sign in. */
 export const signInPage = link(() => CustomerRoute.SignIn.href());

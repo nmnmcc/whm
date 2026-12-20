@@ -6,6 +6,7 @@ export const billing: CustomerTexts["billing"] = {
     status: "Situação",
     pay: "Pagar",
     empty: "Você ainda não tem faturas.",
+    together: "Pagar várias juntas",
     none: "Não há faturas nesta situação.",
   },
   invoice: {
@@ -34,6 +35,15 @@ export const billing: CustomerTexts["billing"] = {
       number: "Identificação do pagamento",
       hint: "Informe esta identificação para que possamos reconhecer seu pagamento.",
     },
+  },
+  joint: {
+    none: "Você não tem faturas em aberto.",
+    choose: "Quais faturas você quer pagar?",
+    option: (number, amount, due) => `${number}: ${amount}, vence em ${due}`,
+    next: "Continuar para o pagamento",
+    due: (amount) => `O total a pagar é ${amount}.`,
+    paid: "Estas faturas estão pagas. Obrigado.",
+    over: "Não há mais nada a pagar.",
   },
   credit: {
     balance: "Seu crédito",

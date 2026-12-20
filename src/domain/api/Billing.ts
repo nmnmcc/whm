@@ -5,15 +5,16 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { CorrectionEntry, CorrectionFilter } from "../Corrections.ts";
 import { CreditFilter, CreditPurchase, CreditView } from "../Credit.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { InvoiceId, PayMethodId } from "../Ids.ts";
-import { InvoiceEntry, InvoiceFilter, InvoiceView } from "../Invoices.ts";
+import { InvoiceId, JointPaymentId, PayableId, PayMethodId } from "../Ids.ts";
+import { InvoiceEntry, InvoiceFilter, InvoiceView, JointPaymentView } from "../Invoices.ts";
 import { GatewayName } from "../Modules.ts";
 import { Page } from "../Page.ts";
-import { Checkout, Outcome, PayMethodView } from "../Payments.ts";
+import { Checkout, InvoiceGathering, Outcome, PayMethodView } from "../Payments.ts";
 import { CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const invoice = { id: InvoiceId };
+const payable = { id: PayableId };
 const payMethod = { id: PayMethodId };
 
 export class BillingApi extends HttpApiGroup.make("billing")
@@ -26,20 +27,31 @@ export class BillingApi extends HttpApiGroup.make("billing")
       success: Page(CorrectionEntry),
       error,
     }),
-    /** Begins a payment with a processor. */
-    HttpApiEndpoint.post("checkOut", "/invoices/:id/checkouts", {
-      params: invoice,
+    /** Has several unpaid invoices be paid at once. Answers with what is to be paid for them. */
+    HttpApiEndpoint.post("gatherInvoices", "/joint-payments", {
+      payload: InvoiceGathering,
+      success: JointPaymentId,
+      error,
+    }),
+    HttpApiEndpoint.get("jointPayment", "/joint-payments/:id", {
+      params: { id: JointPaymentId },
+      success: JointPaymentView,
+      error,
+    }),
+    /** Begins a payment with a processor, of an invoice or of several at once. */
+    HttpApiEndpoint.post("checkOut", "/payables/:id/checkouts", {
+      params: payable,
       payload: Schema.Struct({ gateway: GatewayName }),
       success: Checkout,
       error,
     }),
-    HttpApiEndpoint.post("pay", "/invoices/:id/payments", {
-      params: invoice,
+    HttpApiEndpoint.post("pay", "/payables/:id/payments", {
+      params: payable,
       payload: Schema.Struct({ payMethodId: PayMethodId }),
       success: Outcome,
       error,
     }),
-    HttpApiEndpoint.post("payFromCredit", "/invoices/:id/credit", { params: invoice, error }),
+    HttpApiEndpoint.post("payFromCredit", "/payables/:id/credit", { params: payable, error }),
     HttpApiEndpoint.get("credit", "/credit", { query: CreditFilter, success: CreditView, error }),
     /** Answers with the invoice that is to be paid for it. */
     HttpApiEndpoint.post("buyCredit", "/credit", { payload: CreditPurchase, success: InvoiceId, error }),

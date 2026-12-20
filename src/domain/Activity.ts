@@ -109,6 +109,8 @@ export const Activity = Schema.TaggedUnion({
   MoneyReturned: { amount: Money, reference: Text },
   MoneyStruck: { amount: Money, reference: Text },
   TransactionEdited: { reference: Text },
+  /** Several invoices can be paid at once. */
+  InvoicesGathered: { invoices: Text, amount: Money },
   ChargeFailed: { ...Invoice, gateway: Text, reason: Text },
   /** It was waited for, and did not arrive in time. */
   PaymentMissing: Invoice,

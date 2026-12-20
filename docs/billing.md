@@ -198,6 +198,17 @@ The amount is final: **Take out of the books**, and then **Note it again** takes
 A payment in another currency than that of the account is not booked. It is written down in **Logs → Module calls** as
 `booking`, as the money has moved all the same.
 
+### Several invoices at once
+
+Customers with more than one unpaid invoice find **Pay several at once** above their invoices. They choose which, and pay the
+sum with one payment, in any way that you offer. Each invoice stays as it is and gets its part. Nothing new is owed: what brings
+the invoices together has no number, and neither lists nor reports know it. If one of them is paid in another way meanwhile,
+only the rest is asked for, and what arrives too much becomes credit.
+
+Staff can ask for it as well. **Have it paid with others** on the page of an invoice makes a link for the customer, and sends it
+by mail if you want. You can switch this off for customers under **Let customers pay several invoices at once** in the settings.
+Staff can always do it.
+
 ### Credit
 
 Credit is money that the customer has with you. It comes from

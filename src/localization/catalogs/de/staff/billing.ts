@@ -86,6 +86,7 @@ export const billing: StaffTexts["billing"] = {
     splitHint: "Die gewählten Positionen kommen in einen eigenen Entwurf.",
     splitLines: "Welche Positionen?",
     merge: "Mit anderen zusammenfassen",
+    gather: "Mit anderen bezahlen lassen",
   },
   corrections: {
     search: "Nummer oder Kundschaft",
@@ -111,6 +112,13 @@ export const billing: StaffTexts["billing"] = {
     choose: "Welche Rechnungen?",
     submit: "Zusammenfassen",
     tooFew: "Für dieses Kundenkonto gibt es weniger als zwei unbezahlte Rechnungen.",
+  },
+  gathering: {
+    hint: "Der Kunde oder die Kundin zahlt die Summe auf einmal. Jede Rechnung bleibt bestehen und erhält ihren Anteil.",
+    announce: "Den Link per E-Mail senden",
+    submit: "Link erstellen",
+    link: "Link zum Bezahlen",
+    none: "Zu diesem Kundenkonto gibt es keine offene Rechnung.",
   },
   ahead: {
     hint: "Verlängerungen werden einige Tage vor ihrem Beginn von selbst in Rechnung gestellt. Hier können Sie den nächsten Zeitraum sofort in Rechnung stellen. Fällig ist er an dem Tag, an dem er beginnt.",

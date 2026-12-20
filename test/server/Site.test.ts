@@ -27,7 +27,7 @@ layer(at("https://example.com/billing"))("An installation below a path", (test) 
       assert.strictEqual((yield* staffFailuresPage).href, "https://example.com/billing/admin/failures");
       assert.strictEqual(
         (yield* returnPage(invoice, "stripe")).href,
-        `https://example.com/billing/api/invoices/${invoice}/return/stripe`,
+        `https://example.com/billing/api/payables/${invoice}/return/stripe`,
       );
     }),
   );

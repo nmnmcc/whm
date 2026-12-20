@@ -97,6 +97,7 @@ export const activity: Messages["activity"] = (format) => ({
     `Paid back ${format.money(amount)} of payment ${reference} that was for no invoice`,
   MoneyStruck: ({ amount, reference }) => `Took ${format.money(amount)} of transaction ${reference} out of the books`,
   TransactionEdited: ({ reference }) => `Edited transaction ${reference}`,
+  InvoicesGathered: ({ amount, invoices }) => `Put ${invoices} together for one payment of ${format.money(amount)}`,
   PaymentMissing: ({ invoice: number }) => `The payment for invoice ${number} did not arrive in time`,
   CreditAdjusted: ({ amount, note }) => `Changed the credit by ${format.money(amount)}: ${note}`,
   PayMethodKept: ({ label }) => `Saved the payment method ${label}`,

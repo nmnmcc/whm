@@ -85,11 +85,19 @@ export const mail: Messages["mail"] = {
       ),
     },
     PaymentFailed: {
-      subject: "Échec du paiement de la facture {{invoice}}",
+      subject: "Échec du paiement : {{invoice}}",
       body: letter(
-        "Votre paiement de la facture {{invoice}} n’a pas abouti.",
-        "Reste à payer : {{balance}}\nÉchéance : {{dueOn}}",
-        "Veuillez vérifier le moyen de paiement ou payer la facture ici :\n{{link}}",
+        "Votre paiement pour {{invoice}} n’a pas abouti.",
+        "Reste à payer : {{balance}}\nÉchéance : {{dueOn}}",
+        "Veuillez vérifier le moyen de paiement ou payer ici :\n{{link}}",
+      ),
+    },
+    PaymentRequested: {
+      subject: "Payer ensemble : {{invoice}}",
+      body: letter(
+        "Vous pouvez régler ces factures en un seul paiement : {{invoice}}.",
+        "Total à payer : {{balance}}\nPremière échéance : {{dueOn}}",
+        "Vous pouvez payer ici :\n{{link}}",
       ),
     },
     PaymentRefunded: {

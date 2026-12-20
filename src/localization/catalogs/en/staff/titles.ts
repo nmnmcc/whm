@@ -27,6 +27,7 @@ export const titles = {
   Invoices: "Invoices",
   NewInvoice: "New invoice",
   MergeInvoices: "Merge invoices",
+  GatherInvoices: "One payment for several invoices",
   Renewals: "Renewals",
   Billables: "Billable items",
   Billable: "Billable item",

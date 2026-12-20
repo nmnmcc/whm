@@ -1,7 +1,7 @@
 /** An invoice: first what is due and how to pay it, then what it is for. */
 import { Array, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi } from "effect/ui";
+import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LoadedPage } from "#components/Loaded";
@@ -38,11 +38,15 @@ class AwaitPayment extends UiHttpApi.QueryService<AwaitPayment>()("customer/Awai
       : "5 seconds",
 }) {}
 
+const Message = UiSchema.TaggedEnum({ Begun: {} });
+
+const { Invoice: address } = Router.navigable(CustomerRoute);
+
 export const Invoice = Html.component({
   name: "Invoice",
   props: Schema.Struct({ route: CustomerRoute.subset(["Invoice"]) }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     invoice: {
@@ -57,7 +61,10 @@ export const Invoice = Html.component({
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    update: {
+      Begun: ($) =>
+        $.run(address.replace({ params: $.props.route.params, search: { payment: "pending" } }).pipe(Command.asNoop)),
+    },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format } = words;
@@ -78,7 +85,8 @@ export const Invoice = Html.component({
           payment === "pending" && h.p.class("notice notice-warn").children(own.pending),
           payment === "failed" && h.p.class("notice notice-bad").children(own.failed),
           // Whoever waits for a payment shall not pay twice. The ways to pay are back without it in the address.
-          payment !== "pending" && Payment(h, { props: { id, balance, ways } }),
+          payment !== "pending" &&
+            Payment(h, { props: { id, balance, ways }, onEmit: { Begun: () => Message.Begun() } }),
         );
       };
 

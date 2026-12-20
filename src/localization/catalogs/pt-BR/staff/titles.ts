@@ -28,6 +28,7 @@ export const titles: StaffTexts["titles"] = {
   Invoices: "Faturas",
   NewInvoice: "Nova fatura",
   MergeInvoices: "Juntar faturas",
+  GatherInvoices: "Um pagamento para várias faturas",
   Renewals: "Renovações",
   Billables: "Itens a faturar",
   Billable: "Item a faturar",

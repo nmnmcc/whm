@@ -111,13 +111,15 @@ export const reference = (invoice: Pick<Invoice, "id" | "number">) => ({
   invoice: nameOf(invoice),
 });
 
+export const withLines = { items: { orderBy: { id: "asc" } }, corrections: { orderBy: { id: "asc" } } } as const;
+
 const findInvoice = (id: InvoiceId) =>
   Effect.gen(function* () {
     const writer = yield* Writer;
     const { customer } = yield* Account;
     return yield* writer.query.invoices.findFirst({
       where: { id, customerId: customer.id },
-      with: { items: { orderBy: { id: "asc" } }, corrections: { orderBy: { id: "asc" } } },
+      with: withLines,
     });
   });
 

@@ -14,6 +14,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     InvoiceOverdue: "お支払い期限超過のお知らせ",
     InvoicePaid: "ご入金の確認",
     PaymentFailed: "自動決済の失敗",
+    PaymentRequested: "請求書をまとめて支払う案内",
     PaymentRefunded: "返金のお知らせ",
     PaymentCredited: "残高への振替のお知らせ",
     CreditNoteIssued: "返還請求書",

@@ -6,6 +6,7 @@ export const billing: CustomerTexts["billing"] = {
     status: "État",
     pay: "Payer",
     empty: "Vous n’avez pas encore de facture.",
+    together: "En payer plusieurs ensemble",
     none: "Aucune facture n’est dans cet état.",
   },
   invoice: {
@@ -36,6 +37,15 @@ export const billing: CustomerTexts["billing"] = {
       number: "Référence du virement",
       hint: "Indiquez cette référence pour que nous puissions identifier votre paiement.",
     },
+  },
+  joint: {
+    none: "Vous n’avez aucune facture impayée.",
+    choose: "Quelles factures souhaitez-vous payer ?",
+    option: (number, amount, due) => `${number} : ${amount}, échéance le ${due}`,
+    next: "Continuer vers le paiement",
+    due: (amount) => `Il y a ${amount} à payer au total.`,
+    paid: "Ces factures sont payées. Merci.",
+    over: "Il ne reste rien à payer.",
   },
   credit: {
     balance: "Votre crédit",

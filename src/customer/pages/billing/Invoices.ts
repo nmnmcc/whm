@@ -10,11 +10,12 @@ import { Badge, Day, Pager } from "#components/Show";
 import { HoldBadge, InvoiceBadge } from "#components/Status";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { IssuedStatus } from "#domain/Invoices";
+import { type InvoiceEntry, IssuedStatus } from "#domain/Invoices";
 
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 
 class ListInvoices extends UiHttpApi.QueryService<ListInvoices>()("customer/ListInvoices", {
   ...queries,
@@ -22,19 +23,21 @@ class ListInvoices extends UiHttpApi.QueryService<ListInvoices>()("customer/List
   endpoint: "invoices",
 }) {}
 
+const isPayable = ({ hold, status }: InvoiceEntry) => status === "unpaid" && hold !== "Payment";
+
 export const Invoices = Html.component({
   name: "Invoices",
   props: Schema.Struct({ route: CustomerRoute.subset(["Invoices"]) }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: { invoices: { query: ListInvoices, args: ({ props }) => ({ query: props.route.search }) } },
 })
   .make({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { document, vocabulary } = words.messages;
       const { invoices: own } = texts.billing;
       const { before, ...search } = h.props.route.search;
@@ -59,6 +62,9 @@ export const Invoices = Html.component({
             ),
             Loaded(h, words, h.queries.invoices, (invoices) =>
               h.div.class("stack").children(
+                visit.site.jointPayments &&
+                  Array.filter(invoices.entries, isPayable).length > 1 &&
+                  h.div(h.a.class("button").attr("href", CustomerRoute.GatherInvoices.href()).children(own.together)),
                 Table(h, words, {
                   rows: invoices.entries,
                   key: ({ id }) => id,
@@ -84,10 +90,9 @@ export const Invoices = Html.component({
                     { name: document.total, cell: ({ total }) => words.format.money(total), isNumber: true },
                     {
                       name: null,
-                      cell: ({ hold, id, status }) =>
-                        status === "unpaid" &&
-                        hold !== "Payment" &&
-                        h.a.attr("href", CustomerRoute.Invoice.href({ params: { id } })).children(own.pay),
+                      cell: (invoice) =>
+                        isPayable(invoice) &&
+                        h.a.attr("href", CustomerRoute.Invoice.href({ params: { id: invoice.id } })).children(own.pay),
                     },
                   ],
                 }),

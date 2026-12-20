@@ -6,6 +6,7 @@ export const billing: CustomerTexts["billing"] = {
     status: "Status",
     pay: "Bezahlen",
     empty: "Sie haben noch keine Rechnungen.",
+    together: "Mehrere gemeinsam bezahlen",
     none: "Es gibt keine Rechnung mit diesem Status.",
   },
   invoice: {
@@ -35,6 +36,15 @@ export const billing: CustomerTexts["billing"] = {
       number: "Verwendungszweck",
       hint: "Bitte geben Sie diesen Verwendungszweck an, damit wir Ihre Zahlung zuordnen können.",
     },
+  },
+  joint: {
+    none: "Sie haben keine offenen Rechnungen.",
+    choose: "Welche Rechnungen möchten Sie bezahlen?",
+    option: (number, amount, due) => `${number}: ${amount}, fällig am ${due}`,
+    next: "Weiter zur Zahlung",
+    due: (amount) => `Insgesamt sind ${amount} zu zahlen.`,
+    paid: "Diese Rechnungen sind bezahlt. Vielen Dank.",
+    over: "Es ist nichts mehr zu zahlen.",
   },
   credit: {
     balance: "Ihr Guthaben",

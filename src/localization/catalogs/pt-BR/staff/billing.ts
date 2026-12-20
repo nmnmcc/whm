@@ -84,6 +84,7 @@ export const billing: StaffTexts["billing"] = {
     splitHint: "Os itens escolhidos passam para um rascunho separado.",
     splitLines: "Quais itens?",
     merge: "Juntar com outras",
+    gather: "Cobrar junto com outras",
   },
   corrections: {
     search: "Número ou cliente",
@@ -109,6 +110,13 @@ export const billing: StaffTexts["billing"] = {
     choose: "Quais faturas?",
     submit: "Juntar",
     tooFew: "Este cliente tem menos de duas faturas em aberto.",
+  },
+  gathering: {
+    hint: "O cliente paga a soma de uma só vez. Cada fatura continua como está e recebe a sua parte.",
+    announce: "Enviar o link ao cliente por e-mail",
+    submit: "Criar link",
+    link: "Link para o cliente",
+    none: "Este cliente não tem faturas em aberto.",
   },
   ahead: {
     hint: "As renovações são faturadas automaticamente alguns dias antes de começar. Aqui você pode faturar já o próximo período. O vencimento é o dia em que ele começa.",

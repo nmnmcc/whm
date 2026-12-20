@@ -5,6 +5,7 @@ export const billing = {
     status: "Status",
     pay: "Pay",
     empty: "You have no invoices yet.",
+    together: "Pay several at once",
     none: "There is no invoice with this status.",
   },
   invoice: {
@@ -33,6 +34,15 @@ export const billing = {
       number: "Payment reference",
       hint: "Please give this reference, so that we can tell whose payment it is.",
     },
+  },
+  joint: {
+    none: "You have no unpaid invoices.",
+    choose: "Which invoices do you want to pay?",
+    option: (number: string, amount: string, due: string) => `${number}: ${amount}, due on ${due}`,
+    next: "Continue to payment",
+    due: (amount: string) => `There is ${amount} to pay for all of them.`,
+    paid: "These invoices are paid. Thank you.",
+    over: "There is nothing left to pay.",
   },
   credit: {
     balance: "Your credit",

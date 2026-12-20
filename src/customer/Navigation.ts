@@ -62,6 +62,8 @@ const areaOf: Partial<Record<Tag, Area>> = {
   Invoices: "billing",
   Invoice: "billing",
   Corrections: "billing",
+  GatherInvoices: "billing",
+  JointPayment: "billing",
   Credit: "billing",
   PayMethods: "billing",
   Quotes: "billing",

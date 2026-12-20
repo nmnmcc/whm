@@ -126,6 +126,10 @@ export const StaffRoute = Route.union({
     /** The invoice from which one comes. */
     search: { chosen: Schema.optionalKey(InvoiceId) },
   }),
+  GatherInvoices: Route.make("/admin/customers/:id/joint-payments", {
+    params: { id: CustomerId },
+    search: { chosen: Schema.optionalKey(InvoiceId) },
+  }),
   Invoice: Route.make("/admin/invoices/:id", {
     params: { id: InvoiceId },
     search: {
@@ -272,6 +276,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Billable: "billing",
   Renewals: "billing",
   MergeInvoices: "billing",
+  GatherInvoices: "billing",
   Invoice: "billing",
   Corrections: "billing",
   Transactions: "billing",

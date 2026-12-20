@@ -22,6 +22,7 @@ import {
   Schema,
 } from "effect";
 import { Kdf } from "effect/crypto";
+import { Headers } from "effect/http";
 import { RateLimiter } from "effect/persistence";
 import { TestClock } from "effect/testing";
 
@@ -31,7 +32,15 @@ import * as CalendarDates from "#domain/CalendarDate";
 import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
 import type { Recurring } from "#domain/Cycle";
 import type { Information } from "#domain/Domains";
-import { type AddonId, type CustomerId, type DomainId, InvoiceId, type ProductId, type ServiceId } from "#domain/Ids";
+import {
+  type AddonId,
+  type CustomerId,
+  type DomainId,
+  type InvoiceId,
+  PayableId,
+  type ProductId,
+  type ServiceId,
+} from "#domain/Ids";
 import { type Job, taskOf } from "#domain/Job";
 import type { Message } from "#domain/Message";
 import { Money } from "#domain/Money";
@@ -60,6 +69,7 @@ import * as Panel from "#server/modules/Panel";
 import * as Registrar from "#server/modules/Registrar";
 import { known, first, operation, withAccount } from "#server/Operation";
 import * as Orders from "#server/Orders";
+import * as Payments from "#server/Payments";
 import { Postman } from "#server/Postman";
 import { Passwords } from "#server/security/Passwords";
 import { Vault } from "#server/security/Vault";
@@ -235,9 +245,9 @@ const registrar = (outside: Outer) =>
     authCode: (name) => Effect.as(findDomain(outside, name), Redacted.make("secret")),
   }));
 
-const paidAt = ({ invoiceId, amount }: Gateway.Payable, reference: string): Gateway.Event => ({
+const paidAt = ({ payableId, amount }: Gateway.Payable, reference: string): Gateway.Event => ({
   _tag: "Paid",
-  invoiceId,
+  payableId,
   reference,
   amount,
   fee: null,
@@ -249,14 +259,14 @@ export const Reported = Schema.fromJsonString(
   Schema.Array(
     Schema.Union([
       Schema.TaggedStruct("Paid", {
-        invoiceId: InvoiceId,
+        payableId: PayableId,
         reference: Schema.String,
         amount: Money,
         fee: Schema.NullOr(Money),
         kept: Schema.Null,
       }),
-      Schema.TaggedStruct("Pending", { invoiceId: InvoiceId, reference: Schema.String }),
-      Schema.TaggedStruct("Failed", { invoiceId: InvoiceId, reference: Schema.String, reason: Schema.String }),
+      Schema.TaggedStruct("Pending", { payableId: PayableId, reference: Schema.String }),
+      Schema.TaggedStruct("Failed", { payableId: PayableId, reference: Schema.String, reason: Schema.String }),
       Schema.TaggedStruct("Refunded", { payment: Schema.String, reference: Schema.String, amount: Money }),
     ]),
   ),
@@ -280,7 +290,7 @@ const gateway = (outside: Outer) =>
     charge: (payable, token) =>
       Effect.as(called(outside, `charge ${payable.number}`), [
         Redacted.value(token) === "bank"
-          ? { _tag: "Pending", invoiceId: payable.invoiceId, reference: `charge-${payable.number}` }
+          ? { _tag: "Pending", payableId: payable.payableId, reference: `charge-${payable.number}` }
           : paidAt(payable, `charge-${payable.number}`),
       ]),
     refund: (payment, amount, key) =>
@@ -618,6 +628,12 @@ export const pay = (invoice: Pick<Ledger.Invoice, "customerId" | "id">, referenc
       });
     }),
   );
+
+/** What the processor says in a notification. */
+export const tell = Effect.fnUntraced(function* (...events: typeof Reported.Type) {
+  const body = yield* Schema.encodeEffect(Reported)(events);
+  yield* Payments.notified("stripe", { headers: Headers.fromInput({ signature: "right" }), body }, "192.0.2.1");
+});
 
 export const invoiceNow = (id: InvoiceId) =>
   Database.use(({ read }) => known(read.query.invoices.findFirst({ where: { id }, with: { items: true } })));

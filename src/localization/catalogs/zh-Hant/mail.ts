@@ -79,11 +79,19 @@ export const mail: Messages["mail"] = {
       body: letter("感謝您的付款。帳單 {{invoice}}（{{total}}）已付清。", "您可以在此查看帳單：\n{{link}}"),
     },
     PaymentFailed: {
-      subject: "帳單 {{invoice}} 扣款失敗",
+      subject: "扣款失敗：{{invoice}}",
       body: letter(
-        "您為帳單 {{invoice}} 支付的款項未能成功。",
+        "您為 {{invoice}} 支付的款項未能成功。",
         "待付金額：{{balance}}\n付款期限：{{dueOn}}",
-        "請檢查該付款方式，或在此支付帳單：\n{{link}}",
+        "請檢查該付款方式，或在此付款：\n{{link}}",
+      ),
+    },
+    PaymentRequested: {
+      subject: "合併付款：{{invoice}}",
+      body: letter(
+        "您可以一次付清以下帳單：{{invoice}}。",
+        "應付總額：{{balance}}\n最早付款期限：{{dueOn}}",
+        "您可以在此付款：\n{{link}}",
       ),
     },
     PaymentRefunded: {

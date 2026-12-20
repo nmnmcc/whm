@@ -87,11 +87,19 @@ export const mail: Messages["mail"] = {
       ),
     },
     PaymentFailed: {
-      subject: "Zahlung für Rechnung {{invoice}} fehlgeschlagen",
+      subject: "Zahlung fehlgeschlagen: {{invoice}}",
       body: letter(
-        "Ihre Zahlung für die Rechnung {{invoice}} ist fehlgeschlagen.",
+        "Ihre Zahlung für {{invoice}} ist fehlgeschlagen.",
         "Noch zu zahlen: {{balance}}\nFällig am: {{dueOn}}",
-        "Bitte prüfen Sie das Zahlungsmittel oder bezahlen Sie die Rechnung hier:\n{{link}}",
+        "Bitte prüfen Sie das Zahlungsmittel oder bezahlen Sie hier:\n{{link}}",
+      ),
+    },
+    PaymentRequested: {
+      subject: "Gemeinsam bezahlen: {{invoice}}",
+      body: letter(
+        "Sie können diese Rechnungen mit einer einzigen Zahlung begleichen: {{invoice}}.",
+        "Zusammen zu zahlen: {{balance}}\nZuerst fällig am: {{dueOn}}",
+        "Hier können Sie bezahlen:\n{{link}}",
       ),
     },
     PaymentRefunded: {

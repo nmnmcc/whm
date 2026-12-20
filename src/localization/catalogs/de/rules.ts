@@ -85,6 +85,7 @@ export const rule: Messages["rule"] = {
     "Die Rechnung ist zurückgestellt, weil eine Zahlung unterwegs ist oder sie im Inkasso ist. Beenden Sie das zuerst.",
   invoice_renewal_exists: "Dafür gibt es eine unbezahlte Rechnung. Sie muss zuerst bezahlt werden.",
   invoice_sells_credit: "Einer Rechnung über Guthaben kann nichts hinzugefügt werden.",
+  joint_payments_disabled: "Rechnungen können nur einzeln bezahlt werden.",
   nothing_to_invoice: "Derzeit gibt es nichts in Rechnung zu stellen.",
   link_expired: "Dieser Link ist abgelaufen oder wurde bereits verwendet.",
   module_refused: "Das Panel, der Registrar oder der Zahlungsanbieter hat das nicht angenommen.",

@@ -85,6 +85,7 @@ export const billing: StaffTexts["billing"] = {
     splitHint: "Les lignes choisies passent dans un brouillon à part.",
     splitLines: "Quelles lignes ?",
     merge: "Regrouper avec d’autres",
+    gather: "Faire payer avec d’autres",
   },
   corrections: {
     search: "Numéro ou client",
@@ -110,6 +111,13 @@ export const billing: StaffTexts["billing"] = {
     choose: "Quelles factures ?",
     submit: "Regrouper",
     tooFew: "Ce client a moins de deux factures impayées.",
+  },
+  gathering: {
+    hint: "Le client paie la somme en une fois. Chaque facture reste telle quelle et reçoit sa part.",
+    announce: "Envoyer le lien au client par e-mail",
+    submit: "Créer le lien",
+    link: "Lien pour le client",
+    none: "Ce client n’a aucune facture impayée.",
   },
   ahead: {
     hint: "Les renouvellements sont facturés automatiquement quelques jours avant leur début. Ici, vous pouvez facturer immédiatement la période suivante. L’échéance est le jour où elle commence.",

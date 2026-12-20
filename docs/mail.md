@@ -22,6 +22,7 @@ for. whm does not sign mails itself.
 | New invoice                                                               | An invoice was issued on which something is left to pay           |
 | Payment reminder, Overdue notice                                          | [By your rules](billing.md#a-renewal-from-invoice-to-suspension)  |
 | Payment received, Automatic payment failed                                | An invoice was paid, or a stored card was declined                |
+| Several invoices to be paid at once                                       | Staff ask for one payment of several invoices                     |
 | Credit note, Debit note                                                   | [Something corrects an invoice](billing.md#correcting-an-invoice) |
 | Payment refunded, Payment turned into credit                              | Money went back, and staff chose to tell the customer             |
 | Service ready, Service suspended, Service active again                    | The panel has done it                                             |

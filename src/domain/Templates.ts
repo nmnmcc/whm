@@ -62,6 +62,7 @@ export const facts = {
   InvoiceOverdue: ["invoice", "balance", "dueOn", "link"],
   InvoicePaid: ["invoice", "total", "link"],
   PaymentFailed: ["invoice", "balance", "dueOn", "link"],
+  PaymentRequested: ["invoice", "balance", "dueOn", "link"],
   PaymentRefunded: ["invoice", "amount", "link"],
   PaymentCredited: ["invoice", "amount", "link"],
   CreditNoteIssued: ["note", "invoice", "reason", "total", "link"],

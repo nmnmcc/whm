@@ -3,7 +3,7 @@ import { Schema } from "effect";
 
 import { Amount, Positive, Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
-import { CustomerId, InvoiceId, PayMethodId, TransactionId } from "./Ids.ts";
+import { CustomerId, InvoiceId, JointPaymentId, PayMethodId, TransactionId } from "./Ids.ts";
 import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
@@ -50,6 +50,23 @@ export const Outcome = Schema.Struct({ isBooked: Schema.Boolean });
 /** What the page of an invoice tells someone who comes back from a processor without having paid. */
 export const Unpaid = Schema.Literals(["pending", "failed"]);
 export type Unpaid = typeof Unpaid.Type;
+
+/** Unpaid invoices that are paid at once. Each stays, and gets its part of the money. */
+export const InvoiceGathering = Schema.Struct({
+  invoices: Schema.Array(InvoiceId).check(Schema.isMinLength(1), Schema.isMaxLength(50), Schema.isUnique()),
+});
+export type InvoiceGathering = typeof InvoiceGathering.Type;
+
+export const StaffInvoiceGathering = Schema.Struct({
+  ...InvoiceGathering.fields,
+  /** Whether the customer gets a mail with the address of the page where they pay. */
+  announce: Schema.Boolean,
+});
+export type StaffInvoiceGathering = typeof StaffInvoiceGathering.Type;
+
+/** What staff get who want several invoices to be paid at once: the address for the customer. */
+export const PaymentLink = Schema.Struct({ id: JointPaymentId, url: Schema.String });
+export type PaymentLink = typeof PaymentLink.Type;
 
 /** What a movement of money is, by what it names and where the money went. */
 export const kindOf = ({

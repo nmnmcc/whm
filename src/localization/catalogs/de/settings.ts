@@ -87,6 +87,10 @@ export const settings: Messages["settings"] = {
       label: "Gleiche Posten zusammenfassen",
       help: "Auf einer Rechnung steht „5 × Webhosting“ statt fünf einzelner Posten. Für Kunden und Gruppen lässt es sich abschalten.",
     },
+    jointPayments: {
+      label: "Mehrere Rechnungen gemeinsam bezahlen lassen",
+      help: "Offene Rechnungen lassen sich auswählen und in einer Summe bezahlen. Jede Rechnung bleibt bestehen und erhält ihren Anteil. Ihr Team kann das in jedem Fall anbieten.",
+    },
     chargeDaysBefore: {
       label: "Abbuchung im Voraus (Tage)",
       help: "Wie viele Tage vor der Fälligkeit ein hinterlegtes Zahlungsmittel belastet wird. Bei 0 geschieht das am Fälligkeitstag.",

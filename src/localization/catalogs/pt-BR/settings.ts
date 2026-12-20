@@ -81,6 +81,10 @@ export const settings: Messages["settings"] = {
       label: "Agrupar linhas iguais",
       help: "A fatura mostra “5 × Hospedagem” em vez de cinco linhas. Você pode desativar isso para um cliente ou um grupo.",
     },
+    jointPayments: {
+      label: "Permitir pagar várias faturas juntas",
+      help: "Os clientes escolhem faturas em aberto e pagam a soma de uma só vez. Cada fatura continua e recebe a sua parte. A equipe pode pedir isso em qualquer caso.",
+    },
     chargeDaysBefore: {
       label: "Cobrar com antecedência (dias)",
       help: "Quantos dias antes do vencimento a forma de pagamento salva é cobrada. Com 0, a cobrança é feita no dia do vencimento.",

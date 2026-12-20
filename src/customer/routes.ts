@@ -14,6 +14,7 @@ import {
   DomainId,
   EmailLogId,
   InvoiceId,
+  JointPaymentId,
   NetworkIssueId,
   OrderId,
   PayoutId,
@@ -74,6 +75,11 @@ export const CustomerRoute = Route.union({
   /** Whoever comes back from a payment processor and has not paid learns why. */
   Invoice: Route.make("/invoices/:id", {
     params: { id: InvoiceId },
+    search: { payment: Schema.optional(Unpaid) },
+  }),
+  GatherInvoices: Route.make("/joint-payments"),
+  JointPayment: Route.make("/joint-payments/:id", {
+    params: { id: JointPaymentId },
     search: { payment: Schema.optional(Unpaid) },
   }),
   Corrections: Route.make("/corrections", { search: CorrectionFilter.fields }),

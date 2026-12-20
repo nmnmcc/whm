@@ -48,6 +48,10 @@ export const settings: Messages["settings"] = {
       label: "合并相同的明细",
       help: "账单上显示“虚拟主机 × 5”，而不是五条明细。可以对个别客户或客户组关闭。",
     },
+    jointPayments: {
+      label: "允许客户合并支付账单",
+      help: "客户可选择未付账单并一次付清总额。每张账单保持不变，并分得各自的款项。员工始终可以发起合并付款。",
+    },
     chargeDaysBefore: {
       label: "提前扣款（天）",
       help: "在到期日前多少天从已保存的付款方式扣款。填 0 则在到期日当天扣款。",

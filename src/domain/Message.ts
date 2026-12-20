@@ -10,6 +10,7 @@ import {
   FailureId,
   InvoiceId,
   OrderId,
+  PayableId,
   QuoteId,
   ServiceId,
   TicketId,
@@ -47,7 +48,9 @@ export const Message = Schema.TaggedUnion({
   InvoiceReminder: { invoiceId: InvoiceId },
   InvoiceOverdue: { invoiceId: InvoiceId },
   InvoicePaid: { invoiceId: InvoiceId },
-  PaymentFailed: { invoiceId: InvoiceId },
+  PaymentFailed: { payableId: PayableId },
+  /** Asks for the payment of several invoices at once. */
+  PaymentRequested: { payableId: PayableId },
   /** A payment went back, or became credit, with the credit note if there had to be one. */
   PaymentRefunded: Returned.fields,
   PaymentCredited: Returned.fields,
@@ -105,6 +108,7 @@ export const kinds: Record<MessageName, MailKind> = {
   InvoiceOverdue: "invoice",
   InvoicePaid: "invoice",
   PaymentFailed: "invoice",
+  PaymentRequested: "invoice",
   PaymentRefunded: "invoice",
   PaymentCredited: "invoice",
   CreditNoteIssued: "invoice",

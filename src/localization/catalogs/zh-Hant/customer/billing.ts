@@ -6,6 +6,7 @@ export const billing: CustomerTexts["billing"] = {
     status: "狀態",
     pay: "付款",
     empty: "您還沒有帳單。",
+    together: "合併支付",
     none: "沒有此狀態的帳單。",
   },
   invoice: {
@@ -34,6 +35,15 @@ export const billing: CustomerTexts["billing"] = {
       number: "轉帳備註",
       hint: "請務必填寫此備註，以便我們識別您的付款。",
     },
+  },
+  joint: {
+    none: "您沒有未付帳單。",
+    choose: "您要支付哪些帳單？",
+    option: (number, amount, due) => `${number}：${amount}，${due} 到期`,
+    next: "繼續付款",
+    due: (amount) => `合計應付 ${amount}。`,
+    paid: "這些帳單已付清，謝謝。",
+    over: "沒有待付款項。",
   },
   credit: {
     balance: "目前餘額",

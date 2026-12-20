@@ -97,6 +97,8 @@ export const Settings = Schema.Struct({
   overdueNoticeDays: setting(Schema.Array(Days).check(Schema.isMaxLength(20)), [1, 3, 7]),
   applyCredit: setting(Schema.Boolean, true),
   groupLines: setting(Schema.Boolean, true),
+  /** Whether customers can pay several invoices at once. Staff can always ask them to. */
+  jointPayments: setting(Schema.Boolean, true),
   chargeDaysBefore: setting(Days, 0),
   lateFee: setting(
     /** The minimum is in the currency of the operator, as a fixed fee is. */
@@ -195,6 +197,7 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   overdueNoticeDays: "invoices",
   applyCredit: "invoices",
   groupLines: "invoices",
+  jointPayments: "invoices",
   chargeDaysBefore: "invoices",
   lateFee: "invoices",
   cancelInvoicesAfter: "invoices",

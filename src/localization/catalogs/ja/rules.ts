@@ -77,6 +77,7 @@ export const rule: Messages["rule"] = {
   invoice_on_hold: "入金待ちまたは回収委託中のため、この請求書は保留されています。先に保留を解除してください。",
   invoice_renewal_exists: "これには未払いの請求書があります。先にお支払いが必要です。",
   invoice_sells_credit: "残高を購入する請求書には追加できません。",
+  joint_payments_disabled: "請求書は 1 件ずつお支払いください。",
   nothing_to_invoice: "現在、請求するものはありません。",
   link_expired: "このリンクは期限切れか、すでに使用されています。",
   module_refused: "コントロールパネル、レジストラまたは決済サービスがこの操作を受け付けませんでした。",
