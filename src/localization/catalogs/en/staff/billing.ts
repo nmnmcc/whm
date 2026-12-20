@@ -57,6 +57,14 @@ export const billing = {
     defer: "Give more time to pay",
     deferHint: "The invoice itself stays as it is. Reminders begin anew from the later day.",
     deferUntil: "Until when?",
+    copy: "Duplicate",
+    replace: "Replace with a corrected invoice",
+    replaceHint:
+      "A new invoice is issued with the next number, with the address and the taxes of today. A credit note takes the old one back, and what was paid for it pays the new one. The customer gets both by mail.",
+    split: "Split",
+    splitHint: "The lines that you choose move to a draft of their own.",
+    splitLines: "Which lines?",
+    merge: "Merge with others",
   },
   corrections: {
     search: "Number or customer",
@@ -76,6 +84,12 @@ export const billing = {
   newInvoice: {
     hint: "It stays a draft until you issue it.",
     save: "Save the draft",
+  },
+  merging: {
+    hint: "One invoice takes the place of those that you choose. It is due when the first of them was, but not before today. What was paid for them pays the new one.",
+    choose: "Which invoices?",
+    submit: "Merge",
+    tooFew: "This customer has fewer than two unpaid invoices.",
   },
   refunding: {
     title: "Pay back",

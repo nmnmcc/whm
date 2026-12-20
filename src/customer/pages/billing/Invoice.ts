@@ -79,6 +79,16 @@ export const Invoice = Html.component({
         );
       };
 
+      const links = (invoices: InvoiceView["replaces"]) =>
+        h.div.class("row").children(
+          Array.map(invoices, ({ id, number }) =>
+            h.a
+              .key(id)
+              .attr("href", CustomerRoute.Invoice.href({ params: { id } }))
+              .children(number),
+          ),
+        );
+
       return LoadedPage(h, words, payment === "pending" ? h.queries.awaited : h.queries.invoice, (invoice) => {
         const {
           buyer,
@@ -92,6 +102,8 @@ export const Invoice = Html.component({
           number,
           paidAt,
           payments,
+          replacedBy,
+          replaces,
           seller,
           status,
         } = invoice;
@@ -120,6 +132,8 @@ export const Invoice = Html.component({
                 [document.invoicedOn, Day(h, words, issuedOn)],
                 [document.dueOn, Day(h, words, dueOn)],
                 [document.paidOn, paidAt === null ? null : Moment(h, words, paidAt)],
+                [document.replacedBy, replacedBy === null ? null : links([replacedBy])],
+                [document.replaces, Array.isReadonlyArrayEmpty(replaces) ? null : links(replaces)],
               ]),
               Table(h, words, {
                 rows: lines,

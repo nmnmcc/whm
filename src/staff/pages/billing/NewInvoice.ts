@@ -79,7 +79,17 @@ export const NewInvoice = Html.component({
                     view: (form) => {
                       const fields = Fields.of(h, words, form);
                       return fields.form(
-                        InvoiceFields(h, { texts, words }, form, { currency: customer.currency }),
+                        InvoiceFields(
+                          h,
+                          { texts, words },
+                          form,
+                          {
+                            due: fields.cell("due"),
+                            lines: fields.cell("lines"),
+                            notes: fields.cell("notes"),
+                          },
+                          { currency: customer.currency },
+                        ),
                         fields.submit(own.save),
                       );
                     },

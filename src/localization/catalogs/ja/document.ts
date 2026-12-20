@@ -17,6 +17,8 @@ export const document: Messages["document"] = {
   extendedTo: "延長後の期限",
   issuedOn: "発行日",
   corrects: "対象の請求書",
+  replaces: "差し替え元",
+  replacedBy: "差し替え先",
   paidOn: "お支払い日",
   quotedOn: "見積日",
   validUntil: "有効期限",

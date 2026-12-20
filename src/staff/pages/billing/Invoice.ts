@@ -11,20 +11,21 @@ import { Badge, Day, Facts, Moment } from "#components/Show";
 import { InvoiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { TransactionId } from "#domain/Ids";
+import { InvoiceId, TransactionId } from "#domain/Ids";
 import type { StaffInvoiceView } from "#domain/Invoices";
 import { addressIn } from "#domain/Site";
 import { moduleName } from "#localization/Cells";
 import { settlementOf, sumsOf } from "#localization/Sums";
 
 import { addresses, commands, queries } from "../../Client.ts";
-import { CustomerLink, OrderLink } from "../../Links.ts";
+import { CustomerLink, InvoiceLink, OrderLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { CorrectionForms } from "./CorrectionForms.ts";
 import { InvoiceActions } from "./InvoiceActions.ts";
 import { InvoiceForms } from "./InvoiceForms.ts";
+import { RewritingForms } from "./RewritingForms.ts";
 
 class GetInvoice extends UiHttpApi.QueryService<GetInvoice>()("staff/GetInvoice", {
   ...queries,
@@ -38,14 +39,27 @@ class StrikePayment extends UiHttpApi.CommandService<StrikePayment>()("staff/Str
   endpoint: "strikePayment",
 }) {}
 
+class CopyInvoice extends UiHttpApi.CommandService<CopyInvoice>()("staff/CopyInvoice", {
+  ...commands,
+  group: "staffBilling",
+  endpoint: "copyInvoice",
+}) {}
+
 const StrikeButton = Action.make("StrikeButton", TransactionId, {
   command: StrikePayment,
+  args: (id) => ({ params: { id } }),
+});
+
+const CopyButton = Action.make("CopyInvoiceButton", InvoiceId, {
+  command: CopyInvoice,
   args: (id) => ({ params: { id } }),
 });
 
 const Message = UiSchema.TaggedEnum({
   Asked: { isBooked: Schema.Boolean },
   Finished: { isBooked: Schema.Boolean },
+  /** Another invoice was made of this one. */
+  Written: { id: InvoiceId },
 });
 
 const { Invoice: address } = Router.navigable(StaffRoute);
@@ -65,6 +79,7 @@ export const Invoice = Html.component({
       Asked: (_, { isBooked }) => ({ isWaiting: !isBooked }),
       Finished: ($, { isBooked }) =>
         $.set({ isWaiting: !isBooked }).run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
+      Written: ($, { id }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
     },
     view: (h, { isWaiting }) => {
       const { texts, visit, words } = h.reads;
@@ -85,10 +100,10 @@ export const Invoice = Html.component({
         }
         if (form === undefined) return undefined;
         const isFinal = !isProforma && status !== "draft";
-        if (form === "credit" || form === "debit") {
-          const isPossible = isFinal && (status === "unpaid" || status === "paid");
-          return isPossible ? { _tag: "correction" as const, kind: form } : undefined;
-        }
+        const isValid = isFinal && (status === "unpaid" || status === "paid");
+        if (form === "credit" || form === "debit") return isValid ? { _tag: "correction" as const, form } : undefined;
+        if (form === "replace") return isValid ? { _tag: "rewriting" as const, form } : undefined;
+        if (form === "split") return status === "draft" ? { _tag: "rewriting" as const, form } : undefined;
         const isPossible = {
           edit: !isFinal && (status === "draft" || status === "unpaid"),
           cancel: status === "draft" || status === "unpaid",
@@ -179,7 +194,7 @@ export const Invoice = Html.component({
         );
 
       const details = (invoice: StaffInvoiceView) => {
-        const { customer, dueOn, issuedOn, notes, orders, paidAt, status, total } = invoice;
+        const { customer, dueOn, issuedOn, notes, orders, paidAt, replacedBy, replaces, status, total } = invoice;
         const { currency } = total;
         const money = (amount: (typeof total)["amount"]) => format.money({ amount, currency });
         // What debit notes added is on them.
@@ -189,7 +204,16 @@ export const Invoice = Html.component({
           status !== "cancelled" &&
             status !== "refunded" &&
             InvoiceActions(h, {
-              props: Struct.pick(invoice, ["balance", "dueOn", "id", "isProforma", "status", "ways"]),
+              props: Struct.pick(invoice, [
+                "balance",
+                "customer",
+                "dueOn",
+                "id",
+                "isProforma",
+                "lines",
+                "status",
+                "ways",
+              ]),
               onEmit: { Charged: ({ isBooked }) => Message.Asked({ isBooked }) },
             }),
           Facts(h, [
@@ -206,6 +230,19 @@ export const Invoice = Html.component({
             [document.invoicedOn, status === "draft" ? null : Day(h, words, issuedOn)],
             [document.dueOn, Day(h, words, dueOn)],
             [document.paidOn, paidAt === null ? null : Moment(h, words, paidAt)],
+            [document.replacedBy, replacedBy === null ? null : InvoiceLink(h, words, visit, replacedBy)],
+            [
+              document.replaces,
+              Array.isReadonlyArrayEmpty(replaces)
+                ? null
+                : h.div
+                    .class("row")
+                    .children(
+                      Array.map(replaces, (other) =>
+                        h.span.key(other.id).children(InvoiceLink(h, words, visit, other)),
+                      ),
+                    ),
+            ],
           ]),
           Table(h, words, {
             rows: lines,
@@ -244,6 +281,10 @@ export const Invoice = Html.component({
               ...sumsOf({ ...invoice, currency, total: total.amount }, words),
               ...settlementOf({ ...invoice, currency, total: invoice.total.amount }, words),
             ],
+          }),
+          CopyButton(h, {
+            props: { subject: invoice.id, label: own.copy },
+            onEmit: { Done: ({ result }) => Message.Written({ id: result }) },
           }),
           Array.isReadonlyArrayNonEmpty(invoice.corrections) && corrections(invoice),
           Array.isReadonlyArrayNonEmpty(invoice.payments) && payments(invoice),
@@ -284,19 +325,25 @@ export const Invoice = Html.component({
                 : [
                     open._tag === "correction"
                       ? CorrectionForms(h, {
-                          key: open.kind,
-                          props: { invoice, open: open.kind },
+                          key: open.form,
+                          props: { invoice, open: open.form },
                           onEmit: { Finished: () => Message.Finished({ isBooked: true }) },
                         })
-                      : InvoiceForms(h, {
-                          key: refund ?? open._tag,
-                          props: { invoice, open },
-                          onEmit: { Finished: ({ isBooked }) => Message.Finished({ isBooked }) },
-                        }),
+                      : open._tag === "rewriting"
+                        ? RewritingForms(h, {
+                            key: open.form,
+                            props: { invoice, open: open.form },
+                            onEmit: { Written: ({ id: other }) => Message.Written({ id: other }) },
+                          })
+                        : InvoiceForms(h, {
+                            key: refund ?? open._tag,
+                            props: { invoice, open },
+                            onEmit: { Finished: ({ isBooked }) => Message.Finished({ isBooked }) },
+                          }),
                   ]),
             ),
         });
       });
     },
   })
-  .pipe(Component.provide([GetInvoice.layer, StrikePayment.layer]));
+  .pipe(Component.provide([GetInvoice.layer, StrikePayment.layer, CopyInvoice.layer]));

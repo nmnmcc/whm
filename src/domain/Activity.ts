@@ -86,6 +86,7 @@ export const Activity = Schema.TaggedUnion({
   InvoiceReduced: Invoice,
   InvoiceCancelled: Invoice,
   InvoiceDeferred: { ...Invoice, due: CalendarDate },
+  InvoiceReplaced: { ...Invoice, by: Text },
   /** It was paid, and something is to be paid again. */
   InvoiceReopened: Invoice,
   CreditNoteIssued: { ...Invoice, note: Text, total: Money },

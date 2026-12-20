@@ -101,7 +101,7 @@ const tones: Readonly<Record<InvoiceStatus, "calm" | "good" | "urgent">> = {
 export const invoicePdf = Effect.fn("Documents.invoicePdf")(function* (id: InvoiceId, customerId?: CustomerId) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
-  const { corrections, customer, items, transactions, ...invoice } = yield* asked(
+  const { corrections, customer, items, replaces, transactions, ...invoice } = yield* asked(
     read.query.invoices.findFirst({
       where: {
         id,
@@ -116,6 +116,7 @@ export const invoicePdf = Effect.fn("Documents.invoicePdf")(function* (id: Invoi
           orderBy: { id: "asc" },
         },
         corrections: { columns: { kind: true, number: true, total: true }, orderBy: { id: "asc" } },
+        replaces: { columns: { number: true }, orderBy: { id: "asc" } },
         transactions: {
           columns: { gateway: true, reference: true, amount: true, createdAt: true },
           orderBy: { id: "asc" },
@@ -147,6 +148,9 @@ export const invoicePdf = Effect.fn("Documents.invoicePdf")(function* (id: Invoi
         ? []
         : [{ label: document.extendedTo, value: format.day(dueOn) }]),
       ...(isFinal && Predicate.isNotNull(proforma) ? [{ label: document.proforma, value: proforma }] : []),
+      ...(Array.isReadonlyArrayEmpty(replaces)
+        ? []
+        : [{ label: document.replaces, value: format.list(Array.map(replaces, ({ number }) => number ?? "")) }]),
       // Something may have been added since it was paid.
       ...(Predicate.isNull(paidAt) || status === "unpaid" ? [] : [{ label: document.paidOn, value: dayOf(paidAt) }]),
     ],

@@ -184,6 +184,10 @@ export const invoices = snakeCase.table(
     credit: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     gateway: text(),
     notes: text().notNull().default(""),
+    /** The one that took its place. */
+    replacedById: uuid()
+      .$type<InvoiceId>()
+      .references((): AnyPgColumn => invoices.id),
     /** How many of the notices about it were sent, and how many attempts to charge it were made. */
     remindersSent: integer().notNull().default(0),
     chargesTried: integer().notNull().default(0),
@@ -196,6 +200,7 @@ export const invoices = snakeCase.table(
     unique("invoices_number_taken").on(t.number),
     unique().on(t.proforma),
     index().on(t.customerId, t.id),
+    index().on(t.replacedById),
     index("invoices_due")
       .on(t.dueOn)
       .where(sql`${t.status} = 'unpaid'`),
@@ -204,6 +209,7 @@ export const invoices = snakeCase.table(
     check("invoices_paid", sql`${t.paid} >= 0 and ${t.paid} + ${t.credit} >= 0`),
     check("invoices_numbered", sql`${t.number} is not null or ${t.status} in ('draft', 'cancelled')`),
     check("invoices_paid_final", sql`${t.isFinal} or ${t.status} not in ('paid', 'refunded')`),
+    check("invoices_replaced", sql`${t.replacedById} is null or ${t.status} in ('cancelled', 'refunded')`),
     check("invoices_paid_at", sql`${t.paidAt} is not null or ${t.status} not in ('paid', 'refunded')`),
     check("invoices_due_as_issued", sql`(${t.dueAsIssued} is not null) = ${t.isFinal}`),
   ],

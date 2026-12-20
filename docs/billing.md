@@ -262,8 +262,22 @@ Customers get these by mail, with the PDF. For those that staff write, staff cho
 for: **Invoice it again**, because otherwise nobody would ever pay for it, or **Give it for free**. What was paid towards a
 cancelled invoice becomes credit.
 
+If more than a line is wrong, such as the address or the tax, **Replace with a corrected invoice** does it in one step. You
+change what has to be different, and whm issues a new invoice with the next number and the address and the taxes of today,
+takes the old one back with a credit note, and pays the new one with what was paid for the old one. Services, orders and
+quotes belong to the new one from then on.
+
 Only the day until which an invoice can be paid is yours to change without a document: **Give more time to pay** sets a later
 one. The invoice keeps the day that it says, and reminders, late fees and suspension go by the later one.
+
+### Copies, parts and one for several
+
+- **Duplicate** writes a draft with the same lines. It sells nothing twice: a line for a service is only a text and an amount
+  there.
+- **Split** moves chosen lines of a draft to a draft of their own.
+- **Merge with others** makes one invoice of several that a customer has not paid. The others are cancelled with credit notes.
+  What was paid for them pays the new one, which is due when the first of them was, but not before today. whm charges a
+  stored card for it by itself only if it would have done so for all of them.
 
 ## Changing a plan
 

@@ -17,6 +17,8 @@ export const document: Messages["document"] = {
   extendedTo: "Verlängert bis",
   issuedOn: "Datum",
   corrects: "Zu Rechnung",
+  replaces: "Ersetzt",
+  replacedBy: "Ersetzt durch",
   paidOn: "Bezahlt am",
   quotedOn: "Angebotsdatum",
   validUntil: "Gültig bis",

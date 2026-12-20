@@ -55,6 +55,9 @@ export const pages = {
   NewInvoice: Component.lazy("NewInvoice", () =>
     import("./pages/billing/NewInvoice.ts").then((file) => file.NewInvoice),
   ),
+  MergeInvoices: Component.lazy("MergeInvoices", () =>
+    import("./pages/billing/MergeInvoices.ts").then((file) => file.MergeInvoices),
+  ),
   Invoice: Component.lazy("Invoice", () => import("./pages/billing/Invoice.ts").then((file) => file.Invoice)),
   Corrections: Component.lazy("Corrections", () =>
     import("./pages/billing/Corrections.ts").then((file) => file.Corrections),
@@ -191,6 +194,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Domain: (route) => pages.Domain(h, of(route)),
     Invoices: (route) => pages.Invoices(h, of(route)),
     NewInvoice: (route) => pages.NewInvoice(h, of(route)),
+    MergeInvoices: (route) => pages.MergeInvoices(h, of(route)),
     Invoice: (route) => pages.Invoice(h, of(route)),
     Corrections: (route) => pages.Corrections(h, of(route)),
     Transactions: (route) => pages.Transactions(h, of(route)),

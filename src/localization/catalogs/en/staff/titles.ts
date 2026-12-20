@@ -26,6 +26,7 @@ export const titles = {
   Domain: "Domain",
   Invoices: "Invoices",
   NewInvoice: "New invoice",
+  MergeInvoices: "Merge invoices",
   Invoice: "Invoice",
   Corrections: "Credit and debit notes",
   Transactions: "Transactions",

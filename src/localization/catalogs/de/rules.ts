@@ -68,6 +68,7 @@ export const rule: Messages["rule"] = {
   domain_not_in_state: "Der Status der Domain lässt das nicht zu.",
   domain_not_offered: "Wir bieten diese Domain für diese Laufzeit nicht an.",
   domain_required: "Dieses Produkt braucht einen Domainnamen.",
+  draft_keeps_no_line: "Mindestens eine Position muss in diesem Entwurf bleiben.",
   email_not_verified: "Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse.",
   gateway_disabled: "Diese Zahlungsart ist nicht verfügbar.",
   in_use: "Dieser Eintrag wird noch verwendet und kann nicht gelöscht werden.",
@@ -75,7 +76,7 @@ export const rule: Messages["rule"] = {
     "Etwas, das hier ausgewählt ist, gibt es nicht mehr. Bitte laden Sie die Seite neu und wählen Sie erneut.",
   invoice_covers_time:
     "Diese Rechnung gilt für einen Zeitraum eines Dienstes oder einer Domain. Bitte wählen Sie, ob dieser Zeitraum kostenfrei ist oder erneut berechnet wird.",
-  invoice_not_draft: "Nur ein Entwurf kann ausgestellt werden.",
+  invoice_not_draft: "Das geht nur mit einem Entwurf.",
   invoice_not_final: "Das ist noch keine Rechnung mit endgültiger Nummer. Bearbeiten Sie sie stattdessen.",
   invoice_not_unpaid: "Das ist nur möglich, solange die Rechnung unbezahlt ist.",
   invoice_renewal_exists: "Bitte bezahlen Sie zuerst die offene Rechnung für diesen Dienst.",

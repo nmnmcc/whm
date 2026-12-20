@@ -23,6 +23,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   action: [...ServiceAction.literals, ...DomainAction.literals],
   addon: ["Backups"],
   amount: [money],
+  by: ["INV-2049"],
   customers: [1, 1200],
   document: DocumentKind.literals,
   domain: ["xn--bcher-kva.example"],

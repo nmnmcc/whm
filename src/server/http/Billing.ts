@@ -9,6 +9,7 @@ import * as Billing from "../Billing.ts";
 import * as Invoices from "../Invoices.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Payments from "../Payments.ts";
+import * as Rewriting from "../Rewriting.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { change, read } from "./Customers.ts";
 import { explained, summarized } from "./Elsewhere.ts";
@@ -51,6 +52,12 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     editInvoice: ({ params, payload }) => operation(Billing.withOwnerOf(params.id)(Billing.edit(params.id, payload))),
     issueInvoice: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Effect.asVoid(Invoices.publish(params.id, payload.announce)))),
+    copyInvoice: ({ params }) => operation(Billing.withOwnerOf(params.id)(Rewriting.copy(params.id))),
+    replaceInvoice: ({ params, payload }) =>
+      operation(Billing.withOwnerOf(params.id)(Rewriting.replace(params.id, payload))),
+    splitInvoice: ({ params, payload }) =>
+      operation(Billing.withOwnerOf(params.id)(Rewriting.split(params.id, payload))),
+    mergeInvoices: (request) => change(Rewriting.merge(request.payload))(request),
     cancelInvoice: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Billing.cancel(params.id, payload))),
     addCreditNote: ({ params, payload }) =>

@@ -17,6 +17,8 @@ export const document: Messages["document"] = {
   extendedTo: "Prorrogado até",
   issuedOn: "Data",
   corrects: "Referente à fatura",
+  replaces: "Substitui",
+  replacedBy: "Substituída por",
   paidOn: "Paga em",
   quotedOn: "Data de emissão",
   validUntil: "Válido até",

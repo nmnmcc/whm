@@ -58,6 +58,14 @@ export const billing: StaffTexts["billing"] = {
     defer: "支払期限を延ばす",
     deferHint: "請求書そのものは変わりません。お知らせは新しい期限に合わせて最初からやり直されます。",
     deferUntil: "いつまで",
+    copy: "複製",
+    replace: "訂正した請求書に差し替える",
+    replaceHint:
+      "次の番号で新しい請求書を発行します。住所と税は現在のものになります。元の請求書は返還請求書で取り消し、支払い済みの金額は新しい請求書に充当します。どちらも顧客にメールで送信されます。",
+    split: "分割",
+    splitHint: "選んだ明細を別の下書きに移します。",
+    splitLines: "どの明細を移しますか？",
+    merge: "他の請求書とまとめる",
   },
   corrections: {
     search: "番号または顧客",
@@ -76,6 +84,12 @@ export const billing: StaffTexts["billing"] = {
   newInvoice: {
     hint: "発行するまでは下書きのままです。",
     save: "下書きを保存する",
+  },
+  merging: {
+    hint: "選んだ請求書を 1 通の請求書に差し替えます。支払期限はその中で最も早いもの（ただし今日以降）になります。支払い済みの金額は新しい請求書に充当されます。",
+    choose: "どの請求書をまとめますか？",
+    submit: "まとめる",
+    tooFew: "この顧客の未払いの請求書は 2 通未満です。",
   },
   refunding: {
     title: "返金",

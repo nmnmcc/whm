@@ -58,6 +58,14 @@ export const billing: StaffTexts["billing"] = {
     defer: "Dar mais prazo",
     deferHint: "A fatura em si não muda. Os lembretes recomeçam a partir da nova data.",
     deferUntil: "Até quando?",
+    copy: "Duplicar",
+    replace: "Substituir por uma fatura corrigida",
+    replaceHint:
+      "Uma nova fatura é emitida com o próximo número e com o endereço e os impostos de hoje. Uma nota de crédito anula a antiga, e o que foi pago passa para a nova. O cliente recebe as duas por e-mail.",
+    split: "Dividir",
+    splitHint: "Os itens escolhidos passam para um rascunho separado.",
+    splitLines: "Quais itens?",
+    merge: "Juntar com outras",
   },
   corrections: {
     search: "Número ou cliente",
@@ -77,6 +85,12 @@ export const billing: StaffTexts["billing"] = {
   newInvoice: {
     hint: "Ela fica como rascunho até você emitir.",
     save: "Salvar rascunho",
+  },
+  merging: {
+    hint: "Uma única fatura toma o lugar das que você escolher. Ela vence quando vencia a primeira delas, mas não antes de hoje. O que já foi pago passa para a nova.",
+    choose: "Quais faturas?",
+    submit: "Juntar",
+    tooFew: "Este cliente tem menos de duas faturas em aberto.",
   },
   refunding: {
     title: "Reembolsar",

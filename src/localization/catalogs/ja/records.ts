@@ -21,6 +21,7 @@ export const invoice: Messages["invoice"] = {
   funds: "アカウント残高のチャージ",
   refunded: "お支払いの返金",
   withdrawn: "請求書の取消",
+  replaced: "別の請求書への差し替え",
   paidLate: "お支払いの遅延",
   serviceEnds: "サービスの終了",
   notRenewed: "ドメインの更新なし",
@@ -90,6 +91,7 @@ export const activity: Messages["activity"] = (format) => ({
   InvoicePaid: ({ invoice: number }) => `請求書 ${number} の支払いが完了`,
   LateFeeAdded: ({ invoice: number, fee }) => `請求書 ${number} に遅延手数料 ${format.money(fee)} を追加`,
   InvoiceDeferred: ({ invoice: number, due }) => `請求書 ${number} の支払期限を ${format.day(due)} まで延長`,
+  InvoiceReplaced: ({ invoice: number, by }) => `請求書 ${number} を ${by} に差し替え`,
   InvoiceReopened: ({ invoice: number }) => `請求書 ${number} が再び未払いに`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
     `請求書 ${number} に対する返還請求書 ${note}（${format.money(total)}）を発行`,

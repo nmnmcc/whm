@@ -61,6 +61,14 @@ export const billing: StaffTexts["billing"] = {
     defer: "Zahlungsfrist verlängern",
     deferHint: "Die Rechnung selbst bleibt, wie sie ist. Erinnerungen beginnen ab dem späteren Tag von vorn.",
     deferUntil: "Bis wann?",
+    copy: "Duplizieren",
+    replace: "Durch eine korrigierte Rechnung ersetzen",
+    replaceHint:
+      "Es wird eine neue Rechnung mit der nächsten Nummer ausgestellt, mit der heutigen Adresse und den heutigen Steuern. Eine Rechnungskorrektur hebt die alte auf, und was dafür bezahlt wurde, wird auf die neue angerechnet. Beides geht per E-Mail an das Kundenkonto.",
+    split: "Aufteilen",
+    splitHint: "Die gewählten Positionen kommen in einen eigenen Entwurf.",
+    splitLines: "Welche Positionen?",
+    merge: "Mit anderen zusammenfassen",
   },
   corrections: {
     search: "Nummer oder Kundschaft",
@@ -80,6 +88,12 @@ export const billing: StaffTexts["billing"] = {
   newInvoice: {
     hint: "Sie bleibt ein Entwurf, bis Sie sie ausstellen.",
     save: "Entwurf speichern",
+  },
+  merging: {
+    hint: "Eine Rechnung tritt an die Stelle der gewählten. Sie ist fällig, wenn es die erste von ihnen war, aber nicht vor heute. Was dafür schon bezahlt wurde, wird auf die neue angerechnet.",
+    choose: "Welche Rechnungen?",
+    submit: "Zusammenfassen",
+    tooFew: "Für dieses Kundenkonto gibt es weniger als zwei unbezahlte Rechnungen.",
   },
   refunding: {
     title: "Geld erstatten",

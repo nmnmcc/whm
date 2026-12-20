@@ -21,6 +21,7 @@ export const invoice: Messages["invoice"] = {
   funds: "帳戶餘額儲值",
   refunded: "付款已退還",
   withdrawn: "帳單已取消",
+  replaced: "已由另一張帳單替換",
   paidLate: "付款逾期",
   serviceEnds: "服務不再繼續",
   notRenewed: "網域不再續費",
@@ -90,6 +91,7 @@ export const activity: Messages["activity"] = (format) => ({
   InvoicePaid: ({ invoice: number }) => `帳單 ${number} 已付清`,
   LateFeeAdded: ({ invoice: number, fee }) => `為帳單 ${number} 加收逾期費用 ${format.money(fee)}`,
   InvoiceDeferred: ({ invoice: number, due }) => `將帳單 ${number} 的付款期限延至 ${format.day(due)}`,
+  InvoiceReplaced: ({ invoice: number, by }) => `以 ${by} 替換了帳單 ${number}`,
   InvoiceReopened: ({ invoice: number }) => `帳單 ${number} 重新變為未付`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
     `針對帳單 ${number} 開立貸項通知單 ${note}，金額 ${format.money(total)}`,

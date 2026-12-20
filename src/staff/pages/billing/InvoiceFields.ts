@@ -57,10 +57,11 @@ export const LineFields = <M, Whole extends object>(
   );
 };
 
-export const InvoiceFields = <M>(
+export const InvoiceFields = <M, Whole extends object>(
   h: Html.H<M>,
   { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
-  form: Fields.Parts<Written>,
+  form: Fields.Parts<Whole>,
+  { due, lines, notes }: { readonly [K in keyof Written]: Form.Cell<Written[K], Whole> },
   {
     currency,
     linesHint,
@@ -75,8 +76,8 @@ export const InvoiceFields = <M>(
   return h.div
     .class("stack")
     .children(
-      fields.day(fields.cell("due"), { label: document.dueOn }),
-      LineFields(h, { texts, words }, form, fields.cell("lines"), { currency, hint: linesHint }),
-      fields.area(fields.cell("notes"), { label: document.notes, hint: texts.billing.invoice.notesHint }),
+      fields.day(due, { label: document.dueOn }),
+      LineFields(h, { texts, words }, form, lines, { currency, hint: linesHint }),
+      fields.area(notes, { label: document.notes, hint: texts.billing.invoice.notesHint }),
     );
 };

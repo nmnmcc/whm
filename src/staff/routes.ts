@@ -112,10 +112,17 @@ export const StaffRoute = Route.union({
 
   Invoices: Route.make("/admin/invoices", { search: StaffInvoiceFilter.fields }),
   NewInvoice: Route.make("/admin/customers/:id/new-invoice", { params: { id: CustomerId } }),
+  MergeInvoices: Route.make("/admin/customers/:id/merged-invoices", {
+    params: { id: CustomerId },
+    /** The invoice from which one comes. */
+    search: { chosen: Schema.optionalKey(InvoiceId) },
+  }),
   Invoice: Route.make("/admin/invoices/:id", {
     params: { id: InvoiceId },
     search: {
-      form: Schema.optionalKey(Schema.Literals(["edit", "payment", "cancel", "defer", "credit", "debit"])),
+      form: Schema.optionalKey(
+        Schema.Literals(["edit", "payment", "cancel", "defer", "credit", "debit", "replace", "split"]),
+      ),
       /** The payment that is paid back. */
       refund: Schema.optionalKey(TransactionId),
     },
@@ -239,6 +246,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Domain: "services",
   Invoices: "billing",
   NewInvoice: "billing",
+  MergeInvoices: "billing",
   Invoice: "billing",
   Corrections: "billing",
   Transactions: "billing",

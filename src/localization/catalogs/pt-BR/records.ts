@@ -25,6 +25,7 @@ export const invoice: Messages["invoice"] = {
   funds: "Crédito na conta",
   refunded: "Pagamento reembolsado",
   withdrawn: "Fatura cancelada",
+  replaced: "Substituída por outra fatura",
   paidLate: "Pagamento em atraso",
   serviceEnds: "Serviço não continuado",
   notRenewed: "Domínio não renovado",
@@ -94,6 +95,7 @@ export const activity: Messages["activity"] = (format) => ({
   InvoicePaid: ({ invoice: number }) => `Fatura ${number} paga`,
   LateFeeAdded: ({ invoice: number, fee }) => `Taxa de atraso de ${format.money(fee)} adicionada à fatura ${number}`,
   InvoiceDeferred: ({ invoice: number, due }) => `Vencimento da fatura ${number} prorrogado até ${format.day(due)}`,
+  InvoiceReplaced: ({ invoice: number, by }) => `Fatura ${number} substituída por ${by}`,
   InvoiceReopened: ({ invoice: number }) => `Fatura ${number} novamente em aberto`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
     `Nota de crédito ${note} de ${format.money(total)} emitida para a fatura ${number}`,

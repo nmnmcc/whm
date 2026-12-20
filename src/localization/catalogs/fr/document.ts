@@ -17,6 +17,8 @@ export const document: Messages["document"] = {
   extendedTo: "Reportée au",
   issuedOn: "Date",
   corrects: "Pour la facture",
+  replaces: "Remplace",
+  replacedBy: "Remplacée par",
   paidOn: "Payée le",
   quotedOn: "Date du devis",
   validUntil: "Valable jusqu’au",

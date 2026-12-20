@@ -10,6 +10,9 @@ import {
   Deferral,
   InvoiceEdit,
   InvoiceInput,
+  InvoiceMerger,
+  InvoiceReplacement,
+  InvoiceSplit,
   StaffInvoiceEntry,
   StaffInvoiceFilter,
   StaffInvoiceView,
@@ -43,6 +46,29 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       params: invoice,
       /** Whether the customer gets it by mail. */
       payload: Schema.Struct({ announce: Schema.Boolean }),
+      error,
+    }),
+    /** Writes a draft with the same lines. */
+    HttpApiEndpoint.post("copyInvoice", "/invoices/:id/copies", { params: invoice, success: InvoiceId, error }),
+    /** Issues an invoice as it should have been, and takes the old one back with a credit note. */
+    HttpApiEndpoint.post("replaceInvoice", "/invoices/:id/replacements", {
+      params: invoice,
+      payload: InvoiceReplacement,
+      success: InvoiceId,
+      error,
+    }),
+    /** Moves lines of a draft to a draft of their own. */
+    HttpApiEndpoint.post("splitInvoice", "/invoices/:id/parts", {
+      params: invoice,
+      payload: InvoiceSplit,
+      success: InvoiceId,
+      error,
+    }),
+    /** Issues one invoice in place of several that are unpaid. */
+    HttpApiEndpoint.post("mergeInvoices", "/customers/:id/merged-invoices", {
+      params: customer,
+      payload: InvoiceMerger,
+      success: InvoiceId,
       error,
     }),
     HttpApiEndpoint.post("cancelInvoice", "/invoices/:id/cancellation", {

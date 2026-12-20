@@ -18,6 +18,8 @@ export const document: Messages["document"] = {
   extendedTo: "延期至",
   issuedOn: "日期",
   corrects: "對應帳單",
+  replaces: "所替換的帳單",
+  replacedBy: "替換為",
   paidOn: "付款日期",
   quotedOn: "報價日期",
   validUntil: "有效期至",

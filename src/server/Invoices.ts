@@ -37,7 +37,9 @@ type Subject =
   | { readonly kind: "addon"; readonly serviceAddonId: ServiceAddonId }
   | { readonly kind: "domain_register" | "domain_transfer" | "domain_renew"; readonly domainId: DomainId }
   | { readonly kind: "upgrade"; readonly upgradeId: UpgradeId }
-  | { readonly kind: "late_fee" | "funds" | "manual" };
+  | { readonly kind: "late_fee" | "funds" | "manual" }
+  // What a line of another invoice was for, whatever that is.
+  | Pick<Item, "domainId" | "kind" | "serviceAddonId" | "serviceId" | "upgradeId">;
 
 /** The words and the price of a line, and the time it pays for. */
 export interface Content {
@@ -121,16 +123,26 @@ const addLines = Effect.fn("Invoices.addLines")(function* (invoiceId: InvoiceId,
   );
 });
 
-/** Pays an invoice from the customer's credit as far as it goes, if the operator wants that. */
-export const payFromCredit = Effect.fn("Invoices.payFromCredit")(function* (invoice: Ledger.Invoice) {
+/**
+ * Pays an invoice from the customer's credit as far as it goes, if the
+ * operator wants that. What is meant for this invoice is used in any case.
+ */
+export const payFromCredit = Effect.fn("Invoices.payFromCredit")(function* (
+  invoice: Ledger.Invoice,
+  meant: Amount.Amount = Amount.zero,
+) {
   const { settings } = yield* Office;
-  const credit = settings.applyCredit ? Ledger.creditFor(invoice, yield* Ledger.creditNow) : Amount.zero;
-  return yield* Ledger.useCredit(invoice, credit);
+  const credit = settings.applyCredit ? yield* Ledger.creditNow : meant;
+  return yield* Ledger.useCredit(invoice, Ledger.creditFor(invoice, credit));
 });
 
 /** Pays an invoice that was just issued from the customer's credit, and tells the customer what is left. */
-const present = Effect.fn("Invoices.present")(function* (invoice: Ledger.Invoice, isAnnounced: boolean) {
-  const settled = yield* payFromCredit(invoice);
+const present = Effect.fn("Invoices.present")(function* (
+  invoice: Ledger.Invoice,
+  isAnnounced: boolean,
+  meant?: Amount.Amount,
+) {
+  const settled = yield* payFromCredit(invoice, meant);
   if (settled.status === "unpaid" && isAnnounced) {
     yield* mailCustomer(settled.customerId, { _tag: "InvoiceCreated", invoiceId: settled.id });
   }
@@ -206,17 +218,21 @@ export const sellCredit = Effect.fn("Invoices.sellCredit")(function* (amount: Am
   });
 });
 
-/** Issues a draft that staff wrote. */
-export const publish = Effect.fn("Invoices.publish")(function* (id: InvoiceId, announce: boolean) {
+/** Issues a draft. Credit can be meant for it. */
+export const publish = Effect.fn("Invoices.publish")(function* (
+  id: InvoiceId,
+  isAnnounced: boolean,
+  meant?: Amount.Amount,
+) {
   const draft = yield* Ledger.invoiceOf(id);
   if (draft.status !== "draft") return yield* Ledger.refuse("invoice_not_draft");
   const invoice = yield* issue(draft);
   yield* auditAccount({ _tag: "InvoiceIssued", ...Ledger.reference(invoice) });
-  return yield* present(invoice, announce);
+  return yield* present(invoice, isAnnounced, meant);
 });
 
 /** Makes the totals of a draft or proforma those of its lines, which have changed, and settles it. */
-const recompute = Effect.fn("Invoices.recompute")(function* (changed: Pick<Ledger.Invoice, "id">) {
+export const recompute = Effect.fn("Invoices.recompute")(function* (changed: Pick<Ledger.Invoice, "id">) {
   const writer = yield* Writer;
   const invoice = yield* Ledger.again(changed);
   yield* writer

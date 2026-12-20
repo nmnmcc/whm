@@ -13,7 +13,7 @@ import {
 } from "#domain/Corrections";
 import type { CreditChange, CreditFilter, CreditPurchase, CreditView, StaffCreditEntryView } from "#domain/Credit";
 import { NotFound } from "#domain/Errors";
-import type { CreditEntryId, CustomerId, InvoiceId } from "#domain/Ids";
+import type { CreditEntryId, CustomerId, InvoiceId, InvoiceItemId } from "#domain/Ids";
 import type {
   InvoiceEdit,
   InvoiceFilter,
@@ -128,6 +128,8 @@ const find = Effect.fnUntraced(function* (id: InvoiceId, customerId?: CustomerId
       with: {
         customer: { ...ofCustomer, columns: { ...ofCustomer.columns, credit: true } },
         orders: { ...ofOrder, orderBy: { id: "asc" } },
+        replacedBy: ofInvoice,
+        replaces: { ...ofInvoice, orderBy: { id: "asc" } },
         items: { orderBy: { id: "asc" } },
         corrections: { orderBy: { id: "asc" } },
         transactions: { orderBy: { id: "asc" }, with: { refunds: { columns: { amount: true } } } },
@@ -158,6 +160,7 @@ const viewOf = Effect.fnUntraced(function* (invoice: Found) {
   return {
     ...Struct.omit(entryOf(invoice), ["customer"]),
     ...Struct.pick(invoice, ["paidAt", "seller", "buyer", "subtotal", "taxInclusive", "paid", "credit", "notes"]),
+    ...Struct.pick(invoice, ["replacedBy", "replaces"]),
     lines: Array.map(items, Struct.pick(["id", "description", "amount"])),
     taxes: Tax.charges(Corrections.policyOf(invoice), items),
     corrections: Array.map(invoice.corrections, Struct.pick(["id", "kind", "number", "issuedOn", "reason", "total"])),
@@ -229,6 +232,17 @@ const rebill = Effect.fnUntraced(function* (line: Invoices.Item) {
   yield* Services.rebillAddon(addon, [line]);
 });
 
+/** Has everything billed again whose lines were withdrawn. */
+export const rebillAll = (lines: ReadonlyArray<Invoices.Item>) =>
+  Effect.forEach(covering(lines), rebill, { discard: true });
+
+/** The line that somebody means. */
+export const lineOf = (lines: ReadonlyArray<Invoices.Item>, id: InvoiceItemId) =>
+  Array.findFirst(lines, (item) => item.id === id).pipe(
+    Effect.fromOption,
+    Effect.mapError(() => new NotFound()),
+  );
+
 /**
  * Writes a draft or a proforma anew. What a line was for that is
  * taken off would otherwise never be invoiced, so it is billed again. Staff
@@ -237,11 +251,7 @@ const rebill = Effect.fnUntraced(function* (line: Invoices.Item) {
 export const edit = Effect.fn("Billing.edit")(function* (id: InvoiceId, input: InvoiceEdit) {
   const invoice = yield* Ledger.invoiceOf(id);
   yield* Invoices.edit({ id, ...input });
-  const removed = Array.filter(
-    covering(invoice.items),
-    (item) => !Array.some(input.lines, (line) => line.id === item.id),
-  );
-  yield* Effect.forEach(removed, rebill, { discard: true });
+  yield* rebillAll(Array.filter(invoice.items, (item) => !Array.some(input.lines, (line) => line.id === item.id)));
 });
 
 /** Gives the customer what a line was for that was waived. */
@@ -261,9 +271,8 @@ const fateOf = Effect.fnUntraced(function* (lines: ReadonlyArray<Invoices.Item>,
   return time === "waived" ? "waived" : "withdrawn";
 });
 
-const decided = Effect.fnUntraced(function* (lines: ReadonlyArray<Invoices.Item>, fate: "waived" | "withdrawn") {
-  yield* Effect.forEach(covering(lines), fate === "waived" ? give : rebill, { discard: true });
-});
+const decided = (lines: ReadonlyArray<Invoices.Item>, fate: "waived" | "withdrawn") =>
+  fate === "waived" ? Effect.forEach(covering(lines), give, { discard: true }) : rebillAll(lines);
 
 /** Withdraws an invoice that is not paid. */
 export const cancel = Effect.fn("Billing.cancel")(function* (id: InvoiceId, { reason, time }: Withdrawal) {
@@ -284,10 +293,7 @@ export const credit = Effect.fn("Billing.credit")(function* (
   if (!invoice.isFinal) return yield* Ledger.refuse("invoice_not_final");
   const billed = Corrections.billedOf(invoice);
   const taken = yield* Effect.forEach(lines, ({ amount, id: itemId }) =>
-    Array.findFirst(billed, (item) => item.id === itemId).pipe(
-      Effect.fromOption,
-      Effect.mapBoth({ onFailure: () => new NotFound(), onSuccess: (item) => ({ item, amount }) }),
-    ),
+    Effect.map(lineOf(billed, itemId), (item) => ({ item, amount })),
   );
   const whole = pipe(
     taken,

@@ -77,6 +77,8 @@ export const relations = defineRelations(schema, (r) => ({
     transactions: r.many.transactions(),
     corrections: r.many.corrections(),
     orders: r.many.orders(),
+    replacedBy: r.one.invoices({ from: r.invoices.replacedById, to: r.invoices.id }),
+    replaces: r.many.invoices({ from: r.invoices.id, to: r.invoices.replacedById }),
   },
   corrections: {
     invoice: r.one.invoices({ from: r.corrections.invoiceId, to: r.invoices.id, optional: false }),

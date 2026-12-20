@@ -76,6 +76,7 @@ export interface InvoiceWords {
   /** Why a credit note or debit note was issued that nobody has written by hand. */
   readonly refunded: string;
   readonly withdrawn: string;
+  readonly replaced: string;
   readonly paidLate: string;
   readonly serviceEnds: string;
   readonly notRenewed: string;
@@ -103,6 +104,9 @@ export interface DocumentWords {
   /** The day of a credit note or debit note, and the invoice that it is for. */
   readonly issuedOn: string;
   readonly corrects: string;
+  /** The invoices whose place one took, and the one that took its place. */
+  readonly replaces: string;
+  readonly replacedBy: string;
   readonly paidOn: string;
   readonly quotedOn: string;
   readonly validUntil: string;

@@ -27,6 +27,7 @@ export const titles: StaffTexts["titles"] = {
   Domain: "Domain",
   Invoices: "Rechnungen",
   NewInvoice: "Neue Rechnung",
+  MergeInvoices: "Rechnungen zusammenfassen",
   Invoice: "Rechnung",
   Corrections: "Korrekturen und Nachbelastungen",
   Transactions: "Zahlungsvorgänge",

@@ -59,6 +59,14 @@ export const billing: StaffTexts["billing"] = {
     defer: "Accorder un délai",
     deferHint: "La facture elle-même ne change pas. Les rappels repartent de la nouvelle échéance.",
     deferUntil: "Jusqu’à quand ?",
+    copy: "Dupliquer",
+    replace: "Remplacer par une facture corrigée",
+    replaceHint:
+      "Une nouvelle facture est émise avec le numéro suivant, l’adresse et les taxes d’aujourd’hui. Un avoir annule l’ancienne, et ce qui a été payé est reporté sur la nouvelle. Le client reçoit les deux par e-mail.",
+    split: "Diviser",
+    splitHint: "Les lignes choisies passent dans un brouillon à part.",
+    splitLines: "Quelles lignes ?",
+    merge: "Regrouper avec d’autres",
   },
   corrections: {
     search: "Numéro ou client",
@@ -78,6 +86,12 @@ export const billing: StaffTexts["billing"] = {
   newInvoice: {
     hint: "Elle reste un brouillon jusqu’à ce que vous l’émettiez.",
     save: "Enregistrer le brouillon",
+  },
+  merging: {
+    hint: "Une seule facture prend la place de celles que vous choisissez. Elle est à payer à la date de la première d’entre elles, mais pas avant aujourd’hui. Ce qui a déjà été payé est reporté sur la nouvelle.",
+    choose: "Quelles factures ?",
+    submit: "Regrouper",
+    tooFew: "Ce client a moins de deux factures impayées.",
   },
   refunding: {
     title: "Rembourser",

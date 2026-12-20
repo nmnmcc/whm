@@ -41,6 +41,10 @@ export const InvoiceView = Schema.Struct({
   taxes: Schema.Array(Charged),
   taxInclusive: Schema.Boolean,
   corrections: Schema.Array(CorrectionView),
+  /** The invoice that took its place. */
+  replacedBy: Schema.NullOr(InvoiceName),
+  /** The invoices whose place it took. */
+  replaces: Schema.Array(InvoiceName),
   /** Money received less what was paid back. */
   paid: Amount,
   /** What came from the customer's credit less what went there. */
@@ -126,6 +130,26 @@ export const InvoiceEdit = Schema.Struct({
   lines: linesOf(Schema.Struct({ ...WrittenLine.fields, id: Schema.optionalKey(InvoiceItemId) })),
 });
 export type InvoiceEdit = typeof InvoiceEdit.Type;
+
+/** An invoice as it should have been, and why it was not. */
+export const InvoiceReplacement = Schema.Struct({
+  ...InvoiceEdit.fields,
+  /** Is printed on the credit note that takes the old one back. */
+  reason: OptionalLine,
+});
+export type InvoiceReplacement = typeof InvoiceReplacement.Type;
+
+/** Several unpaid invoices that become one. */
+export const InvoiceMerger = Schema.Struct({
+  invoices: Schema.Array(InvoiceId).check(Schema.isMinLength(2), Schema.isMaxLength(50), Schema.isUnique()),
+});
+export type InvoiceMerger = typeof InvoiceMerger.Type;
+
+/** The lines of a draft that move to another one. */
+export const InvoiceSplit = Schema.Struct({
+  lines: Schema.Array(InvoiceItemId).check(Schema.isMinLength(1), Schema.isUnique()),
+});
+export type InvoiceSplit = typeof InvoiceSplit.Type;
 
 /** How an invoice is withdrawn. */
 export const Withdrawal = Schema.Struct({

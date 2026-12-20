@@ -59,7 +59,16 @@ const Events = UiSchema.TaggedEnum(Charged);
 export const InvoiceActions = Html.component({
   name: "InvoiceActions",
   props: Schema.Struct(
-    Struct.pick(StaffInvoiceView.fields, ["balance", "dueOn", "id", "isProforma", "status", "ways"]),
+    Struct.pick(StaffInvoiceView.fields, [
+      "balance",
+      "customer",
+      "dueOn",
+      "id",
+      "isProforma",
+      "lines",
+      "status",
+      "ways",
+    ]),
   ),
   model: Schema.Null,
   message: Message,
@@ -73,10 +82,10 @@ export const InvoiceActions = Html.component({
       const { texts, words } = h.reads;
       const { format, messages, today } = words;
       const { corrections, invoice: own } = texts.billing;
-      const { balance, dueOn, id, isProforma, status, ways } = h.props;
+      const { balance, customer, dueOn, id, isProforma, lines, status, ways } = h.props;
 
       const opening = (
-        form: "cancel" | "credit" | "debit" | "defer" | "edit" | "payment",
+        form: "cancel" | "credit" | "debit" | "defer" | "edit" | "payment" | "replace" | "split",
         label: string,
         look = "button",
       ) =>
@@ -87,7 +96,11 @@ export const InvoiceActions = Html.component({
           .children(label);
       const resending = (label: string) => ResendButton(h, { props: { subject: id, label, success: own.resent } });
       // What an invoice says is final as soon as it is issued.
-      const correcting = () => [opening("credit", corrections.credit), opening("debit", corrections.debit)];
+      const correcting = () => [
+        opening("credit", corrections.credit),
+        opening("debit", corrections.debit),
+        opening("replace", own.replace),
+      ];
       const changing = () => [
         ...(status === "draft" || isProforma
           ? [opening("edit", messages.common.edit)]
@@ -107,6 +120,7 @@ export const InvoiceActions = Html.component({
               key: "quiet",
               props: { subject: { id, announce: false }, label: own.issueQuietly },
             }),
+            lines.length > 1 && opening("split", own.split),
             ...changing(),
           ),
         );
@@ -137,7 +151,15 @@ export const InvoiceActions = Html.component({
             }),
           ),
         ),
-        h.div.class("row").children(resending(own.resend), ...changing()),
+        h.div.class("row").children(
+          resending(own.resend),
+          h.a
+            .key("merge")
+            .class("button")
+            .attr("href", StaffRoute.MergeInvoices.href({ params: { id: customer.id }, search: { chosen: id } }))
+            .children(own.merge),
+          ...changing(),
+        ),
       );
     },
   })

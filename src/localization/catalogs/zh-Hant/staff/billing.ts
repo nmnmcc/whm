@@ -58,6 +58,14 @@ export const billing: StaffTexts["billing"] = {
     defer: "延長付款期限",
     deferHint: "帳單本身保持不變。提醒會按新的期限重新開始。",
     deferUntil: "延至哪天？",
+    copy: "複製",
+    replace: "以更正後的帳單替換",
+    replaceHint:
+      "將按下一個編號開立新帳單，並使用目前的地址與稅款。原帳單由貸項通知單沖銷，已付金額轉入新帳單。兩份單據都會以郵件寄給客戶。",
+    split: "拆分",
+    splitHint: "所選項目將移至單獨的草稿。",
+    splitLines: "移動哪些項目？",
+    merge: "與其他帳單合併",
   },
   corrections: {
     search: "編號或客戶",
@@ -76,6 +84,12 @@ export const billing: StaffTexts["billing"] = {
   newInvoice: {
     hint: "開立之前一直是草稿。",
     save: "儲存草稿",
+  },
+  merging: {
+    hint: "將以一張帳單取代您所選的帳單。付款期限為其中最早的一個，但不早於今天。已付金額轉入新帳單。",
+    choose: "合併哪些帳單？",
+    submit: "合併",
+    tooFew: "此客戶的未付帳單不足兩張。",
   },
   refunding: {
     title: "退款",

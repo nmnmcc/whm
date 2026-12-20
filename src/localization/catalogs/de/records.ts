@@ -25,6 +25,7 @@ export const invoice: Messages["invoice"] = {
   funds: "Kontoguthaben",
   refunded: "Zahlung erstattet",
   withdrawn: "Rechnung storniert",
+  replaced: "Durch eine andere Rechnung ersetzt",
   paidLate: "Zahlung überfällig",
   serviceEnds: "Dienst wird nicht fortgesetzt",
   notRenewed: "Domain wird nicht verlängert",
@@ -96,6 +97,7 @@ export const activity: Messages["activity"] = (format) => ({
     `Verspätungsgebühr von ${format.money(fee)} auf Rechnung ${number} gesetzt`,
   InvoiceDeferred: ({ invoice: number, due }) =>
     `Zahlungsfrist von Rechnung ${number} bis ${format.day(due)} verlängert`,
+  InvoiceReplaced: ({ invoice: number, by }) => `Rechnung ${number} durch ${by} ersetzt`,
   InvoiceReopened: ({ invoice: number }) => `Rechnung ${number} ist wieder offen`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
     `Rechnungskorrektur ${note} über ${format.money(total)} zu Rechnung ${number} ausgestellt`,
