@@ -14,7 +14,7 @@ export class QuotesApi extends HttpApiGroup.make("quotes")
   .add(
     HttpApiEndpoint.get("list", "/quotes", { query: QuoteFilter, success: Page(QuoteEntry), error }),
     HttpApiEndpoint.get("get", "/quotes/:id", { params, success: QuoteView, error }),
-    /** Answers the invoice that the quote has become. */
+    /** Answers the invoice that is due now. */
     HttpApiEndpoint.post("accept", "/quotes/:id/acceptance", { params, success: InvoiceId, error }),
     HttpApiEndpoint.post("decline", "/quotes/:id/refusal", { params, error }),
   )

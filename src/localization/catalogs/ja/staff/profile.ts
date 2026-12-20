@@ -8,6 +8,10 @@ export const profile: StaffTexts["profile"] = {
     languageHint: "このサイトと、あなたに届くメールの言語です。",
     timeZone: "タイムゾーン",
     timeZoneNone: "ブラウザーの設定に合わせる",
+    signature: "お問い合わせの署名",
+    signatureHint: "あなたの回答すべての末尾に付きます。",
+    afterAnswer: "お問い合わせに回答したあと",
+    afterAnswers: { stay: "そのまま表示", list: "一覧に戻る", next: "次の回答待ちに進む" },
     notices: "メールで受け取る通知",
     noticesHint:
       "役割で閲覧できる内容だけが通知されます。お問い合わせは部署の全員に通知され、担当者が決まった後はその担当者だけに通知されます。",

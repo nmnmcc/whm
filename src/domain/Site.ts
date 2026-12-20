@@ -2,13 +2,18 @@
 import { Schema } from "effect";
 
 import { CustomerSession, StaffSession, UserSession } from "./Access.ts";
+import { FileLimits } from "./Files.ts";
+import { FrameView } from "./Front.ts";
 import { OtherSignIn } from "./Identities.ts";
 import { Language } from "./Language.ts";
+import { Corners, Shown } from "./Look.ts";
 import { Currency } from "./Money.ts";
-import { AttachmentLimits } from "./Support.ts";
+import { OthersView } from "./Others.ts";
+import { OwnWords } from "./OwnWords.ts";
+import { ShareNetwork } from "./Sharing.ts";
 import { CountryCode, CurrencyCode, Line } from "./Text.ts";
-import { inEach, TranslatedLine } from "./Translated.ts";
-import { ConsentBox, ProfileField, RegistrationMode } from "./Vocabulary.ts";
+import { FoundText, inEach } from "./Translated.ts";
+import { ConsentBox, ProfileField, Readers, RegistrationMode } from "./Vocabulary.ts";
 
 /** Whether the pages are light or dark, or as the device of the reader is. */
 export const Mode = Schema.Literals(["system", "light", "dark"]);
@@ -30,17 +35,26 @@ export const SiteView = Schema.Struct({
   url: Schema.String,
   companyName: Schema.String,
   companyCountry: Schema.NullOr(CountryCode),
+  corners: Corners,
+  /** Without one, the name of the company stands in its place. One for dark pages is only there besides the other. */
+  logo: Schema.NullOr(Schema.Struct({ light: Shown, dark: Schema.NullOr(Shown) })),
   /** For what the operator has not written in the language of the reader. */
   language: Language,
   timeZone: Schema.TimeZoneNamedFromString,
   /** The currencies on offer, the operator's own first. */
   currencies: Schema.Array(Currency),
   termsUrl: Schema.NullOr(Schema.String),
-  /** Which files can come with a message. */
-  attachments: AttachmentLimits,
+  /** Whether only staff see the pages for customers at the moment. */
+  isClosed: Schema.Boolean,
+  /** Which files are accepted, by what they are for. */
+  files: Schema.Struct({ messages: FileLimits, downloads: FileLimits, pictures: FileLimits }),
+  /** Who sees the state of the network. */
+  networkReaders: Readers,
+  /** The networks on which readers can tell others about the news. */
+  shareOn: Schema.Array(ShareNetwork),
   /** Where everyone can get the source of the program that they use here, as its license promises them. */
   sourceUrl: Schema.String,
-  footerLinks: Schema.Array(Schema.Struct({ label: TranslatedLine, url: Schema.String })),
+  /** How visitors can make an account: by themselves, only with an order, or not at all. */
   registration: RegistrationMode,
   /** What has to be filled in for an account, and how someone is asked whether they want news and offers. */
   requiredFields: Schema.Array(ProfileField),
@@ -58,6 +72,8 @@ export const SiteView = Schema.Struct({
   signInWith: Schema.Array(OtherSignIn),
   /** Whether staff who have forgotten their password can have a link sent by themselves. */
   staffReset: Schema.Boolean,
+  /** Whether customers can pay several invoices at once. */
+  jointPayments: Schema.Boolean,
 });
 export type SiteView = typeof SiteView.Type;
 
@@ -74,10 +90,15 @@ const visit = {
 /** Someone looks at a page for customers, whether they are signed in or not. */
 export const CustomerVisit = Schema.Struct({
   ...visit,
+  frame: FrameView,
+  words: OwnWords,
   /** Who it is, unless it is a stranger or an administrator who acts for a customer. */
   person: Schema.NullOr(UserSession),
   /** The account that they have chosen, if they have. */
   session: Schema.NullOr(CustomerSession),
+  others: OthersView,
+  /** What someone reads who finds the pages closed. */
+  closed: Schema.NullOr(Schema.Struct({ text: Schema.NullOr(FoundText) })),
 });
 export type CustomerVisit = typeof CustomerVisit.Type;
 

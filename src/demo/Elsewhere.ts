@@ -24,7 +24,7 @@ import { KeyValueStore } from "effect/persistence";
 
 import { Amount } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
-import { InvoiceId } from "#domain/Ids";
+import { PayableId } from "#domain/Ids";
 import { Money } from "#domain/Money";
 import { Rate } from "#domain/Rate";
 import { addressIn } from "#domain/Site";
@@ -36,6 +36,7 @@ import { banktransfer } from "#server/modules/gateways/BankTransfer";
 import { Http } from "#server/modules/Http";
 import { type ModuleError, refused } from "#server/modules/ModuleError";
 import * as Panel from "#server/modules/Panel";
+import { Probe } from "#server/modules/Probe";
 import * as Registrar from "#server/modules/Registrar";
 import { StandardRates } from "#server/modules/StandardRates";
 import { Site } from "#server/Site";
@@ -53,7 +54,7 @@ const RegisteredDomain = Schema.Struct({
 
 /** What a customer is to pay on the page of the processor, or has paid there. */
 const Bill = Schema.Struct({
-  invoiceId: InvoiceId,
+  payableId: PayableId,
   number: Schema.String,
   amount: Money,
   returnUrl: Schema.URLFromString,
@@ -78,9 +79,9 @@ export class Elsewhere extends Context.Service<Elsewhere, Effect.Success<typeof 
 }
 
 /** Pays a bill, as someone does on the page of the processor. Answers where they go from there. */
-export const pay = Effect.fnUntraced(function* (invoiceId: string) {
+export const pay = Effect.fnUntraced(function* (payableId: string) {
   const { bills } = yield* Elsewhere;
-  const bill = yield* Effect.orDie(bills.modify(invoiceId, (before) => ({ ...before, isPaid: true })));
+  const bill = yield* Effect.orDie(bills.modify(payableId, (before) => ({ ...before, isPaid: true })));
   return Option.map(bill, ({ returnUrl }) => returnUrl);
 });
 
@@ -195,24 +196,24 @@ const gateways = Effect.map(Effect.all([Elsewhere, Site, banktransfer]), ([{ bil
   const gateway: Gateway.Gateway = {
     checkout: (payable) =>
       bills
-        .set(payable.invoiceId, {
-          ...Struct.pick(payable, ["invoiceId", "number", "amount", "returnUrl", "cancelUrl"]),
+        .set(payable.payableId, {
+          ...Struct.pick(payable, ["payableId", "number", "amount", "returnUrl", "cancelUrl"]),
           isPaid: false,
         })
         .pipe(
           Effect.orDie,
-          Effect.as({ _tag: "Redirect", url: new URL(addressIn({ url: url.href }, path.bill(payable.invoiceId))) }),
+          Effect.as({ _tag: "Redirect", url: new URL(addressIn({ url: url.href }, path.bill(payable.payableId))) }),
         ),
-    returned: ({ customer, invoiceId }) =>
+    returned: ({ customer, payableId }) =>
       Effect.flatMap(
-        Effect.all([known(bills.get(invoiceId)), DateTime.now]),
+        Effect.all([known(bills.get(payableId)), DateTime.now]),
         ([{ amount, isPaid }, now]): Effect.Effect<ReadonlyArray<Gateway.Event>, ModuleError> =>
           isPaid
             ? Effect.succeed([
                 {
                   _tag: "Paid",
-                  invoiceId,
-                  reference: `pay_${invoiceId}`,
+                  payableId,
+                  reference: `pay_${payableId}`,
                   amount,
                   fee: feeOf(amount),
                   kept: {
@@ -224,9 +225,9 @@ const gateways = Effect.map(Effect.all([Elsewhere, Site, banktransfer]), ([{ bil
               ])
             : refused("The payment was not made."),
       ),
-    charge: ({ amount, invoiceId }) =>
+    charge: ({ amount, payableId }) =>
       Effect.succeed([
-        { _tag: "Paid", invoiceId, reference: `charge_${invoiceId}`, amount, fee: feeOf(amount), kept: null },
+        { _tag: "Paid", payableId, reference: `charge_${payableId}`, amount, fee: feeOf(amount), kept: null },
       ]),
     refund: (payment, amount, key) =>
       Effect.succeed([{ _tag: "Refunded", payment, reference: `refund_${key}`, amount }]),
@@ -237,6 +238,19 @@ const gateways = Effect.map(Effect.all([Elsewhere, Site, banktransfer]), ([{ bil
     paypal: Gateway.define("paypal", () => gateway),
     stripe: Gateway.define("stripe", () => gateway),
   });
+});
+
+/** The servers of the demo always work, and have a little more to do at some hours than at others. */
+const probe = Probe.of({
+  isAnswering: () => Effect.succeed(true),
+  vitals: ({ hostname }) =>
+    Effect.map(DateTime.now, (now) => {
+      const hour = Math.floor(DateTime.toEpochMillis(now) / 3_600_000);
+      return {
+        load: (Math.abs(Hash.string(`${hostname}${hour}`)) % 250) / 100,
+        startedAt: DateTime.startOf(DateTime.subtract(now, { days: 1 }), "month"),
+      };
+    }),
 });
 
 /** The authorities of the demo know every number but those that end with two zeros. */
@@ -315,6 +329,7 @@ export const layer = Layer.mergeAll(
   Layer.effect(Panel.Panels, panels),
   Layer.effect(Registrar.Registrars, registrars),
   Layer.effect(Gateway.Gateways, gateways),
+  Layer.succeed(Probe, probe),
   Layer.succeed(Authority.Authorities, authorities),
   Layer.succeed(StandardRates, { on: () => Effect.succeed(rates) }),
 ).pipe(Layer.provideMerge(Elsewhere.layer));

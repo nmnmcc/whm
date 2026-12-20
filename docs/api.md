@@ -1,7 +1,7 @@
 ---
 title: API
 description: How a program works with wsctl over HTTP, with keys, calls to try with curl, errors, lists, amounts and limits.
-order: 11
+order: 13
 ---
 
 The pages of wsctl use an HTTP API that is open to your programs too. What you may do on the pages of the staff, a
@@ -77,7 +77,8 @@ Enter a bank transfer that has arrived:
 
 ```bash
 curl "$WSCTL/api/staff/invoices/$INVOICE/payments" --header "Authorization: Bearer $KEY" --json '{
-  "gateway": "banktransfer", "reference": "2027-01-14/0042", "amount": 18000, "fee": 0, "note": ""
+  "gateway": "banktransfer", "reference": "2027-01-14/0042", "paidOn": "2027-01-14",
+  "amount": 18000, "fee": 0, "note": ""
 }'
 ```
 

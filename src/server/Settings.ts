@@ -1,11 +1,12 @@
-/** The rules of the operator, which are read and saved as a whole. */
+/** The rules of the operator, which are read as a whole and saved in parts. */
 import { eq } from "drizzle-orm";
 import { Array, Effect, Equal, Schema, Struct } from "effect";
 
-import { Settings } from "#domain/Settings";
+import { Settings, type SettingsChange, SettingsForm, warnsFirst } from "#domain/Settings";
 
 import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import { refuse } from "./Ledger.ts";
 import { audit, decodeSettings, Office, officeWording, settingsKey } from "./Operation.ts";
 import * as PanelLinks from "./PanelLinks.ts";
 
@@ -14,8 +15,10 @@ const encode = Schema.encodeEffect(Settings);
 /** The rules as they are now. */
 export const view = Effect.map(Office, ({ settings }) => settings);
 
-/** Changes the rules as they are at this moment, which the operation may have begun before. */
-export const change = Effect.fn("Settings.change")(function* (modify: (settings: Settings) => Settings) {
+/**
+ * The rules as they are at this moment, which the operation may have begun before. Nobody else changes them meanwhile.
+ */
+const locked = Effect.gen(function* () {
   const writer = yield* Writer;
   const { settings } = tables;
   const stored = yield* writer
@@ -23,22 +26,36 @@ export const change = Effect.fn("Settings.change")(function* (modify: (settings:
     .from(settings)
     .where(eq(settings.key, settingsKey))
     .for("update");
-  const before = yield* decodeSettings(stored);
-  const value = yield* Effect.orDie(encode(modify(before)));
+  return yield* decodeSettings(stored);
+});
+
+const store = Effect.fnUntraced(function* (rules: Settings) {
+  const writer = yield* Writer;
+  const { settings } = tables;
+  const value = yield* Effect.orDie(encode(rules));
   yield* writer
     .insert(settings)
     .values({ key: settingsKey, value })
     .onConflictDoUpdate({ target: settings.key, set: { value } });
-  return { before: yield* Effect.orDie(encode(before)), after: value };
+  return value;
 });
 
-/** Saves the rules. The log names those that are others than before. */
-export const save = Effect.fn("Settings.save")(function* (settings: Settings) {
+/** Changes the rules as they are at this moment. */
+export const change = Effect.fn("Settings.change")(function* (modify: (settings: Settings) => Settings) {
+  yield* store(modify(yield* locked));
+});
+
+/** Saves some of the rules, or all. The log names those that are others than before. */
+export const save = Effect.fn("Settings.save")(function* (given: SettingsChange) {
   const { format, messages } = yield* officeWording;
-  const { after, before } = yield* change(() => settings);
-  const changed = Array.filter(Struct.keys(Settings.fields), (key) => !Equal.equals(before[key], after[key]));
-  if (changed.length === 0) return;
+  const now = yield* locked;
+  const before = yield* Effect.orDie(encode(now));
+  const next = { ...now, ...given };
+  if (!warnsFirst(next)) return yield* refuse("termination_before_suspension");
+  const after = yield* store(next);
+  const changed = Array.filter(Struct.keys(SettingsForm.fields), (key) => !Equal.equals(before[key], after[key]));
+  if (changed.length === 0) return undefined;
   const names = Array.map(changed, (key) => messages.settings.setting[key].label);
-  yield* audit({ _tag: "RecordSaved", record: "settings", name: format.list(names) });
   if (Array.contains(changed, "panelLinks")) yield* PanelLinks.renewAll;
+  return yield* audit({ _tag: "RecordSaved", record: "settings", name: format.list(names) });
 });

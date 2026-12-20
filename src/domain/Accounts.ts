@@ -63,7 +63,10 @@ export const Registration = Schema.Struct({
 });
 export type Registration = typeof Registration.Type;
 
-/** An account that staff make. Whoever has the address owns it, and gets a link to choose a password if they have none. */
+/**
+ * An account that staff make. Whoever has the address owns it, and gets a link to
+ * choose a password if they have none.
+ */
 export const NewCustomer = Schema.Struct({ ...profile, email: Email, currency: CurrencyCode });
 export type NewCustomer = typeof NewCustomer.Type;
 
@@ -89,6 +92,8 @@ export const CustomerEdit = Schema.Struct({
   gateway: Schema.NullOr(GatewayName),
   /** Whether a program of the operator may have links that sign in here. */
   entryLinks: Schema.Boolean,
+  /** Whether lines of an invoice that are alike are shown one by one. */
+  separateLines: Schema.Boolean,
   notes: Notes,
 });
 export type CustomerEdit = typeof CustomerEdit.Type;
@@ -154,6 +159,7 @@ export const CustomerCard = Schema.Struct({
   company: Schema.String,
   email: Email,
   currency: Currency,
+  language: Language,
 });
 export type CustomerCard = typeof CustomerCard.Type;
 
@@ -216,6 +222,7 @@ export const GroupInput = Schema.Struct({
   /** What holds for all customers in the group, whatever their own account says. */
   overdueExempt: Schema.Boolean,
   separateInvoices: Schema.Boolean,
+  separateLines: Schema.Boolean,
 });
 export type GroupInput = typeof GroupInput.Type;
 

@@ -17,7 +17,7 @@ import { Suspension } from "#domain/Suspension";
 import { isLiveService } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
-import { CustomerLink, OrderLink } from "../../Links.ts";
+import { CustomerLink, InvoiceLink, OrderLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -80,7 +80,7 @@ export const Service = Html.component({
         const { addons, cancellation, customer, domain, id, nextDue, options, order, status, suspension } = service;
         const product = translate(service.product);
         const title = domain === null ? product : sales.named(product, format.host(domain));
-        const opening = (which: "cancel" | "edit", label: string) =>
+        const opening = (which: "cancel" | "edit" | "move", label: string) =>
           Opening(h, {
             key: which,
             props: { label, href: StaffRoute.Service.href({ params: { id }, search: { form: which } }) },
@@ -93,6 +93,14 @@ export const Service = Html.component({
               [sales.price, format.money(service.recurring)],
               [own.cycle, vocabulary.cycle[service.cycle]],
               [sales.nextDue, nextDue === null ? null : Day(h, words, nextDue)],
+              [
+                own.moves,
+                service.move === null
+                  ? null
+                  : h.span
+                      .class("row")
+                      .children(Day(h, words, service.move.day), InvoiceLink(h, words, visit, service.move.invoice)),
+              ],
               [sales.first, format.money(service.first)],
               [titles.Promotion, service.promotion],
               [own.since, Day(h, words, service.registeredOn)],
@@ -112,6 +120,7 @@ export const Service = Html.component({
             ]),
             h.div.class("row").children(
               opening("edit", common.edit),
+              status === "active" && nextDue !== null && cancellation === null && opening("move", own.move),
               isLiveService(status) && cancellation === null && opening("cancel", own.cancel),
               visit.sees("Mailings") &&
                 h.a

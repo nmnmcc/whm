@@ -3,7 +3,17 @@ import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { Rule } from "./Errors.ts";
-import { ContactId, CustomerId, DomainId, InvoiceId, MailAccountId, MailId, QuoteId, ServiceId } from "./Ids.ts";
+import {
+  AdminId,
+  ContactId,
+  CustomerId,
+  DomainId,
+  InvoiceId,
+  MailAccountId,
+  MailId,
+  QuoteId,
+  ServiceId,
+} from "./Ids.ts";
 import { Message } from "./Message.ts";
 import { AuthorityName } from "./Modules.ts";
 import { Person } from "./Person.ts";
@@ -43,7 +53,11 @@ export const Recipient = Schema.TaggedUnion({
   /** Whoever a quote is for, without being a customer. */
   Prospect: { quoteId: QuoteId },
   /** Every administrator who wants to be told of such things. */
-  Staff: { notice: StaffNotice },
+  Staff: {
+    notice: StaffNotice,
+    /** Others who are told in any case. */
+    also: Schema.optionalKey(Schema.Array(AdminId)),
+  },
 });
 export type Recipient = typeof Recipient.Type;
 

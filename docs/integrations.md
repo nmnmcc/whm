@@ -27,9 +27,9 @@ What happens then depends on the answer:
 What was given up is in **Reports → Failed work**, and the staff get a mail about it. Once the cause is gone, press **Try
 again**. If you did it by hand, press **Dismiss**.
 
-Each call and its answer is in **Reports → Module calls**, without passwords and keys, for as many days as **Keep the
-module log (days)** says. wsctl waits a minute for an answer. If one got lost, it finds out whether the thing was done,
-so that no account is made twice and no domain is ordered twice.
+Each call and its answer is in **Reports → Module calls**, without passwords and keys, for as many days as **Keep the module log for**
+says. wsctl waits a minute for an answer. If one got lost, it finds out whether the thing was done, so that no account
+is made twice and no domain is ordered twice.
 
 ## Panels
 
@@ -152,7 +152,7 @@ enter it in wsctl as well.
   Register those domains by hand.
 - Names that the registrar calls premium cannot be ordered. Customers are asked to write to you.
 
-Once a day, or as often as **Check domains (hours)** says, wsctl compares each domain with its registrar and takes over
+Once a day, or as often as **Check domains every** says, wsctl compares each domain with its registrar and takes over
 the day when it expires, its name servers, and whether it left. So it notices by itself when a transfer has arrived. A
 renewal that was paid and did not happen is ordered again with each daily work.
 
@@ -190,7 +190,10 @@ notification, or because wsctl asked. If a payment cannot be booked, for example
    ```text
    checkout.session.completed
    checkout.session.async_payment_succeeded
+   checkout.session.async_payment_failed
+   payment_intent.processing
    payment_intent.succeeded
+   payment_intent.payment_failed
    charge.refunded
    refund.created
    refund.updated
@@ -207,19 +210,21 @@ The clock of your server has to be right: a notification that is more than five 
 
 1. In PayPal's developer dashboard, create an app and enter its **Client ID** and **Secret**.
 2. In the same app, create a webhook with the address `https://my.example.com/api/gateways/paypal/notifications` and the
-   events `PAYMENT.CAPTURE.COMPLETED` and `PAYMENT.CAPTURE.REFUNDED`. Enter its **Webhook ID**.
+   events `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.PENDING`, `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.DECLINED`
+   and `PAYMENT.CAPTURE.REFUNDED`. Enter its **Webhook ID**.
 
 PayPal takes the money only when the customer comes back to wsctl. Who closes the window before that has not paid.
 
 PayPal refuses an invoice number that it has seen before. Two installations on one account, or an installation that was set
-up anew, need different prefixes for their invoices. It takes Hungarian forints, Japanese yen and Taiwan dollars in whole
+up anew, need different formats for their invoice numbers. It takes Hungarian forints, Japanese yen and Taiwan dollars in whole
 units only.
 
 ### Bank transfer
 
 Write the instructions in every language that your customers read: bank, account holder, account number. The customer sees
 them with the amount and the number of the invoice, which they give with the transfer. When the money is there, staff open
-the invoice and choose **Enter a payment**. wsctl does not read statements of accounts.
+the invoice and choose **Enter a payment**. If one transfer is for several invoices, note it from the page of the customer with
+**Note a payment**. wsctl does not read statements of accounts.
 
 ### If notifications do not arrive
 

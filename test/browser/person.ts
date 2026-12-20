@@ -1,6 +1,6 @@
 /** Someone with a browser, who notices what is wrong with a page. */
 import { AxeBuilder } from "@axe-core/playwright";
-import { Array, Effect, pipe, String } from "effect";
+import { Array, Effect, pipe, Schedule, String } from "effect";
 import { type Browser, type BrowserContext, type BrowserContextOptions, chromium, type Page } from "playwright-core";
 
 export const asked = <A>(ask: () => Promise<A>) => Effect.promise(ask);
@@ -43,7 +43,8 @@ const isFocusable = String.includes('tabindex="0"');
 
 /** What keeps people from using a page: what is not accessible, and what does not fit on a small screen. It stays narrow. */
 export const obstacles = Effect.fn("obstacles")(function* (page: Page) {
-  const { violations } = yield* asked(() => new AxeBuilder({ page }).analyze());
+  // What a frame shows is looked at as a page of its own, or is a mail, in which no script runs.
+  const { violations } = yield* asked(() => new AxeBuilder({ page }).options({ iframes: false }).analyze());
   // The name of an icon that the font lacks is drawn as a word, which is wider than any icon.
   const words = yield* asked(() =>
     page
@@ -52,7 +53,11 @@ export const obstacles = Effect.fn("obstacles")(function* (page: Page) {
       .evaluateAll((all) => all.flatMap((icon) => (icon.scrollWidth > icon.clientWidth + 1 ? [icon.textContent] : []))),
   );
   yield* asked(() => page.setViewportSize(narrow));
-  const overflow = yield* asked(() => page.evaluate("document.documentElement.scrollWidth > window.innerWidth"));
+  // Charts and the frame of a page take their width from what a script measures once the screen has changed, so only
+  // what stays too wide for a while does not fit.
+  const overflow = yield* asked(() => page.evaluate("document.documentElement.scrollWidth > window.innerWidth")).pipe(
+    Effect.repeat({ while: (isTooWide) => isTooWide === true, schedule: Schedule.spaced("50 millis"), times: 20 }),
+  );
   return [
     ...Array.flatMap(violations, ({ help, id, nodes }) =>
       pipe(

@@ -3,19 +3,21 @@ import { Button, LinkButton } from "@nmnmcc/material/Button";
 import { Checkbox } from "@nmnmcc/material/Checkbox";
 import { Icon } from "@nmnmcc/material/Icon";
 import { IconButton } from "@nmnmcc/material/IconButton";
+import { RadioGroup } from "@nmnmcc/material/Radio";
 import { Ripple } from "@nmnmcc/material/Ripple";
+import { SegmentedButton } from "@nmnmcc/material/SegmentedButton";
 import { TextField, type TextFieldOptions } from "@nmnmcc/material/TextField";
 import { Array, type DateTime, Match, Option, pipe, Predicate, Redacted, String, Struct } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import * as Amount from "#domain/Amount";
+import type { FileLimits } from "#domain/Files";
 import { endonyms, Language } from "#domain/Language";
 import type { Currency } from "#domain/Money";
 import { strengthOf } from "#domain/Password";
 import { noNumber, type Problem, unreadableNumber } from "#domain/Problem";
 import * as Rate from "#domain/Rate";
-import { maxAttachments } from "#domain/Support";
 import type { InEach } from "#domain/Translated";
 
 import { Choice, type Offer } from "./Choice.ts";
@@ -24,6 +26,7 @@ import * as Form from "./Form.ts";
 import { Secret } from "./Secret.ts";
 import { Outcome, type Submission, Submit } from "./Submission.ts";
 import type { Wording } from "./Words.ts";
+import { type Ready, Writing } from "./Writing.ts";
 
 /** What a form gives to whoever draws it. */
 export interface Parts<Whole> {
@@ -203,13 +206,13 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
   const changesBeside = (icon: string, label: string, next: Whole, isPossible = true) =>
     form.changes(IconButton(h, { icon, ariaLabel: label, softDisabled: !isPossible }), next);
 
-  /** A sheet to write on. It belongs to the page, which knows where the cursor is. */
-  const writing = (
+  /** A sheet to write on. What is above it has its label, and knows where the cursor is. */
+  const sheet = (
     cell: Form.Cell<string, Whole>,
     options: Labelled & { readonly rows?: number },
     control: Html.H<M>["textarea"],
   ) => {
-    const { hint, label, problem } = about(cell.path, options, true);
+    const { hint, isRequired, problem } = about(cell.path, options, form.isRequired(cell, ""));
     const note = problem ?? hint;
     const noteId = form.id(`${cell.path}-note`);
     return h.div
@@ -219,8 +222,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
         form.lines(
           control.attrs({
             name: cell.path,
-            placeholder: label,
-            "aria-label": label,
+            required: isRequired ? "" : undefined,
             "aria-invalid": problem === undefined ? undefined : "true",
             "aria-describedby": note === undefined ? undefined : noteId,
             rows: `${options.rows ?? 6}`,
@@ -235,12 +237,23 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
       );
   };
 
-  /** Files to send, and what else can be done with them here. */
-  const files = (enclosures: Form.Cell<Enclosures, Whole>, also?: string) => {
+  /** Where files are added. If there is room for one only, the next one takes its place. */
+  const roomFor = (enclosures: Form.Cell<Enclosures, Whole>): Form.Cell<ReadonlyArray<File>, Whole> => {
+    const all = Form.at(enclosures, "files");
+    return enclosures.value.limits.most === 1
+      ? { ...all, value: [], set: (files) => all.set(Array.takeRight(files, 1)) }
+      : all;
+  };
+
+  /** The files that were chosen, with what is wrong with them, and the button for more. */
+  const choosing = (
+    enclosures: Form.Cell<Enclosures, Whole>,
+    { hint, label }: { readonly label: string; readonly hint: string },
+  ) => {
     const { files: added, limits } = enclosures.value;
     const chosen = Form.at(enclosures, "files");
-    const idOf = (name: string) => form.id(`${chosen.path}-${name}`);
-    const tooMany = said(problemOfAll(added));
+    const hintId = form.id(`${chosen.path}-hint`);
+    const tooMany = said(problemOfAll(added, limits));
     const problems = Array.map(added, (file) => said(problemOf(file, limits)));
     const isWrong = tooMany !== undefined || Array.some(problems, Predicate.isNotUndefined);
     return h.div.class("stack").children(
@@ -262,50 +275,80 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
         h.label.class("attach md-interactive md-focus-ring-within").children(
           Ripple(h),
           Icon(h, "attach_file"),
-          h.span(common.files.add),
+          h.span(label),
           form.files(
             h.input.class("hidden").attrs({
-              accept: Array.join(limits.types, ","),
-              "aria-describedby": idOf("hint"),
+              accept: limits.types === null ? undefined : Array.join(limits.types, ","),
+              "aria-describedby": hintId,
               "aria-invalid": isWrong ? "true" : undefined,
             }),
-            chosen,
+            roomFor(enclosures),
           ),
         ),
-        h.p
-          .class("group-hint")
-          .id(idOf("hint"))
-          .children(
-            common.files.hint(
-              format.number(maxAttachments),
-              format.fileSize(limits.megabytes * 2 ** 20),
-              format.list(limits.types),
-            ),
-            also !== undefined && ` ${also}`,
-          ),
+        h.p.class("group-hint").id(hintId).children(hint),
       ),
     );
   };
 
-  /** What someone writes, with files. Those can also be dropped on it, and a picture can be pasted into the text. */
-  const message = (
+  /** How many files can be sent, and of which kind. */
+  const roomIn = ({ megabytes, most, types }: FileLimits): string => {
+    const largest = format.fileSize(megabytes * 2 ** 20);
+    return most === 1
+      ? common.files.one(largest)
+      : common.files.hint(format.number(most), largest, format.list(types ?? []));
+  };
+
+  /**
+   * A text with the marks of Markdown, with buttons for them and for texts
+   * that are ready. If it can have files, those can also be dropped on it, and
+   * a picture can be pasted into the text.
+   */
+  const writing = (
     cell: Form.Cell<string, Whole>,
-    enclosures: Form.Cell<Enclosures, Whole>,
     {
-      control,
+      enclosures,
+      isOwn,
+      lang,
+      ready = [],
       ...options
     }: Labelled & {
       readonly rows?: number;
-      /** The element to write in, for a page that has to know where the cursor is. */
-      readonly control?: Html.H<M>["textarea"];
+      /** Whether it is a text of the operator, whose links can be followed. */
+      readonly isOwn: boolean;
+      readonly lang?: Language | undefined;
+      readonly ready?: ReadonlyArray<Ready>;
+      readonly enclosures?: Form.Cell<Enclosures, Whole>;
     },
-  ) =>
-    form
-      .receives(h.div.class("stack"), Form.at(enclosures, "files"))
-      .children(
-        control === undefined ? area(cell, options) : writing(cell, options, control),
-        files(enclosures, common.files.drop),
-      );
+  ) => {
+    const sheets = Writing(h, words, form, cell, {
+      label: options.label,
+      isOwn,
+      lang,
+      ready,
+      field: (control) => sheet(cell, options, control),
+    });
+    return enclosures === undefined
+      ? sheets
+      : form.receives(h.div.class("stack"), roomFor(enclosures)).children(
+          sheets,
+          choosing(enclosures, {
+            label: common.files.add,
+            hint: `${roomIn(enclosures.value.limits)} ${common.files.drop}`,
+          }),
+        );
+  };
+
+  /** Nothing but files, with a name if they are not a part of something that has one. */
+  const files = (enclosures: Form.Cell<Enclosures, Whole>, options?: Labelled) => {
+    const { limits } = enclosures.value;
+    const room = choosing(enclosures, {
+      label: limits.most === 1 ? common.files.choose : common.files.add,
+      hint: roomIn(limits),
+    });
+    return form
+      .receives(h.div, roomFor(enclosures))
+      .children(options === undefined ? room : group(enclosures.path, options, room));
+  };
 
   /** Each line is an entry of its own. */
   const lines = (cell: Form.Cell<ReadonlyArray<string>, Whole>, options: Texted & { readonly rows?: number }) =>
@@ -348,27 +391,34 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
   /** A text that the operator writes in as many languages as wanted, first in the one that others get as well. */
   const translated = (
     cell: Form.Cell<InEach<string>, Whole>,
-    { rows, ...options }: Labelled & { readonly rows?: number },
+    {
+      markdown,
+      rows,
+      ...options
+    }: Labelled & {
+      readonly rows?: number;
+      /** Its marks of Markdown are drawn. These are the texts that can be put into it, besides the marks. */
+      readonly markdown?: ReadonlyArray<Ready>;
+    },
   ) => {
     const isRequired = form.isRequired(cell, {});
-    const inLanguage = (language: Language, labelled: Labelled, isNeeded: boolean) =>
-      h.div
+    const inLanguage = (language: Language, labelled: Labelled, isNeeded: boolean) => {
+      const each: Form.Cell<string, Whole> = {
+        path: `${cell.path}.${language}`,
+        value: cell.value[language] ?? "",
+        // A language without a text is left out.
+        set: (next) =>
+          cell.set(next === "" ? Struct.omit(cell.value, [language]) : { ...cell.value, [language]: next }),
+      };
+      return h.div
         .key(language)
         .attr("lang", language)
         .children(
-          plainly(
-            {
-              path: `${cell.path}.${language}`,
-              value: cell.value[language] ?? "",
-              // A language without a text is left out.
-              set: (next) =>
-                cell.set(next === "" ? Struct.omit(cell.value, [language]) : { ...cell.value, [language]: next }),
-            },
-            labelled,
-            isNeeded,
-            rows === undefined ? { type: "text" } : { multiline: true, rows },
-          ),
+          rows !== undefined && markdown !== undefined
+            ? writing(each, { ...labelled, rows, isOwn: true, lang: language, ready: markdown })
+            : plainly(each, labelled, isNeeded, rows === undefined ? { type: "text" } : { multiline: true, rows }),
         );
+    };
     /** Those that have a text already, as it is not to be seen before one opens them. */
     const others = pipe(
       Struct.keys(cell.value),
@@ -401,12 +451,15 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
       add,
       blank,
       entry,
+      isOrdered,
       ...options
     }: Labelled & {
       /** What the button says that adds one. */
       readonly add: string;
       readonly blank: A;
       readonly entry: (cell: Form.Cell<A, Whole>) => C;
+      /** Whether it matters which of them comes first. */
+      readonly isOrdered?: boolean;
     },
   ) =>
     group(
@@ -418,9 +471,20 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
           .class("entry")
           .children(
             h.div.class("entry-fields").children(entry(each)),
-            changesBeside("arrow_upward", common.moveUp, Form.moved(cell, index, -1), index > 0),
-            changesBeside("arrow_downward", common.moveDown, Form.moved(cell, index, 1), index < cell.value.length - 1),
-            changesBeside("delete", common.remove, Form.removed(cell, index)),
+            h.div
+              .class("entry-changes")
+              .children(
+                isOrdered === true && [
+                  changesBeside("arrow_upward", common.moveUp, Form.moved(cell, index, -1), index > 0),
+                  changesBeside(
+                    "arrow_downward",
+                    common.moveDown,
+                    Form.moved(cell, index, 1),
+                    index < cell.value.length - 1,
+                  ),
+                ],
+                changesBeside("delete", common.remove, Form.removed(cell, index)),
+              ),
           ),
       ),
       h.div(changes(add, Form.added(cell, blank), "add")),
@@ -484,7 +548,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
   const series = <A>(
     cell: Form.Cell<ReadonlyArray<A>, Whole>,
     { read, show }: Form.Notation<A>,
-    { none, ...options }: Labelled & { readonly none?: string },
+    { none, unit, ...options }: Counted,
   ) =>
     inNotation(
       cell,
@@ -501,7 +565,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
       },
       { ...options, hint: options.hint ?? (Array.isReadonlyArrayEmpty(cell.value) ? none : undefined) },
       form.isRequired(cell, []),
-      { type: "text", placeholder: none },
+      { type: "text", placeholder: none, suffix: unit },
     );
 
   /** A number in the notation of the reader, with what it counts behind it. */
@@ -604,6 +668,74 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     );
   };
 
+  /** A control that a page draws itself. It learns what is wrong with each part of what it changes. */
+  const drawn = <A>(
+    { path }: Form.Cell<A, Whole>,
+    draw: (
+      within: Html.H<Form.Change<Whole>>,
+      tell: Form.Tell<Whole>,
+      problemOf: (part: string) => string | null,
+    ) => ReturnType<Form.Draw<Whole>>,
+  ) =>
+    form.control(h, path === "" ? "whole" : path, (within, tell) =>
+      draw(within, tell, (part) => said(form.problem(path === "" ? part : `${path}.${part}`)) ?? null),
+    );
+
+  /** The form with the choice that a control names. */
+  const choose = <A extends string>(
+    cell: Form.Cell<A, Whole>,
+    options: Offered<A>["options"],
+    picked: string | undefined,
+  ): Whole =>
+    pipe(
+      options,
+      Array.findFirst(({ value }) => value === picked),
+      Option.match({ onNone: () => cell.set(cell.value), onSome: ({ value }) => cell.set(value) }),
+    );
+
+  /** Something that can be done without. Whoever switches it on sees what it needs. */
+  const switched = <A, C extends View.Content<M, any>>(
+    { path, set, value }: Form.Cell<A | null, Whole>,
+    { start, ...options }: Labelled & { readonly start: A },
+    needs: (cell: Form.Cell<A, Whole>) => C,
+  ) =>
+    h.div.children(
+      checkbox({ path: `${path}-isOn`, value: value !== null, set: (isOn) => set(isOn ? start : null) }, options),
+      value !== null && h.div.class("switched-needs").children(needs({ path, value, set })),
+    );
+
+  /** A choice of one among few, all of which are seen, as the fields below depend on it. */
+  const radios = <A extends string>(cell: Form.Cell<A, Whole>, { hint, label, options }: Offered<A>) =>
+    h.div.class("group").children(
+      h.p.class("group-label").attr("aria-hidden", "true").children(label),
+      form.control(h, cell.path, (within, tell) =>
+        RadioGroup(within, {
+          label,
+          orientation: "horizontal",
+          items: options,
+          value: cell.value,
+          onPick: (picked) => tell(choose(cell, options, picked)),
+        }),
+      ),
+      hint !== undefined && h.p.class("group-hint").children(hint),
+    );
+
+  /** The same in one button, for two or three short names. */
+  const segments = <A extends string>(cell: Form.Cell<A, Whole>, { hint, label, options }: Offered<A>) =>
+    h.div.class("group").children(
+      h.p.class("group-label").attr("aria-hidden", "true").children(label),
+      form.control(h, cell.path, (within, tell) =>
+        SegmentedButton(within, {
+          ariaLabel: label,
+          required: true,
+          segments: options,
+          value: [cell.value],
+          onChange: ([picked]) => tell(choose(cell, options, picked)),
+        }),
+      ),
+      hint !== undefined && h.p.class("group-hint").children(hint),
+    );
+
   const around =
     (look: string) =>
     <C extends View.Children<M>>(...children: C) => {
@@ -625,6 +757,8 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     form: around("form"),
     /** A long form, around the sections that it has. */
     sections: around("stack stack-l"),
+    /** A form whose groups are cards, beside each other where there is room. */
+    sheet: around("form form-sheet"),
     /** Sends the form, and says what went wrong. */
     submit: (label: string) =>
       h.div.class("stack").children(Outcome(h, words, form.submission), Submit(h, label, form.submission)),
@@ -649,8 +783,8 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     text,
     optionalText,
     area,
-    files: (enclosures: Form.Cell<Enclosures, Whole>) => files(enclosures),
-    message,
+    files,
+    writing,
     lines,
     translated,
     entries,
@@ -666,9 +800,13 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     secret,
     series,
     /** Whole numbers in one line, with spaces or commas between them. */
-    integers: (cell: Form.Cell<ReadonlyArray<number>, Whole>, options: Labelled & { readonly none?: string }) =>
+    integers: (cell: Form.Cell<ReadonlyArray<number>, Whole>, options: Counted) =>
       series(cell, { ...integers, show: format.decimal }, options),
     checkbox,
+    drawn,
+    switched,
+    radios,
+    segments,
     integer: written(integers, noNumber),
     optionalInteger: written(optionally(integers), null),
     /** A number with any decimals, such as an exchange rate. */

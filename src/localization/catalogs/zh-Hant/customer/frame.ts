@@ -10,6 +10,20 @@ export const frame: CustomerTexts["frame"] = {
   },
   terms: "服務條款",
   switchAccount: "切換帳戶",
+  privacy: "隱私權政策",
+  others: {
+    title: "其他廠商的服務",
+    text: (company: string, names: string) =>
+      `${company} 希望在這些頁面上使用 ${names}。這些服務可能會儲存 Cookie，並得知您造訪了哪些頁面。`,
+    allow: "允許",
+    decline: "拒絕",
+    choose: "隱私選項",
+  },
+  closed: {
+    title: "我們很快回來",
+    text: "頁面正在維護，暫時關閉。請您稍後再來。",
+    toOthers: "目前只有員工能看到此頁面。客戶頁面已關閉。",
+  },
   unverified: "請透過我們寄給您的連結確認您的電子郵件地址。",
   sendAgain: "重新傳送連結",
   sent: "連結已寄出。",

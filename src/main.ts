@@ -170,7 +170,7 @@ const keygen = Command.make("keygen", {}, () =>
 ).pipe(Command.withDescription("Make a key for WSCTL_SECRET_KEY"));
 
 Command.make("wsctl").pipe(
-  Command.withDescription("Billing, provisioning and support for web hosting providers"),
+  Command.withDescription("Web System Control: billing, provisioning and support for web hosting providers"),
   Command.withSubcommands([serve, migrate, install, recover, receive, keygen]),
   Command.run({ version: packageJson.version }),
   Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),

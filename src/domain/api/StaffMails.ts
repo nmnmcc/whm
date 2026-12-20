@@ -6,8 +6,8 @@ import { NotFound, Refused } from "../Errors.ts";
 import { CustomerId, EmailLogId, IncomingMailId, TemplateId } from "../Ids.ts";
 import { IncomingEntry, IncomingFilter, IncomingView } from "../Incoming.ts";
 import { Language } from "../Language.ts";
-import { StaffMailEntry, StaffMailView } from "../Mail.ts";
-import { Mailed, Mailing } from "../Mailings.ts";
+import { StaffMailEntry, StaffMailFilter, StaffMailView } from "../Mail.ts";
+import { Mailed, Mailing, Meant, Reach } from "../Mailings.ts";
 import { Draft } from "../Message.ts";
 import { Page } from "../Page.ts";
 import {
@@ -55,6 +55,7 @@ export class MailTemplatesApi extends HttpApiGroup.make("mailTemplates")
       success: Schema.Array(OwnTemplateView),
       error,
     }).annotate(NeedsOfStaff, "any"),
+    HttpApiEndpoint.get("getOwn", "/own-mail-templates/:id", { params: own, success: OwnTemplateView, error }),
     HttpApiEndpoint.post("add", "/own-mail-templates", { payload: OwnTemplateInput, success: TemplateId, error }),
     HttpApiEndpoint.put("edit", "/own-mail-templates/:id", { params: own, payload: OwnTemplateEdit, error }),
     HttpApiEndpoint.delete("remove", "/own-mail-templates/:id", { params: own, error }),
@@ -75,8 +76,8 @@ export class MailTemplatesApi extends HttpApiGroup.make("mailTemplates")
 export class MailingsApi extends HttpApiGroup.make("mailings")
   .add(
     HttpApiEndpoint.post("send", "/mailings", { payload: Mailing, success: Mailed, error }),
-    /** Sends nothing, but refuses what could not be sent. */
-    HttpApiEndpoint.post("count", "/mailings/count", { payload: Mailing, success: Mailed, error }).annotate(
+    /** Sends nothing. It says who would get it. */
+    HttpApiEndpoint.post("count", "/mailings/count", { payload: Meant, success: Reach, error }).annotate(
       isHarmless,
       true,
     ),
@@ -90,7 +91,7 @@ const customer = { customerId: CustomerId };
 
 export class MailLogApi extends HttpApiGroup.make("mailLog")
   .add(
-    HttpApiEndpoint.get("list", "/mails", { query, success: Page(StaffMailEntry), error }),
+    HttpApiEndpoint.get("list", "/mails", { query: StaffMailFilter, success: Page(StaffMailEntry), error }),
     HttpApiEndpoint.get("get", "/mails/:id", { params: { id: EmailLogId }, success: StaffMailView, error }),
     HttpApiEndpoint.get("ofCustomer", "/customers/:customerId/mails", {
       params: customer,

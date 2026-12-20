@@ -7,8 +7,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { shared } from "#components/SharedClient";
-import { Moment } from "#components/Show";
-import { Table } from "#components/Table";
+import { Empty } from "#components/Show";
 import { Words } from "#components/Words";
 import { CustomerEdit } from "#domain/Accounts";
 import { CustomerId } from "#domain/Ids";
@@ -19,7 +18,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { activityText } from "../logs/ActivityText.ts";
-import { Whoever } from "../logs/Whoever.ts";
+import { Days, LogLine } from "../logs/Log.ts";
 import { CustomerPage, GetCustomer } from "./Frame.ts";
 import { ListGroups } from "./Groups.ts";
 import { ProfileInputs } from "./ProfileInputs.ts";
@@ -67,21 +66,23 @@ export const CustomerProfile = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const own = texts.customers.fields;
-      const { activities: log, when } = texts.logs;
+      const { activities: log } = texts.logs;
+      const { actorKind } = words.messages.vocabulary;
 
       const consents = h.section.class("stack").children(
         h.h2(own.consents),
         Loaded(h, words, h.queries.consents, (entries) =>
-          Table(h, words, {
-            rows: entries,
-            key: ({ id }) => id,
-            empty: own.noConsents,
-            columns: [
-              { name: log.what, cell: ({ activity }) => activityText(h.reads, activity) },
-              { name: log.who, cell: (entry) => Whoever(h, h.reads, entry) },
-              { name: when, cell: ({ createdAt }) => Moment(h, words, createdAt) },
-            ],
-          }),
+          Array.isReadonlyArrayNonEmpty(entries)
+            ? Days(h, h.reads, entries, ({ activity, actor, createdAt, id, ip, name, program }) =>
+                LogLine(h, words, {
+                  id,
+                  title: activityText(h.reads, activity),
+                  about: [name ?? actorKind[actor], program === null ? "" : log.withKey(program), ip],
+                  createdAt,
+                  icon: "how_to_reg",
+                }),
+              )
+            : Empty(h, { icon: "how_to_reg", text: own.noConsents }),
         ),
       );
 
@@ -109,6 +110,7 @@ export const CustomerProfile = Html.component({
                   fields.checkbox(fields.cell("lateFeeExempt"), { label: own.lateFeeExempt }),
                   fields.checkbox(fields.cell("overdueExempt"), { label: own.overdueExempt }),
                   fields.checkbox(fields.cell("separateInvoices"), { label: own.separateInvoices }),
+                  fields.checkbox(fields.cell("separateLines"), { label: own.separateLines }),
                   fields.checkbox(fields.cell("noticeExempt"), {
                     label: own.noticeExempt,
                     hint: own.noticeExemptHint,

@@ -6,9 +6,12 @@ import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
+import type { Need } from "#domain/Permission";
+
 import { Doubt, Doubting } from "./Doubt.ts";
 import { explain, Failure } from "./Failure.ts";
 import type { Sender } from "./Form.ts";
+import { Rights } from "./Rights.ts";
 import { told } from "./Submission.ts";
 import { Words } from "./Words.ts";
 
@@ -48,31 +51,39 @@ const Message = UiSchema.TaggedEnum({
 
 const Events = UiSchema.TaggedEnum({ Done: { name: Schema.String } });
 
+interface Doing<Subject, R> {
+  readonly run: (name: string, subject: Subject) => Command.Command<typeof Message.Type, R>;
+  /** What it needs, if that is not what is usual on the page. Who may not do it does not find it in the menu. */
+  readonly needs: Need | undefined;
+}
+
 /** Something that can be done: how it is sent to the server for the subject of the menu. */
-export const doing =
-  <Subject, Args, Sent, R>({
-    args,
-    command,
-  }: {
-    readonly command: Sender<Args, Sent, R>;
-    readonly args: (subject: Subject) => Args;
-  }) =>
-  (name: string, subject: Subject) =>
+export const doing = <Subject, Args, Sent, R>({
+  args,
+  command,
+  needs,
+}: {
+  readonly command: Sender<Args, Sent, R>;
+  readonly args: (subject: Subject) => Args;
+  readonly needs?: Need;
+}): Doing<Subject, R> => {
+  const run = (name: string, subject: Subject) =>
     command.make(args(subject)).pipe(
       Command.match({
         onSuccess: () => Message.Done({ name }),
         onFailure: (failure) => Message.Failed({ failure }),
       }),
     );
+  return { needs, run };
+};
 
-type Doing<Subject, R> = (name: string, subject: Subject) => Command.Command<typeof Message.Type, R>;
-
-export const make = <Subject, SubjectCode, R>(
+export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string, unknown>>>(
   name: string,
   subject: Schema.Codec<Subject, SubjectCode>,
-  commands: Readonly<Record<string, Doing<Subject, R>>>,
-) =>
-  Html.component({
+  commands: { readonly [Name in keyof Needs]: Doing<Subject, Needs[Name]> },
+) => {
+  const known: Readonly<Record<string, Doing<Subject, Needs[keyof Needs]>>> = commands;
+  return Html.component({
     name,
     props: Schema.Struct({
       subject,
@@ -87,15 +98,15 @@ export const make = <Subject, SubjectCode, R>(
     }),
     message: Message,
     events: Events,
-    reads: { words: Words },
+    reads: { words: Words, rights: Rights },
   }).make({
     init: () => ({ isOpen: false, asked: null }),
     update: ($, message) => {
       const { entries, subject: whom } = $.props;
       const start = (which: string) =>
-        Option.match(Record.get(commands, which), {
+        Option.match(Record.get(known, which), {
           onNone: () => $.evolve({ asked: () => null }),
-          onSome: (run) => $.evolve({ asked: () => null }).run(run(which, whom)),
+          onSome: ({ run }) => $.evolve({ asked: () => null }).run(run(which, whom)),
         });
       return Message.match(message, {
         Asked: ({ isOpen }) => $.evolve({ isOpen: () => isOpen }),
@@ -114,12 +125,17 @@ export const make = <Subject, SubjectCode, R>(
       });
     },
     view: (h, { asked, isOpen }) => {
-      const { words } = h.reads;
-      const { entries, label = words.messages.common.more } = h.props;
+      const { rights, words } = h.reads;
+      const { label = words.messages.common.more } = h.props;
+      const entries = Array.filter(
+        h.props.entries,
+        (entry) => !("name" in entry) || rights.may(known[entry.name]?.needs),
+      );
+      if (Array.isReadonlyArrayEmpty(entries)) return h.span.attr("hidden", "");
       const inQuestion = Option.flatMap(
         Option.flatMap(Option.fromNullishOr(asked), (which) => doneBy(entries, which)),
         ({ doubt, isBad = false, label: what }) =>
-          Option.map(Option.fromUndefinedOr(doubt), (known) => ({ doubt: known, isBad, label: what })),
+          Option.map(Option.fromUndefinedOr(doubt), (asking) => ({ doubt: asking, isBad, label: what })),
       );
       return Menu(h, {
         props: {
@@ -166,3 +182,4 @@ export const make = <Subject, SubjectCode, R>(
       });
     },
   });
+};

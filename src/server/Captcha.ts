@@ -26,6 +26,7 @@ import { OptionalLine } from "#domain/Text";
 import { columns } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import type { Admitted } from "./http/Policy.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { exchange, Http, isSuccess, json } from "./modules/Http.ts";
@@ -65,8 +66,16 @@ const stored = Effect.gen(function* () {
   });
 });
 
-/** Which services the pages load scripts from. */
-export const kind = Effect.map(stored, ({ kind: chosen }) => chosen);
+/** A service that shows people that wsctl asks whether they are one has its script, frames and requests. */
+const hostsOf = {
+  hcaptcha: ["https://hcaptcha.com", "https://*.hcaptcha.com"],
+  turnstile: ["https://challenges.cloudflare.com"],
+  work: [],
+  none: [],
+} satisfies Record<CaptchaKind, ReadonlyArray<string>>;
+
+/** What the pages let in for the service that is chosen. */
+export const admitted = Effect.map(stored, ({ kind }): Admitted => ({ hosts: hostsOf[kind], isStyled: false }));
 
 export const view = Effect.map(stored, ({ sealed, ...shown }) => ({ ...shown, hasSecret: sealed !== null }));
 

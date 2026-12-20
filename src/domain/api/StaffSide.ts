@@ -9,6 +9,7 @@ import { StaffDocumentsApi } from "./Documents.ts";
 import { EntranceApi } from "./Entrance.ts";
 import { IdentityProvidersApi } from "./Identities.ts";
 import { LogsApi, OverviewApi } from "./Logs.ts";
+import { LookApi } from "./Look.ts";
 import { PlacesApi } from "./Places.ts";
 import { ReportsApi } from "./Reports.ts";
 import { SetupApi } from "./Setup.ts";
@@ -47,7 +48,16 @@ export class StaffSide extends HttpApi.make("staff")
     StaffContentApi,
   )
   .add(StaffBillingApi, StaffAffiliatesApi, LogsApi, OverviewApi)
-  .add(StaffOrdersApi, StaffServicesApi, StaffDomainsApi, CatalogApi, SetupApi, IdentityProvidersApi, ApplicationsApi)
+  .add(
+    StaffOrdersApi,
+    StaffServicesApi,
+    StaffDomainsApi,
+    CatalogApi,
+    SetupApi,
+    LookApi,
+    IdentityProvidersApi,
+    ApplicationsApi,
+  )
   .middleware(SameOrigin)
   .middleware(HttpApiMiddleware.ProblemDetails)
   .prefix("/api") {}

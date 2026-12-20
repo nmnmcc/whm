@@ -1,31 +1,40 @@
-/** What a page may load and do. Only what comes from the site itself, and nothing that is written into the page. */
+/** What a page may load and do. */
 import { Array, pipe, Record } from "effect";
 
-import type { CaptchaKind } from "#domain/Captcha";
+/** What the operator lets in besides the site itself: hosts of other makers, and styles that their scripts write. */
+export interface Admitted {
+  readonly hosts: ReadonlyArray<string>;
+  readonly isStyled: boolean;
+}
 
-/** A service that shows people that wsctl asks whether they are one has its script, frames and requests. */
-const servicesOf = {
-  hcaptcha: ["https://hcaptcha.com", "https://*.hcaptcha.com"],
-  turnstile: ["https://challenges.cloudflare.com"],
-  work: [],
-  none: [],
-} satisfies Record<CaptchaKind, ReadonlyArray<string>>;
+export const nobody: Admitted = { hosts: [], isStyled: false };
 
-export const policy = (vite: URL | null, captcha: CaptchaKind): string => {
+/** What both admit. */
+export const alongside = (one: Admitted, other: Admitted): Admitted => ({
+  hosts: [...one.hosts, ...other.hosts],
+  isStyled: one.isStyled || other.isStyled,
+});
+
+/**
+ * Only what comes from the site itself and from the hosts that are admitted, and nothing that is written into the page.
+ */
+export const policy = (vite: URL | null, { hosts, isStyled }: Admitted): string => {
   const own = vite === null ? "'self'" : `'self' ${vite.origin}`;
-  const service = Array.join(servicesOf[captcha], " ");
-  const withService = (sources: string) => (service === "" ? sources : `${sources} ${service}`);
+  const and = (sources: string) => Array.join([sources, ...hosts], " ");
   const directives = {
     "default-src": "'none'",
-    "script-src": withService(own),
+    "script-src": and(own),
     // Vite puts styles into the page when one of them is edited.
-    "style-src": withService(vite === null ? own : `${own} 'unsafe-inline'`),
+    "style-src": and(vite === null && !isStyled ? own : `${own} 'unsafe-inline'`),
     "style-src-attr": "'unsafe-inline'",
-    "img-src": own,
-    "font-src": own,
-    "connect-src": withService(vite === null ? own : `${own} ws://${vite.host}`),
-    "frame-src": service === "" ? "'none'" : service,
+    "img-src": and(own),
+    "font-src": and(own),
+    "manifest-src": "'self'",
+    "connect-src": and(vite === null ? own : `${own} ws://${vite.host}`),
     "form-action": "'self'",
+    // A page may only show a document that is written into it, and what the hosts show.
+    "frame-src": and("'self'"),
+    "media-src": Array.isReadonlyArrayNonEmpty(hosts) ? Array.join(hosts, " ") : "'none'",
     "frame-ancestors": "'none'",
     "base-uri": "'none'",
   };

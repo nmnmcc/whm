@@ -6,7 +6,7 @@ import { Language } from "./Language.ts";
 import { GatewayName } from "./Modules.ts";
 import { includes, Permission } from "./Permission.ts";
 import { CountryCode, CurrencyCode, Email } from "./Text.ts";
-import { ContactPermission, StaffNotice } from "./Vocabulary.ts";
+import { AfterAnswer, ContactPermission, StaffNotice } from "./Vocabulary.ts";
 
 /** The two sides of wsctl, each with its own people and its own form to sign in. */
 export const Realm = Schema.Literals(["customer", "staff"]);
@@ -24,6 +24,8 @@ export const StaffSession = Schema.Struct({
   notices: Schema.Array(StaffNotice),
   /** Whether they have to set up a second step before anything else. */
   needsSecondStep: Schema.Boolean,
+  signature: Schema.String,
+  afterAnswer: AfterAnswer,
 });
 export type StaffSession = typeof StaffSession.Type;
 
@@ -84,7 +86,10 @@ export const includesAll = <P extends string>(permissions: ReadonlyArray<P>, nee
  */
 export type CustomerNeed = ContactPermission | "any" | "owner" | "self";
 
-/** Whether someone in an account may do what needs `needed`. Staff who act for it count as its owner, but not as a person. */
+/**
+ * Whether someone in an account may do what needs `needed`. Staff who act for it
+ * count as its owner, but not as a person.
+ */
 export const mayAccess = ({ as, permissions }: CustomerSession, needed: CustomerNeed): boolean =>
   needed === "self"
     ? as._tag !== "Staff"

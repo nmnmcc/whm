@@ -2,10 +2,21 @@
 import { Schema } from "effect";
 
 import { Activity } from "./Activity.ts";
-import { ActivityId, AdminId, CustomerId, FailureId, ModuleLogId, UserId } from "./Ids.ts";
+import {
+  ActivityId,
+  AdminId,
+  CustomerId,
+  DomainId,
+  FailureId,
+  InvoiceId,
+  MailAccountId,
+  ModuleLogId,
+  ServiceId,
+  UserId,
+} from "./Ids.ts";
 import { Task, Trouble } from "./Job.ts";
 import { CustomerName, UserName } from "./Reference.ts";
-import { Line } from "./Text.ts";
+import { Line, OptionalLine } from "./Text.ts";
 import { ActorKind } from "./Vocabulary.ts";
 
 export const ActivityEntry = Schema.Struct({
@@ -27,6 +38,7 @@ export type ActivityEntry = typeof ActivityEntry.Type;
 
 export const ActivityFilter = Schema.Struct({
   customerId: Schema.optionalKey(CustomerId),
+  actor: Schema.optionalKey(ActorKind),
   /** Only what this administrator did. */
   adminId: Schema.optionalKey(AdminId),
   /** Only what programs did with the key of this name. */
@@ -50,6 +62,8 @@ export const ModuleLogEntry = Schema.Struct({
 export type ModuleLogEntry = typeof ModuleLogEntry.Type;
 
 export const ModuleLogFilter = Schema.Struct({
+  /** Part of what was done, asked or answered, such as a domain name. */
+  search: Schema.optionalKey(OptionalLine),
   module: Schema.optionalKey(Line),
   /** Without this, calls that succeeded are listed too. */
   only: Schema.optionalKey(Schema.Literal("failed")),
@@ -57,12 +71,23 @@ export const ModuleLogFilter = Schema.Struct({
 });
 export type ModuleLogFilter = typeof ModuleLogFilter.Type;
 
+/** The record that a job is about. */
+export const Matter = Schema.TaggedUnion({
+  Service: { id: ServiceId },
+  Domain: { id: DomainId },
+  Invoice: { id: InvoiceId },
+  Customer: { id: CustomerId },
+  MailAccount: { id: MailAccountId },
+});
+export type Matter = typeof Matter.Type;
+
 /** A job that was given up. */
 export const FailureEntry = Schema.Struct({
   id: FailureId,
   task: Task,
   /** The name of a service or domain, or the number of an invoice. */
   subject: Schema.String,
+  matter: Schema.NullOr(Matter),
   trouble: Trouble,
   createdAt: Schema.DateTimeUtc,
 });

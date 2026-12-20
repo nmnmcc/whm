@@ -12,7 +12,7 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Inbound from "#server/Inbound";
 import * as Incoming from "#server/Incoming";
-import { known, operation } from "#server/Operation";
+import { inquiry, known, operation } from "#server/Operation";
 import * as Support from "#server/Support";
 
 import { addAdmin, addDepartment, answerOf, asAdmin, stored, telling } from "../support/desk.ts";
@@ -76,18 +76,18 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
       const ordered = yield* telling(send({ From: eve, Subject }, "It is mine as well."));
       assert.deepStrictEqual(ordered, ["StaffHeldMail to Staff"]);
 
-      const seenByStaff = yield* admin(Support.staffView(id));
+      const seenByStaff = yield* admin(inquiry(Support.staffView(id)));
       const held = yield* known(Effect.succeed(seenByStaff.replies[1]));
       World.isWith(held, { author: "guest", held: true, message: "It is mine as well.", sender: eve });
       World.isWith(yield* lastEntry, { id: held.mail, outcome: "held", reason: null, ticket: { id, number } });
       const key = Redacted.make(accessKey ?? "");
       const asGuest = Support.asGuest(key);
-      assert.lengthOf((yield* asGuest(Support.view(number))).replies, 1);
+      assert.lengthOf((yield* asGuest(inquiry(Support.view(number)))).replies, 1);
       assert.strictEqual((yield* lastTicket).status, "open");
 
       const letIn = yield* telling(admin(operation(Support.admit(id, held.id, { copies: true }))));
       assert.deepStrictEqual(letIn, []);
-      const shown = yield* asGuest(Support.view(number));
+      const shown = yield* asGuest(inquiry(Support.view(number)));
       assert.deepStrictEqual(
         Array.map(shown.replies, ({ name }) => name),
         [bo, eve],

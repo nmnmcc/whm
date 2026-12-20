@@ -9,13 +9,15 @@ import * as Rate from "#domain/Rate";
 import { CountryCode, Email } from "#domain/Text";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
-import { inquiry, ofAccount, operation } from "#server/Operation";
+import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Quotes from "#server/Quotes";
+import * as Rewriting from "#server/Rewriting";
 
 import * as World from "../support/world.ts";
 
 const line = (description: string, unitPrice: number, values: Partial<QuoteLine> = {}): QuoteLine => ({
   description,
+  details: "",
   quantity: 1,
   unitPrice: Amount.Amount.make(unitPrice),
   discount: Rate.zero,
@@ -27,7 +29,10 @@ const input = (recipient: QuoteInput["recipient"], values: Partial<QuoteInput> =
   recipient,
   subject: "A new shop",
   validUntil: CalendarDate.make("2025-02-14"),
+  introduction: "",
+  deposit: null,
   notes: "",
+  staffNotes: "",
   lines: [
     line("Design", 1000, { quantity: 3, discount: Rate.Rate.make(10_000) }),
     line("Launch", 500, { taxable: false }),
@@ -102,7 +107,7 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("QuoteDelivered"), 1);
       const seen = yield* view(customerId, id);
-      World.isWith(seen, { stage: "delivered", total: 3200, invoice: null });
+      World.isWith(seen, { stage: "delivered", total: 3200, invoices: [] });
       assert.deepStrictEqual(Array.map(seen.lines, Struct.get("amount")), [2700, 500]);
 
       const invoiceId = yield* accept(customerId, id);
@@ -132,7 +137,7 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       yield* refusal(operation(Quotes.send(late)), "quote_expired");
       yield* accept(customerId, last);
       // Staff may still agree.
-      yield* operation(Quotes.acceptFor(late));
+      yield* operation(Quotes.acceptFor(late, { notify: true }));
       World.isWith(yield* view(customerId, late), { stage: "accepted" });
     }),
   );
@@ -142,7 +147,7 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       const { id: customerId } = yield* World.addCustomer();
       const id = yield* delivered(customerId);
       const exits = yield* Effect.all(
-        [Effect.exit(accept(customerId, id)), Effect.exit(operation(Quotes.acceptFor(id)))],
+        [Effect.exit(accept(customerId, id)), Effect.exit(operation(Quotes.acceptFor(id, { notify: true })))],
         { concurrency: "unbounded" },
       );
       assert.strictEqual(Array.filter(exits, Exit.isSuccess).length, 1);
@@ -188,13 +193,87 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       yield* operation(Quotes.send(id));
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("QuoteDelivered"), 1);
-      yield* refusal(operation(Quotes.acceptFor(id)), "quote_without_account");
+      yield* refusal(operation(Quotes.acceptFor(id, { notify: true })), "quote_without_account");
 
       const { address, language, name } = prospect;
       const { id: customerId } = yield* World.addCustomer(name, { address, language });
       yield* operation(Quotes.edit(id, input(toCustomer(customerId))));
       const invoice = yield* World.invoiceNow(yield* accept(customerId, id));
       World.isWith(invoice, { total: 3713, tax1: 513 });
+    }),
+  );
+
+  test.effect("ask for a deposit, so that they become two invoices which are together what they cost", () =>
+    Effect.gen(function* () {
+      yield* taxed;
+      const { id: customerId } = yield* World.addCustomer("Grace", { address: prospect.address });
+      const deposit = { share: Rate.Rate.make(33_333), restAfter: 14 };
+      const lines = [
+        line("Design", 333, { quantity: 3, details: "Three drafts" }),
+        line("Launch", 501, { taxable: false }),
+      ];
+      const id = yield* delivered(customerId, { deposit, lines });
+      // 999 and 501 are divided into 333 and 167, and 666 and 334. The customer lives in Germany.
+      const seen = yield* view(customerId, id);
+      assert.deepStrictEqual(seen.deposit, {
+        ...deposit,
+        now: Amount.Amount.make(563),
+        rest: Amount.Amount.make(1127),
+      });
+
+      const first = yield* World.invoiceNow(yield* accept(customerId, id));
+      World.isWith(first, { dueOn: World.begin, subtotal: 500, tax1: 63, total: 563 });
+      const after = yield* view(customerId, id);
+      assert.deepStrictEqual(after.deposit, seen.deposit);
+      const [, second] = after.invoices;
+      const rest = yield* World.invoiceNow(yield* known(Effect.succeed(second?.id)));
+      World.isWith(rest, { dueOn: "2025-01-29", subtotal: 1000, tax1: 127, total: 1127 });
+      assert.deepStrictEqual(Array.map(first.items, Struct.get("description")), [
+        "Deposit (33,333\u00A0%): 3 × Design",
+        "Deposit (33,333\u00A0%): Launch",
+      ]);
+      assert.deepStrictEqual(Array.map(rest.items, Struct.get("description")), [
+        "Rest (66,667\u00A0%): 3 × Design",
+        "Rest (66,667\u00A0%): Launch",
+      ]);
+
+      // One invoice can take the place of both.
+      const merged = yield* World.onAccount(customerId, Rewriting.merge({ invoices: [first.id, rest.id] }));
+      assert.deepStrictEqual(Array.map((yield* view(customerId, id)).invoices, Struct.get("id")), [merged]);
+    }),
+  );
+
+  test.effect("that wait, were not wanted or were withdrawn can only be accepted once they are sent again", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const id = yield* operation(Quotes.create(input(toCustomer(customerId))));
+      yield* refusal(operation(Quotes.setBack(id, { stage: "withdrawn" })), "quote_not_sent");
+      yield* operation(Quotes.send(id));
+      yield* Effect.forEach(
+        ["on_hold", "lost", "withdrawn"] as const,
+        Effect.fnUntraced(function* (stage) {
+          yield* operation(Quotes.setBack(id, { stage }));
+          World.isWith(yield* view(customerId, id), { stage });
+          yield* refusal(accept(customerId, id), "quote_not_open");
+          yield* refusal(World.onAccount(customerId, Quotes.decline(id)), "quote_not_open");
+        }),
+      );
+      yield* operation(Quotes.send(id));
+      yield* accept(customerId, id);
+      yield* refusal(operation(Quotes.setBack(id, { stage: "lost" })), "quote_accepted");
+    }),
+  );
+
+  test.effect("are accepted by staff without a mail if they want it so, and keep what only staff know", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const id = yield* delivered(customerId, { staffNotes: "She asked for a discount", introduction: "Dear Ada" });
+      assert.notProperty(yield* view(customerId, id), "staffNotes");
+      World.isWith(yield* staffView(id), { staffNotes: "She asked for a discount", introduction: "Dear Ada" });
+      yield* operation(Quotes.acceptFor(id, { notify: false }));
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("InvoiceCreated"), 0);
+      World.isWith(yield* view(customerId, id), { stage: "accepted" });
     }),
   );
 
@@ -216,7 +295,7 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       yield* accept(customerId, id);
       const copy = yield* operation(Quotes.duplicate(id));
       const [before, after] = [yield* staffView(id), yield* staffView(copy)];
-      World.isWith(after, { stage: "draft", invoice: null, validUntil: "2025-02-14", subject: before.subject });
+      World.isWith(after, { stage: "draft", invoices: [], validUntil: "2025-02-14", subject: before.subject });
       assert.notStrictEqual(after.number, before.number);
       assert.deepStrictEqual(after.lines, before.lines);
 

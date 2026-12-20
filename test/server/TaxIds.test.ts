@@ -51,7 +51,7 @@ const shop = Effect.gen(function* () {
   yield* World.setRules({ companyCountry: "DE", companyTaxId: "DE 111 111 111", taxes: true });
   yield* addRule("DE", 19_000);
   yield* addRule("AT", 20_000);
-  yield* operation(Modules.saveAuthority({ name: "vies", enabled: true, settings: {} }));
+  yield* Modules.saveAuthority({ name: "vies", enabled: true, settings: {} });
 });
 
 const knows = (...numbers: ReadonlyArray<string>) =>
@@ -231,7 +231,7 @@ layer(World.layer, { buildPerTest: true })("The number of a company in another c
       assert.deepStrictEqual(yield* World.waiting, []);
       assert.deepStrictEqual(yield* Effect.forEach(ids, stateOf), [null, null]);
 
-      yield* operation(Modules.saveAuthority({ name: "vies", enabled: true, settings: {} }));
+      yield* Modules.saveAuthority({ name: "vies", enabled: true, settings: {} });
       yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "Go away." }));
       const job = { _tag: "TaxIds", authority: "vies" } as const;
       yield* Worker.handle(job, 1);

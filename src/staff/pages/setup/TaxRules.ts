@@ -1,15 +1,19 @@
+import { LinkButton } from "@nmnmcc/material/Button";
+import { Icon } from "@nmnmcc/material/Icon";
 import { Array, Option, pipe, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
 import { PlaceForm } from "#components/Address";
-import { Editing, Heading } from "#components/Editing";
+import { Editing } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
+import * as More from "#components/More";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
+import { Empty } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { TaxRuleId } from "#domain/Ids";
@@ -18,18 +22,13 @@ import { canFollow, TaxRuleInput, type TaxRuleView } from "#domain/TaxRules";
 import { CountryCode } from "#domain/Text";
 import { countries } from "#localization/Names";
 
-import { commands, queries } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { GetSettings } from "./Parts.ts";
+import { GetSettings, GetUnionRules, ListTaxRules } from "./Parts.ts";
 
 const group = "setup";
 
-class ListTaxRules extends UiHttpApi.QueryService<ListTaxRules>()("staff/ListTaxRules", {
-  ...queries,
-  group,
-  endpoint: "taxRules",
-}) {}
 class AddTaxRule extends UiHttpApi.CommandService<AddTaxRule>()("staff/AddTaxRule", {
   ...commands,
   group,
@@ -59,10 +58,12 @@ const EditForm = Form.about("EditForm", TaxRuleId, {
 const filled = Form.filled(TaxRuleInput);
 type Values = typeof TaxRuleInput.Encoded;
 
-const RemoveButton = Action.make("RemoveButton", TaxRuleId, {
-  command: RemoveTaxRule,
-  needs: "settings.delete",
-  args: (id) => ({ params: { id } }),
+const Menu = More.make("Menu", TaxRuleId, {
+  remove: More.doing({
+    command: RemoveTaxRule,
+    needs: "settings.delete",
+    args: (id: TaxRuleId) => ({ params: { id } }),
+  }),
 });
 
 const { TaxRules: address } = Router.navigable(StaffRoute);
@@ -78,6 +79,7 @@ export const TaxRules = Html.component({
   queries: {
     rules: { query: ListTaxRules, args: () => ({}) },
     settings: { query: GetSettings, args: () => ({}) },
+    proposal: { query: GetUnionRules, args: () => ({}) },
   },
 })
   .make({
@@ -135,7 +137,7 @@ export const TaxRules = Html.component({
           }),
           canFollow({ area, country }) &&
             fields.checkbox(fields.cell("follows"), { label: own.follows, hint: own.followsHint }),
-          fields.select(
+          fields.radios(
             {
               path: "level",
               value: level === 1 ? "1" : "2",
@@ -154,11 +156,12 @@ export const TaxRules = Html.component({
         );
       };
 
-      const placeOf = ({ area, country, id }: TaxRuleView) =>
-        country === null
-          ? own.everywhere
+      const placeOf = ({ area, country, id }: TaxRuleView) => {
+        const link = h.a.attr("href", StaffRoute.TaxRules.href({ search: { edit: id } }));
+        return country === null
+          ? link.children(own.everywhere)
           : h.div.children(
-              h.div(format.country(country)),
+              h.div(link.children(format.country(country))),
               area !== null &&
                 PlaceForm(h, {
                   key: id,
@@ -173,28 +176,45 @@ export const TaxRules = Html.component({
                     ),
                 }),
             );
-
+      };
+      const isIncomplete = Option.exists(AsyncResult.value(h.queries.proposal), (proposal) =>
+        Array.isReadonlyArrayNonEmpty(proposal.countries),
+      );
       const areOff = Option.exists(AsyncResult.value(h.queries.settings), ({ taxes }) => !taxes);
 
       return Page(h, {
         props: { title: titles.TaxRules },
         view: (page) =>
-          h.section.class("stack").children(
-            Heading(h, page.title(h.h1), {
-              label: own.add,
-              href: StaffRoute.TaxRules.href({ search: { edit: "new" } }),
+          h.section.class("stack stack-l").children(
+            Head(h, {
+              title: page.title(h.h1),
+              about: setup.hub.about.TaxRules,
+              actions: [
+                isIncomplete &&
+                  LinkButton(h, {
+                    label: own.union,
+                    icon: "euro",
+                    color: "outlined",
+                    href: StaffRoute.UnionTaxRules.href(),
+                  }),
+                LinkButton(h, {
+                  label: own.add,
+                  icon: "add",
+                  href: StaffRoute.TaxRules.href({ search: { edit: "new" } }),
+                }),
+              ],
             }),
             areOff &&
               h.p
                 .class("notice notice-warn")
                 .children(
-                  own.areOff,
-                  " ",
-                  h.a.attr("href", StaffRoute.Settings.href({ params: { section: "taxes" } })).children(own.switchOn),
+                  Icon(h, "info"),
+                  h.span(
+                    own.areOff,
+                    " ",
+                    h.a.attr("href", StaffRoute.Settings.href({ params: { section: "taxes" } })).children(own.switchOn),
+                  ),
                 ),
-            h.p
-              .class("faint")
-              .children(own.intro, " ", h.a.attr("href", StaffRoute.UnionTaxRules.href()).children(own.union)),
             Loaded(h, words, h.queries.rules, (rules) =>
               h.div.class("stack").children(
                 Editing(h, h.props.route.search.edit, rules, {
@@ -220,46 +240,55 @@ export const TaxRules = Html.component({
                       }),
                   },
                 }),
-                Table(h, words, {
-                  rows: rules,
-                  key: ({ id }) => id,
-                  columns: [
-                    {
-                      name: setup.name,
-                      cell: ({ id, name }) =>
-                        h.a
-                          .attr("href", StaffRoute.TaxRules.href({ search: { edit: id } }))
-                          .children(words.translate(name)),
-                    },
-                    { name: own.place, cell: placeOf },
-                    { name: own.level, cell: ({ level }) => levels[level] },
-                    {
-                      name: own.rate,
-                      isNumber: true,
-                      cell: ({ follows, rate }) =>
-                        h.div.children(
-                          format.rate(rate),
-                          follows && h.div.class("faint small").children(own.isFollowing),
-                        ),
-                    },
-                    {
-                      name: null,
-                      cell: ({ id, name }) =>
-                        RemoveButton(h, {
-                          key: id,
-                          props: {
-                            subject: id,
-                            label: common.remove,
-                            look: "plain",
-                            doubt: {
-                              question: catalog.question(words.translate(name)),
-                              consequence: catalog.consequence,
-                            },
+                Array.isReadonlyArrayEmpty(rules)
+                  ? Empty(h, { icon: "percent", text: own.empty })
+                  : h.div.class("stack").children(
+                      Table(h, words, {
+                        rows: rules,
+                        key: ({ id }) => id,
+                        columns: [
+                          { name: own.place, cell: placeOf },
+                          { name: setup.name, cell: ({ name }) => words.translate(name) },
+                          {
+                            name: own.rate,
+                            isNumber: true,
+                            cell: ({ follows, rate }) =>
+                              h.div.children(
+                                format.rate(rate),
+                                follows && h.div.class("faint small").children(own.isFollowing),
+                              ),
                           },
-                        }),
-                    },
-                  ],
-                }),
+                          // Nearly nobody has a second tax, and then this says nothing.
+                          ...(Array.some(rules, ({ level }) => level === 2)
+                            ? [{ name: own.level, cell: ({ level }: TaxRuleView) => levels[level] }]
+                            : []),
+                          {
+                            name: null,
+                            cell: ({ id, name }) =>
+                              Menu(h, {
+                                key: id,
+                                props: {
+                                  subject: id,
+                                  label: words.translate(name),
+                                  entries: [
+                                    {
+                                      name: "remove",
+                                      label: common.remove,
+                                      icon: "delete",
+                                      isBad: true,
+                                      doubt: {
+                                        question: catalog.question(words.translate(name)),
+                                        consequence: catalog.consequence,
+                                      },
+                                    },
+                                  ],
+                                },
+                              }),
+                          },
+                        ],
+                      }),
+                      h.p.class("faint small").children(own.intro),
+                    ),
               ),
             ),
           ),
@@ -270,6 +299,7 @@ export const TaxRules = Html.component({
     Component.provide([
       ListTaxRules.layer,
       GetSettings.layer,
+      GetUnionRules.layer,
       AddTaxRule.layer,
       EditTaxRule.layer,
       RemoveTaxRule.layer,

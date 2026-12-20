@@ -3,6 +3,12 @@ import type { Messages } from "../../Messages.ts";
 export const settings: Messages["settings"] = {
   section: {
     company: "Company",
+    look: "Look",
+    front: "Start page",
+    frame: "Menu and foot",
+    web: "Search, statistics, scripts",
+    documents: "Documents",
+    maintenance: "Maintenance",
     invoices: "Invoices",
     services: "Orders and services",
     taxes: "Taxes",
@@ -10,6 +16,7 @@ export const settings: Messages["settings"] = {
     security: "Sign-in and security",
     affiliates: "Affiliates",
     support: "Support",
+    content: "Help, news and network",
     mails: "Mails",
     automation: "Automation",
   },
@@ -35,48 +42,199 @@ export const settings: Messages["settings"] = {
     },
     timeZone: { label: "Time zone", help: "Decides when a day begins and when something is due." },
     termsUrl: { label: "Terms of service", help: "Address of the page that customers agree to when they order." },
+    privacyUrl: {
+      label: "Address of your privacy policy",
+      help: "Stands at the foot of every page, and wherever visitors are asked for their consent.",
+    },
+    brandColor: {
+      label: "Colour",
+      help: "All other colours of pages and mails follow from it, so that everything can be read by day and by night.",
+    },
+    brandPalette: {
+      label: "Shades",
+      help: "How the other colours are made from it.",
+    },
+    brandCorners: {
+      label: "Corners",
+      help: "Of buttons, cards and fields.",
+    },
+    ownStyles: {
+      label: "Style sheet of your own",
+      help: "CSS for the pages for customers, which has the last word. Staff never get it, so a mistake locks nobody out.",
+    },
+    startHeadline: {
+      label: "Headline",
+      help: "Without one, visitors are welcomed by the name of your company.",
+    },
+    startText: {
+      label: "Text",
+      help: "What you want to say first.",
+    },
+    startParts: {
+      label: "What the page has",
+      help: "From top to bottom.",
+    },
+    startPanels: {
+      label: "Your panels",
+      help: "Why one should come to you, for example, each with a link if you like.",
+    },
+    menu: {
+      label: "Menu",
+      help: "What everyone sees at the top of the pages, in this order.",
+    },
+    socialAccounts: {
+      label: "Your accounts elsewhere",
+      help: "Each stands as a sign at the foot of every page.",
+    },
+    pageHeader: {
+      label: "Text above every page",
+      help: "For customers and visitors, such as news about an offer.",
+    },
+    pageFooter: {
+      label: "Text below every page",
+      help: "Above the links at the foot.",
+    },
+    indexed: {
+      label: "Search engines may list the pages",
+      help: "Only those that everyone can read. wsctl makes a map of them for search engines.",
+    },
+    statistics: {
+      label: "Statistics",
+      help: "A service that counts visits. wsctl writes its script, and tells it of each paid order without saying who ordered.",
+    },
+    statisticsAsks: {
+      label: "Ask visitors first",
+      help: "Only those who agree are counted. Leave it on unless the service needs no consent where your customers live.",
+    },
+    ownScript: {
+      label: "A script of another maker",
+      help: "Such as that of a chat. It runs on the pages for customers, never on those of staff.",
+    },
+    websites: {
+      label: "Your websites",
+      help: "Such as https://example.com, one per line. Their pages may show prices from the store.",
+    },
+    maintenance: {
+      label: "Close the pages for customers",
+      help: "Staff who are signed in still see them. The API, mails, jobs and payments go on.",
+    },
+    maintenanceText: {
+      label: "What the pages say then",
+      help: "Without a text, wsctl asks everyone to come back later.",
+    },
+    maintenanceUrl: {
+      label: "Send everyone elsewhere",
+      help: "An address such as that of your status page. Then nobody sees the text.",
+    },
+    documentPaper: {
+      label: "Paper",
+      help: "Of invoices and quotes as PDF.",
+    },
+    documentLogoWidth: {
+      label: "Width of the logo",
+      help: "In millimetres, from 10 to 120. A logo that would be higher than 30 becomes narrower.",
+    },
+    documentHeader: {
+      label: "Text at the top",
+      help: "Beside the logo, on the first page.",
+    },
+    documentFooter: {
+      label: "Text at the foot",
+      help: "On every page, at most eight lines. Such as what the law wants on letters of your company.",
+    },
+    payTo: {
+      label: "Pay to",
+      help: "Your bank account, for example. Stands on invoices that are not paid yet.",
+    },
+    documentFileName: {
+      label: "Name of the file",
+      help: "{{number}} must be in it. It can also have {{title}}, {{date}} and {{company}}.",
+    },
+    mailsCarryDocuments: {
+      label: "Mails carry the PDF",
+      help: "Otherwise they only lead to the page with the invoice or the quote.",
+    },
 
-    invoicePrefix: { label: "Invoice number prefix", help: "Followed by a number that counts up without gaps." },
-    invoiceDaysBefore: {
-      label: "Invoice in advance (days)",
-      help: "How many days before the due date a renewal is invoiced.",
+    invoiceNumbers: {
+      label: "Invoice numbers",
+      help: "{NUMBER} stands for a number that counts up without gaps, {YEAR}, {MONTH} and {DAY} for the day of the invoice.",
+    },
+    proformaNumbers: {
+      label: "Pro forma invoices",
+      help: "If they are on, customers get a pro forma invoice with a number of its own. Once it is paid, it becomes an invoice with the next invoice number and the date of the payment.",
+    },
+    creditNoteNumbers: {
+      label: "Credit note numbers",
+      help: "A credit note takes back an invoice or a part of it. Issued invoices themselves never change.",
+    },
+    debitNoteNumbers: {
+      label: "Debit note numbers",
+      help: "A debit note adds something to an invoice, such as a late fee.",
+    },
+    invoiceDaysBefore: { label: "Invoice renewals", help: "So that there is time to pay them." },
+    invoiceDaysFor: {
+      label: "Invoice in advance, by cycle",
+      help: "Leave a field empty to use the number of days above. Customers who pay yearly often want more time.",
+    },
+    onlyOneUnpaid: {
+      label: "One unpaid invoice at a time",
+      help: "A service is not invoiced again while an earlier invoice for it is unpaid. What was missed follows one period a day. Otherwise, each period is invoiced when it is due.",
     },
     remindDaysBefore: {
-      label: "Payment reminder (days)",
-      help: "How many days before the due date a reminder is sent for an unpaid invoice. Leave it empty to send none.",
+      label: "Remind before the due date",
+      help: "A mail reminds of an invoice that is still unpaid.",
     },
     overdueNoticeDays: {
-      label: "Overdue notices (days)",
-      help: "How many days after the due date notices are sent, such as 1, 3 and 7. Saved payment methods are charged again on these days.",
+      label: "Overdue notices",
+      help: "On each of these days, such as 1, 3 and 7, a notice is sent and a saved payment method is charged again. Without any day, nothing is sent.",
     },
     applyCredit: {
       label: "Pay with credit",
       help: "New invoices are paid from the customer’s credit as far as it goes.",
     },
-    chargeDaysBefore: {
-      label: "Charge in advance (days)",
-      help: "How many days before the due date a saved payment method is charged. With 0, it is charged on the due date.",
+    creditMinimum: {
+      label: "Smallest purchase of credit",
+      help: "The least that a customer can add at once, in the default currency. Leave it empty for no limit.",
     },
-    lateFee: {
-      label: "Late fee",
-      help: "Added once to an invoice that stays unpaid: a percentage of its total, or a fixed amount in the default currency.",
+    creditMaximum: {
+      label: "Largest purchase of credit",
+      help: "The most that a customer can add at once, in the default currency. Leave it empty for no limit.",
+    },
+    creditLimit: {
+      label: "Highest credit that can be bought up to",
+      help: "Customers can add credit only as long as they have less than this. Refunds and overpayments count, but are never refused. Leave it empty for no limit.",
+    },
+    creditNeedsOrder: {
+      label: "Only customers with an active order can add credit",
+      help: "This keeps strangers from trying stolen cards with it.",
+    },
+    groupLines: {
+      label: "Group lines that are alike",
+      help: "An invoice says “5 × Web hosting” instead of five lines. You can switch it off for a customer or a group.",
+    },
+    jointPayments: {
+      label: "Let customers pay several invoices at once",
+      help: "They choose unpaid invoices and pay the sum once. Each invoice stays and gets its part. Staff can ask for it in any case.",
+    },
+    chargeDaysBefore: { label: "Charge saved payment methods", help: "With 0, they are charged on the due date." },
+    lateFee: { label: "Charge a late fee", help: "It is added once to an invoice that stays unpaid." },
+    cancelInvoicesAfter: {
+      label: "Cancel unpaid invoices",
+      help: "If nothing was paid for them. Invoices for services and domains that still exist stay.",
     },
 
-    suspendAfter: {
-      label: "Suspend services (days)",
-      help: "How many days after the due date an unpaid service is suspended. Leave it empty to suspend nothing automatically.",
-    },
+    suspendAfter: { label: "Suspend unpaid services", help: "A suspended service stops working and keeps its data." },
     unsuspendWhenPaid: {
       label: "Reactivate after payment",
       help: "A service that was suspended for late payment is reactivated as soon as it is paid.",
     },
     terminateAfter: {
-      label: "Delete services (days)",
-      help: "How many days after the due date a suspended service is deleted with all its data. This has to be later than the suspension. Leave it empty to delete nothing automatically.",
+      label: "Delete services that stay unpaid",
+      help: "They are deleted with all their data. This has to be later than the suspension.",
     },
     cancelOrdersAfter: {
-      label: "Cancel unpaid orders (days)",
-      help: "How many days after the due date of its invoice an unpaid order is cancelled. Leave it empty to keep unpaid orders.",
+      label: "Cancel orders that stay unpaid",
+      help: "Otherwise they wait until somebody pays or cancels them.",
     },
     restAfter: {
       label: "Mark customers as inactive (days)",
@@ -201,8 +359,8 @@ export const settings: Messages["settings"] = {
       help: "A percentage of each payment, or a fixed amount in the default currency. Applies to customers who join from now on.",
     },
     commissionMaturesAfter: {
-      label: "Waiting period (days)",
-      help: "How many days pass before a commission can be paid out. Payments are sometimes refunded in that time.",
+      label: "Waiting period",
+      help: "A commission can be paid out after it, as payments are sometimes refunded.",
     },
     minimumPayout: {
       label: "Minimum payout",
@@ -210,8 +368,20 @@ export const settings: Messages["settings"] = {
     },
 
     closeTicketsAfter: {
-      label: "Close answered tickets (hours)",
-      help: "How many hours after your answer a ticket is closed if the customer does not reply. Leave it empty to keep tickets open.",
+      label: "Close silent tickets",
+      help: "When the customer does not reply to a ticket whose status waits for them. They get a mail about it.",
+    },
+    ticketNumbers: {
+      label: "Numbers of tickets",
+      help: "{{code}} is a code that nobody can guess, and {{number}} counts up. You can add {{year}}, {{month}}, {{day}}, capital letters, digits and hyphens, for example HELP-{{year}}-{{number}}. Tickets that exist keep their numbers.",
+    },
+    keepPlaceInQueue: {
+      label: "Keep the place in the queue",
+      help: "Tickets that wait are sorted by the first message that nobody has answered. Whoever writes again does not go to the end. Otherwise the last message counts.",
+    },
+    latestMessageFirst: {
+      label: "Latest message first",
+      help: "The messages of a ticket stand with the latest at the top, for staff and customers. Otherwise they stand as they were written.",
     },
     reopenByMail: {
       label: "A mail opens a closed ticket again",
@@ -225,8 +395,20 @@ export const settings: Messages["settings"] = {
       label: "Allowed file types",
       help: "Extensions of files that can be attached to tickets, such as .pdf.",
     },
-    attachmentMegabytes: { label: "Maximum file size (MB)", help: "Applies to each file attached to a ticket." },
+    attachmentMegabytes: { label: "Maximum file size", help: "Applies to each file attached to a ticket." },
 
+    networkReaders: {
+      label: "Who sees the network status",
+      help: "Customers are told in their account in any case what is wrong with a server that has a service of theirs.",
+    },
+    shareOn: {
+      label: "Share news on",
+      help: "Below each piece of news there is a link to these networks. They learn of readers only when somebody follows it.",
+    },
+    downloadMegabytes: {
+      label: "Maximum size of files to download",
+      help: "For files that staff offer to customers. The web server in front of wsctl must let requests of this size through.",
+    },
     sendMails: {
       label: "Send mails",
       help: "Otherwise wsctl only writes them down in the log, for example while you are moving your customers here.",
@@ -256,20 +438,39 @@ export const settings: Messages["settings"] = {
       help: "Renewals, reminders, suspensions and the like run once a day from this hour on, in your time zone.",
     },
     syncDomainsEvery: {
-      label: "Check domains (hours)",
-      help: "How many hours pass before a domain is compared with its registrar again.",
+      label: "Check domains every",
+      help: "Each domain is compared with what its registrar knows of it.",
     },
     nameservers: {
       label: "Default name servers",
       help: "For new domains if the customer enters none. If this is empty, the registrar uses its own.",
     },
-    keepModuleLogs: {
-      label: "Keep the module log (days)",
-      help: "How long calls to panels, registrars and payment providers stay in the log.",
-    },
+    keepModuleLogs: { label: "Keep the module log for", help: "Calls to panels, registrars and payment providers." },
     keepIncomingMails: {
-      label: "Keep received mails (days)",
-      help: "How long the log keeps the mails that people write to the departments. What is in a ticket stays there.",
+      label: "Keep received mails for",
+      help: "What people write to the departments. What is in a ticket stays there.",
+    },
+  },
+  lookFile: {
+    logo: {
+      label: "Logo",
+      help: "At the top of every page, in the place of the name. SVG, PNG or JPEG.",
+    },
+    darkLogo: {
+      label: "Logo on dark pages",
+      help: "Without one, the other stands there as well.",
+    },
+    paperLogo: {
+      label: "Logo in mails and documents",
+      help: "PNG or JPEG, as mail programs show no SVG. Without one, the logo of the pages is used if it is such a file.",
+    },
+    icon: {
+      label: "Icon",
+      help: "In the tab of the browser, and for whoever keeps the pages as an app. A square SVG, or a PNG with at least 192 pixels. Without one, it is the first letter of your company.",
+    },
+    typeface: {
+      label: "Typeface",
+      help: "A file in WOFF2 for all pages, best one with all weights. Letters that it lacks come from another.",
     },
   },
 };

@@ -5,20 +5,23 @@ import { IconButton } from "@nmnmcc/material/IconButton";
 import { NavigationBar } from "@nmnmcc/material/NavigationBar";
 import { NavigationRail } from "@nmnmcc/material/NavigationRail";
 import { Ripple } from "@nmnmcc/material/Ripple";
-import { Array, Option, Schema } from "effect";
+import { Array, Option, pipe, Schema } from "effect";
 import { Command, Component, Head, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
 
 import { AccountMenu } from "#components/AccountMenu";
 import * as Action from "#components/Action";
 import * as Address from "#components/Address";
-import { FabLink, Tabs, Telling } from "#components/Frame";
+import { Brand, FabLink, Tabs, Telling } from "#components/Frame";
 import { Languages } from "#components/Languages";
 import { Leave } from "#components/Leave";
+import { Page } from "#components/Page";
+import { foreign, Prose } from "#components/Prose";
 import { Rights } from "#components/Rights";
 import { SignOut } from "#components/SignOut";
 import { catalog, Words } from "#components/Words";
 import { CustomerVisit, Mode } from "#domain/Site";
+import type { Found } from "#domain/Translated";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import type { SharedMessages } from "#localization/Messages";
 import { StaffRoute } from "#staff/routes";
@@ -27,6 +30,7 @@ import * as Basket from "./Basket.ts";
 import { CartLink } from "./CartLink.ts";
 import { commands } from "./Client.ts";
 import * as Navigation from "./Navigation.ts";
+import { OtherMakers, TellPaid } from "./OtherMakers.ts";
 import { show } from "./Pages.ts";
 import { CustomerRoute } from "./routes.ts";
 import { Texts } from "./Texts.ts";
@@ -92,38 +96,75 @@ const Frame = Html.component({
   ],
   view: (h, { hasSentLink, menu, mode, route }) => {
     const { texts, visit, words } = h.reads;
-    const { person, session, site } = visit;
+    const { closed, frame: own, person, session, site } = visit;
     const { common } = words.messages;
     const { frame, titles } = texts;
 
-    const open = Array.map(Navigation.open, ({ href, icon, tag }) => ({
-      value: tag,
-      label: titles[tag],
-      icon,
-      href: href(),
-    }));
+    const open = pipe(
+      own.menu,
+      Array.filter((entry) => entry._tag === "Link" || Navigation.isOpenTo(entry.page, session, site)),
+      Array.map((entry) =>
+        entry._tag === "Page"
+          ? {
+              value: entry.page,
+              label: titles[entry.page],
+              lang: undefined,
+              icon: Navigation.open[entry.page].icon,
+              href: Navigation.open[entry.page].href(),
+            }
+          : {
+              value: entry.url,
+              label: entry.label.text,
+              lang: foreign(words, entry.label),
+              icon: "link",
+              href: entry.url,
+            },
+      ),
+    );
     const skip = h.a.class("skip").attr("href", "#content").children(common.skip);
-    const brand = h.a.class("brand").attr("href", CustomerRoute.Home.href()).children(site.companyName);
+    const brand = Brand(h, site, CustomerRoute.Home.href());
     const menuButton = IconButton(h, {
       icon: "menu",
       ariaLabel: common.menu,
       onPress: Message.ToggledMenu({ isOpen: true, isInFront: true }),
     });
     const cart = CartLink(h, { props: { isCurrent: route._tag === "Cart" } });
-    const foot = h.footer
-      .class("foot")
-      .children(
-        session === null && person === null && Languages(h, words, CustomerRoute.print(route)),
-        h.div
-          .class("row")
-          .children(
-            site.termsUrl !== null && h.a.attr("href", site.termsUrl).children(frame.terms),
-            ...Array.map(site.footerLinks, ({ label, url }) =>
-              h.a.key(url).attr("href", url).children(words.translate(label)),
+    /** What the operator has above or below every page. */
+    const around = (text: Found | null) =>
+      text !== null && h.div.class("around").attr("lang", foreign(words, text)).children(Prose(h, text.text));
+    const above = h.div
+      .class("above")
+      .children(site.isClosed && h.p.class("notice notice-warn").children(frame.closed.toOthers), around(own.header));
+    const foot = h.footer.class("foot").children(
+      around(own.footer),
+      Array.isReadonlyArrayNonEmpty(own.accounts) &&
+        h.ul.class("accounts").children(
+          Array.map(own.accounts, ({ icon, name, url }) =>
+            h.li.key(url).children(
+              h.a
+                .class("account md-interactive")
+                .attrs({ href: url, "aria-label": name, title: name, rel: "me noopener" })
+                .children(
+                  Ripple(h),
+                  h.svg.attrs({ viewBox: "0 0 24 24", "aria-hidden": "true" }).children(h.path.attr("d", icon)),
+                ),
             ),
-            h.a.attr("href", site.sourceUrl).children(common.source),
           ),
-      );
+        ),
+      session === null && person === null && Languages(h, words, CustomerRoute.print(route)),
+      h.div.class("row").children(
+        site.termsUrl !== null && h.a.attr("href", site.termsUrl).children(frame.terms),
+        own.privacyUrl !== null && h.a.attr("href", own.privacyUrl).children(frame.privacy),
+        OtherMakers(h, { props: { others: visit.others } }),
+        ...Array.map(own.links, ({ label, url }) =>
+          h.a
+            .key(url)
+            .attrs({ href: url, lang: foreign(words, label) })
+            .children(label.text),
+        ),
+        h.a.attr("href", site.sourceUrl).children(common.source),
+      ),
+    );
 
     /** Who has signed in, but has not confirmed their address yet. */
     const unconfirmed =
@@ -155,6 +196,33 @@ const Frame = Html.component({
         },
       });
 
+    if (closed !== null) {
+      return Telling(h, words, () =>
+        h.div.class("app").children(
+          skip,
+          h.header.class("bar").children(brand),
+          h.main
+            .class("content")
+            .id("content")
+            .children(
+              Page(h, {
+                props: { title: frame.closed.title, isPrivate: true },
+                view: (page) =>
+                  h.section
+                    .class("stack")
+                    .children(
+                      page.title(h.h1),
+                      closed.text === null
+                        ? h.p(frame.closed.text)
+                        : h.div.attr("lang", foreign(words, closed.text)).children(Prose(h, closed.text.text)),
+                    ),
+              }),
+            ),
+          foot,
+        ),
+      );
+    }
+
     if (session === null) {
       return Telling(h, words, () =>
         h.div.class("app").children(
@@ -166,11 +234,11 @@ const Frame = Html.component({
               .class("bar-links only-wide")
               .attr("aria-label", common.menu)
               .children(
-                ...Array.map(open, ({ href, label, value }) =>
+                ...Array.map(open, ({ href, label, lang, value }) =>
                   h.a
                     .key(value)
                     .class("bar-link md-interactive")
-                    .attrs({ href, "aria-current": route._tag === value ? "page" : undefined })
+                    .attrs({ href, lang, "aria-current": route._tag === value ? "page" : undefined })
                     .children(Ripple(h), label),
                 ),
               ),
@@ -193,6 +261,7 @@ const Frame = Html.component({
             menu: { label: common.menu, onToggle: (isOpen) => Message.ToggledMenu({ isOpen, isInFront: true }) },
             sections: [{ destinations: open }],
           }),
+          above,
           h.main
             .class("content stack")
             .id("content")
@@ -253,6 +322,7 @@ const Frame = Html.component({
                 current: route._tag === tag ? "page" : undefined,
               })),
             ),
+          above,
           h.main
             .class("content stack")
             .id("content")
@@ -279,6 +349,7 @@ const Frame = Html.component({
     Head.titleTemplate((title) => `${title} · ${visit.site.companyName}`),
     HtmlHead.lang(visit.reading.language),
     HtmlHead.htmlData("data-mode", mode),
+    HtmlHead.htmlData("data-corners", visit.site.corners),
   ],
 });
 
@@ -295,4 +366,5 @@ export const App = Component.provide(Frame, [
   Basket.layer,
   Address.layer,
   AskForLink.layer,
+  TellPaid.layer,
 ]);

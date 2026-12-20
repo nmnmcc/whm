@@ -2,7 +2,7 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Exit, HashMap, Record, Ref, String, Struct } from "effect";
 
 import type { Address } from "#domain/Address";
-import { Amount } from "#domain/Amount";
+import { Amount, Positive } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
@@ -10,12 +10,12 @@ import type { TaxRuleInput } from "#domain/TaxRules";
 import { CountryCode, Slug } from "#domain/Text";
 import * as Billing from "#server/Billing";
 import * as Daily from "#server/Daily";
-import { Writer } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Domains from "#server/Domains";
 import * as Invoices from "#server/Invoices";
 import * as Logs from "#server/Logs";
-import { inquiry, ofAccount, operation } from "#server/Operation";
+import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Reports from "#server/Reports";
 import * as Services from "#server/Services";
 import * as Store from "#server/Store";
@@ -74,7 +74,10 @@ layer(World.layer, { buildPerTest: true })("Prices that contain the tax of the o
 
   test.effect("are charged without it to whoever pays none: when ordered, renewed, changed and late", () =>
     Effect.gen(function* () {
-      yield* germanShop({ lateFee: { after: 2, fee: { _tag: "Fixed", amount: 595 } }, taxLateFees: true });
+      yield* germanShop({
+        lateFee: { after: 2, fee: { _tag: "Fixed", amount: 595 }, minimum: null },
+        taxLateFees: true,
+      });
       const { id, service, big } = yield* bought("Ada", "AT");
       const [first] = yield* inquiry(ofAccount(id)(Billing.list({}))).pipe(Effect.map(Struct.get("entries")));
       assert(first !== undefined);
@@ -89,8 +92,10 @@ layer(World.layer, { buildPerTest: true })("Prices that contain the tax of the o
       assert(renewal !== undefined);
       assert.deepStrictEqual(amountsOf(renewal), [10_000, 1000, 1008]);
       yield* World.liveThrough("2026-01-20");
-      // The domain has expired in the meantime, and is not asked for any more.
-      assert.deepStrictEqual(amountsOf(yield* World.invoiceNow(renewal.id)), [10_000, 1000, 500]);
+      // The domain has expired in the meantime: a credit note takes it back, and the fee is charged without the tax.
+      const later = yield* World.invoiceNow(renewal.id);
+      assert.deepStrictEqual(amountsOf(later), [10_000, 1000, 1008, 500]);
+      World.isWith(later, { payable: 11_500 });
     }),
   );
 
@@ -143,35 +148,37 @@ layer(World.layer, { buildPerTest: true })("Prices that contain the tax of the o
 });
 
 layer(World.layer, { buildPerTest: true })("Taxes", (test) => {
-  test.effect("are rounded for each line if the operator wants that, also when the invoice changes later", () =>
-    Effect.gen(function* () {
-      yield* germanShop({ taxInclusive: false, taxPerLine: true });
-      const { id } = yield* World.addCustomer("Ada", { address: addressIn("DE") });
-      const line = { kind: "manual", description: "Work", amount: Amount.make(13), taxable: true } as const;
-      const invoice = yield* World.onAccount(
-        id,
-        Invoices.raise({ lines: [line, line, line], due: CalendarDate.make("2025-02-01") }),
-      );
-      // Three times 2.47 cents.
-      World.isWith(invoice, { subtotal: 39, tax1: 6, total: 45 });
+  test.effect(
+    "are rounded for each line if the operator wants that, also in a note that adds to the invoice later",
+    () =>
+      Effect.gen(function* () {
+        yield* germanShop({ taxInclusive: false, taxPerLine: true });
+        const { id } = yield* World.addCustomer("Ada", { address: addressIn("DE") });
+        const line = { kind: "manual", description: "Work", amount: Amount.make(13), taxable: true } as const;
+        const invoice = yield* World.onAccount(
+          id,
+          Invoices.raise({ lines: [line, line, line], due: CalendarDate.make("2025-02-01") }),
+        );
+        // Three times 2.47 cents.
+        World.isWith(invoice, { subtotal: 39, tax1: 6, total: 45 });
 
-      yield* World.setRules({ companyCountry: "DE", taxes: true });
-      yield* World.onAccount(
-        id,
-        Invoices.edit({
-          id: invoice.id,
-          due: invoice.dueOn,
-          notes: "",
-          lines: Array.map([13, 13, 13, 13], (amount, index) => ({
-            description: "Work",
-            amount: Amount.make(amount),
-            taxable: true,
-            id: invoice.items[index]?.id,
-          })),
-        }),
-      );
-      World.isWith(yield* World.invoiceNow(invoice.id), { subtotal: 52, tax1: 8 });
-    }),
+        yield* World.setRules({ companyCountry: "DE", taxes: true });
+        const note = yield* World.onAccount(
+          id,
+          Billing.debit(invoice.id, {
+            lines: [{ description: "Work", amount: Positive.make(13), taxable: true }],
+            reason: "Forgotten",
+            due: invoice.dueOn,
+            notify: false,
+          }),
+        );
+        const { read } = yield* Database;
+        World.isWith(yield* known(read.query.corrections.findFirst({ where: { id: note } })), {
+          subtotal: 13,
+          tax1: 2,
+        });
+        World.isWith(yield* World.invoiceNow(invoice.id), { payable: 60 });
+      }),
   );
 });
 

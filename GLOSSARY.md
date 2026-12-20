@@ -3,6 +3,11 @@
 The words that must be the same on every page, in every mail and in every document. `zh-Hant` is written for all its readers,
 whichever place they are from, so a word that only one of them uses is not in it. Add a word here before you use it in a second place.
 
+## The name
+
+Web System Control, in short `wsctl`: in small letters, also where a sentence begins. Neither is translated. A page or a document
+that introduces it says the whole name once, and everything else says `wsctl`.
+
 ## What customers have
 
 | en                                   | de                          | fr                             | pt-BR                   | ja               | zh-Hans    | zh-Hant    |
@@ -15,6 +20,9 @@ whichever place they are from, so a word that only one of them uses is not in it
 | domain                               | Domain                      | nom de domaine                 | domínio                 | ドメイン         | 域名       | 網域       |
 | order                                | Bestellung                  | commande                       | pedido                  | 注文             | 订单       | 訂單       |
 | invoice                              | Rechnung                    | facture                        | fatura                  | 請求書           | 账单       | 帳單       |
+| pro forma invoice                    | Proformarechnung            | facture pro forma              | fatura pro forma        | 仮請求書         | 形式账单   | 形式帳單   |
+| credit note                          | Rechnungskorrektur          | avoir                          | nota de crédito         | 返還請求書       | 贷项通知单 | 貸項通知單 |
+| debit note                           | Nachbelastung               | note de débit                  | nota de débito          | 追加請求書       | 借项通知单 | 借項通知單 |
 | quote                                | Angebot                     | devis                          | orçamento               | 見積書           | 报价单     | 報價單     |
 | credit (money that an account holds) | Guthaben                    | crédit                         | crédito                 | 残高             | 余额       | 餘額       |
 | refund                               | Erstattung                  | remboursement                  | reembolso               | 返金             | 退款       | 退款       |
@@ -27,6 +35,9 @@ whichever place they are from, so a word that only one of them uses is not in it
 | recovery code                        | Wiederherstellungscode      | code de récupération           | código de recuperação   | リカバリーコード | 恢复码     | 復原碼     |
 | due                                  | fällig                      | à payer                        | com vencimento          | お支払い期限     | 到期付款   | 到期付款   |
 | late fee                             | Mahngebühr                  | frais de retard                | multa por atraso        | 延滞料           | 逾期费用   | 逾期費用   |
+| collection (by somebody else)        | Inkasso                     | recouvrement                   | cobrança externa        | 回収委託         | 委托催收   | 委託催收   |
+| payment under way                    | Zahlung unterwegs           | paiement en cours              | pagamento em andamento  | 入金待ち         | 付款处理中 | 付款處理中 |
+| deposit (part of a quote due first)  | Anzahlung                   | acompte                        | entrada                 | 前払い金         | 预付款     | 預付款     |
 | ticket                               | Anfrage                     | demande                        | chamado                 | お問い合わせ     | 工单       | 工單       |
 | affiliate programme                  | Partnerprogramm             | programme d’affiliation        | programa de afiliados   | アフィリエイト   | 推广计划   | 推廣計畫   |
 
@@ -53,6 +64,9 @@ whichever place they are from, so a word that only one of them uses is not in it
 | canned reply                                     | Textbaustein               | réponse type            | resposta pronta        | 定型文                      | 预设回复                | 預設回覆                |
 | department                                       | Abteilung                  | service d’assistance    | departamento           | 部署                        | 部门                    | 部門                    |
 | mail account                                     | E-Mail-Konto               | compte de messagerie    | conta de e-mail        | メールアカウント            | 邮件账户                | 郵件帳戶                |
+| status (of a ticket)                             | Status                     | statut                  | status                 | ステータス                  | 状态                    | 狀態                    |
+| rule (for tickets)                               | Regel                      | règle                   | regra                  | ルール                      | 规则                    | 規則                    |
+| pinned (in a list)                               | angeheftet                 | épinglé                 | fixado                 | ピン留め                    | 置顶                    | 置頂                    |
 | settings                                         | Einstellungen              | paramètres              | configurações          | 設定                        | 设置                    | 設定                    |
 | application (in which people sign in with wsctl) | Anwendung                  | application             | aplicativo             | アプリケーション            | 应用                    | 應用程式                |
 

@@ -82,6 +82,7 @@ export const CustomerGroups = Html.component({
           fields.rate(fields.cell("discount"), { label: own.discount, hint: own.discountHint }),
           fields.checkbox(fields.cell("overdueExempt"), { label: texts.customers.fields.overdueExempt }),
           fields.checkbox(fields.cell("separateInvoices"), { label: texts.customers.fields.separateInvoices }),
+          fields.checkbox(fields.cell("separateLines"), { label: texts.customers.fields.separateLines }),
           fields.finish(common.save, StaffRoute.CustomerGroups.href()),
         );
 
@@ -109,6 +110,7 @@ export const CustomerGroups = Html.component({
                             discount: 0,
                             overdueExempt: false,
                             separateInvoices: false,
+                            separateLines: false,
                           },
                         },
                         onEmit: { Sent: () => Message.Saved() },

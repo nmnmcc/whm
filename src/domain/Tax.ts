@@ -101,13 +101,16 @@ export const Charged = Schema.Struct({
 });
 export type Charged = typeof Charged.Type;
 
-/** The taxes on some lines, one by one, with their names for the reader. */
+/**
+ * The taxes on some lines, one by one, with their names for the reader. Those
+ * of a credit note may differ from what the lines alone come to.
+ */
 export const charges = (
   policy: Policy,
   lines: ReadonlyArray<Line>,
   translate: (name: Translated) => string,
+  { tax1, tax2 }: Pick<Totals, "tax1" | "tax2"> = compute(policy, lines),
 ): ReadonlyArray<Charged> => {
-  const { tax1, tax2 } = compute(policy, lines);
   const taxable = amountOf(taxed(lines));
   const base = policy.inclusive ? Amount.subtract(taxable, Amount.sum(tax1, tax2)) : taxable;
   return pipe(

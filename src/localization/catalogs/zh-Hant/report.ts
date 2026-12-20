@@ -9,14 +9,16 @@ export const report: Messages["report"] = {
       about: "期間內訂購的服務，以及為該產品的服務（含附加服務和升級）支付的金額。不含在價格之外加收的稅。",
     },
     recurring: { title: "每月經常性收入", about: "使用中的服務、附加項目和網域折合每月帶來的收入，與計費週期無關。" },
-    taxes: { title: "稅款", about: "已付帳單上的稅款，按付款日期統計。" },
+    taxes: { title: "稅款", about: "已付帳單上的稅款，按付款日期統計。對已付帳單的更正按更正單據的日期計入。" },
     tax_by_country: {
       title: "各國稅款",
-      about: "期間內已付帳單上的稅款，按購買方所在國家和稅率統計，符合歐盟一站式申報（OSS）的要求。反向徵收另有報告。",
+      about:
+        "期間內已付帳單上的稅款，按購買方所在國家和稅率統計，符合歐盟一站式申報（OSS）的要求。反向徵收另有報告。對已付帳單的更正按更正單據的日期計入。",
     },
     reverse_charge: {
       title: "反向徵收",
-      about: "外國企業在期間內支付、並自行承擔納稅義務的金額，按增值稅號統計，符合歐盟彙總申報表的要求。",
+      about:
+        "外國企業在期間內支付、並自行承擔納稅義務的金額，按增值稅號統計，符合歐盟彙總申報表的要求。對已付帳單的更正按更正單據的日期計入。",
     },
     aging: { title: "未付帳單", about: "尚未付清的金額，按逾期時間統計。" },
     customers: { title: "新客戶與訂單", about: "新註冊的客戶數、其中目前有使用中服務的客戶數，以及訂單數。" },
@@ -28,8 +30,17 @@ export const report: Messages["report"] = {
     domains: { title: "即將到期的網域", about: "60 天內到期的網域。" },
     servers: { title: "伺服器負載", about: "每台伺服器上的服務數量。" },
     support: { title: "按部門統計的支援", about: "期間內建立的工單，以及回覆的速度和評分。" },
+    tags: { title: "按標籤統計的工單", about: "期間內建立的工單，依目前標籤統計。" },
+    scores: { title: "對員工的評價", about: "工單關閉後，客戶對每位員工所提供協助的評價。" },
+    opinions: { title: "對工單的評價", about: "工單關閉後客戶留下的評價。" },
   },
   column: {
+    administrator: "員工",
+    opinions: "評價數",
+    givenOn: "評價日期",
+    comment: "評論",
+    ticket: "工單",
+    tag: "標籤",
     month: "月份",
     currency: "貨幣",
     payments: "付款筆數",

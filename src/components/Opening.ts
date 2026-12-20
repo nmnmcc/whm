@@ -27,8 +27,9 @@ export const Opening = Html.component({
   update: ($) => $.model,
   view: (h) => {
     const { href, icon, label, look = "usual", needs } = h.props;
-    return h.reads.rights.may(needs)
-      ? LinkButton(h, { label, href, ...looks[look], ...(icon === undefined ? {} : { icon }) })
-      : h.span.attr("hidden", "");
+    if (!h.reads.rights.may(needs)) return h.span.attr("hidden", "");
+    const link = LinkButton(h, { label, href, ...looks[look], ...(icon === undefined ? {} : { icon }) });
+    // What destroys something is in the colour of errors.
+    return look === "bad" ? h.span.class("danger").children(link) : link;
   },
 });

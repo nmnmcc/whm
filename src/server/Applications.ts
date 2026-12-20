@@ -31,7 +31,10 @@ const { accessTokens, applications, authorizationCodes, consents, settings, user
 
 /** A program changes a code at once. The standard allows ten minutes at most. */
 const lifeOfCode = Duration.minutes(2);
-/** Who stays signed in at a program for longer is sent here again, which they do not notice while they are signed in. */
+/**
+ * Who stays signed in at a program for longer is sent here again, which they do
+ * not notice while they are signed in.
+ */
 const lifeOfToken = Duration.hours(1);
 /** Long enough to sign in first, and to read what a program wants. */
 const lifeOfQuestion = Duration.minutes(30);

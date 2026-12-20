@@ -18,7 +18,8 @@ import * as Answers from "./Answers.ts";
 import * as Assets from "./Assets.ts";
 import { Backend } from "./Backend.ts";
 import * as Keeping from "./Keeping.ts";
-import { policy } from "./Policy.ts";
+import { nobody, policy } from "./Policy.ts";
+import * as Websites from "./Websites.ts";
 
 /** Says whether wsctl can work, which it cannot without its database. */
 const health = HttpRouter.add(
@@ -38,8 +39,8 @@ const guarded = HttpRouter.middleware(
     const { vite } = yield* Assets.Assets;
     const { url } = yield* Site;
     const headers = {
-      // Pages say for themselves which service they may load more from.
-      "content-security-policy": policy(vite, "none"),
+      // Pages say for themselves what they may load more.
+      "content-security-policy": policy(vite, nobody),
       "cross-origin-opener-policy": "same-origin",
       "referrer-policy": "strict-origin-when-cross-origin",
       "x-content-type-options": "nosniff",
@@ -88,7 +89,7 @@ const timed = HttpMiddleware.make((httpEffect) =>
 const others = Layer.merge(health, Assets.files);
 
 const routes = Answers.below(Layer.merge(Answers.layer, others).pipe(Layer.provide(guarded))).pipe(
-  Layer.provide(compressed),
+  Layer.provide([compressed, Websites.shared]),
 );
 
 export const layer = Layer.unwrap(

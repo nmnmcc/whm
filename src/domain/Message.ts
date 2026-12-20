@@ -2,15 +2,18 @@
  * The messages wsctl sends. Each names the records it is about, and its
  * template gets those and nothing else.
  */
-import { Schema, Struct } from "effect";
+import { Array, Schema, Struct } from "effect";
 
 import {
+  ActivityId,
   ContactId,
+  CorrectionId,
   CustomerId,
   DomainId,
   FailureId,
   InvoiceId,
   OrderId,
+  PayableId,
   QuoteId,
   ServiceId,
   TaxIdCheckId,
@@ -49,6 +52,8 @@ export const Topic = Schema.Literals(Struct.keys(Matter.cases));
 export type Topic = typeof Topic.Type;
 
 const Link = Schema.String;
+const Returned = Schema.Struct({ invoiceId: InvoiceId, amount: Money, correctionId: Schema.NullOr(CorrectionId) });
+export type Returned = typeof Returned.Type;
 
 export const Message = Schema.TaggedUnion({
   Welcome: {},
@@ -71,7 +76,14 @@ export const Message = Schema.TaggedUnion({
   InvoiceReminder: { invoiceId: InvoiceId },
   InvoiceOverdue: { invoiceId: InvoiceId },
   InvoicePaid: { invoiceId: InvoiceId },
-  PaymentFailed: { invoiceId: InvoiceId },
+  PaymentFailed: { payableId: PayableId },
+  /** Asks for the payment of several invoices at once. */
+  PaymentRequested: { payableId: PayableId },
+  /** A payment went back, or became credit, with the credit note if there had to be one. */
+  PaymentRefunded: Returned.fields,
+  PaymentCredited: Returned.fields,
+  CreditNoteIssued: { correctionId: CorrectionId },
+  DebitNoteIssued: { correctionId: CorrectionId },
   ServiceWelcome: { serviceId: ServiceId },
   ServiceSuspended: { serviceId: ServiceId },
   ServiceUnsuspended: { serviceId: ServiceId },
@@ -80,6 +92,10 @@ export const Message = Schema.TaggedUnion({
   DomainRenewed: { domainId: DomainId },
   TicketOpened: { replyId: TicketReplyId },
   TicketReplied: { replyId: TicketReplyId },
+  /** wsctl has closed a ticket because nobody answered any more. */
+  TicketClosed: { ticketId: TicketId, asksOpinion: Schema.Boolean },
+  /** Asks whoever opened a ticket how good the help was. */
+  TicketOpinion: { ticketId: TicketId },
   /** Nobody has got what someone wrote to a department. */
   MailRefused: { subject: Schema.String, reason: RefusedMail },
   QuoteDelivered: { quoteId: QuoteId },
@@ -106,6 +122,12 @@ export const Message = Schema.TaggedUnion({
     customerId: CustomerId,
     changes: Schema.Array(Schema.Struct({ field: LockableField, before: Schema.String, after: Schema.String })),
   },
+  /** A rule of the operator has found a ticket that is left waiting. */
+  StaffTicketRule: { ticketId: TicketId, rule: Schema.String },
+  /** Something has happened to a ticket that the reader watches. The message is named if one was written. */
+  StaffTicketNews: { activityId: ActivityId, ticketId: TicketId, replyId: Schema.NullOr(TicketReplyId) },
+  /** A colleague has named the reader in a note. */
+  StaffMention: { replyId: TicketReplyId },
   /** Something that wsctl was to do by itself has failed for good. */
   StaffFailure: { failureId: FailureId },
   /** Someone has tried to sign in as an administrator, and cannot go on for a while. */
@@ -152,6 +174,11 @@ export const kinds: Record<Purpose, MailKind> = {
   InvoiceOverdue: "invoice",
   InvoicePaid: "invoice",
   PaymentFailed: "invoice",
+  PaymentRequested: "invoice",
+  PaymentRefunded: "invoice",
+  PaymentCredited: "invoice",
+  CreditNoteIssued: "invoice",
+  DebitNoteIssued: "invoice",
   ServiceWelcome: "product",
   ServiceSuspended: "product",
   ServiceUnsuspended: "product",
@@ -160,6 +187,8 @@ export const kinds: Record<Purpose, MailKind> = {
   DomainRenewed: "domain",
   TicketOpened: "support",
   TicketReplied: "support",
+  TicketClosed: "support",
+  TicketOpinion: "support",
   MailRefused: "support",
   QuoteDelivered: "invoice",
   CommissionPaid: "affiliate",
@@ -173,6 +202,18 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffHeldMail: "staff",
   StaffAssignment: "staff",
   StaffProfileChanged: "staff",
+  StaffTicketRule: "staff",
+  StaffTicketNews: "staff",
+  StaffMention: "staff",
   StaffFailure: "staff",
   StaffVisitorBlocked: "staff",
 };
+
+/**
+ * Mails about what colleagues did and about strangers. Whoever answers one by
+ * mail would write to the requester, who knows nothing of it.
+ */
+const asides: ReadonlyArray<Purpose> = ["StaffHeldMail", "StaffTicketNews", "StaffMention"];
+
+/** Whether an answer by mail to words about a ticket goes into the ticket. */
+export const isAnswerable = (purpose: Purpose): boolean => !Array.contains(asides, purpose);

@@ -17,7 +17,7 @@ import { CannedReplyInput } from "#domain/Support";
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { ListCannedReplies } from "./Desk.ts";
+import { ListCannedReplies, placeholdersIn } from "./Desk.ts";
 
 class AddCannedReply extends UiHttpApi.CommandService<AddCannedReply>()("staff/AddCannedReply", {
   ...commands,
@@ -73,12 +73,16 @@ export const CannedReplies = Html.component({
       const { common } = words.messages;
       const { cannedReplies: own } = texts.support;
 
-      const inputs = (fields: Fields.Fields<typeof Message.Type, typeof CannedReplyInput.Encoded>) =>
-        fields.form(
+      const inputs = (form: Fields.Parts<typeof CannedReplyInput.Encoded>) => {
+        const fields = Fields.of(h, words, form);
+        const message = fields.cell("message");
+        return fields.form(
+          fields.text(fields.cell("category"), { label: own.category, hint: own.categoryHint }),
           fields.text(fields.cell("name"), { label: own.name, hint: own.nameHint }),
-          fields.area(fields.cell("message"), { label: own.message, rows: 8 }),
+          fields.writing(message, { label: own.message, rows: 8, isOwn: true, ready: [placeholdersIn(texts)] }),
           fields.finish(common.save, StaffRoute.CannedReplies.href()),
         );
+      };
 
       return Page(h, {
         props: { title: texts.titles.CannedReplies },
@@ -95,9 +99,9 @@ export const CannedReplies = Html.component({
                     title: own.add,
                     form: () =>
                       AddForm(h, {
-                        props: { subject: null, initial: { name: "", message: "" } },
+                        props: { subject: null, initial: { category: "", name: "", message: "" } },
                         onEmit: { Sent: () => Message.Saved() },
-                        view: (form) => inputs(Fields.of(h, words, form)),
+                        view: inputs,
                       }),
                   },
                   changing: {
@@ -106,7 +110,7 @@ export const CannedReplies = Html.component({
                       EditForm(h, {
                         props: { subject: reply.id, initial: filled(reply) },
                         onEmit: { Sent: () => Message.Saved() },
-                        view: (form) => inputs(Fields.of(h, words, form)),
+                        view: inputs,
                       }),
                   },
                 }),
@@ -119,6 +123,7 @@ export const CannedReplies = Html.component({
                       cell: ({ id, name }) =>
                         h.a.attr("href", StaffRoute.CannedReplies.href({ search: { edit: id } })).children(name),
                     },
+                    { name: own.category, cell: ({ category }) => category },
                     {
                       name: own.message,
                       cell: ({ message }) => h.div.class("glimpse faint").children(message),

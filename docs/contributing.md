@@ -1,7 +1,7 @@
 ---
 title: Contributing
 description: How to set up the development environment, check a change, and add a language, a panel or a page.
-order: 15
+order: 17
 ---
 
 Read [AGENTS.md](https://github.com/nmnmcc/wsctl/blob/main/AGENTS.md) before you change something. It has the rules of

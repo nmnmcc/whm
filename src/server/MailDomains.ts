@@ -40,7 +40,10 @@ const domainsOf = (email: Email): Array<HostName> =>
     }),
   );
 
-/** Refuses an address at such a domain and counts that, in an operation of its own, as the one that wants it ends here. */
+/**
+ * Refuses an address at such a domain and counts that, in an operation of its own,
+ * as the one that wants it ends here.
+ */
 export const admit = Effect.fn("MailDomains.admit")(function* (email: Email) {
   const { read } = yield* Database;
   const isRefused = inArray(mailDomains.domain, domainsOf(email));

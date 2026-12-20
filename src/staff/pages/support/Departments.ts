@@ -3,7 +3,6 @@ import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
 import { Editing, Heading } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -14,11 +13,13 @@ import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { DepartmentId } from "#domain/Ids";
 import { DepartmentInput } from "#domain/Support";
+import { Closers } from "#domain/Vocabulary";
 
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { ListDepartments } from "./Desk.ts";
+import { departmentsIn, ListDepartments } from "./Desk.ts";
+import { Succession } from "./Succession.ts";
 
 class AddDepartment extends UiHttpApi.CommandService<AddDepartment>()("staff/AddDepartment", {
   ...commands,
@@ -48,10 +49,11 @@ const EditForm = Form.about("EditForm", DepartmentId, {
 });
 const filled = Form.filled(DepartmentInput);
 
-const RemoveButton = Action.make("RemoveButton", DepartmentId, {
+const RemoveForm = Form.about("RemoveForm", DepartmentId, {
+  input: Schema.Struct({ successor: Schema.NullOr(DepartmentId) }),
   command: RemoveDepartment,
   needs: "settings.delete",
-  args: (id) => ({ params: { id } }),
+  args: ({ successor }, id) => ({ params: { id }, query: successor === null ? {} : { successor } }),
 });
 
 const Message = UiSchema.TaggedEnum({ Saved: {} });
@@ -71,7 +73,7 @@ export const Departments = Html.component({
     update: { Saved: ($) => $.run(address.push().pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, words } = h.reads;
-      const { common } = words.messages;
+      const { common, vocabulary } = words.messages;
       const { departments: own } = texts.support;
 
       const inputs = (fields: Fields.Fields<typeof Message.Type, typeof DepartmentInput.Encoded>) =>
@@ -83,8 +85,16 @@ export const Departments = Html.component({
             rows: 2,
           }),
           fields.optionalText(fields.cell("email"), { label: own.email, hint: own.emailHint, type: "email" }),
+          fields.checkbox(fields.cell("opensByMail"), { label: own.opensByMail, hint: own.opensByMailHint }),
           fields.checkbox(fields.cell("customersOnly"), { label: own.customersOnly, hint: own.customersOnlyHint }),
           fields.checkbox(fields.cell("hidden"), { label: own.hidden, hint: own.hiddenHint }),
+          fields.checkbox(fields.cell("confirms"), { label: own.confirms, hint: own.confirmsHint }),
+          fields.select(fields.cell("closedBy"), {
+            label: own.closedBy,
+            hint: own.closedByHint,
+            options: Array.map(Closers.literals, (value) => ({ value, label: vocabulary.closers[value] })),
+          }),
+          fields.checkbox(fields.cell("asksOpinion"), { label: own.asksOpinion, hint: own.asksOpinionHint }),
           fields.integer(fields.cell("position"), { label: own.position, hint: own.positionHint }),
           fields.finish(common.save, StaffRoute.Departments.href()),
         );
@@ -111,7 +121,11 @@ export const Departments = Html.component({
                             description: {},
                             email: null,
                             customersOnly: false,
+                            opensByMail: true,
                             hidden: false,
+                            confirms: true,
+                            closedBy: "requester",
+                            asksOpinion: false,
                             position: 0,
                           },
                         },
@@ -129,6 +143,31 @@ export const Departments = Html.component({
                       }),
                   },
                 }),
+                ...Array.map(
+                  Array.filter(departments, ({ id }) => id === h.props.route.search.remove),
+                  ({ id, name }) =>
+                    h.section
+                      .key(id)
+                      .class("card stack")
+                      .children(
+                        h.h2(texts.support.succession.remove(words.translate(name))),
+                        RemoveForm(h, {
+                          props: { subject: id, initial: { successor: null } },
+                          onEmit: { Sent: () => Message.Saved() },
+                          view: (form) =>
+                            Succession(
+                              h,
+                              h.reads,
+                              form,
+                              departmentsIn(
+                                words,
+                                Array.filter(departments, (other) => other.id !== id),
+                              ),
+                              StaffRoute.Departments.href(),
+                            ),
+                        }),
+                      ),
+                ),
                 Table(h, words, {
                   rows: departments,
                   key: ({ id }) => id,
@@ -158,15 +197,12 @@ export const Departments = Html.component({
                     {
                       name: null,
                       cell: ({ id, name }) =>
-                        RemoveButton(h, {
-                          key: id,
-                          props: {
-                            subject: id,
-                            label: common.remove,
-                            look: "plain",
-                            doubt: { question: own.question(words.translate(name)), consequence: own.consequence },
-                          },
-                        }),
+                        h.a
+                          .attrs({
+                            href: StaffRoute.Departments.href({ search: { remove: id } }),
+                            "aria-label": texts.support.succession.remove(words.translate(name)),
+                          })
+                          .children(common.remove),
                     },
                   ],
                 }),

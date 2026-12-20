@@ -186,6 +186,8 @@ export const staffColumns = {
   language: admins.language,
   timeZone: admins.timeZone,
   notices: admins.notices,
+  signature: admins.signature,
+  afterAnswer: admins.afterAnswer,
 };
 
 const findStaff = Effect.fn("Sessions.staffOf")(function* (digest: Uint8Array) {

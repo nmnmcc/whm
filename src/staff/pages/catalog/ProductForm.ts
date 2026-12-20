@@ -20,6 +20,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
 import { blankSettings, type Inputs, ModuleFields, ModuleSettings } from "../../ModuleFields.ts";
+import { searchFields } from "../../SearchFields.ts";
 import {
   followedName,
   GetCatalogChoices,
@@ -206,6 +207,7 @@ export const ProductInputs = <M>(
         fields.select(fields.cell("groupId"), { label: own.group, options: listed(groups) }),
         fields.translated(fields.cell("description"), { label: common.description, rows: 4 }),
         fields.text(fields.cell("slug"), { label: common.address, hint: common.addressHint }),
+        searchFields(fields, common, fields.cell("searchTexts")),
       ),
     h.section.class("stack").children(
       h.h2(own.payment),

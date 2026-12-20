@@ -2,7 +2,7 @@
 import { Array, Effect, Option, Order, Predicate } from "effect";
 
 import { noticeNeeds } from "#domain/Access";
-import type { ContactId, CustomerId, QuoteId } from "#domain/Ids";
+import type { AdminId, ContactId, CustomerId, QuoteId } from "#domain/Ids";
 import { Recipient } from "#domain/Job";
 import { kinds, type Message, purposeOf } from "#domain/Message";
 import { grants } from "#domain/Permission";
@@ -122,7 +122,10 @@ const ofContact = Effect.fnUntraced(function* (id: ContactId) {
   return [contactOf(contact, customer)];
 });
 
-/** Whoever is behind some addresses. Those that nobody is known by are written to as the ticket or the account reads. */
+/**
+ * Whoever is behind some addresses. Those that nobody is known by are written to
+ * as the ticket or the account reads.
+ */
 const ofAddresses = Effect.fnUntraced(function* (
   to: ReadonlyArray<Email>,
   customerId: CustomerId | null,
@@ -201,14 +204,19 @@ export const readByPeople = Effect.fnUntraced(function* (address: Email | null) 
  * and the department if it has an address. What nobody would get otherwise
  * goes to the company.
  */
-const ofStaff = Effect.fnUntraced(function* (notice: StaffNotice, ticket: Ticket | undefined) {
+const ofStaff = Effect.fnUntraced(function* (
+  notice: StaffNotice,
+  ticket: Ticket | undefined,
+  also: ReadonlyArray<AdminId>,
+) {
   const { settings } = yield* Office;
   const told = Array.filter(
     yield* staffWithTheirWork,
     (admin) =>
-      Array.contains(admin.notices, notice) &&
-      grants(admin.role.permissions, noticeNeeds[notice]) &&
-      (ticket === undefined || handles(admin, ticket)),
+      Array.contains(also, admin.id) ||
+      (Array.contains(admin.notices, notice) &&
+        grants(admin.role.permissions, noticeNeeds[notice]) &&
+        (ticket === undefined || handles(admin, ticket))),
   );
   const office =
     (yield* readByPeople(ticket?.department.email ?? null)) ??
@@ -241,7 +249,7 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
     Contact: ({ id }) => ofContact(id),
     Addresses: ({ customerId, to }) => ofAddresses(to, customerId, ticket),
     Prospect: ({ quoteId }) => ofProspect(quoteId),
-    Staff: ({ notice }) => ofStaff(notice, ticket),
+    Staff: ({ also = [], notice }) => ofStaff(notice, ticket, also),
   });
   return Array.dedupeWith(readers, (one, other) => one.address === other.address);
 });

@@ -35,7 +35,10 @@ interface DeviceData {
 
 const flags = { present: 0x01, verified: 0x04, credential: 0x40 };
 
-/** Where the parts are: 32 bytes of the host, one of the flags, four of the counter, 16 of the make, two of a length. */
+/**
+ * Where the parts are: 32 bytes of the host, one of the flags, four of the
+ * counter, 16 of the make, two of a length.
+ */
 const deviceDataOf = (bytes: Uint8Array): Option.Option<DeviceData> => {
   if (bytes.length < 37) return Option.none();
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

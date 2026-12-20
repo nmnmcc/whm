@@ -1,19 +1,21 @@
 /** An invoice: first what is due and how to pay it, then what it is for. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi } from "effect/ui";
+import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
-import { Day, Facts, Moment } from "#components/Show";
-import { InvoiceBadge } from "#components/Status";
+import { Head } from "#components/Record";
+import { Day, Facts } from "#components/Show";
+import { HoldBadge, InvoiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { InvoiceView } from "#domain/Invoices";
 import { addressIn } from "#domain/Site";
-import { moduleName } from "#localization/Cells";
+import { wayOf } from "#localization/Cells";
 import { settlementOf, sumsOf } from "#localization/Sums";
 
 import { addresses, queries } from "../../Client.ts";
@@ -33,14 +35,20 @@ class AwaitPayment extends UiHttpApi.QueryService<AwaitPayment>()("customer/Awai
   group: "billing",
   endpoint: "invoice",
   refetchInterval: (result) =>
-    AsyncResult.isSuccess(result) && result.value.status !== "unpaid" ? undefined : "5 seconds",
+    AsyncResult.isSuccess(result) && (result.value.status !== "unpaid" || result.value.hold !== null)
+      ? undefined
+      : "5 seconds",
 }) {}
+
+const Message = UiSchema.TaggedEnum({ Begun: {} });
+
+const { Invoice: address } = Router.navigable(CustomerRoute);
 
 export const Invoice = Html.component({
   name: "Invoice",
   props: Schema.Struct({ route: CustomerRoute.subset(["Invoice"]) }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     invoice: {
@@ -55,18 +63,22 @@ export const Invoice = Html.component({
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    update: {
+      Begun: ($) =>
+        $.run(address.replace({ params: $.props.route.params, search: { payment: "pending" } }).pipe(Command.asNoop)),
+    },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format } = words;
-      const { document } = words.messages;
+      const { document, vocabulary } = words.messages;
       const { invoice: own } = texts.billing;
       const { payment } = h.props.route.search;
 
       /** What the invoice asks of its reader, which is what they came for. */
-      const state = ({ balance, dueOn, id, status, ways }: InvoiceView) => {
+      const state = ({ balance, dueOn, hold, id, status, together, ways }: InvoiceView) => {
         if (status === "paid") return h.p.class("notice notice-good").children(own.paid);
         if (status === "refunded") return h.p.class("notice").children(own.refunded);
+        if (hold === "Payment") return h.p.class("notice").children(own.awaited);
         if (status !== "unpaid" || ways === null) return h.p.class("notice").children(own.cancelled);
         const sentence = dueOn < words.today ? own.overdue : own.due;
         return h.div.class("card stack").children(
@@ -75,32 +87,79 @@ export const Invoice = Html.component({
           payment === "pending" && h.p.class("notice notice-warn").children(own.pending),
           payment === "failed" && h.p.class("notice notice-bad").children(own.failed),
           // Whoever waits for a payment shall not pay twice. The ways to pay are back without it in the address.
-          payment !== "pending" && Payment(h, { props: { id, balance, ways } }),
+          payment !== "pending" &&
+            Payment(h, { props: { id, balance, ways }, onEmit: { Begun: () => Message.Begun() } }),
+          together !== null &&
+            h.div.class("stack").children(
+              h.p(own.together),
+              h.div(
+                LinkButton(h, {
+                  label: own.payTogether,
+                  href: CustomerRoute.JointPayment.href({ params: { id: together } }),
+                  color: "tonal",
+                }),
+              ),
+            ),
         );
       };
 
+      const links = (invoices: InvoiceView["replaces"]) =>
+        h.div.class("row").children(
+          Array.map(invoices, ({ id, number }) =>
+            h.a
+              .key(id)
+              .attr("href", CustomerRoute.Invoice.href({ params: { id } }))
+              .children(number),
+          ),
+        );
+
       return LoadedPage(h, words, payment === "pending" ? h.queries.awaited : h.queries.invoice, (invoice) => {
-        const { buyer, id, issuedOn, dueOn, lines, notes, number, paidAt, payments, seller, status } = invoice;
+        const {
+          buyer,
+          corrections,
+          hold,
+          id,
+          issuedOn,
+          isProforma,
+          dueOn,
+          lines,
+          notes,
+          number,
+          paidOn,
+          payments,
+          replacedBy,
+          replaces,
+          seller,
+          status,
+        } = invoice;
         const { amount: total, currency } = invoice.total;
         return Page(h, {
-          props: { title: own.title(number ?? ""), isPrivate: true },
+          props: {
+            title: isProforma
+              ? document.numbered(vocabulary.documentKind.proforma, number ?? "")
+              : own.title(number ?? ""),
+            isPrivate: true,
+          },
           view: (page) =>
             h.section.class("stack stack-l").children(
-              h.div.class("row-apart").children(
-                h.div.class("row").children(page.title(h.h1), InvoiceBadge(h, words, status)),
-                h.a
-                  .class("button")
-                  .attrs({
+              Head(h, {
+                title: page.title(h.h1),
+                state: hold === null ? InvoiceBadge(h, words, status) : HoldBadge(h, words, hold),
+                actions: [
+                  LinkButton(h, {
+                    label: own.pdf,
                     href: addressIn(visit.site, addresses.documents.invoice({ params: { id } })),
-                    rel: "external",
-                  })
-                  .children(own.pdf),
-              ),
+                    color: "outlined",
+                  }).attr("rel", "external"),
+                ],
+              }),
               h.div.attr("role", "status").children(state(invoice)),
               Facts(h, [
                 [document.invoicedOn, Day(h, words, issuedOn)],
                 [document.dueOn, Day(h, words, dueOn)],
-                [document.paidOn, paidAt === null ? null : Moment(h, words, paidAt)],
+                [document.paidOn, paidOn === null ? null : Day(h, words, paidOn)],
+                [document.replacedBy, replacedBy === null ? null : links([replacedBy])],
+                [document.replaces, Array.isReadonlyArrayEmpty(replaces) ? null : links(replaces)],
               ]),
               Table(h, words, {
                 rows: lines,
@@ -115,9 +174,39 @@ export const Invoice = Html.component({
                 ],
                 sums: [
                   ...sumsOf({ ...invoice, currency, total }, words),
-                  ...settlementOf({ ...invoice, currency, total: invoice.total.amount }, words),
+                  ...settlementOf({ ...invoice, currency, total }, words),
                 ],
               }),
+              Array.isReadonlyArrayNonEmpty(corrections) &&
+                h.section.class("stack").children(
+                  h.h2(texts.titles.Corrections),
+                  Table(h, words, {
+                    rows: corrections,
+                    key: (one) => one.id,
+                    columns: [
+                      {
+                        name: document.description,
+                        cell: ({ id: correction, kind, number: noted }) =>
+                          h.a
+                            .attrs({
+                              href: addressIn(
+                                visit.site,
+                                addresses.documents.correction({ params: { id: correction } }),
+                              ),
+                              rel: "external",
+                            })
+                            .children(document.numbered(vocabulary.documentKind[kind], noted)),
+                      },
+                      { name: document.issuedOn, cell: ({ issuedOn: day }) => Day(h, words, day) },
+                      { name: texts.billing.corrections.reason, cell: ({ reason }) => reason },
+                      {
+                        name: document.amount,
+                        cell: ({ total: amount }) => format.money({ amount, currency }),
+                        isNumber: true,
+                      },
+                    ],
+                  }),
+                ),
               Array.isReadonlyArrayNonEmpty(payments) &&
                 h.section.class("stack").children(
                   h.h2(document.payments),
@@ -125,8 +214,8 @@ export const Invoice = Html.component({
                     rows: payments,
                     key: (one) => one.id,
                     columns: [
-                      { name: document.day, cell: ({ createdAt }) => Moment(h, words, createdAt) },
-                      { name: document.method, cell: ({ gateway }) => moduleName(gateway, words.messages) },
+                      { name: document.day, cell: (moved) => Day(h, words, moved.paidOn) },
+                      { name: document.method, cell: (moved) => wayOf(moved, words.messages) },
                       { name: document.reference, cell: ({ reference }) => reference },
                       {
                         name: document.amount,

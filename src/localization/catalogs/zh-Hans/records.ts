@@ -1,4 +1,7 @@
-import type { RecordKind } from "#domain/Activity";
+import { Array } from "effect";
+
+import type { RecordKind, TicketChange } from "#domain/Activity";
+import { endonyms } from "#domain/Language";
 
 import type { Messages } from "../../Messages.ts";
 import { vocabulary } from "./vocabulary.ts";
@@ -7,6 +10,7 @@ export const invoice: Messages["invoice"] = {
   payment: (number, company) => `${company} – 账单 ${number}`,
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what}（${period}）`,
+  worked: (what, hours, rate) => `${what}（${hours} 小时 × ${rate}）`,
   option: (name, choice) => `${name}：${choice}`,
   setupFee: (name) => `${name} – 开通费`,
   promotion: (code, name) => `优惠码 ${code} – ${name}`,
@@ -17,8 +21,19 @@ export const invoice: Messages["invoice"] = {
   changedOptions: (name) => `变更 ${name} 的选项`,
   quote: (number, subject) => `报价单 ${number}：${subject}`,
   times: (count, what) => `${what} × ${count}`,
+  deposit: (share, what) => `预付款（${share}）：${what}`,
+  rest: (share, what) => `余款（${share}）：${what}`,
   lateFee: "逾期付款费用",
   funds: "账户余额充值",
+  refunded: "付款已退还",
+  withdrawn: "账单已取消",
+  replaced: "已由另一张账单替换",
+  paidLate: "付款逾期",
+  neverPaid: "未付款",
+  serviceEnds: "服务不再继续",
+  notRenewed: "域名不再续费",
+  changeWithdrawn: "变更已撤回",
+  orderWithdrawn: "订单已取消",
 };
 
 export const suspension: Messages["suspension"] = {
@@ -30,15 +45,22 @@ export const credit: Messages["credit"] = () => ({
   Applied: ({ invoice: number }) => `用于支付账单 ${number}`,
   Overpaid: ({ invoice: number }) => `账单 ${number} 的多付款项`,
   FundsAdded: ({ invoice: number }) => `通过账单 ${number} 充值`,
+  Received: ({ payment }) => `付款 ${payment}`,
+  PaidOut: ({ payment }) => `已支付给您：${payment}`,
   InvoiceCancelled: ({ invoice: number }) => `账单 ${number} 取消后退回`,
   InvoiceReduced: ({ invoice: number }) => `账单 ${number} 减额后退回`,
   PaymentCredited: ({ payment }) => `付款 ${payment} 退至余额`,
   RefundTaken: ({ refund }) => `随退款 ${refund} 扣回`,
+  PaymentStruck: ({ payment }) => `付款 ${payment} 已从账目中撤销`,
   WrittenOff: ({ refund }) => `核销：退款 ${refund} 中含有已使用的余额`,
   Downgraded: ({ service }) => `${service} 未使用的时长`,
   Commission: () => "推广佣金",
   Adjusted: ({ note }) => note,
 });
+
+/** What was there before is named if there was something. */
+const changed = ({ field, from, to }: TicketChange): string =>
+  `${vocabulary.ticketField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "附加项目",
@@ -53,6 +75,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   captcha: "防机器人保护",
   application: "应用",
   authority: "税务机关",
+  billable: "待计费项目",
   cannedReply: "预设回复",
   category: "分类",
   contact: "联系人",
@@ -60,11 +83,13 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "客户",
   customerGroup: "客户组",
   department: "部门",
+  download: "下载文件",
   gateway: "付款方式",
   mailAccount: "邮件账户",
   mailFilter: "邮件过滤条件",
   networkIssue: "网络事件",
   optionGroup: "选项组",
+  picture: "图片",
   product: "产品",
   productGroup: "产品组",
   promotion: "优惠",
@@ -75,6 +100,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   settings: "设置",
   taxRule: "税务规则",
   template: "邮件模板",
+  ticketRule: "工单规则",
+  ticketStatus: "工单状态",
   tld: "域名后缀",
   user: "用户",
 };
@@ -88,9 +115,20 @@ export const activity: Messages["activity"] = (format) => ({
   InvoiceEdited: ({ invoice: number }) => `修改账单 ${number}`,
   InvoiceReduced: ({ invoice: number }) => `移除账单 ${number} 中的部分项目`,
   InvoiceCancelled: ({ invoice: number }) => `取消账单 ${number}`,
-  InvoiceWaived: ({ invoice: number }) => `取消账单 ${number}，并免除相应时段的费用`,
   InvoicePaid: ({ invoice: number }) => `账单 ${number} 已付清`,
   LateFeeAdded: ({ invoice: number, fee }) => `为账单 ${number} 加收逾期费用 ${format.money(fee)}`,
+  InvoiceDeferred: ({ invoice: number, due }) => `将账单 ${number} 的付款期限延至 ${format.day(due)}`,
+  InvoiceReplaced: ({ invoice: number, by }) => `用 ${by} 替换了账单 ${number}`,
+  InvoiceHeld: ({ invoice: number, hold }) => `搁置账单 ${number}：${vocabulary.hold[hold]}`,
+  InvoiceReleased: ({ invoice: number }) => `解除搁置账单 ${number}`,
+  InvoiceReopened: ({ invoice: number }) => `账单 ${number} 重新变为未付`,
+  CreditNoteIssued: ({ invoice: number, note, total }) =>
+    `针对账单 ${number} 开具贷项通知单 ${note}，金额 ${format.money(total)}`,
+  DebitNoteIssued: ({ invoice: number, note, total }) =>
+    `针对账单 ${number} 开具借项通知单 ${note}，金额 ${format.money(total)}`,
+  PaymentStruck: ({ invoice: number, amount, reference }) =>
+    `撤销账单 ${number} 的付款记录 ${reference}，金额 ${format.money(amount)}`,
+  NumberAdvanced: ({ document, number }) => `设置下一个编号：${vocabulary.documentKind[document]} ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
     `通过 ${gateway} 收到账单 ${number} 的付款 ${format.money(amount)}（${reference}）`,
   PaymentRefunded: ({ invoice: number, amount, reference }) =>
@@ -98,6 +136,15 @@ export const activity: Messages["activity"] = (format) => ({
   PaymentCredited: ({ invoice: number, amount, reference }) =>
     `将账单 ${number} 的付款 ${reference} 中的 ${format.money(amount)} 转为余额`,
   ChargeFailed: ({ invoice: number, gateway, reason }) => `通过 ${gateway} 自动扣款账单 ${number} 失败：${reason}`,
+  MoneyReceived: ({ amount, gateway, reference }) =>
+    `通过 ${gateway} 收到 ${format.money(amount)}，不对应账单（${reference}）`,
+  MoneyPaidOut: ({ amount, gateway, reference }) =>
+    `通过 ${gateway} 向客户付款 ${format.money(amount)}（${reference}）`,
+  MoneyReturned: ({ amount, reference }) => `退还付款 ${reference} 中不对应账单的 ${format.money(amount)}`,
+  MoneyStruck: ({ amount, reference }) => `从账目中撤销交易 ${reference} 的 ${format.money(amount)}`,
+  TransactionEdited: ({ reference }) => `编辑了交易 ${reference}`,
+  InvoicesGathered: ({ amount, invoices }) => `将 ${invoices} 合并为一笔 ${format.money(amount)} 的付款`,
+  PaymentMissing: ({ invoice: number }) => `账单 ${number} 的付款未按时到账`,
   CreditAdjusted: ({ amount, note }) => `调整余额 ${format.money(amount)}：${note}`,
   PayMethodKept: ({ label }) => `保存付款方式 ${label}`,
   PayMethodPreferred: ({ label }) => `将付款方式 ${label} 设为自动扣款方式`,
@@ -124,6 +171,7 @@ export const activity: Messages["activity"] = (format) => ({
       end_of_period: `申请在到期时取消服务 ${service}`,
     })[kind],
   CancellationDismissed: ({ service }) => `撤销服务 ${service} 的取消申请`,
+  DueDayMoved: ({ service, due }) => `为服务 ${service} 开具截至新付款期限 ${format.day(due)} 的天数账单`,
   UpgradeApplied: ({ service }) => `变更服务 ${service} 的套餐`,
   AddonOrdered: ({ service, addon }) => `为服务 ${service} 订购附加项目 ${addon}`,
   DomainEdited: ({ domain }) => `修改域名 ${format.host(domain)}`,
@@ -147,13 +195,29 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDelivered: ({ quote }) => `发送报价单 ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `接受报价单 ${quote}，生成账单 ${number}`,
   QuoteDeclined: ({ quote }) => `拒绝报价单 ${quote}`,
+  QuoteHeld: ({ quote }) => `搁置报价单 ${quote}`,
+  QuoteWithdrawn: ({ quote }) => `撤回报价单 ${quote}`,
   MessageSent: ({ subject, customers }) => `向 ${format.number(customers)} 位客户发送消息“${subject}”`,
   TicketOpened: ({ ticket }) => `提交工单 ${ticket}`,
   TicketReplied: ({ ticket }) => `回复工单 ${ticket}`,
   TicketNoted: ({ ticket }) => `为工单 ${ticket} 添加内部备注`,
   TicketMailAdmitted: ({ sender, ticket }) => `将 ${sender} 的邮件加入工单 ${ticket}`,
   TicketMailDismissed: ({ sender, ticket }) => `舍弃工单 ${ticket} 中来自 ${sender} 的邮件`,
-  TicketEdited: ({ ticket }) => `修改工单 ${ticket}`,
+  TicketEdited: ({ ticket, changes }) => `修改工单 ${ticket}：${Array.join(Array.map(changes, changed), "；")}`,
+  TicketDeleted: ({ ticket }) => `删除工单 ${ticket}`,
+  TicketsMerged: ({ ticket, merged }) => `将工单 ${format.list(merged)} 合并到工单 ${ticket}`,
+  TicketSplit: ({ ticket, into }) => `将工单 ${ticket} 的部分消息拆分为新工单 ${into}`,
+  TicketMessageEdited: ({ ticket }) => `修改工单 ${ticket} 中的一条消息`,
+  TicketMessageDeleted: ({ ticket }) => `删除工单 ${ticket} 中的一条消息`,
+  TicketRuled: ({ rule, ticket }) => `对工单 ${ticket} 执行了规则“${rule}”`,
+  TicketPlanned: ({ ticket }) => `为工单 ${ticket} 安排了计划操作`,
+  TicketPlanSettled: ({ state, ticket }) =>
+    ({
+      done: `执行了工单 ${ticket} 的计划操作`,
+      dropped: `取消了工单 ${ticket} 的计划操作`,
+      failed: `工单 ${ticket} 的计划操作失败`,
+    })[state],
+  TicketJudged: ({ ticket }) => `评价了工单 ${ticket} 的帮助`,
   TicketClosed: ({ ticket }) => `关闭工单 ${ticket}`,
   AccountCreated: () => "创建账户",
   AccountClosed: () => "关闭账户",
@@ -195,6 +259,7 @@ export const activity: Messages["activity"] = (format) => ({
   ActingBegun: () => "开始代客户操作",
   RecordSaved: ({ record, name }) => `保存${records[record]} ${name}`,
   RecordDeleted: ({ record, name }) => `删除${records[record]} ${name}`,
+  TextReworded: ({ language, text }) => `更改了页面文字（${endonyms[language]}）：${text}`,
   RecordsArranged: ({ record }) => `调整顺序：${records[record]}`,
   UnionRulesAdded: ({ rules }) => `为欧盟添加了 ${format.number(rules)} 条税务规则`,
   TaxRateChanged: ({ before, country, rate }) =>
@@ -210,4 +275,6 @@ export const installation: Messages["installation"] = {
   full: "完全访问权限",
   support: "技术支持",
   billing: "账单与付款",
+  onHold: "搁置",
+  inProgress: "处理中",
 };

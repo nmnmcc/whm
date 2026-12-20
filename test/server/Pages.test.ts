@@ -68,7 +68,7 @@ layer(services)("A page", (test) => {
         ),
         (response) => HttpServerResponse.toWeb(response).headers.get("content-security-policy") ?? "",
       );
-      assert.include(yield* policy, "frame-src 'none'");
+      assert.include(yield* policy, "frame-src 'self';");
       assert.notInclude(yield* policy, "https://");
       yield* operation(
         Captcha.save({
@@ -80,7 +80,7 @@ layer(services)("A page", (test) => {
         }),
       );
       assert.include(yield* policy, "script-src 'self' https://challenges.cloudflare.com;");
-      assert.include(yield* policy, "frame-src https://challenges.cloudflare.com;");
+      assert.include(yield* policy, "frame-src 'self' https://challenges.cloudflare.com;");
       assert.notInclude(yield* policy, "hcaptcha");
     }),
   );

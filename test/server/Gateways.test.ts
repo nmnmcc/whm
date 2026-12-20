@@ -15,6 +15,7 @@ import { Backend } from "#server/http/Backend";
 import * as Invoices from "#server/Invoices";
 import { ModuleError } from "#server/modules/ModuleError";
 import { operation } from "#server/Operation";
+import * as Payables from "#server/Payables";
 import * as Sessions from "#server/Sessions";
 import { returnPage } from "#server/Site";
 
@@ -43,7 +44,7 @@ const notify = Effect.fnUntraced(function* (events: Reported, signature = "right
 
 const paid = (invoiceId: InvoiceId, amount: number, reference = "payment-1"): Reported[number] => ({
   _tag: "Paid",
-  invoiceId,
+  payableId: invoiceId,
   reference,
   amount: World.dollars(amount),
   fee: World.dollars(30),
@@ -174,12 +175,24 @@ layer(services, { buildPerTest: true })("The way back from a processor", (test) 
     }),
   );
 
+  test.effect("leads to several invoices that were paid at once", () =>
+    Effect.gen(function* () {
+      const { customerId, id } = yield* invoiced;
+      const joint = yield* World.onAccount(customerId, Payables.gather({ invoices: [id] }));
+      const { pathname } = yield* returnPage(joint, "stripe");
+      const { headers, status } = yield* ask(`${pathname}?session=one`);
+      assert.strictEqual(status, 303);
+      assert.isTrue(String.endsWith(`/joint-payments/${joint}`)(headers.get("location") ?? ""));
+      World.isWith(yield* World.invoiceNow(id), { status: "paid", paid: 1000 });
+    }),
+  );
+
   test.effect("leads nowhere for what does not exist", () =>
     Effect.gen(function* () {
       const { id } = yield* invoiced;
       assert.strictEqual((yield* back(nobody)).status, 404);
-      assert.strictEqual((yield* ask("/api/invoices/1/return/stripe")).status, 404);
-      assert.strictEqual((yield* ask(`/api/invoices/${id}/return/nobody`)).status, 404);
+      assert.strictEqual((yield* ask("/api/payables/1/return/stripe")).status, 404);
+      assert.strictEqual((yield* ask(`/api/payables/${id}/return/nobody`)).status, 404);
     }),
   );
 });
@@ -205,7 +218,7 @@ layer(services, { buildPerTest: true })("Customers and staff over HTTP", (test) 
       assert.include(yield* said("/api/invoices?status=paid", { headers }), `"entries":[]`);
       assert.strictEqual((yield* ask("/api/invoices?status=draft", { headers })).status, 400);
       assert.include(yield* said(`/api/invoices/${id}`, { headers }), `"gateways":["stripe"]`);
-      const begun = yield* said(`/api/invoices/${id}/checkouts`, {
+      const begun = yield* said(`/api/payables/${id}/checkouts`, {
         method: "POST",
         headers,
         body: `{"gateway":"stripe"}`,

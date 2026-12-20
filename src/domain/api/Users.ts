@@ -1,4 +1,7 @@
-/** The people who sign in on the side of customers: what each of them does for themselves, and what staff do for them. */
+/**
+ * The people who sign in on the side of customers: what each of them does for
+ * themselves, and what staff do for them.
+ */
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 

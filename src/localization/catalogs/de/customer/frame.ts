@@ -10,6 +10,20 @@ export const frame: CustomerTexts["frame"] = {
   },
   terms: "Geschäftsbedingungen",
   switchAccount: "Konto wechseln",
+  privacy: "Datenschutzerklärung",
+  others: {
+    title: "Dienste anderer Anbieter",
+    text: (company: string, names: string) =>
+      `${company} möchte auf diesen Seiten ${names} verwenden. Diese Dienste können Cookies speichern und erfahren, welche Seiten Sie besuchen.`,
+    allow: "Erlauben",
+    decline: "Ablehnen",
+    choose: "Datenschutz-Einstellungen",
+  },
+  closed: {
+    title: "Wir sind gleich wieder da",
+    text: "Diese Seiten sind wegen Wartung geschlossen. Bitte kommen Sie später wieder.",
+    toOthers: "Diese Seite sieht im Moment nur Ihr Team. Die Seiten für die Kundschaft sind geschlossen.",
+  },
   unverified: "Bitte bestätigen Sie Ihre E-Mail-Adresse über den Link, den wir Ihnen geschickt haben.",
   sendAgain: "Link erneut senden",
   sent: "Der Link ist unterwegs.",

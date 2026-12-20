@@ -8,6 +8,10 @@ export const profile: StaffTexts["profile"] = {
     languageHint: "Für diese Seiten und für die E-Mails, die Sie bekommen.",
     timeZone: "Zeitzone",
     timeZoneNone: "Die Ihres Browsers",
+    signature: "Signatur in Anfragen",
+    signatureHint: "Sie steht unter jeder Ihrer Antworten.",
+    afterAnswer: "Nachdem Sie eine Anfrage beantwortet haben",
+    afterAnswers: { stay: "Dort bleiben", list: "Zurück zur Liste", next: "Weiter zur nächsten, die wartet" },
     notices: "E-Mails über",
     noticesHint:
       "Nur über das, was die Rolle zu sehen erlaubt. Anfragen werden allen in der Abteilung gemeldet und, sobald sie jemandem zugewiesen sind, nur noch dieser Person.",

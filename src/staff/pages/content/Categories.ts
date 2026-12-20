@@ -18,6 +18,7 @@ import { CategoryId } from "#domain/Ids";
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { readersIn } from "./ArticleFields.ts";
 import { choicesOf, ListCategories, placesOf } from "./Sections.ts";
 
 class AddCategory extends UiHttpApi.CommandService<AddCategory>()("staff/AddCategory", {
@@ -102,7 +103,11 @@ export const Categories = Html.component({
                     ),
                   }),
                   fields.integer(fields.cell("position"), { label: own.position, hint: own.positionHint }),
-                  fields.checkbox(fields.cell("hidden"), { label: own.hidden, hint: own.hiddenHint }),
+                  fields.select(fields.cell("readers"), {
+                    label: own.readers,
+                    hint: own.readersHint,
+                    options: readersIn(words),
+                  }),
                   fields.finish(common.save, StaffRoute.Categories.href()),
                 );
 
@@ -112,7 +117,10 @@ export const Categories = Html.component({
                     title: own.add,
                     form: () =>
                       AddForm(h, {
-                        props: { subject: null, initial: { name: {}, parentId: null, hidden: false, position: 0 } },
+                        props: {
+                          subject: null,
+                          initial: { name: {}, parentId: null, readers: "everyone", position: 0 },
+                        },
                         onEmit: { Sent: () => Message.Saved() },
                         view: (form) => inputs(Fields.of(h, words, form), null),
                       }),
@@ -133,12 +141,12 @@ export const Categories = Html.component({
                   columns: [
                     {
                       name: own.name,
-                      cell: ({ category: { hidden, id }, path }) =>
+                      cell: ({ category: { id, readers }, path }) =>
                         h.div
                           .class("row")
                           .children(
                             h.a.attr("href", StaffRoute.Categories.href({ search: { edit: id } })).children(path),
-                            hidden && Badge(h, "quiet", own.hidden),
+                            readers !== "everyone" && Badge(h, "quiet", words.messages.vocabulary.readers[readers]),
                           ),
                     },
                     {

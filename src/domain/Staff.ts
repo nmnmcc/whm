@@ -5,8 +5,8 @@ import { AdminId, ApiKeyId, DepartmentId, RoleId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Network } from "./Network.ts";
 import { Permission } from "./Permission.ts";
-import { Email, Line, ZoneName } from "./Text.ts";
-import { StaffNotice } from "./Vocabulary.ts";
+import { Email, Line, Notes, ZoneName } from "./Text.ts";
+import { AfterAnswer, StaffNotice } from "./Vocabulary.ts";
 
 export const RoleInput = Schema.Struct({ name: Line, permissions: Schema.Array(Permission) });
 export type RoleInput = typeof RoleInput.Type;
@@ -22,6 +22,15 @@ export const StaffProfile = Schema.Struct({
   notices: Schema.Array(StaffNotice),
 });
 export type StaffProfile = typeof StaffProfile.Type;
+
+/** The same with how they work on tickets. */
+export const OwnProfile = Schema.Struct({
+  ...StaffProfile.fields,
+  /** What stands below each of their answers. */
+  signature: Notes,
+  afterAnswer: AfterAnswer,
+});
+export type OwnProfile = typeof OwnProfile.Type;
 
 /** An account for a colleague, who gets a link to choose a password. */
 export const AdminInput = Schema.Struct({

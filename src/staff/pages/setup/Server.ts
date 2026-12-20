@@ -1,11 +1,12 @@
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
 import { LoadedPage } from "#components/Loaded";
+import * as More from "#components/More";
 import { Page } from "#components/Page";
-import { Facts } from "#components/Show";
+import { Head, Part } from "#components/Record";
+import { Facts, Moment } from "#components/Show";
 import { Words } from "#components/Words";
 import { ServerId } from "#domain/Ids";
 import { panels } from "#domain/Modules";
@@ -14,18 +15,13 @@ import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { EditForm, EditServer, filled, ServerInputs, ServerState } from "./ServerForm.ts";
+import { Connection } from "./Connection.ts";
+import { AnswerBadge, EditForm, EditServer, filled, ServerInputs, ServerState } from "./ServerForm.ts";
 
 class GetServer extends UiHttpApi.QueryService<GetServer>()("staff/GetServer", {
   ...queries,
   group: "setup",
   endpoint: "server",
-}) {}
-class TestServer extends UiHttpApi.CommandService<TestServer>()("staff/TestServer", {
-  ...commands,
-  group: "setup",
-  endpoint: "testServer",
-  invalidates: () => [],
 }) {}
 class RemoveServer extends UiHttpApi.CommandService<RemoveServer>()("staff/RemoveServer", {
   ...commands,
@@ -33,9 +29,9 @@ class RemoveServer extends UiHttpApi.CommandService<RemoveServer>()("staff/Remov
   endpoint: "removeServer",
 }) {}
 
-const args = (id: ServerId) => ({ params: { id } });
-const TestButton = Action.make("TestButton", ServerId, { command: TestServer, args });
-const RemoveButton = Action.make("RemoveButton", ServerId, { command: RemoveServer, needs: "settings.delete", args });
+const Menu = More.make("Menu", ServerId, {
+  remove: More.doing({ command: RemoveServer, needs: "settings.delete", args: (id: ServerId) => ({ params: { id } }) }),
+});
 
 const { Servers: list } = Router.navigable(StaffRoute);
 
@@ -54,38 +50,68 @@ export const Server = Html.component({
     update: { Removed: ($) => $.run(list.push().pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { catalog, setup, titles } = texts;
+      const { catalog, setup } = texts;
       const own = setup.servers;
-      const { number } = words.format;
+      const { instant, number } = words.format;
+      const { vocabulary } = words.messages;
       return LoadedPage(h, words, h.queries.server, (server) => {
-        const { accounts, id, maxAccounts, module, name } = server;
-        const used = maxAccounts === null ? number(accounts) : own.ofAll(number(accounts), number(maxAccounts));
+        const { accounts, answers, hostname, id, maxAccounts, module, name, vitals } = server;
+        const used =
+          maxAccounts === null
+            ? own.used(words.format.count(accounts))
+            : own.usedOf(number(accounts), words.format.count(maxAccounts));
         return Page(h, {
           props: { title: name },
           view: (page) =>
-            h.section.class("stack").children(
-              h.div.class("row").children(page.title(h.h1), ServerState(h, texts, server)),
-              Facts(h, [
-                [own.panel, panels[module].label],
-                [
-                  titles.Services,
+            h.section.class("stack stack-l").children(
+              Head(h, {
+                title: page.title(h.h1),
+                state: ServerState(h, texts, server),
+                about: h.span(
+                  `${panels[module].label} · ${hostname} · `,
                   visit.sees("Services")
                     ? h.a.attr("href", StaffRoute.Services.href({ search: { serverId: id } })).children(used)
                     : used,
+                ),
+                actions: [
+                  Menu(h, {
+                    props: {
+                      subject: id,
+                      entries: [
+                        {
+                          name: "remove",
+                          label: words.messages.common.remove,
+                          icon: "delete",
+                          isBad: true,
+                          doubt: { question: catalog.question(name), consequence: catalog.consequence },
+                        },
+                      ],
+                    },
+                    onEmit: { Done: () => Message.Removed() },
+                  }),
                 ],
-              ]),
-              h.div.class("row").children(
-                TestButton(h, { props: { subject: id, label: own.test, success: own.works } }),
-                RemoveButton(h, {
-                  props: {
-                    subject: id,
-                    label: words.messages.common.remove,
-                    look: "bad",
-                    doubt: { question: catalog.question(name), consequence: catalog.consequence },
-                  },
-                  onEmit: { Done: () => Message.Removed() },
-                }),
-              ),
+              }),
+              Connection(h, { key: id, props: { id, hostname } }),
+              (Array.isReadonlyArrayNonEmpty(answers) || vitals !== null) &&
+                Part(
+                  h,
+                  { title: own.network },
+                  Facts(h, [
+                    ...Array.map(
+                      answers,
+                      (answer) =>
+                        [
+                          vocabulary.serverCheck[answer.check],
+                          h.div(
+                            AnswerBadge(h, texts, answer),
+                            h.span.class("faint small").children(` ${own.since(instant(answer.since))}`),
+                          ),
+                        ] as const,
+                    ),
+                    [own.load, vitals === null ? null : number(vitals.load)],
+                    [own.running, vitals === null ? null : Moment(h, words, vitals.startedAt)],
+                  ]),
+                ),
               EditForm(h, {
                 props: { subject: id, initial: filled(server) },
                 view: (form) => ServerInputs(h, words, texts, form, false),
@@ -95,4 +121,4 @@ export const Server = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetServer.layer, TestServer.layer, RemoveServer.layer, EditServer.layer]));
+  .pipe(Component.provide([GetServer.layer, RemoveServer.layer, EditServer.layer]));

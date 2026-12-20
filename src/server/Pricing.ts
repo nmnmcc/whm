@@ -22,10 +22,11 @@ import { type CurrencyCode, type Extension, extensionOf, type HostName, type Slu
 
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { type Content, taxesOf } from "./Invoices.ts";
+import type { Content } from "./Invoices.ts";
 import { refuse } from "./Ledger.ts";
 import { first, known, Office } from "./Operation.ts";
 import { standing } from "./Promotions.ts";
+import * as Taxes from "./Taxes.ts";
 import { termsOf } from "./Terms.ts";
 import { type Wording, wordingFor } from "./Wording.ts";
 
@@ -43,7 +44,7 @@ export interface Buyer {
 export const buyerOf = Effect.fn("Pricing.buyerOf")(function* (customer: typeof tables.customers.$inferSelect) {
   const { settings } = yield* Office;
   const { discount } = yield* termsOf(customer);
-  const { relief, taxes } = yield* taxesOf(customer);
+  const { relief, taxes } = yield* Taxes.ofAccount(customer);
   return {
     id: customer.id,
     currency: customer.currency,

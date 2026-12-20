@@ -3,9 +3,10 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
-import { ServiceId } from "../Ids.ts";
+import { InvoiceId, ServiceId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { NewPassword } from "../Password.ts";
+import { DueDayMove } from "../Renewals.ts";
 import {
   Cancellation,
   CancelRequestEntry,
@@ -60,6 +61,13 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
     HttpApiEndpoint.get("cancelRequests", "/cancel-requests", {
       query: CancelRequestFilter,
       success: Page(CancelRequestEntry),
+      error,
+    }),
+    /** Invoices the days until another due day, which the service moves to when they are paid. */
+    HttpApiEndpoint.post("moveDueDay", "/services/:id/due-day", {
+      params,
+      payload: DueDayMove,
+      success: InvoiceId,
       error,
     }),
     HttpApiEndpoint.post("cancel", "/services/:id/cancellation", { params, payload: Cancellation, error }),

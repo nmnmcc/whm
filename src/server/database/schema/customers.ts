@@ -36,6 +36,7 @@ import type {
   PasskeyId,
   PayMethodId,
   TaxIdCheckId,
+  TicketReplyId,
   UserId,
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
@@ -146,6 +147,7 @@ export const customers = snakeCase.table(
     mailKinds: json(Schema.Array(AccountMailKind)).notNull().default(AccountMailKind.literals),
     /** Whether the operator's programs may have links that sign in here. */
     entryLinks: boolean().notNull().default(true),
+    separateLines: boolean().notNull().default(false),
     marketing: boolean().notNull().default(false),
     notes: text().notNull().default(""),
     /** When its owner or a contact last came in. */
@@ -537,6 +539,10 @@ export const activities = snakeCase.table(
     index().on(t.userId, t.id),
     index().on(t.actorId, t.id),
     index().on(t.createdAt),
+    /** What happened to a ticket. */
+    index("activities_ticket")
+      .on(sql`(${t.activity}->>'ticketId')`, t.id)
+      .where(sql`${t.activity} ? 'ticketId'`),
     check("activities_actor", sql`(${t.actorId} is not null) = (${t.actor} in ('admin', 'customer'))`),
     check("activities_program", sql`${t.program} is null or ${t.actor} = 'admin'`),
   ],
@@ -556,6 +562,11 @@ export const emailLogs = snakeCase.table(
     /** Whether it went to someone of the account, where they find it, and not to somebody else about the account. */
     isOwn: boolean().notNull(),
     mailId: uuid().$type<MailId>().notNull(),
+    /**
+     * The message of a ticket that it repeats. A migration refers it to that,
+     * as the tickets refer to the customers: if it is deleted, so is this.
+     */
+    replyId: uuid().$type<TicketReplyId>(),
     message: text().$type<MessageName>().notNull(),
     recipient: text().$type<Email>().notNull(),
     language: text().$type<Language>().notNull(),
@@ -571,6 +582,7 @@ export const emailLogs = snakeCase.table(
   (t) => [
     unique("email_logs_once").on(t.mailId, t.recipient),
     index().on(t.customerId, t.id),
+    index().on(t.replyId),
     check("email_logs_outcome", sql`${t.sentAt} is null or ${t.error} is null`),
   ],
 );

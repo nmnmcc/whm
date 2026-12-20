@@ -2,11 +2,11 @@ import { Array, Number, Option, Schema, String } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
 import { Editing, Heading } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
+import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { Badge } from "#components/Show";
 import { Table } from "#components/Table";
@@ -57,11 +57,9 @@ const EditForm = Form.about("EditForm", CurrencyCode, {
 const blank: typeof CurrencyInput.Encoded = { code: "", decimals: 2, rate: noNumber };
 
 const args = (code: CurrencyCode) => ({ params: { code } });
-const StandardButton = Action.make("StandardButton", CurrencyCode, { command: MakeStandard, args });
-const RemoveButton = Action.make("RemoveButton", CurrencyCode, {
-  command: RemoveCurrency,
-  needs: "settings.delete",
-  args,
+const Menu = More.make("Menu", CurrencyCode, {
+  standard: More.doing({ command: MakeStandard, args }),
+  remove: More.doing({ command: RemoveCurrency, needs: "settings.delete", args }),
 });
 
 const { Currencies: address } = Router.navigable(StaffRoute);
@@ -90,11 +88,13 @@ export const Currencies = Html.component({
       return Page(h, {
         props: { title: titles.Currencies },
         view: (page) =>
-          h.section.class("stack").children(
-            Heading(h, page.title(h.h1), {
-              label: own.add,
-              href: StaffRoute.Currencies.href({ search: { edit: "new" } }),
-            }),
+          h.section.class("stack stack-l").children(
+            Heading(
+              h,
+              page.title(h.h1),
+              { label: own.add, href: StaffRoute.Currencies.href({ search: { edit: "new" } }) },
+              setup.hub.about.Currencies,
+            ),
             Loaded(h, words, h.queries.currencies, (currencies) => {
               const standard = Option.match(
                 Array.findFirst(currencies, ({ isDefault }) => isDefault),
@@ -172,34 +172,37 @@ export const Currencies = Html.component({
                       name: own.rate,
                       isNumber: true,
                       needsName: true,
-                      cell: ({ isDefault, rate: worth }) =>
-                        isDefault ? Badge(h, "good", own.standard) : format.decimal(Number.round(worth, 6)),
+                      cell: ({ code, isDefault, rate: worth }) =>
+                        isDefault
+                          ? Badge(h, "good", own.standard)
+                          : own.worth(standard, format.decimal(Number.round(worth, 6)), code),
                     },
                     {
                       name: null,
                       cell: ({ code, isDefault }) =>
-                        isDefault
-                          ? null
-                          : h.div.class("row").children(
-                              StandardButton(h, {
-                                key: code,
-                                props: {
-                                  subject: code,
-                                  label: own.makeStandard,
-                                  look: "plain",
-                                  doubt: { question: own.question(code), consequence: own.consequence },
-                                },
-                              }),
-                              RemoveButton(h, {
-                                key: code,
-                                props: {
-                                  subject: code,
-                                  label: words.messages.common.remove,
-                                  look: "plain",
-                                  doubt: { question: catalog.question(code), consequence: catalog.consequence },
-                                },
-                              }),
-                            ),
+                        !isDefault &&
+                        Menu(h, {
+                          key: code,
+                          props: {
+                            subject: code,
+                            label: format.currency(code),
+                            entries: [
+                              {
+                                name: "standard",
+                                label: own.makeStandard,
+                                icon: "star",
+                                doubt: { question: own.question(code), consequence: own.consequence },
+                              },
+                              {
+                                name: "remove",
+                                label: words.messages.common.remove,
+                                icon: "delete",
+                                isBad: true,
+                                doubt: { question: catalog.question(code), consequence: catalog.consequence },
+                              },
+                            ],
+                          },
+                        }),
                     },
                   ],
                 }),

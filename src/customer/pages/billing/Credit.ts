@@ -10,7 +10,8 @@ import { Page } from "#components/Page";
 import { Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { CreditPurchase, CreditReason } from "#domain/Credit";
+import type { Amount } from "#domain/Amount";
+import { CreditPurchase, CreditReason, type CreditView } from "#domain/Credit";
 import { InvoiceId } from "#domain/Ids";
 
 import { commands, queries } from "../../Client.ts";
@@ -57,6 +58,15 @@ export const Credit = Html.component({
       const { document } = messages;
       const { credit: own } = texts.billing;
       const reasons = messages.credit(format);
+      const refusal = ({ offer }: CreditView) => {
+        if (offer.lacksOrder) return own.lacksOrder;
+        return offer.maximum !== null && offer.maximum < Math.max(1, offer.minimum ?? 0) ? own.full : undefined;
+      };
+      const range = ({ balance, offer: { maximum, minimum } }: CreditView) => {
+        const said = (amount: Amount) => format.money({ ...balance, amount });
+        if (maximum === null) return minimum === null ? undefined : own.atLeast(said(minimum));
+        return minimum === null ? own.atMost(said(maximum)) : own.between(said(minimum), said(maximum));
+      };
       return Page(h, {
         props: { title: texts.titles.Credit },
         view: (page) =>
@@ -74,17 +84,22 @@ export const Credit = Html.component({
                     ),
                   h.section.class("card stack").children(
                     h.h2(own.buy),
-                    CreditForm(h, {
-                      props: { success: null, subject: null, initial: { amount: Number.NaN } },
-                      onEmit: { Sent: ({ result }) => Message.Bought({ invoice: result }) },
-                      view: (form) => {
-                        const fields = Fields.of(h, words, form);
-                        return fields.form(
-                          fields.amount(fields.cell("amount"), credit.balance.currency, { label: document.amount }),
-                          fields.submit(own.next),
-                        );
-                      },
-                    }),
+                    refusal(credit) === undefined
+                      ? CreditForm(h, {
+                          props: { success: null, subject: null, initial: { amount: Number.NaN } },
+                          onEmit: { Sent: ({ result }) => Message.Bought({ invoice: result }) },
+                          view: (form) => {
+                            const fields = Fields.of(h, words, form);
+                            return fields.form(
+                              fields.amount(fields.cell("amount"), credit.balance.currency, {
+                                label: document.amount,
+                                hint: range(credit),
+                              }),
+                              fields.submit(own.next),
+                            );
+                          },
+                        })
+                      : h.p(refusal(credit)),
                   ),
                 ),
                 h.section.class("stack").children(

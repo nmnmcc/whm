@@ -1,7 +1,7 @@
 ---
 title: Security
 description: How wsctl protects accounts, secrets and money, what it leaves to you, and what it stores about people.
-order: 10
+order: 12
 ---
 
 ## People and accounts
@@ -314,9 +314,11 @@ who writes SQL by hand:
 - Payments, refunds and entries of credit cannot be changed or deleted. A mistake is corrected with another entry.
 - More than was paid cannot be refunded.
 - The credit of a customer and what an invoice has received are sums of those entries, and cannot be set to anything else.
-- An invoice that has a number keeps it, and cannot be deleted.
-- An invoice that is paid, refunded or cancelled cannot be changed.
-- The total of an invoice is that of its lines and taxes, and an invoice is paid exactly when its total is there.
+- An invoice that was issued keeps its number and everything that it says, and cannot be deleted. The same is true for credit
+  notes and debit notes.
+- No number of a document is given twice.
+- The total of an invoice or a note is that of its lines and taxes. A credit note takes back no more than is left of a line.
+- What is to pay for an invoice is its total with its credit and debit notes, and an invoice is paid exactly when that is there.
 - The same payment of the same provider cannot be booked twice.
 - An address belongs to one person only, and every account to one owner.
 - A person is in an account only once, and not beside owning it.
@@ -358,7 +360,7 @@ If a customer asks for their data or for its deletion, you have to know this:
 - **There is no deletion of a customer.** **Close the account** lets nobody in any more and keeps the records. In most countries
   invoices have to be kept for years anyway. What you have to remove before that can be overwritten in the account by hand.
   The invoices keep what they were issued with.
-- The activity log and the sent mails are kept without an end. Calls to other systems are deleted after **Keep the module log
-  (days)**, and the log of the mails that came in after **Keep received mails (days)**.
+- The activity log and the sent mails are kept without an end. Calls to other systems are deleted after **Keep the module log for**,
+  and the log of the mails that came in after **Keep received mails for**.
 
 Which law applies to you, and what your privacy notice has to say, wsctl does not know.

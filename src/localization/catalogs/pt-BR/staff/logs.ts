@@ -3,15 +3,13 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const logs: StaffTexts["logs"] = {
   when: "Quando",
   activities: {
-    what: "O quê",
-    who: "Quem",
     withKey: (key: string) => `Com a chave “${key}”`,
-    customer: "Cliente",
     ofOne: "Só as atividades de um cliente são mostradas.",
     ofPerson: "Só as atividades sobre o acesso de uma pessoa são mostradas.",
     ofKey: "Isto é só o que programas fizeram com uma chave da API.",
-    ofAll: "Mostrar todas as atividades",
-    admin: "Feito por",
+    ofAll: "Mostrar as de todos os clientes",
+    by: "Feito por",
+    about: (customer: string) => `para ${customer}`,
   },
   calls: {
     intro:
@@ -22,6 +20,10 @@ export const logs: StaffTexts["logs"] = {
     succeeded: "Deu certo",
     request: "Requisição",
     response: "Resposta",
+    search: "Buscar nas mensagens",
+    none: "Escolha um registro para ver o que foi dito.",
+    advice:
+      "A resposta diz o motivo. Muitas vezes são os dados de acesso cadastrados. O que depende disso é tentado de novo e depois aparece em Tarefas com falha.",
   },
   mails: {
     intro: "Os e-mails são guardados sem o que têm de secreto, como senhas e links de acesso.",
@@ -29,11 +31,19 @@ export const logs: StaffTexts["logs"] = {
     to: "Para",
     date: "Data",
     state: "Situação",
-    sent: "Enviado",
-    failed: "Não enviado",
-    withheld: "Retido",
-    error: "Por que não foi enviado",
     toCustomer: "Ir para o cliente",
+    states: {
+      sent: "Enviado",
+      failed: "Não enviado",
+      withheld: "Retido",
+    },
+    search: "Assunto ou endereço",
+    none: "Escolha um e-mail para lê-lo.",
+    advice: {
+      failed: "O servidor de e-mail não o aceitou. Se o wsctl desistiu, dá para tentar de novo em Tarefas com falha.",
+      withheld: "O envio estava parado na hora. Ele não será enviado depois.",
+    },
+    rules: "Regras dos e-mails",
   },
   incoming: {
     intro: "Todos os e-mails enviados aos departamentos e o que aconteceu com eles.",
@@ -63,6 +73,7 @@ export const logs: StaffTexts["logs"] = {
       empty: "Não há nada nele além do que ele cita.",
       no_department: "Nenhum departamento tem o endereço para o qual foi enviado.",
       customers_only: "O departamento só aceita e-mails de clientes.",
+      replies_only: "O departamento só aceita novos chamados pelo site.",
       ticket_closed: "O chamado está encerrado e e-mails não o reabrem.",
     },
   },
@@ -70,12 +81,29 @@ export const logs: StaffTexts["logs"] = {
     intro:
       "Tarefas de que o wsctl desistiu após várias tentativas. Quando a causa estiver resolvida, mande tentar de novo.",
     none: "Nenhuma tarefa falhou.",
-    task: "Tarefa",
-    trouble: "Por que falhou",
     fault: "Um erro no wsctl:",
     dismiss: "Descartar",
     question: "Descartar esta tarefa?",
     consequence: "Ela não será tentada de novo. O que ainda for necessário terá de ser feito à mão.",
+    retryAll: "Tentar tudo de novo",
+    retried: "Tudo está sendo tentado de novo. O que falhar volta para cá.",
+    about: (task: string, subject: string) => `${task}: ${subject}`,
+    advice: {
+      rule: "Mude o que impede e tente de novo.",
+      fault: "Algo deu errado no wsctl. Tente de novo. Se acontecer outra vez, relate com o texto abaixo.",
+      panel: "É a resposta do servidor. Verifique se ele está no ar, se o wsctl consegue entrar e se a conta existe.",
+      registrar: "É a resposta do registrador. Verifique seu saldo e se o wsctl pode usar sua conta.",
+      processor:
+        "É a resposta do provedor de pagamento. Verifique o acesso. A fatura ainda pode ser paga de outra forma.",
+      authority:
+        "É a resposta da autoridade fiscal. Até ela confirmar o número, o imposto é cobrado como se não houvesse número.",
+      rates:
+        "O banco de dados da União Europeia não respondeu. As alíquotas ficam como estão. Ele será consultado de novo amanhã.",
+      mail: "É a resposta do servidor de e-mail. Verifique o endereço e a conta pela qual o wsctl envia.",
+      mailbox:
+        "É a resposta do servidor de e-mail. Os e-mails esperam lá até o wsctl conseguir lê-los. Verifique a conta.",
+      wsctl: "Parte do trabalho diário falhou. O log do programa traz os detalhes. Nada é feito duas vezes.",
+    },
   },
   daily: {
     title: "Tarefas diárias",
@@ -84,4 +112,7 @@ export const logs: StaffTexts["logs"] = {
     order: "Fazer agora",
     ordered: "Está sendo feito agora. O que falhar aparecerá na lista acima.",
   },
+  today: "Hoje",
+  yesterday: "Ontem",
+  toList: "Todos os registros",
 };

@@ -1,0 +1,284 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a687fb02-6a48-4255-8245-778336fd86e9",
+  "prevIds": [
+    "3e3a2746-f1ea-4aac-9f59-0b9bd5752bd7"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_watchers"
+      ],
+      "writes": [
+        "s|tbl|public.ticket_watchers",
+        "n|tbl|public.ticket_watchers",
+        "e|tbl|public.ticket_watchers",
+        "n|rel|public.ticket_watchers",
+        "n|type|public.ticket_watchers",
+        "n|rel|public.ticket_watchers_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tickets",
+        "tags"
+      ],
+      "writes": [
+        "s|col|public.tickets.tags",
+        "n|col|public.tickets.tags",
+        "e|col|public.tickets.tags"
+      ],
+      "reads": [
+        "n|tbl|public.tickets",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tickets",
+        "queued_at"
+      ],
+      "writes": [
+        "s|col|public.tickets.queued_at",
+        "n|col|public.tickets.queued_at",
+        "e|col|public.tickets.queued_at"
+      ],
+      "reads": [
+        "n|tbl|public.tickets",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "tickets",
+        "tickets_tags_index"
+      ],
+      "writes": [
+        "s|idx|public.tickets_tags_index",
+        "n|idx|public.tickets_tags_index",
+        "e|idx|public.tickets_tags_index",
+        "n|rel|public.tickets_tags_index"
+      ],
+      "reads": [
+        "n|tbl|public.tickets",
+        "n|sch|public",
+        "n|col|public.tickets.tags"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_watchers"
+      ],
+      "writes": [
+        "s|fk|public.ticket_watchers.ticket_watchers_ticket_id_tickets_id_fkey",
+        "n|fk|public.ticket_watchers.ticket_watchers_ticket_id_tickets_id_fkey",
+        "e|fk|public.ticket_watchers.ticket_watchers_ticket_id_tickets_id_fkey",
+        "n|con|public.ticket_watchers.ticket_watchers_ticket_id_tickets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_watchers",
+        "n|sch|public",
+        "n|tbl|public.tickets",
+        "n|sch|public",
+        "n|col|public.ticket_watchers.ticket_id",
+        "n|col|public.tickets.id",
+        "e|uniqueness|public.tickets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_watchers"
+      ],
+      "writes": [
+        "s|fk|public.ticket_watchers.ticket_watchers_admin_id_admins_id_fkey",
+        "n|fk|public.ticket_watchers.ticket_watchers_admin_id_admins_id_fkey",
+        "e|fk|public.ticket_watchers.ticket_watchers_admin_id_admins_id_fkey",
+        "n|con|public.ticket_watchers.ticket_watchers_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_watchers",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.ticket_watchers.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ticket_watchers",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_watchers",
+        "name": "ticket_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_watchers",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tickets",
+        "name": "tags",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tickets",
+        "name": "queued_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tickets",
+        "name": "tickets_tags_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "tags",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_watchers",
+        "name": "ticket_watchers_ticket_id_tickets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ticket_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tickets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_watchers",
+        "name": "ticket_watchers_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_watchers",
+        "name": "ticket_watchers_pkey",
+        "columns": [
+          "ticket_id",
+          "admin_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

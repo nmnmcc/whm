@@ -1,6 +1,8 @@
 /** The states of things, each in the colour that says whether someone has to care. */
 import type { Html } from "effect/ui/html";
 
+import type { HoldKind } from "#domain/Hold";
+import type { TicketStatus } from "#domain/TicketStatus";
 import type {
   ContactState,
   CustomerStatus,
@@ -10,10 +12,11 @@ import type {
   OrderStatus,
   QuoteStage,
   ServiceStatus,
-  TicketStatus,
+  TicketMeaning,
 } from "#domain/Vocabulary";
+import { statusName } from "#localization/Statuses";
 
-import { Badge, type Mood } from "./Show.ts";
+import { Badge, type Mood, Tag } from "./Show.ts";
 import type { Wording } from "./Words.ts";
 
 type Vocabulary = Wording["messages"]["vocabulary"];
@@ -47,11 +50,15 @@ export const InvoiceBadge = badge<InvoiceStatus>((names) => names.invoiceStatus,
   refunded: "quiet",
 });
 
+export const HoldBadge = badge<HoldKind>((names) => names.hold, { Payment: "quiet", Collections: "bad" });
+
 export const QuoteBadge = badge<QuoteStage>((names) => names.quoteStage, {
   draft: "quiet",
   delivered: "warn",
+  on_hold: "quiet",
   accepted: "good",
   lost: "quiet",
+  withdrawn: "quiet",
 });
 
 export const OrderBadge = badge<OrderStatus>((names) => names.orderStatus, {
@@ -81,18 +88,22 @@ export const DomainBadge = badge<DomainStatus>((names) => names.domainStatus, {
   fraud: "bad",
 });
 
-export const TicketBadge = badge<TicketStatus>((names) => names.ticketStatus, {
-  open: "warn",
-  answered: "good",
-  customer_reply: "warn",
-  on_hold: "quiet",
-  in_progress: "quiet",
-  closed: "quiet",
-});
+const moodOf: Readonly<Record<TicketMeaning, Mood>> = {
+  waiting: "warn",
+  held: "quiet",
+  resting: "good",
+  done: "quiet",
+};
+
+/** The status of a ticket, in the colour that the operator chose, or else the one of its meaning. */
+export const TicketBadge = <M>(h: Html.H<M>, words: Wording, status: TicketStatus) =>
+  status.hue === null
+    ? Badge(h, moodOf[status.meaning], statusName(words, status))
+    : Tag(h, status.hue, statusName(words, status));
 
 /** The same for whoever asked. To them, a ticket in which they wrote last is simply open. */
-export const OwnTicketBadge = <M>(h: Html.H<M>, words: Wording, state: TicketStatus) =>
-  TicketBadge(h, words, state === "customer_reply" ? "open" : state);
+export const OwnTicketBadge = <M>(h: Html.H<M>, words: Wording, status: TicketStatus) =>
+  TicketBadge(h, words, status.id === "customer_reply" ? { ...status, id: "open" } : status);
 
 export const IssueBadge = badge<IssueStatus>((names) => names.issueStatus, {
   reported: "bad",

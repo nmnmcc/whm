@@ -98,6 +98,13 @@ export const sales: StaffTexts["sales"] = {
     when: "Quando termina?",
     cancelHint: "Nada mais é cobrado a partir de agora.",
     cancelNow: "Encerrar agora",
+    move: "Mudar o vencimento",
+    moveHint:
+      "Os dias até lá são faturados. O serviço passa para o novo dia assim que forem pagos. Para mudar sem cobrar, edite o serviço.",
+    newDay: "Novo vencimento",
+    moveCosts: (price) => `Os dias até lá custam ${price}.`,
+    moveNow: "Faturar os dias",
+    moves: "Novo vencimento após o pagamento",
     requested: "Cancelamento solicitado",
     endsOn: (day: string) => `O serviço termina em ${day}.`,
     endsNow: "O serviço termina assim que o servidor excluir a conta.",

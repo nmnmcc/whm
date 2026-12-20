@@ -6,17 +6,18 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterChoice } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Moment, Pager } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Head } from "#components/Record";
+import { Pager } from "#components/Show";
+import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
+import { ActorKind } from "#domain/Vocabulary";
 
 import { queries } from "../../Client.ts";
-import { CustomerLink, UserLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { activityText } from "./ActivityText.ts";
-import { Whoever } from "./Whoever.ts";
+import { Days, LogLine, NoEntries } from "./Log.ts";
 
 class ListActivities extends UiHttpApi.QueryService<ListActivities>()("staff/ListActivities", {
   ...queries,
@@ -28,6 +29,14 @@ class ListColleagues extends UiHttpApi.QueryService<ListColleagues>()("staff/Lis
   group: "admins",
   endpoint: "list",
 }) {}
+
+const icons: Readonly<Record<ActorKind, string>> = {
+  system: "schedule",
+  admin: "badge",
+  customer: "person",
+  gateway: "credit_card",
+  mail: "mail",
+};
 
 export const Activities = Html.component({
   name: "Activities",
@@ -45,7 +54,8 @@ export const Activities = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { activities: own, when } = texts.logs;
+      const { activities: own } = texts.logs;
+      const { vocabulary } = words.messages;
       const { before, ...filter } = h.props.route.search;
       const part =
         filter.userId !== undefined
@@ -55,50 +65,66 @@ export const Activities = Html.component({
             : filter.program === undefined
               ? undefined
               : own.ofKey;
+      const by = (admins: ReadonlyArray<{ readonly id: string; readonly name: string }>) =>
+        Filter(
+          h,
+          FilterChoice({
+            label: own.by,
+            name: "actor",
+            value: filter.actor,
+            options: Array.map(ActorKind.literals, (value) => ({ value, label: vocabulary.actorKind[value] })),
+          }),
+          ...(Array.isReadonlyArrayEmpty(admins)
+            ? []
+            : [
+                FilterChoice({
+                  label: vocabulary.actorKind.admin,
+                  name: "adminId",
+                  value: filter.adminId,
+                  options: Array.map(admins, ({ id, name }) => ({ value: id, label: name })),
+                }),
+              ]),
+        );
       return Page(h, {
         props: { title: texts.titles.Activities },
         view: (page) =>
-          h.section.class("stack").children(
-            page.title(h.h1),
-            part !== undefined
-              ? h.p(part, " ", h.a.attr("href", StaffRoute.Activities.href()).children(own.ofAll))
-              : visit.sees("Admins") &&
-                  Loaded(h, words, h.queries.admins, (admins) =>
-                    Filter(
-                      h,
-                      FilterChoice({
-                        label: own.admin,
-                        name: "adminId",
-                        value: filter.adminId,
-                        options: Array.map(admins, ({ id, name }) => ({ value: id, label: name })),
-                      }),
-                    ),
+          h.section.class("stack stack-l").children(
+            Head(h, { title: page.title(h.h1), about: texts.reports.logs.Activities }),
+            h.div.class("stack").children(
+              visit.sees("Admins") ? Loaded(h, words, h.queries.admins, by) : by([]),
+              part !== undefined && h.p(part, " ", h.a.attr("href", StaffRoute.Activities.href()).children(own.ofAll)),
+              Loaded(h, words, h.queries.activities, (activities) =>
+                h.div.class("stack").children(
+                  Array.isReadonlyArrayNonEmpty(activities.entries)
+                    ? Days(h, h.reads, activities.entries, (entry) => {
+                        const { activity, actor, createdAt, customer, id, ip, name, person, program } = entry;
+                        // The account says enough. What is about how someone signs in may be about nobody's account.
+                        const whom = customer ?? person;
+                        const href =
+                          customer !== null
+                            ? visit.sees("Customer") && StaffRoute.Customer.href({ params: { id: customer.id } })
+                            : person !== null &&
+                              visit.sees("User") &&
+                              StaffRoute.User.href({ params: { id: person.id } });
+                        return LogLine(h, words, {
+                          id,
+                          title: activityText(h.reads, activity),
+                          about: [
+                            name ?? vocabulary.actorKind[actor],
+                            program === null ? "" : own.withKey(program),
+                            // Who changes the own account is named once.
+                            whom === null || whom.name === name ? "" : own.about(whom.name),
+                            ip,
+                          ],
+                          createdAt,
+                          icon: icons[actor],
+                          ...(href === false ? {} : { href }),
+                        });
+                      })
+                    : NoEntries(h, words, filter, "history"),
+                  Pager(h, words, before, nextOf(activities), (more) =>
+                    StaffRoute.Activities.href({ search: { ...filter, ...more } }),
                   ),
-            Loaded(h, words, h.queries.activities, (activities) =>
-              h.div.class("stack").children(
-                Table(h, words, {
-                  rows: activities.entries,
-                  key: ({ id }) => id,
-                  columns: [
-                    { name: own.what, cell: ({ activity }) => activityText(h.reads, activity) },
-                    {
-                      name: own.who,
-                      cell: (entry) => Whoever(h, h.reads, entry),
-                    },
-                    {
-                      name: own.customer,
-                      cell: ({ customer, person }) =>
-                        h.div(
-                          customer !== null && CustomerLink(h, visit, customer),
-                          // Most people have an account in their own name, which says enough.
-                          person !== null && person.name !== customer?.name && h.div(UserLink(h, visit, person)),
-                        ),
-                    },
-                    { name: when, cell: ({ createdAt }) => Moment(h, words, createdAt) },
-                  ],
-                }),
-                Pager(h, words, before, nextOf(activities), (more) =>
-                  StaffRoute.Activities.href({ search: { ...filter, ...more } }),
                 ),
               ),
             ),

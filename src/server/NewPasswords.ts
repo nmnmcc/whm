@@ -26,7 +26,10 @@ const hashesOf = Effect.fnUntraced(function* (login: Logins.Login) {
   );
 });
 
-/** Hashes a password that someone wants to have from now on, unless it is one that is easily guessed or that they had. */
+/**
+ * Hashes a password that someone wants to have from now on, unless it is one that
+ * is easily guessed or that they had.
+ */
 export const hash = Effect.fn("NewPasswords.hash")(function* (
   password: Redacted.Redacted,
   before: Option.Option<Logins.Login>,

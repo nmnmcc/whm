@@ -1,20 +1,66 @@
+import { Effect, Predicate } from "effect";
+import { HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 
+import { mayAccess } from "#domain/Access";
+import { CurrentVisitor } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
+import type { Language } from "#domain/Language";
 
+import { withFiles } from "../Attachments.ts";
 import * as Content from "../Content.ts";
-import { inquiry, operation } from "../Operation.ts";
+import * as Downloads from "../Downloads.ts";
+import * as Feeds from "../Feeds.ts";
+import * as Front from "../Front.ts";
+import * as Network from "../Network.ts";
+import { inquiry, office, operation } from "../Operation.ts";
+import * as Pictures from "../Pictures.ts";
+import { categoryRecords, type Reader } from "../Readers.ts";
+import { download, keeping, picture, uploadsOf } from "./Files.ts";
+
+/** Does something for whoever reads, in the language that they want. */
+const forReader = <A, E, R>(language: Language, run: (reader: Reader) => Effect.Effect<A, E, R>) =>
+  Effect.flatMap(CurrentVisitor, ({ customer }) =>
+    run({
+      language,
+      customer: Predicate.isNull(customer) ? null : { id: customer.id, seesServices: mayAccess(customer, "services") },
+    }),
+  );
+
+/** The same where no text is read. */
+const forAnyone = <A, E, R>(run: (reader: Reader) => Effect.Effect<A, E, R>) =>
+  Effect.flatMap(office, ({ settings }) => forReader(settings.language, run));
 
 export const ContentLive = HttpApiBuilder.group(Api, "content", (handlers) =>
   handlers.handleAll({
-    announcements: ({ query }) => inquiry(Content.announcementList(query.language, query.before)),
+    start: ({ query }) => inquiry(Front.start(query.language)),
+    announcements: ({ query }) => inquiry(Content.announcementList(query.language, query)),
+    announcementMonths: () => inquiry(Content.announcementMonths),
+    newsFeed: ({ query }) => inquiry(Feeds.news(query.language)),
     announcement: ({ params, query }) => inquiry(Content.announcement(params.id, query.language)),
-    sections: ({ query }) => inquiry(Content.knowledgeBase(query.language)),
-    search: ({ query }) => inquiry(Content.search(query.search, query.language)),
-    article: ({ params, query }) => inquiry(Content.article(params.id, query.language)),
-    countView: ({ params }) => Content.count(params.id, "views"),
-    countUseful: ({ params }) => Content.count(params.id, "useful"),
-    networkIssues: ({ query }) => inquiry(Content.networkIssueList(query.language, query.before)),
+    sections: ({ query }) => forReader(query.language, (reader) => inquiry(Content.knowledgeBase(reader))),
+    section: ({ params, query }) => forReader(query.language, (reader) => inquiry(Content.section(params.id, reader))),
+    search: ({ query: { language, ...filter } }) =>
+      forReader(language, (reader) => inquiry(Content.search(filter, reader))),
+    tags: () => forAnyone((reader) => inquiry(Content.tags(reader))),
+    article: ({ params, query }) => forReader(query.language, (reader) => inquiry(Content.article(params.id, reader))),
+    countView: ({ params }) => forAnyone((reader) => Content.countView(params.id, reader)),
+    vote: ({ params, payload }) => forAnyone((reader) => Content.vote(params.id, payload.isUseful, reader)),
+    download: ({ params }) =>
+      forAnyone((reader) =>
+        Effect.gen(function* () {
+          const found = yield* inquiry(Downloads.find(params.id, reader));
+          yield* Downloads.count(params.id);
+          return found._tag === "Here"
+            ? download(found.file)
+            : HttpServerResponse.redirect(found.url, { status: 303, headers: { "cache-control": "no-store" } });
+        }),
+      ),
+    picture: ({ params }) => Effect.map(inquiry(Pictures.sending(params.id)), picture),
+    networkIssues: ({ query }) =>
+      forReader(query.language, (reader) => inquiry(Network.issueList(reader, query.before))),
+    networkServers: () => forAnyone((reader) => inquiry(Network.serverList(reader))),
+    networkFeed: ({ query }) => forReader(query.language, (reader) => inquiry(Feeds.network(reader))),
   }),
 );
 
@@ -24,7 +70,7 @@ export const StaffContentLive = HttpApiBuilder.group(Api, "staffContent", (handl
     addAnnouncement: ({ payload }) => operation(Content.addAnnouncement(payload)),
     editAnnouncement: ({ params, payload }) => operation(Content.editAnnouncement(params.id, payload)),
     removeAnnouncement: ({ params }) => operation(Content.removeAnnouncement(params.id)),
-    categories: () => inquiry(Content.categoryRecords),
+    categories: () => inquiry(categoryRecords),
     addCategory: ({ payload }) => operation(Content.addCategory(payload)),
     editCategory: ({ params, payload }) => operation(Content.editCategory(params.id, payload)),
     removeCategory: ({ params }) => operation(Content.removeCategory(params.id)),
@@ -33,9 +79,23 @@ export const StaffContentLive = HttpApiBuilder.group(Api, "staffContent", (handl
     article: ({ params }) => inquiry(Content.articleRecord(params.id)),
     editArticle: ({ params, payload }) => operation(Content.editArticle(params.id, payload)),
     removeArticle: ({ params }) => operation(Content.removeArticle(params.id)),
-    networkIssues: ({ query }) => inquiry(Content.networkIssueRecords(query.before)),
-    addNetworkIssue: ({ payload }) => operation(Content.addNetworkIssue(payload)),
-    editNetworkIssue: ({ params, payload }) => operation(Content.editNetworkIssue(params.id, payload)),
-    removeNetworkIssue: ({ params }) => operation(Content.removeNetworkIssue(params.id)),
+    setArticleCounts: ({ params, payload }) => operation(Content.setCounts(params.id, payload)),
+    downloads: ({ query }) => inquiry(Downloads.records(query)),
+    addDownload: ({ payload }) =>
+      keeping(payload, (input, [file]) => operation(Downloads.add(input, file)), "downloads"),
+    download: ({ params }) => inquiry(Downloads.record(params.id)),
+    editDownload: ({ params, payload }) =>
+      keeping(payload, (input, [file]) => operation(Downloads.edit(params.id, input, file)), "downloads"),
+    removeDownload: ({ params }) => operation(Downloads.remove(params.id)),
+    pictures: ({ query }) => inquiry(Pictures.list(query.before)),
+    addPictures: ({ payload }) =>
+      Effect.flatMap(uploadsOf(payload), (uploads) =>
+        withFiles(uploads, (files) => operation(Effect.forEach(files, Pictures.add)), "pictures"),
+      ),
+    removePicture: ({ params }) => operation(Pictures.remove(params.id)),
+    networkIssues: ({ query }) => inquiry(Network.issueRecords(query.before)),
+    addNetworkIssue: ({ payload }) => operation(Network.addIssue(payload)),
+    editNetworkIssue: ({ params, payload }) => operation(Network.editIssue(params.id, payload)),
+    removeNetworkIssue: ({ params }) => operation(Network.removeIssue(params.id)),
   }),
 );

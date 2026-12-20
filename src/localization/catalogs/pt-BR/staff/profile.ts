@@ -8,6 +8,10 @@ export const profile: StaffTexts["profile"] = {
     languageHint: "Destas páginas e dos e-mails que você recebe.",
     timeZone: "Fuso horário",
     timeZoneNone: "O do seu navegador",
+    signature: "Assinatura nos chamados",
+    signatureHint: "Ela é acrescentada ao final de cada resposta sua.",
+    afterAnswer: "Depois de responder a um chamado",
+    afterAnswers: { stay: "Continuar nele", list: "Voltar à lista", next: "Ir para o próximo que espera" },
     notices: "Avisos por e-mail",
     noticesHint:
       "Só sobre o que a função permite ver. Um chamado é avisado a todo o departamento e, depois que tem um responsável, somente a ele.",

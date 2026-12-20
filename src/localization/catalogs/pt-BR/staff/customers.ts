@@ -38,6 +38,7 @@ export const customers: StaffTexts["customers"] = {
       "Aparece primeiro em todas as faturas abertas e novas, a menos que o cliente tenha escolhido outra no pedido.",
     payer: "Faturas em nome de",
     unwanted: "Não quer e-mails sobre",
+    separateLines: "Linhas iguais de uma fatura são mostradas uma a uma",
     notes: "Observações",
     notesHint: "Só a equipe vê.",
     credit: "Crédito",
@@ -72,6 +73,7 @@ export const customers: StaffTexts["customers"] = {
       invoices: "Todas as faturas",
       orders: "Todos os pedidos",
       quotes: "Todos os orçamentos",
+      billables: "Todos os itens a faturar",
       tickets: "Todos os chamados",
       mails: "Todos os e-mails",
       activities: "Todas as atividades",
@@ -223,9 +225,6 @@ export const customers: StaffTexts["customers"] = {
     closedHint: "Contas encerradas nunca recebem.",
     marketing: "É uma novidade ou oferta",
     marketingHint: "Nesse caso, só recebe quem quer esses e-mails, e cada um traz um link para cancelar.",
-    addLanguage: "Adicionar um idioma",
-    removeLanguage: "Remover este idioma",
-    check: "Ver quantos recebem",
     nobody: "Ninguém receberia. Escolha outros destinatários.",
     reach: (count: Count) =>
       plural(count, {
@@ -234,12 +233,7 @@ export const customers: StaffTexts["customers"] = {
         other: `${count.text} clientes recebem este e-mail.`,
       }),
     send: "Enviar agora",
-    question: (count: Count) =>
-      plural(count, {
-        one: `Enviar este e-mail para ${count.text} cliente?`,
-        many: `Enviar este e-mail para ${count.text} de clientes?`,
-        other: `Enviar este e-mail para ${count.text} clientes?`,
-      }),
+    question: "Enviar este e-mail agora?",
     consequence: "Ele sai na hora e não pode ser cancelado.",
     sent: (count: Count) =>
       plural(count, {
@@ -248,5 +242,11 @@ export const customers: StaffTexts["customers"] = {
         other: `O e-mail está indo para ${count.text} clientes.`,
       }),
     another: "Escrever outro e-mail",
+    about: "Para um cliente ou para muitos, no idioma de cada um.",
+    content: "O que ele diz",
+    sending: "Conferir e enviar",
+    unfinished: "Ainda falta algo acima.",
+    nobodyYet: "Escolha quem o recebe.",
+    amongThem: (names: string) => `Entre eles: ${names}.`,
   },
 };

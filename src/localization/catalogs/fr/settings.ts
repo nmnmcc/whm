@@ -3,6 +3,12 @@ import type { Messages } from "../../Messages.ts";
 export const settings: Messages["settings"] = {
   section: {
     company: "Entreprise",
+    look: "Apparence",
+    front: "Page d’accueil",
+    frame: "Menu et pied de page",
+    web: "Recherche, statistiques, scripts",
+    documents: "Documents",
+    maintenance: "Maintenance",
     invoices: "Factures",
     services: "Commandes et services",
     taxes: "Taxes",
@@ -10,6 +16,7 @@ export const settings: Messages["settings"] = {
     security: "Connexion et sécurité",
     affiliates: "Affiliation",
     support: "Assistance",
+    content: "Aide, actualités et réseau",
     mails: "E-mails",
     automation: "Automatisation",
   },
@@ -44,51 +51,202 @@ export const settings: Messages["settings"] = {
       label: "Conditions générales",
       help: "Adresse de la page que les clients acceptent en passant commande.",
     },
+    privacyUrl: {
+      label: "Adresse de votre politique de confidentialité",
+      help: "Figure au pied de chaque page, et partout où le consentement des visiteurs est demandé.",
+    },
+    brandColor: {
+      label: "Couleur",
+      help: "Toutes les autres couleurs des pages et des e-mails en découlent, pour que tout reste lisible de jour comme de nuit.",
+    },
+    brandPalette: {
+      label: "Nuances",
+      help: "Comment les autres couleurs en sont tirées.",
+    },
+    brandCorners: {
+      label: "Angles",
+      help: "Des boutons, des cartes et des champs.",
+    },
+    ownStyles: {
+      label: "Votre feuille de style",
+      help: "CSS pour les pages des clients, qui a le dernier mot. L’équipe ne le reçoit jamais : une erreur n’enferme donc personne dehors.",
+    },
+    startHeadline: {
+      label: "Titre",
+      help: "Sans titre, les visiteurs sont accueillis au nom de votre entreprise.",
+    },
+    startText: {
+      label: "Texte",
+      help: "Ce que vous souhaitez dire en premier.",
+    },
+    startParts: {
+      label: "Ce que contient la page",
+      help: "De haut en bas.",
+    },
+    startPanels: {
+      label: "Vos encadrés",
+      help: "Par exemple pourquoi venir chez vous, chacun avec un lien si vous le souhaitez.",
+    },
+    menu: {
+      label: "Menu",
+      help: "Ce que tout le monde voit en haut des pages, dans cet ordre.",
+    },
+    socialAccounts: {
+      label: "Vos comptes sur les réseaux",
+      help: "Chacun figure sous forme d’icône au pied de chaque page.",
+    },
+    pageHeader: {
+      label: "Texte au-dessus de chaque page",
+      help: "Pour les clients et les visiteurs, par exemple l’annonce d’une offre.",
+    },
+    pageFooter: {
+      label: "Texte au-dessous de chaque page",
+      help: "Au-dessus des liens du pied de page.",
+    },
+    indexed: {
+      label: "Les moteurs de recherche peuvent référencer les pages",
+      help: "Uniquement celles que tout le monde peut lire. wsctl en dresse un plan pour les moteurs de recherche.",
+    },
+    statistics: {
+      label: "Statistiques",
+      help: "Un service qui compte les visites. wsctl en écrit le script et lui signale chaque commande payée, sans dire qui a commandé.",
+    },
+    statisticsAsks: {
+      label: "Demander d’abord aux visiteurs",
+      help: "Seuls ceux qui acceptent sont comptés. Laissez cette option activée, sauf si le service ne demande aucun consentement là où vivent vos clients.",
+    },
+    ownScript: {
+      label: "Un script d’un autre éditeur",
+      help: "Par exemple celui d’un chat. Il s’exécute sur les pages des clients, jamais sur celles de l’équipe.",
+    },
+    websites: {
+      label: "Vos sites web",
+      help: "Par exemple https://example.com, une par ligne. Leurs pages peuvent afficher les prix de la boutique.",
+    },
+    maintenance: {
+      label: "Fermer les pages des clients",
+      help: "Les membres de l’équipe connectés les voient toujours. L’API, les e-mails, les tâches et les paiements continuent.",
+    },
+    maintenanceText: {
+      label: "Ce que disent alors les pages",
+      help: "Sans texte, wsctl invite à revenir plus tard.",
+    },
+    maintenanceUrl: {
+      label: "Envoyer tout le monde ailleurs",
+      help: "Une adresse, par exemple celle de votre page d’état. Personne ne voit alors le texte.",
+    },
+    documentPaper: {
+      label: "Papier",
+      help: "Pour les factures et les devis en PDF.",
+    },
+    documentLogoWidth: {
+      label: "Largeur du logo",
+      help: "En millimètres, de 10 à 120. Un logo qui dépasserait 30 de haut est réduit.",
+    },
+    documentHeader: {
+      label: "Texte en haut",
+      help: "À côté du logo, sur la première page.",
+    },
+    documentFooter: {
+      label: "Texte en bas",
+      help: "Sur chaque page, huit lignes au plus. Par exemple les mentions légales de votre entreprise.",
+    },
+    payTo: {
+      label: "À régler à",
+      help: "Votre compte bancaire, par exemple. Figure sur les factures qui ne sont pas encore payées.",
+    },
+    documentFileName: {
+      label: "Nom du fichier",
+      help: "{{number}} doit y figurer. {{title}}, {{date}} et {{company}} sont aussi possibles.",
+    },
+    mailsCarryDocuments: {
+      label: "Les e-mails contiennent le PDF",
+      help: "Sinon, ils mènent seulement à la page de la facture ou du devis.",
+    },
 
-    invoicePrefix: {
-      label: "Préfixe des numéros de facture",
-      help: "Il est suivi d’un numéro qui augmente sans interruption.",
+    invoiceNumbers: {
+      label: "Numéros des factures",
+      help: "{NUMBER} représente un numéro qui augmente sans trou, {YEAR}, {MONTH} et {DAY} le jour de la facture.",
     },
-    invoiceDaysBefore: {
-      label: "Facturation à l’avance (jours)",
-      help: "Nombre de jours avant l’échéance où un renouvellement est facturé.",
+    proformaNumbers: {
+      label: "Factures pro forma",
+      help: "Si elles sont activées, les clients reçoivent une facture pro forma avec son propre numéro. Une fois payée, elle devient une facture avec le prochain numéro de facture et la date du paiement.",
     },
-    remindDaysBefore: {
-      label: "Rappel de paiement (jours)",
-      help: "Nombre de jours avant l’échéance où un rappel est envoyé pour une facture impayée. Laissez ce champ vide pour n’en envoyer aucun.",
+    creditNoteNumbers: {
+      label: "Numéros des avoirs",
+      help: "Un avoir reprend tout ou partie d’une facture. Les factures émises, elles, ne changent jamais.",
     },
+    debitNoteNumbers: {
+      label: "Numéros des notes de débit",
+      help: "Une note de débit ajoute quelque chose à une facture, par exemple des frais de retard.",
+    },
+    invoiceDaysBefore: { label: "Facturer les renouvellements", help: "Pour laisser le temps de les régler." },
+    invoiceDaysFor: {
+      label: "Facturation à l’avance, par période",
+      help: "Laissez un champ vide pour appliquer le nombre de jours ci-dessus. Les clients qui paient à l’année souhaitent souvent plus de temps.",
+    },
+    onlyOneUnpaid: {
+      label: "Une seule facture impayée à la fois",
+      help: "Un service n’est pas facturé de nouveau tant qu’une facture antérieure reste impayée. Les périodes manquées suivent ensuite, une par jour. Sinon, chaque période est facturée à son échéance.",
+    },
+    remindDaysBefore: { label: "Rappeler avant l’échéance", help: "Un e-mail rappelle une facture encore impayée." },
     overdueNoticeDays: {
-      label: "Relances (jours)",
-      help: "Nombres de jours après l’échéance où une relance est envoyée, par exemple 1, 3 et 7. Les moyens de paiement enregistrés sont de nouveau débités ces jours-là.",
+      label: "Relances",
+      help: "À chacun de ces jours, par exemple 1, 3 et 7, une relance est envoyée et le moyen de paiement enregistré est débité de nouveau. Sans aucun jour, rien n’est envoyé.",
     },
     applyCredit: {
       label: "Payer avec le crédit",
       help: "Les nouvelles factures sont réglées avec le crédit du client, dans la limite disponible.",
     },
+    creditMinimum: {
+      label: "Achat de crédit minimal",
+      help: "Le moins qu’un client puisse ajouter en une fois, dans la devise par défaut. Laissez vide pour ne fixer aucune limite.",
+    },
+    creditMaximum: {
+      label: "Achat de crédit maximal",
+      help: "Le plus qu’un client puisse ajouter en une fois, dans la devise par défaut. Laissez vide pour ne fixer aucune limite.",
+    },
+    creditLimit: {
+      label: "Crédit maximal par achat",
+      help: "Les clients ne peuvent ajouter du crédit que jusqu’à ce solde. Les remboursements et les trop-perçus comptent, mais ne sont jamais refusés. Laissez vide pour ne fixer aucune limite.",
+    },
+    creditNeedsOrder: {
+      label: "Réserver l’ajout de crédit aux clients ayant une commande active",
+      help: "Cela évite que des inconnus s’en servent pour essayer des cartes volées.",
+    },
+    groupLines: {
+      label: "Regrouper les lignes identiques",
+      help: "Une facture indique « 5 × Hébergement web » au lieu de cinq lignes. Vous pouvez le désactiver pour un client ou un groupe.",
+    },
+    jointPayments: {
+      label: "Permettre de payer plusieurs factures ensemble",
+      help: "Les clients choisissent des factures impayées et paient la somme en une fois. Chaque facture reste et reçoit sa part. Votre équipe peut toujours le proposer.",
+    },
     chargeDaysBefore: {
-      label: "Prélèvement à l’avance (jours)",
-      help: "Nombre de jours avant l’échéance où le moyen de paiement enregistré est débité. Avec 0, il l’est le jour de l’échéance.",
+      label: "Débiter les moyens de paiement enregistrés",
+      help: "Avec 0, ils sont débités le jour de l’échéance.",
     },
-    lateFee: {
-      label: "Frais de retard",
-      help: "Ajoutés une seule fois à une facture en retard : un pourcentage du total ou un montant fixe dans la devise par défaut.",
+    cancelInvoicesAfter: {
+      label: "Annuler les factures impayées",
+      help: "Si rien n’a été payé. Les factures de services et de domaines qui existent encore sont conservées.",
     },
+    lateFee: { label: "Facturer des frais de retard", help: "Ils s’ajoutent une fois à une facture restée impayée." },
 
     suspendAfter: {
-      label: "Suspension des services (jours)",
-      help: "Nombre de jours après l’échéance où un service impayé est suspendu. Laissez ce champ vide pour ne rien suspendre automatiquement.",
+      label: "Suspendre les services impayés",
+      help: "Un service suspendu ne fonctionne plus et garde ses données.",
     },
     unsuspendWhenPaid: {
       label: "Réactiver après paiement",
       help: "Un service suspendu pour retard de paiement est réactivé dès qu’il est payé.",
     },
     terminateAfter: {
-      label: "Suppression des services (jours)",
-      help: "Nombre de jours après l’échéance où un service suspendu est supprimé avec toutes ses données. Ce délai doit dépasser celui de la suspension. Laissez ce champ vide pour ne rien supprimer automatiquement.",
+      label: "Supprimer les services restés impayés",
+      help: "Ils sont supprimés avec toutes leurs données. Cela doit avoir lieu après la suspension.",
     },
     cancelOrdersAfter: {
-      label: "Annuler les commandes impayées (jours)",
-      help: "Nombre de jours après l’échéance de sa facture où une commande impayée est annulée. Laissez ce champ vide pour conserver les commandes impayées.",
+      label: "Annuler les commandes restées impayées",
+      help: "Sinon, elles attendent d’être payées ou annulées.",
     },
     restAfter: {
       label: "Marquer les clients comme inactifs (jours)",
@@ -219,8 +377,8 @@ export const settings: Messages["settings"] = {
       help: "Un pourcentage de chaque paiement ou un montant fixe dans la devise par défaut. S’applique aux clients qui adhèrent à partir de maintenant.",
     },
     commissionMaturesAfter: {
-      label: "Délai d’attente (jours)",
-      help: "Nombre de jours avant qu’une commission puisse être versée. Des paiements sont parfois remboursés pendant ce délai.",
+      label: "Délai d’attente",
+      help: "Une commission ne peut être versée qu’ensuite, car des paiements sont parfois remboursés.",
     },
     minimumPayout: {
       label: "Versement minimal",
@@ -228,8 +386,20 @@ export const settings: Messages["settings"] = {
     },
 
     closeTicketsAfter: {
-      label: "Fermer les tickets traités (heures)",
-      help: "Nombre d’heures après votre réponse où un ticket est fermé si le client ne réagit pas. Laissez ce champ vide pour garder les tickets ouverts.",
+      label: "Fermer les demandes sans réponse",
+      help: "Lorsque le client ne répond pas à une demande dont le statut indique qu’elle l’attend. Il en est averti par e-mail.",
+    },
+    ticketNumbers: {
+      label: "Numéros des demandes",
+      help: "{{code}} est un code impossible à deviner et {{number}} augmente à chaque demande. Vous pouvez ajouter {{year}}, {{month}}, {{day}}, des majuscules, des chiffres et des traits d’union, par exemple AIDE-{{year}}-{{number}}. Les demandes existantes gardent leur numéro.",
+    },
+    keepPlaceInQueue: {
+      label: "Garder sa place dans la file",
+      help: "Les demandes en attente sont triées selon le premier message resté sans réponse. Écrire à nouveau ne fait pas reculer dans la file. Sinon, c’est le dernier message qui compte.",
+    },
+    latestMessageFirst: {
+      label: "Message le plus récent en premier",
+      help: "Les messages d’une demande s’affichent du plus récent au plus ancien, pour l’équipe comme pour les clients. Sinon, ils suivent l’ordre dans lequel ils ont été écrits.",
     },
     reopenByMail: {
       label: "Un e-mail rouvre une demande fermée",
@@ -244,10 +414,22 @@ export const settings: Messages["settings"] = {
       help: "Extensions des fichiers qui peuvent être joints aux tickets, par exemple .pdf.",
     },
     attachmentMegabytes: {
-      label: "Taille maximale des fichiers (Mo)",
-      help: "S’applique à chaque fichier joint à un ticket.",
+      label: "Taille maximale des fichiers",
+      help: "S’applique à chaque fichier joint à une demande.",
     },
 
+    networkReaders: {
+      label: "Qui voit l’état du réseau",
+      help: "Dans tous les cas, les clients apprennent dans leur compte ce qui touche un serveur où se trouve l’un de leurs services.",
+    },
+    shareOn: {
+      label: "Partager les actualités sur",
+      help: "Sous chaque actualité se trouve un lien vers ces réseaux. Ils n’apprennent rien des lecteurs tant que personne ne le suit.",
+    },
+    downloadMegabytes: {
+      label: "Taille maximale des fichiers à télécharger",
+      help: "Pour les fichiers que l’équipe met à la disposition des clients. Le serveur web placé devant wsctl doit laisser passer des requêtes de cette taille.",
+    },
     sendMails: {
       label: "Envoyer les e-mails",
       help: "Sinon, wsctl les note seulement dans le journal, par exemple pendant que vous transférez vos clients ici.",
@@ -277,20 +459,42 @@ export const settings: Messages["settings"] = {
       help: "Les renouvellements, rappels, suspensions et autres tâches sont exécutés une fois par jour à partir de cette heure, dans votre fuseau horaire.",
     },
     syncDomainsEvery: {
-      label: "Vérifier les domaines (heures)",
-      help: "Nombre d’heures avant qu’un domaine soit de nouveau comparé aux données de son bureau d’enregistrement.",
+      label: "Vérifier les domaines toutes les",
+      help: "Chaque domaine est comparé avec ce que son bureau d’enregistrement en sait.",
     },
     nameservers: {
       label: "Serveurs de noms par défaut",
       help: "Pour les nouveaux domaines si le client n’en indique pas. Si ce champ est vide, le bureau d’enregistrement utilise les siens.",
     },
     keepModuleLogs: {
-      label: "Conserver le journal des modules (jours)",
-      help: "Durée de conservation des appels aux panneaux, aux bureaux d’enregistrement et aux prestataires de paiement.",
+      label: "Conserver le journal des modules",
+      help: "Les appels aux panneaux, aux bureaux d’enregistrement et aux prestataires de paiement.",
     },
     keepIncomingMails: {
-      label: "Conserver les e-mails reçus (jours)",
-      help: "Durée de conservation dans le journal des e-mails adressés aux services d’assistance. Ce qui figure dans une demande y reste.",
+      label: "Conserver les e-mails reçus",
+      help: "Ce que l’on écrit aux services d’assistance. Ce qui est dans une demande y reste.",
+    },
+  },
+  lookFile: {
+    logo: {
+      label: "Logo",
+      help: "En haut de chaque page, à la place du nom. SVG, PNG ou JPEG.",
+    },
+    darkLogo: {
+      label: "Logo sur les pages sombres",
+      help: "Sans lui, l’autre y figure aussi.",
+    },
+    paperLogo: {
+      label: "Logo dans les e-mails et les documents",
+      help: "PNG ou JPEG, car les messageries n’affichent pas les SVG. Sans lui, le logo des pages est utilisé s’il est dans l’un de ces formats.",
+    },
+    icon: {
+      label: "Icône",
+      help: "Dans l’onglet du navigateur, et pour les personnes qui installent les pages comme application. Un SVG carré, ou un PNG d’au moins 192 pixels. Sans lui, c’est la première lettre de votre entreprise.",
+    },
+    typeface: {
+      label: "Police de caractères",
+      help: "Un fichier WOFF2 pour toutes les pages, de préférence avec toutes les graisses. Les lettres qui y manquent viennent d’une autre police.",
     },
   },
 };

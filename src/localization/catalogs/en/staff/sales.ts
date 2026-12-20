@@ -94,6 +94,13 @@ export const sales = {
     when: "When does it end?",
     cancelHint: "Nothing more is billed for it from now on.",
     cancelNow: "End it now",
+    move: "Move the due date",
+    moveHint:
+      "The days until then are invoiced. The service moves to the new day as soon as they are paid. To move it without a charge, edit the service.",
+    newDay: "New due date",
+    moveCosts: (price: string) => `The days until then cost ${price}.`,
+    moveNow: "Invoice the days",
+    moves: "New due date once paid",
     requested: "Cancellation requested",
     endsOn: (day: string) => `The service ends on ${day}.`,
     endsNow: "The service ends as soon as the server has deleted the account.",

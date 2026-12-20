@@ -1,4 +1,5 @@
 /** Shows a document of the manual. */
+import { Icon } from "@nmnmcc/material/Icon";
 import { HashMap, Option, pipe, String } from "effect";
 import { Markdown } from "effect/ui/html";
 
@@ -53,11 +54,19 @@ export const Prose = (
           ),
         Link: (_, { url }, content) => h.a.attr("href", resolve(page, files, to, url)).children(...content),
         CodeBlock: (_, { language, value }) =>
-          // It can be wider than the page, and the keyboard scrolls it too.
-          h.pre.attrs({ tabindex: "0", translate: "no" }).children(paint(h, language, value)),
+          h.div.class("code").children(
+            // It can be wider than the page, and the keyboard scrolls it too.
+            h.pre.attrs({ tabindex: "0", translate: "no" }).children(paint(h, language, value)),
+            // A script shows the button. What comes from the contract is to be read, and not to be typed.
+            page.part === "guides" &&
+              h.button
+                .class("copy")
+                .attrs({ type: "button", "aria-label": "Copy", hidden: "" })
+                .children(Icon(h, "content_copy")),
+          ),
         Table: (_, _table, header, rows) =>
           h.div
-            .class("scroll")
+            .class("table")
             .attr("tabindex", "0")
             .children(h.table.children(h.thead(header), h.tbody(...rows))),
       },

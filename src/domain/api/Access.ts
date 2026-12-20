@@ -25,7 +25,10 @@ export class NeedsOfStaff extends Context.Service<
 /** Says of a call that it changes nothing, though its method lets one think so as it is sent much to look at. */
 export const isHarmless = Context.Reference<boolean>("wsctl/api/isHarmless", { defaultValue: () => false });
 
-/** What a call needs of an administrator, by its method and the annotations that apply to it. One of several is enough. */
+/**
+ * What a call needs of an administrator, by its method and the annotations that
+ * apply to it. One of several is enough.
+ */
 export const needOfStaff = (
   method: string,
   annotations: Context.Context<never>,
@@ -136,7 +139,10 @@ export class CustomerInPerson extends HttpApiMiddleware.Service<
   { requires: CurrentCustomer; provides: CurrentPerson }
 >()("wsctl/api/CustomerInPerson", { error: Forbidden }) {}
 
-/** Lets in who is signed in, for what concerns them and no account. Staff who act for a customer are not that person. */
+/**
+ * Lets in who is signed in, for what concerns them and no account. Staff who act
+ * for a customer are not that person.
+ */
 export class UserAccess extends HttpApiMiddleware.Service<
   UserAccess,
   { provides: Actor | CurrentPerson | CurrentUser }

@@ -12,7 +12,7 @@ import type { AdminId, ApiKeyId, DepartmentId, RoleId } from "#domain/Ids";
 import { isWithin } from "#domain/Network";
 import { common, covers, type Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
-import type { AdminInput, ApiKeyInput, RoleInput, StaffProfile } from "#domain/Staff";
+import type { AdminInput, ApiKeyInput, OwnProfile, RoleInput } from "#domain/Staff";
 
 import { Actor } from "./Actor.ts";
 import * as Credentials from "./Credentials.ts";
@@ -157,7 +157,7 @@ export const list = Effect.gen(function* () {
 }).pipe(Effect.withSpan("Staff.list"));
 
 /** Changes what administrators say about themselves. */
-export const changeProfile = Effect.fn("Staff.changeProfile")(function* (id: AdminId, profile: StaffProfile) {
+export const changeProfile = Effect.fn("Staff.changeProfile")(function* (id: AdminId, profile: OwnProfile) {
   const writer = yield* Writer;
   yield* writer.update(admins).set(profile).where(eq(admins.id, id));
   yield* audit({ _tag: "ProfileChanged" });

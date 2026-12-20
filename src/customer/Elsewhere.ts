@@ -1,4 +1,7 @@
-/** The buttons with which visitors sign in at another service, or make an account with it. Only for where there is one. */
+/**
+ * The buttons with which visitors sign in at another service, or make an account
+ * with it. Only for where there is one.
+ */
 import { Button } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";

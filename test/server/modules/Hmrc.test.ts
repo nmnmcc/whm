@@ -33,6 +33,9 @@ const open = (answers: Readonly<Record<string, Reply>>) =>
     ),
   );
 
+const trial = (answers: Readonly<Record<string, Reply>>) =>
+  Effect.flatMap(open(answers), ({ authority }) => authority.trial ?? Effect.die("It cannot be tried."));
+
 describe("HMRC", () => {
   it.effect("says whose number it is, and gives a proof of the question", () =>
     Effect.gen(function* () {
@@ -128,6 +131,14 @@ describe("HMRC", () => {
           ["Refused", "invalid client id or secret"],
         ],
       );
+    }),
+  );
+
+  it.effect("is tried with a number that nobody has, which it must not find", () =>
+    Effect.gen(function* () {
+      yield* trial({});
+      const error = yield* Effect.flip(trial({ [signIn]: reply(401, { error: "invalid_client" }) }));
+      assert.strictEqual(error.reason, "Refused");
     }),
   );
 

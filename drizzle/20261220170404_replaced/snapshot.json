@@ -1,0 +1,163 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "62ebc861-694f-493b-b1ad-5373114614d4",
+  "prevIds": [
+    "84f023b0-3f04-40e5-ba72-73db4d702a31"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "replaced_by_id"
+      ],
+      "writes": [
+        "s|col|public.invoices.replaced_by_id",
+        "n|col|public.invoices.replaced_by_id",
+        "e|col|public.invoices.replaced_by_id"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "invoices",
+        "invoices_replaced_by_id_index"
+      ],
+      "writes": [
+        "s|idx|public.invoices_replaced_by_id_index",
+        "n|idx|public.invoices_replaced_by_id_index",
+        "e|idx|public.invoices_replaced_by_id_index",
+        "n|rel|public.invoices_replaced_by_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.invoices.replaced_by_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoices"
+      ],
+      "writes": [
+        "s|fk|public.invoices.invoices_replaced_by_id_invoices_id_fkey",
+        "n|fk|public.invoices.invoices_replaced_by_id_invoices_id_fkey",
+        "e|fk|public.invoices.invoices_replaced_by_id_invoices_id_fkey",
+        "n|con|public.invoices.invoices_replaced_by_id_invoices_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.invoices.replaced_by_id",
+        "n|col|public.invoices.id",
+        "e|uniqueness|public.invoices.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoices"
+      ],
+      "writes": [
+        "s|ck|public.invoices.invoices_replaced",
+        "n|ck|public.invoices.invoices_replaced",
+        "e|ck|public.invoices.invoices_replaced",
+        "n|con|public.invoices.invoices_replaced"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.invoices.replaced_by_id",
+        "n|col|public.invoices.status"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "replaced_by_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "invoices_replaced_by_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "replaced_by_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "invoices_replaced_by_id_invoices_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "replaced_by_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "invoices",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "invoices_replaced",
+        "value": "\"replaced_by_id\" is null or \"status\" in ('cancelled', 'refunded')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -1,9 +1,10 @@
 /** What the operator wants to know about the business: tables that the database computes, and the numbers of today. */
 import { Schema, Struct } from "effect";
 
-import { CalendarDate } from "./CalendarDate.ts";
+import { CalendarDate, max, min } from "./CalendarDate.ts";
 import { Money } from "./Money.ts";
 import * as Rate from "./Rate.ts";
+import { Span, usualSpans } from "./Spans.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import { CancelKind } from "./Vocabulary.ts";
@@ -161,6 +162,9 @@ export const reports = {
     firstReplyHours: "Decimal",
     rating: "Decimal",
   }),
+  tags: about(true, { tag: "Text", tickets: "Count", stillOpen: "Count" }),
+  scores: about(true, { administrator: "Text", opinions: "Count", rating: "Decimal" }),
+  opinions: about(true, { givenOn: "Day", ticket: "Text", customer: "Text", rating: "Decimal", comment: "Text" }),
 } as const;
 
 export const ReportName = Schema.Literals(Struct.keys(reports));
@@ -178,13 +182,20 @@ export const ReportFilter = Schema.Struct({
 });
 export type ReportFilter = typeof ReportFilter.Type;
 
+/** The time that a report is about. Two days enclose it, whichever is named first. */
+export const periodOf = (filter: ReportFilter, today: CalendarDate): Span => {
+  const until = filter.until ?? today;
+  const from = filter.from ?? usualSpans(until).twelve_months.from;
+  return { from: min(from, until), until: max(from, until) };
+};
+
 /** How many rows are shown. The file has all of them. */
 export const mostRows = 500;
 
 export const ReportView = Schema.Struct({
   name: ReportName,
   /** None if the report is about the present. */
-  period: Schema.NullOr(Schema.Struct({ from: CalendarDate, until: CalendarDate })),
+  period: Schema.NullOr(Span),
   /** Cells in the order of the columns. */
   rows: Schema.Array(Schema.Array(Cell)),
   isComplete: Schema.Boolean,
